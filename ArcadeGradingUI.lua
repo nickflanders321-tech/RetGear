@@ -387,10 +387,12 @@ local function buildDesk(frame)
   desk.slots = {}
   for i = 1, 5 do
     local r = CreateFrame("Frame", nil, desk.slotBox); r:SetSize(234, 34); r:SetPoint("TOPLEFT", 14, -32 - (i - 1) * 35)
-    r.name = u.fs(r, "body", 12); r.name:SetPoint("TOPLEFT", 0, -2); r.name:SetWidth(150); r.name:SetJustifyH("LEFT"); r.name:SetWordWrap(false)
+    -- (each slot is a little case at the bench: dim and empty, or holding a card)
+    r.case = r:CreateTexture(nil, "ARTWORK"); r.case:SetTexture(MEDIA .. "GradeCase"); r.case:SetTexCoord(0, 1, 0, CASE_V); r.case:SetSize(18, 29); r.case:SetPoint("LEFT", -2, 2)
+    r.name = u.fs(r, "body", 12); r.name:SetPoint("TOPLEFT", 22, -2); r.name:SetWidth(150); r.name:SetJustifyH("LEFT"); r.name:SetWordWrap(false)
     r.t = u.fs(r, "head", 11.5); r.t:SetPoint("TOPRIGHT", 0, -2); r.t:SetJustifyH("RIGHT"); r.t:SetTextColor(0.62, 0.83, 1)
-    r.barBg = r:CreateTexture(nil, "ARTWORK"); r.barBg:SetColorTexture(0.18, 0.16, 0.13, 1); r.barBg:SetPoint("BOTTOMLEFT", 0, 6); r.barBg:SetSize(234, 5)
-    r.bar = r:CreateTexture(nil, "OVERLAY"); r.bar:SetColorTexture(0.42, 0.65, 1, 1); r.bar:SetPoint("BOTTOMLEFT", 0, 6); r.bar:SetSize(1, 5)
+    r.barBg = r:CreateTexture(nil, "ARTWORK"); r.barBg:SetColorTexture(0.18, 0.16, 0.13, 1); r.barBg:SetPoint("BOTTOMLEFT", 22, 6); r.barBg:SetSize(212, 5)
+    r.bar = r:CreateTexture(nil, "OVERLAY"); r.bar:SetColorTexture(0.42, 0.65, 1, 1); r.bar:SetPoint("BOTTOMLEFT", 22, 6); r.bar:SetSize(1, 5)
     r.open = u.gbtn(r, "Open", 70, 22, function() if RG.ArcadeGradeReveal then RG.ArcadeGradeReveal(r.backIndex) end end); r.open:SetPoint("RIGHT", 0, 0); r.open:Hide()
     desk.slots[i] = r
   end
@@ -568,19 +570,20 @@ local function paintSlots(a, st)
     local e = rows[i]
     if e then
       local c = cardOf(e.q.key)
+      r.bar:SetShown(true); r.case:SetVertexColor(1, 1, 1, 1)
       r.name:SetText((c and c.name or "?") .. "  |cffa89bc9" .. (U().FINISH[e.q.f] and U().FINISH[e.q.f][1] or "") .. "|r")
       if e.back then
         r.t:SetText(""); r.open:Show(); r.open.backIndex = e.back; r.backIndex = e.back
-        r.bar:SetWidth(234); r.bar:SetColorTexture(0.48, 0.88, 0.54, 1)
+        r.bar:SetWidth(212); r.bar:SetColorTexture(0.48, 0.88, 0.54, 1)
       else
         r.open:Hide()
         local total = math.max(1, (e.q.due or t) - (e.q.sent or t))
         local p = math.max(0, math.min(1, (t - (e.q.sent or t)) / total))
-        r.t:SetText("back in " .. timeLeft((e.q.due or t) - t)); r.bar:SetWidth(math.max(1, 234 * p)); r.bar:SetColorTexture(0.42, 0.65, 1, 1)
+        r.t:SetText("back in " .. timeLeft((e.q.due or t) - t)); r.bar:SetWidth(math.max(1, 212 * p)); r.bar:SetShown(p > 0.004); r.bar:SetColorTexture(0.42, 0.65, 1, 1)
       end
       -- (the name and print in the room the time or the Open button leaves: a little smaller if it needs, then cut short)
       local tw = r.open:IsShown() and 70 or (r.t:GetStringWidth() or 0)
-      local room = 234 - tw - 10
+      local room = 212 - tw - 10
       r.name:SetWidth(room)
       if RG.ArcadeFitLine then RG.ArcadeFitLine(r.name, room, 12, 8.5) end
       -- (still too long: the name alone; the print shows on the case page)
@@ -588,8 +591,8 @@ local function paintSlots(a, st)
       if need > room + 0.5 then r.name:SetText(c and c.name or "?"); if RG.ArcadeFitLine then RG.ArcadeFitLine(r.name, room, 12, 8) end end
       r:Show()
     elseif i <= GR().SLOTS then
-      r.name:SetText("|cff7d776aAn open slot|r"); r.t:SetText(""); r.open:Hide(); r.bar:SetWidth(1); r.name:SetWidth(224)
-      if RG.ArcadeFitLine then RG.ArcadeFitLine(r.name, 224, 12, 10) end
+      r.name:SetText("|cff7d776aAn open slot|r"); r.t:SetText(""); r.open:Hide(); r.bar:SetWidth(1); r.bar:Hide(); r.name:SetWidth(204); r.case:SetVertexColor(0.45, 0.42, 0.38, 0.55)   -- (an empty bar, not a 1-pixel sliver of blue)
+      if RG.ArcadeFitLine then RG.ArcadeFitLine(r.name, 204, 12, 10) end
       r:Show()
     else r:Hide() end
   end
@@ -727,7 +730,7 @@ local function paintDesk(view, a)
     desk.bAdd:Show()
     local room = RG.ArcadeGradeBatchCap() - #batch
     desk.bAdd:SetText(room > 0 and "Add this copy to the batch" or "The batch is full"); desk.bAdd:SetEnabled(room > 0)
-    desk.case:SetPending(c, sel.f); desk.case:Show()
+    desk.case:SetPending(c, sel.f); desk.case:SetAlpha(1); desk.case:Show()
     desk.caseNote:SetText("Centering ?  ·  Corners ?  ·  Edges ?  ·  Surface ?"); desk.caseNote:Show()
     if RG.ArcadeFitLine then RG.ArcadeFitLine(desk.caseNote, 214, 11.5, 8, "body") end
   else
@@ -736,6 +739,18 @@ local function paintDesk(view, a)
     desk.pick.h:SetText("YOUR CASES")
     desk.case:Hide(); desk.caseNote:Hide()
     local cases = RG.ArcadeGradeCases()
+    -- (nothing graded yet: what you'd get, your rarest card in its case, so the desk isn't an empty column)
+    if #cases == 0 then
+      local ex = a and a.rarest and cardOf(a.rarest.name)
+      if not ex then for _, cc in ipairs(u.CARDS or {}) do if cc.tier and cc.tier <= 5 and not cc.mythic then ex = cc break end end end
+      if ex and desk.case.SetPending then
+        local ok = pcall(desk.case.SetPending, desk.case, ex, (a and a.rarest and a.rarest.finish) or 1)
+        if ok then
+          desk.case:Show(); desk.case:SetAlpha(0.8)
+          desk.caseNote:SetText("|cffffd36bAn example.|r Your card comes back sealed in a case like this, with four scores and a grade from 1 to 10."); desk.caseNote:SetWidth(214); desk.caseNote:Show()
+        end
+      end
+    else desk.case:SetAlpha(1) end
     desk.pick.hint:SetText(#cases == 0 and "Open any card in your collection and press |cffffd36bGrade a copy|r to send one here.\n\nYour graded cards will be listed here." or
       "Open any card in your collection and press |cffffd36bGrade a copy|r to send one here.")
     local per = #desk.cases
@@ -1038,6 +1053,15 @@ function RG.ArcadeGradePlay(rec, s, opts)
       self.line:SetText((self.line:GetText() or "") .. "\nCracked before: it was a " .. tostring(bf.was) .. (g > bf.was and ", now a " .. g .. "." or (g < bf.was and (". Worse this time.") or ". The same again.")))
     end
     if self.opts.note and self.opts.note ~= "" then self.line:SetText((self.line:GetText() or "") .. "\n" .. self.opts.note) end   -- (a Reserve pack: its print, and whether it is new)
+    -- what the grade is worth: today's price at the Guild market, against the plain card's
+    if not self.opts.demo and RG.ArcadeGradeValue then
+      local ok, v = pcall(RG.ArcadeGradeValue, full)
+      if ok and type(v) == "number" and v > 0 then
+        local uu = U(); local fin = uu and uu.FINISH and uu.FINISH[self.rec.f]
+        local raw = fin and fin[4] or 0
+        self.line:SetText((self.line:GetText() or "") .. "\n|cffffd36bWorth about " .. v .. " coins today|r" .. (raw > 0 and v >= raw * 1.5 and ("  |cffa89bc9(" .. math.floor(v / raw + 0.5) .. "x a loose copy)|r") or ""))
+      end
+    end
     self.rays:SetShown(g >= 10); self.rays:SetVertexColor(1, 0.85, 0.45, g >= 10 and 0.55 or 0)
     if RG.ArcadeSound then RG.ArcadeSound(g >= 10 and "best" or (g >= 8 and "reward" or "pick")) end
     if RG.ArcadeFx and g >= 10 then pcall(RG.ArcadeFx, "best") end

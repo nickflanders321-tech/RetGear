@@ -62,7 +62,10 @@ function R.apply(a, opp, won)
   local after = max(R.BASE, before + d)
   a.rating, a.rGames, a.rPeak = after, games + 1, max(a.rPeak or 0, after)
   local bi, ai = R.info(before), R.info(after)
-  return { delta = after - before, before = bi, after = ai, promoted = ai.key > bi.key, demoted = ai.key < bi.key,
+  -- (in placement the rank is still being found: no "Promoted" or "Demoted" until it's settled. A first-game loss said
+  -- "Demoted" beside "Placement game 1 of 5")
+  local placing = games + 1 <= R.PLACEMENT
+  return { delta = after - before, before = bi, after = ai, promoted = not placing and ai.key > bi.key, demoted = not placing and ai.key < bi.key,
            placement = games < R.PLACEMENT and (games + 1) or nil }
 end
 

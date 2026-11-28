@@ -55,9 +55,13 @@ local function buildPacks(page)
     b.h:SetPoint("TOPLEFT", 112, -14); u.setfont(b.h, "title", 18); b.h:SetTextColor(t.col[1], t.col[2], t.col[3])
     b.key = t.key
     -- the seal of the pack: the guild's wax, tinted for the pack
-    b.seal = b:CreateTexture(nil, "ARTWORK"); b.seal:SetTexture(MEDIA .. "GradeWax"); b.seal:SetTexCoord(0, 0.5, 0, 0.5); b.seal:SetSize(84, 84); b.seal:SetPoint("TOPLEFT", 16, -16)
+    -- what you're buying: a sealed grading case, a card face down in it, and the pack's wax on the plate
+    b.back = b:CreateTexture(nil, "ARTWORK", nil, 0); b.back:SetTexture(MEDIA .. "Back"); b.back:SetTexCoord(0, 1, 0, 358 / 512); b.back:SetSize(60, 84); b.back:SetPoint("TOPLEFT", 24, -40)
+    b.case = b:CreateTexture(nil, "ARTWORK", nil, 1); b.case:SetTexture(MEDIA .. "GradeCase"); b.case:SetTexCoord(0, 1, 0, 834 / 1024); b.case:SetSize(70, 114); b.case:SetPoint("TOPLEFT", 19, -16)
+    b.q = u.fs(b, "title", 26, "OVERLAY", "OUTLINE"); b.q:SetPoint("CENTER", b.back, "CENTER", 0, 0); b.q:SetText("?"); b.q:SetTextColor(t.col[1], t.col[2], t.col[3])
+    b.seal = b:CreateTexture(nil, "OVERLAY"); b.seal:SetTexture(MEDIA .. "GradeWax"); b.seal:SetTexCoord(0, 0.5, 0, 0.5); b.seal:SetSize(34, 34); b.seal:SetPoint("CENTER", b.case, "TOP", 0, -16)
     b.seal:SetVertexColor(t.col[1], t.col[2], t.col[3], 1)
-    b.glow = b:CreateTexture(nil, "BACKGROUND"); b.glow:SetTexture(MEDIA .. "Glow"); b.glow:SetBlendMode("ADD"); b.glow:SetSize(150, 150); b.glow:SetPoint("CENTER", b.seal, "CENTER")
+    b.glow = b:CreateTexture(nil, "BACKGROUND"); b.glow:SetTexture(MEDIA .. "Glow"); b.glow:SetBlendMode("ADD"); b.glow:SetSize(150, 150); b.glow:SetPoint("CENTER", b.case, "CENTER")
     b.glow:SetVertexColor(t.col[1], t.col[2], t.col[3], 0.35)
     b.rule = u.fs(b, "body", 12); b.rule:SetPoint("TOPLEFT", 112, -40); b.rule:SetWidth(360); b.rule:SetJustifyH("LEFT"); b.rule:SetTextColor(0.85, 0.8, 0.68)
     b.gh = u.fs(b, "head", 10.5); b.gh:SetPoint("TOPLEFT", 112, -66); b.gh:SetText("CHANCE OF EACH GRADE"); b.gh:SetTextColor(0.7, 0.62, 0.45)

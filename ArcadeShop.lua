@@ -48,6 +48,7 @@ local function entries(ctx, view)
       status = n > 0 and ("|cff7be08a" .. n .. " to open|r") or (price .. " coins"),
       label = n > 0 and ("Open (" .. n .. ")") or ("Buy · " .. price), enabled = n > 0 or coins >= price,
       act = function() ctx.frame.buyNow(k) end, tipKind = k,
+      deal = (n == 0 and RG.ArcadeDealKind and k == RG.ArcadeDealKind() and price < def.price) and def.price or nil,
     }
   end
   -- dungeons, raids and holidays: each set with its own pack
@@ -96,8 +97,9 @@ end
 -- ---------------------------------------------------------------------------
 local MEDIA = "Interface\\AddOns\\Waypath\\Media\\Arcade\\"
 local X0, PW = 34, 722                      -- the page's left edge and width in the window
-local CW, CH, CG = 230, 248, 16             -- a display case
-local AH = 154                              -- an aisle banner
+-- (the three packs are the shop: taller cases, and the dungeon, raid and holiday aisles in a slim row under them)
+local CW, CH, CG = 230, 288, 16             -- a display case
+local AH = 112                              -- an aisle banner
 local RH, RP, ROWS = 46, 50, 8              -- a list row, its pitch, rows a page
 local AISLES = { { "dungeon", "Dungeons", "Dungeon packs" }, { "raid", "Raids", "Raid packs" }, { "holiday", "Holidays", "Holiday packs" } }
 local PACKCOL = { { 0.62, 0.52, 1 }, { 1, 0.62, 0.28 }, { 0.3, 0.92, 0.82 } }
@@ -173,6 +175,11 @@ local function makeCase(parent, u)
   c.pack:SetTexCoord(6 / 256, 250 / 256, 100 / 512, 468 / 512)
   c.shadow = c:CreateTexture(nil, "BORDER", nil, 1); c.shadow:SetTexture(MEDIA .. "Soft"); c.shadow:SetVertexColor(0, 0, 0, 0.75); c.shadow:SetSize(120, 18); c.shadow:SetPoint("CENTER", c.pack, "BOTTOM", 0, 2)
   c.badge = badge(c, u); c.badge:SetPoint("CENTER", c.pack, "TOPRIGHT", -2, -4); c.badge:SetFrameLevel(c:GetFrameLevel() + 3)
+  -- what's in it at a glance (the tooltip has the rest), and the day's deal
+  c.odds = u.fs(c, "body", 10.5); c.odds:SetPoint("TOP", c.sub, "BOTTOM", 0, -4); if c.odds.SetWordWrap then c.odds:SetWordWrap(false) end; c.odds:SetTextColor(1, 0.88, 0.56)
+  c.deal = CreateFrame("Frame", nil, c, "BackdropTemplate"); c.deal:SetSize(178, 20); c.deal:SetPoint("TOP", c.odds, "BOTTOM", 0, -6); c.deal:SetFrameLevel(c:GetFrameLevel() + 4)
+  c.deal:SetBackdrop({ bgFile = u.WHITE, edgeFile = u.WHITE, edgeSize = 1 }); c.deal:SetBackdropColor(0.16, 0.42, 0.22, 0.95); c.deal:SetBackdropBorderColor(0.6, 1, 0.68, 1)
+  c.deal.t = u.fs(c.deal, "head", 10.5); c.deal.t:SetPoint("CENTER"); c.deal.t:SetTextColor(1, 1, 1); c.deal:Hide()
   c.btn = u.gbtn(c, "", 150, 24, function() if c.entry and c.entry.enabled and c.entry.act then c.entry.act() end end)
   c.btn:SetPoint("BOTTOM", c, "BOTTOM", 0, 3)
   c:SetScript("OnEnter", function(self) self.glow:SetAlpha(0.75); if self.entry then tip(self, self.entry) end end)
@@ -190,6 +197,14 @@ local function paintCase(c, e)
   c.sub:SetText(def and (def.size .. " cards   ·   " .. (def.rares > 1 and ("last " .. def.rares .. " rare or better") or "last one rare or better")) or "")
   c.badge:SetShown((e.count or 0) > 0); c.badge.t:SetText(tostring(e.count or 0))
   c.btn:SetText(e.label or ""); c.btn:SetEnabled(e.enabled and true or false)
+  -- the bigger the pack, the bigger it stands in its case
+  local k = ({ 1, 1.08, 1.16 })[e.art] or 1
+  c.pack:SetSize(84 * k, 127 * k)
+  local o = e.tipKind and RG.ArcadePackOdds and select(2, pcall(RG.ArcadePackOdds, e.tipKind))
+  -- (one line: a little smaller if it needs, so the deal's ribbon under it never sits on a second line)
+  U().fitText(c.odds, type(o) == "table" and string.format("Holo or better %d%%  ·  Mythic 1 in %d", math.floor((o.holo or 0) * 100 + 0.5), o.mythic or 0) or "", CW - 24, 10.5, 8, "body")
+  c.deal:SetShown(e.deal ~= nil)
+  if e.deal then c.deal.t:SetText("DEAL OF THE DAY  ·  " .. math.floor(RG.ARCADE_DEAL_OFF * 100 + 0.5) .. "% OFF") end
   c:Show()
 end
 
@@ -203,13 +218,13 @@ local function makeAisle(parent, u)
   b.frame = b:CreateTexture(nil, "OVERLAY"); b.frame:SetAllPoints(); b.frame:SetTexture(MEDIA .. "ShopFrame")
   b.packs = {}
   for i = 1, 3 do
-    local p = miniPack(b, 44, 66); p:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 16 + (i - 1) * 26, 18 + (i == 2 and 10 or 0)); p:SetFrameLevel(b:GetFrameLevel() + (i == 2 and 3 or 1))
+    local p = miniPack(b, 34, 51); p:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 16 + (i - 1) * 20, 12 + (i == 2 and 6 or 0)); p:SetFrameLevel(b:GetFrameLevel() + (i == 2 and 3 or 1))
     b.packs[i] = p
   end
-  b.title = u.fs(b, "title", 17); b.title:SetPoint("TOPLEFT", 18, -18); b.title:SetTextColor(1, 0.94, 0.78)
-  b.line1 = u.fs(b, "head", 11); b.line1:SetPoint("TOPRIGHT", -16, -60); b.line1:SetWidth(120); b.line1:SetJustifyH("RIGHT")
+  b.title = u.fs(b, "title", 16); b.title:SetPoint("TOPLEFT", 16, -14); b.title:SetTextColor(1, 0.94, 0.78)
+  b.line1 = u.fs(b, "head", 11); b.line1:SetPoint("TOPRIGHT", -16, -38); b.line1:SetWidth(120); b.line1:SetJustifyH("RIGHT")
   b.line2 = u.fs(b, "body", 11); b.line2:SetPoint("TOPRIGHT", b.line1, "BOTTOMRIGHT", 0, -4); b.line2:SetWidth(120); b.line2:SetJustifyH("RIGHT"); b.line2:SetTextColor(0.84, 0.8, 0.72)
-  b.go = u.fs(b, "head", 11); b.go:SetPoint("BOTTOMRIGHT", -18, 16); b.go:SetText("BROWSE  >"); b.go:SetTextColor(1, 0.86, 0.5)
+  b.go = u.fs(b, "head", 11); b.go:SetPoint("BOTTOMRIGHT", -16, 12); b.go:SetText("BROWSE  >"); b.go:SetTextColor(1, 0.86, 0.5)
   b.badge = badge(b, u); b.badge:SetPoint("TOPRIGHT", -14, -14); b.badge:SetFrameLevel(b:GetFrameLevel() + 5)
   b:SetScript("OnEnter", function(self) self.glow:SetAlpha(0.7); self.shade:SetColorTexture(0.03, 0.025, 0.04, 0.6) end)
   b:SetScript("OnLeave", function(self) self.glow:SetAlpha(0.4); self.shade:SetColorTexture(0.03, 0.025, 0.04, 0.72) end)
@@ -332,7 +347,7 @@ local function buildShop(frame, u, view)
   shop.cases, shop.aisles, shop.rows = {}, {}, {}
   for i = 1, 3 do
     local c = makeCase(shop, u); c:SetPoint("TOPLEFT", shop, "TOPLEFT", X0 + (i - 1) * (CW + CG), -240); shop.cases[i] = c
-    local b = makeAisle(shop, u); b:SetPoint("TOPLEFT", shop, "TOPLEFT", X0 + (i - 1) * (CW + CG), -500); shop.aisles[i] = b
+    local b = makeAisle(shop, u); b:SetPoint("TOPLEFT", shop, "TOPLEFT", X0 + (i - 1) * (CW + CG), -240 - CH - 12); shop.aisles[i] = b
     b:SetScript("OnClick", function(self) view.shopSection = self.key; view.shopPage = 0; RG.ArcadeRefresh(true) end)
   end
   for i = 1, ROWS + 3 do shop.rows[i] = makeRow(shop, u) end
