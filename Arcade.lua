@@ -22,6 +22,7 @@ local FINISH = {  -- finish names, draw weights, power bonus, sell price
   { "Gilded", 0, 40, 40 },
 }
 RG.ARCADE_GILDED_RATE = 1 - (14 / 15) ^ (1 / 5)   -- per card: 1 in 15 packs of 5 (about 1 card in 73)
+RG.ARCADE_MISPRINT_RATE = 1 / 400   -- per non-Mythic pack card: an off-centre Misprint (cosmetic, rarer)
 local CREATURE_ICON = {
   [1] = "Ability_Hunter_Pet_Wolf", [2] = "INV_Misc_Head_Dragon_01", [3] = "Spell_Shadow_SummonFelHunter", [4] = "Spell_Fire_Elemental_Totem",
   [5] = "Spell_Nature_EarthElemental_Totem", [6] = "Spell_Shadow_AnimateDead", [7] = "INV_Misc_Head_Orc_01", [8] = "Ability_Hunter_Pet_Rabbit",
@@ -112,7 +113,7 @@ local MASTER_GOAL = 0.75
 local CARDS = {}
 for i, d in ipairs(RG.ARCADE_DATA or {}) do
   CARDS[i] = { id = i, kind = d[1], name = d[2], tier = d[3], ref = d[4], text = d[5], dun = d[6], field = d[7], bound = d[8], key = d[9] }
-  local my = d[3] == 7 and RG.ARCADE_MYTHIC and RG.ARCADE_MYTHIC[d[2]]
+  local my = (d[3] == 7 and RG.ARCADE_MYTHIC and RG.ARCADE_MYTHIC[d[2]]) or (d[8] and RG.ARCADE_CAMP and RG.ARCADE_CAMP[d[2]])
   if my then CARDS[i].mythic = my; if my.icon then CARDS[i].icon = "Interface\\Icons\\" .. my.icon end end
 end
 RG.ARCADE_CARDS = CARDS
@@ -736,15 +737,25 @@ local function openOne(a, kind, dn)
     local newPrint = (not isNew) and (slot[f] or 0) == 0
     slot[f] = (slot[f] or 0) + 1
     a.cards[c.key or c.name] = slot
-    got[#got + 1] = { card = c, finish = f, new = isNew, newPrint = newPrint, value = FINISH[f][4], odds = cardOdds(c, f), copies = owned(a, c.id), upgraded = up }
+    got[#got + 1] = { card = c, finish = f, new = isNew, newPrint = newPrint, value = (RG.ArcadeFinishValue and RG.ArcadeFinishValue(c, f, FINISH[f][4]) or FINISH[f][4]), odds = cardOdds(c, f), copies = owned(a, c.id), upgraded = up }
     if c.tier == 7 then got[#got].odds = math.floor(size / ((c.mythic and c.mythic.one) and TIER[7].ring or ((c == myCard and meta.mythPityBefore) and RG.ARCADE_MYTH_RATE) or (c.dun and TIER[7].rate or (c.mythic and c.mythic.mount and (RG.ARCADE_MOUNT_RATE / #RG.ARCADE_MOUNT_ORDER)) or (TIER[7].rate / 5))) + 0.5); meta.mythic = c.name end
     if f >= 3 then shiny = true end
+    if c.tier ~= 7 and not c.bound and math.random() < (RG.ARCADE_MISPRINT_RATE or 0) then   -- an off-centre print: the same card, rarer
+      a.misprint = a.misprint or {}; local mk = (c.key or c.name) .. ":" .. f
+      a.misprint[mk] = (a.misprint[mk] or 0) + 1; got[#got].misprint = true
+    end
     if isNew then newCount = newCount + 1 end
     local r = a.rarest
     if not r or RG.ArcadeRareScore(f, c.tier) > RG.ArcadeRareScore(r.finish, r.tier) then
       if r then got[#got].record = true end
       a.rarest = { name = c.name, finish = f, tier = c.tier }
     end
+  end
+  if RG.ArcadeChaseHook then   -- the chase meter (ArcadeReserve.lua): a full bar adds a Prismatic Mythic to this pack
+    local cb = a.chase or 0
+    local ok, fired = pcall(RG.ArcadeChaseHook, a, def.weight, got)
+    meta.chaseBefore, meta.chaseAfter, meta.chaseFired = cb, a.chase or 0, (ok and fired) or nil
+    if ok and fired then shiny = true; gotFull = true end
   end
   a.pity = shiny and 0 or ((a.pity or 0) + def.weight)   -- a bigger pack counts for more dry packs
   a.pity4 = gotFull and 0 or ((a.pity4 or 0) + def.weight)
@@ -754,6 +765,8 @@ local function openOne(a, kind, dn)
   note(goalProgress(a, "packs2", 1)); note(goalProgress(a, "packs3", 1))
   if shiny then note(goalProgress(a, "shiny", 1)) end
   if newCount > 0 then note(goalProgress(a, "new5", newCount)) end
+  if meta.chaseFired then note("The Prismatic meter paid out: a Prismatic joined this pack")
+  end   -- (the bar in the pack screen shows the meter climbing)
   local doneSets, won = claimSets(a)
   for _, s in ipairs(doneSets) do notes[#notes + 1] = "Set reward: " .. s end
   if #won > 0 then meta.stagesWon = won end
@@ -917,7 +930,7 @@ function RG.ArcadeGiftCards()
     local slot = a.cards[c.key or c.name] or {}
     local newPrint = (not isNew) and (slot[f] or 0) == 0
     slot[f] = (slot[f] or 0) + 1; a.cards[c.key or c.name] = slot
-    got[#got + 1] = { card = c, finish = f, new = isNew, newPrint = newPrint, value = FINISH[f][4], odds = cardOdds(c, f), copies = owned(a, c.id) }
+    got[#got + 1] = { card = c, finish = f, new = isNew, newPrint = newPrint, value = (RG.ArcadeFinishValue and RG.ArcadeFinishValue(c, f, FINISH[f][4]) or FINISH[f][4]), odds = cardOdds(c, f), copies = owned(a, c.id) }
     local r = a.rarest
     if not r or RG.ArcadeRareScore(f, c.tier) > RG.ArcadeRareScore(r.finish, r.tier) then a.rarest = { name = c.name, finish = f, tier = c.tier } end
     for i = #fresh, 1, -1 do if fresh[i][1].id == c.id then table.remove(fresh, i) end end
@@ -943,7 +956,7 @@ function RG.ArcadeAddPull(c, f)
   local newPrint = (not isNew) and (slot[f] or 0) == 0
   slot[f] = (slot[f] or 0) + 1
   a.cards[key] = slot
-  local g = { card = c, finish = f, new = isNew, newPrint = newPrint, value = FINISH[f][4], odds = cardOdds(c, f), copies = owned(a, c.id) }
+  local g = { card = c, finish = f, new = isNew, newPrint = newPrint, value = (RG.ArcadeFinishValue and RG.ArcadeFinishValue(c, f, FINISH[f][4]) or FINISH[f][4]), odds = cardOdds(c, f), copies = owned(a, c.id) }
   local r = a.rarest
   if not r or RG.ArcadeRareScore(f, c.tier) > RG.ArcadeRareScore(r.finish, r.tier) then
     if r then g.record = true end
@@ -1039,7 +1052,7 @@ function RG.ArcadeSellExtras()
         local fv = full > 0 and RG.ArcadeCraftCost(c, f) or nil
         if not fv then full = 0 end
         if full > 0 then rn = rn + full; rc = rc + full * fv; RG.ArcadeUseRefund(a, key, f, full) end
-        coins = coins + (extra - full) * FINISH[f][4]
+        coins = coins + (extra - full) * (RG.ArcadeFinishValue and RG.ArcadeFinishValue(byKey[key], f, FINISH[f][4]) or FINISH[f][4])
         cnt = cnt + extra; slot[f] = n - extra
       end
     end
@@ -1793,10 +1806,12 @@ local function makeCard(parent, w)
     else
       local t = TIER[c.tier][3]
       GameTooltip:AddLine(c.name, t[1], t[2], t[3])
-      GameTooltip:AddLine(KIND[c.kind] .. "  ·  " .. TIER[c.tier][1] .. "  ·  " .. FINISH[self.finish][1], 1, 1, 1)
+      do local st = store(); local mp = st and st.misprint and st.misprint[(c.key or c.name) .. ":" .. self.finish]
+        if mp and mp > 0 then GameTooltip:AddLine("Misprint x" .. mp .. ": printed off-centre, and rarer for it", 1, 0.6, 0.36) end end
+      GameTooltip:AddLine(KIND[c.kind] .. "  ·  " .. TIER[c.tier][1] .. "  ·  " .. (RG.ArcadeFinishName and RG.ArcadeFinishName(c, self.finish, FINISH[self.finish][1]) or FINISH[self.finish][1]), 1, 1, 1)
       GameTooltip:AddLine(c.text, 0.75, 0.75, 0.75, true)
       if c.mythic and RG.Battle and RG.Battle.MYTHIC and RG.Battle.MYTHIC[c.name] then GameTooltip:AddLine(RG.Battle.MYTHIC[c.name][2], 1, 0.91, 0.66, true) end
-      if c.mythic then GameTooltip:AddLine(c.mythic.one and "The rarest card: about 1 pack in 5,000, one per account. It can't be crafted, traded or sold." or (c.mythic.mount and ("A Mythic mount: about 1 pack in " .. groupDigits(math.floor(#RG.ARCADE_MOUNT_ORDER / RG.ARCADE_MOUNT_RATE + 0.5)) .. ". It can't be crafted or traded.")) or "A Mythic: about 1 pack in " .. math.floor(1 / TIER[7].rate + 0.5) .. ". It can't be crafted or traded.", 0.8, 0.8, 0.8, true) end
+      if c.mythic then GameTooltip:AddLine(c.mythic.one and "The rarest card: about 1 pack in 5,000, one per account. It can't be crafted, traded or sold." or (c.mythic.camp and ("Earned at " .. c.mythic.prof .. " " .. c.mythic.skill .. ". It can't be crafted or traded.")) or (c.mythic.mount and ("A Mythic mount: about 1 pack in " .. groupDigits(math.floor(#RG.ARCADE_MOUNT_ORDER / RG.ARCADE_MOUNT_RATE + 0.5)) .. ". It can't be crafted or traded.")) or "A Mythic: about 1 pack in " .. math.floor(1 / TIER[7].rate + 0.5) .. ". It can't be crafted or traded.", 0.8, 0.8, 0.8, true) end
       GameTooltip:AddLine("Duel power " .. power(c, self.finish) .. "  (quick card duels; the Arena uses the card's own mana, attack and health)", 0.7, 0.9, 0.7, true)
       if self.copies and self.copies > 1 then GameTooltip:AddLine("You own " .. self.copies, 0.7, 0.7, 0.7) end
     end
@@ -2468,7 +2483,7 @@ local function paint(w, card, finish, copies)
   local label = w.cw >= 150
   w.pill:SetShown(label)
   setfont(w.fin, "title", math.max(6, 7 * u))
-  w.fin:SetText(label and FINISH[finish][1]:upper() or "")
+  w.fin:SetText(label and ((RG.ArcadeFinishName and RG.ArcadeFinishName(card, finish, FINISH[finish][1]) or FINISH[finish][1]):upper()) or "")
   w.num:SetShown(w.cw >= 100)
   w.count:SetText(copies and copies > 1 and ("x" .. copies) or "")
   if a and a.showcase then for _, k in ipairs(a.showcase) do if k == (card.key or card.name) then w.pin:Show() end end end
@@ -2497,11 +2512,14 @@ local SORTS = { "Owned", "Collection", "Rarity", "Name", "Power", "Graded", "Ful
 local FNAME = { "Common", "Rare", "Holo", "Full art", "Gilded" }
 -- what a pull is, as a player reads it: the card's rarity in its colour, then its print when that's more than a plain
 -- one ("Mythic", "Legendary  ·  Holo"). (A print's finish alone read as a rarity: a Mythic showed as "(Common)".)
-function RG.ArcadePullLabel(tier, finish)   -- (on RG, not a local: this file's main chunk is at Lua's 200-local limit)
+function RG.ArcadePullLabel(tier, finish, card)   -- (on RG, not a local: this file's main chunk is at Lua's 200-local limit)
   local t = TIER[tier or 1] or TIER[1]
   local c = t[3]
   local s = string.format("|cff%02x%02x%02x%s|r", math.floor(c[1] * 255 + 0.5), math.floor(c[2] * 255 + 0.5), math.floor(c[3] * 255 + 0.5), t[1])
-  if finish and finish > 1 and FNAME[finish] then s = s .. "  ·  " .. FNAME[finish] end
+  -- (the print's name on this card: a Mythic's print 5 is Prismatic, not Gilded: ArcadePrismatic.lua)
+  local fname = finish and FNAME[finish]
+  if fname and card and RG.ArcadeFinishName then fname = RG.ArcadeFinishName(card, finish, fname) end
+  if finish and finish > 1 and fname then s = s .. "  ·  " .. fname end
   return s
 end
 
@@ -2727,14 +2745,14 @@ local function summarize()
   local rows = {}
   if meta.many then
     local m = meta.many
-    rows[#rows + 1] = { "Best pull", GOLDHEX .. g.card.name .. "|r  (" .. RG.ArcadePullLabel(g.card.tier, g.finish) .. ")" .. oddsText(g) }
+    rows[#rows + 1] = { "Best pull", GOLDHEX .. g.card.name .. "|r  (" .. RG.ArcadePullLabel(g.card.tier, g.finish, g.card) .. ")" .. oddsText(g) }
     rows[#rows + 1] = { m.count .. " packs", m.total .. " cards   ·   " .. m.new .. " new" .. (m.newPrint > 0 and (", " .. m.newPrint .. " new prints") or "") .. "   ·   duplicates worth " .. m.value .. " coins" }
   else
     local new, extra, worth = 0, 0, 0
     for _, x in ipairs(reveal.got) do
       if x.new then new = new + 1 else extra = extra + 1; worth = worth + (x.value or 0) end
     end
-    rows[#rows + 1] = { "Best pull", GOLDHEX .. g.card.name .. "|r  (" .. RG.ArcadePullLabel(g.card.tier, g.finish) .. ")" .. oddsText(g) }
+    rows[#rows + 1] = { "Best pull", GOLDHEX .. g.card.name .. "|r  (" .. RG.ArcadePullLabel(g.card.tier, g.finish, g.card) .. ")" .. oddsText(g) }
     rows[#rows + 1] = { "This pack", new .. " new" .. (extra > 0 and ("   ·   " .. extra .. " already owned, worth " .. worth .. " coin" .. (worth == 1 and "" or "s")) or "") }
   end
   if meta.sets then
@@ -2779,9 +2797,12 @@ local function burstAt(card, strength)
 end
 
 local function badgeFor(g)
-  if g.new then return GOLDHEX .. "NEW|r" end
-  if g.newPrint then local t = TIER[g.card.tier][3]; return string.format("|cff%02x%02x%02x", math.floor(t[1] * 255 + 0.5), math.floor(t[2] * 255 + 0.5), math.floor(t[3] * 255 + 0.5)) .. "NEW PRINT|r" end
-  return "|cff9a96b0You have " .. (g.copies or 2) .. " · " .. (g.value or 0) .. "c|r"
+  local base
+  if g.new then base = GOLDHEX .. "NEW|r"
+  elseif g.newPrint then local t = TIER[g.card.tier][3]; base = string.format("|cff%02x%02x%02x", math.floor(t[1] * 255 + 0.5), math.floor(t[2] * 255 + 0.5), math.floor(t[3] * 255 + 0.5)) .. "NEW PRINT|r"
+  else base = "|cff9a96b0You have " .. (g.copies or 2) .. " · " .. (g.value or 0) .. "c|r" end
+  if g.misprint then return "|cffff9a5cMISPRINT|r" .. ((g.new or g.newPrint) and ("  " .. base) or "") end   -- (a Misprint says so, and still says NEW)
+  return base
 end
 -- A face-down card's face is hidden, not just covered: the back fades in as it is dealt and narrows as it turns, and
 -- 3D models ignore alpha, so anything left showing under it would show through. What was showing comes back at the turn.
@@ -2861,6 +2882,8 @@ local function flip(i)
   local span = weight >= 2 and 0.6 or (weight == 1 and 0.34 or 0.22)   -- the better the card, the longer the wait
   local myth = g0.card.tier == 7
   if myth then span = 1.3; playFx("riser") end                            -- a Mythic: the longest wait, and a sound rising
+  local prism = RG.ArcadeIsPrismatic and RG.ArcadeIsPrismatic(g0.card, g0.finish)
+  if prism then span = (store() or {}).calm and 0.8 or 1.8 end   -- a Prismatic: longer still, and its back runs through the spectrum
   -- the back turns away edge-on (the face stays hidden under it: faceHide), then the face is there in a flash of light
   local t, turned, FLASH = 0, false, 0.22
   c:SetScript("OnUpdate", function(self, dt)
@@ -2871,6 +2894,7 @@ local function flip(i)
       if f <= 0 then
         self:SetScript("OnUpdate", nil); self:Hide(); self.flipping = false
         self.tex:Show(); card.hl:SetAlpha(0)
+        if prism and self.tex.SetVertexColor then self.tex:SetVertexColor(1, 1, 1, 1) end
         if spot then RG.ArcadeSpotlight(card, false) end
       end
       return
@@ -2878,6 +2902,7 @@ local function flip(i)
     local p = t / span
     local k = math.cos(math.min(1, p) * math.pi / 2)   -- (a turning card's width: fast at the end, as it goes edge-on)
     if p < 1 then
+      if prism and not (store() or {}).calm and RG.ArcadeHue and self.tex.SetVertexColor then local hr, hg, hb = RG.ArcadeHue(t * 1.6); self.tex:SetVertexColor(0.45 + hr * 0.55, 0.45 + hg * 0.55, 0.45 + hb * 0.55, 1) end
       self:SetWidth(math.max(1, card.cw * k))
       if myth then self:ClearAllPoints(); self:SetPoint("CENTER", math.sin(t * 70) * 7 * p ^ 1.5, math.cos(t * 53) * 3 * p ^ 1.5)
       elseif weight >= 2 then self:ClearAllPoints(); self:SetPoint("CENTER", math.sin(t * 60) * 2.5 * p, 0) end   -- it trembles
@@ -2891,7 +2916,7 @@ local function flip(i)
       if not g.new and not g.newPrint then RG.ArcadeCoinFloat(card, g.value) end
       -- a plain duplicate steps back, so the new and the notable cards are what you see
       if not g.new and not g.newPrint and g.finish < 3 and g.card.tier < 5 and #reveal.got > 5 then card:SetAlpha(0.6) else card:SetAlpha(1) end
-      local big = weight
+      local big = prism and 3 or weight
       if g.card.tier ~= 7 then playSound(g.finish, g.card.tier) end   -- (a Mythic's moment has its own sound)
       if big > 0 then burstAt(card, big) end
       if big >= 2 then reveal.shakeT, reveal.shakeK = 0.35, big end
@@ -2909,6 +2934,7 @@ local function flip(i)
           local bg = bi and reveal.got[bi]
           if bg then reveal.cards[bi].new:SetText("|cffffd36bBEST PULL|r" .. (bg.new and "  " .. GOLDHEX .. "·  NEW|r" or "")) end
         end
+        if RG.ArcadeRevealMeter then pcall(RG.ArcadeRevealMeter, "done", reveal) end
         if not reveal.record then reveal.title:SetText("Pack opened") end
         reveal.share:Show(); summarize()
         if reveal.meta and reveal.meta.stagesWon and RG.ArcadeStageCelebrate then RG.ArcadeStageCelebrate(reveal.meta.stagesWon) end
@@ -3170,12 +3196,18 @@ function RG.ArcadeMythicMoment(g)
   local col = my.glow or { 1, 0.9, 0.6 }
   local dunM = RG.ARCADE_SET_MYTHIC_OF and RG.ARCADE_SET_MYTHIC_OF[g.card.key or ""]
   m.hint:SetText((one and "The rarest card there is: one per account"
+    or (RG.ArcadeIsPrismatic and RG.ArcadeIsPrismatic(g.card, g.finish) and "A Prismatic: the rainbow print of a Mythic")
     or (dunM and ("About 1 in " .. math.floor(1 / RG.ARCADE_MYTH_RATE + 0.5) .. " of " .. dunM .. "'s packs, certain by the " .. RG.ARCADE_MYTH_PITY .. "th"))
     or ((g.card.mythic and g.card.mythic.mount) and ("About 1 pack in " .. groupDigits(math.floor(#RG.ARCADE_MOUNT_ORDER / RG.ARCADE_MOUNT_RATE + 0.5)) .. " for this mount"))
     or ("About 1 pack in " .. math.floor(1 / TIER[7].rate + 0.5))) .. "   ·   click anywhere to go on")
   -- the title, a letter at a time (ArcadeMythicPlus.lua names a dungeon's heart, or one of the six, and adds its own entrance)
-  local spec = { word = one and "THE 1 RING" or "MYTHIC", sub = nil, pre = nil, extra = 0 }
+  local prism = RG.ArcadeIsPrismatic and RG.ArcadeIsPrismatic(g.card, g.finish)
+  local spec = { word = one and "THE 1 RING" or (prism and "PRISMATIC") or "MYTHIC", sub = nil, pre = nil, extra = 0 }
   for _, fn in ipairs(RG.ArcadeMythicHooks or {}) do pcall(fn, "start", m, g, spec) end
+  if prism then   -- (a named Mythic's own title moves to the small line above: the word is PRISMATIC)
+    if spec.word and spec.word ~= "MYTHIC" and spec.word ~= "PRISMATIC" and not spec.pre then spec.pre = spec.word end
+    spec.word = "PRISMATIC"
+  end
   local word = spec.word
   local gap = #word > 12 and 4 or 12
   m.pre:SetText(spec.pre or ""); m.pre:SetAlpha(0)
@@ -3200,11 +3232,13 @@ function RG.ArcadeMythicMoment(g)
     local ang, sp = math.random() * 6.2832, 260 + math.random() * 520
     p.vx, p.vy, p.life, p.sz, p.spin = math.cos(ang) * sp, math.sin(ang) * sp, 0.9 + math.random() * 1.1, 8 + math.random() * 22, (math.random() - 0.5) * 8
     local c = math.random() < 0.55 and col or (math.random() < 0.5 and { 1, 0.95, 0.8 } or { 1, 1, 1 })
+    if prism then c = { hsv(math.random(), 0.7, 1) } end
     if one then c = ({ { 1, 0.82, 0.42 }, { 0.42, 0.68, 1 }, { 1, 0.45, 0.25 }, { 1, 0.97, 0.88 } })[math.random(1, 4)] end
     p:SetVertexColor(c[1], c[2], c[3]); p:SetSize(p.sz, p.sz); p:SetAlpha(0)
   end
   for _, e in ipairs(m.embers) do
     local c = one and (math.random() < 0.5 and { 1, 0.6, 0.25 } or { 0.5, 0.75, 1 }) or col
+    if prism then c = { hsv(math.random(), 0.65, 1) } end
     e:SetVertexColor(c[1], c[2], c[3]); e:SetSize(e.sz, e.sz); e:SetAlpha(0)
   end
   for _, w in ipairs(m.shock) do w:SetVertexColor(col[1], col[2], col[3]); w:SetAlpha(0) end
@@ -3218,7 +3252,7 @@ function RG.ArcadeMythicMoment(g)
   m.st = st
   m.card:SetScale(0.25)
   m:Show()
-  playFx(one and "ring" or "mythic")
+  if prism then if not playFx("prismatic") then playFx("mythic") end else playFx(one and "ring" or "mythic") end
   reveal.shakeT, reveal.shakeK = 0.35, 4
   local function clamp(v) return v < 0 and 0 or (v > 1 and 1 or v) end
   local function back(v) local c1 = 1.70158; return 1 + (c1 + 1) * (v - 1) ^ 3 + c1 * (v - 1) ^ 2 end
@@ -3258,9 +3292,11 @@ function RG.ArcadeMythicMoment(g)
     -- rays, halo
     local r, gg, b = hsv((t * 0.07) % 1, 0.45, 1)
     if one then r, gg, b = 1, 0.72 + 0.12 * math.sin(t * 0.8), 0.42 end
+    if prism then r, gg, b = hsv((t * 0.3) % 1, 0.75, 1) end
     self.rays:SetVertexColor(r, gg, b, 0.5 * k); self.rays2:SetVertexColor(one and 0.45 or b, one and 0.66 or r, one and 1 or gg, 0.4 * k)
     if self.rays.SetRotation then self.rays:SetRotation((t * 0.1) % 6.2832); self.rays2:SetRotation((-t * 0.16) % 6.2832) end
-    self.halo:SetVertexColor(1, 0.94, 0.78, (0.5 + 0.1 * math.sin(t * 2)) * k)
+    if prism then local hr, hg, hb = hsv((t * 0.3 + 0.5) % 1, 0.35, 1); self.halo:SetVertexColor(hr, hg, hb, (0.5 + 0.1 * math.sin(t * 2)) * k)
+    else self.halo:SetVertexColor(1, 0.94, 0.78, (0.5 + 0.1 * math.sin(t * 2)) * k) end
     self.veil:SetAlpha(clamp(e / 0.2))
     -- the title drops in
     for i, l in ipairs(self.letters) do
@@ -3268,6 +3304,7 @@ function RG.ArcadeMythicMoment(g)
         local p = clamp((e - 0.35 - 0.06 * i) / 0.28)
         l:ClearAllPoints(); l:SetPoint("TOP", self, "TOP", l.cx, -34 + 26 * (1 - back(p)))
         l:SetAlpha(p)
+        if prism then l:SetTextColor(hsv((t * 0.4 + i * 0.07) % 1, 0.55, 1)) end
       end
     end
     -- the Ring: one letter after another, each with a glint and a chime
@@ -3451,9 +3488,23 @@ local function showReveal(got, notes, meta)
       for k, i in ipairs(order) do
         local g = reveal.got[i]
         local weight = g.card.tier == 6 and 3 or (g.finish >= 3 and 2 or (g.finish == 2 and 1 or 0))
-        if k > 1 then t = t + ((k == #order) and 1.0 or (weight >= 2 and 0.8 or (weight == 1 and 0.45 or 0.27))) end
+        local top = (k == #order) and g.card.tier == 7   -- the last card is a Mythic (or a Prismatic): a longer beat, and the rest of the table hushes
+        if k > 1 then t = t + ((k == #order) and (top and 1.9 or 1.0) or (weight >= 2 and 0.8 or (weight == 1 and 0.45 or 0.27))) end
         local function go() if reveal:IsShown() then flip(i) end end
-        if C_Timer and C_Timer.After then C_Timer.After(t, go) else go() end
+        if C_Timer and C_Timer.After then
+          C_Timer.After(t, go)
+          if top then
+            local was = {}
+            C_Timer.After(math.max(0, t - 1.6), function()
+              if not reveal:IsShown() then return end
+              for j = 1, #reveal.got do local cd = reveal.cards[j]; if j ~= i and cd then was[j] = cd:GetAlpha(); cd:SetAlpha(0.3) end end
+            end)
+            C_Timer.After(t + 0.4, function()
+              if not reveal:IsShown() then return end
+              for j, al in pairs(was) do if reveal.cards[j] then reveal.cards[j]:SetAlpha(al) end end
+            end)
+          end
+        else go() end
       end
     end)
     reveal.all:SetPoint("BOTTOM", -160, 22)
@@ -3695,6 +3746,10 @@ local function showReveal(got, notes, meta)
   reveal.trim:SetShown(not artN); reveal.packName:SetShown(not artN)
   if artN then reveal.sealTex:SetVertexColor(1, 1, 1, 1); reveal.strip:SetVertexColor(1, 1, 1, 1)
   else reveal.sealTex:SetVertexColor(col[1], col[2], col[3], 1); reveal.strip:SetVertexColor(col[1], col[2], col[3], 1) end
+  -- a pack the Prismatic meter pays out in stands on a violet glow, so you can see it before you open it
+  if meta and meta.chaseFired then reveal.floor:SetVertexColor(0.75, 0.55, 1, 1); reveal.floor:SetSize(470, 110)
+  else reveal.floor:SetVertexColor(1, 1, 1, 1); reveal.floor:SetSize(330, 70) end
+  if RG.ArcadeRevealMeter then pcall(RG.ArcadeRevealMeter, "setup", reveal, meta) end   -- (the meter bar and a loaded pack's shimmer: ArcadePrismatic.lua)
   if rawget(reveal, "myth") then reveal.myth:Hide() end
   reveal.baseK = meta.many and 1.04 or (kind == "super" and 1.08 or (kind == "jumbo" and 1.04 or 1))
   -- the wrapper: tinted by pack type, the rune in the medallion; several packs fan out
@@ -3884,14 +3939,14 @@ local function refreshDetail()
   detail.info:SetText("Set: |cffffffff" .. setOf(c) .. "|r" .. arena .. "\nDuel power: |cffffffff" .. power(c, f) .. "|r" .. (a.duelCard == (c.key or c.name) and "   |cff7be08aYour duel card|r" or "")
     .. "\nOwned: |cffffffff" .. owned(a, c.id) .. "|r" .. (have == 0 and ("\n|cffe0b36bYou do not have this print yet|r") or ""))
   -- the prints in a row: four, or five for a card that can come Gilded (each label fits its button)
-  local five = RG.ArcadeCanGild and RG.ArcadeCanGild(c)
+  local five = (RG.ArcadeCanGild and RG.ArcadeCanGild(c)) or (RG.ArcadeIsPrismatic and RG.ArcadeIsPrismatic(c, 5) and (slot[5] or 0) > 0)
   local bw = five and 62 or 80
   for k = 1, 5 do
     local n = slot[k] or 0
     local b = detail.prints[k]
     b:SetShown(k <= 4 or five)
     b:SetWidth(bw); b:ClearAllPoints(); b:SetPoint("BOTTOMLEFT", detail, "BOTTOMLEFT", 290 + (k - 1) * (bw + (five and 3.5 or 2)), 118)
-    if b.label then fitText(b.label, FNAME[k] .. "  " .. n, bw - 6, 10, 7.5, "head") end
+    if b.label then fitText(b.label, (k == 5 and RG.ArcadeFinishName and RG.ArcadeFinishName(c, 5, FNAME[5]) or FNAME[k]) .. "  " .. n, bw - 6, 10, 7.5, "head") end
     b:SetEnabled(true); b:SetActive(k == f)
   end
   local cost = RG.ArcadeCraftCost(c, f)
@@ -4685,9 +4740,8 @@ function RG.ArcadeRefresh(keepMsg)
     pgHead(1, y0, "Limits and guarantees")
     -- (four rows of 30: the last one ends clear of the footer's buttons, which it ran under at 36 apiece)
     pgBar(1, y0 + 24, "Holo or full art guaranteed after " .. PITY .. " dry packs   (a jumbo counts 2, a super jumbo 3)", (a.pity or 0) .. " / " .. PITY, (a.pity or 0) / PITY, { 0.85, 0.6, 1 }, 28)
-    local dc = (a.day == today()) and (a.dayCoins or 0) or 0
     pgBar(4, y0 + 114, "Full art guaranteed after " .. RG.ARCADE_PITY4 .. " packs without one", (a.pity4 or 0) .. " / " .. RG.ARCADE_PITY4, math.min(1, (a.pity4 or 0) / RG.ARCADE_PITY4), { 1, 0.7, 0.3 }, 28)
-    pgBar(2, y0 + 54, "Coins from quests, kills and skill-ups today   (no daily limit)", tostring(dc), math.min(1, dc / 100), GOLDC, 28)
+    if RG.ArcadeChase then local cp, cc = RG.ArcadeChase(); pgBar(2, y0 + 54, "Prismatic meter: full, and the next pack holds a Prismatic Mythic", cp .. " / " .. cc, cp / cc, { 0.75, 0.62, 1 }, 28) end
     pgBar(3, y0 + 84, "Quick duel win streak   (the Duel button: each win in a row pays +1, up to +4)", tostring(a.streak or 0), (a.streak or 0) / 4, { 0.5, 0.78, 1 }, 28)
   elseif view.mode == "trade" and view.tradeSub == "friends" and RG.ArcadeSocialView then
     -- friends' and guildmates' albums, and trades of your spare cards for their spare ones (ArcadeSocial.lua)
@@ -4727,7 +4781,7 @@ function RG.ArcadeRefresh(keepMsg)
       local b = frame.rows[i]
       b:ClearAllPoints(); b:SetPoint("TOPLEFT", 40, -(y + 30) - (i - 1) * 29)
       b.fill:Hide(); b.fillBg:Hide()
-      b.left:SetText(e.c.name .. "  |cff9a96b0(|r" .. RG.ArcadePullLabel(e.c.tier, e.f) .. "|cff9a96b0)|r")
+      b.left:SetText(e.c.name .. "  |cff9a96b0(|r" .. RG.ArcadePullLabel(e.c.tier, e.f, e.c) .. "|cff9a96b0)|r")
       b.right:SetText(e.n >= 2 and ("x" .. (e.n - 1) .. " extra") or "")   -- (an only copy says nothing: the heading above explains it once)
       b.act = function()
         local ok, msg
@@ -4756,7 +4810,7 @@ function RG.ArcadeRefresh(keepMsg)
     pgTile(1, PGX, 196, tw, 78, tostring(a.packs or 0), "Packs opened", nil, GOLDC)
     pgTile(2, PGX + tw + 16, 196, tw, 78, (a.wins or 0) .. " - " .. (a.losses or 0), "Duels  (won - lost)", nil, { 0.5, 0.78, 1 })
     pgTile(3, PGX + 2 * (tw + 16), 196, tw, 78, tostring(n), "Characters met", nil, { 0.5, 0.88, 0.6 })
-    pgBox(1, 290, 42, nil, "|cffa89bc9RAREST PULL|r          " .. (r and (GOLDHEX .. r.name .. "|r   (" .. RG.ArcadePullLabel(r.tier, r.finish) .. ")") or "|cff9a96b0none yet, open some packs|r"), GOLDC)
+    pgBox(1, 290, 42, nil, "|cffa89bc9RAREST PULL|r          " .. (r and (GOLDHEX .. r.name .. "|r   (" .. RG.ArcadePullLabel(r.tier, r.finish, byKey[r.name]) .. ")") or "|cff9a96b0none yet, open some packs|r"), GOLDC)
     local total = (st.xp or 0) + (st.level or 0) + (st.quest or 0) + (st.kill or 0) + (st.skill or 0) + (st.duel or 0) + (st.goal or 0) + (st.sets or 0) + (st.bonus or 0)
     pgHead(1, 366, "Coins earned", GOLDHEX .. total .. "|r coins in all")
     local cw = (PGW - 30) / 2
@@ -5040,6 +5094,10 @@ SlashCmdList.WAYPATH = function(msg)
   end
   if cmd == "cardscan" then local a = WaypathDB and WaypathDB.arcade; if a then a.artScan = nil end; RG.Print("Checking every creature picture in the background (about " .. math.ceil(#CARDS * 0.3 / 60) .. " minutes)."); scanModels() return end
   if cmd == "arcade" or cmd == "cards" then RG.ShowArcade() return end
+  if cmd == "calm" then
+    local st = store(); if st then st.calm = not st.calm; RG.Print("Calm reveals " .. (st.calm and "on: a Prismatic turns over quickly, with no colour cycling." or "off.")) end
+    return
+  end
   if cmd == "cardcheck" then cardCheck() return end
   if cmd == "cardcam" then
     local v = tonumber((msg or ""):match("^%s*%S+%s+(%S+)"))

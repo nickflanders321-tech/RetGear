@@ -239,7 +239,7 @@ local function makeCase(parent, cw)
     u.paint(self.card, c, rec.f, nil)
     nameIn(c.name)
     local set = (u.setOf and u.setOf(c)) or ""
-    local FN = u.FINISH[rec.f] and u.FINISH[rec.f][1] or ""
+    local FN = RG.ArcadeFinishName(c, rec.f, u.FINISH[rec.f] and u.FINISH[rec.f][1] or "")
     L.meta:SetText((set ~= "" and (set:upper() .. "  ·  ") or "") .. FN:upper())
     L.cert:SetText("CERT " .. string.format("%07d", rec.cert or 0) .. "  ·  " .. (rec.when or ""):upper())
     if rec.grade then self:Seal(RG.ArcadeGradeSeal(rec.grade), rec.grade) else self:Seal("none", nil) end
@@ -251,7 +251,7 @@ local function makeCase(parent, cw)
     self.card:ClearAllPoints(); self.card:SetPoint("TOPLEFT", self, "TOPLEFT", 20 * k, -104 * k)
     u.paint(self.card, c, fin, nil)
     nameIn(c.name)
-    L.meta:SetText(((u.setOf and u.setOf(c)) or ""):upper() .. "  ·  " .. (u.FINISH[fin] and u.FINISH[fin][1]:upper() or ""))
+    L.meta:SetText(((u.setOf and u.setOf(c)) or ""):upper() .. "  ·  " .. (RG.ArcadeFinishName(c, fin, u.FINISH[fin] and u.FINISH[fin][1] or ""):upper()))
     L.cert:SetText("NOT GRADED YET")
     self:Seal("none", nil)
     self:Show()
@@ -571,7 +571,7 @@ local function paintSlots(a, st)
     if e then
       local c = cardOf(e.q.key)
       r.bar:SetShown(true); r.case:SetVertexColor(1, 1, 1, 1)
-      r.name:SetText((c and c.name or "?") .. "  |cffa89bc9" .. (U().FINISH[e.q.f] and U().FINISH[e.q.f][1] or "") .. "|r")
+      r.name:SetText((c and c.name or "?") .. "  |cffa89bc9" .. (RG.ArcadeFinishName(c, e.q.f, U().FINISH[e.q.f] and U().FINISH[e.q.f][1] or "") or "") .. "|r")
       if e.back then
         r.t:SetText(""); r.open:Show(); r.open.backIndex = e.back; r.backIndex = e.back
         r.bar:SetWidth(212); r.bar:SetColorTexture(0.48, 0.88, 0.54, 1)
@@ -687,7 +687,7 @@ local function paintDesk(view, a)
       local e = batch[i]
       if e then
         local cc = cardOf(e.key)
-        b:SetText((cc and cc.name or "?") .. "  |cffa89bc9" .. (u.FINISH[e.f] and u.FINISH[e.f][1] or "") .. "|r   |cffff9a8ax|r"); b:SetActive(false)
+        b:SetText((cc and cc.name or "?") .. "  |cffa89bc9" .. (RG.ArcadeFinishName(cc, e.f, u.FINISH[e.f] and u.FINISH[e.f][1] or "") or "") .. "|r   |cffff9a8ax|r"); b:SetActive(false)
         b:ClearAllPoints(); b:SetPoint("TOPLEFT", 14, -76 - (i - 1) * 30); b:Show()
       end
     end
@@ -724,7 +724,7 @@ local function paintDesk(view, a)
     for i, b in ipairs(desk.copies) do
       if i <= math.min(free, #desk.copies) then
         b:ClearAllPoints(); b:SetPoint("TOPLEFT", 14, -36 - (i - 1) * 30)
-        b:SetText("Copy " .. i .. "   |cffa89bc9" .. (u.FINISH[sel.f] and u.FINISH[sel.f][1] or "") .. "  ·  not graded|r"); b:SetActive(i == sel.copy); b:Show()
+        b:SetText("Copy " .. i .. "   |cffa89bc9" .. (RG.ArcadeFinishName(cardOf(sel.key), sel.f, u.FINISH[sel.f] and u.FINISH[sel.f][1] or "") or "") .. "  ·  not graded|r"); b:SetActive(i == sel.copy); b:Show()
       end
     end
     desk.bAdd:Show()
@@ -760,7 +760,7 @@ local function paintDesk(view, a)
       if r then
         local cc = cardOf(r.key)
         sealTex(b.seal, RG.ArcadeGradeSeal(r.grade)); b.g:SetText(r.grade)
-        b.name:SetText((cc and cc.name or "?") .. "  |cffa89bc9" .. (u.FINISH[r.f] and u.FINISH[r.f][1] or "") .. "|r"); b.cert = r.id; b:Show()
+        b.name:SetText((cc and cc.name or "?") .. "  |cffa89bc9" .. (RG.ArcadeFinishName(cc, r.f, u.FINISH[r.f] and u.FINISH[r.f][1] or "") or "") .. "|r"); b.cert = r.id; b:Show()
       end
     end
     if pages > 1 then desk.casePrev:Show(); desk.caseNext:Show(); desk.casePrev:SetEnabled(desk.casePage > 1); desk.caseNext:SetEnabled(desk.casePage < pages); desk.casePageT:SetText(desk.casePage .. " / " .. pages) end
@@ -1019,6 +1019,9 @@ function RG.ArcadeGradePlay(rec, s, opts)
     self.stage, self.t = stage, 0
     if stage == "parcel" then
       self.parcel:Show(); self.parcel:SetAlpha(1); self.whole:Show(); self.halfL:Hide(); self.halfR:Hide(); self.wax:Show()
+      -- the Vault's seal is violet; every other parcel keeps the guild's red
+      local vt = self.opts and self.opts.reserve and self.opts.reserve.name == "Vault"
+      for _, wx in ipairs({ self.whole, self.halfL, self.halfR }) do if wx.SetDesaturated then wx:SetDesaturated(vt and true or false) end; if wx.SetVertexColor then wx:SetVertexColor(vt and 1.0 or 1, vt and 0.72 or 1, 1, 1) end end   -- (grey wax, tinted violet: a tint alone would leave the red red)
       self.case:Hide(); self.notes:Hide(); self.big:SetText(""); self.line:SetText(""); self.rays:Hide(); self.dim:SetAlpha(0)
       self.hint:SetText("Click the seal to open it"); self.skip:Show(); setButtons(nil, nil, nil, nil)
     elseif stage == "crack" then
@@ -1062,8 +1065,9 @@ function RG.ArcadeGradePlay(rec, s, opts)
         self.line:SetText((self.line:GetText() or "") .. "\n|cffffd36bWorth about " .. v .. " coins today|r" .. (raw > 0 and v >= raw * 1.5 and ("  |cffa89bc9(" .. math.floor(v / raw + 0.5) .. "x a loose copy)|r") or ""))
       end
     end
-    self.rays:SetShown(g >= 10); self.rays:SetVertexColor(1, 0.85, 0.45, g >= 10 and 0.55 or 0)
-    if RG.ArcadeSound then RG.ArcadeSound(g >= 10 and "best" or (g >= 8 and "reward" or "pick")) end
+    self.rainbow = RG.ArcadeIsPrismatic and RG.ArcadeIsPrismatic(cardOf(self.rec.key), self.rec.f) or false   -- (a Prismatic: rainbow rays, its own sound)
+    self.rays:SetShown(g >= 10 or self.rainbow); self.rays:SetVertexColor(1, 0.85, 0.45, (g >= 10 or self.rainbow) and 0.55 or 0)
+    if RG.ArcadeSound then RG.ArcadeSound(self.rainbow and "prismatic" or (g >= 10 and "best" or (g >= 8 and "reward" or "pick"))) end
     if RG.ArcadeFx and g >= 10 then pcall(RG.ArcadeFx, "best") end
     local more = (not self.opts.demo) and #RG.ArcadeGradeState().back or 0
     local cert = self.rec.id
@@ -1093,6 +1097,7 @@ function RG.ArcadeGradePlay(rec, s, opts)
   rv:SetScript("OnUpdate", function(self, dt)
     if not self.stage or self.stage == "final" then
       if self.rays:IsShown() and self.rays.SetRotation then self.rot = ((self.rot or 0) + dt * 0.15) % 6.2832; self.rays:SetRotation(self.rot) end
+      if self.rainbow and RG.ArcadeHue and self.rays:IsShown() then self.hue = ((self.hue or 0) + dt * 0.25) % 1; local hr, hg, hb = RG.ArcadeHue(self.hue); self.rays:SetVertexColor(0.4 + hr * 0.6, 0.4 + hg * 0.6, 0.4 + hb * 0.6, 0.6) end
       return
     end
     dt = dt * (self.fast and 3 or 1)
