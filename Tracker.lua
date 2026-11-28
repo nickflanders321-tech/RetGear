@@ -241,10 +241,27 @@ local function currentEntry()
       end
       return r._zoneOf == here
     end
+    -- (an entry below your level counts only while it has a quest left that isn't grey: the Barrens' level 12 leg,
+    -- with only Wenikee Boltbucket's level 14 chain left, isn't where to send a level 25 who has done the level 18 one)
+    local function worthIt(r)
+      if lvl <= r.to then return true end
+      local sq = RG.STEP_QUESTS and RG.STEP_QUESTS[r.zone .. "|" .. r.from]
+      if not (sq and RG.QDATA) then return true end
+      local isDone = RG.QuestDone or function() return false end
+      for i, ids in pairs(sq) do
+        if not RG.StepIsDone(r, i) then
+          for _, id in ipairs(ids) do
+            local d = RG.QDATA[id]
+            if d and not isDone(id) and not (RG.QuestIsGrey and RG.QuestIsGrey(d.l)) then return true end
+          end
+        end
+      end
+      return false
+    end
     local best, bestD, done
     for _, r in ipairs(RG.ROUTE) do
       if r.kind == "zone" and (r.zone == here or onMap(r)) then
-        if open(r) then
+        if open(r) and worthIt(r) then
           local d = (lvl < r.from - 1 and (r.from - 1 - lvl)) or (lvl > r.to and (lvl - r.to)) or 0
           if not best or d < bestD then best, bestD = r, d end
         end
@@ -1438,10 +1455,10 @@ function RG.RefreshTracker()
         local rest = {}
         -- (the zone's: under its heading in your quest log, or given or handed in there)
         local function ofZone(q)
-          if q.zone == r.zone then return true end
+          if RG.ZoneIs(q.zone, r.zone) then return true end
           local qd = q.id and RG.QDATA and RG.QDATA[q.id]
           if not (qd and RG.MapZone) then return false end
-          return (qd.s and RG.MapZone(qd.s[1]) == r.zone) or (qd.e and RG.MapZone(qd.e[1]) == r.zone) or false
+          return (qd.s and RG.ZoneIs(RG.MapZone(qd.s[1]), r.zone)) or (qd.e and RG.ZoneIs(RG.MapZone(qd.e[1]), r.zone)) or false
         end
         for _, q in ipairs(quests) do
           if ofZone(q) and not inPlan[q.title] and not q.failed and not (RG.DungeonQuestHidden and RG.DungeonQuestHidden(q.id, q.zone)) then
@@ -1449,10 +1466,10 @@ function RG.RefreshTracker()
             if q.complete then
               local qd = q.id and RG.QDATA and RG.QDATA[q.id]
               local ez = qd and qd.e and RG.MapZone and RG.MapZone(qd.e[1])
-              why = "hand in" .. ((ez and ez ~= r.zone) and (" in " .. ez) or "")
+              why = "hand in" .. ((ez and not RG.ZoneIs(ez, r.zone)) and (" in " .. ez) or "")
             else
               local z = spotZone[q.title]
-              if z and z ~= r.zone then why = "in " .. z
+              if z and not RG.ZoneIs(z, r.zone) then why = "in " .. z
               elseif z == nil then
                 local rep = false
                 for _, o in ipairs(q.objs or {}) do if o.type == "reputation" and not o.finished then rep = true end end

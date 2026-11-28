@@ -507,18 +507,29 @@ local function availableQuests()
   end
   local lvl = UnitLevel("player")
   -- only the quests in your level window are looked at (about a tenth of the table), through an index by quest level
+  -- (where it's taken: its giver, or an object that's always there to click — Fetid Corruption, from a Corrupted Growth
+  -- on a tree in Mount Hyjal, no NPC's)
+  local function startOf(d)
+    if d.s then return d.s end
+    local si = d.si
+    if si and si[1] == "o" and si[5] == 1 and si[4] and si[4][1] then
+      local p = si[4][1]
+      return { p[1], p[2], p[3], si[2] or "" }
+    end
+  end
   if not byLevel or byLevelOf ~= RG.QDATA then
     byLevel, byLevelOf, entryOf = {}, RG.QDATA, {}
     for id, d in pairs(RG.QDATA) do
-      if d.s and d.n then local l = d.l or 1; byLevel[l] = byLevel[l] or {}; byLevel[l][#byLevel[l] + 1] = id end
+      if d.n and startOf(d) then local l = d.l or 1; byLevel[l] = byLevel[l] or {}; byLevel[l][#byLevel[l] + 1] = id end
     end
   end
   for L = lvl - 5, lvl + 3 do for _, id in ipairs(byLevel[L] or {}) do local d = RG.QDATA[id]
-    if d and d.s and d.n and lvl >= (d.r or 1) and not inLog[id] and not done(id) and RG.QuestForMe(d) then
+    local st = d and startOf(d)
+    if st and d.n and lvl >= (d.r or 1) and not inLog[id] and not done(id) and RG.QuestForMe(d) then
       if not RG.QuestBlocked(id, d, done, logged, true) then
         -- the entry for a quest never changes, so it is made once and reused (rebuilding the list made ~40 KB of garbage)
         local e = entryOf[id]
-        if not e then e = { id = id, name = d.n, lvl = d.l, giver = d.s[4], wp = { d.s[1], d.s[2], d.s[3], d.s[4] ~= "" and d.s[4] or d.n } }; entryOf[id] = e end
+        if not e then e = { id = id, name = d.n, lvl = d.l, giver = st[4], wp = { st[1], st[2], st[3], st[4] ~= "" and st[4] or d.n } }; entryOf[id] = e end
         list[#list + 1] = e
       end
     end
@@ -628,7 +639,11 @@ function RG.IgnoreQuest(id) if id and RG.db then RG.db.ignoredQuests = RG.db.ign
 -- Nearest few quest givers with something for you, on your continent.
 function RG.NearbyNewQuests(max, valued)
   -- (on beside Questie too: the guide picks which to pick up on the way, which Questie's map marks don't)
-  if not RG.Opt("newQuests") then return {} end
+  -- (the plan's own pick, valued, goes on beside Questie: that setting steps back only from listing them, which
+  -- Questie does too. It stops only when you turned it off yourself)
+  if valued then
+    if RG.db and RG.db.newQuests == false then return {} end
+  elseif not RG.Opt("newQuests") then return {} end
   local c, px, py = playerWorld()
   if not c then return {} end
   local out = {}
@@ -672,7 +687,7 @@ function RG.NearbyNewQuests(max, valued)
   end
   table.sort(out, function(a, b) if a.score ~= b.score then return a.score > b.score end return a.dist < b.dist end)
   if valued then   -- the planner only wants quests worth walking to
-    for i = #out, 1, -1 do if out[i].rank == 0 then table.remove(out, i) end end
+    for i = #out, 1, -1 do if out[i].rank == 0 and RG.GreyChain(out[i].id) then table.remove(out, i) end end
   end
   for i = #out, (max or 2) + 1, -1 do out[i] = nil end
   return out
@@ -713,6 +728,18 @@ end
 function RG.QuestIsGrey(level)
   if not level or level <= 0 then return false end
   return RG.QuestColor(level) == "|cff808080"
+end
+-- Is a quest grey, and the rest of its chain too? (Wenikee Boltbucket, level 14, isn't worth leaving out: it opens Rilli
+-- Greasygob and the Samophlange Manual further on)
+function RG.GreyChain(id)
+  local n = 0
+  while id and n < 8 do
+    local d = RG.QDATA and RG.QDATA[id]
+    if not d then return true end
+    if not RG.QuestIsGrey(d.l) then return false end
+    id, n = d.nx, n + 1
+  end
+  return true
 end
 -- "[30]" in the quest's color.
 function RG.LevelTag(level)

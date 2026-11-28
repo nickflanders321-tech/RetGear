@@ -117,7 +117,14 @@ function Z.run(W, Wd, RG, opts, Inv, I)
     end
     local v = { avail = {}, ready = {}, level = me.level, map = S.map, x = S.x, y = S.y, name = prev and prev.name }
     for _, q in ipairs(byGiver[npc] or {}) do if Wd.canAccept(q) then v.avail[q] = true end end
-    for _, q in ipairs(byFinisher[npc] or {}) do local e = Wd.entry(q); if e and complete(e) then v.ready[q] = true end end
+    -- (ready: its objectives done, and what it asks you to bring in your bags: Back to the Grind's goods from the auction house)
+    local function brought(q)
+      for _, b in ipairs((RG.QDATA[q] or {}).br or {}) do
+        if (W.G.GetItemCount and W.G.GetItemCount(b[1]) or 0) < (b[2] or 1) then return false end
+      end
+      return true
+    end
+    for _, q in ipairs(byFinisher[npc] or {}) do local e = Wd.entry(q); if e and complete(e) and brought(q) then v.ready[q] = true end end
     local d = RG.QDATA[id]
     v.name = v.name or (d and ((d.s and d.s[5] == npc and d.s[4]) or (d.e and d.e[5] == npc and d.e[4]))) or ("NPC " .. npc)
     -- (both done on this visit: what's left is what it could still have done here)
@@ -130,13 +137,13 @@ function Z.run(W, Wd, RG, opts, Inv, I)
   RG.SetZonePick(zone)
   wait(1)
   local r = RG.CurrentRouteEntry and RG.CurrentRouteEntry()
-  if not (r and r.zone == zone) then
+  if not (r and RG.ZoneIs(zone, r.zone)) then
     problem("zone", "Zone quests for " .. zone .. " found no route entry (it follows " .. tostring(r and r.zone) .. ")", "start")
     R.endLevel = me.level
     return R
   end
   for _, rr in ipairs(RG.ROUTE or {}) do
-    if rr.zone == zone then
+    if RG.ZoneIs(zone, rr.zone) then
       for _, ids in pairs((RG.STEP_QUESTS or {})[rr.zone .. "|" .. rr.from] or {}) do
         for _, id in ipairs(ids) do
           local d = RG.QDATA[id]
@@ -148,6 +155,36 @@ function Z.run(W, Wd, RG, opts, Inv, I)
         end
       end
     end
+  end
+  -- --prereqs: what the zone's quests need first from elsewhere is done, as for a player coming in on the route
+  -- (Shen'dralas opens with Desolace's chains: Ongeku before Uthek the Wise's Valley of Bones)
+  if opts.prereqs then
+    local marked = 0
+    local function mark(id, depth)
+      local d = RG.QDATA[id]
+      if not d or depth > 12 then return end
+      local function pre(p)
+        if zoneIds[p] or S.done[p] then return end
+        S.done[p] = true; marked = marked + 1
+        mark(p, depth + 1)
+      end
+      for _, p in ipairs(d.pg or {}) do pre(p) end
+      if d.ps and #d.ps > 0 then
+        local any
+        for _, p in ipairs(d.ps) do if zoneIds[p] or S.done[p] then any = true end end
+        if not any then
+          local pick = d.ps[1]
+          for _, p in ipairs(d.ps) do local pd = RG.QDATA[p]; if pd and (not RG.QuestForMe or RG.QuestForMe(pd)) then pick = p break end end
+          pre(pick)
+        end
+      end
+    end
+    local ids = {}
+    for id in pairs(zoneIds) do ids[#ids + 1] = id end
+    table.sort(ids)
+    for _, id in ipairs(ids) do mark(id, 0) end
+    note("counts " .. marked .. " quests from elsewhere as done (--prereqs)")
+    W.fire("QUEST_LOG_UPDATE")
   end
   local start = RG.StepWaypoint and RG.StepWaypoint(r, 1)
   if start then Wd.setPos(start[1], start[2] / 100, start[3] / 100); wait(5) end
@@ -226,6 +263,17 @@ function Z.run(W, Wd, RG, opts, Inv, I)
         else problem("pickup", "the card says pick up " .. qname(it.id) .. ", but the game says: " .. tostring(why), where) end
         wait(3)
       elseif it.act == "turnin" then
+        local d = RG.QDATA[it.id]
+        if not e and d and d.bi and RG.HasBringItems and RG.HasBringItems(d) then
+          -- a quest you take by handing in its items (Salve via Hunting): talking to the giver takes it and hands it
+          -- in at once, the items out of your bags
+          walk(obj.wp)
+          if Wd.accept(it.id) then
+            e = Wd.entry(it.id)
+            if e then for _, o in ipairs(e.objs) do o.have = o.need end end
+            for _, b in ipairs(d.bi) do if Inv and Inv.remove then Inv.remove(b[1], b[2]) end end
+          end
+        end
         if not e then
           problem("card", "the card heads with handing in " .. qname(it.id) .. ", which isn't in the quest log", where)
         elseif not complete(e) then
@@ -243,12 +291,34 @@ function Z.run(W, Wd, RG, opts, Inv, I)
         wait(3)
       else
         -- an objective (or items to bring): work on it where the card says
-        if not e then
+        local farm = not e and RG.BringFarmable and RG.BringFarmable(RG.QDATA[it.id])
+        if farm then
+          -- items to collect for a quest you take by handing them in (Salve via Hunting): the world gives them where
+          -- they drop, as a player killing there would get them
+          walk(obj.wp)
+          for _, f in ipairs(farm) do
+            if Inv then Inv.add(f.item, f.need) end
+            S.stats.kills = S.stats.kills + f.need
+          end
+          note("collects the items for " .. qname(it.id))
+          wait(60)
+        elseif not e then
           problem("card", "the card heads with working on " .. qname(it.id) .. ", which isn't in the quest log", where)
           if obj.stop and RG.SkipStop then RG.SkipStop(obj.stop) end
         else
           walk(obj.wp)
-          local moved, secs = Wd.work(it.id)
+          local moved, secs = 0, 0
+          -- (items to buy: from the vendor or the auction house the card sends you to)
+          if tostring(it.label):match("^Buy ") then
+            moved, secs = Wd.buy(it.id, it.label), 30
+            -- (what it asks you to bring, which the guide counts in your bags: Zesty Clam Meat for Clamlette Surprise)
+            for _, b in ipairs((RG.QDATA[it.id] or {}).br or {}) do
+              local name = W.G.GetItemInfo and W.G.GetItemInfo(b[1])
+              if Inv and Inv.add and (not name or tostring(it.label):find(name, 1, true)) then Inv.add(b[1], b[2]); moved = moved + 1 end
+            end
+            if moved > 0 then note("buys " .. tostring(it.label):gsub("^Buy ", "")) end
+          end
+          if moved == 0 then moved, secs = Wd.work(it.id) end
           if moved == 0 then
             local sp = Wd.objectiveSpot(it.id)
             if sp then
@@ -263,7 +333,10 @@ function Z.run(W, Wd, RG, opts, Inv, I)
       end
     elseif obj.kind == "route" and obj.act == "doing" and obj.id then
       -- a quest in the log the card has no place for: the world's own spot, if it has one
-      problem("no-spot", "the card has no place for " .. qname(obj.id) .. (obj.wp and " beyond the game's map area" or ""), where)
+      -- (a dungeon quest, done inside: the card shows the quest log's words for it, which is all there is: Zapper Fuel's
+      -- Atal'ai Haze, in the Sunken Temple)
+      if RG.IsDungeonQuest and RG.IsDungeonQuest(obj.id) then note("the card shows " .. qname(obj.id) .. ", done in a dungeon")
+      else problem("no-spot", "the card has no place for " .. qname(obj.id) .. (obj.wp and " beyond the game's map area" or ""), where) end
       local sp = Wd.objectiveSpot(obj.id) or obj.wp
       walk(sp)
       local moved, secs = Wd.work(obj.id)
@@ -285,8 +358,16 @@ function Z.run(W, Wd, RG, opts, Inv, I)
         local key = r.zone .. "|" .. r.from
         local i = tonumber(tostring(obj.key):match("#(%d+)$"))
         for _, l in ipairs(i and RG.StepQuestLines(r, i) or {}) do lines[#lines + 1] = l.act .. " " .. tostring(l.name) .. (l.npc and (" (" .. tostring(l.npc) .. ")") or "") end
+        -- (all that's left waits for a level the bot hasn't reached: the zone is done for now, and the harness's made-up
+        -- XP is the likelier reason it isn't higher)
+        local onlyLevel = #lines > 0
+        for _, l in ipairs(i and RG.StepQuestLines(r, i) or {}) do
+          local need = l.act == "later" and tonumber(tostring(l.npc):match("^at level (%d+)"))
+          if not (need and need > me.level) then onlyLevel = false end
+        end
         ended = "the card says " .. tostring(obj.text) .. " (" .. key .. " step " .. tostring(i) .. "), and there's nothing to do there: " .. table.concat(lines, "; ")
-        problem("dead-end", ended, "at " .. tostring(Wd.mapName(S.map)) .. " " .. string.format("%.1f, %.1f", S.x * 100, S.y * 100))
+        if onlyLevel then ended = "done for now at level " .. me.level .. ": " .. table.concat(lines, "; ")
+        else problem("dead-end", ended, "at " .. tostring(Wd.mapName(S.map)) .. " " .. string.format("%.1f, %.1f", S.x * 100, S.y * 100)) end
         break
       end
       wait(5)
@@ -311,7 +392,7 @@ function Z.run(W, Wd, RG, opts, Inv, I)
   -- (what the guide's own step says about each: its line for the quest, and whether the step counts as done)
   local guideSays = {}
   for _, rr in ipairs(RG.ROUTE or {}) do
-    if rr.zone == zone then
+    if RG.ZoneIs(zone, rr.zone) then
       local key = rr.zone .. "|" .. rr.from
       for i, qids in pairs((RG.STEP_QUESTS or {})[key] or {}) do
         local lines = RG.StepQuestLines(rr, i) or {}

@@ -223,6 +223,13 @@ local function questFollowers(id)
   return followers[id] or {}
 end
 
+-- quests handed in this session, for a couple of minutes (buildTasks: what they open on the spot)
+local recentTurnIns = {}
+if CreateFrame then
+  local f = CreateFrame("Frame")
+  pcall(f.RegisterEvent, f, "QUEST_TURNED_IN")
+  f:SetScript("OnEvent", function(_, _, qid) local d = qid and RG.QDATA and RG.QDATA[qid]; if d then recentTurnIns[qid] = d end end)
+end
 local objGroups   -- (see buildTasks)
 local ptCache, ptN = {}, 0   -- spot -> its point in world coordinates (a spot never moves); emptied now and then (the game's Lua can't drop entries whose value points back at the key)
 local function buildTasks()
@@ -233,13 +240,22 @@ local function buildTasks()
   local quests = RG.MyQuests and RG.MyQuests() or {}
   local byTitle = {}
   for _, q in ipairs(quests) do byTitle[q.title] = q end
+  -- (that quest in your log: by its ID when both have one, as two quests can share a title — Valley of Bones is
+  -- Uthek the Wise's for the Gelkis and Warug's for the Magram)
+  local logIds = {}
+  for _, q in ipairs(quests) do if q.id then logIds[q.id] = true end end
+  local function logged(id, title)
+    if id and logIds[id] then return true end
+    local q = byTitle[title]
+    return q ~= nil and (not (q.id and id) or q.id == id)
+  end
   -- what the tracker follows decides what the plan may pick (Smart.lua):
   --   zone quests: only what's in that zone (the arrow never leaves it); the guide: only the quests of the step the
   --   tracker shows you're on, so the current step and the route agree (a zone of hand-written steps, with no quest
   --   list: all of yours); your quest log: only your quests
   local mode = RG.RouteMode and RG.RouteMode() or "log"
   local zoneName = mode == "zone" and RG.FollowZone and RG.FollowZone() or nil
-  local function inZone(wp) return not zoneName or (wp and RG.MapZone and RG.MapZone(wp[1]) == zoneName) end
+  local function inZone(wp) return not zoneName or (wp and RG.MapZone and RG.ZoneIs(RG.MapZone(wp[1]), zoneName)) end
   local routeIds
   if mode == "guide" then
     local r0 = RG.CurrentRouteEntry and RG.CurrentRouteEntry()
@@ -282,6 +298,25 @@ local function buildTasks()
       seen[id] = true
       for _, f in ipairs(questFollowers(id)) do
         if tripIds[f] and not seen[f] and touchesZone(f, seen) then yes = true break end
+      end
+    end
+    -- (or ends a storyline of the zone: Mission Accomplished! at the Bulwark, on Tirisfal's map, after Western
+    -- Plaguelands' Scourge Cauldrons. Not one with nothing before it here: Notarized Claim, in Undercity)
+    if not yes then
+      seen = seen or {}
+      seen[id] = true
+      local before = {}
+      for _, p in ipairs(d.pg or {}) do before[#before + 1] = p end
+      for _, p in ipairs(d.ps or {}) do before[#before + 1] = p end
+      for _, p in ipairs(before) do
+        local pd = RG.QDATA[p]
+        if pd and not seen[p] then
+          seen[p] = true
+          local here = (pd.s and inZone(pd.s)) or (pd.e and pd.e[1] and inZone(pd.e)) or false
+          for _, sp in ipairs(not here and pd.si and pd.si[4] or {}) do if inZone(sp) then here = true break end end
+          for _, o in ipairs(not here and pd.o or {}) do for _, sp in ipairs(o[4] or {}) do if inZone(sp) then here = true break end end end
+          if here then yes = true break end
+        end
       end
     end
     touchMemo[id] = yes
@@ -356,12 +391,11 @@ local function buildTasks()
     else
       elsewhere = elsewhere + 1
       -- (zone quests, away on a trip to another continent: the zone's objectives are still to do, back there)
-      -- (and the zone's own quest whose rest is all out of it, objectives and hand-in: Wake Memories, from Mount Hyjal,
-      -- at Lake Everstill. One handed in back here, its mobs elsewhere, waits under the steps for when you're there:
-      -- Wild Guardians, from Felwood, its owlbeasts in Winterspring)
-      local qd = q and q.id and RG.QDATA[q.id]
-      local awayAll = q and q.id and tripIds and tripIds[q.id] and not (qd and qd.e and qd.e[1] and inZone(qd.e))
-      if g.wp0 and (prep or (tripIds and (inZone(g.wp0) or awayAll))) then
+      -- (and the zone's own quest whose objectives are all out of it: a trip, whether it's handed in out there or back
+      -- here. Wake Memories, from Mount Hyjal, at Lake Everstill; Wild Guardians, from Felwood, its owlbeasts in
+      -- Winterspring, which the route only lists in Felwood)
+      local away = q and q.id and tripIds and tripIds[q.id]
+      if g.wp0 and (prep or (tripIds and (inZone(g.wp0) or away))) then
         offOf[g.quest] = true
         off[#off + 1] = { act = "doing", title = g.quest, id = q and q.id, label = g.label, wp = g.wp0, level = q and q.level, group = q and q.group, have = g.have, need = g.need, okind = g.okind }
       end
@@ -434,7 +468,7 @@ local function buildTasks()
       if i == cur or not RG.StepIsDone(r, i) then
         for _, l in ipairs(RG.StepQuestLines(r, i, quests) or {}) do
           -- (and a quest you hand in as you take it, its items in your bags: Salve via Hunting)
-          if (l.act == "pickup" or l.bi) and l.wp and not picked[l.id] and not byTitle[l.name] and inZone(l.wp) then
+          if (l.act == "pickup" or l.bi) and l.wp and not picked[l.id] and not logged(l.id, l.name) and inZone(l.wp) then
             local p = pt(l.wp)
             if p then picked[l.id] = true; tasks[#tasks + 1] = { act = l.bi and "turnin" or "pickup", title = l.name, id = l.id, label = l.npc, pts = { p }, level = l.level }
             elseif tripIds then
@@ -442,7 +476,7 @@ local function buildTasks()
               picked[l.id] = true
               off[#off + 1] = { act = l.bi and "turnin" or "pickup", title = l.name, id = l.id, label = l.npc, wp = l.wp, level = l.level, step = i }
             end
-          elseif (l.act == "pickup" or l.bi) and l.wp and tripIds and not picked[l.id] and not byTitle[l.name] and touchesZone(l.id) then
+          elseif (l.act == "pickup" or l.bi) and l.wp and tripIds and not picked[l.id] and not logged(l.id, l.name) and touchesZone(l.id) then
             -- (the zone's quest from a giver outside it: a trip. Not one done wholly outside it, which the route only
             -- lists here because it passes by: Halt the Hail, from Umaron Stragarelm in Everlook, is Winterspring's)
             picked[l.id] = true
@@ -503,7 +537,7 @@ local function buildTasks()
       if i == cur or not RG.StepIsDone(r, i) then
         for _, id in ipairs(sq[i] or {}) do
           local d = RG.QDATA and RG.QDATA[id]
-          if d and d.s and not d.rep and not have[id] and not byTitle[d.n] and not isDone(id)
+          if d and d.s and not d.rep and not have[id] and not logged(id, d.n) and not isDone(id)
             and (not RG.QuestForMe or RG.QuestForMe(d)) and not (RG.HideProfQuest and RG.HideProfQuest(id))
             and not (RG.QuestIsGrey and RG.QuestIsGrey(d.l)) then
             local swp = { d.s[1], d.s[2], d.s[3], d.s[4] ~= "" and d.s[4] or d.n }
@@ -527,7 +561,7 @@ local function buildTasks()
   -- the dungeon's chains: their quests to pick up
   if prep then
     for _, pk in ipairs(prep.pickups) do
-      if not byTitle[pk.name] then
+      if not logged(pk.id, pk.name) then
         local p = pt(pk.wp)
         if p then tasks[#tasks + 1] = { act = "pickup", title = pk.name, id = pk.id, label = pk.label, pts = { p }, level = pk.level }
         else off[#off + 1] = { act = "pickup", title = pk.name, id = pk.id, label = pk.label, wp = pk.wp, level = pk.level } end
@@ -537,13 +571,13 @@ local function buildTasks()
   -- worthwhile quests just around you, even when the route has not reached them yet (not for the guide, which keeps to
   -- its route, nor for your quest log, which keeps to what you have)
   if mode ~= "prep" and (mode == "zone" or not opt("routeGuide")) then
-  if RG.Opt("newQuests") and RG.NearbyNewQuests then
+  if not (RG.db and RG.db.newQuests == false) and RG.NearbyNewQuests then
     local have = {}
     for _, t in ipairs(tasks) do have[t.title] = true end
     local added = 0
     for _, q in ipairs(RG.NearbyNewQuests(6, true)) do
       if added >= 3 then break end
-      if not have[q.name] and not byTitle[q.name] and (q.dist or 99999) <= 900 then
+      if not have[q.name] and not logged(q.id, q.name) and (q.dist or 99999) <= 900 then
         local p = pt(q.wp)
         if p and inZone(q.wp) and not (RG.DungeonQuestHidden and RG.DungeonQuestHidden(q.id)) then tasks[#tasks + 1] = { act = "pickup", title = q.name, id = q.id, label = q.giver, pts = { p }, level = q.lvl }; have[q.name] = true; added = added + 1 end
       end
@@ -560,12 +594,14 @@ local function buildTasks()
     for _, t in ipairs(tasks) do if t.id then have[t.id] = true end end
     local isDone = RG.QuestDone or function() return false end
     local added = 0
+    -- (a grey quest is left out, unless what it leads to isn't: RG.GreyChain)
+    local greyChain = RG.GreyChain or function() return false end
     local function chainFrom(t, depth, opened)
       local _, _, list = chainNear(t.id)
       for _, f in ipairs(list) do
         local d = RG.QDATA[f]
-        if added < CHAIN_MAX and d and not have[f] and not byTitle[d.n] and not isDone(f) and not d.rep and wanted(nil, f, d.n)
-          and not (RG.HideProfQuest and RG.HideProfQuest(f)) and not (RG.QuestIsGrey and RG.QuestIsGrey(d.l)) then
+        if added < CHAIN_MAX and d and not have[f] and not logged(f, d.n) and not isDone(f) and not d.rep and wanted(nil, f, d.n)
+          and not (RG.HideProfQuest and RG.HideProfQuest(f)) and not greyChain(f) then
           -- (it may wait only on quests of this chain: the one handed in here, and the ones before it in the plan)
           opened[t.id] = true
           local why = RG.QuestBlocked and RG.QuestBlocked(f, d, function(q) return opened[q] or isDone(q) end, nil, true)
@@ -603,6 +639,19 @@ local function buildTasks()
     local hand = {}
     for _, t in ipairs(tasks) do if t.act == "turnin" and t.id and not t.chain then hand[#hand + 1] = t end end
     for _, t in ipairs(hand) do chainFrom(t, 1, {}) end
+    -- (and what one you've just handed in opens there: once Samophlange is handed in to Sputtervalve, his Wenikee
+    -- Boltbucket is no hand-in's next quest any more, and too low for the quests-nearby list, so it was left for a trip back)
+    if RG.TurnedInAt and GetTime then
+      local now = GetTime()
+      for id, d in pairs(recentTurnIns) do
+        local at = RG.TurnedInAt(id)
+        if not at or now - at > 120 then recentTurnIns[id] = nil
+        elseif d.e and d.e[1] then
+          local p = pt({ d.e[1], d.e[2], d.e[3] })
+          if p then chainFrom({ act = "turnin", id = id, pts = { p }, done = true }, 1, {}) end
+        end
+      end
+    end
   end
   return tasks, elsewhere, c, px, py, (prep or tripIds) and off or nil, tripIds ~= nil
 end
@@ -963,6 +1012,41 @@ local function planFromTasks(tasks, px, py)
       if a.act ~= b.act then return ACT_RANK[a.act] < ACT_RANK[b.act] end
       return (a.title or "") < (b.title or "")
     end)
+    -- (the hand-ins and pick-ups of a stop in walking order, each quest giver's together: a stop takes in everyone within
+    -- R_NEAR yards, and Gadgetzan's givers in the order of their quests' titles had you leave Chief Engineer Bilgewhizzle
+    -- with Wastewander Justice still on offer, to come back for it)
+    if #items > 2 then
+      local spots, order2, rest = {}, {}, {}
+      for _, it in ipairs(items) do
+        if it.act == "doing" then rest[#rest + 1] = it
+        else
+          local best, bd
+          for _, p in ipairs(it.pts) do
+            local pd = dist(bestPt.x, bestPt.y, p.x, p.y)
+            if not bd or pd < bd then best, bd = p, pd end
+          end
+          local sp
+          for _, s in ipairs(spots) do if best and dist(s.x, s.y, best.x, best.y) <= 5 then sp = s break end end
+          if not sp then sp = { x = best and best.x or bestPt.x, y = best and best.y or bestPt.y, items = {} }; spots[#spots + 1] = sp end
+          sp.items[#sp.items + 1] = it
+        end
+      end
+      if #spots > 1 then
+        local x0, y0 = cx, cy
+        while #spots > 0 do
+          local bi, bd
+          for i, s in ipairs(spots) do
+            local sd = dist(x0, y0, s.x, s.y)
+            if not bd or sd < bd then bi, bd = i, sd end
+          end
+          local s = table.remove(spots, bi)
+          for _, it in ipairs(s.items) do order2[#order2 + 1] = it end
+          x0, y0 = s.x, s.y
+        end
+        for _, it in ipairs(rest) do order2[#order2 + 1] = it end
+        items = order2
+      end
+    end
     local d = dist(cx, cy, bestPt.x, bestPt.y)
     total = total + d
     stops[#stops + 1] = { items = items, x = bestPt.x, y = bestPt.y, wp = bestPt.wp, dist = d, pd = dist(px, py, bestPt.x, bestPt.y), act = items[1].act, key = taskKey(items[1]) }
@@ -1205,7 +1289,7 @@ local function shoppingStop()
   RG.db.shopDone = RG.db.shopDone or {}
   if RG.db.shopDone[key] then return nil end
   local map = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
-  if map and RG.MapZone and RG.MapZone(map) == r.zone then RG.db.shopDone[key] = true; return nil end
+  if map and RG.MapZone and RG.ZoneIs(RG.MapZone(map), r.zone) then RG.db.shopDone[key] = true; return nil end
   local list = RG.BringList(r)
   if #list == 0 then return nil end
   local fac = ((UnitFactionGroup and UnitFactionGroup("player")) or ""):sub(1, 1)
@@ -1236,7 +1320,7 @@ local function buildObjective()
     -- zone quests, away on a trip: what the trips have in the zone you're in comes first, before going back (Praise, picked
     -- up in Thousand Needles, then Lifted by Legacy at the same carving, not a flight to Mount Hyjal and back)
     local here = trips and RG.ZoneName and RG.ZoneName()
-    if here and RG.FollowZone and here ~= RG.FollowZone() and RG.MapZone then
+    if here and RG.FollowZone and not RG.ZoneIs(here, RG.FollowZone()) and RG.MapZone then
       -- (and when all the zone has waiting is hand-ins, the other trips too, so you go back once: Thousand Needles, then
       -- Undercity and Redridge, then Mount Hyjal for Praise and Grain of Memory together. Something to do there, such as
       -- Crate Expectations' shipment that expires, takes you back first.)
@@ -1318,13 +1402,23 @@ local function buildObjective()
   -- a moment, and walking past Velician with The Dying God on offer to come back later is the trip the guide is for.
   -- Your pick isn't dropped: once it's done, the guide goes back to it.
   local grab
+  -- (how far the quest giver is, not the stop: a stop's spot is one of its tasks', and Senior Surveyor Fizzledowser,
+  -- with Noxious Lair Investigation on offer as you hand in Gadgetzan Water Survey, is in Sprinkle's stop 68 yards off)
+  -- (the nearest of them: Selling Fish from Dockmaster Baren, where you stand, before Gath'Ilzogg's poster 44 yards off)
+  local grabD
   for i, s in ipairs(stops) do
-    if s.pd and s.pd <= GRAB_YD then
+    if s.pd and s.pd <= GRAB_YD + R_NEAR then
       for _, it in ipairs(s.items) do
-        if (it.act == "pickup" or it.act == "turnin") and not it.deps and not it._sk then grab = i break end
+        if (it.act == "pickup" or it.act == "turnin") and not it.deps and not it._sk then
+          local d = (not it.pts and s.pd <= GRAB_YD) and s.pd or nil
+          for _, p in ipairs(px and it.pts or {}) do
+            local pd = dist(px, py, p.x, p.y)
+            if pd <= GRAB_YD and (not d or pd < d) then d = pd end
+          end
+          if d and (not grabD or d < grabD) then grab, grabD = i, d end
+        end
       end
     end
-    if grab then break end
   end
   -- The grabbed stop is the first step, in the plan's list too: what can be done there now moves to the top as a stop
   -- of its own, and the rest (a hand-in still waiting on its objectives: Twisted Tools at Toron Rockhoof, while Cult
@@ -1334,6 +1428,17 @@ local function buildObjective()
     local now, later = {}, {}
     for _, it in ipairs(s.items) do
       if it.act ~= "doing" and not it.deps then now[#now + 1] = it else later[#later + 1] = it end
+    end
+    -- (the one beside you first)
+    if px and #now > 1 then
+      local function near(it)
+        local bd = math.huge
+        for _, p in ipairs(it.pts or {}) do bd = math.min(bd, dist(px, py, p.x, p.y)) end
+        return bd
+      end
+      local nd = {}
+      for _, it in ipairs(now) do nd[it] = near(it) end
+      table.sort(now, function(a, b) if nd[a] ~= nd[b] then return nd[a] < nd[b] end return ACT_RANK[a.act] < ACT_RANK[b.act] end)
     end
     local top = { items = now, x = s.x, y = s.y, wp = s.wp, dist = s.pd, pd = s.pd, act = now[1].act, key = taskKey(now[1]) }
     if #later > 0 then
@@ -1384,6 +1489,19 @@ local function buildObjective()
     obj.key = "q:" .. s.key
     obj.stopKey = taskKey(it)
     obj.text, obj.wp, obj.dist, obj.stop = stopText(s), s.wp, s.pd, s
+    -- (the arrow at what heads the card: a stop takes in everything within R_NEAR yards, and its spot is one task's.
+    -- Pick up Divine Retribution from Kalaran Windblade, not What the Flux's plans 58 yards from him)
+    if it.pts and s.x and not (it.pts[1] and it.pts[1].wp == s.wp) then
+      local best, bd
+      for _, p in ipairs(it.pts) do
+        local d = dist(s.x, s.y, p.x, p.y)
+        if not bd or d < bd then best, bd = p, d end
+      end
+      if best and bd > 10 and best.wp then
+        obj.wp = best.wp
+        obj.dist = px and dist(px, py, best.x, best.y) or obj.dist
+      end
+    end
     obj.why = stopWhy(s)
     if grabbed then obj.why = "Right here: on your way  ·  " .. obj.why
     elseif worked then obj.working = true; obj.why = "You're working on it  ·  " .. obj.why
@@ -1456,7 +1574,14 @@ local function buildObjective()
         end
         -- (zone quests: a step out of the zone whose quests the plan left out, as they're done wholly elsewhere — Notarized
         -- Claim in Undercity, on Mount Hyjal's route — isn't a place to send you: the zone is done)
-        if wp and RG.RouteMode and RG.RouteMode() == "zone" and RG.MapZone and RG.FollowZone and RG.MapZone(wp[1]) ~= RG.FollowZone() then wp = nil end
+        if wp and RG.RouteMode and RG.RouteMode() == "zone" and RG.MapZone and RG.FollowZone and not RG.ZoneIs(RG.MapZone(wp[1]), RG.FollowZone()) then wp = nil end
+        -- (nor, in zone quests, one whose every quest waits on something first: a level, or a quest out of the zone —
+        -- The Lost Fragments at Theldurin the Lost, after Arathi's Myzrael chain. The tracker still lists the step)
+        if wp and RG.RouteMode and RG.RouteMode() == "zone" and #lines > 0 then
+          local waiting = true
+          for _, l in ipairs(lines) do if l.act ~= "later" then waiting = false break end end
+          if waiting then wp = nil end
+        end
         if wp then
           local place = steps[i]:gsub("|T.-|t", ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):match("^At (.-) %(") or wp[4] or r.zone
           obj.kind, obj.key = "route", "route:" .. r.zone .. "|" .. r.from .. "#" .. i

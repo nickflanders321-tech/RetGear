@@ -503,7 +503,15 @@ end
 
 -- Quests another race or class can never take (about a third of the quest table).
 function RG.PruneQuests()
-  if RG.KEEP_ALL_DATA or not RG.QDATA then return end
+  if not RG.QDATA then return end
+  -- a quest both sides' NPCs give (Theldurin the Lost: Gerrig Bonegrip in Ironforge, Zaruk in Hammerfall): yours gives it
+  local side = (RG.PLAYER_FACTION or ""):sub(1, 1)
+  for _, d in pairs(RG.QDATA) do
+    if d.sf then
+      for _, f in ipairs(d.sf) do if f[1] == side then d.s = { f[2], f[3], f[4], f[5], f[6] } end end
+    end
+  end
+  if RG.KEEP_ALL_DATA then return end
   for id, d in pairs(RG.QDATA) do
     if (d.ra and not d.ra:find(RG.RACE_LETTER, 1, true)) or (d.cl and not d.cl:find(RG.CLASS_LETTER, 1, true)) then RG.QDATA[id] = nil end
   end

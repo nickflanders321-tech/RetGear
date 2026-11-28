@@ -273,10 +273,30 @@ end
 
 -- Zone quests: the zone it follows. The one you picked (until you log out), else the one you're in. Second value:
 -- true when you picked it.
+-- Route entries that take in more than one of the game's zones (the Horde route's Western & Eastern Plaguelands)
+RG.ZONE_PARTS = { ["Western & Eastern Plaguelands"] = { "Western Plaguelands", "Eastern Plaguelands" } }
+-- Is z (a zone name, the game's) the zone f, or part of it?
+function RG.ZoneIs(z, f)
+  if z == nil or f == nil then return false end
+  if z == f then return true end
+  for _, n in ipairs(RG.ZONE_PARTS[f] or {}) do if n == z then return true end end
+  return false
+end
+-- (one of a route entry's zones, yours or picked: that entry's, so it plans both)
+local function wholeZone(z)
+  for whole, parts in pairs(RG.ZONE_PARTS) do
+    for _, n in ipairs(parts) do
+      if n == z then
+        for _, r in ipairs(RG.ROUTE or {}) do if r.zone == whole then return whole end end
+      end
+    end
+  end
+  return z
+end
 function RG.FollowZone()
   local p = RG.db and RG.db.zonePick
-  if p and p ~= "" then return p, true end
-  return RG.ZoneName and RG.ZoneName() or nil, false
+  if p and p ~= "" then return wholeZone(p), true end
+  return wholeZone(RG.ZoneName and RG.ZoneName() or nil), false
 end
 function RG.SetZonePick(zone)
   if zone == "" then zone = nil end

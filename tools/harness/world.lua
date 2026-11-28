@@ -253,6 +253,26 @@ function Wd.work(id)
   return moved, secs
 end
 
+-- Buy what a quest asks you to bring (the card's "Buy 10 Zesty Clam Meat at the auction house", "Buy Soothing Spices
+-- from Christoph Jeffcoat"), where the card says: the item objectives named in `what` are done. Returns how many moved.
+function Wd.buy(id, what)
+  local e = entry(id)
+  if not e or not what then return 0 end
+  local moved = 0
+  for _, o in ipairs(e.objs) do
+    if o.kind == "i" and o.have < o.need and what:find(o.label, 1, true) then
+      if Wd.hooks.objective then Wd.hooks.objective(e, o, o.need - o.have) end
+      o.have = o.need
+      moved = moved + 1
+      W.context = "UI_INFO_MESSAGE (" .. o.label .. ")"
+      fire("UI_INFO_MESSAGE", 0, string.format("%s: %d/%d", o.label, o.have, o.need))
+      fire("QUEST_WATCH_UPDATE", logIndex(id))
+      fire("QUEST_LOG_UPDATE"); fire("UNIT_QUEST_LOG_CHANGED", "player")
+    end
+  end
+  return moved
+end
+
 -- Hand in at the finisher: QUEST_PROGRESS, then QUEST_COMPLETE (the add-on may click through on its own).
 function Wd.handIn(id)
   local e, d = entry(id), Q[id]

@@ -15,5 +15,6 @@
   "92100": {"name": "Anywhere But Here", "chance": {"after_killing": ["Forgotten Soldier"]}, "src": ["in-game check, 2026-11-28: the Veteran of the Third War's body only turns up, now and then, after killing Forgotten Soldiers (offered after 2 kills)"]},
   "96979": {"name": "Sacred Refreshment", "minLevel": 56, "src": ["in-game check, 2026-11-28: Galvinquam Leafsyre doesn't offer it at level 55 (grey !)", "web search summary, 2026-11-28: 'you must be at least level 56'"]},
   "90854": {"name": "Leather for Inclement Weather", "unknown": "Zet'gan doesn't offer it yet (not after Blight No More or Feathers in Flight)", "src": ["in-game check, 2026-11-28: not offered after Blight No More, nor after Feathers in Flight (Head Scratcher comes next)", "Polestar guides/forever/50-60/mount-hyjal.guide: left out, one of the Horde's crafting deliveries"]},
+  "97001": {"name": "Sawyer's Legacy", "after": [97000], "src": ["in-game check, 2026-11-28: the Old Wardrobe doesn't offer it before Grain of Memory (Abigail Sawyer, Undercity) is done; Grain of Memory is handed in at the same wardrobe"]},
   "94504": {"name": "Barkskin Beginnings", "after": [93952], "rep": ["Barkskin Burrow", "Unfriendly"], "src": ["in-game check, 2026-11-28: Elder Mistpaw offers it at Unfriendly (Polestar's guide says Neutral)"]}
 }

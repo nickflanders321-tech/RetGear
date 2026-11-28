@@ -332,6 +332,12 @@ PS_SKIP = re.compile(r'in your bags|made by|bought|\bbuy\b|vendor|auction house|
 PS_BRING = re.compile(r'\s*(Bring|Obtain|Acquire|Deliver|Turn in|Earn|Gain)\b')
 PS_NOMAP = {1459, 1460, 1461}   # (the battlegrounds: Alterac Valley, Warsong Gulch, Arathi Basin)
 PS_DUNGEON = set()   # (the area IDs of dungeons and raids: their quests are done inside, where the arrow rests)
+DUNGEON_AREAS = set()   # (the same, whatever the arguments: for the objectives' mobs)
+for _m in re.finditer(r'^\s*\[(\d+)\]\s*=\s*\{"[^"]*",(\{[\d,]*\}|nil)', open(QDB + 'support/Forever/Zones/dungeons.lua', encoding='utf-8').read(), re.M):
+    DUNGEON_AREAS.add(int(_m.group(1)))
+    DUNGEON_AREAS |= {int(x) for x in re.findall(r'\d+', _m.group(2))}
+for _m in re.finditer(r'\[(\d+)\]\s*=\s*(\d+),\s*--\s*Referenced dungeon area', open(QDB + 'support/Forever/Zones/areaIdToUiMapId.lua').read()):
+    DUNGEON_AREAS.add(int(_m.group(1)))
 if GUIDES and os.path.isdir(GUIDES):
     dsrc = open(QDB + 'support/Forever/Zones/dungeons.lua', encoding='utf-8').read()
     for m in re.finditer(r'^\s*\[(\d+)\]\s*=\s*\{"[^"]*",(\{[\d,]*\}|nil)', dsrc, re.M):
@@ -451,6 +457,14 @@ for qid, q in sorted(D['quests'].items(), key=lambda kv: int(kv[0])):
         if known:
             best = max(known)
             npcs = sorted([n for n in npcs if ch[n] and ch[n] >= best * 0.35], key=lambda n: -ch[n]) + [n for n in npcs if not ch[n]]
+        # (and the ones in the quest's own zone before those elsewhere: Barbecued Buzzard Wings is the Badlands
+        # buzzards', though Tanaris's rocs drop the wing a little more often)
+        # (not for a quest filed under a dungeon: its own mobs are inside, with no spot outside. Red Silk Bandanas)
+        def home(n):
+            sp = at(D['npcs'].get(str(n)) or [], 2)
+            return isinstance(sp, dict) and str(zone) in sp
+        if zone in ui and zone not in DUNGEON_AREAS and any(home(n) for n in npcs):
+            npcs = [n for n in npcs if home(n)] + [n for n in npcs if not home(n)]
         srcs = [('npc', i) for i in npcs] + [('obj', i) for i in (at(it, 3) or [])]
         add('item', at(it, 1) or '?', srcs, thing=o[0], item=o[0])
     for o in map(L, at(objectives, 5) or []):          # kill credit (several mobs count)
@@ -505,6 +519,18 @@ for qid, q in sorted(D['quests'].items(), key=lambda kv: int(kv[0])):
         n, sp = spawns_of('npc', i)
         pts = rep_points(sp, zone, 1)
         if pts: start = (pts[0], n, i); break
+    # givers on both sides (Theldurin the Lost: Gerrig Bonegrip in Ironforge, Zaruk in Hammerfall): each side's own
+    # (sf), and the add-on makes yours the giver at load (Profile.lua)
+    sides = []
+    if givers:
+        gf = {i: (at(D['npcs'].get(str(i)) or [], 3) or 'AH') for i in givers}
+        if 'A' in gf.values() and 'H' in gf.values():
+            for side in ('A', 'H'):
+                for i in givers:
+                    if gf[i] != side: continue
+                    n, sp = spawns_of('npc', i)
+                    pts = rep_points(sp, zone, 1)
+                    if pts: sides.append((side, pts[0], n, i)); break
     # where a quest no NPC hands out begins: an object to click, or an item from a mob or a chest (si; sure = it
     # always drops there, so the route can send you; otherwise the add-on shows the quest once you have it)
     si = None
@@ -544,6 +570,8 @@ for qid, q in sorted(D['quests'].items(), key=lambda kv: int(kv[0])):
     chance = req and req.get('chance')
     if start and not ((sflags or 0) & 1) and not chance:
         parts.append('s={%d,%.1f,%.1f,%s,%d}' % (start[0][0], start[0][1], start[0][2], lstr(start[1] or ''), start[2]))
+        if len(sides) == 2:
+            parts.append('sf={%s}' % ','.join('{"%s",%d,%.1f,%.1f,%s,%d}' % (f, p[0], p[1], p[2], lstr(n or ''), i) for f, p, n, i in sides))
     # name, levels and prerequisites for every quest, even ones that start from an
     # item or object or whose giver has no map position (steps, chains and dungeon
     # lists still need to know them)

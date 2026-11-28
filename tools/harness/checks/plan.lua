@@ -14,8 +14,8 @@ end
 
 return {
   {
-    name = "zone-also-in-log",
-    about = "zone quests: a quest of the zone the plan can't take you to here is listed under the steps, with why (its mobs are in another zone)",
+    name = "zone-trip-for-objectives",
+    about = "zone quests: a quest of the zone whose mobs are in another zone is a trip in the plan, after the zone's own stops (Wild Guardians: Felwood's, its owlbeasts in Winterspring)",
     race = "Orc", class = "WARRIOR", level = 53,
     run = function(T)
       local RG = T.RG
@@ -24,10 +24,65 @@ return {
       T.ok(ok, "Wild Guardians accepted (" .. tostring(why) .. ")")
       RG.db.routeGuide = true; RG.db.zonePick = "Felwood"
       RG.SetRouteMode("zone", true); T.go(SANCTUARY); T.step(2)
-      RG.Objective(true); RG.RefreshTracker(); T.step(1)
-      local line = T.trackerFind("Wild Guardians")
-      T.ok(T.trackerFind("Also in your log"), "a list of the zone's other quests: " .. table.concat(T.tracker(), " | "))
-      T.ok(T.trackerFind("in Winterspring"), "Wild Guardians says where its mobs are (" .. tostring(line) .. ")")
+      RG.Objective(true)
+      local plan = RG.GuidePlan() or {}
+      local at, firstOff
+      for i, st in ipairs(plan.stops or {}) do
+        if st.off and not firstOff then firstOff = i end
+        for _, it in ipairs(st.items) do
+          if it.id == 4521 and it.act == "doing" then at = at or { i = i, map = st.wp and st.wp[1], off = st.off } end
+        end
+      end
+      T.ok(at and at.map == 1452, "the owlbeasts are a stop in Winterspring (" .. tostring(at and at.map) .. ")")
+      T.ok(at and at.off and firstOff and at.i >= firstOff, "as a trip, after the zone's own stops (stop " .. tostring(at and at.i) .. ")")
+    end,
+  },
+  {
+    name = "zone-sawyers-legacy-waits",
+    about = "zone quests: at the Old Wardrobe in Mount Hyjal without Grain of Memory done, the guide doesn't send you to pick up Sawyer's Legacy (it opens after Grain of Memory: requires.json)",
+    race = "Orc", class = "WARRIOR", level = 57,
+    run = function(T)
+      local RG = T.RG
+      RG.db.routeGuide = true; RG.db.zonePick = "Mount Hyjal"
+      RG.SetRouteMode("zone", true); T.go({ 2482, 33.3, 41.5 }); T.step(2)
+      local obj = RG.Objective(true)
+      local plan = RG.GuidePlan() or {}
+      local listed
+      for _, st in ipairs(plan.stops or {}) do
+        for _, it in ipairs(st.items) do if it.id == 97001 and it.act == "pickup" then listed = true end end
+      end
+      T.ok(not (obj and obj.id == 97001), "the card isn't Sawyer's Legacy (" .. tostring(obj and obj.text) .. ")")
+      T.ok(not listed, "nor is picking it up anywhere in the plan")
+      T.complete(97000); T.go({ 2482, 33.3, 41.5 }); T.step(2)
+      RG.Objective(true)
+      plan = RG.GuidePlan() or {}
+      listed = false
+      for _, st in ipairs(plan.stops or {}) do
+        for _, it in ipairs(st.items) do if it.id == 97001 and it.act == "pickup" then listed = true end end
+      end
+      T.ok(listed, "with Grain of Memory done, it is")
+    end,
+  },
+  {
+    name = "zone-object-quest-beside-you",
+    about = "zone quests: a quest that starts from an object that's always there (Fetid Corruption, a Corrupted Growth on a tree in Mount Hyjal, on no route step) is picked up when you're beside it",
+    race = "Orc", class = "WARRIOR", level = 57,
+    run = function(T)
+      local RG = T.RG
+      RG.db.routeGuide = true; RG.db.zonePick = "Mount Hyjal"
+      RG.SetRouteMode("zone", true); T.go({ 2482, 48.6, 56.3 }); T.step(2)
+      local obj = RG.Objective(true)
+      local listed
+      for _, st in ipairs((RG.GuidePlan() or {}).stops or {}) do
+        for _, it in ipairs(st.items) do if it.id == 96296 and it.act == "pickup" then listed = true end end
+      end
+      T.ok(listed, "picking up Fetid Corruption is in the plan")
+      T.ok(obj and obj.id == 96296, "and heads the card, right beside you (" .. tostring(obj and obj.text) .. ")")
+      -- (and beside Questie, which shows available quests itself: Waypath's own list of them steps back, the plan doesn't)
+      RG.QuestieDoes = function() return true end
+      T.step(1)
+      obj = RG.Objective(true)
+      T.ok(obj and obj.id == 96296, "with Questie on too (" .. tostring(obj and obj.text) .. ")")
     end,
   },
   {

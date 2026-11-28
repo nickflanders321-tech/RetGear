@@ -1115,6 +1115,14 @@ function RG.MapZone(m)
           if a < b or (a == b and z < cur) then mapToZone[m] = z end
         end
       end
+      -- (and a map whose own name is a route zone is that zone, whatever places ZONE_MAPS lists on it: Shen'dralas,
+      -- which ZONE_MAPS only has as "Shen Dralas" and its places, was "in Bristleback Retreat")
+      for mm, z in pairs(mapToZone) do
+        if not routeZone[z] then
+          local info = C_Map.GetMapInfo and C_Map.GetMapInfo(mm)
+          if info and info.name and routeZone[info.name] then mapToZone[mm] = info.name end
+        end
+      end
       for mm, z in pairs(CITY_EN) do mapToZone[mm] = z end
     end
   end

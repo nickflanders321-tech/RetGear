@@ -79,7 +79,7 @@ ALLIANCE_ZONES = [
     ('Ashenvale', 20, 30, [331]), ('Wetlands', 21, 31, [11]), ('Hillsbrad Foothills', 22, 35, [267]),
     ('Dustwallow Marsh', 35, 45, [15]), ('Thousand Needles', 30, 42, [400]), ('Desolace', 31, 41, [405]),
     ('Arathi Highlands', 33, 40, [45]), ('Stranglethorn Vale', 32, 48, [33]), ('Swamp of Sorrows', 35, 42, [8]),
-    ('Badlands', 37, 44, [3]), ('Alterac Mountains', 33, 40, [36]), ("Shen'Dralas", 38, 43, SHENDRALAS),
+    ('Badlands', 37, 44, [3]), ('Alterac Mountains', 33, 40, [36]), ("Shen'dralas", 38, 43, SHENDRALAS),
     ('Riverglades', 36, 44, RIVERGLADES), ('Mount Hyjal', 57, 60, HYJAL),
     ('Feralas', 41, 48, [357]), ('The Hinterlands', 43, 49, [47]), ('Searing Gorge', 45, 50, [51]),
     ('Tanaris', 41, 50, [440]), ("Un'Goro Crater", 50, 55, [490]), ('Felwood', 50, 56, [361]),
@@ -297,7 +297,10 @@ def make_quest(qid, q, letter, zones):
     ql = ql if (ql and ql > 0) else (rl or 1)
     if (horde_only if ally else alliance_only)(at(starts, 1)): return None
     giver, start = None, None
-    for i in (at(starts, 1) or []):
+    # (givers on both sides: this faction's own. Theldurin the Lost is Gerrig Bonegrip's in Ironforge, Zaruk's in Hammerfall)
+    givers = at(starts, 1) or []
+    mine = [i for i in givers if not (alliance_only if not ally else horde_only)([i])]
+    for i in (mine or givers):
         gname, sp = npc(i)
         p = first_point(sp, zones)
         if p: giver = (gname, p); break

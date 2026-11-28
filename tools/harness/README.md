@@ -133,8 +133,13 @@ It reports:
 ### One zone in "Zone quests" mode (`--play-zone`)
 
 ```sh
-lua5.1 tools/harness/run.lua --race Orc --class MAGE --level 56 --play-zone "Mount Hyjal" [--verbose]
+lua5.1 tools/harness/run.lua --race Orc --class MAGE --level 56 --play-zone "Mount Hyjal" [--prereqs 1] [--verbose]
 ```
+
+`--prereqs 1` counts the quests from other zones that the zone's chains need first as done, as for a player who
+comes in on the route: Shen'dralas opens only after Desolace's chains, so without it the bot has nothing to do there.
+The bot also collects the items for quests you take by handing them in (Salve via Hunting) and buys what the card
+says to buy (a vendor's or the auction house's goods).
 
 The route bot never uses the plan (`RG.Objective`) that "Zone quests" and the step card follow. This bot
 (`zoneplay.lua`) picks the zone, starts at its first step's waypoint and does what the card says, one thing at a time:
