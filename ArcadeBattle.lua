@@ -943,6 +943,10 @@ local function finish()
       if a.arenaDay ~= today then a.arenaDay = today; prize = prize + 8; lines[#lines + 1] = "First arena win today: +8 bonus" end
       a.bWins = (a.bWins or 0) + 1
       a.bStreak = (a.bStreak or 0) + 1
+      if RG.ArcadeMountLegacyWin then
+        local okL, ll = pcall(RG.ArcadeMountLegacyWin, a, deckOf(a, a.deckSel or 1))
+        if okL then for _, x in ipairs(ll) do lines[#lines + 1] = x end end
+      end
       local g = U.goalProgress(a, "duel2", 1)
       if g then lines[#lines + 1] = g end
       g = U.goalProgress(a, "win3", 1); if g then lines[#lines + 1] = g end
@@ -1999,6 +2003,7 @@ local slashBase = SlashCmdList.WAYPATH
 SlashCmdList.WAYPATH = function(msg)
   local cmd = (msg or ""):match("^%s*(%S+)")
   cmd = cmd and cmd:lower()
+  if cmd == "legacy" then if RG.ArcadeMountLegacyReport then RG.ArcadeMountLegacyReport() end return true end
   if cmd == "arena" or cmd == "duel" then
     local ok, err = xpcall(RG.ShowBattle, function(e) return tostring(e) .. " " .. tostring(debugstack and debugstack(2, 3, 0) or "") end)
     if not ok then

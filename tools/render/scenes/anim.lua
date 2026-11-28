@@ -28,7 +28,7 @@ return function(T, opts)
   local realOpen = RG.ArcadeOpenPack
   RG.ArcadeOpenPack = function()
     local got = {}
-    for _, c in ipairs(batch) do local g = RG.ArcadeAddPull(c, finish); if g then got[#got + 1] = g end end
+    for _, c in ipairs(batch) do local g = RG.ArcadeAddPull(c, (opts.prism and c.tier == 7) and 5 or finish); if g then if opts.misprint and c.tier ~= 7 then g.misprint = true end got[#got + 1] = g end end
     return got, true, {}, { kind = "normal", free = true, pityBefore = 0, sets = {}, streak = 0 }
   end
 

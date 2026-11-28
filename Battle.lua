@@ -10,7 +10,7 @@ local floor, max, min, ceil = math.floor, math.max, math.min, math.ceil
 
 B.MAXMANA, B.MAXHAND, B.MAXBOARD, B.DECK, B.HP = 10, 10, 7, 30, 30
 B.KW = { taunt = "Taunt", charge = "Charge", rush = "Rush", shield = "Divine Shield", stealth = "Stealth", windfury = "Windfury", lifesteal = "Lifesteal", poison = "Poisonous" }
-B.TRIBE_NAME = { beast = "Beast", undead = "Undead", demon = "Demon", dragonkin = "Dragon", elemental = "Elemental", humanoid = "Humanoid", mechanical = "Mech", giant = "Giant", creature = "Creature" }
+B.TRIBE_NAME = { beast = "Beast", undead = "Undead", demon = "Demon", dragonkin = "Dragon", elemental = "Elemental", humanoid = "Humanoid", mechanical = "Mech", giant = "Giant", creature = "Creature", camp = "Camp object" }
 B.TRIBE_PLURAL = { beast = "Beasts", undead = "Undead", demon = "Demons", dragonkin = "Dragons", elemental = "Elementals", humanoid = "Humanoids", mechanical = "Mechs", giant = "Giants", creature = "Creatures" }
 B.KWORDER = { "taunt", "charge", "rush", "shield", "stealth", "windfury", "lifesteal", "poison" }
 B.defs = {}
@@ -650,6 +650,13 @@ local MYTHIC = {
 if RG.ARCADE_MOUNT_RULES then
   for name, rule in pairs(RG.ARCADE_MOUNT_RULES(dmg, heal, buff, draw, armor, summon, T, freeze)) do MYTHIC[name] = rule end
 end
+-- the camp object cards (ArcadeCampCards.lua): rules live with their cards, written with this file's helpers
+if RG.ARCADE_REFLECTION_RULES then
+  for name, rule in pairs(RG.ARCADE_REFLECTION_RULES(dmg, heal, buff, draw)) do MYTHIC[name] = rule end
+end
+if RG.ARCADE_CAMP_RULES then
+  for name, rule in pairs(RG.ARCADE_CAMP_RULES(dmg, heal, buff, draw, armor, summon, IF)) do MYTHIC[name] = rule end
+end
 B.MYTHIC = MYTHIC
 -- build the playable form of a collection card: { kind, name, tier, text, key }
 function B.derive(c)
@@ -658,7 +665,7 @@ function B.derive(c)
   local r = seeded(hash(seedKey .. "#" .. (c.kind or 0)))
   local d
   local kind, tier = c.kind, c.tier or 1
-  if tier == 7 and MYTHIC[c.name] then
+  if (tier == 7 or (tier == 5 and c.bound)) and MYTHIC[c.name] then
     d = fromDesign(MYTHIC[c.name][1])
     d.mythic = true
   elseif kind == 2 then
