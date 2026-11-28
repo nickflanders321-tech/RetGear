@@ -1,32 +1,5 @@
 # Changelog
 
-## v1.65.3
-- Quest, gear, map and profession data updated from WoW Forever's latest game data.
-- Card packs updated from WoW Forever's latest game data (new bosses, loot, rares, models or pictures).
-
-## v1.65.2
-- **Profession plans follow the newest WoW Forever guides.** Alchemy's early steps break at 11, 56 and 66 (with Rage Potions as an alternative from 66 to 90) and at 166; Blacksmithing makes 11 Patterned Bronze Bracers to 126, then 14 Silvered Bronze Gauntlets; Enchanting's first bracers go to 21; Engineering makes Coarse Blasting Powder to 95; Leatherworking makes its Embossed Leather Gloves from 40 to 70 in one go and lists Blue Suede Shoulders as a 265-290 alternative; Tailoring's Crimson Silk Vests go to 171. Craft counts in First Aid, Enchanting and Tailoring updated.
-- Field Guide: the Emerald Dragons' witnesses are placed where WoW Forever's data now has them.
-
-## v1.65.1
-- **Zone quests: trips out of the zone are planned.** A zone's quests that send you elsewhere (Premiere Parts to Nami in Everlook, Aid from Moonglade's chain, Sawyer's Legacy in Undercity, Wake Memories at Lake Everstill) come after the zone's own stops, and the zone stays planned while you're away. On a trip, the trips in the zone you're in come first, and once the zone only has hand-ins waiting the other trips join them, so you only go back once.
-- **Stops right beside you.** A pickup or hand-in grabbed on your way is step 1 of the plan's list too, and it leads with what you can do now, not a hand-in still waiting on its objectives.
-- **The arrow follows the quest you're making progress on,** and every quest at a stop shows on the tracker. Ketharas's quests are in the guide for the Horde.
-- **Quest data fixes.** Nami is shown in Everlook only, not in Mount Hyjal. Sacred Refreshment waits for level 56. Barkskin Beginnings opens at Unfriendly and the burrow's other quests wait for it. Leather for Inclement Weather stays out of the guide until it's in your log.
-- **Quest notes:** Eyes of the Watchers: step close to the gargoyles. Feathers in Flight: the owl nests in the trees hold feathers too.
-- An objective the game words as a description ("Elder Pinespeaker met") is no longer shown as "Kill ...".
-- Drop rates you count: counted from the first kill, with a rough rate under 30 kills.
-- Step card: a creature whose model has no whole-body camera is shown whole, not just its legs.
-
-## v1.65.0
-- **The guide finishes a storyline before moving on.** Close to a quest chain you're in (a hand-in whose next quest starts right there, or a quest whose earlier part you just handed in), the guide follows it through before sending you to quests on their own. In Mount Hyjal, after The Experimental Method it now has you hand it in to the Curious Crow and carry on with A Fitting End, Amalgamated Marrow and A Revenge Now Bitter, instead of leaving for a camp of shrubs and coming back.
-- **Pickups and hand-ins on your way.** A quest to pick up or hand in right beside you comes first, even while you're heading to a stop you clicked; then the guide goes back to where you were going. No more walking past The Dying God to come back for it later.
-- **Quests the game won't give you yet stay out of the guide.** Barkskin Burrow's quests (Burrow Beetles, Herbs of the Hollow, Water of Hyjal and the rest) wait until Balance Through Strength is handed in and your standing with the furbolgs is Unfriendly (Barkskin Beginnings: Neutral). Threading a Solution waits for Blight No More. Anywhere But Here is no longer a stop to go and pick up: its Veteran of the Third War only turns up now and then after you kill Forgotten Soldiers, so the guide shows the quest once it's in your log.
-- **No more "no place known" beside Questie.** With Questie installed, a quest you picked up after logging in could lose its spots (Balance Through Strength, Blight No More, Feathers in Flight): quests around your level now keep them.
-- **A quest done by talking to someone stays on the guide.** A Revenge Now Bitter dropped out of the plan once you'd been near its spot, and the guide sent you elsewhere until the game called it complete.
-- **Extinguish the Firegut: the arrow moves on.** With the Firegut Ogres done it kept pointing at them, because their objective was read as the Ogre Mages'. It now goes to the mages and brutes, then to the hand-in.
-- **The current step's quest item is a big button in the picture's place,** with "Use: ..." under it, instead of a small one beside Skip.
-
 ## Unreleased
 - **Prismatic moment** now has its own look: rainbow rays and halo, the word PRISMATIC, a new sound, and `/wp calm` for a shorter, quieter reveal.
 - **The Prismatic meter shows in the pack reveal**: a bar that climbs as the pack opens, and a violet shimmer on the seal of the pack it pays out in.
@@ -59,6 +32,33 @@
 - Cards: about 85 creatures that sat too small (or too zoomed in) in their art frame, such as Anachronos, the Aspects, Nefarian, Taerar, the bats and the widows, are framed to fill it.
 - Cards: long album card names ("Ashkandi, Greatsword of the Brotherhood") no longer get cut short; the Grading Desk's free-grading line no longer wraps a lone "left" onto a new row; Trade's "only copy" tag is quieter.
 - **Tracker: a button on the quest line for a quest's usable item, like Questie.** A quest in your log with an item to use (a horn to blow, a vial to fill) gets a button at the right end of its line: click to use it, hover for the item, with its count, cooldown and a dimmed look when you can't use it here. The current step's card keeps its own button. Turn the line buttons off in Settings ("Quest item buttons"). As before, the game won't let an add-on move secure buttons in a fight, so the tracker holds still in combat while one is on it and catches up when the fight ends.
+
+## v1.65.3
+- Quest, gear, map and profession data updated from WoW Forever's latest game data.
+- Card packs updated from WoW Forever's latest game data (new bosses, loot, rares, models or pictures).
+
+## v1.65.2
+- **Profession plans follow the newest WoW Forever guides.** Alchemy's early steps break at 11, 56 and 66 (with Rage Potions as an alternative from 66 to 90) and at 166; Blacksmithing makes 11 Patterned Bronze Bracers to 126, then 14 Silvered Bronze Gauntlets; Enchanting's first bracers go to 21; Engineering makes Coarse Blasting Powder to 95; Leatherworking makes its Embossed Leather Gloves from 40 to 70 in one go and lists Blue Suede Shoulders as a 265-290 alternative; Tailoring's Crimson Silk Vests go to 171. Craft counts in First Aid, Enchanting and Tailoring updated.
+- Field Guide: the Emerald Dragons' witnesses are placed where WoW Forever's data now has them.
+
+## v1.65.1
+- **Zone quests: trips out of the zone are planned.** A zone's quests that send you elsewhere (Premiere Parts to Nami in Everlook, Aid from Moonglade's chain, Sawyer's Legacy in Undercity, Wake Memories at Lake Everstill) come after the zone's own stops, and the zone stays planned while you're away. On a trip, the trips in the zone you're in come first, and once the zone only has hand-ins waiting the other trips join them, so you only go back once.
+- **Stops right beside you.** A pickup or hand-in grabbed on your way is step 1 of the plan's list too, and it leads with what you can do now, not a hand-in still waiting on its objectives.
+- **The arrow follows the quest you're making progress on,** and every quest at a stop shows on the tracker. Ketharas's quests are in the guide for the Horde.
+- **Quest data fixes.** Nami is shown in Everlook only, not in Mount Hyjal. Sacred Refreshment waits for level 56. Barkskin Beginnings opens at Unfriendly and the burrow's other quests wait for it. Leather for Inclement Weather stays out of the guide until it's in your log.
+- **Quest notes:** Eyes of the Watchers: step close to the gargoyles. Feathers in Flight: the owl nests in the trees hold feathers too.
+- An objective the game words as a description ("Elder Pinespeaker met") is no longer shown as "Kill ...".
+- Drop rates you count: counted from the first kill, with a rough rate under 30 kills.
+- Step card: a creature whose model has no whole-body camera is shown whole, not just its legs.
+
+## v1.65.0
+- **The guide finishes a storyline before moving on.** Close to a quest chain you're in (a hand-in whose next quest starts right there, or a quest whose earlier part you just handed in), the guide follows it through before sending you to quests on their own. In Mount Hyjal, after The Experimental Method it now has you hand it in to the Curious Crow and carry on with A Fitting End, Amalgamated Marrow and A Revenge Now Bitter, instead of leaving for a camp of shrubs and coming back.
+- **Pickups and hand-ins on your way.** A quest to pick up or hand in right beside you comes first, even while you're heading to a stop you clicked; then the guide goes back to where you were going. No more walking past The Dying God to come back for it later.
+- **Quests the game won't give you yet stay out of the guide.** Barkskin Burrow's quests (Burrow Beetles, Herbs of the Hollow, Water of Hyjal and the rest) wait until Balance Through Strength is handed in and your standing with the furbolgs is Unfriendly (Barkskin Beginnings: Neutral). Threading a Solution waits for Blight No More. Anywhere But Here is no longer a stop to go and pick up: its Veteran of the Third War only turns up now and then after you kill Forgotten Soldiers, so the guide shows the quest once it's in your log.
+- **No more "no place known" beside Questie.** With Questie installed, a quest you picked up after logging in could lose its spots (Balance Through Strength, Blight No More, Feathers in Flight): quests around your level now keep them.
+- **A quest done by talking to someone stays on the guide.** A Revenge Now Bitter dropped out of the plan once you'd been near its spot, and the guide sent you elsewhere until the game called it complete.
+- **Extinguish the Firegut: the arrow moves on.** With the Firegut Ogres done it kept pointing at them, because their objective was read as the Ogre Mages'. It now goes to the mages and brutes, then to the hand-in.
+- **The current step's quest item is a big button in the picture's place,** with "Use: ..." under it, instead of a small one beside Skip.
 
 ## v1.64.1
 - Quest, gear, map and profession data updated from WoW Forever's latest game data.
