@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.65.3
+- Quest, gear, map and profession data updated from WoW Forever's latest game data.
+- Card packs updated from WoW Forever's latest game data (new bosses, loot, rares, models or pictures).
+
 ## v1.65.2
 - **Profession plans follow the newest WoW Forever guides.** Alchemy's early steps break at 11, 56 and 66 (with Rage Potions as an alternative from 66 to 90) and at 166; Blacksmithing makes 11 Patterned Bronze Bracers to 126, then 14 Silvered Bronze Gauntlets; Enchanting's first bracers go to 21; Engineering makes Coarse Blasting Powder to 95; Leatherworking makes its Embossed Leather Gloves from 40 to 70 in one go and lists Blue Suede Shoulders as a 265-290 alternative; Tailoring's Crimson Silk Vests go to 171. Craft counts in First Aid, Enchanting and Tailoring updated.
 - Field Guide: the Emerald Dragons' witnesses are placed where WoW Forever's data now has them.
