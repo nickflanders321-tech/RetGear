@@ -467,5 +467,10 @@ function RG.PrepStepText(it, keep)
   if it.act == "pickup" then return "Pick up " .. tostring(it.title) .. (keep and keep[it.id] and (GREY .. "  · keep|r") or "") end
   local verb = ({ k = "Kill", i = "Collect", o = "Use" })[it.okind or ""] or "Do"
   if it.okind == "e" then verb = nil end   -- (an event or a place: its words already say what to do)
-  return (verb and (verb .. " ") or "") .. tostring(it.label or it.title) .. ((it.need and it.need > 0) and ("  " .. (it.have or 0) .. "/" .. it.need) or "")
+  local label = tostring(it.label or it.title)
+  -- (the game counts a ritual done or someone met as a creature, "Warding Ritual performed": a name ends in a
+  -- capitalised word, so one that ends in a lower-case word is the game's own description, shown as it is; as
+  -- RG.ObjectiveLine does for the card)
+  if it.okind == "k" and it.label and label:match("%s%l[%l%-']*$") then verb = nil end
+  return (verb and (verb .. " ") or "") .. label .. ((it.need and it.need > 0) and ("  " .. (it.have or 0) .. "/" .. it.need) or "")
 end
