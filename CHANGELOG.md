@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.66.1
+- Quest, gear, map and profession data updated from WoW Forever's latest game data.
+- Card packs updated from WoW Forever's latest game data (new bosses, loot, rares, models or pictures).
+
 ## v1.66.0
 - **Prismatic moment** now has its own look: rainbow rays and halo, the word PRISMATIC, a new sound, and `/wp calm` for a shorter, quieter reveal.
 - **The Prismatic meter shows in the pack reveal**: a bar that climbs as the pack opens, and a violet shimmer on the seal of the pack it pays out in.
