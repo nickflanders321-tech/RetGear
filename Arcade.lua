@@ -4047,6 +4047,8 @@ local function cell_click(self, btn)
   local c = self.card
   if not c then return end
   local a = store()
+  -- (on the Collection a first click reads the card in the pane beside the grid: ArcadeLook.lua)
+  if btn ~= "RightButton" and RG.ArcadePaneSelect and RG.ArcadePaneSelect(c) then return end
   if owned(a, c.id) == 0 then openDetail(c) return end   -- a missing card opens so it can be crafted
   if btn == "RightButton" then
     local on = RG.ArcadePin(c); say(on and (c.name .. " added to your showcase.") or (c.name .. " removed from your showcase."))
@@ -4460,7 +4462,7 @@ local function pgBar(i, y, label, right, frac, col, h)
   b.l:SetText(label); b.r:SetText(right or ""); b.r:SetTextColor(col[1], col[2], col[3])
   b.fill:SetColorTexture(col[1], col[2], col[3], 0.95); b.fill:SetWidth(math.max(1, PGW * frac)); b.fill:SetShown(frac > 0)
 end
-local function pgKV(i, x, y, wd, label, value)
+local function pgKV(i, x, y, wd, label, value, frac)
   local r = PG.kvs[i]
   if not r then
     r = CreateFrame("Frame", nil, frame); r:SetFrameLevel(lv(frame) + 2)
@@ -4471,6 +4473,9 @@ local function pgKV(i, x, y, wd, label, value)
   end
   pgPlace(r, x, y, wd, 26)
   r.l:SetText(label); r.v:SetText(value)
+  -- (its share of the total, as a bar along the foot of the line)
+  if not rawget(r, "share") then r.share = r:CreateTexture(nil, "OVERLAY"); r.share:SetColorTexture(0.95, 0.78, 0.29, 0.85); r.share:SetHeight(2); r.share:SetPoint("BOTTOMLEFT", 0, 0) end
+  r.share:SetWidth(math.max(1, wd * (frac or 0))); r.share:SetShown((frac or 0) > 0)
 end
 local function pgBox(i, y, ht, title, text, col)
   local b = PG.boxes[i]
@@ -4496,6 +4501,7 @@ end
 local function showRows(n)
   for i, b in ipairs(frame.rows) do
     b:SetShown(i <= n)
+    b:SetWidth(WINW - 80); if rawget(b, "rim") then b.rim:Hide() end   -- (the Trade list is narrower and rims its pick)
     -- (the Sets list's milestone ticks belong to it alone: the rows are shared, and they stayed on the Trade list's rows)
     for _, tk in pairs(rawget(b, "ticks") or {}) do tk:Hide() end
   end
@@ -4507,13 +4513,14 @@ function RG.ArcadeRefresh(keepMsg)
   dailyCheck()
   frame.coins:SetText(GOLDHEX .. (a.coins or 0) .. "|r")
   frame.free:SetText((a.free or 0) > 0 and ((a.free) .. " free pack" .. (a.free > 1 and "s" or "")) or "")
-  frame.sub:SetText(GOLDHEX .. own .. "|r of " .. total .. " cards   ·   " .. GOLDHEX .. prints .. "|r prints   ·   " .. GOLDHEX .. (a.wins or 0) .. "|r duel wins\n|cffa89bc9" .. categoryLine(a) .. "|r")
+  frame.sub:SetText(GOLDHEX .. own .. "|r of " .. total .. " cards   ·   " .. GOLDHEX .. prints .. "|r prints   ·   " .. GOLDHEX .. (a.wins or 0) .. "|r duel wins\n|cffc4b089" .. categoryLine(a) .. "|r")
   if keepMsg ~= true then frame.msg:SetText("") end
   local cards = view.mode == "cards"
   local album = view.mode == "album"
   for _, cell in ipairs(cells) do
     if not (cards or album) then cell:Hide() end
-    if rawget(cell, "albName") then cell.albName:Hide(); cell.albKind:Hide(); cell.albTag:Hide() end   -- (the Album's labels for missing cards)
+    if rawget(cell, "albName") then cell.albName:Hide(); cell.albKind:Hide(); cell.albTag:Hide() end
+    if rawget(cell, "albSrc") then cell.albSrc:Hide() end   -- (the Album's labels for missing cards)
     cell:SetAlpha(1)   -- (the Album draws missing cards faint)
   end
   for _, w in ipairs({ frame.albPrev, frame.albNext, frame.albTitle, frame.albOpen }) do w:SetShown(album) end
@@ -4593,6 +4600,8 @@ function RG.ArcadeRefresh(keepMsg)
           -- (in the middle of the card's picture, above its name)
           cell.albKind:ClearAllPoints(); cell.albKind:SetPoint("CENTER", cell.albTag, "TOP", 0, -111 * cell:GetWidth() / 256)
           cell.albTag:Show(); cell.albKind:Show()
+          -- (and, where the gear lists know it, who drops it)
+          if RG.ArcadeAlbumSource then RG.ArcadeAlbumSource(cell, c, hidden) end
         end
       end
       frame.pageText:SetText(view.albumPage .. " / " .. pages)
@@ -4616,9 +4625,9 @@ function RG.ArcadeRefresh(keepMsg)
         RG.ArcadeFieldAlbum(st, frame, parts, nextStage and (nextStage[1] .. ": " .. nextStage[2] .. " pays " .. RG.ArcadeStageText(st, paid + 1, true)) or nil)
       elseif st.soon then
         frame.albTitle:SetText(st.name .. "  |cffa89bc9·  coming soon|r")
-        frame.sub:SetText("|cffa89bc9This dungeon's cards arrive once WoW Forever's game data has its bosses and loot.\nWaypath+ adds them by itself in an update: nothing to do but wait.|r")
+        frame.sub:SetText("|cffc4b089This dungeon's cards arrive once WoW Forever's game data has its bosses and loot.\nWaypath+ adds them by itself in an update: nothing to do but wait.|r")
       else
-      frame.sub:SetText(n .. " cards     " .. table.concat(parts, "     ") .. "\n|cffa89bc9" .. (nextStage and (nextStage[1] .. ": " .. nextStage[2] .. " pays " .. RG.ArcadeStageText(st, paid + 1, true)) or "Every stage finished: a gold set") .. "|r")
+      frame.sub:SetText(n .. " cards     " .. table.concat(parts, "     ") .. "\n|cffc4b089" .. (nextStage and (nextStage[1] .. ": " .. nextStage[2] .. " pays " .. RG.ArcadeStageText(st, paid + 1, true)) or "Every stage finished: a gold set") .. "|r")
       end
       -- a dungeon's pack
       if st.dungeon and RG.ArcadeDunPools and RG.ArcadeDunPools[st.name] then
@@ -4634,10 +4643,11 @@ function RG.ArcadeRefresh(keepMsg)
 
   if cards then
     local list = collectionList(a)
-    local pages = math.max(1, math.ceil(#list / #cells))
+    local per = RG.ArcadeCardsPer and RG.ArcadeCardsPer() or #cells
+    local pages = math.max(1, math.ceil(#list / per))
     view.page = math.max(1, math.min(view.page, pages))
     for i, cell in ipairs(cells) do
-      local c = list[(view.page - 1) * #cells + i]
+      local c = i <= per and list[(view.page - 1) * per + i] or nil
       -- (the last page's spare cells stay empty: binder slots belong to the Album)
       if c then cell:Show(); paint(cell, c, bestFinish(a, c.id), owned(a, c.id)) else paint(cell, nil); cell:Hide() end
     end
@@ -4665,6 +4675,7 @@ function RG.ArcadeRefresh(keepMsg)
         fb:ClearAllPoints(); fb:SetPoint("CENTER", frame, "CENTER", 0, -40); fb:Show()
       elseif fb then fb:Hide() end
     end
+    if RG.ArcadeCardsPane then RG.ArcadeCardsPane(frame) end
     -- an empty showcase: three lit pedestals waiting for cards (they put themselves away when the page changes)
     if #list == 0 and view.showcase then
       local ped = rawget(frame, "pedestals")
@@ -4818,18 +4829,39 @@ function RG.ArcadeRefresh(keepMsg)
     pgHead(1, y, "Your cards", #list > 0 and (#list .. " you can trade") or "")
     local n = math.min(per, #list - pg * per)
     showRows(math.max(0, n))
+    local pane = RG.ArcadeTradePane and #list > 0
+    local sel
+    for i = 1, n do local e = list[pg * per + i]; if view.tradeSel == (e.c.key or e.c.name) .. "#" .. e.f then sel = e end end
     for i = 1, n do
       local e = list[pg * per + i]
       local b = frame.rows[i]
       b:ClearAllPoints(); b:SetPoint("TOPLEFT", 40, -(y + 30) - (i - 1) * 29)
+      if pane then b:SetWidth(WINW - 80 - 236) end
       b.fill:Hide(); b.fillBg:Hide()
       b.left:SetText(e.c.name .. "  |cff9a96b0(|r" .. RG.ArcadePullLabel(e.c.tier, e.f, e.c) .. "|cff9a96b0)|r")
       b.right:SetText(e.n >= 2 and ("x" .. (e.n - 1) .. " extra") or "")   -- (an only copy says nothing: the heading above explains it once)
-      b.act = function()
+      local function send()
         local ok, msg
         if trade.incoming then ok, msg = RG.ArcadeAcceptOffer(e.c, e.f) else ok, msg = RG.ArcadeOffer(e.c, e.f) end
         say(msg); RG.ArcadeRefresh(true)
       end
+      if pane then
+        -- a click picks the card into the offer on the right, where it is sent (one click used to send it at once)
+        b.act = function() view.tradeSel = (e.c.key or e.c.name) .. "#" .. e.f; RG.ArcadeRefresh(true) end
+        if sel == e then
+          if not rawget(b, "rim") then
+            b.rim = CreateFrame("Frame", nil, b, "BackdropTemplate"); b.rim:SetAllPoints(b)
+            b.rim:SetBackdrop({ edgeFile = WHITE, edgeSize = 2 }); b.rim:SetBackdropBorderColor(1, 0.85, 0.42, 1)
+          end
+          b.rim:Show()
+          b.send = send
+        end
+      else b.act = send end
+    end
+    if pane then
+      local send
+      for i = 1, n do if list[pg * per + i] == sel then send = frame.rows[i].send end end
+      RG.ArcadeTradePane(frame, y + 30, sel, trade.incoming, send)
     end
     if pages > 1 then
       frame.prev:Show(); frame.next:Show(); frame.pageText:Show()
@@ -4860,7 +4892,7 @@ function RG.ArcadeRefresh(keepMsg)
       { "Skill-ups", st.skill }, { "Duels", st.duel }, { "Daily goals", st.goal }, { "Completed sets", st.sets }, { "Milestones, dungeons and gear", st.bonus } }
     for i, e in ipairs(kv) do
       local col, row = math.floor((i - 1) / 5), (i - 1) % 5
-      pgKV(i, PGX + col * (cw + 30), 396 + row * 28, cw, e[1], tostring(e[2] or 0))
+      pgKV(i, PGX + col * (cw + 30), 396 + row * 28, cw, e[1], tostring(e[2] or 0), total > 0 and (e[2] or 0) / total or 0)
     end
     local mh, mt = RG.ArcadeMaster()
     local mp = mt > 0 and mh / mt or 0
