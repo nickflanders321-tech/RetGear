@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+- **One search for everything.** A search box at the top of the window finds pages, dungeons, zones, quests (yours only), flight paths, settings and the cards you own, says where each one lives, and takes you there.
+- **A cleaner window.** A slim top bar replaces the large centred title, and each page has a banner with its name, what it is for, its tools and its tabs, in the section's colour (a dungeon's page in the dungeon's).
+
 ## v1.67.0
 - **Help improve the guide.** Waypath+ now keeps a short log of how each character levels: which quests you take, finish and hand in, in what order, at what level and roughly where, and the playing time between them. No names, chat, gold or anything else. Copies of Waypath+ pass these logs to each other in the background (nothing shows in chat), so they reach us and we can make the route faster. Turn it off with the option "Help improve the guide", or `/wp learn off` to stop the log as well. `/wp learn` shows what your log holds.
 - **Raid prep: Onyxia's Lair.** A new tracker view (Raid prep, in the tracker's mode menu) walks you through the Drakefire Amulet chain for your faction, a trip at a time, and the arrow follows the next quest. It has its own raid menu, apart from the dungeons.

@@ -180,6 +180,7 @@ ProfPlus.lua
 WeaponSkill.lua
 Levels.lua
 UI.lua
+UISearch.lua
 GearPlus.lua
 GearSources.lua
 RaidGear.lua

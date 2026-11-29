@@ -3814,7 +3814,14 @@ local FOOTERS = {
 -- name as a gold title, you and the four sections on the left, the page's tabs, the list, a panel on the right for
 -- the thing that matters on that page, an action bar with one gold main button, and the quick switches at the foot.
 -- ---------------------------------------------------------------------------
-local PAD, HEAD_TOP, TAB_H, FOOT_H, ACT_H, SHOW_W = 22, 94, 30, 46, 50, 292
+-- HEAD_TOP: the top bar (emblem, section, search, close). BANNER_H: the page's banner under it (title, what the page is
+-- for, its tools, and the section's pages as tabs). BODY_TOP: where the list and the panels start.
+local PAD, HEAD_TOP, TAB_H, FOOT_H, ACT_H, SHOW_W = 22, 58, 30, 46, 50, 292
+local BANNER_H = 72
+local BODY_TOP = HEAD_TOP + BANNER_H + 10
+-- each section's banner colour (a dungeon's page takes the dungeon's own)
+local BANNER_TINT = { journey = { 0.21, 0.15, 0.065 }, equip = { 0.17, 0.10, 0.08 }, economy = { 0.17, 0.14, 0.065 },
+  cards = { 0.17, 0.12, 0.075 }, settings = { 0.13, 0.115, 0.09 } }
 local SIDE_W, SIDE_MIN = 210, 56
 local CARD_H = 150   -- you: portrait, name, class, XP
 local NAV_H, NAV_GAP = 44, 6
@@ -3842,7 +3849,11 @@ local function placeNav()
   if not frame or not scroll then return end
   local L = frame.contentLeft or (PAD + SIDE_W + 18)
   local fw = frame:GetWidth() or W
-  local top = HEAD_TOP + TAB_H + 12
+  -- (a page with no tabs of its own, Settings and Cards, gets the short banner, and its list starts higher)
+  local subs = state.tab ~= "settings" and GROUPS[PARENT[state.tab] or ""]
+  local bh = (subs and #subs > 1) and BANNER_H or 40
+  if frame.banner then frame.banner:SetHeight(bh) end
+  local top = HEAD_TOP + bh + 10
   local showOn = (SHOWCASE[state.tab] and showcaseFits()) and true or false
   local actOn = ACTIONS[state.tab] and true or false
   state.showOn = showOn
@@ -4249,6 +4260,20 @@ function RG.RefreshUINow()
   -- the header: the section's name in gold, the page's line under it
   local secName = state.tab == "settings" and "Settings" or SECLABEL[parentOf(state.tab)] or TITLES[state.tab][1]
   sectionTitle:SetText(secName:upper()); frame.sectionSub:SetText(TITLES[state.tab][2])
+  frame.banner.title:SetText((state.tab == "settings" and "Settings" or TITLES[state.tab][1]))
+  do
+    local sec = state.tab == "settings" and "settings" or parentOf(state.tab)
+    local c = BANNER_TINT[sec] or BANNER_TINT.settings
+    local st = state.tab == "dungeons" and RG.ARCADE_DUNGEON_STYLE and RG.ARCADE_DUNGEON_STYLE[state.dqCur or ""]
+    if st then c = { st[2][1] * 0.2 + 0.03, st[2][2] * 0.2 + 0.03, st[2][3] * 0.2 + 0.03 } end
+    tile(frame.banner, { c[1], c[2], c[3], 1 }, { 0.4, 0.33, 0.2, 1 })
+  end
+  if frame.gsearch then
+    local fw = frame:GetWidth() or W
+    local x = math.max(frame.contentLeft or (PAD + SIDE_W + 18), 64 + (sectionTitle:GetStringWidth() or 100) + 16)
+    frame.gsearch:ClearAllPoints(); frame.gsearch:SetPoint("TOPLEFT", frame, "TOPLEFT", x, -14)
+    frame.gsearch:SetWidth(math.max(160, math.min(470, fw - x - 50)))
+  end
   footer:SetText(FOOTERS[state.tab])
   frame.near:SetShown(state.tab == "guide")
   if frame.onlyUp then frame.onlyUp:SetShown(state.tab == "guide") end
@@ -4279,7 +4304,7 @@ function RG.RefreshUINow()
   -- this section's pages as tabs under the header: boxed, the open one in gold
   for _, b in pairs(frame.subBtns) do b:Hide() end
   local subs = GROUPS[parentOf(state.tab)]
-  local x = frame.contentLeft or (PAD + SIDE_W + 18)
+  local x = (frame.contentLeft or (PAD + SIDE_W + 18)) + 8
   if subs and #subs > 1 then
     state.lastSub[parentOf(state.tab)] = state.tab
     for _, sub in ipairs(subs) do
@@ -4293,31 +4318,38 @@ function RG.RefreshUINow()
         if on then tile(b, T.pick, T.gold) else tile(b, T.panel, { 0.3, 0.26, 0.18, 1 }) end
         b.on = on
         b:SetSize(b.text:GetStringWidth() + 28, TAB_H)
-        b:ClearAllPoints(); b:SetPoint("TOPLEFT", frame, "TOPLEFT", x, -HEAD_TOP); b:Show()
+        b:ClearAllPoints(); b:SetPoint("TOPLEFT", frame, "TOPLEFT", x, -(HEAD_TOP + BANNER_H - TAB_H - 5)); b:Show()
         x = x + b:GetWidth() + 6
       end
     end
   elseif subs then state.lastSub[parentOf(state.tab)] = state.tab end
-  -- page tools sit on the tabs' line, right side
+  -- page tools sit on the banner's title line, right side: the title comes first, the tools take the room that is left
+  -- (the search box shrinks to fit; a button or a tick box that no longer fits is left out until the window is wider),
+  -- and the page's line fills what remains
   local anchor
-  -- (the tabs come first: the tools beside them take the room that is left. The search box shrinks to fit; a button or a
-  -- tick box that no longer fits is left out until the window is wider)
-  local room = (frame:GetWidth() or W) - PAD - (x - 6) - 12
+  local bannerW = (frame:GetWidth() or W) - PAD - (frame.contentLeft or (PAD + SIDE_W + 18))
+  local room = bannerW - (frame.banner.title:GetStringWidth() or 150) - 36
+  local used = 0
   for _, f in ipairs({ frame.scan, frame.near, frame.onlyUp }) do
     if f and f:IsShown() then
-      if f:GetWidth() + 8 <= room then room = room - f:GetWidth() - 8 else f:Hide() end
+      if f:GetWidth() + 8 <= room then room = room - f:GetWidth() - 8; used = used + f:GetWidth() + 8 else f:Hide() end
     end
   end
   if frame.search and frame.search:IsShown() then
-    if room >= 110 then frame.search:SetWidth(math.min(200, room)) else frame.search:Hide() end
+    if room >= 120 then
+      local w = math.min(180, room); frame.search:SetWidth(w); used = used + w + 8
+    else frame.search:Hide() end
   end
   for _, f in ipairs({ frame.scan, frame.search, frame.near, frame.onlyUp }) do
     if f and f:IsShown() then
       f:ClearAllPoints()
-      if anchor then f:SetPoint("RIGHT", anchor, "LEFT", -8, 0) else f:SetPoint("RIGHT", frame, "TOPRIGHT", -PAD, -(HEAD_TOP + TAB_H / 2)) end
+      if anchor then f:SetPoint("RIGHT", anchor, "LEFT", -8, 0) else f:SetPoint("RIGHT", frame, "TOPRIGHT", -(PAD + 6), -(HEAD_TOP + 20)) end
       anchor = f
     end
   end
+  local meta = bannerW - (frame.banner.title:GetStringWidth() or 150) - used - 44
+  frame.sectionSub:SetShown(meta >= 90)
+  frame.sectionSub:SetWidth(math.max(1, meta))
   -- the panel on the right and the action bar
   local okS, errS = pcall(function()
     fillShowcase(state.showOn and SHOWCASE[state.tab] and SHOWCASE[state.tab]() or nil)
@@ -4384,8 +4416,11 @@ local function relayout()
   sd.settings:SetWidth(sw); sd.settings.text:SetShown(full)
   sd.settings.ic:ClearAllPoints(); if full then sd.settings.ic:SetPoint("LEFT", 12, 0) else sd.settings.ic:SetPoint("CENTER") end
   frame.contentLeft = PAD + sw + 18
-  -- the header's line keeps clear of the emblems
-  frame.sectionSub:SetWidth(math.max(200, fw - 2 * 112))
+  -- the banner spans the page
+  if frame.banner then
+    frame.banner:ClearAllPoints()
+    frame.banner:SetPoint("TOPLEFT", frame, "TOPLEFT", frame.contentLeft, -HEAD_TOP); frame.banner:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -PAD, -HEAD_TOP)
+  end
   -- the foot: the page's hint, the quick switches on the right (their label only when there's room)
   frame.quickLabel:SetShown(fw >= 980)
   local qw = frame.quickW + (frame.quickLabel:IsShown() and (frame.quickLabel:GetStringWidth() + 12) or 0)
@@ -4552,13 +4587,18 @@ local function build()
     if scroll then relayout(); RG.RefreshUI() end
   end)
 
-  -- the header: the compass emblem in both corners, the section's name in gold, the page's line under it
+  -- the top bar: the emblem and the section's name on the left, the search for everything beside them
   local logo = RG.LOGO_LARGE or RG.LOGO
-  frame.logoL = frame:CreateTexture(nil, "ARTWORK"); frame.logoL:SetTexture(logo); frame.logoL:SetSize(56, 56); frame.logoL:SetPoint("TOPLEFT", 22, -18)
-  frame.logoR = frame:CreateTexture(nil, "ARTWORK"); frame.logoR:SetTexture(logo); frame.logoR:SetSize(56, 56); frame.logoR:SetPoint("TOPRIGHT", -44, -18)
-  sectionTitle = frame:CreateFontString(nil, "OVERLAY"); font(sectionTitle, FONT_TITLE, 30); sectionTitle:SetPoint("TOP", frame, "TOP", 0, -24); sectionTitle:SetTextColor(unpack(T.title))
-  frame.sectionSub = frame:CreateFontString(nil, "OVERLAY"); font(frame.sectionSub, FONT_BODY, 14); frame.sectionSub:SetPoint("TOP", sectionTitle, "BOTTOM", 0, -6)
-  frame.sectionSub:SetTextColor(unpack(T.subT)); frame.sectionSub:SetJustifyH("CENTER"); frame.sectionSub:SetWordWrap(false)
+  frame.logoL = frame:CreateTexture(nil, "ARTWORK"); frame.logoL:SetTexture(logo); frame.logoL:SetSize(34, 34); frame.logoL:SetPoint("TOPLEFT", 20, -15)
+  sectionTitle = frame:CreateFontString(nil, "OVERLAY"); font(sectionTitle, FONT_TITLE, 19); sectionTitle:SetPoint("LEFT", frame.logoL, "RIGHT", 10, 0); sectionTitle:SetTextColor(unpack(T.title))
+  frame.barLine = frame:CreateTexture(nil, "ARTWORK"); frame.barLine:SetHeight(1); frame.barLine:SetColorTexture(T.line[1], T.line[2], T.line[3], 1)
+  frame.barLine:SetPoint("TOPLEFT", 8, -(HEAD_TOP - 6)); frame.barLine:SetPoint("TOPRIGHT", -8, -(HEAD_TOP - 6))
+  -- the page's banner: its title, one line on what it's for, and (placed in RefreshUINow) its tools and tabs
+  local bn = CreateFrame("Frame", nil, frame, "BackdropTemplate"); frame.banner = bn
+  bn:SetHeight(BANNER_H); bn:SetFrameLevel((frame:GetFrameLevel() or 1) + 1)
+  bn.title = bn:CreateFontString(nil, "OVERLAY"); font(bn.title, FONT_TITLE, 17); bn.title:SetPoint("LEFT", bn, "TOPLEFT", 12, -19); bn.title:SetTextColor(unpack(T.title))
+  frame.sectionSub = bn:CreateFontString(nil, "OVERLAY"); font(frame.sectionSub, FONT_BODY, 12.5); frame.sectionSub:SetPoint("LEFT", bn.title, "RIGHT", 12, -1)
+  frame.sectionSub:SetTextColor(unpack(T.subT)); frame.sectionSub:SetJustifyH("LEFT"); frame.sectionSub:SetWordWrap(false)
   -- close: a small boxed X in the corner, like the Arena's
   local close = CreateFrame("Button", nil, frame, "BackdropTemplate")
   close:SetSize(26, 24); close:SetPoint("TOPRIGHT", -9, -9); close:SetFrameLevel((frame:GetFrameLevel() or 1) + 10)
@@ -4630,6 +4670,7 @@ local function build()
       b:SetScript("OnEnter", function(self) if not self.on then self.text:SetTextColor(unpack(T.text)) end end)
       b:SetScript("OnLeave", function(self) if not self.on then self.text:SetTextColor(0.73, 0.67, 0.55) end end)
       b:SetScript("OnClick", function() state.tab = sub; scroll:SetVerticalScroll(0); saveTab(); RG.RefreshUINow() end)
+      b:SetFrameLevel((frame:GetFrameLevel() or 1) + 3)
       frame.subBtns[sub] = b
     end
   end
@@ -4657,9 +4698,23 @@ local function build()
 
   frame.scan = panelButton(frame, "Scan prices", 120, TAB_H)
   frame.scan:SetScript("OnClick", function() RG.ScanAH(true) end)
+  for _, f in ipairs({ frame.near, frame.onlyUp, frame.search, frame.scan }) do f:SetFrameLevel((frame:GetFrameLevel() or 1) + 3) end
+
+  -- the search for everything (UISearch.lua), in the top bar of every page
+  if RG.AttachSearch then
+    local g = CreateFrame("EditBox", nil, frame, "BackdropTemplate"); frame.gsearch = g
+    g:SetHeight(30); g:SetFrameLevel((frame:GetFrameLevel() or 1) + 4)
+    tile(g, T.side, { 0.4, 0.33, 0.2, 1 })
+    font(g, FONT_BODY, 13); g:SetTextColor(unpack(T.text)); g:SetTextInsets(10, 8, 0, 0)
+    g:SetAutoFocus(false)
+    g.hint = g:CreateFontString(nil, "OVERLAY"); font(g.hint, FONT_BODY, 12.5); g.hint:SetTextColor(unpack(T.dim))
+    g.hint:SetPoint("LEFT", 10, 0); g.hint:SetPoint("RIGHT", -8, 0); g.hint:SetJustifyH("LEFT"); g.hint:SetWordWrap(false)
+    g.hint:SetText("Search quests, zones, dungeons, cards and settings")
+    RG.AttachSearch(frame, g)
+  end
 
   scroll = CreateFrame("ScrollFrame", nil, frame, "UIPanelScrollFrameTemplate")
-  scroll:SetPoint("TOPLEFT", PAD + SIDE_W + 18, -(HEAD_TOP + TAB_H + 12)); scroll:SetPoint("BOTTOMRIGHT", -(PAD + 14), FOOT_H)
+  scroll:SetPoint("TOPLEFT", PAD + SIDE_W + 18, -BODY_TOP); scroll:SetPoint("BOTTOMRIGHT", -(PAD + 14), FOOT_H)
   pcall(function()   -- slim scroll bar: no arrow buttons, a thin brass thumb
     local sb = scroll.ScrollBar
     if not sb then return end
@@ -4688,6 +4743,26 @@ local function build()
   frame:SetScript("OnShow", function() if PlaySound and SOUNDKIT then pcall(PlaySound, SOUNDKIT.IG_CHARACTER_INFO_OPEN or 839) end; relayout(); RG.RefreshUI() end)
   frame:SetScript("OnHide", function() saveTab(); if PlaySound and SOUNDKIT then pcall(PlaySound, SOUNDKIT.IG_CHARACTER_INFO_CLOSE or 840) end end)
   frame:Hide()
+end
+
+-- the window's own font, at a size, for the files that add to it (UISearch.lua)
+function RG.UIFont(fs, size) font(fs, FONT_BODY, size) end
+-- for the search (UISearch.lua): every page by its tab, and filling a page's own search box
+function RG.UIPages()
+  local out = {}
+  for _, sec in ipairs(SECTIONS) do
+    for _, t in ipairs(sec.tabs) do
+      if t ~= "raid" or (RG.RaidShown and RG.RaidShown()) then out[t] = { label = SUBLABEL[t] or sec.label, section = sec.label, title = TITLES[t] and TITLES[t][1] } end
+    end
+  end
+  out.settings = { label = "Settings", section = "Waypath+", title = "Settings" }
+  return out
+end
+function RG.UISetPageSearch(text)
+  if not frame then return end
+  state.searchFor, state.search = state.tab, text
+  if frame.search then frame.search:SetText(text) end
+  RG.RefreshUINow()
 end
 
 function RG.ShowTab(tab)
