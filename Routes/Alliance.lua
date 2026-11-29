@@ -63,7 +63,11 @@ A.route = {
   { o = 38.5, from = 54, to = 60, kind = "zone", zone = "Eastern Plaguelands", hub = "Light's Hope Chapel", fp = "Light's Hope Chapel", notes = "Tirion Fordring's chain ends in Mark of Fordring." },
   { o = 39.5, from = 57, to = 60, kind = "zone", zone = "Mount Hyjal", hub = "Elderwild", fp = "Tainted Foothills", notes = "New Forever zone, levels 57-60: through Darkwhisper Gorge in southern Winterspring, or fly from Everlook to the Tainted Foothills (both factions; the Summit of Eternity flight point, the main hub near Nordrassil, is further in). The Guardians of Hyjal reputation starts here. The Cenarion Circle is rebuilding here; the Hyjal Summit (20) and Barrow Deeps (10) raids open December 9. Alliance quests start at Elderwild, the camp both factions share in the far west (about 15, 54): Sefira Everbright, Daythor Brellan and Hnaz Blunderflame give them; Master Mathias Shaw in Stormwind sends you with Unsealing Blackthorne Pact, and Johun \"Punchy\" Dillas further in (44, 38) has the next chain. Hyjal quests start at level 57 (some need 58-60 later). The Summit of Eternity has an inn (Sebelia, 71, 52) and a flight master (Fayran Elthas, 69, 47). Elites on the road in from Winterspring and in the zone (Celastrus the Bitter, Sunderbark, the Awakened Fel Ash Slime): bring a group for those. About 100 Hyjal quests are in the game; more steps appear as WoW Forever's quest data adds them." },
   { o = 39, from = 55, to = 60, kind = "zone", zone = "Silithus", hub = "Cenarion Hold", fp = "Cenarion Hold", notes = "Endgame quests; Cenarion Hold is the hub." },
-  { o = 40, from = 56, to = 60, kind = "dungeon", zone = "Stratholme, Scholomance, Dire Maul, LBRS/UBRS", hub = "Level 58-60", notes = "The level 58-60 dungeons for pre-raid gear: the gear guide's pre-raid checklist says which ones drop yours." },
+  { o = 40.1, from = 55, to = 60, kind = "dungeon", zone = "Dire Maul", hub = "Feralas", notes = "In central Feralas: three wings, East, West and North." },
+  { o = 40.2, from = 55, to = 60, kind = "dungeon", zone = "Lower Blackrock Spire", hub = "Searing Gorge / Burning Steppes", notes = "In Blackrock Mountain, between Searing Gorge and Burning Steppes. Vaelan, near the start, gives the quest for the key to Upper Blackrock Spire." },
+  { o = 40.3, from = 58, to = 60, kind = "dungeon", zone = "Stratholme", hub = "Eastern Plaguelands", notes = "In the north-west of the Eastern Plaguelands." },
+  { o = 40.4, from = 58, to = 60, kind = "dungeon", zone = "Scholomance", hub = "Western Plaguelands", notes = "On Caer Darrow, in the lake in the south of the Western Plaguelands." },
+  { o = 40.5, from = 58, to = 60, kind = "dungeon", zone = "Upper Blackrock Spire", hub = "Searing Gorge / Burning Steppes", notes = "Same entrance as Lower Blackrock Spire; needs the key from Vaelan's quest in Lower Spire." },
 }
 
 -- Dungeon quests to collect before each run. The quests themselves come from WoW Forever's
@@ -91,7 +95,11 @@ A.dungeons = {
   ["Maraudon"] = { go = 46, prep = 44, quests = {} },
   ["The Temple of Atal'Hakkar"] = { go = 50, prep = 48, quests = {} },
   ["Blackrock Depths"] = { go = 52, prep = 50, quests = {} },
-  ["Stratholme, Scholomance, Dire Maul, LBRS/UBRS"] = { go = 56, prep = 54, quests = {} },
+  ["Dire Maul"] = { go = 56, prep = 54, quests = {} },
+  ["Lower Blackrock Spire"] = { go = 56, prep = 54, quests = {} },
+  ["Stratholme"] = { go = 58, prep = 56, quests = {} },
+  ["Scholomance"] = { go = 58, prep = 56, quests = {} },
+  ["Upper Blackrock Spire"] = { go = 59, prep = 57, quests = {} },
 }
 
 -- Travel tips merged into the route by level. fp = flight path to grab at that point.

@@ -53,7 +53,11 @@ H.route = {
   { o = 39, from = 57, to = 60, kind = "zone",    zone = "Mount Hyjal", hub = "Elderwild", fp = "Tainted Foothills", notes = "New Forever zone, levels 57-60: through Darkwhisper Gorge in southern Winterspring, or fly from Everlook to the Tainted Foothills (both factions; the Summit of Eternity flight point, the main hub near Nordrassil, is further in). The Guardians of Hyjal reputation starts here. The Cenarion Circle is rebuilding here; the Hyjal Summit (20) and Barrow Deeps (10) raids open December 9. Horde quests start at Elderwild, the camp both factions share in the far west (about 14, 54): Zet'gan, Kal'tinzan and Ortak Lomgok give them; Abigail Sawyer in Undercity sends you with Grain of Memory, and Zet'gan's To the Summit of Eternity leads on to the World Tree. Hyjal quests start at level 57 (some need 58-60 later). Coming in on the road from Winterspring, Thark Gorax (80, 71) gives Farsight Guided and Ketharas (73, 82) the first long chain. The Summit of Eternity has an inn (Sebelia, 71, 52) and a flight master (Fayran Elthas, 69, 47). Elites on the road in from Winterspring and in the zone (Celastrus the Bitter, Sunderbark, the Awakened Fel Ash Slime): bring a group for those. About 100 Hyjal quests are in the game; more steps appear as WoW Forever's quest data adds them." },
   { o = 38.7, from = 55, to = 60, kind = "zone",    zone = "Silithus", hub = "Cenarion Hold", fp = "Cenarion Hold", notes = "Endgame quests; most are level 60. Cenarion Hold takes both factions." },
   { o = 38, from = 52, to = 60, kind = "zone",    zone = "Western & Eastern Plaguelands", hub = "The Bulwark / Light's Hope", fp = "Light's Hope", notes = "Tirion Fordring's chain ends in Mark of Fordring." },
-  { o = 39, from = 56, to = 60, kind = "dungeon", zone = "Stratholme, Scholomance, Dire Maul, LBRS/UBRS", hub = "Level 58-60", notes = "The level 58-60 dungeons for pre-raid gear: the gear guide's pre-raid checklist says which ones drop yours." },
+  { o = 39.1, from = 55, to = 60, kind = "dungeon", zone = "Dire Maul", hub = "Feralas", notes = "In central Feralas, west of Camp Mojache: three wings, East, West and North." },
+  { o = 39.2, from = 55, to = 60, kind = "dungeon", zone = "Lower Blackrock Spire", hub = "Searing Gorge / Burning Steppes", notes = "In Blackrock Mountain, between Searing Gorge and Burning Steppes. Vaelan, near the start, gives the quest for the key to Upper Blackrock Spire." },
+  { o = 39.3, from = 58, to = 60, kind = "dungeon", zone = "Stratholme", hub = "Eastern Plaguelands", notes = "In the north-west of the Eastern Plaguelands." },
+  { o = 39.4, from = 58, to = 60, kind = "dungeon", zone = "Scholomance", hub = "Western Plaguelands", notes = "On Caer Darrow, in the lake in the south of the Western Plaguelands." },
+  { o = 39.5, from = 58, to = 60, kind = "dungeon", zone = "Upper Blackrock Spire", hub = "Searing Gorge / Burning Steppes", notes = "Same entrance as Lower Blackrock Spire; needs the key from Vaelan's quest in Lower Spire." },
 }
 
 -- Dungeon quests to collect before each run (Horde), and the level to head
@@ -139,16 +143,23 @@ H.dungeons = {
     { "Ribbly Screwspigot", "Yuka Screwspigot", "Burning Steppes, Flame Crest" },
     { "The Heart of the Mountain", "Maxwort Uberglint", "Burning Steppes, Flame Crest" },
   } },
-  ["Stratholme, Scholomance, Dire Maul, LBRS/UBRS"] = { go = 57, prep = 55, quests = {
-    { "Warlord's Command (LBRS)", "Warlord Goretooth", "Badlands, Kargath" },
-    { "Mother's Milk (LBRS)", "Ragged John", "Burning Steppes" },
-    { "Elven Legends (Dire Maul)", "Sage Korolusk", "Feralas, Camp Mojache" },
-    { "Pusillin and the Elder Azj'Tordin (Dire Maul)", "Azj'Tordin", "Feralas, Lariss Pavilion" },
-    { "The Restless Souls (Stratholme)", "Egan", "Eastern Plaguelands" },
-    { "Houses of the Holy (Stratholme)", "Leonid Barthalomew", "Eastern Plaguelands, Light's Hope Chapel" },
-    { "Scholomance (starts the key chain)", "High Executor Derrington", "Western Plaguelands, The Bulwark" },
-    { "Barov Family Fortune (Scholomance)", "Alexi Barov", "Western Plaguelands, The Bulwark" },
+  ["Dire Maul"] = { go = 56, prep = 54, quests = {
+    { "Elven Legends", "Sage Korolusk", "Feralas, Camp Mojache" },
+    { "Pusillin and the Elder Azj'Tordin", "Azj'Tordin", "Feralas, Lariss Pavilion" },
   } },
+  ["Lower Blackrock Spire"] = { go = 56, prep = 54, quests = {
+    { "Warlord's Command", "Warlord Goretooth", "Badlands, Kargath" },
+    { "Mother's Milk", "Ragged John", "Burning Steppes" },
+  } },
+  ["Stratholme"] = { go = 58, prep = 56, quests = {
+    { "The Restless Souls", "Egan", "Eastern Plaguelands" },
+    { "Houses of the Holy", "Leonid Barthalomew", "Eastern Plaguelands, Light's Hope Chapel" },
+  } },
+  ["Scholomance"] = { go = 58, prep = 56, quests = {
+    { "Scholomance (starts the key chain)", "High Executor Derrington", "Western Plaguelands, The Bulwark" },
+    { "Barov Family Fortune", "Alexi Barov", "Western Plaguelands, The Bulwark" },
+  } },
+  ["Upper Blackrock Spire"] = { go = 59, prep = 57, quests = {} },
 }
 
 -- Travel tips merged into the route by level. fp = flight path to grab at that point.
@@ -285,9 +296,25 @@ H.steps = {
     "Blackrock Mountain sits between Searing Gorge and Burning Steppes.",
     "Paladins: Look out for the Savage Gladiator Chain from Gorosh the Dervish, and Hand of Justice from Emperor Dagran Thaurissan.",
   },
-  ["Stratholme, Scholomance, Dire Maul, LBRS/UBRS|56"] = {
-    "Pick up the quests listed below; several open the doors and keys for these dungeons.",
-    "Farm the pre-raid gear in the Gear guide tab: Rivendare's Runeblade, Treant's Bane, Truestrike Shoulders.",
+  ["Dire Maul|55"] = {
+    "Pick up the quests listed below first.",
+    "Pre-raid gear: the Gear guide tab says which bosses here drop yours."
+  },
+  ["Lower Blackrock Spire|55"] = {
+    "Pick up the quests listed below first.",
+    "Pre-raid gear: the Gear guide tab says which bosses here drop yours."
+  },
+  ["Stratholme|58"] = {
+    "Pick up the quests listed below first.",
+    "Pre-raid gear: the Gear guide tab says which bosses here drop yours."
+  },
+  ["Scholomance|58"] = {
+    "Pick up the quests listed below first.",
+    "Pre-raid gear: the Gear guide tab says which bosses here drop yours."
+  },
+  ["Upper Blackrock Spire|58"] = {
+    "Pick up the quests listed below first.",
+    "Pre-raid gear: the Gear guide tab says which bosses here drop yours."
   },
 }
 

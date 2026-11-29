@@ -2104,15 +2104,20 @@ end
 
 -- preobtain dungeon quests: which dungeon (the next one for your level unless you pick one)
 function RG.TrackerDungeonMenu(anchor)
-  local lvl = UnitLevel and UnitLevel("player") or 1
   local cur = RG.PrepDungeon and RG.PrepDungeon()
   local e = { { "Preobtain quests for which dungeon?", head = true } }
   local auto = not (RG.db and RG.db.prepDungeon)
   e[#e + 1] = { (auto and DOT or RING) .. (auto and GOLD or "|cffffffff") .. "The next one for my level|r", function() RG.db.prepDungeon = nil; if RG.PrepForget then RG.PrepForget() end; if RG.RouteChanged then RG.RouteChanged() end end }
-  for _, d in ipairs(RG.PrepDungeons and RG.PrepDungeons() or {}) do
-    if d.to >= lvl - 8 and d.from <= lvl + 10 then
+  -- every dungeon, whatever your level: ones with nothing to collect greyed out, ones you've collected everything for
+  -- marked done
+  for _, d in ipairs(RG.PrepDungeons and RG.PrepDungeons(true) or {}) do
+    local range = "  " .. d.from .. "-" .. d.to
+    if not (d.dq and #(d.dq.quests or {}) > 0) then
+      e[#e + 1] = { d.name .. range .. "   no quests to collect", off = true }
+    else
       local on = not auto and d.name == cur
-      e[#e + 1] = { (on and DOT or RING) .. (on and GOLD or "|cffffffff") .. d.name .. "|r" .. GREY .. "  " .. d.from .. "-" .. d.to .. "|r",
+      local done = RG.DungeonQuestsDone and RG.DungeonQuestsDone(d.dq)
+      e[#e + 1] = { (on and DOT or RING) .. (on and GOLD or (done and GREY or "|cffffffff")) .. d.name .. "|r" .. GREY .. range .. (done and "   done" or "") .. "|r",
         function() RG.SetPrepDungeon(d.name) end }
     end
   end

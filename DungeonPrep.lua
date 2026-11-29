@@ -127,12 +127,13 @@ local function skips()
   RG.db.prepSkip = RG.db.prepSkip or {}
   return RG.db.prepSkip
 end
--- the dungeons with quests, by level: { { name, from, to, dq }, ... }
-function RG.PrepDungeons()
+-- the dungeons with quests, by level: { { name, from, to, dq }, ... }; all: every dungeon in the route, also those
+-- with no quests to collect (dq nil or empty), for the tracker's dungeon menu
+function RG.PrepDungeons(all)
   local out, seen = {}, {}
   for _, r in ipairs(RG.ROUTE or {}) do
     local dq = r.kind == "dungeon" and RG.DUNGEON_QUESTS and RG.DUNGEON_QUESTS[r.zone]
-    if dq and not seen[r.zone] and #(dq.quests or {}) > 0 then
+    if r.kind == "dungeon" and not seen[r.zone] and (all or (dq and #(dq.quests or {}) > 0)) then
       seen[r.zone] = true
       out[#out + 1] = { name = r.zone, from = r.from, to = r.to, dq = dq }
     end

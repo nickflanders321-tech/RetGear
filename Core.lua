@@ -971,13 +971,17 @@ function RG.GuideDelta(g, onlySlot)
 end
 
 -- The best upgrades for you that drop in a dungeon (from your class's gear guide).
--- routeZone can be a combined route name ("Stratholme, Scholomance, ..., LBRS/UBRS").
+-- The gear guide files Lower and Upper Blackrock Spire together ("Blackrock Spire"): the boss (g.src) says which.
+local UPPER_SPIRE = { ["Pyroguard Emberseer"] = true, ["Solakar Flamewreath"] = true, ["Warchief Rend Blackhand"] = true,
+  ["Gyth"] = true, ["The Beast"] = true, ["General Drakkisath"] = true, ["Goraluk Anvilcrack"] = true, ["Jed Runewatcher"] = true,
+  ["Lord Valthalak"] = true, ["Mor Grayhoof"] = true }
 function RG.DungeonDrops(routeZone, max)
   local out = {}
+  local spire = (routeZone == "Upper Blackrock Spire" and true) or (routeZone == "Lower Blackrock Spire" and false) or nil
   for _, g in ipairs(RG.GUIDE or {}) do
     if g.id and (g.how == "Dungeon" or g.how == "Chest") and g.zone and g.zone ~= "" and not RG.OwnState(g.id) then
       local here = routeZone:find(g.zone, 1, true) or g.zone:find(routeZone, 1, true)
-        or (g.zone:find("Blackrock Spire", 1, true) and routeZone:find("BRS", 1, true))
+      if here and spire ~= nil and g.zone == "Blackrock Spire" then here = (UPPER_SPIRE[g.src or ""] == true) == spire end
       if here then
         local d = RG.GuideDelta(g)
         if d and d > 0.5 then out[#out + 1] = { g = g, d = d } end

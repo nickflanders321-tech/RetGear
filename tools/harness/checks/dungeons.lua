@@ -16,6 +16,36 @@ end
 
 return {
   {
+    name = "prep-dungeon-menu-all",
+    about = "the tracker's dungeon menu lists every dungeon at any level, and the 56-60 ones are each their own",
+    race = "Orc", class = "WARRIOR", level = 12,
+    run = function(T)
+      local RG = T.RG
+      local shown
+      local was = RG.ShowMenu
+      RG.ShowMenu = function(e) shown = e end
+      RG.TrackerDungeonMenu()
+      RG.ShowMenu = was
+      local text = {}
+      for _, e in ipairs(shown or {}) do text[#text + 1] = clean(e[1]) end
+      local all = table.concat(text, " | ")
+      for _, d in ipairs({ "Ragefire Chasm", "Blackrock Depths", "Dire Maul", "Lower Blackrock Spire", "Upper Blackrock Spire",
+          "Stratholme", "Scholomance" }) do
+        T.ok(all:find(d, 1, true), d .. " is listed at level 12 (" .. all .. ")")
+      end
+      T.ok(not all:find("LBRS/UBRS", 1, true), "no combined 56-60 entry")
+      local function has(dungeon, name)
+        for _, q in ipairs((RG.DUNGEON_QUESTS[dungeon] or {}).quests or {}) do if q[1]:find(name, 1, true) then return true end end
+      end
+      T.ok(has("Lower Blackrock Spire", "Warlord's Command"), "Warlord's Command is a Lower Blackrock Spire quest")
+      T.ok(has("Upper Blackrock Spire", "For The Horde!"), "For The Horde! is an Upper Blackrock Spire quest")
+      T.ok(not has("Lower Blackrock Spire", "For The Horde!"), "and not a Lower one")
+      T.ok(has("Stratholme", "Houses of the Holy"), "Houses of the Holy is a Stratholme quest")
+      T.ok(has("Scholomance", "Barov Family Fortune"), "Barov Family Fortune is a Scholomance quest")
+      T.ok(has("Dire Maul", "Elven Legends"), "Elven Legends is a Dire Maul quest")
+    end,
+  },
+  {
     name = "prep-dungeon-list",
     about = "Blackrock Depths lists the hand-written quests (by name in Routes/Horde.lua) and the ones picked up inside, but not a breadcrumb as a quest of its own",
     race = "Orc", class = "WARRIOR", level = 53,
