@@ -106,10 +106,10 @@ local function buildPane(f)
     t:SetJustifyH("CENTER"); t:SetJustifyV("TOP"); t:SetWordWrap(true)
     return t
   end
-  p.name = line("title", 13, -212, 32)
-  p.kind = line("head", 10.5, -246, 14); p.kind:SetTextColor(0.825, 0.737, 0.56)
-  p.arena = line("body", 11.5, -264, 28); p.arena:SetTextColor(0.9, 0.86, 0.74)
-  p.owned = line("body", 11.5, -296, 44); p.owned:SetTextColor(0.833, 0.743, 0.565)
+  p.name = line("title", 13, -212, 36)
+  p.kind = line("head", 10.5, -250, 14); p.kind:SetTextColor(0.825, 0.737, 0.56)
+  p.arena = line("body", 11.5, -268, 28); p.arena:SetTextColor(0.9, 0.86, 0.74)
+  p.owned = line("body", 11.5, -300, 44); p.owned:SetTextColor(0.833, 0.743, 0.565)
   p.view = u.gbtn(p, "View large", PANE_W - 20, 28, function() if p.data then RG.ArcadeOpenDetail(p.data) end end, true)
   p.view:SetPoint("BOTTOM", p, "BOTTOM", 0, 40)
   p.pin = u.gbtn(p, "Pin to showcase", PANE_W - 20, 24, function()
@@ -133,6 +133,7 @@ local function show(f, c)
   u.paint(p.card, c, have > 0 and u.bestFinish(a, c.id) or 1, have)
   local tier = u.TIER[c.tier]
   u.setfont(p.name, "title", 13); p.name:SetText(c.name); p.name:SetTextColor(tier[3][1], tier[3][2], tier[3][3])
+  if RG.ArcadeFitBox then RG.ArcadeFitBox(p.name, 36) end
   p.kind:SetText((KINDS[c.kind] or "Card") .. "  ·  " .. tier[1])
   p.arena:SetText(arenaLine(c) or "")
   local slot = a.cards[c.key or c.name] or {}
@@ -238,12 +239,12 @@ function RG.ArcadeAlbumSource(cell, c, hidden)
   if not s then if rawget(cell, "albSrc") then cell.albSrc:Hide() end return end
   local u = U()
   if not rawget(cell, "albSrc") then
-    cell.albSrc = u.fs(cell.albTag, "body", 10); cell.albSrc:SetJustifyH("CENTER"); cell.albSrc:SetJustifyV("TOP")
+    cell.albSrc = u.fs(cell.albTag, "body", 9); cell.albSrc:SetJustifyH("CENTER"); cell.albSrc:SetJustifyV("TOP")
     cell.albSrc:SetShadowColor(0, 0, 0, 1); cell.albSrc:SetShadowOffset(1, -1); cell.albSrc:SetWordWrap(true)
-    if cell.albSrc.SetMaxLines then cell.albSrc:SetMaxLines(2) end
+    if cell.albSrc.SetMaxLines then cell.albSrc:SetMaxLines(3) end
   end
   local w = cell:GetWidth()
-  cell.albSrc:SetWidth(w - 14); cell.albSrc:SetHeight(26)
+  cell.albSrc:SetWidth(w - 6); cell.albSrc:SetHeight(32)
   cell.albSrc:ClearAllPoints(); cell.albSrc:SetPoint("TOP", cell.albTag, "TOP", 0, -140 * w / 256)
   cell.albSrc:SetText(s); cell.albSrc:SetTextColor(0.86, 0.9, 1); cell.albSrc:Show()
 end
@@ -254,7 +255,7 @@ end
 local function buildTrade(f)
   local u = U()
   local p = CreateFrame("Frame", nil, f, "BackdropTemplate"); f.tradePane = p
-  p:SetFrameLevel(u.lv(f) + 2); p:SetSize(224, 330)
+  p:SetFrameLevel(u.lv(f) + 2); p:SetSize(224, 290)
   p:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 })
   p:SetBackdropColor(0.07, 0.055, 0.032, 0.96); p:SetBackdropBorderColor(0.5, 0.41, 0.24, 0.75)
   p.head = u.fs(p, "title", 14); p.head:SetPoint("TOP", 0, -12); p.head:SetTextColor(u.GOLDC[1], u.GOLDC[2], u.GOLDC[3])
@@ -263,7 +264,7 @@ local function buildTrade(f)
     t:SetJustifyH("LEFT"); t:SetJustifyV("TOP"); t:SetWordWrap(true); t:SetSpacing(2)
     return t
   end
-  p.give = block(-42, 64); p.get = block(-114, 64); p.warn = block(-188, 62)
+  p.give = block(-36, 56); p.get = block(-96, 56); p.warn = block(-156, 46)
   p.go = u.gbtn(p, "Offer to group", 196, 30, function() if p.act then p.act() end end, true)
   p.go:SetPoint("BOTTOM", 0, 42)
   p.look = u.gbtn(p, "View the card", 196, 24, function() if p.card then RG.ArcadeOpenDetail(p.card) end end)
@@ -274,6 +275,7 @@ end
 function RG.ArcadeTradePane(f, y, e, incoming, act)
   local p = f.tradePane or buildTrade(f)
   p:ClearAllPoints(); p:SetPoint("TOPRIGHT", f, "TOPRIGHT", -40, -y)
+  p:SetHeight(math.max(278, math.min(296, 648 - y)))   -- (above the page arrows)
   p.head:SetText(incoming and "Your answer" or "Your offer")
   local gold = "|cffffd36b"
   p.card, p.act = e and e.c, e and act or nil

@@ -811,6 +811,7 @@ local function paintDesk(view, a)
         local tier = cc and u.TIER[cc.tier]
         local col = (list == "pick" and tier) and string.format("|cff%02x%02x%02x", math.floor(tier[3][1] * 255), math.floor(tier[3][2] * 255), math.floor(tier[3][3] * 255)) or ""
         b.name:SetText(col .. (cc and cc.name or "?") .. (col ~= "" and "|r" or "") .. print_); b:Show()
+        if RG.ArcadeFitLine then RG.ArcadeFitLine(b.name, list == "cases" and 170 or 192, 12, 8.5) end
       end
     end
     if pages > 1 then desk.casePrev:Show(); desk.caseNext:Show(); desk.casePrev:SetEnabled(desk.casePage > 1); desk.caseNext:SetEnabled(desk.casePage < pages); desk.casePageT:SetText(desk.casePage .. " / " .. pages) end

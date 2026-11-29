@@ -70,6 +70,12 @@ function RG.ArcadeGrid(frame, key, list, y, h)
     c.btn:SetShown(btn and true or false)
     if btn then c.btn:SetText(btn.label or ""); c.btn:SetEnabled(btn.enabled and true or false) end
     c.status:SetPoint("RIGHT", c, "RIGHT", btn and -106 or -8, 0)
+    -- (a long name or line a little smaller rather than cut short: ArcadeFit.lua)
+    if RG.ArcadeFitLine then
+      RG.ArcadeFitLine(c.title, w - 16, 11.5, 8, "head")
+      RG.ArcadeFitLine(c.sub, w - 16, 10.5, 8)
+      RG.ArcadeFitLine(c.status, w - 8 - (btn and 106 or 8), 10.5, 8)
+    end
     c.barBg:SetShown(e.progress ~= nil); c.fill:SetShown(e.progress ~= nil)
     if e.progress then
       local bc = e.barColor or { 0.91, 0.77, 0.42 }
