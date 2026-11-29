@@ -365,6 +365,7 @@ RG.ArcadeGradeFind = findCase
 function RG.ArcadeGradeValue(r)
   local c = cardOf(r.key); local u = U()
   local sell = (u and u.FINISH and u.FINISH[r.f] and u.FINISH[r.f][4]) or 1
+  if RG.ArcadeFinishValue then sell = RG.ArcadeFinishValue(c, r.f, sell) end   -- (a Prismatic: ArcadePrismatic.lua)
   local base = sell + 4 * math.min(7, (c and c.tier) or 1) + 4
   return base * (SELL_MULT[r.grade] or 1), base
 end

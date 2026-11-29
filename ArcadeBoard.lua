@@ -190,6 +190,7 @@ end
 local function chanId() local id = GetChannelName and GetChannelName(CHANNEL); return tonumber(id) or 0 end
 function env.send(msg, channel)
   if not msg then return end
+  if RG.WorldLoading and RG.WorldLoading() then return end   -- (not under a loading screen: the next announcement goes out)
   if channel == "CHANNEL" then
     local id = chanId(); if id <= 0 then return end
     pcall(C_ChatInfo.SendAddonMessage, PREFIX, msg, "CHANNEL", id)
@@ -224,10 +225,19 @@ end
 local joined = false
 local function joinCh()
   if joined or not JoinChannelByName then return end
+  if RG.WorldLoading and RG.WorldLoading() then return end
+  RG.__boardLeave = nil   -- (a leave still waiting for the world is called off)
   pcall(JoinChannelByName, CHANNEL); joined = true
   if ChatFrame_RemoveChannel then for i = 1, (NUM_CHAT_WINDOWS or 10) do local f = _G["ChatFrame" .. i]; if f then pcall(ChatFrame_RemoveChannel, f, CHANNEL) end end end
 end
-local function leaveCh() if joined and LeaveChannelByName then pcall(LeaveChannelByName, CHANNEL) end joined = false end
+local function leaveNow()
+  if not RG.__boardLeave then return end
+  RG.__boardLeave = nil
+  if joined and LeaveChannelByName then pcall(LeaveChannelByName, CHANNEL) end
+  joined = false
+end
+-- (never under a loading screen: once the world is back)
+local function leaveCh() RG.__boardLeave = true; if RG.WhenWorldReady then RG.WhenWorldReady(leaveNow) else leaveNow() end end
 
 -- A short, clock-aligned visit to the shared channel every 15 minutes (at :00, :15, :30, :45 for everyone), so
 -- players who are online at the same time overlap and swap what they know.
@@ -250,6 +260,7 @@ local function startSession()
     if InCombatLockdown and InCombatLockdown() then sessionEnd = 0 return end
     if IsInInstance then local inst, kind = IsInInstance(); if inst and kind ~= "none" then sessionEnd = 0 return end end
     if not defaultChannelsReady() then sessionEnd = 0 return end
+    if RG.WorldLoading and RG.WorldLoading() then sessionEnd = 0 return end
     joinCh()
     env.after(6, function() b.announce("CHANNEL") end)
     env.after(36, function() b.announce("CHANNEL") end)
@@ -274,9 +285,10 @@ f:SetScript("OnEvent", function(_, ev, prefix, text, channel, sender)
   elseif ev == "GROUP_ROSTER_UPDATE" then
     env.after(6, shareNear)
   elseif ev == "PLAYER_LEAVING_WORLD" then
-    -- (not a chat-channel call right as a loading screen starts: leave a few seconds after it, once the world is back)
+    -- (not a chat-channel call as a loading screen starts, or under it: leave once the world is back. A fixed 8 seconds
+    -- could still land under a slow dungeon loading screen)
     sessionEnd = 0
-    if C_Timer and C_Timer.After then C_Timer.After(8, leaveCh) else leaveCh() end
+    leaveCh()
   end
 end)
 local acc = 0

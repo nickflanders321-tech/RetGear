@@ -943,6 +943,10 @@ local function finish()
       if a.arenaDay ~= today then a.arenaDay = today; prize = prize + 8; lines[#lines + 1] = "First arena win today: +8 bonus" end
       a.bWins = (a.bWins or 0) + 1
       a.bStreak = (a.bStreak or 0) + 1
+      if RG.ArcadeMountLegacyWin then
+        local okL, ll = pcall(RG.ArcadeMountLegacyWin, a, deckOf(a, a.deckSel or 1))
+        if okL then for _, x in ipairs(ll) do lines[#lines + 1] = x end end
+      end
       local g = U.goalProgress(a, "duel2", 1)
       if g then lines[#lines + 1] = g end
       g = U.goalProgress(a, "win3", 1); if g then lines[#lines + 1] = g end
@@ -1216,6 +1220,8 @@ local function makeBoard()
   -- dimmed splash and print on top of the logo and the "VS the computer" line
   local function mullAlpha(k)
     for _, f in ipairs({ win.mullPanel, win.mullBtn }) do if f and f.SetAlpha then f:SetAlpha(k) end end
+    -- (the opening hand's cards too: they showed through the splash, under the logo)
+    if S.mode == "mull" and ui.hand then for i = 1, 10 do local w = ui.hand[i]; if w and w.SetAlpha then w:SetAlpha(k) end end end
   end
   tick(function(dt)
     if not vs:IsShown() then if win.mullPanel and win.mullPanel:GetAlpha() < 1 then mullAlpha(1) end return end
@@ -1339,7 +1345,8 @@ refresh = function()
   -- my hand
   local n = #me.hand
   local mull = S.mode == "mull"
-  local step = n > 1 and math.min(mull and 130 or 106, 700 / (n - 1)) or 0
+  -- (the hand fans across at most 620: a full hand of 10 at 700 ran past the board onto the mana and deck panel)
+  local step = n > 1 and math.min(mull and 130 or 106, 620 / (n - 1)) or 0
   for i = 1, 10 do
     local w, key = ui.hand[i], me.hand[i]
     if key then
@@ -1524,9 +1531,11 @@ local function refreshMenu()
   end
   local n = deckSize(dk)
   menu.deckInfo:SetText(n == B.DECK and "|cff9fe39aDeck ready|r" or ("|cffe39a9a" .. n .. " / " .. B.DECK .. " cards|r"))
-  menu.play:SetEnabled(n == B.DECK)
+  -- (an empty deck: the big button builds one from your cards and starts, so a first match is one click away; a deck
+  -- you've started stays yours to finish)
+  menu.play:SetEnabled(n == B.DECK or n == 0)
   if menu.pvp then menu.pvp:SetEnabled(n == B.DECK) end
-  menu.play:SetText(n == B.DECK and "Enter the Arena" or "Finish your deck first")
+  menu.play:SetText(n == B.DECK and "Enter the Arena" or (n == 0 and "Build me a deck and play" or "Finish your deck first"))
   menu.lvlInfo:SetText("|cffa89bc9Win|r |cfff5d273" .. REWARD[S.level] .. " coins|r  |cffa89bc9" .. LEVEL_BLURB[S.level] .. "|r")
   local R = RG.Rank
   if R then
@@ -1636,7 +1645,11 @@ local function buildMenu()
   menu.lvlInfo = U.fs(p, "body", 12); menu.lvlInfo:SetPoint("TOPLEFT", 120, -362); menu.lvlInfo:SetJustifyH("LEFT")
 
   -- play
-  menu.play = U.gbtn(p, "Enter the Arena", 400, 58, function() startMatch() end, true); menu.play:SetPoint("TOPLEFT", 24, -494)
+  menu.play = U.gbtn(p, "Enter the Arena", 400, 58, function()
+    local a = store()
+    if a and deckSize(deckOf(a, a.deckSel or 1)) == 0 then fillDeck(a, deckOf(a, a.deckSel or 1)); refreshMenu() end
+    startMatch()
+  end, true); menu.play:SetPoint("TOPLEFT", 24, -494)
   menu.play:SetActive(true)
   menu.pvp = U.gbtn(p, "Challenge target", 136, 40, function()
     if not RG.DuelTarget then return end
@@ -1999,6 +2012,7 @@ local slashBase = SlashCmdList.WAYPATH
 SlashCmdList.WAYPATH = function(msg)
   local cmd = (msg or ""):match("^%s*(%S+)")
   cmd = cmd and cmd:lower()
+  if cmd == "legacy" then if RG.ArcadeMountLegacyReport then RG.ArcadeMountLegacyReport() end return true end
   if cmd == "arena" or cmd == "duel" then
     local ok, err = xpcall(RG.ShowBattle, function(e) return tostring(e) .. " " .. tostring(debugstack and debugstack(2, 3, 0) or "") end)
     if not ok then

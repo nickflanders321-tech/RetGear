@@ -39,6 +39,12 @@ local function showNext()
   end
   local b = table.remove(queue, 1)
   banner.kind:SetText(b[1]); banner.name:SetText(b[2]); banner.sub:SetText(b[3] or "")
+  -- (as tall as its words: a reward that wraps to a second line ran out of the bottom of a 70-tall banner)
+  do
+    local function hgt(t) local v = t.GetStringHeight and t:GetStringHeight(); return type(v) == "number" and v or 0 end
+    local h = 14 + hgt(banner.kind) + 3 + hgt(banner.name) + ((b[3] and b[3] ~= "") and (3 + hgt(banner.sub)) or 0) + 14
+    banner:SetHeight(math.max(70, math.ceil(h)))
+  end
   banner.medal:SetVertexColor(b[4] and b[4][1] or 1, b[4] and b[4][2] or 0.82, b[4] and b[4][3] or 0.4)
   -- (with the cards' window or a pack open, the banner sits just above it, never on its title)
   local over
@@ -53,12 +59,13 @@ local function showNext()
     local room = (UIParent:GetHeight() or 768) - top
     local right = (over:GetRight() or 0) * ratio
     local below = (over:GetBottom() or 0) * ratio
-    -- above the window if there is room, else beside it, else under it; on a small screen where none fits, along the
-    -- top of the screen (over the window's edge) so it is never cut off
-    if room >= 80 then banner:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, top + 8)
+    -- above the window if there is room, else beside it, else under it; on a small screen where none fits, over the
+    -- bottom of the window, above its footer (along the top it covered the window's title)
+    local bh = banner:GetHeight() or 70
+    if room >= bh + 10 then banner:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, top + 8)
     elseif right + 10 + 360 <= (UIParent:GetWidth() or 1920) then banner:SetPoint("TOPLEFT", over, "TOPRIGHT", 10, 0)
-    elseif below >= 80 then banner:SetPoint("TOP", UIParent, "BOTTOM", 0, below - 8)
-    else banner:SetPoint("TOP", UIParent, "TOP", 0, -8) end
+    elseif below >= bh + 10 then banner:SetPoint("TOP", UIParent, "BOTTOM", 0, below - 8)
+    else banner:SetPoint("BOTTOM", over, "BOTTOM", 0, 76) end
   else banner:SetPoint("TOP", UIParent, "TOP", 0, -120) end
   banner.age = 0; banner:SetAlpha(0); banner:Show()
   if RG.ArcadeSound then RG.ArcadeSound("reward") end
@@ -522,7 +529,7 @@ local function buildFeats(frame, u)
   FS.cats = {}
   for i, c in ipairs(CATS) do
     local b = CreateFrame("Button", nil, fp)
-    b:SetSize(170, 30); b:SetPoint("TOPLEFT", fp, "TOPLEFT", 40, -196 - (i - 1) * 33)
+    b:SetSize(170, 28); b:SetPoint("TOPLEFT", fp, "TOPLEFT", 40, -196 - (i - 1) * 30)
     b.bg = b:CreateTexture(nil, "BACKGROUND"); b.bg:SetAllPoints()
     b.l = u.fs(b, "head", 11); b.l:SetPoint("LEFT", 12, 0)
     b.r = u.fs(b, "body", 11); b.r:SetPoint("RIGHT", -10, 0); b.r:SetTextColor(0.66, 0.58, 0.42)
@@ -530,11 +537,13 @@ local function buildFeats(frame, u)
     b.key = c[1]
     FS.cats[i] = b
   end
-  fp.ptsBox = CreateFrame("Frame", nil, fp); fp.ptsBox:SetSize(170, 64); fp.ptsBox:SetPoint("TOPLEFT", fp, "TOPLEFT", 40, -(196 + #CATS * 33 + 6))
+  -- (the categories, the points and the closest next all end above the footer's buttons: at 33 a row and 64 + 96 tall,
+  -- the closest next covered Arena and Duel)
+  fp.ptsBox = CreateFrame("Frame", nil, fp); fp.ptsBox:SetSize(170, 56); fp.ptsBox:SetPoint("TOPLEFT", fp, "TOPLEFT", 40, -(196 + #CATS * 30 + 4))
   fp.ptsBox.bg = fp.ptsBox:CreateTexture(nil, "BACKGROUND"); fp.ptsBox.bg:SetAllPoints(); fp.ptsBox.bg:SetColorTexture(0.14, 0.1, 0.05, 0.95)
   fp.ptsL = u.fs(fp.ptsBox, "head", 10); fp.ptsL:SetPoint("TOPLEFT", 12, -10); fp.ptsL:SetTextColor(0.86, 0.78, 0.6); fp.ptsL:SetText("COLLECTOR POINTS")
   -- the next achievement within reach, from any category
-  fp.near = CreateFrame("Frame", nil, fp); fp.near:SetSize(170, 96); fp.near:SetPoint("TOPLEFT", fp.ptsBox, "BOTTOMLEFT", 0, -10)
+  fp.near = CreateFrame("Frame", nil, fp); fp.near:SetSize(170, 86); fp.near:SetPoint("TOPLEFT", fp.ptsBox, "BOTTOMLEFT", 0, -8)
   fp.near.bg = fp.near:CreateTexture(nil, "BACKGROUND"); fp.near.bg:SetAllPoints(); fp.near.bg:SetColorTexture(0.14, 0.1, 0.05, 0.95)
   fp.nextL = u.fs(fp.near, "head", 10); fp.nextL:SetPoint("TOPLEFT", 12, -10); fp.nextL:SetTextColor(0.86, 0.78, 0.6); fp.nextL:SetText("CLOSEST NEXT")
   fp.nextN = u.fs(fp.near, "title", 13); fp.nextN:SetPoint("TOPLEFT", 12, -28); fp.nextN:SetWidth(148); fp.nextN:SetJustifyH("LEFT"); fp.nextN:SetTextColor(1, 0.92, 0.7)

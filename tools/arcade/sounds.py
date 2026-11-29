@@ -89,6 +89,11 @@ SOUNDS = {
     "mythic": lambda: mix((0, noise(0.5, 1.0, 0.18, 0.001, band=[40, 500])), (0, sine(41, 2.2, 1.0, 0.9, 0.004)),
                           *[(0.03, sine(f, 3.0, 0.2, 1.4, 0.25, vib=2.5, vf=5.2)) for f in (130.8, 196.0, 261.6, 329.6, 392.0, 523.25)],
                           (0.2, arp([C6, E6, G6, C7, E6, G6, C7, E7], 0.07, 1.4, 0.42, 0.5)), (0.25, shimmer(2.6, 0.5)), (0.85, bell(C7, 1.8, 0.4, 0.8))),
+    # a Prismatic lands: the Mythic's impact and chord, then a glassy run of bells climbing through two octaves and a bright, wide shimmer
+    "prismatic": lambda: mix((0, noise(0.5, 1.0, 0.18, 0.001, band=[40, 500])), (0, sine(41, 2.4, 1.0, 0.9, 0.004)),
+                             *[(0.03, sine(f, 3.2, 0.2, 1.5, 0.25, vib=2.8, vf=5.6)) for f in (130.8, 196.0, 261.6, 329.6, 392.0, 523.25, 659.25)],
+                             (0.18, arp([C6, E6, G6, C7, E7 if 'E7' in globals() else 2637.0, G6 * 2, C7 * 2, E6 * 4, G6 * 4], 0.065, 1.6, 0.4, 0.45)),
+                             (0.2, shimmer(3.0, 0.65)), (0.9, bell(C7 * 2, 2.2, 0.38, 0.9)), (1.1, bell(G6 * 2, 2.2, 0.3, 0.9))),
     # The 1 Ring lands: the same, lower and grander, with a slow bell
     "ring": lambda: mix((0, noise(0.6, 1.0, 0.22, 0.001, band=[30, 400])), (0, sine(36.7, 2.6, 1.0, 1.0, 0.004)),
                         *[(0.03, sine(f, 3.4, 0.2, 1.6, 0.3, vib=2.2, vf=4.8)) for f in (110.0, 164.8, 220.0, 277.2, 329.6, 440.0)],

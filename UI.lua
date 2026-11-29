@@ -35,6 +35,25 @@ local T = {
   boxEdge = { 0.6, 0.5, 0.28, 1 },
   frame   = { 0.66, 0.52, 0.25, 1 },      -- the window's gold frame
 }
+-- A dungeon's page in the dungeon's own colours (as a dungeon journal themes each dungeon): its tiles, their edges and
+-- the gold headings tinted toward the colour of its Mythic (ArcadeMythicPlus.lua). Set for that page only; every
+-- redraw starts from the normal look.
+do
+  local KEYS = { "panel", "small", "edge", "line", "title", "pick" }
+  local base = {}
+  for _, k in ipairs(KEYS) do base[k] = { unpack(T[k]) } end
+  function RG.UIThemeReset() for _, k in ipairs(KEYS) do T[k] = { unpack(base[k]) } end end
+  function RG.UIDungeonTheme(dn)
+    local st = dn and RG.ARCADE_DUNGEON_STYLE and RG.ARCADE_DUNGEON_STYLE[dn]
+    local h = st and st[2]
+    if not h then return end
+    local function mixc(c, k, a) return { c[1] * (1 - k) + h[1] * k * 0.5, c[2] * (1 - k) + h[2] * k * 0.5, c[3] * (1 - k) + h[3] * k * 0.5, a or c[4] or 1 } end
+    T.panel = mixc(base.panel, 0.24); T.small = mixc(base.small, 0.2); T.pick = mixc(base.pick, 0.24)
+    T.edge = { base.edge[1] * 0.45 + h[1] * 0.38, base.edge[2] * 0.45 + h[2] * 0.38, base.edge[3] * 0.45 + h[3] * 0.38, 1 }
+    T.line = { base.line[1] * 0.5 + h[1] * 0.25, base.line[2] * 0.5 + h[2] * 0.25, base.line[3] * 0.5 + h[3] * 0.25, 1 }
+    T.title = { h[1] + (1 - h[1]) * 0.3, h[2] + (1 - h[2]) * 0.3, h[3] + (1 - h[3]) * 0.3 }
+  end
+end
 local TOOLTIP_BG, TOOLTIP_EDGE = "Interface\\Tooltips\\UI-Tooltip-Background", "Interface\\Tooltips\\UI-Tooltip-Border"
 local STATUSBAR = "Interface\\TargetingFrame\\UI-StatusBar"
 local FDIR = "Interface\\AddOns\\Waypath\\Media\\Fonts\\"
@@ -975,7 +994,8 @@ local function renderProf()
   for _, m in ipairs(mine) do if RG.PROFESSIONS[m].kind ~= "secondary" then mains = mains + 1 end end
   if mains == 0 then
     head("Your professions")
-    line(nil, "|cffffffffTwo main professions, plus Cooking, Fishing and First Aid|r", "Learn one and it appears here on its own. Good pairs: Mining + Blacksmithing or Engineering, Herbalism + Alchemy, Skinning + Leatherworking, Tailoring + Enchanting. Two gathering professions make the most gold while leveling.", "", "", 136240, nil, nil, true)
+    local pr = line(nil, "|cffffffffPick two main professions|r", "Mining + Blacksmithing  ·  Herbalism + Alchemy  ·  Skinning + Leatherworking  ·  Tailoring + Enchanting", "", "", 136240, nil, nil, true)
+    pr.tip = "Two main professions, plus Cooking, Fishing and First Aid.\n\nLearn one at a trainer and it appears here on its own. Mining also pairs with Engineering. Two gathering professions make the most gold while leveling."
   end
 
   -- the camp object (and, for Cooking, the campfire) that goes with a profession
@@ -983,7 +1003,9 @@ local function renderProf()
     local lines = {}
     for _, o in ipairs(RG.CAMP_OBJECTS or {}) do if o.prof == sel then lines[#lines + 1] = o end end
     if sel ~= "Cooking" and #lines == 0 then return end
-    head("Camp")
+    local un = 0
+    for _, o in ipairs(lines) do if (known[sel] and known[sel].rank or 0) >= o.skill then un = un + 1 end end
+    head("Camp" .. (#lines > 0 and ("  ·  " .. un .. " / " .. #lines .. " unlocked") or ""))
     if sel == "Cooking" then
       local st, left = RG.CampState()
       local txt = st == "active" and (GREEN .. (left and string.format("%d min left", math.ceil(left / 60)) or "Active") .. "|r") or (st == "sitting" and (GOLD .. "Keep sitting...|r") or (st == "near" and (GOLD .. "Sit by the fire|r") or (GREY .. "No camp buff|r")))
@@ -1006,7 +1028,8 @@ local function renderProf()
   local rank, max = k and k.rank or 0, k and k.max or 0
   if k and not k.max then max = rank end
   local open = isOpen(sel)
-  n = n + 1; setBar(getRow(n), (open and "[-]  " or "[+]  ") .. sel, rank, math.max(max, rank, 1), T.gold, k and (rank .. " / " .. max) or (GREY .. "Not learned yet|r"))
+  -- (open and not learned: the Learn line under it says so, once)
+  n = n + 1; setBar(getRow(n), (open and "[-]  " or "[+]  ") .. sel, rank, math.max(max, rank, 1), T.gold, k and (rank .. " / " .. max) or (open and "" or (GREY .. "Not learned yet|r")))
   rows[n].onClick = function() RG.db.profOpen[sel] = not isOpen(sel); RG.RefreshUINow() end
   rows[n].tip = open and "Click to fold this profession." or "Click to open this profession."
   local now = RG.ProfNow(sel, rank)
@@ -1054,27 +1077,31 @@ local function renderProf()
       for _, o in ipairs(now.options or {}) do if o ~= now.craft then others[#others + 1] = o end end
       local col = RG.ColourText and RG.ColourText(now.colour)
       local extra = (now.leftWithMisses or 0) - (now.left or 0)
-      local sub = col or (GREY .. "Open your " .. sel .. " window once and Waypath+ reads the recipe's colour.|r")
+      -- (kept to a line or two: what to make and whether you can, the colour when it's known, the alternatives. The
+      -- how-it's-counted notes are in the tooltip)
+      local more = {}
+      local sub = col or ""
+      if not col then more[#more + 1] = "Open your " .. sel .. " window once and Waypath+ reads the recipe's colour." end
       if now.expected then
-        sub = sub .. GREY .. "  ·  about " .. now.expected .. " crafts by the game's odds (learned from your crafting)" .. ((now.greyAt and now.greyAt < st.to) and (", grey at " .. now.greyAt) or "") .. "|r"
-      elseif extra > 0 then sub = sub .. GREY .. "  ·  materials include " .. extra .. " extra for misses|r" end
-      if #others > 0 then sub = sub .. GREY .. "\nor: " .. table.concat(others, ", ") .. "|r" end
+        more[#more + 1] = "About " .. now.expected .. " crafts by the game's odds (learned from your crafting)" .. ((now.greyAt and now.greyAt < st.to) and (", grey at " .. now.greyAt) or "") .. "."
+      elseif extra > 0 then more[#more + 1] = "The materials include " .. extra .. " extra for misses." end
+      if #others > 0 then sub = sub .. (sub ~= "" and "  ·  " or "") .. GREY .. "or: " .. table.concat(others, ", ") .. "|r" end
       -- how many you can make right now (bags), after making the bars/bolts, and with vendor materials too
       if now.canNow then
         local parts = { (now.canNow > 0 and "|cffffffff" or GREY) .. "You can make " .. now.canNow .. " now|r" }
         if (now.canCrafted or 0) > now.canNow then parts[#parts + 1] = now.canCrafted .. " after making the bars or bolts" end
         if now.canVendor and now.canVendor > (now.canCrafted or 0) then parts[#parts + 1] = now.canVendor .. " with vendor materials" end
-        sub = parts[1] .. (#parts > 1 and (GREY .. "  ·  " .. table.concat(parts, "  ·  ", 2) .. "|r") or "") .. "\n" .. sub
+        sub = parts[1] .. (#parts > 1 and (GREY .. "  ·  " .. table.concat(parts, "  ·  ", 2) .. "|r") or "") .. (sub ~= "" and ("\n" .. sub) or "")
       end
       local mr = line(nil, "|cffffffffMake " .. (now.left or 0) .. " more " .. now.craft .. "|r", sub,
         GOLD .. (now.left or 0) .. " left|r", GREY .. "to skill " .. st.to .. "|r", P.icon, "gold")
-      mr.tip = (st.mats and (st.mats .. "\n\n") or "") .. "Crafts left are the guide's count for the rest of this step (it already includes some misses)."
+      mr.tip = (st.mats and (st.mats .. "\n\n") or "") .. (#more > 0 and (table.concat(more, "\n") .. "\n\n") or "") .. "Crafts left are the guide's count for the rest of this step (it already includes some misses)."
       -- a recipe learned from an item (pattern, plans, formula): where to get it
       if now.learnSrc then
         local txt = RG.RecipeSourceText(now.craft)
         if txt then
           local lr = line(nil, (now.known == false and (GOLD .. "Learn it first|r") or (GREY .. "Not from a trainer|r")) .. "|cffffffff  " .. now.craft .. "|r",
-            txt .. (now.known == nil and (GREY .. "\n(Open your " .. sel .. " window and Waypath+ knows if you have it.)|r") or ""),
+            txt,
             now.learnSrc.how and (GOLD .. now.learnSrc.how .. "|r") or "", now.learnSrc.rank and now.learnSrc.rank > 0 and (GREY .. "skill " .. now.learnSrc.rank .. "|r") or "", "Interface\\Icons\\INV_Scroll_03", now.known == false and "gold" or nil)
           if now.learnSrc.best then
             lr.onDoubleClick = RG.ArrowFn({ now.learnSrc.best[1], now.learnSrc.best[2], now.learnSrc.best[3], now.learnSrc.best[4] })
@@ -1083,6 +1110,7 @@ local function renderProf()
           for i = 2, math.min(4, #now.learnSrc.vendors) do more[#more + 1] = "also sold by " .. now.learnSrc.vendors[i][4] end
           for _, d in ipairs(now.learnSrc.drops) do more[#more + 1] = "drops from " .. d[4] end
           lr.tip = (now.learnSrc.best and "Double-click: point the arrow there.\n" or "") .. table.concat(more, "\n")
+            .. (now.known == nil and ("\n\nOpen your " .. sel .. " window and Waypath+ knows if you have it.") or "")
         end
       end
       if now.skippedGrey then
@@ -2259,7 +2287,9 @@ local function renderCamp()
   end
   n = n + 1; setItem(getRow(n), nil, nil, GREY .. "Camp objects don't stack with the matching class buff (Sharpening Wheel and Strength of Earth Totem, Lodestone and Blessing of Might, Fish Bowl and Blessing of Kings...): in a group, bring one nobody's buff covers.|r", "", "", "", nil, nil, true)
   -- campfires
-  n = n + 1; setHeader(getRow(n), string.format("Campfires  ·  Cooking %d", sk("Cooking")))
+  local fires = 0
+  for _, c in ipairs(RG.CAMPFIRES) do if sk("Cooking") >= c.cook then fires = fires + 1 end end
+  n = n + 1; setHeader(getRow(n), string.format("Campfires  ·  %d / %d ready  ·  Cooking %d", fires, #RG.CAMPFIRES, sk("Cooking")))
   for _, c in ipairs(RG.CAMPFIRES) do
     n = n + 1
     local have = sk("Cooking") >= c.cook
@@ -2267,7 +2297,11 @@ local function renderCamp()
     rows[n].icon:SetTexture("Interface\\Icons\\Spell_Fire_Fire")
   end
   -- objects
-  n = n + 1; setHeader(getRow(n), "Your camp objects")
+  local objN, objHave = 0, 0
+  for _, o in ipairs(RG.CAMP_OBJECTS) do
+    if p[o.prof] or (RG.Plans and RG.Plans(o.prof)) then objN = objN + 1; if sk(o.prof) >= o.skill then objHave = objHave + 1 end end
+  end
+  n = n + 1; setHeader(getRow(n), "Your camp objects" .. (objN > 0 and ("  ·  " .. objHave .. " / " .. objN .. " unlocked") or ""))
   for _, o in ipairs(RG.CAMP_OBJECTS) do
    if p[o.prof] or (RG.Plans and RG.Plans(o.prof)) then
     n = n + 1
@@ -2344,6 +2378,7 @@ local function renderDungeons()
   local lvl = UnitLevel and UnitLevel("player") or 1
   if not (RG.PrepPlan and RG.PrepDungeon) then return n end
   local cur = RG.PrepDungeon()
+  if RG.UIDungeonTheme then RG.UIDungeonTheme(cur) end
   local following = RG.TrackerView and RG.TrackerView() == "dungeon"
   local pl = RG.PrepPlan(cur)
   local QI = { have = "Interface\\GossipFrame\\ActiveQuestIcon", ready = "Interface\\GossipFrame\\ActiveQuestIcon", pickup = "Interface\\GossipFrame\\AvailableQuestIcon" }
@@ -2351,33 +2386,53 @@ local function renderDungeons()
   if not following then
     n = n + 1
     local r = getRow(n)
-    setItem(r, nil, nil, GOLD .. "Follow it on the tracker|r", "The tracker walks you through every quest below: pick up, do and hand in the ones that come first, then pick up the dungeon's own quests and keep them for the run.", "", "", "gold")
+    setItem(r, nil, nil, GOLD .. "Follow it on the tracker|r", "It takes you through these quests in order", "", "", "gold")
     r.icon:SetTexture(136058)
     r.onClick = function() RG.SetTrackerView("dungeon"); RG.RefreshUI() end
-    r.tip = "Switch the tracker to Preobtain Dungeon Quests for " .. tostring(cur) .. "."
+    r.tip = "Switch the tracker to Preobtain Dungeon Quests for " .. tostring(cur) .. ".\n\nIt walks you through every quest below: pick up, do and hand in the ones that come first, then pick up the dungeon's own quests and keep them for the run."
+  end
+  -- the quest picked (a click on it): the panel on the right shows it, and only its chain is opened in the list
+  state.dqCur, state.dqPlan = cur, pl
+  local picked
+  for _, t in ipairs(pl.quests) do if t.id == state.dqSel then picked = t end end
+  if not picked then
+    for _, t in ipairs(pl.quests) do if not picked and t.state ~= "skipped" then picked = t end end
+    picked = picked or pl.quests[1]
+    state.dqSel = picked and picked.id
   end
   for _, t in ipairs(pl.quests) do
     local before = #t.chain - 1
+    local isPicked = t == picked
     local sub = (t.state == "have" and "In your log: keep it for the run") or (t.state == "after" and "Comes after a quest you can only do inside the dungeon")
       or (t.state == "inside" and ((t.why and (t.why:gsub("^%l", string.upper)) or "Starts inside the dungeon") .. ": pick it up during the run"))
       or (t.state == "skipped" and "Skipped, with its chain") or (before > 0 and (before .. " quest" .. (before == 1 and "" or "s") .. " before it")) or "Pick it up before you go"
     n = n + 1
     local r = getRow(n)
-    setItem(r, nil, nil, RG.LevelTag(t.level) .. (t.state == "skipped" and GREY or "|cffffffff") .. t.name .. "|r", sub, RG.PrepStateText(t), "", t.state == "have" and "green" or nil)
+    setItem(r, nil, nil, RG.LevelTag(t.level) .. (t.state == "skipped" and GREY or "|cffffffff") .. t.name .. "|r", sub, RG.PrepStateText(t), "", isPicked and "gold" or (t.state == "have" and "green" or nil))
     r.icon:SetTexture(QI[t.state] or "Interface\\GossipFrame\\AvailableQuestIcon"); r.icon:SetTexCoord(0, 1, 0, 1)
     r.icon:SetDesaturated(t.state == "skipped" or t.state == "after" or t.state == "inside")
-    r.onClick = function() RG.PrepSkipMenu(t) end
-    r.onRightClick = r.onClick
-    r.tip = "|cffffffff" .. t.name .. "|r\n" .. sub .. ".\n\n" .. GOLD .. "Click:|r " .. (t.state == "skipped" and "bring it back" or "skip it and its chain")
-    -- its chain, in order
-    if before > 0 then
+    local tid = t.id
+    r.onClick = function() state.dqSel = tid; RG.RefreshUI() end
+    r.onRightClick = function() RG.PrepSkipMenu(t) end
+    r.tip = "|cffffffff" .. t.name .. "|r\n" .. sub .. ".\n\n" .. GOLD .. "Click:|r show it" .. (before > 0 and " and its chain" or "") .. "  ·  " .. GOLD .. "Right-click:|r " .. (t.state == "skipped" and "bring it back" or "skip it and its chain")
+    -- its chain, in order: one numbered line per quest (as a quest-chain journal lists it), its state after it, the
+    -- one to do now in gold. A chain whose quests share a name (A Recipe For Death, three times) numbers the parts.
+    -- (the panel on the right lists the chain when it's showing; a narrow window opens it in the list instead)
+    if before > 0 and isPicked and not state.showOn then
+      local same = {}
+      for _, st in ipairs(t.chain) do same[st.name] = (same[st.name] or 0) + 1 end
+      local part, lit = {}, false
       for i, st in ipairs(t.chain) do
         n = n + 1
         local c = getRow(n)
-        setItem(c, nil, nil, GREY .. i .. ".|r  " .. ((st.state == "skipped" or st.state == "after") and GREY or "|cffffffff") .. st.name .. "|r" .. (st.target and (GREY .. "  (" .. tostring(cur) .. ")|r") or ""),
-          st.why and (GREY .. st.why .. "|r") or "", RG.PrepStateText(st), "", nil, nil, true)
-        c.icon:SetTexture(QI[st.state] or "Interface\\GossipFrame\\AvailableQuestIcon"); c.icon:SetTexCoord(0, 1, 0, 1)
-        c.icon:SetDesaturated(not QI[st.state])
+        local label = st.name
+        if same[st.name] > 1 then part[st.name] = (part[st.name] or 0) + 1; label = label .. GREY .. "  part " .. part[st.name] .. " of " .. same[st.name] .. "|r" end
+        local act = (st.state == "pickup" or st.state == "ready" or st.state == "have") and not lit
+        if act then lit = true end
+        local col = (st.state == "skipped" or st.state == "after" or st.state == "wait" or st.state == "level" or st.state == "inside") and GREY
+          or (act and GOLD or "|cffffffff")
+        setStep(c, tostring(i), col .. label .. "|r" .. (st.target and (GREY .. "  (" .. tostring(cur) .. ")|r") or "") .. "   " .. RG.PrepStateText(st), false, nil)
+        if act then setGlow(c, true) end
         c.onClick = function() RG.PrepSkipMenu(t, st) end
         c.onRightClick = c.onClick
         c.tip = "|cffffffff" .. st.name .. "|r" .. (st.why and ("\n" .. st.why) or "") .. "\n\n" .. GOLD .. "Click:|r " .. (st.state == "skipped" and "bring it back" or "skip it and the rest of its chain")
@@ -2394,7 +2449,7 @@ local function renderDungeons()
     if d.name ~= cur and d.to >= lvl - 8 and d.from <= lvl + 12 then others[#others + 1] = d end
   end
   if #others > 0 then
-    n = n + 1; setHeader(getRow(n), "Other dungeons")
+    n = n + 1; setHeader(getRow(n), "Other dungeons  ·  " .. #others)
     for _, d in ipairs(others) do
       local p2 = RG.PrepPlan(d.name)
       n = n + 1
@@ -2415,6 +2470,8 @@ local function renderAttune()
   local pl = RG.AttunementPlan()
   n = n + 1
   setHeader(getRow(n), pl.name .. "  ·  " .. pl.doneN .. " of " .. pl.total .. " quests done" .. (pl.complete and "  ·  attuned" or ""))
+  n = n + 1
+  setBar(getRow(n), pl.complete and "Attuned: Onyxia's Lair is open to you" or "The Drakefire Amulet", pl.doneN, pl.total, T.gold, pl.doneN .. " / " .. pl.total)
   if RG.AttunementItemInBags and RG.AttunementItemInBags() then
     n = n + 1
     setStep(getRow(n), "", GREEN .. "You have the Drakefire Amulet: Onyxia's Lair is open to you.|r", true, nil)
@@ -2428,35 +2485,65 @@ local function renderAttune()
     r.onClick = function() RG.PinWaypoint(nx.wp) end
     r.tip = "Point the arrow at " .. tostring(nx.wp[4]) .. "."
   end
+  -- The whole chain at a glance (as a quest-chain journal shows it): one numbered line per quest, its state in its
+  -- colour (done green and ticked, in your log gold, still to do white, later trips dimmed), and the advice only where
+  -- you are. A finished trip folds into one line (click it to open it again); the trip you're on shows where it is and
+  -- what to do on the same visit; a quest's own advice is in its tooltip.
+  state.attuneOpen = state.attuneOpen or {}
+  local curStage
+  for _, st in ipairs(pl.stages) do
+    for _, s in ipairs(st.steps) do if s.isNext then curStage = st.n end end
+  end
+  local num = 0
+  -- (the Alliance chain has five quests called The True Masters: those say who each one sends you to)
+  local named = {}
+  for _, st in ipairs(pl.stages) do for _, s in ipairs(st.steps) do named[s.name] = (named[s.name] or 0) + 1 end end
   for _, st in ipairs(pl.stages) do
     local left = 0
     for _, s in ipairs(st.steps) do if s.state ~= "done" then left = left + 1 end end
-    n = n + 1
-    setHeader(getRow(n), st.n .. ". " .. st.title .. (left == 0 and "  ·  done" or ""))
-    local w = getRow(n + 1)
-    n = n + 1
-    setStep(w, "", GREY .. st.where .. (st.from and ("  ·  from level " .. st.from) or "") .. "|r", false, nil)
-    w.iconBorder:Hide(); w.icon:Hide(); w.tip = nil
-    for _, s in ipairs(st.steps) do
+    local open = state.attuneOpen[st.n]
+    if left == 0 and not open then
+      -- a finished trip: one line
+      local first, last = num + 1, num + #st.steps
+      num = last
       n = n + 1
       local r = getRow(n)
-      local tag = s.state == "have" and (GREEN .. "in your log|r") or (s.state == "done" and (GREY .. "done|r")) or ""
-      setItem(r, nil, nil, (s.level and RG.LevelTag and RG.LevelTag(s.level) or "") .. (s.state == "done" and GREY or "|cffffffff") .. s.name .. "|r", s.text, tag, "", s.isNext and "gold" or nil, nil, true)
-      r.icon:SetTexture(s.state == "done" and "Interface\\Buttons\\UI-CheckBox-Check" or (s.state == "have" and "Interface\\GossipFrame\\ActiveQuestIcon" or "Interface\\GossipFrame\\AvailableQuestIcon"))
-      r.icon:SetTexCoord(0, 1, 0, 1)
-      local p = s.wp
-      if p then
-        r.onClick = function() RG.PinWaypoint(p) end
-        r.tip = "|cffffffff" .. s.name .. "|r\n" .. s.text .. "\n\n" .. GOLD .. "Click:|r point the arrow at " .. tostring(p[4])
-      else
-        r.tip = "|cffffffff" .. s.name .. "|r\n" .. s.text
+      setStep(r, first == last and tostring(first) or (first .. "-" .. last), st.title, true, nil, "every quest of this trip")
+      local sn = st.n
+      r.onClick = function() state.attuneOpen[sn] = true; RG.RefreshUI() end
+      r.tip = GREEN .. st.title .. "|r\n" .. st.where .. "\n\n" .. GOLD .. "Click:|r show its quests"
+    else
+      local here = st.n == curStage
+      n = n + 1
+      setHeader(getRow(n), (here and (GOLD .. "You are here  ·  |r") or "") .. st.title .. (left == 0 and ("  ·  " .. GREEN .. "done|r") or ""))
+      if open and left == 0 then
+        local sn = st.n
+        getRow(n).onClick = function() state.attuneOpen[sn] = nil; RG.RefreshUI() end
       end
-    end
-    for _, t in ipairs(st.tips or {}) do
-      n = n + 1
-      local r = getRow(n)
-      setStep(r, "", GREY .. t .. "|r", false, nil)
-      r.iconBorder:Hide(); r.icon:Hide(); r.tip = nil
+      for _, s in ipairs(st.steps) do
+        num = num + 1
+        n = n + 1
+        local r = getRow(n)
+        local lvl = s.level and RG.LevelTag and RG.LevelTag(s.level) or ""
+        local col = s.state == "done" and GREY or (s.state == "have" and "|cffffd100" or (s.isNext and "|cffffffff" or (here and "|cffffffff" or "|cffb4ab98")))
+        local tag = s.state == "have" and ("  " .. GREEN .. "· in your log|r") or (s.isNext and ("  " .. GOLD .. "· next|r") or "")
+        local to = named[s.name] > 1 and s.turnin and s.turnin[4]
+        local label = s.name .. ((to and to ~= s.name) and ("|r" .. GREY .. "  to " .. to) or "")
+        setStep(r, tostring(num), lvl .. col .. label .. "|r" .. tag, s.state == "done", nil, s.state == "done" and s.name or nil)
+        local p = s.wp
+        r.onClick = p and function() RG.PinWaypoint(p) end or nil
+        r.tip = "|cffffffff" .. s.name .. "|r\n" .. s.text .. (p and ("\n\n" .. GOLD .. "Click:|r point the arrow at " .. tostring(p[4])) or "")
+        if s.isNext then setGlow(r, true) end
+      end
+      -- where the trip is, and what to do on the same visit: only for the trip you're on
+      if here then
+        n = n + 1
+        local r = getRow(n)
+        local text = st.where .. (st.from and ("  ·  from level " .. st.from) or "")
+        for _, t in ipairs(st.tips or {}) do text = text .. "\n" .. t end
+        setStep(r, "", GREY .. text .. "|r", false, nil)
+        r.iconBorder:Hide(); r.icon:Hide(); r.tip = nil
+      end
     end
   end
   n = n + 1
@@ -2489,15 +2576,18 @@ local function renderPlan()
       for k = 2, #st.items do rest[#rest + 1] = RG.StopText and RG.StopText({ items = { st.items[k] } }, true) or st.items[k].title end
       local it = st.items[1]
       local tag, col = RG.QuestWorth(it.level, it.group, it.id)
-      setItem(r, nil, nil, "|cffffffff" .. i .. ".  " .. (RG.StopText and RG.StopText(st) or it.title) .. "|r",
-        (#rest > 0 and ("Also here: " .. table.concat(rest, ", ")) or ((it.act == "doing" and "Quest: " .. it.title) or "")) .. (cur and (GREY .. "   (you are heading here)|r") or ""),
-        tag and (col .. tag .. "|r") or "", st.dist and ("+" .. RG.FormatYards(math.floor(st.dist))) or "", cur and "gold" or nil)
-      r.icon:SetTexture(ACT_ICON[it.act] or ACT_ICON.route)
+      -- one numbered line per stop (the one you're heading to is the card above: here it's lit, not repeated in
+      -- full); what else is at a stop, and the quest a "do" stop is for, are in its tooltip
+      local title = RG.StopText and RG.StopText(st) or it.title
+      setStep(r, tostring(i), (cur and GOLD or "|cffffffff") .. title .. "|r"
+        .. (st.dist and (GREY .. "  ·  +" .. RG.FormatYards(math.floor(st.dist)) .. "|r") or "") .. (tag and ("  " .. col .. tag .. "|r") or ""), false, nil)
+      if cur then setGlow(r, true) end
       local wp = st.wp
       r.onClick = function() RG.Follow(wp) end
       r.onDoubleClick = RG.ArrowFn(wp)
       r.onRightClick = function() RG.SkipStop(st); RG.SyncObjective(RG.Objective(true)); RG.RefreshUI(); RG.RefreshTracker() end
-      r.tip = "Click to be guided here. Right-click to skip this stop for 10 minutes."
+      r.tip = "|cffffffff" .. title .. "|r" .. (#rest > 0 and ("\nAlso here: " .. table.concat(rest, ", ")) or ((it.act == "doing" and ("\nQuest: " .. it.title)) or ""))
+        .. (cur and ("\n" .. GOLD .. "You are heading here.|r") or "") .. "\n\nClick to be guided here. Right-click to skip this stop for 10 minutes."
     end
   end
   if (plan.elsewhere or 0) > 0 then
@@ -2513,8 +2603,19 @@ local function renderPlan()
       if tag and rank <= 1 then weak[#weak + 1] = { q = q, tag = tag, col = col, note = note } end
     end
   end
-  if #weak > 0 then
-    n = n + 1; setHeader(getRow(n), "Worth a second look  ·  " .. #weak)
+  -- (the lists you look at less fold to their heading, as a quest journal folds its repeatables; a click opens them,
+  -- and they stay as you left them)
+  RG.db.planOpen = RG.db.planOpen or {}
+  local function foldHead(key, text, summary)
+    local open = RG.db.planOpen[key] and true or false
+    n = n + 1
+    local h = getRow(n)
+    setHeader(h, (open and "-  " or "+  ") .. text .. (open and "" or ("  ·  " .. summary)))
+    h.onClick = function() RG.db.planOpen[key] = not open; RG.RefreshUI() end
+    h.tip = open and "Click to fold it." or "Click to open it."
+    return open
+  end
+  if #weak > 0 and foldHead("weak", "Worth a second look", #weak .. " quest" .. (#weak == 1 and "" or "s") .. " not worth much now") then
     for i = 1, math.min(6, #weak) do
       local w = weak[i]
       n = n + 1
@@ -2530,8 +2631,9 @@ local function renderPlan()
   local near = RG.WhatsNear and RG.WhatsNear(500) or {}
   local newOnes = {}
   for _, e in ipairs(near) do if e.act == "pickup" and (e.dist or 0) < 600 then newOnes[#newOnes + 1] = e end end
-  if #newOnes > 0 then
-    n = n + 1; setHeader(getRow(n), "New quests near you")
+  local nearest
+  for _, e in ipairs(newOnes) do if e.dist and (not nearest or e.dist < nearest) then nearest = e.dist end end
+  if #newOnes > 0 and foldHead("near", "New quests near you", #newOnes .. (nearest and (", the nearest " .. RG.FormatYards(math.floor(nearest)) .. " away") or "")) then
     for i = 1, math.min(4, #newOnes) do
       local e = newOnes[i]
       n = n + 1
@@ -3694,7 +3796,7 @@ local FOOTERS = {
   settings = "Settings are saved per character (prices and window positions are shared)",
   gold  = "Updated weekly from the newest Forever gold guides  ·  /wp profit lists what to keep for the AH",
   plan = "Click a stop for the arrow  ·  right-click skips it for 10 minutes  ·  /wp next  ·  /wp goto adds a goal",
-  dungeons = "Click a quest to skip it and its chain, or bring it back  ·  click a dungeon to prepare for it instead",
+  dungeons = "Click a quest to see it  ·  right-click to skip it and its chain  ·  click a dungeon to prepare for it instead",
   attune = "Click a quest for the arrow to where it starts, or ends once you have it  ·  ticked quests are done",
   flights = "Click a flight path for the arrow  ·  fly there once to learn it  ·  /wp fp points at the nearest one you haven't learned",
   fish  = "Open your Cooking window once so Waypath+ knows your recipes  ·  /wp fishmode: immersive fishing on/off  ·  /wp fishkeep: keep another add-on's meter visible",
@@ -4112,6 +4214,7 @@ function RG.RefreshUINow()
   placeNav()
   for _, r in pairs(rows) do r:SetWidth(CW) end
   local n
+  if RG.UIThemeReset then RG.UIThemeReset() end
   local okRender, errRender = pcall(function()
   if state.tab == "guide" then n = renderGuide()
   elseif state.tab == "gear" then n = renderGear()
@@ -4133,6 +4236,7 @@ function RG.RefreshUINow()
   elseif state.tab == "plan" then n = renderPlan()
   else n = renderAH() end
   end)
+  if RG.UIThemeReset then RG.UIThemeReset() end
   if not okRender then
     for _, r in pairs(rows) do r:Hide() end
     n = 0
@@ -4712,6 +4816,88 @@ ACTIONS.guide = function()
   end
   list[#list + 1] = { "Tune weights", function() if RG.OpenWeightEditor then RG.OpenWeightEditor() end end, "How much each stat counts in the score (/wp weight)." }
   return list
+end
+
+-- Journey > Dungeon quests: the quest picked in the list (as a quest journal shows one): where it starts and where it's
+-- handed in, what it asks, and its chain, from the game's quest data
+local function dqPicked()
+  for _, t in ipairs((state.dqPlan and state.dqPlan.quests) or {}) do if t.id == state.dqSel then return t end end
+end
+local function dqPlace(p)
+  if not p then return nil end
+  local zone
+  if C_Map and C_Map.GetMapInfo then local ok, info = pcall(C_Map.GetMapInfo, p[1]); zone = ok and info and info.name end
+  return (p[4] or "?") .. (zone and (GREY .. ", " .. zone .. "|r") or "")
+end
+-- what it asks, from its objectives ("k" kill, "i" bring an item, "o" an object, "e" an event)
+local function dqObjective(d)
+  local kills, other = {}, {}
+  for i, o in ipairs((d and d.o) or {}) do
+    if i > 4 then break end
+    local name = type(o[2]) == "string" and o[2] or nil
+    if name and o[1] == "k" then kills[#kills + 1] = name
+    elseif name and o[1] == "i" then
+      local who = type(o[3]) == "table" and o[3][1]
+      other[#other + 1] = "Bring " .. name .. (who and (GREY .. " (from " .. who .. ")|r") or "")
+    elseif name then other[#other + 1] = name end
+  end
+  if #kills > 0 then table.insert(other, 1, "Kill " .. table.concat(kills, " and ")) end
+  return #other > 0 and table.concat(other, "\n") or nil
+end
+-- the next thing to do in a quest's chain, and where: { map, x, y, name }
+local function dqNext(t)
+  for _, st in ipairs(t.chain or {}) do
+    local d = RG.QDATA and RG.QDATA[st.id]
+    if st.state == "pickup" and d and d.s then return st, { d.s[1], d.s[2], d.s[3], d.s[4] } end
+    if (st.state == "ready" or st.state == "have") and not st.target and d and d.e then return st, { d.e[1], d.e[2], d.e[3], d.e[4] } end
+  end
+end
+SHOWCASE.dungeons = function()
+  local t = dqPicked()
+  if not t then
+    return { icon = 136058, title = (state.dqCur or "NO DUNGEON"):upper(), sub = "Nothing left to collect here. Pick another dungeon in the list." }
+  end
+  local d = RG.QDATA and RG.QDATA[t.id]
+  local parts = #t.chain
+  local spec = { icon = "Interface\\GossipFrame\\AvailableQuestIcon", flat = true, title = t.name, titleFont = "body",
+    sub = tostring(state.dqCur or "") .. ((d and d.r) and ("  ·  pick up at " .. d.r) or "") }
+  spec.stats = { { "Level", tostring(t.level or "?") }, { "Quests", tostring(parts) }, { "Now", (RG.PrepStateText(t):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) } }
+  local lines = {}
+  if d and d.s then
+    local wp = { d.s[1], d.s[2], d.s[3], d.s[4] }
+    lines[#lines + 1] = { text = "Starts: " .. dqPlace(d.s), fn = function() RG.PinWaypoint(wp) end, tip = "Click: show it on your map" }
+  end
+  if d and d.e then
+    local wp = { d.e[1], d.e[2], d.e[3], d.e[4] }
+    lines[#lines + 1] = { text = "Hand in: " .. dqPlace(d.e), fn = function() RG.PinWaypoint(wp) end, tip = "Click: show it on your map" }
+  end
+  local obj = dqObjective(d)
+  if obj then lines[#lines + 1] = { text = obj } end
+  if #lines > 0 then spec.label, spec.lines = "About it", lines end
+  if parts > 1 then
+    local chain, same, part = {}, {}, {}
+    for _, st in ipairs(t.chain) do same[st.name] = (same[st.name] or 0) + 1 end
+    for i, st in ipairs(t.chain) do
+      local act = st.state == "pickup" or st.state == "ready" or st.state == "have"
+      local label = st.name
+      if same[st.name] > 1 then part[st.name] = (part[st.name] or 0) + 1; label = label .. "  " .. part[st.name] .. "/" .. same[st.name] end
+      chain[#chain + 1] = { text = i .. ". " .. ((act and "|cffffffff") or GREY) .. label .. "|r", right = RG.PrepStateText(st), dot = "ring", dotDim = not act,
+        fn = function() RG.PrepSkipMenu(t, st) end, tip = "Click: skip it and the rest of its chain, or bring it back" }
+    end
+    spec.label2, spec.count2, spec.lines2 = "The chain", tostring(parts), chain
+  end
+  return spec
+end
+ACTIONS.dungeons = function()
+  local t = dqPicked()
+  local st, wp
+  if t then st, wp = dqNext(t) end
+  return {
+    { "Point the arrow", function() if wp then RG.PinWaypoint(wp); if RG.ArrowTo then RG.ArrowTo(wp) end end end,
+      wp and ("To " .. tostring(wp[4]) .. (st and (" for " .. st.name) or "") .. ".") or "Nothing to pick up or hand in for this one before the run.", off = not wp },
+    { "Follow on the tracker", function() RG.SetTrackerView("dungeon"); RG.RefreshUI() end, "The tracker takes you through every quest of this dungeon in order." },
+    { t and t.state == "skipped" and "Bring it back" or "Skip it", function() if t then RG.PrepSkipMenu(t) end end, "Skip this quest and its chain, or bring it back.", off = not t },
+  }
 end
 
 -- the profession the panel shows: the one you picked (a click in its list), else the first you're levelling

@@ -691,8 +691,23 @@ RG.StepLookFor = function(obj, it) return lookFor(obj, it) end
 
 -- kept up to date: a second's tick (the objective itself is worked out at most every couple of seconds)
 do
-  local tick = function() if f or (RG.Opt and RG.Opt("tracker")) then pcall(RG.RefreshStepView) end end
+  -- (not under a loading screen: the step card and its model wait until the world is back)
+  local tick = function()
+    if RG.WorldLoading and RG.WorldLoading() then return end
+    if f or (RG.Opt and RG.Opt("tracker")) then pcall(RG.RefreshStepView) end
+  end
   if RG.PerfWrap then tick = RG.PerfWrap("stepView", tick) end
+  -- As a loading screen starts, the step card lets go of its 3D model. Standing at a dungeon's portal it often shows a
+  -- creature from inside (a boss a quest sends you to: Lower Blackrock Spire's), and the game is about to tear down the
+  -- world and load that dungeon and its creatures. Two players crashed on Lower Blackrock Spire's loading screen. It is
+  -- loaded again once you're back (outside an instance: inside one the card shows the icon).
+  local away = CreateFrame("Frame")
+  for _, e in ipairs({ "PLAYER_LEAVING_WORLD", "LOADING_SCREEN_ENABLED" }) do pcall(away.RegisterEvent, away, e) end
+  away:SetScript("OnEvent", function()
+    if not model then return end
+    model.cur = nil
+    pcall(function() model:Hide(); if model.ClearModel then model:ClearModel() end end)
+  end)
   local boot = CreateFrame("Frame")
   boot:RegisterEvent("PLAYER_ENTERING_WORLD")
   boot:SetScript("OnEvent", function(self)

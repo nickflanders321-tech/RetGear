@@ -51,32 +51,36 @@ local function buildPacks(page)
   local u = U()
   page.tiers = {}
   for i, t in ipairs(RG.ARCADE_RESERVE.TIERS) do
-    local b = box(page, X0, -196 - (i - 1) * 188, 722, 176, string.upper(t.name))
+    local b = box(page, X0, -196 - (i - 1) * 124, 722, 118, string.upper(t.name))
     b.h:SetPoint("TOPLEFT", 112, -14); u.setfont(b.h, "title", 18); b.h:SetTextColor(t.col[1], t.col[2], t.col[3])
     b.key = t.key
     -- the seal of the pack: the guild's wax, tinted for the pack
-    b.seal = b:CreateTexture(nil, "ARTWORK"); b.seal:SetTexture(MEDIA .. "GradeWax"); b.seal:SetTexCoord(0, 0.5, 0, 0.5); b.seal:SetSize(84, 84); b.seal:SetPoint("TOPLEFT", 16, -16)
+    -- what you're buying: a sealed grading case, a card face down in it, and the pack's wax on the plate
+    b.back = b:CreateTexture(nil, "ARTWORK", nil, 0); b.back:SetTexture(MEDIA .. "Back"); b.back:SetTexCoord(0, 1, 0, 358 / 512); b.back:SetSize(60, 84); b.back:SetPoint("TOPLEFT", 24, -40)
+    b.case = b:CreateTexture(nil, "ARTWORK", nil, 1); b.case:SetTexture(MEDIA .. "GradeCase"); b.case:SetTexCoord(0, 1, 0, 834 / 1024); b.case:SetSize(70, 114); b.case:SetPoint("TOPLEFT", 19, -16)
+    b.q = u.fs(b, "title", 26, "OVERLAY", "OUTLINE"); b.q:SetPoint("CENTER", b.back, "CENTER", 0, 0); b.q:SetText("?"); b.q:SetTextColor(t.col[1], t.col[2], t.col[3])
+    b.seal = b:CreateTexture(nil, "OVERLAY"); b.seal:SetTexture(MEDIA .. "GradeWax"); b.seal:SetTexCoord(0, 0.5, 0, 0.5); b.seal:SetSize(34, 34); b.seal:SetPoint("CENTER", b.case, "TOP", 0, -16)
     b.seal:SetVertexColor(t.col[1], t.col[2], t.col[3], 1)
-    b.glow = b:CreateTexture(nil, "BACKGROUND"); b.glow:SetTexture(MEDIA .. "Glow"); b.glow:SetBlendMode("ADD"); b.glow:SetSize(150, 150); b.glow:SetPoint("CENTER", b.seal, "CENTER")
+    b.glow = b:CreateTexture(nil, "BACKGROUND"); b.glow:SetTexture(MEDIA .. "Glow"); b.glow:SetBlendMode("ADD"); b.glow:SetSize(150, 150); b.glow:SetPoint("CENTER", b.case, "CENTER")
     b.glow:SetVertexColor(t.col[1], t.col[2], t.col[3], 0.35)
-    b.rule = u.fs(b, "body", 12); b.rule:SetPoint("TOPLEFT", 112, -40); b.rule:SetWidth(360); b.rule:SetJustifyH("LEFT"); b.rule:SetTextColor(0.85, 0.8, 0.68)
-    b.gh = u.fs(b, "head", 10.5); b.gh:SetPoint("TOPLEFT", 112, -66); b.gh:SetText("CHANCE OF EACH GRADE"); b.gh:SetTextColor(0.7, 0.62, 0.45)
-    b.barBg = b:CreateTexture(nil, "ARTWORK"); b.barBg:SetColorTexture(0.18, 0.16, 0.13, 1); b.barBg:SetPoint("TOPLEFT", 112, -82); b.barBg:SetSize(360, 12)
+    b.rule = u.fs(b, "body", 12); b.rule:SetPoint("TOPLEFT", 112, -40); b.rule:Hide(); b.rule:SetWidth(360); b.rule:SetJustifyH("LEFT"); b.rule:SetTextColor(0.85, 0.8, 0.68)
+    b.gh = u.fs(b, "head", 10.5); b.gh:SetPoint("TOPLEFT", 112, -42); b.gh:SetText("CHANCE OF EACH GRADE"); b.gh:SetTextColor(0.7, 0.62, 0.45)
+    b.barBg = b:CreateTexture(nil, "ARTWORK"); b.barBg:SetColorTexture(0.18, 0.16, 0.13, 1); b.barBg:SetPoint("TOPLEFT", 112, -58); b.barBg:SetSize(360, 12)
     b.seg = {}
     for k = 1, 3 do
       local s = b:CreateTexture(nil, "OVERLAY"); s:SetHeight(12); b.seg[k] = s
     end
-    b.legend = u.fs(b, "body", 11.5); b.legend:SetPoint("TOPLEFT", 112, -99); b.legend:SetWidth(360); b.legend:SetJustifyH("LEFT")
-    b.ph = u.fs(b, "head", 10.5); b.ph:SetPoint("TOPLEFT", 112, -120); b.ph:SetText("PRINTS"); b.ph:SetTextColor(0.7, 0.62, 0.45)
-    b.prints = u.fs(b, "body", 11.5); b.prints:SetPoint("TOPLEFT", 112, -135); b.prints:SetWidth(380); b.prints:SetJustifyH("LEFT"); b.prints:SetTextColor(0.92, 0.88, 0.78)
+    b.legend = u.fs(b, "body", 11.5); b.legend:SetPoint("TOPLEFT", 112, -75); b.legend:SetWidth(360); b.legend:SetJustifyH("LEFT")
+    b.ph = u.fs(b, "head", 10.5); b.ph:SetPoint("TOPLEFT", 112, -114); b.ph:Hide(); b.ph:SetText("PRINTS"); b.ph:SetTextColor(0.7, 0.62, 0.45)
+    b.prints = u.fs(b, "body", 11.5); b.prints:SetPoint("TOPLEFT", 112, -94); b.prints:SetWidth(400); b.prints:SetJustifyH("LEFT"); b.prints:SetTextColor(0.92, 0.88, 0.78)
     b.price = u.fs(b, "title", 22); b.price:SetPoint("TOPRIGHT", -16, -14); b.price:SetJustifyH("RIGHT")
-    b.worth = u.fs(b, "body", 11.5); b.worth:SetPoint("TOPRIGHT", -16, -46); b.worth:SetWidth(190); b.worth:SetJustifyH("RIGHT"); b.worth:SetTextColor(0.78, 0.74, 0.64)
+    b.worth = u.fs(b, "body", 11.5); b.worth:SetPoint("TOPRIGHT", -16, -40); b.worth:SetWidth(190); b.worth:SetJustifyH("RIGHT"); b.worth:SetTextColor(0.78, 0.74, 0.64)
     b.buy = u.gbtn(b, "", 190, 34, function()
       local ok, rec, s, g, notes = RG.ArcadeReserveBuy(t.key)
       if not ok then say(rec); if RG.ArcadeRefresh then RG.ArcadeRefresh(true) end return end
       local bits = {}
       local c = cardOf(rec.key)
-      bits[#bits + 1] = (PRINT[rec.f] or "") .. " print"
+      bits[#bits + 1] = (RG.ArcadeFinishName(c, rec.f, PRINT[rec.f]) or "") .. " print"
       if c and c.tier == 7 then bits[#bits + 1] = "a Mythic!" end
       if g and g.new then bits[#bits + 1] = "a new card for your collection" elseif g and g.newPrint then bits[#bits + 1] = "a new print" end
       if RG.ArcadeGradePlay then
@@ -86,13 +90,17 @@ local function buildPacks(page)
       if notes and #notes > 0 then say(table.concat(notes, "   ")) end
       if RG.ArcadeRefresh then RG.ArcadeRefresh(true) end
     end, true)
-    b.buy:SetPoint("BOTTOMRIGHT", -16, 16); b.buy:SetActive(true)
+    b.buy:SetPoint("BOTTOMRIGHT", -16, 12); b.buy:SetActive(true)
     page.tiers[i] = b
   end
-  page.foot = box(page, X0, -572, 722, 72, "")
-  page.foot.t = u.fs(page.foot, "body", 12); page.foot.t:SetPoint("TOPLEFT", 14, -12); page.foot.t:SetWidth(694); page.foot.t:SetJustifyH("LEFT"); page.foot.t:SetSpacing(2)
+  page.foot = box(page, X0, -574, 722, 84, "")
+  page.foot.t = u.fs(page.foot, "body", 12); page.foot.t:SetPoint("TOPLEFT", 14, -8); page.foot.t:SetWidth(694); page.foot.t:SetJustifyH("LEFT"); page.foot.t:SetSpacing(2)
   page.foot.t:SetTextColor(0.8, 0.75, 0.64)
-  page.foot.t:SetText("A Reserve pack is one card that comes already graded and in its case, so it skips the wait at the graders. It joins your collection like any card; sell it, show it, crack it out, or hold it for a better day. Prices follow the Guild market (Market tab). Coins only.")
+  page.foot.t:SetText("A Reserve pack is one card that comes already graded and in its case, so it skips the wait at the graders. It joins your collection like any card. Prices follow the Guild market (Market tab). Coins only.")
+  -- the chase meter: Reserve packs and regular packs fill it; full, the next regular pack holds a Prismatic Mythic you don't own
+  page.foot.barBg = page.foot:CreateTexture(nil, "ARTWORK"); page.foot.barBg:SetColorTexture(0.18, 0.16, 0.13, 1); page.foot.barBg:SetPoint("BOTTOMLEFT", 14, 12); page.foot.barBg:SetSize(500, 10)
+  page.foot.bar = page.foot:CreateTexture(nil, "OVERLAY"); page.foot.bar:SetPoint("BOTTOMLEFT", 14, 12); page.foot.bar:SetHeight(10); page.foot.bar:SetColorTexture(0.75, 0.62, 1, 1)
+  page.foot.bt = u.fs(page.foot, "body", 11.5); page.foot.bt:SetPoint("LEFT", page.foot.barBg, "RIGHT", 10, 0); page.foot.bt:SetWidth(190); page.foot.bt:SetJustifyH("LEFT"); page.foot.bt:SetTextColor(0.85, 0.8, 0.68)
 end
 
 local function buildVault(page)
@@ -226,20 +234,27 @@ end
 -- ---------------------------------------------------------------------------
 -- Painting
 -- ---------------------------------------------------------------------------
+local function paintChase(page)
+  local pts, cap = RG.ArcadeChase()
+  local f = page.foot
+  f.bar:SetWidth(math.max(1, 500 * pts / cap))
+  if pts >= cap then f.bt:SetText("|cffc9a7ffFull: next pack has a Prismatic|r") else f.bt:SetText("Prismatic meter  " .. pts .. " / " .. cap) end
+end
+
 local function paintPacks(a)
   local page = res.packs
   local coins = a.coins or 0
   for i, b in ipairs(page.tiers) do
     local t = RG.ARCADE_RESERVE.byKey[b.key]
     local o = RG.ArcadeReserveOdds(t.key)
-    b.rule:SetText("Grade " .. t.floor .. " or better, guaranteed  ·  one card in its case")
+    b.gh:SetText("CHANCE OF EACH GRADE   ·   GRADE " .. t.floor .. " OR BETTER, GUARANTEED")
     -- the grade bar: highest grade first
     local x = 112
     for k, s in ipairs(b.seg) do
       local e = o.grades[k]
       if e then
         local w = math.max(1, 360 * e[2])
-        s:ClearAllPoints(); s:SetPoint("TOPLEFT", b, "TOPLEFT", x, -82); s:SetWidth(w)
+        s:ClearAllPoints(); s:SetPoint("TOPLEFT", b, "TOPLEFT", x, -58); s:SetWidth(w)
         local c = GRADE_COL[e[1]] or { 0.7, 0.7, 0.7 }
         s:SetColorTexture(c[1], c[2], c[3], 1); s:Show(); x = x + w
       else s:Hide() end
@@ -249,14 +264,15 @@ local function paintPacks(a)
     b.legend:SetText(table.concat(lg, "      "))
     local pr = {}
     for k = #o.prints, 1, -1 do local e = o.prints[k]; pr[#pr + 1] = e[2] .. " " .. pct(e[3]) end
-    pr[#pr + 1] = "|cffffd36bMythic 1 in " .. o.mythicOneIn .. "|r"
-    b.prints:SetText(table.concat(pr, "   ·   "))
+    pr[#pr + 1] = "|cffffd36bMythic 1 in " .. o.mythicOneIn .. "|r" .. (o.prismaticOneIn and ("  ·  |cffc9a7ffPrismatic 1 in " .. (o.mythicOneIn * o.prismaticOneIn) .. "|r") or "")
+    b.prints:SetText(table.concat(pr, "  ·  "))
     local can = coins >= t.price
     b.price:SetText(GOLD .. t.price .. "|r coins"); b.price:SetTextColor(1, 0.9, 0.6)
     local w = RG.ArcadeReserveWorth(t.key)
     b.worth:SetText(w and ("sells back for about " .. w .. " coins\non a quiet day") or "")
     b.buy:SetText(can and ("Buy  ·  " .. t.price .. " coins") or ("Need " .. (t.price - coins) .. " more coins")); b.buy:SetEnabled(can)
   end
+  paintChase(page)
 end
 
 local function paintVault(view, a)
@@ -282,7 +298,7 @@ local function paintVault(view, a)
     if e then
       local r, c = e.r, cardOf(e.r.key)
       sealTex(b.seal, RG.ArcadeGradeSeal(r.grade)); b.g:SetText(r.grade)
-      local pn = PRINT[r.f] or ""
+      local pn = RG.ArcadeFinishName(c, r.f, PRINT[r.f]) or ""
       b.name:SetText((c and c.name or "?") .. "  |cffa89bc9" .. pn .. "|r")
       b.val:SetText(GOLD .. e.v .. "|r"); b.chg:SetText(signed(e.chg))
       local room = 176
@@ -312,7 +328,7 @@ local function paintVault(view, a)
   local kind = RG.ArcadeGradeSeal(r.grade); local ink = SEAL_INK[kind] or SEAL_INK.bronze
   d.gname:SetText(string.upper(RG.ArcadeGradeName(r.grade)) .. " " .. r.grade); d.gname:SetTextColor(ink[1], ink[2], ink[3])
   local c = cardOf(r.key)
-  local lines = { (PRINT[r.f] or "") .. " print" }
+  local lines = { (RG.ArcadeFinishName(c, r.f, PRINT[r.f]) or "") .. " print" }
   lines[#lines + 1] = "Cert " .. string.format("%07d", r.cert or 0)
   if r.paid then lines[#lines + 1] = "Bought for " .. r.paid .. " coins" elseif r.res then lines[#lines + 1] = "From the Reserve" else lines[#lines + 1] = "Graded by you" end
   d.info:SetText(table.concat(lines, "\n"))

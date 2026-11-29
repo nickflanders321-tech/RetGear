@@ -23,14 +23,17 @@ local function cardOf(key) local u = U(); return u and u.byKey and u.byKey[key] 
 -- The two packs
 -- ---------------------------------------------------------------------------
 -- grades: the chance of each grade (adds up to 1); prints: { finish, chance } (Rare 2, Holo 3, Full art 4, Gilded 5);
--- mythic: the chance that the card is a Mythic instead (always its Full art print, the grade from the same table)
+-- mythic: the chance that the card is a Mythic instead (its Full art print, or a Prismatic on the chance prismatic; the grade from the same table)
 local TIERS = {
-  { key = "summit", name = "Summit", price = 120, floor = 8, mythic = 1 / 60, col = { 0.9, 0.78, 0.45 },
+  { key = "summit", name = "Summit", price = 120, floor = 8, mythic = 1 / 60, prismatic = 1 / 12, col = { 0.9, 0.78, 0.45 },
     grades = { [10] = 0.14, [9] = 0.36, [8] = 0.50 },
     prints = { { 4, 0.94 }, { 5, 0.06 } } },
-  { key = "pinnacle", name = "Pinnacle", price = 200, floor = 9, mythic = 1 / 18, col = { 1, 0.9, 0.55 },
+  { key = "pinnacle", name = "Pinnacle", price = 200, floor = 9, mythic = 1 / 18, prismatic = 1 / 8, col = { 1, 0.9, 0.55 },
     grades = { [10] = 0.32, [9] = 0.68 },
     prints = { { 4, 0.80 }, { 5, 0.20 } } },
+  { key = "vault", name = "Vault", price = 400, floor = 10, mythic = 1 / 5, prismatic = 1 / 3, col = { 0.75, 0.62, 1 },
+    grades = { [10] = 1.0 },
+    prints = { { 4, 0.62 }, { 5, 0.38 } } },
 }
 local byKey = {}
 for _, t in ipairs(TIERS) do byKey[t.key] = t end
@@ -60,13 +63,23 @@ local function mythicPool()
   return mythics
 end
 
+-- the Mythics that can be a Prismatic: the ones with their own painted card (the six and the mounts), not a dungeon's heart
+local function prismPool()
+  local out = {}
+  for _, c in ipairs(mythicPool()) do if RG.ArcadeIsPrismatic and RG.ArcadeIsPrismatic(c, 5) then out[#out + 1] = c end end
+  return out
+end
+RG.ArcadePrismaticPool = prismPool
+
 -- one pull: the card, its print and its grade. The print comes first; the card is drawn again until it can come in that
 -- print (a Gilded print needs a card that can be gilded, a Raider is always Holo or better), so the odds shown are the odds
 local function roll(t)
   local grade = rollGrade(t)
   if math.random() < t.mythic then
+    local pp = (math.random() < (t.prismatic or 0)) and prismPool() or nil
+    if pp and #pp > 0 then return pp[math.random(#pp)], 5, grade, true end
     local pool = mythicPool()
-    if #pool > 0 then return pool[math.random(#pool)], 4, grade, true end
+    if #pool > 0 then return pool[math.random(#pool)], 4, grade, true end   -- (a Mythic is a Full art, or its Prismatic: ArcadePrismatic.lua)
   end
   local f = pickWeighted(t.prints)
   local c
@@ -83,6 +96,43 @@ local function roll(t)
   return c, f, grade, false
 end
 RG.ArcadeReserveRoll = roll
+
+-- ---------------------------------------------------------------------------
+-- The chase meter: every pack fills it, and a full bar turns the next regular pack into one with a Prismatic Mythic
+-- you don't own. A Prismatic that comes on its own empties it.
+-- ---------------------------------------------------------------------------
+local CHASE_CAP = 240
+local CHASE_PTS = { summit = 4, pinnacle = 8, vault = 24 }   -- a regular pack counts its weight: 1, 2 or 3
+RG.ARCADE_CHASE_CAP = CHASE_CAP
+function RG.ArcadeChase()
+  local a = store(); return (a and a.chase) or 0, CHASE_CAP
+end
+local function chaseAdd(a, n) a.chase = math.min(CHASE_CAP, (a.chase or 0) + n) end
+-- a Mythic you don't hold in any print, else any Mythic
+local function chaseCard(a)
+  local pool = prismPool(); if #pool == 0 then return nil end
+  local fresh = {}
+  for _, c in ipairs(pool) do
+    local s = a.cards and a.cards[c.key or c.name]
+    if not s or not ((s[1] or 0) + (s[2] or 0) + (s[3] or 0) + (s[4] or 0) + (s[5] or 0) > 0) then fresh[#fresh + 1] = c end
+  end
+  local from = #fresh > 0 and fresh or pool
+  return from[math.random(#from)]
+end
+-- called by a regular pack (Arcade.lua) with the pack's weight and its cards; returns true when the bar paid out
+function RG.ArcadeChaseHook(a, weight, got)
+  for _, g in ipairs(got) do
+    if g.finish == 5 and g.card.tier == 7 then a.chase = 0; return false end
+  end
+  if (a.chase or 0) >= CHASE_CAP then
+    local c = chaseCard(a)
+    local g = c and RG.ArcadeAddPull(c, 5)
+    if g then got[#got + 1] = g; a.chase = 0; return true, g end
+    return false
+  end
+  chaseAdd(a, weight or 1)
+  return false
+end
 
 -- buy a pack: coins go, the card goes into your collection, and its case is made. Returns true, the case, its scores,
 -- the pull and the notes; or false and why
@@ -106,6 +156,7 @@ function RG.ArcadeReserveBuy(key)
     return false, "The guild couldn't make that case. Nothing was taken."
   end
   rec.res, rec.paid = t.key, t.price
+  if myth and f == 5 then a.chase = 0 else chaseAdd(a, CHASE_PTS[t.key] or 0) end
   a.reserve = a.reserve or { bought = {} }
   a.reserve.bought = a.reserve.bought or {}
   a.reserve.bought[t.key] = (a.reserve.bought[t.key] or 0) + 1
@@ -133,7 +184,7 @@ function RG.ArcadeReserveOdds(key)
   for g = 10, 1, -1 do if t.grades[g] then grades[#grades + 1] = { g, t.grades[g] } end end
   local prints = {}
   for _, e in ipairs(t.prints) do prints[#prints + 1] = { e[1], PRINT_NAME[e[1]], e[2] * (1 - t.mythic) } end
-  return { grades = grades, prints = prints, mythic = t.mythic, mythicOneIn = math.floor(1 / t.mythic + 0.5), pool = #mythicPool() }
+  return { grades = grades, prints = prints, mythic = t.mythic, prismaticOneIn = t.prismatic and t.prismatic > 0 and math.floor(1 / t.prismatic + 0.5) or nil, mythicOneIn = math.floor(1 / t.mythic + 0.5), pool = #mythicPool() }
 end
 local evCache = {}
 -- (what its cards sell for on a day when no theme is hot or cooling: tried on a few thousand pulls, once)

@@ -44,7 +44,10 @@ local function calendarHas(name)
     local ok, n = pcall(C_Calendar.GetNumDayEvents, 0, today.day)
     for i = 1, (ok and n or 0) do
       local ok2, e = pcall(C_Calendar.GetDayEvent, 0, today.day, i)
-      if ok2 and type(e) == "table" and type(e.title) == "string" then calCache[e.title] = true end
+      -- (inside an instance the game hands its text back as a secret value, which can't be a table key: those are skipped,
+      -- so an Arena or dungeon pack bought there just goes by the dates)
+      local title = ok2 and type(e) == "table" and e.title
+      if type(title) == "string" and not (issecretvalue and issecretvalue(title)) then pcall(function() calCache[title] = true end) end
     end
   end
   return calCache[name] and true or false

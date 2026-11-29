@@ -104,6 +104,9 @@ GateOff.lua
 ArcadeCards.lua
 ArcadeMythic.lua
 ArcadeMythicMounts.lua
+ArcadeCampCards.lua
+ArcadeLegacy.lua
+ArcadeReflection.lua
 ArcadeArt.lua
 ArcadeFrame.lua
 ArcadeRaiderLook.lua
@@ -141,6 +144,7 @@ ArcadeBoard.lua
 ArcadePackFx.lua
 ArcadeCollector.lua
 ArcadeMythicPlus.lua
+ArcadePrismatic.lua
 ArcadeGrading.lua
 ArcadeGradingUI.lua
 ArcadeGradingGuild.lua

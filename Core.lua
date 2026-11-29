@@ -20,6 +20,25 @@ function RG.PerfWrap(name, fn)
     return fin(stop(), mem("count"), fn(...))
   end
 end
+-- The world is loading: from the moment a loading screen starts (zoning into a dungeon, a portal, a boat) until a few
+-- seconds after you're back. Nothing that touches chat channels or loads 3D models in the background runs then: the
+-- game is tearing the world down and building the next one, and timers still fire under a loading screen.
+-- RG.WhenWorldReady(fn) runs fn once it's over (now, if it already is).
+do
+  local loading, quietUntil = false, 0
+  local function now() return GetTime and GetTime() or 0 end
+  function RG.WorldLoading() return loading or now() < quietUntil end
+  function RG.WhenWorldReady(fn)
+    if not RG.WorldLoading() then return fn() end
+    if C_Timer and C_Timer.After then C_Timer.After(1, function() RG.WhenWorldReady(fn) end) end
+  end
+  local f = CreateFrame("Frame")
+  for _, e in ipairs({ "PLAYER_LEAVING_WORLD", "LOADING_SCREEN_ENABLED", "LOADING_SCREEN_DISABLED", "PLAYER_ENTERING_WORLD" }) do pcall(f.RegisterEvent, f, e) end
+  f:SetScript("OnEvent", function(_, ev)
+    if ev == "PLAYER_LEAVING_WORLD" or ev == "LOADING_SCREEN_ENABLED" then loading = true
+    else loading = false; quietUntil = now() + 5 end
+  end)
+end
 if RG.PruneQuests then RG.PruneQuests() end   -- drop quests this race or class can never take (Objectives.lua has loaded)
 -- The version from the .toc (the release build fills it in; "dev" when run from a checkout)
 do
