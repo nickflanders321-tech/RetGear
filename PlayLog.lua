@@ -5,8 +5,8 @@ local _, RG = ...
 -- random. Nothing here leaves the computer yet (sharing comes later, PlayShare.lua); tools/learn/ingest.py reads it
 -- from the saved variables.
 --
--- A run: { v = add-on version at the start, race, class, fac = "A"/"H", lvl = start level, realm = hidden realm
---   (GetNormalizedRealmName: WoW Forever's rulesets are split into hidden realms), day = days since 1970 at the
+-- A run: { v = add-on version at the start, race, class, fac = "A"/"H", lvl = start level, realm = hidden realm ("server N",
+--   the server number in the player GUID: WoW Forever's rulesets are split into hidden realms), day = days since 1970 at the
 --   start, played = in-game seconds counted so far, ev = { event, ... } }
 -- An event is one string, fields joined by ",":
 --   kind, quest id (base 36), seconds since the last event (base 36), level, XP %, map (base 36), x, y, guide
@@ -42,6 +42,13 @@ local function maxLevel()
   return (ok and tonumber(m)) or 60
 end
 
+-- the server number in the player's GUID ("Player-<server>-<id>"): which hidden realm this character is on
+function RG.LearnServer()
+  local ok, g = pcall(UnitGUID, "player")
+  if not ok or type(g) ~= "string" or (RG.IsSecret and RG.IsSecret(g)) then return nil end
+  return tonumber(g:match("^Player%-(%d+)%-"))
+end
+
 local function newId(runs)
   local d = "0123456789abcdefghijklmnopqrstuvwxyz"
   for _ = 1, 20 do
@@ -74,7 +81,9 @@ local function current()
   if not id then return nil end
   local _, race = UnitRace("player")
   local _, class = UnitClass("player")
-  local realm = GetNormalizedRealmName and GetNormalizedRealmName() or nil
+  -- (the realm-name functions return "" on WoW Forever: the GUID's server number instead)
+  local realm = RG.LearnServer() and ("server " .. RG.LearnServer()) or (GetNormalizedRealmName and GetNormalizedRealmName()) or nil
+  if realm == "" then realm = nil end
   run = { v = RG.VERSION, race = race, class = class, fac = (RG.PLAYER_FACTION == "Alliance") and "A" or "H",
     lvl = lvl, realm = realm, day = math.floor((time and time() or 0) / 86400), played = 0, ev = {} }
   L.runs[id], runId, RG.db.learnRun = run, id, id
@@ -197,10 +206,13 @@ local function fmtTime(s)
   if s >= 3600 then return string.format("%dh %02dm", s / 3600, (s % 3600) / 60) end
   return string.format("%dm", s / 60)
 end
--- the realm you're on, as the game names it in two ways (WoW Forever has hidden realms under each ruleset)
+-- the realm you're on, every way the game can say it (WoW Forever has hidden realms under each ruleset; on launch its
+-- realm-name functions return "", so the server number in your GUID is the one that counts)
 local function realmLine()
-  local function try(f) if not f then return "(not in this client)" end local ok, v = pcall(f); return ok and tostring(v) or "(error)" end
-  return "Realm: " .. try(GetNormalizedRealmName) .. " (normalized), " .. try(GetRealmName) .. " (name)."
+  local function try(f, ...) if not f then return "(not in this client)" end local ok, v, w = pcall(f, ...); if not ok then return "(error)" end return tostring(v), w end
+  local _, fullRealm = try(UnitFullName, "player")
+  return "Realm: server " .. tostring(RG.LearnServer() or "?") .. " (from your GUID), id " .. try(GetRealmID) ..
+    ", name \"" .. try(GetRealmName) .. "\", normalized \"" .. try(GetNormalizedRealmName) .. "\", full name realm \"" .. tostring(fullRealm) .. "\"."
 end
 local function summary()
   local L = store()
