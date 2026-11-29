@@ -2415,6 +2415,8 @@ local function renderAttune()
   local pl = RG.AttunementPlan()
   n = n + 1
   setHeader(getRow(n), pl.name .. "  ·  " .. pl.doneN .. " of " .. pl.total .. " quests done" .. (pl.complete and "  ·  attuned" or ""))
+  n = n + 1
+  setBar(getRow(n), pl.complete and "Attuned: Onyxia's Lair is open to you" or "The Drakefire Amulet", pl.doneN, pl.total, T.gold, pl.doneN .. " / " .. pl.total)
   if RG.AttunementItemInBags and RG.AttunementItemInBags() then
     n = n + 1
     setStep(getRow(n), "", GREEN .. "You have the Drakefire Amulet: Onyxia's Lair is open to you.|r", true, nil)
@@ -2428,35 +2430,65 @@ local function renderAttune()
     r.onClick = function() RG.PinWaypoint(nx.wp) end
     r.tip = "Point the arrow at " .. tostring(nx.wp[4]) .. "."
   end
+  -- The whole chain at a glance (as a quest-chain journal shows it): one numbered line per quest, its state in its
+  -- colour (done green and ticked, in your log gold, still to do white, later trips dimmed), and the advice only where
+  -- you are. A finished trip folds into one line (click it to open it again); the trip you're on shows where it is and
+  -- what to do on the same visit; a quest's own advice is in its tooltip.
+  state.attuneOpen = state.attuneOpen or {}
+  local curStage
+  for _, st in ipairs(pl.stages) do
+    for _, s in ipairs(st.steps) do if s.isNext then curStage = st.n end end
+  end
+  local num = 0
+  -- (the Alliance chain has five quests called The True Masters: those say who each one sends you to)
+  local named = {}
+  for _, st in ipairs(pl.stages) do for _, s in ipairs(st.steps) do named[s.name] = (named[s.name] or 0) + 1 end end
   for _, st in ipairs(pl.stages) do
     local left = 0
     for _, s in ipairs(st.steps) do if s.state ~= "done" then left = left + 1 end end
-    n = n + 1
-    setHeader(getRow(n), st.n .. ". " .. st.title .. (left == 0 and "  ·  done" or ""))
-    local w = getRow(n + 1)
-    n = n + 1
-    setStep(w, "", GREY .. st.where .. (st.from and ("  ·  from level " .. st.from) or "") .. "|r", false, nil)
-    w.iconBorder:Hide(); w.icon:Hide(); w.tip = nil
-    for _, s in ipairs(st.steps) do
+    local open = state.attuneOpen[st.n]
+    if left == 0 and not open then
+      -- a finished trip: one line
+      local first, last = num + 1, num + #st.steps
+      num = last
       n = n + 1
       local r = getRow(n)
-      local tag = s.state == "have" and (GREEN .. "in your log|r") or (s.state == "done" and (GREY .. "done|r")) or ""
-      setItem(r, nil, nil, (s.level and RG.LevelTag and RG.LevelTag(s.level) or "") .. (s.state == "done" and GREY or "|cffffffff") .. s.name .. "|r", s.text, tag, "", s.isNext and "gold" or nil, nil, true)
-      r.icon:SetTexture(s.state == "done" and "Interface\\Buttons\\UI-CheckBox-Check" or (s.state == "have" and "Interface\\GossipFrame\\ActiveQuestIcon" or "Interface\\GossipFrame\\AvailableQuestIcon"))
-      r.icon:SetTexCoord(0, 1, 0, 1)
-      local p = s.wp
-      if p then
-        r.onClick = function() RG.PinWaypoint(p) end
-        r.tip = "|cffffffff" .. s.name .. "|r\n" .. s.text .. "\n\n" .. GOLD .. "Click:|r point the arrow at " .. tostring(p[4])
-      else
-        r.tip = "|cffffffff" .. s.name .. "|r\n" .. s.text
+      setStep(r, first == last and tostring(first) or (first .. "-" .. last), st.title, true, nil, "every quest of this trip")
+      local sn = st.n
+      r.onClick = function() state.attuneOpen[sn] = true; RG.RefreshUI() end
+      r.tip = GREEN .. st.title .. "|r\n" .. st.where .. "\n\n" .. GOLD .. "Click:|r show its quests"
+    else
+      local here = st.n == curStage
+      n = n + 1
+      setHeader(getRow(n), (here and (GOLD .. "You are here  ·  |r") or "") .. st.title .. (left == 0 and ("  ·  " .. GREEN .. "done|r") or ""))
+      if open and left == 0 then
+        local sn = st.n
+        getRow(n).onClick = function() state.attuneOpen[sn] = nil; RG.RefreshUI() end
       end
-    end
-    for _, t in ipairs(st.tips or {}) do
-      n = n + 1
-      local r = getRow(n)
-      setStep(r, "", GREY .. t .. "|r", false, nil)
-      r.iconBorder:Hide(); r.icon:Hide(); r.tip = nil
+      for _, s in ipairs(st.steps) do
+        num = num + 1
+        n = n + 1
+        local r = getRow(n)
+        local lvl = s.level and RG.LevelTag and RG.LevelTag(s.level) or ""
+        local col = s.state == "done" and GREY or (s.state == "have" and "|cffffd100" or (s.isNext and "|cffffffff" or (here and "|cffffffff" or "|cffb4ab98")))
+        local tag = s.state == "have" and ("  " .. GREEN .. "· in your log|r") or (s.isNext and ("  " .. GOLD .. "· next|r") or "")
+        local to = named[s.name] > 1 and s.turnin and s.turnin[4]
+        local label = s.name .. ((to and to ~= s.name) and ("|r" .. GREY .. "  to " .. to) or "")
+        setStep(r, tostring(num), lvl .. col .. label .. "|r" .. tag, s.state == "done", nil, s.state == "done" and s.name or nil)
+        local p = s.wp
+        r.onClick = p and function() RG.PinWaypoint(p) end or nil
+        r.tip = "|cffffffff" .. s.name .. "|r\n" .. s.text .. (p and ("\n\n" .. GOLD .. "Click:|r point the arrow at " .. tostring(p[4])) or "")
+        if s.isNext then setGlow(r, true) end
+      end
+      -- where the trip is, and what to do on the same visit: only for the trip you're on
+      if here then
+        n = n + 1
+        local r = getRow(n)
+        local text = st.where .. (st.from and ("  ·  from level " .. st.from) or "")
+        for _, t in ipairs(st.tips or {}) do text = text .. "\n" .. t end
+        setStep(r, "", GREY .. text .. "|r", false, nil)
+        r.iconBorder:Hide(); r.icon:Hide(); r.tip = nil
+      end
     end
   end
   n = n + 1

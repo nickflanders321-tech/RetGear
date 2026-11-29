@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- **Onyxia attunement: the whole chain at a glance.** One numbered line per quest, its state in its colour (done ticked, in your log gold, the next one lit), and a progress bar. A finished trip folds into one line (click it to open it again), "You are here" marks the trip you're on, and only that trip shows where it is and what to do on the same visit; each quest's own advice is in its tooltip. The five Alliance quests called The True Masters say who each one sends you to.
+
 ## v1.66.2
 - **Loading screens: Waypath+ keeps still while one is up.** Two players crashed on Lower Blackrock Spire's loading screen. From the moment a loading screen starts until a few seconds after you're back, Waypath+ now makes no chat-channel calls, loads no 3D models in the background and doesn't redraw the step card. The step card also lets go of its 3D model as the screen starts: standing at a dungeon's portal it often shows a creature from inside. The card board and Arena matchmaking leave their hidden channel once you're back in the world (a fixed 8-second wait could still land under a slow dungeon loading screen). Precautions, not a confirmed cause: if you still crash, send the file from the Errors folder in World of Warcraft/_forever_.
 - **Cards: Mythic reveals no longer zoom in.** A Mythic's big moment showed its boss hugely magnified (Plunder, Aku'mai) because the card grows from a quarter of its size and the model's camera was set for the small card. It is now set again as the card grows.
