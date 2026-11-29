@@ -57,7 +57,7 @@ return {
   },
   {
     name = "raid-prep-onyxia",
-    about = "Raid prep in the dungeon menu shows Onyxia's attunement in the tracker, and the arrow follows its next quest",
+    about = "Raid prep has its own raid menu (Onyxia's Lair), not in the dungeon menu; it shows the attunement in the tracker, and the arrow follows its next quest",
     race = "Orc", class = "WARRIOR", level = 58,
     run = function(T)
       local RG = T.RG
@@ -65,10 +65,14 @@ return {
       local was = RG.ShowMenu
       RG.ShowMenu = function(e) shown = e end
       RG.TrackerDungeonMenu()
+      local inDungeons = false
+      for _, e in ipairs(shown or {}) do if clean(e[1]):find("Onyxia", 1, true) then inDungeons = true end end
+      T.ok(not inDungeons, "the dungeon menu lists dungeons only")
+      RG.TrackerRaidMenu()
       RG.ShowMenu = was
       local pick
       for _, e in ipairs(shown or {}) do if clean(e[1]):find("Onyxia's Lair", 1, true) then pick = e end end
-      T.ok(pick and pick[2], "the dungeon menu has Onyxia's Lair under Raid prep")
+      T.ok(pick and pick[2], "the raid menu has Onyxia's Lair")
       if not (pick and pick[2]) then return end
       pick[2](); T.step(2)
       T.eq(RG.TrackerView(), "raid", "picking it switches the tracker to raid prep")

@@ -1144,8 +1144,8 @@ function RG.RefreshTracker()
       local pl = RG.AttunementPlan and RG.AttunementPlan() or { total = 0, doneN = 0 }
       left = "Raid prep: |cffffffffOnyxia's Lair|r"
       right = pl.complete and (GREEN .. "attuned|r") or (pl.total > 0 and (pl.doneN .. "/" .. pl.total) or nil)
-      click = function(self) if RG.TrackerDungeonMenu then RG.TrackerDungeonMenu(self) end end
-      tip = GOLD .. "Raid prep|r: the Drakefire Amulet chain that opens Onyxia's Lair, for your faction, in the fewest trips. The arrow follows the next quest.\n\n" .. GOLD .. "Click:|r pick a dungeon or raid"
+      click = function(self) if RG.TrackerRaidMenu then RG.TrackerRaidMenu(self) end end
+      tip = GOLD .. "Raid prep|r: the Drakefire Amulet chain that opens Onyxia's Lair, for your faction, in the fewest trips. The arrow follows the next quest.\n\n" .. GOLD .. "Click:|r pick a raid"
       drop = true
     else
       left = "Your professions' next steps"
@@ -2160,16 +2160,21 @@ function RG.TrackerZoneMenu(anchor)
   RG.ShowMenu(e, nil, anchor)
 end
 
--- preobtain dungeon quests: which dungeon (the next one for your level unless you pick one); and raid prep (Onyxia's
--- Lair's attunement, Attunement.lua), a tracker view of its own
+-- raid prep: which raid (Onyxia's Lair's attunement, Attunement.lua, is the one so far)
+function RG.TrackerRaidMenu(anchor)
+  local att = RG.AttunementPlan and RG.AttunementPlan()
+  RG.ShowMenu({
+    { "Prepare for which raid?", head = true },
+    { DOT .. GOLD .. "Onyxia's Lair|r" .. GREY .. "  attunement" ..
+      (att and (att.complete and "   done" or ("   " .. att.doneN .. "/" .. att.total)) or "") .. "|r", function() RG.SetTrackerView("raid") end },
+  }, nil, anchor)
+end
+
+-- preobtain dungeon quests: which dungeon (the next one for your level unless you pick one)
 function RG.TrackerDungeonMenu(anchor)
   local cur = RG.PrepDungeon and RG.PrepDungeon()
   local raidOn = RG.TrackerView and RG.TrackerView() == "raid"
-  local att = RG.AttunementPlan and RG.AttunementPlan()
-  local e = { { "Raid prep", head = true } }
-  e[#e + 1] = { (raidOn and DOT or RING) .. (raidOn and GOLD or "|cffffffff") .. "Onyxia's Lair|r" .. GREY .. "  attunement" ..
-    (att and (att.complete and "   done" or ("   " .. att.doneN .. "/" .. att.total)) or "") .. "|r", function() RG.SetTrackerView("raid") end }
-  e[#e + 1] = { "Preobtain quests for which dungeon?", head = true }
+  local e = { { "Preobtain quests for which dungeon?", head = true } }
   local auto = not (RG.db and RG.db.prepDungeon) and not raidOn
   e[#e + 1] = { (auto and DOT or RING) .. (auto and GOLD or "|cffffffff") .. "The next one for my level|r", function()
     RG.db.prepDungeon = nil
