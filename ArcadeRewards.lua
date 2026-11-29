@@ -295,7 +295,11 @@ ev:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4, arg5)
     -- a Legacy challenge ticked off a dungeon: look again in a moment (once, however many fire)
     if not legacyPending and C_Timer and C_Timer.After then
       legacyPending = true
-      C_Timer.After(2, function() legacyPending = false; pcall(legacyCheck) end)
+      -- (entering a dungeon can tick a criterion: never the statistics and achievement look-ups under its loading screen)
+      C_Timer.After(2, function()
+        local function go() legacyPending = false; pcall(legacyCheck) end
+        if RG.WhenWorldReady then RG.WhenWorldReady(go) else go() end
+      end)
     end
   elseif event == "PLAYER_LEVEL_UP" then
     milestones(tonumber(arg1) or level())
