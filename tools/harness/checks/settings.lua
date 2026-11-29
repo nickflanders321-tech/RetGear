@@ -1,4 +1,4 @@
--- The settings page (UI.lua): categories down the left, switches, choices, swatches, sliders and the route style cards;
+-- The settings page (UI.lua): categories as chips over the list, switches, choices, swatches, sliders and the route style cards;
 -- and the tracker's route block at the top.
 local function clean(s) return (tostring(s or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", "")) end
 -- a visible button whose label (field `field`) reads `text`
@@ -13,8 +13,8 @@ local function page(T) return clean(table.concat(T.W.visibleTexts(T.W.G.WaypathF
 local function openSettings(T, cat)
   T.RG.ShowTab("settings"); T.step(1)
   if cat then
-    local b = button(T, "text", cat)
-    T.ok(b, "the category " .. cat .. " is in the list on the left")
+    local b = button(T, "t", cat)
+    T.ok(b, "the category " .. cat .. " is one of the chips")
     if b then click(b); T.step(1) end
   end
 end
@@ -28,7 +28,7 @@ return {
       openSettings(T)
       local seen = {}
       for _, c in ipairs(T.RG.SETTING_CATS) do
-        local b = button(T, "text", c[2])
+        local b = button(T, "t", c[2])
         T.ok(b, "category " .. c[2] .. " is listed")
         if b then
           click(b); T.step(1)

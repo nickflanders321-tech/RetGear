@@ -170,34 +170,6 @@ local function widgetRow(K, n, h)
   return r
 end
 
--- the Upgrades / Tier sets / Raids switch
-local function segRow(K, n, labels, idx, onSet)
-  local r = widgetRow(K, n, 36)
-  local kd = kids(r)
-  local x = 2
-  for i, l in ipairs(labels) do
-    local b = kd.segs[i]
-    if not b then
-      b = CreateFrame("Button", nil, r)
-      b.t = b:CreateFontString(nil, "OVERLAY"); b.t:SetPoint("CENTER", 0, 1)
-      b.line = b:CreateTexture(nil, "OVERLAY"); b.line:SetHeight(2)
-      b.line:SetPoint("BOTTOMLEFT", 0, 0); b.line:SetPoint("BOTTOMRIGHT", 0, 0)
-      b.line:SetColorTexture(K.T.gold[1], K.T.gold[2], K.T.gold[3], 1)
-      kd.segs[i] = b
-    end
-    local on = i == idx
-    K.font(b.t, on and K.FONT_SEMI or K.FONT_BODY, K.sz(13))
-    b.t:SetText(l); b.t:SetTextColor(unpack(on and K.T.gold or K.T.dim))
-    b.line:SetShown(on)
-    local w = (b.t:GetStringWidth() or 40) + K.sz(26)
-    b:SetSize(w, K.sz(30)); b:ClearAllPoints(); b:SetPoint("LEFT", r, "LEFT", x, 0)
-    b:SetScript("OnClick", function() onSet(i) end)
-    b:Show()
-    x = x + w + K.sz(6)
-  end
-  for i = #labels + 1, #kd.segs do kd.segs[i]:Hide() end
-end
-
 -- ---------------------------------------------------------------------------
 -- View 2: tier sets, one row per tier, one icon per slot
 -- ---------------------------------------------------------------------------
@@ -523,8 +495,12 @@ function RG.RaidRender(n, K)
   for i, k in ipairs(KEYS) do if k == view then vi = i end end
   view = KEYS[vi]
   local sc = RG.RaidScan()
-  n = n + 1
-  segRow(K, n, { "Upgrades", "Tier sets", "Raids" }, vi, function(i) state.raidView = KEYS[i]; state.raidSlot = nil; RG.RefreshUINow() end)
+  -- Upgrades / Tier sets / Raids: filter chips, as on the other pages
+  local list = {}
+  for i, label in ipairs({ "Upgrades", "Tier sets", "Raids" }) do
+    list[i] = { label, on = i == vi, fn = function() state.raidView = KEYS[i]; state.raidSlot = nil; RG.RefreshUINow() end }
+  end
+  n = n + 1; RG.UIChips(K.getRow(n), list)
   if sc.loading > 0 then n = n + 1; note(K, n, GREY .. sc.loading .. " items are still loading from the game. This updates itself.|r") end
   local ok, res = pcall(function()
     local m = n

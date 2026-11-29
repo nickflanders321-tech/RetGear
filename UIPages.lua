@@ -395,6 +395,124 @@ function P.fishMap(n)
 end
 
 -- ---------------------------------------------------------------------------
+-- Professions > Sell & prices: what's in your bags, the gear you can buy and the materials, each as a table
+-- ---------------------------------------------------------------------------
+local function money(v) return (v and RG.Money) and RG.Money(v) or (GREY .. "-|r") end
+local function held(id) return (GetItemCount and GetItemCount(id)) or 0 end
+local function tableRow(n, cols, line, opt) local r; r, n = row(n); RG.UITable(r, cols, line, opt); return n end
+local function note(n, text)
+  local r; r, n = row(n); K().setStep(r, "", GREY .. text .. "|r", false, nil)
+  r.iconBorder:Hide(); r.icon:Hide(); r.tip = nil
+  return n
+end
+local function itemLine(id, link)
+  local name, l = K().itemName(id)
+  return name, link or l
+end
+local function itemIconOf(id) return (C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(id)) or (GetItemIcon and GetItemIcon(id)) or 134400 end
+
+function P.ah(n, gear, mats)
+  local s = S()
+  local items, unpriced, total = {}, {}, 0
+  if RG.ProfitList and RG.Opt("profitWatch") then items, unpriced, total = RG.ProfitList() end
+  local view = s.ahView or ((#items + #unpriced > 0 and "sell") or (#gear > 0 and "gear") or (#mats > 0 and "mats") or "sell")
+  local list = {}
+  for _, e in ipairs({ { "sell", "In your bags", #items + #unpriced }, { "gear", "Gear to buy", #gear }, { "mats", "Materials", #mats } }) do
+    list[#list + 1] = { e[2] .. "  ·  " .. e[3], on = view == e[1], fn = function() s.ahView = e[1]; s.ahSel = nil; toTop(); refresh() end }
+  end
+  n = chips(n, list)
+  s.ahShown = nil
+  local function pick(id, extra)
+    if not s.ahShown then s.ahShown = extra end
+    if s.ahSel == id then s.ahShown = extra end
+  end
+  local function opt(id, link)
+    return { itemID = id, link = link, icon = itemIconOf(id), picked = s.ahSel == id, fn = function() s.ahSel = id; refresh() end }
+  end
+  if view == "sell" then
+    local cols = { { w = 34 }, { w = 14, right = true }, { w = 18, right = true }, { w = 34, right = true } }
+    if not (RG.ProfitList and RG.Opt("profitWatch")) then return note(n, "Watching your bags is switched off (Settings, Bags & Auction House).") end
+    if #items + #unpriced == 0 then return note(n, "Nothing in your bags is worth more on the Auction House than at a vendor.") end
+    if total > 0 then n = header(n, "Sell on the AH, not the vendor  (+" .. RG.Money(total) .. ")") end
+    n = tableRow(n, cols, { "Item", "In bags", "After cut", "Keep or sell" }, { head = true })
+    for _, e in ipairs(items) do
+      local name, link = itemLine(e.id, e.link)
+      pick(e.id, { id = e.id, link = link, count = e.count, net = e.p.net, vendor = e.p.vendor, gain = e.total })
+      n = tableRow(n, cols, { name, tostring(e.count), money(e.p.net), GREEN .. "Auction +" .. RG.Money(e.total) .. "|r" }, opt(e.id, link))
+    end
+    for _, e in ipairs(unpriced) do
+      local name, link = itemLine(e.id, e.link)
+      pick(e.id, { id = e.id, link = link, count = e.count, vendor = e.p and e.p.vendor })
+      n = tableRow(n, cols, { name, tostring(e.count), GREY .. "-|r", GOLD .. "Check price|r" }, opt(e.id, link))
+    end
+    return n
+  end
+  local isGear = view == "gear"
+  local all = isGear and gear or mats
+  if #all == 0 then return note(n, isGear and "Nothing tracked yet: /wp track [item link]" or "Materials show up with Mining or Blacksmithing.") end
+  -- items with a price first; the ones never seen on the AH fold into one line (click to list them)
+  local key = isGear and "ahAllGear" or "ahAllMats"
+  local priced, unseen = {}, {}
+  for _, id in ipairs(all) do if RG.Price(id) then priced[#priced + 1] = id else unseen[#unseen + 1] = id end end
+  local shown = s[key] and all or priced
+  local cols = isGear and { { w = 46 }, { w = 7, right = true }, { w = 15, right = true }, { w = 32 } } or { { w = 50 }, { w = 12, right = true }, { w = 20, right = true }, { w = 18, right = true } }
+  if #shown > 0 then n = tableRow(n, cols, isGear and { "Item", "Lvl", "Price", "Or get it from" } or { "Item", "In bags", "Price", "Alert at" }, { head = true }) end
+  for _, id in ipairs(shown) do
+    local name, link = itemLine(id)
+    local g = RG.GuideByID[id]
+    local alert = RG.db.alerts and RG.db.alerts[id]
+    pick(id, { id = id, link = link, count = held(id), price = RG.Price(id), guide = g, alert = alert })
+    local line = isGear and { name, g and tostring(g.lvl) or "", money(RG.Price(id)), g and g.src or (GREY .. "Tracked by you|r") }
+      or { name, tostring(held(id)), money(RG.Price(id)), alert and (GOLD .. RG.Money(alert) .. "|r") or "" }
+    n = tableRow(n, cols, line, opt(id, link))
+  end
+  if #unseen > 0 then
+    local r; r, n = row(n)
+    K().setStep(r, "", GREY .. (s[key] and "Hide the ones without a price" or ("+ " .. #unseen .. " not seen on the AH yet  ·  click to list them")) .. "|r", false, function() s[key] = not s[key]; refresh() end)
+    r.iconBorder:Hide(); r.icon:Hide(); r.tip = nil
+  end
+  return n
+end
+
+function P.ahShow()
+  local s = S()
+  local e = s.ahShown
+  local scanned = RG.HasPrices and RG.HasPrices()
+  local steps = { { text = "1.  Open the Auction House." }, { text = "2.  Press Scan prices, at the top of this page." }, { text = "3.  Prices fill in here and on item tooltips." } }
+  if not e or (not scanned and not s.ahSel) then
+    if not scanned then
+      return { icon = "Interface\\Icons\\INV_Misc_Coin_01", title = "FIRST SCAN", sub = "It takes one Auction House visit.", label = "How", lines = steps }
+    end
+    return { icon = "Interface\\Icons\\INV_Misc_Coin_01", title = "PRICES", sub = "Pick an item to see its price." }
+  end
+  local name, _, quality = RG.ItemInfo(e.link or e.id)
+  local spec = { icon = itemIconOf(e.id), itemID = e.id, quality = quality, title = name or (K().itemName(e.id)), titleFont = "body",
+    sub = e.guide and ("Level " .. e.guide.lvl .. " gear") or (e.count and e.count > 0 and (e.count .. " in your bags") or "Watched price") }
+  spec.stats = { { "In bags", tostring(e.count or 0) }, { "Price", money(e.net or e.price or RG.Price(e.id)) } }
+  if e.vendor then spec.stats[3] = { "Vendor", money(e.vendor) } end
+  local lines = {}
+  local pt = RG.PriceText(e.id, e.link)
+  if pt then lines[#lines + 1] = { text = pt } else lines[#lines + 1] = { text = GREY .. "No price yet: open the Auction House to check it.|r" } end
+  if e.gain then lines[#lines + 1] = { text = GREEN .. "+" .. RG.Money(e.gain) .. "|r over a vendor for the lot" } end
+  if e.guide then lines[#lines + 1] = { text = "Or: " .. tostring(e.guide.src) } end
+  if e.alert then lines[#lines + 1] = { text = GOLD .. "Alert set at " .. RG.Money(e.alert) .. "|r" } end
+  spec.label, spec.lines = "Price", lines
+  spec.label2, spec.lines2 = "Price alerts", { { text = GREY .. "/wp alert [item] 25 tells you when it drops to 25 silver.|r" } }
+  return spec
+end
+function P.ahActions()
+  local e = S().ahShown
+  local list = {
+    { "Search the Auction House", function() if e and RG.SearchAH then RG.SearchAH(e.id) end end, "With the Auction House open: its search for this item.", off = not e },
+  }
+  if e and e.guide and RG.ShowItemSource then
+    list[#list + 1] = { "Where to get it", function() RG.ShowItemSource(e.guide) end, "Where it drops, who gives it or how to make it." }
+  end
+  list[#list + 1] = { "Scan prices", function() RG.ScanAH(true) end, "Check every watched price (with the Auction House open)." }
+  return list
+end
+
+-- ---------------------------------------------------------------------------
 -- Cards (the main window's page): four picture cards
 -- ---------------------------------------------------------------------------
 function P.cardsHome(n)
@@ -429,9 +547,9 @@ end
 -- ---------------------------------------------------------------------------
 function P.bubbles(frame, tab)
   if not (frame and RG.UIBubble) then return end
-  -- (beside the search; the others at the foot of the right-hand panel, clear of the tabs and the list)
+  -- (at the foot of the right-hand side, clear of the tabs, the banner's tools and the list)
   local shown = RG.UIBubble(frame, "search", "One search now finds pages, dungeons, zones, quests, flight paths, gear, settings and your cards.",
-    "TOPLEFT", frame.gsearch, "TOPRIGHT", 10, 4)
+    "BOTTOMRIGHT", frame, "BOTTOMRIGHT", -24, 108)
   if shown then return end
   if tab == "dungeons" then
     RG.UIBubble(frame, "cards", "Right-click a dungeon card to favourite or hide it. Edit cards puts them in your order.",

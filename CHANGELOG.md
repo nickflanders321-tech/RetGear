@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- **Sell & prices and Bank alt are tables.** Pick an item to read its price beside the list; before the first scan the panel shows how to do one. Bank alt's shopping list lines up item, quest, level, count and price.
+- **Settings categories sit above the list**, and the panel explains the setting you point at, so a switch takes one line. Reset the look, Move the tracker back and Run setup again are the buttons below.
+- **Raid & tier** switches between Upgrades, Tier sets and Raids with the same chips as the other pages.
 - **Picture cards and maps.** Dungeons and the zones around your level are picture cards (click to choose, right-click to favourite or hide; Edit cards hides and reorders dungeons, with My level range, Hide finished and Favourites filters). Route, Quest plan, Flight paths and Fishing draw the zone's map with your stops, flight masters or the nearest pool pinned; maps can be switched off on Flight paths.
 - **Panels on more pages.** Quest plan, Flight paths and Gold tips read the stop, flight master or tip you pick, with its buttons below.
 - **Favourites.** Right-click a piece of gear to star it (the Gear guide has a Favourites filter beside new source filters); star flight paths and dungeons too.

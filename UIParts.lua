@@ -327,6 +327,78 @@ function RG.UIMap(r, mapID, pins, height, title)
 end
 
 -- ---------------------------------------------------------------------------
+-- A table's line: cells in columns. cols = { { w = share of the width, right = true }, ... }; cells = their text.
+-- opt = { head = true (the column names), picked, fn, rightFn, itemID, link, icon (before the first cell), tip }
+-- ---------------------------------------------------------------------------
+function RG.UITable(r, cols, cells, opt)
+  opt = opt or {}
+  local c = custom(r, "table")
+  local T, W = kit().T, kit().width()
+  local b = c.items[1]
+  if not b then
+    b = CreateFrame("Button", nil, c, "BackdropTemplate")
+    b:RegisterForClicks("AnyUp")
+    b.cells = {}
+    b.icon = b:CreateTexture(nil, "ARTWORK")
+    b.hl = b:CreateTexture(nil, "HIGHLIGHT"); b.hl:SetPoint("TOPLEFT", 1, -1); b.hl:SetPoint("BOTTOMRIGHT", -1, 1); b.hl:SetColorTexture(1, 1, 1, 0.06)
+    b:SetScript("OnClick", function(self, button)
+      if button == "RightButton" then if self.rightFn then self.rightFn(self) end return end
+      local link = self.link or (self.itemID and RG.ItemInfo and select(2, RG.ItemInfo(self.itemID)))
+      if link and IsModifiedClick then
+        local insert = ChatEdit_InsertLink or (ChatFrameUtil and ChatFrameUtil.InsertLink)
+        if IsModifiedClick("CHATLINK") and insert then insert(link) return end
+        if IsModifiedClick("DRESSUP") and DressUpItemLink then DressUpItemLink(link) return end
+      end
+      if self.fn then self.fn(self) end
+    end)
+    b:SetScript("OnEnter", function(self)
+      if self.tip then GameTooltip:SetOwner(self, "ANCHOR_RIGHT"); GameTooltip:SetText(self.tip, 1, 1, 1, 1, true); GameTooltip:Show()
+      elseif self.link or self.itemID then
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        if self.link then GameTooltip:SetHyperlink(self.link) else GameTooltip:SetItemByID(self.itemID) end
+        GameTooltip:Show()
+      end
+    end)
+    b:SetScript("OnLeave", tipOff)
+    c.items[1] = b
+  end
+  local h = opt.head and sz(20) or sz(28)
+  b:SetSize(W, h); b:ClearAllPoints(); b:SetPoint("TOPLEFT", c, "TOPLEFT", 0, 0)
+  if opt.head then box(b, { 0, 0, 0, 0 }, { 0, 0, 0, 0 })
+  else box(b, opt.picked and T.pick or T.panel, opt.picked and T.gold or { 0.26, 0.22, 0.15, 1 }) end
+  b.hl:SetShown(not opt.head)
+  b:EnableMouse(not opt.head)
+  local total = 0
+  for _, col in ipairs(cols) do total = total + col.w end
+  local x = 0
+  for i, col in ipairs(cols) do
+    local fs = b.cells[i]
+    if not fs then fs = b:CreateFontString(nil, "OVERLAY"); b.cells[i] = fs end
+    local cw = floor(W * col.w / total)
+    local lead = (i == 1 and opt.icon) and (h - 8 + 8) or 0
+    face(fs, sz(opt.head and 10.5 or 12), opt.head)
+    fs:SetText(opt.head and tostring(cells[i] or ""):upper() or tostring(cells[i] or ""))
+    local tc = opt.head and T.dim or T.text
+    fs:SetTextColor(tc[1], tc[2], tc[3], 1)
+    fs:SetJustifyH(col.right and "RIGHT" or "LEFT"); fs:SetWordWrap(false)
+    fs:ClearAllPoints(); fs:SetPoint("LEFT", b, "LEFT", x + 8 + lead, 0); fs:SetWidth(max(10, cw - 16 - lead))
+    fs:Show()
+    x = x + cw
+  end
+  for i = #cols + 1, #b.cells do b.cells[i]:Hide() end
+  if opt.icon then
+    b.icon:SetSize(h - 8, h - 8); b.icon:ClearAllPoints(); b.icon:SetPoint("LEFT", b, "LEFT", 5, 0)
+    b.icon:SetTexture(opt.icon); b.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93); b.icon:Show()
+  else b.icon:Hide() end
+  b.fn, b.rightFn, b.tip, b.itemID, b.link = opt.fn, opt.rightFn, opt.tip, opt.itemID, opt.link
+  b.line = { cells = cells, picked = opt.picked, head = opt.head }
+  b:Show()
+  r.h = h
+  r:Show()
+  return r
+end
+
+-- ---------------------------------------------------------------------------
 -- One-time bubbles: what's new, pointed at once (dismissed for good, per account)
 -- ---------------------------------------------------------------------------
 --- Show the bubble `key` at a point (as SetPoint takes it), unless it has been dismissed. Returns the bubble.

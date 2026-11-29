@@ -248,6 +248,7 @@ local function getRow(i)
 
   r:RegisterForClicks("AnyUp")
   r:SetScript("OnEnter", function(self)
+    if rawget(self, "hover") then self.hover() end
     if self.tip then GameTooltip:SetOwner(self, "ANCHOR_RIGHT"); GameTooltip:SetText(self.tip, 1, 1, 1, 1, true); GameTooltip:Show(); return end
     if not self.itemID and not self.link then return end
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -280,7 +281,7 @@ local function getRow(i)
 end
 
 local function hideAll(r)
-  r.onClick = nil; r.onRightClick = nil; r.tip = nil; r.onDoubleClick = nil
+  r.onClick = nil; r.onRightClick = nil; r.tip = nil; r.onDoubleClick = nil; r.hover = nil
   if rawget(r, "rgLine") then r.rgLine:Hide() end
   if rawget(r, "glowTex") then r.glowTex:Hide() end
   r.title:SetWordWrap(false); r.sub:SetWordWrap(false)
@@ -1825,7 +1826,12 @@ end
 
 local function renderAH()
   local ids = RG.TrackedIDs()
-  table.sort(ids, function(a, b) local ga, gb = RG.GuideByID[a], RG.GuideByID[b]; return (ga and ga.lvl or 99) < (gb and gb.lvl or 99) end)
+  table.sort(ids, function(a, b)
+    local ga, gb = RG.GuideByID[a], RG.GuideByID[b]
+    local la, lb = ga and ga.lvl or 99, gb and gb.lvl or 99
+    if la ~= lb then return la < lb end
+    return a < b
+  end)
   local n = 0
   -- scan status
   local st = RG.AHScanState and RG.AHScanState()
@@ -1842,56 +1848,7 @@ local function renderAH()
   if st then rows[n].onClick = function() if RG.StopAHScan then RG.StopAHScan() end end end
   local gear, mats = {}, {}
   for _, id in ipairs(ids) do if RG.GuideByID[id] or RG.db.tracked[id] then gear[#gear + 1] = id else mats[#mats + 1] = id end end
-  local function block(title, list, key)
-    if #list == 0 then return end
-    -- items with a price first; the ones never seen on the AH fold into one line (click to list them)
-    local priced, unseen = {}, {}
-    for _, id in ipairs(list) do if RG.Price(id) then priced[#priced + 1] = id else unseen[#unseen + 1] = id end end
-    local showAll = state[key]
-    local shown = showAll and list or priced
-    n = n + 1; setHeader(getRow(n), title .. "  ·  " .. #list)
-    if #unseen > 0 then
-      n = n + 1
-      setStep(getRow(n), "", GREY .. (showAll and "Hide the ones without a price" or ("+ " .. #unseen .. " not seen on the AH yet  ·  click to list them")) .. "|r", false, function() state[key] = not showAll; RG.RefreshUI() end)
-      rows[n].iconBorder:Hide(); rows[n].icon:Hide(); rows[n].tip = nil
-    end
-    for _, id in ipairs(shown) do
-      n = n + 1
-      local r = getRow(n)
-      local name, link, quality = itemName(id)
-      local g = RG.GuideByID[id]
-      local alert = RG.db.alerts and RG.db.alerts[id]
-      local sub = g and (g.src .. GREY .. "  ·  level " .. g.lvl .. "|r") or (GREY .. "Tracked by you|r")
-      if alert then sub = sub .. GREY .. "  ·  alert at |r" .. RG.Money(alert) end
-      setItem(r, id, link, name, sub, alert and (GOLD .. "Alert set|r") or "", RG.PriceText(id) or "", nil, quality)
-    end
-  end
-  -- Things in your bags worth more on the AH than at a vendor
-  if RG.ProfitList and RG.Opt("profitWatch") then
-    local items, unpriced, total = RG.ProfitList()
-    if #items > 0 then
-      n = n + 1; setHeader(getRow(n), "In your bags: sell on the AH, not the vendor  (+" .. RG.Money(total) .. ")")
-      for _, e in ipairs(items) do
-        n = n + 1
-        local name, link, quality = itemName(e.id)
-        setItem(getRow(n), e.id, link or e.link, name .. (e.count > 1 and (GREY .. "  x" .. e.count .. "|r") or ""),
-          GREY .. "Keep |r" .. RG.Money(e.p.net) .. GREY .. " each after the AH cut  ·  vendor |r" .. RG.Money(e.p.vendor),
-          GREEN .. "+" .. RG.Money(e.total) .. "|r", RG.PriceText(e.id, e.link) or "", "gold", quality)
-      end
-    end
-    if #unpriced > 0 then
-      n = n + 1; setHeader(getRow(n), "In your bags: not priced yet (open the AH to check)")
-      for _, e in ipairs(unpriced) do
-        n = n + 1
-        local name, link, quality = itemName(e.id)
-        setItem(getRow(n), e.id, link or e.link, name, GREY .. "Tradeable, so it might sell well. Vendor pays |r" .. RG.Money(e.p and e.p.vendor or 0), GOLD .. "Check price|r", "", nil, quality)
-      end
-    end
-  end
-  block("Gear you can buy", gear, "ahAllGear")
-  block("Materials", mats, "ahAllMats")
-  if n == 0 then n = 1; setHeader(getRow(1), "Nothing tracked yet · /wp track [item link]") end
-  return n
+  return RG.Pages.ah(n, gear, mats)
 end
 
 
@@ -2223,16 +2180,17 @@ local function renderMail()
   local list = RG.ShoppingList()
   local total, unknown = 0, 0
   n = n + 1; setHeader(getRow(n), #list > 0 and "Shopping list  ·  next few levels for " .. main or "Nothing to buy for the next few levels")
+  local cols = { { w = 46 }, { w = 23 }, { w = 8, right = true }, { w = 12, right = true }, { w = 11, right = true } }
+  if #list > 0 then n = n + 1; RG.UITable(getRow(n), cols, { "Item", "Quest", "Level", "Count", "Price" }, { head = true }) end
   for _, e in ipairs(list) do
     n = n + 1
-    local r = getRow(n)
-    local name, link, quality = itemName(e.id)
+    local name, link = itemName(e.id)
     local price = RG.Price(e.id)
     if price then total = total + price * e.toBuy elseif e.toBuy > 0 then unknown = unknown + 1 end
-    local status = e.toBuy == 0 and (GREEN .. "In the alt's bags|r") or (GOLD .. "Buy " .. e.toBuy .. "|r")
-    if not alt then status = GOLD .. "Need " .. e.need .. "|r" end
-    setItem(r, e.id, link, name, e.quest .. GREY .. "  ·  quest level " .. e.lvl .. "|r", status, RG.PriceText(e.id) or "", nil, quality, true)
-    r.onClick = function() RG.SearchAH(e.id) end
+    local status = e.toBuy == 0 and (GREEN .. "in the alt's bags|r") or (GOLD .. "buy " .. e.toBuy .. "|r")
+    if not alt then status = GOLD .. "need " .. e.need .. "|r" end
+    RG.UITable(getRow(n), cols, { name, e.quest, tostring(e.lvl or ""), status, price and RG.Money(price) or (GREY .. "-|r") },
+      { itemID = e.id, link = link, icon = itemIcon(e.id), fn = function() RG.SearchAH(e.id) end })
   end
   if #list > 0 then
     n = n + 1
@@ -3375,8 +3333,9 @@ local function setToggle(r, name, desc, on, onClick, tip)
   if on then RG.Round(c.knob, 0.23, 0.165, 0.07, 1, math.floor(kn / 2)) else RG.Round(c.knob, 0.54, 0.48, 0.36, 1, math.floor(kn / 2)) end
   c.knob:ClearAllPoints(); c.knob:SetPoint(on and "RIGHT" or "LEFT", c.sw, on and "RIGHT" or "LEFT", on and -3 or 3, 0); c.knob:Show()
   c.sw:ClearAllPoints(); c.sw:SetPoint("RIGHT", r, "RIGHT", -16, 0); c.sw:Show()
-  local h = labelText(r, name, desc, CW - 32 - swW - 20)
-  r.h = math.max(sz(46), math.ceil(h + sz(11) * 2))
+  -- (with the panel up it holds what a setting does, so a switch stays on one line)
+  local h = labelText(r, name, (not state.showOn) and desc or nil, CW - 32 - swW - 20)
+  r.h = math.max(sz(40), math.ceil(h + sz(11) * 2))
   placeLabel(r, (r.h - h) / 2)
   r.onClick = onClick; r.tip = tip
   r:Show()
@@ -3665,6 +3624,21 @@ local function renderSettings()
     if tx then return tx[1], tx[2] end
     return o and o.label or k, ""
   end
+  -- pointing at a setting shows it in the panel
+  local function watch(k, r)
+    r.hover = function()
+      if state.setSel == k then return end
+      state.setSel = k
+      if RG.UIPanelRefresh then RG.UIPanelRefresh() end
+    end
+  end
+  state.setInfo = function(k)
+    local name, desc = nameOf(k)
+    local on
+    if k:sub(1, 1) ~= "@" and byKey[k] then on = RG.Opt(k) and true or false end
+    local o = byKey[k]
+    return name, desc, on, o and o.label
+  end
   -- one setting's row
   local function draw(k)
     if k:sub(1, 1) == "@" then
@@ -3674,13 +3648,13 @@ local function renderSettings()
       if s.kind == "swatch" then
         local list, cur = {}, RG.db.accent or "brass"
         for _, key in ipairs(RG.ACCENT_ORDER or {}) do local a = RG.ACCENTS[key]; if a then list[#list + 1] = { key, a[1], a[2], a[3], a[4] } end end
-        n = n + 1; setSwatches(getRow(n), s.name, s.desc, list, cur, function(v) RG.SetAccent(v, true) end)
+        n = n + 1; setSwatches(getRow(n), s.name, s.desc, list, cur, function(v) RG.SetAccent(v, true) end); watch(k, rows[n])
       elseif s.kind == "slider" then
-        n = n + 1; setSlider(getRow(n), s.name, s.desc, s)
+        n = n + 1; setSlider(getRow(n), s.name, s.desc, s); watch(k, rows[n])
       elseif s.kind == "choice" then
-        n = n + 1; setChoice(getRow(n), s.name, s.desc, s.opts, s.get(), s.set)
+        n = n + 1; setChoice(getRow(n), s.name, s.desc, s.opts, s.get(), s.set); watch(k, rows[n])
       elseif s.kind == "cards" then
-        n = n + 1; setHeader(getRow(n), s.name)
+        if (state.search or "") ~= "" then n = n + 1; setHeader(getRow(n), s.name) end   -- (on its own page the heading above already says it)
         n = n + 1; setCards(getRow(n), s.opts, s.get(), s.set, false)
       end
       return
@@ -3694,7 +3668,8 @@ local function renderSettings()
       RG.db[k] = not on
       if k == "minimap" and RG.MinimapButton then RG.MinimapButton() end
       refreshAll()
-    end, INK .. name .. "|r\n" .. (o.label ~= name and (o.label .. "\n\n") or "") .. (on and (GREEN .. "On.|r Click to turn it off.") or (GREY .. "Off.|r Click to turn it on.")))
+    end, (not state.showOn) and (INK .. name .. "|r\n" .. (o.label ~= name and (o.label .. "\n\n") or "") .. (on and (GREEN .. "On.|r Click to turn it off.") or (GREY .. "Off.|r Click to turn it on."))) or nil)
+    watch(k, rows[n])
   end
   local q = state.search and state.search:lower():gsub("^%s+", ""):gsub("%s+$", "") or ""
   if q ~= "" then
@@ -3727,6 +3702,15 @@ local function renderSettings()
   local cat
   for _, c in ipairs(SETTING_CATS) do if c[1] == catKey then cat = c end end
   cat = cat or SETTING_CATS[1]
+  local list = {}
+  for _, c in ipairs(SETTING_CATS) do
+    list[#list + 1] = { c[2], on = c == cat, fn = function()
+      RG.db.settingsCat = c[1]; state.setSel = nil
+      if RG.UIKit.scrollTop then RG.UIKit.scrollTop() end
+      RG.RefreshUINow()
+    end }
+  end
+  n = n + 1; RG.UIChips(getRow(n), list)
   if cat[1] == "char" then return renderCharacter(n) end
   for _, k in ipairs(itemsOf(cat)) do
     if k:sub(1, 1) == "#" then n = n + 1; setHeader(getRow(n), k:sub(2)) else draw(k) end
@@ -3734,7 +3718,6 @@ local function renderSettings()
   return n
 end
 
--- The settings page has its categories down the left: the list moves right to make room.
 -- ---------------------------------------------------------------------------
 -- Window
 -- ---------------------------------------------------------------------------
@@ -3847,7 +3830,6 @@ local function showcaseFits()
   local L = frame.contentLeft or (PAD + SIDE_W + 18)
   return fw - L - PAD - 14 - SHOW_W - 18 >= 400
 end
-local function navWidth() return ((frame and frame:GetWidth() or W) < 900) and 150 or 184 end
 
 -- the list, the settings' categories, the panel and the action bar for this page and window size
 local function placeNav()
@@ -3863,29 +3845,7 @@ local function placeNav()
   local actOn = ACTIONS[state.tab] and true or false
   state.showOn = showOn
   local bottom = FOOT_H + (actOn and (ACT_H + 12) or 0)
-  local nav = frame.setNav
-  local on = state.tab == "settings"
   local left = L
-  if nav then
-    nav:SetShown(on)
-    if on then
-      local nw = navWidth()
-      nav:ClearAllPoints(); nav:SetPoint("TOPLEFT", frame, "TOPLEFT", L, -top); nav:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", L, FOOT_H); nav:SetWidth(nw)
-      left = L + nw + 16
-      local cur = ((state.search or "") == "") and (RG.db.settingsCat or "look") or nil
-      local bh = ((frame:GetHeight() or H) < 640) and 26 or 32
-      local y = 0
-      for _, b in ipairs(nav.btns) do
-        if b.cat.sep then b.sepLine:ClearAllPoints(); b.sepLine:SetPoint("TOPLEFT", nav, "TOPLEFT", 4, -(y + 3)); b.sepLine:SetPoint("TOPRIGHT", nav, "TOPRIGHT", -4, -(y + 3)); y = y + 8 end
-        b:ClearAllPoints(); b:SetPoint("TOPLEFT", nav, "TOPLEFT", 0, -y); b:SetSize(nw, bh)
-        local picked = b.cat[1] == cur
-        pickTile(b, picked)
-        if picked then font(b.text, FONT_HEAD, 12.5); b.text:SetText(b.cat[2]); b.text:SetTextColor(unpack(T.title))
-        else font(b.text, FONT_BODY, 13); b.text:SetText(b.cat[2]); b.text:SetTextColor(0.81, 0.76, 0.65) end
-        y = y + bh + 5
-      end
-    end
-  end
   local right = PAD + 14 + (showOn and (SHOW_W + 18) or 0)
   scroll:ClearAllPoints(); scroll:SetPoint("TOPLEFT", frame, "TOPLEFT", left, -top); scroll:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -right, bottom)
   CW = math.max(300, fw - left - right)
@@ -3901,28 +3861,6 @@ local function placeNav()
     frame.acts:SetHeight(ACT_H)
     if not actOn then frame.acts:Hide() end
   end
-end
-
-local function buildSettingsNav()
-  local nav = CreateFrame("Frame", nil, frame)
-  frame.setNav = nav
-  nav.btns = {}
-  for _, c in ipairs(SETTING_CATS) do
-    local b = CreateFrame("Button", nil, nav, "BackdropTemplate")
-    b.cat = c
-    local hl = b:CreateTexture(nil, "HIGHLIGHT"); hl:SetPoint("TOPLEFT", 1, -1); hl:SetPoint("BOTTOMRIGHT", -1, 1); hl:SetColorTexture(1, 1, 1, 0.05)
-    b.text = b:CreateFontString(nil, "OVERLAY"); font(b.text, FONT_BODY, 13); b.text:SetPoint("LEFT", 12, 0); b.text:SetPoint("RIGHT", -6, 0); b.text:SetJustifyH("LEFT"); b.text:SetWordWrap(false)
-    b.text:SetText(c[2])
-    if c.sep then b.sepLine = nav:CreateTexture(nil, "ARTWORK"); b.sepLine:SetHeight(1); b.sepLine:SetColorTexture(T.line[1], T.line[2], T.line[3], 1) end
-    b:SetScript("OnClick", function()
-      RG.db.settingsCat = c[1]
-      state.search = ""
-      if frame.search then frame.search:SetText("") end
-      scroll:SetVerticalScroll(0); RG.RefreshUINow()
-    end)
-    nav.btns[#nav.btns + 1] = b
-  end
-  nav:Hide()
 end
 
 -- badges: quests ready to hand in (Journey) and card packs waiting to be opened (Cards)
@@ -4222,6 +4160,13 @@ local function fillActions(list)
   end
   for i = #list + 1, #a.btns do a.btns[i]:Hide() end
   a:Show()
+end
+
+-- the panel on its own (pointing at a setting changes it without redrawing the page)
+function RG.UIPanelRefresh()
+  if not (frame and frame:IsShown() and SHOWCASE[state.tab]) then return end
+  local ok, err = pcall(function() fillShowcase(state.showOn and SHOWCASE[state.tab]() or nil) end)
+  if not ok and RG.RecordError then pcall(RG.RecordError, tostring(err)) end
 end
 
 -- Many events ask for a redraw at once (looting fires several); coalesce them
@@ -4661,7 +4606,6 @@ local function build()
   close:SetScript("OnClick", function() frame:Hide() end)
 
   buildSidebar()
-  buildSettingsNav()
   buildShowcase()
   buildActions()
 
@@ -5203,6 +5147,49 @@ SHOWCASE.prof = function()
   end
   if #mine > 1 then spec.label2, spec.lines2 = "Your professions", mine end
   return spec
+end
+
+-- Professions > Sell & prices: the item picked, or how the first scan goes
+SHOWCASE.ah = function() return RG.Pages and RG.Pages.ahShow() end
+ACTIONS.ah = function() return RG.Pages and RG.Pages.ahActions() end
+
+-- Settings: the setting you point at, in full; the Look category starts on a preview
+SHOWCASE.settings = function()
+  local catKey = RG.db.settingsCat or "look"
+  local catName = "Settings"
+  for _, c in ipairs(SETTING_CATS) do if c[1] == catKey then catName = c[2] end end
+  local k = state.setSel
+  if k and state.setInfo then
+    local name, desc, on, long = state.setInfo(k)
+    local lines = {}
+    if desc and desc ~= "" then lines[#lines + 1] = { text = desc } end
+    if long and long ~= name and long ~= desc then lines[#lines + 1] = { text = GREY .. long .. "|r" } end
+    if on ~= nil then lines[#lines + 1] = { text = on and (GREEN .. "On.|r Click the line to turn it off.") or (GREY .. "Off.|r Click the line to turn it on.") } end
+    return { icon = "Interface\\Icons\\INV_Misc_Gear_01", title = name, titleFont = "body", sub = catName, label = "What it does", lines = lines }
+  end
+  if catKey == "look" and (state.search or "") == "" then
+    return { icon = "Interface\\Icons\\INV_Misc_Spyglass_03", title = "PREVIEW", sub = "Changes at once", label = "A heading",
+      lines = { { text = "Body text in your size.\nA second line to check the spacing." }, { text = GOLD .. "pick up|r    " .. GREEN .. "done|r    " .. GREY .. "later|r" } } }
+  end
+  return { icon = "Interface\\Icons\\INV_Misc_Gear_01", title = catName:upper(), sub = "Point at a setting to read what it does." }
+end
+ACTIONS.settings = function()
+  local catKey = RG.db.settingsCat or "look"
+  if catKey == "look" then
+    return { { "Reset the look", function()
+      for _, key in ipairs({ "arrowScale", "trackerScale", "trackerAlpha", "textSize", "trackerInter", "trackerRoomy" }) do RG.db[key] = nil end
+      if RG.SetArrowScale then RG.SetArrowScale(1, true) end
+      if RG.SetAccent then RG.SetAccent("brass", true) end
+      refreshAll()
+    end, "Colour, sizes, font and spacing go back to how they came." } }
+  elseif catKey == "tracker" then
+    return { { "Move the tracker back", function()
+      RG.db.trackerPos = nil; RG.db.trackerScale = nil; RG.db.trackerWidth = nil; RG.db.trackerMaxH = nil
+      if WaypathTracker then WaypathTracker:ClearAllPoints(); WaypathTracker:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -40, -260) end
+      refreshAll()
+    end, "Puts the on-screen tracker back on the right side at its normal size." } }
+  end
+  return { { "Run setup again", function() if RG.ShowSetup then RG.ShowSetup() end end, "Help level, professions, automation and extras, in six short pages." } }
 end
 
 SHOWCASE.cards = function()
