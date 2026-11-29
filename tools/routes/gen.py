@@ -609,8 +609,11 @@ INSTANCE_NAMES = ('RAGEFIRE_CHASM', 'WAILING_CAVERNS', 'THE_DEADMINES', 'THE_STO
 # Quests filed outside a dungeon that only lead into its quests: in that dungeon's list (so the guide gets them only for
 # a dungeon you've picked), never in a questing step. The Stone Circle (Tanaris) is the step between The Sunken Temple
 # (Witch Doctor Uzer'i for the Horde, filed under the temple; Angelas Moonbreeze for the Alliance) and Into the Depths
-# and Secret of the Circle, both done inside.
-DUNGEON_LEADS = {"The Temple of Atal'Hakkar": {3444, 3445}}
+# and Secret of the Circle, both done inside. Also quests filed outside whose work is inside but the data can't tell:
+# Shards of the Felvine (Rabine Saturna, Moonglade) wants the Sealed Reliquary of Purity, which has no drop source in the
+# data because you make it, using the Reliquary of Purity on Alzzin the Wildshaper's remains in Dire Maul East (its
+# prerequisite, A Reliquary of Purity, comes in as its chain).
+DUNGEON_LEADS = {"The Temple of Atal'Hakkar": {3444, 3445}, 'Dire Maul East': {5526}}
 LEADS_IN = set().union(*DUNGEON_LEADS.values())
 def dungeon_quest(raw, qid=None):
     """A dungeon or raid quest: filed under one (built on first use: the dungeon lists and sub-areas are read below),
@@ -680,7 +683,8 @@ def dungeon_quests(areas, ally=False, dname=None):
         if (races and not races & FAC) or (sflags or 0) & 1: continue
         if z not in areas and int(qid) not in DUNGEON_LEADS.get(dname, ()) and not in_dungeon(objs, areas): continue
         if (horde_only if ally else alliance_only)(at(starts, 1)): continue
-        if dname in SPLIT_OF and split_part(SPLIT_OF[dname], qid) != dname: continue
+        # (a quest listed for this very part in DUNGEON_LEADS is in it, whatever it names)
+        if dname in SPLIT_OF and int(qid) not in DUNGEON_LEADS.get(dname, ()) and split_part(SPLIT_OF[dname], qid) != dname: continue
         if ql is not None and ql > 62: continue
         giver = None
         for i in (at(starts, 1) or []):

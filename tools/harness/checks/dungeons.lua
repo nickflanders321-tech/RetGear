@@ -90,6 +90,24 @@ return {
     end,
   },
   {
+    name = "prep-dire-maul-east-felvine",
+    about = "Dire Maul East's quests include Shards of the Felvine (Moonglade), with A Reliquary of Purity before it",
+    race = "Orc", class = "WARRIOR", level = 56,
+    run = function(T)
+      local RG = T.RG
+      RG.db.prepDungeon = "Dire Maul East"
+      RG.SetTrackerView("dungeon"); T.step(2)
+      local pl = RG.PrepPlan()
+      local targets = {}
+      for _, t in ipairs(pl.quests) do targets[t.id] = t end
+      for id, name in pairs({ [7441] = "Pusillin and the Elder Azj'Tordin", [7489] = "Lethtendris's Web", [5526] = "Shards of the Felvine" }) do
+        T.ok(targets[id], name .. " (" .. id .. ") is one of Dire Maul East's quests")
+      end
+      local chain = targets[5526] and targets[5526].chain or {}
+      T.ok(chain[1] and chain[1].id == 5527, "A Reliquary of Purity comes first (" .. tostring(chain[1] and chain[1].id) .. ")")
+    end,
+  },
+  {
     name = "prep-dungeon-list",
     about = "Blackrock Depths lists the hand-written quests (by name in Routes/Horde.lua) and the ones picked up inside, but not a breadcrumb as a quest of its own",
     race = "Orc", class = "WARRIOR", level = 53,
