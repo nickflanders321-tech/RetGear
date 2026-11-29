@@ -135,6 +135,7 @@ ArcadeRaidPacks.lua
 ArcadeEarn.lua
 ArcadeHolidayPacks.lua
 ArcadeFirstEdition.lua
+ArcadeGrid.lua
 ArcadeShop.lua
 ArcadeRank.lua
 ArcadeBattle.lua

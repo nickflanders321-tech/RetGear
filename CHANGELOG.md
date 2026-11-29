@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+- **Picture cards and maps.** Dungeons and the zones around your level are picture cards (click to choose, right-click to favourite or hide; Edit cards hides and reorders dungeons, with My level range, Hide finished and Favourites filters). Route, Quest plan, Flight paths and Fishing draw the zone's map with your stops, flight masters or the nearest pool pinned; maps can be switched off on Flight paths.
+- **Panels on more pages.** Quest plan, Flight paths and Gold tips read the stop, flight master or tip you pick, with its buttons below.
+- **Favourites.** Right-click a piece of gear to star it (the Gear guide has a Favourites filter beside new source filters); star flight paths and dungeons too.
+- **What I wear** shows every slot with the upgrade waiting for it; **2nd spec** and **2nd spec gear** are choice cards; **Professions** has a card each; the **Cards** page is four picture cards.
+- **Gear in the search**, a one-time pointer to what's new, and a notice when you reach the level where the Onyxia chain starts.
+- **Cards: sets and packs as pictures.** The Sets page and the dungeon, raid and holiday pack lists are picture cards, nine or twelve to a page, with progress, what is ready to open, and what unlocks the rest.
 - **Onyxia attunement and Dungeon quests: read a quest beside the list.** The panel opens on your next quest, its arrows step through the chain, and a badge marks attunement, dungeon chain steps and dungeon quests. On Onyxia, click a line to read it (right-click for the arrow), follow the chain on the tracker, or share a quest you have with your party.
 - **Every window in the same look.** Setup, the tour, the error log, stat weights, where to get an item, the gear panel on the Character window and the fishing key picker move from the old dark blue to the brass window.
 - **One search for everything.** A search box at the top of the window finds pages, dungeons, zones, quests (yours only), flight paths, settings and the cards you own, says where each one lives, and takes you there.

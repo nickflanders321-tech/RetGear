@@ -4690,17 +4690,40 @@ function RG.ArcadeRefresh(keepMsg)
       for _, x in ipairs(sets) do if RG.ArcadeSetSection(x) == view.setSection then only[#only + 1] = x end end
       sets = only
     end
-    local per = 14
+    local grid = RG.ArcadeGrid and {} or nil   -- (the sets as picture cards: ArcadeGrid.lua)
+    local per = grid and 12 or 14
     local pages = math.max(1, math.ceil(#sets / per))
     local pg = math.max(0, math.min(view.setPage or 0, pages - 1)); view.setPage = pg
     local first = pg * per
     pgHead(1, 196, (RG.ArcadeSectionName and RG.ArcadeSectionName(view.setSection)) or "Sets", "Bronze, silver and gold rewards   ·   click one to open it in the Album   ·   " .. #sets .. " sets")
-    showRows(math.max(0, math.min(per, #sets - first)))
+    showRows(grid and 0 or math.max(0, math.min(per, #sets - first)))
     for i = 1, per do
       local s = sets[first + i]
       local b = frame.rows[i]
-      b:ClearAllPoints(); b:SetPoint("TOPLEFT", 40, -228 - (i - 1) * 28)   -- (the section chips sit above the heading)
-      if s then
+      if not grid then b:ClearAllPoints(); b:SetPoint("TOPLEFT", 40, -228 - (i - 1) * 28) end   -- (the section chips sit above the heading)
+      if s and grid then
+        a.setStage = a.setStage or {}
+        local paid = a.setStage[s.name] or ((a.setsDone or {})[s.name] and 1 or 0)
+        local stage = math.min(3, paid + 1)
+        local have = setProgress(a, s, stage)
+        local sg = RG.ARCADE_STAGES[stage]
+        local medal = paid > 0 and RG.ARCADE_STAGES[paid] or nil
+        local name = s.name:gsub("^Field Guide: ", "")
+        local reward = RG.ArcadeStageText(s, stage, a)
+        grid[#grid + 1] = { title = name, art = (name:gsub("^Places in ", "")),
+          sub = s.soon and "coming soon" or paid >= 3 and "all three stages done" or (sg[1] .. "  " .. have .. " / " .. #s.cards),
+          status = medal and (medal[1] .. " done") or "", color = medal and medal[3],
+          progress = not s.soon and (paid >= 3 and 1 or have / math.max(1, #s.cards)) or nil, barColor = paid >= 3 and { 0.48, 0.88, 0.54 } or sg[3],
+          dim = s.soon and true or false,
+          fn = function() view.album = s.name; view.albumPage = 1; view.mode = "album"; RG.ArcadeRefresh(true) end,
+          enter = function(card)
+            GameTooltip:SetOwner(card, "ANCHOR_RIGHT")
+            GameTooltip:SetText(name, 1, 0.9, 0.6)
+            if not s.soon and paid < 3 then GameTooltip:AddLine(sg[1] .. ": " .. have .. " of " .. #s.cards, 1, 1, 1); if reward and reward ~= "" then GameTooltip:AddLine(reward, 0.8, 0.8, 0.8, true) end end
+            GameTooltip:AddLine("Click: open it in the Album", 0.9, 0.75, 0.4)
+            GameTooltip:Show()
+          end }
+      elseif s then
         -- the stage you're working on: its progress, and the medal of the last one finished
         a.setStage = a.setStage or {}
         local paid = a.setStage[s.name] or ((a.setsDone or {})[s.name] and 1 or 0)
@@ -4727,6 +4750,7 @@ function RG.ArcadeRefresh(keepMsg)
         b.act = function() view.album = s.name; view.albumPage = 1; view.mode = "album"; RG.ArcadeRefresh(true) end
       end
     end
+    if grid then RG.ArcadeGrid(frame, "sets", grid, -224, 88) end
     frame.prev:Show(); frame.next:Show(); frame.pageText:Show()
     frame.pageText:SetText((pg + 1) .. " / " .. pages)
     frame.prev:SetEnabled(pg > 0); frame.next:SetEnabled(pg + 1 < pages)
