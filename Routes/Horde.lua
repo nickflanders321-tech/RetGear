@@ -53,7 +53,9 @@ H.route = {
   { o = 39, from = 57, to = 60, kind = "zone",    zone = "Mount Hyjal", hub = "Elderwild", fp = "Tainted Foothills", notes = "New Forever zone, levels 57-60: through Darkwhisper Gorge in southern Winterspring, or fly from Everlook to the Tainted Foothills (both factions; the Summit of Eternity flight point, the main hub near Nordrassil, is further in). The Guardians of Hyjal reputation starts here. The Cenarion Circle is rebuilding here; the Hyjal Summit (20) and Barrow Deeps (10) raids open December 9. Horde quests start at Elderwild, the camp both factions share in the far west (about 14, 54): Zet'gan, Kal'tinzan and Ortak Lomgok give them; Abigail Sawyer in Undercity sends you with Grain of Memory, and Zet'gan's To the Summit of Eternity leads on to the World Tree. Hyjal quests start at level 57 (some need 58-60 later). Coming in on the road from Winterspring, Thark Gorax (80, 71) gives Farsight Guided and Ketharas (73, 82) the first long chain. The Summit of Eternity has an inn (Sebelia, 71, 52) and a flight master (Fayran Elthas, 69, 47). Elites on the road in from Winterspring and in the zone (Celastrus the Bitter, Sunderbark, the Awakened Fel Ash Slime): bring a group for those. About 100 Hyjal quests are in the game; more steps appear as WoW Forever's quest data adds them." },
   { o = 38.7, from = 55, to = 60, kind = "zone",    zone = "Silithus", hub = "Cenarion Hold", fp = "Cenarion Hold", notes = "Endgame quests; most are level 60. Cenarion Hold takes both factions." },
   { o = 38, from = 52, to = 60, kind = "zone",    zone = "Western & Eastern Plaguelands", hub = "The Bulwark / Light's Hope", fp = "Light's Hope", notes = "Tirion Fordring's chain ends in Mark of Fordring." },
-  { o = 39.1, from = 55, to = 60, kind = "dungeon", zone = "Dire Maul", hub = "Feralas", notes = "In central Feralas, west of Camp Mojache: three wings, East, West and North." },
+  { o = 39.1, from = 55, to = 58, kind = "dungeon", zone = "Dire Maul East", hub = "Feralas", notes = "Dire Maul's east wing (Warpwood Quarter), in central Feralas. Pusillin, who runs ahead of you, drops the Crescent Key that opens the west wing." },
+  { o = 39.13, from = 57, to = 60, kind = "dungeon", zone = "Dire Maul West", hub = "Feralas", notes = "Dire Maul's west wing (Capital Gardens): Immol'thar's pylons, Prince Tortheldrin and the library. Needs the Crescent Key from Dire Maul East." },
+  { o = 39.16, from = 57, to = 60, kind = "dungeon", zone = "Dire Maul North", hub = "Feralas", notes = "Dire Maul's north wing (Gordok Commons): the ogres and King Gordok. Leave the guards alive for the tribute run. Needs the Crescent Key from Dire Maul East." },
   { o = 39.2, from = 55, to = 60, kind = "dungeon", zone = "Lower Blackrock Spire", hub = "Searing Gorge / Burning Steppes", notes = "In Blackrock Mountain, between Searing Gorge and Burning Steppes. Vaelan, near the start, gives the quest for the key to Upper Blackrock Spire." },
   { o = 39.3, from = 58, to = 60, kind = "dungeon", zone = "Stratholme", hub = "Eastern Plaguelands", notes = "In the north-west of the Eastern Plaguelands." },
   { o = 39.4, from = 58, to = 60, kind = "dungeon", zone = "Scholomance", hub = "Western Plaguelands", notes = "On Caer Darrow, in the lake in the south of the Western Plaguelands." },
@@ -143,10 +145,13 @@ H.dungeons = {
     { "Ribbly Screwspigot", "Yuka Screwspigot", "Burning Steppes, Flame Crest" },
     { "The Heart of the Mountain", "Maxwort Uberglint", "Burning Steppes, Flame Crest" },
   } },
-  ["Dire Maul"] = { go = 56, prep = 54, quests = {
-    { "Elven Legends", "Sage Korolusk", "Feralas, Camp Mojache" },
+  ["Dire Maul East"] = { go = 56, prep = 54, quests = {
     { "Pusillin and the Elder Azj'Tordin", "Azj'Tordin", "Feralas, Lariss Pavilion" },
   } },
+  ["Dire Maul West"] = { go = 58, prep = 56, quests = {
+    { "Elven Legends", "Sage Korolusk", "Feralas, Camp Mojache" },
+  } },
+  ["Dire Maul North"] = { go = 58, prep = 56, quests = {} },
   ["Lower Blackrock Spire"] = { go = 56, prep = 54, quests = {
     { "Warlord's Command", "Warlord Goretooth", "Badlands, Kargath" },
     { "Mother's Milk", "Ragged John", "Burning Steppes" },
@@ -296,10 +301,19 @@ H.steps = {
     "Blackrock Mountain sits between Searing Gorge and Burning Steppes.",
     "Paladins: Look out for the Savage Gladiator Chain from Gorosh the Dervish, and Hand of Justice from Emperor Dagran Thaurissan.",
   },
-  ["Dire Maul|55"] = {
+  ["Dire Maul East|55"] = {
     "Pick up the quests listed below first.",
     "Pre-raid gear: the Gear guide tab says which bosses here drop yours."
   },
+  ["Dire Maul West|57"] = {
+    "Pick up the quests listed below first.",
+    "Pre-raid gear: the Gear guide tab says which bosses here drop yours."
+  },
+  ["Dire Maul North|57"] = {
+    "Pick up the quests listed below first.",
+    "Pre-raid gear: the Gear guide tab says which bosses here drop yours."
+  },
+
   ["Lower Blackrock Spire|55"] = {
     "Pick up the quests listed below first.",
     "Pre-raid gear: the Gear guide tab says which bosses here drop yours."

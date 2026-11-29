@@ -112,7 +112,7 @@ local DESTINATION = {
   ["Ragefire Chasm"] = "Orgrimmar", ["Ruins of Lordaeron"] = "Tirisfal Glades", ["Excavation Site: Wetlands"] = "Wetlands", ["Wailing Caverns"] = "The Barrens", ["Shadowfang Keep"] = "Silverpine Forest", ["Blackfathom Deeps"] = "Ashenvale",
   ["Razorfen Kraul"] = "The Barrens", ["Razorfen Downs"] = "The Barrens", ["Scarlet Monastery"] = "Tirisfal Glades", ["Uldaman"] = "Badlands",
   ["Zul'Farrak"] = "Tanaris", ["Maraudon"] = "Desolace", ["Blackrock Depths"] = "Searing Gorge", ["Gnomeregan"] = "Dun Morogh",
-  ["The Deadmines"] = "Westfall", ["The Stockade"] = "Stormwind City", ["Stormwind Stockade"] = "Stormwind City", ["Sunken Temple"] = "Swamp of Sorrows", ["Dire Maul"] = "Feralas",
+  ["The Deadmines"] = "Westfall", ["The Stockade"] = "Stormwind City", ["Stormwind Stockade"] = "Stormwind City", ["Sunken Temple"] = "Swamp of Sorrows", ["Dire Maul"] = "Feralas", ["Dire Maul East"] = "Feralas", ["Dire Maul West"] = "Feralas", ["Dire Maul North"] = "Feralas",
   ["Western & Eastern Plaguelands"] = "Western Plaguelands", ["Lower Blackrock Spire"] = "Burning Steppes", ["Upper Blackrock Spire"] = "Burning Steppes",
   ["Stratholme"] = "Eastern Plaguelands", ["Scholomance"] = "Western Plaguelands",
   ["Excavation Site"] = "Wetlands", ["City of Dalaran"] = "Hillsbrad Foothills", ["The Temple of Atal'Hakkar"] = "Swamp of Sorrows",

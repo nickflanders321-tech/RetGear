@@ -971,17 +971,30 @@ function RG.GuideDelta(g, onlySlot)
 end
 
 -- The best upgrades for you that drop in a dungeon (from your class's gear guide).
--- The gear guide files Lower and Upper Blackrock Spire together ("Blackrock Spire"): the boss (g.src) says which.
-local UPPER_SPIRE = { ["Pyroguard Emberseer"] = true, ["Solakar Flamewreath"] = true, ["Warchief Rend Blackhand"] = true,
-  ["Gyth"] = true, ["The Beast"] = true, ["General Drakkisath"] = true, ["Goraluk Anvilcrack"] = true, ["Jed Runewatcher"] = true,
-  ["Lord Valthalak"] = true, ["Mor Grayhoof"] = true }
+-- The gear guide files Lower and Upper Blackrock Spire together ("Blackrock Spire"), and Dire Maul's three wings
+-- ("Dire Maul"): the boss (g.src) says which part. A Spire boss not listed as Upper is Lower; a Dire Maul drop from
+-- no listed boss (trash, a chest) shows for every wing.
+local WING_OF = {}
+for wing, bosses in pairs({
+  ["Upper Blackrock Spire"] = { "Pyroguard Emberseer", "Solakar Flamewreath", "Warchief Rend Blackhand", "Gyth", "The Beast",
+    "General Drakkisath", "Goraluk Anvilcrack", "Jed Runewatcher", "Lord Valthalak", "Mor Grayhoof" },
+  ["Dire Maul East"] = { "Pusillin", "Zevrim Thornhoof", "Hydrospawn", "Lethtendris", "Alzzin the Wildshaper", "Isalien", "Old Ironbark" },
+  ["Dire Maul West"] = { "Tendris Warpwood", "Illyanna Ravenoak", "Magister Kalendris", "Immol'thar", "Prince Tortheldrin", "Tsu'zee", "Lord Hel'nurath" },
+  ["Dire Maul North"] = { "Guard Mol'dar", "Stomper Kreeg", "Guard Fengus", "Guard Slip'kik", "Captain Kromcrush", "Cho'Rush the Observer", "King Gordok" },
+}) do for _, b in ipairs(bosses) do WING_OF[b] = wing end end
+local WHOLE = { ["Upper Blackrock Spire"] = "Blackrock Spire", ["Lower Blackrock Spire"] = "Blackrock Spire",
+  ["Dire Maul East"] = "Dire Maul", ["Dire Maul West"] = "Dire Maul", ["Dire Maul North"] = "Dire Maul" }
 function RG.DungeonDrops(routeZone, max)
   local out = {}
-  local spire = (routeZone == "Upper Blackrock Spire" and true) or (routeZone == "Lower Blackrock Spire" and false) or nil
+  local whole = WHOLE[routeZone]
   for _, g in ipairs(RG.GUIDE or {}) do
     if g.id and (g.how == "Dungeon" or g.how == "Chest") and g.zone and g.zone ~= "" and not RG.OwnState(g.id) then
       local here = routeZone:find(g.zone, 1, true) or g.zone:find(routeZone, 1, true)
-      if here and spire ~= nil and g.zone == "Blackrock Spire" then here = (UPPER_SPIRE[g.src or ""] == true) == spire end
+      if here and whole and g.zone == whole then
+        local wing = WING_OF[g.src or ""]
+        if whole == "Blackrock Spire" then here = (wing or "Lower Blackrock Spire") == routeZone
+        else here = wing == nil or wing == routeZone end
+      end
       if here then
         local d = RG.GuideDelta(g)
         if d and d > 0.5 then out[#out + 1] = { g = g, d = d } end

@@ -516,8 +516,8 @@ DUNGEONS = [
     ('Razorfen Kraul', [491]), ('Excavation Site', [16732, 16877, 16878, 16879]), ('City of Dalaran', [16544, 16558, 16559, 16560, 16562]),
     ('Scarlet Monastery', [796]), ('Razorfen Downs', [722]), ('Uldaman', [1337]), ("Krol'dok Stronghold", [17780]),
     ("Zul'Farrak", [1176]), ('Maraudon', [2100]), ("The Temple of Atal'Hakkar", [1477, 1417]), ('Blackrock Depths', [1584]),
-    ('Dire Maul', [2557]), ('Lower Blackrock Spire', [1583]), ('Stratholme', [2017]), ('Scholomance', [2057]),
-    ('Upper Blackrock Spire', [1583]), ("The Shaper's Terrace", [16985]),
+    ('Dire Maul East', [2557]), ('Lower Blackrock Spire', [1583]), ('Dire Maul West', [2557]), ('Dire Maul North', [2557]),
+    ('Stratholme', [2017]), ('Scholomance', [2057]), ('Upper Blackrock Spire', [1583]), ("The Shaper's Terrace", [16985]),
 ]
 ALLY_DUNGEONS = [
     ('The Deadmines', [1581]), ('The Stockade', [717]), ('Wailing Caverns', [718]), ('Shadowfang Keep', [209]),
@@ -525,23 +525,38 @@ ALLY_DUNGEONS = [
     ('City of Dalaran', [16544, 16558, 16559, 16560, 16562]), ('Scarlet Monastery', [796]), ('Razorfen Downs', [722]),
     ('Uldaman', [1337]), ("Zul'Farrak", [1176]), ('Maraudon', [2100]), ("The Temple of Atal'Hakkar", [1477, 1417]),
     ('Blackrock Depths', [1584]), ('The Hall of Thanes', [16919]), ("The Shaper's Terrace", [16985]),
-    ('Dire Maul', [2557]), ('Lower Blackrock Spire', [1583]), ('Stratholme', [2017]), ('Scholomance', [2057]),
-    ('Upper Blackrock Spire', [1583]),
+    ('Dire Maul East', [2557]), ('Lower Blackrock Spire', [1583]), ('Dire Maul West', [2557]), ('Dire Maul North', [2557]),
+    ('Stratholme', [2017]), ('Scholomance', [2057]), ('Upper Blackrock Spire', [1583]),
 ]
-# Lower and Upper Blackrock Spire share one area (1583), so their quests are split by what they send you to: a quest
-# whose objectives name one of these is Upper Spire (the Rookery's eggs and Doomrigger's Coffer, Rend, Drakkisath,
-# Goraluk, Valthalak and Mor Grayhoof), one naming a Lower Spire boss or item (LBRS_MARKS) is Lower Spire. Any other quest
-# takes the side of the quests before or after it in its chain (Tinkee Steamboil leads to the eggs, General
-# Drakkisath's Command to his Demise), and Lower when it has none. UBRS_IDS: quests the data can't place (warcraft.wiki.gg: Blackhand's Command
-# ends at Drakkisath's Brand; The Matron Protectorate starts from Awbee inside Upper Spire; Mayara Brightwing sends you
-# for Doomrigger's Clasp, in Upper Spire's Rookery).
-SPIRE = {'Lower Blackrock Spire': False, 'Upper Blackrock Spire': True}
+# Dungeons whose parts share one area in the quest data: Lower and Upper Blackrock Spire (1583), and Dire Maul's
+# three wings (2557). A quest goes to the part its objectives name (a boss, a mob or an item there: the *_MARKS lists,
+# earlier parts first when it names more than one); a quest that names none takes the part of the quests before or after
+# it in its chain (Tinkee Steamboil leads to the Rookery's eggs, Camp Mojache to Lethtendris's Web), and the default part
+# when its chain says nothing either. IDS: quests the data can't place, from warcraft.wiki.gg: Blackhand's Command ends at
+# Drakkisath's Brand; The Matron Protectorate starts from Awbee inside Upper Spire; Mayara Brightwing sends you for
+# Doomrigger's Clasp, in Upper Spire's Rookery; Elven Legends' remains are in the Athenaeum (West); A Broken Trap is
+# Guard Slip'kik's trap and The Gordok Taste Test part of the tribute (North); Camp Mojache and Feathermoon Stronghold lead
+# to Lethtendris's Web (East); Falrin Treeshaper, of Anthion's Old Friend and Falrin's Vendetta, is in the West library.
 UBRS_MARKS = ('Rookery Egg', "Doomrigger's Coffer", 'Warchief Rend Blackhand', 'General Drakkisath', 'Goraluk Anvilcrack',
               'Lord Valthalak', 'Mor Grayhoof')
 LBRS_MARKS = ('Highlord Omokk', 'War Master Voone', 'Overlord Wyrmthalak', 'Halycon', 'Urok Doomhowl', 'Mother Smolderweb',
               'Ragged John', 'Gizrul', 'Bannok Grimaxe', 'Quartermaster Zigris', "Shadow Hunter Vosh'gajin", 'Spire Spider Egg',
               "Bijou's Belongings", 'Darkstone Tablet', "Mosh'aru Tablet", 'Inconspicuous Documents', 'Scarshield', 'Caged Worg Pup')
-UBRS_IDS = {7761, 5160, 4766}
+DMW_MARKS = ("Immol'thar", 'Prince Tortheldrin', "The Prince's Chest", 'Tendris Warpwood', 'Illyanna Ravenoak',
+             'Magister Kalendris', "Lord Hel'nurath", "Tsu'zee", 'Eldreth', "Shen'dralar")
+DME_MARKS = ('Pusillin', 'Lethtendris', 'Zevrim Thornhoof', 'Hydrospawn', 'Alzzin the Wildshaper', 'Isalien', 'Old Ironbark')
+DMN_MARKS = ('Gordok', 'Knot Thimblejack', "Guard Mol'dar", 'Stomper Kreeg', 'Guard Fengus', "Guard Slip'kik",
+             'Captain Kromcrush', "Cho'Rush")
+SPLITS = {
+    'spire': {'parts': [('Upper Blackrock Spire', UBRS_MARKS), ('Lower Blackrock Spire', LBRS_MARKS)],
+              'default': 'Lower Blackrock Spire',
+              'ids': {7761: 'Upper Blackrock Spire', 5160: 'Upper Blackrock Spire', 4766: 'Upper Blackrock Spire'}},
+    'maul': {'parts': [('Dire Maul West', DMW_MARKS), ('Dire Maul East', DME_MARKS), ('Dire Maul North', DMN_MARKS)],
+             'default': 'Dire Maul West',
+             'ids': {7481: 'Dire Maul West', 7482: 'Dire Maul West', 1193: 'Dire Maul North', 5528: 'Dire Maul North',
+                     7492: 'Dire Maul East', 7494: 'Dire Maul East', 8948: 'Dire Maul West', 8949: 'Dire Maul West'}},
+}
+SPLIT_OF = {part: key for key, sp in SPLITS.items() for part, _ in sp['parts']}
 # Sub-areas (SCARLET_MONASTERY_LIBRARY -> SCARLET_MONASTERY) from QuestieDB's zone list.
 ENUM = {}
 for m in re.finditer(r'^\s*([A-Z_0-9]+)\s*=\s*(\d+),', open(QDB + 'src/corrections/enum/zones.lua').read(), re.M):
@@ -613,45 +628,46 @@ def dungeon_quest(raw, qid=None):
     z = at(raw, 8)
     return isinstance(z, int) and z in _DUNGEON_AREAS[0]
 
-_UBRS = {}
-def upper_spire(qid):
-    """True for an Upper Blackrock Spire quest, False for Lower (see SPIRE above). Built for every quest on first use:
-    the chain can run through quests filed elsewhere (Eitrigg's Wisdom between Warlord's Command and For The Horde!)."""
-    if not _UBRS:
-        def names(q):
-            objs, out = at(q, 7), []
-            for kind, i in ((1, 'npcs'), (2, 'objects')):
-                for o in (at(objs, kind) or []):
-                    o = o if isinstance(o, list) else [o]
-                    e = D[i].get(str(o[0])) if o and o[0] is not None else None
-                    if e: out.append(at(e, 1) or '')
-            for o in (at(objs, 3) or []):
-                o = o if isinstance(o, list) else [o]
-                it = D['items'].get(str(o[0])) if o and o[0] is not None else None
-                if not it: continue
-                out.append(at(it, 1) or '')
-                out += [at(D['npcs'].get(str(n)), 1) or '' for n in (at(it, 2) or []) if D['npcs'].get(str(n))]
-                out += [at(D['objects'].get(str(n)), 1) or '' for n in (at(it, 3) or []) if D['objects'].get(str(n))]
-            return out
-        side, links = {}, {}
+_PART = {}
+def _quest_names(q):
+    """The names a quest's objectives give: its mobs and objects, its items and where they drop."""
+    objs, out = at(q, 7), []
+    for kind, i in ((1, 'npcs'), (2, 'objects')):
+        for o in (at(objs, kind) or []):
+            o = o if isinstance(o, list) else [o]
+            e = D[i].get(str(o[0])) if o and o[0] is not None else None
+            if e: out.append(at(e, 1) or '')
+    for o in (at(objs, 3) or []):
+        o = o if isinstance(o, list) else [o]
+        it = D['items'].get(str(o[0])) if o and o[0] is not None else None
+        if not it: continue
+        out.append(at(it, 1) or '')
+        out += [at(D['npcs'].get(str(n)), 1) or '' for n in (at(it, 2) or []) if D['npcs'].get(str(n))]
+        out += [at(D['objects'].get(str(n)), 1) or '' for n in (at(it, 3) or []) if D['objects'].get(str(n))]
+    return out
+
+def split_part(key, qid):
+    """Which part of a split dungeon (SPLITS above) a quest belongs to. Built for every quest on first use: the chain
+    can run through quests filed elsewhere (Eitrigg's Wisdom between Warlord's Command and For The Horde!)."""
+    sp = SPLITS[key]
+    if key not in _PART:
+        part, links = {}, {}
         for k, q in D['quests'].items():
             qid_ = int(k)
-            ns = names(q)
-            if qid_ in UBRS_IDS or any(m in n for n in ns for m in UBRS_MARKS): side[qid_] = True
-            elif any(m in n for n in ns for m in LBRS_MARKS): side[qid_] = False
-            else: side[qid_] = None
+            ns = _quest_names(q)
+            part[qid_] = sp['ids'].get(qid_) or next((p for p, marks in sp['parts'] if any(m in n for n in ns for m in marks)), None)
             pres = []
             for v in (at(q, 11), at(q, 12)):
                 pres += list(v.values()) if isinstance(v, dict) else (v if isinstance(v, list) else [])
             for pre in pres:
                 links.setdefault(qid_, set()).add(abs(int(pre))); links.setdefault(abs(int(pre)), set()).add(qid_)
-        for _ in range(4):   # a quest that names neither: the side of its chain (Upper first), else Lower
-            for k in [k for k, v in side.items() if v is None]:
-                near = [side.get(n) for n in links.get(k, ())]
-                if True in near: side[k] = True
-                elif False in near: side[k] = False
-        _UBRS.update({k: bool(v) for k, v in side.items()})
-    return _UBRS.get(int(qid), False)
+        order = [p for p, _ in sp['parts']]
+        for _ in range(4):   # a quest that names none: the part of its chain (earlier parts first)
+            for k in [k for k, v in part.items() if v is None]:
+                near = {part.get(n) for n in links.get(k, ())}
+                part[k] = next((p for p in order if p in near), None)
+        _PART[key] = part
+    return _PART[key].get(int(qid)) or sp['default']
 
 def dungeon_quests(areas, ally=False, dname=None):
     FAC = ALLY_ALL if ally else HORDE_ALL
@@ -664,7 +680,7 @@ def dungeon_quests(areas, ally=False, dname=None):
         if (races and not races & FAC) or (sflags or 0) & 1: continue
         if z not in areas and int(qid) not in DUNGEON_LEADS.get(dname, ()) and not in_dungeon(objs, areas): continue
         if (horde_only if ally else alliance_only)(at(starts, 1)): continue
-        if dname in SPIRE and upper_spire(qid) != SPIRE[dname]: continue
+        if dname in SPLIT_OF and split_part(SPLIT_OF[dname], qid) != dname: continue
         if ql is not None and ql > 62: continue
         giver = None
         for i in (at(starts, 1) or []):

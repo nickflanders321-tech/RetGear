@@ -17,7 +17,7 @@ end
 return {
   {
     name = "prep-dungeon-menu-all",
-    about = "the tracker's dungeon menu lists every dungeon at any level, and the 56-60 ones are each their own",
+    about = "the tracker's dungeon menu lists every dungeon at any level; the 56-60 ones, and Dire Maul's three wings, are each their own",
     race = "Orc", class = "WARRIOR", level = 12,
     run = function(T)
       local RG = T.RG
@@ -29,7 +29,7 @@ return {
       local text = {}
       for _, e in ipairs(shown or {}) do text[#text + 1] = clean(e[1]) end
       local all = table.concat(text, " | ")
-      for _, d in ipairs({ "Ragefire Chasm", "Blackrock Depths", "Dire Maul", "Lower Blackrock Spire", "Upper Blackrock Spire",
+      for _, d in ipairs({ "Ragefire Chasm", "Blackrock Depths", "Dire Maul East", "Dire Maul West", "Dire Maul North", "Lower Blackrock Spire", "Upper Blackrock Spire",
           "Stratholme", "Scholomance" }) do
         T.ok(all:find(d, 1, true), d .. " is listed at level 12 (" .. all .. ")")
       end
@@ -42,7 +42,13 @@ return {
       T.ok(not has("Lower Blackrock Spire", "For The Horde!"), "and not a Lower one")
       T.ok(has("Stratholme", "Houses of the Holy"), "Houses of the Holy is a Stratholme quest")
       T.ok(has("Scholomance", "Barov Family Fortune"), "Barov Family Fortune is a Scholomance quest")
-      T.ok(has("Dire Maul", "Elven Legends"), "Elven Legends is a Dire Maul quest")
+      T.ok(has("Dire Maul West", "Elven Legends"), "Elven Legends is a Dire Maul West quest")
+      T.ok(has("Dire Maul East", "Pusillin and the Elder Azj'Tordin"), "Pusillin is a Dire Maul East quest")
+      local function inside(dungeon, name)
+        for _, q in ipairs((RG.DUNGEON_QUESTS[dungeon] or {}).extra or {}) do if q[1]:find(name, 1, true) then return true end end
+      end
+      T.ok(inside("Dire Maul North", "The Gordok Ogre Suit"), "The Gordok Ogre Suit is a Dire Maul North quest (picked up inside)")
+      T.ok(not RG.DUNGEON_QUESTS["Dire Maul"], "no single Dire Maul entry")
     end,
   },
   {
