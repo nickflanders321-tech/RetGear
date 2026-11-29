@@ -1,0 +1,192 @@
+# Learning from players (design, not built yet)
+
+Goal: the guides get better over time from how people actually level, without anyone pasting data to GitHub.
+Every copy of Waypath+ keeps a short log of the character's quests (the **play log**). Copies pass the logs to
+each other in game, without anything in chat. The owner's own characters collect them. A tool here turns the
+collected logs into suggested route changes, with numbers to back each one.
+
+Status: design only. Nothing below exists yet except the parts it reuses (named in each section).
+
+## What we already have to build on
+
+- `ArcadeBoard.lua`: the arena leaderboard already spreads data between players with no server. It uses a
+  hidden channel (`WaypathLB`) that every copy visits for 85 seconds every 15 minutes, on the clock, so players
+  online at the same time overlap. Its chat filter hides the join and leave notices. `ChatFrame_RemoveChannel`
+  keeps the channel out of the chat windows. It doesn't join until the game's own channels are in, so General
+  and Trade keep /1 and /2. It skips combat and instances. It caps entries and limits how often one sender's
+  messages are accepted. The play-log sharing reuses all of this, with its own prefix and channel.
+- `DropRecord.lua`: already counts, account-wide, what players see (drop rates). It shows that recording from
+  quest and loot events is fine on this client. It also notes that **the combat log is closed to add-ons**, so
+  kills are read from corpses.
+
+## 1. Recording (`PlayLog.lua`, inside a GateOn/GateOff block)
+
+One log per character, account-wide in `WaypathDB.learn.runs[runId]`. `runId` is 8 random base-36 characters
+made the first time the character logs in with this feature. It carries no name, realm or GUID.
+
+Each entry is one event:
+
+| Field | Encoding | Notes |
+|---|---|---|
+| kind | 1 char | `A` accepted, `C` objectives complete, `T` turned in, `X` abandoned, `L` level up, `D` died, `H` hearth, `F` took a flight, `Z` entered a zone, `G` guide mode changed |
+| quest ID | base 36 | `A C T X` only |
+| seconds since last event | base 36 | in-game seconds, from `GetTime()` while logged in, summed across sessions |
+| level, XP % | 2 digits + 2 digits | `UnitLevel`, `UnitXP / UnitXPMax` |
+| map, x, y | UiMap ID, 0-99, 0-99 | rounded to 1 % of the map. Left empty in instances |
+| guide | 1 char | `R` route, `Q` zone quests, `-` tracker off or another mode |
+
+The run header holds race, class, faction, start level and the add-on version. The version matters because
+step numbers change between releases. Quest IDs don't, so the analysis rebuilds the step the player was on from
+that version's route.
+
+Rules:
+
+- **Never call `RequestTimePlayed`.** It prints "Total time played" in chat. Count our own seconds instead.
+- Don't record time AFK (`PLAYER_FLAGS_CHANGED`, `UnitIsAFK`): stop the counter while away.
+- No player names, chat, gold, bags or friends. Only the fields above.
+- Events: `QUEST_ACCEPTED`, `QUEST_TURNED_IN`, `QUEST_REMOVED` (abandon if not turned in),
+  `QUEST_LOG_UPDATE` (objectives complete), `PLAYER_LEVEL_UP`, `PLAYER_DEAD`, `ZONE_CHANGED_NEW_AREA`, and the
+  taxi and hearth events. No `OnUpdate`. Wrap the handlers in `RG.PerfWrap`.
+
+Size: about 8-10 bytes an event packed, about 1,500 events for 1-60, so 15-20 KB per character.
+
+`/wp learn` shows your own log (events, time per zone). `/wp learn off` stops recording and sharing.
+
+## 2. Sharing (`PlayShare.lua`, inside a GateOn/GateOff block)
+
+Prefix `WPPL`, hidden channel `WaypathPL`, on the same 15-minute visit schedule as the leaderboard (offset by a
+few minutes so the two don't share a visit). Guild and group get the same messages.
+
+A run is cut into **chunks** of about 20 events, numbered in order. A chunk never changes once it's full, so
+any copy can carry it and duplicates are easy to spot (`runId` + chunk number).
+
+Messages (each 254 bytes or less):
+
+```
+H|role|unsent                         "here": role c = collector, p = player; unsent = chunks still waiting
+W|runId,runId,...                     "what do you have of these runs?" (asked of the collector)
+K|runId.chunks,runId.chunks,...       "the collector has these" (chunks as ranges, e.g. 0-14,16)
+P|runId|n|total|header-or-events      a chunk (a long chunk splits over several messages, n of total)
+```
+
+**Nothing is lost while it waits.** A player's own chunks stay in saved variables until a `K|` from the
+collector names them. Sending a chunk doesn't delete it. A whole 1-60 log is only 15-20 KB, so a player's own
+chunks have no cap and are never dropped. Only chunks carried for others have a size limit.
+
+**No sending to an empty channel.** Every visit:
+
+1. On joining, a copy sends one `H|` and listens for a few seconds. If no other copy answers, it sends nothing
+   else. A visit with nobody there costs one message.
+2. **Collector present:** the collector's `H|c`. A copy that hears it whispers `W|` with its unconfirmed runs
+   straight to the collector (add-on whispers are invisible too). The collector answers `K|` with what it holds,
+   and the copy whispers only the missing chunks. Confirmations missed while the player was offline are caught
+   here, and nothing is sent twice. Its own chunks go first, then ones it carries for others.
+3. **Only players present:** copies swap chunks the other doesn't have yet (an `H|` with unsent > 0 asks for
+   them), about 10 messages a visit. Whichever of them next meets the collector passes the chunks on. The
+   `K|` confirmations spread back the same way, so carriers stop sending what has arrived.
+
+So a player doesn't need to be online at the same time as the collector. Their data comes through whoever the
+collector does meet. A player online at the same time as the collector is fully sent within one visit. Even
+then the rate is low: a 20 KB run takes a few hours of play to send in full, and a run takes days to play.
+
+- Each copy carries up to about 300 KB of other players' chunks. Chunks the collector already has are dropped
+  first, then the oldest.
+- **Collector:** `/wp learn collect` (only turned on by hand, for the owner's characters) keeps every chunk it
+  hears, says `H|c`, and answers `W|`. Anyone could turn collecting on, but that only gets them data every copy
+  shares anyway. They couldn't make carriers delete a player's own chunks. A fake `K|` would only stop carriers
+  passing them on, and the player's own copy would send them again once it next meets the real collector
+  (collector characters are listed by name in the add-on, as `RG.LEARN_COLLECTORS`). Players' own copies only
+  count a `K|` from a listed collector.
+- Data that hasn't reached the collector yet (another hidden realm, nobody grouped across) waits on the player's
+  disk. It costs nothing there.
+- Receiving: drop anything malformed, over 254 bytes, or from a sender who sent the same kind of message less
+  than 5 seconds ago (as the leaderboard does). The sender's name is only used for that limit. It is never
+  stored.
+
+**Hidden realms:** WoW Forever has no realm list. Players pick a ruleset and land in one shared world per region.
+But each ruleset is still split into hidden realms (`GetNormalizedRealmName()` shows them, e.g. `CAMWOWUS1` and
+`CAMWOWUS2` on November 17 2026). **Custom channels don't cross them.** The same channel name on two hidden realms
+is two separate channels. Players have reported this as a bug (Blizzard forums, "Custom Chat Channels not working
+cross/realm", October 2 2026, no Blizzard answer yet). It hits the leaderboard's `WaypathLB` channel the same way.
+What does cross them: party and raid messages (the duel fix in the CHANGELOG reaches group members on another realm,
+"Name-Realm"), so chunks hop between hidden realms whenever players from both group up. Dungeon groups mix them all
+the time. Whispers and guild messages across hidden realms still need checking in game. Until Blizzard fixes
+channels, the collector hears its own hidden realm's channel directly and the others only through groups. If
+collection seems slow, a collector character on each hidden realm fixes it. A new character's hidden realm can't
+be chosen, so the owner may need to make a few. Each copy records its hidden realm in the run header, so the report
+can show where data is missing.
+
+## 3. Collecting into the repo (`tools/learn/ingest.py`)
+
+1. Read `WTF/Account/<account>/SavedVariables/Waypath.lua` (lua5.1 dumps `WaypathDB.learn` to JSON).
+2. Rebuild each run from its chunks. Keep only full runs and runs with at least one complete zone.
+3. Write them to a `data/learn` branch, the same way `data/wago` and `data/itemdb` work, so main doesn't grow
+   with raw data. One file per run, named by `runId`. Running it again only adds new chunks.
+
+A script can run this after the game closes and push the branch. Nobody pastes anything.
+
+## 4. Turning logs into route changes (`tools/learn/report.py`)
+
+People following the guide only repeat our order, so the order alone teaches little. The report looks at:
+
+- **Leaving the guide:** for each step, how many runs did its quests in a different order, skipped it, or came
+  back for it later. Many players moving the same step means it's badly placed.
+- **Time:** median seconds per step and XP per hour for each zone and level band, by guide version. A route
+  change should show up as faster in the next version's numbers.
+- **Players not following the guide:** runs with the guide off are free experiments. If they keep beating our
+  XP per hour through a zone, their most common order is a candidate.
+- **Trouble:** abandons, deaths, long stalls on one quest. These point to stuck steps, quests that are too
+  hard, and bad waypoints.
+
+Output is a markdown list of suggestions with their numbers, for example:
+"Durotar: move step 41 (Vile Familiars) after 44. 63 % of 48 runs did, median 4 min faster."
+Each suggestion is checked with the bot (`--play`, `--play-zone`) and then made by hand in `Routes/Horde.lua` /
+`Routes/Alliance.lua`. Copies in game **never change their own guide** from data they heard: one bad sender
+could break everyone's route.
+
+Minimum before a suggestion is shown: 20 runs through that zone, from at least 2 add-on versions if it's about time.
+
+## Bad data
+
+Anyone can send made-up chunks. Defences:
+
+- Sanity checks per run: no turn-in before accept, no quest above its level range, levels in order, no
+  impossible speed (more than about 2 levels an hour after level 10).
+- Use medians and count runs, never one run's number.
+- Show a suggestion only when it holds in data from several days and, where there's more than one, several hidden realms.
+
+This won't stop a determined faker, but they'd need many believable runs to move a median, and every suggestion
+goes through the bot and a person before it ships.
+
+## Telling players
+
+Nothing shows in chat, but it isn't secret:
+
+- `README.md`, `FEATURES.md` and the CurseForge description get one line:
+  "Waypath+ shares your quest order and timing (no names) with other Waypath+ players so the guide can improve.
+  `/wp learn off` turns it off."
+- An options checkbox, "Help improve the guide", on by default.
+- Off means nothing recorded leaves this computer, and no carrying for others.
+
+## Order to build it
+
+1. Recorder plus `/wp learn`. Useful at once with only the owner's own characters, through `ingest.py`.
+2. `report.py` on that data, to see which numbers turn out useful before any sharing exists.
+3. Sharing and collector.
+4. Docs, option, CHANGELOG. Release as a minor version.
+
+Harness work: fake `CHAT_MSG_ADDON` between two simulated copies (the leaderboard's `RG.__newBoard` already
+takes a fake `env`, so do the same here). Add a check that recording survives `/reload` and never calls
+`RequestTimePlayed`. Make the `--play` bot write a play log, so `report.py` has data to test on before any
+player sends one.
+
+## Open questions
+
+- Do add-on whispers and guild messages reach players on the other hidden realm of the same ruleset? Test with
+  two characters whose `GetNormalizedRealmName()` differ. If whispers work, the collector can be reached from both.
+- How hard does Forever throttle add-on messages on a custom channel? The leaderboard sends a handful a visit;
+  this would send about 10. Measure in game before settling the rate.
+- Should the channel be shared with the leaderboard's to save one of the player's 10 channel slots? It would need
+  one visit schedule for both.
+- Is 1 % of the map precise enough for quest giver and objective spots? It's about 10-40 yards depending on
+  the zone. 0.5 % doubles the coordinate size.
