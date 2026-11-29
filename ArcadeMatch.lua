@@ -166,15 +166,23 @@ function env.deckReady()
   end
   return true
 end
+-- (no channel calls under a loading screen: joining waits for the next tick, leaving until the world is back)
+local function loadingNow() return RG.WorldLoading and RG.WorldLoading() end
 function env.join()
+  if loadingNow() then return end
+  RG.__matchLeave = nil   -- (a leave still waiting for the world is called off)
   if JoinChannelByName then pcall(JoinChannelByName, CHANNEL); joined = true end
   hideFromChat()
 end
-function env.leave()
+local function leaveNow()
+  if not RG.__matchLeave then return end
+  RG.__matchLeave = nil
   if joined and LeaveChannelByName then pcall(LeaveChannelByName, CHANNEL) end
   joined = false
 end
+function env.leave() RG.__matchLeave = true; if RG.WhenWorldReady then RG.WhenWorldReady(leaveNow) else leaveNow() end end
 function env.broadcast(msg)
+  if loadingNow() then return false end
   local id = channelId()
   if id <= 0 then return false end    -- still joining; the next announcement goes out once the channel is ready
   local ok = pcall(C_ChatInfo.SendAddonMessage, PREFIX, msg, "CHANNEL", id)
@@ -202,7 +210,7 @@ f:SetScript("OnUpdate", function(_, dt)
   acc = acc + (dt or 0)
   if acc >= 2 then
     acc = 0
-    pcall(M.tick)
+    if not (RG.WorldLoading and RG.WorldLoading()) then pcall(M.tick) end
     if RG.MatchChanged then pcall(RG.MatchChanged) end
   end
 end)
@@ -213,8 +221,7 @@ g:RegisterEvent("PLAYER_LEAVING_WORLD")
 g:SetScript("OnEvent", function()
   if not M.searching then return end
   M.searching = false
-  if C_Timer and C_Timer.After then C_Timer.After(8, function() if not M.searching then pcall(env.leave) end end)
-  else pcall(env.leave) end
+  pcall(env.leave)   -- (once the world is back: env.leave waits for it)
 end)
 
 local base = SlashCmdList and SlashCmdList.WAYPATH
