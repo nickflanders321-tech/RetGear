@@ -354,11 +354,11 @@ end
 --   2. "wait": the ones an earlier quest of the list opens, each after the quests it needs
 --   3. "level": the ones that wait for a level
 --   4. "have": the dungeon's own quests in your log, kept for the run
---   5. "after": the ones that come after a quest done inside the dungeon
---   6. "inside": the ones picked up inside the dungeon
+--   5. "inside": the ones picked up inside the dungeon
+--   6. "after": the ones that come after a quest done inside the dungeon (so after the "inside" ones they may need)
 -- { { s = step, t = the target it's for, g = group above, stop = { stop, item } (its first step in the plan, or nil),
 --     before = { earlier quest ids still to do } }, ... }, skipped (how many quests are skipped)
-local GROUP_RANK = { now = 1, wait = 2, level = 3, have = 4, after = 5, inside = 6 }
+local GROUP_RANK = { now = 1, wait = 2, level = 3, have = 4, inside = 5, after = 6 }
 function RG.PrepList(plan, stops, work)
   plan = plan or RG.PrepPlan()
   work = work or RG.PrepWork()

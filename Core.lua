@@ -90,7 +90,10 @@ end
 -- Saved settings
 -- ---------------------------------------------------------------------------
 -- Route entries that moved level: carry hand-ticked steps over to the new key.
-local MOVED_STEPS = { ["Arathi Highlands|30"] = "Arathi Highlands|33", ["Mount Hyjal|58"] = "Mount Hyjal|57", ["Ruins of Lordaeron|16"] = "Ruins of Lordaeron|15" }
+local MOVED_STEPS = { ["Arathi Highlands|30"] = "Arathi Highlands|33", ["Mount Hyjal|58"] = "Mount Hyjal|57", ["Ruins of Lordaeron|16"] = "Ruins of Lordaeron|15",
+  ["Wailing Caverns|17"] = "Wailing Caverns|15", ["Shadowfang Keep|22"] = "Shadowfang Keep|20", ["Scarlet Monastery|33"] = "Scarlet Monastery Graveyard|30",
+  ["Dire Maul East|55"] = "Dire Maul East|54", ["Dire Maul West|57"] = "Dire Maul West|56", ["Dire Maul North|57"] = "Dire Maul North|56",
+  ["Stratholme|58"] = "Stratholme Living|58", ["Upper Blackrock Spire|58"] = "Upper Blackrock Spire|59", ["The Stockade|22"] = "The Stockade|24" }
 -- Coming from RetGear (the old name): take over its saved progress once. Its
 -- saved data is only readable while the old RetGear folder is still installed,
 -- so this runs on the first login with both, then turns RetGear off.

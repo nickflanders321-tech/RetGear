@@ -442,7 +442,8 @@ for name, dq in pairs(H.dungeons or {}) do
   local list, seen, extra = {}, {}, {}
   for _, q in ipairs(dq.quests or {}) do list[#list + 1] = q; seen[(q[1]:gsub("%s*%(.-%)$", ""))] = true end
   for _, g in ipairs(((faction == "Alliance" and RG.GEN_DUNGEONS_A) or RG.GEN_DUNGEONS or {})[name] or {}) do
-    if not seen[g.n] and forMe(g) and g.l <= (dq.go or 0) + 12 and g.r <= (dq.go or 60) + 2 then
+    -- (the lists in tools/routes/dungeon_lists.py decide what belongs to a dungeon: no level cut here)
+    if not seen[g.n] and forMe(g) then
       if g.g ~= "" then
         seen[g.n] = true
         list[#list + 1] = { g.n, g.g, g.at, wp = g.w, id = g.id }

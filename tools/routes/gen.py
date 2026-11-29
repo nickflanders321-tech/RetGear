@@ -514,49 +514,22 @@ DUNGEONS = [
     ('Ruins of Lordaeron', [16611, 16612, 16614, 16615, 16617]), ('Ragefire Chasm', [2437]), ('Wailing Caverns', [718]),
     ('The Hall of Thanes', [16919]), ('Shadowfang Keep', [209]), ('Blackfathom Deeps', [719]), ('Gnomeregan', [721]),
     ('Razorfen Kraul', [491]), ('Excavation Site', [16732, 16877, 16878, 16879]), ('City of Dalaran', [16544, 16558, 16559, 16560, 16562]),
-    ('Scarlet Monastery', [796]), ('Razorfen Downs', [722]), ('Uldaman', [1337]), ("Krol'dok Stronghold", [17780]),
+    ('Scarlet Monastery Graveyard', [796]), ('Scarlet Monastery Library', [796]),
+    ('Scarlet Monastery Armory', [796]), ('Scarlet Monastery Cathedral', [796]), ('Razorfen Downs', [722]), ('Uldaman', [1337]), ("Krol'dok Stronghold", [17780]),
     ("Zul'Farrak", [1176]), ('Maraudon', [2100]), ("The Temple of Atal'Hakkar", [1477, 1417]), ('Blackrock Depths', [1584]),
     ('Dire Maul East', [2557]), ('Lower Blackrock Spire', [1583]), ('Dire Maul West', [2557]), ('Dire Maul North', [2557]),
-    ('Stratholme', [2017]), ('Scholomance', [2057]), ('Upper Blackrock Spire', [1583]), ("The Shaper's Terrace", [16985]),
+    ('Stratholme Living', [2017]), ('Stratholme Undead', [2017]), ('Scholomance', [2057]), ('Upper Blackrock Spire', [1583]), ("The Shaper's Terrace", [16985]),
 ]
 ALLY_DUNGEONS = [
     ('The Deadmines', [1581]), ('The Stockade', [717]), ('Wailing Caverns', [718]), ('Shadowfang Keep', [209]),
     ('Blackfathom Deeps', [719]), ('Gnomeregan', [721]), ('Razorfen Kraul', [491]), ('Excavation Site', [16732, 16877, 16878, 16879]),
-    ('City of Dalaran', [16544, 16558, 16559, 16560, 16562]), ('Scarlet Monastery', [796]), ('Razorfen Downs', [722]),
+    ('City of Dalaran', [16544, 16558, 16559, 16560, 16562]), ('Scarlet Monastery Graveyard', [796]), ('Scarlet Monastery Library', [796]),
+    ('Scarlet Monastery Armory', [796]), ('Scarlet Monastery Cathedral', [796]), ('Razorfen Downs', [722]),
     ('Uldaman', [1337]), ("Zul'Farrak", [1176]), ('Maraudon', [2100]), ("The Temple of Atal'Hakkar", [1477, 1417]),
     ('Blackrock Depths', [1584]), ('The Hall of Thanes', [16919]), ("The Shaper's Terrace", [16985]),
     ('Dire Maul East', [2557]), ('Lower Blackrock Spire', [1583]), ('Dire Maul West', [2557]), ('Dire Maul North', [2557]),
-    ('Stratholme', [2017]), ('Scholomance', [2057]), ('Upper Blackrock Spire', [1583]),
+    ('Stratholme Living', [2017]), ('Stratholme Undead', [2017]), ('Scholomance', [2057]), ('Upper Blackrock Spire', [1583]),
 ]
-# Dungeons whose parts share one area in the quest data: Lower and Upper Blackrock Spire (1583), and Dire Maul's
-# three wings (2557). A quest goes to the part its objectives name (a boss, a mob or an item there: the *_MARKS lists,
-# earlier parts first when it names more than one); a quest that names none takes the part of the quests before or after
-# it in its chain (Tinkee Steamboil leads to the Rookery's eggs, Camp Mojache to Lethtendris's Web), and the default part
-# when its chain says nothing either. IDS: quests the data can't place, from warcraft.wiki.gg: Blackhand's Command ends at
-# Drakkisath's Brand; The Matron Protectorate starts from Awbee inside Upper Spire; Mayara Brightwing sends you for
-# Doomrigger's Clasp, in Upper Spire's Rookery; Elven Legends' remains are in the Athenaeum (West); A Broken Trap is
-# Guard Slip'kik's trap and The Gordok Taste Test part of the tribute (North); Camp Mojache and Feathermoon Stronghold lead
-# to Lethtendris's Web (East); Falrin Treeshaper, of Anthion's Old Friend and Falrin's Vendetta, is in the West library.
-UBRS_MARKS = ('Rookery Egg', "Doomrigger's Coffer", 'Warchief Rend Blackhand', 'General Drakkisath', 'Goraluk Anvilcrack',
-              'Lord Valthalak', 'Mor Grayhoof')
-LBRS_MARKS = ('Highlord Omokk', 'War Master Voone', 'Overlord Wyrmthalak', 'Halycon', 'Urok Doomhowl', 'Mother Smolderweb',
-              'Ragged John', 'Gizrul', 'Bannok Grimaxe', 'Quartermaster Zigris', "Shadow Hunter Vosh'gajin", 'Spire Spider Egg',
-              "Bijou's Belongings", 'Darkstone Tablet', "Mosh'aru Tablet", 'Inconspicuous Documents', 'Scarshield', 'Caged Worg Pup')
-DMW_MARKS = ("Immol'thar", 'Prince Tortheldrin', "The Prince's Chest", 'Tendris Warpwood', 'Illyanna Ravenoak',
-             'Magister Kalendris', "Lord Hel'nurath", "Tsu'zee", 'Eldreth', "Shen'dralar")
-DME_MARKS = ('Pusillin', 'Lethtendris', 'Zevrim Thornhoof', 'Hydrospawn', 'Alzzin the Wildshaper', 'Isalien', 'Old Ironbark')
-DMN_MARKS = ('Gordok', 'Knot Thimblejack', "Guard Mol'dar", 'Stomper Kreeg', 'Guard Fengus', "Guard Slip'kik",
-             'Captain Kromcrush', "Cho'Rush")
-SPLITS = {
-    'spire': {'parts': [('Upper Blackrock Spire', UBRS_MARKS), ('Lower Blackrock Spire', LBRS_MARKS)],
-              'default': 'Lower Blackrock Spire',
-              'ids': {7761: 'Upper Blackrock Spire', 5160: 'Upper Blackrock Spire', 4766: 'Upper Blackrock Spire'}},
-    'maul': {'parts': [('Dire Maul West', DMW_MARKS), ('Dire Maul East', DME_MARKS), ('Dire Maul North', DMN_MARKS)],
-             'default': 'Dire Maul West',
-             'ids': {7481: 'Dire Maul West', 7482: 'Dire Maul West', 1193: 'Dire Maul North', 5528: 'Dire Maul North',
-                     7492: 'Dire Maul East', 7494: 'Dire Maul East', 8948: 'Dire Maul West', 8949: 'Dire Maul West'}},
-}
-SPLIT_OF = {part: key for key, sp in SPLITS.items() for part, _ in sp['parts']}
 # Sub-areas (SCARLET_MONASTERY_LIBRARY -> SCARLET_MONASTERY) from QuestieDB's zone list.
 ENUM = {}
 for m in re.finditer(r'^\s*([A-Z_0-9]+)\s*=\s*(\d+),', open(QDB + 'src/corrections/enum/zones.lua').read(), re.M):
@@ -572,34 +545,6 @@ for m in re.finditer(r'\[(\d+)\]\s*=\s*(\d+),\s*--\s*([^\n>]+?)\s*$', open(QDB +
     MAPNAME.setdefault(int(m.group(2)), m.group(3).strip())
 RL = [(2, 'O'), (16, 'U'), (32, 'T'), (128, 'R'), (8589934592, 'S'), (1, 'H'), (4, 'D'), (8, 'N'), (64, 'G'), (4294967296, 'A')]
 CL = [(1, 'W'), (2, 'P'), (4, 'H'), (8, 'R'), (16, 'I'), (64, 'S'), (128, 'M'), (256, 'L'), (1024, 'D')]
-def in_dungeon(objs, areas):
-    """True when the quest's objectives are mostly inside the dungeon: mobs to kill, objects
-    to use, and items that mostly drop there (not cloth or other drops found everywhere)."""
-    def zones_of(kind, id_):
-        e = D['npcs' if kind == 'npc' else 'objects'].get(str(id_))
-        sp = e and at(e, 2)
-        return {int(k) for k in sp.keys()} if isinstance(sp, dict) else set()
-    def ids(lst):
-        for o in (lst or []):
-            o = o if isinstance(o, list) else ([o.get(str(i)) for i in range(1, 4)] if isinstance(o, dict) else [o])
-            if o and o[0] is not None: yield o[0]
-    hits = total = 0
-    for i in ids(at(objs, 1)):
-        zs = zones_of('npc', i); total += 1; hits += bool(zs and zs <= areas)
-    for i in ids(at(objs, 2)):
-        zs = zones_of('obj', i); total += 1; hits += bool(zs and zs <= areas)
-    for i in ids(at(objs, 3)):
-        it = D['items'].get(str(i))
-        srcs = [('npc', n) for n in ((at(it, 2) or []) if it else [])] + [('obj', o) for o in ((at(it, 3) or []) if it else [])]
-        if not srcs: continue
-        inside = sum(1 for k, x in srcs if zones_of(k, x) and zones_of(k, x) <= areas)
-        total += 1; hits += inside * 2 >= len(srcs)
-    for o in (at(objs, 5) or []):
-        o = o if isinstance(o, list) else []
-        for n in (o[0] if o and isinstance(o[0], list) else [])[:1]:
-            zs = zones_of('npc', n); total += 1; hits += bool(zs and zs <= areas)
-    return total > 0 and hits * 2 >= total
-
 _DUNGEON_AREAS = []
 # instances by QuestieDB's area names (some aren't marked "dungeon area" in the map data, e.g. SUNKEN_TEMPLE, the raids)
 INSTANCE_NAMES = ('RAGEFIRE_CHASM', 'WAILING_CAVERNS', 'THE_DEADMINES', 'THE_STOCKADE', 'SHADOWFANG_KEEP', 'BLACKFATHOM_DEEPS',
@@ -630,98 +575,6 @@ def dungeon_quest(raw, qid=None):
         _DUNGEON_AREAS.append(areas)
     z = at(raw, 8)
     return isinstance(z, int) and z in _DUNGEON_AREAS[0]
-
-_PART = {}
-def _quest_names(q):
-    """The names a quest's objectives give: its mobs and objects, its items and where they drop."""
-    objs, out = at(q, 7), []
-    for kind, i in ((1, 'npcs'), (2, 'objects')):
-        for o in (at(objs, kind) or []):
-            o = o if isinstance(o, list) else [o]
-            e = D[i].get(str(o[0])) if o and o[0] is not None else None
-            if e: out.append(at(e, 1) or '')
-    for o in (at(objs, 3) or []):
-        o = o if isinstance(o, list) else [o]
-        it = D['items'].get(str(o[0])) if o and o[0] is not None else None
-        if not it: continue
-        out.append(at(it, 1) or '')
-        out += [at(D['npcs'].get(str(n)), 1) or '' for n in (at(it, 2) or []) if D['npcs'].get(str(n))]
-        out += [at(D['objects'].get(str(n)), 1) or '' for n in (at(it, 3) or []) if D['objects'].get(str(n))]
-    return out
-
-def split_part(key, qid):
-    """Which part of a split dungeon (SPLITS above) a quest belongs to. Built for every quest on first use: the chain
-    can run through quests filed elsewhere (Eitrigg's Wisdom between Warlord's Command and For The Horde!)."""
-    sp = SPLITS[key]
-    if key not in _PART:
-        part, links = {}, {}
-        for k, q in D['quests'].items():
-            qid_ = int(k)
-            ns = _quest_names(q)
-            part[qid_] = sp['ids'].get(qid_) or next((p for p, marks in sp['parts'] if any(m in n for n in ns for m in marks)), None)
-            pres = []
-            for v in (at(q, 11), at(q, 12)):
-                pres += list(v.values()) if isinstance(v, dict) else (v if isinstance(v, list) else [])
-            for pre in pres:
-                links.setdefault(qid_, set()).add(abs(int(pre))); links.setdefault(abs(int(pre)), set()).add(qid_)
-        order = [p for p, _ in sp['parts']]
-        for _ in range(4):   # a quest that names none: the part of its chain (earlier parts first)
-            for k in [k for k, v in part.items() if v is None]:
-                near = {part.get(n) for n in links.get(k, ())}
-                part[k] = next((p for p in order if p in near), None)
-        _PART[key] = part
-    return _PART[key].get(int(qid)) or sp['default']
-
-def dungeon_quests(areas, ally=False, dname=None):
-    FAC = ALLY_ALL if ally else HORDE_ALL
-    FACTION[0] = 'Alliance' if ally else 'Horde'
-    out = []
-    areas = set(areas) | {a for a in SUBAREAS if SUBAREAS[a] in areas}
-    for qid, q in D['quests'].items():
-        name, starts, ends, rl, ql, races, objs, z, sflags, classes, preG, preS, excl = [at(q, i) for i in range(1, 14)]
-        races, classes = int(races or 0), int(classes or 0)
-        if (races and not races & FAC) or (sflags or 0) & 1: continue
-        if z not in areas and int(qid) not in DUNGEON_LEADS.get(dname, ()) and not in_dungeon(objs, areas): continue
-        if (horde_only if ally else alliance_only)(at(starts, 1)): continue
-        # (a quest listed for this very part in DUNGEON_LEADS is in it, whatever it names)
-        if dname in SPLIT_OF and int(qid) not in DUNGEON_LEADS.get(dname, ()) and split_part(SPLIT_OF[dname], qid) != dname: continue
-        if ql is not None and ql > 62: continue
-        giver, inside = None, None
-        for i in (at(starts, 1) or []):
-            gname, sp = npc(i)
-            p = first_point(sp, [])
-            if p: giver = (gname, p); break
-            # a giver with no place on a map: one who stands inside the dungeon (the Ghostly Attendant, An Ancient Grudge)
-            if gname and not inside and any(int(z) in areas for z in sp): inside = gname
-        if not giver and inside: giver = (inside, None)
-        ra = ''.join(c for b, c in RL if races & b) if races and (races & FAC) != FAC else ''
-        cl = ''.join(c for b, c in CL if classes & b) if classes and len([1 for b, _ in CL if classes & b]) < 9 else ''
-        out.append((ql or rl or 0, int(qid), name, giver, ra, cl, rl or 1))
-    # the later steps of a quest that starts inside the dungeon, under the same name and with nothing more to do in
-    # there, are that quest, not more to collect: Faranell's next Unending Torments, after the one the Abominable Head starts. (A chain that starts outside
-    # keeps its steps: Dark Iron Legacy's second step is the one done inside. A follow-up with a name of its own, such as
-    # General Drakkisath's Demise, stays too: it's picked up between two runs.)
-    inside = {e[1] for e in out if not e[3] or e[3][1] is None}
-    def qname(qid_): return at(D['quests'].get(str(qid_)), 1)
-    def pre_of(qid_):
-        q = D['quests'].get(str(qid_))
-        pres = []
-        for v in (at(q, 11), at(q, 12)):
-            pres += list(v.values()) if isinstance(v, dict) else (v if isinstance(v, list) else [])
-        return {abs(int(x)) for x in pres}
-    def from_inside(qid_, seen):
-        for p in pre_of(qid_):
-            if p in seen or qname(p) != qname(qid_): continue
-            seen.add(p)
-            if p in inside or from_inside(p, seen): return True
-        return False
-    def work_inside(qid_):
-        q = D['quests'].get(str(qid_))
-        return in_dungeon(at(q, 7), areas)
-    # (a step with work inside, such as Allegiance to the Old Gods' second, killing Lorgus Jett, is one more to collect)
-    out = [e for e in out if not (from_inside(e[1], set()) and not work_inside(e[1]))]
-    out.sort()
-    return out
 
 lines = ['-- GENERATED by tools/routes/gen.py from QuestieDB\'s merged WoW Forever data: do not edit by hand.',
          '-- Quest steps for the starting zones of each race (letters) and the later Alliance zones (F). Each step: t = text, q = its quest IDs',
@@ -800,31 +653,60 @@ for letter in ('X', 'F'):
             extra.append('  { t = %s, q = { %s }, w = { %d, %.1f, %.1f, %s } },' % (lstr(text), ', '.join(map(str, ids)), mm, x, y, lstr(label)))
         extra.append('}')
 lines.extend(extra)
-def emit_dungeons(var, dlist, ally):
+# Dungeon quests: each dungeon's quests for each faction, from the hand-kept lists in dungeon_lists.py (quest IDs
+# only); the giver, where it starts and the waypoint come from the quest data. Race letters are kept within the faction
+# (a quest the lists give both factions has none), class letters as the data has them.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from dungeon_lists import DUNGEON_LISTS
+AREAS = {}
+for _n, _a in DUNGEONS + ALLY_DUNGEONS: AREAS.setdefault(_n, set()).update(_a)
+def dungeon_entry(qid, areas, ally):
+    q = D['quests'].get(str(qid))
+    if not q:
+        WARNINGS.add('dungeon list: quest %d is not in the quest data (left out)' % qid)
+        return None
+    name, starts, ql, rl, races, classes = at(q, 1), at(q, 2), at(q, 5), at(q, 4), int(at(q, 6) or 0), int(at(q, 10) or 0)
+    areas = set(areas) | {a for a in SUBAREAS if SUBAREAS[a] in areas}
+    giver, inside = None, None
+    for i in (at(starts, 1) or []):
+        gname, sp = npc(i)
+        p = first_point(sp, [])
+        if p: giver = (gname, p); break
+        # a giver with no place on a map: one who stands inside the dungeon (the Ghostly Attendant, An Ancient Grudge)
+        if gname and not inside and any(int(z) in areas for z in sp): inside = gname
+    FAC = ALLY_ALL if ally else HORDE_ALL
+    mine = races & FAC
+    ra = ''.join(c for b, c in RL if mine & b) if mine and mine != FAC else ''
+    cl = ''.join(c for b, c in CL if classes & b) if classes and len([1 for b, _ in CL if classes & b]) < 9 else ''
+    return (ql or rl or 0, int(qid), name, giver, inside, ra, cl, rl or 1)
+
+def emit_dungeons(var, ally):
     lines.append('-- %s[route name] = { {id, name, giver, where, waypoint, level, required level, ra = races, cl = classes}, ... }' % var)
     lines.append('%s = {' % var)
-    for dname, areas in dlist:
-        qs = dungeon_quests(areas, ally, dname)
+    FACTION[0] = 'Alliance' if ally else 'Horde'
+    for dname, (lo, hi, quests) in DUNGEON_LISTS.items():
+        ids = [qid for qid, f in quests if f == 'B' or f == ('A' if ally else 'H')]
+        qs = [e for e in (dungeon_entry(qid, AREAS.get(dname, ()), ally) for qid in ids) if e]
         print('%s %-45s %2d quests' % ('ally' if ally else 'dungeon', dname, len(qs)), file=sys.stderr)
         if not qs: continue
         lines.append('  [%s] = {' % lstr(dname))
-        for lvl, qid, name, giver, ra, cl, rl in qs:
-            if giver and giver[1] is None:
-                # given inside the dungeon: no waypoint, and no giver outside (the add-on lists it as picked up inside)
-                wp, where, giver = 'nil', '%s, inside the dungeon' % giver[0], None
-            elif giver:
+        for lvl, qid, name, giver, inside, ra, cl, rl in qs:
+            if giver:
                 gz, gx, gy = giver[1]
                 m = ui.get(gz, 0)
                 wp = '{ %d, %.1f, %.1f, %s }' % (m, gx, gy, lstr(giver[0] or ''))
-                where = MAPNAME.get(m, '')
+                where, g = MAPNAME.get(m, ''), giver[0] or ''
+            elif inside:
+                # given inside the dungeon: no waypoint, and no giver outside (the add-on lists it as picked up inside)
+                wp, where, g = 'nil', '%s, inside the dungeon' % inside, ''
             else:
-                wp, where = 'nil', 'starts from an item'
+                wp, where, g = 'nil', 'starts from an item', ''
             extra = (', ra = "%s"' % ra if ra else '') + (', cl = "%s"' % cl if cl else '')
-            lines.append('    { id = %d, n = %s, g = %s, at = %s, w = %s, l = %d, r = %d%s },' % (qid, lstr(name or '?'), lstr((giver and giver[0]) or ''), lstr(where), wp, lvl, rl, extra))
+            lines.append('    { id = %d, n = %s, g = %s, at = %s, w = %s, l = %d, r = %d%s },' % (qid, lstr(name or '?'), lstr(g), lstr(where), wp, lvl, rl, extra))
         lines.append('  },')
     lines.append('}')
-emit_dungeons('RG.GEN_DUNGEONS', DUNGEONS, False)
-emit_dungeons('RG.GEN_DUNGEONS_A', ALLY_DUNGEONS, True)
+emit_dungeons('RG.GEN_DUNGEONS', False)
+emit_dungeons('RG.GEN_DUNGEONS_A', True)
 os.makedirs(OUT + 'Routes', exist_ok=True)
 open(OUT + 'Routes/Generated.lua', 'w', encoding='utf-8').write('\n'.join(lines) + '\n')
 for w in LEFT_OUT: print('left out: ' + w, file=sys.stderr)

@@ -30,7 +30,7 @@ return {
       for _, e in ipairs(shown or {}) do text[#text + 1] = clean(e[1]) end
       local all = table.concat(text, " | ")
       for _, d in ipairs({ "Ragefire Chasm", "Blackrock Depths", "Dire Maul East", "Dire Maul West", "Dire Maul North", "Lower Blackrock Spire", "Upper Blackrock Spire",
-          "Stratholme", "Scholomance" }) do
+          "Scarlet Monastery Graveyard", "Scarlet Monastery Cathedral", "Stratholme Living", "Stratholme Undead", "The Deadmines", "Scholomance" }) do
         T.ok(all:find(d, 1, true), d .. " is listed at level 12 (" .. all .. ")")
       end
       T.ok(not all:find("LBRS/UBRS", 1, true), "no combined 56-60 entry")
@@ -44,7 +44,7 @@ return {
       T.ok(has("Lower Blackrock Spire", "Warlord's Command"), "Warlord's Command is a Lower Blackrock Spire quest")
       T.ok(has("Upper Blackrock Spire", "For The Horde!"), "For The Horde! is an Upper Blackrock Spire quest")
       T.ok(not has("Lower Blackrock Spire", "For The Horde!"), "and not a Lower one")
-      T.ok(has("Stratholme", "Houses of the Holy"), "Houses of the Holy is a Stratholme quest")
+      T.ok(has("Stratholme Living", "Houses of the Holy"), "Houses of the Holy is a Stratholme Living quest")
       T.ok(has("Scholomance", "Barov Family Fortune"), "Barov Family Fortune is a Scholomance quest")
       T.ok(has("Dire Maul West", "Elven Legends"), "Elven Legends is a Dire Maul West quest")
       T.ok(has("Dire Maul East", "Pusillin and the Elder Azj'Tordin"), "Pusillin is a Dire Maul East quest")
@@ -205,14 +205,14 @@ return {
       T.go({ 1418, 6.0, 47.0 }); T.step(2)   -- Kargath
       local stops = (RG.GuidePlan() or {}).stops or {}
       local rows = RG.PrepList(nil, stops)
-      local pos, bad, back, rank = {}, nil, nil, { now = 1, wait = 2, level = 3, have = 4, after = 5, inside = 6 }
+      local pos, bad, back, rank = {}, nil, nil, { now = 1, wait = 2, level = 3, have = 4, inside = 5, after = 6 }
       for i, r in ipairs(rows) do
         if pos[r.s.id] then bad = r.s.name end
         pos[r.s.id] = i
         if i > 1 and rank[rows[i - 1].g] > rank[r.g] then back = r.s.name end
       end
       T.ok(#rows > 10 and not bad, "every quest once (" .. #rows .. " lines; " .. tostring(bad) .. " twice)")
-      T.ok(not back, "the groups in order: now, later, level, in your log, after the run, in the run (" .. tostring(back) .. ")")
+      T.ok(not back, "the groups in order: now, later, level, in your log, in the run, after the run (" .. tostring(back) .. ")")
       local early
       for i, r in ipairs(rows) do
         for _, p in ipairs(r.before) do if pos[p] and pos[p] > i then early = r.s.name end end

@@ -140,7 +140,12 @@ for name, z, x, y in (("The Drowned City", 33, 21.4, 27.9), ("Krol'dok Stronghol
                       ("Alcaz Prison", 15, 75.0, 14.7), ("Blackmaw Hold", 16, 38.7, 33.4), ("The Shaper's Terrace", 490, 48.1, 6.1)):
     if z in ui and name not in dungeons: dungeons[name] = (ui[z], x, y, name + " entrance")
 # route names that differ from the game's dungeon names
-for alias, real in (("Excavation Site", "Excavation Site: Wetlands"),):
+for alias, real in (("Excavation Site", "Excavation Site: Wetlands"), ("Dire Maul East", "Dire Maul"), ("Dire Maul West", "Dire Maul"),
+                    ("Dire Maul North", "Dire Maul"), ("Lower Blackrock Spire", "Blackrock Spire"),
+                    ("Lower Blackrock Spire", "Upper Blackrock Spire"), ("Scarlet Monastery Graveyard", "Scarlet Monastery"),
+                    ("Scarlet Monastery Library", "Scarlet Monastery"), ("Scarlet Monastery Armory", "Scarlet Monastery"),
+                    ("Scarlet Monastery Cathedral", "Scarlet Monastery"), ("Stratholme Living", "Stratholme"),
+                    ("Stratholme Undead", "Stratholme")):
     if real in dungeons and alias not in dungeons: dungeons[alias] = dungeons[real]
 hubs = {}
 for m in re.finditer(r'from = (\d+),\s*to = \d+,\s*kind = "\w+",\s*zone = "([^"]+)", hub = "([^"]*)"(?:, fp = "([^"]*)")?', data):

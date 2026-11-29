@@ -8,27 +8,30 @@ local H = { faction = "Horde", gen = true }   -- gen: zone quest steps come from
 
 H.route = {
   { o = 6, from = 15, to = 22, kind = "dungeon", zone = "Ruins of Lordaeron", hub = "Undercity", notes = "New Forsaken dungeon in the ruins above Undercity (take the Orgrimmar zeppelin to Tirisfal if you started in Kalimdor). Several quests, with good weapon rewards." },
-  { o = 21.5, from = 35, to = 40, kind = "dungeon", zone = "The Drowned City", hub = "Stranglethorn Vale", notes = "New Forever dungeon (35-40), off the coast of Stranglethorn Vale. The entrance is underwater: fly to Grom'gol, swim west past The Vile Reef and dive into the Sunken Hollow cave (about 21.4, 27.9), where Brinescale naga swim around the portal." },
-  { o = 23.5, from = 40, to = 45, kind = "dungeon", zone = "Krol'dok Stronghold", hub = "Riverglades", notes = "New Forever dungeon (40-45; first shown as 40-55, Blizzard corrected it): an outdoor ogre stronghold in the north of Riverglades. The entrance is reported to be a cave west of the fortress's big gates (about 37.5, 37.5), north-west of Rog'mar." },
-  { o = 30.5, from = 48, to = 53, kind = "dungeon", zone = "Alcaz Prison", hub = "Dustwallow Marsh", notes = "New Forever dungeon (48-53) in the prison on Alcaz Island, off the north-east coast of Dustwallow Marsh. No boat or flight reaches the island: fly to Brackenwall Village, ride east to the coast, swim to the pier on the island's west shore and walk north to the prison (about 75.0, 14.7); the portal is down the stairs in its cellar." },
+  { o = 21.5, from = 35, to = 42, kind = "dungeon", zone = "The Drowned City", hub = "Stranglethorn Vale", notes = "New Forever dungeon (35-42), off the coast of Stranglethorn Vale. The entrance is underwater: fly to Grom'gol, swim west past The Vile Reef and dive into the Sunken Hollow cave (about 21.4, 27.9), where Brinescale naga swim around the portal." },
+  { o = 23.5, from = 40, to = 47, kind = "dungeon", zone = "Krol'dok Stronghold", hub = "Riverglades", notes = "New Forever dungeon (40-45; first shown as 40-55, Blizzard corrected it): an outdoor ogre stronghold in the north of Riverglades. The entrance is reported to be a cave west of the fortress's big gates (about 37.5, 37.5), north-west of Rog'mar." },
+  { o = 30.5, from = 48, to = 55, kind = "dungeon", zone = "Alcaz Prison", hub = "Dustwallow Marsh", notes = "New Forever dungeon (48-55) in the prison on Alcaz Island, off the north-east coast of Dustwallow Marsh. No boat or flight reaches the island: fly to Brackenwall Village, ride east to the coast, swim to the pier on the island's west shore and walk north to the prison (about 75.0, 14.7); the portal is down the stairs in its cellar." },
   { o = 38.8, from = 55, to = 60, kind = "dungeon", zone = "Blackmaw Hold", hub = "Azshara", notes = "New Forever dungeon (55-60) under Darkwhisper Gorge in northern Azshara. Fly to Valormok and ride north-east to the furbolg tunnel under a carved bear-head lintel (about 38.7, 33.4, meeting stone beside it); the portal is at the top of the tunnel, so keep your mount." },
   { o = 38.9, from = 58, to = 60, kind = "dungeon", zone = "The Shaper's Terrace", hub = "Un'Goro Crater", notes = "New Forever dungeon (58-60) on the northern rim of Un'Goro Crater, right above Marshal's Refuge: take the stone stairs east of the camp up to the titan doorway (about 48.1, 6.1)." },
   { o = 7, from = 13, to = 18, kind = "dungeon", zone = "Ragefire Chasm", hub = "Orgrimmar", notes = "Inside Orgrimmar, in the Cleft of Shadow. Undead: take the zeppelin from outside Undercity." },
-  { o = 8, from = 17, to = 24, kind = "dungeon", zone = "Wailing Caverns", hub = "The Barrens", notes = "Grab the dungeon quests at the Crossroads first." },
+  { o = 8, from = 15, to = 24, kind = "dungeon", zone = "Wailing Caverns", hub = "The Barrens", notes = "Grab the dungeon quests at the Crossroads first." },
   { o = 9, from = 18, to = 26, kind = "zone",    zone = "The Barrens", hub = "The Crossroads / Camp Taurajo", fp = "Crossroads", notes = "Lots of quests, with good weapon rewards at Camp Taurajo." },
-  { o = 11, from = 22, to = 30, kind = "dungeon", zone = "Shadowfang Keep", hub = "Silverpine Forest", notes = "In Silverpine Forest, south of The Sepulcher. From Kalimdor, take the Orgrimmar zeppelin to Tirisfal." },
+  { o = 11, from = 20, to = 30, kind = "dungeon", zone = "Shadowfang Keep", hub = "Silverpine Forest", notes = "In Silverpine Forest, south of The Sepulcher. From Kalimdor, take the Orgrimmar zeppelin to Tirisfal." },
   { o = 12, from = 18, to = 27, kind = "zone",    zone = "Stonetalon Mountains", hub = "Sun Rock Retreat", fp = "Sun Rock Retreat", notes = "Miners: Tin and a little Iron." },
   { o = 13, from = 24, to = 32, kind = "dungeon", zone = "Blackfathom Deeps", hub = "Ashenvale", notes = "On the Ashenvale coast, by Zoram'gar Outpost." },
   { o = 14, from = 21, to = 31, kind = "zone",    zone = "Hillsbrad Foothills", hub = "Tarren Mill", fp = "Tarren Mill", notes = "Good mix with Ashenvale. Miners: Tin and Silver." },
   { o = 15, from = 22, to = 30, kind = "zone",    zone = "Ashenvale", hub = "Splintertree Post", fp = "Splintertree Post", notes = "" },
-  { o = 15.5, from = 26, to = 31, kind = "dungeon", zone = "Excavation Site", hub = "Wetlands", notes = "New Forever dungeon in the Wetlands (26-31)." },
-  { o = 15.7, from = 28, to = 33, kind = "dungeon", zone = "City of Dalaran", hub = "Alterac Mountains / Hillsbrad", notes = "New Forever dungeon: the sealed city of Dalaran (28-33). Tarren Mill is the closest Horde town." },
+  { o = 15.5, from = 26, to = 33, kind = "dungeon", zone = "Excavation Site", hub = "Wetlands", notes = "New Forever dungeon in the Wetlands (26-33)." },
+  { o = 15.7, from = 28, to = 35, kind = "dungeon", zone = "City of Dalaran", hub = "Alterac Mountains / Hillsbrad", notes = "New Forever dungeon: the sealed city of Dalaran (28-35). Tarren Mill is the closest Horde town." },
   { o = 16, from = 29, to = 38, kind = "dungeon", zone = "Razorfen Kraul", hub = "The Barrens", notes = "South of Camp Taurajo in The Barrens." },
   { o = 16.5, from = 29, to = 38, kind = "dungeon", zone = "Gnomeregan", hub = "Dun Morogh", notes = "Deep in Alliance land (Dun Morogh): most Horde groups skip it unless a quest sends them." },
   { o = 17, from = 26, to = 35, kind = "zone",    zone = "Thousand Needles", hub = "Freewind Post", fp = "Freewind Post", notes = "Miners: Iron starts showing up." },
   { o = 18, from = 33, to = 40, kind = "zone",    zone = "Arathi Highlands", hub = "Hammerfall", fp = "Hammerfall", notes = "Its quests are 34-42 in Forever, so come at 33, not 30. Miners: great Iron and Gold." },
   { o = 19, from = 31, to = 40, kind = "zone",    zone = "Desolace", hub = "Shadowprey Village", fp = "Shadowprey", notes = "Kolkar and centaur quests. The Gelkis and Magram (Valley of Bones) centaur quests now start at 38 and lead into Shen'dralas: Uthek the Wise in Gelkis Village gives the first one when you come back for that zone. Miners: Iron." },
-  { o = 20, from = 33, to = 45, kind = "dungeon", zone = "Scarlet Monastery", hub = "Tirisfal Glades", notes = "North-east Tirisfal Glades, past Brill (Orgrimmar zeppelin to Tirisfal from Kalimdor). Four wings: Graveyard, Library, Armory, Cathedral." },
+  { o = 20, from = 30, to = 38, kind = "dungeon", zone = "Scarlet Monastery Graveyard", hub = "Tirisfal Glades", notes = "North-east Tirisfal Glades, past Brill (Orgrimmar zeppelin to Tirisfal from Kalimdor). The Graveyard wing: the first, and shortest." },
+  { o = 20.02, from = 33, to = 41, kind = "dungeon", zone = "Scarlet Monastery Library", hub = "Tirisfal Glades", notes = "North-east Tirisfal Glades, past Brill (Orgrimmar zeppelin to Tirisfal from Kalimdor). The Library wing: Houndmaster Loksey and Arcanist Doan." },
+  { o = 20.04, from = 36, to = 44, kind = "dungeon", zone = "Scarlet Monastery Armory", hub = "Tirisfal Glades", notes = "North-east Tirisfal Glades, past Brill (Orgrimmar zeppelin to Tirisfal from Kalimdor). The Armory wing: Herod." },
+  { o = 20.06, from = 38, to = 46, kind = "dungeon", zone = "Scarlet Monastery Cathedral", hub = "Tirisfal Glades", notes = "North-east Tirisfal Glades, past Brill (Orgrimmar zeppelin to Tirisfal from Kalimdor). The Cathedral wing: Scarlet Commander Mograine and High Inquisitor Whitemane." },
   { o = 21, from = 32, to = 45, kind = "zone",    zone = "Stranglethorn Vale", hub = "Grom'gol Base Camp", fp = "Grom'gol", notes = "Nesingwary hunting quests. Miners: Iron and Mithril up north." },
   { o = 22, from = 36, to = 45, kind = "zone",    zone = "Dustwallow Marsh", hub = "Brackenwall Village", fp = "Brackenwall", notes = "" },
   { o = 22.5, from = 37, to = 46, kind = "dungeon", zone = "Razorfen Downs", hub = "The Barrens / Thousand Needles", notes = "South end of The Barrens, at the top of the Thousand Needles road." },
@@ -44,7 +47,7 @@ H.route = {
   { o = 31, from = 44, to = 52, kind = "zone",    zone = "The Hinterlands", hub = "Revantusk Village", fp = "Revantusk", notes = "Miners: Mithril and Truesilver." },
   { o = 32, from = 48, to = 54, kind = "zone",    zone = "Searing Gorge", hub = "Thorium Point", fp = "Thorium Point", notes = "Miners: Mithril, Truesilver and early Thorium." },
   { o = 33, from = 50, to = 55, kind = "zone",    zone = "Un'Goro Crater", hub = "Marshal's Refuge", fp = "Marshal's Refuge", notes = "Miners: Thorium everywhere." },
-  { o = 33.5, from = 50, to = 56, kind = "dungeon", zone = "The Temple of Atal'Hakkar", hub = "Swamp of Sorrows", notes = "The Sunken Temple, in the Swamp of Sorrows. Stonard is the closest Horde town." },
+  { o = 33.5, from = 50, to = 60, kind = "dungeon", zone = "The Temple of Atal'Hakkar", hub = "Swamp of Sorrows", notes = "The Sunken Temple, in the Swamp of Sorrows. Stonard is the closest Horde town." },
   { o = 34, from = 52, to = 60, kind = "dungeon", zone = "Blackrock Depths", hub = "Searing Gorge / Burning Steppes", notes = "Huge dungeon under Blackrock Mountain: plan two or three runs." },
   { o = 35, from = 51, to = 55, kind = "zone",    zone = "Felwood", hub = "Bloodvenom Post", fp = "Bloodvenom", notes = "" },
   { o = 36, from = 50, to = 58, kind = "zone",    zone = "Burning Steppes", hub = "Flame Crest", fp = "Flame Crest", notes = "Miners: Thorium." },
@@ -53,19 +56,22 @@ H.route = {
   { o = 39, from = 57, to = 60, kind = "zone",    zone = "Mount Hyjal", hub = "Elderwild", fp = "Tainted Foothills", notes = "New Forever zone, levels 57-60: through Darkwhisper Gorge in southern Winterspring, or fly from Everlook to the Tainted Foothills (both factions; the Summit of Eternity flight point, the main hub near Nordrassil, is further in). The Guardians of Hyjal reputation starts here. The Cenarion Circle is rebuilding here; the Hyjal Summit (20) and Barrow Deeps (10) raids open December 9. Horde quests start at Elderwild, the camp both factions share in the far west (about 14, 54): Zet'gan, Kal'tinzan and Ortak Lomgok give them; Abigail Sawyer in Undercity sends you with Grain of Memory, and Zet'gan's To the Summit of Eternity leads on to the World Tree. Hyjal quests start at level 57 (some need 58-60 later). Coming in on the road from Winterspring, Thark Gorax (80, 71) gives Farsight Guided and Ketharas (73, 82) the first long chain. The Summit of Eternity has an inn (Sebelia, 71, 52) and a flight master (Fayran Elthas, 69, 47). Elites on the road in from Winterspring and in the zone (Celastrus the Bitter, Sunderbark, the Awakened Fel Ash Slime): bring a group for those. About 100 Hyjal quests are in the game; more steps appear as WoW Forever's quest data adds them." },
   { o = 38.7, from = 55, to = 60, kind = "zone",    zone = "Silithus", hub = "Cenarion Hold", fp = "Cenarion Hold", notes = "Endgame quests; most are level 60. Cenarion Hold takes both factions." },
   { o = 38, from = 52, to = 60, kind = "zone",    zone = "Western & Eastern Plaguelands", hub = "The Bulwark / Light's Hope", fp = "Light's Hope", notes = "Tirion Fordring's chain ends in Mark of Fordring." },
-  { o = 39.1, from = 55, to = 58, kind = "dungeon", zone = "Dire Maul East", hub = "Feralas", notes = "Dire Maul's east wing (Warpwood Quarter), in central Feralas. Pusillin, who runs ahead of you, drops the Crescent Key that opens the west wing." },
-  { o = 39.13, from = 57, to = 60, kind = "dungeon", zone = "Dire Maul West", hub = "Feralas", notes = "Dire Maul's west wing (Capital Gardens): Immol'thar's pylons, Prince Tortheldrin and the library. Needs the Crescent Key from Dire Maul East." },
-  { o = 39.16, from = 57, to = 60, kind = "dungeon", zone = "Dire Maul North", hub = "Feralas", notes = "Dire Maul's north wing (Gordok Commons): the ogres and King Gordok. Leave the guards alive for the tribute run. Needs the Crescent Key from Dire Maul East." },
+  { o = 39.1, from = 54, to = 60, kind = "dungeon", zone = "Dire Maul East", hub = "Feralas", notes = "Dire Maul's east wing (Warpwood Quarter), in central Feralas. Pusillin, who runs ahead of you, drops the Crescent Key that opens the west wing." },
+  { o = 39.13, from = 56, to = 60, kind = "dungeon", zone = "Dire Maul West", hub = "Feralas", notes = "Dire Maul's west wing (Capital Gardens): Immol'thar's pylons, Prince Tortheldrin and the library. Needs the Crescent Key from Dire Maul East." },
+  { o = 39.16, from = 56, to = 60, kind = "dungeon", zone = "Dire Maul North", hub = "Feralas", notes = "Dire Maul's north wing (Gordok Commons): the ogres and King Gordok. Leave the guards alive for the tribute run. Needs the Crescent Key from Dire Maul East." },
   { o = 39.2, from = 55, to = 60, kind = "dungeon", zone = "Lower Blackrock Spire", hub = "Searing Gorge / Burning Steppes", notes = "In Blackrock Mountain, between Searing Gorge and Burning Steppes. Vaelan, near the start, gives the quest for the key to Upper Blackrock Spire." },
-  { o = 39.3, from = 58, to = 60, kind = "dungeon", zone = "Stratholme", hub = "Eastern Plaguelands", notes = "In the north-west of the Eastern Plaguelands." },
+  { o = 39.3, from = 58, to = 60, kind = "dungeon", zone = "Stratholme Living", hub = "Eastern Plaguelands", notes = "In the north-west of the Eastern Plaguelands. Stratholme's main gate: the Scarlet side and Balnazzar." },
+  { o = 39.32, from = 58, to = 60, kind = "dungeon", zone = "Stratholme Undead", hub = "Eastern Plaguelands", notes = "In the north-west of the Eastern Plaguelands. Stratholme's service entrance: the Scourge side and Baron Rivendare." },
   { o = 39.4, from = 58, to = 60, kind = "dungeon", zone = "Scholomance", hub = "Western Plaguelands", notes = "On Caer Darrow, in the lake in the south of the Western Plaguelands." },
-  { o = 39.5, from = 58, to = 60, kind = "dungeon", zone = "Upper Blackrock Spire", hub = "Searing Gorge / Burning Steppes", notes = "Same entrance as Lower Blackrock Spire; needs the key from Vaelan's quest in Lower Spire." },
+  { o = 39.5, from = 59, to = 60, kind = "dungeon", zone = "Upper Blackrock Spire", hub = "Searing Gorge / Burning Steppes", notes = "Same entrance as Lower Blackrock Spire; needs the key from Vaelan's quest in Lower Spire." },
 }
 
 -- Dungeon quests to collect before each run (Horde), and the level to head
 -- over. go = when to start going; prep = when to start picking up quests.
 -- Quest givers are from the original game; Forever may move some of them.
 H.dungeons = {
+  -- (not on the Horde leveling route: the tracker's dungeon menu only)
+  ["The Deadmines"] = { go = 18, prep = 15, from = 17, to = 26, quests = {} },
   ["The Drowned City"] = { go = 35, prep = 33, quests = {
     { "The Drowned City", "Kin'weelay", "Stranglethorn Vale, Grom'gol Base Camp" },
     { "The Only Good Brinescale...", "Commander Aggro'gosh", "Stranglethorn Vale, Grom'gol Base Camp" },
@@ -85,7 +91,6 @@ H.dungeons = {
   ["Ragefire Chasm"] = { go = 15, prep = 13, quests = {
     { "Hidden Enemies", "Thrall", "Orgrimmar, Grommash Hold" },
     { "Slaying the Beast", "Neeru Fireblade", "Orgrimmar, Cleft of Shadow" },
-    { "Searching for the Lost Satchel", "Rahauro", "Thunder Bluff, Elder Rise" },
   } },
   ["Wailing Caverns"] = { go = 19, prep = 17, quests = {
     { "Leaders of the Fang", "Nara Wildmane", "Thunder Bluff, Elder Rise" },
@@ -115,11 +120,21 @@ H.dungeons = {
     { "A Vengeful Fate", "Auld Stonespire", "Thunder Bluff" },
     { "Willix the Importer", "Willix the Importer (escort)", "Inside Razorfen Kraul" },
   } },
-  ["Scarlet Monastery"] = { go = 33, prep = 31, quests = {
+  ["Scarlet Monastery Graveyard"] = { go = 32, prep = 28, quests = {
+    { "Hearts of Zeal", "Master Apothecary Faranell", "Undercity, The Apothecarium" },
+  } },
+  ["Scarlet Monastery Library"] = { go = 35, prep = 31, quests = {
     { "Into the Scarlet Monastery", "Varimathras", "Undercity, Royal Quarter" },
     { "Hearts of Zeal", "Master Apothecary Faranell", "Undercity, The Apothecarium" },
-    { "Test of Lore", "Parqual Fintallas", "Undercity, Magic Quarter" },
-  }, note = "Graveyard ~33, Library ~35, Armory ~37, Cathedral ~39." },
+  } },
+  ["Scarlet Monastery Armory"] = { go = 38, prep = 34, quests = {
+    { "Into the Scarlet Monastery", "Varimathras", "Undercity, Royal Quarter" },
+    { "Hearts of Zeal", "Master Apothecary Faranell", "Undercity, The Apothecarium" },
+  } },
+  ["Scarlet Monastery Cathedral"] = { go = 40, prep = 36, quests = {
+    { "Into the Scarlet Monastery", "Varimathras", "Undercity, Royal Quarter" },
+    { "Hearts of Zeal", "Master Apothecary Faranell", "Undercity, The Apothecarium" },
+  } },
   ["Uldaman"] = { go = 42, prep = 40, quests = {
     { "Uldaman Reagent Run", "Jarkal Mossmeld", "Badlands, Kargath" },
     { "Power in Uldaman", "Tabetha", "Dustwallow Marsh" },
@@ -158,12 +173,14 @@ H.dungeons = {
     { "Warlord's Command", "Warlord Goretooth", "Badlands, Kargath" },
     { "Mother's Milk", "Ragged John", "Burning Steppes" },
   } },
-  ["Stratholme"] = { go = 58, prep = 56, quests = {
+  ["Stratholme Living"] = { go = 58, prep = 56, quests = {
     { "The Restless Souls", "Egan", "Eastern Plaguelands" },
     { "Houses of the Holy", "Leonid Barthalomew", "Eastern Plaguelands, Light's Hope Chapel" },
   } },
+  ["Stratholme Undead"] = { go = 58, prep = 56, quests = {
+    { "The Restless Souls", "Egan", "Eastern Plaguelands" },
+  } },
   ["Scholomance"] = { go = 58, prep = 56, quests = {
-    { "Scholomance (starts the key chain)", "High Executor Derrington", "Western Plaguelands, The Bulwark" },
     { "Barov Family Fortune", "Alexi Barov", "Western Plaguelands, The Bulwark" },
   } },
   ["Upper Blackrock Spire"] = { go = 59, prep = 57, quests = {} },
@@ -220,12 +237,12 @@ H.steps = {
     "The entrance is in the Cleft of Shadow inside Orgrimmar.",
     "Find a group of five. It's a short run, about 20 minutes.",
   },
-  ["Wailing Caverns|17"] = {
+  ["Wailing Caverns|15"] = {
     "Grab the quests at the Crossroads, Thunder Bluff and Ratchet first (listed below).",
     "The cave is south-west of the Crossroads, under the hill where the druids stand.",
     "Fight through to Mutanus at the end. Escort the Disciple of Naralex to wake Naralex.",
   },
-  ["Shadowfang Keep|22"] = {
+  ["Shadowfang Keep|20"] = {
     "Pick up the quests at The Sepulcher and in Undercity first (listed below).",
     "The keep is the castle on the hill above Pyrewood Village in south Silverpine.",
     "Archmage Arugal is the last boss; finish Arugal Must Die there.",
@@ -276,11 +293,21 @@ H.steps = {
     "The six Atal'ai Defenders in the alcoves over the Pit of Sacrifice hold Jammal'an's forcefield. The statue puzzle (Classic order: south, north, south-west, south-east, north-west, north-east) is untested in Forever.",
     "The last boss is the Shade of Eranikus: The Essence of Eranikus drops from him. Some boss gear and quest rewards are still missing from the Forever data, so plan with Classic fights.",
   },
-  ["Scarlet Monastery|33"] = {
-    "Pick up the three quests in Undercity first (listed below).",
+  ["Scarlet Monastery Graveyard|30"] = {
+    "Pick up the quests listed below first.",
     "Ride north from Brill to the north-east corner of Tirisfal, past the Scarlet Watch Post.",
-    "Run the wings in order: Graveyard (~33), Library (~35), Armory (~37), Cathedral (~39).",
-    "Paladins: Herod in the Armory drops Ravager, and Mograine in the Cathedral drops Mograine's Might.",
+    "Run the wings in order: Graveyard, Library, Armory, Cathedral.",
+  },
+  ["Scarlet Monastery Library|33"] = {
+    "Pick up the quests listed below first.",
+  },
+  ["Scarlet Monastery Armory|36"] = {
+    "Pick up the quests listed below first.",
+    "Paladins: Herod drops Ravager.",
+  },
+  ["Scarlet Monastery Cathedral|38"] = {
+    "Pick up the quests listed below first.",
+    "Paladins: Mograine drops Mograine's Might.",
   },
   ["Uldaman|41"] = {
     "Pick up the quests in Kargath, Dustwallow and Orgrimmar first (listed below).",
@@ -303,15 +330,15 @@ H.steps = {
     "Blackrock Mountain sits between Searing Gorge and Burning Steppes.",
     "Paladins: Look out for the Savage Gladiator Chain from Gorosh the Dervish, and Hand of Justice from Emperor Dagran Thaurissan.",
   },
-  ["Dire Maul East|55"] = {
+  ["Dire Maul East|54"] = {
     "Pick up the quests listed below first.",
     "Pre-raid gear: the Gear guide tab says which bosses here drop yours."
   },
-  ["Dire Maul West|57"] = {
+  ["Dire Maul West|56"] = {
     "Pick up the quests listed below first.",
     "Pre-raid gear: the Gear guide tab says which bosses here drop yours."
   },
-  ["Dire Maul North|57"] = {
+  ["Dire Maul North|56"] = {
     "Pick up the quests listed below first.",
     "Pre-raid gear: the Gear guide tab says which bosses here drop yours."
   },
@@ -320,7 +347,11 @@ H.steps = {
     "Pick up the quests listed below first.",
     "Pre-raid gear: the Gear guide tab says which bosses here drop yours."
   },
-  ["Stratholme|58"] = {
+  ["Stratholme Living|58"] = {
+    "Pick up the quests listed below first.",
+    "Pre-raid gear: the Gear guide tab says which bosses here drop yours."
+  },
+  ["Stratholme Undead|58"] = {
     "Pick up the quests listed below first.",
     "Pre-raid gear: the Gear guide tab says which bosses here drop yours."
   },
@@ -328,7 +359,7 @@ H.steps = {
     "Pick up the quests listed below first.",
     "Pre-raid gear: the Gear guide tab says which bosses here drop yours."
   },
-  ["Upper Blackrock Spire|58"] = {
+  ["Upper Blackrock Spire|59"] = {
     "Pick up the quests listed below first.",
     "Pre-raid gear: the Gear guide tab says which bosses here drop yours."
   },
