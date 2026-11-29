@@ -46,6 +46,7 @@ local DSTYLE = {
   ["Ruins of Lordaeron"] = { "ghost", { 0.72, 1, 0.62 } }, ["The Drowned City"] = { "water", { 0.5, 0.86, 0.9 } },
   ["The Hall of Thanes"] = { "snow", { 0.86, 0.93, 1 } }, ["The Shaper's Terrace"] = { "motes", { 0.62, 1, 0.86 } },
 }
+RG.ARCADE_DUNGEON_STYLE = DSTYLE   -- (also the colours of each dungeon's page in the main window: UI.lua)
 local SSTYLE = {
   ["The Wanderer"] = { "steps", { 0.85, 0.78, 1 } }, ["The First Waypoint"] = { "glints", { 1, 0.86, 0.45 } },
   ["The Last Campfire"] = { "ember", { 1, 0.55, 0.22 } }, ["Sixty"] = { "pillar", { 1, 0.88, 0.5 } },
