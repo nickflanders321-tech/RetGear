@@ -1500,6 +1500,11 @@ local U = { art = { 12, 20, 244, 202 }, full = { 4, 4, 252, 354 }, plate = { 14,
 -- a Full art print: the picture is the whole card (full); its models and scenery stand in pic, which runs down behind
 -- the name; area is the part of it above the name (an item's icon, the stamps on a card)
 U.pic, U.area = { 4, 4, 252, 250 }, { 4, 20, 252, 206 }
+-- how much further back a model's camera sits on a Full art print: its window is that much taller than the art window
+function RG.ArcadeFullCam(w)
+  if not (w and w.fullArt) then return 1 end
+  return (U.pic[4] - U.pic[2]) / (U.art[4] - U.art[2])
+end
 -- a card's set and its number in it ("THE DEADMINES  ·  07 / 24"), from the album's own sets (dungeons and the Field
 -- Guide first, as the album lists them); cards in no set keep the collection's own number
 do
@@ -1895,7 +1900,7 @@ function RG.ArcadeCamScale(c)
 end
 function RG.ArcadeApplyCam(m, c)
   if not m then return end
-  if c then m.cam = RG.ArcadeCamScale(c) end
+  if c then m.cam = RG.ArcadeCamScale(c) * (m.camMul or 1) end
   if not m.cam then return end
   if m.SetCamDistanceScale then pcall(m.SetCamDistanceScale, m, m.cam)
   elseif m.SetModelScale then pcall(m.SetModelScale, m, 1 / m.cam) end   -- no camera control on this client: shrink the creature instead
@@ -1932,6 +1937,9 @@ local function dressCreature(w, c)
   if not ok then m:Hide() return false end
   m.zoom = RG.ArcadeModelZoom(c)
   if m.SetPortraitZoom then pcall(m.SetPortraitZoom, m, m.zoom) end
+  -- (a Full art print's model window is the whole card, taller than the art window, and the game scales a model to its
+  -- window's height: the camera sits back by as much, or the creature came out a third bigger and cut off: Plunder)
+  m.camMul = RG.ArcadeFullCam(w)
   RG.ArcadeApplyCam(m, c)
   if m.SetPosition then pcall(m.SetPosition, m, 0, 0, 0) end
   m.face = (sharedModel(c) and seedOf(c.name) % 2 == 1) and -0.5 or 0.5
@@ -2037,9 +2045,10 @@ local function standIn(w, m, c, ri, skip)
   for k = 0, #list - 1 do
     local d = list[(first - 1 + k + (skip or 0)) % #list + 1]
     if not (mem and mem[d]) then
-      m.creature = true; m.zoom = 0; m.cam = 1; m.face = RG.ArcadeRaiderFace(c.name); m.look, m.lookSkip = d, skip or 0
+      m.creature = true; m.zoom = 0; m.camMul = RG.ArcadeFullCam(w); m.cam = m.camMul; m.face = RG.ArcadeRaiderFace(c.name); m.look, m.lookSkip = d, skip or 0
       if pcall(m.SetDisplayInfo, m, d) then
         if m.SetPortraitZoom then pcall(m.SetPortraitZoom, m, 0) end
+        RG.ArcadeApplyCam(m)
         if m.SetFacing then pcall(m.SetFacing, m, m.face) end
         m:Show()
         -- (a stand-in this client can't draw shows nothing: once it has had time to load, the next one instead)
@@ -2081,6 +2090,7 @@ local function dressModel(w, c, finish)
   end)
   m.zoom = 0
   if m.SetPortraitZoom then pcall(m.SetPortraitZoom, m, 0) end
+  m.camMul = RG.ArcadeFullCam(w); m.cam = m.camMul; RG.ArcadeApplyCam(m)
   if m.SetPosition then pcall(m.SetPosition, m, 0, 0, 0) end
   if m.SetFacing then pcall(m.SetFacing, m, m.face or 0.4) end
   m:Show()
