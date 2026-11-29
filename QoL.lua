@@ -172,19 +172,30 @@ local function layoutToasts()
   local _, ay = a:GetCenter()
   local _, uy = UIParent:GetCenter()
   local up = ay and uy and ay < uy
-  for i, t in ipairs(toasts) do
+  local y = 0
+  for _, t in ipairs(toasts) do
     t:ClearAllPoints()
-    if up then t:SetPoint("BOTTOM", a, "BOTTOM", 0, (i - 1) * 96) else t:SetPoint("TOP", a, "TOP", 0, -(i - 1) * 96) end
+    if up then t:SetPoint("BOTTOM", a, "BOTTOM", 0, y) else t:SetPoint("TOP", a, "TOP", 0, -y) end
+    y = y + (t:GetHeight() or 96) + 4
   end
 end
 function RG.Toast(title, text, icon, button, onButton, seconds)
   local t = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
   t:SetSize(400, 96); t:SetFrameStrata("DIALOG")
   RG.DialogBackdrop(t)
-  local ic = t:CreateTexture(nil, "ARTWORK"); ic:SetSize(40, 40); ic:SetPoint("LEFT", 24, 0); ic:SetTexture(icon or RG.LOGO)
+  local ic = t:CreateTexture(nil, "ARTWORK"); ic:SetSize(40, 40); ic:SetPoint("TOPLEFT", 24, -28); ic:SetTexture(icon or RG.LOGO)
   local ring = t:CreateTexture(nil, "OVERLAY"); ring:SetSize(68, 68); ring:SetPoint("CENTER", ic, "CENTER"); ring:SetTexture("Interface\\Buttons\\UI-Quickslot2")
   local h = RG.NewText(t, "GameFontNormalLarge"); h:SetPoint("TOPLEFT", ic, "TOPRIGHT", 14, 2); h:SetText(title)
   local b = RG.NewText(t, "GameFontHighlight"); b:SetPoint("TOPLEFT", h, "BOTTOMLEFT", 0, -5); b:SetWidth(button and 210 or 290); b:SetJustifyH("LEFT"); b:SetText(text or "")
+  -- as tall as its words (a level-up's three lines ran out of the bottom of the box)
+  -- (measured again once it's on screen: the words' height isn't final until the game has drawn them)
+  local function fit()
+    local want = math.max(96, math.ceil(26 + (h:GetStringHeight() or 16) + 5 + (b:GetStringHeight() or 30) + 18))
+    if math.abs(want - (t:GetHeight() or 0)) < 1 then return false end
+    t:SetHeight(want)
+    return true
+  end
+  fit()
   local x = RG.ThemeClose(t)
   local function close()
     for i, v in ipairs(toasts) do if v == t then table.remove(toasts, i) break end end
@@ -201,6 +212,7 @@ function RG.Toast(title, text, icon, button, onButton, seconds)
   local elapsed, life = 0, seconds or 8
   t:SetScript("OnUpdate", function(self, dt)
     elapsed = elapsed + dt
+    if elapsed < 0.5 and fit() then layoutToasts() end
     if elapsed < 0.3 then self:SetAlpha(elapsed / 0.3)
     elseif self:IsMouseOver() then elapsed = math.min(elapsed, life - 1); self:SetAlpha(1)
     elseif elapsed > life then close()

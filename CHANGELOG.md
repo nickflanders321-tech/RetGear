@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **Onyxia attunement and Dungeon quests: read a quest beside the list.** The panel opens on your next quest, its arrows step through the chain, and a badge marks attunement, dungeon chain steps and dungeon quests. On Onyxia, click a line to read it (right-click for the arrow), follow the chain on the tracker, or share a quest you have with your party.
 - **Every window in the same look.** Setup, the tour, the error log, stat weights, where to get an item, the gear panel on the Character window and the fishing key picker move from the old dark blue to the brass window.
 - **One search for everything.** A search box at the top of the window finds pages, dungeons, zones, quests (yours only), flight paths, settings and the cards you own, says where each one lives, and takes you there.
 - **A cleaner window.** A slim top bar replaces the large centred title, and each page has a banner with its name, what it is for, its tools and its tabs, in the section's colour (a dungeon's page in the dungeon's).

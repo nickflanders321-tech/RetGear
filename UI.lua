@@ -2468,6 +2468,10 @@ local function renderAttune()
   local n = 0
   if not RG.AttunementPlan then return n end
   local pl = RG.AttunementPlan()
+  -- (coming to the page opens it on your next quest; a click or the panel's arrows move from there)
+  if state.searchFor ~= "attune" then state.attSel = nil end
+  state.attPlan = pl
+  local picked = state.attSel or (pl.next and pl.next.id)
   n = n + 1
   setHeader(getRow(n), pl.name .. "  ·  " .. pl.doneN .. " of " .. pl.total .. " quests done" .. (pl.complete and "  ·  attuned" or ""))
   n = n + 1
@@ -2477,7 +2481,7 @@ local function renderAttune()
     setStep(getRow(n), "", GREEN .. "You have the Drakefire Amulet: Onyxia's Lair is open to you.|r", true, nil)
   end
   local nx = pl.next
-  if nx and nx.wp then
+  if nx and nx.wp and not state.showOn then   -- (the panel shows your next quest when there's room for it)
     n = n + 1
     local r = getRow(n)
     setItem(r, nil, nil, GOLD .. "Next: " .. nx.name .. "|r", nx.text, "", "", "gold")
@@ -2531,12 +2535,20 @@ local function renderAttune()
         local label = s.name .. ((to and to ~= s.name) and ("|r" .. GREY .. "  to " .. to) or "")
         setStep(r, tostring(num), lvl .. col .. label .. "|r" .. tag, s.state == "done", nil, s.state == "done" and s.name or nil)
         local p = s.wp
-        r.onClick = p and function() RG.PinWaypoint(p) end or nil
-        r.tip = "|cffffffff" .. s.name .. "|r\n" .. s.text .. (p and ("\n\n" .. GOLD .. "Click:|r point the arrow at " .. tostring(p[4])) or "")
-        if s.isNext then setGlow(r, true) end
+        -- (with the panel showing, a click reads the quest there; in a narrow window it points the arrow, as before)
+        local sid = s.id
+        if state.showOn then
+          r.onClick = function() state.attSel = sid; RG.RefreshUI() end
+          r.onRightClick = p and function() RG.PinWaypoint(p) end or nil
+          r.tip = "|cffffffff" .. s.name .. "|r\n" .. GOLD .. "Click:|r read it" .. (p and ("  ·  " .. GOLD .. "Right-click:|r point the arrow at " .. tostring(p[4])) or "")
+        else
+          r.onClick = p and function() RG.PinWaypoint(p) end or nil
+          r.tip = "|cffffffff" .. s.name .. "|r\n" .. s.text .. (p and ("\n\n" .. GOLD .. "Click:|r point the arrow at " .. tostring(p[4])) or "")
+        end
+        if (state.showOn and sid == picked) or (not state.showOn and s.isNext) then setGlow(r, true) end
       end
       -- where the trip is, and what to do on the same visit: only for the trip you're on
-      if here then
+      if here and not state.showOn then
         n = n + 1
         local r = getRow(n)
         local text = st.where .. (st.from and ("  ·  from level " .. st.from) or "")
@@ -3797,7 +3809,7 @@ local FOOTERS = {
   gold  = "Updated weekly from the newest Forever gold guides  ·  /wp profit lists what to keep for the AH",
   plan = "Click a stop for the arrow  ·  right-click skips it for 10 minutes  ·  /wp next  ·  /wp goto adds a goal",
   dungeons = "Click a quest to see it  ·  right-click to skip it and its chain  ·  click a dungeon to prepare for it instead",
-  attune = "Click a quest for the arrow to where it starts, or ends once you have it  ·  ticked quests are done",
+  attune = "Click a quest to read it  ·  right-click for the arrow  ·  ticked quests are done",
   flights = "Click a flight path for the arrow  ·  fly there once to learn it  ·  /wp fp points at the nearest one you haven't learned",
   fish  = "Open your Cooking window once so Waypath+ knows your recipes  ·  /wp fishmode: immersive fishing on/off  ·  /wp fishkeep: keep another add-on's meter visible",
   camp  = "One camp object per hour  ·  camp buffs don't stack with the matching class buff  ·  /wp camp",
@@ -4071,6 +4083,20 @@ local function buildShowcase()
   for i = 1, 3 do s.stats[i] = { k = newFS(s, FONT_HEAD, 10, T.dim, "CENTER"), v = newFS(s, FONT_HEAD, 17, T.text, "CENTER") } end
   s.label = newFS(s, FONT_HEAD, 11.5, T.title)
   s.lines = {}
+  -- one of a chain: arrows to the one before and after it, and where it is in the chain
+  local function arrow(label, point, x)
+    local b = CreateFrame("Button", nil, s, "BackdropTemplate"); b:SetSize(28, 24); b:SetPoint(point, s, point, x, -10)
+    tile(b, T.panel, { 0.54, 0.416, 0.227, 1 })
+    b.t = newFS(b, FONT_HEAD, 14, T.title, "CENTER"); b.t:SetPoint("CENTER", 0, 0); b.t:SetText(label)
+    local hl = b:CreateTexture(nil, "HIGHLIGHT"); hl:SetPoint("TOPLEFT", 1, -1); hl:SetPoint("BOTTOMRIGHT", -1, 1); hl:SetColorTexture(1, 1, 1, 0.08)
+    b:SetScript("OnClick", function(self) if self.fn then self.fn() end end)
+    return b
+  end
+  s.prev = arrow("<", "TOPLEFT", 10); s.next = arrow(">", "TOPRIGHT", -10)
+  s.navText = newFS(s, FONT_BODY, 12, T.dim, "CENTER"); s.navText:SetPoint("TOP", s, "TOP", 0, -16)
+  -- what kind of quest it is, when that matters (a dungeon's, an attunement's)
+  s.badge = CreateFrame("Frame", nil, s, "BackdropTemplate"); s.badge:SetHeight(20)
+  s.badge.t = newFS(s.badge, FONT_HEAD, 10.5, T.title, "CENTER"); s.badge.t:SetPoint("CENTER", 0, 0)
   local s2 = CreateFrame("Frame", nil, frame, "BackdropTemplate"); frame.show2 = s2
   tile(s2, T.box, T.boxEdge)
   s2.label = newFS(s2, FONT_HEAD, 11.5, T.title); s2.label:SetPoint("TOPLEFT", 14, -12)
@@ -4087,6 +4113,14 @@ local function fillShowcase(spec)
   local w = SHOW_W - 28
   local room = frame.showRoom or 400
   local y = 16
+  if spec.nav then
+    s.navText:SetText(spec.nav.label or ""); s.navText:Show()
+    for _, e in ipairs({ { s.prev, spec.nav.prev }, { s.next, spec.nav.next } }) do
+      local b, fn = e[1], e[2]
+      b.fn = fn; b.t:SetAlpha(fn and 1 or 0.3); b:Show()
+    end
+    y = 44
+  else s.prev:Hide(); s.next:Hide(); s.navText:Hide() end
   s.icon:SetTexture(spec.icon or 134400)
   if spec.flat then s.icon:SetTexCoord(0, 1, 0, 1) else s.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93) end
   if spec.iconColor then s.icon:SetVertexColor(unpack(spec.iconColor)) else s.icon:SetVertexColor(1, 1, 1, 1) end
@@ -4104,6 +4138,13 @@ local function fillShowcase(spec)
   if spec.sub and spec.sub ~= "" then
     local sh = math.ceil(fitText(s.sub, w)); s.sub:ClearAllPoints(); s.sub:SetPoint("TOP", s, "TOP", 0, -y); s.sub:Show(); y = y + sh + 8
   else s.sub:Hide(); y = y + 4 end
+  if spec.badge then
+    local c = spec.badge.color or T.title
+    font(s.badge.t, FONT_HEAD, sz(10)); s.badge.t:SetText(spec.badge.text:upper()); s.badge.t:SetTextColor(c[1], c[2], c[3], 1)
+    tile(s.badge, { 0.05, 0.043, 0.031, 1 }, { c[1] * 0.55, c[2] * 0.55, c[3] * 0.55, 1 })
+    s.badge:SetWidth(s.badge.t:GetStringWidth() + 24); s.badge:ClearAllPoints(); s.badge:SetPoint("TOP", s, "TOP", 0, -y); s.badge:Show()
+    y = y + 28
+  else s.badge:Hide() end
   if spec.bar then
     local b = spec.bar
     font(s.barText, FONT_BODY, sz(11.5)); s.barText:SetText(b[3] or "")
@@ -4934,8 +4975,13 @@ SHOWCASE.dungeons = function()
   end
   local d = RG.QDATA and RG.QDATA[t.id]
   local parts = #t.chain
+  local list, at = (state.dqPlan and state.dqPlan.quests) or {}, 1
+  for i, q in ipairs(list) do if q == t then at = i end end
+  local function go(i) local q = list[i]; return q and function() state.dqSel = q.id; RG.RefreshUI() end or nil end
   local spec = { icon = "Interface\\GossipFrame\\AvailableQuestIcon", flat = true, title = t.name, titleFont = "body",
     sub = tostring(state.dqCur or "") .. ((d and d.r) and ("  ·  pick up at " .. d.r) or "") }
+  if #list > 1 then spec.nav = { label = at .. " of " .. #list, prev = go(at - 1), next = go(at + 1) } end
+  spec.badge = { text = "Dungeon quest", color = { 0.62, 0.8, 1 } }
   spec.stats = { { "Level", tostring(t.level or "?") }, { "Quests", tostring(parts) }, { "Now", (RG.PrepStateText(t):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) } }
   local lines = {}
   if d and d.s then
@@ -4973,6 +5019,60 @@ ACTIONS.dungeons = function()
     { "Follow on the tracker", function() RG.SetTrackerView("dungeon"); RG.RefreshUI() end, "The tracker takes you through every quest of this dungeon in order." },
     { t and t.state == "skipped" and "Bring it back" or "Skip it", function() if t then RG.PrepSkipMenu(t) end end, "Skip this quest and its chain, or bring it back.", off = not t },
   }
+end
+
+-- Journey > Onyxia: the quest picked in the chain (your next one when you arrive): what to do, where it starts and
+-- ends, and what to do on the same visit
+local function attAll()
+  local all = {}
+  for _, st in ipairs((state.attPlan and state.attPlan.stages) or {}) do
+    for _, s in ipairs(st.steps) do all[#all + 1] = { s = s, stage = st } end
+  end
+  return all
+end
+local function attPicked()
+  local all = attAll()
+  local want = state.attSel or (state.attPlan and state.attPlan.next and state.attPlan.next.id)
+  for i, e in ipairs(all) do if e.s.id == want then return e, i, all end end
+  return all[#all], #all, all
+end
+SHOWCASE.attune = function()
+  local e, at, all = attPicked()
+  if not e then return nil end
+  local q = e.s
+  local function go(i) local o = all[i]; return o and function() state.attSel = o.s.id; state.attuneOpen[o.stage.n] = true; RG.RefreshUI() end or nil end
+  local inDungeon = e.stage.where:find("Blackrock", 1, true)
+  local spec = { icon = q.state == "done" and "Interface\\Buttons\\UI-CheckBox-Check" or (q.state == "have" and "Interface\\GossipFrame\\ActiveQuestIcon" or "Interface\\GossipFrame\\AvailableQuestIcon"),
+    flat = true, title = q.name, titleFont = "body",
+    sub = (q.state == "done" and "Done" or (q.state == "have" and "In your log" or (q.isNext and "Your next quest" or "Later in the chain"))) .. (q.level and ("  ·  level " .. q.level) or ""),
+    nav = { label = at .. " of " .. #all, prev = go(at - 1), next = go(at + 1) },
+    badge = inDungeon and { text = "Dungeon chain step", color = { 0.62, 0.8, 1 } } or { text = "Attunement", color = { 0.82, 0.68, 1 } } }
+  local lines = { { text = q.text } }
+  local function place(label, p)
+    if not p then return end
+    local wp = p
+    lines[#lines + 1] = { text = GOLD .. label .. "|r  " .. dqPlace(p), fn = function() RG.PinWaypoint(wp) end, tip = "Click: show it on your map" }
+  end
+  place("Starts:", q.pickup); place("Hand in:", q.turnin)
+  spec.label, spec.lines = "What to do", lines
+  local tips = {}
+  for _, t in ipairs(e.stage.tips or {}) do tips[#tips + 1] = { text = t } end
+  if #tips > 0 then spec.label2, spec.count2, spec.lines2 = "On this visit", "", tips end
+  return spec
+end
+ACTIONS.attune = function()
+  local e = attPicked()
+  if not e then return nil end
+  local q = e.s
+  local wp = q.wp
+  local list = {
+    { "Point the arrow", function() if wp then RG.PinWaypoint(wp) end end, wp and ("To " .. tostring(wp[4]) .. ".") or "No place known for this quest.", off = not wp },
+    { "Follow on the tracker", function() if RG.SetTrackerView then RG.SetTrackerView("raid"); RG.RefreshUI() end end, "The tracker's raid prep view walks you through the chain, and the arrow follows your next quest." },
+  }
+  if q.state == "have" and RG.ShareQuest and IsInGroup and IsInGroup() then
+    list[#list + 1] = { "Share with party", function() RG.ShareQuest(q.id) end, "Offer this quest to your party." }
+  end
+  return list
 end
 
 -- the profession the panel shows: the one you picked (a click in its list), else the first you're levelling
