@@ -34,6 +34,10 @@ return {
         T.ok(all:find(d, 1, true), d .. " is listed at level 12 (" .. all .. ")")
       end
       T.ok(not all:find("LBRS/UBRS", 1, true), "no combined 56-60 entry")
+      T.ok(all:find("The Hall of Thanes", 1, true), "The Hall of Thanes (both factions) is in the Horde dungeon menu")
+      local onRoute = false
+      for _, r in ipairs(RG.ROUTE or {}) do if r.zone == "The Hall of Thanes" then onRoute = true end end
+      T.ok(not onRoute, "but not on the Horde leveling route (its way in is through Ironforge)")
       local function has(dungeon, name)
         for _, q in ipairs((RG.DUNGEON_QUESTS[dungeon] or {}).quests or {}) do if q[1]:find(name, 1, true) then return true end end
       end

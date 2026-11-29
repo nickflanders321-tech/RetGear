@@ -686,11 +686,14 @@ def dungeon_quests(areas, ally=False, dname=None):
         # (a quest listed for this very part in DUNGEON_LEADS is in it, whatever it names)
         if dname in SPLIT_OF and int(qid) not in DUNGEON_LEADS.get(dname, ()) and split_part(SPLIT_OF[dname], qid) != dname: continue
         if ql is not None and ql > 62: continue
-        giver = None
+        giver, inside = None, None
         for i in (at(starts, 1) or []):
             gname, sp = npc(i)
             p = first_point(sp, [])
             if p: giver = (gname, p); break
+            # a giver with no place on a map: one who stands inside the dungeon (the Ghostly Attendant, An Ancient Grudge)
+            if gname and not inside and any(int(z) in areas for z in sp): inside = gname
+        if not giver and inside: giver = (inside, None)
         ra = ''.join(c for b, c in RL if races & b) if races and (races & FAC) != FAC else ''
         cl = ''.join(c for b, c in CL if classes & b) if classes and len([1 for b, _ in CL if classes & b]) < 9 else ''
         out.append((ql or rl or 0, int(qid), name, giver, ra, cl, rl or 1))
@@ -783,7 +786,10 @@ def emit_dungeons(var, dlist, ally):
         if not qs: continue
         lines.append('  [%s] = {' % lstr(dname))
         for lvl, qid, name, giver, ra, cl, rl in qs:
-            if giver:
+            if giver and giver[1] is None:
+                # given inside the dungeon: no waypoint, and no giver outside (the add-on lists it as picked up inside)
+                wp, where, giver = 'nil', '%s, inside the dungeon' % giver[0], None
+            elif giver:
                 gz, gx, gy = giver[1]
                 m = ui.get(gz, 0)
                 wp = '{ %d, %.1f, %.1f, %s }' % (m, gx, gy, lstr(giver[0] or ''))

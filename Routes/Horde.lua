@@ -71,6 +71,8 @@ H.dungeons = {
     { "The Only Good Brinescale...", "Commander Aggro'gosh", "Stranglethorn Vale, Grom'gol Base Camp" },
   } },
   ["Krol'dok Stronghold"] = { go = 40, prep = 38, quests = {} },
+  -- (not on the Horde leveling route: its way in is through Ironforge. from/to put it in the tracker's dungeon menu)
+  ["The Hall of Thanes"] = { go = 13, prep = 11, from = 13, to = 20, quests = {} },
   ["Alcaz Prison"] = { go = 48, prep = 46, quests = {} },
   ["Blackmaw Hold"] = { go = 55, prep = 53, quests = {} },
   ["The Shaper's Terrace"] = { go = 58, prep = 56, quests = {} },

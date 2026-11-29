@@ -138,6 +138,13 @@ function RG.PrepDungeons(all)
       out[#out + 1] = { name = r.zone, from = r.from, to = r.to, dq = dq }
     end
   end
+  -- dungeons kept off the leveling route but open to you (Hall of Thanes for the Horde): their list gives the levels
+  for name, dq in pairs(RG.DUNGEON_QUESTS or {}) do
+    if not seen[name] and dq.from and dq.to and (all or #(dq.quests or {}) > 0) then
+      seen[name] = true
+      out[#out + 1] = { name = name, from = dq.from, to = dq.to, dq = dq }
+    end
+  end
   table.sort(out, function(a, b) if a.from ~= b.from then return a.from < b.from end return a.name < b.name end)
   return out
 end
