@@ -66,14 +66,31 @@ local function backdrop(f, bg, edge, radius)
     f:SetBackdropColor(0, 0, 0, 0); f:SetBackdropBorderColor(edge[1], edge[2], edge[3], edge[4] or 1)
     return
   end
-  RG.Round(f, bg[1] * 0.4 + 0.035, bg[2] * 0.4 + 0.065, bg[3] * 0.4 + 0.095, bg[4] or 1, radius or 8)   -- deep ink whatever tint was asked for
+  -- a square brass tile, warm and dark whatever tint was asked for
+  f:SetBackdrop({ bgFile = WHITE8, edgeFile = WHITE8, edgeSize = 1, insets = { left = 1, right = 1, top = 1, bottom = 1 } })
+  f:SetBackdropColor(bg[1] * 0.4 + 0.07, bg[2] * 0.35 + 0.058, bg[3] * 0.3 + 0.04, bg[4] or 1)
+  f:SetBackdropBorderColor(0.4, 0.341, 0.224, 1)
 end
--- The window: a deep rounded panel.
--- fully opaque: at .97 a nameplate or unit name behind the window showed through as ghost text
-function RG.DialogBackdrop(f) RG.Round(f, 0.063, 0.11, 0.153, 1, 10) end
--- Window title, top left. (Returns nil for the old banner texture, then the text.)
+-- The window, as the main window is framed: near black, a 2 px gold edge, a thin line inside it and a gold stud in
+-- each corner. Fully opaque: at .97 a nameplate or unit name behind the window showed through as ghost text.
+local MEDIA = "Interface\\AddOns\\Waypath\\Media\\"
+function RG.DialogBackdrop(f)
+  if not f.SetBackdrop then Mixin(f, BackdropTemplateMixin) end
+  f:SetBackdrop({ bgFile = WHITE8, edgeFile = WHITE8, edgeSize = 2, insets = { left = 2, right = 2, top = 2, bottom = 2 } })
+  f:SetBackdropColor(0.067, 0.059, 0.043, 1); f:SetBackdropBorderColor(0.66, 0.52, 0.25, 1)
+  if rawget(f, "rgBrass") then return end
+  f.rgBrass = true
+  for _, c in ipairs({ { "TOPLEFT", 1, -1 }, { "TOPRIGHT", -1, -1 }, { "BOTTOMLEFT", 1, 1 }, { "BOTTOMRIGHT", -1, 1 } }) do
+    local d = f:CreateTexture(nil, "OVERLAY"); d:SetSize(10, 10); d:SetTexture(MEDIA .. "Disc"); d:SetVertexColor(0.86, 0.69, 0.36, 1)
+    d:SetPoint("CENTER", f, c[1], c[2], c[3])
+  end
+end
+-- Window title, top left, in the headings' face. (Returns nil for the old banner texture, then the text.)
+local TITLE_FONT = MEDIA .. "Fonts\\Cinzel-ExtraBold.ttf"
 function RG.DialogHeader(f, text)
-  local t = f:CreateFontString(nil, "OVERLAY"); RG.Font(t, "display", 17); t:SetPoint("TOPLEFT", 18, -14); t:SetText(text); t:SetTextColor(0.937, 0.902, 0.824)
+  local t = f:CreateFontString(nil, "OVERLAY")
+  if not t:SetFont(TITLE_FONT, 16, "") then RG.Font(t, "display", 17) end
+  t:SetPoint("TOPLEFT", 18, -14); t:SetText(text); t:SetTextColor(0.96, 0.82, 0.45)
   return nil, t
 end
 RG.Backdrop = backdrop
@@ -81,14 +98,15 @@ RG.Backdrop = backdrop
 -- One look for every Waypath+ window: the palette, a button and a close "×" (the main window, the gear panel, setup,
 -- the tour, the source window, the error log, trail import and the stat weights all use these).
 RG.THEME = {
-  bg = { 0.063, 0.11, 0.153, 0.97 }, raised = { 0.106, 0.165, 0.212, 1 }, edge = { 0.169, 0.227, 0.278, 1 },
-  text = { 0.937, 0.902, 0.824 }, dim = { 0.663, 0.624, 0.541 }, gold = RG.ACCENT,
+  bg = { 0.067, 0.059, 0.043, 1 }, raised = { 0.227, 0.153, 0.086, 1 }, edge = { 0.36, 0.25, 0.13, 1 },
+  line = { 0.54, 0.416, 0.227, 1 }, text = { 0.918, 0.82, 0.623 }, dim = { 0.663, 0.612, 0.502 }, gold = RG.ACCENT,
 }
 local TH = RG.THEME
 function RG.ThemeButton(parent, text, w, h, onClick)
   local b = CreateFrame("Button", nil, parent, "BackdropTemplate")
   b:SetSize(w or 110, h or 24)
-  RG.Round(b, TH.raised[1], TH.raised[2], TH.raised[3], 1, 7)
+  b:SetBackdrop({ bgFile = WHITE8, edgeFile = WHITE8, edgeSize = 1, insets = { left = 1, right = 1, top = 1, bottom = 1 } })
+  b:SetBackdropColor(TH.raised[1], TH.raised[2], TH.raised[3], 1); b:SetBackdropBorderColor(TH.line[1], TH.line[2], TH.line[3], 1)
   local l = b:CreateFontString(nil, "OVERLAY"); RG.Font(l, "medium", 12); l:SetPoint("CENTER", 0, 0); l:SetTextColor(TH.text[1], TH.text[2], TH.text[3])
   b:SetFontString(l); b.label = l
   local function paint(self, hover)
@@ -116,11 +134,13 @@ function RG.ThemeButton(parent, text, w, h, onClick)
   return b
 end
 function RG.ThemeClose(parent, onClick)
-  local b = CreateFrame("Button", nil, parent)
-  b:SetSize(24, 24); b:SetPoint("TOPRIGHT", -8, -8)
-  b.x = b:CreateFontString(nil, "OVERLAY"); RG.Font(b.x, "medium", 19); b.x:SetPoint("CENTER", 0, 1); b.x:SetText("\195\151"); b.x:SetTextColor(TH.dim[1], TH.dim[2], TH.dim[3])
-  b:SetScript("OnEnter", function(self) self.x:SetTextColor(TH.gold[1], TH.gold[2], TH.gold[3]) end)
-  b:SetScript("OnLeave", function(self) self.x:SetTextColor(TH.dim[1], TH.dim[2], TH.dim[3]) end)
+  local b = CreateFrame("Button", nil, parent, "BackdropTemplate")
+  b:SetSize(24, 22); b:SetPoint("TOPRIGHT", -9, -9)
+  b:SetBackdrop({ bgFile = WHITE8, edgeFile = WHITE8, edgeSize = 1, insets = { left = 1, right = 1, top = 1, bottom = 1 } })
+  b:SetBackdropColor(0.11, 0.098, 0.075, 1); b:SetBackdropBorderColor(TH.line[1], TH.line[2], TH.line[3], 1)
+  b.x = b:CreateFontString(nil, "OVERLAY"); RG.Font(b.x, "medium", 17); b.x:SetPoint("CENTER", 0, 1); b.x:SetText("\195\151"); b.x:SetTextColor(TH.text[1], TH.text[2], TH.text[3])
+  b:SetScript("OnEnter", function(self) self.x:SetTextColor(TH.gold[1], TH.gold[2], TH.gold[3]); self:SetBackdropBorderColor(TH.gold[1], TH.gold[2], TH.gold[3], 1) end)
+  b:SetScript("OnLeave", function(self) self.x:SetTextColor(TH.text[1], TH.text[2], TH.text[3]); self:SetBackdropBorderColor(TH.line[1], TH.line[2], TH.line[3], 1) end)
   b:SetScript("OnClick", onClick or function() parent:Hide() end)
   return b
 end
@@ -396,7 +416,7 @@ local TOUR = {
     .. GOLD .. "Shift-click|r skips one." },
   { "The window", "Open it from the tracker book, the minimap button or " .. GOLD .. "/wp|r.\n\n"
     .. "Route has every zone and step (with a search box), Gear guide and My gear compare items, Professions and Gold & AH help your trades. "
-    .. "The small buttons at the top turn the arrow, tracker and sounds on and off, and report a wrong step." },
+    .. "The search at the top finds anything. The small buttons at the bottom turn the arrow, tracker and sounds on and off, and report a wrong step." },
   { "One objective", "The arrow, the tracker's " .. GOLD .. "Now|r line and the " .. GOLD .. "Quest plan|r tab all follow the same thing: the best next stop for the quests in your log, with the others nearby bundled in. "
     .. GOLD .. "/wp next|r (or a key you bind) points the arrow at it, and skips to the next stop if it is already there. " .. GOLD .. "/wp near|r shows what is worth doing close by, " .. GOLD .. "/wp goto 45 60 Camp|r adds a goal of your own, " .. GOLD .. "/wp minimal|r keeps only the Now line." },
   { "Professions", "The " .. GOLD .. "Professions|r tab walks each profession from 1 to 300: the step you're on, its " .. GOLD .. "shopping list|r with costs "

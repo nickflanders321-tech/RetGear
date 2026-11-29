@@ -223,7 +223,7 @@ local function makePanel()
   panel.close = RG.ThemeClose(panel)
   panel.close:SetScript("OnClick", function() panel:Hide() end) -- closes it until the window opens again (Settings or /wp gearpanel turns it off for good)
   panel.sub = panel:CreateFontString(nil, "OVERLAY"); RG.Font(panel.sub, "regular", 11); panel.sub:SetPoint("TOPLEFT", panel.title, "BOTTOMLEFT", 0, -6)
-  panel.barBg = panel:CreateTexture(nil, "ARTWORK"); panel.barBg:SetPoint("TOPLEFT", panel.sub, "BOTTOMLEFT", 0, -5); panel.barBg:SetSize(224, 8); panel.barBg:SetColorTexture(0.169, 0.227, 0.278, 1)
+  panel.barBg = panel:CreateTexture(nil, "ARTWORK"); panel.barBg:SetPoint("TOPLEFT", panel.sub, "BOTTOMLEFT", 0, -5); panel.barBg:SetSize(224, 8); panel.barBg:SetColorTexture(0.17, 0.145, 0.1, 1)
   panel.bar = panel:CreateTexture(nil, "OVERLAY"); panel.bar:SetPoint("LEFT", panel.barBg, "LEFT"); panel.bar:SetHeight(8); panel.bar:SetColorTexture(0.31, 0.68, 0.48, 1)
   panel.rows = {}
   for i = 1, MAXROWS do
@@ -311,7 +311,7 @@ function RG.UpdateGearPanel()
     else r:Hide() end
   end
   panel.canExpand = #list > ROWS
-  if #list == 0 then panel.more:SetText(GREEN .. "Every slot is at its best for now.|r")
+  if #list == 0 then panel.more:SetText(GREEN .. "Nothing better now|r")
   elseif #list > ROWS then panel.more:SetText(GOLD .. (expanded and "Show fewer" or ("Show " .. (#list - ROWS) .. " more")) .. "|r")
   else panel.more:SetText("") end
   panel:SetHeight(64 + math.min(show, math.max(1, #list)) * 32 + 30)
@@ -432,11 +432,11 @@ local function makeEditor()
   ed.nl = ed:CreateFontString(nil, "OVERLAY"); RG.Font(ed.nl, "regular", 11); ed.nl:SetPoint("BOTTOMLEFT", ed.name, "TOPLEFT", -6, 2); ed.nl:SetText(GREY .. "Profile name|r")
   ed.msg = ed:CreateFontString(nil, "OVERLAY"); RG.Font(ed.msg, "regular", 11); ed.msg:SetPoint("BOTTOMLEFT", 16, 34); ed.msg:SetWidth(430); ed.msg:SetJustifyH("LEFT")
   local function btn(text, x, fn)
-    local b = RG.ThemeButton(ed); b:SetSize(104, 22); b:SetPoint("BOTTOMRIGHT", x, 10); b:SetText(text); b:SetScript("OnClick", fn); return b
+    local b = RG.ThemeButton(ed); b:SetSize(text == "Waypath+ default" and 132 or 104, 22); b:SetPoint("BOTTOMRIGHT", x, 10); b:SetText(text); b:SetScript("OnClick", fn); return b
   end
   btn("Close", -12, function() ed:Hide() end)
   btn("Waypath+ default", -120, function() RG.UseWeightProfile(nil); ed.box:SetText(weightText(RG.db.weights)); ed.name:SetText(""); ed.msg:SetText(GREEN .. "Back to Waypath+'s weights for your spec.|r") end)
-  btn("Save and use", -228, function()
+  btn("Save and use", -256, function()
     local text = ed.box:GetText()
     local pname, w, skipped = RG.ParsePawnScale(text)
     if not w then w = parseOwn(text) end
