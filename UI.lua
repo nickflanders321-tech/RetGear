@@ -607,22 +607,15 @@ local function renderGuide()
     end
   end
   -- one compact control line (the 2nd spec's own gear list is on its tab, next to this one)
+  if state.guideFav and RG.Pages then list = RG.Pages.guideFavourites() end
   table.insert(list, 1, { ctl = "view" })
   local off = 0
   for i, e in ipairs(list) do
     local r = getRow(i + off)
     if e.header then setHeader(r, e.header)
     elseif e.ctl == "view" then
-      setItem(r, nil, nil, GREY .. "View|r  " .. (state.bySlot and "slot by slot" or "by level") .. GREY .. "     ·     Source|r  " .. (state.src or "any"), "", "", "", nil, nil, true)
-      r.icon:SetTexture("Interface\\Icons\\INV_Misc_Note_01")
-      r.tip = "Click: switch between by level and slot by slot.\nRight-click: show only gear from one source (Dungeon, Quest, Vendor, Crafted, Rare mob, Chest, Reputation, BoE world drops, Drop)."
-      r.onClick = function() state.bySlot = not state.bySlot; scroll:SetVerticalScroll(0); RG.RefreshUINow() end
-      r.onRightClick = function()
-        local cur = 1
-        for i, v in ipairs(SRC_CYCLE) do if (v or nil) == state.src then cur = i end end
-        state.src = SRC_CYCLE[cur % #SRC_CYCLE + 1] or nil
-        scroll:SetVerticalScroll(0); RG.RefreshUINow()
-      end
+      -- the filters: source, favourites, and slot by slot
+      if RG.Pages then RG.Pages.guideChips(r) else setHeader(r, "Gear") end
     elseif e.more then
       setStep(r, "", GREY .. e.text .. "|r", false, e.more)
       r.iconBorder:Hide(); r.icon:Hide(); r.tip = nil
@@ -634,6 +627,7 @@ local function renderGuide()
       r.icon:SetTexture("Interface\\Icons\\INV_Misc_Note_01")
     else
       fillGuideItem(r, e.g, lvl)
+      if RG.Pages then RG.Pages.star(r, e.g.id) end
     end
   end
   return #list + off
@@ -678,6 +672,10 @@ RG.GearHowPill = gearHowPill
 -- (the raid gear section, RaidUI.lua, draws with these)
 RG.UIKit = { getRow = getRow, rows = rows, setItem = setItem, setHeader = setHeader, setBar = setBar, setStep = setStep, itemName = itemName,
   slotLabel = GUIDE_SLOT_LABEL, state = state, T = T, sz = sz, font = font, FONT_BODY = FONT_BODY, FONT_NUM = FONT_NUM, FONT_SEMI = FONT_SEMI, backdrop = backdrop }
+-- (and what UIParts.lua's custom rows need)
+RG.UIKit.hideAll, RG.UIKit.glow = hideAll, setGlow
+RG.UIKit.width = function() return CW end
+RG.UIKit.scrollTop = function() if scroll then scroll:SetVerticalScroll(0) end end
 local function renderGear()
   local n, total = 0, 0
   local hit, cap = RG.CurrentHit(), RG.db.hitCap
@@ -772,6 +770,7 @@ local function renderGear()
     end
     table.sort(ups, function(a, b) if a.now ~= b.now then return a.now end if (a.first or false) ~= (b.first or false) then return a.first or false end return a.d > b.d end)
   end
+  if RG.Pages then n = n + 1; setHeader(getRow(n), "Your slots"); n = RG.Pages.wear(n, ups) end
   local hasAH = RG.db.ahGear and next(RG.db.ahGear)
   n = n + 1; setHeader(getRow(n), "Gear check  ·  your best upgrades from every source" .. (loading > 0 and (GREY .. "   (" .. loading .. " items still loading)|r") or ""))
   if #ups == 0 then
@@ -982,6 +981,7 @@ local function renderProf()
     -- side professions (Cooking, Fishing, First Aid) always have their section: anyone can learn them
     if def and not (RG.db.profIgnore and RG.db.profIgnore[name]) and (known[name] or def.kind == "secondary" or (RG.Plans and RG.Plans(name))) then mine[#mine + 1] = name end
   end
+  if RG.Pages then n = RG.Pages.professions(n, known, PROF_ORDER) end
   local browsing = state.profSel and RG.PROFESSIONS[state.profSel] and state.profSel
   for _, m in ipairs(mine) do if m == browsing then browsing = nil end end
   RG.db.profOpen = RG.db.profOpen or {}
@@ -1401,6 +1401,7 @@ local function renderRoute()
   local mining = RG.Skill("Mining") or 0
   local n = 0
   if (state.search or "") == "" then n = nowRow(n) end
+  if RG.Pages then n = RG.Pages.route(n) end
   -- reminders (bags, hearth, trainer, repairs...): they left the tracker and live here now
   state.scRem = nil
   if (state.search or "") == "" and RG.Reminders then
@@ -1919,6 +1920,12 @@ local function renderGold()
   end
   local prof = RG.Professions()
   local tips = RG.GoldTips(state.goldAll)
+  state.goldList = tips
+  if state.showOn then
+    local found
+    for _, t in ipairs(tips) do if t.title == state.goldSel then found = true end end
+    if not found then state.goldSel = tips[1] and tips[1].title end
+  end
   local order, byCat = {}, {}
   for _, t in ipairs(tips) do
     if not byCat[t.cat] then byCat[t.cat] = {}; order[#order + 1] = t.cat end
@@ -1930,8 +1937,17 @@ local function renderGold()
       n = n + 1
       local missing = t.prof and not prof[t.prof]
       local right = missing and (GREY .. "needs " .. t.prof .. "|r") or ((t.from <= 1 and t.to >= 60) and "" or (GREY .. "levels " .. t.from .. "-" .. t.to .. "|r"))
-      setItem(getRow(n), nil, nil, (missing and GREY or "|cffffffff") .. t.title .. "|r", t.text, right, "", nil)
-      rows[n].icon:SetTexture(GOLD_ICON[cat] or (RG.PROFESSIONS[cat] and RG.PROFESSIONS[cat].icon) or "Interface\\Icons\\INV_Misc_Coin_02")
+      if state.showOn then
+        -- (one line each; the panel reads the one you pick)
+        local title = t.title
+        setStep(getRow(n), "", (missing and GREY or "|cffffffff") .. title .. "|r" .. (right ~= "" and ("   " .. right) or ""), false, nil)
+        rows[n].iconBorder:Hide(); rows[n].icon:Hide(); rows[n].tip = nil
+        rows[n].onClick = function() state.goldSel = title; RG.RefreshUI() end
+        if state.goldSel == title then setGlow(rows[n], true) end
+      else
+        setItem(getRow(n), nil, nil, (missing and GREY or "|cffffffff") .. t.title .. "|r", t.text, right, "", nil)
+        rows[n].icon:SetTexture(GOLD_ICON[cat] or (RG.PROFESSIONS[cat] and RG.PROFESSIONS[cat].icon) or "Interface\\Icons\\INV_Misc_Coin_02")
+      end
       if t.ids and not missing then
         -- the tip's items, only once the AH has a price for them (otherwise they'd only repeat "no price yet")
         for _, id in ipairs(t.ids) do
@@ -1989,30 +2005,9 @@ local function renderSpec()
   local cur = RG.SecondSpec and RG.SecondSpec()
   local sure = RG.MainSpecChosen and RG.MainSpecChosen()
   n = n + 1; setHeader(getRow(n), "Your main spec  ·  the one you level as" .. (sure and "" or "  ·  not confirmed yet"))
-  for _, s in ipairs(list) do
-    n = n + 1
-    local isMain = RG.IsMainSpec and RG.IsMainSpec(s)
-    local pill = isMain and (sure and (GREEN .. "Your main spec|r") or (GOLD .. "Assumed: click to confirm|r")) or (GOLD .. "Level as this|r")
-    setItem(getRow(n), nil, nil, (isMain and "|cffffffff" or "|cffd8d0c0") .. s.name .. "|r  " .. (KIND_COLOR[s.kind] or "") .. s.role .. "|r",
-      GREY .. s.stats .. "|r", pill, "", isMain and sure and "green" or nil)
-    specIcon(rows[n], s)
-    rows[n].onClick = function() RG.SetMainSpec(s.key) end
-  end
+  n = RG.Pages.specCards(n, list, "main")
   n = n + 1; setHeader(getRow(n), "Pick your 2nd spec  ·  click one")
-  for _, s in ipairs(list) do
-    n = n + 1
-    local chosen = cur and cur.key == s.key
-    local isMain = RG.IsMainSpec and RG.IsMainSpec(s)
-    local pill
-    if chosen and isMain then pill = GOLD .. "You level as this|r"
-    elseif chosen then pill = GREEN .. "Your 2nd spec|r"
-    elseif isMain then pill = GREY .. "Your main spec|r"
-    else pill = GOLD .. "Choose|r" end
-    setItem(getRow(n), nil, nil, (chosen and "|cffffffff" or "|cffd8d0c0") .. s.name .. "|r  " .. (KIND_COLOR[s.kind] or "") .. s.role .. "|r",
-      GREY .. s.stats .. "|r", pill, "", chosen and "green" or nil)
-    specIcon(rows[n], s)
-    rows[n].onClick = function() if isMain then RG.Print(s.name .. " is your main spec. Pick a different spec for your second set.") else RG.SetSecondSpec(s.key) end end
-  end
+  n = RG.Pages.specCards(n, list, "second")
   if not cur then
     n = n + 1
     setItem(getRow(n), nil, nil, GREY .. "No 2nd spec yet|r", GREY .. "Pick one above: Waypath+ then collects gear for it, never sells it, and swaps it on when you change spec. Dual spec unlocks at level " .. (RG.DUAL_SPEC_LEVEL or 40) .. ".|r", "", "", nil, nil, true)
@@ -2059,10 +2054,12 @@ local function renderHeal()
   local n = 0
   local s = RG.SecondSpec and RG.SecondSpec()
   if not s or RG.IsMainSpec(s) then
+    -- the choice is made right here: pick one and its list appears
+    n = n + 1; setHeader(getRow(n), (s and (s.name .. " is your leveling spec") or "Pick your 2nd spec") .. "  ·  choose another to collect for")
+    n = RG.Pages.specCards(n, RG.SpecList and RG.SpecList() or {}, "second")
     n = n + 1
-    setItem(getRow(n), nil, nil, GOLD .. (s and (s.name .. " is your leveling spec") or "Pick a 2nd spec first") .. "|r", GREY .. "Choose any other spec of your class on the Spec page: this page then lists the gear to start collecting for it.|r", GOLD .. "Choose|r", "", "gold")
-    rows[n].icon:SetTexture("Interface\\Icons\\INV_Misc_QuestionMark")
-    rows[n].onClick = function() state.tab = "spec"; RG.RefreshUINow() end
+    setStep(getRow(n), "", GREY .. "Waypath+ then lists the gear to start collecting, slot by slot, and never sells it.|r", false, nil)
+    rows[n].iconBorder:Hide(); rows[n].icon:Hide(); rows[n].tip = nil
     return n
   end
   local lvl = UnitLevel("player")
@@ -2337,7 +2334,9 @@ local function renderFlights()
     local hay = (e.node .. " " .. e.zone .. " " .. (e.npc or "")):lower()
     if sq == "" or hay:find(sq, 1, true) then
       hits = hits + 1
-      if e.known == true then learned[#learned + 1] = e else todo[#todo + 1] = e end
+      if sq ~= "" or not RG.Pages or RG.Pages.flightKeep(e) then
+        if e.known == true then learned[#learned + 1] = e else todo[#todo + 1] = e end
+      end
     end
   end
   local function row(e)
@@ -2347,13 +2346,18 @@ local function renderFlights()
     local right2 = e.dist and (e.dist >= 1000 and string.format("%.1f km", e.dist / 1000) or string.format("%d yd", e.dist)) or ""
     setItem(r, nil, nil, "|cffffffff" .. e.node .. "|r", e.zone .. GREY .. "  ·  " .. (e.npc or "") .. "  ·  " .. string.format("%.0f, %.0f", e.x, e.y) .. "|r", status, right2, e.known == false and "gold" or nil)
     r.icon:SetTexture("Interface\\Icons\\Ability_Mount_Gryphon_01")
-    local wp = e.wp
-    r.onClick = function() RG.Follow(wp) end
+    local wp, node = e.wp, e.node
+    if RG.IsFav and RG.IsFav("flight", node) then r.title:SetText("|cffffd24a* |r" .. (r.title:GetText() or "")) end
+    if state.showOn then r.onClick = function() state.flightSel = node; RG.RefreshUI() end
+    else r.onClick = function() RG.Follow(wp) end end
+    if state.showOn and RG.Pages and RG.Pages.flightPicked(list) == e then setGlow(r, true) end
     r.onDoubleClick = RG.ArrowFn(wp)
     r.onRightClick = function() RG.PinWaypoint(wp) end
     r.tip = "Click to be guided to " .. e.node .. " (map pin and arrow). Right-click to pin only."
   end
   if hits == 0 then n = n + 1; setHeader(getRow(n), sq ~= "" and ("No flight path matches \"" .. state.search .. "\"") or "No flight path data") return n end
+  if sq == "" and RG.Pages then n = RG.Pages.flights(n, list) end
+  if #todo == 0 and #learned == 0 then n = n + 1; setHeader(getRow(n), "No flight path in this filter") end
   local unknown = false
   for _, e in ipairs(todo) do if e.known == nil then unknown = true end end
   if #todo > 0 then
@@ -2379,6 +2383,7 @@ local function renderDungeons()
   if not (RG.PrepPlan and RG.PrepDungeon) then return n end
   local cur = RG.PrepDungeon()
   if RG.UIDungeonTheme then RG.UIDungeonTheme(cur) end
+  if RG.Pages then n = RG.Pages.dungeons(n, cur) end
   local following = RG.TrackerView and RG.TrackerView() == "dungeon"
   local pl = RG.PrepPlan(cur)
   local QI = { have = "Interface\\GossipFrame\\ActiveQuestIcon", ready = "Interface\\GossipFrame\\ActiveQuestIcon", pickup = "Interface\\GossipFrame\\AvailableQuestIcon" }
@@ -2442,24 +2447,6 @@ local function renderDungeons()
   if pl.total == 0 then
     n = n + 1; setStep(getRow(n), "", GREY .. "Nothing left to collect for " .. tostring(cur or "this dungeon") .. ". Pick another dungeon below.|r", false, nil)
     rows[n].iconBorder:Hide(); rows[n].icon:Hide(); rows[n].tip = nil
-  end
-  -- the other dungeons near your level
-  local others = {}
-  for _, d in ipairs(RG.PrepDungeons()) do
-    if d.name ~= cur and d.to >= lvl - 8 and d.from <= lvl + 12 then others[#others + 1] = d end
-  end
-  if #others > 0 then
-    n = n + 1; setHeader(getRow(n), "Other dungeons  ·  " .. #others)
-    for _, d in ipairs(others) do
-      local p2 = RG.PrepPlan(d.name)
-      n = n + 1
-      local r = getRow(n)
-      setItem(r, nil, nil, "|cffffffff" .. d.name .. "|r", GREY .. "levels " .. d.from .. "-" .. d.to .. "  ·  " .. RG.PrepSummary(p2) .. "|r", "", "")
-      r.icon:SetTexture(136058)
-      r.onClick = function() RG.db.prepDungeon = d.name; if RG.PrepForget then RG.PrepForget() end; if RG.RouteChanged then RG.RouteChanged() end; RG.RefreshUI() end
-      r.tip = "Prepare for " .. d.name .. " instead."
-    end
-    RG.PrepForget()
   end
   return n
 end
@@ -2578,6 +2565,7 @@ local function renderPlan()
   local plan = RG.GuidePlan and RG.GuidePlan() or { stops = {}, elsewhere = 0 }
   local stops = plan.stops or {}
   if #stops > 0 then
+    if RG.Pages then n = RG.Pages.planMap(n) end
     local mins = plan.eta and math.max(1, math.floor(plan.eta / 60 + 0.5))
     n = n + 1; setHeader(getRow(n), "Your trip  ·  " .. #stops .. " stop" .. (#stops > 1 and "s" or "") .. (mins and ("  ·  about " .. mins .. " min on foot") or ""))
     for i, st in ipairs(stops) do
@@ -2593,9 +2581,12 @@ local function renderPlan()
       local title = RG.StopText and RG.StopText(st) or it.title
       setStep(r, tostring(i), (cur and GOLD or "|cffffffff") .. title .. "|r"
         .. (st.dist and (GREY .. "  ·  +" .. RG.FormatYards(math.floor(st.dist)) .. "|r") or "") .. (tag and ("  " .. col .. tag .. "|r") or ""), false, nil)
-      if cur then setGlow(r, true) end
       local wp = st.wp
-      r.onClick = function() RG.Follow(wp) end
+      local at = i
+      local read = state.showOn and RG.Pages and select(2, RG.Pages.planPicked()) == i
+      if cur or read then setGlow(r, true) end
+      if state.showOn then r.onClick = function() state.planSel = at; RG.RefreshUI() end
+      else r.onClick = function() RG.Follow(wp) end end
       r.onDoubleClick = RG.ArrowFn(wp)
       r.onRightClick = function() RG.SkipStop(st); RG.SyncObjective(RG.Objective(true)); RG.RefreshUI(); RG.RefreshTracker() end
       r.tip = "|cffffffff" .. title .. "|r" .. (#rest > 0 and ("\nAlso here: " .. table.concat(rest, ", ")) or ((it.act == "doing" and ("\nQuest: " .. it.title)) or ""))
@@ -2687,6 +2678,7 @@ local function renderFish()
   for _, r in ipairs(RG.FISH_RANKS) do if fmax >= r.max then rankName = r.name end end
   n = n + 1; setBar(getRow(n), "Fishing  ·  " .. rankName, fsk, math.max(fmax, 1), T.blue or T.gold, p.Fishing and (fsk .. " / " .. fmax) or "learn it from a trainer")
   n = n + 1; setBar(getRow(n), "Cooking", csk, math.max(cmax, 1), T.gold, p.Cooking and (csk .. " / " .. cmax) or "learn it from a trainer")
+  if RG.Pages then n = RG.Pages.fishMap(n) end
   -- right now
   n = n + 1; setHeader(getRow(n), "Right now")
   local nextR, st = RG.FishNextRank()
@@ -3747,6 +3739,7 @@ end
 -- Window
 -- ---------------------------------------------------------------------------
 local function renderCards()
+  if RG.Pages then return RG.Pages.cardsHome(0) end
   local n = 0
   local a, own, total, prints = { coins = 0 }, 0, 0, 0
   if RG.ArcadeStats then a, own, total, prints = RG.ArcadeStats() end
@@ -4320,6 +4313,7 @@ function RG.RefreshUINow()
   if frame.onlyUp then frame.onlyUp:SetShown(state.tab == "guide") end
   frame.near:SetChecked(state.near); frame.onlyUp:SetChecked(state.onlyUp)
   if state.searchFor ~= state.tab then
+    state.edit = nil
     state.searchFor = state.tab; state.search = ""
     if frame.search then frame.search:SetText("") end
   end
@@ -4396,6 +4390,7 @@ function RG.RefreshUINow()
     fillShowcase(state.showOn and SHOWCASE[state.tab] and SHOWCASE[state.tab]() or nil)
     fillActions(ACTIONS[state.tab] and ACTIONS[state.tab]() or nil)
   end)
+  if RG.Pages then pcall(RG.Pages.bubbles, frame, state.tab) end
   if not okS then
     if frame.show then frame.show:Hide(); frame.show2:Hide() end
     if frame.acts then frame.acts:Hide() end
@@ -4750,7 +4745,7 @@ local function build()
     g:SetAutoFocus(false)
     g.hint = g:CreateFontString(nil, "OVERLAY"); font(g.hint, FONT_BODY, 12.5); g.hint:SetTextColor(unpack(T.dim))
     g.hint:SetPoint("LEFT", 10, 0); g.hint:SetPoint("RIGHT", -8, 0); g.hint:SetJustifyH("LEFT"); g.hint:SetWordWrap(false)
-    g.hint:SetText("Search quests, zones, dungeons, cards and settings")
+    g.hint:SetText("Search quests, zones, dungeons, gear, cards and settings")
     RG.AttachSearch(frame, g)
   end
 
@@ -4788,6 +4783,7 @@ end
 
 -- the window's own font, at a size, for the files that add to it (UISearch.lua)
 function RG.UIFont(fs, size) font(fs, FONT_BODY, size) end
+function RG.UIFontHead(fs, size) font(fs, FONT_HEAD, size) end
 -- for the search (UISearch.lua): every page by its tab, and filling a page's own search box
 function RG.UIPages()
   local out = {}
@@ -5073,6 +5069,73 @@ ACTIONS.attune = function()
     list[#list + 1] = { "Share with party", function() RG.ShareQuest(q.id) end, "Offer this quest to your party." }
   end
   return list
+end
+
+-- Journey > Quest plan: the stop picked on the map or in the list
+SHOWCASE.plan = function()
+  if not RG.Pages then return nil end
+  local st, i, stops = RG.Pages.planPicked()
+  if not st then return { icon = 134269, title = "NOTHING PLANNED", sub = "Accept a quest and Waypath+ plans the trip." } end
+  local obj = RG.Objective and RG.Objective()
+  local spec = { icon = ACT_ICON[st.items[1].act] or ACT_ICON.route, flat = true, titleFont = "body", title = tostring((st.wp and st.wp[4]) or st.items[1].title),
+    sub = (obj and obj.stop == st) and "You are heading here" or "A stop on your trip" }
+  local function go(k) return stops[k] and function() state.planSel = k; RG.RefreshUI() end or nil end
+  if #stops > 1 then spec.nav = { label = i .. " of " .. #stops, prev = go(i - 1), next = go(i + 1) } end
+  spec.stats = { { "Stop", tostring(i) }, { "Quests", tostring(#st.items) }, { "Away", st.dist and RG.FormatYards(math.floor(st.dist)) or "?" } }
+  local lines = {}
+  for k, it in ipairs(st.items) do
+    if k > 7 then lines[#lines + 1] = { text = GREY .. "and " .. (#st.items - 7) .. " more|r" } break end
+    lines[#lines + 1] = { text = (RG.StopText and RG.StopText({ items = { it } }, true)) or it.title, dot = "ring" }
+  end
+  spec.label, spec.lines = "Here", lines
+  return spec
+end
+ACTIONS.plan = function()
+  if not RG.Pages then return nil end
+  local st = RG.Pages.planPicked()
+  local wp = st and st.wp
+  return {
+    { "Follow the arrow", function() if wp then RG.Follow(wp) end end, wp and ("To " .. tostring(wp[4]) .. ".") or nil, off = not wp },
+    { "Pin on the map", function() if wp then RG.PinWaypoint(wp) end end, nil, off = not wp },
+    { "Skip for 10 minutes", function()
+      if not st then return end
+      RG.SkipStop(st); state.planSel = nil; RG.SyncObjective(RG.Objective(true)); RG.RefreshUI(); RG.RefreshTracker()
+    end, "Leave this stop out of the plan for a while.", off = not st },
+  }
+end
+-- Journey > Flight paths: the flight master picked
+SHOWCASE.flights = function()
+  if not (RG.Pages and RG.FlightList) then return nil end
+  local e = RG.Pages.flightPicked(RG.FlightList())
+  if not e then return { icon = "Interface\\Icons\\Ability_Mount_Gryphon_01", title = "NO FLIGHT PATHS", sub = "No flight path data here." } end
+  local spec = { icon = "Interface\\Icons\\Ability_Mount_Gryphon_01", title = e.node, titleFont = "body",
+    sub = tostring(e.zone) .. "  ·  " .. (e.known == true and "learned" or (e.known == false and "not learned" or "not checked yet")) }
+  spec.stats = { { "Away", e.dist and (e.dist >= 1000 and string.format("%.1f km", e.dist / 1000) or string.format("%d yd", e.dist)) or "?" },
+    { "X", string.format("%.0f", e.x or 0) }, { "Y", string.format("%.0f", e.y or 0) } }
+  local lines = { { text = "Flight master: " .. tostring(e.npc or "?") } }
+  if e.known ~= true then lines[#lines + 1] = { text = GREY .. "Talk to them once: Waypath+ ticks it off.|r" } end
+  spec.label, spec.lines = "About it", lines
+  return spec
+end
+ACTIONS.flights = function()
+  if not (RG.Pages and RG.FlightList) then return nil end
+  local e = RG.Pages.flightPicked(RG.FlightList())
+  local wp = e and e.wp
+  return {
+    { "Guide me there", function() if wp then RG.Follow(wp) end end, "A map pin and the arrow.", off = not wp },
+    { "Pin on the map", function() if wp then RG.PinWaypoint(wp) end end, nil, off = not wp },
+    { e and RG.IsFav("flight", e.node) and "Unfavourite" or "Favourite", function() if e then RG.ToggleFav("flight", e.node); RG.RefreshUI() end end, "Favourites have their own filter.", off = not e },
+  }
+end
+-- Professions > Gold tips: the tip picked
+SHOWCASE.gold = function()
+  for _, t in ipairs(state.goldList or {}) do
+    if t.title == state.goldSel then
+      return { icon = GOLD_ICON[t.cat] or "Interface\\Icons\\INV_Misc_Coin_02", title = t.title, titleFont = "body",
+        sub = (t.cat == "Forever" and "New in WoW Forever" or t.cat) .. ((t.from <= 1 and t.to >= 60) and "" or ("  ·  levels " .. t.from .. "-" .. t.to)),
+        label = "The tip", lines = { { text = t.text } } }
+    end
+  end
 end
 
 -- the profession the panel shows: the one you picked (a click in its list), else the first you're levelling

@@ -1,14 +1,14 @@
 local _, RG = ...
--- One search for everything, in the main window's top bar: pages, settings, dungeons, zones, flight paths, quests and
--- the cards you own. Each result says what it is and where it lives; a click (or Enter, for the first) goes there.
+-- One search for everything, in the main window's top bar: pages, settings, dungeons, zones, flight paths, quests,
+-- gear and the cards you own. Each result says what it is and where it lives; a click (or Enter, for the first) goes there.
 
 local MAX = 8
 local KIND = {   -- the letter in front of a result, and its colour
   page = { "P", { 0.95, 0.84, 0.55 } }, setting = { "S", { 0.71, 0.68, 0.6 } }, dungeon = { "D", { 0.6, 0.8, 1 } },
   zone = { "Z", { 0.56, 0.88, 0.6 } }, flight = { "F", { 0.56, 0.88, 0.6 } }, quest = { "Q", { 1, 0.82, 0.2 } },
-  card = { "C", { 0.85, 0.7, 1 } },
+  card = { "C", { 0.85, 0.7, 1 } }, item = { "I", { 0.55, 0.78, 1 } },
 }
-local ORDER = { "page", "dungeon", "zone", "quest", "card", "flight", "setting" }
+local ORDER = { "page", "dungeon", "zone", "quest", "item", "card", "flight", "setting" }
 
 local function plain(s) return (tostring(s or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
 -- 0 when the name starts with what you typed, 1 when a word in it does, 2 anywhere else, nil when it isn't there
@@ -98,6 +98,20 @@ function SOURCES.quest(add)
       add(d.n, "Quest  ·  from " .. tostring(wp[4]) .. (zone and (", " .. zone) or ""), function()
         RG.PinWaypoint(wp)
       end, nil, id)
+    end
+  end
+end
+function SOURCES.item(add)
+  local seen = {}
+  for _, g in ipairs(RG.GUIDE or {}) do
+    local name = g.id and not g.tip and (g.name or (GetItemInfo and GetItemInfo(g.id)))
+    if name and not seen[g.id] then
+      seen[g.id] = true
+      local entry = g
+      local from = (g.how and (g.how .. ": ") or "") .. tostring(g.src or "")
+      add(name, "Gear  ·  level " .. tostring(g.lvl or "?") .. (from ~= "" and ("  ·  " .. from) or ""), function()
+        if RG.ShowItemSource then RG.ShowItemSource(entry) end
+      end, nil, g.id)
     end
   end
 end

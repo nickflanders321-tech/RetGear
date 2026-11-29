@@ -1,0 +1,389 @@
+local _, RG = ...
+-- Pieces the main window's pages are built from, beyond its rows: a row of filter chips, a grid of picture cards (with
+-- favourites and an edit mode) and a zone map with numbered pins. Each fills one row of the page's list; UI.lua hands
+-- them its row (RG.UIKit). Also what the pages remember: favourites, hidden cards and the order you put cards in.
+
+local WHITE = "Interface\\Buttons\\WHITE8X8"
+local MEDIA = "Interface\\AddOns\\Waypath\\Media\\"
+local floor, ceil, max, min = math.floor, math.ceil, math.max, math.min
+
+local function kit() return RG.UIKit end
+local function sz(n) return kit().sz(n) end
+local function face(fs, size, head) if head and RG.UIFontHead then RG.UIFontHead(fs, size) else RG.UIFont(fs, size) end end
+local function box(f, bg, edge)
+  if not f.rgBoxed then
+    f:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1, insets = { left = 1, right = 1, top = 1, bottom = 1 } })
+    f.rgBoxed = true
+  end
+  f:SetBackdropColor(bg[1], bg[2], bg[3], bg[4] or 1); f:SetBackdropBorderColor(edge[1], edge[2], edge[3], edge[4] or 1)
+end
+local function tip(self)
+  if not self.tip then return end
+  GameTooltip:SetOwner(self, "ANCHOR_RIGHT"); GameTooltip:SetText(self.tip, 1, 1, 1, 1, true); GameTooltip:Show()
+end
+local function tipOff() GameTooltip:Hide() end
+
+-- ---------------------------------------------------------------------------
+-- What is remembered
+-- ---------------------------------------------------------------------------
+local function bucket(name, kind)
+  RG.db[name] = RG.db[name] or {}
+  RG.db[name][kind] = RG.db[name][kind] or {}
+  return RG.db[name][kind]
+end
+function RG.IsFav(kind, key) local f = RG.db and RG.db.fav; return f and f[kind] and f[kind][key] and true or false end
+function RG.ToggleFav(kind, key)
+  local b = bucket("fav", kind)
+  b[key] = not b[key] or nil
+  return b[key] and true or false
+end
+function RG.FavCount(kind) local f = RG.db and RG.db.fav; local n = 0; for _ in pairs(f and f[kind] or {}) do n = n + 1 end return n end
+function RG.IsHiddenCard(kind, key) local h = RG.db and RG.db.hiddenCards; return h and h[kind] and h[kind][key] and true or false end
+function RG.ToggleHiddenCard(kind, key) local b = bucket("hiddenCards", kind); b[key] = not b[key] or nil end
+function RG.ResetCards(kind)
+  if RG.db.hiddenCards then RG.db.hiddenCards[kind] = nil end
+  if RG.db.cardOrder then RG.db.cardOrder[kind] = nil end
+end
+--- A grid's cards in the order you've put them (the ones you haven't moved keep their own order, after them), and,
+--- outside edit mode, without the ones you've hidden. Each card needs a key.
+function RG.ArrangeCards(kind, cards, editing)
+  local order = RG.db.cardOrder and RG.db.cardOrder[kind]
+  local rank = {}
+  for i, k in ipairs(order or {}) do rank[k] = i end
+  local list = {}
+  for i, c in ipairs(cards) do
+    if editing or not RG.IsHiddenCard(kind, c.key) then list[#list + 1] = { c = c, at = rank[c.key] or (10000 + i) } end
+  end
+  table.sort(list, function(a, b) return a.at < b.at end)
+  local out = {}
+  for i, e in ipairs(list) do out[i] = e.c end
+  return out
+end
+--- Move a card one place earlier in a grid (`shown` is the grid as it's arranged now).
+function RG.MoveCard(kind, shown, key)
+  RG.db.cardOrder = RG.db.cardOrder or {}
+  local order = {}
+  for i, c in ipairs(shown) do order[i] = c.key end
+  for i = 2, #order do
+    if order[i] == key then order[i], order[i - 1] = order[i - 1], order[i] break end
+  end
+  RG.db.cardOrder[kind] = order
+end
+
+-- ---------------------------------------------------------------------------
+-- A place's picture: the card game's painting of it, or its loading screen (dungeons)
+-- ---------------------------------------------------------------------------
+function RG.PlaceArt(name)
+  local e = name and RG.ARCADE_PLACE and RG.ARCADE_PLACE[name]
+  if e then
+    local col, row = e[2] % 8, floor(e[2] / 8)
+    return MEDIA .. "Arcade\\Places" .. e[1], col * 120 / 1024, (col + 1) * 120 / 1024, row * 84 / 1024, (row + 1) * 84 / 1024
+  end
+  local s = name and RG.ARCADE_PLACE_FILE and RG.ARCADE_PLACE_FILE[name]
+  if s then
+    if s[2] == 1 then return s[1], 0.178, 0.822, 0.22, 1 end
+    return s[1], 0.071, 0.929, 0.22, 1
+  end
+end
+-- the middle band of a picture, cut to the shape it's shown in (never stretched)
+local function crop(tex, l, r, t, b, picRatio, w, h)
+  local want = w / max(1, h)
+  if want > picRatio then
+    local keep = picRatio / want; local mid, half = (t + b) / 2, (b - t) * keep / 2
+    t, b = mid - half, mid + half
+  else
+    local keep = want / picRatio; local mid, half = (l + r) / 2, (r - l) * keep / 2
+    l, r = mid - half, mid + half
+  end
+  tex:SetTexCoord(l, r, t, b)
+end
+
+-- ---------------------------------------------------------------------------
+-- A custom row: nothing of the usual row shows, only its own container
+-- ---------------------------------------------------------------------------
+local function custom(r, key)
+  kit().hideAll(r)
+  r.itemID, r.link, r.kind = nil, nil, "custom"
+  r:SetBackdrop(nil); r.hl:Hide(); kit().glow(r, false)
+  r.ctl = rawget(r, "ctl") or {}
+  local c = r.ctl[key]
+  if not c then
+    c = CreateFrame("Frame", nil, r)
+    c.items = {}
+    r.ctl[key] = c
+  end
+  c:ClearAllPoints(); c:SetPoint("TOPLEFT", r, "TOPLEFT", 0, 0); c:SetPoint("BOTTOMRIGHT", r, "BOTTOMRIGHT", 0, 0)
+  for _, i in ipairs(c.items) do i:Hide() end
+  c:Show()
+  return c
+end
+
+-- ---------------------------------------------------------------------------
+-- Filter chips: { { label, on = true, fn, tip }, ... }; they wrap onto more lines when they need to
+-- ---------------------------------------------------------------------------
+function RG.UIChips(r, chips)
+  local c = custom(r, "chips")
+  local T, W = kit().T, kit().width()
+  local h = max(24, sz(22))
+  local x, y = 0, 0
+  for i, e in ipairs(chips) do
+    local b = c.items[i]
+    if not b then
+      b = CreateFrame("Button", nil, c, "BackdropTemplate")
+      b.t = b:CreateFontString(nil, "OVERLAY"); b.t:SetPoint("CENTER", 0, 0)
+      local hl = b:CreateTexture(nil, "HIGHLIGHT"); hl:SetPoint("TOPLEFT", 1, -1); hl:SetPoint("BOTTOMRIGHT", -1, 1); hl:SetColorTexture(1, 1, 1, 0.07)
+      b:SetScript("OnClick", function(self) if self.fn then self.fn() end end)
+      b:SetScript("OnEnter", tip); b:SetScript("OnLeave", tipOff)
+      c.items[i] = b
+    end
+    face(b.t, sz(11.5)); b.t:SetText(e[1])
+    local w = ceil(b.t:GetStringWidth() or 40) + 22
+    if x > 0 and x + w > W then x, y = 0, y + h + 5 end
+    b:SetSize(w, h); b:ClearAllPoints(); b:SetPoint("TOPLEFT", c, "TOPLEFT", x, -y)
+    box(b, e.on and T.pick or T.panel, e.on and T.gold or { 0.3, 0.26, 0.18, 1 })
+    local tc = e.on and T.title or T.text
+    b.t:SetTextColor(tc[1], tc[2], tc[3], 1)
+    b.fn, b.tip, b.label = e.fn, e.tip, e[1]
+    b:Show()
+    x = x + w + 6
+  end
+  r.h = y + h
+  r:Show()
+  return r
+end
+
+-- ---------------------------------------------------------------------------
+-- Picture cards. card = { key, title, sub, right, tag, tagColor, art = { texture, l, r, t, b }, ratio, tint,
+--   fn, rightFn, tip, picked, dim, kind (for favourites), edit = "hide" | "move" | nil }
+-- ---------------------------------------------------------------------------
+local function newCard(c)
+  local b = CreateFrame("Button", nil, c, "BackdropTemplate")
+  b:RegisterForClicks("AnyUp")
+  b.art = b:CreateTexture(nil, "ARTWORK"); b.art:SetPoint("TOPLEFT", 1, -1); b.art:SetPoint("BOTTOMRIGHT", -1, 1)
+  b.top = b:CreateTexture(nil, "ARTWORK", nil, 2); b.top:SetPoint("TOPLEFT", 1, -1); b.top:SetPoint("TOPRIGHT", -1, -1); b.top:SetColorTexture(0.03, 0.025, 0.018, 0.74)
+  b.bot = b:CreateTexture(nil, "ARTWORK", nil, 2); b.bot:SetPoint("BOTTOMLEFT", 1, 1); b.bot:SetPoint("BOTTOMRIGHT", -1, 1); b.bot:SetColorTexture(0.03, 0.025, 0.018, 0.84)
+  b.title = b:CreateFontString(nil, "OVERLAY"); b.right = b:CreateFontString(nil, "OVERLAY")
+  b.sub = b:CreateFontString(nil, "OVERLAY"); b.tag = b:CreateFontString(nil, "OVERLAY")
+  local hl = b:CreateTexture(nil, "HIGHLIGHT"); hl:SetPoint("TOPLEFT", 1, -1); hl:SetPoint("BOTTOMRIGHT", -1, 1); hl:SetColorTexture(1, 0.92, 0.65, 0.09)
+  b:SetScript("OnClick", function(self, button)
+    if button == "RightButton" then if self.rightFn then self.rightFn(self) end
+    elseif self.fn then self.fn(self) end
+  end)
+  b:SetScript("OnEnter", tip); b:SetScript("OnLeave", tipOff)
+  return b
+end
+function RG.UICards(r, cards, cols, height)
+  local c = custom(r, "cards")
+  local T, W = kit().T, kit().width()
+  local gap = 8
+  -- fewer columns when the cards would be too narrow to read
+  while cols > 1 and (W - gap * (cols - 1)) / cols < 150 do cols = cols - 1 end
+  local w = floor((W - gap * (cols - 1)) / cols)
+  local h = height or sz(86)
+  for i, d in ipairs(cards) do
+    local b = c.items[i]
+    if not b then b = newCard(c); c.items[i] = b end
+    local col, row = (i - 1) % cols, floor((i - 1) / cols)
+    b:SetSize(w, h); b:ClearAllPoints(); b:SetPoint("TOPLEFT", c, "TOPLEFT", col * (w + gap), -row * (h + gap))
+    local tint = d.tint or { 0.14, 0.115, 0.075 }
+    box(b, { tint[1], tint[2], tint[3], 1 }, d.picked and T.gold or { 0.42, 0.33, 0.17, 1 })
+    if d.art and d.art[1] then
+      b.art:SetTexture(d.art[1])
+      crop(b.art, d.art[2] or 0, d.art[3] or 1, d.art[4] or 0, d.art[5] or 1, d.ratio or 1.43, w - 2, h - 2)
+      local dim = d.dim and 0.35 or 0.9
+      b.art:SetVertexColor(dim, dim, dim, 1); b.art:Show()
+    else b.art:Hide() end
+    face(b.title, sz(11.5), true); face(b.right, sz(10.5)); face(b.sub, sz(10.5)); face(b.tag, sz(10.5))
+    local star = d.kind and RG.IsFav(d.kind, d.key)
+    b.right:SetText(d.right or ""); b.right:ClearAllPoints(); b.right:SetPoint("TOPRIGHT", -8, -7)
+    b.right:SetTextColor(0.9, 0.85, 0.72, 1)
+    b.title:SetText((star and "|cffffd24a* |r" or "") .. (d.title or "")); b.title:ClearAllPoints()
+    b.title:SetPoint("TOPLEFT", 8, -6); b.title:SetWidth(max(40, w - 20 - ((d.right and d.right ~= "") and (b.right:GetStringWidth() + 8) or 0)))
+    b.title:SetJustifyH("LEFT"); b.title:SetWordWrap(false)
+    b.title:SetTextColor(T.title[1], T.title[2], T.title[3], 1)
+    -- (the dark strips behind the words are for pictures; a plain card needs none)
+    b.top:SetHeight(sz(22)); b.top:SetShown(d.art and d.art[1] and true or false)
+    local tag = d.edit == "hide" and (RG.IsHiddenCard(d.editKind, d.key) and "show  +" or "hide  x") or (d.edit == "move" and "move earlier  <") or d.tag
+    local tc = d.edit and { 0.62, 0.82, 1 } or d.tagColor or { 0.9, 0.85, 0.72 }
+    b.tag:SetText(tag or ""); b.tag:ClearAllPoints(); b.tag:SetPoint("BOTTOMRIGHT", -8, 6); b.tag:SetTextColor(tc[1], tc[2], tc[3], 1)
+    b.sub:SetText(d.sub or ""); b.sub:ClearAllPoints(); b.sub:SetPoint("BOTTOMLEFT", 8, 6)
+    b.sub:SetWidth(max(30, w - 22 - ((tag and tag ~= "") and (b.tag:GetStringWidth() + 6) or 0))); b.sub:SetJustifyH("LEFT"); b.sub:SetWordWrap(false)
+    b.sub:SetTextColor(0.88, 0.83, 0.72, 1)
+    local foot = (d.sub and d.sub ~= "") or (tag and tag ~= "")
+    b.bot:SetHeight(sz(19)); b.bot:SetShown((foot and d.art and d.art[1]) and true or false)
+    b:SetAlpha((d.edit == "hide" and RG.IsHiddenCard(d.editKind, d.key)) and 0.45 or 1)
+    b.fn, b.rightFn, b.tip, b.card = d.fn, d.rightFn, d.tip, d
+    b:Show()
+  end
+  local rowsN = max(1, ceil(#cards / cols))
+  r.h = rowsN * h + (rowsN - 1) * gap
+  r:Show()
+  return r
+end
+
+-- ---------------------------------------------------------------------------
+-- A zone's map with numbered pins. pins = { { x, y (percent), label, tip, fn, on = true (lit) }, ... }
+-- ---------------------------------------------------------------------------
+local function mapArt(mapID)
+  if not (mapID and C_Map and C_Map.GetMapArtLayers and C_Map.GetMapArtLayerTextures) then return nil end
+  local ok, layers = pcall(C_Map.GetMapArtLayers, mapID)
+  local l = ok and layers and layers[1]
+  if not (l and (l.layerWidth or 0) > 0 and (l.tileWidth or 0) > 0) then return nil end
+  local ok2, tiles = pcall(C_Map.GetMapArtLayerTextures, mapID, 1)
+  if not (ok2 and tiles and #tiles > 0) then return nil end
+  return l, tiles
+end
+function RG.MapHasArt(mapID) return mapArt(mapID) ~= nil end
+--- Draws the map into row r, `height` tall: the whole width of the map, and the band of it that holds the pins.
+--- Returns false (and leaves the row alone) when this client has no picture of the map.
+function RG.UIMap(r, mapID, pins, height, title)
+  local l, tiles = mapArt(mapID)
+  if not l then return false end
+  local c = custom(r, "map")
+  local W = kit().width()
+  local T = kit().T
+  local scale = W / l.layerWidth
+  local full = l.layerHeight * scale
+  local h = min(height or sz(190), floor(full))
+  -- the band to show: centred on the pins
+  local lo, hi
+  for _, p in ipairs(pins or {}) do
+    local y = p.y / 100 * full
+    lo = lo and min(lo, y) or y; hi = hi and max(hi, y) or y
+  end
+  local mid = lo and (lo + hi) / 2 or full / 2
+  local top = max(0, min(full - h, mid - h / 2))
+  local n = 0
+  local function item(i, make)
+    local f = c.items[i]
+    if not f then f = make(); c.items[i] = f end
+    f:Show()
+    return f
+  end
+  local cols = ceil(l.layerWidth / l.tileWidth)
+  local tw, th = l.tileWidth * scale, l.tileHeight * scale
+  for i, id in ipairs(tiles) do
+    local col, row = (i - 1) % cols, floor((i - 1) / cols)
+    -- the part of this tile that is on the map, then the part of that inside the band
+    local x0, y0 = col * tw, row * th
+    local x1, y1 = min(x0 + tw, W), min(y0 + th, full)
+    local a, b = max(y0, top), min(y1, top + h)
+    if x1 > x0 + 0.5 and b > a + 0.5 then
+      n = n + 1
+      local f = item(n, function()
+        local f = CreateFrame("Frame", nil, c)
+        f.t = f:CreateTexture(nil, "ARTWORK"); f.t:SetAllPoints(f)
+        return f
+      end)
+      f:SetSize(x1 - x0, b - a); f:ClearAllPoints(); f:SetPoint("TOPLEFT", c, "TOPLEFT", x0, -(a - top))
+      f.t:SetTexture(id)
+      f.t:SetTexCoord(0, (x1 - x0) / tw, (a - y0) / th, (b - y0) / th)
+    end
+  end
+  -- (the frame, the name and the pins sit above the tiles)
+  local over = c.over
+  if not over then
+    over = CreateFrame("Frame", nil, c, "BackdropTemplate"); c.over = over
+    over:SetAllPoints(c)
+    over:SetBackdrop({ edgeFile = WHITE, edgeSize = 1 })
+    over.name = over:CreateFontString(nil, "OVERLAY"); over.name:SetPoint("TOPLEFT", 8, -7)
+    over.shade = over:CreateTexture(nil, "ARTWORK"); over.shade:SetColorTexture(0.04, 0.032, 0.02, 0.8)
+    over.pins = {}
+  end
+  over:SetFrameLevel((c:GetFrameLevel() or 1) + 4); over:Show()
+  over:SetBackdropBorderColor(0.42, 0.33, 0.17, 1)
+  face(over.name, sz(11.5)); over.name:SetText(title or ""); over.name:SetTextColor(0.95, 0.9, 0.8, 1)
+  over.shade:ClearAllPoints(); over.shade:SetPoint("TOPLEFT", over.name, "TOPLEFT", -5, 4); over.shade:SetPoint("BOTTOMRIGHT", over.name, "BOTTOMRIGHT", 5, -4)
+  over.shade:SetShown(title and true or false)
+  local used = 0
+  for _, p in ipairs(pins or {}) do
+    local x, y = p.x / 100 * W, p.y / 100 * full - top
+    if y >= 6 and y <= h - 6 then
+      used = used + 1
+      local b = over.pins[used]
+      if not b then
+        b = CreateFrame("Button", nil, over)
+        b.ring = b:CreateTexture(nil, "ARTWORK"); b.ring:SetAllPoints(b); b.ring:SetTexture(MEDIA .. "Disc")
+        b.dot = b:CreateTexture(nil, "ARTWORK", nil, 2); b.dot:SetPoint("TOPLEFT", 2, -2); b.dot:SetPoint("BOTTOMRIGHT", -2, 2); b.dot:SetTexture(MEDIA .. "Disc")
+        b.n = b:CreateFontString(nil, "OVERLAY"); b.n:SetPoint("CENTER", 0, 0)
+        b:SetScript("OnClick", function(self) if self.fn then self.fn() end end)
+        b:SetScript("OnEnter", tip); b:SetScript("OnLeave", tipOff)
+        over.pins[used] = b
+      end
+      local size = p.on and 24 or 20
+      b:SetSize(size, size); b:ClearAllPoints(); b:SetPoint("CENTER", over, "TOPLEFT", max(size / 2, min(W - size / 2, x)), -y)
+      b:SetFrameLevel(over:GetFrameLevel() + (p.on and 3 or 1))
+      b.ring:SetVertexColor(p.on and 1 or 0.86, p.on and 0.92 or 0.69, p.on and 0.6 or 0.36, 1)
+      b.dot:SetVertexColor(p.on and 0.5 or 0.09, p.on and 0.36 or 0.075, p.on and 0.08 or 0.05, 1)
+      face(b.n, sz(10.5)); b.n:SetText(tostring(p.label or used)); b.n:SetTextColor(1, 0.92, 0.65, 1)
+      b.fn, b.tip, b.pin = p.fn, p.tip, p
+      b:Show()
+    end
+  end
+  for i = used + 1, #over.pins do over.pins[i]:Hide() end
+  r.h = h
+  r:Show()
+  return true
+end
+
+-- ---------------------------------------------------------------------------
+-- One-time bubbles: what's new, pointed at once (dismissed for good, per account)
+-- ---------------------------------------------------------------------------
+--- Show the bubble `key` at a point (as SetPoint takes it), unless it has been dismissed. Returns the bubble.
+function RG.UIBubble(parent, key, text, point, anchor, relPoint, x, y)
+  if not (RG.db and anchor) then return nil end
+  RG.db.seenTips = RG.db.seenTips or {}
+  parent.bubbles = parent.bubbles or {}
+  local b = parent.bubbles[key]
+  if RG.db.seenTips[key] then if b then b:Hide() end return nil end
+  -- one at a time: the next waits until this one is dismissed
+  for k, o in pairs(parent.bubbles) do if k ~= key and o:IsShown() then return nil end end
+  if not b then
+    b = CreateFrame("Frame", nil, parent, "BackdropTemplate")
+    b:SetFrameStrata("DIALOG"); b:EnableMouse(true)
+    box(b, { 0.18, 0.14, 0.06, 0.99 }, { 0.95, 0.84, 0.55, 1 })
+    b.head = b:CreateFontString(nil, "OVERLAY"); face(b.head, 12.5, true); b.head:SetPoint("TOPLEFT", 12, -10); b.head:SetText("New"); b.head:SetTextColor(0.98, 0.86, 0.5, 1)
+    b.t = b:CreateFontString(nil, "OVERLAY"); face(b.t, 12.5); b.t:SetPoint("TOPLEFT", b.head, "BOTTOMLEFT", 0, -5); b.t:SetWidth(256); b.t:SetJustifyH("LEFT"); b.t:SetTextColor(0.93, 0.89, 0.8, 1)
+    b.ok = CreateFrame("Button", nil, b, "BackdropTemplate"); b.ok:SetSize(70, 22); b.ok:SetPoint("BOTTOMRIGHT", -10, 9)
+    box(b.ok, { 0.914, 0.749, 0.306, 1 }, { 0.96, 0.84, 0.54, 1 })
+    b.ok.t = b.ok:CreateFontString(nil, "OVERLAY"); face(b.ok.t, 11, true); b.ok.t:SetPoint("CENTER", 0, 0); b.ok.t:SetText("Got it"); b.ok.t:SetTextColor(0.23, 0.165, 0.07, 1)
+    b.ok:SetScript("OnClick", function() RG.db.seenTips[key] = true; b:Hide(); if RG.RefreshUI then RG.RefreshUI() end end)
+    parent.bubbles[key] = b
+  end
+  b.t:SetText(text)
+  b:SetSize(280, ceil((b.t:GetStringHeight() or 28) + 72))
+  b:ClearAllPoints(); b:SetPoint(point, anchor, relPoint, x, y)
+  b:Show()
+  return b
+end
+
+-- ---------------------------------------------------------------------------
+-- Say when something unlocks: the Onyxia chain, once per character, at the level it can be started
+-- ---------------------------------------------------------------------------
+function RG.CheckUnlocks(level)
+  if not (RG.db and RG.AttunementPlan and RG.Toast) then return false end
+  if RG.db.toldOnyxia then return false end
+  local alliance = (RG.PLAYER_FACTION or (UnitFactionGroup and UnitFactionGroup("player"))) == "Alliance"
+  level = level or (UnitLevel and UnitLevel("player")) or 1
+  if level < (alliance and 48 or 55) then return false end
+  local pl = RG.AttunementPlan()
+  if pl.complete or pl.doneN > 0 then RG.db.toldOnyxia = true return false end   -- (already on it: nothing to announce)
+  RG.db.toldOnyxia = true
+  RG.Toast("Onyxia attunement", "You can start the chain now" .. (pl.next and (": " .. pl.next.name .. ".") or "."), RG.LOGO, "Open",
+    function() if RG.ShowTab then RG.ShowTab("attune") end end, 20)
+  return true
+end
+do
+  local f = CreateFrame("Frame")
+  f:RegisterEvent("PLAYER_LEVEL_UP"); f:RegisterEvent("PLAYER_ENTERING_WORLD")
+  f:SetScript("OnEvent", function(_, event, a1)
+    local lvl = event == "PLAYER_LEVEL_UP" and tonumber(a1) or nil
+    -- (a moment later, and never under a loading screen: the quest log and the saved settings are ready by then)
+    if C_Timer and C_Timer.After then
+      C_Timer.After(8, function()
+        local function go() if not (RG.CardsOnly and RG.CardsOnly()) then pcall(RG.CheckUnlocks, lvl) end end
+        if RG.WhenWorldReady then RG.WhenWorldReady(go) else go() end
+      end)
+    end
+  end)
+end

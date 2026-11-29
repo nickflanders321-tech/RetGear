@@ -181,6 +181,8 @@ WeaponSkill.lua
 Levels.lua
 UI.lua
 UISearch.lua
+UIParts.lua
+UIPages.lua
 GearPlus.lua
 GearSources.lua
 RaidGear.lua
