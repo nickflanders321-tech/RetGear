@@ -74,6 +74,11 @@ end
 -- A place's picture: the card game's painting of it, or its loading screen (dungeons)
 -- ---------------------------------------------------------------------------
 function RG.PlaceArt(name)
+  -- (a route entry for two zones at once, "Western & Eastern Plaguelands", takes the first one's picture)
+  if name and not (RG.ARCADE_PLACE and RG.ARCADE_PLACE[name]) then
+    local first, second = name:match("^(.-) & %a+ (.+)$")
+    if first then name = first .. " " .. second end
+  end
   local e = name and RG.ARCADE_PLACE and RG.ARCADE_PLACE[name]
   if e then
     local col, row = e[2] % 8, floor(e[2] / 8)

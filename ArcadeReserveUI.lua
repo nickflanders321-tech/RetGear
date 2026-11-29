@@ -266,8 +266,8 @@ local function paintPacks(a)
     b.legend:SetText(table.concat(lg, "      "))
     local pr = {}
     for k = #o.prints, 1, -1 do local e = o.prints[k]; pr[#pr + 1] = e[2] .. " " .. pct(e[3]) end
-    pr[#pr + 1] = "|cffffd36bMythic 1 in " .. o.mythicOneIn .. "|r" .. (o.prismaticOneIn and ("  ·  |cffc9a7ffPrismatic 1 in " .. (o.mythicOneIn * o.prismaticOneIn) .. "|r") or "")
-    b.prints:SetText(table.concat(pr, "  ·  "))
+    local rare = "|cffffd36bMythic 1 in " .. o.mythicOneIn .. "|r" .. (o.prismaticOneIn and ("  ·  |cffc9a7ffPrismatic 1 in " .. (o.mythicOneIn * o.prismaticOneIn) .. "|r") or "")
+    b.prints:SetText(table.concat(pr, "  ·  ") .. "\n" .. rare)   -- (the two rarest on their own line)
     local can = coins >= t.price
     b.price:SetText(GOLD .. t.price .. "|r coins"); b.price:SetTextColor(1, 0.9, 0.6)
     local w = RG.ArcadeReserveWorth(t.key)
