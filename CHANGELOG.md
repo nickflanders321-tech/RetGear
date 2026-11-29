@@ -7,6 +7,7 @@
 - **Cards: read a card beside the Collection.** Point at or click a card and a pane shows it, what it does in the Arena and the prints you have; click it again (or View large) for the full page. Five cards across, fifteen to a page. The Album names who drops a missing item where the gear lists know.
 - **Cards: trading asks before it sends.** Clicking a card in Trade puts it in an offer on the right, with a warning if it is your only copy; the button sends it.
 - **Cards: pick a card on the grading desk** from a list of everything that can go, rarest first. The Ledger draws each source's share of your coins.
+- **Cards: the Guild Reserve's three packs stand side by side**, a card's own page has arrows to the one before and after it, and the Collection and Album banners show progress.
 - **Sell & prices and Bank alt are tables.** Pick an item to read its price beside the list; before the first scan the panel shows how to do one. Bank alt's shopping list lines up item, quest, level, count and price.
 - **Settings categories sit above the list**, and the panel explains the setting you point at, so a switch takes one line. Reset the look, Move the tracker back and Run setup again are the buttons below.
 - **Raid & tier** switches between Upgrades, Tier sets and Raids with the same chips as the other pages.

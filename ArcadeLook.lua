@@ -48,7 +48,36 @@ local function dress(f)
   f.sub:SetJustifyH("LEFT"); f.sub:SetSpacing(2); u.setfont(f.sub, "body", 12.5)
   -- (a size smaller, so the longest tab's name stays inside the banner)
   for _, t in pairs(f.modes) do t:SetFrameLevel(u.lv(f) + 4); u.setfont(t.label, "head", 12) end
+  -- progress, on the banner's title line: the whole collection's, or the Album's set
+  local bar = CreateFrame("Frame", nil, bn); L.bar = bar
+  bar:SetSize(200, 8); bar:SetPoint("TOPRIGHT", bn, "TOPRIGHT", -14, -15)
+  bar.bg = bar:CreateTexture(nil, "ARTWORK"); bar.bg:SetAllPoints(bar); bar.bg:SetColorTexture(1, 0.9, 0.7, 0.12)
+  bar.fill = bar:CreateTexture(nil, "OVERLAY"); bar.fill:SetPoint("TOPLEFT", 0, 0); bar.fill:SetPoint("BOTTOMLEFT", 0, 0); bar.fill:SetColorTexture(0.95, 0.78, 0.29, 1)
+  bar.text = u.fs(bar, "head", 11); bar.text:SetPoint("RIGHT", bar, "LEFT", -8, 0); bar.text:SetTextColor(0.9, 0.84, 0.68)
   return L
+end
+
+local function progress(L, view)
+  local u = U()
+  local a = u.store()
+  local have, total
+  if view.mode == "cards" and a then
+    local _, own, all = RG.ArcadeStats()
+    have, total = own, all
+  elseif view.mode == "album" and a then
+    local sets = u.getSets()
+    local st
+    for _, x in ipairs(sets) do if x.name == view.album then st = x end end
+    st = st or sets[1]
+    if st and #st.cards > 0 then
+      have, total = 0, #st.cards
+      for _, c in ipairs(st.cards) do if u.owned(a, c.id) > 0 then have = have + 1 end end
+    end
+  end
+  if not (have and total and total > 0) then L.bar:Hide() return end
+  L.bar.text:SetText(have .. " / " .. total)
+  L.bar.fill:SetWidth(max(1, 200 * math.min(1, have / total))); L.bar.fill:SetShown(have > 0)
+  L.bar:Show()
 end
 
 -- ---------------------------------------------------------------------------
@@ -266,6 +295,7 @@ table.insert(RG.ArcadeViewHooks, function(view, ctx)
   local f = ctx.frame
   local L = dress(f)
   L.name:SetText(TITLES[view.mode] or "Cards")
+  progress(L, view)
   local paned = view.mode == "cards"
   if paned and not f.pane then buildPane(f) end
   place(f, paned)

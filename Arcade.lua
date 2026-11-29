@@ -3993,12 +3993,22 @@ local function openDetail(c)
     tinsert(UISpecialFrames, "WaypathArcadeCard")
     detail.card = makeCard(detail, 230); detail.card:SetPoint("TOPLEFT", 30, -40); detail.card:SetFrameLevel(lv(detail) + 3); detail.card.noTip = true
     local X0 = 290
-    detail.name = fs(detail, "title", 20); detail.name:SetPoint("TOPLEFT", X0, -36); detail.name:SetWidth(296); detail.name:SetJustifyH("LEFT"); detail.name:SetWordWrap(true)   -- (296: clear of the X at the top right)
+    detail.name = fs(detail, "title", 20); detail.name:SetPoint("TOPLEFT", X0, -36); detail.name:SetWidth(240); detail.name:SetJustifyH("LEFT"); detail.name:SetWordWrap(true)   -- (240: clear of the arrows and the X at the top right)
     detail.kind = fs(detail, "head", 12); detail.kind:SetPoint("TOPLEFT", detail.name, "BOTTOMLEFT", 0, -4); detail.kind:SetTextColor(0.825, 0.737, 0.56)
     local rule = detail:CreateTexture(nil, "ARTWORK"); rule:SetTexture(MEDIA .. "Rule"); rule:SetSize(320, 14); rule:SetPoint("TOPLEFT", detail.kind, "BOTTOMLEFT", 0, -6)
     detail.flavor = fs(detail, "body", 14); detail.flavor:SetPoint("TOPLEFT", rule, "BOTTOMLEFT", 0, -6); detail.flavor:SetWidth(320); detail.flavor:SetJustifyH("LEFT"); detail.flavor:SetTextColor(0.86, 0.82, 0.7); detail.flavor:SetSpacing(3)
     detail.info = fs(detail, "body", 13); detail.info:SetPoint("TOPLEFT", detail.flavor, "BOTTOMLEFT", 0, -10); detail.info:SetWidth(320); detail.info:SetJustifyH("LEFT"); detail.info:SetTextColor(0.833, 0.743, 0.565); detail.info:SetSpacing(3)
     local close = gbtn(detail, "X", 26, 24, function() detail:Hide() end); close:SetPoint("TOPRIGHT", -14, -14)
+    -- (the card before and after this one, in the order the Collection lists them)
+    local function step(d)
+      local list = collectionList(store())
+      local at
+      for i, c2 in ipairs(list) do if c2 == detail.data then at = i end end
+      local nxt = at and list[(at - 1 + d) % #list + 1] or list[1]
+      if nxt then openDetail(nxt) end
+    end
+    detail.prev = gbtn(detail, "<", 26, 24, function() step(-1) end); detail.prev:SetPoint("TOPRIGHT", -74, -14)
+    detail.next = gbtn(detail, ">", 26, 24, function() step(1) end); detail.next:SetPoint("TOPRIGHT", -44, -14)
     detail.prints = {}
     for k = 1, 5 do   -- (the fifth, Gilded, only for a card that can come Gilded: refreshDetail lays them out)
       local b = gbtn(detail, "", 80, 24, function() detail.finish = k; refreshDetail() end)

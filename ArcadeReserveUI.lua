@@ -51,30 +51,32 @@ local function buildPacks(page)
   local u = U()
   page.tiers = {}
   for i, t in ipairs(RG.ARCADE_RESERVE.TIERS) do
-    local b = box(page, X0, -196 - (i - 1) * 124, 722, 118, string.upper(t.name))
-    b.h:SetPoint("TOPLEFT", 112, -14); u.setfont(b.h, "title", 18); b.h:SetTextColor(t.col[1], t.col[2], t.col[3])
+    local b = box(page, X0 + (i - 1) * 244, -196, 234, 368, string.upper(t.name))
+    b.h:ClearAllPoints(); b.h:SetPoint("TOP", b, "TOP", 0, -12); u.setfont(b.h, "title", 17); b.h:SetTextColor(t.col[1], t.col[2], t.col[3])
     b.key = t.key
-    -- the seal of the pack: the guild's wax, tinted for the pack
     -- what you're buying: a sealed grading case, a card face down in it, and the pack's wax on the plate
-    b.back = b:CreateTexture(nil, "ARTWORK", nil, 0); b.back:SetTexture(MEDIA .. "Back"); b.back:SetTexCoord(0, 1, 0, 358 / 512); b.back:SetSize(60, 84); b.back:SetPoint("TOPLEFT", 24, -40)
-    b.case = b:CreateTexture(nil, "ARTWORK", nil, 1); b.case:SetTexture(MEDIA .. "GradeCase"); b.case:SetTexCoord(0, 1, 0, 834 / 1024); b.case:SetSize(70, 114); b.case:SetPoint("TOPLEFT", 19, -16)
+    b.back = b:CreateTexture(nil, "ARTWORK", nil, 0); b.back:SetTexture(MEDIA .. "Back"); b.back:SetTexCoord(0, 1, 0, 358 / 512); b.back:SetSize(60, 84); b.back:SetPoint("TOP", 0, -70)
+    b.case = b:CreateTexture(nil, "ARTWORK", nil, 1); b.case:SetTexture(MEDIA .. "GradeCase"); b.case:SetTexCoord(0, 1, 0, 834 / 1024); b.case:SetSize(70, 114); b.case:SetPoint("TOP", 0, -46)
     b.q = u.fs(b, "title", 26, "OVERLAY", "OUTLINE"); b.q:SetPoint("CENTER", b.back, "CENTER", 0, 0); b.q:SetText("?"); b.q:SetTextColor(t.col[1], t.col[2], t.col[3])
     b.seal = b:CreateTexture(nil, "OVERLAY"); b.seal:SetTexture(MEDIA .. "GradeWax"); b.seal:SetTexCoord(0, 0.5, 0, 0.5); b.seal:SetSize(34, 34); b.seal:SetPoint("CENTER", b.case, "TOP", 0, -16)
     b.seal:SetVertexColor(t.col[1], t.col[2], t.col[3], 1)
     b.glow = b:CreateTexture(nil, "BACKGROUND"); b.glow:SetTexture(MEDIA .. "Glow"); b.glow:SetBlendMode("ADD"); b.glow:SetSize(150, 150); b.glow:SetPoint("CENTER", b.case, "CENTER")
     b.glow:SetVertexColor(t.col[1], t.col[2], t.col[3], 0.35)
-    b.rule = u.fs(b, "body", 12); b.rule:SetPoint("TOPLEFT", 112, -40); b.rule:Hide(); b.rule:SetWidth(360); b.rule:SetJustifyH("LEFT"); b.rule:SetTextColor(0.85, 0.8, 0.68)
-    b.gh = u.fs(b, "head", 10.5); b.gh:SetPoint("TOPLEFT", 112, -42); b.gh:SetText("CHANCE OF EACH GRADE"); b.gh:SetTextColor(0.7, 0.62, 0.45)
-    b.barBg = b:CreateTexture(nil, "ARTWORK"); b.barBg:SetColorTexture(0.18, 0.16, 0.13, 1); b.barBg:SetPoint("TOPLEFT", 112, -58); b.barBg:SetSize(360, 12)
+    local function middle(font, size, y, h)
+      local f = u.fs(b, font, size); f:SetPoint("TOP", b, "TOP", 0, y); f:SetWidth(214); f:SetHeight(h)
+      f:SetJustifyH("CENTER"); f:SetJustifyV("TOP"); f:SetWordWrap(true)
+      return f
+    end
+    b.price = middle("title", 20, -166, 24)
+    b.gh = middle("head", 9.5, -194, 28); b.gh:SetTextColor(0.7, 0.62, 0.45)
+    b.barBg = b:CreateTexture(nil, "ARTWORK"); b.barBg:SetColorTexture(0.18, 0.16, 0.13, 1); b.barBg:SetPoint("TOPLEFT", 14, -224); b.barBg:SetSize(206, 10)
     b.seg = {}
     for k = 1, 3 do
-      local s = b:CreateTexture(nil, "OVERLAY"); s:SetHeight(12); b.seg[k] = s
+      local s = b:CreateTexture(nil, "OVERLAY"); s:SetHeight(10); b.seg[k] = s
     end
-    b.legend = u.fs(b, "body", 11.5); b.legend:SetPoint("TOPLEFT", 112, -75); b.legend:SetWidth(360); b.legend:SetJustifyH("LEFT")
-    b.ph = u.fs(b, "head", 10.5); b.ph:SetPoint("TOPLEFT", 112, -114); b.ph:Hide(); b.ph:SetText("PRINTS"); b.ph:SetTextColor(0.7, 0.62, 0.45)
-    b.prints = u.fs(b, "body", 11.5); b.prints:SetPoint("TOPLEFT", 112, -94); b.prints:SetWidth(400); b.prints:SetJustifyH("LEFT"); b.prints:SetTextColor(0.92, 0.88, 0.78)
-    b.price = u.fs(b, "title", 22); b.price:SetPoint("TOPRIGHT", -16, -14); b.price:SetJustifyH("RIGHT")
-    b.worth = u.fs(b, "body", 11.5); b.worth:SetPoint("TOPRIGHT", -16, -40); b.worth:SetWidth(190); b.worth:SetJustifyH("RIGHT"); b.worth:SetTextColor(0.78, 0.74, 0.64)
+    b.legend = middle("body", 11.5, -240, 16)
+    b.prints = middle("body", 11, -260, 40); b.prints:SetTextColor(0.92, 0.88, 0.78)
+    b.worth = middle("body", 11, -300, 28); b.worth:SetTextColor(0.78, 0.74, 0.64)
     b.buy = u.gbtn(b, "", 190, 34, function()
       local ok, rec, s, g, notes = RG.ArcadeReserveBuy(t.key)
       if not ok then say(rec); if RG.ArcadeRefresh then RG.ArcadeRefresh(true) end return end
@@ -90,10 +92,10 @@ local function buildPacks(page)
       if notes and #notes > 0 then say(table.concat(notes, "   ")) end
       if RG.ArcadeRefresh then RG.ArcadeRefresh(true) end
     end, true)
-    b.buy:SetPoint("BOTTOMRIGHT", -16, 12); b.buy:SetActive(true)
+    b.buy:SetPoint("BOTTOM", 0, 10); b.buy:SetActive(true)
     page.tiers[i] = b
   end
-  page.foot = box(page, X0, -574, 722, 84, "")
+  page.foot = box(page, X0, -574, 722, 84, "")   -- (under the three packs)
   page.foot.t = u.fs(page.foot, "body", 12); page.foot.t:SetPoint("TOPLEFT", 14, -8); page.foot.t:SetWidth(694); page.foot.t:SetJustifyH("LEFT"); page.foot.t:SetSpacing(2)
   page.foot.t:SetTextColor(0.8, 0.75, 0.64)
   page.foot.t:SetText("A Reserve pack is one card that comes already graded and in its case, so it skips the wait at the graders. It joins your collection like any card. Prices follow the Guild market (Market tab). Coins only.")
@@ -247,14 +249,14 @@ local function paintPacks(a)
   for i, b in ipairs(page.tiers) do
     local t = RG.ARCADE_RESERVE.byKey[b.key]
     local o = RG.ArcadeReserveOdds(t.key)
-    b.gh:SetText("CHANCE OF EACH GRADE   ·   GRADE " .. t.floor .. " OR BETTER, GUARANTEED")
+    b.gh:SetText("GRADE " .. t.floor .. " OR BETTER, GUARANTEED")
     -- the grade bar: highest grade first
-    local x = 112
+    local x = 14
     for k, s in ipairs(b.seg) do
       local e = o.grades[k]
       if e then
-        local w = math.max(1, 360 * e[2])
-        s:ClearAllPoints(); s:SetPoint("TOPLEFT", b, "TOPLEFT", x, -58); s:SetWidth(w)
+        local w = math.max(1, 206 * e[2])
+        s:ClearAllPoints(); s:SetPoint("TOPLEFT", b, "TOPLEFT", x, -224); s:SetWidth(w)
         local c = GRADE_COL[e[1]] or { 0.7, 0.7, 0.7 }
         s:SetColorTexture(c[1], c[2], c[3], 1); s:Show(); x = x + w
       else s:Hide() end
