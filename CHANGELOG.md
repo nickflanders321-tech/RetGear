@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- **Duel invitations say more:** who is asking, their hero and rank, and the deck you would play, with a Change deck button.
+- **Pop-ups and the Arena:** the Arena menu loses its second frame, the grading tour's title no longer sits under the cases, the fishing key picker fits its text and has Cancel and Remove key buttons, a friend's card pull has a View card button, and the error window has Select all.
 - **Cards: the same look as the main window.** A slim top bar with your coins, and a banner with the page's name, its totals and the tabs.
 - **Cards: read a card beside the Collection.** Point at or click a card and a pane shows it, what it does in the Arena and the prints you have; click it again (or View large) for the full page. Five cards across, fifteen to a page. The Album names who drops a missing item where the gear lists know.
 - **Cards: trading asks before it sends.** Clicking a card in Trade puts it in an offer on the right, with a warning if it is your only copy; the button sends it.

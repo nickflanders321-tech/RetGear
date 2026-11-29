@@ -370,7 +370,8 @@ local function realEnv()
     local U = RG.ArcadeUI
     if not U then onNo() return end
     local f = RG.DuelInviteFrame()
-    f.b:SetText("|cfff5d273" .. from .. "|r challenges you to a friendly card duel. Your selected Arena deck will be used, and you pick your hero next. No coins are won or lost.")
+    f.b:SetText("|cfff5d273" .. from .. "|r challenges you to a friendly card duel. You pick your hero next. No coins are won or lost.")
+    RG.DuelInviteDetails(from, class)
     f.yes:SetScript("OnClick", function()
       f:Hide()
       if RG.ArenaPickHero then
@@ -386,6 +387,28 @@ local function realEnv()
   return env
 end
 
+-- the invitation's two lines: who is asking (their class and rank, when your board has heard of them) and your deck
+local asking = {}
+function RG.DuelInviteDetails(from, class)
+  local f, U = RG.__duelInvite, RG.ArcadeUI
+  if not (f and U and f.who) then return end
+  if from then asking.from, asking.class = from, class end
+  local name = asking.from or "A friend"
+  local hero = asking.class and RG.Battle and RG.Battle.HERO and RG.Battle.HERO[asking.class]
+  local rank
+  local ok, list = pcall(function() return RG.Board and RG.Board.list("all") end)
+  for _, e in ipairs((ok and list) or {}) do
+    if not e.me and short(e.name) == short(name) then rank = RG.Rank and RG.Rank.info(e.rating).label end
+  end
+  f.who.t:SetText("|cfff5d273" .. name .. "|r" .. (hero and ("  ·  " .. hero.title) or "") .. "  ·  " .. (rank or "no rank heard of yet"))
+  local a = U.store()
+  local i = (a and a.deckSel) or 1
+  local dk = a and a.decks and a.decks[i]
+  local n = 0
+  for _, count in pairs((dk and dk.cards) or {}) do n = n + count end
+  f.deck.t:SetText("Your deck: |cfff5d273" .. ((dk and dk.name) or ("Deck " .. i)) .. "|r  ·  " .. (n >= 30 and (n .. " cards") or (n .. " / 30: filled up for this duel")))
+end
+
 -- the duel invitation box (made on first use, or when Edit Mode / /wp move shows where it will appear)
 function RG.DuelInviteFrame()
   local f = RG.__duelInvite
@@ -393,12 +416,26 @@ function RG.DuelInviteFrame()
   local U = RG.ArcadeUI
   if not U then return nil end
   f = CreateFrame("Frame", "WaypathDuelInvite", UIParent, "BackdropTemplate")
-  U.darkPanel(f, 380, 120)
+  U.darkPanel(f, 440, 214)
   f:SetPoint("TOP", UIParent, "TOP", 0, -120); f:SetFrameStrata("DIALOG")
   f.t = U.fs(f, "title", 15); f.t:SetPoint("TOP", 0, -16); f.t:SetTextColor(U.GOLDC[1], U.GOLDC[2], U.GOLDC[3]); f.t:SetText("CARD DUEL")
-  f.b = U.fs(f, "body", 13); f.b:SetPoint("TOP", 0, -44); f.b:SetWidth(340)
-  f.yes = U.gbtn(f, "Accept", 120, 28, function() end, true); f.yes:SetPoint("BOTTOMLEFT", 40, 16)
-  f.no = U.gbtn(f, "Decline", 120, 28, function() end); f.no:SetPoint("BOTTOMRIGHT", -40, 16)
+  f.b = U.fs(f, "body", 13); f.b:SetPoint("TOP", 0, -42); f.b:SetWidth(400)
+  local function line(y)
+    local box = CreateFrame("Frame", nil, f, "BackdropTemplate"); box:SetSize(400, 34); box:SetPoint("TOP", 0, y)
+    box:SetBackdrop({ bgFile = U.WHITE, edgeFile = U.WHITE, edgeSize = 1 }); box:SetBackdropColor(0.09, 0.07, 0.045, 0.95); box:SetBackdropBorderColor(0.5, 0.41, 0.24, 0.7)
+    box.t = U.fs(box, "body", 12.5); box.t:SetPoint("LEFT", 10, 0); box.t:SetWidth(380); box.t:SetJustifyH("LEFT"); box.t:SetWordWrap(false)
+    return box
+  end
+  f.who, f.deck = line(-86), line(-124)
+  f.yes = U.gbtn(f, "Accept", 126, 28, function() end, true); f.yes:SetPoint("BOTTOMLEFT", 20, 16)
+  f.change = U.gbtn(f, "Change deck", 126, 28, function()
+    local a = U.store()
+    if not a then return end
+    a.deckSel = ((a.deckSel or 1) % 3) + 1
+    RG.DuelInviteDetails()
+  end)
+  f.change:SetPoint("BOTTOM", 0, 16)
+  f.no = U.gbtn(f, "Decline", 126, 28, function() end); f.no:SetPoint("BOTTOMRIGHT", -20, 16)
   f:Hide()
   RG.__duelInvite = f
   if RG.RegisterMover then

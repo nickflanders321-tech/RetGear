@@ -3078,6 +3078,8 @@ function RG.ArcadeToastFrame()
   toast.name = fs(toast, "title", 14); toast.name:SetPoint("TOPLEFT", toast.head, "BOTTOMLEFT", 0, -8); toast.name:SetWidth(170); toast.name:SetJustifyH("LEFT")
   toast.kind = fs(toast, "body", 12); toast.kind:SetPoint("TOPLEFT", toast.name, "BOTTOMLEFT", 0, -8); toast.kind:SetWidth(170); toast.kind:SetJustifyH("LEFT"); toast.kind:SetTextColor(0.9, 0.86, 0.74)
   toast.hint = fs(toast, "body", 11); toast.hint:SetPoint("BOTTOMRIGHT", -14, 10); toast.hint:SetTextColor(0.709, 0.633, 0.481); toast.hint:SetText("click to close")
+  toast.view = gbtn(toast, "View card", 100, 24, function() local c = toast.card.card; toast:Hide(); if c then RG.ArcadeOpenDetail(c) end end)
+  toast.view:SetPoint("BOTTOMLEFT", 148, 30)
   toast.age = 0
   toast:SetScript("OnClick", function(self) self:Hide() end)
   toast:SetScript("OnUpdate", function(self, dt)

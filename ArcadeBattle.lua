@@ -1573,7 +1573,7 @@ end
 
 local function buildMenu()
   local p = CreateFrame("Frame", nil, win.menu, "BackdropTemplate")
-  U.darkPanel(p, 1060, 640); p:SetPoint("CENTER", win, "CENTER", 0, -14)
+  p:SetSize(1060, 640); p:SetPoint("CENTER", win, "CENTER", 0, -14)   -- (on the window itself: no second frame inside it)
   local function label(txt, x, y) local f = U.fs(p, "head", 12); f:SetPoint("TOPLEFT", x, y); f:SetTextColor(U.GOLDC[1], U.GOLDC[2], U.GOLDC[3]); f:SetText(txt); return f end
   local t = U.fs(p, "title", 30); t:SetPoint("TOP", 0, -22); t:SetTextColor(U.GOLDC[1], U.GOLDC[2], U.GOLDC[3]); t:SetText("WAYPATH ARENA")
   local lg = p:CreateTexture(nil, "ARTWORK"); lg:SetTexture(RG.LOGO_LARGE or RG.LOGO); lg:SetSize(56, 56); lg:SetPoint("TOPLEFT", 24, -14)

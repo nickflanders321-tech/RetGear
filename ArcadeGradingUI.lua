@@ -1259,7 +1259,7 @@ function RG.ArcadeGradeTour()
   local u = U()
   if not tour then
     tour = CreateFrame("Frame", "WaypathGradeTour", UIParent, "BackdropTemplate"); tour:SetFrameStrata("FULLSCREEN_DIALOG"); tour:SetPoint("CENTER")
-    u.darkPanel(tour, 1060, 560); tour:EnableMouse(true); tour:SetMovable(true); tour:RegisterForDrag("LeftButton")
+    u.darkPanel(tour, 1060, 624); tour:EnableMouse(true); tour:SetMovable(true); tour:RegisterForDrag("LeftButton")
     tour:SetScript("OnDragStart", tour.StartMoving); tour:SetScript("OnDragStop", tour.StopMovingOrSizing)
     tinsert(UISpecialFrames, "WaypathGradeTour")
     tour.title = u.fs(tour, "title", 17); tour.title:SetPoint("TOPLEFT", 30, -24); tour.title:SetTextColor(1, 0.83, 0.42)
