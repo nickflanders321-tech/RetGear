@@ -112,6 +112,39 @@ return {
     end,
   },
   {
+    name = "prep-ruins-of-lordaeron",
+    about = "Ruins of Lordaeron from 15: its six quests (Unending Torment once), and the quests before The New Plague (A Recipe for Death) and The Wrath of Rath'mael (Rear Guard Patrol)",
+    race = "Scourge", class = "MAGE", level = 15,
+    run = function(T)
+      local RG = T.RG
+      RG.db.prepDungeon = "Ruins of Lordaeron"
+      RG.SetTrackerView("dungeon"); T.step(2)
+      local pl = RG.PrepPlan()
+      local targets, names = {}, {}
+      for _, t in ipairs(pl.quests) do
+        targets[t.id] = t
+        local ch = {}
+        for _, c in ipairs(t.chain) do ch[#ch + 1] = c.name .. " " .. c.id end
+        names[#names + 1] = t.name .. " " .. t.id .. " [" .. table.concat(ch, ", ") .. "]"
+      end
+      local all = table.concat(names, " | ")
+      for id, name in pairs({ [97288] = "Unending Torment", [92401] = "A Frightened Request", [95204] = "Crest of Lordaeron",
+          [92421] = "Light's Justice", [95216] = "The New Plague", [92422] = "The Wrath of Rath'mael" }) do
+        T.ok(targets[id], name .. " (" .. id .. ") is one of the dungeon's quests (" .. all .. ")")
+      end
+      local function chainHas(id, want)
+        for _, c in ipairs(targets[id] and targets[id].chain or {}) do if c.name:lower() == want:lower() then return true end end
+      end
+      T.ok(chainHas(95216, "A Recipe for Death"), "A Recipe for Death comes before The New Plague")
+      T.ok(chainHas(92422, "Rear Guard Patrol"), "Rear Guard Patrol comes before The Wrath of Rath'mael")
+      local torment = 0
+      for _, t in ipairs(pl.quests) do if t.name == "Unending Torment" then torment = torment + 1 end end
+      T.eq(torment, 1, "Unending Torment is one quest, not one per step")
+      local r = T.entry("Ruins of Lordaeron")
+      T.ok(r and r.from == 15, "the dungeon is from level 15 (" .. tostring(r and r.from) .. ")")
+    end,
+  },
+  {
     name = "prep-dungeon-list",
     about = "Blackrock Depths lists the hand-written quests (by name in Routes/Horde.lua) and the ones picked up inside, but not a breadcrumb as a quest of its own",
     race = "Orc", class = "WARRIOR", level = 53,

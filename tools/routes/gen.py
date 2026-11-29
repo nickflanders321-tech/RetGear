@@ -697,6 +697,29 @@ def dungeon_quests(areas, ally=False, dname=None):
         ra = ''.join(c for b, c in RL if races & b) if races and (races & FAC) != FAC else ''
         cl = ''.join(c for b, c in CL if classes & b) if classes and len([1 for b, _ in CL if classes & b]) < 9 else ''
         out.append((ql or rl or 0, int(qid), name, giver, ra, cl, rl or 1))
+    # the later steps of a quest that starts inside the dungeon, under the same name and with nothing more to do in
+    # there, are that quest, not more to collect: Faranell's next Unending Torments, after the one the Abominable Head starts. (A chain that starts outside
+    # keeps its steps: Dark Iron Legacy's second step is the one done inside. A follow-up with a name of its own, such as
+    # General Drakkisath's Demise, stays too: it's picked up between two runs.)
+    inside = {e[1] for e in out if not e[3] or e[3][1] is None}
+    def qname(qid_): return at(D['quests'].get(str(qid_)), 1)
+    def pre_of(qid_):
+        q = D['quests'].get(str(qid_))
+        pres = []
+        for v in (at(q, 11), at(q, 12)):
+            pres += list(v.values()) if isinstance(v, dict) else (v if isinstance(v, list) else [])
+        return {abs(int(x)) for x in pres}
+    def from_inside(qid_, seen):
+        for p in pre_of(qid_):
+            if p in seen or qname(p) != qname(qid_): continue
+            seen.add(p)
+            if p in inside or from_inside(p, seen): return True
+        return False
+    def work_inside(qid_):
+        q = D['quests'].get(str(qid_))
+        return in_dungeon(at(q, 7), areas)
+    # (a step with work inside, such as Allegiance to the Old Gods' second, killing Lorgus Jett, is one more to collect)
+    out = [e for e in out if not (from_inside(e[1], set()) and not work_inside(e[1]))]
     out.sort()
     return out
 

@@ -7,7 +7,7 @@ local _, RG = ...
 local H = { faction = "Horde", gen = true }   -- gen: zone quest steps come from Routes/Generated.lua (letter X)
 
 H.route = {
-  { o = 6, from = 16, to = 22, kind = "dungeon", zone = "Ruins of Lordaeron", hub = "Undercity", notes = "New Forsaken dungeon in the ruins above Undercity (take the Orgrimmar zeppelin to Tirisfal if you started in Kalimdor). Several quests, with good weapon rewards." },
+  { o = 6, from = 15, to = 22, kind = "dungeon", zone = "Ruins of Lordaeron", hub = "Undercity", notes = "New Forsaken dungeon in the ruins above Undercity (take the Orgrimmar zeppelin to Tirisfal if you started in Kalimdor). Several quests, with good weapon rewards." },
   { o = 21.5, from = 35, to = 40, kind = "dungeon", zone = "The Drowned City", hub = "Stranglethorn Vale", notes = "New Forever dungeon (35-40), off the coast of Stranglethorn Vale. The entrance is underwater: fly to Grom'gol, swim west past The Vile Reef and dive into the Sunken Hollow cave (about 21.4, 27.9), where Brinescale naga swim around the portal." },
   { o = 23.5, from = 40, to = 45, kind = "dungeon", zone = "Krol'dok Stronghold", hub = "Riverglades", notes = "New Forever dungeon (40-45; first shown as 40-55, Blizzard corrected it): an outdoor ogre stronghold in the north of Riverglades. The entrance is reported to be a cave west of the fortress's big gates (about 37.5, 37.5), north-west of Rog'mar." },
   { o = 30.5, from = 48, to = 53, kind = "dungeon", zone = "Alcaz Prison", hub = "Dustwallow Marsh", notes = "New Forever dungeon (48-53) in the prison on Alcaz Island, off the north-east coast of Dustwallow Marsh. No boat or flight reaches the island: fly to Brackenwall Village, ride east to the coast, swim to the pier on the island's west shore and walk north to the prison (about 75.0, 14.7); the portal is down the stairs in its cellar." },
@@ -207,7 +207,7 @@ H.steps = {
     "Fly to Marshal's Refuge (or fly to Gadgetzan and ride through the crater to the north).",
     "The entrance is up the stone staircase east of the camp: a titan doorway between root-covered columns (about 48.1, 6.1), with a meeting stone inside.",
   },
-  ["Ruins of Lordaeron|16"] = {
+  ["Ruins of Lordaeron|15"] = {
     "Pick up the four quests first (listed below): Deathguard Kristof in the tents between Brill and Undercity, Morbin Lightbane and Theodore Griffs in Undercity, Tabitha Heartweaver at The Sepulcher.",
     "The entrance is in the surface ruins above Undercity: go through the front gate, and the portal is up a short flight of stairs before the keep.",
     "Bosses: Witherfang, The Baron, Viktor the Vile (light the fireplace to start him), The Abandoned, Bjork and Rath'mael. The Lordaeron Captain on the west side is Horde-only.",

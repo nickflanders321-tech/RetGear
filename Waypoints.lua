@@ -21,7 +21,7 @@ RG.WAYPOINTS = {
     ["Ragefire Chasm|13"] = { [2] = { 1454, 52.6, 49.0, "Ragefire Chasm entrance" } },
     ["Razorfen Downs|37"] = { [1] = { 1458, 74.0, 33.3, "Andrew Brownell" }, [2] = { 1413, 49.0, 93.9, "Razorfen Downs entrance" }, [5] = { 1458, 74.0, 33.3, "Andrew Brownell" } },
     ["Razorfen Kraul|29"] = { [1] = { 1458, 56.0, 37.5, "Undercity" }, [2] = { 1413, 42.9, 90.2, "Razorfen Kraul entrance" } },
-    ["Ruins of Lordaeron|16"] = { [1] = { 1420, 61.7, 52.0, "Brill" }, [2] = { 1458, 72.4, 11.4, "Ruins of Lordaeron entrance" } },
+    ["Ruins of Lordaeron|15"] = { [1] = { 1420, 61.7, 52.0, "Brill" }, [2] = { 1458, 72.4, 11.4, "Ruins of Lordaeron entrance" } },
     ["Scarlet Monastery|33"] = { [1] = { 1458, 56.0, 37.5, "Undercity" }, [2] = { 1420, 82.6, 33.8, "Scarlet Monastery entrance" } },
     ["Shadowfang Keep|22"] = { [1] = { 1421, 45.6, 42.6, "The Sepulcher" }, [2] = { 1421, 44.8, 67.8, "Shadowfang Keep entrance" } },
     ["The Drowned City|35"] = { [1] = { 1434, 21.4, 27.9, "The Drowned City entrance" }, [3] = { 1434, 32.5, 29.4, "Grom'gol" } },

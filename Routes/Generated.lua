@@ -1761,9 +1761,6 @@ RG.GEN_AUTO = {
 RG.GEN_DUNGEONS = {
   ["Ruins of Lordaeron"] = {
     { id = 97288, n = "Unending Torment", g = "", at = "starts from an item", w = nil, l = 21, r = 15 },
-    { id = 97289, n = "Unending Torment", g = "Master Apothecary Faranell", at = "Undercity", w = { 1458, 48.8, 69.3, "Master Apothecary Faranell" }, l = 21, r = 15 },
-    { id = 97291, n = "Unending Torment", g = "Master Apothecary Faranell", at = "Undercity", w = { 1458, 48.8, 69.3, "Master Apothecary Faranell" }, l = 21, r = 15 },
-    { id = 97292, n = "Unending Torment", g = "Master Apothecary Faranell", at = "Undercity", w = { 1458, 48.8, 69.3, "Master Apothecary Faranell" }, l = 21, r = 15 },
     { id = 92401, n = "A Frightened Request", g = "Tabitha Heartweaver", at = "Silverpine Forest", w = { 1421, 44.5, 43.0, "Tabitha Heartweaver" }, l = 22, r = 15 },
     { id = 92421, n = "Light's Justice", g = "Morbin Lightbane", at = "Undercity", w = { 1458, 58.1, 89.5, "Morbin Lightbane" }, l = 22, r = 15 },
     { id = 92422, n = "The Wrath of Rath'mael", g = "Deathguard Kristof", at = "Tirisfal Glades", w = { 1420, 65.2, 60.2, "Deathguard Kristof" }, l = 22, r = 15 },
@@ -1843,7 +1840,6 @@ RG.GEN_DUNGEONS = {
   },
   ["Razorfen Downs"] = {
     { id = 6626, n = "A Host of Evil", g = "Myriam Moonsinger", at = "The Barrens", w = { 1413, 49.0, 94.9, "Myriam Moonsinger" }, l = 35, r = 28 },
-    { id = 6521, n = "An Unholy Alliance", g = "Varimathras", at = "Undercity", w = { 1458, 56.2, 92.2, "Varimathras" }, l = 36, r = 28 },
     { id = 6522, n = "An Unholy Alliance", g = "", at = "starts from an item", w = nil, l = 36, r = 28 },
     { id = 3523, n = "Scourge of the Downs", g = "", at = "Belnistrasz, inside the dungeon", w = nil, l = 37, r = 32 },
     { id = 3525, n = "Extinguishing the Idol", g = "", at = "Belnistrasz, inside the dungeon", w = nil, l = 37, r = 32 },
@@ -1945,7 +1941,6 @@ RG.GEN_DUNGEONS = {
     { id = 4982, n = "Bijou's Belongings", g = "", at = "Bijou, inside the dungeon", w = nil, l = 59, r = 55 },
     { id = 4983, n = "Bijou's Reconnaissance Report", g = "", at = "Bijou, inside the dungeon", w = nil, l = 59, r = 55 },
     { id = 4742, n = "Seal of Ascension", g = "", at = "Scarshield Infiltrator, inside the dungeon", w = nil, l = 60, r = 57 },
-    { id = 4743, n = "Seal of Ascension", g = "", at = "Scarshield Infiltrator, inside the dungeon", w = nil, l = 60, r = 57 },
     { id = 4768, n = "The Darkstone Tablet", g = "Shadowmage Vivian Lagrave", at = "Badlands", w = { 1418, 2.9, 47.8, "Shadowmage Vivian Lagrave" }, l = 60, r = 57 },
     { id = 4769, n = "Vivian Lagrave and the Darkstone Tablet", g = "Apothecary Zinge", at = "Undercity", w = { 1458, 50.1, 68.0, "Apothecary Zinge" }, l = 60, r = 57 },
     { id = 4866, n = "Mother's Milk", g = "Ragged John", at = "Burning Steppes", w = { 1428, 65.0, 23.8, "Ragged John" }, l = 60, r = 55 },
@@ -2276,7 +2271,6 @@ RG.GEN_DUNGEONS_A = {
     { id = 5001, n = "Bijou's Belongings", g = "", at = "Bijou, inside the dungeon", w = nil, l = 59, r = 55 },
     { id = 5002, n = "Message to Maxwell", g = "", at = "Bijou, inside the dungeon", w = nil, l = 59, r = 55 },
     { id = 4742, n = "Seal of Ascension", g = "", at = "Scarshield Infiltrator, inside the dungeon", w = nil, l = 60, r = 57 },
-    { id = 4743, n = "Seal of Ascension", g = "", at = "Scarshield Infiltrator, inside the dungeon", w = nil, l = 60, r = 57 },
     { id = 4866, n = "Mother's Milk", g = "Ragged John", at = "Burning Steppes", w = { 1428, 65.0, 23.8, "Ragged John" }, l = 60, r = 55 },
     { id = 4867, n = "Urok Doomhowl", g = "", at = "Warosh, inside the dungeon", w = nil, l = 60, r = 55 },
     { id = 5047, n = "Pip Quickwit, At Your Service!", g = "", at = "Pip Quickwit, inside the dungeon", w = nil, l = 60, r = 55 },
