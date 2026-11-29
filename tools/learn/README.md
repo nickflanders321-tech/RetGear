@@ -1,14 +1,15 @@
-# Learning from players (design, not built yet)
+# Learning from players
 
 Goal: the guides get better over time from how people actually level, without anyone pasting data to GitHub.
 Every copy of Waypath+ keeps a short log of the character's quests (the **play log**). Copies pass the logs to
 each other in game, without anything in chat. The owner's own characters collect them. A tool here turns the
 collected logs into suggested route changes, with numbers to back each one.
 
-Status: steps 1 to 3 are built on brad/dev (not released). `PlayLog.lua` records, `PlayShare.lua` passes logs on
+Status: released in v1.67.0 (2026-11-29). `PlayLog.lua` records, `PlayShare.lua` passes logs on
 (the harness check `playshare` runs it with three simulated copies), and `ingest.py` and `report.py` read them back,
-from a player's own runs or from the chunks a collector kept. Assumed, not tested in game: the hidden channel reaches
-every Waypath+ player, and the game doesn't throttle about 12 messages a visit.
+from a player's own runs or from the chunks a collector kept. The owner's account collects (`/wp learn collect on`,
+since 2026-11-29). Still not tested in game: whether the hidden channel reaches every Waypath+ player, and whether
+the game throttles about 12 messages a visit (see "Open questions").
 
 ```sh
 python3 tools/learn/ingest.py WTF/Account/<ACCOUNT>/SavedVariables/Waypath.lua --out runs/
