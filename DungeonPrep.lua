@@ -12,6 +12,24 @@ local _, RG = ...
 --     brings it back).
 local GOLD, GREEN, GREY = RG.COLORS.GOLD, RG.COLORS.GREEN, RG.COLORS.GREY
 
+-- Quests that go from one dungeon to another, hand-kept: the quest data has no giver or objective spots for them, and
+-- the dungeon lists put them under every dungeon they go through. What to do in each one, as the tracker says it.
+-- RG.DUNGEON_TRIPS[quest id] = { [dungeon] = "what happens here", ... }
+RG.DUNGEON_TRIPS = {
+  -- Unfinished Gordok Business: North to pick it up, West for the Gauntlet, North again to hand it in
+  -- (https://www.wowhead.com/classic/quest=7703)
+  [7703] = {
+    ["Dire Maul North"] = "starts and ends here: Captain Kromcrush gives it after a tribute run (leave him alive), "
+      .. "the Gauntlet of Gordok Might is in Dire Maul West, then come back here to hand it in",
+    ["Dire Maul West"] = "pick it up in Dire Maul North first (Captain Kromcrush, after a tribute run); here, the "
+      .. "Gauntlet of Gordok Might is in a chest near Prince Tortheldrin; hand it in back in Dire Maul North",
+  },
+}
+function RG.PrepTrip(id, dungeon)
+  local t = id and RG.DUNGEON_TRIPS[id]
+  return t and dungeon and t[dungeon]
+end
+
 local function isDone(id) return C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted and C_QuestLog.IsQuestFlaggedCompleted(id) or false end
 local function onQuest(id) return C_QuestLog and C_QuestLog.IsOnQuest and C_QuestLog.IsOnQuest(id) or false end
 local function qd(id) return id and RG.QDATA and RG.QDATA[id] end
@@ -231,7 +249,9 @@ function RG.PrepPlan(name)
           elseif not pickupWp(xd) and (not nv or (why and why:find("^starts from"))) then
             -- nowhere outside to pick it up: it starts inside the dungeon (or from an item that drops there)
             s.state, afterRun = "inside", true
-            s.why = (xd and xd.si and xd.si[2]) and ("starts from " .. xd.si[2]) or ("starts inside " .. tostring(name))
+            local trip = RG.PrepTrip(x, name)
+            s.why = trip or ((xd and xd.si and xd.si[2]) and ("starts from " .. xd.si[2]) or ("starts inside " .. tostring(name)))
+            s.trip = trip and true or nil
           elseif inside and not nv then
             -- done inside: picked up and kept like the dungeon's own quests; what comes after it waits for the run
             s.state = (why and (why:find("^at level") and "level" or "wait")) or "pickup"
@@ -244,7 +264,7 @@ function RG.PrepPlan(name)
         end
         local last = t.chain[#t.chain]
         t.state = last and last.state or "pickup"
-        t.why = last and last.why
+        t.why, t.trip = last and last.why, last and last.trip
         -- the next thing to do in it (for the tracker's line)
         for _, s in ipairs(t.chain) do
           if s.state ~= "have" or s.target then t.nextStep = s break end
@@ -336,6 +356,40 @@ function RG.PrepSummary(plan)
   if plan.total == 0 then return "Nothing to collect for " .. tostring(plan.name or "this dungeon") end
   if plan.ready then return "Ready for " .. plan.name .. ": " .. plan.obtained .. " quest" .. (plan.obtained == 1 and "" or "s") .. " in your log" end
   return plan.obtained .. " of " .. plan.can .. " in your log"
+end
+
+-- More about one of a dungeon's quests, for its tooltip: who gives it and takes it back, its objectives (with your
+-- progress when it's in your log, else what the quest data says, with the mobs that drop the item), and where it goes
+-- when it's a trip between dungeons (unless the state line already says so). Lines of text, coloured.
+local function genEntry(id, dungeon)
+  local gen = ((RG.PLAYER_FACTION == "Alliance" and RG.GEN_DUNGEONS_A) or RG.GEN_DUNGEONS or {})[dungeon]
+  for _, g in ipairs(gen or {}) do if g.id == id then return g end end
+end
+function RG.PrepQuestDetail(s, dungeon)
+  local out, id = {}, s and s.id
+  local d = qd(id)
+  if not d then return out end
+  local trip = RG.PrepTrip(id, dungeon)
+  if not trip then
+    local g = genEntry(id, dungeon)
+    local giver = (d.s and d.s[4] ~= "" and d.s[4]) or (g and g.at ~= "" and g.at)
+    if giver and s.state ~= "have" and s.state ~= "ready" then out[#out + 1] = GREY .. "Given by " .. giver .. "|r" end
+    if d.e and d.e[4] and d.e[4] ~= "" then out[#out + 1] = GREY .. "Hand in to " .. d.e[4] .. "|r" end
+  end
+  local objs = onQuest(id) and RG.QuestObjectiveLines and RG.QuestObjectiveLines(id) or {}
+  if #objs > 0 then
+    for _, o in ipairs(objs) do
+      out[#out + 1] = (o.done and GREEN or "|cffffffff") .. "- " .. o.text .. (o.prog and ("  " .. o.prog) or "") .. "|r"
+    end
+  else
+    for _, o in ipairs(d.o or {}) do
+      local text = RG.ObjectiveLine and RG.ObjectiveLine(o[1], o[2]) or tostring(o[2])
+      local from = o[1] == "i" and o[3] and #o[3] > 0 and #o[3] <= 3 and (" (" .. table.concat(o[3], ", ") .. ")") or ""
+      out[#out + 1] = "|cffffffff- " .. text .. from .. "|r"
+    end
+  end
+  if trip and not s.trip then out[#out + 1] = GREY .. (trip:gsub("^%l", string.upper)) .. ".|r" end
+  return out
 end
 
 -- how each state reads

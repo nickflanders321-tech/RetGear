@@ -2404,6 +2404,7 @@ local function renderDungeons()
     local before = #t.chain - 1
     local isPicked = t == picked
     local sub = (t.state == "have" and "In your log: keep it for the run") or (t.state == "after" and "Comes after a quest you can only do inside the dungeon")
+      or (t.state == "inside" and t.trip and (t.why:gsub("^%l", string.upper)))
       or (t.state == "inside" and ((t.why and (t.why:gsub("^%l", string.upper)) or "Starts inside the dungeon") .. ": pick it up during the run"))
       or (t.state == "skipped" and "Skipped, with its chain") or (before > 0 and (before .. " quest" .. (before == 1 and "" or "s") .. " before it")) or "Pick it up before you go"
     n = n + 1
@@ -2414,7 +2415,8 @@ local function renderDungeons()
     local tid = t.id
     r.onClick = function() state.dqSel = tid; RG.RefreshUI() end
     r.onRightClick = function() RG.PrepSkipMenu(t) end
-    r.tip = "|cffffffff" .. t.name .. "|r\n" .. sub .. ".\n\n" .. GOLD .. "Click:|r show it" .. (before > 0 and " and its chain" or "") .. "  ·  " .. GOLD .. "Right-click:|r " .. (t.state == "skipped" and "bring it back" or "skip it and its chain")
+    local detail = RG.PrepQuestDetail and RG.PrepQuestDetail(t, pl.name) or {}
+    r.tip = "|cffffffff" .. t.name .. "|r\n" .. sub .. "." .. (#detail > 0 and ("\n" .. table.concat(detail, "\n")) or "") .. "\n\n" .. GOLD .. "Click:|r show it" .. (before > 0 and " and its chain" or "") .. "  ·  " .. GOLD .. "Right-click:|r " .. (t.state == "skipped" and "bring it back" or "skip it and its chain")
     -- its chain, in order: one numbered line per quest (as a quest-chain journal lists it), its state after it, the
     -- one to do now in gold. A chain whose quests share a name (A Recipe For Death, three times) numbers the parts.
     -- (the panel on the right lists the chain when it's showing; a narrow window opens it in the list instead)

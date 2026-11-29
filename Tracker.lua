@@ -1974,8 +1974,9 @@ function RG.RefreshTracker()
         if r.stop then lines[#lines + 1] = RG.PrepStepText(r.stop.item) .. (zone and (GREY .. ", " .. zone .. "|r") or "") end
         if r.g == "have" then lines[#lines + 1] = GREY .. "In your log: one of " .. tostring(pl.name) .. "'s quests, kept for the run.|r"
         elseif r.g == "after" then lines[#lines + 1] = GREY .. "Comes after a quest you can only do inside " .. tostring(pl.name) .. ".|r"
-        elseif r.g == "inside" then lines[#lines + 1] = GREY .. (st.why and (st.why:gsub("^%l", string.upper)) or "Starts inside the dungeon") .. ": pick it up during the run.|r"
+        elseif r.g == "inside" and not st.trip then lines[#lines + 1] = GREY .. (st.why and (st.why:gsub("^%l", string.upper)) or "Starts inside the dungeon") .. ": pick it up during the run.|r"
         elseif st.why then lines[#lines + 1] = GREY .. (st.why:gsub("^%l", string.upper)) .. ".|r" end
+        if RG.PrepQuestDetail then for _, l in ipairs(RG.PrepQuestDetail(st, pl.name)) do lines[#lines + 1] = l end end
         if #r.before > 0 then
           local names = {}
           for _, p in ipairs(r.before) do names[#names + 1] = byId[p] and byId[p].s.name or "?" end

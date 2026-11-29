@@ -56,6 +56,30 @@ return {
     end,
   },
   {
+    name = "prep-dungeon-trip-gordok",
+    about = "Unfinished Gordok Business goes North, West, North: each wing's plan says what to do there, and the tooltip has its objectives",
+    race = "Orc", class = "MAGE", level = 58,
+    run = function(T)
+      local RG = T.RG
+      for _, w in ipairs({ { "Dire Maul North", "Captain Kromcrush gives it" }, { "Dire Maul West", "pick it up in Dire Maul North first" } }) do
+        local t
+        for _, q in ipairs(RG.PrepPlan(w[1]).quests) do if q.id == 7703 then t = q end end
+        T.ok(t, "Unfinished Gordok Business is in " .. w[1] .. "'s plan")
+        if t then
+          T.ok(t.state == "inside" and t.trip and clean(t.why):find(w[2], 1, true), w[1] .. ": " .. clean(t.why))
+          local tip = clean(table.concat(RG.PrepQuestDetail(t, w[1]), " | "))
+          T.ok(not tip:find("inside the dungeon", 1, true), w[1] .. ": no 'inside the dungeon' giver (" .. tip .. ")")
+        end
+      end
+      local mad
+      for _, q in ipairs(RG.PrepPlan("Dire Maul West").quests) do if q.id == 7461 then mad = q end end
+      if mad then
+        local tip = clean(table.concat(RG.PrepQuestDetail(mad, "Dire Maul West"), " | "))
+        T.ok(tip:find("Immol'thar", 1, true) and tip:find("Prince Tortheldrin", 1, true), "The Madness Within lists its bosses (" .. tip .. ")")
+      end
+    end,
+  },
+  {
     name = "raid-prep-onyxia",
     about = "Raid prep has its own raid menu (Onyxia's Lair), not in the dungeon menu; it shows the attunement in the tracker, and the arrow follows its next quest",
     race = "Orc", class = "WARRIOR", level = 58,
