@@ -5,7 +5,7 @@ This WoW Forever Blacksmithing leveling guide will show you the fastest and chea
 198x Rough Stone
 14x Silver Bar
 120x Coarse Stone
-258x Bronze Bar
+238x Bronze Bar
 90x Heavy Stone
 60x Iron Bar
 10x Green Dye (vendor)
@@ -50,9 +50,11 @@ Journeyman Blacksmithing (75-140)
 30x Heavy Grinding Stone - 90 Heavy Stone
 115-126
 11x Patterned Bronze Bracers - 55 Bronze Bar, 22 Coarse Grinding Stone
-126-140
-14x Silvered Bronze Gauntlets - 112 Bronze Bar, 14 Silver Bar, 28 Coarse Grinding Stone
+126-136
+10x Silvered Bronze Boots - 60 Bronze Bar, 10 Silver Bar, 20 Coarse Grinding Stone
 14x Bronze Warhammer - 112 Bronze Bar, 14 Strong Flux, 14 Medium Leather
+136-140
+4x Silvered Bronze Gauntlets - 32 Bronze Bar, 4 Silver Bar, 8 Coarse Grinding Stone
 Expert Blacksmithing (140-210)
 140-175
 40x Green Iron Bracers - 240 Iron Bar, 40 Green Dye
