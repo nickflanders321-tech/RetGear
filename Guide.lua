@@ -1371,6 +1371,17 @@ local function buildObjective()
     obj.count, obj.index = n, 1
     return obj, plan
   end
+  -- raid prep (Attunement.lua): the next quest of Onyxia's Lair's attunement
+  if RG.TrackerView and RG.TrackerView() == "raid" and RG.RaidPrepObjective then
+    if RG.RaidPrepObjective(obj) then
+      if obj.wp then
+        local c2, x2, y2 = RG.ToWorld(obj.wp[1], obj.wp[2], obj.wp[3])
+        local cc, ax, ay = RG.PlayerWorld()
+        if c2 and cc == c2 then obj.dist = dist(ax, ay, x2, y2) end
+      end
+      return obj, plan
+    end
+  end
   -- on the way to the next zone: its auction house goods first
   local shop = shoppingStop()
   if shop then

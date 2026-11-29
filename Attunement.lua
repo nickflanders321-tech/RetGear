@@ -142,6 +142,33 @@ function RG.AttunementPlan()
   return plan
 end
 
+-- The tracker's raid prep view (RG.TrackerView() == "raid"): the next quest is the objective the arrow follows. Fills
+-- obj (Guide.lua's objective) and returns true.
+function RG.RaidPrepObjective(obj)
+  local pl = RG.AttunementPlan()
+  local q = pl.next
+  obj.kind = "raid"
+  obj.count, obj.index = pl.total, pl.doneN + (q and 1 or 0)
+  obj.reqs = {}
+  if pl.complete or not q then
+    obj.key = "raid:onyxia:done"
+    obj.text = "Attuned to Onyxia's Lair"
+    obj.why = "The Drakefire Amulet opens Onyxia's Lair."
+    return true
+  end
+  local stage
+  for _, st in ipairs(pl.stages) do for _, s in ipairs(st.steps) do if s == q then stage = st end end end
+  obj.key = "raid:onyxia:" .. q.id .. ":" .. q.state
+  obj.id, obj.level = q.id, q.level
+  obj.qtitle = q.name
+  obj.text = (q.state == "have" and "Do " or "Pick up ") .. q.name
+  obj.qline = q.text
+  obj.why = "Onyxia's Lair attunement" .. (stage and (": " .. stage.title) or "") .. "  ·  " .. pl.doneN .. "/" .. pl.total .. " done"
+  obj.wp = q.wp
+  obj.reqs = RG.QuestRequirements and RG.QuestRequirements(q.id) or {}
+  return true
+end
+
 function RG.AttunementItemInBags()
   -- the Drakefire Amulet (item 16309): the key itself
   if GetItemCount then local ok, n = pcall(GetItemCount, 16309); if ok and n and n > 0 then return true end end

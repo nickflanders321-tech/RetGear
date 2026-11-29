@@ -205,7 +205,8 @@ end
 --   "zone"   zone quests: one zone's route, the zone you're in or one you picked (RG.db.zonePick, until you log out)
 --   "log"    my quest log: only the quests you have
 -- With the leveling route switched off (an old setting), it's your quest log. The tracker can also show your
--- professions or preobtain a dungeon's quests instead (RG.db.trackerView = "prof" / "dungeon", DungeonPrep.lua);
+-- professions, preobtain a dungeon's quests or prepare for a raid instead (RG.db.trackerView = "prof" / "dungeon", DungeonPrep.lua /
+-- "raid", Attunement.lua);
 -- picking one of the three goes back to it.
 -- ---------------------------------------------------------------------------------------------------------------------
 function RG.RouteMode()
@@ -222,10 +223,10 @@ function RG.RouteMode()
 end
 function RG.TrackerView()
   local v = RG.db and RG.db.trackerView
-  if v == "prof" or v == "dungeon" then return v end
+  if v == "prof" or v == "dungeon" or v == "raid" then return v end
   return RG.RouteMode()
 end
-local MODE_NAME = { guide = "Ordered guide", zone = "Zone quests", log = "My quest log", prof = "Professions", dungeon = "Dungeon quests" }
+local MODE_NAME = { guide = "Ordered guide", zone = "Zone quests", log = "My quest log", prof = "Professions", dungeon = "Dungeon quests", raid = "Raid prep" }
 function RG.ModeName(m) return MODE_NAME[m or RG.TrackerView()] or "Waypath+" end
 
 local function changed()
@@ -256,7 +257,7 @@ function RG.SetRouteStyle(style, quiet)
   RG.SetRouteMode(style, quiet)
 end
 function RG.SetTrackerView(view)
-  if view == "prof" or view == "dungeon" then
+  if view == "prof" or view == "dungeon" or view == "raid" then
     RG.db.trackerView = view
     if RG.PrepForget then RG.PrepForget() end
     changed()

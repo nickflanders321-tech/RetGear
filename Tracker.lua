@@ -784,7 +784,7 @@ local function build()
   tr.min = hdrBtn("-", -6, function() RG.db.trackerCollapsed = not RG.db.trackerCollapsed; RG.RefreshTracker() end, "Collapse or expand", true)
   local g = hdrBtn("", -32, function()
     local v = RG.TrackerView and RG.TrackerView() or "guide"
-    local tab = (v == "prof" and "prof") or (v == "dungeon" and "dungeons") or "journey"
+    local tab = (v == "prof" and "prof") or (v == "dungeon" and "dungeons") or (v == "raid" and "attune") or "journey"
     if RG.ShowTab then RG.ShowTab(tab) elseif RG.ToggleUI then RG.ToggleUI() end
   end, "Open the full guide")
   tr.guideBtn = g
@@ -1139,6 +1139,13 @@ function RG.RefreshTracker()
       right = pl.total > 0 and (pl.obtained .. "/" .. (pl.can or pl.total)) or nil
       click = function(self) if RG.TrackerDungeonMenu then RG.TrackerDungeonMenu(self) end end
       tip = GOLD .. "Preobtain Dungeon Quests|r: every quest for the dungeon you pick, and the quests that lead to them, before you run it. The dungeon's own quests are picked up and kept for the run.\n\n" .. GOLD .. "Click:|r pick a dungeon"
+      drop = true
+    elseif view == "raid" then
+      local pl = RG.AttunementPlan and RG.AttunementPlan() or { total = 0, doneN = 0 }
+      left = "Raid prep: |cffffffffOnyxia's Lair|r"
+      right = pl.complete and (GREEN .. "attuned|r") or (pl.total > 0 and (pl.doneN .. "/" .. pl.total) or nil)
+      click = function(self) if RG.TrackerDungeonMenu then RG.TrackerDungeonMenu(self) end end
+      tip = GOLD .. "Raid prep|r: the Drakefire Amulet chain that opens Onyxia's Lair, for your faction, in the fewest trips. The arrow follows the next quest.\n\n" .. GOLD .. "Click:|r pick a dungeon or raid"
       drop = true
     else
       left = "Your professions' next steps"
@@ -1810,8 +1817,8 @@ function RG.RefreshTracker()
     y = gap(y)
   end
   -- 3b. hand-written class chain (paladin): the next step for your level
-  local shownClassSteps = view == "prof" or view == "dungeon"
-  for _, pr in ipairs((view ~= "prof" and view ~= "dungeon") and RG.ROUTE or {}) do
+  local shownClassSteps = view == "prof" or view == "dungeon" or view == "raid"
+  for _, pr in ipairs((view ~= "prof" and view ~= "dungeon" and view ~= "raid") and RG.ROUTE or {}) do
     if pr.kind == "pala" and lvl >= pr.from and lvl <= pr.to then
       local pkey = pr.zone .. "|" .. pr.from
       local psteps = RG.STEPS[pkey] or {}
@@ -1984,6 +1991,56 @@ function RG.RefreshTracker()
     end
     y = gap(y)
   end
+  -- 5a2. raid prep (Attunement.lua): Onyxia's Lair's attunement chain, a trip at a time. Finished trips fold into one
+  -- line; the next quest has the band. Click a quest: the arrow to where it starts (or ends, once it's in your log).
+  if view == "raid" and RG.AttunementPlan then
+    local pl = RG.AttunementPlan()
+    local isFolded
+    n = n + 1; y, isFolded = section(n, y, "Onyxia's Lair · " .. pl.name .. " attunement", "raidprep",
+      GREY .. pl.doneN .. "/" .. pl.total .. "|r")
+    if not isFolded then
+      if pl.complete or (RG.AttunementItemInBags and RG.AttunementItemInBags()) then
+        n = n + 1; y = item(n, y, GREEN .. "Attuned: the Drakefire Amulet opens Onyxia's Lair.|r", { single = true })
+      end
+      local function left(st)
+        local k = 0
+        for _, q in ipairs(st.steps) do if q.state ~= "done" then k = k + 1 end end
+        return k
+      end
+      local doneStages = 0
+      for _, st in ipairs(pl.stages) do if left(st) == 0 then doneStages = doneStages + 1 end end
+      if doneStages > 0 and not pl.complete then
+        n = n + 1; y = item(n, y, GREY .. doneStages .. (doneStages == 1 and " trip" or " trips") .. " done|r", { single = true,
+          tip = "Trips you've finished. Journey > Onyxia attunement shows the whole chain.\n\n" .. GOLD .. "Click:|r open it",
+          onClick = function() if RG.ShowTab then RG.ShowTab("attune") end end })
+      end
+      for _, st in ipairs(pl.complete and {} or pl.stages) do
+        if left(st) > 0 then
+          local tips = {}
+          for _, t in ipairs(st.tips or {}) do tips[#tips + 1] = GREY .. t .. "|r" end
+          n = n + 1; y = item(n, y, GOLD .. st.title .. "|r", { single = true,
+            tip = GOLD .. st.title .. "|r\n" .. GREY .. tostring(st.where) .. "|r" .. (#tips > 0 and ("\n\n" .. table.concat(tips, "\n")) or "") })
+          for _, q in ipairs(st.steps) do
+            local col = (q.state == "done" and GREY) or (q.state == "have" and GREEN) or "|cffffffff"
+            local where = q.wp and RG.MapZone and RG.MapZone(q.wp[1])
+            local lines = { "|cffffffff" .. q.name .. "|r" .. (q.level and (GREY .. "  (level " .. q.level .. ")|r") or ""), q.text }
+            if q.state == "have" then lines[#lines + 1] = GREEN .. "In your quest log.|r" end
+            if q.state == "done" then lines[#lines + 1] = GREY .. "Done.|r" end
+            if q.wp then lines[#lines + 1] = ""; lines[#lines + 1] = GOLD .. "Click:|r arrow to " .. tostring(q.wp[4] or "it") .. (where and (", " .. where) or "") end
+            n = n + 1
+            y = item(n, y, ((q.wp and isTarget(q.wp) and q.state ~= "done") and ARROW or "") .. RG.LevelTag(q.level) .. col .. q.name .. "|r",
+              { single = true, indent = 2, band = q.isNext, tip = table.concat(lines, "\n"),
+                right = (q.state == "have" and (GREEN .. "in log|r")) or (q.state == "done" and (GREY .. "done|r")) or nil,
+                onClick = function()
+                  if q.wp and RG.Follow then RG.Follow(q.wp) end
+                  RG.RefreshTracker()
+                end })
+          end
+        end
+      end
+    end
+    y = gap(y)
+  end
   -- 5b. professions (the menu at the top: Professions): the step you're on in each, and what you're short of
   if view == "prof" then
     local entries = RG.ProfEntries and RG.ProfEntries() or {}
@@ -2061,6 +2118,7 @@ function RG.TrackerModeMenu(anchor)
     { "Other", head = true },
     pick("prof", "Professions", "your plans, step by step"),
     pick("dungeon", "Preobtain Dungeon Quests", "a dungeon's quests and their chains"),
+    pick("raid", "Raid prep", "Onyxia's Lair attunement"),
     { " ", head = true },
     { (dun and BOX_ON or BOX_OFF) .. "Dungeon quests" .. GREY .. (dun and "   included" or "   left out") .. "|r", function()
       RG.db.dungeonQuests = not dun
@@ -2102,12 +2160,22 @@ function RG.TrackerZoneMenu(anchor)
   RG.ShowMenu(e, nil, anchor)
 end
 
--- preobtain dungeon quests: which dungeon (the next one for your level unless you pick one)
+-- preobtain dungeon quests: which dungeon (the next one for your level unless you pick one); and raid prep (Onyxia's
+-- Lair's attunement, Attunement.lua), a tracker view of its own
 function RG.TrackerDungeonMenu(anchor)
   local cur = RG.PrepDungeon and RG.PrepDungeon()
-  local e = { { "Preobtain quests for which dungeon?", head = true } }
-  local auto = not (RG.db and RG.db.prepDungeon)
-  e[#e + 1] = { (auto and DOT or RING) .. (auto and GOLD or "|cffffffff") .. "The next one for my level|r", function() RG.db.prepDungeon = nil; if RG.PrepForget then RG.PrepForget() end; if RG.RouteChanged then RG.RouteChanged() end end }
+  local raidOn = RG.TrackerView and RG.TrackerView() == "raid"
+  local att = RG.AttunementPlan and RG.AttunementPlan()
+  local e = { { "Raid prep", head = true } }
+  e[#e + 1] = { (raidOn and DOT or RING) .. (raidOn and GOLD or "|cffffffff") .. "Onyxia's Lair|r" .. GREY .. "  attunement" ..
+    (att and (att.complete and "   done" or ("   " .. att.doneN .. "/" .. att.total)) or "") .. "|r", function() RG.SetTrackerView("raid") end }
+  e[#e + 1] = { "Preobtain quests for which dungeon?", head = true }
+  local auto = not (RG.db and RG.db.prepDungeon) and not raidOn
+  e[#e + 1] = { (auto and DOT or RING) .. (auto and GOLD or "|cffffffff") .. "The next one for my level|r", function()
+    RG.db.prepDungeon = nil
+    if RG.PrepForget then RG.PrepForget() end
+    if RG.TrackerView() ~= "dungeon" then RG.SetTrackerView("dungeon") elseif RG.RouteChanged then RG.RouteChanged() end
+  end }
   -- every dungeon, whatever your level: ones with nothing to collect greyed out, ones you've collected everything for
   -- marked done
   for _, d in ipairs(RG.PrepDungeons and RG.PrepDungeons(true) or {}) do
@@ -2115,7 +2183,7 @@ function RG.TrackerDungeonMenu(anchor)
     if not (d.dq and #(d.dq.quests or {}) > 0) then
       e[#e + 1] = { d.name .. range .. "   no quests to collect", off = true }
     else
-      local on = not auto and d.name == cur
+      local on = not auto and not raidOn and d.name == cur
       local done = RG.DungeonQuestsDone and RG.DungeonQuestsDone(d.dq)
       e[#e + 1] = { (on and DOT or RING) .. (on and GOLD or (done and GREY or "|cffffffff")) .. d.name .. "|r" .. GREY .. range .. (done and "   done" or "") .. "|r",
         function() RG.SetPrepDungeon(d.name) end }

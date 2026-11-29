@@ -460,7 +460,7 @@ local function cardInfo()
   if not obj then return nil end
   local it = obj.stop and obj.stop.items and obj.stop.items[1]
   local v = (it and VERB[it.act]) or (obj.kind == "route" and obj.act and VERB[obj.act]) or ((obj.kind == "route" or obj.kind == "pick") and { "Go", { 1, 0.82, 0 } }) or (obj.kind == "dungeon" and { "In", { 0.62, 0.83, 1 } })
-    or (obj.kind == "goal" and { "Goal", { 1, 0.82, 0 } }) or (obj.kind == "prep" and { "Prep", { 0.74, 0.68, 1 } })
+    or (obj.kind == "goal" and { "Goal", { 1, 0.82, 0 } }) or (obj.kind == "prep" and { "Prep", { 0.74, 0.68, 1 } }) or (obj.kind == "raid" and { "Raid", { 0.74, 0.68, 1 } })
     or (obj.kind == "shop" and { "Buy", { 1, 0.82, 0 } }) or { "Next", { 1, 0.82, 0 } }
   local info = { verb = v[1], col = v[2], obj = obj, it = it, wp = obj.wp, dist = obj.dist }
   info.title = obj.qtitle or plain(obj.text)

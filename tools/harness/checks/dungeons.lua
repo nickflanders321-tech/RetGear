@@ -46,6 +46,44 @@ return {
     end,
   },
   {
+    name = "raid-prep-onyxia",
+    about = "Raid prep in the dungeon menu shows Onyxia's attunement in the tracker, and the arrow follows its next quest",
+    race = "Orc", class = "WARRIOR", level = 58,
+    run = function(T)
+      local RG = T.RG
+      local shown
+      local was = RG.ShowMenu
+      RG.ShowMenu = function(e) shown = e end
+      RG.TrackerDungeonMenu()
+      RG.ShowMenu = was
+      local pick
+      for _, e in ipairs(shown or {}) do if clean(e[1]):find("Onyxia's Lair", 1, true) then pick = e end end
+      T.ok(pick and pick[2], "the dungeon menu has Onyxia's Lair under Raid prep")
+      if not (pick and pick[2]) then return end
+      pick[2](); T.step(2)
+      T.eq(RG.TrackerView(), "raid", "picking it switches the tracker to raid prep")
+      local o = RG.Objective(true)
+      T.ok(o and o.kind == "raid" and o.id == 98325, "the objective is the chain's first quest, Blood and Thunder (" .. tostring(o and o.text) .. ")")
+      T.ok(o and o.wp, "with a waypoint for the arrow")
+      T.ok(T.trackerFind("Blood and Thunder"), "the tracker lists it (" .. table.concat(T.tracker(), " | ") .. ")")
+      T.ok(T.trackerFind("For The Horde!"), "and the rest of the chain")
+      RG.SetTrackerView("dungeon"); T.step(2)
+      T.eq(RG.TrackerView(), "dungeon", "and back to dungeon quests")
+    end,
+  },
+  {
+    name = "raid-prep-onyxia-alliance",
+    about = "the Alliance raid prep starts with Dragonkin Menace at Morgan's Vigil",
+    race = "Human", class = "PALADIN", level = 58,
+    run = function(T)
+      local RG = T.RG
+      RG.SetTrackerView("raid"); T.step(2)
+      local o = RG.Objective(true)
+      T.ok(o and o.kind == "raid" and o.id == 4182 and o.wp, "the objective is Dragonkin Menace, with a waypoint (" .. tostring(o and o.text) .. ")")
+      T.ok(T.trackerFind("Dragonkin Menace"), "the tracker lists it (" .. table.concat(T.tracker(), " | ") .. ")")
+    end,
+  },
+  {
     name = "prep-dungeon-list",
     about = "Blackrock Depths lists the hand-written quests (by name in Routes/Horde.lua) and the ones picked up inside, but not a breadcrumb as a quest of its own",
     race = "Orc", class = "WARRIOR", level = 53,
