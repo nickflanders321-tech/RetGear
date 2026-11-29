@@ -154,9 +154,37 @@ def parse_event(e):
     }
 
 
+def carried_runs(learn):
+    """Runs rebuilt from the chunks a copy carries for others or a collector kept (PlayShare.lua): chunk 0 is the header
+    "H,version,race,class,faction,start level,server,day", chunk c holds events (c-1)*20+1 .. c*20."""
+    for rid, chunks in (learn.get('carry') or {}).items():
+        if not isinstance(rid, str):
+            continue
+        if isinstance(chunks, list):  # (chunks 1..n with no header: the reader made it a list)
+            chunks = {i + 1: c for i, c in enumerate(chunks)}
+        if not isinstance(chunks, dict):
+            continue
+        h = (chunks.get(0) or '').split(',')
+        out = {'id': rid, 'v': None, 'race': None, 'class': None, 'fac': None, 'lvl': None, 'realm': None, 'day': None,
+               'played': None, 'done': None}
+        if len(h) >= 8 and h[0] == 'H':
+            out.update({'v': h[1], 'race': h[2], 'class': h[3], 'fac': h[4], 'lvl': int(h[5]) if h[5].isdigit() else None,
+                        'realm': ('server ' + h[6]) if h[6] else None, 'day': int(h[7]) if h[7].isdigit() else None})
+        nums = sorted(c for c in chunks if isinstance(c, int) and c >= 1)
+        events, gaps = [], 0
+        for i, c in enumerate(nums):
+            if c != (nums[i - 1] + 1 if i else 1):
+                gaps += 1
+            events += [parse_event(e) for e in str(chunks[c]).split(';') if e]
+        out['events'], out['gaps'] = events, gaps
+        out['carried'] = True
+        yield out
+
+
 def runs_in(saved):
     db = saved.get('WaypathDB') or {}
     learn = db.get('learn') or {}
+    yield from carried_runs(learn)
     runs = learn.get('runs') or {}
     for rid, r in runs.items():
         if not isinstance(r, dict) or not isinstance(rid, str):
@@ -188,7 +216,8 @@ def main():
             if os.path.exists(dest):
                 with open(dest, encoding='utf-8') as f:
                     old = json.load(f)
-                if len(old.get('events', [])) >= len(run['events']):
+                # (a run with chunks missing in the middle isn't better just for being longer)
+                if (len(old.get('events', [])), -old.get('gaps', 0)) >= (len(run['events']), -run.get('gaps', 0)):
                     same += 1
                     continue
                 grew += 1

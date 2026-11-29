@@ -82,6 +82,7 @@ ModelCams.lua
 StepView.lua
 DropRecord.lua
 PlayLog.lua
+PlayShare.lua
 DungeonPrep.lua
 Attunement.lua
 Extras.lua

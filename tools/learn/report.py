@@ -8,7 +8,7 @@ numbers, not to trust them). Quest and zone names come from Objectives.lua (need
 cache (tools/harness/.cache/UiMap.csv); without them the report shows IDs.
 
 Sections:
-  Runs            how many, by class, race, add-on version, hidden realm and guide mode
+  Runs            how many, by class, race, add-on version, server and guide mode
   Zones           time spent and levels gained per hour in each zone, deaths
   Quests          how long each quest takes (taken -> objectives done -> handed in), how often it's abandoned
   What comes next after handing in a quest, what players took next, where they don't agree
@@ -107,7 +107,7 @@ def main():
     a = ap.parse_args()
     runs, dropped = [], []
     for r in load(a.dir):
-        why = sane(r)
+        why = sane(r) or (f"{r['gaps']} chunks missing in the middle" if r.get('gaps') else None)
         (dropped.append((r['id'], why)) if why else runs.append(r))
     qn, mn = quest_names(), map_names()
 
@@ -128,7 +128,7 @@ def main():
 
     # ---- Runs
     w("## Runs\n")
-    for label, key in (('Class', 'class'), ('Race', 'race'), ('Version', 'v'), ('Hidden realm', 'realm')):
+    for label, key in (('Class', 'class'), ('Race', 'race'), ('Version', 'v'), ('Server', 'realm')):
         c = collections.Counter(str(r.get(key)) for r in runs)
         w(f"- {label}: " + ", ".join(f"{k} {n}" for k, n in c.most_common()))
     g = collections.Counter(e['guide'] for r in runs for e in r['events'] if e['kind'] in 'ACT')

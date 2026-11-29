@@ -5,8 +5,10 @@ Every copy of Waypath+ keeps a short log of the character's quests (the **play l
 each other in game, without anything in chat. The owner's own characters collect them. A tool here turns the
 collected logs into suggested route changes, with numbers to back each one.
 
-Status: steps 1 and 2 are built. `PlayLog.lua` records, and `ingest.py` and `report.py` read the logs back.
-Sharing (step 3) is not built yet, so for now a log only leaves the computer by hand.
+Status: steps 1 to 3 are built on brad/dev (not released). `PlayLog.lua` records, `PlayShare.lua` passes logs on
+(the harness check `playshare` runs it with three simulated copies), and `ingest.py` and `report.py` read them back,
+from a player's own runs or from the chunks a collector kept. Assumed, not tested in game: the hidden channel reaches
+every Waypath+ player, and the game doesn't throttle about 12 messages a visit.
 
 ```sh
 python3 tools/learn/ingest.py WTF/Account/<ACCOUNT>/SavedVariables/Waypath.lua --out runs/
@@ -66,7 +68,8 @@ The header also has `day` (days since 1970 when the run started) so the report c
 ## 2. Sharing (`PlayShare.lua`, inside a GateOn/GateOff block)
 
 Prefix `WPPL`, hidden channel `WaypathPL`, on the same 15-minute visit schedule as the leaderboard (offset by a
-few minutes so the two don't share a visit). Guild and group get the same messages.
+few minutes so the two don't share a visit). (Guild and group are not used yet: the channel is assumed to reach
+everyone.)
 
 A run is cut into **chunks** of about 20 events, numbered in order. A chunk never changes once it's full, so
 any copy can carry it and duplicates are easy to spot (`runId` + chunk number).
@@ -104,10 +107,9 @@ then the rate is low: a 20 KB run takes a few hours of play to send in full, and
   first, then the oldest.
 - **Collector:** `/wp learn collect` (only turned on by hand, for the owner's characters) keeps every chunk it
   hears, says `H|c`, and answers `W|`. Anyone could turn collecting on, but that only gets them data every copy
-  shares anyway. They couldn't make carriers delete a player's own chunks. A fake `K|` would only stop carriers
-  passing them on, and the player's own copy would send them again once it next meets the real collector
-  (collector characters are listed by name in the add-on, as `RG.LEARN_COLLECTORS`). Players' own copies only
-  count a `K|` from a listed collector.
+  shares anyway. A player's own log is never deleted, so a fake `K|` can only stop carriers passing a run on;
+  the player's own copy asks the real collector (`W|`) when it meets it and sends whatever is missing. Run the
+  collector on the owner's characters: `/wp learn collect on`, then `ingest.py` on that account's saved variables.
 - Data that hasn't reached the collector yet waits on the player's
   disk. It costs nothing there.
 - Receiving: drop anything malformed, over 254 bytes, or from a sender who sent the same kind of message less

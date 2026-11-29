@@ -116,6 +116,10 @@ Esc > Options > Keybindings > AddOns > Waypath+: open the guide, pin your neares
 | `/wp tracker` · `/wp tooltip` | Show or hide the tracker / tooltip line / welcome screen |
 | `/wp main` | Make this character your main (the one bank alts buy for) |
 | `/wp char profile` · `/wp char alt` · `/wp char reset` | Give this character its own profile, make it a bank alt, or start it over with a brand new profile |
+| `/wp learn` · `/wp learn off` · `/wp learn on` · `/wp learn share` | Your play log: what it holds · stop or restart it · what's being passed on |
+
+## Learning from players
+Waypath+ keeps a short log of how each character levels: which quests you take, finish and hand in, in what order, at what level and roughly where, and the playing time between them. It never holds your character's name, chat, gold or anything else. Copies of Waypath+ pass these logs to each other in the background (an add-on channel you don't see; nothing shows in chat), so they reach the maintainers, who use them to make the route faster for everyone. Turn it off with the option "Help improve the guide", or `/wp learn off` to stop the log too.
 
 ## Keeping it current
 Twice a week (Monday and Thursday mornings), an automatic update checks the newest WoW Forever guides and refreshes the quest route, gear guide, gold tips, 2nd spec builds and gear, bank-alt quests and camping/fishing data. It also rebuilds the map waypoints, quest objectives and the gear guide from the latest WoW Forever data, so changes Blizzard makes show up even before guides catch up. Each release is listed in `CHANGELOG.md`.
