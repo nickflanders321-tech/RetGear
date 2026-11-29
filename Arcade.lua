@@ -5009,6 +5009,9 @@ local function scanModels()
   a.badModel = {}
   local function step()
     if InCombatLockdown and InCombatLockdown() then C_Timer.After(10, step) return end
+    -- (and never inside an instance, as ArcadeResolveCreatures: a new version starts this scan soon after login, and a
+    -- model loading every quarter second on top of a dungeon loading in is load the game doesn't need)
+    if IsInInstance and IsInInstance() then C_Timer.After(30, step) return end
     if prev then
       local fid = m:GetModelFileID()
       if (not fid or fid == 0) and not retried then retried = true; C_Timer.After(0.5, step) return end   -- slow to load: one more look
