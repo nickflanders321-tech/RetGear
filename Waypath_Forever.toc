@@ -81,6 +81,7 @@ TrackerExtras.lua
 ModelCams.lua
 StepView.lua
 DropRecord.lua
+PlayLog.lua
 DungeonPrep.lua
 Attunement.lua
 Extras.lua

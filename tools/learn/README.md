@@ -5,7 +5,15 @@ Every copy of Waypath+ keeps a short log of the character's quests (the **play l
 each other in game, without anything in chat. The owner's own characters collect them. A tool here turns the
 collected logs into suggested route changes, with numbers to back each one.
 
-Status: design only. Nothing below exists yet except the parts it reuses (named in each section).
+Status: steps 1 and 2 are built. `PlayLog.lua` records, and `ingest.py` and `report.py` read the logs back.
+Sharing (step 3) is not built yet, so for now a log only leaves the computer by hand.
+
+```sh
+python3 tools/learn/ingest.py WTF/Account/<ACCOUNT>/SavedVariables/Waypath.lua --out runs/
+python3 tools/learn/report.py runs/ [--min-runs 20] [--out report.md]
+# test data from the bot:
+lua5.1 tools/harness/run.lua --play --until-level 20 --race Orc --class MAGE --save-sv sv.lua
+```
 
 ## What we already have to build on
 
@@ -28,12 +36,12 @@ Each entry is one event:
 
 | Field | Encoding | Notes |
 |---|---|---|
-| kind | 1 char | `A` accepted, `C` objectives complete, `T` turned in, `X` abandoned, `L` level up, `D` died, `H` hearth, `F` took a flight, `Z` entered a zone, `G` guide mode changed |
+| kind | 1 char | `A` accepted, `C` objectives complete, `T` turned in, `X` abandoned (or failed), `L` level up, `D` died, `H` hearth, `F` took a flight, `Z` entered a zone, `V` add-on updated (the new version in the quest field) |
 | quest ID | base 36 | `A C T X` only |
 | seconds since last event | base 36 | in-game seconds, from `GetTime()` while logged in, summed across sessions |
 | level, XP % | 2 digits + 2 digits | `UnitLevel`, `UnitXP / UnitXPMax` |
 | map, x, y | UiMap ID, 0-99, 0-99 | rounded to 1 % of the map. Left empty in instances |
-| guide | 1 char | `R` route, `Q` zone quests, `-` tracker off or another mode |
+| guide | 1 char | `R` route, `Q` zone quests, `L` quest log, `-` tracker hidden |
 
 The run header holds race, class, faction, start level and the add-on version. The version matters because
 step numbers change between releases. Quest IDs don't, so the analysis rebuilds the step the player was on from
@@ -48,7 +56,10 @@ Rules:
   `QUEST_LOG_UPDATE` (objectives complete), `PLAYER_LEVEL_UP`, `PLAYER_DEAD`, `ZONE_CHANGED_NEW_AREA`, and the
   taxi and hearth events. No `OnUpdate`. Wrap the handlers in `RG.PerfWrap`.
 
-Size: about 8-10 bytes an event packed, about 1,500 events for 1-60, so 15-20 KB per character.
+Saved as one text line per event, e.g. `T,lw,4p,1,97,137,42,68,R`: about 25 bytes each. The bot's Orc Mage logged
+164 events (4 KB) from level 1 to 12, so a full 1-60 run is likely 1,000-1,500 events and 25-40 KB in saved
+variables. Packed for sending it will be smaller. A run stops at the level cap, and at 6,000 events in case of a bug.
+The header also has `day` (days since 1970 when the run started) so the report can tell data from different days apart.
 
 `/wp learn` shows your own log (events, time per zone). `/wp learn off` stops recording and sharing.
 
