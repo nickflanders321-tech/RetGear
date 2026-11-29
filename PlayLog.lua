@@ -5,8 +5,8 @@ local _, RG = ...
 -- random. Nothing here leaves the computer yet (sharing comes later, PlayShare.lua); tools/learn/ingest.py reads it
 -- from the saved variables.
 --
--- A run: { v = add-on version at the start, race, class, fac = "A"/"H", lvl = start level, realm = hidden realm ("server N",
---   the server number in the player GUID: WoW Forever's rulesets are split into hidden realms), day = days since 1970 at the
+-- A run: { v = add-on version at the start, race, class, fac = "A"/"H", lvl = start level, realm = "server N"
+--   (the server number in the player GUID: WoW Forever has no realm names; what the number means isn't known), day = days since 1970 at the
 --   start, played = in-game seconds counted so far, ev = { event, ... } }
 -- An event is one string, fields joined by ",":
 --   kind, quest id (base 36), seconds since the last event (base 36), level, XP %, map (base 36), x, y, guide
@@ -42,7 +42,7 @@ local function maxLevel()
   return (ok and tonumber(m)) or 60
 end
 
--- the server number in the player's GUID ("Player-<server>-<id>"): which hidden realm this character is on
+-- the server number in the player's GUID ("Player-<server>-<id>"); what it means on WoW Forever isn't known
 function RG.LearnServer()
   local ok, g = pcall(UnitGUID, "player")
   if not ok or type(g) ~= "string" or (RG.IsSecret and RG.IsSecret(g)) then return nil end
@@ -206,13 +206,11 @@ local function fmtTime(s)
   if s >= 3600 then return string.format("%dh %02dm", s / 3600, (s % 3600) / 60) end
   return string.format("%dm", s / 60)
 end
--- the realm you're on, every way the game can say it (WoW Forever has hidden realms under each ruleset; on launch its
--- realm-name functions return "", so the server number in your GUID is the one that counts)
+-- where you are, as far as the game says: WoW Forever has no realm names (GetRealmName returns ""; the second part of
+-- a full name is the character's surname, not a realm). The server number in your GUID is all there is, and what it
+-- means (a server, a shard) isn't known.
 local function realmLine()
-  local function try(f, ...) if not f then return "(not in this client)" end local ok, v, w = pcall(f, ...); if not ok then return "(error)" end return tostring(v), w end
-  local _, fullRealm = try(UnitFullName, "player")
-  return "Realm: server " .. tostring(RG.LearnServer() or "?") .. " (from your GUID), id " .. try(GetRealmID) ..
-    ", name \"" .. try(GetRealmName) .. "\", normalized \"" .. try(GetNormalizedRealmName) .. "\", full name realm \"" .. tostring(fullRealm) .. "\"."
+  return "Server " .. tostring(RG.LearnServer() or "?") .. " (from your GUID; WoW Forever has no realm names)."
 end
 local function summary()
   local L = store()

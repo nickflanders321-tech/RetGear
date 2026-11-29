@@ -108,25 +108,18 @@ then the rate is low: a 20 KB run takes a few hours of play to send in full, and
   passing them on, and the player's own copy would send them again once it next meets the real collector
   (collector characters are listed by name in the add-on, as `RG.LEARN_COLLECTORS`). Players' own copies only
   count a `K|` from a listed collector.
-- Data that hasn't reached the collector yet (another hidden realm, nobody grouped across) waits on the player's
+- Data that hasn't reached the collector yet waits on the player's
   disk. It costs nothing there.
 - Receiving: drop anything malformed, over 254 bytes, or from a sender who sent the same kind of message less
   than 5 seconds ago (as the leaderboard does). The sender's name is only used for that limit. It is never
   stored.
 
-**Hidden realms:** WoW Forever has no realm list. Players pick a ruleset and land in one shared world per region.
-But each ruleset is still split into hidden realms (a player saw `CAMWOWUS1` and `CAMWOWUS2` on November 17 2026). On
-November 28 `GetRealmName()` and `GetNormalizedRealmName()` returned "" in game, so the play log records the server number
-in the player's GUID (`Player-<server>-<id>`) instead; `/wp learn` prints every realm value the game gives. **Custom channels don't cross them.** The same channel name on two hidden realms
-is two separate channels. Players have reported this as a bug (Blizzard forums, "Custom Chat Channels not working
-cross/realm", October 2 2026, no Blizzard answer yet). It hits the leaderboard's `WaypathLB` channel the same way.
-What does cross them: party and raid messages (the duel fix in the CHANGELOG reaches group members on another realm,
-"Name-Realm"), so chunks hop between hidden realms whenever players from both group up. Dungeon groups mix them all
-the time. Whispers and guild messages across hidden realms still need checking in game. Until Blizzard fixes
-channels, the collector hears its own hidden realm's channel directly and the others only through groups. If
-collection seems slow, a collector character on each hidden realm fixes it. A new character's hidden realm can't
-be chosen, so the owner may need to make a few. Each copy records its hidden realm in the run header, so the report
-can show where data is missing.
+**Who a channel reaches (unknown):** WoW Forever has no realm list, and in game `GetRealmName()` returns "" (the
+second part of a full name, as in "Plucky-Recks", is the character's surname, not a realm). A beta forum post
+("Custom Chat Channels not working cross/realm", October 2 2026) said custom channels were split between internal
+realms in the beta; nothing shows that is still so at launch. The play log records the server number from the player's
+GUID (`/wp learn` shows it) in case it turns out to matter. Before building sharing, test it: two players with Waypath+,
+not grouped or in a guild together, online at once, check that their copies hear each other on the hidden channel.
 
 ## 3. Collecting into the repo (`tools/learn/ingest.py`)
 
@@ -165,7 +158,7 @@ Anyone can send made-up chunks. Defences:
 - Sanity checks per run: no turn-in before accept, no quest above its level range, levels in order, no
   impossible speed (more than about 2 levels an hour after level 10).
 - Use medians and count runs, never one run's number.
-- Show a suggestion only when it holds in data from several days and, where there's more than one, several hidden realms.
+- Show a suggestion only when it holds in data from several days.
 
 This won't stop a determined faker, but they'd need many believable runs to move a median, and every suggestion
 goes through the bot and a person before it ships.
@@ -194,8 +187,7 @@ player sends one.
 
 ## Open questions
 
-- Do add-on whispers and guild messages reach players on the other hidden realm of the same ruleset? Test with
-  two characters whose server numbers (`/wp learn`, first line) differ. If whispers work, the collector can be reached from both.
+- Does a hidden channel reach every player on the ruleset? (See "Who a channel reaches" above.)
 - How hard does Forever throttle add-on messages on a custom channel? The leaderboard sends a handful a visit;
   this would send about 10. Measure in game before settling the rate.
 - Should the channel be shared with the leaderboard's to save one of the player's 10 channel slots? It would need
