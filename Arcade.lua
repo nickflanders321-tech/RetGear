@@ -1436,6 +1436,16 @@ local function setScene(sc, card, dim)
   sc.fore:SetHeight(0.2 * ah); sc.fore:SetVertexColor(fr * k, fg * k, fb * k, 1); sc.fore:Show()
 end
 
+-- a creature model's camera set again for the size it has now (the game fixes it at the size it had when last set)
+function RG.ArcadeRefitModel(m)
+  if not (m and m.creature and m.IsShown and m:IsShown()) then return end
+  pcall(function()
+    if m.SetPortraitZoom and m.zoom then m:SetPortraitZoom(m.zoom) end
+    if RG.ArcadeApplyCam then RG.ArcadeApplyCam(m) end
+    if m.SetPosition then m:SetPosition(0, 0, 0) end
+    if m.SetFacing then m:SetFacing(m.face or 0.5) end
+  end)
+end
 local function ensureModel(w)
   local have = rawget(w, "model")
   if have ~= nil then return have end
@@ -1472,14 +1482,7 @@ local function ensureModel(w)
     if math.abs(key - lastFit) > 0.5 then lastFit, settle = key, 0.25 return end   -- still changing: wait until it stops
     if settle > 0 then
       settle = settle - 0.1
-      if settle <= 0 and self.creature then
-        pcall(function()
-          if self.SetPortraitZoom and self.zoom then self:SetPortraitZoom(self.zoom) end
-          if RG.ArcadeApplyCam then RG.ArcadeApplyCam(self) end
-          if self.SetPosition then self:SetPosition(0, 0, 0) end
-          if self.SetFacing then self:SetFacing(self.face or 0.5) end
-        end)
-      end
+      if settle <= 0 then RG.ArcadeRefitModel(self) end
     end
   end)
   return m
@@ -1863,6 +1866,8 @@ RG.ARCADE_CAMFIX = {
   ["Tepolar"] = 2.35, ["Cursed Centaur"] = 2.35, ["Staggon"] = 2.35, ["Yor"] = 2.35, ["Wep"] = 2.35, ["Rocklance"] = 2.34,
   ["Achellios the Banished"] = 2.35, ["Ro'Bark"] = 2.01, ["Princess Theradras"] = 1.89, ["Rage Talon Fire Tongue"] = 2.34,
   ["Metzen the Reindeer"] = 2.16,
+  -- dungeon hearts whose head ran off the top of the card (or that stood small in it), set by eye in the Mythic sweep
+  ["Plunder"] = 1.6, ["Relic Guardian"] = 1.6, ["Overlord Mugg"] = 2.2, ["Charlga Razorflank"] = 2.2, ["Archaedas"] = 1.9,
   -- found by tools/render/tune.py on the real art (tiny or zoomed in the card sweep)
   ["Anachronos"] = 1.28, ["Anachronos the Ancient"] = 1.44, ["Aspect of Banality"] = 1.01, ["Aspect of Corruption"] = 1.01,
   ["Aspect of Malice"] = 0.96, ["Aspect of Shadow"] = 1.01, ["Ayamiss the Hunter"] = 0.9, ["Azzere the Skyblade"] = 1.44,
@@ -3283,6 +3288,9 @@ function RG.ArcadeMythicMoment(g)
     end
     -- the card springs up with a little overshoot
     self.card:SetScale(math.max(0.05, 0.25 + 0.75 * back(clamp(e / 0.75))))
+    -- (its model's camera is fixed at the size it had when last set: set it again as the card grows, and once more when
+    -- it has landed. Waiting for the size to settle showed the zoomed-in middle of the boss first: Plunder, Aku'mai)
+    if e < 1.1 then RG.ArcadeRefitModel(rawget(self.card, "model")) end
     -- sparks
     for _, p in ipairs(self.parts) do
       local q = e / p.life
