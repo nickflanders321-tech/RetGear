@@ -22,13 +22,7 @@ local function dress(f)
   local L = {}
   f.look = L
   -- the old centred plate, its tagline and rule make way
-  for _, r in ipairs({ f:GetRegions() }) do
-    local tex = r.GetTexture and r:GetTexture()
-    if type(tex) == "string" then
-      local p = { r:GetPoint(1) }
-      if tex:find("Plate", 1, true) or (tex:find("Rule", 1, true) and p[1] == "TOP") then r:Hide() end
-    end
-  end
+  for _, t in ipairs(f.titleArt or {}) do t:Hide() end
   f.tagline:Hide()
   f.title:ClearAllPoints(); f.title:SetPoint("TOPLEFT", f, "TOPLEFT", 28, -22); f.title:SetText("CARDS")
   u.setfont(f.title, "title", 20)

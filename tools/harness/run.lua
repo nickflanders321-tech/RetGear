@@ -67,6 +67,7 @@ if opts.screen then
   W.setScreen(tonumber(pw), tonumber(ph), opts.ui_scale)
 end
 Look.install(W, HERE)
+if os.getenv("WP_STRICT") then require("strict").install(W) end
 local ok, err = pcall(W.setup, { class = opts.class, race = opts.race, faction = opts.faction, level = opts.level,
   map = opts.map, money = opts.money, version = version })
 if not ok then io.stderr:write(tostring(err) .. "\n") os.exit(2) end

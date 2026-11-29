@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **Fixed: a Super Jumbo pack that paid out the Prismatic meter broke the pack screen.** It holds 13 cards, one more than the screen had room for.
 - **Duel invitations say more:** who is asking, their hero and rank, and the deck you would play, with a Change deck button.
 - **Pop-ups and the Arena:** the Arena menu loses its second frame, the grading tour's title no longer sits under the cases, the fishing key picker fits its text and has Cancel and Remove key buttons, a friend's card pull has a View card button, and the error window has Select all.
 - **Cards: the same look as the main window.** A slim top bar with your coins, and a banner with the page's name, its totals and the tabs.

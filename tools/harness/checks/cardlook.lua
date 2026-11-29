@@ -85,4 +85,32 @@ return {
       T.ok(not page(T):find("This page hit an error", 1, true), "no errors")
     end,
   },
+  {
+    name = "cards-super-with-prismatic",
+    about = "a Super Jumbo that pays out the full Prismatic meter holds 13 cards, and every one can be dealt and turned",
+    race = "Orc", class = "WARRIOR", level = 20,
+    run = function(T)
+      local RG = T.RG
+      local f = open(T, "shop")
+      local a = T.db().arcade
+      a.coins = 100000
+      local _, cap = RG.ArcadeChase()
+      a.chase = cap
+      f.buyNow("super"); T.step(1)
+      local r = T.W.G.WaypathArcadePack
+      T.ok(r and r:IsShown(), "the pack screen opens")
+      T.eq(#(r.got or {}), 13, "twelve cards and the Prismatic")
+      for _ = 1, 3 do
+        if r.phase ~= "seal" then break end
+        local down, up = r.seal:GetScript("OnMouseDown"), r.seal:GetScript("OnMouseUp")
+        down(r.seal, "LeftButton"); T.step(0.1); up(r.seal, "LeftButton"); T.step(0.3)
+      end
+      T.step(8)
+      click(T, r.all); T.step(25)
+      T.eq(r.flipped, 13, "all thirteen are turned")
+      local shown = 0
+      for i = 1, 13 do if r.cards[i] and r.cards[i]:IsShown() then shown = shown + 1 end end
+      T.eq(shown, 13, "and on screen")
+    end,
+  },
 }

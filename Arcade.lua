@@ -72,7 +72,7 @@ local PACKS = {
   dungeon = { name = "Dungeon Pack", size = 5, price = 70, rares = 1, weight = 1, col = { 0.55, 0.8, 1 } },
 }
 local PACK_ORDER = { "normal", "jumbo", "super" }
-local PACK_MAX = 12
+local PACK_MAX = 13   -- a Super Jumbo (12) plus the card a full Prismatic meter adds to it
 -- packs you earn (milestones, dungeons, quest chains, gear, the level 60 gift) wait here until you open them
 local function tok(a) a.tok = a.tok or { normal = 0, jumbo = 0, super = 0 }; return a.tok end
 local function tokenCount(a, kind)
@@ -2979,7 +2979,7 @@ end
 local function dealPositions(i, n)
   n = n or PACK_SIZE
   local per, sc, gap = n, 1, 10
-  if n > 8 then per, sc, gap = 6, 0.86, 8 elseif n > 5 then per = 4 end
+  if n > 12 then per, sc, gap = 7, 0.74, 8 elseif n > 8 then per, sc, gap = 6, 0.86, 8 elseif n > 5 then per = 4 end
   local cw = RCARD * sc
   local chh = cw * 358 / 256
   local rows = math.ceil(n / per)
@@ -3647,7 +3647,7 @@ local function showReveal(got, notes, meta)
         local sw = math.min(1, cyc / 0.45)
         local u0 = 0.58 - 0.46 * sw
         self.sheen:SetTexCoord(u0, u0 + 0.35, 0, 1)
-        self.sheen:SetAlpha(0.55 * math.sin(math.min(1, sw) * 3.1416) ^ 0.5)
+        self.sheen:SetAlpha(0.55 * math.max(0, math.sin(math.min(1, sw) * 3.1416)) ^ 0.5)   -- (never below 0: its root would be no number)
         for i, d in ipairs(self.dashes) do d:SetAlpha(math.max(0, (0.35 + 0.35 * math.sin(t * 3 - i * 0.35)) * (1 - tt * 3))) end
         self.sealHint:SetAlpha(0.65 + 0.3 * math.sin(t * 2.2))
         self.glowTex:SetAlpha(0.26 + 0.06 * math.sin(t * 2) + 0.2 * tt)
@@ -4132,6 +4132,7 @@ local function build()
   frame.free = fs(frame, "head", 12); frame.free:SetPoint("TOPLEFT", frame.coinIcon, "BOTTOMLEFT", 0, -3); frame.free:SetTextColor(0.5, 0.88, 0.6)
   local close = gbtn(frame, "X", 28, 24, function() frame:Hide() end); close:SetPoint("TOPRIGHT", -18, -18)
   local rule = frame:CreateTexture(nil, "ARTWORK"); rule:SetTexture(MEDIA .. "Rule"); rule:SetSize(360, 14); rule:SetPoint("TOP", frame.tagline, "BOTTOM", 0, -4)
+  frame.titleArt = { plate, rule }   -- (the header is rearranged by ArcadeLook.lua, which puts these away)
   frame.sub = fs(frame, "body", 13); frame.sub:SetPoint("TOP", rule, "BOTTOM", 0, -1); frame.sub:SetSpacing(1); frame.sub:SetTextColor(1, 0.95, 0.722); frame.sub:SetJustifyH("CENTER"); frame.sub:SetWidth(WINW - 120)
 
   -- tabs
