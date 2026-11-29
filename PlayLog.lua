@@ -197,9 +197,15 @@ local function fmtTime(s)
   if s >= 3600 then return string.format("%dh %02dm", s / 3600, (s % 3600) / 60) end
   return string.format("%dm", s / 60)
 end
+-- the realm you're on, as the game names it in two ways (WoW Forever has hidden realms under each ruleset)
+local function realmLine()
+  local function try(f) if not f then return "(not in this client)" end local ok, v = pcall(f); return ok and tostring(v) or "(error)" end
+  return "Realm: " .. try(GetNormalizedRealmName) .. " (normalized), " .. try(GetRealmName) .. " (name)."
+end
 local function summary()
   local L = store()
   if not L then return end
+  RG.Print(realmLine())
   if L.off then RG.Print("Play log is off: nothing is recorded. /wp learn on turns it back on.") return end
   local r = current()
   if not r then RG.Print("Play log: nothing recorded for this character (it only records while levelling).") return end
