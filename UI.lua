@@ -4342,20 +4342,36 @@ function RG.RefreshUINow()
   local x = (frame.contentLeft or (PAD + SIDE_W + 18)) + 8
   if subs and #subs > 1 then
     state.lastSub[parentOf(state.tab)] = state.tab
+    local shown = {}
     for _, sub in ipairs(subs) do
+      if not (sub == "raid" and not (RG.RaidShown and RG.RaidShown())) then shown[#shown + 1] = sub end
+    end
+    -- they must fit inside the banner: in a narrow window they lose padding, then size, then share the room evenly
+    -- (the last tab ran out past the window's edge)
+    local avail = (frame:GetWidth() or W) - PAD - 8 - x
+    local gap, pad, size, total = 6, 28, sz(11), 0
+    for _, step in ipairs({ { 6, 28, 11 }, { 4, 16, 11 }, { 3, 10, 9.5 }, { 2, 8, 8.5 } }) do
+      gap, pad, size = step[1], step[2], sz(step[3])
+      total = -gap
+      for _, sub in ipairs(shown) do
+        local b = frame.subBtns[sub]
+        font(b.text, FONT_HEAD, size); b.text:SetWidth(0); b.text:SetText((SUBLABEL[sub] or sub):upper())
+        total = total + b.text:GetStringWidth() + pad + gap
+      end
+      if total <= avail then break end
+    end
+    local even = total > avail and math.floor((avail - gap * (#shown - 1)) / #shown) or nil
+    for _, sub in ipairs(shown) do
       local b = frame.subBtns[sub]
       local on = sub == state.tab
-      if sub == "raid" and not (RG.RaidShown and RG.RaidShown()) then
-        b:Hide()
-      else
-        font(b.text, FONT_HEAD, sz(11)); b.text:SetText((SUBLABEL[sub] or sub):upper())
-        b.text:SetTextColor(unpack(on and T.title or { 0.73, 0.67, 0.55 }))
-        if on then tile(b, T.pick, T.gold) else tile(b, T.panel, { 0.3, 0.26, 0.18, 1 }) end
-        b.on = on
-        b:SetSize(b.text:GetStringWidth() + 28, TAB_H)
-        b:ClearAllPoints(); b:SetPoint("TOPLEFT", frame, "TOPLEFT", x, -(HEAD_TOP + BANNER_H - TAB_H - 5)); b:Show()
-        x = x + b:GetWidth() + 6
-      end
+      b.text:SetTextColor(unpack(on and T.title or { 0.73, 0.67, 0.55 }))
+      if on then tile(b, T.pick, T.gold) else tile(b, T.panel, { 0.3, 0.26, 0.18, 1 }) end
+      b.on = on
+      b.text:SetWordWrap(false)
+      if even then b.text:SetWidth(math.max(10, even - 6)); b:SetSize(even, TAB_H)
+      else b:SetSize(b.text:GetStringWidth() + pad, TAB_H) end
+      b:ClearAllPoints(); b:SetPoint("TOPLEFT", frame, "TOPLEFT", x, -(HEAD_TOP + BANNER_H - TAB_H - 5)); b:Show()
+      x = x + b:GetWidth() + gap
     end
   elseif subs then state.lastSub[parentOf(state.tab)] = state.tab end
   -- page tools sit on the banner's title line, right side: the title comes first, the tools take the room that is left

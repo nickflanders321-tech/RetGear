@@ -37,6 +37,25 @@ return {
     end,
   },
   {
+    name = "tabs-fit",
+    about = "in a small window every page's tabs stay inside it",
+    race = "Orc", class = "WARRIOR", level = 60,
+    run = function(T)
+      open(T, "route")
+      local f = T.W.G.WaypathFrame
+      for _, size in ipairs({ { 640, 480 }, { 820, 600 }, { 1120, 760 } }) do
+        for _, tab in ipairs({ "route", "guide", "prof" }) do
+          open(T, tab); f:SetSize(size[1], size[2]); T.RG.UIRelayout(); T.RG.RefreshUINow(); T.step(0.5)
+          local over, n = nil, 0
+          for key, b in pairs(f.subBtns) do
+            if b:IsShown() then n = n + 1; if (b:GetRight() or 0) > f:GetRight() - 10 then over = key end end
+          end
+          T.ok(n >= 4 and not over, tab .. " at " .. size[1] .. ": " .. n .. " tabs inside the window" .. (over and (", not " .. over) or ""))
+        end
+      end
+    end,
+  },
+  {
     name = "dungeon-cards",
     about = "dungeon cards: a click prepares that dungeon, filters narrow them, edit mode hides and reorders, a favourite has its filter",
     race = "Orc", class = "WARRIOR", level = 20,
