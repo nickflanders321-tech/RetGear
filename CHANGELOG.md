@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.66.3
 - **Onyxia attunement: the whole chain at a glance.** One numbered line per quest, its state in its colour (done ticked, in your log gold, the next one lit), and a progress bar. A finished trip folds into one line (click it to open it again), "You are here" marks the trip you're on, and only that trip shows where it is and what to do on the same visit; each quest's own advice is in its tooltip. The five Alliance quests called The True Masters say who each one sends you to.
 - **Dungeon quests: chains read like a quest chain.** The quests before a dungeon quest are one numbered line each with their state after them, the one to do now lit, and a chain whose quests share a name numbers the parts (Hidden Enemies part 1 of 3). The tracker card is one line; what it does is in its tooltip.
 - **Quest plan: your trip as a list.** One numbered line per stop, the one you're heading to lit (it's the card above, no longer shown twice); what else is at a stop is in its tooltip.
