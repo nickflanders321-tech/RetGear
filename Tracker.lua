@@ -2266,7 +2266,7 @@ table.insert(RG.OPTIONS, { key = "trackerLocked", label = "Lock the tracker in p
 table.insert(RG.OPTIONS, { key = "trackerProfs", label = "Show your professions' next step and missing materials on the tracker", default = true })
 table.insert(RG.OPTIONS, { key = "trackerFade", label = "Fade the tracker during combat", default = false })
 table.insert(RG.OPTIONS, { key = "trackerCombatFold", label = "Fold the tracker to one line during combat", default = true })
-table.insert(RG.OPTIONS, { key = "dungeonQuests", label = "Dungeon quests: include quests you can only finish inside a dungeon in the guide, zone quests and your quest log", default = true })
+table.insert(RG.OPTIONS, { key = "dungeonQuests", label = "Dungeon quests: show quests you can only finish inside a dungeon when the guide sends you there (group play style, once all their earlier quests are done) and in your quest log", default = true })
 table.insert(RG.OPTIONS, { key = "smart", label = "Smart zone order: the ordered guide picks the zone that suits your level, where you are and your quest log", default = true })
 local fade = CreateFrame("Frame")
 fade:RegisterEvent("PLAYER_REGEN_DISABLED"); fade:RegisterEvent("PLAYER_REGEN_ENABLED")

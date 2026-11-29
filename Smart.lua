@@ -111,7 +111,7 @@ function RG.SmartRankNow()
   local out = {}
   for _, r in ipairs(RG.ROUTE or {}) do
     local isZone, isDungeon = r.kind == "zone", r.kind == "dungeon"
-    if (isZone or (isDungeon and group and RG.DungeonQuestsOn())) and lvl >= r.from - 1 and lvl <= r.to then
+    if (isZone or (isDungeon and group and RG.DungeonQuestsOn() and RG.DungeonReady(r.zone))) and lvl >= r.from - 1 and lvl <= r.to then
       local open, total, inLog = workOf(r, logIds)
       if open > 0 or isDungeon then
         local mid = (r.from + r.to) / 2
@@ -310,10 +310,13 @@ do   -- a picked zone lasts until you log out (a /reload keeps it)
   f:SetScript("OnEvent", function(_, _, isLogin) if isLogin and RG.db then RG.db.zonePick = nil end end)
 end
 
--- Dungeon quests: ones you can only finish inside a dungeon (the quests our data files under a dungeon, and any your
--- quest log files under one). Settings, or the menu at the top of the tracker, can leave them out.
+-- Dungeon quests: ones you can only finish inside a dungeon (the quests of each dungeon's list, picked up outside or
+-- inside, and any your quest log files under a dungeon). The leveling guide and zone quests show one only when the
+-- guide is sending you into that dungeon (the group play style's smart order picks a dungeon once every quest it has
+-- can be taken: RG.DungeonReady); My quest log shows the ones you've taken. Settings, or the menu at the top of the
+-- tracker, can leave them out everywhere.
 function RG.DungeonQuestsOn() return not RG.Opt or RG.Opt("dungeonQuests") ~= false end
-local dqIds, dqZones
+local dqIds, dqZones, dqOf
 function RG.IsDungeonQuest(id, zone)
   if not dqIds then
     dqIds, dqZones = {}, {}
@@ -323,15 +326,52 @@ function RG.IsDungeonQuest(id, zone)
       "Zul'Farrak", "Maraudon", "The Temple of Atal'Hakkar", "Sunken Temple", "Blackrock Depths", "Blackrock Spire",
       "Lower Blackrock Spire", "Upper Blackrock Spire", "Stratholme", "Scholomance", "Dire Maul", "Molten Core", "Onyxia's Lair",
       "Blackwing Lair", "Zul'Gurub", "Ruins of Ahn'Qiraj", "Temple of Ahn'Qiraj", "Ahn'Qiraj", "Naxxramas" }) do dqZones[name] = true end
+    dqOf = {}
     for name, dq in pairs(RG.DUNGEON_QUESTS or {}) do
       dqZones[name] = true
-      for _, q in ipairs(dq.quests or {}) do if q.id then dqIds[q.id] = true end end
+      for _, list in ipairs({ dq.quests or {}, dq.extra or {} }) do
+        for _, q in ipairs(list) do if q.id then dqIds[q.id] = true; dqOf[q.id] = dqOf[q.id] or name end end
+      end
     end
     for _, r in ipairs(RG.ROUTE or {}) do if r.kind == "dungeon" then dqZones[r.zone] = true end end
   end
   return (id and dqIds[id]) or (zone and dqZones[zone]) or false
 end
--- left out: true for a dungeon quest while they're left out
+-- the dungeon the guide is sending you into now: its current route entry, when that's a dungeon (worked out at most
+-- once a second, and never from inside working it out: the route's own steps ask about dungeon quests)
+local sentAt, sentTo, sentBusy = -10, nil, false
+local function sentDungeon()
+  local now = GetTime and GetTime() or 0
+  if sentBusy then return sentTo end
+  if now - sentAt >= 1 then
+    sentBusy = true
+    local ok, r = pcall(function() return RG.CurrentRouteEntry and RG.CurrentRouteEntry() end)
+    sentBusy = false
+    sentTo, sentAt = (ok and r and r.kind == "dungeon") and r.zone or nil, now
+  end
+  return sentTo
+end
+RG.DungeonSentTo = sentDungeon
+-- left out: true for a dungeon quest the tracker's view shouldn't show
 function RG.DungeonQuestHidden(id, zone)
-  return not RG.DungeonQuestsOn() and RG.IsDungeonQuest(id, zone) and true or false
+  if not RG.IsDungeonQuest(id, zone) then return false end
+  if not RG.DungeonQuestsOn() then return true end
+  local view = RG.TrackerView and RG.TrackerView() or "guide"
+  if view ~= "guide" and view ~= "zone" then return false end   -- (your quest log; a dungeon's own prep view)
+  local sent = sentDungeon()
+  if not sent then return true end
+  local d = id and dqOf and dqOf[id]
+  if d then return d ~= sent end
+  return zone ~= sent
+end
+-- a dungeon the guide may send you into: every quest of its list you haven't done can be taken now (its earlier quests
+-- done, its level close)
+function RG.DungeonReady(name)
+  local dq = RG.DUNGEON_QUESTS and RG.DUNGEON_QUESTS[name]
+  if not dq then return true end
+  local isDone = C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted
+  for _, q in ipairs(dq.quests or {}) do
+    if q.id and not (isDone and isDone(q.id)) and RG.QuestPrereqsMet and not RG.QuestPrereqsMet(q.id) then return false end
+  end
+  return true
 end

@@ -156,21 +156,31 @@ return {
   },
   {
     name = "dungeon-quests-left-out",
-    about = "a dungeon quest from the data counts as one, is included by default and is left out once the option is off",
+    about = "a dungeon quest stays out of the leveling guide until the guide sends you into its dungeon; your quest log shows it; the option off leaves it out everywhere",
     race = "Orc", class = "WARRIOR", level = 20,
     run = function(T)
       local RG = T.RG
-      local id
-      for _, dq in pairs(RG.DUNGEON_QUESTS or {}) do
-        for _, q in ipairs(dq.quests or {}) do if q.id and not id and RG.QDATA and RG.QDATA[q.id] then id = q.id end end
+      local id, dname
+      for name, dq in pairs(RG.DUNGEON_QUESTS or {}) do
+        for _, q in ipairs(dq.quests or {}) do if q.id and not id and RG.QDATA and RG.QDATA[q.id] then id, dname = q.id, name end end
       end
       T.ok(id, "there's a dungeon quest in the data")
       if not id then return end
       T.ok(RG.IsDungeonQuest(id), "it counts as a dungeon quest")
-      T.ok(not RG.DungeonQuestHidden(id), "included by default")
+      RG.SetRouteMode("guide", true); T.step(2)
+      T.ok(RG.DungeonQuestHidden(id), "the leveling guide leaves it out while it isn't sending you into " .. dname)
+      local was = RG.CurrentRouteEntry
+      RG.CurrentRouteEntry = function() return { kind = "dungeon", zone = dname, from = 1, to = 60 } end
+      T.step(2)
+      T.ok(not RG.DungeonQuestHidden(id), "and shows it once the guide sends you into " .. dname)
+      RG.CurrentRouteEntry = was
+      T.step(2)
+      RG.SetRouteMode("log", true); T.step(1)
+      T.ok(not RG.DungeonQuestHidden(id), "My quest log shows it")
       RG.db.dungeonQuests = false
-      T.ok(RG.DungeonQuestHidden(id), "left out once the option is off")
+      T.ok(RG.DungeonQuestHidden(id), "left out everywhere once the option is off")
       RG.db.dungeonQuests = nil
+      RG.SetRouteMode("guide", true)
     end,
   },
 }

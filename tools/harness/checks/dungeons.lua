@@ -149,6 +149,21 @@ return {
     end,
   },
   {
+    name = "dungeon-ready-prereqs",
+    about = "the group play style's guide sends you into a dungeon only once every quest it has can be taken (Ruins of Lordaeron waits for A Recipe for Death)",
+    race = "Scourge", class = "MAGE", level = 16,
+    run = function(T)
+      local RG = T.RG
+      T.ok(not T.done(447), "A Recipe for Death isn't done")
+      T.ok(not RG.DungeonReady("Ruins of Lordaeron"), "so Ruins of Lordaeron isn't ready (The New Plague needs it)")
+      RG.db.playStyle = "group"
+      local picked = false
+      for _, o in ipairs(RG.SmartRank and RG.SmartRank() or {}) do if o.r.zone == "Ruins of Lordaeron" then picked = true end end
+      T.ok(not picked, "and the group play style's zone order doesn't offer it")
+      RG.db.playStyle = nil
+    end,
+  },
+  {
     name = "prep-dungeon-list",
     about = "Blackrock Depths lists the hand-written quests (by name in Routes/Horde.lua) and the ones picked up inside, but not a breadcrumb as a quest of its own",
     race = "Orc", class = "WARRIOR", level = 53,
