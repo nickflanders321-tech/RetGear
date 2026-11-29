@@ -164,6 +164,41 @@ return {
     end,
   },
   {
+    name = "solo-dungeon-step",
+    about = "solo: the guide's step for a dungeon you're ready for is 'Find a group' with Skip; skipping goes back to questing, the dungeon menu brings it back",
+    race = "Orc", class = "WARRIOR", level = 15,
+    run = function(T)
+      local RG = T.RG
+      local ready = RG.DungeonReady
+      RG.DungeonReady = function(name) return name == "Ragefire Chasm" end   -- (its earlier quests taken as done)
+      RG.SetRouteMode("guide", true); T.step(2)
+      local r = RG.CurrentRouteEntry()
+      T.ok(r and r.zone == "Ragefire Chasm", "the guide sends you to Ragefire Chasm (" .. tostring(r and r.zone) .. ")")
+      RG.RefreshTracker(); T.step(1)
+      T.ok(T.trackerFind("Find a group for Ragefire Chasm"), "with a find-a-group line (" .. table.concat(T.tracker(), " | ") .. ")")
+      T.ok(T.trackerFind("Skip Ragefire Chasm"), "and a Skip line")
+      local id
+      for _, q in ipairs(RG.DUNGEON_QUESTS["Ragefire Chasm"].quests or {}) do id = id or q.id end
+      T.ok(id and not RG.DungeonQuestHidden(id), "its quests show while the guide sends you there")
+      RG.SkipDungeon("Ragefire Chasm"); T.step(2)
+      r = RG.CurrentRouteEntry()
+      T.ok(not (r and r.kind == "dungeon"), "skipped: the guide goes back to questing (" .. tostring(r and r.zone) .. ")")
+      T.ok(id and RG.DungeonQuestHidden(id), "and its quests leave the guide")
+      local shown
+      local was = RG.ShowMenu
+      RG.ShowMenu = function(e) shown = e end
+      RG.TrackerDungeonMenu()
+      RG.ShowMenu = was
+      local pick
+      for _, e in ipairs(shown or {}) do if clean(e[1]):find("Ragefire Chasm", 1, true) then pick = e end end
+      T.ok(pick and clean(pick[1]):find("skipped", 1, true), "the dungeon menu says it's skipped")
+      if pick and pick[2] then pick[2]() end
+      T.ok(not RG.DungeonSkipped("Ragefire Chasm"), "picking it there brings it back")
+      RG.DungeonReady = ready
+      RG.SetRouteMode("guide", true)
+    end,
+  },
+  {
     name = "prep-dungeon-list",
     about = "Blackrock Depths lists the hand-written quests (by name in Routes/Horde.lua) and the ones picked up inside, but not a breadcrumb as a quest of its own",
     race = "Orc", class = "WARRIOR", level = 53,

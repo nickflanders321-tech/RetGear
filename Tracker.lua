@@ -270,6 +270,11 @@ local function currentEntry()
     end
     return best or done
   end
+  -- solo: a dungeon you're ready for comes first, as a "find a group, or skip" step (Smart.lua, RG.DungeonDue)
+  if RG.DungeonDue then
+    local ok, due = pcall(RG.DungeonDue)
+    if ok and due then return due end
+  end
   if RG.SmartEntry then
     local ok, pick = pcall(RG.SmartEntry)
     if ok and pick then return pick end
@@ -1352,6 +1357,19 @@ function RG.RefreshTracker()
           tip = GOLD .. "Smart zone order|r picks the zone that suits your level, where you are and your quest log.\n\n" .. (function() local t = {} for _, o in ipairs(alts) do t[#t + 1] = "|cffffffff" .. o.r.zone .. "|r: " .. o.why end return table.concat(t, "\n") end)() .. "\n\n" .. GOLD .. "Settings > Tracker|r turns it off." })
       end
     end
+    -- a dungeon: find a group for it (a ready-made LFG post), or skip it and go back to questing
+    if view == "guide" and r.kind == "dungeon" then
+      local dname = r.zone
+      n = n + 1
+      y = item(n, y, GOLD .. "Find a group for " .. dname .. "|r", { single = true, indent = 2, right = GOLD .. "post LFG|r",
+        tip = GOLD .. dname .. "|r (levels " .. r.from .. "-" .. r.to .. ") is next: collect its quests below, then queue up with a group.\n\n" ..
+          GOLD .. "Click:|r post in LookingForGroup: " .. (RG.LFGMessage and RG.LFGMessage(dname) or dname),
+        onClick = function() if RG.PostLFG then RG.PostLFG(dname) end end })
+      n = n + 1
+      y = item(n, y, GREY .. "Skip " .. dname .. "|r", { single = true, indent = 2,
+        tip = "Not running " .. dname .. "? Skip it: the guide goes back to questing and won't send you there again. (Preobtain Dungeon Quests still lists it.)\n\n" .. GOLD .. "Click:|r skip it",
+        onClick = function() RG.SkipDungeon(dname) end })
+    end
     -- a flight master you haven't learned yet, close by: grab it while you're here
     if RG.NearbyFlight then
       local fe = RG.NearbyFlight()
@@ -2190,8 +2208,10 @@ function RG.TrackerDungeonMenu(anchor)
     else
       local on = not auto and not raidOn and d.name == cur
       local done = RG.DungeonQuestsDone and RG.DungeonQuestsDone(d.dq)
-      e[#e + 1] = { (on and DOT or RING) .. (on and GOLD or (done and GREY or "|cffffffff")) .. d.name .. "|r" .. GREY .. range .. (done and "   done" or "") .. "|r",
-        function() RG.SetPrepDungeon(d.name) end }
+      -- (one you skipped in the guide says so; picking it brings it back)
+      local skipped = RG.DungeonSkipped and RG.DungeonSkipped(d.name)
+      e[#e + 1] = { (on and DOT or RING) .. (on and GOLD or (done and GREY or "|cffffffff")) .. d.name .. "|r" .. GREY .. range .. (done and "   done" or (skipped and "   skipped" or "")) .. "|r",
+        function() if skipped then RG.SkipDungeon(d.name, true) end; RG.SetPrepDungeon(d.name) end }
     end
   end
   RG.ShowMenu(e, nil, anchor)

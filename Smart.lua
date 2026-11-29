@@ -111,7 +111,7 @@ function RG.SmartRankNow()
   local out = {}
   for _, r in ipairs(RG.ROUTE or {}) do
     local isZone, isDungeon = r.kind == "zone", r.kind == "dungeon"
-    if (isZone or (isDungeon and group and RG.DungeonQuestsOn() and RG.DungeonReady(r.zone))) and lvl >= r.from - 1 and lvl <= r.to then
+    if (isZone or (isDungeon and group and RG.DungeonQuestsOn() and not RG.DungeonSkipped(r.zone) and RG.DungeonReady(r.zone))) and lvl >= r.from - 1 and lvl <= r.to then
       local open, total, inLog = workOf(r, logIds)
       if open > 0 or isDungeon then
         local mid = (r.from + r.to) / 2
@@ -363,6 +363,28 @@ function RG.DungeonQuestHidden(id, zone)
   local d = id and dqOf and dqOf[id]
   if d then return d ~= sent end
   return zone ~= sent
+end
+-- A dungeon you skipped (the guide's "Skip" on its find-a-group step): the guide doesn't send you there again.
+function RG.DungeonSkipped(name) return RG.db and RG.db.dungeonSkip and RG.db.dungeonSkip[name] and true or false end
+function RG.SkipDungeon(name, undo)
+  RG.db.dungeonSkip = RG.db.dungeonSkip or {}
+  RG.db.dungeonSkip[name] = (not undo) or nil
+  if next(RG.db.dungeonSkip) == nil then RG.db.dungeonSkip = nil end
+  changed()
+end
+-- Solo play: the dungeon the ordered guide sends you into now, with a "find a group, or skip" step: the first on the
+-- route you're the level for (its go level up to its last), with quests left that you can all take now (RG.DungeonReady),
+-- not skipped, and dungeon quests not left out. (The group play style's smart order picks dungeons by itself.)
+function RG.DungeonDue()
+  if not (RG.db and RG.DungeonQuestsOn()) or RG.db.playStyle == "group" then return nil end
+  local lvl = UnitLevel and UnitLevel("player") or 1
+  for _, r in ipairs(RG.ROUTE or {}) do
+    local dq = r.kind == "dungeon" and RG.DUNGEON_QUESTS and RG.DUNGEON_QUESTS[r.zone]
+    if dq and #(dq.quests or {}) > 0 and lvl >= (dq.go or r.from) and lvl <= r.to and not RG.DungeonSkipped(r.zone)
+      and not (RG.DungeonQuestsDone and RG.DungeonQuestsDone(dq)) and RG.DungeonReady(r.zone) then
+      return r
+    end
+  end
 end
 -- a dungeon the guide may send you into: every quest of its list you haven't done can be taken now (its earlier quests
 -- done, its level close)
