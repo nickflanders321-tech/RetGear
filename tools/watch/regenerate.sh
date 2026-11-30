@@ -50,6 +50,8 @@ rm -rf "$T/wowsims"
 GIT_LFS_SKIP_SMUDGE=1 git clone -q --depth 1 https://github.com/wowsims/forever.git "$T/wowsims" && python3 tools/sims/wowsims.py "$T/wowsims" . || echo "wowsims: kept the weights from the last update"
 $LUA tools/gear/specs_dump.lua . "$T/specs.json"
 python3 tools/gear/gen.py "$T/classic.sql" "$T/forever_gear.json" "$T/qdb" . --specs "$T/specs.json" $IDB
+# where each tier set piece comes from (after gen.py: it reads Classes/RaidGear.lua)
+python3 tools/tiers/gen.py "$T/classic.sql" .
 $LUA tools/waypoints/dump.lua "$C/foreverNpcDB.lua" "$T/npcs.tsv"
 python3 tools/waypoints/gen.py "$T/qdb" "$T/npcs.tsv" .
 cp "$T/veins.tsv" "$T/objects.tsv"

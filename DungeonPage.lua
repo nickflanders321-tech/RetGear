@@ -188,8 +188,8 @@ end
 DP.textHeight = ceilH
 
 -- one line of a list: a number, an icon or a creature's face; a title and a second line; something short on the right
--- e = { number, tick (true: done, false: to do), icon, iconDim, face (a display id, or false: unknown), title, titleColor,
---       sub, subColor, right, rightColor, picked, dashed, fn, rightFn, tip, key }
+-- e = { number, tick (true: done, false: to do), icon, iconDim, iconSize, iconEdge, itemID, face (a display id, or false:
+--       unknown), title, titleColor, sub, subColor, right, rightColor, picked, dashed, fn, rightFn, tip, key }
 local function drawLine(r, e)
   local c = custom(r, "dline")
   local th = T()
@@ -212,6 +212,7 @@ local function drawLine(r, e)
   local s = sz(30)
   c.icon:Hide(); c.disc:Hide(); c.num:Hide()
   if c.portrait then c.portrait:Hide() end
+  if c.edge then c.edge:Hide() end
   if c.tickBox then c.tickBox:Hide(); c.tickMark:Hide() end
   if e.tick ~= nil then
     s = sz(16)
@@ -237,10 +238,16 @@ local function drawLine(r, e)
     DP.setPortrait(c.portrait, e.face or nil, s)
     c.portrait:Show(); lead = s + 12
   elseif e.icon then
-    s = sz(24)
+    s = e.iconSize and sz(e.iconSize) or sz(24)
     c.icon:SetSize(s, s); c.icon:ClearAllPoints(); c.icon:SetPoint("LEFT", 8, 0); c.icon:SetTexture(e.icon)
     if c.icon.SetDesaturated then c.icon:SetDesaturated(e.iconDim and true or false) end
     c.icon:Show(); lead = s + 14
+    if e.iconEdge then   -- (a coloured frame round it: an item's state)
+      if not c.edge then c.edge = c:CreateTexture(nil, "BORDER") end
+      c.edge:SetSize(s + 3, s + 3); c.edge:ClearAllPoints(); c.edge:SetPoint("CENTER", c.icon, "CENTER", 0, 0)
+      c.edge:SetColorTexture(e.iconEdge[1], e.iconEdge[2], e.iconEdge[3], 1); c.edge:Show()
+      lead = lead + 2
+    end
   else lead = 10 end
   face(c.r, sz(11)); c.r:SetText(e.right or ""); c.r:ClearAllPoints(); c.r:SetPoint("RIGHT", -9, 0)
   local rc = e.rightColor or th.dim; c.r:SetTextColor(rc[1], rc[2], rc[3], 1)
@@ -256,7 +263,7 @@ local function drawLine(r, e)
   c.t:ClearAllPoints(); c.t:SetPoint("TOPLEFT", lead, -top)
   c.s:ClearAllPoints(); c.s:SetPoint("TOPLEFT", lead, -(top + h1 + 3))
   c.s:SetShown(h2 > 0)
-  c.fn, c.rightFn, c.tip, c.line = e.fn, e.rightFn, e.tip, e
+  c.fn, c.rightFn, c.tip, c.line, c.itemID = e.fn, e.rightFn, e.tip, e, e.itemID   -- (an item and no tip: its tooltip)
   r.h = h
   r:Show()
   return c

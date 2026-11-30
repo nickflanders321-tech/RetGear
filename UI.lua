@@ -3727,7 +3727,7 @@ local FOOTERS = {
   group = "Click a quest to share it  ·  click a suggestion to post LFG  ·  /wp lfg Scarlet Monastery posts your own",
   spec  = "Dual spec unlocks at level 40 at your class trainer  ·  /wp spec",
   heal  = "Pieces in your 2nd set are never sold  ·  the list updates twice a week  ·  /wp heal",
-  raid  = "Click a piece for where it drops  ·  Shift-click to link  ·  Ctrl-click to preview  ·  tokens are read from your bags",
+  raid  = "Click a piece for how to get it  ·  Shift-click to link  ·  Ctrl-click to preview  ·  tokens are read from your bags",
 }
 
 -- ---------------------------------------------------------------------------

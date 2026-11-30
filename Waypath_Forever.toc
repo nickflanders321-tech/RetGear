@@ -193,6 +193,8 @@ DungeonMap.lua
 GearPlus.lua
 GearSources.lua
 RaidGear.lua
+TierData.lua
+RaidTiers.lua
 RaidUI.lua
 Compat.lua
 GateOff3.lua
