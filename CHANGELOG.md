@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.67.2
+- Professions follow wow-professions.com's updated WoW Forever guides: Alchemy makes 15 Minor Mana Potions up to 70, then 23 Elixirs of Minor Fortitude (or 20 Rage Potions) to 90, and a few more Nature Protection Potions and Elixirs of Greater Intellect later on.
+- Blacksmithing: 10 Silvered Bronze Boots from 126 to 136, then 4 Silvered Bronze Gauntlets to 140 (20 fewer Bronze Bars).
+- Leatherworking: a new option for 235-265, 5 Wicked Leather Gauntlets to 240, then 27 Tooled Leather Boots.
+
 ## v1.67.1
 - Quest, gear, map and profession data updated from WoW Forever's latest game data.
 - Card packs updated from WoW Forever's latest game data (new bosses, loot, rares, models or pictures).
