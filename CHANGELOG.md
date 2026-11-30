@@ -1,7 +1,7 @@
 # Changelog
 
-## Unreleased
-- **Level 60 dungeon rewards for Waypath Cards.** On top of a clear's own coins and packs:
+## v1.70.0
+- **Level 60 dungeon rewards for Waypath Cards.** For Blackrock Depths, both Blackrock Spires, the three wings of Dire Maul, both sides of Stratholme, Scholomance, Blackmaw Hold and The Shaper's Terrace, on top of a clear's own coins and packs:
   - **Dungeon of the week:** one featured dungeon; your first clear that week pays 80 coins, a Jumbo Pack and 2 of its packs.
   - **Weekly dungeon tour:** clear different dungeons in a week: 3 pay 40 coins and a Jumbo Pack, 5 pay 60 and a Jumbo Pack, 7 pay 100, a Super Jumbo and a Jumbo Pack.
   - **Final boss:** finish a cleared run: 15 coins and a Jumbo Pack, once a dungeon a day.
