@@ -241,7 +241,7 @@ RG.DUNGEON_DATA = {
     { "The Unforgiven", 57, 10771, 0, 0, { 13404, 20, 13408, 20, 13409, 20, 13405, 20, 16717, 20 } },
     { "Postmaster Malown", 60, 10669, 0, 0, { 13393, 19, 13392, 19, 13391, 19, 13389, 19, 13388, 19, 13390, 3 } },
     { "Skul", 58, 2606, 0, 0, { 13394, 33, 13395, 33, 13396, 33 } },
-  }, o = { 16681, "Fleshflayer Ghoul", 16736, "Bile Spewer", 16671, "Crypt Beast", 16714, "Crimson Inquisitor" } },
+  }, o = { 284587, "Venom Belcher", 16681, "Fleshflayer Ghoul", 16736, "Bile Spewer", 16671, "Crypt Beast", 16714, "Crimson Inquisitor" } },
   ["Stratholme Undead"] = { m = 329, b = {
     { "Baroness Anastari", 59, 10698, 0, 0, { 18728, 20, 13534, 20, 13539, 20, 13537, 20, 13535, 20, 16704, 20, 18729, 20, 18730, 20, 13538, 20 } },
     { "Nerub'enkan", 60, 9793, 0, 0, { 13533, 20, 16675, 20, 18738, 20, 18739, 20, 13531, 20, 13532, 20, 13530, 20, 13529, 20, 18740, 20 } },
@@ -251,7 +251,7 @@ RG.DUNGEON_DATA = {
     { "Baron Rivendare", 62, 10729, 0, 0, { 13505, 1, 22410, 20, 22411, 20, 22408, 20, 22412, 20, 22409, 20, 13368, 14, 13340, 14, 13344, 14, 13346, 14, 13349, 14, 13345, 14, 13361, 14, 16678, 11, 16694, 11, 16699, 11, 16668, 11, 16732, 11, 16728, 11, 16687, 11, 16709, 11, 16719, 11, 13335, 1 } },
     { "Black Guard Swordsmith", 62, 775, 0, 0, { 18783, 40, 276434, 0 } },
     { "Stonespine", 60, 7856, 0, 0, { 13399, 33, 13397, 33, 13954, 33 } },
-  }, o = { 16681, "Fleshflayer Ghoul", 16736, "Bile Spewer", 16671, "Crypt Beast", 16714, "Crimson Inquisitor" } },
+  }, o = { 284587, "Venom Belcher", 16681, "Fleshflayer Ghoul", 16736, "Bile Spewer", 16671, "Crypt Beast", 16714, "Crimson Inquisitor" } },
   ["The Deadmines"] = { m = 36, b = {
     { "Rhahk'Zor", 19, 14403, 0, 0, { 5187, 95, 872, 5, 273289, 0 } },
     { "Miner Johnson", 19, 556, 1, 0, { 5443, 49, 5444, 49 } },
@@ -1769,6 +1769,7 @@ RG.DUNGEON_ITEMS = {
   [280086] = { "Octofinger Gauntlets", 3 },
   [280095] = { "Cryptwalker Bracers", 2 },
   [280805] = { "Serrated Raptor Claw", 2 },
+  [284587] = { "Ankle Slicers", 4 },
   [284715] = { "First Mate Band", 3 },
   [285292] = { "Dull Sawblade", 3 },
   [286428] = { "Band of Bossman", 3 },
