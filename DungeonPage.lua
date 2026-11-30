@@ -1021,11 +1021,36 @@ do
   end)
 end
 
+-- the card rewards waiting in a level 60 dungeon (ArcadeDungeonWeek.lua): the week's featured one says so above the
+-- checklist, and each has its mastery and final boss under it
+local function rewardWeek(name)
+  local DW = RG.DungeonWeek
+  if not (DW and DW.BY[name] and (UnitLevel("player") or 1) >= 60) then return nil end
+  return DW, DW.status()
+end
+local function rewardLine(n, DW, icon, title, sub)
+  return DP.line(n, { icon = icon, title = title, sub = sub, key = "reward",
+    fn = function() DW.open() end, tip = "Click: all the dungeon rewards (Cards > Today)" })
+end
+local function featuredRow(n, name)
+  local DW, s = rewardWeek(name)
+  if not (s and s.featured.name == name) then return n end
+  return rewardLine(n, DW, "Interface\\Icons\\INV_Misc_Coin_01", "Dungeon of the week",
+    s.featuredDone and "Done this week" or ("First clear: " .. DW.short(DW.PAY.featured)))
+end
+local function rewardRows(n, name)
+  local DW, s = rewardWeek(name)
+  if not s then return n end
+  n = DP.group(n, "Card rewards", "")
+  return rewardLine(n, DW, "Interface\\Icons\\INV_Misc_Ticket_Tarot_Stack_01", "Mastery and final boss", DW.lineFor(name))
+end
+
 local function renderOverview(n)
   local d = DP.state()
   local plan = RG.PrepPlan(d.name)
   local stops, notes, others = DP.readyCheck(plan)
   local picked = pickedStep(stops, d.step)
+  n = featuredRow(n, d.name)
   n = DP.header(n, "Before you go")
   local green = { 0.56, 0.9, 0.6 }
   -- the key it asks for, whether you have it, and the way to it (Journey > Keys)
@@ -1069,6 +1094,7 @@ local function renderOverview(n)
     for _, q in ipairs(others) do doneLine(q) end
   end
   for _, note in ipairs(notes) do n = DP.words(n, note.text) end
+  n = rewardRows(n, d.name)
   return n
 end
 

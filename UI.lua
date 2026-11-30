@@ -4873,6 +4873,10 @@ SHOWCASE.route = function()
     spec.icon, spec.title = 133016, "LEVEL 60"
     spec.sub = #keys == 0 and "You have every dungeon key" or (#keys .. (#keys == 1 and " dungeon key" or " dungeon keys") .. " still to collect")
     local lines = {}
+    if h.week and not h.week.featuredDone then
+      local name = h.week.featured.name
+      lines[#lines + 1] = { text = "Dungeon of the week: " .. name, dot = "ring", fn = function() RG.ShowDungeon(name) end }
+    end
     if keys[1] then
       local id = keys[1].k.id
       lines[#lines + 1] = { text = "Get the " .. keys[1].k.name:gsub("^The ", "") .. ": it opens " .. keys[1].k.short, dot = "ring", fn = function() RG.ShowKey(id) end }

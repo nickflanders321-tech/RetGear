@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+- **Level 60 dungeon rewards for Waypath Cards.** On top of a clear's own coins and packs:
+  - **Dungeon of the week:** one featured dungeon; your first clear that week pays 80 coins, a Jumbo Pack and 2 of its packs.
+  - **Weekly dungeon tour:** clear different dungeons in a week: 3 pay 40 coins and a Jumbo Pack, 5 pay 60 and a Jumbo Pack, 7 pay 100, a Super Jumbo and a Jumbo Pack.
+  - **Final boss:** finish a cleared run: 15 coins and a Jumbo Pack, once a dungeon a day.
+  - **Guild run:** clear with 3 or more guildmates: 15 coins and a Jumbo Pack, twice a day.
+  - **Mastery:** 5, 10 and 25 clears of a dungeon pay 50 coins, 100 coins and a Super Jumbo, each with a Jumbo Pack, once each. Past runs the game kept count of are included.
+  - See them in Cards > Today > Dungeon week, on the Level 60 page and on each dungeon's page.
+- **Fixed: running the same dungeon twice in a row** paid no clear reward the second time. Each run now counts, and a reload doesn't lose a run's progress.
+- **Fixed: Lower and Upper Blackrock Spire, and the wings of Dire Maul and Stratholme,** counted as one dungeon. Each is its own now.
+
 ## v1.69.0
 - **Level 60 page.** At 60 the Route tab becomes your Level 60 page: the dungeon keys you're missing, the dungeons that can improve the most of your gear slots, and your pre-raid gear. The leveling route and its zones are one click away.
 - **Keys.** Journey > Keys (it was Onyxia) lists the Crescent Key, Skeleton Key, Seal of Ascension, Shadowforge Key, Key to the City and The Scarlet Key: which you have, and each one's quests in order or who drops it. This follows Classic, so WoW Forever may differ. The Onyxia attunement is on the same page.

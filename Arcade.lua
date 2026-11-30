@@ -861,9 +861,10 @@ function RG.ArcadeOpenMany()
 end
 
 -- a bonus: coins and packs from a milestone, a dungeon, a quest line, a gear upgrade...
-function RG.ArcadeGrant(label, coins, packs)
+-- exact: the coins as given, without the boost · extra: more words for the message
+function RG.ArcadeGrant(label, coins, packs, exact, extra)
   local a = store(); if not a then return end
-  coins = RG.ArcadeBoost(coins or 0)
+  coins = exact and (coins or 0) or RG.ArcadeBoost(coins or 0)
   a.coins = (a.coins or 0) + coins
   a.stats = a.stats or {}; a.stats.bonus = (a.stats.bonus or 0) + coins
   local t, bits = tok(a), {}
@@ -872,7 +873,7 @@ function RG.ArcadeGrant(label, coins, packs)
     local n = packs and packs[k] or 0
     if n > 0 then t[k] = (t[k] or 0) + n; bits[#bits + 1] = n .. " " .. (k == "normal" and "pack" or (k == "jumbo" and "jumbo pack" or "super jumbo pack")) .. (n > 1 and "s" or "") end
   end
-  local msg = "|cffffd36bWaypath Cards:|r " .. label .. "  (" .. table.concat(bits, ", ") .. ")"
+  local msg = "|cffffd36bWaypath Cards:|r " .. label .. "  (" .. table.concat(bits, ", ") .. (extra or "") .. ")"
   if RG.Notify then RG.Notify(msg) elseif RG.Print then RG.Print(msg) end
   if RG.ArcadeRefresh then RG.ArcadeRefresh(true) end   -- (redraws only when the window is open)
   return msg
@@ -4216,6 +4217,12 @@ local function build()
     RG.ArcadeRefresh(true)
   end)
   frame.statsSwitch:SetPoint("TOPRIGHT", -34, -160)
+  -- Today: your goals, or the week in dungeons (ArcadeDungeonWeek.lua)
+  frame.todaySwitch = gbtn(frame, "Dungeon week", 130, 24, function()
+    view.todaySub = view.todaySub ~= "dungeons" and "dungeons" or nil
+    RG.ArcadeRefresh(true)
+  end)
+  frame.todaySwitch:SetPoint("TOPRIGHT", -34, -160)
   frame.albOpen:HookScript("OnEnter", function(self)
     local dn = view.album
     if RG.ArcadeFieldClick and RG.ArcadeFieldClick(dn) then return end   -- (a Field Guide page: show the next one on the map)
@@ -4549,6 +4556,8 @@ function RG.ArcadeRefresh(keepMsg)
   for _, w in ipairs({ frame.albPrev, frame.albNext, frame.albTitle, frame.albOpen }) do w:SetShown(album) end
   frame.tradeSwitch:SetShown(view.mode == "trade")
   frame.statsSwitch:SetShown(view.mode == "stats"); frame.statsSwitch:SetText(view.statsSub == "guild" and "My ledger" or "Guild board")
+  frame.todaySwitch:SetShown(view.mode == "today" and RG.DungeonWeek ~= nil)
+  frame.todaySwitch:SetText(view.todaySub == "dungeons" and "Today's goals" or "Dungeon week")
   if view.mode == "trade" then frame.tradeSwitch:SetText(view.tradeSub == "friends" and "Trade with your party" or "Friends' albums") end
   frame.panel:SetText("")
   pgReset()
@@ -4788,6 +4797,8 @@ function RG.ArcadeRefresh(keepMsg)
     frame.prev:Show(); frame.next:Show(); frame.pageText:Show()
     frame.pageText:SetText((pg + 1) .. " / " .. pages)
     frame.prev:SetEnabled(pg > 0); frame.next:SetEnabled(pg + 1 < pages)
+  elseif view.mode == "today" and view.todaySub == "dungeons" and RG.DungeonWeek then
+    RG.DungeonWeek.view({ pgHead = pgHead, pgBox = pgBox, pgBar = pgBar, pgKV = pgKV, PGX = PGX, PGW = PGW })
   elseif view.mode == "today" then
     local g = todaysGoals(a)
     local tw = (PGW - 2 * 16) / 3

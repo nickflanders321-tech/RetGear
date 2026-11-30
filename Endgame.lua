@@ -68,6 +68,28 @@ function P.home(n)
   local s = S()
   local home = {}
   s.scHome = home
+  -- the week's card rewards for running dungeons (ArcadeDungeonWeek.lua)
+  local DW = RG.DungeonWeek
+  local week = DW and DW.status()
+  home.week = week
+  if week then
+    n = header(n, "This week in dungeons")
+    local f = week.featured
+    local r; r, n = row(n)
+    K().setItem(r, nil, nil, "Dungeon of the week: " .. f.name,
+      week.featuredDone and "Done: a new one comes with the weekly reset" or ("First clear: " .. DW.short(DW.PAY.featured)),
+      "", week.featuredDone and (GREEN .. "Done|r") or "", nil, nil, true)
+    r.icon:SetTexture("Interface\\Icons\\INV_Misc_Coin_01")
+    r.onClick = function() RG.ShowDungeon(f.name) end
+    r.tip = GOLD .. "Click:|r open " .. f.name
+    r, n = row(n)
+    local nxt = week.next
+    K().setItem(r, nil, nil, "Dungeon tour: " .. week.tour .. " of " .. DW.PAY.tour[#DW.PAY.tour].at .. " different dungeons",
+      nxt and ("Next at " .. nxt.at .. ": " .. DW.short(nxt)) or "All of this week's steps earned", "", "", nil, nil, true)
+    r.icon:SetTexture("Interface\\Icons\\INV_Misc_Map_01")
+    r.onClick = function() DW.open() end
+    r.tip = GOLD .. "Click:|r all the dungeon rewards (Cards > Today)"
+  end
   -- keys
   local keys = missingKeys()
   home.keys = keys
@@ -103,7 +125,8 @@ function P.home(n)
       out[#out + 1] = { key = name, title = name, right = "Lv " .. d.from .. "-" .. d.to, art = { RG.PlaceArt(name) },
         tint = style and { style[2][1] * 0.18 + 0.04, style[2][2] * 0.18 + 0.04, style[2][3] * 0.18 + 0.04 },
         sub2 = e.slots .. (e.slots == 1 and " slot to improve" or " slots to improve"), sub2Color = GREENC,
-        sub = (locked and "You need its key") or (left > 0 and (left .. (left == 1 and " quest" or " quests") .. " to collect")) or "Nothing to pick up first",
+        sub = (locked and "You need its key") or (week and week.featured.name == name and not week.featuredDone and "Dungeon of the week")
+          or (left > 0 and (left .. (left == 1 and " quest" or " quests") .. " to collect")) or "Nothing to pick up first",
         subColor = locked and { 1, 0.62, 0.45 } or GOLDC,
         fn = function() RG.ShowDungeon(name) end, tip = name .. "\nClick: its page, with its bosses, loot and quests." }
       home.top = home.top or { name = name, slots = e.slots, best = top }

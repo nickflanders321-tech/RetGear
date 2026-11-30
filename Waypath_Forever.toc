@@ -129,6 +129,7 @@ ArcadeSetMythics.lua
 Battle.lua
 Arcade.lua
 ArcadeRewards.lua
+ArcadeDungeonWeek.lua
 ArcadeSocial.lua
 ArcadeGuildBoard.lua
 ArcadeFieldGuide.lua
