@@ -57,24 +57,26 @@ return {
   },
   {
     name = "dungeon-cards",
-    about = "dungeon cards: a click prepares that dungeon, filters narrow them, edit mode hides and reorders",
+    about = "dungeon cards: a click opens that dungeon's page and prepares it, back returns, filters narrow them, edit mode hides and reorders",
     race = "Orc", class = "WARRIOR", level = 20,
     run = function(T)
       local RG = T.RG
       open(T, "dungeons")
       local list = cards(T)
-      T.ok(#list >= 2 and #list <= 4, "two rows of dungeon cards (" .. #list .. ")")
+      T.ok(#list >= 4, "a card for each dungeon in range (" .. #list .. ")")
+      local f = T.W.G.WaypathFrame
+      T.ok(not f.show:IsShown() and not f.acts:IsShown(), "the cards stand alone: no panel or buttons")
       local other
-      for _, f in ipairs(list) do if not f.card.picked then other = f.card.key; click(T, f); break end end
-      T.eq(RG.db.prepDungeon, other, "a click prepares that dungeon")
-      local all = chip(T, "All "); T.ok(all, "an All chip")
-      if all then click(T, all) end
-      T.ok(#cards(T) > 4, "All shows every dungeon in range (" .. #cards(T) .. ")")
-      T.ok(not chip(T, "Favourites"), "no favourites filter")
+      for _, c in ipairs(list) do if not c.card.picked then other = c.card.key; click(T, c); break end end
+      T.eq(RG.UIState.dp and RG.UIState.dp.name, other, "a click opens that dungeon's page")
+      T.eq(RG.db.prepDungeon, other, "and prepares it")
+      T.ok(f.dhead and f.dhead:IsShown() and page(T):find(other:upper(), 1, true) or page(T):find(other, 1, true), "its header shows")
+      click(T, f.dhead.back)
+      T.ok(not RG.UIState.dp and not f.dhead:IsShown() and #cards(T) >= 4, "All dungeons returns to the cards")
       -- edit mode: hide a card, reset it
       click(T, chip(T, "Edit cards"))
       local target
-      for _, f in ipairs(cards(T)) do if f.card.key ~= other then target = f.card.key; click(T, f); break end end
+      for _, c in ipairs(cards(T)) do if c.card.key ~= other then target = c.card.key; click(T, c); break end end
       T.ok(RG.IsHiddenCard("dungeon", target), "edit mode hides a card")
       T.ok(card(T, target), "and still shows it while editing, to bring it back")
       click(T, chip(T, "Done"))

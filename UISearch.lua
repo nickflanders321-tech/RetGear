@@ -55,12 +55,7 @@ function SOURCES.dungeon(add)
   if not RG.PrepDungeons then return end
   for _, d in ipairs(RG.PrepDungeons(true)) do
     local name = d.name
-    add(name, "Dungeon  ·  levels " .. tostring(d.from) .. "-" .. tostring(d.to), function()
-      RG.db.prepDungeon = name
-      if RG.PrepForget then RG.PrepForget() end
-      if RG.RouteChanged then RG.RouteChanged() end
-      RG.ShowTab("dungeons")
-    end)
+    add(name, "Dungeon  ·  levels " .. tostring(d.from) .. "-" .. tostring(d.to), function() RG.ShowDungeon(name) end)
   end
 end
 function SOURCES.zone(add)

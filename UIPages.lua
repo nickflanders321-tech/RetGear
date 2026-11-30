@@ -41,7 +41,6 @@ end
 -- ---------------------------------------------------------------------------
 -- Journey > Dungeon quests: the dungeons as picture cards, with filters and an edit mode
 -- ---------------------------------------------------------------------------
-local FEW = 4
 -- a dungeon card's shape: between the two kinds of loading screen, so each shows nearly whole
 local DUNGEON_SHAPE = 2.5
 function P.dungeons(n, cur)
@@ -62,23 +61,6 @@ function P.dungeons(n, cur)
     if keep then list[#list + 1] = { key = d.name, d = d, inRange = inRange } end
   end
   local shown = RG.ArrangeCards("dungeon", list, editing)
-  -- two rows of cards unless you ask for all of them: the one you're preparing for comes first
-  local full = editing or s.dqAll
-  local show = {}
-  if full then show = shown
-  else
-    for _, e in ipairs(shown) do if e.key == cur then show[#show + 1] = e end end
-    -- then the ones for your level, nearest first
-    local rest = {}
-    for _, e in ipairs(shown) do if e.key ~= cur then rest[#rest + 1] = e end end
-    table.sort(rest, function(a, b)
-      if a.inRange ~= b.inRange then return a.inRange end
-      local x, y = math.abs(a.d.from - lvl), math.abs(b.d.from - lvl)
-      if x ~= y then return x < y end
-      return a.key < b.key
-    end)
-    for _, e in ipairs(rest) do if #show < FEW then show[#show + 1] = e end end
-  end
   local bar
   if editing then
     bar = {
@@ -91,13 +73,12 @@ function P.dungeons(n, cur)
     bar = {
       { "My level range", on = s.dqRange, fn = function() s.dqRange = not s.dqRange; refresh() end },
       { "Hide finished", on = s.dqHideDone, fn = function() s.dqHideDone = not s.dqHideDone; refresh() end, tip = "Leave out dungeons with nothing left to collect." },
-      { s.dqAll and "Show fewer" or ("All " .. #shown), on = s.dqAll, fn = function() s.dqAll = not s.dqAll; refresh() end },
       { "Edit cards", fn = function() s.edit, s.editTool = "dungeon", "hide"; refresh() end, tip = "Hide dungeons or put them in your own order." },
     }
   end
   n = chips(n, bar)
   local out = {}
-  for _, e in ipairs(show) do
+  for _, e in ipairs(shown) do
     local d, name = e.d, e.key
     local sum = planOf(name)
     local style = RG.ARCADE_DUNGEON_STYLE and RG.ARCADE_DUNGEON_STYLE[name]
@@ -114,14 +95,8 @@ function P.dungeons(n, cur)
       end
       card.tip = s.editTool == "move" and "Move " .. name .. " one place earlier." or "Hide or show " .. name .. "."
     else
-      card.fn = function()
-        RG.db.prepDungeon = name
-        s.dqSel = nil
-        if RG.PrepForget then RG.PrepForget() end
-        if RG.RouteChanged then RG.RouteChanged() end
-        toTop(); refresh()
-      end
-      card.tip = "Prepare for " .. name .. "."
+      card.fn = function() RG.ShowDungeon(name) end
+      card.tip = "Open " .. name .. "." .. (name == cur and "\nThe tracker is preparing for this one." or "")
     end
     out[#out + 1] = card
   end
