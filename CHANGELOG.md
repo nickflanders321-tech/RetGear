@@ -1,7 +1,8 @@
 # Changelog
 
 ## Unreleased
-- **Every dungeon has its own page.** Click a dungeon's card. Overview lists what to pick up and hand in before the run, in order, with the arrow, beside the best things it has for you. Guide me to the entrance points the arrow to the door.
+- **Tier sets: find every piece.** Each piece says its raid or dungeon, boss and Classic drop chance. Open one for every boss that drops it and, for a token piece, who takes the token, the reputation it needs and each thing to bring, counted from your bags, with buttons to guide you there. Where to go groups what you still need by raid and dungeon, the most first. The where-to-get-it window lists a raid piece once, with the hand-in.
+- **Every dungeon has its own page.** Click a dungeon's card. Overview lists what to pick up and hand in before the run, a line a quest under its zone, beside the best things it has for you: click a line for the arrow, and taking the quest ticks it and moves the arrow to the next. Guide me to the entrance points the arrow to the door. Arrows beside the name, or the name itself, switch to another dungeon.
 - **Bosses and loot.** Each dungeon's bosses in the order you meet them, with their faces and drops; a green number says how much better a drop is than what you wear, and Upgrades for me shows only those. Drop chances are Classic's where known (WoW Forever's may differ). Quests show their reward items. Where something isn't known yet, the page says so.
 - **Dungeon maps.** 21 Classic dungeons have a map of our own, with each boss's face where they stand, numbered in order, and the spots your quests send you. It shows the shape of the place, not its walls. Newer WoW Forever dungeons, and the Classic ones whose floors lie over each other, have none.
 - **Dungeon cards say what's waiting:** quests still to collect, the best upgrade for you there and how many there are.

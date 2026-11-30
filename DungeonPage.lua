@@ -11,8 +11,15 @@ local DP = {}
 RG.DungeonPage = DP
 
 DP.BANNER = 118
--- (a short window gets a lower header)
-function DP.bannerHeight(frameHeight) return (frameHeight or 760) < 620 and 100 or DP.BANNER end
+-- the header is as tall as its rows need at your text size; a short window gets a lower one, without the levels line.
+-- Returns the height, and whether it's the low one
+function DP.bannerHeight(frameHeight)
+  local low = (frameHeight or 760) < 620
+  local s = RG.UIKit.sz
+  -- (the way back, the name with its arrows, the levels, the tabs, and the space between them)
+  local need = 8 + s(17) + (low and 0 or 3) + s(25) + (low and 0 or s(15) + 1) + 4 + s(22) + 8
+  return math.max(low and 100 or DP.BANNER, need), low
+end
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 local GOLD, GREEN, GREY = RG.COLORS.GOLD, RG.COLORS.GREEN, RG.COLORS.GREY
 local floor, max, min = math.floor, math.max, math.min
@@ -594,7 +601,16 @@ function P.items(list, cols)
       fs:ClearAllPoints(); fs:SetPoint("TOPLEFT", x, -y); fs:Show()
       y = y + ceilH(fs, width) + 1
     end
-    put(b.t, e.name, 12, q, tw - pw)
+    -- (large text in a narrow pane: a name's long word gets smaller letters rather than breaking in two)
+    local size, longest = 12, ""
+    for word in tostring(e.name):gmatch("%S+") do if #word > #longest then longest = word end end
+    b.t:SetWidth(0); b.t:SetWordWrap(false)
+    while size > 8 do
+      face(b.t, sz(size)); b.t:SetText(longest)
+      if b.t:GetStringWidth() <= tw - pw then break end
+      size = size - 1
+    end
+    put(b.t, e.name, size, q, tw - pw)
     put(b.n, e.note, 10.5, T().dim, tw)
     put(b.n2, e.note2, 10.5, T().subT, tw)
     local h = max(ic + 14, y + 5)
@@ -728,7 +744,7 @@ local function buildHeader(frame)
 end
 local function drawHeader(frame)
   local d = DP.state()
-  local high = DP.bannerHeight(frame:GetHeight())
+  local high, low = DP.bannerHeight(frame:GetHeight())
   local e = DP.entry(d.name)
   local h = frame.dhead or buildHeader(frame)
   local th = T()
@@ -744,7 +760,7 @@ local function drawHeader(frame)
   face(h.back.t, sz(11.5)); h.back.t:SetText("<  All dungeons"); h.back.t:SetTextColor(th.title[1], th.title[2], th.title[3], 1)
   h.back:SetSize(h.back.t:GetStringWidth() + 14, sz(17)); box(h.back, { 0, 0, 0, 0.35 }, { 0, 0, 0, 0 })
   face(h.title, sz(21), true); h.title:SetText(d.name); h.title:SetTextColor(1, 0.92, 0.66, 1)
-  local top = high < DP.BANNER and (5 + sz(17)) or (11 + sz(17))
+  local top = 8 + sz(17) + (low and 0 or 3)
   local row, side = sz(25), sz(21)
   local list, at = DP.switchList(d.name)
   for k, b in ipairs({ h.prev, h.next }) do
@@ -755,7 +771,7 @@ local function drawHeader(frame)
     b:SetSize(side, side); b.dungeon = other and other.name or nil
     b.tip = other and (other.name .. "  \194\183  levels " .. other.from .. "-" .. other.to) or nil
   end
-  h.sub:SetShown(high >= DP.BANNER)
+  h.sub:SetShown(not low)
   local wp = DP.entrance(d.name)
   local where = wp and mapName(wp[1])
   face(h.sub, sz(12)); h.sub:SetText((e and ("Levels " .. e.from .. "-" .. e.to) or "") .. (where and ("  \194\183  entrance in " .. where) or ""))
@@ -769,7 +785,7 @@ local function drawHeader(frame)
   -- the arrows either side of the name (a long name gets smaller letters in a narrow window, and is cut last of all)
   local avail = max(80, w - 14 - 2 * (side + 5) - sz(16) - 30 - ((wp and h.way:GetWidth()) or 0))
   h.title:SetWordWrap(false); h.title:SetWidth(0)
-  for _, size in ipairs({ 21, 18, 16, 14 }) do
+  for _, size in ipairs({ 21, 18, 16, 14, 12, 11 }) do
     face(h.title, sz(size), true); h.title:SetText(d.name)
     if h.title:GetStringWidth() <= avail then break end
   end
