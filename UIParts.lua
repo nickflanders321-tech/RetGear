@@ -203,7 +203,8 @@ end
 
 -- ---------------------------------------------------------------------------
 -- Picture cards. card = { key, title, sub, right, tag, tagColor, art = { RG.PlaceArt(name) }, tint, fn, rightFn, tip,
---   picked, dim, packs = true (the three card packs on the picture), edit = "hide" | "move" | nil }
+--   picked, dim, packs = true (the three card packs on the picture), edit = "hide" | "move" | nil,
+--   subColor, sub2 (a line above sub), sub2Color }
 -- ---------------------------------------------------------------------------
 local function newCard(c)
   local b = CreateFrame("Button", nil, c, "BackdropTemplate")
@@ -213,8 +214,8 @@ local function newCard(c)
   b.top = b:CreateTexture(nil, "ARTWORK", nil, 3); b.top:SetPoint("TOPLEFT", 1, -1); b.top:SetPoint("TOPRIGHT", -1, -1)
   b.bot = b:CreateTexture(nil, "ARTWORK", nil, 3); b.bot:SetPoint("BOTTOMLEFT", 1, 1); b.bot:SetPoint("BOTTOMRIGHT", -1, 1)
   b.title = b:CreateFontString(nil, "OVERLAY"); b.right = b:CreateFontString(nil, "OVERLAY")
-  b.sub = b:CreateFontString(nil, "OVERLAY"); b.tag = b:CreateFontString(nil, "OVERLAY")
-  for _, t in ipairs({ b.title, b.right, b.sub, b.tag }) do t:SetShadowColor(0, 0, 0, 1); t:SetShadowOffset(1, -1) end
+  b.sub = b:CreateFontString(nil, "OVERLAY"); b.tag = b:CreateFontString(nil, "OVERLAY"); b.sub2 = b:CreateFontString(nil, "OVERLAY")
+  for _, t in ipairs({ b.title, b.right, b.sub, b.tag, b.sub2 }) do t:SetShadowColor(0, 0, 0, 1); t:SetShadowOffset(1, -1) end
   local hl = b:CreateTexture(nil, "HIGHLIGHT"); hl:SetPoint("TOPLEFT", 1, -1); hl:SetPoint("BOTTOMRIGHT", -1, 1); hl:SetColorTexture(1, 0.92, 0.65, 0.09)
   b:SetScript("OnClick", function(self, button)
     if button == "RightButton" then if self.rightFn then self.rightFn(self) end
@@ -294,7 +295,13 @@ function RG.UICards(r, cards, cols, height, shape)
     b.sub:SetText(d.sub or ""); b.sub:ClearAllPoints(); b.sub:SetPoint("BOTTOMLEFT", 9, 7)
     local corner = ((tag and tag ~= "") and (b.tag:GetStringWidth() + 6) or 0) + aside
     b.sub:SetWidth(max(30, w - 20 - corner)); b.sub:SetJustifyH("LEFT"); b.sub:SetWordWrap(false)
-    b.sub:SetTextColor(0.94, 0.89, 0.78, 1)
+    local c1 = d.subColor or { 0.94, 0.89, 0.78 }; b.sub:SetTextColor(c1[1], c1[2], c1[3], 1)
+    face(b.sub2, sz(11)); b.sub2:SetText(d.sub2 or ""); b.sub2:ClearAllPoints(); b.sub2:SetPoint("BOTTOMLEFT", b.sub, "TOPLEFT", 0, 5)
+    b.sub2:SetWidth(max(30, w - 20)); b.sub2:SetJustifyH("LEFT"); b.sub2:SetWordWrap(false)
+    local c2 = d.sub2Color or { 0.94, 0.89, 0.78 }; b.sub2:SetTextColor(c2[1], c2[2], c2[3], 1)
+    b.sub2:SetShown(d.sub2 and true or false)
+    -- (two lines of words want the shading a little higher)
+    if d.sub2 and pictured then b.bot:SetHeight(floor((h - 2) * 0.46)) end
     b:SetAlpha((d.edit == "hide" and RG.IsHiddenCard(d.editKind, d.key)) and 0.45 or 1)
     b.fn, b.rightFn, b.tip, b.card = d.fn, d.rightFn, d.tip, d
     b:Show()

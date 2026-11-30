@@ -52,7 +52,7 @@ function P.dungeons(n, cur)
   for _, d in ipairs(RG.PrepDungeons(true)) do all[#all + 1] = d end
   local list, summary = {}, {}
   local function planOf(name)
-    if not summary[name] then local pl = RG.PrepPlan(name); summary[name] = { total = pl.total, text = RG.PrepSummary(pl) } end
+    if not summary[name] then local pl = RG.PrepPlan(name); summary[name] = { total = pl.total, can = pl.can, obtained = pl.obtained, ready = pl.ready } end
     return summary[name]
   end
   for _, d in ipairs(all) do
@@ -83,10 +83,18 @@ function P.dungeons(n, cur)
     local sum = planOf(name)
     local style = RG.ARCADE_DUNGEON_STYLE and RG.ARCADE_DUNGEON_STYLE[name]
     local tint = style and { style[2][1] * 0.18 + 0.04, style[2][2] * 0.18 + 0.04, style[2][3] * 0.18 + 0.04 }
+    -- what's waiting there: quests still to collect, and the best thing for you
+    local best = RG.DungeonPage and RG.DungeonPage.bestForYou(name) or {}
+    local ready = sum.ready and sum.can > 0
+    local quests = (sum.total == 0 and "No quests left to collect") or (sum.can == 0 and "Nothing to pick up first")
+      or (sum.ready and("Ready: " .. sum.obtained .. (sum.obtained == 1 and " quest" or " quests") .. " in your log"))
+      or (sum.can - sum.obtained == 1 and "1 quest to collect") or ((sum.can - sum.obtained) .. " quests to collect")
     local card = { key = name, editKind = "dungeon", title = name, right = "Lv " .. d.from .. "-" .. d.to,
       art = { RG.PlaceArt(name) }, tint = tint, picked = name == cur,
-      sub = sum.total == 0 and "All collected" or (sum.text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("^Ready for .-: ", "")),
-      tag = sum.total == 0 and "done" or nil, tagColor = GREENC }
+      sub2 = quests, sub2Color = ready and GREENC or GOLDC,
+      sub = best[1] and string.format("Best for you: %s  +%.0f", best[1].name, best[1].plus) or "Nothing here beats what you wear",
+      subColor = best[1] and GREENC or nil,
+      tag = #best > 1 and (#best .. " upgrades") or nil, tagColor = GREENC }
     if editing then
       card.edit = s.editTool == "move" and "move" or "hide"
       card.fn = function()

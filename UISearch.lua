@@ -6,9 +6,9 @@ local MAX = 8
 local KIND = {   -- the letter in front of a result, and its colour
   page = { "P", { 0.95, 0.84, 0.55 } }, setting = { "S", { 0.71, 0.68, 0.6 } }, dungeon = { "D", { 0.6, 0.8, 1 } },
   zone = { "Z", { 0.56, 0.88, 0.6 } }, flight = { "F", { 0.56, 0.88, 0.6 } }, quest = { "Q", { 1, 0.82, 0.2 } },
-  card = { "C", { 0.85, 0.7, 1 } }, item = { "I", { 0.55, 0.78, 1 } },
+  card = { "C", { 0.85, 0.7, 1 } }, item = { "I", { 0.55, 0.78, 1 } }, boss = { "B", { 1, 0.7, 0.45 } },
 }
-local ORDER = { "page", "dungeon", "zone", "quest", "item", "card", "flight", "setting" }
+local ORDER = { "page", "dungeon", "boss", "zone", "quest", "item", "card", "flight", "setting" }
 
 local function plain(s) return (tostring(s or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
 -- 0 when the name starts with what you typed, 1 when a word in it does, 2 anywhere else, nil when it isn't there
@@ -96,8 +96,40 @@ function SOURCES.quest(add)
     end
   end
 end
+-- the dungeons you can open, by name, in level order
+local function dungeons()
+  local out = {}
+  for _, d in ipairs(RG.PrepDungeons and RG.PrepDungeons(true) or {}) do out[#out + 1] = d.name end
+  return out
+end
+function SOURCES.boss(add)
+  if not (RG.DungeonBosses and RG.ShowDungeon) then return end
+  for _, dn in ipairs(dungeons()) do
+    for i, b in ipairs(RG.DungeonBosses(dn)) do
+      add(b.n, "Boss  ·  " .. dn .. (b.l and ("  ·  level " .. b.l) or "") .. "  ·  " .. #b.loot .. (#b.loot == 1 and " drop" or " drops"),
+        function() RG.ShowDungeon(dn, "bosses", { boss = i }) end, nil, i, { boss = b })
+    end
+  end
+end
+local QCOLOR = { [2] = { 0.31, 0.88, 0.35 }, [3] = { 0.35, 0.67, 1 }, [4] = { 0.75, 0.48, 1 }, [5] = { 1, 0.6, 0.2 } }
 function SOURCES.item(add)
   local seen = {}
+  -- what drops in a dungeon: where, and its chance; a click opens that boss
+  if RG.DungeonBosses and RG.ShowDungeon then
+    for _, dn in ipairs(dungeons()) do
+      for i, b in ipairs(RG.DungeonBosses(dn)) do
+        for _, it in ipairs(b.loot) do
+          local id = it[1]
+          if not seen[id] then
+            seen[id] = true
+            add(it[2], dn .. " > " .. b.n .. (it[4] and ("  ·  " .. (it[4] < 1 and "under 1" or it[4]) .. "% drop") or ""),
+              function() RG.ShowDungeon(dn, "bosses", { boss = i }) end, nil, id, { item = id, color = QCOLOR[it[3]] })
+          end
+        end
+      end
+    end
+  end
+  -- everything else in your class's gear lists
   for _, g in ipairs(RG.GUIDE or {}) do
     local name = g.id and not g.tip and (g.name or (GetItemInfo and GetItemInfo(g.id)))
     if name and not seen[g.id] then
@@ -106,7 +138,7 @@ function SOURCES.item(add)
       local from = (g.how and (g.how .. ": ") or "") .. tostring(g.src or "")
       add(name, "Gear  ·  level " .. tostring(g.lvl or "?") .. (from ~= "" and ("  ·  " .. from) or ""), function()
         if RG.ShowItemSource then RG.ShowItemSource(entry) end
-      end, nil, g.id)
+      end, nil, g.id, { item = g.id })
     end
   end
 end
@@ -133,10 +165,10 @@ function RG.SearchAll(query, limit)
   local found = {}
   for order, kind in ipairs(ORDER) do
     local list = {}
-    local ok, err = pcall(SOURCES[kind], function(name, where, go, extra, id)
+    local ok, err = pcall(SOURCES[kind], function(name, where, go, extra, id, look)
       local r = rank(name, q)
       if not r and extra then r = rank(extra, q) and 2 or nil end
-      if r then list[#list + 1] = { kind = kind, name = name, where = where, go = go, rank = r, order = order, id = id or 0 } end
+      if r then list[#list + 1] = { kind = kind, name = name, where = where, go = go, rank = r, order = order, id = id or 0, look = look } end
     end)
     if not ok and RG.RecordError then pcall(RG.RecordError, tostring(err)) end
     table.sort(list, function(x, y)
@@ -178,8 +210,9 @@ function RG.AttachSearch(parent, box)
     b:SetHeight(38)
     b:SetPoint("TOPLEFT", 4, -4 - (i - 1) * 39); b:SetPoint("RIGHT", -4, 0)
     local hl = b:CreateTexture(nil, "HIGHLIGHT"); hl:SetAllPoints(); hl:SetColorTexture(1, 0.86, 0.45, 0.14)
-    b.k = b:CreateFontString(nil, "OVERLAY"); face(b.k, 14); b.k:SetPoint("LEFT", 8, 0); b.k:SetWidth(16)
-    b.t = b:CreateFontString(nil, "OVERLAY"); face(b.t, 13.5); b.t:SetPoint("TOPLEFT", 32, -5); b.t:SetPoint("RIGHT", -6, 0); b.t:SetJustifyH("LEFT"); b.t:SetWordWrap(false)
+    b.k = b:CreateFontString(nil, "OVERLAY"); face(b.k, 14); b.k:SetPoint("LEFT", 12, 0); b.k:SetWidth(16)
+    b.icon = b:CreateTexture(nil, "ARTWORK"); b.icon:SetSize(30, 30); b.icon:SetPoint("LEFT", 5, 0); b.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93); b.icon:Hide()
+    b.t = b:CreateFontString(nil, "OVERLAY"); face(b.t, 13.5); b.t:SetPoint("TOPLEFT", 42, -5); b.t:SetPoint("RIGHT", -6, 0); b.t:SetJustifyH("LEFT"); b.t:SetWordWrap(false)
     b.w = b:CreateFontString(nil, "OVERLAY"); face(b.w, 11.5); b.w:SetPoint("TOPLEFT", b.t, "BOTTOMLEFT", 0, -3); b.w:SetPoint("RIGHT", -6, 0); b.w:SetJustifyH("LEFT"); b.w:SetWordWrap(false)
     b.w:SetTextColor(0.66, 0.61, 0.5, 1)
     b:SetScript("OnClick", function(self) list.choose(self.result) end)
@@ -202,7 +235,20 @@ function RG.AttachSearch(parent, box)
       local k = KIND[r.kind]
       b.result = r
       b.k:SetText(k[1]); b.k:SetTextColor(k[2][1], k[2][2], k[2][3], 1)
-      b.t:SetText(r.name); b.t:SetTextColor(0.93, 0.89, 0.83, 1)
+      -- an item shows its icon, a boss its face; everything else its letter
+      local look = r.look or {}
+      local DP = RG.DungeonPage
+      b.icon:Hide(); if b.face then b.face:Hide() end
+      if look.item then
+        local instant = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
+        local _, _, _, _, icon = instant(look.item)
+        b.icon:SetTexture(icon or 134400); b.icon:Show(); b.k:SetText("")
+      elseif look.boss and DP then
+        b.face = b.face or DP.newPortrait(b); b.face:SetPoint("LEFT", 5, 0)
+        DP.setPortrait(b.face, RG.DungeonBossDisplay(look.boss), 30); b.face:Show(); b.k:SetText("")
+      end
+      b.t:SetText(r.name)
+      local c = look.color or { 0.93, 0.89, 0.83 }; b.t:SetTextColor(c[1], c[2], c[3], 1)
       b.w:SetText(r.where)
       b:Show()
     end

@@ -34,4 +34,26 @@ return {
       T.ok(not fr.gsearch.results:IsShown() and fr.gsearch:GetText() == "", "closing the window clears the search")
     end,
   },
+  {
+    name = "search-where-it-drops",
+    about = "a boss or a dungeon drop is found with where it is, and a click opens that boss's loot",
+    race = "Human", class = "PALADIN", faction = "Alliance", level = 20,
+    run = function(T)
+      local RG = T.RG
+      RG.ShowTab("route"); T.step(1)
+      local b = first(T, "mr. smite", "boss")
+      T.ok(b and b.where:find("The Deadmines", 1, true), "a boss is found, with its dungeon")
+      local it = first(T, "mighty hammer", "item")
+      T.ok(it and it.where:find("The Deadmines > Mr. Smite", 1, true) and it.where:find("20%% drop"), "a drop says where it drops and how often (" .. tostring(it and it.where) .. ")")
+      if it then
+        it.go(); T.step(1)
+        local d = RG.UIState.dp
+        T.ok(d and d.name == "The Deadmines" and d.tab == "bosses" and RG.DungeonBosses(d.name)[d.boss].n == "Mr. Smite", "a click opens Mr. Smite's loot")
+      end
+      local f = T.W.G.WaypathFrame
+      f.gsearch:SetText("smite"); local fn = f.gsearch:GetScript("OnTextChanged"); fn(f.gsearch, true); T.step(0.5)
+      T.ok(f.gsearch.results:IsShown(), "typing shows them")
+      T.ok(#(RG.db.errors or {}) == 0, "no error")
+    end,
+  },
 }

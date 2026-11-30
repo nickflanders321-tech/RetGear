@@ -104,7 +104,7 @@ function DP.tabs(name)
   local plan = RG.PrepPlan(name)
   local out = { { "over", "Overview" } }
   if RG.DungeonBosses and #(RG.DungeonBosses(name) or {}) > 0 then out[#out + 1] = { "bosses", "Bosses and loot" } end
-  out[#out + 1] = { "quests", plan.total > 0 and ("Quests  " .. plan.obtained .. "/" .. plan.can) or "Quests" }
+  out[#out + 1] = { "quests", plan.can > 0 and ("Quests  " .. plan.obtained .. "/" .. plan.can) or "Quests" }
   if RG.DungeonMap and RG.DungeonMap(name) then out[#out + 1] = { "map", "Map" } end
   return out
 end
@@ -755,7 +755,8 @@ local function renderQuests(n)
     picked = picked or plan.quests[1]
     d.quest = picked and picked.id
   end
-  n = DP.header(n, RG.PrepSummary(plan))
+  -- (every quest skipped, or only gotten once inside: "ready, 0 quests in your log" would read as a mistake)
+  n = DP.header(n, (plan.total > 0 and plan.can == 0) and "Nothing to pick up first" or RG.PrepSummary(plan))
   for _, t in ipairs(plan.quests) do
     local tid = t.id
     n = DP.line(n, { icon = QICON[t.state] or "Interface\\GossipFrame\\AvailableQuestIcon",
