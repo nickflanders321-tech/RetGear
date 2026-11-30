@@ -123,6 +123,90 @@ return {
     end,
   },
   {
+    name = "dungeon-checklist",
+    about = "Before you go is a line a quest: a click puts the arrow on its giver, taking the quest ticks it and moves the arrow to the next one; an arrow you moved yourself is left alone",
+    race = "Human", class = "PALADIN", faction = "Alliance", level = 20,
+    run = function(T)
+      local RG = T.RG
+      RG.ShowDungeon("The Deadmines"); T.step(1)
+      local stops = RG.DungeonPage.readyCheck(RG.PrepPlan("The Deadmines"))
+      local list = {}
+      for _, stop in ipairs(stops) do for _, q in ipairs(stop.quests) do list[#list + 1] = q end end
+      local rows = lines(T, "stop")
+      T.eq(#rows, #list, "a line for each quest to pick up")
+      T.ok(#list >= 3 and rows[1].line.picked and rows[1].line.tick == false, "unticked, the first one picked")
+      T.ok(page(T):find("0 of " .. #stops[1].quests .. " in your log", 1, true), "each place counts what you have")
+      local first = list[1]
+      click(T, rows[1])
+      T.ok(T.near(T.arrow(), first.wp, 0.2), "a click puts the arrow on its giver")
+      T.ok(T.accept(first.id), "taking " .. first.name)
+      T.step(3)
+      local ticked
+      for _, r in ipairs(lines(T, "done")) do if r.line.title == first.name then ticked = r end end
+      T.ok(ticked and ticked.line.tick == true, "ticks it")
+      local left = {}
+      for _, stop in ipairs(RG.DungeonPage.readyCheck(RG.PrepPlan("The Deadmines"))) do
+        for _, q in ipairs(stop.quests) do left[#left + 1] = q end
+      end
+      local nextOne
+      for _, q in ipairs(left) do if q.zone == first.zone then nextOne = nextOne or q end end
+      nextOne = nextOne or left[1]
+      T.ok(nextOne and T.near(T.arrow(), nextOne.wp, 0.2), "and the arrow moves to the next one (" .. tostring(nextOne and nextOne.name) .. ")")
+      -- an arrow you've put somewhere else stays there
+      local away = { first.wp[1], 5, 5, "away" }
+      RG.Follow(away); T.step(1)
+      T.accept(nextOne.id); T.step(3)
+      T.ok(T.near(T.arrow(), away, 0.2) or not T.near(T.arrow(), (left[2] or first).wp, 0.2), "an arrow you moved yourself is left alone")
+      T.eq(broke(T), nil, "no error")
+    end,
+  },
+  {
+    name = "dungeon-switch",
+    about = "switching dungeons from the page's header: the arrows step by the cards' order keeping the tab, the name opens the whole list, and a tracker that's following one stays on it",
+    race = "Human", class = "PALADIN", faction = "Alliance", level = 20,
+    run = function(T)
+      local RG = T.RG
+      local DP = RG.DungeonPage
+      RG.ShowDungeon("The Deadmines", "bosses"); T.step(1)
+      local f = frame(T)
+      local list, at = DP.switchList("The Deadmines")
+      T.ok(f.dhead.prev.dungeon == list[at - 1].name and f.dhead.next.dungeon == list[at + 1].name, "the arrows name the dungeons either side")
+      click(T, f.dhead.next)
+      T.ok(RG.UIState.dp.name == list[at + 1].name and RG.UIState.dp.tab == "bosses", "> opens the next one on the same tab")
+      T.eq(RG.PrepDungeon(), list[at + 1].name, "and it becomes the one prepared for")
+      click(T, f.dhead.prev)
+      T.eq(RG.UIState.dp.name, "The Deadmines", "< comes back")
+      click(T, f.dhead.pick)
+      local menu = T.W.G.WaypathDungeonList
+      T.ok(menu and menu:IsShown(), "the name opens the list")
+      local rows, want = 0, nil
+      for _, c in ipairs(T.W.frames()) do
+        if c:IsVisible() and rawget(c, "dungeon") and rawget(c, "r") then rows = rows + 1; if c.dungeon == "The Stockade" then want = c end end
+      end
+      T.eq(rows, #list, "of every dungeon")
+      click(T, want)
+      T.ok(RG.UIState.dp.name == "The Stockade" and not menu:IsShown(), "a click switches and closes it")
+      -- the first has nothing before it
+      RG.ShowDungeon(list[1].name); T.step(0.5)
+      T.ok(not f.dhead.prev.dungeon, "no dungeon before the first")
+      click(T, f.dhead.prev); T.eq(RG.UIState.dp.name, list[1].name, "so < stays put")
+      -- following one: browsing doesn't take the tracker with it; Follow does
+      RG.ShowDungeon("The Deadmines"); RG.SetTrackerView("dungeon"); T.step(0.5)
+      click(T, f.dhead.next)
+      T.eq(RG.PrepDungeon(), "The Deadmines", "the tracker stays on the dungeon it's following")
+      local follow
+      for _, c in ipairs(T.W.frames()) do
+        local t = rawget(c, "t")
+        if c:IsVisible() and type(t) == "table" and t.GetText and clean(t:GetText()):upper() == "FOLLOW ON THE TRACKER" then follow = c end
+      end
+      click(T, follow)
+      T.eq(RG.PrepDungeon(), RG.UIState.dp.name, "until Follow on the tracker moves it")
+      click(T, f.dhead.pick); RG.ShowTab("route"); T.step(0.5)
+      T.ok(not menu:IsShown(), "leaving the page closes the list")
+      T.eq(broke(T), nil, "no error")
+    end,
+  },
+  {
     name = "dungeon-map",
     about = "the Map tab: Classic dungeons have a map with their bosses' faces numbered in order and the quest spots; a face reads in the pane and opens its loot; no map, no tab",
     race = "Human", class = "PALADIN", faction = "Alliance", level = 20,

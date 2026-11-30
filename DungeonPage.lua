@@ -57,18 +57,23 @@ function DP.entry(name)
   for _, d in ipairs(RG.PrepDungeons and RG.PrepDungeons(true) or {}) do if d.name == name then return d end end
 end
 
---- Open a dungeon's page (tab: "over", "bosses", "quests" or "map"); it becomes the one the tracker prepares for.
-function RG.ShowDungeon(name, tab, pick)
-  if not name or not DP.entry(name) then RG.ShowTab("dungeons") return end
-  RG.ShowTab("dungeons")
-  local s = S()
-  s.dp = { name = name, tab = tab or "over" }
-  if pick then for k, v in pairs(pick) do s.dp[k] = v end end
+-- the dungeon the tracker prepares for
+local function prepare(name)
   if RG.db.prepDungeon ~= name then
     RG.db.prepDungeon = name
     if RG.PrepForget then RG.PrepForget() end
     if RG.RouteChanged then RG.RouteChanged() end
   end
+end
+--- Open a dungeon's page (tab: "over", "bosses", "quests" or "map"); it becomes the one the tracker prepares for.
+--- browsing: you're stepping through dungeons from the header, so a tracker that's following one stays on it
+function RG.ShowDungeon(name, tab, pick, browsing)
+  if not name or not DP.entry(name) then RG.ShowTab("dungeons") return end
+  RG.ShowTab("dungeons")
+  local s = S()
+  s.dp = { name = name, tab = tab or "over" }
+  if pick then for k, v in pairs(pick) do s.dp[k] = v end end
+  if not (browsing and RG.TrackerView() == "dungeon") then prepare(name) end
   if kit().scrollTop then kit().scrollTop() end
   DP.resetPane()
   refresh()
@@ -131,7 +136,8 @@ function DP.layout(frame, g)
   local pane = DP.pane(frame)
   g.scroll:ClearAllPoints()
   pane:ClearAllPoints()
-  local listShare = d.tab == "map" and 0.66 or 0.52   -- (a map wants more of a narrow window than a list)
+  -- (a map or the checklist wants more of a narrow window than a list of names)
+  local listShare = (d.tab == "map" or d.tab == "over") and 0.66 or 0.52
   if stacked then
     local listH = floor(bodyH * listShare)
     g.scroll:SetPoint("TOPLEFT", frame, "TOPLEFT", g.left, -g.top)
@@ -182,8 +188,8 @@ end
 DP.textHeight = ceilH
 
 -- one line of a list: a number, an icon or a creature's face; a title and a second line; something short on the right
--- e = { number, icon, iconDim, face (a display id, or false: unknown), title, sub, subColor, right, rightColor, picked,
---       dashed, fn, rightFn, tip, key }
+-- e = { number, tick (true: done, false: to do), icon, iconDim, face (a display id, or false: unknown), title, titleColor,
+--       sub, subColor, right, rightColor, picked, dashed, fn, rightFn, tip, key }
 local function drawLine(r, e)
   local c = custom(r, "dline")
   local th = T()
@@ -206,7 +212,18 @@ local function drawLine(r, e)
   local s = sz(30)
   c.icon:Hide(); c.disc:Hide(); c.num:Hide()
   if c.portrait then c.portrait:Hide() end
-  if e.number then
+  if c.tickBox then c.tickBox:Hide(); c.tickMark:Hide() end
+  if e.tick ~= nil then
+    s = sz(16)
+    if not c.tickBox then
+      c.tickBox = c:CreateTexture(nil, "ARTWORK"); c.tickMark = c:CreateTexture(nil, "OVERLAY")
+      c.tickMark:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
+    end
+    c.tickBox:SetSize(s, s); c.tickBox:ClearAllPoints(); c.tickBox:SetPoint("LEFT", 9, 0)
+    c.tickBox:SetColorTexture(e.tick and 0.16 or 0.05, e.tick and 0.24 or 0.042, e.tick and 0.12 or 0.025, 1)
+    c.tickMark:SetSize(s + 6, s + 6); c.tickMark:ClearAllPoints(); c.tickMark:SetPoint("CENTER", c.tickBox, "CENTER", 0, 0)
+    c.tickBox:Show(); c.tickMark:SetShown(e.tick); lead = s + 20
+  elseif e.number then
     c.disc:SetSize(sz(24), sz(24)); c.disc:ClearAllPoints(); c.disc:SetPoint("LEFT", 8, 0)
     if e.picked then c.disc:SetVertexColor(0.914, 0.749, 0.306, 1) else c.disc:SetVertexColor(0.29, 0.23, 0.12, 1) end
     c.disc:Show()
@@ -230,11 +247,11 @@ local function drawLine(r, e)
   local rw = (e.right and e.right ~= "") and (c.r:GetStringWidth() + 10) or 0
   local tw = max(40, W - lead - rw - 12)
   face(c.t, sz(13)); c.t:SetText(e.title or ""); c.t:SetWidth(tw); c.t:SetJustifyH("LEFT"); c.t:SetWordWrap(true)
-  c.t:SetTextColor(th.text[1], th.text[2], th.text[3], 1)
+  local tc = e.titleColor or th.text; c.t:SetTextColor(tc[1], tc[2], tc[3], 1)
   face(c.s, sz(11)); c.s:SetText(e.sub or ""); c.s:SetWidth(tw); c.s:SetJustifyH("LEFT"); c.s:SetWordWrap(true)
   local sc = e.subColor or th.dim; c.s:SetTextColor(sc[1], sc[2], sc[3], 1)
   local h1, h2 = ceilH(c.t, tw), (e.sub and e.sub ~= "") and ceilH(c.s, tw) or 0
-  local h = max(s + 10, h1 + h2 + (h2 > 0 and 3 or 0) + 14)
+  local h = max(s + 10, h1 + h2 + (h2 > 0 and 3 or 0) + (e.tick ~= nil and 9 or 14))
   local top = floor((h - (h1 + h2 + (h2 > 0 and 3 or 0))) / 2)
   c.t:ClearAllPoints(); c.t:SetPoint("TOPLEFT", lead, -top)
   c.s:ClearAllPoints(); c.s:SetPoint("TOPLEFT", lead, -(top + h1 + 3))
@@ -249,6 +266,29 @@ local function rowAt(n) return kit().getRow(n + 1), n + 1 end
 function DP.header(n, text) local r; r, n = rowAt(n); kit().setHeader(r, text); return n end
 function DP.line(n, e) local r; r, n = rowAt(n); drawLine(r, e); return n end
 function DP.custom(n, key) local r; r, n = rowAt(n); return custom(r, key), r, n end
+--- A small heading over a group of lines: words on the left, something short on the right
+function DP.group(n, text, right, rightColor)
+  local c, r; c, r, n = DP.custom(n, "dgroup")
+  local th = T()
+  if not c.t then
+    c.t = c:CreateFontString(nil, "OVERLAY"); c.r = c:CreateFontString(nil, "OVERLAY")
+    c.rule = c:CreateTexture(nil, "ARTWORK")
+  end
+  c:SetBackdrop(nil)
+  local W = kit().width()
+  face(c.r, sz(11)); c.r:SetText(right or ""); c.r:ClearAllPoints(); c.r:SetPoint("BOTTOMRIGHT", -4, 5)
+  local rc = rightColor or th.dim; c.r:SetTextColor(rc[1], rc[2], rc[3], 1)
+  local rw = (right and right ~= "") and (c.r:GetStringWidth() + 12) or 0
+  local tw = max(60, W - rw - 8)
+  face(c.t, sz(12), true); c.t:SetText(text:upper()); c.t:SetWidth(tw); c.t:SetJustifyH("LEFT"); c.t:SetWordWrap(true)
+  c.t:SetTextColor(th.title[1], th.title[2], th.title[3], 1); c.t:ClearAllPoints(); c.t:SetPoint("BOTTOMLEFT", 4, 5)
+  r.h = ceilH(c.t, tw) + 12
+  c.rule:SetColorTexture(0.42, 0.34, 0.19, 1); c.rule:ClearAllPoints()
+  c.rule:SetPoint("BOTTOMLEFT", 0, 1); c.rule:SetPoint("BOTTOMRIGHT", 0, 1); c.rule:SetHeight(1)
+  c.fn, c.tip = nil, nil
+  r:Show()
+  return n
+end
 function DP.words(n, text, color)
   local c, r; c, r, n = DP.custom(n, "dwords")
   local th = T()
@@ -559,6 +599,92 @@ function P.items(list, cols)
 end
 
 -- ---------------------------------------------------------------------------
+-- Switching dungeons from the header
+-- ---------------------------------------------------------------------------
+--- the dungeons you can step through, in the cards' order (your own order, hidden ones left out), and where `current` is
+function DP.switchList(current)
+  local cards = {}
+  for i, e in ipairs(RG.PrepDungeons and RG.PrepDungeons(true) or {}) do cards[i] = { key = e.name, e = e } end
+  local shown = RG.ArrangeCards and RG.ArrangeCards("dungeon", cards, false) or cards
+  local found
+  for _, c in ipairs(shown) do if c.key == current then found = true end end
+  if not found then shown = cards end   -- (the one you're on is hidden: step through them all)
+  local out, at = {}, 1
+  for i, c in ipairs(shown) do out[i] = c.e; if c.key == current then at = i end end
+  return out, at
+end
+function DP.step(delta)
+  local d = DP.state()
+  if not d then return end
+  local list, at = DP.switchList(d.name)
+  local other = list[at + delta]
+  DP.closeList()
+  if other then RG.ShowDungeon(other.name, d.tab, nil, true) end
+end
+
+local menu
+function DP.closeList() if menu then menu:Hide() end end
+local function buildList()
+  menu = CreateFrame("Frame", "WaypathDungeonList", UIParent, "BackdropTemplate")
+  menu:SetFrameStrata("FULLSCREEN_DIALOG"); menu:SetClampedToScreen(true); menu:EnableMouse(true)
+  local catch = CreateFrame("Button", nil, UIParent); menu.catch = catch
+  catch:SetAllPoints(UIParent); catch:SetFrameStrata("FULLSCREEN"); catch:RegisterForClicks("AnyUp")
+  catch:SetScript("OnClick", function() menu:Hide() end)
+  menu:SetScript("OnHide", function() catch:Hide() end)
+  local sf = CreateFrame("ScrollFrame", nil, menu, "UIPanelScrollFrameTemplate"); menu.scroll = sf
+  sf:SetPoint("TOPLEFT", 5, -5); sf:SetPoint("BOTTOMRIGHT", -26, 5)
+  local body = CreateFrame("Frame", nil, sf); body:SetSize(10, 10); sf:SetScrollChild(body); menu.body = body
+  menu.rows = {}
+  if UISpecialFrames then table.insert(UISpecialFrames, "WaypathDungeonList") end
+  menu:Hide(); catch:Hide()
+end
+--- the whole list under the name: its levels, and the best upgrade each has for you
+function DP.toggleList(anchor)
+  if menu and menu:IsShown() then menu:Hide() return end
+  local d = DP.state()
+  if not d then return end
+  if not menu then buildList() end
+  local th = T()
+  box(menu, { 0.075, 0.062, 0.038, 0.98 }, th.gold)
+  local list, at = DP.switchList(d.name)
+  local rowH, W = sz(21), sz(330)
+  for i, e in ipairs(list) do
+    local b = menu.rows[i]
+    if not b then
+      b = CreateFrame("Button", nil, menu.body, "BackdropTemplate")
+      b.t, b.r = b:CreateFontString(nil, "OVERLAY"), b:CreateFontString(nil, "OVERLAY")
+      local hl = b:CreateTexture(nil, "HIGHLIGHT"); hl:SetAllPoints(); hl:SetColorTexture(1, 0.92, 0.65, 0.1)
+      b:SetScript("OnClick", function(self)
+        menu:Hide()
+        local now = DP.state()
+        if now and self.dungeon ~= now.name then RG.ShowDungeon(self.dungeon, now.tab, nil, true) end
+      end)
+      menu.rows[i] = b
+    end
+    local best = DP.bestForYou and DP.bestForYou(e.name)[1]
+    b.dungeon = e.name
+    b:SetSize(W, rowH); b:ClearAllPoints(); b:SetPoint("TOPLEFT", menu.body, "TOPLEFT", 0, -(i - 1) * rowH)
+    local on = i == at
+    box(b, on and th.pick or { 0, 0, 0, 0 }, on and th.gold or { 0, 0, 0, 0 })
+    face(b.r, sz(11)); b.r:SetText(e.from .. "-" .. e.to .. (best and (GREEN .. string.format("  +%.0f", best.plus) .. "|r") or ""))
+    b.r:ClearAllPoints(); b.r:SetPoint("RIGHT", -8, 0); b.r:SetTextColor(th.dim[1], th.dim[2], th.dim[3], 1)
+    face(b.t, sz(12)); b.t:SetText(e.name); b.t:SetWordWrap(false); b.t:SetJustifyH("LEFT")
+    b.t:SetWidth(max(60, W - b.r:GetStringWidth() - 24)); b.t:ClearAllPoints(); b.t:SetPoint("LEFT", 8, 0)
+    b.t:SetTextColor(th.text[1], th.text[2], th.text[3], 1)
+    b:Show()
+  end
+  for i = #list + 1, #menu.rows do menu.rows[i]:Hide() end
+  if RG.PrepForget then RG.PrepForget() end
+  local rows = min(#list, 16)
+  menu.body:SetSize(W, max(10, #list * rowH))
+  menu:SetSize(W + 31, rows * rowH + 10)
+  menu:ClearAllPoints(); menu:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", -4, -2)
+  menu.catch:Show(); menu:Show()
+  -- (open with the dungeon you're on in view)
+  menu.scroll:SetVerticalScroll(max(0, min(#list - rows, at - floor(rows / 2) - 1)) * rowH)
+end
+
+-- ---------------------------------------------------------------------------
 -- The header over the page: its picture, name, levels, the way there, and the tabs
 -- ---------------------------------------------------------------------------
 local function buildHeader(frame)
@@ -574,7 +700,15 @@ local function buildHeader(frame)
     return b
   end
   h.back = link(h); h.back:SetPoint("TOPLEFT", 10, -8); h.back:SetScript("OnClick", DP.close)
-  h.title = h:CreateFontString(nil, "OVERLAY"); h.title:SetJustifyH("LEFT"); h.title:SetShadowColor(0, 0, 0, 1); h.title:SetShadowOffset(1, -1)
+  -- another dungeon, without going back: the one before or after, or the name for the whole list
+  h.prev, h.next = link(h), link(h)
+  h.prev:SetScript("OnClick", function() DP.step(-1) end)
+  h.next:SetScript("OnClick", function() DP.step(1) end)
+  h.pick = link(h)
+  h.pick:SetScript("OnClick", function(self) DP.toggleList(self) end)
+  h.pick.mark = h.pick:CreateTexture(nil, "OVERLAY"); h.pick.mark:SetTexture("Interface\\Buttons\\Arrow-Down-Up")
+  h:SetScript("OnHide", function() DP.closeList() end)
+  h.title = h.pick:CreateFontString(nil, "OVERLAY"); h.title:SetJustifyH("LEFT"); h.title:SetShadowColor(0, 0, 0, 1); h.title:SetShadowOffset(1, -1)
   h.sub = h:CreateFontString(nil, "OVERLAY"); h.sub:SetJustifyH("LEFT"); h.sub:SetShadowColor(0, 0, 0, 1); h.sub:SetShadowOffset(1, -1)
   h.way = link(h); h.way:SetPoint("TOPRIGHT", -10, -10)
   h.way:SetScript("OnClick", function(self) go(self.wp) end)
@@ -603,20 +737,46 @@ local function drawHeader(frame)
   face(h.back.t, sz(11.5)); h.back.t:SetText("<  All dungeons"); h.back.t:SetTextColor(th.title[1], th.title[2], th.title[3], 1)
   h.back:SetSize(h.back.t:GetStringWidth() + 14, sz(17)); box(h.back, { 0, 0, 0, 0.35 }, { 0, 0, 0, 0 })
   face(h.title, sz(21), true); h.title:SetText(d.name); h.title:SetTextColor(1, 0.92, 0.66, 1)
-  h.title:ClearAllPoints(); h.title:SetPoint("TOPLEFT", 16, -(high < DP.BANNER and (6 + sz(17)) or (12 + sz(17))))
+  local top = high < DP.BANNER and (5 + sz(17)) or (11 + sz(17))
+  local row, side = sz(25), sz(21)
+  local list, at = DP.switchList(d.name)
+  for k, b in ipairs({ h.prev, h.next }) do
+    local other = list[at + (k == 1 and -1 or 1)]
+    face(b.t, sz(13), true); b.t:SetText(k == 1 and "<" or ">")
+    local c = other and th.title or { 0.45, 0.4, 0.3 }; b.t:SetTextColor(c[1], c[2], c[3], 1)
+    box(b, { 0.08, 0.067, 0.04, 0.85 }, other and BRASS or EDGE)
+    b:SetSize(side, side); b.dungeon = other and other.name or nil
+    b.tip = other and (other.name .. "  \194\183  levels " .. other.from .. "-" .. other.to) or nil
+  end
   h.sub:SetShown(high >= DP.BANNER)
   local wp = DP.entrance(d.name)
   local where = wp and mapName(wp[1])
   face(h.sub, sz(12)); h.sub:SetText((e and ("Levels " .. e.from .. "-" .. e.to) or "") .. (where and ("  \194\183  entrance in " .. where) or ""))
-  h.sub:SetTextColor(0.95, 0.9, 0.78, 1); h.sub:ClearAllPoints(); h.sub:SetPoint("TOPLEFT", h.title, "BOTTOMLEFT", 0, -3)
+  h.sub:SetTextColor(0.95, 0.9, 0.78, 1)
   if wp then
     h.way.wp = wp; h.way.tip = "A map pin and the arrow to " .. tostring(wp[4]) .. "."
     face(h.way.t, sz(11), true); h.way.t:SetText(w > 560 and "GUIDE ME TO THE ENTRANCE" or "ENTRANCE")
     h.way.t:SetTextColor(0.23, 0.165, 0.07, 1); box(h.way, { 0.914, 0.749, 0.306, 1 }, { 0.96, 0.84, 0.54, 1 })
     h.way:SetSize(h.way.t:GetStringWidth() + 26, sz(22)); h.way:Show()
   else h.way:Hide() end
-  h.title:SetWidth(max(80, w - 30 - ((wp and h.way:GetWidth()) or 0))); h.title:SetWordWrap(false)
-  h.sub:SetWidth(max(80, w - 30)); h.sub:SetWordWrap(false)
+  -- the arrows either side of the name (a long name gets smaller letters in a narrow window, and is cut last of all)
+  local avail = max(80, w - 14 - 2 * (side + 5) - sz(16) - 30 - ((wp and h.way:GetWidth()) or 0))
+  h.title:SetWordWrap(false); h.title:SetWidth(0)
+  for _, size in ipairs({ 21, 18, 16, 14 }) do
+    face(h.title, sz(size), true); h.title:SetText(d.name)
+    if h.title:GetStringWidth() <= avail then break end
+  end
+  local nameW = min(avail, math.ceil(h.title:GetStringWidth()) + 2)
+  h.title:SetWidth(nameW)
+  h.prev:ClearAllPoints(); h.prev:SetPoint("TOPLEFT", h, "TOPLEFT", 12, -(top + floor((row - side) / 2)))
+  h.pick:ClearAllPoints(); h.pick:SetPoint("TOPLEFT", h, "TOPLEFT", 12 + side + 5, -top); h.pick:SetSize(nameW + sz(16) + 10, row)
+  box(h.pick, { 0, 0, 0, 0.001 }, { 0, 0, 0, 0 })
+  h.title:ClearAllPoints(); h.title:SetPoint("LEFT", h.pick, "LEFT", 3, 0)
+  h.pick.mark:SetSize(sz(14), sz(14)); h.pick.mark:ClearAllPoints(); h.pick.mark:SetPoint("LEFT", h.title, "RIGHT", 4, -2)
+  h.pick.tip = "Every dungeon: click to switch"
+  h.next:ClearAllPoints(); h.next:SetPoint("TOPLEFT", h, "TOPLEFT", 12 + side + 5 + h.pick:GetWidth() + 4, -(top + floor((row - side) / 2)))
+  h.sub:ClearAllPoints(); h.sub:SetPoint("TOPLEFT", h, "TOPLEFT", 12 + side + 8, -(top + row + 1))
+  h.sub:SetWidth(max(80, w - 30 - side)); h.sub:SetWordWrap(false)
   local tabs = DP.tabs(d.name)
   local size, pad = 11, 26
   local function total()
@@ -693,66 +853,134 @@ local function nextStep(t)
 end
 DP.nextStep = nextStep
 
--- The trip before the run, in pickup order: a stop for each zone with something to pick up or hand in.
--- { { zone, quests = { { name, who, opens } }, wp }, ... }, { notes }
+-- The trip before the run, in pickup order: a stop for each zone with something to pick up or hand in, a line a quest.
+-- { { zone, quests = { { name, id, who, handIn, opens, target, wp, zone } }, done = { quests of it you have }, wp }, ... },
+-- { notes }, { quests you have whose giver is in none of those zones }
 function DP.readyCheck(plan)
-  local stops, byZone, seen, notes, have = {}, {}, {}, {}, 0
+  local stops, byZone, seen, notes, mine = {}, {}, {}, {}, {}
   local inside, after, later, skipped = {}, {}, {}, 0
   for _, t in ipairs(plan.quests) do
     if t.state == "skipped" then skipped = skipped + 1
     elseif t.state == "inside" then inside[#inside + 1] = t.name
     elseif t.state == "after" then after[#after + 1] = t.name
-    elseif t.state == "have" then have = have + 1
+    elseif t.state == "have" then
+      local d = qd(t.id)
+      mine[#mine + 1] = { name = t.name, id = t.id, target = t.id, who = d and d.s and d.s[4] or nil, zone = d and d.s and mapName(d.s[1]) or nil }
     else
       local st, wp = nextStep(t)
       if st and not seen[st.id] then
         seen[st.id] = true
         local zone = mapName(wp[1]) or "Elsewhere"
         local stop = byZone[zone]
-        if not stop then stop = { zone = zone, quests = {}, wp = wp }; byZone[zone] = stop; stops[#stops + 1] = stop end
-        stop.quests[#stop.quests + 1] = { name = st.name, id = st.id, who = wp[4], handIn = st.state ~= "pickup", opens = st.id ~= t.id and t.name or nil, target = t.id, wp = wp }
+        if not stop then stop = { zone = zone, quests = {}, done = {}, wp = wp }; byZone[zone] = stop; stops[#stops + 1] = stop end
+        stop.quests[#stop.quests + 1] = { name = st.name, id = st.id, who = wp[4], handIn = st.state ~= "pickup", opens = st.id ~= t.id and t.name or nil, target = t.id, wp = wp, zone = zone }
       elseif not st then later[#later + 1] = t.name .. (t.why and (" (" .. t.why .. ")") or "") end
     end
   end
-  if have > 0 then notes[#notes + 1] = { text = have .. (have == 1 and " quest is" or " quests are") .. " in your log, ready for the run.", good = true } end
+  local others = {}
+  for _, q in ipairs(mine) do
+    local stop = q.zone and byZone[q.zone]
+    if stop then stop.done[#stop.done + 1] = q else others[#others + 1] = q end
+  end
   if #inside > 0 then notes[#notes + 1] = { text = "Starts in the run: " .. table.concat(inside, ", ") .. "." } end
   if #after > 0 then notes[#notes + 1] = { text = "After the run: " .. table.concat(after, ", ") .. "." } end
   if #later > 0 then notes[#notes + 1] = { text = "Later: " .. table.concat(later, ", ") .. "." } end
   if skipped > 0 then notes[#notes + 1] = { text = skipped .. " skipped (the Quests tab brings them back)." } end
-  return stops, notes
+  return stops, notes, others
 end
-local function stopWords(stop)
-  local n, hand = #stop.quests, 0
-  for _, q in ipairs(stop.quests) do if q.handIn then hand = hand + 1 end end
-  local verb = hand == n and "hand in" or (hand == 0 and "pick up" or "pick up and hand in")
-  local title = n == 1 and (stop.zone .. ": " .. verb .. " " .. stop.quests[1].name) or (stop.zone .. ": " .. verb .. " " .. n .. " quests")
-  local parts = {}
-  for _, q in ipairs(stop.quests) do
-    if n == 1 then parts[#parts + 1] = "From " .. tostring(q.who) .. (q.opens and (". It opens " .. q.opens) or "")
-    else parts[#parts + 1] = q.name .. " (" .. tostring(q.who) .. ")" .. (q.opens and (", opens " .. q.opens) or "") end
+-- the line you're on: the one you clicked while it's still to do, else the first
+local function pickedStep(stops, id)
+  local first
+  for _, stop in ipairs(stops) do
+    for _, q in ipairs(stop.quests) do
+      first = first or q
+      if q.id == id then return q end
+    end
   end
-  return title, table.concat(parts, "; ")
+  return first
+end
+DP.pickedStep = pickedStep
+local function stepWords(q)
+  if q.handIn then return "Hand in to " .. tostring(q.who) end
+  return tostring(q.who) .. (q.opens and ("  \194\183  opens " .. q.opens) or "")
+end
+
+-- the arrow to a line of the checklist, remembered so it can move on when you've done it
+local function goStep(dungeon, q)
+  if not q then return end
+  go(q.wp)
+  RG.db.dpArrow = { name = dungeon, id = q.id, handIn = q.handIn, zone = q.zone, wp = q.wp }
+end
+DP.goStep = goStep
+-- a quest was taken or handed in: if the arrow was still on that line's spot, on to the next line (the same zone's first)
+local function moveOn(a, ours)
+  if RG.db.dpArrow ~= a then return end
+  if RG.PrepForget then RG.PrepForget() end
+  local stops = DP.readyCheck(RG.PrepPlan(a.name))
+  local near, first
+  for _, stop in ipairs(stops) do
+    for _, q in ipairs(stop.quests) do
+      if q.id == a.id and q.handIn == a.handIn then return end   -- (still to do: it was another quest)
+      first = first or q
+      if stop.zone == a.zone then near = near or q end
+    end
+  end
+  RG.db.dpArrow = nil
+  local nx = near or first
+  if ours and nx then
+    goStep(a.name, nx)
+    RG.Notify("Next for " .. a.name .. ": " .. (nx.handIn and "hand in " or "") .. nx.name .. " (" .. tostring(nx.who) .. ")")
+  elseif ours then
+    RG.Notify("That's everything to pick up for " .. a.name .. " for now")
+  end
+  if DP.isOpen() then RG.RefreshUI() end
+end
+do
+  local ev = CreateFrame("Frame")
+  for _, e in ipairs({ "QUEST_ACCEPTED", "QUEST_TURNED_IN" }) do pcall(ev.RegisterEvent, ev, e) end
+  ev:SetScript("OnEvent", function()
+    local a = RG.db and RG.db.dpArrow
+    if not a then return end
+    -- (asked now, before the route moves the arrow on for this same quest)
+    local ours = RG.ArrowTarget and RG.ArrowTarget(a.wp) or false
+    C_Timer.After(0.8, function() moveOn(a, ours) end)
+  end)
 end
 
 local function renderOverview(n)
   local d = DP.state()
   local plan = RG.PrepPlan(d.name)
-  local stops, notes = DP.readyCheck(plan)
-  DP.stops = stops
+  local stops, notes, others = DP.readyCheck(plan)
+  local picked = pickedStep(stops, d.step)
   n = DP.header(n, "Before you go")
   if plan.total == 0 then
     n = DP.words(n, "No quests left to collect for " .. d.name .. ". You're ready to run it.", T().text)
   elseif #stops == 0 then
     n = DP.words(n, "Nothing to pick up or hand in right now.", T().text)
   end
-  for i, stop in ipairs(stops) do
-    local title, sub = stopWords(stop)
-    local wp = stop.wp
-    n = DP.line(n, { number = i, title = title, sub = sub, picked = i == 1, key = "stop",
-      right = i == 1 and "arrow" or nil, rightColor = T().title,
-      fn = function() go(wp) end, tip = "Click: the arrow to " .. tostring(wp[4]) .. "." })
+  local green = { 0.56, 0.9, 0.6 }
+  local function doneLine(q)
+    local id = q.id
+    n = DP.line(n, { tick = true, title = q.name, titleColor = T().dim, sub = "In your log" .. (q.who and ("  \194\183  from " .. q.who) or ""),
+      key = "done", fn = function() d.quest = id; DP.setTab("quests") end, tip = "In your log. Click: read it on the Quests tab." })
   end
-  for _, note in ipairs(notes) do n = DP.words(n, note.text, note.good and { 0.56, 0.9, 0.6 } or nil) end
+  for i, stop in ipairs(stops) do
+    local total = #stop.quests + #stop.done
+    n = DP.group(n, i .. "  \194\183  " .. stop.zone, #stop.done .. " of " .. total .. " in your log", #stop.done > 0 and green or nil)
+    for _, q in ipairs(stop.quests) do
+      local on = q == picked
+      n = DP.line(n, { tick = false, title = q.name, sub = stepWords(q), picked = on, key = "stop",
+        right = on and "arrow" or nil, rightColor = T().title,
+        fn = function() d.step = q.id; goStep(d.name, q); RG.RefreshUI() end,
+        tip = "Click: the arrow to " .. tostring(q.who) .. (q.handIn and " to hand it in." or " to pick it up.") .. "\nThe arrow moves to the next one when you have." })
+    end
+    for _, q in ipairs(stop.done) do doneLine(q) end
+  end
+  if #others > 0 then
+    n = DP.group(n, "In your log", #others .. (#others == 1 and " quest" or " quests"), green)
+    for _, q in ipairs(others) do doneLine(q) end
+  end
+  for _, note in ipairs(notes) do n = DP.words(n, note.text) end
   return n
 end
 
@@ -880,7 +1108,7 @@ end
 -- What UI.lua calls
 -- ---------------------------------------------------------------------------
 local FOOT = {
-  over = "Click a stop for the arrow  \194\183  click an item for where it comes from  \194\183  Shift-click an item to link it",
+  over = "Click a quest for the arrow  \194\183  click an item for where it comes from  \194\183  Shift-click an item to link it",
   quests = "Click a quest to read it  \194\183  right-click to skip it and its chain",
   bosses = "Click a boss for its loot  \194\183  Shift-click an item to link it  \194\183  Ctrl-click to try it on",
   map = "Click a face for that boss  \194\183  Quest places shows where your quests send you",
@@ -920,20 +1148,20 @@ function DP.actions()
   local plan = RG.PrepPlan(d.name)
   local t
   if d.tab == "quests" then for _, q in ipairs(plan.quests) do if q.id == d.quest then t = q end end end
-  local st, wp
+  local st, wp, line
   if t then st, wp = nextStep(t)
   elseif d.tab == "over" then
-    local stop = (DP.readyCheck(plan))[1]
-    if stop then wp, st = stop.wp, stop.quests[1] end
+    line = pickedStep((DP.readyCheck(plan)), d.step)
+    if line then wp, st = line.wp, line end
   end
   local out = {
-    { "Point the arrow", function() go(wp) end, wp and ("To " .. tostring(wp[4]) .. (st and (" for " .. st.name) or "") .. ".") or "Nothing to pick up or hand in before the run.", off = not wp },
+    { "Point the arrow", function() if line then goStep(d.name, line) else go(wp) end end, wp and ("To " .. tostring(wp[4]) .. (st and (" for " .. st.name) or "") .. ".") or "Nothing to pick up or hand in before the run.", off = not wp },
   }
   -- (the button says which way a click goes: on to this dungeon, or back to your route)
   if RG.TrackerView() == "dungeon" and RG.PrepDungeon() == d.name then
     out[#out + 1] = { "Stop following", function() RG.SetTrackerView(RG.RouteMode()); RG.RefreshUI() end, "The tracker is on " .. d.name .. ". Click: back to your route." }
   else
-    out[#out + 1] = { "Follow on the tracker", function() RG.SetTrackerView("dungeon"); RG.RefreshUI() end, "The tracker takes you through every quest of " .. d.name .. " in order." }
+    out[#out + 1] = { "Follow on the tracker", function() prepare(d.name); RG.SetTrackerView("dungeon"); RG.RefreshUI() end, "The tracker takes you through every quest of " .. d.name .. " in order." }
   end
   local share = {}
   if d.tab == "quests" then if t and t.state == "have" then share[1] = t.id end
