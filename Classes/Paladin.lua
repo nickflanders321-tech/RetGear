@@ -137,7 +137,7 @@ P.steps = {
     "At Blacksmithing 250 you can specialize. Axesmith leads to Arcanite Reaper.",
   },
   ["Paladin|60"] = {
-    "Justice and Retribution: start the epic Forsaken Charger chain (the Retribution path for Horde paladins). The steps aren't published yet; check Bandarion Keep.",
+    "Justice and Retribution: start the epic Forsaken Charger chain (the Retribution path for Horde paladins). The steps aren't published yet; check Bandarion Keep. Since the November 25 hotfix finishing it also teaches Journeyman Riding; if you finished it before, Danitha Morr in Bandarion Keep teaches it for free.",
     "Keep farming dungeons for pre-raid gear while you work on it.",
   },
 }

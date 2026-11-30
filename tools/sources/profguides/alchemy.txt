@@ -2,10 +2,10 @@ WoW Forever Alchemy Leveling Guide 1-300
 WoW Forever Alchemy Leveling Guide 1-300
 This WoW Forever Alchemy leveling guide will show you the fastest and cheapest way to level your Alchemy skill from 1 to 300. You will also find every trainer location and where to train Alchemy past 75, 150 and 225.
 1-150
-82x Peacebloom
+83x Peacebloom
 55x Silverleaf
-50x Mageroyal
-54x Earthroot
+55x Mageroyal
+46x Earthroot
 60x Briarthorn
 10x Stranglekelp
 40x Firefin Snapper
@@ -16,33 +16,33 @@ This WoW Forever Alchemy leveling guide will show you the fastest and cheapest w
 36x Liferoot
 90x Leaded Vial (vendor)
 225-300
-26x Liferoot
-26x Stranglekelp
+31x Liferoot
+31x Stranglekelp
 4x Iron Bar
 1x Black Vitriol
 4x Purple Lotus
 4x Firebloom
-25x Khadgar's Whisker
+27x Khadgar's Whisker
 44x Sungrass
-25x Blindweed
+27x Blindweed
 47x Stonescale Eel
-75x Leaded Vial (vendor)
-70x Crystal Vial (vendor)
+80x Leaded Vial (vendor)
+75x Crystal Vial (vendor)
 Recipe: Nature Protection Potion (190) - (Binds when picked up)
 Recipe: Philosopher's Stone (225)
 Recipe: Transmute Arcanite (275)
 Recipe: Elixir of Superior Defense (265)
-Apprentice Alchemy (1-66)
+Apprentice Alchemy (1-70)
 1-11
 10x Elixir of Minor Force - 10 Silverleaf, 10 Empty Vial
 11-56
 45x Elixir of Minor Defense - 45 Silverleaf, 45 Peacebloom, 45 Empty Vial
-56-66
-10x Minor Mana Potion - 10 Mageroyal, 10 Peacebloom, 10 Empty Vial
-Journeyman Alchemy (66-150)
-66-90
-27x Elixir of Minor Fortitude - 54 Earthroot, 27 Peacebloom, 27 Empty Vial
-24x Rage Potion - 24 Sharp Claw, 24 Briarthorn, 24 Empty Vial
+56-70
+15x Minor Mana Potion - 15 Mageroyal, 15 Peacebloom, 15 Empty Vial
+Journeyman Alchemy (70-150)
+70-90
+23x Elixir of Minor Fortitude - 46 Earthroot, 23 Peacebloom, 23 Empty Vial
+20x Rage Potion - 20 Sharp Claw, 20 Briarthorn, 20 Empty Vial
 90-120
 30x Elixir of Wisdom - 30 Mageroyal, 60 Briarthorn, 30 Empty Vial
 120-130
@@ -60,7 +60,7 @@ Pestlezugg also sells Recipe: Transmute Iron to Gold and Recipe: Transmute Mithr
 36x Nature Protection Potion - 36 Liferoot, 36 Stranglekelp, 36 Leaded Vial
 Artisan Alchemy (225-300)
 225-235
-26x Nature Protection Potion - 26 Liferoot, 26 Stranglekelp, 26 Leaded Vial
+31x Nature Protection Potion - 31 Liferoot, 31 Stranglekelp, 31 Leaded Vial
 1x Philosopher's Stone - 4 Iron Bar, 1 Black Vitriol, 4 Purple Lotus, 4 Firebloom
 235-250
 15x Elixir of Greater Intellect - 15 Blindweed, 15 Khadgar's Whisker, 15 Crystal Vial
@@ -68,7 +68,7 @@ Artisan Alchemy (225-300)
 47x Stonescale Oil - 47 Stonescale Eel, 47 Leaded Vial
 If Stonescale Eel is expensive, skip this step and make around 21 more Elixirs of Greater Intellect until 265. After that, make the Superior Mana Potions from the 265-300 step.
 260-265
-10x Elixir of Greater Intellect - 10 Blindweed, 10 Khadgar's Whisker, 10 Crystal Vial
+12x Elixir of Greater Intellect - 12 Blindweed, 12 Khadgar's Whisker, 12 Crystal Vial
 265-300
 44x Elixir of Greater Defense - 88 Stonescale Oil, 44 Sungrass, 44 Crystal Vial
 55x Superior Mana Potion - 110 Sungrass, 110 Blindweed, 55 Crystal Vial

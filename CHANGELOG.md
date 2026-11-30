@@ -1,43 +1,51 @@
 # Changelog
 
-## Unreleased
-- **Level 60.** At 60 the Route tab becomes the Level 60 page: the dungeon keys you're missing, the dungeons that can improve the most of your slots, and the way to your pre-raid gear. The leveling route and its zones are still one click away. The on-screen tracker is unchanged.
-- **Keys.** Journey > Keys (it was Onyxia) lists the keys dungeons need (Crescent Key, Skeleton Key, Seal of Ascension, Shadowforge Key, Key to the City, The Scarlet Key), whether you have each, and its quests in order with advice, or who drops it. The Onyxia attunement is on the same page. A dungeon's page says which key it needs and whether you have it.
+## v1.69.0
+- **Level 60 page.** At 60 the Route tab becomes your Level 60 page: the dungeon keys you're missing, the dungeons that can improve the most of your gear slots, and your pre-raid gear. The leveling route and its zones are one click away.
+- **Keys.** Journey > Keys (it was Onyxia) lists the Crescent Key, Skeleton Key, Seal of Ascension, Shadowforge Key, Key to the City and The Scarlet Key: which you have, and each one's quests in order or who drops it. This follows Classic, so WoW Forever may differ. The Onyxia attunement is on the same page.
 - **Pre-raid gear.** A new Gear guide filter: for each slot, the best piece you can get from a dungeon or a quest, where it comes from, and the dungeons that hold the most of your best pieces.
-- **Dungeon maps floor by floor.** Blackrock Depths, Lower Blackrock Spire, Upper Blackrock Spire, Scholomance and the Sunken Temple now have maps, one drawing a floor where they lie over each other.
-- **Search knows the short names** (UBRS, LBRS, BRD, Scholo, Strat, DM, ZF and the rest), finds keys, and finds quests that start from an item.
-- **First login, one thing at a time:** setup, then its tour, then any card gift and upgrade pop-ups.
-- **Fixed: quests that start from an item or object** (Blackhand's Command) showed nothing on the dungeon page. It now says where it comes from and points the arrow there.
-- **Fixed: "Do The Great Outdoors (around level 5)"** stayed in the reminders at 60.
-- **Dungeon upgrades: every drop is weighed.** The green numbers, Upgrades for me and the best-upgrade lines compare each boss drop and quest reward you can wear with what you have on, not only the gear list's few picks. Items with a use or a chance on hit, which a score can't weigh, are listed under Upgrades for me too, with that line. Items for other classes are left out, and ones that need a higher level say so.
-- **Tier sets: find every piece.** Each piece says its raid or dungeon, boss and Classic drop chance. Open one for every boss that drops it and, for a token piece, who takes the token, the reputation it needs and each thing to bring, counted from your bags, with buttons to guide you there. Where to go groups what you still need by raid and dungeon, the most first. The where-to-get-it window lists a raid piece once, with the hand-in.
-- **Every dungeon has its own page.** Click a dungeon's card. Overview lists what to pick up and hand in before the run, a line a quest under its zone, beside the best things it has for you: click a line for the arrow, and taking the quest ticks it and moves the arrow to the next. Guide me to the entrance points the arrow to the door. Arrows beside the name, or the name itself, switch to another dungeon.
-- **Bosses and loot.** Each dungeon's bosses in the order you meet them, with their faces and drops; a green number says how much better a drop is than what you wear, and Upgrades for me shows only those. Drop chances are Classic's where known (WoW Forever's may differ). Quests show their reward items. Where something isn't known yet, the page says so.
-- **Dungeon maps.** Classic dungeons have a map of our own, with each boss's face where they stand, numbered in order, and the spots your quests send you. It shows the shape of the place, not its walls. Newer WoW Forever dungeons have none.
+- **Every dungeon has its own page.** Click a dungeon's card. Overview lists what to pick up and hand in before the run, a line a quest under its zone, beside the best things it has for you: click a line for the arrow, and taking the quest ticks it and moves the arrow to the next. Guide me to the entrance points the arrow to the door. Arrows beside the name, or the name itself, switch to another dungeon. The page says which key the dungeon needs and whether you have it, and where a quest that starts from an item comes from. The tracker's dungeon guide button and skipped quests line open its Quests tab.
+- **Bosses and loot.** Each dungeon's bosses in the order you meet them, with their faces and drops; a green number says how much better a drop is than what you wear, and Upgrades for me shows only those. Drop chances are Classic's where known (WoW Forever's may differ). Quests show their reward items. Where something isn't known yet, the page says so. Every boss drop and quest reward you can wear is weighed against what you have on; items with a use or a chance on hit, which a score can't weigh, are listed too.
+- **Dungeon maps.** Classic dungeons have a map of our own, with each boss's face where they stand, numbered in order, and the spots your quests send you. Where floors lie over each other, each floor has its own drawing. A map shows the shape of the place, not its walls. Newer WoW Forever dungeons have none.
 - **Dungeon cards say what's waiting:** quests still to collect, the best upgrade for you there and how many of your slots it can clearly improve.
-- **Search finds bosses and where loot drops**, with the item's or boss's picture, and takes you to the boss.
-- **Fixed: blank pictures.** Alcaz Prison, Blackmaw Hold, The Drowned City and The Shaper's Terrace get paintings of their own (the game keeps their loading screens locked for now); cards showing the newest loading screens no longer have an empty strip along the bottom; and two missing icons are replaced.
-- **Fixed: a Super Jumbo pack that paid out the Prismatic meter broke the pack screen.** It holds 13 cards, one more than the screen had room for.
-- **Duel invitations say more:** who is asking, their hero and rank, and the deck you would play, with a Change deck button.
-- **Pop-ups and the Arena:** the Arena menu loses its second frame, the grading tour's title no longer sits under the cases, the fishing key picker fits its text and has Cancel and Remove key buttons, a friend's card pull has a View card button, and the error window has Select all.
+- **Tier sets: find every piece.** Each piece says its raid or dungeon, boss and Classic drop chance. Open one for every boss that drops it and, for a token piece, who takes the token, the reputation it needs and each thing to bring, counted from your bags, with buttons to guide you there. Where to go groups what you still need by raid and dungeon, the most first. The where-to-get-it window lists a raid piece once, with the hand-in.
+- **One search for everything.** A box at the top of the window finds pages, dungeons (short names work: UBRS, BRD, Scholo, Strat, ZF and the rest), bosses and where loot drops, zones, your quests, flight paths, keys, gear, settings and the cards you own, and takes you there.
+- **A cleaner window.** A slim top bar replaces the large centred title, and each page has a banner with its name, what it is for, its tools and its tabs, in the section's colour (a dungeon's page in the dungeon's).
+- **Every window in the same look.** Setup, the tour, the error log, stat weights, where to get an item, the gear panel on the Character window and the fishing key picker move from the old dark blue to the brass window.
+- **Picture cards and maps.** Dungeons and the zones around your level are picture cards that show their whole picture (Edit cards hides and reorders dungeons, with My level range and Hide finished filters). Route, Quest plan, Flight paths and Fishing draw the zone's map with your stops, flight masters or the nearest pool pinned; maps can be switched off on Flight paths.
+- **Panels on more pages.** Quest plan, Flight paths and Gold tips read the stop, flight master or tip you pick, with its buttons below.
+- **What I wear** shows every slot with the upgrade waiting for it; **2nd spec** and **2nd spec gear** are choice cards; **Professions** has a card each; the **Cards** page is four picture cards.
+- **Gear guide source filters:** quest, dungeon, rare mob, vendor, crafted and drop.
+- **Raid & tier** switches between Upgrades, Tier sets and Raids with the same chips as the other pages.
+- **Sell & prices and Bank alt are tables.** Pick an item to read its price beside the list; before the first scan the panel shows how to do one. Bank alt's shopping list lines up item, quest, level, count and price.
+- **Settings categories sit above the list**, and the panel explains the setting you point at, so a switch takes one line. Reset the look, Move the tracker back and Run setup again are the buttons below.
+- **Onyxia attunement: read a quest beside the list.** The panel opens on your next quest, its arrows step through the chain, and a badge marks attunement quests. Click a line to read it (right-click for the arrow), follow the chain on the tracker, or share a quest you have with your party. A notice tells you when you reach the level where the chain starts, and a one-time pointer shows what's new.
 - **Cards: the same look as the main window.** A slim top bar with your coins, and a banner with the page's name, its totals and the tabs.
 - **Cards: read a card beside the Collection.** Point at or click a card and a pane shows it, what it does in the Arena and the prints you have; click it again (or View large) for the full page. Five cards across, fifteen to a page. The Album names who drops a missing item where the gear lists know.
+- **Cards: sets and packs as pictures.** The Sets page and the dungeon, raid and holiday pack lists are picture cards, six to a page, with progress, what is ready to open, and what unlocks the rest.
 - **Cards: trading asks before it sends.** Clicking a card in Trade puts it in an offer on the right, with a warning if it is your only copy; the button sends it.
 - **Cards: pick a card on the grading desk** from a list of everything that can go, rarest first. The Ledger draws each source's share of your coins.
 - **Cards: the Guild Reserve's three packs stand side by side**, a card's own page has arrows to the one before and after it, and the Collection and Album banners show progress.
-- **Sell & prices and Bank alt are tables.** Pick an item to read its price beside the list; before the first scan the panel shows how to do one. Bank alt's shopping list lines up item, quest, level, count and price.
-- **Settings categories sit above the list**, and the panel explains the setting you point at, so a switch takes one line. Reset the look, Move the tracker back and Run setup again are the buttons below.
-- **Raid & tier** switches between Upgrades, Tier sets and Raids with the same chips as the other pages.
-- **Picture cards and maps.** Dungeons and the zones around your level are picture cards that show their whole picture (Edit cards hides and reorders dungeons, with My level range and Hide finished filters). Route, Quest plan, Flight paths and Fishing draw the zone's map with your stops, flight masters or the nearest pool pinned; maps can be switched off on Flight paths.
-- **Panels on more pages.** Quest plan, Flight paths and Gold tips read the stop, flight master or tip you pick, with its buttons below.
-- **Gear guide source filters:** quest, dungeon, rare mob, vendor, crafted and drop.
-- **What I wear** shows every slot with the upgrade waiting for it; **2nd spec** and **2nd spec gear** are choice cards; **Professions** has a card each; the **Cards** page is four picture cards.
-- **Gear in the search**, a one-time pointer to what's new, and a notice when you reach the level where the Onyxia chain starts.
-- **Cards: sets and packs as pictures.** The Sets page and the dungeon, raid and holiday pack lists are picture cards, six to a page, with progress, what is ready to open, and what unlocks the rest.
-- **Onyxia attunement: read a quest beside the list.** The panel opens on your next quest, its arrows step through the chain, and a badge marks attunement quests. Click a line to read it (right-click for the arrow), follow the chain on the tracker, or share a quest you have with your party.
-- **Every window in the same look.** Setup, the tour, the error log, stat weights, where to get an item, the gear panel on the Character window and the fishing key picker move from the old dark blue to the brass window.
-- **One search for everything.** A search box at the top of the window finds pages, dungeons, zones, quests (yours only), flight paths, settings and the cards you own, says where each one lives, and takes you there.
-- **A cleaner window.** A slim top bar replaces the large centred title, and each page has a banner with its name, what it is for, its tools and its tabs, in the section's colour (a dungeon's page in the dungeon's).
+- **Duel invitations say more:** who is asking, their hero and rank, and the deck you would play, with a Change deck button.
+- **Pop-ups and the Arena:** the Arena menu loses its second frame, the grading tour's title no longer sits under the cases, the fishing key picker fits its text and has Cancel and Remove key buttons, a friend's card pull has a View card button, and the error window has Select all.
+- **First login, one thing at a time:** setup, then its tour, then any card gift and upgrade pop-ups.
+- **Fixed: "Do The Great Outdoors (around level 5)"** no longer stays in the reminders at 60.
+- **Fixed: blank pictures.** Alcaz Prison, Blackmaw Hold, The Drowned City and The Shaper's Terrace get paintings of their own (the game keeps their loading screens locked for now); cards showing the newest loading screens no longer have an empty strip along the bottom; and two missing icons are replaced.
+- **Fixed: a Super Jumbo pack that paid out the Prismatic meter broke the pack screen.** It holds 13 cards, one more than the screen had room for.
+
+## v1.68.0
+- Dungeon quests: Scarlet Monastery no longer lists Into The Scarlet Monastery twice, and Power in Uldaman (a Mage quest) only shows for Mages.
+- Paladins and Warlocks: Justice and Retribution and Dreadsteed of Xoroth now also teach Journeyman Riding (November 25 hotfix); if you finished them before, Danitha Morr (Bandarion Keep) or Zevrost (Cleft of Shadow, Orgrimmar) teaches it for free.
+- Zone level ranges checked against one more Horde leveling guide; no changes needed.
+
+## v1.67.2
+- Professions follow wow-professions.com's updated WoW Forever guides: Alchemy makes 15 Minor Mana Potions up to 70, then 23 Elixirs of Minor Fortitude (or 20 Rage Potions) to 90, and a few more Nature Protection Potions and Elixirs of Greater Intellect later on.
+- Blacksmithing: 10 Silvered Bronze Boots from 126 to 136, then 4 Silvered Bronze Gauntlets to 140 (20 fewer Bronze Bars).
+- Leatherworking: a new option for 235-265, 5 Wicked Leather Gauntlets to 240, then 27 Tooled Leather Boots.
+
+## v1.67.1
+- Quest, gear, map and profession data updated from WoW Forever's latest game data.
+- Card packs updated from WoW Forever's latest game data (new bosses, loot, rares, models or pictures).
 
 ## v1.67.0
 - **Help improve the guide.** Waypath+ now keeps a short log of how each character levels: which quests you take, finish and hand in, in what order, at what level and roughly where, and the playing time between them. No names, chat, gold or anything else. Copies of Waypath+ pass these logs to each other in the background (nothing shows in chat), so they reach us and we can make the route faster. Turn it off with the option "Help improve the guide", or `/wp learn off` to stop the log as well. `/wp learn` shows what your log holds.
