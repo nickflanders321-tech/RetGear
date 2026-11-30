@@ -99,6 +99,27 @@ local function apart(pins, size, w, h)
   end
 end
 
+-- where the ENTRANCE label goes: on its spot, or the nearest place beside it that no face covers
+local function labelSpot(pins, size, dx, dy, lw, lh, w, h)
+  local step, reach = lh * 0.5 + size * 0.5, lw * 0.5 + size * 0.5
+  local tries = { { 0, 0 }, { 0, -step - 3 }, { 0, step + 3 }, { -reach - 3, 0 }, { reach + 3, 0 },
+    { -reach, -step }, { reach, -step }, { -reach, step }, { reach, step }, { 0, -step * 2 }, { 0, step * 2 } }
+  local bx, by, best
+  for _, t in ipairs(tries) do
+    local x = max(lw / 2 + 2, min(w - lw / 2 - 2, dx + t[1]))
+    local y = max(lh / 2 + 2, min(h - lh / 2 - 2, dy + t[2]))
+    local covered = 0
+    for _, p in ipairs(pins) do
+      local ox = (lw + size) / 2 + 2 - math.abs(p.x - x)
+      local oy = (lh + size) / 2 + 2 - math.abs(p.y - y)
+      if ox > 0 and oy > 0 then covered = covered + ox * oy end
+    end
+    if not best or covered < best then bx, by, best = x, y, covered end
+    if covered == 0 then break end
+  end
+  return bx, by
+end
+
 local function newPin(parent)
   local b = CreateFrame("Button", nil, parent)
   b.ring = b:CreateTexture(nil, "BACKGROUND"); b.ring:SetPoint("TOPLEFT", -2, 2); b.ring:SetPoint("BOTTOMRIGHT", 2, -2)
@@ -136,7 +157,8 @@ local function drawMap(c, m, pins, width, height)
     local dw, dh = door.t:GetStringWidth() + 12, sz(16)
     door:SetSize(dw, dh); DP.box(door, { 0.914, 0.749, 0.306, 1 }, { 0.96, 0.84, 0.54, 1 })
     door:ClearAllPoints()
-    door:SetPoint("CENTER", view, "TOPLEFT", max(dw / 2 + 2, min(w - dw / 2 - 2, m.door[1] * w)), -max(dh / 2 + 2, min(h - dh / 2 - 2, m.door[2] * h)))
+    local x, y = labelSpot(pins, size, m.door[1] * w, m.door[2] * h, dw, dh, w, h)
+    door:SetPoint("CENTER", view, "TOPLEFT", x, -y)
     door:SetFrameLevel(view:GetFrameLevel() + 2)
     door:Show()
   else door:Hide() end

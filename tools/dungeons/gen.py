@@ -286,11 +286,13 @@ for dungeon in sorted(DUNGEON_LISTS):
         t = here_template.get((m, who))
         if t and int(t["Rank"]) in (2, 4) and who not in order and (int(t["Rank"]) == 4 or len(src[who]) >= 2):
             order.append(who)
+    # (WoW Forever's own dungeons have no creatures in classic-db: one of the same name there is another creature)
+    classic = bool(spawns.get(m))
     bosses = []
     for who in order:
         if not in_wing(dungeon, who):
             continue
-        t = here_template.get((m, who)) or (templates.get(who) if who in encounters.get(m, []) or who in card_boss else None)
+        t = here_template.get((m, who)) or (templates.get(who) if classic and (who in encounters.get(m, []) or who in card_boss) else None)
         items = {}
         for i in src.get(who, set()) | listed.get(who, set()):
             items[i] = None
@@ -312,6 +314,9 @@ for dungeon in sorted(DUNGEON_LISTS):
         loot = sorted(items.items(), key=lambda x: (-quality.get(x[0], 0), -(x[1] or 0), names[x[0]]))
         bosses.append((who, level, shown, rare, cid, loot))
         used.update(items)
+    # one level for every boss of a new dungeon is the card packs' stand-in for "not known": say none
+    if not classic and len({b[1] for b in bosses if b[1]}) == 1:
+        bosses = [(b[0], 0) + b[2:] for b in bosses]
     boss_names = {b[0] for b in bosses} | {b for w in WINGS for b in WINGS[w]}
     other = {}
     for who, ids in sorted(src.items()):

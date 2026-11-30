@@ -48,6 +48,22 @@ return {
       T.ok(page(T):find("Collecting Memories", 1, true) and page(T):find("Gryan Stoutmantle", 1, true), "with the quests and who gives them")
       local f = frame(T)
       T.ok(f.acts:IsShown(), "the page has its buttons")
+      -- the arrow buttons put the arrow on the spot, and a second click leaves it on
+      local function button(text)
+        for _, c in ipairs(T.W.frames()) do
+          local t = rawget(c, "t")
+          if c:IsVisible() and type(t) == "table" and t.GetText and clean(t:GetText()):upper() == text:upper() and c:GetScript("OnClick") then return c end
+        end
+      end
+      for _, name in ipairs({ "Guide me to the entrance", "Point the arrow" }) do
+        RG.ClearWaypoint()
+        click(T, button(name)); click(T, button(name))
+        T.ok(RG.HasPin() and RG.Opt("arrow"), name .. " twice: the arrow is on and stays on")
+      end
+      click(T, button("Follow on the tracker"))
+      T.ok(RG.TrackerView() == "dungeon" and button("Stop following"), "Follow on the tracker takes the tracker over, and the button turns into the way back")
+      click(T, button("Stop following"))
+      T.ok(RG.TrackerView() ~= "dungeon" and button("Follow on the tracker"), "Stop following gives you your route again")
       RG.DungeonPage.setTab("quests"); T.step(0.5)
       local rows = lines(T, 166)
       T.ok(rows[1], "The Defias Brotherhood is in the quest list")

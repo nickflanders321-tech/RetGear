@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- **Every dungeon has its own page.** Click a dungeon's card. Overview lists what to pick up and hand in before the run, in order, with the arrow, beside the best things it has for you. Guide me to the entrance points the arrow to the door.
+- **Bosses and loot.** Each dungeon's bosses in the order you meet them, with their faces and drops; a green number says how much better a drop is than what you wear, and Upgrades for me shows only those. Drop chances are Classic's where known (WoW Forever's may differ). Quests show their reward items. Where something isn't known yet, the page says so.
+- **Dungeon maps.** 21 Classic dungeons have a map of our own, with each boss's face where they stand, numbered in order, and the spots your quests send you. It shows the shape of the place, not its walls. Newer WoW Forever dungeons, and the Classic ones whose floors lie over each other, have none.
+- **Dungeon cards say what's waiting:** quests still to collect, the best upgrade for you there and how many there are.
+- **Search finds bosses and where loot drops**, with the item's or boss's picture, and takes you to the boss.
 - **Fixed: blank pictures.** Alcaz Prison, Blackmaw Hold, The Drowned City and The Shaper's Terrace get paintings of their own (the game keeps their loading screens locked for now); cards showing the newest loading screens no longer have an empty strip along the bottom; and two missing icons are replaced.
 - **Fixed: a Super Jumbo pack that paid out the Prismatic meter broke the pack screen.** It holds 13 cards, one more than the screen had room for.
 - **Duel invitations say more:** who is asking, their hero and rank, and the deck you would play, with a Change deck button.
@@ -13,13 +18,13 @@
 - **Sell & prices and Bank alt are tables.** Pick an item to read its price beside the list; before the first scan the panel shows how to do one. Bank alt's shopping list lines up item, quest, level, count and price.
 - **Settings categories sit above the list**, and the panel explains the setting you point at, so a switch takes one line. Reset the look, Move the tracker back and Run setup again are the buttons below.
 - **Raid & tier** switches between Upgrades, Tier sets and Raids with the same chips as the other pages.
-- **Picture cards and maps.** Dungeons and the zones around your level are picture cards that show their whole picture (click to choose; Edit cards hides and reorders dungeons, with My level range and Hide finished filters). Route, Quest plan, Flight paths and Fishing draw the zone's map with your stops, flight masters or the nearest pool pinned; maps can be switched off on Flight paths.
+- **Picture cards and maps.** Dungeons and the zones around your level are picture cards that show their whole picture (Edit cards hides and reorders dungeons, with My level range and Hide finished filters). Route, Quest plan, Flight paths and Fishing draw the zone's map with your stops, flight masters or the nearest pool pinned; maps can be switched off on Flight paths.
 - **Panels on more pages.** Quest plan, Flight paths and Gold tips read the stop, flight master or tip you pick, with its buttons below.
 - **Gear guide source filters:** quest, dungeon, rare mob, vendor, crafted and drop.
 - **What I wear** shows every slot with the upgrade waiting for it; **2nd spec** and **2nd spec gear** are choice cards; **Professions** has a card each; the **Cards** page is four picture cards.
 - **Gear in the search**, a one-time pointer to what's new, and a notice when you reach the level where the Onyxia chain starts.
 - **Cards: sets and packs as pictures.** The Sets page and the dungeon, raid and holiday pack lists are picture cards, six to a page, with progress, what is ready to open, and what unlocks the rest.
-- **Onyxia attunement and Dungeon quests: read a quest beside the list.** The panel opens on your next quest, its arrows step through the chain, and a badge marks attunement, dungeon chain steps and dungeon quests. On Onyxia, click a line to read it (right-click for the arrow), follow the chain on the tracker, or share a quest you have with your party.
+- **Onyxia attunement: read a quest beside the list.** The panel opens on your next quest, its arrows step through the chain, and a badge marks attunement quests. Click a line to read it (right-click for the arrow), follow the chain on the tracker, or share a quest you have with your party.
 - **Every window in the same look.** Setup, the tour, the error log, stat weights, where to get an item, the gear panel on the Character window and the fishing key picker move from the old dark blue to the brass window.
 - **One search for everything.** A search box at the top of the window finds pages, dungeons, zones, quests (yours only), flight paths, settings and the cards you own, says where each one lives, and takes you there.
 - **A cleaner window.** A slim top bar replaces the large centred title, and each page has a banner with its name, what it is for, its tools and its tabs, in the section's colour (a dungeon's page in the dungeon's).

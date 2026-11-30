@@ -93,10 +93,10 @@ local function mapName(m)
   return ok and info and info.name or nil
 end
 function DP.entrance(name) return RG.WAYPOINTS and RG.WAYPOINTS.dungeons and RG.WAYPOINTS.dungeons[name] end
+-- the arrow to a spot, and it stays: a second click doesn't switch it off (RG.ArrowTo would, being a toggle)
 local function go(wp)
   if not wp then return end
-  RG.PinWaypoint(wp)
-  if RG.ArrowTo then RG.ArrowTo(wp) end
+  if RG.Follow then RG.Follow(wp) else RG.PinWaypoint(wp) end
 end
 
 -- the tabs this dungeon has: Bosses and the Map only when there's something to show on them
@@ -438,7 +438,16 @@ function P.creature(display, title, sub, extra, size)
   local x = size + 12
   local top = P.y
   P.y = P.y + 3
-  P.text(title, { size = 17, head = true, color = T().title, x = x, gap = 2 })
+  -- (a long name beside the face in a narrow pane would break mid-word: smaller letters, else under the face)
+  local longest = ""
+  for w in title:gmatch("%S+") do if #w > #longest then longest = w end end
+  local titleSize, probe = 17, take(P.pane, "text", newText)
+  probe:SetWordWrap(false); probe:SetWidth(0)
+  local function wide() face(probe, sz(titleSize), true); probe:SetText(longest); return probe:GetStringWidth() > P.w - x end
+  while titleSize > 13 and wide() do titleSize = titleSize - 1 end
+  if wide() then x, titleSize = 0, 15; P.y = top + size + 6 end
+  probe:Hide()
+  P.text(title, { size = titleSize, head = true, color = T().title, x = x, gap = 2 })
   if sub then P.text(sub, { size = 11.5, color = T().text, x = x, gap = 2 }) end
   if extra then P.text(extra, { size = 11, color = T().dim, x = x, gap = 2 }) end
   P.y = max(P.y, top + size) + 8
@@ -476,7 +485,8 @@ function DP.itemType(id)
   local instant = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
   local _, _, sub, loc = instant(id)
   local slot = loc and loc ~= "" and _G[loc]
-  if slot and sub and sub ~= "" and sub ~= slot and sub ~= "Miscellaneous" then
+  if sub == "Miscellaneous" then sub = nil end   -- (the game's word for "no kind": it says nothing)
+  if slot and sub and sub ~= "" and sub ~= slot then
     -- ("Two-Hand" and "Two-Handed Maces": the kind alone says it)
     if sub:find(slot, 1, true) then return sub end
     return slot .. "  \194\183  " .. sub
@@ -825,7 +835,9 @@ local function paneQuest(frame)
   if not t then P.text("Nothing to read: no quests left here.", { color = T().dim }); P.finish(); return end
   local q = qd(t.id)
   P.text(t.name, { size = 17, head = true, color = T().title, gap = 2 })
-  P.text("Level " .. tostring(t.level or "?") .. "  \194\183  " .. stateWords(t) .. ((q and q.r) and ("  \194\183  pick up at " .. q.r) or ""), { size = 11.5, color = T().dim })
+  -- (the level it needs, only while you're under it and the state doesn't already say so)
+  local short = q and q.r and t.state ~= "level" and (UnitLevel("player") or 1) < q.r
+  P.text("Level " .. tostring(t.level or "?") .. "  \194\183  " .. stateWords(t) .. (short and ("  \194\183  needs level " .. q.r) or ""), { size = 11.5, color = T().dim })
   local obj = objective(q)
   if obj then P.label("Objective"); P.text(obj, { size = 12 }) end
   for _, e in ipairs({ { "Starts", q and q.s }, { "Hand in", q and q.e } }) do
@@ -916,8 +928,13 @@ function DP.actions()
   end
   local out = {
     { "Point the arrow", function() go(wp) end, wp and ("To " .. tostring(wp[4]) .. (st and (" for " .. st.name) or "") .. ".") or "Nothing to pick up or hand in before the run.", off = not wp },
-    { "Follow on the tracker", function() RG.SetTrackerView("dungeon"); RG.RefreshUI() end, "The tracker takes you through every quest of " .. d.name .. " in order." },
   }
+  -- (the button says which way a click goes: on to this dungeon, or back to your route)
+  if RG.TrackerView() == "dungeon" and RG.PrepDungeon() == d.name then
+    out[#out + 1] = { "Stop following", function() RG.SetTrackerView(RG.RouteMode()); RG.RefreshUI() end, "The tracker is on " .. d.name .. ". Click: back to your route." }
+  else
+    out[#out + 1] = { "Follow on the tracker", function() RG.SetTrackerView("dungeon"); RG.RefreshUI() end, "The tracker takes you through every quest of " .. d.name .. " in order." }
+  end
   local share = {}
   if d.tab == "quests" then if t and t.state == "have" then share[1] = t.id end
   else for _, q in ipairs(plan.quests) do if q.state == "have" then share[#share + 1] = q.id end end end
