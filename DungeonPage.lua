@@ -547,12 +547,45 @@ function DP.itemType(id)
   end
   return slot or sub or ""
 end
---- How much better than what you wear (your class's gear lists score it), or nil
+-- Items the game hasn't sent yet are asked for a few at a time (a page of dungeons names hundreds at once); each
+-- one that arrives redraws the page, which asks for the next ones.
+local ASK_AT_ONCE = 60
+local asked, askedAt, since = 0, -1, {}
+local GIVEN_UP = 15   -- seconds: an item the game still hasn't sent isn't coming soon
+local function ask(id)
+  local now = GetTime and GetTime() or 0
+  if now ~= askedAt then asked, askedAt = 0, now end
+  if asked < ASK_AT_ONCE then asked = asked + 1; since[id] = since[id] or now; RG.RequestItem(id) end
+end
+--- What the page needs to know to judge an item: its link, the level it needs. While the game hasn't sent it: nil,
+--- then "loading", or "unknown" once it has had long enough
+function DP.itemFacts(id)
+  local _, link, _, _, minLevel, _, _, _, loc = RG.ItemInfo(id)
+  if not link then
+    ask(id)
+    return nil, (since[id] and (GetTime and GetTime() or 0) - since[id] > GIVEN_UP) and "unknown" or "loading"
+  end
+  if not loc or loc == "" then local instant = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant; loc = select(4, instant(id)) end
+  return { link = link, level = minLevel or 0, gear = loc and RG.EQUIP_SLOTS[loc] and true or false }
+end
+--- How much better than what you wear, or nil: every drop you can equip is weighed the way its tooltip weighs it (the
+--- gear guide lists only a few picks a slot, so it can't be what decides this)
 function DP.upgrade(id)
-  local g = RG.GuideByID and RG.GuideByID[id]
-  if not (g and not g.tip and RG.GuideDelta) then return nil end
-  local ok, delta = pcall(RG.GuideDelta, g)
+  local f = DP.itemFacts(id)
+  if not (f and f.gear and RG.ClassAllows(f.link)) then return nil end
+  local ok, delta = pcall(RG.Compare, f.link)
   if ok and delta and delta > 0.5 then return delta end
+end
+--- An item you could wear that does something its score can't count: that line of it, else nil
+function DP.effect(id)
+  local f = DP.itemFacts(id)
+  if not (f and f.gear and RG.CanUse(f.link) and RG.ClassAllows(f.link)) then return nil end
+  return RG.UnscoredEffect(f.link)
+end
+--- The level an item needs when you're not there yet, else nil
+function DP.laterLevel(id)
+  local f = DP.itemFacts(id)
+  return f and f.level > (UnitLevel("player") or 1) and f.level or nil
 end
 local function itemClick(self)
   local id = self.itemID
@@ -1039,7 +1072,11 @@ local function bestForYou(name)
   local function add(id, itemName, quality, note)
     if seen[id] then return end
     local plus = DP.upgrade(id)
-    if plus then seen[id] = true; out[#out + 1] = { id = id, name = itemName, quality = quality, note = note, plus = plus } end
+    if plus then
+      local later = DP.laterLevel(id)
+      seen[id] = true
+      out[#out + 1] = { id = id, name = itemName, quality = quality, note = note .. (later and ("  \194\183  needs level " .. later) or ""), plus = plus, later = later }
+    end
   end
   for _, boss in ipairs(RG.DungeonBosses and RG.DungeonBosses(name) or {}) do
     for _, it in ipairs(boss.loot or {}) do add(it[1], it[2], it[3], boss.n .. (it[4] and ("  \194\183  " .. it[4] .. "%") or "")) end
@@ -1049,7 +1086,12 @@ local function bestForYou(name)
   for _, t in ipairs(plan.quests) do
     for _, it in ipairs(RG.DungeonRewards and RG.DungeonRewards(t.id) or {}) do add(it[1], it[2], it[3], "Quest: " .. t.name) end
   end
-  table.sort(out, function(a, b) if a.plus ~= b.plus then return a.plus > b.plus end return a.id < b.id end)
+  -- what you can put on now comes before what waits for a level
+  table.sort(out, function(a, b)
+    if (a.later == nil) ~= (b.later == nil) then return a.later == nil end
+    if a.plus ~= b.plus then return a.plus > b.plus end
+    return a.id < b.id
+  end)
   return out
 end
 DP.bestForYou = bestForYou

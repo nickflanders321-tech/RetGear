@@ -153,20 +153,40 @@ function RG.DungeonLootPane(frame)
     P.chips({ { "All drops", not d.mine, function() d.mine = nil; RG.RefreshUINow() end },
       { "Upgrades for me", d.mine and true, function() d.mine = true; RG.RefreshUINow() end } })
   end
-  local list, rated = {}, false
+  local list, effects, rated, loading, unknown = {}, {}, false, 0, 0
   for _, it in ipairs(loot) do
-    local plus = DP.upgrade(it[1])
-    if plus or not d.mine then
+    local id = it[1]
+    local plus = DP.upgrade(id)
+    local effect = DP.effect(id)
+    local _, why = DP.itemFacts(id)
+    if why == "loading" then loading = loading + 1 elseif why == "unknown" then unknown = unknown + 1 end
+    if plus or effect or not d.mine then
       local note2 = it[5] and ("From " .. it[5]) or (it[4] and (it[4] < 1 and "under 1% drop" or (it[4] .. "% drop"))) or (b and "drop chance not known") or nil
+      local later = DP.laterLevel(id)
+      if later and (plus or effect) then note2 = (note2 and (note2 .. "  \194\183  ") or "") .. "needs level " .. later end
+      -- (an effect the score leaves out is said in the item's own words)
+      if effect then note2 = (note2 and (note2 .. "\n") or "") .. "Not in the score: " .. effect end
       if it[4] then rated = true end
-      list[#list + 1] = { id = it[1], name = it[2], quality = it[3], note = DP.itemType(it[1]), note2 = note2, plus = plus }
+      local e = { id = id, name = it[2], quality = it[3], note = DP.itemType(id), note2 = note2, plus = plus }
+      if d.mine and not plus then effects[#effects + 1] = e else list[#list + 1] = e end
     end
   end
-  if #list == 0 then
-    P.text(d.mine and "Nothing here beats what you wear." or "No drops are recorded for this boss yet.", { color = T().dim })
-  else P.items(list, 2) end
+  if loading > 0 then P.text("Still checking " .. loading .. (loading == 1 and " item" or " items") .. " the game hasn't sent yet. This updates itself.", { color = T().dim }) end
+  if unknown > 0 and d.mine then
+    P.text("The game has sent nothing about " .. unknown .. (unknown == 1 and " item" or " items") .. " here, so " .. (unknown == 1 and "it" or "they") .. " can't be compared. All drops lists " .. (unknown == 1 and "it" or "them") .. ".", { color = T().dim })
+  end
+  if #list > 0 then P.items(list, 2)
+  elseif d.mine then
+    if loading == 0 and unknown == 0 then P.text("Nothing here scores higher than what you wear.", { color = T().dim }) end
+  elseif #loot == 0 then P.text("No drops are recorded for this boss yet.", { color = T().dim }) end
+  if #effects > 0 then
+    P.label("Worth a look: effects a score can't weigh")
+    P.items(effects, 2)
+  end
   P.space(4)
-  P.text((rated and "Drop chances are Classic's; WoW Forever's may differ. " or "") .. "A green number is how much better than what you wear.", { size = 10.5, color = T().dim })
+  local spec = RG.MainSpec and RG.MainSpec()
+  P.text((rated and "Drop chances are Classic's; WoW Forever's may differ. " or "") .. "A green number is how much better than what you wear, scored for "
+    .. (spec and spec.name and (spec.name .. " (your main spec)") or "your class") .. ".", { size = 10.5, color = T().dim })
   if b and RG.DungeonBossPin and RG.DungeonBossPin(d.name, d.boss) then
     P.space(4)
     P.button("Show on the map", function() d.pin = d.boss; DP.setTab("map") end, true)

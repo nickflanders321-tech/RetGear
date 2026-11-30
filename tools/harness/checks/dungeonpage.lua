@@ -123,6 +123,57 @@ return {
     end,
   },
   {
+    name = "dungeon-upgrades",
+    about = "Upgrades for me weighs every drop you can wear against your gear, not only the gear list's picks; effects a score can't weigh are listed too; items for other classes are left out",
+    race = "Human", class = "PALADIN", faction = "Alliance", level = 20,
+    run = function(T)
+      local RG, DP = T.RG, T.RG.DungeonPage
+      local ids = {}
+      for _, b in ipairs(RG.DungeonBosses("The Deadmines")) do for _, it in ipairs(b.loot) do ids[#ids + 1] = it[1]; RG.ItemInfo(it[1]) end end
+      for _, id in ipairs(ids) do RG.RequestItem(id) end
+      T.step(10)
+      T.ok(RG.ItemInfo(5191) ~= nil and not RG.GuideByID[5191], "Cruel Barb isn't one of the gear list's picks")
+      local lost, wrong, better = {}, {}, 0
+      for _, id in ipairs(ids) do
+        local _, link = RG.ItemInfo(id)
+        local d = link and RG.Compare(link)
+        local plus = DP.upgrade(id)
+        if d and d > 0.5 then better = better + 1; if not plus then lost[#lost + 1] = tostring(id) end
+        elseif plus then wrong[#wrong + 1] = tostring(id) end
+      end
+      T.ok(better > 10, "several drops beat what you wear (" .. better .. ")")
+      T.eq(table.concat(lost, ", "), "", "every one of them is marked")
+      T.eq(table.concat(wrong, ", "), "", "and nothing that isn't better")
+      RG.ShowDungeon("The Deadmines", "bosses"); T.step(1)
+      local f = frame(T)
+      local function pane() return clean(table.concat(T.W.visibleTexts(f.dpane), "\n")) end
+      local rows = lines(T, "boss")
+      click(T, rows[#rows])
+      local mine
+      for _, c in ipairs(T.W.frames()) do if rawget(c, "label") == "Upgrades for me" and c:IsVisible() then mine = c end end
+      click(T, mine)
+      T.ok(pane():find("Cruel Barb", 1, true), "VanCleef's Cruel Barb is under Upgrades for me")
+      T.ok(pane():find("your main spec", 1, true), "the pane says which spec the score is for")
+      -- gear you wear counts: with a far better weapon the sword is no longer an upgrade
+      local was = DP.upgrade(5191)
+      local real = RG.Compare
+      RG.Compare = function(link, ...) if tostring(link):find("item:5191%f[%D]") then return -5 end return real(link, ...) end
+      local effect = RG.UnscoredEffect
+      RG.UnscoredEffect = function(link) if tostring(link):find("item:5191%f[%D]") then return "Chance on hit: Wounds the target." end return effect(link) end
+      T.step(0.5); RG.RefreshUINow(); T.step(0.5)
+      T.ok(was and not DP.upgrade(5191), "an item that scores lower isn't marked")
+      T.ok(pane():upper():find("WORTH A LOOK", 1, true) and pane():find("Wounds the target", 1, true), "but one with an effect the score can't weigh is still listed, in its own words")
+      RG.Compare, RG.UnscoredEffect = real, effect
+      -- how a tooltip is read
+      local function read(...) local t = { { leftText = "Item" } }; for _, l in ipairs({ ... }) do t[#t + 1] = { leftText = l } end return RG.ReadAside(t, "Paladin") end
+      T.ok(read("Chance on hit: Hurls a fiery ball.").effect and read("Use: Restores 100 health.").effect, "a use or a chance on hit is an effect")
+      T.ok(read("Equip: 2% chance on melee hit to gain 1 extra attack.").effect, "so is a chance in an Equip line")
+      T.ok(not read("Equip: +28 Attack Power.").effect and not read("Equip: Improves your chance to get a critical strike by 1%.").effect, "a stat the score counts is not")
+      T.ok(read("Classes: Mage").notMine and not read("Classes: Paladin, Warrior").notMine, "an item for other classes is left out")
+      T.eq(broke(T), nil, "no error")
+    end,
+  },
+  {
     name = "dungeon-checklist",
     about = "Before you go is a line a quest: a click puts the arrow on its giver, taking the quest ticks it and moves the arrow to the next one; an arrow you moved yourself is left alone",
     race = "Human", class = "PALADIN", faction = "Alliance", level = 20,

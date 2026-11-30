@@ -536,6 +536,50 @@ function RG.ParseItemStats(raw, lines)
   return s
 end
 
+--- What a score can't tell you about an item, from its tooltip's lines and your class's name: { effect = the first
+--- line no weight measures (a use, a chance on hit, a bonus only against some creatures or in some forms, an Equip
+--- line none of the patterns reads), notMine = true when the item's classes leave yours out }. Pure.
+function RG.ReadAside(lines, mine)
+  local m = {}
+  local allowed = type(ITEM_CLASSES_ALLOWED) == "string" and ITEM_CLASSES_ALLOWED or "Classes: %s"
+  local classPattern = "^" .. allowed:gsub("([%(%)%.%+%-%*%?%[%]%^%$])", "%%%1"):gsub("%%s", "(.+)")
+  for _, line in ipairs(lines) do
+    local plain = type(line.leftText) == "string" and not (RG.IsSecret and RG.IsSecret(line.leftText)) and line.leftText
+    if plain then
+      local classes = plain:match(classPattern)
+      if classes and mine and not classes:find(mine, 1, true) then m.notMine = true end
+      local t = plain:lower():gsub("%s+$", "")
+      local effect = t:find("^use:") or t:find("^chance on hit:")
+      if not effect and t:find("^equip:") then
+        local read = false
+        local cond = false
+        for _, c in ipairs(CONDITIONAL) do if t:find(c, 1, true) then cond = true end end
+        if not cond then
+          local school = t:match("increases damage done by (%a+) spells and effects by up to ")
+          if school and SCHOOL[school] then read = true end
+          for _, p in ipairs(LINE_PATTERNS) do if not read and t:match(p[1]) then read = true end end
+        end
+        effect = not read
+      end
+      if effect and not m.effect then m.effect = (plain:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
+    end
+  end
+  return m
+end
+local aside = {}
+local function readAside(link)
+  local m = aside[link]
+  if m then return m end
+  local data = C_TooltipInfo and C_TooltipInfo.GetHyperlink and C_TooltipInfo.GetHyperlink(link)
+  local lines = data and data.lines
+  if not (lines and #lines > 1) then return nil end   -- (not loaded yet: ask again later)
+  m = RG.ReadAside(lines, UnitClass and UnitClass("player"))
+  aside[link] = m
+  return m
+end
+function RG.UnscoredEffect(link) local m = link and readAside(link); return m and m.effect or nil end
+function RG.ClassAllows(link) local m = link and readAside(link); return not (m and m.notMine) end
+
 local cache = {}
 function RG.ClearScoreCache() wipe(cache) end
 function RG.GetStats(link)
