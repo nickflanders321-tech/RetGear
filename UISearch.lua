@@ -6,9 +6,31 @@ local MAX = 8
 local KIND = {   -- the letter in front of a result, and its colour
   page = { "P", { 0.95, 0.84, 0.55 } }, setting = { "S", { 0.71, 0.68, 0.6 } }, dungeon = { "D", { 0.6, 0.8, 1 } },
   zone = { "Z", { 0.56, 0.88, 0.6 } }, flight = { "F", { 0.56, 0.88, 0.6 } }, quest = { "Q", { 1, 0.82, 0.2 } },
-  card = { "C", { 0.85, 0.7, 1 } }, item = { "I", { 0.55, 0.78, 1 } }, boss = { "B", { 1, 0.7, 0.45 } },
+  card = { "C", { 0.85, 0.7, 1 } }, item = { "I", { 0.55, 0.78, 1 } }, boss = { "B", { 1, 0.7, 0.45 } }, key = { "K", { 0.95, 0.84, 0.55 } },
 }
-local ORDER = { "page", "dungeon", "boss", "zone", "quest", "item", "card", "flight", "setting" }
+local ORDER = { "page", "dungeon", "key", "boss", "zone", "quest", "item", "card", "flight", "setting" }
+-- what players call a dungeon: typed whole (or three letters of it) it finds the dungeon
+local SHORT = {
+  ["Ragefire Chasm"] = "rfc", ["Wailing Caverns"] = "wc", ["The Deadmines"] = "vc", ["Shadowfang Keep"] = "sfk",
+  ["Blackfathom Deeps"] = "bfd", ["The Stockade"] = "stocks stockades", ["Gnomeregan"] = "gnomer",
+  ["Razorfen Kraul"] = "rfk", ["Razorfen Downs"] = "rfd",
+  ["Scarlet Monastery Graveyard"] = "sm smgy gy", ["Scarlet Monastery Library"] = "sm smlib lib",
+  ["Scarlet Monastery Armory"] = "sm smarm arm", ["Scarlet Monastery Cathedral"] = "sm smcath cath",
+  ["Uldaman"] = "ulda", ["Zul'Farrak"] = "zf zulfarrak", ["Maraudon"] = "mara", ["The Temple of Atal'Hakkar"] = "st sunken temple",
+  ["Blackrock Depths"] = "brd", ["Lower Blackrock Spire"] = "lbrs", ["Upper Blackrock Spire"] = "ubrs",
+  ["Dire Maul East"] = "dm dme", ["Dire Maul North"] = "dm dmn", ["Dire Maul West"] = "dm dmw",
+  ["Scholomance"] = "scholo", ["Stratholme Living"] = "strat live", ["Stratholme Undead"] = "strat ud",
+}
+-- 0 for one of the short names typed whole, 1 for the start of one (three letters or more)
+local function shortRank(short, q)
+  if not short then return nil end
+  for word in short:gmatch("%S+") do
+    if word == q then return 0 end
+  end
+  for word in short:gmatch("%S+") do
+    if #q >= 3 and word:find(q, 1, true) == 1 then return 1 end
+  end
+end
 
 local function plain(s) return (tostring(s or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
 -- 0 when the name starts with what you typed, 1 when a word in it does, 2 anywhere else, nil when it isn't there
@@ -55,8 +77,16 @@ function SOURCES.dungeon(add)
   if not RG.PrepDungeons then return end
   for _, d in ipairs(RG.PrepDungeons(true)) do
     local name = d.name
-    add(name, "Dungeon  ·  levels " .. tostring(d.from) .. "-" .. tostring(d.to), function() RG.ShowDungeon(name) end)
+    add(name, "Dungeon  ·  levels " .. tostring(d.from) .. "-" .. tostring(d.to), function() RG.ShowDungeon(name) end, nil, nil, nil, SHORT[name])
   end
+end
+function SOURCES.key(add)
+  if not (RG.KEYS and RG.KeyState) then return end
+  local function open(id) return function() RG.ShowKey(id) end end
+  for _, k in ipairs(RG.KEYS) do
+    add(k.name, "Dungeon key  ·  opens " .. k.opens, open(k.id), table.concat(k.dungeons, " "), nil, { item = k.item })
+  end
+  add("Drakefire Amulet", "Attunement  ·  opens Onyxia's Lair", open("onyxia"), "Onyxia attunement", nil, { item = 16309 })
 end
 function SOURCES.zone(add)
   local seen = {}
@@ -84,7 +114,8 @@ end
 function SOURCES.quest(add)
   local seen = {}
   for id, d in pairs(RG.QDATA or {}) do
-    local s = d.s
+    -- (a giver, or the item or object that starts it)
+    local s = d.s or (RG.PrepPickupWp and RG.PrepPickupWp(d))
     -- (only quests your race and class can take: never the other faction's)
     if d.n and s and s[1] and s[2] and s[3] and (not RG.QuestForMe or RG.QuestForMe(d)) and not seen[d.n .. "|" .. tostring(s[4])] then
       seen[d.n .. "|" .. tostring(s[4])] = true
@@ -165,8 +196,8 @@ function RG.SearchAll(query, limit)
   local found = {}
   for order, kind in ipairs(ORDER) do
     local list = {}
-    local ok, err = pcall(SOURCES[kind], function(name, where, go, extra, id, look)
-      local r = rank(name, q)
+    local ok, err = pcall(SOURCES[kind], function(name, where, go, extra, id, look, short)
+      local r = shortRank(short, q) or rank(name, q)
       if not r and extra then r = rank(extra, q) and 2 or nil end
       if r then list[#list + 1] = { kind = kind, name = name, where = where, go = go, rank = r, order = order, id = id or 0, look = look } end
     end)

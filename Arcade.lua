@@ -3899,6 +3899,15 @@ end
 function RG.ArcadeClaimGift()
   local a = store(); if not a or a.giftDone then return end
   if InCombatLockdown and InCombatLockdown() then a.giftPending = true return end
+  -- (not on top of first-run setup: it comes when that is done)
+  if RG.FirstRunBusy and RG.FirstRunBusy() then
+    a.giftPending = true
+    if not RG.giftWaiting then
+      RG.giftWaiting = true
+      C_Timer.After(4, function() RG.giftWaiting = nil; RG.ArcadeClaimGift() end)
+    end
+    return
+  end
   local got = RG.ArcadeGiftCards(); if not got then return end
   a.giftDone, a.giftPending = true, nil
   RG.ArcadeGrant("Level 60 gift", 0, { normal = 5, jumbo = 5, super = 5 })

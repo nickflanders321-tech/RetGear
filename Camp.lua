@@ -222,8 +222,13 @@ function RG.Reminders()
   if RG.Opt("wellFed") and lvl < 60 and not wellFed() and not inCityOrInstance() and skill("Cooking") >= 1 then
     out[#out + 1] = { GOLD .. "Eat cooked food|r" .. GREY .. ": Well Fed gives +5% XP from kills|r", nil, 5 }
   end
-  local nxt = RG.CampNext(1)[1]
-  if nxt then out[#out + 1] = { "|TInterface\\Icons\\Trade_Fishing:14:14|t " .. GREY .. nxt.text:gsub("%. .*$", ".") .. "|r", function() if RG.ShowTab then RG.ShowTab("camp") end end, 8 } end
+  -- (the plan is for the way up: at 60 it stays on the Camping page, and a step you're past doesn't say when to do it)
+  local nxt = lvl < 60 and RG.CampNext(1)[1]
+  if nxt then
+    local text = nxt.text:gsub("%. .*$", ".")
+    if lvl > nxt.lvl + 2 then text = text:gsub(" %(around level %d+%)", "") end
+    out[#out + 1] = { "|TInterface\\Icons\\Trade_Fishing:14:14|t " .. GREY .. text .. "|r", function() if RG.ShowTab then RG.ShowTab("camp") end end, 8 }
+  end
   return out
 end
 

@@ -264,14 +264,16 @@ return {
     run = function(T)
       local RG = T.RG
       local lost, drawn = {}, 0
-      for name, m in pairs(RG.DUNGEON_MAPS) do
+      for name in pairs(RG.DUNGEON_MAPS) do
         drawn = drawn + 1
-        local f = io.open("Media/Maps/" .. m.file .. ".tga", "rb")
-        if f then f:close() else lost[#lost + 1] = m.file end
         local bosses, known, placed = RG.DungeonBosses(name), {}, 0
         for i, b in ipairs(bosses) do known[b.n] = true; if RG.DungeonBossPin(name, i) then placed = placed + 1 end end
-        for who, p in pairs(m.pins) do
-          if not known[who] or p[1] < 0 or p[1] > 1 or p[2] < 0 or p[2] > 1 then lost[#lost + 1] = name .. ": " .. who end
+        for _, m in ipairs(RG.DungeonFloors(name)) do
+          local f = io.open("Media/Maps/" .. m.file .. ".tga", "rb")
+          if f then f:close() else lost[#lost + 1] = m.file end
+          for who, p in pairs(m.pins) do
+            if not known[who] or p[1] < 0 or p[1] > 1 or p[2] < 0 or p[2] > 1 then lost[#lost + 1] = name .. ": " .. who end
+          end
         end
         if placed == 0 then lost[#lost + 1] = name .. ": no boss placed" end
       end
@@ -312,6 +314,44 @@ return {
       click(T, pins()["Edwin VanCleef"])
       T.ok(pane():find("The Defias Brotherhood", 1, true), "naming the quest")
       T.eq(broke(T), nil, "no error")
+    end,
+  },
+  {
+    name = "dungeon-map-floors",
+    about = "a dungeon with floors over each other draws one at a time: it opens on the entrance's, a chip shows another with its own bosses, and Show on the map goes to that boss's floor",
+    race = "Orc", class = "WARRIOR", level = 60,
+    run = function(T)
+      local RG = T.RG
+      local floors = {}
+      for name in pairs(RG.DUNGEON_MAPS) do local fl = RG.DungeonFloors(name); if #fl > 1 then floors[#floors + 1] = name end end
+      table.sort(floors)
+      T.ok(#floors >= 4, "the stacked dungeons have floors (" .. table.concat(floors, ", ") .. ")")
+      local bad = {}
+      for _, name in ipairs(floors) do
+        RG.ShowDungeon(name, "map"); T.step(0.5)
+        for k, fl in ipairs(RG.DungeonFloors(name)) do
+          for _, c in ipairs(T.W.frames()) do
+            local l = rawget(c, "label")
+            if type(l) == "string" and l:find(fl.name, 1, true) == 1 and c:IsVisible() then click(T, c) break end
+          end
+          if RG.UIState.dp.mapFloor ~= k then bad[#bad + 1] = name .. " " .. fl.name .. " not shown" end
+          for _, c in ipairs(T.W.frames()) do
+            local p = rawget(c, "pin")
+            if type(p) == "table" and p.fx and not p.quest and c:IsVisible() and select(3, RG.DungeonBossPin(name, p.key)) ~= k then bad[#bad + 1] = name .. " " .. fl.name .. ": " .. tostring(p.name) end
+          end
+          if broke(T) then bad[#bad + 1] = name .. " " .. fl.name .. ": " .. broke(T); RG.db.errors = {} end
+        end
+      end
+      T.eq(table.concat(bad, " | "), "", "each floor shows its own bosses")
+      RG.UIState.dp = nil; RG.ShowDungeon("Blackrock Depths", "map"); T.step(0.5)
+      T.ok(RG.DungeonFloors("Blackrock Depths")[RG.UIState.dp.mapFloor].door, "it opens on the entrance's floor")
+      local want, floorOf
+      for i in ipairs(RG.DungeonBosses("Blackrock Depths")) do
+        local _, _, k = RG.DungeonBossPin("Blackrock Depths", i)
+        if k and k ~= RG.UIState.dp.mapFloor then want, floorOf = i, k end
+      end
+      RG.UIState.dp.pin = want; RG.RefreshUINow(); T.step(0.5)
+      T.eq(RG.UIState.dp.mapFloor, floorOf, "a boss picked elsewhere brings his floor")
     end,
   },
 }

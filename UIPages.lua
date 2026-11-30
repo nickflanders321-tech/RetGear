@@ -94,7 +94,9 @@ function P.dungeons(n, cur)
       sub2 = quests, sub2Color = ready and GREENC or GOLDC,
       sub = best[1] and string.format("Best for you: %s  +%.0f", best[1].name, best[1].plus) or "Nothing here beats what you wear",
       subColor = best[1] and GREENC or nil,
-      tag = #best > 1 and (#best .. " upgrades") or nil, tagColor = GREENC }
+      tag = nil, tagColor = GREENC }
+    local slots = #best > 0 and RG.DungeonPage.slotsToImprove(name, best) or 0
+    if slots > 0 then card.tag = slots .. (slots == 1 and " slot to improve" or " slots to improve") end
     if editing then
       card.edit = s.editTool == "move" and "move" or "hide"
       card.fn = function()
@@ -241,11 +243,16 @@ end
 local SOURCES = { "Quest", "Dungeon", "Rare mob", "Vendor", "Crafted", "Drop" }
 function P.guideChips(r)
   local s = S()
-  local list = { { "All sources", on = not s.src, fn = function() s.src = nil; toTop(); refresh() end } }
+  local list = { { "All sources", on = not s.src and not s.preRaid, fn = function() s.src, s.preRaid = nil, nil; toTop(); refresh() end } }
   for _, src in ipairs(SOURCES) do
-    list[#list + 1] = { src, on = s.src == src, fn = function() s.src = (s.src ~= src) and src or nil; toTop(); refresh() end }
+    list[#list + 1] = { src, on = s.src == src and not s.preRaid, fn = function() s.src = (s.src ~= src or s.preRaid) and src or nil; s.preRaid = nil; toTop(); refresh() end }
   end
-  list[#list + 1] = { "Slot by slot", on = s.bySlot, fn = function() s.bySlot = not s.bySlot; toTop(); refresh() end }
+  list[#list + 1] = { "Slot by slot", on = s.bySlot and not s.preRaid, fn = function() s.bySlot = not s.bySlot or s.preRaid or nil; s.preRaid = nil; toTop(); refresh() end }
+  -- (the last stretch and 60: dungeons and quests only, the best for each slot; Endgame.lua)
+  if level() >= 55 or s.preRaid then
+    list[#list + 1] = { "Pre-raid gear", on = s.preRaid, fn = function() s.preRaid = not s.preRaid or nil; if s.preRaid then s.src, s.bySlot = nil, nil end toTop(); refresh() end,
+      tip = "The best piece each slot can get from dungeons and quests, and where to get it." }
+  end
   RG.UIChips(r, list)
 end
 

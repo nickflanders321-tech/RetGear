@@ -9,11 +9,11 @@ end
 return {
   {
     name = "attune-panel",
-    about = "the Onyxia page opens on your next quest in the panel; the arrows step through the chain and Follow on the tracker switches to raid prep",
+    about = "the Onyxia chain on the Keys page opens on your next quest in the panel; the arrows step through the chain and Follow on the tracker switches to raid prep",
     race = "Orc", class = "WARRIOR", level = 57,
     run = function(T)
       T.Wd.state.done[98325] = true
-      T.RG.ShowTab("attune"); T.step(1)
+      T.RG.ShowKey("onyxia"); T.step(1)
       local f = T.W.G.WaypathFrame
       T.ok(f.show:IsShown(), "the panel shows")
       T.ok(panel(T):find("Warlord's Command", 1, true), "it opens on your next quest")

@@ -354,6 +354,7 @@ local function finish(open)
   -- the short tour, once, right after setup (not for "cards only"; /wp tour shows it again)
   if not RG.db.tourSeen and not (RG.CardsOnly and RG.CardsOnly()) and RG.ShowTour then
     RG.db.tourSeen = true
+    RG.tourDue = (GetTime and GetTime() or 0) + 3
     C_Timer.After(1.5, function() RG.ShowTour(1) end)
   end
   RG.Print("Setup saved. /wp setup runs it again; Settings has every switch.")

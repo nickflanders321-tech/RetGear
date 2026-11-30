@@ -104,6 +104,12 @@ local function mapName(m)
   local ok, info = pcall(C_Map.GetMapInfo, m)
   return ok and info and info.name or nil
 end
+-- the zone a spot is in. (The data puts what stands inside Blackrock Mountain, outside its instances, on the map of the
+-- whole continent: say the mountain.)
+local function spotZone(p)
+  if p[1] == 1415 and p[2] > 45 and p[2] < 53 and p[3] > 60 and p[3] < 68 then return "Blackrock Mountain" end
+  return mapName(p[1])
+end
 function DP.entrance(name) return RG.WAYPOINTS and RG.WAYPOINTS.dungeons and RG.WAYPOINTS.dungeons[name] end
 -- the arrow to a spot, and it stays: a second click doesn't switch it off (RG.ArrowTo would, being a toggle)
 local function go(wp)
@@ -881,7 +887,7 @@ local function stateWords(t)
 end
 local function place(p)
   if not p then return nil end
-  local zone = mapName(p[1])
+  local zone = spotZone(p)
   return (p[4] or "?") .. (zone and (", " .. zone) or "")
 end
 -- what it asks, from its objectives ("k" kill, "i" bring an item, "o" an object, "e" an event)
@@ -903,7 +909,11 @@ end
 local function nextStep(t)
   for _, st in ipairs(t.chain or {}) do
     local d = qd(st.id)
-    if st.state == "pickup" and d and d.s then return st, { d.s[1], d.s[2], d.s[3], d.s[4] } end
+    if st.state == "pickup" then
+      -- (a giver, or the item or object that starts it)
+      local wp = RG.PrepPickupWp(d)
+      if wp then return st, wp end
+    end
     if (st.state == "ready" or st.state == "have") and not st.target and d and d.e then return st, { d.e[1], d.e[2], d.e[3], d.e[4] } end
   end
 end
@@ -921,12 +931,12 @@ function DP.readyCheck(plan)
     elseif t.state == "after" then after[#after + 1] = t.name
     elseif t.state == "have" then
       local d = qd(t.id)
-      mine[#mine + 1] = { name = t.name, id = t.id, target = t.id, who = d and d.s and d.s[4] or nil, zone = d and d.s and mapName(d.s[1]) or nil }
+      mine[#mine + 1] = { name = t.name, id = t.id, target = t.id, who = d and d.s and d.s[4] or nil, zone = d and d.s and spotZone(d.s) or nil }
     else
       local st, wp = nextStep(t)
       if st and not seen[st.id] then
         seen[st.id] = true
-        local zone = mapName(wp[1]) or "Elsewhere"
+        local zone = spotZone(wp) or "Elsewhere"
         local stop = byZone[zone]
         if not stop then stop = { zone = zone, quests = {}, done = {}, wp = wp }; byZone[zone] = stop; stops[#stops + 1] = stop end
         stop.quests[#stop.quests + 1] = { name = st.name, id = st.id, who = wp[4], handIn = st.state ~= "pickup", opens = st.id ~= t.id and t.name or nil, target = t.id, wp = wp, zone = zone }
@@ -958,7 +968,15 @@ end
 DP.pickedStep = pickedStep
 local function stepWords(q)
   if q.handIn then return "Hand in to " .. tostring(q.who) end
-  return tostring(q.who) .. (q.opens and ("  \194\183  opens " .. q.opens) or "")
+  local how = RG.PrepStartHow(qd(q.id))
+  local from = tostring(q.who)
+  if how then from = (how.loot and ("Loot it from " .. how.who)) or (how.object and ("Click " .. how.item)) or from end
+  return from .. (q.opens and ("  \194\183  opens " .. q.opens) or "")
+end
+local function stepTip(q)
+  local how = not q.handIn and RG.PrepStartHow(qd(q.id))
+  local what = q.handIn and " to hand it in." or (how and (".\n" .. how.text)) or " to pick it up."
+  return "Click: the arrow to " .. tostring(q.who) .. what .. "\nThe arrow moves to the next one when you have."
 end
 
 -- the arrow to a line of the checklist, remembered so it can move on when you've done it
@@ -1009,12 +1027,26 @@ local function renderOverview(n)
   local stops, notes, others = DP.readyCheck(plan)
   local picked = pickedStep(stops, d.step)
   n = DP.header(n, "Before you go")
+  local green = { 0.56, 0.9, 0.6 }
+  -- the key it asks for, whether you have it, and the way to it (Journey > Keys)
+  local locked
+  for _, k in ipairs(RG.KeysFor and RG.KeysFor(d.name) or {}) do
+    local ks = RG.KeyState(k.id)
+    local enter = k.need == "enter"
+    if enter and not ks.have then locked = k end
+    local kid = k.id
+    if RG.RequestItem then RG.RequestItem(k.item) end
+    n = DP.line(n, { icon = itemIcon(k.item), iconDim = not ks.have, title = k.name,
+      sub = ks.have and "You have it" or ((enter and "One in the group needs it to get in" or ("Opens " .. k.opens)) .. "  \194\183  " .. ks.words),
+      subColor = ks.have and green or nil, right = ks.have and "" or ks.short, key = "key",
+      fn = function() RG.ShowKey(kid) end,
+      tip = k.name .. "\nOpens " .. k.opens .. ".\n\n" .. GOLD .. "Click:|r how to get it" })
+  end
   if plan.total == 0 then
-    n = DP.words(n, "No quests left to collect for " .. d.name .. ". You're ready to run it.", T().text)
+    n = DP.words(n, "No quests left to collect for " .. d.name .. "." .. (locked and "" or " You're ready to run it."), T().text)
   elseif #stops == 0 then
     n = DP.words(n, "Nothing to pick up or hand in right now.", T().text)
   end
-  local green = { 0.56, 0.9, 0.6 }
   local function doneLine(q)
     local id = q.id
     n = DP.line(n, { tick = true, title = q.name, titleColor = T().dim, sub = "In your log" .. (q.who and ("  \194\183  from " .. q.who) or ""),
@@ -1028,7 +1060,7 @@ local function renderOverview(n)
       n = DP.line(n, { tick = false, title = q.name, sub = stepWords(q), picked = on, key = "stop",
         right = on and "arrow" or nil, rightColor = T().title,
         fn = function() d.step = q.id; goStep(d.name, q); RG.RefreshUI() end,
-        tip = "Click: the arrow to " .. tostring(q.who) .. (q.handIn and " to hand it in." or " to pick it up.") .. "\nThe arrow moves to the next one when you have." })
+        tip = stepTip(q) })
     end
     for _, q in ipairs(stop.done) do doneLine(q) end
   end
@@ -1069,22 +1101,22 @@ end
 
 local function bestForYou(name)
   local out, seen = {}, {}
-  local function add(id, itemName, quality, note)
+  local function add(id, itemName, quality, note, at)
     if seen[id] then return end
     local plus = DP.upgrade(id)
     if plus then
       local later = DP.laterLevel(id)
       seen[id] = true
-      out[#out + 1] = { id = id, name = itemName, quality = quality, note = note .. (later and ("  \194\183  needs level " .. later) or ""), plus = plus, later = later }
+      out[#out + 1] = { id = id, name = itemName, quality = quality, note = note .. (later and ("  \194\183  needs level " .. later) or ""), plus = plus, later = later, at = at }
     end
   end
-  for _, boss in ipairs(RG.DungeonBosses and RG.DungeonBosses(name) or {}) do
-    for _, it in ipairs(boss.loot or {}) do add(it[1], it[2], it[3], boss.n .. (it[4] and ("  \194\183  " .. it[4] .. "%") or "")) end
+  for i, boss in ipairs(RG.DungeonBosses and RG.DungeonBosses(name) or {}) do
+    for _, it in ipairs(boss.loot or {}) do add(it[1], it[2], it[3], boss.n .. (it[4] and ("  \194\183  " .. it[4] .. "%") or ""), { boss = i }) end
   end
   for _, it in ipairs(RG.DungeonOtherDrops and RG.DungeonOtherDrops(name) or {}) do add(it[1], it[2], it[3], it[5] or "Drops inside") end
   local plan = RG.PrepPlan(name)
   for _, t in ipairs(plan.quests) do
-    for _, it in ipairs(RG.DungeonRewards and RG.DungeonRewards(t.id) or {}) do add(it[1], it[2], it[3], "Quest: " .. t.name) end
+    for _, it in ipairs(RG.DungeonRewards and RG.DungeonRewards(t.id) or {}) do add(it[1], it[2], it[3], "Quest: " .. t.name, { quest = t.id }) end
   end
   -- what you can put on now comes before what waits for a level
   table.sort(out, function(a, b)
@@ -1095,6 +1127,19 @@ local function bestForYou(name)
   return out
 end
 DP.bestForYou = bestForYou
+-- How many of your equipment slots something here is clearly better for, with what you could put on now: by a twentieth
+-- of what you wear there at least. (Counting every item that scores a point more makes every dungeon look the same.)
+function DP.slotsToImprove(name, best)
+  local seen, n = {}, 0
+  for _, e in ipairs(best or bestForYou(name)) do
+    local f = not e.later and DP.itemFacts(e.id)
+    if f then
+      local ok, delta, slot, _, old = pcall(RG.Compare, f.link)
+      if ok and delta and slot and not seen[slot] and delta >= max(5, 0.05 * (old or 0)) then seen[slot] = true; n = n + 1 end
+    end
+  end
+  return n
+end
 
 local function paneOverview(frame)
   local d = DP.state()
@@ -1133,6 +1178,16 @@ local function paneQuest(frame)
   P.text("Level " .. tostring(t.level or "?") .. "  \194\183  " .. stateWords(t) .. (short and ("  \194\183  needs level " .. q.r) or ""), { size = 11.5, color = T().dim })
   local obj = objective(q)
   if obj then P.label("Objective"); P.text(obj, { size = 12 }) end
+  -- (no giver: the item or object that starts it, and the way there when it can be gone and got)
+  local how = RG.PrepStartHow(q)
+  if how then
+    P.label("Starts")
+    local wp = RG.PrepPickupWp(q)
+    if wp then
+      P.line(place({ wp[1], wp[2], wp[3], how.who }), "arrow", function() go(wp) end, "Click: the arrow to " .. tostring(how.who) .. ".")
+    end
+    P.text(how.text, { size = 12 })
+  end
   for _, e in ipairs({ { "Starts", q and q.s }, { "Hand in", q and q.e } }) do
     local p = e[2]
     if p then

@@ -1,12 +1,20 @@
 # Changelog
 
 ## Unreleased
+- **Level 60.** At 60 the Route tab becomes the Level 60 page: the dungeon keys you're missing, the dungeons that can improve the most of your slots, and the way to your pre-raid gear. The leveling route and its zones are still one click away. The on-screen tracker is unchanged.
+- **Keys.** Journey > Keys (it was Onyxia) lists the keys dungeons need (Crescent Key, Skeleton Key, Seal of Ascension, Shadowforge Key, Key to the City, The Scarlet Key), whether you have each, and its quests in order with advice, or who drops it. The Onyxia attunement is on the same page. A dungeon's page says which key it needs and whether you have it.
+- **Pre-raid gear.** A new Gear guide filter: for each slot, the best piece you can get from a dungeon or a quest, where it comes from, and the dungeons that hold the most of your best pieces.
+- **Dungeon maps floor by floor.** Blackrock Depths, Lower Blackrock Spire, Upper Blackrock Spire, Scholomance and the Sunken Temple now have maps, one drawing a floor where they lie over each other.
+- **Search knows the short names** (UBRS, LBRS, BRD, Scholo, Strat, DM, ZF and the rest), finds keys, and finds quests that start from an item.
+- **First login, one thing at a time:** setup, then its tour, then any card gift and upgrade pop-ups.
+- **Fixed: quests that start from an item or object** (Blackhand's Command) showed nothing on the dungeon page. It now says where it comes from and points the arrow there.
+- **Fixed: "Do The Great Outdoors (around level 5)"** stayed in the reminders at 60.
 - **Dungeon upgrades: every drop is weighed.** The green numbers, Upgrades for me and the best-upgrade lines compare each boss drop and quest reward you can wear with what you have on, not only the gear list's few picks. Items with a use or a chance on hit, which a score can't weigh, are listed under Upgrades for me too, with that line. Items for other classes are left out, and ones that need a higher level say so.
 - **Tier sets: find every piece.** Each piece says its raid or dungeon, boss and Classic drop chance. Open one for every boss that drops it and, for a token piece, who takes the token, the reputation it needs and each thing to bring, counted from your bags, with buttons to guide you there. Where to go groups what you still need by raid and dungeon, the most first. The where-to-get-it window lists a raid piece once, with the hand-in.
 - **Every dungeon has its own page.** Click a dungeon's card. Overview lists what to pick up and hand in before the run, a line a quest under its zone, beside the best things it has for you: click a line for the arrow, and taking the quest ticks it and moves the arrow to the next. Guide me to the entrance points the arrow to the door. Arrows beside the name, or the name itself, switch to another dungeon.
 - **Bosses and loot.** Each dungeon's bosses in the order you meet them, with their faces and drops; a green number says how much better a drop is than what you wear, and Upgrades for me shows only those. Drop chances are Classic's where known (WoW Forever's may differ). Quests show their reward items. Where something isn't known yet, the page says so.
-- **Dungeon maps.** 21 Classic dungeons have a map of our own, with each boss's face where they stand, numbered in order, and the spots your quests send you. It shows the shape of the place, not its walls. Newer WoW Forever dungeons, and the Classic ones whose floors lie over each other, have none.
-- **Dungeon cards say what's waiting:** quests still to collect, the best upgrade for you there and how many there are.
+- **Dungeon maps.** Classic dungeons have a map of our own, with each boss's face where they stand, numbered in order, and the spots your quests send you. It shows the shape of the place, not its walls. Newer WoW Forever dungeons have none.
+- **Dungeon cards say what's waiting:** quests still to collect, the best upgrade for you there and how many of your slots it can clearly improve.
 - **Search finds bosses and where loot drops**, with the item's or boss's picture, and takes you to the boss.
 - **Fixed: blank pictures.** Alcaz Prison, Blackmaw Hold, The Drowned City and The Shaper's Terrace get paintings of their own (the game keeps their loading screens locked for now); cards showing the newest loading screens no longer have an empty strip along the bottom; and two missing icons are replaced.
 - **Fixed: a Super Jumbo pack that paid out the Prismatic meter broke the pack screen.** It holds 13 cards, one more than the screen had room for.

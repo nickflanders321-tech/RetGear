@@ -85,6 +85,7 @@ PlayLog.lua
 PlayShare.lua
 DungeonPrep.lua
 Attunement.lua
+Keys.lua
 Extras.lua
 Movers.lua
 Auction.lua
@@ -188,6 +189,7 @@ UIPages.lua
 DungeonPage.lua
 DungeonData.lua
 DungeonLoot.lua
+Endgame.lua
 DungeonMapData.lua
 DungeonMap.lua
 GearPlus.lua

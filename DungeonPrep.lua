@@ -27,6 +27,23 @@ local function pickupWp(d)
     return { p[1], p[2], p[3], (d.si[3] and d.si[3][1]) or d.si[2] }
   end
 end
+-- (for the dungeon page: the same place, and how a quest with no giver begins)
+RG.PrepPickupWp = pickupWp
+-- A quest that begins from an item or an object, in words: { sure = it can be gone and got, who, item, text }
+function RG.PrepStartHow(d)
+  local si = d and not d.s and d.si
+  if not (si and si[2]) then return nil end
+  local p = si[4] and si[4][1]
+  local from = si[3] and si[3][1]
+  if si[1] == "i" and si[3] and p and si[3][p[4]] then from = si[3][p[4]] end
+  local sure = si[5] == 1 and p ~= nil
+  local text
+  if si[1] == "o" then text = "Click " .. si[2] .. " to start it."
+  elseif si[1] == "n" then text = si[2] .. " appears and gives it."
+  elseif from then text = (sure and ("Kill " .. from .. " and loot ") or (from .. " may drop ")) .. si[2] .. (sure and ": it starts this quest." or ", which starts it.")
+  else text = (sure and "Pick up " or "It starts from ") .. si[2] .. (sure and ": it starts this quest." or ".") end
+  return { sure = sure, who = from or si[2], item = si[2], object = si[1] == "o", loot = si[1] == "i" and from ~= nil, text = text }
+end
 
 -- The hand-written dungeon lists (Routes/Horde.lua, Routes/Alliance.lua) name their quests: give each its quest ID from
 -- the quest data, so the plan can follow it (Lost Thunderbrew Recipe, Disharmony of Fire...). Of several quests with

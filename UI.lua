@@ -91,7 +91,7 @@ local GROUPS, PARENT = {}, {}
 for _, sec in ipairs(SECTIONS) do GROUPS[sec.key] = sec.tabs; for _, t in ipairs(sec.tabs) do PARENT[t] = sec.key end end
 -- old section names still work (/wp money, minimap menu entries...)
 local ALIAS = { money = "economy", spec2 = "equip", group = "journey" }
-local SUBLABEL = { route = "Route", dungeons = "Dungeon quests", plan = "Quest plan", flights = "Flight paths", attune = "Onyxia", guide = "Gear guide", gear = "What I wear", raid = "Raid & tier", spec = "2nd spec",
+local SUBLABEL = { route = "Route", dungeons = "Dungeon quests", plan = "Quest plan", flights = "Flight paths", attune = "Keys", guide = "Gear guide", gear = "What I wear", raid = "Raid & tier", spec = "2nd spec",
   heal = "2nd spec gear", prof = "Professions", fish = "Fishing & cooking", camp = "Camping", ah = "Sell & prices", gold = "Gold tips", mail = "Bank alt",
   cards = "Cards", settings = "Settings" }
 local function parentOf(tab) return PARENT[tab] or tab end
@@ -544,6 +544,11 @@ local function fillGuideItem(r, g, lvl)
 end
 
 local function renderGuide()
+  -- Pre-raid gear (Endgame.lua): the filters, then the best of dungeons and quests for each slot
+  if state.preRaid and RG.Pages and RG.Pages.preRaid then
+    RG.Pages.guideChips(getRow(1))
+    return RG.Pages.preRaid(1)
+  end
   local list = guideRows()
   local lvl = UnitLevel("player")
   if #list == 0 then list = { { header = "Nothing near your level · untick Near my level" } } end
@@ -1399,8 +1404,11 @@ local function renderRoute()
   local lvl = UnitLevel("player")
   local mining = RG.Skill("Mining") or 0
   local n = 0
+  -- (at 60 this is the level 60 page, until the zones are asked for: Endgame.lua)
+  local home = RG.EndgameHome and RG.EndgameHome() or false
+  state.homeShown = home
   if (state.search or "") == "" then n = nowRow(n) end
-  if RG.Pages then n = RG.Pages.route(n) end
+  if RG.Pages and not home then n = RG.Pages.route(n) end
   -- reminders (bags, hearth, trainer, repairs...): they left the tracker and live here now
   state.scRem = nil
   if (state.search or "") == "" and RG.Reminders then
@@ -1423,6 +1431,13 @@ local function renderRoute()
         if rr[4] and RG.ArrowTo then local wp = rr[4]; getRow(n).onClick = function() if rr[2] then rr[2]() end; RG.ArrowTo(wp) end end
       end
     end
+  end
+  if home then state.scZone = nil; return RG.Pages.home(n) end
+  if lvl >= 60 and (state.search or "") == "" and RG.Pages and RG.Pages.home then
+    n = n + 1
+    local r = getRow(n)
+    setStep(r, "", GOLD .. "Back to the level 60 page|r", false, function() state.fullRoute = nil; scroll:SetVerticalScroll(0); RG.RefreshUI() end)
+    r.iconBorder:Hide(); r.icon:Hide(); r.tip = nil
   end
   -- the step-by-step route switched off (an old setting): the zones for your level still show
   local routeOn = RG.Opt("routeGuide")
@@ -2342,30 +2357,55 @@ local function renderDungeons()
   return RG.Pages and RG.Pages.dungeons(0, RG.PrepDungeon()) or 0
 end
 
-local function renderAttune()
-  local n = 0
-  if not RG.AttunementPlan then return n end
-  local pl = RG.AttunementPlan()
-  -- (coming to the page opens it on your next quest; a click or the panel's arrows move from there)
-  if state.searchFor ~= "attune" then state.attSel = nil end
-  state.attPlan = pl
+-- Journey > Keys: a line for each dungeon key and for the Onyxia attunement; the one picked opens under its line
+local function keyRow(n, sel, id, item, name, sub, short, have)
+  n = n + 1
+  local r = getRow(n)
+  if RG.RequestItem then RG.RequestItem(item) end
+  setItem(r, item, nil, name, sub, "", (have and GREEN or GREY) .. short .. "|r", sel == id and "gold" or (have and "green" or nil), nil, true)
+  r.onClick = function() state.keySel, state.keyPicked, state.attSel, state.keyReveal = id, id, nil, true; RG.RefreshUI() end
+  r.tip = GOLD .. "Click:|r how to get it"
+  return n
+end
+-- the keys your level can still use first, then the Onyxia attunement, then the ones you've outgrown
+local function keyOrder()
+  local lvl, out, old = UnitLevel("player") or 1, {}, {}
+  for _, k in ipairs(RG.KEYS or {}) do
+    local list = lvl > k.to and old or out
+    list[#list + 1] = k.id
+  end
+  out[#out + 1] = "onyxia"
+  for _, id in ipairs(old) do out[#out + 1] = id end
+  return out
+end
+-- Journey > Keys, on a key ("onyxia": the attunement)
+function RG.ShowKey(id)
+  state.keyWant, state.keyPicked = id, id
+  RG.ShowTab("attune")
+end
+-- a key that drops: who has it, and the way to that boss
+local function openKeyDrop(k)
+  local d = k.drop
+  local at
+  for i, b in ipairs(RG.DungeonBosses and RG.DungeonBosses(d.dungeon) or {}) do if b.n == d.boss then at = i end end
+  RG.ShowDungeon(d.dungeon, at and "bosses" or "over", at and { boss = at } or nil)
+end
+
+-- a chain's quests under its line (the Onyxia attunement's, or a key's)
+local function chainRows(n, pl, sel, key, attuned)
   local picked = state.attSel or (pl.next and pl.next.id)
-  n = n + 1
-  setHeader(getRow(n), pl.name .. "  ·  " .. pl.doneN .. " of " .. pl.total .. " quests done" .. (pl.complete and "  ·  attuned" or ""))
-  n = n + 1
-  setBar(getRow(n), pl.complete and "Attuned: Onyxia's Lair is open to you" or "The Drakefire Amulet", pl.doneN, pl.total, T.gold, pl.doneN .. " / " .. pl.total)
-  if RG.AttunementItemInBags and RG.AttunementItemInBags() then
+  if not key and attuned then
     n = n + 1
-    setStep(getRow(n), "", GREEN .. "You have the Drakefire Amulet: Onyxia's Lair is open to you.|r", true, nil)
+    setStep(getRow(n), "", GREEN .. "Attuned: Onyxia's Lair is open to you.|r", true, nil)
   end
   local nx = pl.next
-  if nx and nx.wp and not state.showOn then   -- (the panel shows your next quest when there's room for it)
+  if nx and not state.showOn then   -- (the panel shows your next quest when there's room for it)
     n = n + 1
     local r = getRow(n)
     setItem(r, nil, nil, GOLD .. "Next: " .. nx.name .. "|r", nx.text, "", "", "gold")
     r.icon:SetTexture(136058)
-    r.onClick = function() RG.PinWaypoint(nx.wp) end
-    r.tip = "Point the arrow at " .. tostring(nx.wp[4]) .. "."
+    r.onClick = nx.wp and function() RG.PinWaypoint(nx.wp) end or nil
+    r.tip = nx.wp and ("Point the arrow at " .. tostring(nx.wp[4]) .. ".") or nil
   end
   -- The whole chain at a glance (as a quest-chain journal shows it): one numbered line per quest, its state in its
   -- colour (done green and ticked, in your log gold, still to do white, later trips dimmed), and the advice only where
@@ -2383,7 +2423,8 @@ local function renderAttune()
   for _, st in ipairs(pl.stages) do
     local left = 0
     for _, s in ipairs(st.steps) do if s.state ~= "done" then left = left + 1 end end
-    local open = state.attuneOpen[st.n]
+    local at = sel .. ":" .. st.n
+    local open = state.attuneOpen[at]
     if left == 0 and not open then
       -- a finished trip: one line
       local first, last = num + 1, num + #st.steps
@@ -2391,16 +2432,14 @@ local function renderAttune()
       n = n + 1
       local r = getRow(n)
       setStep(r, first == last and tostring(first) or (first .. "-" .. last), st.title, true, nil, "every quest of this trip")
-      local sn = st.n
-      r.onClick = function() state.attuneOpen[sn] = true; RG.RefreshUI() end
+      r.onClick = function() state.attuneOpen[at] = true; RG.RefreshUI() end
       r.tip = GREEN .. st.title .. "|r\n" .. st.where .. "\n\n" .. GOLD .. "Click:|r show its quests"
     else
       local here = st.n == curStage
       n = n + 1
       setHeader(getRow(n), (here and (GOLD .. "You are here  ·  |r") or "") .. st.title .. (left == 0 and ("  ·  " .. GREEN .. "done|r") or ""))
       if open and left == 0 then
-        local sn = st.n
-        getRow(n).onClick = function() state.attuneOpen[sn] = nil; RG.RefreshUI() end
+        getRow(n).onClick = function() state.attuneOpen[at] = nil; RG.RefreshUI() end
       end
       for _, s in ipairs(st.steps) do
         num = num + 1
@@ -2436,9 +2475,59 @@ local function renderAttune()
       end
     end
   end
+  return n
+end
+
+local function renderAttune()
+  local n = 0
+  if not RG.AttunementPlan then return n end
+  local onyxia = RG.AttunementPlan()
+  -- (coming to the page opens the key asked for; from raid prep the Onyxia chain; else the one you last picked, else
+  -- the next one you need. And it opens on your next quest: a click or the panel's arrows move from there)
+  if state.searchFor ~= "attune" then
+    state.attSel, state.keyReveal = nil, true
+    state.keySel = (RG.TrackerView and RG.TrackerView() == "raid" and "onyxia") or state.keyPicked or (RG.NextKey and RG.NextKey()) or "onyxia"
+  end
+  if state.keyWant then state.keySel, state.attSel, state.keyReveal, state.keyWant = state.keyWant, nil, true, nil end
+  local sel = state.keySel or "onyxia"
+  local key = sel ~= "onyxia" and RG.Key and RG.Key(sel) or nil
+  if not key then sel = "onyxia"; state.keySel = sel end
+  local ks = key and RG.KeyState(sel)
+  local pl = onyxia
+  if key then pl = RG.KeyPlan(sel) end
+  state.attPlan = pl
+  n = n + 1; setHeader(getRow(n), "Your keys")
+  local attuned = onyxia.complete or (RG.AttunementItemInBags and RG.AttunementItemInBags()) or false
+  local detail = function(m)
+    if key and (not pl or (ks.have and not pl.complete)) then
+      -- (a key that drops: who has it. One with quests that you already carry: they're behind you)
+      m = m + 1
+      local r = getRow(m)
+      local text = ks.have and (GREEN .. "You have it. It opens " .. key.opens .. ".|r") or key.drop.text
+      local open = key.drop and function() openKeyDrop(key) end or nil
+      setStep(r, "", text, ks.have, open)
+      r.tip = open and (GOLD .. "Click:|r open " .. key.drop.dungeon) or nil
+      return m
+    end
+    return chainRows(m, pl, sel, key, attuned)
+  end
+  for _, id in ipairs(keyOrder()) do
+    if id == "onyxia" then
+      n = keyRow(n, sel, id, 16309, "Drakefire Amulet", "Raid: Onyxia's Lair", attuned and "Have it" or (onyxia.doneN .. " of " .. onyxia.total .. " quests"), attuned)
+    else
+      local k, st = RG.Key(id), RG.KeyState(id)
+      n = keyRow(n, sel, id, k.item, k.name, (k.need == "enter" and "Opens " or "Shortcut: ") .. k.short,
+        st.have and "Have it" or (st.total and (st.doneN .. " of " .. st.total .. " quests") or "Drops"), st.have)
+    end
+    if id == sel then
+      -- (just picked: its line is brought into view, so what it opens isn't left below the fold)
+      if state.keyReveal then state.reveal, state.keyReveal = n, nil end
+      n = detail(n)
+    end
+  end
   n = n + 1
   local r = getRow(n)
-  setStep(r, "", GREY .. "Sources: " .. pl.sources .. ".|r", false, nil)
+  setStep(r, "", GREY .. "Sources: " .. (pl and pl.sources or RG.KEY_SOURCES) .. ".|r", false, nil)
   r.iconBorder:Hide(); r.icon:Hide(); r.tip = nil
   return n
 end
@@ -3698,7 +3787,7 @@ local TITLES = {
   camp  = { "Camping", "Campfire buffs, what to place, and the camp steps along your route" },
   plan = { "Quest plan", "The best order for the quests in your log, with what each one needs" },
   dungeons = { "Dungeon quests", "Collect a dungeon's quests, and the quests that lead to them, before you run it" },
-  attune = { "Onyxia attunement", "The Drakefire Amulet chain for your faction, grouped into the fewest trips" },
+  attune = { "Keys and attunements", "The keys dungeons need, which you have, and the way to each; and the Onyxia attunement" },
   flights = { "Flight paths", "Every flight master for your faction: click one and Waypath+ guides you there" },
   fish  = { "Fishing & cooking", "Where to fish for your skill, ranks, gear, and fish that level your Cooking" },
   mail  = { "Bank alt", "Quest items to buy and mail instead of farming" },
@@ -3708,6 +3797,11 @@ local TITLES = {
   heal  = { "2nd spec gear", "Gear to start collecting for your 2nd spec, and where to find it" },
   raid  = { "Raid & tier", "Your best raid upgrades, every tier set and the way to each piece" },
 }
+-- a sub-tab's name on its button (the Route tab is the level 60 page at 60)
+local function subName(sub)
+  if sub == "route" and (UnitLevel("player") or 1) >= 60 then return "Level 60" end
+  return SUBLABEL[sub] or sub
+end
 local FOOTERS = {
   route = "Click a zone to open its tasks  ·  steps tick themselves  ·  Shift-click to skip one  ·  finished steps are hidden",
   guide = "Click an item to see where it drops or which quest gives it  ·  Shift-click to link  ·  Ctrl-click to preview",
@@ -3718,7 +3812,7 @@ local FOOTERS = {
   gold  = "Updated weekly from the newest Forever gold guides  ·  /wp profit lists what to keep for the AH",
   plan = "Click a stop for the arrow  ·  right-click skips it for 10 minutes  ·  /wp next  ·  /wp goto adds a goal",
   dungeons = "Click a dungeon to open its page  ·  Edit cards hides dungeons or puts them in your order",
-  attune = "Click a quest to read it  ·  right-click for the arrow  ·  ticked quests are done",
+  attune = "Click a key for how to get it  ·  click a quest to read it  ·  right-click for the arrow",
   flights = "Click a flight path for the arrow  ·  fly there once to learn it  ·  /wp fp points at the nearest one you haven't learned",
   fish  = "Open your Cooking window once so Waypath+ knows your recipes  ·  /wp fishmode: immersive fishing on/off  ·  /wp fishkeep: keep another add-on's meter visible",
   camp  = "One camp object per hour  ·  camp buffs don't stack with the matching class buff  ·  /wp camp",
@@ -4180,8 +4274,10 @@ function RG.RefreshUINow()
   end
   -- the header: the section's name in gold, the page's line under it
   local secName = state.tab == "settings" and "Settings" or SECLABEL[parentOf(state.tab)] or TITLES[state.tab][1]
-  sectionTitle:SetText(secName:upper()); frame.sectionSub:SetText(TITLES[state.tab][2])
-  frame.banner.title:SetText((state.tab == "settings" and "Settings" or TITLES[state.tab][1]))
+  local pageTitle = TITLES[state.tab]
+  if state.tab == "route" and state.homeShown then pageTitle = { "Level 60", "Keys to collect, dungeons worth running and gear to get" } end
+  sectionTitle:SetText(secName:upper()); frame.sectionSub:SetText(pageTitle[2])
+  frame.banner.title:SetText((state.tab == "settings" and "Settings" or pageTitle[1]))
   do
     local sec = state.tab == "settings" and "settings" or parentOf(state.tab)
     local c = BANNER_TINT[sec] or BANNER_TINT.settings
@@ -4195,9 +4291,10 @@ function RG.RefreshUINow()
     frame.gsearch:ClearAllPoints(); frame.gsearch:SetPoint("TOPLEFT", frame, "TOPLEFT", x, -14)
     frame.gsearch:SetWidth(math.max(160, math.min(470, fw - x - 50)))
   end
-  footer:SetText((RG.DungeonPage and RG.DungeonPage.isOpen() and RG.DungeonPage.footer()) or FOOTERS[state.tab])
-  frame.near:SetShown(state.tab == "guide")
-  if frame.onlyUp then frame.onlyUp:SetShown(state.tab == "guide") end
+  footer:SetText((RG.DungeonPage and RG.DungeonPage.isOpen() and RG.DungeonPage.footer())
+    or (state.tab == "route" and state.homeShown and "Click a key for how to get it  \194\183  click a dungeon for its page") or FOOTERS[state.tab])
+  frame.near:SetShown(state.tab == "guide" and not state.preRaid)
+  if frame.onlyUp then frame.onlyUp:SetShown(state.tab == "guide" and not state.preRaid) end
   frame.near:SetChecked(state.near); frame.onlyUp:SetChecked(state.onlyUp)
   if state.searchFor ~= state.tab then
     state.edit = nil
@@ -4205,7 +4302,7 @@ function RG.RefreshUINow()
     if frame.search then frame.search:SetText("") end
   end
   if frame.search then
-    frame.search:SetShown(state.tab == "settings" or state.tab == "route" or state.tab == "flights")
+    frame.search:SetShown(state.tab == "settings" or (state.tab == "route" and not state.homeShown) or state.tab == "flights")
     frame.search.hint:SetText(state.tab == "route" and "Search the route" or (state.tab == "flights" and "Search flight paths" or "Search settings"))
   end
   for _, b in ipairs(frame.hdr or {}) do
@@ -4223,6 +4320,15 @@ function RG.RefreshUINow()
     y = y + (r.h or ROW_H()) + GAP
   end
   content:SetHeight(math.max(1, y))
+  -- a row a page asked to have in view: to the top when it, and what follows it, would sit low or out of sight
+  if state.reveal and state.reveal <= n then
+    local top = 0
+    for i = 1, state.reveal - 1 do top = top + (rows[i].h or ROW_H()) + GAP end
+    local view = scroll:GetHeight() or 0
+    local now = scroll:GetVerticalScroll() or 0
+    if top < now or top - now > view * 0.5 then scroll:SetVerticalScroll(math.max(0, math.min(top - 2, y - view))) else scroll:SetVerticalScroll(math.min(now, math.max(0, y - view))) end
+  end
+  state.reveal = nil
   -- this section's pages as tabs under the header: boxed, the open one in gold
   for _, b in pairs(frame.subBtns) do b:Hide() end
   local subs = GROUPS[parentOf(state.tab)]
@@ -4242,7 +4348,7 @@ function RG.RefreshUINow()
       total = -gap
       for _, sub in ipairs(shown) do
         local b = frame.subBtns[sub]
-        font(b.text, FONT_HEAD, size); b.text:SetWidth(0); b.text:SetText((SUBLABEL[sub] or sub):upper())
+        font(b.text, FONT_HEAD, size); b.text:SetWidth(0); b.text:SetText(subName(sub):upper())
         total = total + b.text:GetStringWidth() + pad + gap
       end
       if total <= avail then break end
@@ -4761,6 +4867,24 @@ local function remLines()
 end
 SHOWCASE.route = function()
   local spec = { label2 = "Reminders", count2 = (state.scRem and #state.scRem > 0) and tostring(#state.scRem) or "", lines2 = remLines() }
+  if state.homeShown then
+    local h = state.scHome or {}
+    local keys = h.keys or {}
+    spec.icon, spec.title = 133016, "LEVEL 60"
+    spec.sub = #keys == 0 and "You have every dungeon key" or (#keys .. (#keys == 1 and " dungeon key" or " dungeon keys") .. " still to collect")
+    local lines = {}
+    if keys[1] then
+      local id = keys[1].k.id
+      lines[#lines + 1] = { text = "Get the " .. keys[1].k.name:gsub("^The ", "") .. ": it opens " .. keys[1].k.short, dot = "ring", fn = function() RG.ShowKey(id) end }
+    end
+    if h.top then
+      local name = h.top.name
+      lines[#lines + 1] = { text = "Run " .. name .. ": " .. h.top.slots .. (h.top.slots == 1 and " slot" or " slots") .. " to improve", dot = "ring", fn = function() RG.ShowDungeon(name) end }
+    end
+    lines[#lines + 1] = { text = "See your pre-raid gear, slot by slot", dot = "ring", fn = function() RG.ShowPreRaid() end }
+    spec.label, spec.lines = "Next up", lines
+    return spec
+  end
   local e = state.scZone
   if not e then
     spec.icon, spec.title, spec.sub = 134269, "YOUR ROUTE", "Nothing left at your level right now: your next zones are under Coming up."
@@ -4788,6 +4912,14 @@ SHOWCASE.route = function()
 end
 ACTIONS.route = function()
   local obj = RG.Objective and RG.Objective()
+  if state.homeShown then
+    return {
+      { "Follow the arrow", function() if obj and obj.wp and RG.Follow then RG.Follow(obj.wp) end end, "Put the current step on your map and point the arrow at it.", off = not (obj and obj.wp) },
+      { "Keys", function() RG.ShowTab("attune") end, "The keys dungeons need, and the Onyxia attunement." },
+      { "Pre-raid gear", function() RG.ShowPreRaid() end, "The best piece each slot can get from dungeons and quests." },
+      { "Report step", function() if RG.ReportStep then RG.ReportStep() end end, "Copy what you are on (step, quests, position) to paste into a bug report." },
+    }
+  end
   return {
     { "Follow the arrow", function() if obj and obj.wp and RG.Follow then RG.Follow(obj.wp) end end, "Put the current step on your map and point the arrow at it.", off = not (obj and obj.wp) },
     { "Skip step", function() if RG.SkipCurrentStep then RG.SkipCurrentStep(); RG.RefreshUI() end end, "Skip the current step. /wp undo brings it back.", off = not obj },
@@ -4798,6 +4930,7 @@ end
 
 local function bestNow() local b = state.scBest; return b and b[1] end
 local function sourceOf(g, d)
+  if g.go then return g.go() end
   if RG.ShowItemSource then RG.ShowItemSource(g, d and d > 0.5 and { note = GREEN .. string.format("+%.0f", d) .. "|r" .. GREY .. " over what you wear|r" } or nil) end
 end
 local function linkInChat(link)
@@ -4869,17 +5002,31 @@ local function attPicked()
   for i, e in ipairs(all) do if e.s.id == want then return e, i, all end end
   return all[#all], #all, all
 end
+-- (a key that drops has no chain: the panel says who has it)
+local function dropKey()
+  local k = state.keySel and RG.Key and RG.Key(state.keySel)
+  return k and k.drop and k or nil
+end
 SHOWCASE.attune = function()
+  local k = dropKey()
+  if k then
+    local ks = RG.KeyState(k.id)
+    return { icon = itemIcon(k.item), title = k.name, titleFont = "body", sub = ks.words,
+      badge = { text = "Dungeon key", color = { 0.62, 0.8, 1 } }, label = "How to get it",
+      lines = { { text = k.drop.text }, { text = GOLD .. "Open " .. k.drop.dungeon .. "|r", fn = function() openKeyDrop(k) end, tip = "Click: open the dungeon's page" } },
+      label2 = "Opens", count2 = "", lines2 = { { text = k.opens:sub(1, 1):upper() .. k.opens:sub(2) } } }
+  end
   local e, at, all = attPicked()
   if not e then return nil end
   local q = e.s
-  local function go(i) local o = all[i]; return o and function() state.attSel = o.s.id; state.attuneOpen[o.stage.n] = true; RG.RefreshUI() end or nil end
-  local inDungeon = e.stage.where:find("Blackrock", 1, true)
+  local sel = state.keySel or "onyxia"
+  local function go(i) local o = all[i]; return o and function() state.attSel = o.s.id; state.attuneOpen[sel .. ":" .. o.stage.n] = true; RG.RefreshUI() end or nil end
+  local inDungeon = e.stage.where:find("Blackrock", 1, true) or e.stage.where:find("Spire", 1, true)
   local spec = { icon = q.state == "done" and "Interface\\Buttons\\UI-CheckBox-Check" or (q.state == "have" and "Interface\\GossipFrame\\ActiveQuestIcon" or "Interface\\GossipFrame\\AvailableQuestIcon"),
     flat = true, title = q.name, titleFont = "body",
     sub = (q.state == "done" and "Done" or (q.state == "have" and "In your log" or (q.isNext and "Your next quest" or "Later in the chain"))) .. (q.level and ("  ·  level " .. q.level) or ""),
     nav = { label = at .. " of " .. #all, prev = go(at - 1), next = go(at + 1) },
-    badge = inDungeon and { text = "Dungeon chain step", color = { 0.62, 0.8, 1 } } or { text = "Attunement", color = { 0.82, 0.68, 1 } } }
+    badge = inDungeon and { text = "Dungeon chain step", color = { 0.62, 0.8, 1 } } or { text = sel == "onyxia" and "Attunement" or "Key quest", color = { 0.82, 0.68, 1 } } }
   local lines = { { text = q.text } }
   local function place(label, p)
     if not p then return end
@@ -4894,14 +5041,24 @@ SHOWCASE.attune = function()
   return spec
 end
 ACTIONS.attune = function()
+  local k = dropKey()
+  if k then
+    return { { "Open " .. k.drop.dungeon, function() openKeyDrop(k) end, k.drop.text } }
+  end
   local e = attPicked()
   if not e then return nil end
   local q = e.s
   local wp = q.wp
   local list = {
     { "Point the arrow", function() if wp then RG.PinWaypoint(wp) end end, wp and ("To " .. tostring(wp[4]) .. ".") or "No place known for this quest.", off = not wp },
-    { "Follow on the tracker", function() if RG.SetTrackerView then RG.SetTrackerView("raid"); RG.RefreshUI() end end, "The tracker's raid prep view walks you through the chain, and the arrow follows your next quest." },
   }
+  local key = state.keySel and RG.Key and RG.Key(state.keySel)
+  if key then
+    -- (the dungeon the key is for; the tracker's raid prep view is the Onyxia chain only)
+    list[#list + 1] = { "Open " .. key.dungeons[1], function() RG.ShowDungeon(key.dungeons[1]) end, "The dungeon this key is for." }
+  else
+    list[#list + 1] = { "Follow on the tracker", function() if RG.SetTrackerView then RG.SetTrackerView("raid"); RG.RefreshUI() end end, "The tracker's raid prep view walks you through the chain, and the arrow follows your next quest." }
+  end
   if q.state == "have" and RG.ShareQuest and IsInGroup and IsInGroup() then
     list[#list + 1] = { "Share with party", function() RG.ShareQuest(q.id) end, "Offer this quest to your party." }
   end

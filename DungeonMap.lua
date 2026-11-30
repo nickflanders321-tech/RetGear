@@ -12,16 +12,26 @@ local function sz(n) return K().sz(n) end
 local MEDIA = "Interface\\AddOns\\Waypath\\Media\\"
 local RATIO, TEXTURE_PART = 328 / 512, 328 / 512     -- the drawing's shape, and how much of its texture it fills
 
---- the dungeon's map, or nil
-function RG.DungeonMap(name)
-  return RG.DUNGEON_MAPS and RG.DUNGEON_MAPS[name] or nil
+--- the dungeon's drawings, the top floor first (most dungeons have one), or nil
+function RG.DungeonFloors(name)
+  local m = RG.DUNGEON_MAPS and RG.DUNGEON_MAPS[name]
+  if not m then return nil end
+  return m.floors or { m }
 end
---- where a boss stands on it (parts of its width and height), or nil
+--- the dungeon's map (a floor of it), or nil
+function RG.DungeonMap(name, floorN)
+  local floors = RG.DungeonFloors(name)
+  return floors and (floors[floorN or 1] or floors[1]) or nil
+end
+--- where a boss stands (parts of the drawing's width and height) and on which floor, or nil
 function RG.DungeonBossPin(name, i)
-  local m = RG.DungeonMap(name)
-  local b = m and RG.DungeonBosses(name)[i]
-  local p = b and m.pins and m.pins[b.n]
-  if p then return p[1], p[2] end
+  local floors = RG.DungeonFloors(name)
+  local b = floors and RG.DungeonBosses(name)[i]
+  if not b then return nil end
+  for k, m in ipairs(floors) do
+    local p = m.pins and m.pins[b.n]
+    if p then return p[1], p[2], k end
+  end
 end
 
 -- the boss's number in the order you meet them; a rare has "R" (it isn't there every run)
@@ -33,9 +43,9 @@ local function numbers(bosses)
   return out
 end
 
---- The spots on the map this dungeon's quests send you: { { x, y, what, quests = { { quest, step } } }, ... }
-function RG.DungeonQuestPlaces(name)
-  local m = RG.DungeonMap(name)
+--- The spots on a floor of the map this dungeon's quests send you: { { x, y, what, quests = { { quest, step } } }, ... }
+function RG.DungeonQuestPlaces(name, floorN)
+  local m = RG.DungeonMap(name, floorN)
   if not m then return {} end
   local plan = RG.PrepPlan(name)
   -- the dungeon's quests, and the earlier steps of their chains
@@ -195,20 +205,37 @@ end
 -- ---------------------------------------------------------------------------
 -- The tab
 -- ---------------------------------------------------------------------------
-local function pickDefaults(d, bosses, places)
-  if d.places and #places == 0 then d.places = nil end
-  if not (d.pin and RG.DungeonBossPin(d.name, d.pin)) then
+-- the floor to look at, the boss or quest spot picked on it, and its quest spots. The floor follows the boss you
+-- picked; with none picked it's the one you chose, else the one with the entrance.
+local function pickDefaults(d, bosses)
+  local floors = RG.DungeonFloors(d.name)
+  local _, _, at = RG.DungeonBossPin(d.name, d.pin or 0)
+  if at then d.mapFloor = at
+  else
     d.pin = nil
-    for i = 1, #bosses do if not d.pin and RG.DungeonBossPin(d.name, i) then d.pin = i end end
+    if not (d.mapFloor and floors[d.mapFloor]) then
+      d.mapFloor = 1
+      for k = #floors, 1, -1 do if floors[k].door then d.mapFloor = k end end
+    end
+    for i = 1, #bosses do
+      local _, _, k = RG.DungeonBossPin(d.name, i)
+      if not d.pin and k == d.mapFloor then d.pin = i end
+    end
   end
+  local anywhere = false
+  for k = 1, #floors do anywhere = anywhere or #RG.DungeonQuestPlaces(d.name, k) > 0 end
+  if d.places and not anywhere then d.places = nil end
+  local places = RG.DungeonQuestPlaces(d.name, d.mapFloor)
   if not (d.place and places[d.place]) then d.place = 1 end
+  return places, anywhere
 end
 
 function RG.DungeonMapList(n)
   local d = DP.state()
-  local m = RG.DungeonMap(d.name)
-  local bosses, places = RG.DungeonBosses(d.name), RG.DungeonQuestPlaces(d.name)
-  pickDefaults(d, bosses, places)
+  local bosses = RG.DungeonBosses(d.name)
+  local places, anywhere = pickDefaults(d, bosses)
+  local floors = RG.DungeonFloors(d.name)
+  local m = RG.DungeonMap(d.name, d.mapFloor)
   local nums = numbers(bosses)
   local pins = {}
   if d.places then
@@ -221,31 +248,50 @@ function RG.DungeonMapList(n)
     end
   else
     for i, b in ipairs(bosses) do
-      local x, y = RG.DungeonBossPin(d.name, i)
-      if x then
+      local x, y, k = RG.DungeonBossPin(d.name, i)
+      if k == d.mapFloor then
         pins[#pins + 1] = { fx = x, fy = y, label = nums[i], face = RG.DungeonBossDisplay(b), on = d.pin == i, key = i, name = b.n,
           tip = b.n .. (b.l and ("\nLevel " .. b.l) or "") .. (b.r and "  \194\183  rare" or ""),
           fn = function() d.pin = i; DP.resetPane(); RG.RefreshUINow() end }
       end
     end
   end
+  -- floors over each other are drawn one at a time, the top one first
+  if #floors > 1 then
+    local chips = {}
+    for k, f in ipairs(floors) do
+      chips[#chips + 1] = { f.name .. (f.door and "  \194\183  entrance" or ""), on = d.mapFloor == k,
+        fn = function() d.mapFloor, d.pin, d.place = k, nil, 1; DP.resetPane(); RG.RefreshUINow() end,
+        tip = "The " .. f.name:lower() .. " floor." }
+    end
+    n = n + 1
+    RG.UIChips(K().getRow(n), chips)
+  end
   -- the whole map in view, with the buttons under it (a short window makes it smaller rather than cut it off)
   local c, r
   c, r, n = DP.custom(n, "dmap")
   c:SetBackdrop(nil)
   local W = K().width()
-  local room = DP.listH and max(sz(130), DP.listH - sz(DP.stacked and 44 or 70)) or nil
+  local room = DP.listH and max(sz(130), DP.listH - sz((DP.stacked and 44 or 70) + (#floors > 1 and 34 or 0))) or nil
   r.h = drawMap(c, m, pins, W, room)
   r:Show()
   local bar = { { "Bosses", on = not d.places, fn = function() d.places = nil; DP.resetPane(); RG.RefreshUINow() end } }
-  if #places > 0 then
-    bar[#bar + 1] = { "Quest places", on = d.places and true or false, fn = function() d.places = true; DP.resetPane(); RG.RefreshUINow() end,
+  if anywhere then
+    bar[#bar + 1] = { "Quest places", on = d.places and true or false, fn = function()
+        d.places = true
+        -- (to a floor that has some, when this one has none)
+        if #places == 0 then
+          for k = #floors, 1, -1 do if #RG.DungeonQuestPlaces(d.name, k) > 0 then d.mapFloor, d.pin, d.place = k, nil, 1 end end
+        end
+        DP.resetPane(); RG.RefreshUINow()
+      end,
       tip = "The spots this dungeon's quests send you to, where there's one spot." }
   end
   n = n + 1
   RG.UIChips(K().getRow(n), bar)
   local words
-  if d.places then words = "Quests whose targets are met all over the dungeon have no single spot."
+  if d.places then
+    words = (#places == 0 and "No quest spot on this floor. " or "") .. "Quests whose targets are met all over the dungeon have no single spot."
   else
     words = "Numbers are the order you meet them. R marks a rare."
     local off = {}
@@ -280,11 +326,12 @@ end
 function RG.DungeonMapPane(frame)
   local d = DP.state()
   local P = DP.P
-  local bosses, places = RG.DungeonBosses(d.name), RG.DungeonQuestPlaces(d.name)
-  pickDefaults(d, bosses, places)
+  local bosses = RG.DungeonBosses(d.name)
+  local places = pickDefaults(d, bosses)
   P.begin(frame)
   if d.places then
     local p = places[d.place]
+    if not p then P.text("No quest spot on this floor.", { color = T().dim }); P.finish(); return end
     P.text(p.what, { size = 16, head = true, color = T().title })
     P.label(#p.quests == 1 and "The quest" or "The quests")
     for _, e in ipairs(p.quests) do
@@ -297,7 +344,7 @@ function RG.DungeonMapPane(frame)
   else
     local b = d.pin and bosses[d.pin]
     if not b then
-      P.text("No boss here has a fixed spot to mark.", { color = T().dim })
+      P.text(#RG.DungeonFloors(d.name) > 1 and "No boss on this floor has a fixed spot to mark." or "No boss here has a fixed spot to mark.", { color = T().dim })
     else
       P.creature(RG.DungeonBossDisplay(b), b.n, (b.l and ("Level " .. b.l) or "Boss") .. (b.r and "  \194\183  rare" or ""), nil, sz(48))
       local list, all = lootFor(b, 4)

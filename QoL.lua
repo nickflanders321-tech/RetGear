@@ -225,9 +225,24 @@ function RG.Toast(title, text, icon, button, onButton, seconds)
 end
 
 -- ---------------------------------------------------------------------------
+-- One thing at a time when you first log in: setup, then its short tour, then the card gift (Arcade.lua), then the
+-- upgrade pop-ups. What would otherwise land on top of an earlier one waits for it to close.
+-- ---------------------------------------------------------------------------
+function RG.FirstRunBusy()
+  if not RG.db then return false end
+  local now = GetTime and GetTime() or 0
+  local setup, tour = _G.WaypathSetup, _G.WaypathTour
+  if (setup and setup:IsShown()) or (tour and tour:IsShown()) then return true end
+  if StaticPopup_Visible and StaticPopup_Visible("WAYPATH_NEW_CHAR") then return true end
+  if (RG.tourDue or 0) > now then return true end   -- (setup just finished: its tour is on the way)
+  -- a new character in the first seconds: setup hasn't come up yet
+  return not RG.db.setupDone and now - (RG.loginAt or -100) < 10
+end
+
+-- ---------------------------------------------------------------------------
 -- Upgrade pop-up when an equippable upgrade lands in your bags
 -- ---------------------------------------------------------------------------
-local seen, primed = {}, false
+local seen, primed, held = {}, false, false
 local function bagLinks()
   local out = {}
   local C = C_Container
@@ -245,6 +260,12 @@ end
 local function checkUpgrades()
   local links = bagLinks()
   if not primed then for _, l in ipairs(links) do seen[l] = true end; primed = true; return end
+  -- (not over setup, nor over a card pack being opened: it's looked at again once they're gone)
+  local pack = _G.WaypathArcadePack
+  if RG.FirstRunBusy() or (pack and pack:IsShown()) then
+    if not held then held = true; C_Timer.After(4, function() held = false; checkUpgrades() end) end
+    return
+  end
   for _, link in ipairs(links) do
     if not seen[link] then
       seen[link] = true
@@ -588,6 +609,7 @@ f:SetScript("OnEvent", function(_, event, a1)
     return
   end
   if event == "PLAYER_LOGIN" then
+    RG.loginAt = GetTime and GetTime() or 0
     C_Timer.After(3, function()
       checkUpgrades(); RG.MinimapButton()
       -- a brand new character is asked "new profile or bank alt?" first (Core.lua)

@@ -113,12 +113,10 @@ local function stateOf(id)
   return "todo"
 end
 
--- the chain for the player's faction: stages of quests with their state, the next quest to do, and how far along you are
-function RG.AttunementPlan()
-  local alliance = (RG.PLAYER_FACTION or (UnitFactionGroup and UnitFactionGroup("player"))) == "Alliance"
-  local src = alliance and ALLIANCE or HORDE
-  local plan = { alliance = alliance, name = alliance and "Alliance" or "Horde", stages = {}, total = 0, doneN = 0, sources = SOURCES }
-  local finalId = alliance and 6502 or 6602
+-- a chain of stages (as ALLIANCE and HORDE above) with each quest's state, the next quest to do, how far along you are,
+-- and whether its last quest is done (the dungeon keys are chains of the same shape: Keys.lua)
+function RG.ChainPlan(src, finalId, sources)
+  local plan = { stages = {}, total = 0, doneN = 0, sources = sources }
   local nextStep
   for si, st in ipairs(src) do
     local out = { n = si, title = st.title, where = st.where, tips = st.tips, steps = {}, from = st.from }
@@ -139,6 +137,14 @@ function RG.AttunementPlan()
   end
   plan.next = nextStep
   plan.complete = done(finalId)
+  return plan
+end
+
+-- the Onyxia chain for the player's faction
+function RG.AttunementPlan()
+  local alliance = (RG.PLAYER_FACTION or (UnitFactionGroup and UnitFactionGroup("player"))) == "Alliance"
+  local plan = RG.ChainPlan(alliance and ALLIANCE or HORDE, alliance and 6502 or 6602, SOURCES)
+  plan.alliance, plan.name = alliance, alliance and "Alliance" or "Horde"
   return plan
 end
 
