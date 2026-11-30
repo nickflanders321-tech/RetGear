@@ -61,9 +61,49 @@ return {
       RG.ShowDungeon("The Deadmines", "quests"); T.step(0.5); RG.ShowTab("route"); T.step(0.5)
       T.ok(not RG.UIState.dp and not f.dpane:IsShown() and not f.dhead:IsShown() and f.show:IsShown(), "another page puts the dungeon page away")
       -- a narrow window stacks the pane under the list
-      RG.ShowDungeon("The Deadmines", "quests"); f:SetSize(700, 520); RG.UIRelayout(); RG.RefreshUINow(); T.step(0.5)
+      RG.ShowDungeon("The Deadmines", "quests"); f:SetSize(640, 480); RG.UIRelayout(); RG.RefreshUINow(); T.step(0.5)
       T.ok(RG.DungeonPage.stacked and f.dpane:IsShown() and (f.dpane:GetTop() or 0) < (f.dhead:GetBottom() or 0), "in a narrow window the quest reads under the list")
       T.eq(broke(T), nil, "no error")
+    end,
+  },
+  {
+    name = "dungeon-bosses",
+    about = "the Bosses and loot tab: bosses in order with their loot, picking one reads it, the upgrades filter, other drops; rewards on quests",
+    race = "Human", class = "PALADIN", faction = "Alliance", level = 20,
+    run = function(T)
+      local RG = T.RG
+      local bosses = RG.DungeonBosses("The Deadmines")
+      T.ok(#bosses >= 8, "The Deadmines has its bosses (" .. #bosses .. ")")
+      T.eq(bosses[1] and bosses[1].n, "Rhahk'Zor", "in the order you meet them")
+      T.eq(bosses[#bosses].n, "Edwin VanCleef", "VanCleef last")
+      local missing = {}
+      for name, d in pairs(RG.DUNGEON_DATA) do
+        for _, b in ipairs(RG.DungeonBosses(name)) do
+          for _, it in ipairs(b.loot) do if not (it[2] and it[3]) then missing[#missing + 1] = tostring(it[1]) end end
+        end
+      end
+      T.eq(table.concat(missing, ", "), "", "every drop has a name and quality")
+      RG.ShowDungeon("The Deadmines", "bosses"); T.step(1)
+      local f = frame(T)
+      local rows = lines(T, "boss")
+      T.eq(#rows, #bosses, "a line for each boss")
+      click(T, rows[#rows])
+      local function pane() return clean(table.concat(T.W.visibleTexts(f.dpane), "\n")) end
+      T.ok(pane():find("Edwin VanCleef", 1, true) and pane():find("Cruel Barb", 1, true), "picking VanCleef shows his loot")
+      T.ok(pane():find("20% drop", 1, true), "with the drop chance")
+      T.ok(pane():find("Classic", 1, true), "and says whose chances those are")
+      local mine
+      for _, c in ipairs(T.W.frames()) do if rawget(c, "label") == "Upgrades for me" and c:IsVisible() then mine = c end end
+      click(T, mine)
+      T.ok(RG.UIState.dp.mine, "the upgrades filter turns on")
+      T.eq(broke(T), nil, "no error")
+      local other = lines(T, "other")
+      T.ok(other[1], "other drops have their own line")
+      click(T, other[1]); T.eq(broke(T), nil, "other drops draw")
+      local rw = RG.DungeonRewards(166)
+      T.ok(#rw == 3 and rw[1][4], "The Defias Brotherhood offers a choice of three")
+      RG.ShowDungeon("The Deadmines", "quests", { quest = 166 }); T.step(1)
+      T.ok(pane():find("Chausses of Westfall", 1, true) and pane():upper():find("CHOOSE ONE", 1, true), "and the page shows them")
     end,
   },
 }

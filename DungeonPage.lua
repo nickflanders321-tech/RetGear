@@ -115,7 +115,7 @@ end
 local SPLIT = {   -- each tab: how wide the list is, or how wide the pane is
   over = { pane = 330 }, bosses = { list = 260 }, quests = { list = 300 }, map = { pane = 230 },
 }
-local STACK_BELOW = 590   -- a content area narrower than this puts the pane under the list
+local STACK_BELOW = 520   -- a content area narrower than this puts the pane under the list
 --- g = { left, top, bottom, width (the window's), height, pad, scroll }; returns the list's width.
 function DP.layout(frame, g)
   local d = DP.state()
@@ -124,8 +124,9 @@ function DP.layout(frame, g)
   local stacked = total < STACK_BELOW
   local listW, paneW
   if stacked then listW, paneW = total, total + 6
-  elseif split.list then listW = split.list; paneW = total - listW - 24
-  else paneW = split.pane; listW = total - paneW - 24 end
+  -- (a middling window shares the room instead of squeezing one side)
+  elseif split.list then listW = min(split.list, floor(total * 0.44)); paneW = total - listW - 24
+  else paneW = min(split.pane, floor(total * 0.45)); listW = total - paneW - 24 end
   local bodyH = g.height - g.top - g.bottom
   local pane = DP.pane(frame)
   g.scroll:ClearAllPoints()
@@ -211,7 +212,7 @@ local function drawLine(r, e)
     if e.picked then c.num:SetTextColor(0.17, 0.11, 0.03, 1) else c.num:SetTextColor(th.title[1], th.title[2], th.title[3], 1) end
     c.num:Show(); lead = sz(24) + 14
   elseif e.face ~= nil then
-    s = sz(36)
+    s = sz(30)
     c.portrait = c.portrait or DP.newPortrait(c)
     c.portrait:ClearAllPoints(); c.portrait:SetPoint("LEFT", 6, 0)
     DP.setPortrait(c.portrait, e.face or nil, s)
@@ -418,9 +419,10 @@ function P.chips(list)
     local w = b.t:GetStringWidth() + 20
     if x > 0 and x + w > P.w then x = 0; P.y = P.y + h + 4 end
     b:SetSize(w, h); b:SetPoint("TOPLEFT", P.pane.body, "TOPLEFT", x, -P.y)
-    box(b, e.on and T().pick or T().panel, e.on and T().gold or EDGE)
-    local c = e.on and T().title or T().text; b.t:SetTextColor(c[1], c[2], c[3], 1)
-    b.fn, b.label = e.fn, e[1]
+    local on = e[2]
+    box(b, on and T().pick or T().panel, on and T().gold or EDGE)
+    local c = on and T().title or T().text; b.t:SetTextColor(c[1], c[2], c[3], 1)
+    b.fn, b.label = e[3], e[1]
     x = x + w + 6
   end
   P.y = P.y + h + 8
@@ -472,7 +474,11 @@ function DP.itemType(id)
   local instant = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
   local _, _, sub, loc = instant(id)
   local slot = loc and loc ~= "" and _G[loc]
-  if slot and sub and sub ~= "" and sub ~= slot and sub ~= "Miscellaneous" then return slot .. "  \194\183  " .. sub end
+  if slot and sub and sub ~= "" and sub ~= slot and sub ~= "Miscellaneous" then
+    -- ("Two-Hand" and "Two-Handed Maces": the kind alone says it)
+    if sub:find(slot, 1, true) then return sub end
+    return slot .. "  \194\183  " .. sub
+  end
   return slot or sub or ""
 end
 --- How much better than what you wear (your class's gear lists score it), or nil

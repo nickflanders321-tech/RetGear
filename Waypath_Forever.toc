@@ -186,6 +186,8 @@ UISearch.lua
 UIParts.lua
 UIPages.lua
 DungeonPage.lua
+DungeonData.lua
+DungeonLoot.lua
 GearPlus.lua
 GearSources.lua
 RaidGear.lua
