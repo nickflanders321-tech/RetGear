@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.67.1
+- Quest, gear, map and profession data updated from WoW Forever's latest game data.
+- Card packs updated from WoW Forever's latest game data (new bosses, loot, rares, models or pictures).
+
 ## v1.67.0
 - **Help improve the guide.** Waypath+ now keeps a short log of how each character levels: which quests you take, finish and hand in, in what order, at what level and roughly where, and the playing time between them. No names, chat, gold or anything else. Copies of Waypath+ pass these logs to each other in the background (nothing shows in chat), so they reach us and we can make the route faster. Turn it off with the option "Help improve the guide", or `/wp learn off` to stop the log as well. `/wp learn` shows what your log holds.
 - **Raid prep: Onyxia's Lair.** A new tracker view (Raid prep, in the tracker's mode menu) walks you through the Drakefire Amulet chain for your faction, a trip at a time, and the arrow follows the next quest. It has its own raid menu, apart from the dungeons.

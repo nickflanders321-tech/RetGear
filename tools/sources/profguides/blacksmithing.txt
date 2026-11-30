@@ -20,20 +20,19 @@ This WoW Forever Blacksmithing leveling guide will show you the fastest and chea
 172x Mithril Bar
 484x Solid Stone
 16x Dense Stone
-326x Mithril Bar
+316x Mithril Bar
 24x Heavy Leather
 12x Citrine
 60x Mageweave Cloth
 16x Dense Stone
-44x Thick Leather
-130x Thorium Bar
-30x Rugged Leather
-5x Aquamarine
-245-270
-560x Thorium Bar
-27x Star Ruby
-270-300
-This step has a few options, so there is no list for it. You will need 508 to 1,220 Thorium Bar for it, and some Star Ruby , Aquamarine , Heart of Fire or Red Power Crystal , depending on which recipes you pick. I recommend buying these when you get there.
+18x Thick Leather
+9x Black Pearl
+36x Shadowgem
+28x Solid Stone
+240-300
+At minimum you will need 870x Thorium Bar and 17x Star Ruby .
+On top of that, for 240-255: either 150-330x Thorium Bar , or 270-380x Mithril Bar .
+On top of that, for 270-300: 128x Heart of Fire if you have the Radiant plans, or 350-710x Thorium Bar if you don't.
 Apprentice Blacksmithing (1-75)
 1-25
 30x Rough Sharpening Stone - 30 Rough Stone
@@ -74,13 +73,8 @@ Artisan Blacksmithing (210-300)
 225-235
 16x Dense Sharpening Stone - 16 Dense Stone
 235-240
+9x Big Black Mace - 144 Mithril Bar, 9 Black Pearl, 36 Shadowgem, 9 Solid Grinding Stone, 18 Thick Leather
 11x Heavy Mithril Boots - 154 Mithril Bar, 44 Thick Leather
-240-245
-5x Imperial Plate Belt - 110 Thorium Bar, 30 Rugged Leather, 5 Aquamarine
-If you have the Plans: Dazzling Mithril Rapier , the Plans: Runed Mithril Hammer or the Plans: Thorium Bracers , make these from 240 to 255 instead. All three are world drops.
-27x Dazzling Mithril Rapier
-20x Runed Mithril Hammer
-17x Thorium Bracers
 210-225
 15x Mithril Spurs - 60 Mithril Bar, 45 Solid Grinding Stone
 225-235
@@ -95,12 +89,18 @@ If you have the Plans: Dazzling Mithril Rapier , the Plans: Runed Mithril Hammer
 270-300
 275-300
 280-300
+245-255
+21x Dazzling Mithril Rapier
+15x Runed Mithril Hammer
+12x Thorium Bracers
+16x Thorium Belt
+255-270
+17x Imperial Plate Bracers - 340 Thorium Bar, 17 Star Ruby
+240-245
+5x Imperial Plate Belt - 110 Thorium Bar, 30 Rugged Leather, 5 Aquamarine
 245-270
 27x Imperial Plate Bracers - 540 Thorium Bar, 27 Star Ruby
-If you have the Plans: Thorium Belt , make Thorium Belts from 245 to 255 and the bracers only from 255 to 270. It's slightly cheaper, but not worth paying a lot for the plans. They are a world drop, so you have to buy them on the Auction House.
-16x Thorium Belt
-17x Imperial Plate Bracers
-The Officer's Gloves are usually cheaper than the bracers too, but only from 250 to 255. The Plans: Officer's Gloves bind when picked up and drop in dungeons, so make them only if you already have the plans.
+The Officer's Gloves are usually cheaper than the bracers, but only from 250 to 255. The Plans: Officer's Gloves bind when picked up and drop in dungeons, so make them only if you already have the plans.
 270-300
 270-290
 22x Radiant Boots
