@@ -186,6 +186,8 @@ WHOLE = {"Upper Blackrock Spire": "Blackrock Spire", "Lower Blackrock Spire": "B
          "Dire Maul East": "Dire Maul", "Dire Maul West": "Dire Maul", "Dire Maul North": "Dire Maul"}
 # bosses the encounter table leaves out: dungeon -> (name, the boss it comes after)
 EXTRA = {"The Deadmines": [("Miner Johnson", "Rhahk'Zor"), ("Sneed's Shredder", "Miner Johnson")]}
+# bosses that are only sometimes there, which classic-db doesn't rank as rares
+SOMETIMES = {"Miner Johnson"}
 
 
 def parent(name):
@@ -306,7 +308,7 @@ for dungeon in sorted(DUNGEON_LISTS):
         # (an encounter with nothing to show for it, no loot, no creature and no card, is an event, not a boss)
         if not items and not t and not shown and not cid and who not in card_boss:
             continue
-        rare = 1 if t and int(t["Rank"]) == 4 else 0
+        rare = 1 if who in SOMETIMES or (t and int(t["Rank"]) == 4) else 0
         loot = sorted(items.items(), key=lambda x: (-quality.get(x[0], 0), -(x[1] or 0), names[x[0]]))
         bosses.append((who, level, shown, rare, cid, loot))
         used.update(items)

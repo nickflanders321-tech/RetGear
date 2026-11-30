@@ -188,6 +188,8 @@ UIPages.lua
 DungeonPage.lua
 DungeonData.lua
 DungeonLoot.lua
+DungeonMapData.lua
+DungeonMap.lua
 GearPlus.lua
 GearSources.lua
 RaidGear.lua

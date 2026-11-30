@@ -131,8 +131,9 @@ function DP.layout(frame, g)
   local pane = DP.pane(frame)
   g.scroll:ClearAllPoints()
   pane:ClearAllPoints()
+  local listShare = d.tab == "map" and 0.66 or 0.52   -- (a map wants more of a narrow window than a list)
   if stacked then
-    local listH = floor(bodyH * 0.52)
+    local listH = floor(bodyH * listShare)
     g.scroll:SetPoint("TOPLEFT", frame, "TOPLEFT", g.left, -g.top)
     g.scroll:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", -(g.pad + 14), -(g.top + listH))
     pane:SetPoint("TOPLEFT", frame, "TOPLEFT", g.left, -(g.top + listH + 8))
@@ -146,6 +147,7 @@ function DP.layout(frame, g)
     DP.paneW, DP.paneH = g.width - g.pad - (g.left + listW + 24), bodyH
   end
   DP.listW, DP.stacked = listW, stacked
+  DP.listH = stacked and floor(bodyH * listShare) or bodyH
   return listW
 end
 
@@ -869,7 +871,7 @@ local FOOT = {
   over = "Click a stop for the arrow  \194\183  click an item for where it comes from  \194\183  Shift-click an item to link it",
   quests = "Click a quest to read it  \194\183  right-click to skip it and its chain",
   bosses = "Click a boss for its loot  \194\183  Shift-click an item to link it  \194\183  Ctrl-click to try it on",
-  map = "Click a face for that boss",
+  map = "Click a face for that boss  \194\183  Quest places shows where your quests send you",
 }
 function DP.footer() local d = DP.state(); return d and FOOT[d.tab] or "" end
 

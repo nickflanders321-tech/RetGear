@@ -106,4 +106,61 @@ return {
       T.ok(pane():find("Chausses of Westfall", 1, true) and pane():upper():find("CHOOSE ONE", 1, true), "and the page shows them")
     end,
   },
+  {
+    name = "dungeon-map",
+    about = "the Map tab: Classic dungeons have a map with their bosses' faces numbered in order and the quest spots; a face reads in the pane and opens its loot; no map, no tab",
+    race = "Human", class = "PALADIN", faction = "Alliance", level = 20,
+    run = function(T)
+      local RG = T.RG
+      local lost, drawn = {}, 0
+      for name, m in pairs(RG.DUNGEON_MAPS) do
+        drawn = drawn + 1
+        local f = io.open("Media/Maps/" .. m.file .. ".tga", "rb")
+        if f then f:close() else lost[#lost + 1] = m.file end
+        local bosses, known, placed = RG.DungeonBosses(name), {}, 0
+        for i, b in ipairs(bosses) do known[b.n] = true; if RG.DungeonBossPin(name, i) then placed = placed + 1 end end
+        for who, p in pairs(m.pins) do
+          if not known[who] or p[1] < 0 or p[1] > 1 or p[2] < 0 or p[2] > 1 then lost[#lost + 1] = name .. ": " .. who end
+        end
+        if placed == 0 then lost[#lost + 1] = name .. ": no boss placed" end
+      end
+      T.ok(drawn >= 20, "the Classic dungeons have maps (" .. drawn .. ")")
+      T.eq(table.concat(lost, ", "), "", "every map has its picture and its pins name its own bosses")
+      T.ok(not RG.DungeonMap("The Hall of Thanes"), "a new dungeon has none")
+      local tabs = {}
+      for _, t in ipairs(RG.DungeonPage.tabs("The Hall of Thanes")) do tabs[t[1]] = true end
+      T.ok(not tabs.map, "and so no Map tab")
+      RG.ShowDungeon("The Deadmines", "map"); T.step(1)
+      local f = frame(T)
+      local function pins()
+        local out = {}
+        for _, c in ipairs(T.W.frames()) do local p = rawget(c, "pin"); if type(p) == "table" and p.name and p.fx and c:IsVisible() then out[p.name] = c end end
+        return out
+      end
+      local function pane() return clean(table.concat(T.W.visibleTexts(f.dpane), "\n")) end
+      local at = pins()
+      T.ok(at["Rhahk'Zor"] and at["Edwin VanCleef"], "the bosses stand on the map")
+      T.eq(at["Rhahk'Zor"] and at["Rhahk'Zor"].pin.label, "1", "numbered in order")
+      T.eq(at["Miner Johnson"] and at["Miner Johnson"].pin.label, "R", "a rare marked R")
+      T.ok(pane():find("Rhahk'Zor", 1, true), "the first boss reads in the pane")
+      click(T, at["Edwin VanCleef"])
+      T.ok(pane():find("Edwin VanCleef", 1, true) and pane():find("Cruel Barb", 1, true), "a click reads that boss")
+      local more
+      for _, c in ipairs(T.W.frames()) do local t = rawget(c, "t"); if c:IsVisible() and type(t) == "table" and t.GetText and tostring(t:GetText()):find("DROPS", 1, true) then more = c end end
+      for _, c in ipairs(T.W.frames()) do local t = rawget(c, "t"); if not more and c:IsVisible() and type(t) == "table" and t.GetText and t:GetText() == "SEE ITS LOOT" then more = c end end
+      click(T, more)
+      T.ok(RG.UIState.dp.tab == "bosses" and pane():find("Edwin VanCleef", 1, true), "its button opens its loot")
+      local show
+      for _, c in ipairs(T.W.frames()) do local t = rawget(c, "t"); if c:IsVisible() and type(t) == "table" and t.GetText and t:GetText() == "SHOW ON THE MAP" then show = c end end
+      click(T, show)
+      T.ok(RG.UIState.dp.tab == "map" and RG.UIState.dp.pin == #RG.DungeonBosses("The Deadmines"), "and Show on the map comes back to its face")
+      local places
+      for _, c in ipairs(T.W.frames()) do if rawget(c, "label") == "Quest places" and c:IsVisible() then places = c end end
+      click(T, places)
+      T.ok(pins()["Edwin VanCleef"] and pins()["Edwin VanCleef"].pin.quest, "Quest places marks where the quests send you")
+      click(T, pins()["Edwin VanCleef"])
+      T.ok(pane():find("The Defias Brotherhood", 1, true), "naming the quest")
+      T.eq(broke(T), nil, "no error")
+    end,
+  },
 }

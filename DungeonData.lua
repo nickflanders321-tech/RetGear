@@ -255,7 +255,7 @@ RG.DUNGEON_DATA = {
   }, o = { 16681, "Fleshflayer Ghoul", 16736, "Bile Spewer", 16671, "Crypt Beast", 16714, "Crimson Inquisitor" } },
   ["The Deadmines"] = { m = 36, b = {
     { "Rhahk'Zor", 19, 14403, 0, 0, { 5187, 95, 872, 5, 273289, 0 } },
-    { "Miner Johnson", 19, 556, 0, 0, { 5443, 49, 5444, 49 } },
+    { "Miner Johnson", 19, 556, 1, 0, { 5443, 49, 5444, 49 } },
     { "Sneed's Shredder", 20, 1269, 0, 0, { 2169, 90, 1937, 10, 285292, 0 } },
     { "Sneed", 20, 7125, 0, 0, { 5195, 65, 5194, 35 } },
     { "Gilnid", 20, 7124, 0, 0, { 5199, 55, 1156, 45 } },
