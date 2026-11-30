@@ -608,14 +608,13 @@ local function renderGuide()
     end
   end
   -- one compact control line (the 2nd spec's own gear list is on its tab, next to this one)
-  if state.guideFav and RG.Pages then list = RG.Pages.guideFavourites() end
   table.insert(list, 1, { ctl = "view" })
   local off = 0
   for i, e in ipairs(list) do
     local r = getRow(i + off)
     if e.header then setHeader(r, e.header)
     elseif e.ctl == "view" then
-      -- the filters: source, favourites, and slot by slot
+      -- the filters: source, and slot by slot
       if RG.Pages then RG.Pages.guideChips(r) else setHeader(r, "Gear") end
     elseif e.more then
       setStep(r, "", GREY .. e.text .. "|r", false, e.more)
@@ -628,7 +627,6 @@ local function renderGuide()
       r.icon:SetTexture("Interface\\Icons\\INV_Misc_Note_01")
     else
       fillGuideItem(r, e.g, lvl)
-      if RG.Pages then RG.Pages.star(r, e.g.id) end
     end
   end
   return #list + off
@@ -2305,7 +2303,6 @@ local function renderFlights()
     setItem(r, nil, nil, "|cffffffff" .. e.node .. "|r", e.zone .. GREY .. "  ·  " .. (e.npc or "") .. "  ·  " .. string.format("%.0f, %.0f", e.x, e.y) .. "|r", status, right2, e.known == false and "gold" or nil)
     r.icon:SetTexture("Interface\\Icons\\Ability_Mount_Gryphon_01")
     local wp, node = e.wp, e.node
-    if RG.IsFav and RG.IsFav("flight", node) then r.title:SetText("|cffffd24a* |r" .. (r.title:GetText() or "")) end
     if state.showOn then r.onClick = function() state.flightSel = node; RG.RefreshUI() end
     else r.onClick = function() RG.Follow(wp) end end
     if state.showOn and RG.Pages and RG.Pages.flightPicked(list) == e then setGlow(r, true) end
@@ -5084,7 +5081,6 @@ ACTIONS.flights = function()
   return {
     { "Guide me there", function() if wp then RG.Follow(wp) end end, "A map pin and the arrow.", off = not wp },
     { "Pin on the map", function() if wp then RG.PinWaypoint(wp) end end, nil, off = not wp },
-    { e and RG.IsFav("flight", e.node) and "Unfavourite" or "Favourite", function() if e then RG.ToggleFav("flight", e.node); RG.RefreshUI() end end, "Favourites have their own filter.", off = not e },
   }
 end
 -- Professions > Gold tips: the tip picked

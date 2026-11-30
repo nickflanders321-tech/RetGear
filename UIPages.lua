@@ -1,6 +1,6 @@
 local _, RG = ...
 -- What the main window's pages show above their lists, and the panels that go with them: dungeon and zone picture
--- cards, maps with pins, filter chips, favourites, the slot grid, spec and profession cards, and the cards home.
+-- cards, maps with pins, filter chips, the slot grid, spec and profession cards, and the cards home.
 -- UI.lua's renderers call these with the number of rows used so far; each returns the new number.
 
 local P = {}
@@ -15,7 +15,7 @@ local function S() return RG.UIState end
 local function row(n) return K().getRow(n + 1), n + 1 end
 local function header(n, text) local r; r, n = row(n); K().setHeader(r, text); return n end
 local function chips(n, list) local r; r, n = row(n); RG.UIChips(r, list); return n end
-local function cards(n, list, cols, h) local r; r, n = row(n); RG.UICards(r, list, cols, h); return n end
+local function cards(n, list, cols, h, shape) local r; r, n = row(n); RG.UICards(r, list, cols, h, shape); return n end
 local function refresh() RG.RefreshUINow() end
 local function toTop() local k = K(); if k.scrollTop then k.scrollTop() end end
 local function level() return (UnitLevel and UnitLevel("player")) or 1 end
@@ -38,20 +38,12 @@ local function mapsChip()
   return { "Maps", on = not hiddenMaps(), fn = function() RG.db.hideMaps = not RG.db.hideMaps or nil; refresh() end, tip = "Show or hide the maps on these pages." }
 end
 
--- the menu a picture card opens on a right-click: favourite it, or hide it from the grid
-local function cardMenu(kind, key, name, anchor)
-  if not RG.ShowMenu then return end
-  RG.ShowMenu({
-    { RG.IsFav(kind, key) and "Remove from favourites" or "Add to favourites", function() RG.ToggleFav(kind, key); refresh() end },
-    { "Hide this card", function() RG.ToggleHiddenCard(kind, key); refresh() end },
-    { "Show all hidden cards again", function() RG.ResetCards(kind); refresh() end },
-  }, name, anchor)
-end
-
 -- ---------------------------------------------------------------------------
 -- Journey > Dungeon quests: the dungeons as picture cards, with filters and an edit mode
 -- ---------------------------------------------------------------------------
-local FEW = 3
+local FEW = 4
+-- a dungeon card's shape: between the two kinds of loading screen, so each shows nearly whole
+local DUNGEON_SHAPE = 2.5
 function P.dungeons(n, cur)
   if not RG.PrepDungeons then return n end
   local s, lvl = S(), level()
@@ -66,12 +58,11 @@ function P.dungeons(n, cur)
   end
   for _, d in ipairs(all) do
     local inRange = d.to >= lvl - 6 and d.from <= lvl + 8
-    local keep = editing or d.name == cur or ((not s.dqRange or inRange) and (not s.dqFav or RG.IsFav("dungeon", d.name))
-      and (not s.dqHideDone or planOf(d.name).total > 0))
+    local keep = editing or d.name == cur or ((not s.dqRange or inRange) and (not s.dqHideDone or planOf(d.name).total > 0))
     if keep then list[#list + 1] = { key = d.name, d = d, inRange = inRange } end
   end
   local shown = RG.ArrangeCards("dungeon", list, editing)
-  -- one row of cards unless you ask for all of them: the one you're preparing for comes first
+  -- two rows of cards unless you ask for all of them: the one you're preparing for comes first
   local full = editing or s.dqAll
   local show = {}
   if full then show = shown
@@ -100,7 +91,6 @@ function P.dungeons(n, cur)
     bar = {
       { "My level range", on = s.dqRange, fn = function() s.dqRange = not s.dqRange; refresh() end },
       { "Hide finished", on = s.dqHideDone, fn = function() s.dqHideDone = not s.dqHideDone; refresh() end, tip = "Leave out dungeons with nothing left to collect." },
-      { "Favourites" .. (RG.FavCount("dungeon") > 0 and ("  " .. RG.FavCount("dungeon")) or ""), on = s.dqFav, fn = function() s.dqFav = not s.dqFav; refresh() end, tip = "Only the dungeons you've marked (right-click a card)." },
       { s.dqAll and "Show fewer" or ("All " .. #shown), on = s.dqAll, fn = function() s.dqAll = not s.dqAll; refresh() end },
       { "Edit cards", fn = function() s.edit, s.editTool = "dungeon", "hide"; refresh() end, tip = "Hide dungeons or put them in your own order." },
     }
@@ -112,7 +102,7 @@ function P.dungeons(n, cur)
     local sum = planOf(name)
     local style = RG.ARCADE_DUNGEON_STYLE and RG.ARCADE_DUNGEON_STYLE[name]
     local tint = style and { style[2][1] * 0.18 + 0.04, style[2][2] * 0.18 + 0.04, style[2][3] * 0.18 + 0.04 }
-    local card = { key = name, kind = "dungeon", editKind = "dungeon", title = name, right = d.from .. "-" .. d.to,
+    local card = { key = name, editKind = "dungeon", title = name, right = "Lv " .. d.from .. "-" .. d.to,
       art = { RG.PlaceArt(name) }, tint = tint, picked = name == cur,
       sub = sum.total == 0 and "All collected" or (sum.text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("^Ready for .-: ", "")),
       tag = sum.total == 0 and "done" or nil, tagColor = GREENC }
@@ -131,12 +121,11 @@ function P.dungeons(n, cur)
         if RG.RouteChanged then RG.RouteChanged() end
         toTop(); refresh()
       end
-      card.rightFn = function(b) cardMenu("dungeon", name, name, b) end
-      card.tip = "Prepare for " .. name .. ".\nRight-click: favourite it or hide it."
+      card.tip = "Prepare for " .. name .. "."
     end
     out[#out + 1] = card
   end
-  if #out > 0 then n = cards(n, out, 3, K().sz(58))
+  if #out > 0 then n = cards(n, out, 2, nil, DUNGEON_SHAPE)
   else n = header(n, "No dungeon matches those filters") end
   if RG.PrepForget then RG.PrepForget() end
   return n
@@ -156,19 +145,18 @@ function P.route(n)
       list[#list + 1] = { key = r.zone, r = r }
     end
   end
-  local shown = RG.ArrangeCards("zone", list, false)
   local out = {}
-  for i = 1, min(3, #shown) do
-    local r, zone = shown[i].r, shown[i].key
+  for i = 1, min(3, #list) do
+    local r, zone = list[i].r, list[i].key
     local picked = s.search == zone
-    out[#out + 1] = { key = zone, kind = "zone", title = zone, right = r.from .. "-" .. r.to, art = { RG.PlaceArt(zone) },
-      sub = zone == here and "You are here" or (r.from <= lvl and "For your level" or "From level " .. r.from),
-      tag = picked and "showing only this" or nil, tagColor = GOLDC, picked = picked or zone == here,
+    out[#out + 1] = { key = zone, title = zone, right = r.from .. "-" .. r.to, art = { RG.PlaceArt(zone) },
+      sub = picked and "Showing only this" or (zone == here and "You are here" or (r.from <= lvl and "For your level" or "From level " .. r.from)),
+      picked = picked or zone == here,
       fn = function() toTop(); RG.UISetPageSearch(picked and "" or zone) end,
-      rightFn = function(b) cardMenu("zone", zone, zone, b) end,
-      tip = (picked and "Click: show the whole route again." or ("Click: show only " .. zone .. ".")) .. "\nRight-click: favourite it or hide it." }
+      tip = zone .. "  \194\183  levels " .. r.from .. "-" .. r.to .. "\n" .. (picked and "Click: show the whole route again." or ("Click: show only " .. zone .. ".")) }
   end
-  if #out > 0 then n = cards(n, out, 3, K().sz(54)) end
+  -- (the zone paintings' own shape, so each shows whole)
+  if #out > 0 then n = cards(n, out, 3, nil, 120 / 84) end
   -- where you're headed: the current step's zone, with the trip's stops pinned on it
   local obj = RG.Objective and RG.Objective()
   local mapID = (obj and obj.wp and obj.wp[1]) or playerMap()
@@ -227,8 +215,7 @@ function P.flightKeep(e)
   local f = S().flightFilter
   if f == "todo" then return e.known ~= true
   elseif f == "learned" then return e.known == true
-  elseif f == "zone" then return e.zone == (RG.ZoneName and RG.ZoneName())
-  elseif f == "fav" then return RG.IsFav("flight", e.node) end
+  elseif f == "zone" then return e.zone == (RG.ZoneName and RG.ZoneName()) end
   return true
 end
 function P.flightPicked(list)
@@ -248,8 +235,7 @@ end
 function P.flights(n, list)
   local s = S()
   local function f(key, label) return { label, on = s.flightFilter == key, fn = function() s.flightFilter = key; s.flightSel = nil; refresh() end } end
-  n = chips(n, { f(nil, "All"), f("todo", "Not learned"), f("learned", "Learned"), f("zone", "This zone"),
-    f("fav", "Favourites" .. (RG.FavCount("flight") > 0 and ("  " .. RG.FavCount("flight")) or "")), mapsChip() })
+  n = chips(n, { f(nil, "All"), f("todo", "Not learned"), f("learned", "Learned"), f("zone", "This zone"), mapsChip() })
   local sel = P.flightPicked(list)
   local mapID = sel and sel.wp and sel.wp[1]
   if mapID then
@@ -267,40 +253,17 @@ function P.flights(n, list)
 end
 
 -- ---------------------------------------------------------------------------
--- Gear: filters and favourites
+-- Gear: filters
 -- ---------------------------------------------------------------------------
 local SOURCES = { "Quest", "Dungeon", "Rare mob", "Vendor", "Crafted", "Drop" }
 function P.guideChips(r)
   local s = S()
-  local list = { { "All sources", on = not s.src and not s.guideFav, fn = function() s.src, s.guideFav = nil, nil; toTop(); refresh() end } }
+  local list = { { "All sources", on = not s.src, fn = function() s.src = nil; toTop(); refresh() end } }
   for _, src in ipairs(SOURCES) do
-    list[#list + 1] = { src, on = s.src == src, fn = function() s.src, s.guideFav = (s.src ~= src) and src or nil, nil; toTop(); refresh() end }
+    list[#list + 1] = { src, on = s.src == src, fn = function() s.src = (s.src ~= src) and src or nil; toTop(); refresh() end }
   end
-  list[#list + 1] = { "Favourites" .. (RG.FavCount("item") > 0 and ("  " .. RG.FavCount("item")) or ""), on = s.guideFav,
-    fn = function() s.guideFav = not s.guideFav or nil; toTop(); refresh() end, tip = "The gear you've marked (right-click a piece)." }
   list[#list + 1] = { "Slot by slot", on = s.bySlot, fn = function() s.bySlot = not s.bySlot; toTop(); refresh() end }
   RG.UIChips(r, list)
-end
---- The gear guide's list when "Favourites" is on.
-function P.guideFavourites()
-  local out = { { header = "Your favourites", top = true } }
-  for _, g in ipairs(RG.GUIDE or {}) do
-    if g.id and not g.tip and RG.IsFav("item", g.id) then out[#out + 1] = { g = g } end
-  end
-  if #out == 1 then out[#out + 1] = { note = "Right-click a piece of gear to add it to your favourites" } end
-  return out
-end
---- A star on a gear row, and a right-click menu that adds or removes it.
-function P.star(r, id)
-  if not (id and r) then return end
-  local fav = RG.IsFav("item", id)
-  if fav then r.title:SetText("|cffffd24a* |r" .. (r.title:GetText() or "")) end
-  local other = r.onRightClick
-  r.onRightClick = function(self)
-    local e = { { RG.IsFav("item", id) and "Remove from favourites" or "Add to favourites", function() RG.ToggleFav("item", id); refresh() end } }
-    if other then e[#e + 1] = { "Open its quest", function() other(self) end } end
-    if RG.ShowMenu then RG.ShowMenu(e, "This piece", self) else RG.ToggleFav("item", id); refresh() end
-  end
 end
 
 -- Gear > What I wear: every slot at a glance, with the upgrade waiting for it
@@ -521,20 +484,20 @@ function P.cardsHome(n)
   local waiting = (RG.ArcadePacksWaiting and RG.ArcadePacksWaiting()) or 0
   local price = RG.ArcadePackPrice or 25
   local out = {
-    { key = "collection", title = "Your collection", sub = own .. " of " .. total .. " cards", tag = "open", art = { RG.PlaceArt("Ironforge") },
-      tip = "Browse, sort, pin favourites to your showcase and trade extras.", fn = function() if RG.ShowArcade then RG.ShowArcade() end end },
-    { key = "shop", title = "Pack shop", sub = "Five cards a pack", art = { RG.PlaceArt("Booty Bay") }, picked = waiting > 0,
+    { key = "collection", title = "Your collection", sub = own .. " of " .. total .. " cards", tag = "open", art = { RG.PlaceArt("The Hall of Thanes") },
+      tip = "Browse, sort, pin cards to your showcase and trade extras.", fn = function() if RG.ShowArcade then RG.ShowArcade() end end },
+    { key = "shop", title = "Pack shop", sub = "Five cards a pack", art = { RG.PlaceArt("City of Dalaran") }, packs = true, picked = waiting > 0,
       tag = waiting > 0 and (waiting .. " to open") or (price .. " coins"), tagColor = waiting > 0 and GREENC or GOLDC,
       tip = "Open the packs you've earned, or buy new ones.", fn = function() if RG.ArcadeBuyNow then RG.ArcadeBuyNow() end end },
     { key = "arena", title = "Waypath Arena", sub = (a.bWins or 0) .. " won, " .. (a.bLoss or 0) .. " lost", tag = "play", art = { RG.PlaceArt("Blackrock Spire") },
       tip = "Duel the computer with the cards you've found. Every card plays as a minion, a spell or a weapon.", fn = function() if RG.ShowBattle then RG.ShowBattle() end end },
-    { key = "today", title = "Today's goals", sub = "Daily, weekly and monthly", tag = "view", art = { RG.PlaceArt("Moonglade") },
+    { key = "today", title = "Today's goals", sub = "Daily, weekly and monthly", tag = "view", art = { RG.PlaceArt("Excavation Site: Wetlands") },
       tip = "Today's goals, your guarantees and your free pack.", fn = function()
         if RG.ShowArcade then RG.ShowArcade() end
         if RG.ArcadeView then RG.ArcadeView.mode = "today"; if RG.ArcadeRefresh then RG.ArcadeRefresh() end end
       end },
   }
-  n = cards(n, out, 2, K().sz(96))
+  n = cards(n, out, 2, nil, 2.4)
   local r; r, n = row(n)
   K().setItem(r, nil, nil, "|cffffffffCoins|r", "From quests, kills, skill-ups, dungeons, raids and duel wins; at 60 also elites, rares, reputation, gathering and battlegrounds.",
     GOLD .. (a.coins or 0) .. "|r", "", nil)
@@ -552,9 +515,6 @@ function P.bubbles(frame, tab)
     "BOTTOMRIGHT", frame, "BOTTOMRIGHT", -24, 108)
   if shown then return end
   if tab == "dungeons" then
-    RG.UIBubble(frame, "cards", "Right-click a dungeon card to favourite or hide it. Edit cards puts them in your order.",
-      "BOTTOMRIGHT", frame, "BOTTOMRIGHT", -24, 108)
-  elseif tab == "guide" then
-    RG.UIBubble(frame, "favourites", "Right-click a piece of gear to add it to your favourites.", "BOTTOMRIGHT", frame, "BOTTOMRIGHT", -24, 108)
+    RG.UIBubble(frame, "cards", "Edit cards hides dungeons or puts them in your order.", "BOTTOMRIGHT", frame, "BOTTOMRIGHT", -24, 108)
   end
 end

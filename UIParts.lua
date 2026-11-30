@@ -1,7 +1,7 @@
 local _, RG = ...
 -- Pieces the main window's pages are built from, beyond its rows: a row of filter chips, a grid of picture cards (with
--- favourites and an edit mode) and a zone map with numbered pins. Each fills one row of the page's list; UI.lua hands
--- them its row (RG.UIKit). Also what the pages remember: favourites, hidden cards and the order you put cards in.
+-- an edit mode) and a zone map with numbered pins. Each fills one row of the page's list; UI.lua hands
+-- them its row (RG.UIKit). Also what the pages remember: hidden cards and the order you put cards in.
 
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 local MEDIA = "Interface\\AddOns\\Waypath\\Media\\"
@@ -31,13 +31,6 @@ local function bucket(name, kind)
   RG.db[name][kind] = RG.db[name][kind] or {}
   return RG.db[name][kind]
 end
-function RG.IsFav(kind, key) local f = RG.db and RG.db.fav; return f and f[kind] and f[kind][key] and true or false end
-function RG.ToggleFav(kind, key)
-  local b = bucket("fav", kind)
-  b[key] = not b[key] or nil
-  return b[key] and true or false
-end
-function RG.FavCount(kind) local f = RG.db and RG.db.fav; local n = 0; for _ in pairs(f and f[kind] or {}) do n = n + 1 end return n end
 function RG.IsHiddenCard(kind, key) local h = RG.db and RG.db.hiddenCards; return h and h[kind] and h[kind][key] and true or false end
 function RG.ToggleHiddenCard(kind, key) local b = bucket("hiddenCards", kind); b[key] = not b[key] or nil end
 function RG.ResetCards(kind)
@@ -71,36 +64,95 @@ function RG.MoveCard(kind, shown, key)
 end
 
 -- ---------------------------------------------------------------------------
--- A place's picture: the card game's painting of it, or its loading screen (dungeons)
+-- A place's picture: its loading screen (dungeons and raids), else the card game's painting of it
 -- ---------------------------------------------------------------------------
+-- names that share another picture: a dungeon's wings, zones with no painting, card sets that aren't places, holidays
+local ART_AS = {
+  ["Excavation Site"] = "Excavation Site: Wetlands",
+  ["Scarlet Monastery Graveyard"] = "Scarlet Monastery", ["Scarlet Monastery Library"] = "Scarlet Monastery",
+  ["Scarlet Monastery Armory"] = "Scarlet Monastery", ["Scarlet Monastery Cathedral"] = "Scarlet Monastery",
+  ["Dire Maul East"] = "Dire Maul", ["Dire Maul North"] = "Dire Maul", ["Dire Maul West"] = "Dire Maul",
+  ["Lower Blackrock Spire"] = "Blackrock Spire", ["Upper Blackrock Spire"] = "Blackrock Spire",
+  ["Stratholme Living"] = "Stratholme", ["Stratholme Undead"] = "Stratholme",
+  ["Mount Hyjal"] = "Hyjal Summit", ["Alterac Valley"] = "Alterac Mountains", ["Riverglades"] = "Redridge Mountains", ["Shen'dralas"] = "Feralas", ["Zephras Isle"] = "Teldrassil",
+  -- the card game's other sets
+  ["Beast bosses"] = "Wailing Caverns", ["Beast rares"] = "Razorfen Kraul", ["Demon bosses"] = "Ragefire Chasm", ["Demon rares"] = "Dire Maul",
+  ["Dragonkin bosses"] = "Onyxia's Lair", ["Dragonkin rares"] = "The Temple of Atal'Hakkar", ["Elemental bosses"] = "Blackrock Depths",
+  ["Elemental rares"] = "Maraudon", ["Giant rares"] = "Uldaman", ["Humanoid bosses"] = "The Deadmines", ["Humanoid rares"] = "The Stockade",
+  ["Undead bosses"] = "Scholomance", ["Undead rares"] = "Stratholme", ["Legendary items"] = "Blackrock Spire",
+  ["Epic items, item level 70s"] = "Zul'Farrak", ["Epic items, item level 80s"] = "Gnomeregan", ["Epic items, item level 90s"] = "Razorfen Downs",
+  ["Mythic"] = "The Hall of Thanes", ["Other NPCs"] = "Shadowfang Keep", ["All zones"] = "City of Dalaran", ["World bosses"] = "Onyxia's Lair",
+  ["Lunar Festival"] = "Moonglade", ["Love is in the Air"] = "Stormwind City", ["Children's Week"] = "Goldshire",
+  ["Midsummer Fire Festival"] = "Westfall", ["Hallow's End"] = "Tirisfal Glades", ["Feast of Winter Veil"] = "Winterspring",
+}
+-- loading screens the game lists but hasn't shipped (no file in the client): a painting of the place, or of the zone
+-- the dungeon is in, instead
+local SCREEN_MISSING = {
+  ["Alcaz Prison"] = "Alcaz Island", ["Blackmaw Hold"] = "Azshara", ["The Drowned City"] = "Stranglethorn Vale",
+  ["The Shaper's Terrace"] = "Un'Goro Crater", ["Krol'dok Stronghold"] = "Krol'dok Stronghold", ["The Tainted Scar"] = "The Tainted Scar",
+}
+RG.ART_SCREEN_MISSING = SCREEN_MISSING
+local SCREEN_SHAPE = (4 / 3) * 0.98 / 0.56        -- the picture on a loading screen, between the logo and the bar
+local WIDE_SHAPE = (16 / 9) / 0.664               -- the newer wide ones: clear above and below the picture
+local PAINT_SHAPE = 120 / 84
+--- name -> texture, left, right, top, bottom (the whole picture and nothing around it), its width : height
 function RG.PlaceArt(name)
+  if not name then return nil end
   -- (a route entry for two zones at once, "Western & Eastern Plaguelands", takes the first one's picture)
-  if name and not (RG.ARCADE_PLACE and RG.ARCADE_PLACE[name]) then
+  if not (RG.ARCADE_PLACE and RG.ARCADE_PLACE[name]) then
     local first, second = name:match("^(.-) & %a+ (.+)$")
     if first then name = first .. " " .. second end
   end
-  local e = name and RG.ARCADE_PLACE and RG.ARCADE_PLACE[name]
+  name = ART_AS[name] or name
+  local s = (not SCREEN_MISSING[name]) and RG.ARCADE_PLACE_FILE and RG.ARCADE_PLACE_FILE[name]
+  if s then
+    if s[2] == 1 then return s[1], 0, 1, 0.168, 0.832, WIDE_SHAPE end
+    return s[1], 0.01, 0.99, 0.235, 0.795, SCREEN_SHAPE
+  end
+  name = SCREEN_MISSING[name] or name
+  local e = RG.ARCADE_PLACE and RG.ARCADE_PLACE[name]
   if e then
     local col, row = e[2] % 8, floor(e[2] / 8)
-    return MEDIA .. "Arcade\\Places" .. e[1], col * 120 / 1024, (col + 1) * 120 / 1024, row * 84 / 1024, (row + 1) * 84 / 1024
-  end
-  local s = name and RG.ARCADE_PLACE_FILE and RG.ARCADE_PLACE_FILE[name]
-  if s then
-    if s[2] == 1 then return s[1], 0.178, 0.822, 0.22, 1 end
-    return s[1], 0.071, 0.929, 0.22, 1
+    return MEDIA .. "Arcade\\Places" .. e[1], col * 120 / 1024, (col + 1) * 120 / 1024, row * 84 / 1024, (row + 1) * 84 / 1024, PAINT_SHAPE
   end
 end
--- the middle band of a picture, cut to the shape it's shown in (never stretched)
-local function crop(tex, l, r, t, b, picRatio, w, h)
-  local want = w / max(1, h)
-  if want > picRatio then
-    local keep = picRatio / want; local mid, half = (t + b) / 2, (b - t) * keep / 2
-    t, b = mid - half, mid + half
-  else
-    local keep = want / picRatio; local mid, half = (l + r) / 2, (r - l) * keep / 2
+
+local function gradient(tex, orient, a, b)
+  tex:SetColorTexture(1, 1, 1, 1)
+  if tex.SetGradient and CreateColor then tex:SetGradient(orient, CreateColor(a[1], a[2], a[3], a[4]), CreateColor(b[1], b[2], b[3], b[4]))
+  elseif tex.SetGradientAlpha then tex:SetGradientAlpha(orient, a[1], a[2], a[3], a[4], b[1], b[2], b[3], b[4]) end
+end
+--- Puts a picture on a card of w x h without stretching it. A picture at least as wide as the card fills it (a little
+--- off each side); a narrower one is shown whole against the card's right edge and fades into the card's colour
+--- (`fade`, a texture) where the words are.
+function RG.DrawCardArt(tex, fade, art, w, h, tint, dim)
+  if not (art and art[1]) then tex:Hide(); fade:Hide() return false end
+  local l, r, t, b, ratio = art[2] or 0, art[3] or 1, art[4] or 0, art[5] or 1, art[6] or PAINT_SHAPE
+  local shown = w
+  local card = w / max(1, h)
+  if ratio >= card then
+    local keep = card / ratio; local mid, half = (l + r) / 2, (r - l) * keep / 2
     l, r = mid - half, mid + half
-  end
-  tex:SetTexCoord(l, r, t, b)
+  else shown = floor(h * ratio + 0.5) end
+  tex:ClearAllPoints(); tex:SetPoint("TOPRIGHT", -1, -1); tex:SetSize(shown, h)
+  tex:SetTexture(art[1]); tex:SetTexCoord(l, r, t, b)
+  local k = dim and 0.62 or 1
+  tex:SetVertexColor(k, k, k, 1); tex:Show()
+  if shown < w - 1 then
+    local c = tint or { 0.14, 0.115, 0.075 }
+    local fw = floor(shown * 0.4)
+    fade:ClearAllPoints(); fade:SetPoint("TOPLEFT", tex, "TOPLEFT", 0, 0); fade:SetSize(fw, h)
+    gradient(fade, "HORIZONTAL", { c[1], c[2], c[3], 1 }, { c[1], c[2], c[3], 0 }); fade:Show()
+  else fade:Hide() end
+  return true
+end
+--- The soft shading behind a card's words, top and bottom: the picture shows through it.
+function RG.CardShade(top, bottom, h, shown)
+  top:SetShown(shown); bottom:SetShown(shown)
+  if not shown then return end
+  top:SetHeight(floor(h * 0.46)); bottom:SetHeight(floor(h * 0.34))
+  gradient(top, "VERTICAL", { 0, 0, 0, 0 }, { 0, 0, 0, 0.74 })
+  gradient(bottom, "VERTICAL", { 0, 0, 0, 0.78 }, { 0, 0, 0, 0 })
 end
 
 -- ---------------------------------------------------------------------------
@@ -158,17 +210,19 @@ function RG.UIChips(r, chips)
 end
 
 -- ---------------------------------------------------------------------------
--- Picture cards. card = { key, title, sub, right, tag, tagColor, art = { texture, l, r, t, b }, ratio, tint,
---   fn, rightFn, tip, picked, dim, kind (for favourites), edit = "hide" | "move" | nil }
+-- Picture cards. card = { key, title, sub, right, tag, tagColor, art = { RG.PlaceArt(name) }, tint, fn, rightFn, tip,
+--   picked, dim, packs = true (the three card packs on the picture), edit = "hide" | "move" | nil }
 -- ---------------------------------------------------------------------------
 local function newCard(c)
   local b = CreateFrame("Button", nil, c, "BackdropTemplate")
   b:RegisterForClicks("AnyUp")
-  b.art = b:CreateTexture(nil, "ARTWORK"); b.art:SetPoint("TOPLEFT", 1, -1); b.art:SetPoint("BOTTOMRIGHT", -1, 1)
-  b.top = b:CreateTexture(nil, "ARTWORK", nil, 2); b.top:SetPoint("TOPLEFT", 1, -1); b.top:SetPoint("TOPRIGHT", -1, -1); b.top:SetColorTexture(0.03, 0.025, 0.018, 0.74)
-  b.bot = b:CreateTexture(nil, "ARTWORK", nil, 2); b.bot:SetPoint("BOTTOMLEFT", 1, 1); b.bot:SetPoint("BOTTOMRIGHT", -1, 1); b.bot:SetColorTexture(0.03, 0.025, 0.018, 0.84)
+  b.art = b:CreateTexture(nil, "ARTWORK", nil, 0)
+  b.fade = b:CreateTexture(nil, "ARTWORK", nil, 1)
+  b.top = b:CreateTexture(nil, "ARTWORK", nil, 3); b.top:SetPoint("TOPLEFT", 1, -1); b.top:SetPoint("TOPRIGHT", -1, -1)
+  b.bot = b:CreateTexture(nil, "ARTWORK", nil, 3); b.bot:SetPoint("BOTTOMLEFT", 1, 1); b.bot:SetPoint("BOTTOMRIGHT", -1, 1)
   b.title = b:CreateFontString(nil, "OVERLAY"); b.right = b:CreateFontString(nil, "OVERLAY")
   b.sub = b:CreateFontString(nil, "OVERLAY"); b.tag = b:CreateFontString(nil, "OVERLAY")
+  for _, t in ipairs({ b.title, b.right, b.sub, b.tag }) do t:SetShadowColor(0, 0, 0, 1); t:SetShadowOffset(1, -1) end
   local hl = b:CreateTexture(nil, "HIGHLIGHT"); hl:SetPoint("TOPLEFT", 1, -1); hl:SetPoint("BOTTOMRIGHT", -1, 1); hl:SetColorTexture(1, 0.92, 0.65, 0.09)
   b:SetScript("OnClick", function(self, button)
     if button == "RightButton" then if self.rightFn then self.rightFn(self) end
@@ -177,14 +231,35 @@ local function newCard(c)
   b:SetScript("OnEnter", tip); b:SetScript("OnLeave", tipOff)
   return b
 end
-function RG.UICards(r, cards, cols, height)
+-- the card game's three packs, standing on the right of a card
+local function drawPacks(b, on, h)
+  if not on then for _, t in ipairs(b.packs or {}) do t:Hide() end return end
+  if not b.packs then
+    b.packs = {}
+    for i = 1, 3 do b.packs[i] = b:CreateTexture(nil, "ARTWORK", nil, 4); b.packs[i]:SetTexCoord(6 / 256, 250 / 256, 100 / 512, 468 / 512) end
+  end
+  local ph = floor(h * 0.66); local pw = floor(ph * 84 / 127)
+  for i, t in ipairs(b.packs) do
+    t:SetTexture(MEDIA .. "Arcade\\PackArt" .. i); t:SetSize(pw, ph); t:ClearAllPoints()
+    t:SetPoint("RIGHT", b, "RIGHT", -12 - (3 - i) * floor(pw * 0.72), i == 2 and 3 or -1)
+    t:Show()
+  end
+end
+-- a name that doesn't fit gets a little smaller before it is cut short
+local function fitTitle(fs, text, width, size)
+  face(fs, size, true); fs:SetWidth(0); fs:SetText(text)
+  while size > 9 and (fs:GetStringWidth() or 0) > width do size = size - 0.5; face(fs, size, true) end
+  fs:SetWidth(width)
+end
+--- height: each card's; or nil with `shape` (width : height), so the cards keep their picture's shape
+function RG.UICards(r, cards, cols, height, shape)
   local c = custom(r, "cards")
   local T, W = kit().T, kit().width()
   local gap = 8
   -- fewer columns when the cards would be too narrow to read
   while cols > 1 and (W - gap * (cols - 1)) / cols < 150 do cols = cols - 1 end
   local w = floor((W - gap * (cols - 1)) / cols)
-  local h = height or sz(86)
+  local h = height or (shape and floor(w / shape + 0.5)) or sz(86)
   for i, d in ipairs(cards) do
     local b = c.items[i]
     if not b then b = newCard(c); c.items[i] = b end
@@ -192,30 +267,42 @@ function RG.UICards(r, cards, cols, height)
     b:SetSize(w, h); b:ClearAllPoints(); b:SetPoint("TOPLEFT", c, "TOPLEFT", col * (w + gap), -row * (h + gap))
     local tint = d.tint or { 0.14, 0.115, 0.075 }
     box(b, { tint[1], tint[2], tint[3], 1 }, d.picked and T.gold or { 0.42, 0.33, 0.17, 1 })
-    if d.art and d.art[1] then
-      b.art:SetTexture(d.art[1])
-      crop(b.art, d.art[2] or 0, d.art[3] or 1, d.art[4] or 0, d.art[5] or 1, d.ratio or 1.43, w - 2, h - 2)
-      local dim = d.dim and 0.35 or 0.9
-      b.art:SetVertexColor(dim, dim, dim, 1); b.art:Show()
-    else b.art:Hide() end
-    face(b.title, sz(11.5), true); face(b.right, sz(10.5)); face(b.sub, sz(10.5)); face(b.tag, sz(10.5))
-    local star = d.kind and RG.IsFav(d.kind, d.key)
-    b.right:SetText(d.right or ""); b.right:ClearAllPoints(); b.right:SetPoint("TOPRIGHT", -8, -7)
-    b.right:SetTextColor(0.9, 0.85, 0.72, 1)
-    b.title:SetText((star and "|cffffd24a* |r" or "") .. (d.title or "")); b.title:ClearAllPoints()
-    b.title:SetPoint("TOPLEFT", 8, -6); b.title:SetWidth(max(40, w - 20 - ((d.right and d.right ~= "") and (b.right:GetStringWidth() + 8) or 0)))
-    b.title:SetJustifyH("LEFT"); b.title:SetWordWrap(false)
-    b.title:SetTextColor(T.title[1], T.title[2], T.title[3], 1)
-    -- (the dark strips behind the words are for pictures; a plain card needs none)
-    b.top:SetHeight(sz(22)); b.top:SetShown(d.art and d.art[1] and true or false)
+    local pictured = RG.DrawCardArt(b.art, b.fade, d.art, w - 2, h - 2, tint, d.dim)
+    -- (the shading is for words over a picture; a plain card needs none)
+    RG.CardShade(b.top, b.bot, h - 2, pictured)
+    drawPacks(b, d.packs, h)
+    local narrow = pictured and w < 200
+    local big = pictured and not narrow
+    face(b.right, sz(10.5)); face(b.sub, sz(10.5)); face(b.tag, sz(10.5))
     local tag = d.edit == "hide" and (RG.IsHiddenCard(d.editKind, d.key) and "show  +" or "hide  x") or (d.edit == "move" and "move earlier  <") or d.tag
     local tc = d.edit and { 0.62, 0.82, 1 } or d.tagColor or { 0.9, 0.85, 0.72 }
-    b.tag:SetText(tag or ""); b.tag:ClearAllPoints(); b.tag:SetPoint("BOTTOMRIGHT", -8, 6); b.tag:SetTextColor(tc[1], tc[2], tc[3], 1)
-    b.sub:SetText(d.sub or ""); b.sub:ClearAllPoints(); b.sub:SetPoint("BOTTOMLEFT", 8, 6)
-    b.sub:SetWidth(max(30, w - 22 - ((tag and tag ~= "") and (b.tag:GetStringWidth() + 6) or 0))); b.sub:SetJustifyH("LEFT"); b.sub:SetWordWrap(false)
-    b.sub:SetTextColor(0.88, 0.83, 0.72, 1)
-    local foot = (d.sub and d.sub ~= "") or (tag and tag ~= "")
-    b.bot:SetHeight(sz(19)); b.bot:SetShown((foot and d.art and d.art[1]) and true or false)
+    local hasRight = d.right and d.right ~= ""
+    -- a narrow card, or a long name, gets the whole top line: the levels go to the bottom corner
+    local size = sz(big and 13.5 or 11.5)
+    local free = hasRight and (not tag or tag == "")
+    local long = false
+    if hasRight and not narrow then
+      face(b.right, sz(10.5)); b.right:SetText(d.right)
+      face(b.title, size, true); b.title:SetWidth(0); b.title:SetText(d.title or "")
+      long = (b.title:GetStringWidth() or 0) > w - 26 - (b.right:GetStringWidth() or 0)
+    end
+    local low = long or (narrow and free)
+    b.right:SetText(d.right or ""); b.right:ClearAllPoints()
+    if low then b.right:SetPoint("BOTTOMRIGHT", -8, 7) else b.right:SetPoint("TOPRIGHT", -9, -8) end
+    b.right:SetShown((not narrow) or (low and true) or false)
+    b.right:SetTextColor(0.95, 0.9, 0.76, 1)
+    local beside = (hasRight and not narrow and not low) and (b.right:GetStringWidth() + 8) or 0
+    fitTitle(b.title, d.title or "", max(40, w - 18 - beside), size)
+    b.title:ClearAllPoints(); b.title:SetPoint("TOPLEFT", 9, -7)
+    b.title:SetJustifyH("LEFT"); b.title:SetWordWrap(false)
+    b.title:SetTextColor(T.title[1], T.title[2], T.title[3], 1)
+    -- (a tag stands to the left of levels that moved down to its corner)
+    local aside = low and (b.right:GetStringWidth() + 9) or 0
+    b.tag:SetText(tag or ""); b.tag:ClearAllPoints(); b.tag:SetPoint("BOTTOMRIGHT", -9 - aside, 7); b.tag:SetTextColor(tc[1], tc[2], tc[3], 1)
+    b.sub:SetText(d.sub or ""); b.sub:ClearAllPoints(); b.sub:SetPoint("BOTTOMLEFT", 9, 7)
+    local corner = ((tag and tag ~= "") and (b.tag:GetStringWidth() + 6) or 0) + aside
+    b.sub:SetWidth(max(30, w - 20 - corner)); b.sub:SetJustifyH("LEFT"); b.sub:SetWordWrap(false)
+    b.sub:SetTextColor(0.94, 0.89, 0.78, 1)
     b:SetAlpha((d.edit == "hide" and RG.IsHiddenCard(d.editKind, d.key)) and 0.45 or 1)
     b.fn, b.rightFn, b.tip, b.card = d.fn, d.rightFn, d.tip, d
     b:Show()

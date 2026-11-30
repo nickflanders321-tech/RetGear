@@ -1,4 +1,4 @@
--- The pages' cards, maps, filters and favourites (UIParts.lua, UIPages.lua).
+-- The pages' cards, maps and filters (UIParts.lua, UIPages.lua).
 local function clean(s) return (tostring(s or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", "")) end
 local function page(T) return clean(table.concat(T.W.visibleTexts(T.W.G.WaypathFrame), "\n")) end
 local function frames(T) return T.W.frames() end
@@ -57,24 +57,20 @@ return {
   },
   {
     name = "dungeon-cards",
-    about = "dungeon cards: a click prepares that dungeon, filters narrow them, edit mode hides and reorders, a favourite has its filter",
+    about = "dungeon cards: a click prepares that dungeon, filters narrow them, edit mode hides and reorders",
     race = "Orc", class = "WARRIOR", level = 20,
     run = function(T)
       local RG = T.RG
       open(T, "dungeons")
       local list = cards(T)
-      T.ok(#list >= 2 and #list <= 3, "one row of dungeon cards (" .. #list .. ")")
+      T.ok(#list >= 2 and #list <= 4, "two rows of dungeon cards (" .. #list .. ")")
       local other
       for _, f in ipairs(list) do if not f.card.picked then other = f.card.key; click(T, f); break end end
       T.eq(RG.db.prepDungeon, other, "a click prepares that dungeon")
       local all = chip(T, "All "); T.ok(all, "an All chip")
       if all then click(T, all) end
-      T.ok(#cards(T) > 3, "All shows every dungeon in range (" .. #cards(T) .. ")")
-      -- favourites
-      RG.ToggleFav("dungeon", other); open(T, "route"); open(T, "dungeons")
-      click(T, chip(T, "Favourites"))
-      T.ok(card(T, other), "the favourite is listed under Favourites")
-      click(T, chip(T, "Favourites"))
+      T.ok(#cards(T) > 4, "All shows every dungeon in range (" .. #cards(T) .. ")")
+      T.ok(not chip(T, "Favourites"), "no favourites filter")
       -- edit mode: hide a card, reset it
       click(T, chip(T, "Edit cards"))
       local target
@@ -99,7 +95,7 @@ return {
   },
   {
     name = "route-flights-gear",
-    about = "a zone card filters the route; flight filters and the panel; gear favourites",
+    about = "a zone card filters the route; flight filters and the panel; the gear guide's source filters",
     race = "Orc", class = "WARRIOR", level = 20,
     run = function(T)
       local RG = T.RG
@@ -114,18 +110,34 @@ return {
       open(T, "flights")
       T.ok(T.W.G.WaypathFrame.show:IsShown(), "flight paths have the panel")
       click(T, chip(T, "Learned")); noError(T, "flights, learned")
-      click(T, chip(T, "Favourites")); T.ok(page(T):upper():find("NO FLIGHT PATH IN THIS FILTER", 1, true), "an empty filter says so")
+      T.ok(not chip(T, "Favourites"), "no favourites filter on flight paths")
       click(T, chip(T, "All"))
-      local first = RG.Pages.flightPicked(RG.FlightList())
-      RG.ToggleFav("flight", first.node); open(T, "route"); open(T, "flights")
-      click(T, chip(T, "Favourites")); T.ok(page(T):find(first.node, 1, true), "the favourite flight path is listed")
       open(T, "guide")
-      local g
-      for _, e in ipairs(RG.GUIDE) do if e.id and not e.tip then g = e; break end end
-      click(T, chip(T, "Favourites"))
-      T.ok(page(T):find("Right%-click a piece") ~= nil, "no gear favourites yet says how to add one")
-      RG.ToggleFav("item", g.id); open(T, "route"); open(T, "guide"); click(T, chip(T, "Favourites")); noError(T, "gear favourites")
-      T.ok(RG.FavCount("item") == 1, "one favourite remembered")
+      T.ok(not chip(T, "Favourites"), "no favourites filter on the gear guide")
+      click(T, chip(T, "Quest")); noError(T, "gear guide, quest rewards")
+      click(T, chip(T, "All sources")); noError(T, "gear guide, all sources")
+    end,
+  },
+  {
+    name = "card-pictures",
+    about = "every dungeon, route zone and card set has a picture, and the Cards page shows all four",
+    race = "Orc", class = "WARRIOR", level = 20,
+    run = function(T)
+      local RG = T.RG
+      local without = {}
+      local function need(n) if not RG.PlaceArt(n) then without[#without + 1] = n end end
+      for _, d in ipairs(RG.PrepDungeons(true)) do need(d.name) end
+      for _, r in ipairs(RG.ROUTE) do if r.kind == "zone" then need(r.zone) end end
+      T.slash("/wp arcade"); T.step(1)
+      for _, s in ipairs(RG.ArcadeUI.getSets()) do need((s.name:gsub("^Field Guide: ", ""):gsub("^Places in ", ""))) end
+      T.eq(table.concat(without, ", "), "", "places without a picture")
+      open(T, "cards")
+      for _, key in ipairs({ "collection", "shop", "arena", "today" }) do
+        local c = card(T, key)
+        T.ok(c and c.art:IsShown(), "the " .. key .. " card has its picture")
+      end
+      local shop = card(T, "shop")
+      T.ok(shop and shop.packs and shop.packs[3]:IsShown(), "the pack shop card shows packs")
     end,
   },
   {

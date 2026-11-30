@@ -4715,7 +4715,7 @@ function RG.ArcadeRefresh(keepMsg)
       sets = only
     end
     local grid = RG.ArcadeGrid and {} or nil   -- (the sets as picture cards: ArcadeGrid.lua)
-    local per = grid and 12 or 14
+    local per = grid and 6 or 14
     local pages = math.max(1, math.ceil(#sets / per))
     local pg = math.max(0, math.min(view.setPage or 0, pages - 1)); view.setPage = pg
     local first = pg * per
@@ -4774,7 +4774,7 @@ function RG.ArcadeRefresh(keepMsg)
         b.act = function() view.album = s.name; view.albumPage = 1; view.mode = "album"; RG.ArcadeRefresh(true) end
       end
     end
-    if grid then RG.ArcadeGrid(frame, "sets", grid, -224, 88) end
+    if grid then RG.ArcadeGrid(frame, "sets", grid, -224, 132) end
     frame.prev:Show(); frame.next:Show(); frame.pageText:Show()
     frame.pageText:SetText((pg + 1) .. " / " .. pages)
     frame.prev:SetEnabled(pg > 0); frame.next:SetEnabled(pg + 1 < pages)

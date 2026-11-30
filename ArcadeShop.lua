@@ -108,7 +108,9 @@ local shop, setChips
 -- a place's picture in a round medallion: its painting, its loading screen (below the logo), or its first card's icon
 local function medal(tex, title)
   local pl = RG.ARCADE_PLACE and RG.ARCADE_PLACE[title]
-  local scr = RG.ARCADE_PLACE_FILE and RG.ARCADE_PLACE_FILE[title]
+  local gone = RG.ART_SCREEN_MISSING and RG.ART_SCREEN_MISSING[title]
+  local scr = not gone and RG.ARCADE_PLACE_FILE and RG.ARCADE_PLACE_FILE[title]
+  pl = pl or (gone and RG.ARCADE_PLACE and RG.ARCADE_PLACE[gone])
   if pl then
     local col, row = pl[2] % 8, math.floor(pl[2] / 8)
     tex:SetTexture(MEDIA .. "Places" .. pl[1])
@@ -244,7 +246,7 @@ local function paintAisle(b, key, title, list, ctx)
   end
   -- the banner's picture: a place in this aisle with a loading screen (one with packs waiting first)
   local pick
-  for _, e in ipairs(list) do if RG.ARCADE_PLACE_FILE and RG.ARCADE_PLACE_FILE[e.title] and (not pick or ((e.count or 0) > 0 and (pick.count or 0) == 0)) then pick = e end end
+  for _, e in ipairs(list) do if RG.ARCADE_PLACE_FILE and RG.ARCADE_PLACE_FILE[e.title] and not (RG.ART_SCREEN_MISSING and RG.ART_SCREEN_MISSING[e.title]) and (not pick or ((e.count or 0) > 0 and (pick.count or 0) == 0)) then pick = e end end
   local scr = pick and RG.ARCADE_PLACE_FILE[pick.title]
   if scr then
     b.bd:SetTexture(scr[1]); b.bd:SetVertexColor(1, 1, 1, 1)
@@ -434,7 +436,7 @@ table.insert(RG.ArcadeViewHooks, function(view, ctx)
   local counts = {}
   for g, gl in ipairs(groups) do if #gl > 0 then counts[#counts + 1] = #gl .. " " .. words[g] end end
   shop.head:SetText(name .. "   |cffa89bc9" .. table.concat(counts, "  ·  ") .. "|r")
-  local PER = 9
+  local PER = 6
   local np = math.max(1, math.ceil(#list / PER))
   local pg = math.max(0, math.min(view.shopPage or 0, np - 1)); view.shopPage = pg
   local sets = u.getSets()
@@ -461,7 +463,7 @@ table.insert(RG.ArcadeViewHooks, function(view, ctx)
       enter = function(card) tip(card, e) end }
   end
   if RG.ArcadeGrid then
-    local okG, errG = pcall(RG.ArcadeGrid, frame, "packs", grid, -194, 124)
+    local okG, errG = pcall(RG.ArcadeGrid, frame, "packs", grid, -194, 142)
     if not okG and RG.RecordError then RG.RecordError(errG) end
   end
   if #list == 0 then shop.empty:SetText("Nothing here yet.") end
