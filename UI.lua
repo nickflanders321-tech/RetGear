@@ -2727,7 +2727,7 @@ local function renderFish()
   if RG.FishModeRescue then
     n = n + 1
     setItem(getRow(n), nil, nil, "|cffffffffInterface missing?|r", "If the interface stays hidden after fishing, click to bring everything back. Also /wp showui.", GOLD .. "Restore interface|r", "", nil, nil, true)
-    rows[n].icon:SetTexture("Interface\\Icons\\INV_Misc_EyeOfNewt")
+    rows[n].icon:SetTexture("Interface\\Icons\\INV_Misc_Eye_01")
     rows[n].onClick = function() RG.FishModeRescue(); RG.RefreshUI() end
     rows[n].tip = "Click to give the interface back right now.  /wp showui"
   end

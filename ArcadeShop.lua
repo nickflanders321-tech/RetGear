@@ -108,9 +108,7 @@ local shop, setChips
 -- a place's picture in a round medallion: its painting, its loading screen (below the logo), or its first card's icon
 local function medal(tex, title)
   local pl = RG.ARCADE_PLACE and RG.ARCADE_PLACE[title]
-  local gone = RG.ART_SCREEN_MISSING and RG.ART_SCREEN_MISSING[title]
-  local scr = not gone and RG.ARCADE_PLACE_FILE and RG.ARCADE_PLACE_FILE[title]
-  pl = pl or (gone and RG.ARCADE_PLACE and RG.ARCADE_PLACE[gone])
+  local scr = RG.ARCADE_PLACE_FILE and RG.ARCADE_PLACE_FILE[title]
   if pl then
     local col, row = pl[2] % 8, math.floor(pl[2] / 8)
     tex:SetTexture(MEDIA .. "Places" .. pl[1])
@@ -118,7 +116,7 @@ local function medal(tex, title)
     pcall(tex.SetTexCoord, tex, x0 + 18 / 1024, x0 + 102 / 1024, y0, y0 + 84 / 1024); return true
   elseif scr then
     tex:SetTexture(scr[1])
-    if scr[2] == 1 then pcall(tex.SetTexCoord, tex, 0.29, 0.71, 0.25, 1) else pcall(tex.SetTexCoord, tex, 0.22, 0.78, 0.25, 1) end
+    if scr[2] == 1 then pcall(tex.SetTexCoord, tex, 0.31, 0.69, 0.17, 0.83) else pcall(tex.SetTexCoord, tex, 0.22, 0.78, 0.25, 1) end
     return true
   end
   local u = U()
@@ -246,14 +244,16 @@ local function paintAisle(b, key, title, list, ctx)
   end
   -- the banner's picture: a place in this aisle with a loading screen (one with packs waiting first)
   local pick
-  for _, e in ipairs(list) do if RG.ARCADE_PLACE_FILE and RG.ARCADE_PLACE_FILE[e.title] and not (RG.ART_SCREEN_MISSING and RG.ART_SCREEN_MISSING[e.title]) and (not pick or ((e.count or 0) > 0 and (pick.count or 0) == 0)) then pick = e end end
+  for _, e in ipairs(list) do if RG.ARCADE_PLACE_FILE and RG.ARCADE_PLACE_FILE[e.title] and (not pick or ((e.count or 0) > 0 and (pick.count or 0) == 0)) then pick = e end end
   local scr = pick and RG.ARCADE_PLACE_FILE[pick.title]
   if scr then
     b.bd:SetTexture(scr[1]); b.bd:SetVertexColor(1, 1, 1, 1)
     -- (cut to the banner's shape, below the logo at the top of the loading screen)
-    local have = ((scr[2] == 1) and 16 / 9 or 4 / 3) / 0.78
+    local top, foot = 0.22, 1
+    if scr[2] == 1 then top, foot = 0.17, 0.83 end
+    local have = ((scr[2] == 1) and 16 / 9 or 4 / 3) / (foot - top)
     local want = (CW - 12) / (AH - 12)
-    if have > want then local cut = (1 - want / have) / 2; b.bd:SetTexCoord(cut, 1 - cut, 0.22, 1) else b.bd:SetTexCoord(0, 1, 0.22, 1) end
+    if have > want then local cut = (1 - want / have) / 2; b.bd:SetTexCoord(cut, 1 - cut, top, foot) else b.bd:SetTexCoord(0, 1, top, foot) end
   else b.bd:SetColorTexture(col[1] * 0.25, col[2] * 0.25, col[3] * 0.25, 1) end
   for i, p in ipairs(b.packs) do
     local e = list[i]

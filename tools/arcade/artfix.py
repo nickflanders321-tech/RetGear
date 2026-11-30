@@ -71,6 +71,14 @@ maps = [r for r in tab("Map") if r["InstanceType"] in ("1", "2")]
 for r in maps:
     if not re.search(r"\btest\b", r["MapName_lang"], re.I): use[r["LoadingScreenID"]] = use.get(r["LoadingScreenID"], 0) + 1
 place_names = {name for kind, name, ref in cards if kind == 3}
+# screens the game lists but can't draw (shipped encrypted until the content opens, or not shipped): those places show
+# our own paintings (art_places.py). Take one out of this list once the client can read its file.
+LOCKED = {7963734,   # Alcaz Prison
+          7963784,   # Blackmaw Hold
+          7963780,   # Krol'dok Stronghold
+          7963741,   # The Drowned City
+          7963783,   # The Shaper's Terrace
+          6213071}   # The Tainted Scar
 places = {}
 for r in maps:
     s = screens.get(r["LoadingScreenID"])
@@ -78,6 +86,7 @@ for r in maps:
     name = ALIAS.get(r["MapName_lang"], r["MapName_lang"])
     if name not in place_names: continue
     main, narrow = int(s["MainImageFileDataID"] or 0), int(s["NarrowScreenFileDataID"] or 0)
+    if main in LOCKED or (not main and narrow in LOCKED): continue
     if main: places[name] = (main, 1)        # (a wide picture)
     elif narrow: places[name] = (narrow, 0)  # (a 4:3 picture)
 

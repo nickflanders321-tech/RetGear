@@ -68,10 +68,12 @@ local function placeBackdrop(w, dn)
   elseif scr then
     bg:SetTexture(scr[1])
     -- (a loading screen's top carries the game's logo: the picture is cut from below it)
-    local TOPCUT = 0.22
-    local have = ((scr[2] == 1) and (16 / 9) or (4 / 3)) / (1 - TOPCUT)
-    if have > want then local cut = (1 - want / have) / 2; bg:SetTexCoord(cut, 1 - cut, TOPCUT, 1)
-    else local keep = (1 - TOPCUT) * have / want; bg:SetTexCoord(0, 1, 1 - keep, 1) end
+    -- (a wide screen is also clear below its picture)
+    local top, foot = 0.22, 1
+    if scr[2] == 1 then top, foot = 0.17, 0.83 end
+    local have = ((scr[2] == 1) and (16 / 9) or (4 / 3)) / (foot - top)
+    if have > want then local cut = (1 - want / have) / 2; bg:SetTexCoord(cut, 1 - cut, top, foot)
+    else local keep = (foot - top) * have / want; bg:SetTexCoord(0, 1, foot - keep, foot) end
   else bg:Hide(); return false end
   bg:SetVertexColor(1, 1, 1, 1); bg:Show()
   return true

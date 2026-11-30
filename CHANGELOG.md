@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **Fixed: blank pictures.** Alcaz Prison, Blackmaw Hold, The Drowned City and The Shaper's Terrace get paintings of their own (the game keeps their loading screens locked for now); cards showing the newest loading screens no longer have an empty strip along the bottom; and two missing icons are replaced.
 - **Fixed: a Super Jumbo pack that paid out the Prismatic meter broke the pack screen.** It holds 13 cards, one more than the screen had room for.
 - **Duel invitations say more:** who is asking, their hero and rank, and the deck you would play, with a Change deck button.
 - **Pop-ups and the Arena:** the Arena menu loses its second frame, the grading tour's title no longer sits under the cases, the fishing key picker fits its text and has Cancel and Remove key buttons, a friend's card pull has a View card button, and the error window has Select all.

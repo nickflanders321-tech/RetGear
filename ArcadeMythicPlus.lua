@@ -60,16 +60,27 @@ end
 -- a dungeon boss's own voice, where the game's data has one (sound kits: the creature's aggro sound, or its yell)
 local VOICE = { ["Blackfathom Deeps"] = 5375, ["Gnomeregan"] = 1982, ["Stratholme"] = 3611, ["The Deadmines"] = 5780, ["Razorfen Downs"] = 5825 }
 
--- the loading screen behind a dungeon, cut below the game's logo and to the shape it's shown in
+-- the picture behind a dungeon: its loading screen, cut below the game's logo (a wide one is also clear below its
+-- picture) and to the shape it's shown in; or, for a dungeon whose screen the game can't draw, its painting
 local function screenOf(dn, tex, w, h)
-  local scr = RG.ARCADE_PLACE_FILE and RG.ARCADE_PLACE_FILE[dn]
-  if not scr then return false end
-  tex:SetTexture(scr[1])
-  local TOP = 0.22
-  local have = ((scr[2] == 1) and (16 / 9) or (4 / 3)) / (1 - TOP)
   local want = w / math.max(1, h)
-  if have > want then local cut = (1 - want / have) / 2; tex:SetTexCoord(cut, 1 - cut, TOP, 1)
-  else local keep = (1 - TOP) * have / want; tex:SetTexCoord(0, 1, 1 - keep, 1) end
+  local scr = RG.ARCADE_PLACE_FILE and RG.ARCADE_PLACE_FILE[dn]
+  if scr then
+    tex:SetTexture(scr[1])
+    local top, foot = 0.22, 1
+    if scr[2] == 1 then top, foot = 0.17, 0.83 end
+    local have = ((scr[2] == 1) and (16 / 9) or (4 / 3)) / (foot - top)
+    if have > want then local cut = (1 - want / have) / 2; tex:SetTexCoord(cut, 1 - cut, top, foot)
+    else local keep = (foot - top) * have / want; tex:SetTexCoord(0, 1, foot - keep, foot) end
+    return true
+  end
+  if not RG.PlaceArt then return false end
+  local file, l, r, t, b, ratio = RG.PlaceArt(dn)
+  if not file then return false end
+  tex:SetTexture(file)
+  if ratio > want then local mid, half = (l + r) / 2, (r - l) * want / ratio / 2; l, r = mid - half, mid + half
+  else local mid, half = (t + b) / 2, (b - t) * ratio / want / 2; t, b = mid - half, mid + half end
+  tex:SetTexCoord(l, r, t, b)
   return true
 end
 

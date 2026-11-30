@@ -25,7 +25,7 @@ RG.ARCADE_GILDED_RATE = 1 - (14 / 15) ^ (1 / 5)   -- per card: 1 in 15 packs of 
 RG.ARCADE_MISPRINT_RATE = 1 / 400   -- per non-Mythic pack card: an off-centre Misprint (cosmetic, rarer)
 local CREATURE_ICON = {
   [1] = "Ability_Hunter_Pet_Wolf", [2] = "INV_Misc_Head_Dragon_01", [3] = "Spell_Shadow_SummonFelHunter", [4] = "Spell_Fire_Elemental_Totem",
-  [5] = "Spell_Nature_EarthElemental_Totem", [6] = "Spell_Shadow_AnimateDead", [7] = "INV_Misc_Head_Orc_01", [8] = "Ability_Hunter_Pet_Rabbit",
+  [5] = "Spell_Nature_EarthElemental_Totem", [6] = "Spell_Shadow_AnimateDead", [7] = "INV_Misc_Head_Orc_01", [8] = "INV_Misc_Rabbit",
   [9] = "INV_Gizmo_01",
 }
 -- lowercase name fragments -> an icon from the game's own Interface\\Icons
@@ -1967,7 +1967,8 @@ local function placeArt(w, c, full)
     -- a dungeon or raid: its own loading screen from the game's files, cut to the painting's shape
     w.art:SetTexture(scr[1])
     -- (the top of a loading screen carries the game's logo: the painting is cut from below it)
-    if scr[2] == 1 then l, r, t, b = 0.178, 0.822, 0.22, 1 else l, r, t, b = 0.071, 0.929, 0.22, 1 end
+    -- (a wide screen is clear above and below its picture: cut inside it, or the card showed an empty strip)
+    if scr[2] == 1 then l, r, t, b = 0.234, 0.766, 0.17, 0.83 else l, r, t, b = 0.071, 0.929, 0.22, 1 end
   end
   w.art:ClearAllPoints(); w.iconBack:ClearAllPoints(); w.iconEdge:ClearAllPoints()
   if full then

@@ -131,6 +131,19 @@ return {
       T.slash("/wp arcade"); T.step(1)
       for _, s in ipairs(RG.ArcadeUI.getSets()) do need((s.name:gsub("^Field Guide: ", ""):gsub("^Places in ", ""))) end
       T.eq(table.concat(without, ", "), "", "places without a picture")
+      -- every place card has a painting or a screen (the Mythic places have art of their own), and none uses a screen
+      -- the game cannot draw (artfix.py: LOCKED)
+      local bare, locked = {}, {}
+      for _, c in ipairs(RG.ArcadeUI.CARDS) do
+        if c.kind == 3 and not c.mythic and not (RG.ARCADE_PLACE[c.name] or RG.ARCADE_PLACE_FILE[c.name]) then bare[#bare + 1] = c.name end
+      end
+      local shut = { [7963734] = true, [7963784] = true, [7963780] = true, [7963741] = true, [7963783] = true, [6213071] = true }
+      for name, scr in pairs(RG.ARCADE_PLACE_FILE) do if shut[scr[1]] then locked[#locked + 1] = name end end
+      T.eq(table.concat(bare, ", "), "", "place cards with no picture")
+      T.eq(table.concat(locked, ", "), "", "places still using a locked loading screen")
+      -- a wide loading screen is clear above and below its picture: nothing may be cut from there
+      local _, _, _, top, bottom = RG.PlaceArt("The Hall of Thanes")
+      T.ok(top >= 0.165 and bottom <= 0.835, "a wide screen is cut inside its picture (" .. tostring(top) .. " to " .. tostring(bottom) .. ")")
       open(T, "cards")
       for _, key in ipairs({ "collection", "shop", "arena", "today" }) do
         local c = card(T, key)

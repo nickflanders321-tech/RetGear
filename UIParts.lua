@@ -85,13 +85,6 @@ local ART_AS = {
   ["Lunar Festival"] = "Moonglade", ["Love is in the Air"] = "Stormwind City", ["Children's Week"] = "Goldshire",
   ["Midsummer Fire Festival"] = "Westfall", ["Hallow's End"] = "Tirisfal Glades", ["Feast of Winter Veil"] = "Winterspring",
 }
--- loading screens the game lists but hasn't shipped (no file in the client): a painting of the place, or of the zone
--- the dungeon is in, instead
-local SCREEN_MISSING = {
-  ["Alcaz Prison"] = "Alcaz Island", ["Blackmaw Hold"] = "Azshara", ["The Drowned City"] = "Stranglethorn Vale",
-  ["The Shaper's Terrace"] = "Un'Goro Crater", ["Krol'dok Stronghold"] = "Krol'dok Stronghold", ["The Tainted Scar"] = "The Tainted Scar",
-}
-RG.ART_SCREEN_MISSING = SCREEN_MISSING
 local SCREEN_SHAPE = (4 / 3) * 0.98 / 0.56        -- the picture on a loading screen, between the logo and the bar
 local WIDE_SHAPE = (16 / 9) / 0.664               -- the newer wide ones: clear above and below the picture
 local PAINT_SHAPE = 120 / 84
@@ -104,12 +97,11 @@ function RG.PlaceArt(name)
     if first then name = first .. " " .. second end
   end
   name = ART_AS[name] or name
-  local s = (not SCREEN_MISSING[name]) and RG.ARCADE_PLACE_FILE and RG.ARCADE_PLACE_FILE[name]
+  local s = RG.ARCADE_PLACE_FILE and RG.ARCADE_PLACE_FILE[name]
   if s then
     if s[2] == 1 then return s[1], 0, 1, 0.168, 0.832, WIDE_SHAPE end
     return s[1], 0.01, 0.99, 0.235, 0.795, SCREEN_SHAPE
   end
-  name = SCREEN_MISSING[name] or name
   local e = RG.ARCADE_PLACE and RG.ARCADE_PLACE[name]
   if e then
     local col, row = e[2] % 8, floor(e[2] / 8)
