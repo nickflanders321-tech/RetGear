@@ -125,6 +125,8 @@ def base(n): return re.sub(r'\s*\(.*\)$', '', n or '').strip()
 def quest_ok(area, name, giver=None):
     rows = qnames.get(base(name).lower())
     if not rows: problem(area, 'quest "%s" is not in WoW Forever\'s quest data (renamed or removed?)' % name); return
+    if not any(at(r[1], 1) == base(name) for r in rows):   # the add-on matches names exactly (v1.68.0: "Into the Scarlet Monastery")
+        problem(area, 'quest "%s" is spelled "%s" in WoW Forever\'s quest data' % (name, at(rows[0][1], 1)))
     horde = [r for r in rows if not int(at(r[1], 6) or 0) or int(at(r[1], 6) or 0) & HORDE]
     if not horde: problem(area, 'quest "%s" is Alliance-only' % name); return
     if giver:

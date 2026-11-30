@@ -440,8 +440,16 @@ for name, dq in pairs(H.dungeons or {}) do
   local copy = {}
   for k, v in pairs(dq) do copy[k] = v end
   local list, seen, extra = {}, {}, {}
-  for _, q in ipairs(dq.quests or {}) do list[#list + 1] = q; seen[(q[1]:gsub("%s*%(.-%)$", ""))] = true end
-  for _, g in ipairs(((faction == "Alliance" and RG.GEN_DUNGEONS_A) or RG.GEN_DUNGEONS or {})[name] or {}) do
+  local gen = ((faction == "Alliance" and RG.GEN_DUNGEONS_A) or RG.GEN_DUNGEONS or {})[name] or {}
+  -- a hand-written quest the quest data gives only to other races or classes (Power in Uldaman is a Mage quest) is left out
+  local mine, known = {}, {}
+  for _, g in ipairs(gen) do known[g.n] = true; if forMe(g) then mine[g.n] = true end end
+  for _, q in ipairs(dq.quests or {}) do
+    local qn = q[1]:gsub("%s*%(.-%)$", "")
+    if mine[qn] or not known[qn] then list[#list + 1] = q end
+    seen[qn] = true
+  end
+  for _, g in ipairs(gen) do
     -- (the lists in tools/routes/dungeon_lists.py decide what belongs to a dungeon: no level cut here)
     if not seen[g.n] and forMe(g) then
       if g.g ~= "" then

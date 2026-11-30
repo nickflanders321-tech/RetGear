@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.68.0
+- Dungeon quests: Scarlet Monastery no longer lists Into The Scarlet Monastery twice, and Power in Uldaman (a Mage quest) only shows for Mages.
+- Paladins and Warlocks: Justice and Retribution and Dreadsteed of Xoroth now also teach Journeyman Riding (November 25 hotfix); if you finished them before, Danitha Morr (Bandarion Keep) or Zevrost (Cleft of Shadow, Orgrimmar) teaches it for free.
+- Zone level ranges checked against one more Horde leveling guide; no changes needed.
+
 ## v1.67.2
 - Professions follow wow-professions.com's updated WoW Forever guides: Alchemy makes 15 Minor Mana Potions up to 70, then 23 Elixirs of Minor Fortitude (or 20 Rage Potions) to 90, and a few more Nature Protection Potions and Elixirs of Greater Intellect later on.
 - Blacksmithing: 10 Silvered Bronze Boots from 126 to 136, then 4 Silvered Bronze Gauntlets to 140 (20 fewer Bronze Bars).
