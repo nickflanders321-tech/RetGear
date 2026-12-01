@@ -440,7 +440,11 @@ for qid, q in sorted(D['quests'].items(), key=lambda kv: int(kv[0])):
                 mobs.append(sname); ids.append(int(sid))
                 ch = item and CHANCE.get((int(item), 'npc', int(sid)))
                 if item and ch is None: ch = DROP.get(sid, {}).get(int(item))
-                if item and ch is None: ch = FDB_CHANCE.get(int(item), {}).get(('npc', int(sid)))
+                fdb = item and FDB_CHANCE.get(int(item), {}).get(('npc', int(sid)))
+                if item and ch is None: ch = fdb
+                # a 100% that ForeverDB (players' own counts, or the median of four databases) puts lower is a quest
+                # item's "always while on the quest" placeholder: Symbol of Ragnaros is 100 in Polestar and cMaNGOS, 15 there
+                elif item and ch is not None and ch >= 100 and fdb is not None and fdb < ch: ch = fdb
                 chances.append(ch or 0)
             for p in cluster_points(sp, zone, 2, 4 if si == 0 else 2): pts.append(p + (len(mobs) if skind == 'npc' else 0,))
         if pts or mobs:
