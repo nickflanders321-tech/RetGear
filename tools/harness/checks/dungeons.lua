@@ -83,6 +83,29 @@ return {
     end,
   },
   {
+    name = "prep-brd-flawless-flame-beside-questie",
+    about = "Blackrock Depths: Kalaran Windblade's chain (Divine Retribution, The Flawless Flame...) is done in Searing Gorge, even beside Questie, where the spots of quests away from your level are let go of: not kept 'for the run'",
+    race = "Orc", class = "WARRIOR", level = 57,
+    run = function(T)
+      local RG = T.RG
+      T.go(RG.QDATA[3441].s)
+      -- (what Speed.lua does beside Questie after login, for quests away from your level)
+      for _, id in ipairs({ 3441, 3442, 3443, 3452, 3453 }) do for _, o in ipairs(RG.QDATA[id].o or {}) do o[4] = nil end end
+      RG.SetTrackerView("dungeon"); RG.db.prepDungeon = "Blackrock Depths"; if RG.PrepForget then RG.PrepForget() end
+      if RG.RouteChanged then RG.RouteChanged() end
+      T.step(3)
+      for _, id in ipairs({ 3441, 3442 }) do
+        if id == 3442 then T.complete(3441); T.step(2) end
+        T.ok(T.accept(id), RG.QDATA[id].n .. " accepted")
+        if RG.PrepForget then RG.PrepForget() end
+        T.step(3)
+        local r = prepRow(RG, id)
+        T.ok(r and r.g == "now", RG.QDATA[id].n .. ": something to do now, not kept for the run (" .. tostring(r and r.g) .. ")")
+        T.ok(not (RG.PrepRowAction(r or { s = {} }) or ""):find("in your log", 1, true), RG.QDATA[id].n .. ": not 'in your log' (" .. tostring(r and RG.PrepRowAction(r)) .. ")")
+      end
+    end,
+  },
+  {
     name = "prep-dungeon-trip-gordok",
     about = "Unfinished Gordok Business goes North, West, North: each wing's plan says what to do there, and the tooltip has its objectives",
     race = "Orc", class = "MAGE", level = 58,

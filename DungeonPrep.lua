@@ -173,11 +173,15 @@ end
 -- a quest that can only be finished inside a dungeon: one of its objectives has nowhere outside to be done (the data
 -- keeps no spawns inside instances), or it's one of a dungeon's quests and whoever it's handed to isn't outside
 -- (Commander Gor'shak, in his cell in Blackrock Depths)
+-- (an objective with no spot list at all isn't one of those: beside Questie, the spots of quests away from your level
+-- are let go of after login (Speed.lua) and read from Questie instead. The Flawless Flame, all of it done in Searing
+-- Gorge, was kept "for the run" from then on)
+local function noSpotsOutside(o) return o[4] ~= nil and #o[4] == 0 end
 local function needsInside(id)
   local d = qd(id)
   if not d then return false end
   for _, o in ipairs(d.o or {}) do
-    if #(o[4] or {}) == 0 then return true end
+    if noSpotsOutside(o) then return true end
   end
   return not d.e and RG.IsDungeonQuest and RG.IsDungeonQuest(id) and true or false
 end
@@ -185,7 +189,7 @@ end
 function RG.PrepObjectiveBefore(id, label)
   local d = qd(id)
   for _, o in ipairs(d and d.o or {}) do
-    if o[2] == label then return #(o[4] or {}) > 0 and (o[1] == "o" or (o[1] == "i" and #(o[3] or {}) == 0)) end
+    if o[2] == label then return not noSpotsOutside(o) and (o[1] == "o" or (o[1] == "i" and #(o[3] or {}) == 0)) end
   end
   return false
 end
