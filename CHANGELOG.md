@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.71.0
+- **Dire Maul's tricky quests explained.** Unfinished Gordok Business says what to do in each wing: a tribute run in Dire Maul North (kill King Gordok, leave Captain Kromcrush alive, then talk to him), the Gauntlet of Gordok Might in Dire Maul West, and another tribute run to hand it in. The Gordok Ogre Suit lists what to bring so you can finish it in one run: 4 Bolt of Runecloth, 8 Rugged Leather and 2 Rune Thread from the Auction House, and the Ogre Tannin from a basket upstairs inside. You'll see this on the dungeon's page (How it works, Bring with you, and under Before you go) and in the tracker.
+- **Dungeon quests in the tracker** show one line for each quest chain instead of every quest in it, so Blackrock Depths' list is about half as long. The rest of the chain is in the line's tooltip, with each step's state. "Later" now says where a quest is in its chain ("step 3/11"), and a dungeon quest says how many quests come before it.
+- **Tracker tooltips for dungeon quests** list the objectives (with your progress), who gives the quest and who takes it back. Clicking a quest you pick up during the run opens it on the dungeon's page.
+- **Fixed: a quest that starts inside a dungeon showed "in the run" below its level.** It now waits for the level like any other.
+- **Fixed: from another continent, the dungeon guide split one place into several stops** (Kargath's four quest givers for Blackrock Depths, with trips to Searing Gorge in between). They're one stop now.
+- **Fixed: the leveling route's auction house shopping trip** took over the tracker while it was following a dungeon's or a raid's quests.
+- **A Binding Contract is no longer in Blackrock Depths' list** while the Molten Core isn't open on WoW Forever (its Sulfuron Ingot drops there).
+
 ## v1.70.0
 - **Level 60 dungeon rewards for Waypath Cards.** For Blackrock Depths, both Blackrock Spires, the three wings of Dire Maul, both sides of Stratholme, Scholomance, Blackmaw Hold and The Shaper's Terrace, on top of a clear's own coins and packs:
   - **Dungeon of the week:** one featured dungeon; your first clear that week pays 80 coins, a Jumbo Pack and 2 of its packs.
