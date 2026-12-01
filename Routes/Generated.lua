@@ -1954,7 +1954,6 @@ RG.GEN_DUNGEONS = {
     { id = 4132, n = "Operation: Death to Angerforge", g = "Warlord Goretooth", at = "Badlands", w = { 1418, 5.8, 47.5, "Warlord Goretooth" }, l = 58, r = 52 },
     { id = 4024, n = "A Taste of Flame", g = "Cyrus Therepentous", at = "Burning Steppes", w = { 1428, 95.1, 31.6, "Cyrus Therepentous" }, l = 58, r = 52 },
     { id = 4003, n = "The Royal Rescue", g = "Thrall", at = "Orgrimmar", w = { 1454, 31.7, 37.8, "Thrall" }, l = 59, r = 48 },
-    { id = 7604, n = "A Binding Contract", g = "", at = "starts from an item", w = nil, l = 60, r = 60 },
   },
   ["Dire Maul East"] = {
     { id = 7441, n = "Pusillin and the Elder Azj'Tordin", g = "Azj'Tordin", at = "Feralas", w = { 1444, 76.9, 37.4, "Azj'Tordin" }, l = 58, r = 54 },
@@ -2270,7 +2269,6 @@ RG.GEN_DUNGEONS_A = {
     { id = 4024, n = "A Taste of Flame", g = "Cyrus Therepentous", at = "Burning Steppes", w = { 1428, 95.1, 31.6, "Cyrus Therepentous" }, l = 58, r = 52 },
     { id = 4362, n = "The Fate of the Kingdom", g = "King Magni Bronzebeard", at = "Ironforge", w = { 1455, 39.1, 56.2, "King Magni Bronzebeard" }, l = 59, r = 50 },
     { id = 4286, n = "The Good Stuff", g = "Oralius", at = "Burning Steppes", w = { 1428, 84.6, 68.7, "Oralius" }, l = 56, r = 50 },
-    { id = 7604, n = "A Binding Contract", g = "", at = "starts from an item", w = nil, l = 60, r = 60 },
   },
   ["Dire Maul East"] = {
     { id = 7441, n = "Pusillin and the Elder Azj'Tordin", g = "Azj'Tordin", at = "Feralas", w = { 1444, 76.9, 37.4, "Azj'Tordin" }, l = 58, r = 54 },

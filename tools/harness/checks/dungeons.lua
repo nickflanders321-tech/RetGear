@@ -56,6 +56,33 @@ return {
     end,
   },
   {
+    name = "prep-brd-from-orgrimmar",
+    about = "Blackrock Depths from Orgrimmar (its quests on the other continent): Kargath's givers are one stop, the route's shopping trip doesn't take over, a level 60 quest isn't 'in the run', and a chain is one line in the tracker",
+    race = "Orc", class = "WARRIOR", level = 52,
+    run = function(T)
+      local RG = T.RG
+      T.go({ 1454, 50.0, 70.0 })
+      RG.SetTrackerView("dungeon"); RG.db.prepDungeon = "Blackrock Depths"; if RG.PrepForget then RG.PrepForget() end
+      if RG.RouteChanged then RG.RouteChanged() end
+      T.step(3)
+      local kargath, where = 0, {}
+      for _, st in ipairs((RG.GuidePlan() or {}).stops or {}) do
+        if st.wp and st.wp[1] == 1418 then kargath = kargath + 1 end
+        where[#where + 1] = tostring(st.wp and st.wp[4])
+      end
+      T.eq(kargath, 1, "Kargath is one stop (" .. table.concat(where, ", ") .. ")")
+      local o = RG.Objective(true)
+      T.ok(o and o.kind ~= "shop", "the current step is a dungeon quest, not shopping (" .. tostring(o and (o.title or o.text)) .. ")")
+      local pl = RG.PrepPlan("Blackrock Depths")
+      for _, t in ipairs(pl.quests) do
+        if t.id == 7604 then T.ok(false, "A Binding Contract is listed (it needs the Molten Core)") end
+        if (RG.QDATA[t.id] or {}).r and RG.QDATA[t.id].r > 52 then T.ok(t.state ~= "inside", t.name .. " is above your level: not 'in the run'") end
+      end
+      RG.RefreshTracker(); T.step(0.5)
+      T.ok(trackerLine(T, "A Taste of Flame") and not trackerLine(T, "Forging the Shaft"), "A Taste of Flame's chain is one line in the tracker")
+    end,
+  },
+  {
     name = "prep-dungeon-trip-gordok",
     about = "Unfinished Gordok Business goes North, West, North: each wing's plan says what to do there, and the tooltip has its objectives",
     race = "Orc", class = "MAGE", level = 58,

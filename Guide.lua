@@ -670,12 +670,27 @@ local function offStops(off)
     if a.act ~= b.act then return OFF_ACT[a.act] < OFF_ACT[b.act] end
     return a._i < b._i
   end)
+  -- (the same spot: within R_NEAR yards, as a stop on your continent takes in)
+  local function same(a, b)
+    if not (a and b and a[1] == b[1]) then return false end
+    if math.abs(a[2] - b[2]) < 1 and math.abs(a[3] - b[3]) < 1 then return true end
+    if not RG.ToWorld then return false end
+    local c1, x1, y1 = RG.ToWorld(a[1], a[2], a[3])
+    local c2, x2, y2 = RG.ToWorld(b[1], b[2], b[3])
+    return c1 ~= nil and c1 == c2 and x1 and x2 and dist(x1, y1, x2, y2) <= R_NEAR
+  end
   local stops = {}
   for _, t in ipairs(off) do
     t.pts = {}
-    local last = stops[#stops]
-    if last and last.wp and t.wp and last.wp[1] == t.wp[1] and math.abs(last.wp[2] - t.wp[2]) < 1 and math.abs(last.wp[3] - t.wp[3]) < 1 then
-      last.items[#last.items + 1] = t
+    local at = stops[#stops]
+    if not (at and at.wp and same(at.wp, t.wp)) then at = nil end
+    -- a pick-up joins any stop already at its spot: Kargath's four givers are one stop, not four with Searing Gorge
+    -- in between (a hand-in or an objective only joins the stop before it, so it stays after what it needs)
+    if not at and t.act == "pickup" and t.wp then
+      for _, s in ipairs(stops) do if s.wp and same(s.wp, t.wp) then at = s break end end
+    end
+    if at then
+      at.items[#at.items + 1] = t
     else
       stops[#stops + 1] = { items = { t }, wp = t.wp, act = t.act, key = taskKey(t), off = true }
     end
@@ -1283,6 +1298,9 @@ end
 -- auction house goods you don't have, the nearest auction house first. Done once you have them, skip it, or get there.
 local function shoppingStop()
   if not (RG.RouteMode and RG.RouteMode() == "guide" and opt("routeGuide") and RG.db) then return nil end
+  -- (not while the tracker follows a dungeon's or a raid's quests: the route's next zone isn't where you're going)
+  local view = RG.TrackerView and RG.TrackerView()
+  if view == "dungeon" or view == "raid" then return nil end
   local r = RG.CurrentRouteEntry and RG.CurrentRouteEntry()
   if not r then return nil end
   local key = r.zone .. "|" .. r.from

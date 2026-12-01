@@ -318,11 +318,13 @@ function RG.PrepPlan(name)
             s.state = inLog[x].complete and not s.target and "ready" or "have"
             if inside and not inLog[x].complete then afterRun = true end
           elseif not pickupWp(xd) and (not nv or (why and why:find("^starts from"))) then
-            -- nowhere outside to pick it up: it starts inside the dungeon (or from an item that drops there)
+            -- nowhere outside to pick it up: it starts inside the dungeon (or from an item that drops there); one above
+            -- your level waits for it like any other (A Binding Contract is 60: not "in the run" at 52)
             s.state, afterRun = "inside", true
             local trip = RG.PrepTrip(x, name)
             s.why = trip or ((xd and xd.si and xd.si[2]) and ("starts from " .. xd.si[2]) or ("starts inside " .. tostring(name)))
             s.trip = trip and true or nil
+            if why and why:find("^at level") then s.state, s.why, s.trip = "level", why, nil end
           elseif inside and not nv then
             -- done inside: picked up and kept like the dungeon's own quests; what comes after it waits for the run
             s.state = (why and (why:find("^at level") and "level" or "wait")) or "pickup"
@@ -333,6 +335,8 @@ function RG.PrepPlan(name)
           else s.state = "pickup" end
           if s.state ~= "never" then t.chain[#t.chain + 1] = s end
         end
+        -- (where each is in its chain: "step 3/11" says more than "later")
+        for i, st in ipairs(t.chain) do st.step, st.of = i, #t.chain end
         local last = t.chain[#t.chain]
         t.state = last and last.state or "pickup"
         t.why, t.trip = last and last.why, last and last.trip
@@ -479,6 +483,8 @@ RG.PREP_STATE = {
 }
 function RG.PrepStateText(s)
   if s.state == "level" and s.why then return GREY .. s.why:gsub("^at ", "") .. "|r" end
+  -- (a quest an earlier one of its chain opens: where it is in the chain, its tooltip says which comes first)
+  if s.state == "wait" and s.step and (s.of or 0) > 1 then return GREY .. "step " .. s.step .. "/" .. s.of .. "|r" end
   return RG.PREP_STATE[s.state] or ""
 end
 

@@ -148,6 +148,9 @@ cross-check warnings, or from players' bug reports). Keep entries short and conc
   Blackrock Depths, but Polestar's corrections remove it (live quest scans 19-22 November, two in-game checks: not
   offered while the Molten Core isn't open on Forever). Left out of `tools/routes/dungeon_lists.py`'s effect for now (the
   generator drops it). Revisit when the Molten Core opens.
+  A Binding Contract (7604, Lokhtos Darkbargainer inside Blackrock Depths, level 60) is out of the list too (2026-11-30, the
+  user's call): it needs a Sulfuron Ingot from Golemagg in the Molten Core. Put `(7604, 'B')` back in Blackrock Depths' list
+  when the Molten Core opens.
 
 - Rapid Escape (8152, Western & Eastern Plaguelands, after River Ends): it starts at the Argent Wayfinder, but QuestieDB's Forever data has no finisher, so the guide can't send you to hand it in (the zone bot ends with it "done, not handed in"). Its follow-up Argent Arbiter (97986) starts from the Argent Medic at Light's Hope, so it probably ends there: check in game and add it to tools/objectives (2026-11-28).
 - Quests with an event or a place as their objective and no place in any source (2026-11-26): about 70 of the route's quests (the Duskwood missions, Water of Hyjal, Memory Mist, Bait the Beast, Dutiful Steps, A Dark Threat Looms, A Plague Upon Thee...). QuestieDB has no triggerEnd or extraObjectives for them, Wowhead's Forever pages give no coordinates, their credit NPCs have no spawns, and Polestar's guides skip them (tools/objectives/gen.py --guides reads Polestar's guides, GPL-3.0, for the rest). Until a source turns up, the add-on learns these spots from play and `/wp share`; a place a source confirms goes in `tools/objectives/places.json` with its URL. Warcraft Tavern's guides were ruled out: their terms forbid copying.
