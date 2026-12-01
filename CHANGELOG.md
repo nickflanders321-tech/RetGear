@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.73.0
+- **To Kill With Purpose is a proper step now.** It sends you to the Scourge at Corin's Crossing for 7 Living Rot, counts the rot in your bags ("Collect 7 Living Rot 3/7"), and then says to use the Mortar and Pestle to make the Coagulated Rot. Looting a Living Rot makes it your current step, as a kill does for other quests. The step's note says each Living Rot spoils 10 minutes after you loot it. The "Timed" tag is gone: the quest itself has no timer.
+- **The WaypathTarget macro is back.** It targets the nearest quest mob you still need (including the ones that drop a quest item), and it rewrites itself out of combat as your quests change. Targeting reaches farther than nameplates, so a key bound to it finds a quest mob before you can see its nameplate. After a /reload, open /macro, drag WaypathTarget from Character Specific Macros to a bar and bind a key. Settings > Quests > Quest target macro turns it off.
+- **Fixed: the "Quest mob nearby" message never showed.** It works again.
+- **Fixed: a quest spot on the wrong map** for Pamela's Doll, The Shattered Hand (Rogue), Call of Water (Shaman) and A Moon-Kissed Blade (Paladin).
+
 ## v1.72.4
 - **PvP quests are left out of the guide.** Battleground quests, capturing the Eastern Plaguelands' towers (Bolstering Our Defenses, Establishing New Outposts), the Gurubashi Arena, Message to the Wildhammer and the Hallow's End raids on the other side's town are no longer in Zone quests, the leveling route or the quest lists, and gear that only comes from them is off the upgrade lists. A PvP quest's tooltip says so.
 
