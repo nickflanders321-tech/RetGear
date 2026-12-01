@@ -333,7 +333,8 @@ end
 -- ---------------------------------------------------------------------------
 local STALE = 2 * 3600        -- re-check a price after 2 hours
 local FULL_COOLDOWN = 15 * 60 -- the server allows a full scan every 15 minutes
-local CHUNK = 800             -- auctions read per frame during a full scan
+local CHUNK = 800             -- auctions read per frame during a full scan, at most
+local FRAME_MS = 5            -- ...and no longer than this a frame (a frame at 60 a second is 16 ms): the game stays smooth
 
 local queue, pending, pendingAt = {}, nil, 0
 local mode = nil              -- nil, "full", "items"
@@ -422,9 +423,11 @@ local function readFull(total, getInfo, isModern, getLink)
   local last = isModern and total - 1 or total
   mode = "full"
   prog.fullI, prog.fullTotal = 0, math.max(1, total)
-  runner:SetScript("OnUpdate", function()
+  local clock = debugprofilestop
+  local function step()
     local stopAt = math.min(last, i + CHUNK - 1)
-    for k = i, stopAt do
+    local t0, k = clock and clock(), i
+    while k <= stopAt do
       local id, stack, buyout = getInfo(k)
       if not id then unknown = unknown + 1 end
       if id and buyout and buyout > 0 then
@@ -470,8 +473,10 @@ local function readFull(total, getInfo, isModern, getLink)
           end
         end
       end
+      k = k + 1
+      if t0 and (k - i) % 25 == 0 and clock() - t0 > FRAME_MS then break end
     end
-    i = stopAt + 1
+    i = k
     prog.fullI = math.min(prog.fullTotal, i - (isModern and 0 or 1))
     if i > last then
       runner:SetScript("OnUpdate", nil)
@@ -513,7 +518,8 @@ local function readFull(total, getInfo, isModern, getLink)
         "Scan finished: " .. n .. " price" .. (n == 1 and "" or "s") .. " updated" .. (others > 0 and (", " .. others .. " more remembered") or ""))
       if RG.RefreshUI then RG.RefreshUI() end
     end
-  end)
+  end
+  runner:SetScript("OnUpdate", (RG.PerfWrap and RG.PerfWrap("AH full scan", step)) or step)
 end
 
 -- Which auction house is open decides which way of asking works. WoW Forever has the modern one (AuctionHouseFrame,

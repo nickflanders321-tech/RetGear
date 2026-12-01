@@ -14,6 +14,8 @@ local _, RG = ...
 --   * a shared price is marked (rec.src = "s": the tooltip says "shared"), isn't added to the item's days of history,
 --     and your own next scan checks the item as if it had no price;
 --   * an item somebody already answered this visit isn't answered again; a sender is only heard so often.
+-- Players don't arrive at the same second. A question heard before your own visit's turn to ask is still answered
+-- (it used to be forgotten the moment you asked: a player who came a few seconds after the asker gave nothing).
 local PREFIX = "WPAH"
 local STALE = 6 * 3600        -- a price older than this is asked for, and isn't offered
 local ASK_MAX = 80            -- items asked for in a visit
@@ -23,6 +25,7 @@ local GAP = 0.8               -- seconds between two messages it sends
 local SENDER_MAX = 60         -- messages accepted from one sender in 10 minutes
 local FAR = 5                 -- a shared price this many times off a price of your own is left alone
 local DAY = 86400
+local ANSWERED = 120          -- seconds an answered item stays answered (a visit lasts 70)
 
 -- lists of text packed into messages of MSG characters at most: head .. item .. sep .. item ...
 local function pack(head, items, sep)
@@ -39,12 +42,13 @@ end
 --   ok(id) whether an item can be on the Auction House at all, now(), me(), on(), after(seconds, fn), send(text),
 --   rand(a, b), changed() (prices came in)
 local function newPriceShare(env)
-  local S = { got = 0, gave = 0, askedFor = 0 }
+  local S = { got = 0, gave = 0, askedFor = 0, heard = 0 }
   local queue, sending = {}, false
-  local answered = {}           -- item -> true: somebody answered it this visit
+  local answered = {}           -- item -> when somebody answered it (this visit: for ANSWERED seconds)
   local asked = {}              -- item -> true: somebody asked for it, and it hasn't been answered
   local answering = false
   local fromCount, fromReset = {}, 0
+  local function done(id, now) local t = answered[id]; return t ~= nil and now - t < ANSWERED end
 
   local function pump()
     local m = table.remove(queue, 1)
@@ -67,9 +71,11 @@ local function newPriceShare(env)
 
   -- A visit begins: ask for what's missing.
   function S.visit()
-    answered, asked = {}, {}
+    -- (what others have asked you in the last seconds stays: it's answered in a moment)
+    local now = env.now()
+    for id, t in pairs(answered) do if now - t >= ANSWERED then answered[id] = nil end end
     if not env.on() then return end
-    local P, now, ids, seen = env.prices(), env.now(), {}, {}
+    local P, ids, seen = env.prices(), {}, {}
     for _, id in ipairs(env.wants()) do
       local rec = P[id]
       if #ids < ASK_MAX and not seen[id] and env.ok(id) and (type(rec) ~= "table" or now - (rec.t or 0) > STALE) then
@@ -89,8 +95,8 @@ local function newPriceShare(env)
     table.sort(ids)
     for _, id in ipairs(ids) do
       local rec = P[id]
-      if #out < ANSWER_MAX and not answered[id] and mine(rec, now) then
-        answered[id] = true
+      if #out < ANSWER_MAX and not done(id, now) and mine(rec, now) then
+        answered[id] = now
         local v = (rec.v and rec.vt and now - rec.vt <= STALE) and rec.v or 0
         out[#out + 1] = table.concat({ id, math.floor(rec.price), math.floor(v),
           math.max(0, math.floor((now - (rec.seen or rec.t)) / 60)), math.max(0, math.min(tonumber(rec.n) or 0, 99999)) }, ":")
@@ -134,7 +140,8 @@ local function newPriceShare(env)
       for id in body:gmatch("%d+") do
         id, k = tonumber(id), k + 1
         if k > 60 then break end
-        if id and not answered[id] then asked[id] = true; any = true end
+        if id then S.heard = S.heard + 1 end
+        if id and not done(id, now) then asked[id] = true; any = true end
       end
       -- (after a moment, so that of several copies with the price one answers and the others hear it)
       if any and not answering then answering = true; env.after(env.rand(2, 9), answer) end
@@ -144,7 +151,7 @@ local function newPriceShare(env)
         local id, price, value, age, n = part:match("^(%d+):(%d+):(%d+):(%d+):(%d+)$")
         id, price, value, age, n = tonumber(id), tonumber(price), tonumber(value), tonumber(age), tonumber(n)
         if id then
-          answered[id] = true; asked[id] = nil
+          answered[id] = now; asked[id] = nil
           if accept(id, price, value, age, n) then took = took + 1 end
         end
       end
@@ -218,8 +225,8 @@ SlashCmdList.WAYPATH = function(msg)
     local s = share()
     local n = 0
     for _, rec in pairs(RG.db.prices or {}) do if type(rec) == "table" and rec.src then n = n + 1 end end
-    RG.Print(string.format("Auction House price sharing is %s. This session: %d prices from other players, %d given, %d asked for on the last visit. %d of your prices are shared ones now.",
-      env.on() and "on" or "off", s.got, s.gave, s.askedFor, n))
+    RG.Print(string.format("Auction House price sharing is %s. This session: %d prices from other players, %d given (other players asked you for %d), %d asked for on the last visit. %d of your prices are shared ones now.",
+      env.on() and "on" or "off", s.got, s.gave, s.heard, s.askedFor, n))
     return
   end
   return base(msg)

@@ -353,10 +353,10 @@ local function defaultChannelsReady()
   local ok, first = pcall(GetChannelList)
   return ok and first ~= nil
 end
-local function startSession()
+local function startSession(atOnce)
   if not (env.on() or pricesOn()) or sessionEnd > GetTime() then return end
   sessionEnd = GetTime() + 85
-  env.after(math.random(0, 15), function()
+  env.after(atOnce and 0 or math.random(0, 15), function()
     if InCombatLockdown and InCombatLockdown() then sessionEnd = 0 return end
     if IsInInstance then local inst, kind = IsInInstance(); if inst and kind ~= "none" then sessionEnd = 0 return end end
     if not defaultChannelsReady() then sessionEnd = 0 return end
@@ -368,8 +368,9 @@ local function startSession()
       env.after(20, function() s.broadcast("CHANNEL") end)
       env.after(55, function() s.collectorAcks("CHANNEL") end)
     end
-    -- Auction House prices: ask for the ones this character is missing (the answers come over the next half minute)
-    if pricesOn() and RG.PriceShareVisit then env.after(10, RG.PriceShareVisit) end
+    -- Auction House prices: ask for the ones this character is missing (the answers come over the next half minute).
+    -- Not before 25 seconds in: players arrive up to 20 seconds apart, and one who isn't in yet can't hear the question.
+    if pricesOn() and RG.PriceShareVisit then env.after(25, RG.PriceShareVisit) end
     env.after(70, function() leaveCh() end)
   end)
 end
@@ -420,7 +421,7 @@ SlashCmdList.WAYPATH = function(msg)
       RG.Print("Collector " .. (store().collect and "on: this account keeps every play log chunk it hears." or "off."))
       return
     elseif rest == "visit" then
-      sessionEnd = 0; startSession(); RG.Print("Visiting the sharing channel now.")
+      sessionEnd = 0; startSession(true); RG.Print("Visiting the sharing channel now.")
       return
     end
   end

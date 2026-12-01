@@ -78,6 +78,29 @@ return {
     end,
   },
   {
+    name = "priceshare-late-arrival",
+    about = "a player whose own visit begins just after somebody's question (they arrived a few seconds later) still answers it; the next visit, minutes later, answers the same item again",
+    run = function(T)
+      local N = network(T.RG.__newPriceShare)
+      local now = N.t
+      local a = N.copy("Asker", {}, { FEL })
+      local b = N.copy("Scanner", { [FEL] = { price = 12500, t = now - 600, seen = now - 600, n = 307, last = 12500 } }, { STONE }, 5)
+      a.S.visit()
+      N.run(1)          -- the question is heard, the answer waits its few seconds
+      b.S.visit()       -- ...and the scanner's own turn to ask comes
+      N.run(30)
+      T.eq(b.S.heard, 1, "the question was heard")
+      T.eq(b.S.gave, 1, "and answered, though the scanner asked for its own in between")
+      T.eq(a.prices[FEL] and a.prices[FEL].price, 12500, "the price arrives")
+      -- fifteen minutes on, the next visit
+      N.run(900)
+      a.prices[FEL] = nil
+      a.S.visit(); b.S.visit()
+      N.run(30)
+      T.eq(b.S.gave, 2, "an item answered on the last visit is answered again on the next")
+    end,
+  },
+  {
     name = "priceshare-keeps-your-own",
     about = "a shared price doesn't replace one of yours that's as new, or one that's far off yours; an old one of yours is replaced",
     run = function(T)

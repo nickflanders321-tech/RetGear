@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.72.3
+- **Fixed: shared Auction House prices often weren't given.** A player who reached the hidden channel a few seconds after somebody asked for prices either missed the question or forgot it before answering, so a player with a fresh scan gave nothing. Questions are now asked 25 seconds into a visit, once everybody is in, and one you've heard is always answered.
+- **A full Auction House scan is easier on the game.** Reading the scan now takes at most 5 ms of each frame, so it takes a few seconds longer and the game stays smoother while it runs. The short freeze when the server's answer arrives is the game's own and is still there.
+- `/wp shared` also says how many prices other players asked you for, and `/wp learn visit` visits the sharing channel at once.
+
 ## v1.72.2
 - **The Skinning plan follows wow-professions.com's updated WoW Forever guide:** beasts level 43-47 in Feralas, Tanaris or The Hinterlands for 225-250, then Ravasaurs in Un'Goro Crater for 250-280 and Un'Goro's dinosaurs (Diemetradons, Pterrordaxes) for 280-300.
 

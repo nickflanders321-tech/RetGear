@@ -122,7 +122,9 @@ return {
       local sent = {}
       -- (the API table's members live in W.apis: writing there is the harness's world, not taint)
       local api = T.W.apis.C_ChatInfo
-      local was, wasCh = api.SendAddonMessage, G.GetChannelName
+      local was, wasCh, wasList = api.SendAddonMessage, G.GetChannelName, G.GetChannelList
+      -- (a visit asked for by hand starts at once: General is in, as it is a moment after logging in)
+      G.GetChannelList = function() return 1, "General", false end
       api.SendAddonMessage = function(prefix, msg, kind, target)
         if prefix == "WPPL" then sent[#sent + 1] = kind .. " " .. msg end
         return true
@@ -135,7 +137,7 @@ return {
       T.slash("/wp learn visit"); T.step(100)
       T.ok(sent[1] and sent[1]:find("^CHANNEL H|p|"), "option on: the visit says hello on the hidden channel (" .. tostring(sent[1]) .. ")")
       T.slash("/wp learn share")
-      api.SendAddonMessage, G.GetChannelName = was, wasCh
+      api.SendAddonMessage, G.GetChannelName, G.GetChannelList = was, wasCh, wasList
     end,
   },
 }
