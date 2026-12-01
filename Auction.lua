@@ -980,15 +980,16 @@ local function tipPrice(id, link)
   if not p then return nil end
   return p, rec
 end
--- money the way the game's own Sell Price line shows it: white numbers with gold, silver and copper coins
-local COIN = "|TInterface\\MoneyFrame\\UI-%sIcon:0:0:2:0|t"
+-- money laid out like the vendor price above it (Auctionator's line): a number, a space, a 12-pixel coin; silver and
+-- copper as two digits once there's a bigger coin before them, and copper always shown, so the coins line up
+local COIN = "|TInterface\\MoneyFrame\\UI-%sIcon:12:12:0:0|t"
 local function coins(c)
   c = math.floor(c + 0.5)
   local g, sv, cp = math.floor(c / 10000), math.floor((c % 10000) / 100), c % 100
   local out = {}
-  if g > 0 then out[#out + 1] = g .. COIN:format("Gold") end
-  if sv > 0 then out[#out + 1] = sv .. COIN:format("Silver") end
-  if cp > 0 or #out == 0 then out[#out + 1] = cp .. COIN:format("Copper") end
+  if g > 0 then out[#out + 1] = g .. " " .. COIN:format("Gold") end
+  if g > 0 or sv > 0 then out[#out + 1] = string.format(g > 0 and "%02d" or "%d", sv) .. " " .. COIN:format("Silver") end
+  out[#out + 1] = string.format((g > 0 or sv > 0) and "%02d" or "%d", cp) .. " " .. COIN:format("Copper")
   return table.concat(out, " ")
 end
 RG.CoinText = coins

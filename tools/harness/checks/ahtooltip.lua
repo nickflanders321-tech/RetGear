@@ -62,6 +62,11 @@ return {
       T.eq(_G["GameTooltipTextRight" .. at("Auction")]:GetText(), "unknown", "their right-hand text moves with them")
       T.ok(_G["GameTooltipTextRight" .. at("Inventory")]:GetText() == nil, "a line without right-hand text stays without")
       T.ok(RG.CoinText(17500):find("|TInterface\\MoneyFrame\\UI-SilverIcon", 1, true), "the coins are the game's coin textures: " .. RG.CoinText(17500))
+      -- laid out like Auctionator's vendor price: "1 <silver> 75 <copper>", "2 <gold> 05 <silver> 00 <copper>"
+      local function shape(c) return (RG.CoinText(c):gsub("|T[^|]-UI%-(%a+)Icon:12:12:0:0|t", "<%1>")) end
+      T.eq(shape(175), "1 <Silver> 75 <Copper>", "1s 75c")
+      T.eq(shape(20500), "2 <Gold> 05 <Silver> 00 <Copper>", "2g 5s")
+      T.eq(shape(7), "7 <Copper>", "7c")
       -- turned off
       RG.db.tooltipAH = false
       T.ok(not lineOf(T, FROST_OIL), "the option turns it off")
