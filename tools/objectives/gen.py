@@ -428,12 +428,19 @@ for qid, q in sorted(D['quests'].items(), key=lambda kv: int(kv[0])):
             if pts: end = (pts[0], n, i if kind == 'npc' else None, int(i) if kind == 'obj' else None); break
         if end: break
     objs = []
-    def add(kind, label, sources, thing=None, item=None):
+    def add(kind, label, sources, thing=None, item=None, more=None):
         """thing = the item or object the objective is about (its ID, for its icon); item = the item to loot, for the
         drop chance of each mob (Polestar forever-db's item sources first, else the cMaNGOS loot tables)."""
         global npts
         pts, mobs, ids, chances = [], [], [], []
-        for si, (skind, sid) in enumerate(sources[:4]):
+        # (up to 8 mobs that drop it, for the step card's list of sources; the spots are still the first 4's, so adding
+        # the rest moved nothing the route goes to. more(kind, id): which sources past the 4th may be added)
+        taken = 0
+        for skind, sid in sources:
+            if taken >= 8: break
+            if taken >= 4 and more and not more(skind, sid): continue
+            si = taken; taken += 1
+            if si == 4 and not (pts or mobs): break   # (nothing known about the first 4: no objective, as before)
             sname, sp = spawns_of(skind, sid)
             if not sname: continue
             if skind == 'npc' and sname not in mobs:
@@ -446,6 +453,7 @@ for qid, q in sorted(D['quests'].items(), key=lambda kv: int(kv[0])):
                 # item's "always while on the quest" placeholder: Symbol of Ragnaros is 100 in Polestar and cMaNGOS, 15 there
                 elif item and ch is not None and ch >= 100 and fdb is not None and fdb < ch: ch = fdb
                 chances.append(ch or 0)
+            if si >= 4: continue
             for p in cluster_points(sp, zone, 2, 4 if si == 0 else 2): pts.append(p + (len(mobs) if skind == 'npc' else 0,))
         if pts or mobs:
             objs.append((kind, label, mobs, pts[:8], ids, thing, chances if item and any(chances) else None)); npts += len(pts[:8])
@@ -469,10 +477,13 @@ for qid, q in sorted(D['quests'].items(), key=lambda kv: int(kv[0])):
         def home(n):
             sp = at(D['npcs'].get(str(n)) or [], 2)
             return isinstance(sp, dict) and str(zone) in sp
+        more = None
         if zone in ui and zone not in DUNGEON_AREAS and any(home(n) for n in npcs):
             npcs = [n for n in npcs if home(n)] + [n for n in npcs if not home(n)]
+            # (past the first 4, only the quest zone's own mobs: Pie for Billy's boars, not Durotar's)
+            more = lambda k, i, home=home: k == 'npc' and home(i)
         srcs = [('npc', i) for i in npcs] + [('obj', i) for i in (at(it, 3) or [])]
-        add('item', at(it, 1) or '?', srcs, thing=o[0], item=o[0])
+        add('item', at(it, 1) or '?', srcs, thing=o[0], item=o[0], more=more)
     for o in map(L, at(objectives, 5) or []):          # kill credit (several mobs count)
         ids = o[0] if isinstance(o[0], list) else []
         add('kill', (o[2] if len(o) > 2 and o[2] else '?'), [('npc', i) for i in ids])

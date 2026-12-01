@@ -47,8 +47,30 @@ local function dropPhrase(mobs, chances, rough)
 end
 RG.DropPhrase = dropPhrase
 local ROUGH_KILLS = 30   -- a rate you counted from fewer kills than this is marked as rough
--- The quest's items and how they drop: { { item = name, text = phrase, rate = true when the chances are known }, ... }
--- (objectives with known rates, or at least known mobs that drop them).
+-- The mobs that drop an item, one a row, for the step card's table, in the data's order (the quest zone's own mobs
+-- first, the likeliest of them first): { { name, npc, rate = percent or nil, mine = counted by you, rough = from few
+-- kills, kills, drops (yours, DropRecord.lua) }, ... }, and all their kills and drops together. A mob the data says never
+-- drops it is left out, and so are the client's placeholder names ("[DNT] ...").
+local function dropRows(mobs, npcs, chances, item)
+  local rows, kills, drops = {}, 0, 0
+  local byNpc = item and RG.db and RG.db.drops and RG.db.drops[item]
+  for i, name in ipairs(mobs or {}) do
+    local c = chances and chances[i]
+    if (not chances or (c and c > 0)) and not tostring(name):find("^%[DNT%]") then
+      local nid = npcs and npcs[i]
+      local r = byNpc and nid and byNpc[nid]
+      local row = { name = tostring(name), npc = nid, rate = c, kills = r and r[1] or 0, drops = r and r[2] or 0 }
+      if not chances and row.kills >= (RG.DROP_MIN_KILLS or 10) and row.drops > 0 then
+        row.rate, row.mine, row.rough = 100 * row.drops / row.kills, true, row.kills < ROUGH_KILLS
+      end
+      rows[#rows + 1] = row
+      kills, drops = kills + row.kills, drops + row.drops
+    end
+  end
+  return rows, kills, drops
+end
+-- The quest's items and how they drop: { { item = name, text = phrase, rate = true when the chances are known,
+-- listed = true when they're the data's (not counted by you), rows, kills, drops = the table above }, ... } (objectives with known rates, or at least known mobs that drop them).
 -- label: just the objective with that name (the quest log's wording may differ a little: a match either way counts).
 function RG.DropInfo(id, label)
   local d = id and RG.QDATA and RG.QDATA[id]
@@ -75,7 +97,11 @@ function RG.DropInfo(id, label)
           text = text .. " · " .. (drops == 0 and ("no drops in " .. kills .. " kill" .. (kills == 1 and "" or "s") .. " yet")
             or (drops .. " in " .. kills .. " kill" .. (kills == 1 and "" or "s") .. " so far"))
         end
-        if text then out[#out + 1] = { item = name, text = text, rate = chances and true or nil, mine = mine and true or nil } end
+        if text then
+          local x = { item = name, text = text, rate = chances and true or nil, mine = mine and true or nil, listed = o[7] and true or nil }
+          x.rows, x.kills, x.drops = dropRows(o[3], o[5], o[7], o[6])
+          out[#out + 1] = x
+        end
       end
     end
   end
@@ -83,7 +109,11 @@ function RG.DropInfo(id, label)
   local si = d.si
   if not label and si and si[1] == "i" and si[8] then
     local text = dropPhrase(si[3], si[8])
-    if text then out[#out + 1] = { item = tostring(si[2]), text = text, starts = true } end
+    if text then
+      local x = { item = tostring(si[2]), text = text, starts = true, listed = true }
+      x.rows, x.kills, x.drops = dropRows(si[3], si[6], si[8], si[7])
+      out[#out + 1] = x
+    end
   end
   return out
 end
@@ -162,9 +192,10 @@ end
 -- ---------------------------------------------------------------------------------------------------------------------
 -- The current step: a card under the tracker's header (it's part of the tracker, not a window of its own)
 -- ---------------------------------------------------------------------------------------------------------------------
--- What to do (Do / Hand in / Pick up / Go), the quest, how far, and its objective with the progress; then where it is,
--- how often its items drop, a picture of the mob, item or quest giver to look for, why it's next, what comes after and
--- a Skip button. Folded, the tracker keeps only the first two lines. In the professions view it shows the profession
+-- What to do (Do / Hand in / Pick up / Go), the quest, how far, and its objective with the progress (and a thin bar
+-- for it); then where it is, a picture of the mob, item or quest giver to look for, why it's next; under those, across
+-- the card, who drops its items: a mob a line with your kills, your drops and the rate; then what comes after. And a
+-- Skip button. Folded, the tracker keeps only the first two lines. In the professions view it shows the profession
 -- step you're on (RG.ProfFocus).
 local MODEL_W, MODEL_H = 80, 92   -- the picture's panel (the model fills it)
 local STRIP = 27   -- the strip across the card's top: what to do, the quest, how far
@@ -336,6 +367,11 @@ local function build()
     GameTooltip:SetOwner(self, "ANCHOR_LEFT")
     GameTooltip:AddLine(self.tipTitle or "The current step", 1, 0.93, 0.74, true)
     if self.tipText then GameTooltip:AddLine(self.tipText, 0.8, 0.82, 0.85, true) end
+    -- who drops its items: every mob, with your kills and the rate (green: the data's; gold: counted by you)
+    for _, r in ipairs(self.tipRows or {}) do
+      if r[2] then GameTooltip:AddDoubleLine(r[1], r[2], 0.9, 0.9, 0.9, r[3] and 0.94 or 0.12, r[3] and 0.78 or 1, r[3] and 0.37 or 0)
+      else GameTooltip:AddLine(r[1], 1, 0.82, 0) end
+    end
     GameTooltip:AddLine("Click: the arrow to it" .. (self.prof and "" or "  ·  Right-click: skip it"), 1, 1, 1, true)
     if not self.prof then GameTooltip:AddLine("Skipped something by mistake? /wp undo brings back the last skip.", 0.8, 0.8, 0.8, true) end
     GameTooltip:Show()
@@ -563,6 +599,128 @@ do
   local base = RG.TrackerRepaint
   if base then RG.TrackerRepaint = function(...) gen = gen + 1; return base(...) end end
 end
+local function setColor(fs, c)
+  if fs._svCol ~= c or fs._svCG ~= gen then fs._svCol, fs._svCG = c, gen; fs:SetTextColor(c[1], c[2], c[3]) end
+end
+
+-- Who drops the step's items: a table across the card, under the picture. A line a mob: its name, your kills of it,
+-- your drops from it and the rate (the data's, green; one you counted yourself, gold, "~" while it's rough; "–" until
+-- there is one). At most MAX_ROWS mobs, then "+N more" (the card's tooltip has them all); a last line with the kills
+-- and drops added up and about how many more kills it takes. A quest with several items to collect (Westfall Stew has
+-- four) gets that for the one the step is on; the others get a short table each (SHORT_ROWS mobs, no last line), so
+-- the card doesn't take over the tracker.
+local MAX_ROWS, SHORT_ROWS = 5, 2
+local ROW_H, HEAD_ROW_H = 15, 13
+local COL_K, COL_D, COL_R, COL_GAP = 32, 34, 54, 6   -- kills, drops, rate
+local MINE_C = { 0.94, 0.78, 0.37 }
+local CELLS = { "name", "k", "d", "r" }
+-- (a line of the table: four texts, made once and used again; kind = "head" | "row" | "more" | "total")
+local function tableLine(i, kind, y)
+  f.trows = f.trows or {}
+  local r = f.trows[i]
+  if not r then
+    r = { name = newText(f, 11), k = newText(f, 11), d = newText(f, 11), r = newText(f, 11, "semibold") }
+    r.name:SetWordWrap(false)
+    for _, key in ipairs({ "k", "d", "r" }) do r[key]:SetJustifyH("RIGHT"); r[key]:SetWordWrap(false) end
+    r.k:SetWidth(COL_K); r.d:SetWidth(COL_D); r.r:SetWidth(COL_R)
+    f.trows[i] = r
+  end
+  if r.kind ~= kind or r.gen ~= gen then
+    -- (the column titles are smaller; a font set again needs its text set again)
+    r.kind, r.gen = kind, gen
+    local size = kind == "head" and 9 or 11
+    for _, key in ipairs(CELLS) do
+      RG.Font(r[key], (key == "r" and kind ~= "head") and "semibold" or "medium", size); r[key]._svT = nil
+    end
+  end
+  if moved(r.name, y) then
+    r.r:ClearAllPoints(); r.r:SetPoint("TOPRIGHT", -8, -y)
+    r.d:ClearAllPoints(); r.d:SetPoint("TOPRIGHT", -(8 + COL_R + COL_GAP), -y)
+    r.k:ClearAllPoints(); r.k:SetPoint("TOPRIGHT", -(8 + COL_R + COL_GAP + COL_D + COL_GAP), -y)
+    r.name:ClearAllPoints(); r.name:SetPoint("TOPLEFT", 8, -y); r.name:SetPoint("RIGHT", r.k, "LEFT", -COL_GAP, 0)
+  end
+  for _, key in ipairs(CELLS) do if not r[key]:IsShown() then r[key]:Show() end end
+  return r
+end
+local function tableRule(i, y)
+  f.trules = f.trules or {}
+  local t = f.trules[i]
+  if not t then
+    local P = RG.TPAL
+    t = f:CreateTexture(nil, "ARTWORK"); t:SetHeight(1); t:SetColorTexture(P.line[1], P.line[2], P.line[3], 1)
+    f.trules[i] = t
+  end
+  if moved(t, y) then t:ClearAllPoints(); t:SetPoint("TOPLEFT", 8, -y); t:SetPoint("TOPRIGHT", -8, -y) end
+  if not t:IsShown() then t:Show() end
+end
+-- About how many more kills for what's left of an item: by the best rate among its mobs (the data's), else by all
+-- your own kills and drops together once there are enough of them. nil when there's no telling.
+local function killsToGo(d, left)
+  if not (left and left > 0) then return nil end
+  local best, rough
+  for _, row in ipairs(d.rows) do if row.rate and not row.mine and (not best or row.rate > best) then best = row.rate end end
+  if not best and d.kills >= (RG.DROP_MIN_KILLS or 10) and d.drops > 0 then best, rough = 100 * d.drops / d.kills, d.kills < ROUGH_KILLS end
+  if not best or best <= 0 then return nil end
+  return math.max(left, math.ceil(left / math.min(1, best / 100) - 0.001)), rough
+end
+-- One item's table at y (down the card): returns where it ends. st = { line, rule }: the lines and rules used so far.
+-- title: what the column of names is called ("Drops from", or "Scavenger Paw from" when the quest has several items).
+-- short: the short table of an item the step isn't on.
+local function drawTable(d, title, left, y, st, short)
+  local P = RG.TPAL
+  local mine = not d.listed
+  st.line = st.line + 1
+  local hd = tableLine(st.line, "head", y)
+  setText(hd.name, title:upper()); setText(hd.k, "KILLS"); setText(hd.d, "DROPS"); setText(hd.r, mine and "YOUR RATE" or "RATE")
+  for _, key in ipairs(CELLS) do setColor(hd[key], P.muted) end
+  y = y + HEAD_ROW_H
+  st.rule = st.rule + 1; tableRule(st.rule, y)
+  y = y + 3
+  -- (one more than fits is shown rather than "+1 more": it takes the same line)
+  local shown, most = #d.rows, short and SHORT_ROWS or MAX_ROWS
+  if shown > most + 1 then shown = most end
+  local restK, restD = 0, 0
+  for i, row in ipairs(d.rows) do
+    if i <= shown then
+      st.line = st.line + 1
+      local l = tableLine(st.line, "row", y)
+      setText(l.name, row.name); setColor(l.name, P.ink)
+      setText(l.k, row.kills > 0 and tostring(row.kills) or "–"); setColor(l.k, row.kills > 0 and P.where or P.muted)
+      setText(l.d, row.kills > 0 and tostring(row.drops) or "–"); setColor(l.d, row.kills > 0 and P.where or P.muted)
+      local rt = pct(row.rate)
+      setText(l.r, rt and ((row.rough and "~" or "") .. rt) or "–")
+      setColor(l.r, (not rt and P.muted) or (row.mine and MINE_C) or P.green)
+      y = y + ROW_H
+    else restK, restD = restK + row.kills, restD + row.drops end
+  end
+  if shown < #d.rows then
+    st.line = st.line + 1
+    local l = tableLine(st.line, "more", y)
+    setText(l.name, "+" .. (#d.rows - shown) .. " more" .. (short and "" or " (point at the card for all)")); setColor(l.name, P.muted)
+    setText(l.k, restK > 0 and tostring(restK) or ""); setColor(l.k, P.where)
+    setText(l.d, restK > 0 and tostring(restD) or ""); setColor(l.d, P.where)
+    setText(l.r, "")
+    y = y + ROW_H
+  end
+  -- the last line: what it adds up to, and about how many more kills
+  local togo, rough
+  if not short then togo, rough = killsToGo(d, left) end
+  local note = togo and ("About " .. togo .. " kill" .. (togo == 1 and "" or "s") .. " to go" .. (rough and " (rough)" or ""))
+    or (mine and d.kills < (RG.DROP_MIN_KILLS or 10) and "No listed rate: counting yours") or nil
+  if not short and (note or d.kills > 0) then
+    y = y + 1
+    st.rule = st.rule + 1; tableRule(st.rule, y)
+    y = y + 3
+    st.line = st.line + 1
+    local l = tableLine(st.line, "total", y)
+    setText(l.name, note or "Your kills"); setColor(l.name, P.muted)
+    setText(l.k, d.kills > 0 and tostring(d.kills) or ""); setColor(l.k, P.ink)
+    setText(l.d, d.kills > 0 and tostring(d.drops) or ""); setColor(l.d, P.ink)
+    setText(l.r, "")
+    y = y + ROW_H
+  end
+  return y
+end
 function RG.RefreshStepView()
   local t = _G.WaypathTracker
   if not (t and t:IsShown()) or (RG.CardsOnly and RG.CardsOnly()) or not (RG.Opt and RG.Opt("tracker")) then
@@ -616,7 +774,8 @@ function RG.RefreshStepView()
   -- the objective and its progress; a quest with several, one line each
   local lines = info.lines or ((info.line and info.line ~= "") and { { text = info.line, prog = info.prog, done = info.done } }) or {}
   f.objs = f.objs or { { f.obj, f.prog } }
-  local LH = 16
+  local LH, BAR_H = 16, 8   -- a line; the room its bar takes under it
+  local ly = top
   for k = 1, math.max(#lines, #f.objs) do
     local pair, l = f.objs[k], lines[k]
     if l and not pair then
@@ -626,7 +785,7 @@ function RG.RefreshStepView()
       pair = { o, p }; f.objs[k] = pair
     end
     if pair then
-      local y = -(top + (k - 1) * LH)
+      local y = -ly
       if moved(pair[2], y) then pair[2]:ClearAllPoints(); pair[2]:SetPoint("TOPRIGHT", -8, y) end
       if moved(pair[1], x, y) then pair[1]:ClearAllPoints(); pair[1]:SetPoint("TOPLEFT", x, y); pair[1]:SetPoint("RIGHT", pair[2], "LEFT", -6, 0) end
       setText(pair[1], l and l.text); setText(pair[2], l and l.prog)
@@ -635,12 +794,41 @@ function RG.RefreshStepView()
         pair[2]._svDone = done
         if done then pair[2]:SetTextColor(P.green[1], P.green[2], P.green[3]) else pair[2]:SetTextColor(1, 1, 1) end
       end
+      -- how far along it is: a thin bar under the line (something to count to: not "0/1"; not with the card folded)
+      local have, need
+      if l and l.prog and details then have, need = l.prog:match("^(%d+)/(%d+)$") end
+      have, need = tonumber(have), tonumber(need)
+      local bar = pair[3]
+      if need and need > 1 then
+        if not bar then
+          bar = { bg = f:CreateTexture(nil, "ARTWORK", nil, 1), fill = f:CreateTexture(nil, "ARTWORK", nil, 2) }
+          bar.bg:SetHeight(3); bar.bg:SetColorTexture(P.bar[1], P.bar[2], P.bar[3], 1); bar.fill:SetHeight(3)
+          pair[3] = bar
+        end
+        local bw = math.max(10, W - x - 8)
+        local frac = math.max(0, math.min(1, have / need))
+        if moved(bar.bg, x, ly, bw) then
+          bar.bg:ClearAllPoints(); bar.bg:SetPoint("TOPLEFT", x, -(ly + LH + 1)); bar.bg:SetWidth(bw)
+          bar.fill:ClearAllPoints(); bar.fill:SetPoint("TOPLEFT", x, -(ly + LH + 1))
+        end
+        if moved(bar.fill, frac, bw, done) then
+          bar.fill:SetWidth(math.max(1, bw * frac))
+          local c = (done or frac >= 1) and P.green or P.brass
+          bar.fill:SetColorTexture(c[1], c[2], c[3], 1)
+        end
+        if not bar.bg:IsShown() then bar.bg:Show() end
+        if bar.fill:IsShown() ~= (frac > 0) then bar.fill:SetShown(frac > 0) end
+        ly = ly + BAR_H
+      elseif bar and bar.bg:IsShown() then bar.bg:Hide(); bar.fill:Hide() end
+      if l then ly = ly + LH end
     end
   end
-  local h = top + #lines * LH
+  local h = ly
   -- (cleared here and filled in below: only what ends up different from last time reaches the game)
   local picName, bodyText, footText = "", nil, ""
   local showBody, showLine, showSkip = false, false, false
+  local tables, st = {}, { line = 0, rule = 0 }   -- who drops its items (drawTable)
+  local tipRows
   if details then
     -- beside the picture: where (parchment), who drops it (green, like the game's quest items), what else is here,
     -- how to do it (muted), the one thing people get wrong (orange)
@@ -648,11 +836,33 @@ function RG.RefreshStepView()
     if info.where then body[#body + 1] = "|cffc9b88f" .. info.where .. "|r" end
     if info.it and info.it.act ~= "turnin" and RG.DropInfo then
       -- (several objectives: the drops of each one still to do; else the one the stop is for)
-      local done = {}
-      for _, l in ipairs(info.lines or {}) do if l.done and l.label then done[l.label:lower()] = true end end
-      for _, d in ipairs(RG.DropInfo(info.it.id, (info.it.act == "doing" and not info.lines) and info.it.label or nil)) do
-        if not done[d.item:lower()] and not (d.starts and info.it.act == "doing") then
-          body[#body + 1] = "|cff1eff00" .. ((d.starts and (d.item .. " (starts the quest): drops ") or "Drops ") .. d.text) .. "|r"
+      local done, left = {}, {}
+      for _, l in ipairs(info.lines or {}) do
+        if l.label then
+          if l.done then done[l.label:lower()] = true end
+          local have, need = (l.prog or ""):match("^(%d+)/(%d+)$")
+          if need then left[l.label:lower()] = tonumber(need) - tonumber(have) end
+        end
+      end
+      -- (a quest you're still to pick up: only the item that starts it, if it starts from one. What its objectives
+      -- drop from comes once you're doing it)
+      local doing = info.it.act == "doing"
+      local on = doing and info.it.label and tostring(info.it.label):lower() or nil
+      for _, d in ipairs(RG.DropInfo(info.it.id, (doing and not info.lines) and info.it.label or nil)) do
+        if not done[d.item:lower()] and (d.starts and true or false) == (not doing) and d.rows and #d.rows > 0 then
+          -- (how many of it are still to get: its own line's, else the one line the card has)
+          local need = left[d.item:lower()]
+          if not need and not info.lines and info.prog and info.it.act == "doing" then
+            local have, n = info.prog:match("^(%d+)/(%d+)$")
+            if n then need = tonumber(n) - tonumber(have) end
+          end
+          if d.starts then need = 1 end
+          -- (the item the step is on first, with the whole table)
+          local l = d.item:lower()
+          if on and not tables.on and (l == on or on:find(l, 1, true) or l:find(on, 1, true)) then
+            tables.on = true
+            table.insert(tables, 1, { d = d, left = need })
+          else tables[#tables + 1] = { d = d, left = need } end
         end
       end
     end
@@ -685,6 +895,20 @@ function RG.RefreshStepView()
     local bh = showBody and (f.body:GetStringHeight() or 0) or 0
     local ph = picShown and (STRIP + 8 + MODEL_H + 3 + math.max(10, (f.picName:GetStringHeight() or 10))) or 0
     h = math.max(by + bh, ph) + 8
+    -- who drops its items, across the card
+    for i, tb in ipairs(tables) do
+      local d = tb.d
+      local title = (d.starts and (d.item .. " (starts the quest) from")) or (#tables > 1 and (d.item .. " from")) or "Drops from"
+      h = drawTable(d, title, tb.left, h - (i == 1 and 2 or 0), st, i > 1) + 7
+      -- (the card's tooltip: every mob, also the ones the card has no room for)
+      tipRows = tipRows or {}
+      tipRows[#tipRows + 1] = { d.item .. (d.starts and " (starts the quest)" or "") .. " drops from" }
+      for _, row in ipairs(d.rows) do
+        local rt = pct(row.rate)
+        tipRows[#tipRows + 1] = { "  " .. row.name .. (row.kills > 0 and ("  (" .. row.drops .. " in " .. row.kills .. " kill" .. (row.kills == 1 and "" or "s") .. ")") or ""),
+          rt and ((row.rough and "~" or "") .. rt .. (row.mine and " yours" or "")) or "no rate yet", row.mine }
+      end
+    end
     -- what comes after
     showSkip = info.skip and true or false
     if info.next then
@@ -699,6 +923,13 @@ function RG.RefreshStepView()
   end
   if f.body:IsShown() ~= showBody then f.body:SetShown(showBody) end
   if f.line:IsShown() ~= showLine then f.line:SetShown(showLine) end
+  -- (the table's lines and rules not used this time)
+  for i = st.line + 1, #(f.trows or {}) do
+    local r = f.trows[i]
+    if r.name:IsShown() then r.name:Hide(); r.k:Hide(); r.d:Hide(); r.r:Hide() end
+  end
+  for i = st.rule + 1, #(f.trules or {}) do if f.trules[i]:IsShown() then f.trules[i]:Hide() end end
+  f.tipRows = tipRows
   -- Unskip only while there's something to bring back; the distance moves over to make room for the buttons
   local showUnskip = (details and RG.UndoableSkip and RG.UndoableSkip()) and true or false
   if f.skip:IsShown() ~= showSkip or f.unskip:IsShown() ~= showUnskip then

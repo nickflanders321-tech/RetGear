@@ -1,10 +1,11 @@
 local _, RG = ...
--- Waypath+ drop rates you count yourself.
--- Where the quest data knows which mobs drop a quest's item but not how often (WoW Forever's own zones, mostly: no open
--- loot table has them yet), the add-on counts it while you're on the quest: every one of those mobs you kill, and every
--- one of the item you loot from them. The counts are account-wide (RG.db.drops[item][npc] = { kills, drops }), so an
--- alt doing the quest adds to them. A rate is shown (RG.DropInfo, StepView.lua) once a mob has MIN_KILLS kills, marked
--- as yours; a rate in the quest data always wins over a counted one.
+-- Waypath+ kills and drops you count yourself.
+-- While you're on a quest whose item drops from mobs the quest data names, the add-on counts every one of those mobs
+-- you kill and every one of the item you loot from them: the step card lists them beside each mob (StepView.lua).
+-- The counts are account-wide (RG.db.drops[item][npc] = { kills, drops }), so an alt doing the quest adds to them.
+-- Where the data doesn't say how often the item drops (WoW Forever's own zones, mostly: no open loot table has them
+-- yet), a rate is worked out from them (RG.DropInfo, StepView.lua) once a mob has MIN_KILLS kills, marked as yours; a
+-- rate in the quest data always wins over a counted one.
 -- Kills: the combat log is closed to add-ons on this client, so a kill is read from the corpse after the fight, as the
 -- card game's Field Guide does (ArcadeFieldGuide.lua): your target, mouse-over or a nameplate that's dead and was yours
 -- (not tapped by someone else), or a corpse you loot.
@@ -19,7 +20,7 @@ local function npcOfGuid(g)
 end
 
 -- What to count: creature id -> { [item id] = true }, the items of quests in your log that you still need, where the
--- quest data names the mobs but has no rate. Rebuilt when the quest log changes.
+-- quest data names the mobs (with a rate or without). Rebuilt when the quest log changes.
 local watch, any = {}, false
 local function rebuild()
   watch, any = {}, false
@@ -31,7 +32,7 @@ local function rebuild()
     if d and d.o then
       local objs = C_QuestLog and C_QuestLog.GetQuestObjectives and C_QuestLog.GetQuestObjectives(qid) or {}
       for _, o in ipairs(d.o) do
-        if o[1] == "i" and not o[7] and type(o[6]) == "number" and o[5] and #o[5] > 0 then
+        if o[1] == "i" and type(o[6]) == "number" and o[5] and #o[5] > 0 then
           -- still needed: the quest log's line for it isn't finished (no line found: the quest isn't complete)
           local need, name, found = true, tostring(o[2] or ""):lower(), false
           for _, l in ipairs(objs) do

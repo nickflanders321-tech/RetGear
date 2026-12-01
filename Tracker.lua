@@ -857,6 +857,11 @@ local function build()
   tr.rowList = lines
 end
 
+-- The dungeon quests list (view "dungeon") comes in groups (RG.PrepList's), each under a line with its name. A group
+-- folds with a click on that line, for this session only: they're all open again at every login and /reload.
+local PREP_GROUP = { now = "To do now", wait = "Needs an earlier quest", level = "Needs a level",
+  have = "In your log, kept for the run", inside = "Picked up in the run", after = "After the run" }
+local prepFold = {}
 -- Sections fold with a click on their header (remembered between sessions).
 -- Professions and Reminders start folded so the tracker stays calm; a click opens them and remembers
 local DEFAULT_FOLD = { profs = true, reminders = true }
@@ -1981,67 +1986,84 @@ function RG.RefreshTracker()
       for _, r in ipairs(rows) do
         if targets[r.s.id] or not (r.g == "wait" or r.g == "after" or r.g == "level") then shown[#shown + 1] = r end
       end
+      -- in groups, each under a line that says what they are and how many (click it to fold them away; they're all
+      -- open again at every login and /reload): what a quest waits for is said once, not on every line
+      local inGroup, lastG = {}, nil
+      for _, r in ipairs(shown) do inGroup[r.g] = (inGroup[r.g] or 0) + 1 end
       for _, r in ipairs(shown) do
-        local st = r.s
-        local tt = targets[st.id]
-        local chainN = tt and #tt.chain or 0
-        local isCur = curIds[st.id] and r.g == "now"
-        local goal = RG.PrepRowGoal(r, rows)
-        local wp = goal and goal.stop and goal.stop.stop.wp
-        local col = (r.g == "now" and "|cffffffff") or (r.g == "have" and GREEN) or "|cff9a9a9a"
-        local zone = r.stop and r.stop.stop.wp and RG.MapZone and RG.MapZone(r.stop.stop.wp[1])
-        -- the tooltip: what's next for it, or why it waits
-        local lines = { "|cffffffff" .. st.name .. "|r" .. (st.level and (GREY .. "  (level " .. st.level .. ")|r") or "") }
-        if r.stop then lines[#lines + 1] = RG.PrepStepText(r.stop.item) .. (zone and (GREY .. ", " .. zone .. "|r") or "") end
-        if r.g == "have" then lines[#lines + 1] = GREY .. "In your log: one of " .. tostring(pl.name) .. "'s quests, kept for the run.|r"
-        elseif r.g == "after" then lines[#lines + 1] = GREY .. "Comes after a quest you can only do inside " .. tostring(pl.name) .. ".|r"
-        elseif r.g == "inside" and not st.trip then lines[#lines + 1] = GREY .. (st.why and (st.why:gsub("^%l", string.upper)) or "Starts inside the dungeon") .. ": pick it up during the run.|r"
-        elseif st.why then lines[#lines + 1] = GREY .. (st.why:gsub("^%l", string.upper)) .. ".|r" end
-        if RG.PrepQuestDetail then for _, l in ipairs(RG.PrepQuestDetail(st, pl.name)) do lines[#lines + 1] = l end end
-        if chainN > 1 then
-          -- (its chain, in order: the lines in between aren't in the list)
-          lines[#lines + 1] = GOLD .. "Its chain:|r"
-          for i, cs in ipairs(tt.chain) do
-            if i > 14 then lines[#lines + 1] = GREY .. "  ...|r" break end
-            lines[#lines + 1] = (cs.id == st.id and "|cffffffff" or GREY) .. "  " .. ((tt.done or 0) + i) .. ". " .. cs.name .. "|r  " .. RG.PrepStateText(cs)
-          end
-        elseif #r.before > 0 then
-          local names = {}
-          for _, p in ipairs(r.before) do names[#names + 1] = byId[p] and byId[p].s.name or "?" end
-          lines[#lines + 1] = GREY .. "First: " .. table.concat(names, ", ") .. "|r"
+        local g = r.g
+        if g ~= lastG then
+          if lastG then y = y + 3 end
+          lastG = g
+          n = n + 1
+          y = item(n, y, (prepFold[g] and "+ " or "") .. "|cffc9a54a" .. (PREP_GROUP[g] or g) .. "|r",
+            { single = true, indent = 2, right = "|cff9a8a6a" .. inGroup[g] .. "|r",
+              tip = prepFold[g] and "Click to show these quests." or "Click to fold these quests away.",
+              onClick = function() prepFold[g] = not prepFold[g] or nil; RG.RefreshTracker() end })
         end
-        -- (the first of a chain that's for one of the dungeon's quests: say which)
-        if not tt and r.g == "now" then
-          local opens = {}
-          for _, t in ipairs(pl.quests) do
-            for i, cs in ipairs(t.chain) do
-              if cs.id == st.id and t.id ~= st.id then opens[#opens + 1] = t.name .. " (step " .. ((t.done or 0) + i) .. " of " .. ((t.done or 0) + #t.chain) .. ")" break end
+        if not prepFold[g] then
+          local st = r.s
+          local tt = targets[st.id]
+          local chainN = tt and #tt.chain or 0
+          local isCur = curIds[st.id] and r.g == "now"
+          local goal = RG.PrepRowGoal(r, rows)
+          local wp = goal and goal.stop and goal.stop.stop.wp
+          local col = (r.g == "now" and "|cffffffff") or (r.g == "have" and "|cffc9b88f") or "|cff9a9a9a"
+          local zone = r.stop and r.stop.stop.wp and RG.MapZone and RG.MapZone(r.stop.stop.wp[1])
+          -- the tooltip: what's next for it, or why it waits
+          local lines = { "|cffffffff" .. st.name .. "|r" .. (st.level and (GREY .. "  (level " .. st.level .. ")|r") or "") }
+          if r.stop then lines[#lines + 1] = RG.PrepStepText(r.stop.item) .. (zone and (GREY .. ", " .. zone .. "|r") or "") end
+          if r.g == "have" then lines[#lines + 1] = GREY .. "In your log: one of " .. tostring(pl.name) .. "'s quests, kept for the run.|r"
+          elseif r.g == "after" then lines[#lines + 1] = GREY .. "Comes after a quest you can only do inside " .. tostring(pl.name) .. ".|r"
+          elseif r.g == "inside" and not st.trip then lines[#lines + 1] = GREY .. (st.why and (st.why:gsub("^%l", string.upper)) or "Starts inside the dungeon") .. ": pick it up during the run.|r"
+          elseif st.why then lines[#lines + 1] = GREY .. (st.why:gsub("^%l", string.upper)) .. ".|r" end
+          if RG.PrepQuestDetail then for _, l in ipairs(RG.PrepQuestDetail(st, pl.name)) do lines[#lines + 1] = l end end
+          if chainN > 1 then
+            -- (its chain, in order: the lines in between aren't in the list)
+            lines[#lines + 1] = GOLD .. "Its chain:|r"
+            for i, cs in ipairs(tt.chain) do
+              if i > 14 then lines[#lines + 1] = GREY .. "  ...|r" break end
+              lines[#lines + 1] = (cs.id == st.id and "|cffffffff" or GREY) .. "  " .. ((tt.done or 0) + i) .. ". " .. cs.name .. "|r  " .. RG.PrepStateText(cs)
             end
+          elseif #r.before > 0 then
+            local names = {}
+            for _, p in ipairs(r.before) do names[#names + 1] = byId[p] and byId[p].s.name or "?" end
+            lines[#lines + 1] = GREY .. "First: " .. table.concat(names, ", ") .. "|r"
           end
-          if #opens > 0 then lines[#lines + 1] = GREY .. "Leads to " .. table.concat(opens, ", ") .. ".|r" end
+          -- (the first of a chain that's for one of the dungeon's quests: say which)
+          if not tt and r.g == "now" then
+            local opens = {}
+            for _, t in ipairs(pl.quests) do
+              for i, cs in ipairs(t.chain) do
+                if cs.id == st.id and t.id ~= st.id then opens[#opens + 1] = t.name .. " (step " .. ((t.done or 0) + i) .. " of " .. ((t.done or 0) + #t.chain) .. ")" break end
+              end
+            end
+            if #opens > 0 then lines[#lines + 1] = GREY .. "Leads to " .. table.concat(opens, ", ") .. ".|r" end
+          end
+          if (work.keep[st.id] or st.target) and r.g ~= "have" and r.g ~= "after" and r.g ~= "inside" then
+            lines[#lines + 1] = GREY .. "One of " .. tostring(pl.name) .. "'s quests: pick it up and keep it for the run.|r"
+          end
+          lines[#lines + 1] = ""
+          if goal and goal ~= r then lines[#lines + 1] = GOLD .. "Click:|r go and do " .. goal.s.name .. " first"
+          elseif goal then lines[#lines + 1] = GOLD .. "Click:|r make it the current step"
+          elseif r.g == "have" or st.state == "have" or st.state == "ready" then lines[#lines + 1] = GOLD .. "Click:|r open it in your quest log"
+          else lines[#lines + 1] = GOLD .. "Click:|r read it on " .. tostring(pl.name) .. "'s page" end
+          lines[#lines + 1] = GOLD .. "Right-click:|r skip it and the rest of its chain (or bring it back)"
+          n = n + 1
+          y = item(n, y, ((wp and isTarget(wp) and r.g == "now") and ARROW or "") .. RG.LevelTag(st.level) .. col .. st.name .. "|r",
+            { single = true, indent = 8, band = isCur, tip = table.concat(lines, "\n"),
+              right = (tt and r.g == "wait" and chainN > 1) and (GREY .. (chainN - 1) .. " before it|r")
+                or ((r.g == "now" or r.g == "wait" or r.g == "level") and RG.PrepRowAction(r)) or nil,
+              onClick = function()
+                if wp then
+                  if RG.Follow then RG.Follow(wp) end
+                  if RG.SyncObjective and RG.Objective then RG.SyncObjective(RG.Objective(true)) end
+                  RG.RefreshTracker()
+                elseif (st.state == "have" or st.state == "ready") and RG.OpenQuest then RG.OpenQuest(st.name, st.id)
+                elseif RG.ShowDungeon then RG.ShowDungeon(pl.name, "quests", { quest = r.t and r.t.id or st.id }) end   -- (the rest: read it on the dungeon's page)
+              end,
+              onRightClick = function() RG.PrepSkipMenu(r.t, st) end })
         end
-        if (work.keep[st.id] or st.target) and r.g ~= "have" and r.g ~= "after" and r.g ~= "inside" then
-          lines[#lines + 1] = GREY .. "One of " .. tostring(pl.name) .. "'s quests: pick it up and keep it for the run.|r"
-        end
-        lines[#lines + 1] = ""
-        if goal and goal ~= r then lines[#lines + 1] = GOLD .. "Click:|r go and do " .. goal.s.name .. " first"
-        elseif goal then lines[#lines + 1] = GOLD .. "Click:|r make it the current step"
-        elseif r.g == "have" or st.state == "have" or st.state == "ready" then lines[#lines + 1] = GOLD .. "Click:|r open it in your quest log"
-        else lines[#lines + 1] = GOLD .. "Click:|r read it on " .. tostring(pl.name) .. "'s page" end
-        lines[#lines + 1] = GOLD .. "Right-click:|r skip it and the rest of its chain (or bring it back)"
-        n = n + 1
-        y = item(n, y, ((wp and isTarget(wp) and r.g == "now") and ARROW or "") .. RG.LevelTag(st.level) .. col .. st.name .. "|r",
-          { single = true, indent = 2, band = isCur, tip = table.concat(lines, "\n"),
-            right = (tt and r.g == "wait" and chainN > 1) and (GREY .. (chainN - 1) .. " before it|r") or RG.PrepRowAction(r),
-            onClick = function()
-              if wp then
-                if RG.Follow then RG.Follow(wp) end
-                if RG.SyncObjective and RG.Objective then RG.SyncObjective(RG.Objective(true)) end
-                RG.RefreshTracker()
-              elseif (st.state == "have" or st.state == "ready") and RG.OpenQuest then RG.OpenQuest(st.name, st.id)
-              elseif RG.ShowDungeon then RG.ShowDungeon(pl.name, "quests", { quest = r.t and r.t.id or st.id }) end   -- (the rest: read it on the dungeon's page)
-            end,
-            onRightClick = function() RG.PrepSkipMenu(r.t, st) end })
       end
       -- what to carry in (RG.DUNGEON_NOTES): a line a quest, the items in its tooltip
       for _, sh in ipairs(RG.PrepShopping and RG.PrepShopping(pl) or {}) do

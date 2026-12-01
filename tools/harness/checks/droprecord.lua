@@ -57,6 +57,57 @@ return {
       end
       for k, v in pairs(saved) do G[k] = v end
       T.ok(RG.SHARED_KEYS and RG.SHARED_KEYS.drops, "the counts are account-wide")
+      -- on the card: the mob's line has the kills, the drops and your rate
+      local row = x and x.rows and x.rows[1]
+      T.ok(row and row.kills == 32 and row.drops == 8 and row.mine and not row.rough, "the mob's line: 32 kills, 8 drops, your rate (" ..
+        tostring(row and row.kills) .. ", " .. tostring(row and row.drops) .. ")")
+    end,
+  },
+  {
+    name = "kills-counted-with-a-known-rate",
+    about = "a quest item whose rate the data knows: your kills and drops are counted all the same, and the card lists them beside the data's rate",
+    race = "Human", class = "MAGE", level = 12,
+    run = function(T)
+      local RG, G = T.RG, T.W.G
+      local Q, PAW = 102, 725   -- Patrolling Westfall: Gnoll Paw
+      local o = T.quest(Q).o[1]
+      T.ok(o[1] == "i" and o[6] == PAW and o[7], "the quest data has Gnoll Paw's drop rates")
+      RG.SetRouteMode("log", true)
+      T.ok(T.accept(Q), "Patrolling Westfall accepted")
+      T.W.fire("QUEST_LOG_UPDATE"); T.step(2)
+      local gnoll = o[5][1]
+      local saved = { UnitGUID = G.UnitGUID, UnitIsDead = G.UnitIsDead, UnitIsTapDenied = G.UnitIsTapDenied,
+        GetNumLootItems = G.GetNumLootItems, GetLootSlotLink = G.GetLootSlotLink, GetLootSourceInfo = G.GetLootSourceInfo }
+      local target, loot
+      G.UnitGUID = function(u) if u == "target" then return target end return saved.UnitGUID(u) end
+      G.UnitIsDead = function(u) if u == "target" then return target ~= nil end return saved.UnitIsDead and saved.UnitIsDead(u) end
+      G.UnitIsTapDenied = function(u) if u == "target" then return false end return saved.UnitIsTapDenied and saved.UnitIsTapDenied(u) end
+      G.GetNumLootItems = function() return loot and 1 or 0 end
+      G.GetLootSlotLink = function() return loot and ("|cffffffff|Hitem:" .. PAW .. "::::::::12:::::|h[Gnoll Paw]|h|r") end
+      G.GetLootSourceInfo = function() return loot, 1 end
+      -- 5 kills, 3 of them drop a paw
+      for i = 1, 5 do
+        target = string.format("Creature-0-1-2-3-%d-%010d", gnoll, i)
+        T.W.fire("PLAYER_TARGET_CHANGED")
+        if i <= 3 then loot = target; T.W.fire("LOOT_OPENED"); loot = nil end
+      end
+      target = nil
+      for k, v in pairs(saved) do G[k] = v end
+      local r = RG.db.drops and RG.db.drops[PAW] and RG.db.drops[PAW][gnoll]
+      T.ok(r and r[1] == 5 and r[2] == 3, "5 kills and 3 drops counted (" .. tostring(r and r[1]) .. ", " .. tostring(r and r[2]) .. ")")
+      local x = RG.DropInfo(Q, "Gnoll Paw")[1]
+      local row = x and x.rows and x.rows[1]
+      T.ok(x and x.rate and row and row.kills == 5 and row.drops == 3, "its line has them")
+      T.ok(row and row.rate == o[7][1] and not row.mine, "and the rate is still the data's, not one worked out from 5 kills (" .. tostring(row and row.rate) .. ")")
+      T.ok(x and x.kills == 5 and x.drops == 3, "and they add up for the item (" .. tostring(x and x.kills) .. ", " .. tostring(x and x.drops) .. ")")
+      -- on the card
+      T.go(T.Wd.objectiveSpot(Q))
+      RG.Objective(true); RG.RefreshStepView(); T.step(1)
+      local f = G.WaypathStepView
+      local out = {}
+      for _, t in ipairs(T.W.visibleTexts(f)) do out[#out + 1] = (tostring(t):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
+      local all = table.concat(out, "\n")
+      T.ok(row and all:find("\n" .. row.name .. "\n5\n3\n", 1, true), "the card: the mob, 5 kills, 3 drops, then its rate")
     end,
   },
 }

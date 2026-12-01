@@ -378,6 +378,34 @@ return {
     end,
   },
   {
+    name = "prep-list-groups",
+    about = "the dungeon view's quests come in groups, each under a line with its name and how many; a click folds a group away, and they're all open when the tracker loads",
+    race = "Orc", class = "WARRIOR", level = 53,
+    run = function(T)
+      local RG = T.RG
+      T.accept(3906)   -- Disharmony of Flame
+      RG.db.prepDungeon = "Blackrock Depths"
+      RG.SetTrackerView("dungeon"); T.step(2)
+      T.go({ 1418, 6.0, 47.0 }); T.step(2)   -- Kargath
+      RG.RefreshTracker(); T.step(1)
+      local now = trackerLine(T, "To do now")
+      T.ok(now and now.onClick, "the quests to do now are under a line of their own")
+      local inside = trackerLine(T, "Picked up in the run")
+      T.ok(inside and inside.onClick, "and so are the ones picked up in the run")
+      T.ok(trackerLine(T, "The Love Potion"), "open to begin with: The Love Potion is listed")
+      local potion = T.trackerFind("The Love Potion") or ""
+      T.ok(not potion:find("in the run", 1, true), "a line under a group doesn't repeat what the group is (" .. potion .. ")")
+      if inside and inside.onClick then inside.onClick(); T.step(1) end
+      T.ok(not trackerLine(T, "The Love Potion"), "a click folds the group away")
+      T.ok(trackerLine(T, "Disharmony of Flame"), "the other groups stay")
+      local folded = trackerLine(T, "Picked up in the run")
+      T.ok(folded and clean(folded.text:GetText()):find("^%+ "), "and its line says it's folded (+)")
+      T.ok(not RG.db.trackerFold or not RG.db.trackerFold.inside, "the fold isn't saved: it's open again at the next login")
+      if folded and folded.onClick then folded.onClick(); T.step(1) end
+      T.ok(trackerLine(T, "The Love Potion"), "a second click shows it again")
+    end,
+  },
+  {
     name = "prep-click-quest",
     about = "clicking a quest of the dungeon view makes it the current step; clicking one that waits leads to the quest it waits on",
     race = "Orc", class = "WARRIOR", level = 53,

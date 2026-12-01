@@ -49,7 +49,16 @@ return {
       local all = texts(T, f)
       T.ok(all:find("Patrolling Westfall", 1, true), "it names the quest")
       T.ok(all:find("Gnoll Paw", 1, true), "and the item to collect")
-      T.ok(all:find("Drops from [^\n]- · %d+%%"), "and how often it drops (\"Drops from <mob> · <rate>\")")
+      -- who drops it: a table under the picture, a mob a line with your kills, your drops and the rate
+      T.ok(all:find("DROPS FROM", 1, true) and all:find("KILLS", 1, true) and all:find("\nRATE", 1, true), "and who drops it, in a table (Drops from, Kills, Drops, Rate)")
+      local d = T.RG.DropInfo(102, "Gnoll Paw")[1]
+      T.ok(d and d.rows and #d.rows >= 4, "the data names the gnolls that drop it (" .. tostring(d and d.rows and #d.rows) .. ")")
+      for i = 1, math.min(3, d and d.rows and #d.rows or 0) do
+        T.ok(all:find("\n" .. d.rows[i].name .. "\n", 1, true), d.rows[i].name .. " has a line of its own")
+      end
+      T.ok(all:find("\n%d+%%"), "each with its rate")
+      T.ok(not all:find("Drops from [^\n]- · %d+%%"), "not in one sentence any more")
+      T.ok(all:find("About %d+ kills? to go"), "and about how many kills are left")
       T.ok(f.pic and f.pic:IsShown(), "with a picture of what to look for")
       T.ok(all:find("Bring back %d+ Gnoll Paw for Patrolling Westfall"), "and how to do it, in the quest log's words")
       T.ok(not (all:find("Zone quests:", 1, true) or all:find("The guide:", 1, true) or all:find("My quest log", 1, true) or all:find("You picked it", 1, true)),
@@ -66,7 +75,7 @@ return {
       T.RG.db.trackerCollapsed = true; T.RG.RefreshTracker(); T.step(1)
       T.ok(f:IsShown(), "with the tracker folded, the current step is still there")
       T.ok(not f.pic:IsShown(), "without its picture")
-      T.ok(not texts(T, f):find("Drops from"), "or its drop rates")
+      T.ok(not texts(T, f):find("DROPS FROM", 1, true), "or its drop rates")
       T.RG.db.trackerCollapsed = nil
     end,
   },
@@ -92,8 +101,23 @@ return {
       T.eq(n, 3, "every objective is on the card")
       local _, progs = all:gsub("\n%d+/%d+", "")
       T.ok(progs >= 3, "each with its own progress (" .. progs .. " counts)")
-      local _, drops = all:gsub("Drops from", "")
-      T.ok(drops >= 2, "and a drop line for each item still to collect (" .. drops .. ")")
+      local _, drops = all:gsub(" FROM\n", "")
+      T.ok(drops >= 2, "and a table of who drops it for each item still to collect (" .. drops .. ")")
+      T.ok(all:find("MURLOC EYE FROM", 1, true), "each table named after its item")
+      -- Murloc Eye drops from more murlocs than the card has room for: the first five when the step is on it, the
+      -- first two when it's on another of the quest's items (a short table), and the rest in one line
+      local d = T.RG.DropInfo(38, "Murloc Eye")[1]
+      T.ok(d and #d.rows > 6, "Murloc Eye has more than six sources (" .. tostring(d and #d.rows) .. ")")
+      if d and #d.rows > 6 then
+        local n = all:find("\n" .. d.rows[5].name .. "\n", 1, true) and 5 or 2
+        T.ok(all:find("+" .. (#d.rows - n) .. " more", 1, true), "the ones past the first " .. n .. " are one line (+" .. (#d.rows - n) .. " more)")
+        T.ok(all:find("\n" .. d.rows[n].name .. "\n", 1, true) and not all:find("\n" .. d.rows[n + 1].name .. "\n", 1, true), n .. " are listed, not the next one")
+        local _, whole = all:gsub("kills? to go", "")
+        T.ok(whole <= 1, "only the item the step is on has the whole table, with the kills left (" .. whole .. ")")
+        local tip = {}
+        for _, r in ipairs(f.tipRows or {}) do tip[#tip + 1] = r[1] end
+        T.ok(table.concat(tip, "\n"):find(d.rows[#d.rows].name, 1, true), "the card's tooltip has them all")
+      end
     end,
   },
   {
