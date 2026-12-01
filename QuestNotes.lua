@@ -343,7 +343,7 @@ RG.QNOTE = {
   [3385] = { g = "e" },
   [3446] = { g = "e" },
   [3452] = { g = "e", n = "Twilight Dark Shamans are elite and the camp is tough solo; a group may be needed." },
-  [3463] = { g = "e" },
+  [3463] = { g = "e", n = "Equip the Torch of Retribution, then click the spot on the floor inside each tower. If its blue flame is already lit, another player lit it recently: wait for it to go out, then light it yourself." },
   [3507] = { n = "Ag'tor in Azshara hands over the head item when you accept. It must still be in your bags when you turn in." },
   [3510] = { g = "e" },
   [3513] = { g = "e", n = "The scroll carrier is a rare elite who travels with a group of riders. At level 25 you need a group." },
