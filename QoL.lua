@@ -17,6 +17,7 @@ RG.OPTIONS = {
   { key = "profReminder", label = "Remind me to pick up professions when I am near their trainers", default = true },
   { key = "profQuests",   label = "Put profession starter quests (Camping 101, Craftsman's Writ...) in my route", default = false },
   { key = "tooltip",      label = "Show upgrade scores on item tooltips",       default = true },
+  { key = "tooltipAH",    label = "Show Waypath+ Auction House prices on item tooltips", default = true },
   { key = "autoScan",     label = "Check prices when I open the Auction House", default = true },
   { key = "ahProgress",   label = "Show price-scan progress above the Auction House", default = true },
   { key = "minimap",      label = "Show the minimap button",                default = true },

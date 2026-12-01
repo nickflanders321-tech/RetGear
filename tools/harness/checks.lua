@@ -77,6 +77,7 @@ function C.makeT(W, Wd, Inv, I, RG)
   end
   function T.link(id) local it = I.get(id); return it and it.link end
   function T.db() return W.getSaved("WaypathDB") end
+  T.G = G   -- (the game's globals: GameTooltip, frames by name)
   -- a route entry by zone (and its first level, when a zone has two)
   function T.entry(zone, from)
     for _, r in ipairs(RG.ROUTE or {}) do if r.zone == zone and (not from or r.from == from) then return r end end

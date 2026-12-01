@@ -267,12 +267,16 @@ end
 
 -- Any other item seen on the AH: its lowest price, when, and how many (no daily history, so it stays small).
 -- Kept for good, so a tooltip or list can show the last price you saw for anything.
-local function remember(id, price, count, variant)
+-- (value: a full scan's market value of its listings, when it saw them all; a search only knows the cheapest one)
+local function remember(id, price, count, variant, value)
   local db = RG.db
   local prev = db.prices[id]
   if prev and prev.d and not variant then return end   -- (a watched item: its full record is kept by record())
   if variant and prev and prev.d then prev.price, prev.t, prev.seen, prev.n, prev.last, prev.none = price, time(), time(), count, price, nil return end
-  db.prices[id] = { price = price, t = time(), seen = time(), n = count, last = price }
+  -- a search that only saw the cheapest one keeps the last full scan's value for a few days
+  if not value and prev and prev.v and time() - (prev.vt or 0) < 3 * DAY then value = prev.v end
+  db.prices[id] = { price = price, t = time(), seen = time(), n = count, last = price, v = value,
+    vt = value and (value == (prev and prev.v) and prev.vt or time()) or nil }
 end
 -- Remember a price and fire a price alert if one is set.
 local function record(id, price, count, value)
@@ -434,6 +438,12 @@ local function readFull(total, getInfo, isModern, getLink)
         if watched(id) then
           local L = all[id]; if not L then L = {}; all[id] = L end
           for _ = 1, math.min(stack or 1, 400 - #L) do L[#L + 1] = per end
+        else
+          -- any other item: a smaller sample, enough for its market value on the tooltip
+          local L = all[id]; if not L then L = {}; all[id] = L end
+          for _ = 1, math.min(stack or 1, 60 - #L) do L[#L + 1] = per end
+        end
+        if watched(id) then
           -- gear can come in random-enchant variants: each one priced on its own
           if getLink and (stack or 1) == 1 then
             local _, _, _, _, _, classID = GetItemInfoInstant(id)
@@ -472,7 +482,12 @@ local function readFull(total, getInfo, isModern, getLink)
       if RG.NoteAHGear then pcall(RG.NoteAHGear, gear, complete) end
       -- and every other item on the AH, so its last price is there next time
       local others = 0
-      for id, p in pairs(best) do if not w[id] and not isTracked(id) then remember(id, math.floor(p), count[id]); others = others + 1 end end
+      for id, p in pairs(best) do
+        if not w[id] and not isTracked(id) then
+          local v = complete and scanValue(all[id] or {})
+          remember(id, math.floor(p), count[id], nil, v and math.floor(v + 0.5) or nil); others = others + 1
+        end
+      end
       mode = nil; prog.fullTotal = 0
       finished("Auction House scan finished: " .. n .. " price" .. (n == 1 and "" or "s") .. " updated from a full scan (" .. total .. " auctions)" .. (others > 0 and (", and the last price of " .. others .. " other items remembered") or "") .. ".")
       if RG.RefreshUI then RG.RefreshUI() end
@@ -951,4 +966,43 @@ SlashCmdList.WAYPATH = function(msg)
     return
   end
   return base(msg)
+end
+
+-- ---------------------------------------------------------------------------
+-- Tooltip line: what Waypath+'s own Auction House scans say an item is worth (never another add-on's price), on
+-- every item that can go on the Auction House. One line: the price, and how old it is.
+-- ---------------------------------------------------------------------------
+local function tipPrice(id, link)
+  local sfx = suffixOf(link)
+  local rec = RG.db.prices[sfx and variantKey(id, sfx) or id]
+  if type(rec) ~= "table" then return nil end
+  local p = marketOf(rec) or rec.v or rec.price or rec.last
+  if not p then return nil end
+  return p, rec
+end
+local function OnPriceTooltip(tooltip, data)
+  if not RG.db or not RG.db.prices or (RG.CardsOnly and RG.CardsOnly()) or not RG.Opt("tooltipAH") then return end
+  if tooltip ~= GameTooltip and tooltip ~= ItemRefTooltip then return end
+  local link = tooltip.GetItem and select(2, tooltip:GetItem())
+  local id = data and data.id or (link and tonumber(link:match("item:(%d+)")))
+  if not id then return end
+  -- Bind on Pickup, quest and soulbound items never go on the Auction House: no line at all
+  if (RG.NeverAuctioned and RG.NeverAuctioned(id)) or (RG.TooltipBound and RG.TooltipBound(tooltip, data)) then return end
+  local label = GOLD .. "Waypath+ AH|r  "
+  local p, rec = tipPrice(id, link)
+  if not p then
+    tooltip:AddDoubleLine(label .. GREY .. "N/A|r", GREY .. "not scanned yet|r")
+  else
+    local stack = select(8, RG.ItemInfo(id))
+    local each = (stack and stack > 1) and (GREY .. " each|r") or ""
+    local when = ageText(rec.t or rec.seen or time())
+    tooltip:AddDoubleLine(label .. "|cffffffff" .. money(p) .. "|r" .. each, GREY .. (rec.none and ("none listed · " .. when) or when) .. "|r")
+  end
+  tooltip:Show()
+end
+if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
+  TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tt, data) pcall(OnPriceTooltip, tt, data) end)
+else
+  GameTooltip:HookScript("OnTooltipSetItem", function(tt) pcall(OnPriceTooltip, tt) end)
+  if ItemRefTooltip then ItemRefTooltip:HookScript("OnTooltipSetItem", function(tt) pcall(OnPriceTooltip, tt) end) end
 end

@@ -1004,8 +1004,7 @@ local function OnTooltip(tooltip, data)
   if id then
     local guide = RG.GuideByID and RG.GuideByID[id]
     if guide then tooltip:AddLine(GREY .. "Leveling pick: " .. guide.src .. ", " .. guide.zone .. "|r", 1, 1, 1, true) end
-    local price = RG.PriceText and not RG.TooltipBound(tooltip, data) and RG.PriceText(id, link)
-    if price then tooltip:AddLine(GREY .. "Auction House: |r" .. price) end
+    -- (its Auction House price is Auction.lua's own tooltip line, on every item)
   end
   tooltip:Show()
 end
