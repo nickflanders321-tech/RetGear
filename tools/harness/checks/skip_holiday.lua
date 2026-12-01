@@ -43,12 +43,25 @@ return {
       -- (standing right by it, as at Elder Dawnstrider: a pickup beside you comes first, so clearing the pick alone
       -- brought the same stop straight back)
       T.go(plan.wp); plan = RG.Objective(true)
+      RG.RefreshStepView(); T.step(1)
+      local f0 = T.W.G.WaypathStepView
+      T.ok(f0 and f0.unskip and not f0.unskip:IsShown(), "nothing skipped yet: no Unskip button")
       RG.Follow(plan.wp); local picked = RG.Objective(true)   -- (clicking it on the tracker)
       T.eq(picked and picked.key, plan.key, "picked yourself: still that stop")
       RG.StepViewSkip(); T.step(1)
       local after = RG.Objective(true)
       T.ok(after and not after.manual, "after Skip your pick is let go of (" .. tostring(after and after.why) .. ")")
       T.ok(not after or after.key ~= plan.key, "and not the same stop (was " .. tostring(plan.qtitle or plan.text) .. ", now " .. tostring(after and (after.qtitle or after.text)) .. ")")
+      -- Unskip: there now, and it brings the stop back
+      RG.RefreshStepView(); T.step(1)
+      local f = T.W.G.WaypathStepView
+      T.ok(f and f.unskip and f.unskip:IsShown(), "after Skip there's an Unskip button")
+      if f and f.unskip and f.unskip:IsShown() then
+        f.unskip:Click(); T.step(1); RG.RefreshStepView(); T.step(1)
+        local back = RG.Objective(true)
+        T.eq(back and back.key, plan.key, "Unskip brings the skipped stop back")
+        T.ok(not f.unskip:IsShown(), "and the Unskip button goes away (nothing left to bring back)")
+      end
     end,
   },
 }

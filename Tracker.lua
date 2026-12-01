@@ -200,6 +200,17 @@ local function lastTick(prefix)
   if e and RG.db.stepsDone and RG.db.stepsDone[e.sk] and time() - (e.t or 0) <= UNDO_SHOW
     and e.sk:sub(1, #prefix) == prefix then return e end
 end
+-- What /wp undo would bring back right now (the step card's Unskip button shows only then): the stop skipped last,
+-- while it's still skipped, or a route step skipped in the last 10 minutes, whichever came last. nil: nothing.
+function RG.UndoableSkip()
+  local s = RG.lastStopSkip
+  local stopOn = s and RG.StopSkipLive and RG.StopSkipLive()
+  local h = RG.db and RG.db.tickHistory
+  local e = h and h[#h]
+  local tickOn = e and RG.db.stepsDone and RG.db.stepsDone[e.sk] and time() - (e.t or 0) <= UNDO_SHOW
+  if stopOn and (not tickOn or (s.t or 0) >= (e.t or 0)) then return s.text end
+  if tickOn then return e.text end
+end
 local function plain(text) return ((text or ""):gsub("|T.-|t", ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
 
 -- The route entry you're on: the questing zone for your level that still has

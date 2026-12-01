@@ -1724,6 +1724,14 @@ function RG.SkipStop(stop)
   RG.Log("skip", stopText(stop, true))
   cache.obj = nil; cache.dirty = true
 end
+-- Is the stop skipped last still skipped (its hour isn't up)? For the step card's Unskip button.
+function RG.StopSkipLive()
+  local l = RG.lastStopSkip
+  if not l then return false end
+  local now = GetTime and GetTime() or 0
+  for _, k in ipairs(l.keys) do if (skipUntil[k] or 0) > now then return true end end
+  return false
+end
 -- /wp undo: the stop skipped last comes back. Returns what it was.
 function RG.UnskipStop()
   local l = RG.lastStopSkip

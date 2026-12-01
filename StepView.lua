@@ -303,6 +303,28 @@ local function build()
     GameTooltip:Show()
   end)
   f.skip:SetScript("OnLeave", function() sbg:SetColorTexture(1, 0.82, 0, 0); GameTooltip:Hide() end)
+  -- Unskip, beside Skip (brass, not red): only while there's a skip to take back (what /wp undo does)
+  f.unskip = CreateFrame("Button", nil, f); f.unskip:SetSize(52, 17); f.unskip:Hide()
+  if RG.TFramed then RG.TFramed(f.unskip, P.chip, P.ring) end
+  local ubg = f.unskip:CreateTexture(nil, "ARTWORK"); ubg:SetPoint("TOPLEFT", 1, -1); ubg:SetPoint("BOTTOMRIGHT", -1, 1); ubg:SetColorTexture(1, 0.82, 0, 0)
+  f.unskip.label = newText(f.unskip, 10.5, "semibold"); f.unskip.label:SetPoint("CENTER", 0, 0); f.unskip.label:SetJustifyH("CENTER"); f.unskip.label:SetText("Unskip")
+  f.unskip.label:SetTextColor(P.light[1], P.light[2], P.light[3])
+  f.unskip:SetScript("OnClick", function()
+    GameTooltip:Hide()
+    if SlashCmdList.WAYPATH then SlashCmdList.WAYPATH("undo") end
+    if RG.ForgetNextStep then RG.ForgetNextStep() end
+    if RG.SyncObjective then RG.SyncObjective(RG.Objective(true)) end
+    if RG.RefreshTracker then RG.RefreshTracker() end
+  end)
+  f.unskip:SetScript("OnEnter", function(self)
+    ubg:SetColorTexture(1, 0.82, 0, 0.14)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:AddLine("Unskip", 1, 0.93, 0.74)
+    GameTooltip:AddLine("Bring back what you skipped last: " .. tostring(RG.UndoableSkip and RG.UndoableSkip() or "nothing"), 1, 1, 1, true)
+    GameTooltip:AddLine("/wp undo does the same.", 0.8, 0.8, 0.8, true)
+    GameTooltip:Show()
+  end)
+  f.unskip:SetScript("OnLeave", function() ubg:SetColorTexture(1, 0.82, 0, 0); GameTooltip:Hide() end)
   f.foot = newText(f, 11); f.foot:SetPoint("BOTTOMLEFT", 8, 8); f.foot:SetPoint("RIGHT", -8, 0); f.foot:SetWordWrap(false)
   f.foot:SetTextColor(P.muted[1], P.muted[2], P.muted[3])
   -- click: the arrow to it; right-click: skip, and more
@@ -665,11 +687,15 @@ function RG.RefreshStepView()
   end
   if f.body:IsShown() ~= showBody then f.body:SetShown(showBody) end
   if f.line:IsShown() ~= showLine then f.line:SetShown(showLine) end
-  if f.skip:IsShown() ~= showSkip then
-    f.skip:SetShown(showSkip)
-    -- the distance moves over to make room for Skip in the strip
+  -- Unskip only while there's something to bring back; the distance moves over to make room for the buttons
+  local showUnskip = (details and RG.UndoableSkip and RG.UndoableSkip()) and true or false
+  if f.skip:IsShown() ~= showSkip or f.unskip:IsShown() ~= showUnskip then
+    f.skip:SetShown(showSkip); f.unskip:SetShown(showUnskip)
+    f.unskip:ClearAllPoints()
+    if showSkip then f.unskip:SetPoint("RIGHT", f.skip, "LEFT", -4, 0) else f.unskip:SetPoint("TOPRIGHT", -5, -5) end
+    local leftmost = showUnskip and f.unskip or (showSkip and f.skip) or nil
     f.dist:ClearAllPoints()
-    if showSkip then f.dist:SetPoint("RIGHT", f.skip, "LEFT", -7, 0) else f.dist:SetPoint("TOPRIGHT", -8, -8) end
+    if leftmost then f.dist:SetPoint("RIGHT", leftmost, "LEFT", -7, 0) else f.dist:SetPoint("TOPRIGHT", -8, -8) end
   end
   setText(f.foot, footText)
   if f.pic:IsShown() ~= picShown then f.pic:SetShown(picShown) end

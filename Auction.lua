@@ -986,9 +986,9 @@ local function coins(c)
   c = math.floor(c + 0.5)
   local g, sv, cp = math.floor(c / 10000), math.floor((c % 10000) / 100), c % 100
   local out = {}
-  if g > 0 then out[#out + 1] = g .. " " .. COIN:format("Gold") end
-  if sv > 0 then out[#out + 1] = sv .. " " .. COIN:format("Silver") end
-  if cp > 0 or #out == 0 then out[#out + 1] = cp .. " " .. COIN:format("Copper") end
+  if g > 0 then out[#out + 1] = g .. COIN:format("Gold") end
+  if sv > 0 then out[#out + 1] = sv .. COIN:format("Silver") end
+  if cp > 0 or #out == 0 then out[#out + 1] = cp .. COIN:format("Copper") end
   return table.concat(out, " ")
 end
 RG.CoinText = coins
