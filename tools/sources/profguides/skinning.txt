@@ -19,7 +19,11 @@ Mob level: 22-24
 160-225 Foothill Caverns
 Mob level: 30-32
 Mob level: 26-29
-225-280
+225-250
 Mob level: 43-46
-280-300
-Mob level: 50-55
+Mob level: 43-47
+250-300
+250-300 Raptors
+Mob level: 48-51
+280-300 Dinosaurs
+Mob level: 52-55
