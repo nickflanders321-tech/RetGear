@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.72.4
+- **PvP quests are left out of the guide.** Battleground quests, capturing the Eastern Plaguelands' towers (Bolstering Our Defenses, Establishing New Outposts), the Gurubashi Arena, Message to the Wildhammer and the Hallow's End raids on the other side's town are no longer in Zone quests, the leveling route or the quest lists, and gear that only comes from them is off the upgrade lists. A PvP quest's tooltip says so.
+
 ## v1.72.3
 - **Fixed: shared Auction House prices often weren't given.** A player who reached the hidden channel a few seconds after somebody asked for prices either missed the question or forgot it before answering, so a player with a fresh scan gave nothing. Questions are now asked 25 seconds into a visit, once everybody is in, and one you've heard is always answered.
 - **A full Auction House scan is easier on the game.** Reading the scan now takes at most 5 ms of each frame, so it takes a few seconds longer and the game stays smoother while it runs. The short freeze when the server's answer arrives is the game's own and is still there.
