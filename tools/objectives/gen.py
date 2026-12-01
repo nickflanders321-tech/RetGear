@@ -57,6 +57,8 @@ ALLY_BITS = 1 | 4 | 8 | 64 | 4294967296           # Human, Dwarf, Night Elf, Gno
 CLASSES = [(1, 'W'), (2, 'P'), (4, 'H'), (8, 'R'), (16, 'I'), (64, 'S'), (128, 'M'), (256, 'L'), (1024, 'D')]
 ALL_CLASSES = sum(b for b, _ in CLASSES)
 
+# QuestieDB's quest categories (zoneOrSort, negative) for world events: their quests are only there while the event is on
+HOLIDAYS = {-22: 'Seasonal', -284: "Children's Week", -364: 'Darkmoon Faire', -366: 'Lunar Festival', -369: 'Midsummer'}
 def at(arr, i):  # 1-based access to a Lua array that may have been encoded as a dict
     if arr is None: return None
     if isinstance(arr, dict): return arr.get(str(i))
@@ -649,6 +651,7 @@ for qid, q in sorted(D['quests'].items(), key=lambda kv: int(kv[0])):
     if ra: parts.append('ra="%s"' % ra)
     if cl: parts.append('cl="%s"' % cl)
     if cl and len(cl) <= 4: parts.append('cq=true')   # a real class quest (not a "most classes" variant)
+    if zone in HOLIDAYS: parts.append('ho=%s' % lstr(HOLIDAYS[zone]))   # only while that world event is on
     if objs:
         os_ = []
         for kind, label, mobs, pts, ids, thing, chances in objs:
@@ -675,6 +678,7 @@ head = ['-- Waypath+ quest objectives: where to finish each quest and where its 
         '--     nothing drops: bought on the auction house (a) or from a vendor (v; factions A/H/AH),',
         '--   ra = only these races (Horde: O Orc, U Undead, T Tauren, R Troll, S Skyborne; Alliance: H Human, D Dwarf, N Night Elf, G Gnome, A Skyborne), cl = only these classes',
         '--   (W Warrior, P Paladin, H Hunter, R Rogue, I Priest, S Shaman, M Mage, L Warlock, D Druid), cq = a class quest,',
+        '--   ho = a quest of a world event (only while the event is on: Lunar Festival, Darkmoon Faire...),',
         '--   (e and s: a 5th value is the NPC\'s ID), eo = the object you hand it in at (its ID),',
         '--   o = { {kind k/o/i, label, {mob names}, {{uiMapID, x, y, mob#}, ...}, {mob NPC IDs}, item or object ID, {drop % per mob}}, ... },',
         '--     (kind e: an event or a place to reach, its label says what to do there; done in the order listed)',

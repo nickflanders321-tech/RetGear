@@ -1714,6 +1714,12 @@ function RG.SkipStop(stop)
   local until_ = (GetTime and GetTime() or 0) + 3600   -- an hour: a skipped stop should not come straight back
   local keys = {}
   for _, it in ipairs(stop.items) do skipUntil[taskKey(it)] = until_; keys[#keys + 1] = taskKey(it) end
+  -- your pick, when it's this stop: let go of it too, or it brings the stop you skipped straight back ("You picked it")
+  if manual then
+    local mine = sameSpot(stop.wp, manual.wp)
+    for _, it in ipairs(stop.items) do for _, p in ipairs(it.pts or {}) do if sameSpot(p.wp, manual.wp) then mine = true end end end
+    if mine then manual = nil end
+  end
   RG.lastStopSkip = { keys = keys, text = stopText(stop, true), t = time and time() or 0 }
   RG.Log("skip", stopText(stop, true))
   cache.obj = nil; cache.dirty = true

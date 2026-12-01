@@ -186,9 +186,12 @@ local function skipNow()
   if not obj then return end
   local rk = routeKey(obj)
   if obj.manual and RG.PickManually then
-    -- one you picked yourself: back to what the plan says
-    RG.PickManually(nil); afterSkip("your pick (" .. tostring(obj.qtitle or obj.text or "") .. ")")
-  elseif rk and RG.TickStep then RG.TickStep(rk, obj.text); afterSkip((obj.text or "this step") .. " (/wp undo brings it back)")
+    -- one you picked yourself: back to what the plan says. When it's one of the plan's own stops, the plan would only
+    -- bring the same stop straight back, so that stop is skipped too (below)
+    RG.PickManually(nil)
+    if not obj.stop then afterSkip("your pick (" .. tostring(obj.qtitle or obj.text or "") .. ")") return end
+  end
+  if rk and RG.TickStep then RG.TickStep(rk, obj.text); afterSkip((obj.text or "this step") .. " (/wp undo brings it back)")
   elseif obj.kind == "shop" and obj.shopKey then
     -- the shopping stop: not again for this zone
     RG.db.shopDone = RG.db.shopDone or {}
@@ -280,9 +283,10 @@ local function build()
   f.picName = newText(f, 9); f.picName:SetPoint("TOP", f.pic, "BOTTOM", 0, -3); f.picName:SetWidth(MODEL_W + 8); f.picName:SetJustifyH("CENTER")
   f.picName:SetTextColor(P.muted[1], P.muted[2], P.muted[3])
   f.body = newText(f, 11); f.body:SetSpacing(2); f.body:SetTextColor(P.ink[1], P.ink[2], P.ink[3])
-  -- what comes after, and Skip (red, like the game's close buttons)
+  -- what comes after; Skip (red, like the game's close buttons) sits in the strip with the step it skips, not down by
+  -- "Next", where it read as skipping what comes next
   f.line = f:CreateTexture(nil, "ARTWORK"); f.line:SetHeight(1); f.line:SetColorTexture(P.line[1], P.line[2], P.line[3], 1)
-  f.skip = CreateFrame("Button", nil, f); f.skip:SetSize(44, 18); f.skip:SetPoint("BOTTOMRIGHT", -7, 5)
+  f.skip = CreateFrame("Button", nil, f); f.skip:SetSize(40, 17); f.skip:SetPoint("TOPRIGHT", -5, -5); f.skip:Hide()   -- (shown by the layout, which moves the distance over)
   f.skip:RegisterForClicks("LeftButtonUp", "RightButtonUp")
   if RG.TFramed then RG.TFramed(f.skip, P.red, P.redEdge) end
   local sbg = f.skip:CreateTexture(nil, "ARTWORK"); sbg:SetPoint("TOPLEFT", 1, -1); sbg:SetPoint("BOTTOMRIGHT", -1, 1); sbg:SetColorTexture(1, 0.82, 0, 0);
@@ -299,7 +303,7 @@ local function build()
     GameTooltip:Show()
   end)
   f.skip:SetScript("OnLeave", function() sbg:SetColorTexture(1, 0.82, 0, 0); GameTooltip:Hide() end)
-  f.foot = newText(f, 11); f.foot:SetPoint("BOTTOMLEFT", 8, 8); f.foot:SetPoint("RIGHT", f.skip, "LEFT", -6, 0); f.foot:SetWordWrap(false)
+  f.foot = newText(f, 11); f.foot:SetPoint("BOTTOMLEFT", 8, 8); f.foot:SetPoint("RIGHT", -8, 0); f.foot:SetWordWrap(false)
   f.foot:SetTextColor(P.muted[1], P.muted[2], P.muted[3])
   -- click: the arrow to it; right-click: skip, and more
   f:SetScript("OnClick", function(self, button)
@@ -647,12 +651,12 @@ function RG.RefreshStepView()
     local bh = showBody and (f.body:GetStringHeight() or 0) or 0
     local ph = picShown and (STRIP + 8 + MODEL_H + 3 + math.max(10, (f.picName:GetStringHeight() or 10))) or 0
     h = math.max(by + bh, ph) + 8
-    -- what comes after, and Skip
-    if info.next or info.skip then
+    -- what comes after
+    showSkip = info.skip and true or false
+    if info.next then
       if moved(f.line, h) then f.line:ClearAllPoints(); f.line:SetPoint("TOPLEFT", 1, -h); f.line:SetPoint("TOPRIGHT", -1, -h) end
       showLine = true
-      footText = info.next and ("|cffffd100Next|r  " .. info.next) or ""
-      showSkip = info.skip and true or false
+      footText = "|cffffd100Next|r  " .. info.next
       h = h + 28
     end
   else
@@ -661,7 +665,12 @@ function RG.RefreshStepView()
   end
   if f.body:IsShown() ~= showBody then f.body:SetShown(showBody) end
   if f.line:IsShown() ~= showLine then f.line:SetShown(showLine) end
-  if f.skip:IsShown() ~= showSkip then f.skip:SetShown(showSkip) end
+  if f.skip:IsShown() ~= showSkip then
+    f.skip:SetShown(showSkip)
+    -- the distance moves over to make room for Skip in the strip
+    f.dist:ClearAllPoints()
+    if showSkip then f.dist:SetPoint("RIGHT", f.skip, "LEFT", -7, 0) else f.dist:SetPoint("TOPRIGHT", -8, -8) end
+  end
   setText(f.foot, footText)
   if f.pic:IsShown() ~= picShown then f.pic:SetShown(picShown) end
   f.wp, f.prof = info.wp, info.prof

@@ -167,12 +167,35 @@ function RG.BringFarmable(d)
   end
   return out
 end
+-- A world event's quest (Objectives.lua's ho: the Lunar Festival's Elders, Midsummer, the Darkmoon Faire...): is its
+-- event on now? The card game knows each holiday's dates and quests; the game's calendar names the rest.
+local evOf
+local function eventOn(id, d)
+  if not evOf then
+    evOf = {}
+    for _, h in ipairs(RG.ARCADE_HOLIDAYS or {}) do
+      for _, q in ipairs(h.holiday and h.holiday.quests or {}) do evOf[q] = h end
+    end
+  end
+  local h = evOf[id]
+  if not h then
+    for _, x in ipairs(RG.ARCADE_HOLIDAYS or {}) do if x[1]:find(d.ho, 1, true) then h = x break end end
+  end
+  if h and RG.ArcadeHolidayActive then
+    local ok, on = pcall(RG.ArcadeHolidayActive, h)
+    if ok and on then return true end
+  end
+  return RG.CalendarHas and RG.CalendarHas(h and h[1] or d.ho) or false
+end
+RG.QuestEventOn = eventOn
 local goneAt, goneMemo = nil, {}
 function RG.QuestBlocked(id, d, isDone, inLog, quick, depth)
   d = d or (RG.QDATA and RG.QDATA[id])
   if not d then return nil end
   isDone = isDone or RG.QuestDone or alwaysNo
   inLog = inLog or onQuest
+  -- a world event's quest: only while the event is on (Dawnstrider the Elder isn't there outside the Lunar Festival)
+  if d.ho and not inLog(id) and not isDone(id) and not eventOn(id, d) then return why(quick, "only during the " .. d.ho), false end
   if not depth then
     local now = GetTime and GetTime() or 0
     if goneAt ~= now then goneAt = now; goneMemo = {} end

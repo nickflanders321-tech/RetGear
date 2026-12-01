@@ -61,6 +61,7 @@ return {
       T.ok(at("Auction") == at("Waypath+ AH") + 1 and at("Inventory") == at("Auction") + 1, "the lines below move down one, in order")
       T.eq(_G["GameTooltipTextRight" .. at("Auction")]:GetText(), "unknown", "their right-hand text moves with them")
       T.ok(_G["GameTooltipTextRight" .. at("Inventory")]:GetText() == nil, "a line without right-hand text stays without")
+      T.ok(RG.CoinText(17500):find("|TInterface\\MoneyFrame\\UI-SilverIcon", 1, true), "the coins are the game's coin textures: " .. RG.CoinText(17500))
       -- turned off
       RG.db.tooltipAH = false
       T.ok(not lineOf(T, FROST_OIL), "the option turns it off")

@@ -66,6 +66,7 @@ local function active(d)
   return false, nil
 end
 RG.ArcadeHolidayActive = active
+RG.CalendarHas = calendarHas   -- (the guide asks it too: is a world event on today, for its quests)
 local function nextStart(d)
   local t = now(); local y = ymd(t).year
   for _, yr in ipairs({ y, y + 1 }) do local s = window(d, yr); if s and s > t then return s end end

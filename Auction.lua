@@ -981,7 +981,7 @@ local function tipPrice(id, link)
   return p, rec
 end
 -- money the way the game's own Sell Price line shows it: white numbers with gold, silver and copper coins
-local COIN = "|TInterface\MoneyFrame\UI-%sIcon:0:0:2:0|t"
+local COIN = "|TInterface\\MoneyFrame\\UI-%sIcon:0:0:2:0|t"
 local function coins(c)
   c = math.floor(c + 0.5)
   local g, sv, cp = math.floor(c / 10000), math.floor((c % 10000) / 100), c % 100
