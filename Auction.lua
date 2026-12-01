@@ -83,7 +83,7 @@ end
 --   2. each day's scans are averaged into one value for the day.
 --   3. the market value weighs the last 14 days, recent days much more (each day back counts 0.75 as much: a
 --      half-life of a little over two days).
--- Ours on top: listings under 40% of the middle price are left out first.
+-- Ours on top: a few listings under 40% of the middle price (at most 5% of what's listed) are left out first.
 -- So one cheap listing or one greedy one doesn't move the price Waypath+ compares against; the cheapest listing
 -- right now is still shown next to it.
 -- ---------------------------------------------------------------------------
@@ -93,10 +93,12 @@ local function scanValue(prices)            -- prices: unit prices, one per auct
   table.sort(prices)
   -- one addition of ours: a listing under 40% of the middle price is a mistake or a bait listing, not the market
   -- (without it a single 10c listing among 1g ones would be the whole value, since the 20% jump cuts right after it)
+  -- Only when they're a few (5% of what's listed at most): a big cheap lot is the market, not a mistake. Felcloth had
+  -- 89 of its 307 at 1g 25s to 1g 50s under a middle price of 4g; leaving them out priced it at 3g 68s.
   local mid = prices[math.floor((n + 1) / 2)]
   local first = 1
   while first < n and prices[first] < mid * 0.4 do first = first + 1 end
-  if first > 1 then
+  if first > 1 and first - 1 <= math.max(1, math.floor(n * 0.05)) then
     local rest = {}
     for i = first, n do rest[#rest + 1] = prices[i] end
     prices, n = rest, #rest
@@ -287,6 +289,9 @@ local function record(id, price, count, value)
   db.prices[id] = { price = price or (prev and (prev.price or prev.last)), t = time(), n = count, none = price == nil or nil,
     last = price or (prev and (prev.price or prev.last)) or nil, d = prev and prev.d or nil,
     seen = price and time() or (prev and (prev.seen or (prev.price and prev.t))) or nil }
+  -- (v: the value of what was listed at the last look that saw every listing, vt: when. The tooltip's price)
+  if value then db.prices[id].v, db.prices[id].vt = value, time()
+  elseif prev then db.prices[id].v, db.prices[id].vt = prev.v, prev.vt end
   -- the day's value: a full scan gives the market value of every listing; a single search only knows the cheapest one,
   -- which counts for the day only when nothing better is known yet
   local v = value or price
@@ -334,6 +339,7 @@ local queue, pending, pendingAt = {}, nil, 0
 local mode = nil              -- nil, "full", "items"
 local ours = false            -- true while Waypath+ itself sends a query
 local yielded = false         -- you searched yourself during this visit
+local fullAsked = nil         -- when a full scan was asked for and its answer hasn't been read yet (GetTime)
 local runner = CreateFrame("Frame")
 local wantedSet
 
@@ -483,9 +489,17 @@ local function readFull(total, getInfo, isModern, getLink)
       -- and every other item on the AH, so its last price is there next time
       local others = 0
       for id, p in pairs(best) do
-        if not w[id] and not isTracked(id) then
-          local v = complete and scanValue(all[id] or {})
-          remember(id, math.floor(p), count[id], nil, v and math.floor(v + 0.5) or nil); others = others + 1
+        if not w[id] then
+          if isTracked(id) then
+            -- Watched, but on none of this character's lists (a mining material without the profession, something
+            -- in your bags the sell list leaves out): it gets its price like the rest. These were passed over by
+            -- both loops, so Solid Stone never had a price from a full scan.
+            local v = scanValue(all[id] or {})
+            record(id, math.floor(p), count[id], v and math.floor(v + 0.5)); n = n + 1
+          else
+            local v = complete and scanValue(all[id] or {})
+            remember(id, math.floor(p), count[id], nil, v and math.floor(v + 0.5) or nil); others = others + 1
+          end
         end
       end
       mode = nil; prog.fullTotal = 0
@@ -603,6 +617,7 @@ function RG.ScanAH(manual)
     RG.db.lastFullScan = now
     mode = "full"; prog.fullTotal, prog.start = 0, GetTime()
     if announce then RG.Print("Full price scan: one request for the whole Auction House (the game allows one every 15 minutes)...") end
+    fullAsked = GetTime()
     ours = true; pcall(C_AuctionHouse.ReplicateItems); ours = false
     -- if the server never answers, fall back to item searches
     C_Timer.After(20, function() if mode == "full" and not runner:GetScript("OnUpdate") then mode = nil; if ahOpen() then runItems() end end end)
@@ -673,22 +688,30 @@ local function readListings(id, sfx, prices, n)
 end
 local function readItemSearch(itemKey)
   if not (itemKey and itemKey.itemID and C_AuctionHouse.GetNumItemSearchResults) then return end
-  local prices, n = {}, C_AuctionHouse.GetNumItemSearchResults(itemKey) or 0
+  local prices, n, units = {}, C_AuctionHouse.GetNumItemSearchResults(itemKey) or 0, 0
   for i = 1, math.min(n, 400) do
     local r = C_AuctionHouse.GetItemSearchResultInfo(itemKey, i)
-    local each = r and r.buyoutAmount and r.buyoutAmount > 0 and r.buyoutAmount / math.max(1, r.quantity or 1)
-    if each then for _ = 1, math.min(r.quantity or 1, 400 - #prices) do prices[#prices + 1] = each end end
+    -- The buyout is one item's. A line's quantity is how many identical auctions it stands for (these don't stack),
+    -- so the price isn't divided by it: that priced a Libram of Focus, 33 listed at 3g 0s 89c each, at 9s 12c.
+    local each = r and r.buyoutAmount and r.buyoutAmount > 0 and r.buyoutAmount
+    if each then
+      units = units + (r.quantity or 1)
+      for _ = 1, math.min(r.quantity or 1, 400 - #prices) do prices[#prices + 1] = each end
+    end
   end
-  readListings(itemKey.itemID, itemKey.itemSuffix, prices, n)
+  readListings(itemKey.itemID, itemKey.itemSuffix, prices, units)   -- (how many are listed, not how many lines)
 end
 local function readCommoditySearch(id)
   if not (id and C_AuctionHouse.GetNumCommoditySearchResults) then return end
-  local prices, n = {}, C_AuctionHouse.GetNumCommoditySearchResults(id) or 0
+  local prices, n, units = {}, C_AuctionHouse.GetNumCommoditySearchResults(id) or 0, 0
   for i = 1, math.min(n, 400) do
     local r = C_AuctionHouse.GetCommoditySearchResultInfo(id, i)
-    if r and r.unitPrice and r.unitPrice > 0 then for _ = 1, math.min(r.quantity or 1, 400 - #prices) do prices[#prices + 1] = r.unitPrice end end
+    if r and r.unitPrice and r.unitPrice > 0 then
+      units = units + (r.quantity or 1)
+      for _ = 1, math.min(r.quantity or 1, 400 - #prices) do prices[#prices + 1] = r.unitPrice end
+    end
   end
-  readListings(id, nil, prices, n)
+  readListings(id, nil, prices, units)   -- (how many are listed, not how many lines)
 end
 RG.__readItemSearch, RG.__readCommoditySearch = readItemSearch, readCommoditySearch   -- (tests)
 local function readLegacy()
@@ -719,6 +742,7 @@ local function readLegacy()
 end
 local function readReplicate()
   if not (C_AuctionHouse and C_AuctionHouse.GetNumReplicateItems) or runner:GetScript("OnUpdate") then return end
+  fullAsked = nil
   local total = C_AuctionHouse.GetNumReplicateItems() or 0
   stats.fullRead = total
   readFull(total, function(i)
@@ -895,7 +919,7 @@ local function readMail()
 end
 RG.__readAHMail = readMail   -- (tests)
 
-for _, e in ipairs({ "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED", "AUCTION_HOUSE_BROWSE_RESULTS_UPDATED", "AUCTION_HOUSE_BROWSE_RESULTS_ADDED", "AUCTION_ITEM_LIST_UPDATE", "REPLICATE_ITEM_LIST_UPDATE", "MAIL_INBOX_UPDATE",
+for _, e in ipairs({ "PLAYER_LOGIN", "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED", "AUCTION_HOUSE_BROWSE_RESULTS_UPDATED", "AUCTION_HOUSE_BROWSE_RESULTS_ADDED", "AUCTION_ITEM_LIST_UPDATE", "REPLICATE_ITEM_LIST_UPDATE", "MAIL_INBOX_UPDATE",
   "ITEM_SEARCH_RESULTS_UPDATED", "COMMODITY_SEARCH_RESULTS_UPDATED" }) do
   pcall(f.RegisterEvent, f, e)
 end
@@ -913,11 +937,30 @@ local function prunePrices()
   return gone
 end
 RG.__prunePrices = prunePrices   -- (tests)
+-- Prices worked out the old way are let go, once (priceRule 2). Two mistakes had got into them: an item that doesn't
+-- stack had its price divided by how many identical auctions were listed, whenever its listings were looked at (the
+-- Sell tab, or clicking it on the Buy tab), and a big cheap lot was left out of an item's value as "too cheap to be
+-- real". Both went into a record's cheapest price and its days of history, and there's no telling which records:
+-- every record with a history goes (the next look at the Auction House brings it back), and the others lose the
+-- value a full scan gave them, keeping the cheapest price it saw. The next visit may scan in full straight away.
+local function fixOldPrices()
+  local db = RG.db
+  if not (db and db.prices) or (db.priceRule or 0) >= 2 then return end
+  for k, rec in pairs(db.prices) do
+    if type(rec) ~= "table" or rec.d then db.prices[k] = nil else rec.v, rec.vt = nil, nil end
+  end
+  db.priceRule, db.lastFullScan = 2, nil
+  if RG.ProfitInvalidate then RG.ProfitInvalidate() end
+end
+RG.__fixOldPrices = fixOldPrices   -- (tests)
 f:SetScript("OnEvent", function(_, event, a1)
   if event == "ITEM_SEARCH_RESULTS_UPDATED" then pcall(readItemSearch, a1)
   elseif event == "COMMODITY_SEARCH_RESULTS_UPDATED" then pcall(readCommoditySearch, a1)
+  elseif event == "PLAYER_LOGIN" then
+    pcall(fixOldPrices)
   elseif event == "AUCTION_HOUSE_SHOW" then
     yielded = false
+    pcall(fixOldPrices)
     pcall(prunePrices)
     if RG.Opt("autoScan") then C_Timer.After(0.5, function() if ahOpen() and not yielded then RG.ScanAH() end; showProgress() end) end
   elseif event == "AUCTION_HOUSE_CLOSED" then
@@ -929,7 +972,14 @@ f:SetScript("OnEvent", function(_, event, a1)
   elseif event == "AUCTION_ITEM_LIST_UPDATE" then
     readLegacy()
   elseif event == "REPLICATE_ITEM_LIST_UPDATE" then
-    if mode == "full" then readReplicate() end
+    if mode == "full" then readReplicate()
+    elseif fullAsked and GetTime() - fullAsked < 900 then
+      -- The answer to a full scan that took longer than the 20 seconds we wait before checking items one by one (a
+      -- big Auction House takes that long): it's still the whole Auction House, so it's read all the same. It used
+      -- to be thrown away, and an item not on any list of yours (Solid Stone) never got a price.
+      if mode == "items" then stop() end
+      readReplicate()
+    end
   elseif event == "MAIL_INBOX_UPDATE" then
     pcall(readMail)
   end
@@ -971,15 +1021,20 @@ end
 -- ---------------------------------------------------------------------------
 -- Tooltip line: what Waypath+'s own Auction House scans say an item is worth (never another add-on's price), on
 -- every item that can go on the Auction House. One line: the price, and how old it is.
+-- The price is what it's listed for now: the value of its listings at the last look that saw them all (the average
+-- of the cheapest ones, scanValue), while that's a few days old at most. The 14-day market value, which the lists
+-- compare against, only stands in when there's no such look: beside "just now", last week's prices read as wrong.
 -- ---------------------------------------------------------------------------
 local function tipPrice(id, link)
   local sfx = suffixOf(link)
   local rec = RG.db.prices[sfx and variantKey(id, sfx) or id]
   if type(rec) ~= "table" then return nil end
-  local p = marketOf(rec) or rec.v or rec.price or rec.last
+  local now = rec.v and rec.vt and time() - rec.vt < 3 * DAY and rec.v
+  local p = now or marketOf(rec) or rec.v or rec.price or rec.last
   if not p then return nil end
   return p, rec
 end
+RG.__tipPrice = tipPrice   -- (tests)
 -- money laid out like the vendor price above it (Auctionator's line): a number, a space, a 12-pixel coin; silver and
 -- copper as two digits once there's a bigger coin before them, and copper always shown, so the coins line up
 local COIN = "|TInterface\\MoneyFrame\\UI-%sIcon:12:12:0:0|t"

@@ -140,7 +140,7 @@ end
 -- WaypathDB.chars[character] = "profile" (full guide) or "alt" (bank alt).
 -- ---------------------------------------------------------------------------
 local SHARED = {
-  prices = true, tracked = true, alerts = true, lastFullScan = true, recipes = true, ahGear = true,
+  prices = true, priceRule = true, tracked = true, alerts = true, lastFullScan = true, recipes = true, ahGear = true,
   main = true, mainHave = true, mainLevel = true, mainBS = true, mailDone = true,
   errors = true, chars = true, profiles = true, profilesMigrated = true, migratedFrom = true, altGuide = true,
   trackerPos = true, trackerScale = true, trackerWidth = true, trackerMaxH = true, windowPos = true, arrowPos = true, arrowScale = true,
