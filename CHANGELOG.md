@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+- **Dungeon maps are Blizzard's own.** The Map tab of every Classic dungeon now shows the game's dungeon map, with walls, rooms and named floors, in place of our drawings. Bosses' faces stand on it where you meet them, with your quest spots.
+- **Floors show one at a time.** Pick one by name. Where there are too many for a row of names (Shadowfang Keep has seven), arrows step through them.
+- **Upper Blackrock Spire and Scholomance** use Blizzard's newer maps of them. **Wailing Caverns'** eastern caves, which Blizzard's map leaves out, are drawn in by Waypath+.
+- **Summoned and event bosses** are marked where they turn up, and say so. Four have no known spot and are named under their map: Deviate Moccasin, Plaguemaw the Rotting, Festering Rotslime and Timmy the Cruel.
+- Boss spots come from Classic, so WoW Forever may differ. The new Forever dungeons still have no map.
+- The add-on takes about 25 MB less disk space.
+
 ## v1.72.2
 - **The Skinning plan follows wow-professions.com's updated WoW Forever guide:** beasts level 43-47 in Feralas, Tanaris or The Hinterlands for 225-250, then Ravasaurs in Un'Goro Crater for 250-280 and Un'Goro's dinosaurs (Diemetradons, Pterrordaxes) for 280-300.
 
