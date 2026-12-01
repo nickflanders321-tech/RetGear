@@ -404,7 +404,11 @@ local function buildDesk(frame)
     b.seal = b:CreateTexture(nil, "ARTWORK"); b.seal:SetTexture(MEDIA .. "GradeSeals"); b.seal:SetSize(22, 22); b.seal:SetPoint("LEFT", 2, 0)
     b.g = u.fs(b, "title", 10.5, "OVERLAY", "OUTLINE"); b.g:SetPoint("CENTER", b.seal, "CENTER", 0, 0)
     b.name = u.fs(b, "body", 12); b.name:SetPoint("LEFT", b.seal, "RIGHT", 6, 0); b.name:SetWidth(170); b.name:SetJustifyH("LEFT"); b.name:SetWordWrap(false)
-    b:SetScript("OnClick", function(self) local v = RG.ArcadeView; if v and self.cert then v.gradeCert = self.cert; RG.ArcadeRefresh(true) end end)
+    b:SetScript("OnClick", function(self)
+      local v = RG.ArcadeView
+      if v and self.cert then v.gradeCert = self.cert; RG.ArcadeRefresh(true)
+      elseif self.pickKey then sel.key, sel.f, sel.copy = self.pickKey, self.pickF, 1; RG.ArcadeRefresh(true) end
+    end)
     b:SetScript("OnEnter", function(self) self.bg:SetColorTexture(1, 0.85, 0.5, 0.14) end)
     b:SetScript("OnLeave", function(self) self.bg:SetColorTexture(1, 0.85, 0.5, 0.06) end)
     desk.cases[i] = b
@@ -413,6 +417,14 @@ local function buildDesk(frame)
   desk.casePrev = u.gbtn(desk.pick, "<", 30, 22, function() desk.casePage = math.max(1, desk.casePage - 1); RG.ArcadeRefresh(true) end); desk.casePrev:SetPoint("BOTTOMLEFT", 14, 78)
   desk.caseNext = u.gbtn(desk.pick, ">", 30, 22, function() desk.casePage = desk.casePage + 1; RG.ArcadeRefresh(true) end); desk.caseNext:SetPoint("LEFT", desk.casePrev, "RIGHT", 6, 0)
   desk.casePageT = u.fs(desk.pick, "body", 11); desk.casePageT:SetPoint("LEFT", desk.caseNext, "RIGHT", 8, 0); desk.casePageT:SetTextColor(0.7, 0.66, 0.56)
+  -- the list reads either the cards that can go (pick one here) or the cases you already have
+  desk.listBtn = {}
+  for i, e in ipairs({ { "pick", "Pick a card" }, { "cases", "Your cases" } }) do
+    local b = u.gbtn(desk.pick, e[2], 102, 22, function() desk.list = e[1]; desk.casePage = 1; RG.ArcadeRefresh(true) end)
+    b:SetPoint("TOPLEFT", 14 + (i - 1) * 106, -36); desk.listBtn[e[1]] = b
+  end
+  desk.other = u.gbtn(desk.pick, "Pick another card", 208, 24, function() sel.key = nil; desk.list = "pick"; RG.ArcadeRefresh(true) end)
+  desk.other:SetPoint("BOTTOMLEFT", 14, 128); desk.other:Hide()
 
   -- a graded card's page
   desk.page = CreateFrame("Frame", nil, desk); desk.page:SetAllPoints(desk)
@@ -599,6 +611,25 @@ local function paintSlots(a, st)
   desk.slotBox.h:SetText("AT THE GRADERS  ·  " .. #st.queue .. " OF " .. GR().SLOTS .. " SLOTS")
 end
 
+-- every print with a copy free to send, rarest card and print first
+local function freeCards(a)
+  local u, out = U(), {}
+  for key, slot in pairs((a and a.cards) or {}) do
+    local c = cardOf(key)
+    if c then
+      for f = 1, 5 do
+        if (slot[f] or 0) > 0 and RG.ArcadeGradeFree(a, key, f) > 0 then out[#out + 1] = { key = key, f = f, tier = c.tier or 1, name = c.name } end
+      end
+    end
+  end
+  table.sort(out, function(x, y)
+    if x.tier ~= y.tier then return x.tier > y.tier end
+    if x.f ~= y.f then return x.f > y.f end
+    return x.name < y.name
+  end)
+  return out
+end
+
 local function paintDesk(view, a)
   local u = U()
   local st = RG.ArcadeGradeState()
@@ -672,6 +703,8 @@ local function paintDesk(view, a)
   desk.page:Hide()
   for _, w in ipairs({ desk.pick, desk.svcBox, desk.slotBox }) do w:Show() end
   local batch = RG.ArcadeGradeBatchList()
+  for _, b in pairs(desk.listBtn) do b:Hide() end
+  desk.other:Hide()
   if view.gradeBatch then
     -- the batch: every copy picked from the collection, sent together
     for _, b in ipairs(desk.copies) do b:Hide() end
@@ -679,7 +712,7 @@ local function paintDesk(view, a)
     desk.casePrev:Hide(); desk.caseNext:Hide(); desk.casePageT:SetText("")
     desk.case:Hide(); desk.caseNote:Hide(); desk.bAdd:Hide()
     local cap = RG.ArcadeGradeBatchCap()
-    desk.pick.h:SetText("YOUR BATCH")
+    desk.pick.h:SetText("YOUR BATCH"); desk.pick.hint:ClearAllPoints(); desk.pick.hint:SetPoint("TOPLEFT", 14, -36)
     local sf = RG.ArcadeGradeSlotsFree()
     desk.pick.hint:SetText(#batch > 0 and (#batch .. " of " .. cap .. " cards  ·  " .. sf .. " slot" .. (sf == 1 and "" or "s") .. " free now. Click a card to take it out.") or
       ("Nothing here yet. Open a card in your collection and press |cffffd36bAdd to batch|r, up to " .. cap .. " cards. They wait here until a slot is free."))
@@ -719,7 +752,7 @@ local function paintDesk(view, a)
   for _, b in ipairs(desk.cases) do b:Hide() end
   desk.casePrev:Hide(); desk.caseNext:Hide(); desk.casePageT:SetText("")
   if c then
-    desk.pick.h:SetText("YOUR COPIES"); desk.pick.hint:SetText("")
+    desk.pick.h:SetText("YOUR COPIES"); desk.pick.hint:SetText(""); desk.pick.hint:ClearAllPoints(); desk.pick.hint:SetPoint("TOPLEFT", 14, -36)
     sel.copy = math.max(1, math.min(sel.copy or 1, free))
     for i, b in ipairs(desk.copies) do
       if i <= math.min(free, #desk.copies) then
@@ -727,7 +760,7 @@ local function paintDesk(view, a)
         b:SetText("Copy " .. i .. "   |cffa89bc9" .. (RG.ArcadeFinishName(cardOf(sel.key), sel.f, u.FINISH[sel.f] and u.FINISH[sel.f][1] or "") or "") .. "  ·  not graded|r"); b:SetActive(i == sel.copy); b:Show()
       end
     end
-    desk.bAdd:Show()
+    desk.bAdd:Show(); desk.other:Show()
     local room = RG.ArcadeGradeBatchCap() - #batch
     desk.bAdd:SetText(room > 0 and "Add this copy to the batch" or "The batch is full"); desk.bAdd:SetEnabled(room > 0)
     desk.case:SetPending(c, sel.f); desk.case:SetAlpha(1); desk.case:Show()
@@ -751,16 +784,34 @@ local function paintDesk(view, a)
         end
       end
     else desk.case:SetAlpha(1) end
-    desk.pick.hint:SetText(#cases == 0 and "Open any card in your collection and press |cffffd36bGrade a copy|r to send one here.\n\nYour graded cards will be listed here." or
-      "Open any card in your collection and press |cffffd36bGrade a copy|r to send one here.")
+    local cards = freeCards(a)
+    local list = desk.list or ((#cases > 0) and "cases" or "pick")
+    for key, btn in pairs(desk.listBtn) do btn:SetActive(key == list); btn:Show() end
+    desk.listBtn.pick:SetText("Pick a card"); desk.listBtn.cases:SetText("Cases  " .. #cases)
+    desk.pick.h:SetText(list == "pick" and "TO SEND" or "YOUR CASES")
+    local shown = list == "pick" and cards or cases
+    desk.pick.hint:SetText(#shown == 0 and (list == "pick" and "No card is free to send yet. Open packs and your cards are listed here."
+      or "Your graded cards will be listed here.") or "")
+    desk.pick.hint:ClearAllPoints(); desk.pick.hint:SetPoint("TOPLEFT", 14, -68)
     local per = #desk.cases
-    local pages = math.max(1, math.ceil(#cases / per)); desk.casePage = math.min(desk.casePage, pages)
+    local pages = math.max(1, math.ceil(#shown / per)); desk.casePage = math.min(desk.casePage, pages)
     for i, b in ipairs(desk.cases) do
-      local r = cases[(desk.casePage - 1) * per + i]
+      local r = shown[(desk.casePage - 1) * per + i]
+      b:ClearAllPoints(); b:SetPoint("TOPLEFT", 14, -66 - (i - 1) * 29)
       if r then
         local cc = cardOf(r.key)
-        sealTex(b.seal, RG.ArcadeGradeSeal(r.grade)); b.g:SetText(r.grade)
-        b.name:SetText((cc and cc.name or "?") .. "  |cffa89bc9" .. (RG.ArcadeFinishName(cc, r.f, u.FINISH[r.f] and u.FINISH[r.f][1] or "") or "") .. "|r"); b.cert = r.id; b:Show()
+        local print_ = "  |cffc4b089" .. (RG.ArcadeFinishName(cc, r.f, u.FINISH[r.f] and u.FINISH[r.f][1] or "") or "") .. "|r"
+        if list == "cases" then
+          b.seal:Show(); sealTex(b.seal, RG.ArcadeGradeSeal(r.grade)); b.g:SetText(r.grade); b.cert, b.pickKey = r.id, nil
+        else
+          b.seal:Hide(); b.g:SetText(""); b.cert, b.pickKey, b.pickF = nil, r.key, r.f
+        end
+        b.name:ClearAllPoints()
+        if list == "cases" then b.name:SetPoint("LEFT", b.seal, "RIGHT", 6, 0); b.name:SetWidth(170) else b.name:SetPoint("LEFT", b, "LEFT", 8, 0); b.name:SetWidth(194) end
+        local tier = cc and u.TIER[cc.tier]
+        local col = (list == "pick" and tier) and string.format("|cff%02x%02x%02x", math.floor(tier[3][1] * 255), math.floor(tier[3][2] * 255), math.floor(tier[3][3] * 255)) or ""
+        b.name:SetText(col .. (cc and cc.name or "?") .. (col ~= "" and "|r" or "") .. print_); b:Show()
+        if RG.ArcadeFitLine then RG.ArcadeFitLine(b.name, list == "cases" and 170 or 192, 12, 8.5) end
       end
     end
     if pages > 1 then desk.casePrev:Show(); desk.caseNext:Show(); desk.casePrev:SetEnabled(desk.casePage > 1); desk.caseNext:SetEnabled(desk.casePage < pages); desk.casePageT:SetText(desk.casePage .. " / " .. pages) end
@@ -1209,7 +1260,7 @@ function RG.ArcadeGradeTour()
   local u = U()
   if not tour then
     tour = CreateFrame("Frame", "WaypathGradeTour", UIParent, "BackdropTemplate"); tour:SetFrameStrata("FULLSCREEN_DIALOG"); tour:SetPoint("CENTER")
-    u.darkPanel(tour, 1060, 560); tour:EnableMouse(true); tour:SetMovable(true); tour:RegisterForDrag("LeftButton")
+    u.darkPanel(tour, 1060, 624); tour:EnableMouse(true); tour:SetMovable(true); tour:RegisterForDrag("LeftButton")
     tour:SetScript("OnDragStart", tour.StartMoving); tour:SetScript("OnDragStop", tour.StopMovingOrSizing)
     tinsert(UISpecialFrames, "WaypathGradeTour")
     tour.title = u.fs(tour, "title", 17); tour.title:SetPoint("TOPLEFT", 30, -24); tour.title:SetTextColor(1, 0.83, 0.42)

@@ -1,7 +1,8 @@
 local _, RG = ...
 -- Waypath Cards: bonuses for what you do in the world.
 --   level milestones (10, 20, 30, 40, 45, 50, 55, 56, 57, 58, 59) and a present at 60
---   clearing a dungeon (3 different bosses), finishing a quest line, and every gear upgrade
+--   clearing a dungeon (3 different bosses of one run; level 60 adds ArcadeDungeonWeek.lua's), finishing a quest line,
+--   and every gear upgrade
 -- Packs and coins arrive through RG.ArcadeGrant; nothing here can be farmed (each reward has its own once-only or daily limit).
 
 local function A() return RG.ArcadeUI and RG.ArcadeUI.store and RG.ArcadeUI.store() end
@@ -52,17 +53,29 @@ local function bosses()
   end
   return bossSet
 end
-local run = { key = nil, names = {}, n = 0 }
 -- the dungeon's English name (its pack's name) from the instance number
 local function dungeonOf(iid)
   for _, d in ipairs(RG.ARCADE_DUNGEONS or {}) do if d[2] == iid then return d[1] end end
 end
-local function dungeonDone(name, iid)
+-- instances whose wings are dungeons of their own: Blackrock Spire, Dire Maul, Stratholme. (Scarlet Monastery's wings
+-- have only one or two bosses each, so it still counts as one.)
+local WINGED = { [229] = true, [329] = true, [429] = true }
+-- the dungeon page (a wing) of this instance that lists the boss, or nil
+local function listedIn(iid, boss)
+  for name, d in pairs(RG.DUNGEON_DATA or {}) do
+    if d.m == iid then
+      for _, b in ipairs(d.b or {}) do if b[1] == boss then return name end end
+    end
+  end
+end
+-- name: the dungeon or wing cleared · whole: the instance's name
+local function dungeonDone(name, iid, whole)
   local a = A(); if not a then return end
   a.dun = a.dun or {}; a.dunDay = a.dunDay or {}
   local lvl = level()
   local dn = dungeonOf(iid)
-  if not a.dun[name] then
+  -- (a clear recorded under the whole instance, from before wings counted apart, covers its wings)
+  if not a.dun[name] and not (whole and a.dun[whole]) then
     a.dun[name] = true
     RG.ArcadeGrant(name .. " cleared for the first time", 15 + math.floor(lvl / 3), { jumbo = 1 })
     -- (two the first time; one if its Legacy challenge already counted this clear)
@@ -80,18 +93,76 @@ local function dungeonDone(name, iid)
     if dn and RG.ArcadeGrantDungeon then RG.ArcadeGrantDungeon(dn, 1, dn .. " cleared again") end
   end
 end
+
+-- ---------------------------------------------------------------------------
+-- Runs. A boss falls once in an instance, so one that falls again means a new run; so does a long quiet. The runs are
+-- saved with the collection: a reload or a disconnect doesn't lose a run's progress, nor pay it twice.
+-- ---------------------------------------------------------------------------
+local SAME_KILL = 90          -- seconds: the game's two events for one kill
+local RUN_GAP = 3 * 3600      -- seconds without a boss: the run is over
+local function now() return (time and time()) or 0 end
+local function runFor(a, iid, boss)
+  a.runs = a.runs or {}
+  local t = now()
+  for k, r in pairs(a.runs) do if t - (r.t or 0) > 86400 then a.runs[k] = nil end end
+  local key = (UnitName and UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "?") .. ":" .. tostring(iid)
+  local r = a.runs[key]
+  if r and r.seen[boss] and t - r.seen[boss] < SAME_KILL then return nil end
+  if not r or r.seen[boss] or t - r.t > RUN_GAP then r = { seen = {}, wings = {} }; a.runs[key] = r end
+  r.seen[boss], r.t = t, t
+  return r
+end
+-- how many of the others in your group are in your guild
+local function guildmates()
+  if not UnitIsInMyGuild then return 0 end
+  local n = 0
+  local raid = IsInRaid and IsInRaid()
+  for i = 1, raid and 40 or 4 do
+    local u = (raid and "raid" or "party") .. i
+    local there = RG.SafeCall and RG.SafeCall(UnitExists, u)
+    local me = raid and RG.SafeCall(UnitIsUnit, u, "player")
+    if there and not me then
+      local ok, mine = pcall(UnitIsInMyGuild, u)
+      if ok and mine and not secret(mine) then n = n + 1 end
+    end
+  end
+  return n
+end
+
 local function onDeath(destName)
-  if not destName or secret(destName) or not bosses()[destName] then return end
+  if not destName or secret(destName) then return end
   if not (IsInInstance and GetInstanceInfo) then return end
   local inside, kind = IsInInstance()
   if not inside or (kind ~= "party" and kind ~= "raid") then return end
-  local name, _, _, _, _, _, _, id = GetInstanceInfo()
-  if not name then return end
-  local key = tostring(id or name) .. ":" .. today()
-  if run.key ~= key then run = { key = key, names = {}, n = 0, paid = false } end
-  if run.names[destName] then return end
-  run.names[destName] = true; run.n = run.n + 1
-  if run.n >= 3 and not run.paid then run.paid = true; dungeonDone(name, id) end
+  local whole, _, _, _, _, _, _, id = GetInstanceInfo()
+  if not whole then return end
+  destName = RG.DungeonWeek and RG.DungeonWeek.ALIAS[destName] or destName
+  local listed = listedIn(id, destName)
+  if not (bosses()[destName] or listed) then return end
+  local a = A(); if not a then return end
+  local run = runFor(a, id or whole, destName)
+  if not run then return end
+  local DW = RG.DungeonWeek
+  -- which dungeon this boss belongs to: the wing that lists it (else the wing you were in), or the instance
+  local name = whole
+  if WINGED[id] then name = listed or run.last or whole
+  else
+    for _, d in ipairs(DW and DW.LIST or {}) do if d.iid == id then name = d.name end end
+  end
+  run.last = name
+  local w = run.wings[name]
+  if not w then w = { n = 0 }; run.wings[name] = w end
+  w.n = w.n + 1
+  local entry = DW and DW.BY[name]
+  if entry and entry.final == destName then w.final = true end
+  if w.n >= 3 and not w.paid then
+    w.paid = true
+    dungeonDone(name, id, whole)
+    if DW then DW.onClear(name) end
+  end
+  if not (DW and w.paid) then return end
+  if w.final and not w.finalPaid then w.finalPaid = true; DW.onFinal(name) end
+  if not w.guild and guildmates() >= DW.PAY.guild.mates then w.guild = DW.onGuild(name) or nil end
 end
 
 -- ---------------------------------------------------------------------------

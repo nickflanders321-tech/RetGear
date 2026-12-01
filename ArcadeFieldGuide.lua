@@ -215,7 +215,7 @@ function RG.ArcadeFieldAlbum(st, frame, parts, nextText)
   frame.albNext:ClearAllPoints()
   frame.albNext:SetPoint("LEFT", frame.albTitle, "LEFT", math.min(frame.albTitle:GetStringWidth() or 300, 430) + 10, 0)
   -- (two short lines: a longer one wraps into the tabs below it)
-  frame.sub:SetText(#st.cards .. " cards   ·   " .. seen .. " sighted     " .. table.concat(parts, "     ") .. "\n|cffa89bc9" ..
+  frame.sub:SetText(#st.cards .. " cards   ·   " .. seen .. " sighted     " .. table.concat(parts, "     ") .. "\n|cffc4b089" ..
     (world and "Be in the fight when one dies" or "Kill them to earn them: never in packs") .. "|r")
   frame.albOpen:SetText(world and "World boss on the map" or "Next rare on the map"); frame.albOpen:SetEnabled(true); frame.albOpen:Show()
 end

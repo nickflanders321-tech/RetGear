@@ -1071,8 +1071,16 @@ G.Enum = {
   QuestTag = setmetatable({}, { __index = function() return 0 end }),
 }
 
+-- the maps' pictures, when tools/harness/maps.sh has built them (without them no map has a picture, as on a client
+-- that has none)
+local mapArt = (function()
+  local f = loadfile(((debug.getinfo(1, "S").source:match("^@(.*)[/\]")) or ".") .. "/.cache/mapart.lua")
+  return f and f() or {}
+end)()
 -- API tables
 G.C_Map = apiTable("C_Map", {
+  GetMapArtLayers = function(m) local a = mapArt[m]; if not a then return {} end return { { layerWidth = a[1], layerHeight = a[2], tileWidth = a[3], tileHeight = a[4] } } end,
+  GetMapArtLayerTextures = function(m, l) local a = mapArt[m]; if not a or l ~= 1 then return {} end return a[5] end,
   GetBestMapForUnit = function(u) if isMe(u) then return me.map end end,
   GetPlayerMapPosition = function(m, u) if isMe(u) then return G.CreateVector2D(0.5, 0.5) end end,
   GetWorldPosFromMapPos = function(m, pos) return 1, G.CreateVector2D(pos and pos.x or 0, pos and pos.y or 0) end,

@@ -1,0 +1,357 @@
+-- A dungeon's own page (DungeonPage.lua, DungeonLoot.lua).
+local function clean(s) return (tostring(s or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", "")) end
+local function frame(T) return T.W.G.WaypathFrame end
+local function page(T) return clean(table.concat(T.W.visibleTexts(frame(T)), "\n")) end
+local function broke(T)
+  local e = T.RG.db.errors and T.RG.db.errors[1]
+  return page(T):find("This page hit an error", 1, true) and "page error" or (e and tostring(e.msg)) or nil
+end
+local function lines(T, key)
+  local out = {}
+  for _, f in ipairs(T.W.frames()) do
+    local l = rawget(f, "line")
+    if type(l) == "table" and f:IsVisible() and (not key or l.key == key) then out[#out + 1] = f end
+  end
+  return out
+end
+local function click(T, f, button) local fn = f:GetScript("OnClick"); if fn then fn(f, button or "LeftButton") end; T.step(0.5) end
+
+local function everyDungeon(T)
+  local RG = T.RG
+  RG.ShowTab("dungeons"); T.step(1)
+  local bad, n = {}, 0
+  for _, d in ipairs(RG.PrepDungeons(true)) do
+    RG.ShowDungeon(d.name); T.step(0.3)
+    for _, tab in ipairs(RG.DungeonPage.tabs(d.name)) do
+      RG.DungeonPage.setTab(tab[1]); T.step(0.3); n = n + 1
+      local why = broke(T)
+      if why then bad[#bad + 1] = d.name .. " " .. tab[1] .. ": " .. why; RG.db.errors = {} end
+    end
+  end
+  T.eq(table.concat(bad, " | "), "", "every dungeon's tabs draw (" .. n .. ")")
+  T.ok(n >= 60, "that is every dungeon (" .. n .. " tabs)")
+end
+
+return {
+  { name = "dungeon-pages-horde", about = "every dungeon's page and tabs draw for a Horde character", race = "Orc", class = "WARRIOR", level = 20, run = everyDungeon },
+  { name = "dungeon-pages-alliance", about = "every dungeon's page and tabs draw for an Alliance character", race = "Human", class = "PALADIN", faction = "Alliance", level = 60, run = everyDungeon },
+  {
+    name = "dungeon-ready-check",
+    about = "the Overview lists the pickups in order with the arrow; the Quests tab reads a quest and its chain; the buttons work; the tab and back lead where expected",
+    race = "Human", class = "PALADIN", faction = "Alliance", level = 20,
+    run = function(T)
+      local RG = T.RG
+      RG.ShowDungeon("The Deadmines"); T.step(1)
+      T.ok(page(T):find("BEFORE YOU GO", 1, true), "the Overview opens on what to do before the run")
+      local stops = lines(T, "stop")
+      T.ok(#stops >= 2 and stops[1].line.picked, "numbered stops, the first picked (" .. #stops .. ")")
+      T.ok(page(T):find("Collecting Memories", 1, true) and page(T):find("Gryan Stoutmantle", 1, true), "with the quests and who gives them")
+      local f = frame(T)
+      T.ok(f.acts:IsShown(), "the page has its buttons")
+      -- the arrow buttons put the arrow on the spot, and a second click leaves it on
+      local function button(text)
+        for _, c in ipairs(T.W.frames()) do
+          local t = rawget(c, "t")
+          if c:IsVisible() and type(t) == "table" and t.GetText and clean(t:GetText()):upper() == text:upper() and c:GetScript("OnClick") then return c end
+        end
+      end
+      for _, name in ipairs({ "Guide me to the entrance", "Point the arrow" }) do
+        RG.ClearWaypoint()
+        click(T, button(name)); click(T, button(name))
+        T.ok(RG.HasPin() and RG.Opt("arrow"), name .. " twice: the arrow is on and stays on")
+      end
+      click(T, button("Follow on the tracker"))
+      T.ok(RG.TrackerView() == "dungeon" and button("Stop following"), "Follow on the tracker takes the tracker over, and the button turns into the way back")
+      click(T, button("Stop following"))
+      T.ok(RG.TrackerView() ~= "dungeon" and button("Follow on the tracker"), "Stop following gives you your route again")
+      RG.DungeonPage.setTab("quests"); T.step(0.5)
+      local rows = lines(T, 166)
+      T.ok(rows[1], "The Defias Brotherhood is in the quest list")
+      click(T, rows[1])
+      local pane = clean(table.concat(T.W.visibleTexts(f.dpane), "\n"))
+      T.ok(pane:find("The Defias Brotherhood", 1, true) and pane:upper():find("THE CHAIN", 1, true), "clicking it reads it, with its chain")
+      T.ok(pane:find("Wiley the Black", 1, true), "the chain says who each step is with")
+      -- the section's tab leaves the page for the cards
+      click(T, f.subBtns and f.subBtns.dungeons or f.dhead.back)
+      T.ok(not RG.UIState.dp, "the Dungeon quests tab shows the cards again")
+      RG.ShowDungeon("The Deadmines", "quests"); T.step(0.5); RG.ShowTab("route"); T.step(0.5)
+      T.ok(not RG.UIState.dp and not f.dpane:IsShown() and not f.dhead:IsShown() and f.show:IsShown(), "another page puts the dungeon page away")
+      -- a narrow window stacks the pane under the list
+      RG.ShowDungeon("The Deadmines", "quests"); f:SetSize(640, 480); RG.UIRelayout(); RG.RefreshUINow(); T.step(0.5)
+      T.ok(RG.DungeonPage.stacked and f.dpane:IsShown() and (f.dpane:GetTop() or 0) < (f.dhead:GetBottom() or 0), "in a narrow window the quest reads under the list")
+      T.eq(broke(T), nil, "no error")
+    end,
+  },
+  {
+    name = "dungeon-bosses",
+    about = "the Bosses and loot tab: bosses in order with their loot, picking one reads it, the upgrades filter, other drops; rewards on quests",
+    race = "Human", class = "PALADIN", faction = "Alliance", level = 20,
+    run = function(T)
+      local RG = T.RG
+      local bosses = RG.DungeonBosses("The Deadmines")
+      T.ok(#bosses >= 8, "The Deadmines has its bosses (" .. #bosses .. ")")
+      T.eq(bosses[1] and bosses[1].n, "Rhahk'Zor", "in the order you meet them")
+      T.eq(bosses[#bosses].n, "Edwin VanCleef", "VanCleef last")
+      local missing = {}
+      for name, d in pairs(RG.DUNGEON_DATA) do
+        for _, b in ipairs(RG.DungeonBosses(name)) do
+          for _, it in ipairs(b.loot) do if not (it[2] and it[3]) then missing[#missing + 1] = tostring(it[1]) end end
+        end
+      end
+      T.eq(table.concat(missing, ", "), "", "every drop has a name and quality")
+      RG.ShowDungeon("The Deadmines", "bosses"); T.step(1)
+      local f = frame(T)
+      local rows = lines(T, "boss")
+      T.eq(#rows, #bosses, "a line for each boss")
+      click(T, rows[#rows])
+      local function pane() return clean(table.concat(T.W.visibleTexts(f.dpane), "\n")) end
+      T.ok(pane():find("Edwin VanCleef", 1, true) and pane():find("Cruel Barb", 1, true), "picking VanCleef shows his loot")
+      T.ok(pane():find("20% drop", 1, true), "with the drop chance")
+      T.ok(pane():find("Classic", 1, true), "and says whose chances those are")
+      local mine
+      for _, c in ipairs(T.W.frames()) do if rawget(c, "label") == "Upgrades for me" and c:IsVisible() then mine = c end end
+      click(T, mine)
+      T.ok(RG.UIState.dp.mine, "the upgrades filter turns on")
+      T.eq(broke(T), nil, "no error")
+      local other = lines(T, "other")
+      T.ok(other[1], "other drops have their own line")
+      click(T, other[1]); T.eq(broke(T), nil, "other drops draw")
+      local rw = RG.DungeonRewards(166)
+      T.ok(#rw == 3 and rw[1][4], "The Defias Brotherhood offers a choice of three")
+      RG.ShowDungeon("The Deadmines", "quests", { quest = 166 }); T.step(1)
+      T.ok(pane():find("Chausses of Westfall", 1, true) and pane():upper():find("CHOOSE ONE", 1, true), "and the page shows them")
+    end,
+  },
+  {
+    name = "dungeon-upgrades",
+    about = "Upgrades for me weighs every drop you can wear against your gear, not only the gear list's picks; effects a score can't weigh are listed too; items for other classes are left out",
+    race = "Human", class = "PALADIN", faction = "Alliance", level = 20,
+    run = function(T)
+      local RG, DP = T.RG, T.RG.DungeonPage
+      local ids = {}
+      for _, b in ipairs(RG.DungeonBosses("The Deadmines")) do for _, it in ipairs(b.loot) do ids[#ids + 1] = it[1]; RG.ItemInfo(it[1]) end end
+      for _, id in ipairs(ids) do RG.RequestItem(id) end
+      T.step(10)
+      T.ok(RG.ItemInfo(5191) ~= nil and not RG.GuideByID[5191], "Cruel Barb isn't one of the gear list's picks")
+      local lost, wrong, better = {}, {}, 0
+      for _, id in ipairs(ids) do
+        local _, link = RG.ItemInfo(id)
+        local d = link and RG.Compare(link)
+        local plus = DP.upgrade(id)
+        if d and d > 0.5 then better = better + 1; if not plus then lost[#lost + 1] = tostring(id) end
+        elseif plus then wrong[#wrong + 1] = tostring(id) end
+      end
+      T.ok(better > 10, "several drops beat what you wear (" .. better .. ")")
+      T.eq(table.concat(lost, ", "), "", "every one of them is marked")
+      T.eq(table.concat(wrong, ", "), "", "and nothing that isn't better")
+      RG.ShowDungeon("The Deadmines", "bosses"); T.step(1)
+      local f = frame(T)
+      local function pane() return clean(table.concat(T.W.visibleTexts(f.dpane), "\n")) end
+      local rows = lines(T, "boss")
+      click(T, rows[#rows])
+      local mine
+      for _, c in ipairs(T.W.frames()) do if rawget(c, "label") == "Upgrades for me" and c:IsVisible() then mine = c end end
+      click(T, mine)
+      T.ok(pane():find("Cruel Barb", 1, true), "VanCleef's Cruel Barb is under Upgrades for me")
+      T.ok(pane():find("your main spec", 1, true), "the pane says which spec the score is for")
+      -- gear you wear counts: with a far better weapon the sword is no longer an upgrade
+      local was = DP.upgrade(5191)
+      local real = RG.Compare
+      RG.Compare = function(link, ...) if tostring(link):find("item:5191%f[%D]") then return -5 end return real(link, ...) end
+      local effect = RG.UnscoredEffect
+      RG.UnscoredEffect = function(link) if tostring(link):find("item:5191%f[%D]") then return "Chance on hit: Wounds the target." end return effect(link) end
+      T.step(0.5); RG.RefreshUINow(); T.step(0.5)
+      T.ok(was and not DP.upgrade(5191), "an item that scores lower isn't marked")
+      T.ok(pane():upper():find("WORTH A LOOK", 1, true) and pane():find("Wounds the target", 1, true), "but one with an effect the score can't weigh is still listed, in its own words")
+      RG.Compare, RG.UnscoredEffect = real, effect
+      -- how a tooltip is read
+      local function read(...) local t = { { leftText = "Item" } }; for _, l in ipairs({ ... }) do t[#t + 1] = { leftText = l } end return RG.ReadAside(t, "Paladin") end
+      T.ok(read("Chance on hit: Hurls a fiery ball.").effect and read("Use: Restores 100 health.").effect, "a use or a chance on hit is an effect")
+      T.ok(read("Equip: 2% chance on melee hit to gain 1 extra attack.").effect, "so is a chance in an Equip line")
+      T.ok(not read("Equip: +28 Attack Power.").effect and not read("Equip: Improves your chance to get a critical strike by 1%.").effect, "a stat the score counts is not")
+      T.ok(read("Classes: Mage").notMine and not read("Classes: Paladin, Warrior").notMine, "an item for other classes is left out")
+      T.eq(broke(T), nil, "no error")
+    end,
+  },
+  {
+    name = "dungeon-checklist",
+    about = "Before you go is a line a quest: a click puts the arrow on its giver, taking the quest ticks it and moves the arrow to the next one; an arrow you moved yourself is left alone",
+    race = "Human", class = "PALADIN", faction = "Alliance", level = 20,
+    run = function(T)
+      local RG = T.RG
+      RG.ShowDungeon("The Deadmines"); T.step(1)
+      local stops = RG.DungeonPage.readyCheck(RG.PrepPlan("The Deadmines"))
+      local list = {}
+      for _, stop in ipairs(stops) do for _, q in ipairs(stop.quests) do list[#list + 1] = q end end
+      local rows = lines(T, "stop")
+      T.eq(#rows, #list, "a line for each quest to pick up")
+      T.ok(#list >= 3 and rows[1].line.picked and rows[1].line.tick == false, "unticked, the first one picked")
+      T.ok(page(T):find("0 of " .. #stops[1].quests .. " in your log", 1, true), "each place counts what you have")
+      local first = list[1]
+      click(T, rows[1])
+      T.ok(T.near(T.arrow(), first.wp, 0.2), "a click puts the arrow on its giver")
+      T.ok(T.accept(first.id), "taking " .. first.name)
+      T.step(3)
+      local ticked
+      for _, r in ipairs(lines(T, "done")) do if r.line.title == first.name then ticked = r end end
+      T.ok(ticked and ticked.line.tick == true, "ticks it")
+      local left = {}
+      for _, stop in ipairs(RG.DungeonPage.readyCheck(RG.PrepPlan("The Deadmines"))) do
+        for _, q in ipairs(stop.quests) do left[#left + 1] = q end
+      end
+      local nextOne
+      for _, q in ipairs(left) do if q.zone == first.zone then nextOne = nextOne or q end end
+      nextOne = nextOne or left[1]
+      T.ok(nextOne and T.near(T.arrow(), nextOne.wp, 0.2), "and the arrow moves to the next one (" .. tostring(nextOne and nextOne.name) .. ")")
+      -- an arrow you've put somewhere else stays there
+      local away = { first.wp[1], 5, 5, "away" }
+      RG.Follow(away); T.step(1)
+      T.accept(nextOne.id); T.step(3)
+      T.ok(T.near(T.arrow(), away, 0.2) or not T.near(T.arrow(), (left[2] or first).wp, 0.2), "an arrow you moved yourself is left alone")
+      T.eq(broke(T), nil, "no error")
+    end,
+  },
+  {
+    name = "dungeon-switch",
+    about = "switching dungeons from the page's header: the arrows step by the cards' order keeping the tab, the name opens the whole list, and a tracker that's following one stays on it",
+    race = "Human", class = "PALADIN", faction = "Alliance", level = 20,
+    run = function(T)
+      local RG = T.RG
+      local DP = RG.DungeonPage
+      RG.ShowDungeon("The Deadmines", "bosses"); T.step(1)
+      local f = frame(T)
+      local list, at = DP.switchList("The Deadmines")
+      T.ok(f.dhead.prev.dungeon == list[at - 1].name and f.dhead.next.dungeon == list[at + 1].name, "the arrows name the dungeons either side")
+      click(T, f.dhead.next)
+      T.ok(RG.UIState.dp.name == list[at + 1].name and RG.UIState.dp.tab == "bosses", "> opens the next one on the same tab")
+      T.eq(RG.PrepDungeon(), list[at + 1].name, "and it becomes the one prepared for")
+      click(T, f.dhead.prev)
+      T.eq(RG.UIState.dp.name, "The Deadmines", "< comes back")
+      click(T, f.dhead.pick)
+      local menu = T.W.G.WaypathDungeonList
+      T.ok(menu and menu:IsShown(), "the name opens the list")
+      local rows, want = 0, nil
+      for _, c in ipairs(T.W.frames()) do
+        if c:IsVisible() and rawget(c, "dungeon") and rawget(c, "r") then rows = rows + 1; if c.dungeon == "The Stockade" then want = c end end
+      end
+      T.eq(rows, #list, "of every dungeon")
+      click(T, want)
+      T.ok(RG.UIState.dp.name == "The Stockade" and not menu:IsShown(), "a click switches and closes it")
+      -- the first has nothing before it
+      RG.ShowDungeon(list[1].name); T.step(0.5)
+      T.ok(not f.dhead.prev.dungeon, "no dungeon before the first")
+      click(T, f.dhead.prev); T.eq(RG.UIState.dp.name, list[1].name, "so < stays put")
+      -- following one: browsing doesn't take the tracker with it; Follow does
+      RG.ShowDungeon("The Deadmines"); RG.SetTrackerView("dungeon"); T.step(0.5)
+      click(T, f.dhead.next)
+      T.eq(RG.PrepDungeon(), "The Deadmines", "the tracker stays on the dungeon it's following")
+      local follow
+      for _, c in ipairs(T.W.frames()) do
+        local t = rawget(c, "t")
+        if c:IsVisible() and type(t) == "table" and t.GetText and clean(t:GetText()):upper() == "FOLLOW ON THE TRACKER" then follow = c end
+      end
+      click(T, follow)
+      T.eq(RG.PrepDungeon(), RG.UIState.dp.name, "until Follow on the tracker moves it")
+      click(T, f.dhead.pick); RG.ShowTab("route"); T.step(0.5)
+      T.ok(not menu:IsShown(), "leaving the page closes the list")
+      T.eq(broke(T), nil, "no error")
+    end,
+  },
+  {
+    name = "dungeon-map",
+    about = "the Map tab: Classic dungeons have a map with their bosses' faces numbered in order and the quest spots; a face reads in the pane and opens its loot; no map, no tab",
+    race = "Human", class = "PALADIN", faction = "Alliance", level = 20,
+    run = function(T)
+      local RG = T.RG
+      local lost, drawn = {}, 0
+      for name in pairs(RG.DUNGEON_MAPS) do
+        drawn = drawn + 1
+        local bosses, known, placed = RG.DungeonBosses(name), {}, 0
+        for i, b in ipairs(bosses) do known[b.n] = true; if RG.DungeonBossPin(name, i) then placed = placed + 1 end end
+        for _, m in ipairs(RG.DungeonFloors(name)) do
+          local f = io.open("Media/Maps/" .. m.file .. ".tga", "rb")
+          if f then f:close() else lost[#lost + 1] = m.file end
+          for who, p in pairs(m.pins) do
+            if not known[who] or p[1] < 0 or p[1] > 1 or p[2] < 0 or p[2] > 1 then lost[#lost + 1] = name .. ": " .. who end
+          end
+        end
+        if placed == 0 then lost[#lost + 1] = name .. ": no boss placed" end
+      end
+      T.ok(drawn >= 20, "the Classic dungeons have maps (" .. drawn .. ")")
+      T.eq(table.concat(lost, ", "), "", "every map has its picture and its pins name its own bosses")
+      T.ok(not RG.DungeonMap("The Hall of Thanes"), "a new dungeon has none")
+      local tabs = {}
+      for _, t in ipairs(RG.DungeonPage.tabs("The Hall of Thanes")) do tabs[t[1]] = true end
+      T.ok(not tabs.map, "and so no Map tab")
+      RG.ShowDungeon("The Deadmines", "map"); T.step(1)
+      local f = frame(T)
+      local function pins()
+        local out = {}
+        for _, c in ipairs(T.W.frames()) do local p = rawget(c, "pin"); if type(p) == "table" and p.name and p.fx and c:IsVisible() then out[p.name] = c end end
+        return out
+      end
+      local function pane() return clean(table.concat(T.W.visibleTexts(f.dpane), "\n")) end
+      local at = pins()
+      T.ok(at["Rhahk'Zor"] and at["Edwin VanCleef"], "the bosses stand on the map")
+      T.eq(at["Rhahk'Zor"] and at["Rhahk'Zor"].pin.label, "1", "numbered in order")
+      T.eq(at["Miner Johnson"] and at["Miner Johnson"].pin.label, "R", "a rare marked R")
+      T.ok(pane():find("Rhahk'Zor", 1, true), "the first boss reads in the pane")
+      click(T, at["Edwin VanCleef"])
+      T.ok(pane():find("Edwin VanCleef", 1, true) and pane():find("Cruel Barb", 1, true), "a click reads that boss")
+      local more
+      for _, c in ipairs(T.W.frames()) do local t = rawget(c, "t"); if c:IsVisible() and type(t) == "table" and t.GetText and tostring(t:GetText()):find("DROPS", 1, true) then more = c end end
+      for _, c in ipairs(T.W.frames()) do local t = rawget(c, "t"); if not more and c:IsVisible() and type(t) == "table" and t.GetText and t:GetText() == "SEE ITS LOOT" then more = c end end
+      click(T, more)
+      T.ok(RG.UIState.dp.tab == "bosses" and pane():find("Edwin VanCleef", 1, true), "its button opens its loot")
+      local show
+      for _, c in ipairs(T.W.frames()) do local t = rawget(c, "t"); if c:IsVisible() and type(t) == "table" and t.GetText and t:GetText() == "SHOW ON THE MAP" then show = c end end
+      click(T, show)
+      T.ok(RG.UIState.dp.tab == "map" and RG.UIState.dp.pin == #RG.DungeonBosses("The Deadmines"), "and Show on the map comes back to its face")
+      local places
+      for _, c in ipairs(T.W.frames()) do if rawget(c, "label") == "Quest places" and c:IsVisible() then places = c end end
+      click(T, places)
+      T.ok(pins()["Edwin VanCleef"] and pins()["Edwin VanCleef"].pin.quest, "Quest places marks where the quests send you")
+      click(T, pins()["Edwin VanCleef"])
+      T.ok(pane():find("The Defias Brotherhood", 1, true), "naming the quest")
+      T.eq(broke(T), nil, "no error")
+    end,
+  },
+  {
+    name = "dungeon-map-floors",
+    about = "a dungeon with floors over each other draws one at a time: it opens on the entrance's, a chip shows another with its own bosses, and Show on the map goes to that boss's floor",
+    race = "Orc", class = "WARRIOR", level = 60,
+    run = function(T)
+      local RG = T.RG
+      local floors = {}
+      for name in pairs(RG.DUNGEON_MAPS) do local fl = RG.DungeonFloors(name); if #fl > 1 then floors[#floors + 1] = name end end
+      table.sort(floors)
+      T.ok(#floors >= 4, "the stacked dungeons have floors (" .. table.concat(floors, ", ") .. ")")
+      local bad = {}
+      for _, name in ipairs(floors) do
+        RG.ShowDungeon(name, "map"); T.step(0.5)
+        for k, fl in ipairs(RG.DungeonFloors(name)) do
+          for _, c in ipairs(T.W.frames()) do
+            local l = rawget(c, "label")
+            if type(l) == "string" and l:find(fl.name, 1, true) == 1 and c:IsVisible() then click(T, c) break end
+          end
+          if RG.UIState.dp.mapFloor ~= k then bad[#bad + 1] = name .. " " .. fl.name .. " not shown" end
+          for _, c in ipairs(T.W.frames()) do
+            local p = rawget(c, "pin")
+            if type(p) == "table" and p.fx and not p.quest and c:IsVisible() and select(3, RG.DungeonBossPin(name, p.key)) ~= k then bad[#bad + 1] = name .. " " .. fl.name .. ": " .. tostring(p.name) end
+          end
+          if broke(T) then bad[#bad + 1] = name .. " " .. fl.name .. ": " .. broke(T); RG.db.errors = {} end
+        end
+      end
+      T.eq(table.concat(bad, " | "), "", "each floor shows its own bosses")
+      RG.UIState.dp = nil; RG.ShowDungeon("Blackrock Depths", "map"); T.step(0.5)
+      T.ok(RG.DungeonFloors("Blackrock Depths")[RG.UIState.dp.mapFloor].door, "it opens on the entrance's floor")
+      local want, floorOf
+      for i in ipairs(RG.DungeonBosses("Blackrock Depths")) do
+        local _, _, k = RG.DungeonBossPin("Blackrock Depths", i)
+        if k and k ~= RG.UIState.dp.mapFloor then want, floorOf = i, k end
+      end
+      RG.UIState.dp.pin = want; RG.RefreshUINow(); T.step(0.5)
+      T.eq(RG.UIState.dp.mapFloor, floorOf, "a boss picked elsewhere brings his floor")
+    end,
+  },
+}

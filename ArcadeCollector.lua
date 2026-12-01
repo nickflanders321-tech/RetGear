@@ -650,7 +650,7 @@ end
 
 RG.ArcadeViewHooks = RG.ArcadeViewHooks or {}
 table.insert(RG.ArcadeViewHooks, function(view, ctx)
-  if qcol and view.mode ~= "today" then qcol:Hide() end
+  if qcol and (view.mode ~= "today" or view.todaySub == "dungeons") then qcol:Hide() end
   local on = view.mode == "feats"
   if not fp and not on then return end
   local u = UI()

@@ -11,3 +11,9 @@ for t in UiMap UiMapAssignment; do
   head -1 "$C/$t.csv" | grep -q ',' || { echo "wago.tools didn't return $t for build $B"; exit 1; }
 done
 python3 tools/harness/maps.py "$C/UiMap.csv" "$C/UiMapAssignment.csv" "$C/maps.lua"
+# the maps' pictures (the main window's maps: UIParts.lua)
+for t in UiMapXMapArt UiMapArt UiMapArtTile UiMapArtStyleLayer; do
+  curl -sSL -A "Mozilla/5.0" -o "$C/$t.csv" "https://wago.tools/db2/$t/csv?build=$B"
+  head -1 "$C/$t.csv" | grep -q ',' || { echo "wago.tools didn't return $t for build $B"; exit 1; }
+done
+python3 tools/harness/mapart.py "$C/UiMapXMapArt.csv" "$C/UiMapArt.csv" "$C/UiMapArtTile.csv" "$C/UiMapArtStyleLayer.csv" "$C/mapart.lua"

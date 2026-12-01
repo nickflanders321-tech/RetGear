@@ -93,7 +93,8 @@ local function describe(src, lvl)
     else
       local giver = (src.src or ""):match("%((.-)%)$")
       line("Starts with", WHITE .. (giver or "see the quest") .. "|r" .. ((src.zone or "") ~= "" and (GREY .. "  ·  " .. src.zone .. "|r") or ""))
-      local gw = giver and RG.WAYPOINTS and RG.WAYPOINTS.givers and RG.WAYPOINTS.givers[giver]
+      local gw = giver and RG.WAYPOINTS and ((RG.WAYPOINTS.givers and RG.WAYPOINTS.givers[giver])
+        or (RG.WAYPOINTS.gear and RG.WAYPOINTS.gear[giver .. "|" .. (src.zone or "")]))
       if gw then out.wp = gw; out.wpText = "Show " .. giver .. " on my map" end
     end
     if d and d.e and d.s and d.e[4] ~= d.s[4] then line("Turn in to", WHITE .. (d.e[4] or "?") .. "|r" .. GREY .. "  ·  " .. at(d.e) .. "|r") end
@@ -138,8 +139,28 @@ local function describe(src, lvl)
     out.title = tok and "Raid token" or "Raid drop"
     out.icon = 136058
     line("Raid", "|cffA58BD8" .. (src.zone or "?") .. "|r")
-    line(tok and "Token drops from" or "Drops from", WHITE .. (boss or "?") .. "|r")
-    if tok then line("Token", GOLD .. tok .. "|r" .. GREY .. "  ·  turn it in for this piece|r") end
+    -- every boss that drops it (or its token) in this raid on one line, with the others' raids after
+    local here, elsewhere, seen = {}, {}, {}
+    local function add(raid, name)
+      if not name or seen[raid .. name] then return end
+      seen[raid .. name] = true
+      if raid == src.zone then here[#here + 1] = name else elsewhere[#elsewhere + 1] = name .. " (" .. raid .. ")" end
+    end
+    add(src.zone, boss)
+    for _, a in ipairs(src.also or {}) do if a.zone and a.zone ~= "" then add(a.zone, (RG.RaidBossOf(a.src))) end end
+    local info = src.id and RG.TIER_INFO and RG.TIER_INFO[src.id]
+    for _, d in ipairs(info and info.drops or {}) do add(d[2], d[1]) end
+    line("Drops from", WHITE .. table.concat(here, ", ") .. "|r")
+    if #elsewhere > 0 then line("Also from", WHITE .. table.concat(elsewhere, ", ") .. "|r") end
+    if tok then line("Token", GOLD .. tok .. "|r" .. GREY .. "  ·  they drop this, which you hand in|r") end
+    local t = info and info.turnin
+    if t then
+      line("Hand in to", WHITE .. t[3] .. "|r" .. GREY .. (t[4] ~= "" and ("  ·  " .. t[4]) or "") .. "|r")
+      if t.rep then line("Needs", GOLD .. t.rep[2] .. " " .. t.rep[4] .. "|r") end
+      local needs = {}
+      for _, nd in ipairs(t.needs or {}) do if nd[3] ~= tok then needs[#needs + 1] = nd[2] .. " " .. nd[3] end end
+      if #needs > 0 then line("And bring", GREY .. table.concat(needs, ", ") .. "|r") end
+    end
     if src.tier then line("Set", GOLD .. src.tier .. " set piece|r") end
     local ew = RG.WAYPOINTS and RG.WAYPOINTS.dungeons and RG.WAYPOINTS.dungeons[src.zone or ""]
     if ew then line("Entrance", GREY .. at(ew) .. "|r"); out.wp = ew; out.wpText = "Show the " .. src.zone .. " entrance on my map" end
@@ -301,9 +322,16 @@ function RG.ShowItemSource(g, opts)
     y = y - (h:GetStringHeight() or 14) - 6
     for _, ln in ipairs(d.lines) do
       nl = nl + 1; nt = nt + 1
-      local l = fs(nl, "label"); l:ClearAllPoints(); l:SetPoint("TOPLEFT", 22, y); l:SetWidth(96); l:SetText(ln[1]); l:Show()
-      local t = fs(nt, "text"); t:ClearAllPoints(); t:SetPoint("TOPLEFT", 122, y); t:SetWidth(inner - 106); t:SetText(ln[2]); t:Show()
-      y = y - math.max(t:GetStringHeight() or 12, l:GetStringHeight() or 12, 12) - 5
+      local l = fs(nl, "label"); l:ClearAllPoints(); l:SetPoint("TOPLEFT", 22, y); l:SetWidth(104); l:SetText(ln[1]); l:Show()
+      local t = fs(nt, "text"); t:ClearAllPoints(); t:SetPoint("TOPLEFT", 132, y); t:SetWidth(inner - 116); t:SetText(ln[2]); t:Show()
+      -- (wrapped words: measured at their width, the height the client has before they're drawn can be one line)
+      local function high(f, w)
+        local h = f:GetStringHeight() or 12
+        local u = f.GetUnboundedStringWidth and f:GetUnboundedStringWidth() or 0
+        local _, size = f:GetFont()
+        return math.max(h, math.ceil(u * 1.08 / w) * (size or 11) * 1.15)
+      end
+      y = y - math.max(high(t, inner - 116), high(l, 104), 12) - 5
     end
     y = y - 6
     if d.wp and not firstWp then firstWp, firstWpText = d.wp, d.wpText end
@@ -311,7 +339,8 @@ function RG.ShowItemSource(g, opts)
   if g.how then
     local d = describe(g, g.lvl)
     section(d, d.title)
-    for i, a in ipairs(g.also or {}) do
+    -- (a raid piece's other bosses are in the one section already)
+    for i, a in ipairs(g.how ~= "Raid" and g.also or {}) do
       local da = describe(a, g.lvl)
       section(da, "Also: " .. da.title:lower())
       if i >= 2 then break end

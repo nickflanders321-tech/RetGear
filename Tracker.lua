@@ -790,7 +790,8 @@ local function build()
   local g = hdrBtn("", -32, function()
     local v = RG.TrackerView and RG.TrackerView() or "guide"
     local tab = (v == "prof" and "prof") or (v == "dungeon" and "dungeons") or (v == "raid" and "attune") or "journey"
-    if RG.ShowTab then RG.ShowTab(tab) elseif RG.ToggleUI then RG.ToggleUI() end
+    if tab == "dungeons" and RG.ShowDungeon then RG.ShowDungeon(RG.PrepDungeon(), "quests")
+    elseif RG.ShowTab then RG.ShowTab(tab) elseif RG.ToggleUI then RG.ToggleUI() end
   end, "Open the full guide")
   tr.guideBtn = g
   local gi = g:CreateTexture(nil, "OVERLAY"); gi:SetSize(13, 13); gi:SetPoint("CENTER"); gi:SetTexture("Interface\\AddOns\\Waypath\\Media\\Icons\\Journey"); gi:SetVertexColor(P.brass[1], P.brass[2], P.brass[3])
@@ -2005,7 +2006,7 @@ function RG.RefreshTracker()
       if skipped > 0 then
         n = n + 1; y = item(n, y, GREY .. skipped .. " skipped  ·  bring back|r", { single = true, indent = 2,
           tip = "Quests you skipped, with their chains. Journey > Dungeon quests brings them back.\n\n" .. GOLD .. "Click:|r open it",
-          onClick = function() if RG.ShowTab then RG.ShowTab("dungeons") end end })
+          onClick = function() if RG.ShowDungeon then RG.ShowDungeon(RG.PrepDungeon(), "quests") end end })
       end
     end
     y = gap(y)

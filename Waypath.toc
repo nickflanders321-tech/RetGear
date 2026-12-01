@@ -85,6 +85,7 @@ PlayLog.lua
 PlayShare.lua
 DungeonPrep.lua
 Attunement.lua
+Keys.lua
 Extras.lua
 Movers.lua
 Auction.lua
@@ -128,6 +129,7 @@ ArcadeSetMythics.lua
 Battle.lua
 Arcade.lua
 ArcadeRewards.lua
+ArcadeDungeonWeek.lua
 ArcadeSocial.lua
 ArcadeGuildBoard.lua
 ArcadeFieldGuide.lua
@@ -135,6 +137,8 @@ ArcadeRaidPacks.lua
 ArcadeEarn.lua
 ArcadeHolidayPacks.lua
 ArcadeFirstEdition.lua
+ArcadeGrid.lua
+ArcadeLook.lua
 ArcadeShop.lua
 ArcadeRank.lua
 ArcadeBattle.lua
@@ -180,9 +184,20 @@ ProfPlus.lua
 WeaponSkill.lua
 Levels.lua
 UI.lua
+UISearch.lua
+UIParts.lua
+UIPages.lua
+DungeonPage.lua
+DungeonData.lua
+DungeonLoot.lua
+Endgame.lua
+DungeonMapData.lua
+DungeonMap.lua
 GearPlus.lua
 GearSources.lua
 RaidGear.lua
+TierData.lua
+RaidTiers.lua
 RaidUI.lua
 Compat.lua
 GateOff3.lua

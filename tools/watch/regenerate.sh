@@ -50,6 +50,8 @@ rm -rf "$T/wowsims"
 GIT_LFS_SKIP_SMUDGE=1 git clone -q --depth 1 https://github.com/wowsims/forever.git "$T/wowsims" && python3 tools/sims/wowsims.py "$T/wowsims" . || echo "wowsims: kept the weights from the last update"
 $LUA tools/gear/specs_dump.lua . "$T/specs.json"
 python3 tools/gear/gen.py "$T/classic.sql" "$T/forever_gear.json" "$T/qdb" . --specs "$T/specs.json" $IDB
+# where each tier set piece comes from (after gen.py: it reads Classes/RaidGear.lua)
+python3 tools/tiers/gen.py "$T/classic.sql" .
 $LUA tools/waypoints/dump.lua "$C/foreverNpcDB.lua" "$T/npcs.tsv"
 python3 tools/waypoints/gen.py "$T/qdb" "$T/npcs.tsv" .
 cp "$T/veins.tsv" "$T/objects.tsv"
@@ -68,6 +70,11 @@ python3 tools/arcade/gear.py "$T/classic.sql" .
 # dungeon packs: each levelling dungeon's own cards (WoW Forever's item names and qualities when the client tables are there)
 WG=""; [ -s "$T/wago/ItemSparse.csv.gz" ] && WG="--wago $T/wago"
 python3 tools/arcade/dungeons.py "$T/classic.sql" "$T/forever_gear.json" "$T/qdb" . $WG
+# the dungeon pages' bosses, loot and quest rewards (after the gear lists and the card packs it reads)
+DJ=""; [ -s "$T/wago/Map.csv.gz" ] && DJ="--wago $T/wago"; [ -s "$T/itemdb/Forever/enUS/Names.lua" ] && DJ="$DJ --itemdb $T/itemdb"
+python3 tools/dungeons/gen.py "$T/classic.sql" . $DJ
+# their maps, drawn from where creatures stand (after gen.py: it reads DungeonData.lua)
+python3 -c "import numpy, PIL" 2>/dev/null && python3 tools/dungeons/maps.py "$T/classic.sql" .
 # the Field Guide: every rare out in the world, by zone, and the world bosses
 python3 tools/arcade/field.py "$T/classic.sql" "$T/forever_gear.json" "$T/qdb" "$T/npcs.tsv" .
 # raid packs: WoW Forever's raids from the game client's own tables (needs the data/wago export)

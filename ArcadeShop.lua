@@ -116,7 +116,7 @@ local function medal(tex, title)
     pcall(tex.SetTexCoord, tex, x0 + 18 / 1024, x0 + 102 / 1024, y0, y0 + 84 / 1024); return true
   elseif scr then
     tex:SetTexture(scr[1])
-    if scr[2] == 1 then pcall(tex.SetTexCoord, tex, 0.29, 0.71, 0.25, 1) else pcall(tex.SetTexCoord, tex, 0.22, 0.78, 0.25, 1) end
+    if scr[2] == 1 then pcall(tex.SetTexCoord, tex, 0.31, 0.69, 0.17, 0.83) else pcall(tex.SetTexCoord, tex, 0.22, 0.78, 0.25, 1) end
     return true
   end
   local u = U()
@@ -249,9 +249,11 @@ local function paintAisle(b, key, title, list, ctx)
   if scr then
     b.bd:SetTexture(scr[1]); b.bd:SetVertexColor(1, 1, 1, 1)
     -- (cut to the banner's shape, below the logo at the top of the loading screen)
-    local have = ((scr[2] == 1) and 16 / 9 or 4 / 3) / 0.78
+    local top, foot = 0.22, 1
+    if scr[2] == 1 then top, foot = 0.17, 0.83 end
+    local have = ((scr[2] == 1) and 16 / 9 or 4 / 3) / (foot - top)
     local want = (CW - 12) / (AH - 12)
-    if have > want then local cut = (1 - want / have) / 2; b.bd:SetTexCoord(cut, 1 - cut, 0.22, 1) else b.bd:SetTexCoord(0, 1, 0.22, 1) end
+    if have > want then local cut = (1 - want / have) / 2; b.bd:SetTexCoord(cut, 1 - cut, top, foot) else b.bd:SetTexCoord(0, 1, top, foot) end
   else b.bd:SetColorTexture(col[1] * 0.25, col[2] * 0.25, col[3] * 0.25, 1) end
   for i, p in ipairs(b.packs) do
     local e = list[i]
@@ -427,37 +429,42 @@ table.insert(RG.ArcadeViewHooks, function(view, ctx)
       return x.title < y.title
     end)
   end
-  local HEADS = { "READY TO OPEN", sec == "holiday" and "ON NOW" or "TO BUY", sec == "holiday" and "EARNED WHILE THEY'RE ON" or "LOCKED" }
+  -- picture cards, nine to a page: the ones ready to open first, then to buy, then locked
   local list = {}
-  for g, gl in ipairs(groups) do
-    if #gl > 0 then list[#list + 1] = { header = HEADS[g] .. "   ·   " .. #gl }; for _, e in ipairs(gl) do list[#list + 1] = e end end
-  end
-  -- pages by height: a header row is short
-  local pages, cur, used = {}, {}, 0
-  local LIMIT = ROWS * RP
-  local lastHead
-  for _, e in ipairs(list) do
-    if e.header then lastHead = e.header end
-    local h = e.header and 26 or RP
-    if used + h > LIMIT and #cur > 0 then
-      pages[#pages + 1] = cur; cur, used = {}, 0
-      -- (a group that runs onto the next page keeps its header there)
-      if not e.header and lastHead then cur[1] = { header = lastHead:gsub("   ·   %d+$", "") .. "   ·   continued" }; used = 26 end
-    end
-    cur[#cur + 1] = e; used = used + h
-  end
-  if #cur > 0 then pages[#pages + 1] = cur end
-  local np = math.max(1, #pages)
+  for _, gl in ipairs(groups) do for _, e in ipairs(gl) do list[#list + 1] = e end end
+  local words = { "ready", sec == "holiday" and "on now" or "to buy", sec == "holiday" and "to earn" or "locked" }
+  local counts = {}
+  for g, gl in ipairs(groups) do if #gl > 0 then counts[#counts + 1] = #gl .. " " .. words[g] end end
+  shop.head:SetText(name .. "   |cffa89bc9" .. table.concat(counts, "  ·  ") .. "|r")
+  local PER = 6
+  local np = math.max(1, math.ceil(#list / PER))
   local pg = math.max(0, math.min(view.shopPage or 0, np - 1)); view.shopPage = pg
-  local y = -194
-  for i, e in ipairs(pages[pg + 1] or {}) do
-    local r = shop.rows[i]
-    if r then
-      r:ClearAllPoints(); r:SetPoint("TOPLEFT", shop, "TOPLEFT", X0, y)
-      local ok, err = pcall(paintRow, r, e, sec)
-      if not ok then r:Hide(); if RG.RecordError then RG.RecordError(err) end end
-      y = y - (e.header and 26 or RP)
+  local sets = u.getSets()
+  local grid = {}
+  for i = pg * PER + 1, math.min(#list, pg * PER + PER) do
+    local e = list[i]
+    local bits = {}
+    for _, st in ipairs(sets) do
+      if st.name == e.title then
+        if st.lo then bits[#bits + 1] = (st.lo == st.hi) and ("level " .. st.lo) or ("levels " .. st.lo .. "-" .. st.hi) end
+        bits[#bits + 1] = #st.cards .. " cards"
+        break
+      end
     end
+    local ready, buy = (e.count or 0) > 0, (e.enabled or e.unlocked) and (e.count or 0) == 0
+    local col = e.col or COL.dungeon
+    grid[#grid + 1] = { title = e.title, art = e.title, sub = table.concat(bits, "  ·  "),
+      tint = { col[1] * 0.16 + 0.04, col[2] * 0.16 + 0.035, col[3] * 0.16 + 0.03 },
+      status = ready and (e.count .. " to open") or ((buy and e.enabled) and "" or (e.status or "")),
+      color = ready and { 0.48, 0.88, 0.54 } or nil,
+      dim = not (ready or buy),
+      button = { label = e.label or "", enabled = e.enabled and true or false, fn = e.act },
+      fn = function() if e.album and RG.ArcadeOpenAlbum then RG.ArcadeOpenAlbum(e.album) end end,
+      enter = function(card) tip(card, e) end }
+  end
+  if RG.ArcadeGrid then
+    local okG, errG = pcall(RG.ArcadeGrid, frame, "packs", grid, -194, 142)
+    if not okG and RG.RecordError then RG.RecordError(errG) end
   end
   if #list == 0 then shop.empty:SetText("Nothing here yet.") end
   frame.prev:SetShown(np > 1); frame.next:SetShown(np > 1); frame.pageText:SetShown(np > 1)

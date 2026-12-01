@@ -138,6 +138,10 @@ cross-check warnings, or from players' bug reports). Keep entries short and conc
 
 ## Open questions
 
+- Mount Hyjal raids (2026-11-30): expcarry's Hyjal guide (updated November 26) says Hyjal Summit and the Barrow Deeps open on
+  December 9, 2026. Not confirmed by Blizzard yet; when they open, check the raid menu (RaidGear.lua) and the Molten Core
+  questions below.
+
 - Attunement to the Core (7848, Lothos Riftwaker, Blackrock Mountain) (2026-11-29): Dungeon Journal lists it under
   Blackrock Depths, but Polestar's corrections remove it (live quest scans 19-22 November, two in-game checks: not
   offered while the Molten Core isn't open on Forever). Left out of `tools/routes/dungeon_lists.py`'s effect for now (the
@@ -146,7 +150,7 @@ cross-check warnings, or from players' bug reports). Keep entries short and conc
 - Rapid Escape (8152, Western & Eastern Plaguelands, after River Ends): it starts at the Argent Wayfinder, but QuestieDB's Forever data has no finisher, so the guide can't send you to hand it in (the zone bot ends with it "done, not handed in"). Its follow-up Argent Arbiter (97986) starts from the Argent Medic at Light's Hope, so it probably ends there: check in game and add it to tools/objectives (2026-11-28).
 - Quests with an event or a place as their objective and no place in any source (2026-11-26): about 70 of the route's quests (the Duskwood missions, Water of Hyjal, Memory Mist, Bait the Beast, Dutiful Steps, A Dark Threat Looms, A Plague Upon Thee...). QuestieDB has no triggerEnd or extraObjectives for them, Wowhead's Forever pages give no coordinates, their credit NPCs have no spawns, and Polestar's guides skip them (tools/objectives/gen.py --guides reads Polestar's guides, GPL-3.0, for the rest). Until a source turns up, the add-on learns these spots from play and `/wp share`; a place a source confirms goes in `tools/objectives/places.json` with its URL. Warcraft Tavern's guides were ruled out: their terms forbid copying.
 
-- Blackrock Depths: Attunement to the Core (7848, Lothos Riftwaker in Blackrock Mountain; its Core Fragment is inside BRD) isn't in our quest data (Objectives.lua comes from QuestieDB's Forever data), so Preobtain Dungeon Quests can't list it. Check whether QuestieDB's Forever data has it under another ID before adding it (2026-11-26). Also, two hand-written Horde dungeon quests match no quest in the data, so they never show: "Into the Scarlet Monastery" (Scarlet Monastery) and "Power in Uldaman" (Uldaman).
+- Blackrock Depths: Attunement to the Core (7848, Lothos Riftwaker in Blackrock Mountain; its Core Fragment is inside BRD) isn't in our quest data (Objectives.lua comes from QuestieDB's Forever data), so Preobtain Dungeon Quests can't list it. Check whether QuestieDB's Forever data has it under another ID before adding it (2026-11-26). (The two hand-written dungeon quests that matched nothing are fixed in v1.68.0.)
 
 - Guides disagree on Thousand Needles (Forever Era 25-35, Decarebia 20-30, Endgame Tools 23-40) and Arathi Highlands (all say 30-40, but Forever's own quest data starts at 33). Our windows: Horde TN 26-35, Arathi 33-40 (2026-10-16).
 - Blizzard's October 8 beta notes raise the Desolace Valley of Bones Gelkis and Magram quests to level 35 (was 30); QuestieDB's Forever data still says 30 (2026-10-19). The Desolace route note mentions it; follow the quest data until it changes.
@@ -170,6 +174,14 @@ cross-check warnings, or from players' bug reports). Keep entries short and conc
 - Add guide disagreements here (what each source says, and the date).
 
 ## Done
+
+- v1.68.0 (open question from 2026-11-26): hand-written dungeon quests now follow the quest data. "Into the Scarlet Monastery"
+  is spelled "Into The Scarlet Monastery" in WoW Forever's data, so the three Scarlet Monastery wings listed it twice (the
+  hand-written row never matched the generated one); fixed, and tools/audit/crosscheck.py now fails on a name whose
+  capitals differ from the data (the add-on matches exactly). "Power in Uldaman" (Tabetha) is a Mage quest: Profile.lua now
+  leaves a hand-written dungeon quest out when the quest data gives it only to other races or classes, so only Mages see it.
+  Blizzard's November 23 and 25 hotfixes applied: Journeyman Riding from Justice and Retribution (Paladin) and Dreadsteed of
+  Xoroth (Warlock), with the free catch-up trainers. wow.gg's Horde guide added to evidence.json (no window moves).
 
 - 2026-11-27 (on brad/dev): the Sunken Temple chain (The Sunken Temple 3380/3445, The Stone Circle 3444, Into the Depths,
   Secret of the Circle) is in The Temple of Atal'Hakkar's dungeon list for both factions, not in Tanaris's questing steps:

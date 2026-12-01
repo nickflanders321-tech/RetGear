@@ -95,8 +95,8 @@ local function choice(parent, label, desc, onPick, h)
   b.hl = b:CreateTexture(nil, "HIGHLIGHT"); b.hl:SetPoint("TOPLEFT", 3, -3); b.hl:SetPoint("BOTTOMRIGHT", -3, 3)
   b.hl:SetTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight"); b.hl:SetBlendMode("ADD"); b.hl:SetAlpha(0.4)
   b.select = function(on)
-    b:SetBackdropBorderColor(on and 0.31 or 0.22, on and 0.82 or 0.22, on and 0.77 or 0.22, 1)
-    b:SetBackdropColor(on and 0.08 or 0.11, on and 0.2 or 0.11, on and 0.19 or 0.11, 0.95)
+    b:SetBackdropBorderColor(on and 0.9 or 0.4, on and 0.75 or 0.34, on and 0.42 or 0.22, 1)
+    b:SetBackdropColor(on and 0.2 or 0.11, on and 0.155 or 0.098, on and 0.075 or 0.075, 1)
     RG.StyleText(b.title, on and "GameFontHighlight" or "GameFontNormal")
   end
   b:SetScript("OnClick", function() onPick(); if PlaySound and SOUNDKIT then pcall(PlaySound, SOUNDKIT.U_CHAT_SCROLL_BUTTON or 1115) end end)
@@ -354,6 +354,7 @@ local function finish(open)
   -- the short tour, once, right after setup (not for "cards only"; /wp tour shows it again)
   if not RG.db.tourSeen and not (RG.CardsOnly and RG.CardsOnly()) and RG.ShowTour then
     RG.db.tourSeen = true
+    RG.tourDue = (GetTime and GetTime() or 0) + 3
     C_Timer.After(1.5, function() RG.ShowTour(1) end)
   end
   RG.Print("Setup saved. /wp setup runs it again; Settings has every switch.")

@@ -124,15 +124,15 @@ H.dungeons = {
     { "Hearts of Zeal", "Master Apothecary Faranell", "Undercity, The Apothecarium" },
   } },
   ["Scarlet Monastery Library"] = { go = 35, prep = 31, quests = {
-    { "Into the Scarlet Monastery", "Varimathras", "Undercity, Royal Quarter" },
+    { "Into The Scarlet Monastery", "Varimathras", "Undercity, Royal Quarter" },
     { "Hearts of Zeal", "Master Apothecary Faranell", "Undercity, The Apothecarium" },
   } },
   ["Scarlet Monastery Armory"] = { go = 38, prep = 34, quests = {
-    { "Into the Scarlet Monastery", "Varimathras", "Undercity, Royal Quarter" },
+    { "Into The Scarlet Monastery", "Varimathras", "Undercity, Royal Quarter" },
     { "Hearts of Zeal", "Master Apothecary Faranell", "Undercity, The Apothecarium" },
   } },
   ["Scarlet Monastery Cathedral"] = { go = 40, prep = 36, quests = {
-    { "Into the Scarlet Monastery", "Varimathras", "Undercity, Royal Quarter" },
+    { "Into The Scarlet Monastery", "Varimathras", "Undercity, Royal Quarter" },
     { "Hearts of Zeal", "Master Apothecary Faranell", "Undercity, The Apothecarium" },
   } },
   ["Uldaman"] = { go = 42, prep = 40, quests = {

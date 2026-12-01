@@ -141,11 +141,18 @@ function RG.FishPickKey(done)
     picker = CreateFrame("Frame", "WaypathFishKeyPicker", UIParent)
     picker:SetAllPoints(UIParent); picker:SetFrameStrata("FULLSCREEN_DIALOG")
     local box = CreateFrame("Frame", nil, picker, "BackdropTemplate")
-    box:SetSize(360, 112); box:SetPoint("CENTER", 0, 120)
+    box:SetSize(470, 158); box:SetPoint("CENTER", 0, 120)
     if RG.DialogBackdrop then RG.DialogBackdrop(box) end
     picker.t = box:CreateFontString(nil, "OVERLAY"); RG.Font(picker.t, "display", 16); picker.t:SetTextColor(0.937, 0.902, 0.824); picker.t:SetPoint("TOP", 0, -18); picker.t:SetText("Press the key or mouse button to fish with")
     picker.s = box:CreateFontString(nil, "OVERLAY"); RG.Font(picker.s, "regular", 12); picker.s:SetPoint("TOP", picker.t, "BOTTOM", 0, -10)
+    picker.s:SetWidth(430); picker.s:SetWordWrap(true)
     picker.hint = "It casts, then hooks the fish at the splash. Side buttons, the middle\nbutton and the wheel work too. Esc cancels  ·  Backspace removes it"
+    local function button(text, x, fn)
+      local b = RG.ThemeButton(box); b:SetSize(130, 26); b:SetPoint("BOTTOM", x, 16); b:SetText(text); b:SetScript("OnClick", fn)
+      return b
+    end
+    picker.remove = button("Remove key", -72, function() picker:Hide(); RG.FishSetKey(nil); if picker.done then picker.done(nil) end end)
+    picker.cancel = button("Cancel", 72, function() picker:Hide() end)
     picker.s:SetText(picker.hint); picker.s:SetTextColor(0.75, 0.75, 0.75)
     picker.s:SetJustifyH("CENTER")
     picker:EnableKeyboard(true)
