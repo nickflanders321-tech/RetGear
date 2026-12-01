@@ -1260,7 +1260,8 @@ local function paneQuest(frame)
       if sd and sd.s and sd.s[4] and sd.s[4] ~= "" and same[st.name] > 1 then name = name .. GREY .. "  " .. sd.s[4] .. "|r" end
       local act = (st.state == "pickup" or st.state == "ready" or st.state == "have") and not lit
       if act then lit = true end
-      P.line((act and GOLD or (st.state == "skipped" and GREY or "")) .. i .. ".  " .. name .. (act and "|r" or ""),
+      -- (numbered on from the quests of the chain already done, like the tracker: they aren't listed)
+      P.line((act and GOLD or (st.state == "skipped" and GREY or "")) .. ((t.done or 0) + i) .. ".  " .. name .. (act and "|r" or ""),
         plain(RG.PrepStateText(st)), function() RG.PrepSkipMenu(t, st) end, "Click: skip it and the rest of its chain, or bring it back.")
     end
   end

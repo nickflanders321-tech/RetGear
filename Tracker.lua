@@ -2003,7 +2003,7 @@ function RG.RefreshTracker()
           lines[#lines + 1] = GOLD .. "Its chain:|r"
           for i, cs in ipairs(tt.chain) do
             if i > 14 then lines[#lines + 1] = GREY .. "  ...|r" break end
-            lines[#lines + 1] = (cs.id == st.id and "|cffffffff" or GREY) .. "  " .. i .. ". " .. cs.name .. "|r  " .. RG.PrepStateText(cs)
+            lines[#lines + 1] = (cs.id == st.id and "|cffffffff" or GREY) .. "  " .. ((tt.done or 0) + i) .. ". " .. cs.name .. "|r  " .. RG.PrepStateText(cs)
           end
         elseif #r.before > 0 then
           local names = {}
@@ -2015,7 +2015,7 @@ function RG.RefreshTracker()
           local opens = {}
           for _, t in ipairs(pl.quests) do
             for i, cs in ipairs(t.chain) do
-              if cs.id == st.id and t.id ~= st.id then opens[#opens + 1] = t.name .. " (step " .. i .. " of " .. #t.chain .. ")" break end
+              if cs.id == st.id and t.id ~= st.id then opens[#opens + 1] = t.name .. " (step " .. ((t.done or 0) + i) .. " of " .. ((t.done or 0) + #t.chain) .. ")" break end
             end
           end
           if #opens > 0 then lines[#lines + 1] = GREY .. "Leads to " .. table.concat(opens, ", ") .. ".|r" end

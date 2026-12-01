@@ -659,6 +659,13 @@ function RG.RefreshStepView()
     if info.also then body[#body + 1] = info.also end
     if info.why and info.why ~= "" then body[#body + 1] = "|cff9a8a6a" .. info.why .. "|r" end
     local qn = info.it and info.it.id and RG.QuestNote and RG.QuestNote(info.it.id)
+    -- (the note is how to do the quest: at the hand-in it's done with, unless it's about whoever takes it, like
+    -- Franclorn Forgewright, whom only a ghost can see)
+    if qn and qn.n and info.it.act == "turnin" then
+      local d = RG.QDATA and RG.QDATA[info.it.id]
+      local taker = d and d.e and d.e[4]
+      if not (taker and taker ~= "" and qn.n:find(taker, 1, true)) then qn = nil end
+    end
     if qn and qn.n then body[#body + 1] = "|cffff9f43" .. qn.n .. "|r" end
     -- (the picture's place never changes: set when the card is built)
     if itm then

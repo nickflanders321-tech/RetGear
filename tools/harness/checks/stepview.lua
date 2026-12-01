@@ -173,4 +173,39 @@ return {
       T.ok(look and look.icon and look.icon ~= "", "not even its kind known: the generic icon")
     end,
   },
+  {
+    name = "step-view-note-at-hand-in",
+    about = "the card's orange note is how to do the quest: gone at the hand-in, unless it's about whoever takes it (Franclorn, only a ghost sees him)",
+    race = "Orc", class = "WARRIOR", level = 57,
+    run = function(T)
+      local RG = T.RG
+      RG.SetRouteMode("log", true)
+      local f
+      local function card(id)
+        local d = RG.QDATA[id]
+        T.go(d.e)
+        RG.Follow({ d.e[1], d.e[2], d.e[3], d.e[4] }, { id = id, act = "turnin" })   -- (picked on the tracker: the hand-in heads the step)
+        RG.Objective(true); RG.RefreshStepView(); T.step(1)
+        f = T.W.G.WaypathStepView
+        local o = RG.Objective(true)
+        return o, f and f:IsShown() and texts(T, f) or ""
+      end
+      -- The Flame's Casing, done: the note about the elite camp has nothing to say at the hand-in
+      local casing = RG.QuestNote(3452)
+      if T.ok(casing and casing.n, "The Flame's Casing has a note") then
+        for _, id in ipairs({ 3441, 3442, 3443 }) do T.complete(id) end   -- (the quests before it)
+        T.ok(T.accept(3452), "The Flame's Casing accepted"); T.work(3452); T.step(1)
+        local o, all = card(3452)
+        T.ok(o and o.stop and o.stop.items[1].act == "turnin", "the step is its hand-in (" .. tostring(o and o.text) .. ")")
+        T.ok(not all:find(casing.n, 1, true), "and its note isn't on the card")
+        T.handIn(3452)
+      end
+      -- Dark Iron Legacy: handed in to Franclorn, whom only a ghost sees: the note stays
+      local legacy = RG.QuestNote(3801)
+      T.accept(3801); T.step(1)
+      local o, all = card(3801)
+      T.ok(o and o.stop and o.stop.items[1].act == "turnin", "Dark Iron Legacy's step is its hand-in (" .. tostring(o and o.text) .. ")")
+      T.ok(legacy and all:find("only see him while you're dead", 1, true), "and the note about Franclorn stays on the card")
+    end,
+  },
 }

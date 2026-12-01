@@ -339,8 +339,29 @@ function RG.PrepPlan(name)
           else s.state = "pickup" end
           if s.state ~= "never" then t.chain[#t.chain + 1] = s end
         end
-        -- (where each is in its chain: "step 3/11" says more than "later")
-        for i, st in ipairs(t.chain) do st.step, st.of = i, #t.chain end
+        -- (where each is in its chain: "step 3/11" says more than "later". The chain only holds what's left to do, so
+        -- the quests of it you've done count first: steps count up as you go, and the total stays the same)
+        local doneN, seenD = 0, {}
+        local function walkDone(x, depth)
+          local xd = qd(x)
+          if not xd or depth > 25 then return end
+          local function visit(p)
+            if seenD[p] or not qd(p) then return end
+            seenD[p] = true
+            if isDone(p) then doneN = doneN + 1 end
+            walkDone(p, depth + 1)
+          end
+          for _, p in ipairs(xd.pg or {}) do visit(p) end
+          if xd.ps and #xd.ps > 0 then
+            local pick
+            for _, p in ipairs(xd.ps) do if isDone(p) then pick = p break end end
+            if not pick then for _, p in ipairs(xd.ps) do if forMe(qd(p)) then pick = p break end end end
+            if pick then visit(pick) end
+          end
+        end
+        walkDone(id, 0)
+        t.done = doneN
+        for i, st in ipairs(t.chain) do st.step, st.of = doneN + i, doneN + #t.chain end
         local last = t.chain[#t.chain]
         t.state = last and last.state or "pickup"
         t.why, t.trip = last and last.why, last and last.trip

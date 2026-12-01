@@ -106,6 +106,31 @@ return {
     end,
   },
   {
+    name = "prep-chain-steps-count-up",
+    about = "Blackrock Depths, Kalaran Windblade's chain (to A Taste of Flame and on): as you work down it, each quest's step goes up by one and the total stays the same",
+    race = "Orc", class = "WARRIOR", level = 57,
+    run = function(T)
+      local RG = T.RG
+      RG.SetTrackerView("dungeon"); RG.db.prepDungeon = "Blackrock Depths"
+      local function where(id)
+        if RG.PrepForget then RG.PrepForget() end
+        for _, t in ipairs(RG.PrepPlan("Blackrock Depths").quests) do
+          for _, st in ipairs(t.chain) do if st.id == id and t.chain[#t.chain].id == 4024 then return st.step, st.of end end
+        end
+      end
+      local s1, of1 = where(3441)
+      T.ok(s1 and of1, "Divine Retribution is in the chain (step " .. tostring(s1) .. " of " .. tostring(of1) .. ")")
+      local prev, total = s1, of1
+      for _, pair in ipairs({ { 3441, 3442 }, { 3442, 3443 }, { 3443, 3452 } }) do
+        T.complete(pair[1]); T.step(1)
+        local s, of = where(pair[2])
+        T.eq(s, prev and prev + 1, RG.QDATA[pair[2]].n .. ": the next step")
+        T.eq(of, total, RG.QDATA[pair[2]].n .. ": the same total")
+        prev = s
+      end
+    end,
+  },
+  {
     name = "prep-dungeon-trip-gordok",
     about = "Unfinished Gordok Business goes North, West, North: each wing's plan says what to do there, and the tooltip has its objectives",
     race = "Orc", class = "MAGE", level = 58,
