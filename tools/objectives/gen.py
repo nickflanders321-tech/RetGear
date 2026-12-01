@@ -367,12 +367,26 @@ if GUIDES and os.path.isdir(GUIDES):
             text = open(path, encoding='utf-8').read()
             if re.search(r'^coords era', text, re.M): continue
             gzone = szone = None
-            for n, raw in enumerate(text.splitlines(), 1):
+            # A step with no zone line before a spot: the guide's own zone, as a rule. But some guides leave the zone
+            # line out of a step that goes on where the step before was (Undercity reputation: Corin's Crossing, after
+            # Nathanos's step in the Eastern Plaguelands), or put it after the spot. Those zones are kept as other
+            # choices, and the quest's own data picks between them (ps_places)
+            lines = text.splitlines()
+            own, cur = {}, None   # step's first line -> the zone it names, wherever in the step
+            for n, raw in enumerate(lines, 1):
+                s = raw.strip()
+                if not raw.startswith((' ', '\t')):
+                    if s.startswith('step'): cur = n
+                elif cur and s.startswith('zone ') and cur not in own: own[cur] = s[5:].strip()
+            step, carried = None, None
+            for n, raw in enumerate(lines, 1):
                 s = raw.strip()
                 if not s or s.startswith('#'): continue
                 if not raw.startswith((' ', '\t')):
                     if s.startswith('zone '): gzone = s[5:].strip()
-                    if s.startswith('step'): szone = None
+                    if s.startswith('step'):
+                        if step in own: carried = own[step]
+                        szone, step = None, n
                     continue
                 if s.startswith('zone '): szone = s[5:].strip(); continue
                 verb = s.split(' ', 1)[0]
@@ -389,8 +403,11 @@ if GUIDES and os.path.isdir(GUIDES):
                 mp = int(mm.group(1)) if mm else (int(zm.group(1)) if zm else zname.get(zn))
                 if not mp: nozone.add(szone or gzone); continue
                 if mp in PS_NOMAP: continue
+                alts = ()
+                if not (mm or szone):
+                    alts = tuple(a for a in (zname.get(own.get(step) or ''), zname.get(carried or '')) if a and a != mp)
                 for q, k in qs:
-                    PS.setdefault(q, []).append((k, verb, note.strip(), (mp, round(float(pos.group(1)), 1), round(float(pos.group(2)), 1), 0)))
+                    PS.setdefault(q, []).append((k, verb, note.strip(), (mp, round(float(pos.group(1)), 1), round(float(pos.group(2)), 1), 0), alts))
     print('Polestar guides: spots for %d quests%s' % (len(PS), ('; zones not known: ' + ', '.join(sorted(z for z in nozone if z))) if nozone else ''), file=sys.stderr)
 def ps_label(verb, note, qname):
     note = re.split(r'\s*\(', note)[0].strip().rstrip(',.;:')
@@ -399,11 +416,16 @@ def ps_label(verb, note, qname):
     # "grind the eight cones into the Pine Salve", is the label as it is)
     pre = {'talk': 'Talk to ', 'kill': 'Kill ', 'use': 'Use ', 'collect': 'Collect '}.get(verb, '') if note[0].isupper() else ''
     return pre + note if pre else note[0].upper() + note[1:]
-def ps_places(qid, qname):
+def ps_places(qid, qname, maps=()):
     """A quest's spots in Polestar's guides as places: one per objective (quest N.k), in the objectives' order, the
-    spots of the lines that only say where it's finished last; the same spot from several guides once."""
+    spots of the lines that only say where it's finished last; the same spot from several guides once.
+    maps: the maps the quest's own data is on (giver, turn-in, objectives). A spot whose zone was only the guide's
+    own, on none of them, goes on the step before's zone (or the one named later in its step) when that one is."""
     groups = {}
-    for k, verb, note, pt in PS.get(qid, []):
+    for k, verb, note, pt, alts in PS.get(qid, []):
+        if maps and pt[0] not in maps:
+            alt = next((a for a in alts if a in maps), None)
+            if alt: pt = (alt,) + pt[1:]
         g = groups.setdefault(k, {'label': None, 'pts': []})
         if not g['label'] and note: g['label'] = ps_label(verb, note, qname)
         if not any(p[0] == pt[0] and abs(p[1] - pt[1]) < 1 and abs(p[2] - pt[2]) < 1 for p in g['pts']): g['pts'].append(pt)
@@ -531,7 +553,11 @@ for qid, q in sorted(D['quests'].items(), key=lambda kv: int(kv[0])):
         # nothing in the data shows where: Polestar's guides (not for a quest that asks you to bring something, where their
         # line is only where they had it: armour set pieces, crafted goods, raid drops)
         if not any(o[3] for o in objs) and not PS_BRING.match(otext) and zone not in PS_DUNGEON:
-            for text, pts in ps_places(int(qid), name or '?'):
+            maps = set(p[0] for o in objs for p in o[3])
+            if end: maps.add(end[0][0])
+            for gi in (at(starts, 1) or []):
+                maps |= set(p[0] for p in (rep_points(spawns_of('npc', gi)[1] or {}, zone, 3) or []))
+            for text, pts in ps_places(int(qid), name or '?', maps):
                 objs.append(('event', text, [], pts, [], None, None)); npts += len(pts)
     # who gives it (NPC only; item-started quests show up by themselves)
     start = None
