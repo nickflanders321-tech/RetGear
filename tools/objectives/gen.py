@@ -304,6 +304,9 @@ PLACES = {k: v for k, v in PLACES.items() if not k.startswith('_')}
 # Hand-checked requirements the data lacks (requires.json): quests handed in first, and a faction's standing by name
 REQUIRES = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'requires.json'), encoding='utf-8'))
 REQUIRES = {k: v for k, v in REQUIRES.items() if not k.startswith('_')}
+# Hand-checked quest items you make from another item that drops (made.json): Coagulated Rot from 7 Living Rot
+MADE = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'made.json'), encoding='utf-8'))
+MADE = {int(k): v for k, v in MADE.items() if not k.startswith('_')}
 # PvP quests (pvp.json: the ones the server database calls PvP; and every quest of a battleground zone): marked
 # pvp=true, and the add-on leaves them out of every plan and list (RG.QuestForMe). Keep tools/routes/gen.py the same.
 PVP = set(json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pvp.json'), encoding='utf-8'))['quests'])
@@ -432,9 +435,10 @@ for qid, q in sorted(D['quests'].items(), key=lambda kv: int(kv[0])):
             if pts: end = (pts[0], n, i if kind == 'npc' else None, int(i) if kind == 'obj' else None); break
         if end: break
     objs = []
-    def add(kind, label, sources, thing=None, item=None, more=None):
+    def add(kind, label, sources, thing=None, item=None, more=None, made=None):
         """thing = the item or object the objective is about (its ID, for its icon); item = the item to loot, for the
-        drop chance of each mob (Polestar forever-db's item sources first, else the cMaNGOS loot tables)."""
+        drop chance of each mob (Polestar forever-db's item sources first, else the cMaNGOS loot tables); made = an item
+        you make from the one you loot (made.json): (item looted, how many, item used to make it, their names)."""
         global npts
         pts, mobs, ids, chances = [], [], [], []
         # (up to 8 mobs that drop it, for the step card's list of sources; the spots are still the first 4's, so adding
@@ -460,17 +464,24 @@ for qid, q in sorted(D['quests'].items(), key=lambda kv: int(kv[0])):
             if si >= 4: continue
             for p in cluster_points(sp, zone, 2, 4 if si == 0 else 2): pts.append(p + (len(mobs) if skind == 'npc' else 0,))
         if pts or mobs:
-            objs.append((kind, label, mobs, pts[:8], ids, thing, chances if item and any(chances) else None)); npts += len(pts[:8])
+            objs.append((kind, label, mobs, pts[:8], ids, thing, chances if item and any(chances) else None, made)); npts += len(pts[:8])
     for o in map(L, at(objectives, 1) or []):          # kill
         n, _ = spawns_of('npc', o[0]); add('kill', (o[1] if len(o) > 1 and o[1] else n) or '?', [('npc', o[0])])
     for o in map(L, at(objectives, 2) or []):          # use / interact with an object
         n, _ = spawns_of('obj', o[0]); add('object', (o[1] if len(o) > 1 and o[1] else n) or '?', [('obj', o[0])], thing=o[0])
     for o in map(L, at(objectives, 3) or []):          # loot an item
-        it = D['items'].get(str(o[0]))
+        # (one nothing drops that you make from one that does, made.json: Coagulated Rot from 7 Living Rot. Its objective
+        # keeps the quest's item name, as the quest log says it, and is done where the other item drops)
+        mk = MADE.get(int(o[0]))
+        loot = int(mk['from']) if mk else int(o[0])
+        it = D['items'].get(str(loot))
         if not it: continue
+        made = None
+        if mk:
+            made = (loot, int(mk['n']), int(mk['use']), at(it, 1) or '?', at(D['items'].get(str(mk['use'])) or [], 1) or '?')
         npcs = list(at(it, 2) or [])
         # the mobs that drop it most often first; the rarely-dropping ones only if nothing better is known
-        ch = {n: DROP.get(n, {}).get(int(o[0])) for n in npcs}
+        ch = {n: DROP.get(n, {}).get(loot) for n in npcs}
         known = [c for c in ch.values() if c]
         if known:
             best = max(known)
@@ -487,7 +498,8 @@ for qid, q in sorted(D['quests'].items(), key=lambda kv: int(kv[0])):
             # (past the first 4, only the quest zone's own mobs: Pie for Billy's boars, not Durotar's)
             more = lambda k, i, home=home: k == 'npc' and home(i)
         srcs = [('npc', i) for i in npcs] + [('obj', i) for i in (at(it, 3) or [])]
-        add('item', at(it, 1) or '?', srcs, thing=o[0], item=o[0], more=more)
+        iname = at(D['items'].get(str(o[0])) or [], 1) if mk else at(it, 1)
+        add('item', iname or '?', srcs, thing=loot, item=loot, more=more, made=made)
     for o in map(L, at(objectives, 5) or []):          # kill credit (several mobs count)
         ids = o[0] if isinstance(o[0], list) else []
         add('kill', (o[2] if len(o) > 2 and o[2] else '?'), [('npc', i) for i in ids])
@@ -674,11 +686,14 @@ for qid, q in sorted(D['quests'].items(), key=lambda kv: int(kv[0])):
     if zone in HOLIDAYS: parts.append('ho=%s' % lstr(HOLIDAYS[zone]))   # only while that world event is on
     if objs:
         os_ = []
-        for kind, label, mobs, pts, ids, thing, chances in objs:
+        for ob in objs:
+            kind, label, mobs, pts, ids, thing, chances = ob[:7]
+            made = ob[7] if len(ob) > 7 else None
             extra = ''
-            if ids or thing or chances:
+            if ids or thing or chances or made:
                 extra = ',{%s},%s' % (','.join(str(i) for i in ids), str(int(thing)) if thing else 'nil')
-                if chances: extra += ',{%s}' % ','.join('%g' % round(c, 1) for c in chances)
+                if chances or made: extra += (',{%s}' % ','.join('%g' % round(c, 1) for c in chances)) if chances else ',nil'
+                if made: extra += ',{%d,%d,%d,%s,%s}' % (made[0], made[1], made[2], lstr(made[3]), lstr(made[4]))
             os_.append('{%s,%s,{%s},{%s}%s}' % (lstr(kind[0]), lstr(label), ','.join(lstr(m) for m in mobs),
                        ','.join('{%d,%.1f,%.1f,%d}' % p for p in pts), extra))
         parts.append('o={' + ','.join(os_) + '}')
@@ -702,6 +717,8 @@ head = ['-- Waypath+ quest objectives: where to finish each quest and where its 
         '--   (e and s: a 5th value is the NPC\'s ID), eo = the object you hand it in at (its ID),',
         '--   o = { {kind k/o/i, label, {mob names}, {{uiMapID, x, y, mob#}, ...}, {mob NPC IDs}, item or object ID, {drop % per mob}}, ... },',
         '--     (kind e: an event or a place to reach, its label says what to do there; done in the order listed)',
+        '--     (kind i, an 8th value: the item is made from another, {item looted, how many, item used to make it, their names}:',
+        '--     the item ID and drop rates are the looted one\'s. tools/objectives/made.json)',
         '--   si = {o/i, object or item that starts it, {mob names}, {{uiMapID, x, y, mob#}, ...}, 1 = always drops there / 0 = only sometimes,',
         '--         {mob NPC IDs}, item or object ID, {drop % per mob}} }',
         'local _, RG = ...', 'RG.QDATA = {']

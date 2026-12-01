@@ -1163,6 +1163,27 @@ GetNumCrafts GetNumLootItems GetNumQuestChoices GetNumQuestRewards GetNumTalentG
 GetNumTradeSkills GetMerchantNumItems GetInboxNumItems NumTaxiNodes GetActiveTalentGroup GetQuestsCompleted
 ContainerFrame_Update OpenAllBags OpenBackpack OpenBag ToggleAllBags ToggleBackpack ToggleBag CloseAllBags QuestLogTitleButton_OnClick
 ]]
+-- Macros (the add-on keeps a WaypathTarget macro): W.macros[i] = { name, icon, body, perChar }, 18 a character
+W.macros = {}
+G.GetMacroIndexByName = function(n) for i, m in ipairs(W.macros) do if m.name == n then return i end end return 0 end
+G.GetMacroInfo = function(i) local m = W.macros[i]; if m then return m.name, m.icon, m.body end end
+G.GetMacroBody = function(i) local m = W.macros[i]; return m and m.body end
+G.CreateMacro = function(n, icon, body, perChar)
+  local count = 0
+  for _, m in ipairs(W.macros) do if (m.perChar and true or false) == (perChar and true or false) then count = count + 1 end end
+  if count >= (perChar and 18 or 120) then error("Macro limit reached") end
+  W.macros[#W.macros + 1] = { name = n, icon = icon, body = body, perChar = perChar }
+  return #W.macros
+end
+G.EditMacro = function(i, n, icon, body)
+  local m = W.macros[i]
+  if not m then error("bad macro index") end
+  if n then m.name = n end
+  if icon then m.icon = icon end
+  if body then m.body = body end
+  return i
+end
+G.DeleteMacro = function(i) if type(i) == "string" then i = G.GetMacroIndexByName(i) end; if W.macros[i] then table.remove(W.macros, i) end end
 for n in GENERIC:gmatch("%S+") do if G[n] == nil then G[n] = generic(n) end end
 
 -- Not there at login on WoW Forever (other add-ons, load-on-demand windows): read as nil without a report.

@@ -540,7 +540,7 @@ RG.QNOTE = {
   [5890] = { n = "You get the patches only by skinning, so you need the Skinning profession." },
   [5944] = { g = "es" },
   [5981] = { g = "e" },
-  [6022] = { g = "t" },
+  [6022] = { n = "Each Living Rot spoils 10 minutes after you loot it, so get all 7 within 10 minutes. Then use the Mortar and Pestle in your bags to grind them into the Coagulated Rot." },
   [6025] = { g = "e" },
   [6041] = { g = "e" },
   [6081] = { n = "On Forever the reward teaches Beast Training instead of the Training Lesson." },

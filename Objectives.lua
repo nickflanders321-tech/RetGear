@@ -17,6 +17,8 @@
 --   (e and s: a 5th value is the NPC's ID), eo = the object you hand it in at (its ID),
 --   o = { {kind k/o/i, label, {mob names}, {{uiMapID, x, y, mob#}, ...}, {mob NPC IDs}, item or object ID, {drop % per mob}}, ... },
 --     (kind e: an event or a place to reach, its label says what to do there; done in the order listed)
+--     (kind i, an 8th value: the item is made from another, {item looted, how many, item used to make it, their names}:
+--     the item ID and drop rates are the looted one's. tools/objectives/made.json)
 --   si = {o/i, object or item that starts it, {mob names}, {{uiMapID, x, y, mob#}, ...}, 1 = always drops there / 0 = only sometimes,
 --         {mob NPC IDs}, item or object ID, {drop % per mob}} }
 local _, RG = ...
@@ -2666,7 +2668,7 @@ RG.QDATA = {
 [6002]={e={1456,76.5,27.2,"Turak Runetotem",3033},s={1456,76.5,27.2,"Turak Runetotem",3033},n="Body and Heart",r=10,l=10,ps={5932},ra="T",cl="D",cq=true,o={{"k","Lunaclaw Spirit",{"Lunaclaw Spirit"},{},{12144},nil},{"e","Use the Cenarion Lunardust",{},{{1413,42.0,60.9,0},{1439,43.5,46.0,0}}}}},
 [6004]={e={1422,51.9,28.1,"Kirsta Deepshadow",11610},s={1422,51.9,28.1,"Kirsta Deepshadow",11610},n="Unfinished Business",r=50,l=56,nx=6023,o={{"k","Scarlet Medic",{"Scarlet Medic"},{{1422,38.7,55.9,1},{1422,51.8,44.8,1}},{10605},nil},{"k","Scarlet Hunter",{"Scarlet Hunter"},{{1422,51.6,44.5,1},{1422,38.6,56.0,1}},{1831},nil},{"k","Scarlet Mage",{"Scarlet Mage"},{{1422,53.6,37.7,1}},{1826},nil},{"k","Scarlet Knight",{"Scarlet Knight"},{{1422,50.4,41.1,1},{1422,47.0,34.4,1},{1422,53.2,37.0,1}},{1833},nil}}},
 [6021]={e={1423,69.9,53.7,"Caretaker Alen",11038},s={1423,69.9,53.7,"Caretaker Alen",11038},n="Zaeldarr the Outcast",r=50,l=55,o={{"i","Zaeldarr's Head",{"Zaeldarr the Outcast"},{{1423,23.1,72.6,1}},{12250},15785,{100}}}},
-[6022]={e={1423,22.2,63.5,"Nathanos Blightcaller",11878},s={1423,22.2,63.5,"Nathanos Blightcaller",11878},n="To Kill With Purpose",r=54,l=58,ra="OUTRS",o={{"e","Collect Coagulated Rot: 7 Living Rot and the Mortar and Pestle",{},{{1458,52.6,58.6,0},{1423,52.3,58.2,0}}}}},
+[6022]={e={1423,22.2,63.5,"Nathanos Blightcaller",11878},s={1423,22.2,63.5,"Nathanos Blightcaller",11878},n="To Kill With Purpose",r=54,l=58,ra="OUTRS",o={{"i","Coagulated Rot",{"Gibbering Ghoul","Hate Shrieker","Unseen Servant","Stitched Horror","Scourge Warder","Dark Caster"},{{1423,51.7,58.3,1},{1423,52.4,58.3,2},{1423,30.2,17.7,2},{1423,52.9,55.8,3},{1423,27.8,21.1,4},{1423,50.1,59.6,4}},{8531,8541,8538,8543,8525,8526},15447,{61,61,60,59,55,46},{15447,7,15454,"Living Rot","Mortar and Pestle"}}}},
 [6023]={e={1422,51.9,28.1,"Kirsta Deepshadow",11610},s={1422,51.9,28.1,"Kirsta Deepshadow",11610},n="Unfinished Business",r=50,l=57,ps={6004},nx=6025,o={{"k","Huntsman Radley",{"Huntsman Radley"},{{1422,57.8,36.1,1}},{11613},nil},{"k","Cavalier Durgen",{"Cavalier Durgen"},{{1422,55.1,23.6,1}},{11611},nil}}},
 [6024]={e={1423,23.6,73.8,"Mound of Dirt"},eo=177675,n="Hameya's Plea",r=54,l=60,si={"o","Torn Scroll",{},{{1423,22.9,73.0,0}},1,{},177667},o={{"i","Hameya's Key",{"Infiltrator Hameya"},{{1423,62.0,11.1,1}},{12248},15767,{100}}}},
 [6025]={e={1422,51.9,28.1,"Kirsta Deepshadow",11610},s={1422,51.9,28.1,"Kirsta Deepshadow",11610},n="Unfinished Business",r=50,l=58,ps={6023},o={{"e","Overlook Hearthglen from a high vantage point",{},{{1422,45.8,18.2,0}}}}},

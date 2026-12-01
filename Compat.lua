@@ -22,6 +22,7 @@ local NEEDS = {
   { "Play log (/wp learn)", { "UnitIsAFK", "UnitOnTaxi", "UnitXP", "UnitXPMax", "UnitGUID" } },
   { "Auction House price sharing", { "C_ChatInfo.SendAddonMessage", "C_ChatInfo.RegisterAddonMessagePrefix", "GetChannelName" } },
   { "Play log sharing", { "C_ChatInfo.SendAddonMessage", "C_ChatInfo.RegisterAddonMessagePrefix", "JoinChannelByName", "GetChannelName" } },
+  { "Quest target macro", { "CreateMacro", "EditMacro", "GetMacroIndexByName" } },
   { "Quests that need a faction's standing", { "C_Reputation.GetFactionDataByIndex|GetFactionInfo", "C_Reputation.GetNumFactions|GetNumFactions" } },
 }
 

@@ -1262,6 +1262,19 @@ function RG.MatchObjective(objs, qdo, k)
   end
   return nil
 end
+-- An item a quest asks for that nothing drops, made from one that does (an objective's 8th value, tools/objectives/made.json:
+-- Coagulated Rot, from 7 Living Rot ground with the Mortar and Pestle). The game counts only the made item, so what to do
+-- for it now comes from your bags: { okind = "i", label = "Living Rot", have = 3, need = 7 } while you collect, then
+-- { okind = "e", label = "Use the Mortar and Pestle to make Coagulated Rot", ready = true }. nil for any other objective,
+-- or once the quest log's line (game) is done.
+function RG.MadeObjective(d, game)
+  local mk = d and d[1] == "i" and d[8]
+  if not mk or (game and game.finished) then return nil end
+  local count = (C_Item and C_Item.GetItemCount) or GetItemCount
+  local have = count and tonumber(count(mk[1])) or 0
+  if have >= mk[2] then return { okind = "e", label = "Use the " .. tostring(mk[5]) .. " to make " .. tostring(d[2]), ready = true } end
+  return { okind = "i", label = tostring(mk[4]), have = have, need = mk[2] }
+end
 -- Do we know a flight path whose name contains this text? nil = never seen a flight master yet.
 local fpMemo, fpMemoFor, fpMemoVer
 function RG.KnowsFP(part)

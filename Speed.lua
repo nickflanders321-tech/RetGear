@@ -10,6 +10,7 @@ for _, o in ipairs({
   { key = "autoQuest",     label = "Auto accept and turn in quests (hold Shift to pause)", default = true },
   { key = "autoReward",    label = "Auto pick quest rewards when the choice is clear", default = true },
   { key = "nameplateAlert", label = "Tell me when a quest mob shows up nearby", default = true },
+  { key = "targetMacro",   label = "Keep a WaypathTarget macro that targets the quest mobs I still need (put it on a bar from /macro)", default = true },
   { key = "arrow",         label = "Arrow to my map pin (/wp way 45 60)", default = true },
   { key = "spf",           label = "Let Shortest Path Forever give walking directions (when it is installed)", default = true },
   { key = "routeGuide",    label = "Leveling route: step-by-step zone route on the Route tab and in the tracker, and the arrow follows its steps", default = true },
@@ -164,10 +165,14 @@ local function questTargets()
           if not o.finished and o.text and o.type ~= "monster" then
             for k, d in ipairs(qd.o) do
               if d[1] == "i" and RG.MatchObjective(objs, qd.o, k) == o then
-                for _, mob in ipairs(d[3]) do
+                -- (an item made from another: the mobs drop that one, Living Rot, counted in your bags)
+                local made = RG.MadeObjective(d, o)
+                local have, need, drop = o.numFulfilled, o.numRequired, d[2]
+                if made and made.need then have, need, drop = made.have, made.need, made.label end
+                for _, mob in ipairs((made and made.ready) and {} or d[3]) do
                   if not seen[mob] then
                     seen[mob] = true
-                    names[#names + 1] = { name = mob, have = o.numFulfilled, need = o.numRequired, quest = info.title, drop = d[2] }
+                    names[#names + 1] = { name = mob, have = have, need = need, quest = info.title, drop = drop }
                   end
                 end
               end
@@ -365,20 +370,24 @@ local function buildQuestSpots()
             for _, p in ipairs(list) do
               local src = (type(p[4]) == "number" and d[3][p[4]]) or (type(p[4]) == "string" and p[4]) or d[2]
               memo[#memo + 1] = { quest = info.title, label = d[2], src = src, okind = d[1],
-                wp = { p[1], p[2], p[3], (d[1] == "i" and (d[2] .. " (" .. src .. ")") or d[2]) } }
+                wp = { p[1], p[2], p[3], (d[1] == "i" and (((d[8] and d[8][4]) or d[2]) .. " (" .. src .. ")") or d[2]) } }
             end
             if #memo > 0 then dbSpots[mk] = memo end   -- (an empty answer may only mean Questie has not loaded yet: asked again)
           end
           local have, need = game and game.numFulfilled, game and game.numRequired
+          -- (an item made from another, Coagulated Rot: the one you loot, counted in your bags, then the tool to make it)
+          local label, okind = d[2], d[1]
+          local made = RG.MadeObjective(d, game)
+          if made then label, okind, have, need = made.label, made.okind, made.have, made.need end
           for _, sp in ipairs(memo) do
-            sp.have, sp.need = have, need
+            sp.have, sp.need, sp.label, sp.okind = have, need, label, okind
             spots[#spots + 1] = sp
           end
           -- and where players actually got it done
           if game and game.text then
             local key = objKey(game.text); used[key] = true
             for _, p in ipairs(twice[key] and {} or learnedFor(qid, key)) do
-              spots[#spots + 1] = { quest = info.title, label = d[2], src = d[2], have = game.numFulfilled, need = game.numRequired, okind = d[1], learned = true,
+              spots[#spots + 1] = { quest = info.title, label = label, src = d[2], have = have, need = need, okind = okind, learned = true,
                 wp = { p[1], p[2], p[3], d[2] } }
             end
           end
@@ -915,16 +924,54 @@ function RG.NearestSpot(turnin)
   if best then best.dist = bestD end
   return best
 end
-local targetSet = {}
+local targetSet = {}   -- the quest mobs you still need, by name (the nameplate alert's list)
 
--- The old quest target bar and WaypathTarget macro were removed. Delete the leftover macro once, out of combat.
-local function refreshBar()
-  if WaypathSpeedBar then WaypathSpeedBar:Hide() end
-  if RG.db and not RG.db.targetMacroGone and GetMacroIndexByName and DeleteMacro and not (InCombatLockdown and InCombatLockdown()) then
-    local idx = GetMacroIndexByName("WaypathTarget")
-    if idx and idx > 0 then pcall(DeleteMacro, idx) end
-    RG.db.targetMacroGone = true
+-- The WaypathTarget macro: a /targetexact line for each quest mob you still need (to kill, or that drops an item you
+-- need: the Scourge for Living Rot). Targeting reaches farther than nameplates, so a key bound to it finds a quest mob
+-- before its nameplate shows. A macro of this character's (its quests are its own), kept up to date out of combat (the
+-- game won't let add-ons change a macro in a fight). You put it on a bar yourself; Waypath+ only rewrites its lines.
+-- The last line that finds someone wins, so the current step's mobs go last (and are the first kept when the 255
+-- letters a macro holds run out).
+local MACRO, MACRO_MAX = "WaypathTarget", 255
+local lastBody, toldFull
+local function updateMacro()
+  if not (CreateMacro and EditMacro and GetMacroIndexByName) then return end
+  local list = questTargets()
+  local cur = RG.Objective and RG.Objective()
+  local curTitle = cur and cur.qtitle
+  local first, rest = {}, {}
+  for _, t in ipairs(list) do if curTitle and t.quest == curTitle then first[#first + 1] = t else rest[#rest + 1] = t end end
+  for _, t in ipairs(rest) do first[#first + 1] = t end
+  local lines, size = {}, #"/cleartarget\n"
+  for _, t in ipairs(first) do
+    local line = "/targetexact " .. t.name .. "\n"
+    if size + #line <= MACRO_MAX then lines[#lines + 1] = line; size = size + #line end
   end
+  local body = "/cleartarget\n"
+  for i = #lines, 1, -1 do body = body .. lines[i] end
+  if #lines == 0 then body = body .. "/run print(\"Waypath+: no quest mobs to target right now\")" end
+  if body == lastBody then return end
+  local idx = GetMacroIndexByName(MACRO)
+  if idx and idx > 0 then
+    if pcall(EditMacro, idx, MACRO, nil, body) then lastBody = body end
+  else
+    local ok, made = pcall(CreateMacro, MACRO, "INV_Misc_Spyglass_03", body, true)
+    if ok and made then
+      lastBody = body
+      RG.Print("Made the " .. GOLD .. MACRO .. "|r macro: it targets the quest mobs you still need. Open /macro, Character Specific Macros, drag it to an action bar and bind a key.")
+    elseif not toldFull then
+      toldFull = true
+      RG.Print("Couldn't make the " .. MACRO .. " macro: your character-specific macros are full. Delete one in /macro and it's made.")
+    end
+  end
+end
+RG.UpdateTargetMacro = updateMacro
+
+local function refreshBar()
+  if WaypathSpeedBar then WaypathSpeedBar:Hide() end   -- (the old quest bar, gone)
+  targetSet = {}
+  for _, t in ipairs(questTargets()) do targetSet[t.name] = t end
+  if RG.Opt("targetMacro") and not (RG.IsAlt and RG.IsAlt()) then afterCombat("macro", updateMacro) end
 end
 RG.RefreshSpeedBar = refreshBar
 

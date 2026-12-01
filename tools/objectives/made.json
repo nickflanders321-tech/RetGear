@@ -1,0 +1,9 @@
+{
+  "_about": "Hand-checked quest items that nothing drops because you make them from another item that does drop (Coagulated Rot: grind 7 Living Rot with the Mortar and Pestle). gen.py points the item's objective at where the ingredient drops, and the add-on counts the ingredient in your bags (Collect 7 Living Rot 3/7), then says to use the tool. Every entry names where it was checked (src). Use only item IDs in QuestieDB's Forever data.",
+  "_format": {"<the quest's item ID>": {"name": "the quest's item, to read the file by", "from": "item ID you loot", "n": "how many of it make one", "use": "item ID you use to make it", "src": ["where it was checked"]}},
+  "15448": {"name": "Coagulated Rot (To Kill With Purpose)", "from": 15447, "n": 7, "use": 15454,
+            "src": ["QuestieDB Forever quest 6022: Collect 7 pieces of Living Rot in under 10 minutes. Use the Mortar and Pestle to grind the Living Rot into Coagulated Rot.",
+                    "Polestar forever-db step 6022: While all 7 rots are still in your bags, use the Mortar and Pestle to turn them into Coagulated Rot.",
+                    "https://www.wowhead.com/classic/quest=6022/to-kill-with-purpose",
+                    "in-game check, 2026-12-01: Living Rot drops from the Corin's Crossing Scourge and expires 10 minutes after you loot it"]}
+}

@@ -44,7 +44,12 @@ for s in rows('step'):
 # hand-checked notes (notes.json), first on the quest's note, before Polestar's
 HAND = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'notes.json'), encoding='utf-8'))
 for k, v in HAND.items():
-    if k.startswith('_') or not v.get('n'): continue
+    if k.startswith('_'): continue
+    # (tags that replace Polestar's: "" for none. To Kill With Purpose isn't timed, its Living Rot spoils)
+    if 'g' in v:
+        if v['g']: tags[int(k)] = set(v['g'])
+        else: tags.pop(int(k), None)
+    if not v.get('n'): continue
     notes.setdefault(int(k), []).append((-1, ' '.join(v['n'].split())))
 
 def lstr(s): return '"' + s.replace('\\', '\\\\').replace('"', '\\"').replace('\n', ' ') + '"'

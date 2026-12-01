@@ -15,3 +15,8 @@ QuestieDB's `extraObjectives` (what to do first, only for a quest with no other 
 (where the quest's event ends), in that order; the add-on shows the next one once you've been to the one
 before. `places.json` holds hand-checked places for quests QuestieDB has none for, each with the page that
 confirms it (Wowhead or warcraft.wiki.gg); an entry there replaces QuestieDB's places for that quest.
+
+Made items: `made.json` holds hand-checked quest items nothing drops that you make from one that does (Coagulated
+Rot: 7 Living Rot ground with the Mortar and Pestle). The objective keeps the quest's item name, so it matches the
+quest log, but its mobs, spots and drop rates are the looted item's, and an 8th value
+`{looted item, how many, item used, their names}` lets the add-on count the looted item in your bags.

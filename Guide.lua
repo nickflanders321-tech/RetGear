@@ -184,9 +184,9 @@ function RG.QuestObjectiveLines(id)
   local qd = RG.QDATA and RG.QDATA[id]
   for _, o in ipairs(objs) do
     if o.text and o.text ~= "" then
-      local okind, label
+      local okind, label, made
       for k, d in ipairs((qd and qd.o) or {}) do
-        if RG.MatchObjective(objs, qd.o, k) == o then okind, label = d[1], d[2] break end
+        if RG.MatchObjective(objs, qd.o, k) == o then okind, label, made = d[1], d[2], RG.MadeObjective(d, o) break end
       end
       if not label then
         okind = (o.type == "monster" and "k") or (o.type == "item" and "i") or (o.type == "object" and "o") or nil
@@ -194,8 +194,10 @@ function RG.QuestObjectiveLines(id)
         if okind == "k" then label = label:gsub("%s+slain$", "") end
       end
       local text, prog
-      if okind then text, prog = RG.ObjectiveLine(okind, label, o.numFulfilled, o.numRequired) else text = o.text end
-      out[#out + 1] = { text = text, prog = prog, done = o.finished and true or false, label = label, okind = okind }
+      -- (an item made from another, Coagulated Rot: "Collect 7 Living Rot 3/7", then "Use the Mortar and Pestle...")
+      if made then text, prog = RG.ObjectiveLine(made.okind, made.label, made.have, made.need)
+      elseif okind then text, prog = RG.ObjectiveLine(okind, label, o.numFulfilled, o.numRequired) else text = o.text end
+      out[#out + 1] = { text = text, prog = prog, done = o.finished and true or false, label = made and made.label or label, okind = made and made.okind or okind }
     end
   end
   return out
@@ -1169,25 +1171,43 @@ end
 local WORK_IDLE, WORK_YD = 120, 250
 local working
 local progSeen = {}   -- [questID] = { [objective's words] = count done }, as last seen
+local madeInLog = false   -- (a quest in your log asks for an item made from another: bag changes are watched too)
 local function scanProgress()
   if not (RG.db and RG.LogQuestInfos and C_QuestLog and C_QuestLog.GetQuestObjectives) then return false end
   local live, up = {}, nil
   local key = RG.ObjKey or function(t) return t end
+  local madeNow, madeMoved = false, false
   for _, info in ipairs(RG.LogQuestInfos()) do
     local qid = info.questID
     if qid then
       live[qid] = true
       local old = progSeen[qid]
       local cur = {}
+      local objs = C_QuestLog.GetQuestObjectives(qid) or {}
       -- (by the objective's words, not its place in the list: the game drops a finished line from some quests' lists,
       -- Violence Into Verdure's wrecks, and the lines after it move up)
-      for _, o in ipairs(C_QuestLog.GetQuestObjectives(qid) or {}) do
+      for _, o in ipairs(objs) do
         if o.text and o.text ~= "" then
           local k, n = key(o.text), tonumber(o.numFulfilled) or 0
           -- (a quest seen for the first time, at login or just accepted with the items already in your bags, only
           -- sets where it stands: that's not you working on it)
           if old and old[k] and n > old[k] then up = qid end
           cur[k] = n
+        end
+      end
+      -- an item made from another (Coagulated Rot): the game's count only moves once it's made, so a Living Rot looted
+      -- is you working on it too
+      local qd = RG.QDATA and RG.QDATA[qid]
+      for k, d in ipairs(qd and qd.o or {}) do
+        if d[8] then
+          madeNow = true
+          local made = RG.MadeObjective(d, RG.MatchObjective(objs, qd.o, k))
+          if made and made.have then
+            local mk = "\1made" .. k
+            if old and old[mk] and made.have > old[mk] then up = qid end
+            if not (old and old[mk] == made.have) then madeMoved = true end
+            cur[mk] = made.have
+          elseif old and old["\1made" .. k] then madeMoved = true end
         end
       end
       -- a line that was there and isn't any more, with the quest still in your log: done (and dropped from the list)
@@ -1197,12 +1217,16 @@ local function scanProgress()
   end
   for qid in pairs(progSeen) do if not live[qid] then progSeen[qid] = nil end end
   if working and not live[working.id] then working = nil end
+  madeInLog = madeNow
+  -- (what's in your bags changed what the step says, "Collect 7 Living Rot 4/7": the spots and the plan are made again)
+  if madeMoved and RG.ForgetQuestSpots then RG.ForgetQuestSpots() end
   if up then
     local c, x, y = RG.PlayerWorld()
     working = { id = up, t = GetTime and GetTime() or 0, c = c, x = x, y = y }
     cache.dirty = true
     return true
   end
+  if madeMoved then cache.dirty = true; return true end
   return false
 end
 -- the plan's stop for the quest you're working on (the nearest one, with its task moved to the front), or nil
@@ -1229,7 +1253,8 @@ end
 function RG.WorkingOn() return working and working.id or nil end
 do
   local f = CreateFrame("Frame")
-  for _, e in ipairs({ "QUEST_LOG_UPDATE", "UNIT_QUEST_LOG_CHANGED", "PLAYER_LOGIN" }) do pcall(f.RegisterEvent, f, e) end
+  -- (bags too, only while a quest in your log asks for an item made from another: a Living Rot looted)
+  for _, e in ipairs({ "QUEST_LOG_UPDATE", "UNIT_QUEST_LOG_CHANGED", "PLAYER_LOGIN", "BAG_UPDATE_DELAYED" }) do pcall(f.RegisterEvent, f, e) end
   local queued
   local run = RG.PerfWrap("guide.working", function()
     queued = false
@@ -1243,6 +1268,7 @@ do
   end)
   f:SetScript("OnEvent", function(_, event, unit)
     if event == "UNIT_QUEST_LOG_CHANGED" and unit ~= "player" then return end
+    if event == "BAG_UPDATE_DELAYED" and not madeInLog then return end
     if queued or not (C_Timer and C_Timer.After) then return end
     queued = true
     C_Timer.After(0.3, run)

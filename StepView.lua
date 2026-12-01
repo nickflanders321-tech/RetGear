@@ -79,7 +79,8 @@ function RG.DropInfo(id, label)
   for _, o in ipairs(d.o or {}) do
     -- (no chances: only when the item's sources are mobs, o[5] their NPC ids; an item from a chest isn't "dropped")
     if o[1] == "i" and (o[7] or (o[5] and #o[5] > 0)) then
-      local name = tostring(o[2] or "?")
+      -- (an item made from another, Coagulated Rot: the one that drops, Living Rot)
+      local name = tostring((o[8] and o[8][4]) or o[2] or "?")
       local l = name:lower()
       if not want or l == want or want:find(l, 1, true) or l:find(want, 1, true) then
         -- (no rate in the data: the one you counted yourself, DropRecord.lua, marked as yours: a rough one, "~25% (rough:
@@ -142,6 +143,9 @@ local function objectiveOf(d, okind, label)
       local l = tostring(o[2] or ""):lower()
       if want and (l == want or want:find(l, 1, true) or (l ~= "" and l:find(want, 1, true))) then return o end
     end
+    -- (an item made from another: the step says "Living Rot", or "Use the Mortar and Pestle to make Coagulated Rot")
+    local mk = o[8] and o[1] == "i" and want
+    if mk and (want:find(tostring(o[8][4]):lower(), 1, true) or want:find(tostring(o[2] or "?"):lower(), 1, true)) then return o end
   end
   return first
 end
