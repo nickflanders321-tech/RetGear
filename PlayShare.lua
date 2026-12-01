@@ -311,6 +311,9 @@ function env.on()
 end
 function env.after(s, fn) if C_Timer and C_Timer.After then C_Timer.After(s, fn) else fn() end end
 local function chanId() local id = GetChannelName and GetChannelName(CHANNEL); return tonumber(id) or 0 end
+-- (the Auction House price sharing, PriceShare.lua, talks on the same channel during the same visits)
+RG.ShareChannelId, RG.ShareMe = chanId, env.me
+local function pricesOn() return RG.PriceShareOn and RG.PriceShareOn() or false end
 function env.send(msg, channel, target)
   if not msg then return end
   if channel == "CHANNEL" then
@@ -351,7 +354,7 @@ local function defaultChannelsReady()
   return ok and first ~= nil
 end
 local function startSession()
-  if not env.on() or sessionEnd > GetTime() then return end
+  if not (env.on() or pricesOn()) or sessionEnd > GetTime() then return end
   sessionEnd = GetTime() + 85
   env.after(math.random(0, 15), function()
     if InCombatLockdown and InCombatLockdown() then sessionEnd = 0 return end
@@ -360,9 +363,13 @@ local function startSession()
     local s = share()
     s.heard = {}
     joinCh()
-    env.after(6, function() s.hello("CHANNEL") end)
-    env.after(20, function() s.broadcast("CHANNEL") end)
-    env.after(55, function() s.collectorAcks("CHANNEL") end)
+    if env.on() then
+      env.after(6, function() s.hello("CHANNEL") end)
+      env.after(20, function() s.broadcast("CHANNEL") end)
+      env.after(55, function() s.collectorAcks("CHANNEL") end)
+    end
+    -- Auction House prices: ask for the ones this character is missing (the answers come over the next half minute)
+    if pricesOn() and RG.PriceShareVisit then env.after(10, RG.PriceShareVisit) end
     env.after(70, function() leaveCh() end)
   end)
 end

@@ -40,7 +40,7 @@ A six-page **setup wizard** asks how much help you want (Full guidance, Balanced
 - **Route steps tick themselves** from your quest log, flight paths, hearthstone, professions and spells.
 - **Bags sorted** with one click: the Sort button on your bags and bank.
 - **Junk is sold and gear repaired** at vendors, but anything worth more on the AH is kept.
-- **AH prices** are checked every time you open the Auction House (Auctionator and TSM prices are used too).
+- **AH prices** are checked every time you open the Auction House (Auctionator and TSM prices are used too). Waypath+ players also pass prices to each other on a hidden channel: every 15 minutes your add-on asks for the ones it's missing, and whoever scanned the Auction House in the last six hours answers. A shared price says "shared" on the tooltip and never replaces a newer scan of your own. Settings > Bags & Auction House > Share prices turns it off; `/wp shared` says how it's going.
 - **Dual-spec gear swap**: switch to your 2nd spec and Waypath+ offers to put on its set; switch back and it re-equips your main gear (also a Swap row on the 2nd Spec tab).
 - **In a party**: reminders for un-blessed party members and a missing Aura, center-screen alerts when someone needs Purify/Cleanse or is about to die, and a report after every dungeon run.
 

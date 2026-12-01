@@ -19,6 +19,7 @@ RG.OPTIONS = {
   { key = "tooltip",      label = "Show upgrade scores on item tooltips",       default = true },
   { key = "tooltipAH",    label = "Show Waypath+ Auction House prices on item tooltips", default = true },
   { key = "autoScan",     label = "Check prices when I open the Auction House", default = true },
+  { key = "sharePrices",  label = "Share Auction House prices with other Waypath+ players, and use theirs where you have none", default = true },
   { key = "ahProgress",   label = "Show price-scan progress above the Auction House", default = true },
   { key = "minimap",      label = "Show the minimap button",                default = true },
   { key = "trackerInter", label = "Modern font in the tracker (turn off if its text looks blank)", default = true },

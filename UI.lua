@@ -3253,6 +3253,7 @@ local SETTING_TEXT = {
   sortButton = { "Sort button", "On your bags and bank." },
   profitWatch = { "Worth more on the AH", "A warning before you vendor something that sells for more at the Auction House." },
   autoScan = { "Scan prices", "When you open the Auction House." },
+  sharePrices = { "Share prices", "With other Waypath+ players, on a hidden channel: theirs fill in where you have none." },
   ahProgress = { "Scan progress", "Above the Auction House while it scans." },
   minimap = { "Minimap button", "The Waypath+ button on the minimap." },
   sounds = { "Sounds", "For pop-ups." },
@@ -3313,7 +3314,7 @@ local SETTING_CATS = {
   { "prof", "Professions & fishing", { "#Gathering", "mineReminder", "oreAlert", "herbAlert", "oreAlertAll",
     "#Professions", "profReminder", "profTips", "profTooltip", "profBuyButton",
     "#Fishing", "fishHud", "fishHudIdle", "fishImmersive", "fishSound", "fishRecast", "fishAutoLoot", "fishDoubleRight", "fishCombatSwap", "fishCampTip" } },
-  { "bags", "Bags & Auction House", { "#Bags and vendors", "sellJunk", "autoRepair", "bagReminder", "sortButton", "#Auction House", "profitWatch", "autoScan", "ahProgress" } },
+  { "bags", "Bags & Auction House", { "#Bags and vendors", "sellJunk", "autoRepair", "bagReminder", "sortButton", "#Auction House", "profitWatch", "autoScan", "sharePrices", "ahProgress" } },
   { "ui", "Interface", { "minimap", "sounds", "quietErrors", "sharePrompt" } },
   { "char", "This character", {}, sep = true },
 }

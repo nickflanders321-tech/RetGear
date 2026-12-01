@@ -359,8 +359,9 @@ local function watched(id) return id and (wanted()[id] or isTracked(id)) end
 local batch                  -- (the modern AH's current request, below)
 -- progress, for the bar on the Auction House (below)
 local prog = { total = 0, start = 0, fullI = 0, fullTotal = 0, doneAt = nil, doneText = nil }
-local function finished(text)
-  prog.doneAt, prog.doneText = GetTime(), text
+-- (short: what the bar above the Auction House says, which has one line; chat gets the whole sentence)
+local function finished(text, short)
+  prog.doneAt, prog.doneText = GetTime(), short or text
   RG.Print(text)
 end
 local function stop(msg)
@@ -392,11 +393,14 @@ local function staleIDs()
   local out, now = {}, time()
   for id in pairs(wanted()) do
     local rec = RG.db.prices[id]
-    if not rec or now - rec.t > STALE then out[#out + 1] = id end
+    -- (a price another player shared, PriceShare.lua, is checked as if there were none)
+    if not rec or rec.src or now - rec.t > STALE then out[#out + 1] = id end
   end
   table.sort(out)
   return out
 end
+-- everything this character wants prices for, as a set (PriceShare.lua asks other players for the ones it lacks)
+function RG.PriceWantedIDs() wantedSet = nil; return wanted() end
 
 -- Reading a full scan: lowest buyout per item, a chunk of auctions per frame.
 -- an item link's quality (0 poor .. 5 legendary) from its colour, or the game's item info
@@ -503,7 +507,10 @@ local function readFull(total, getInfo, isModern, getLink)
         end
       end
       mode = nil; prog.fullTotal = 0
-      finished("Auction House scan finished: " .. n .. " price" .. (n == 1 and "" or "s") .. " updated from a full scan (" .. total .. " auctions)" .. (others > 0 and (", and the last price of " .. others .. " other items remembered") or "") .. ".")
+      -- (what the last scan did: saved, for looking into a price that didn't come)
+      RG.db.ahLast = { kind = "full", t = time(), auctions = total, unknown = unknown, complete = complete or nil, updated = n, others = others }
+      finished("Auction House scan finished: " .. n .. " price" .. (n == 1 and "" or "s") .. " updated from a full scan (" .. total .. " auctions)" .. (others > 0 and (", and the last price of " .. others .. " other items remembered") or "") .. ".",
+        "Scan finished: " .. n .. " price" .. (n == 1 and "" or "s") .. " updated" .. (others > 0 and (", " .. others .. " more remembered") or ""))
       if RG.RefreshUI then RG.RefreshUI() end
     end
   end)
@@ -536,7 +543,11 @@ local batchAt, batchTries = 0, 0
 local announce = false   -- chat lines only when you asked for the scan
 local function sendBatch()
   if C_AuctionHouse.IsThrottledMessageSystemReady and not C_AuctionHouse.IsThrottledMessageSystemReady() then return end
-  if #queue == 0 then local n = prog.total; stop(); finished("Auction House scan finished: " .. n .. " price" .. (n == 1 and "" or "s") .. " checked."); return end
+  if #queue == 0 then
+    local n = prog.total; stop()
+    RG.db.ahLast = { kind = "items", t = time(), checked = n, found = stats.found, none = stats.none, timeouts = stats.timeouts }
+    finished("Auction House scan finished: " .. n .. " price" .. (n == 1 and "" or "s") .. " checked."); return
+  end
   local ids, keys = {}, {}
   while #queue > 0 and #ids < BATCH do
     local id = table.remove(queue, 1)
@@ -762,6 +773,7 @@ local function userSearched()
   if ours then return end
   if mode == "items" then
     yielded = true
+    RG.db.ahLast = { kind = "items", t = time(), paused = true, checked = math.max(0, prog.total - #queue - (batch and #batch or 0)), left = #queue + (batch and #batch or 0) }
     stop("Price check paused while you shop (your searches still update prices). /wp scan finishes it.")
   elseif mode == "full" and not (C_AuctionHouse and C_AuctionHouse.ReplicateItems) then
     -- a Classic full scan shares the Browse list with your search: let your search win
@@ -797,10 +809,14 @@ local function progressBar()
   local fill = b:CreateTexture(nil, "ARTWORK", nil, 1); fill:SetPoint("TOPLEFT", track); fill:SetPoint("BOTTOMLEFT", track); fill:SetWidth(1)
   local text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   pcall(text.SetFont, text, RG.FONTS and RG.FONTS.medium or STANDARD_TEXT_FONT, 11, "")
-  text:SetPoint("TOPLEFT", 9, -5); text:SetPoint("TOPRIGHT", -9, -5); text:SetJustifyH("LEFT"); text:SetTextColor(0.94, 0.89, 0.78)
+  text:SetJustifyH("LEFT"); text:SetTextColor(0.94, 0.89, 0.78)
   local right = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   pcall(right.SetFont, right, RG.FONTS and RG.FONTS.medium or STANDARD_TEXT_FONT, 11, "")
   right:SetPoint("TOPRIGHT", -9, -5); right:SetJustifyH("RIGHT"); right:SetTextColor(0.62, 0.66, 0.70)
+  -- one line, ending where the count on the right begins: it ran under "25,600 / 303,993", and a long sentence
+  -- wrapped onto the bar
+  text:SetPoint("TOPLEFT", 9, -5); text:SetPoint("RIGHT", right, "LEFT", -8, 0)
+  text:SetWordWrap(false); if text.SetMaxLines then text:SetMaxLines(1) end
   b.track, b.fill, b.text, b.right = track, fill, text, right
   b:EnableMouse(true)
   b:SetScript("OnEnter", function(self)
@@ -823,10 +839,10 @@ local function progressBar()
       if phase == "wait" then
         -- the server is putting the full list together: a slow sweep so it's clearly working
         frac = (GetTime() * 0.35) % 1
-        self.text:SetText("Scanning the Auction House: waiting for the server...")
+        self.text:SetText("Full scan: waiting for the server...")
         self.right:SetText(math.floor(GetTime() - prog.start) .. "s")
       elseif phase == "read" then
-        self.text:SetText("Scanning the Auction House: reading the full list")
+        self.text:SetText("Reading the full scan")
         self.right:SetText(fmtNum(done) .. " / " .. fmtNum(total))
       else
         local eta = ""
@@ -1094,9 +1110,14 @@ local function OnPriceTooltip(tooltip, data)
   local label = GOLD .. "Waypath+ AH|r  "
   local p, rec = tipPrice(id, link)
   if not p then
-    tooltip:AddDoubleLine(label .. GREY .. "not scanned yet|r", GREY .. "N/A|r")
+    -- (looked for and not found isn't "not scanned": the scan saw none of it listed)
+    local r0 = RG.db.prices[RG.PriceKey(id, link)]
+    local none = type(r0) == "table" and r0.none and r0.t
+    tooltip:AddDoubleLine(label .. GREY .. (none and ("none listed · " .. ageText(none)) or "not scanned yet") .. "|r", GREY .. "N/A|r")
   else
     local when = ageText(rec.t or rec.seen or time())
+    -- (a price another player's scan shared, PriceShare.lua, says so)
+    if rec.src then when = when .. " · shared" end
     tooltip:AddDoubleLine(label .. GREY .. (rec.none and ("none listed · " .. when) or when) .. "|r", "|cffffffff" .. coins(p) .. "|r")
   end
   -- right under the vendor price, when the tooltip has one

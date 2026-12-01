@@ -89,6 +89,7 @@ Keys.lua
 Extras.lua
 Movers.lua
 Auction.lua
+PriceShare.lua
 Profit.lua
 Waylaid.lua
 WaylaidCrates.lua

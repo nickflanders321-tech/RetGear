@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.72.1
+- **Auction House prices are shared between Waypath+ players.** Every 15 minutes your add-on asks, on a hidden channel, for the prices it's missing (what's in your bags first, then what you track and your professions' materials), and players who scanned the Auction House in the last six hours answer. A shared price says "shared" on the tooltip, never replaces a newer scan of your own, and is left alone when it's far off a price you saw yourself. Nothing shows in chat. Settings > Bags & Auction House > Share prices turns it off, and `/wp shared` says how it's going.
+- **Fixed: the scan bar above the Auction House wrote its text over the count,** and the "scan finished" line ran onto the bar. It's one short line now.
+- **An item a scan looked for and didn't find** says "none listed" on the tooltip, not "not scanned yet".
+
 ## v1.72.0
 - **The current step lists who drops your quest item, one mob a line,** with your kills, your drops and the drop rate, in place of the one green sentence. The first five mobs show (point at the card for the rest), and a last line adds up your kills and says about how many more it takes. A thin bar under each objective shows how far along it is. A quest with several items shows the whole list for the one you're on and a short one for the others.
 - **Kills and drops are counted for every quest item that drops from mobs,** not only where no drop rate was known. Where none is known, the rate is still worked out from your own kills: gold, marked "~" until 30 kills.
