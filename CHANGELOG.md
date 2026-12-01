@@ -1,5 +1,24 @@
 # Changelog
 
+## v1.72.0
+- **The current step lists who drops your quest item, one mob a line,** with your kills, your drops and the drop rate, in place of the one green sentence. The first five mobs show (point at the card for the rest), and a last line adds up your kills and says about how many more it takes. A thin bar under each objective shows how far along it is. A quest with several items shows the whole list for the one you're on and a short one for the others.
+- **Kills and drops are counted for every quest item that drops from mobs,** not only where no drop rate was known. Where none is known, the rate is still worked out from your own kills: gold, marked "~" until 30 kills.
+- **More mobs for each quest item:** up to 8 are known now (it was 4), the extra ones from the quest's own zone.
+- **Dungeon quests in the tracker come in groups:** To do now, Needs an earlier quest, In your log, Picked up in the run, After the run. Click a group's line to fold it away. They are all open again when you log in.
+- **Waypath+ AH price on every item's tooltip:** one line under the vendor price with what Waypath+'s own Auction House scans say the item is listed for, and how old that is.
+- **Fixed: Auction House prices that were far off.**
+  - An item that doesn't stack had its price divided by how many were listed (a Libram of Focus, 33 listed at 3g, showed 9s).
+  - A big lot of cheap listings was left out as "too cheap to be real" (Felcloth with 89 listed at 1g 25s to 1g 50s showed 3g 68s).
+  - The tooltip now shows what the item is listed for at the last look, not an average of the last two weeks.
+  - A full scan skipped some watched items (Solid Stone, unless you had Mining), and its answer was thrown away when the Auction House took more than 20 seconds to send it.
+  - Prices saved the old way are cleared once. Open the Auction House to scan again.
+- **Skip sits in the step's top strip,** beside the step it skips, and **Unskip** appears next to it while there is a skip to take back. Skipping a step you picked yourself lets go of your pick.
+- **World event quests** (Lunar Festival Elders and the like) are only suggested while the event is on.
+- **Beside Questie:** dungeon quest chains, places and quests you bring things to keep their own spots, a quest Questie didn't know yet is asked again after 30 seconds, and a quest whose spots Questie took over no longer shows as "done inside the dungeon".
+- **Dungeon quest chains count on from the quests you've already done** ("step 3/11"), and the card's orange note stays at the hand-in only when it's about whoever takes the quest (Franclorn Forgewright in Dark Iron Legacy, whom only a ghost can see).
+- **Set Them Ablaze!** says to equip the torch, and to wait when a tower was already lit by someone else. A quest item you wear or wield says "Equip:" on the card, not "Use:".
+- **Drop rates:** where two sources say 100% and players' own counts say less, the lower number is shown (Symbol of Ragnaros: 15%).
+
 ## v1.71.0
 - **Dire Maul's tricky quests explained.** Unfinished Gordok Business says what to do in each wing: a tribute run in Dire Maul North (kill King Gordok, leave Captain Kromcrush alive, then talk to him), the Gauntlet of Gordok Might in Dire Maul West, and another tribute run to hand it in. The Gordok Ogre Suit lists what to bring so you can finish it in one run: 4 Bolt of Runecloth, 8 Rugged Leather and 2 Rune Thread from the Auction House, and the Ogre Tannin from a basket upstairs inside. You'll see this on the dungeon's page (How it works, Bring with you, and under Before you go) and in the tracker.
 - **Dungeon quests in the tracker** show one line for each quest chain instead of every quest in it, so Blackrock Depths' list is about half as long. The rest of the chain is in the line's tooltip, with each step's state. "Later" now says where a quest is in its chain ("step 3/11"), and a dungeon quest says how many quests come before it.
