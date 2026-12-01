@@ -20,8 +20,10 @@ K.plan = {
   { from = 1,   to = 75,  skin = "Beasts level 1-17 (Light Leather, Light Hide)", where = "your starting zone, then The Barrens and Silverpine Forest" },
   { from = 75,  to = 125, skin = "Beasts level 17-25 (Medium Leather)", where = "The Barrens, Stonetalon Mountains, Ashenvale, Hillsbrad Foothills" },
   { from = 125, to = 175, skin = "Beasts level 25-35 (Heavy Leather)", where = "Thousand Needles, Arathi Highlands, Desolace, Stranglethorn Vale" },
-  { from = 175, to = 250, skin = "Beasts level 35-50 (Thick Leather)", where = "Dustwallow Marsh, Feralas, Tanaris, The Hinterlands" },
-  { from = 250, to = 300, skin = "Beasts level 50-60 (Rugged Leather)", where = "Un'Goro Crater, Felwood, Winterspring, Burning Steppes" },
+  { from = 175, to = 225, skin = "Beasts level 35-45 (Thick Leather)", where = "Dustwallow Marsh, Feralas, Tanaris, The Hinterlands" },
+  { from = 225, to = 250, skin = "Beasts level 43-47 (Thick Leather)", where = "Feralas, Tanaris, The Hinterlands" },
+  { from = 250, to = 280, skin = "Raptors level 48-51: Ravasaurs (Thick and Rugged Leather)", where = "Un'Goro Crater" },
+  { from = 280, to = 300, skin = "Dinosaurs level 52-55: Diemetradons and Pterrordaxes (Rugged Leather)", where = "Un'Goro Crater" },
 }
 K.mats = { 2318, 2319, 4234, 4304, 8170, 783, 4232, 4235, 8169, 8171 }
 RG.RegisterProfession("Skinning", K)

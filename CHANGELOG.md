@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.72.2
+- **The Skinning plan follows wow-professions.com's updated WoW Forever guide:** beasts level 43-47 in Feralas, Tanaris or The Hinterlands for 225-250, then Ravasaurs in Un'Goro Crater for 250-280 and Un'Goro's dinosaurs (Diemetradons, Pterrordaxes) for 280-300.
+
 ## v1.72.1
 - **Auction House prices are shared between Waypath+ players.** Every 15 minutes your add-on asks, on a hidden channel, for the prices it's missing (what's in your bags first, then what you track and your professions' materials), and players who scanned the Auction House in the last six hours answer. A shared price says "shared" on the tooltip, never replaces a newer scan of your own, and is left alone when it's far off a price you saw yourself. Nothing shows in chat. Settings > Bags & Auction House > Share prices turns it off, and `/wp shared` says how it's going.
 - **Fixed: the scan bar above the Auction House wrote its text over the count,** and the "scan finished" line ran onto the bar. It's one short line now.
