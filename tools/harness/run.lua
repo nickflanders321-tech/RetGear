@@ -26,6 +26,7 @@ local Look = require("look")
 local opts = { toc = "Waypath.toc", seconds = 15 }
 local FLAGS = { chat = true, verbose = true, login_only = true, play = true, checks = true, questie = true }
 -- --checks [--only NAME]: every hand-written check in checks/*.lua, each in a fresh game (checks.lua)
+--   [--jobs N]: how many run at once (default: one per processor)
 --   (--check-one FILE --name NAME --phase run|reload [--world FILE] [--save-world FILE]: one of them; the runner uses it)
 -- --play: instead of the drive, a bot plays the route in a simulated world (world.lua, play.lua)
 --   [--until-level 20] [--max-actions 4000]
@@ -50,7 +51,7 @@ if not toc then io.stderr:write("can't find " .. opts.toc .. ": run this from th
 local version = (readFile(ROOT .. "/VERSION") or "?"):gsub("%s+", "")
 
 -- the check runner: each check in a process of its own
-if opts.checks then os.exit(C.runAll(HERE, opts.only, opts.verbose, opts.questie) and 0 or 1) end
+if opts.checks then os.exit(C.runAll(HERE, opts.only, opts.verbose, opts.questie, opts.jobs) and 0 or 1) end
 -- one check: it says which character it wants
 local check
 if opts.check_one then

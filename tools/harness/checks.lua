@@ -105,11 +105,12 @@ function C.list(here)
   return out
 end
 
-local function runOne(here, file, name, phase, extra)
-  local cmd = "lua5.1 " .. shell(here .. "/run.lua") .. " --check-one " .. shell(file) .. " --name " .. shell(name) .. " --phase " .. phase .. (extra or "") .. " 2>&1"
-  local p = io.popen(cmd)
-  local text = p:read("*a")
-  p:close()
+-- One phase of a check (run or reload), as a shell command that writes its output to a file
+local function phaseCmd(here, file, name, phase, extra, outFile)
+  return "lua5.1 " .. shell(here .. "/run.lua") .. " --check-one " .. shell(file) .. " --name " .. shell(name) .. " --phase " .. phase .. (extra or "") .. " > " .. shell(outFile) .. " 2>&1"
+end
+local function readAll(path) local f = io.open(path, "rb"); if not f then return "" end local s = f:read("*a"); f:close(); return s end
+local function parse(text)
   local r = { asserts = {}, lua = 0, taint = 0, firstError = nil, text = text }
   for line in text:gmatch("[^\n]+") do
     local kind, a, b = line:match("^(CHECK[%-%w]*)\t([^\t]*)\t?(.*)$")
@@ -120,25 +121,49 @@ local function runOne(here, file, name, phase, extra)
   end
   return r
 end
+-- how many checks run at once: --jobs N, else one per processor
+local function cpus()
+  local p = io.popen("nproc 2>/dev/null")
+  local n = p and tonumber((p:read("*a") or ""):match("%d+"))
+  if p then p:close() end
+  return n or 1
+end
 
-function C.runAll(here, filter, verbose, questie)
+-- Every check in a process of its own (a reload in a second one, after the first), several at once: each check is a
+-- small job script, xargs runs `jobs` of them side by side, and the results are read back in the checks' order.
+function C.runAll(here, filter, verbose, questie, jobs)
   local list = C.list(here)
-  local tmp = os.tmpname()
+  jobs = tonumber(jobs) or cpus()
+  local base = os.tmpname()
+  os.remove(base)
+  local dir = base .. "-checks"
+  os.execute("mkdir -p " .. shell(dir))
   local counts = { pass = 0, fail = 0, known = 0, fixed = 0 }
   local out = io.stdout
-  for _, e in ipairs(list) do
+  local q = questie and " --questie" or ""
+  local todo, any = {}, false
+  for i, e in ipairs(list) do
+    if not e.broken and (not filter or e.check.name:find(filter, 1, true)) then
+      local c = e.check
+      local pre = dir .. "/" .. string.format("%04d", i)
+      local sv, world = pre .. "-sv.lua", pre .. "-world.lua"
+      local lines = { phaseCmd(here, e.file, c.name, "run", q .. (c.reload and (" --save-sv " .. shell(sv) .. " --save-world " .. shell(world)) or ""), pre .. "-1.txt") }
+      if c.reload then lines[2] = phaseCmd(here, e.file, c.name, "reload", q .. " --sv " .. shell(sv) .. " --world " .. shell(world), pre .. "-2.txt") end
+      local f = assert(io.open(pre .. ".sh", "w")); f:write(table.concat(lines, "\n") .. "\n"); f:close()
+      todo[i], any = pre, true
+    end
+  end
+  if any then os.execute("ls " .. shell(dir) .. "/*.sh | xargs -P " .. math.max(1, jobs) .. " -n 1 sh") end
+  for i, e in ipairs(list) do
     if e.broken then
       out:write("BROKEN  " .. e.file .. ": " .. e.broken .. "\n"); counts.fail = counts.fail + 1
-    elseif not filter or e.check.name:find(filter, 1, true) then
+    elseif todo[i] then
       local c = e.check
-      local sv, world = tmp .. "-sv.lua", tmp .. "-world.lua"
-      local q = questie and " --questie" or ""
-      local results = { runOne(here, e.file, c.name, "run", q .. (c.reload and (" --save-sv " .. shell(sv) .. " --save-world " .. shell(world)) or "")) }
-      if c.reload then results[2] = runOne(here, e.file, c.name, "reload", q .. " --sv " .. shell(sv) .. " --world " .. shell(world)) end
-      os.remove(sv); os.remove(world)
+      local results = { parse(readAll(todo[i] .. "-1.txt")) }
+      if c.reload then results[2] = parse(readAll(todo[i] .. "-2.txt")) end
       local failed, msgs, total = false, {}, 0
-      for i, r in ipairs(results) do
-        local phase = i == 1 and "" or "after /reload: "
+      for k, r in ipairs(results) do
+        local phase = k == 1 and "" or "after /reload: "
         if not r.finished then failed = true; msgs[#msgs + 1] = phase .. "the check didn't finish:\n" .. r.text:sub(-1500) end
         for _, a in ipairs(r.asserts) do
           total = total + 1
@@ -149,13 +174,15 @@ function C.runAll(here, filter, verbose, questie)
       end
       local verdict
       if c.known then verdict = failed and "KNOWN" or "FIXED?" else verdict = failed and "FAIL" or "PASS" end
-      counts[({ PASS = "pass", FAIL = "fail", KNOWN = "known", ["FIXED?"] = "fixed" })[verdict]] = counts[({ PASS = "pass", FAIL = "fail", KNOWN = "known", ["FIXED?"] = "fixed" })[verdict]] + 1
+      local key = ({ PASS = "pass", FAIL = "fail", KNOWN = "known", ["FIXED?"] = "fixed" })[verdict]
+      counts[key] = counts[key] + 1
       out:write(string.format("%-7s %s: %s (%d checks)\n", verdict, c.name, c.about or "", total))
       if verdict == "KNOWN" then out:write("        known bug: " .. c.known .. "\n") end
       if verdict == "FIXED?" then out:write("        this known bug now passes: if it's fixed, remove `known` from the check\n") end
       if failed and (verdict == "FAIL" or verbose) then for _, m in ipairs(msgs) do out:write("        - " .. m:gsub("\n", "\n          ") .. "\n") end end
     end
   end
+  os.execute("rm -rf " .. shell(dir))
   out:write(string.format("\n%d passed, %d failed, %d known bugs, %d known bugs passing (fixed?)\n", counts.pass, counts.fail, counts.known, counts.fixed))
   return counts.fail == 0
 end

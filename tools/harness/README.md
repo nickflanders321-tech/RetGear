@@ -231,6 +231,7 @@ lua5.1 tools/harness/run.lua --checks                        # all of them (~15 
 lua5.1 tools/harness/run.lua --checks --only reload          # those whose name contains "reload"
 lua5.1 tools/harness/run.lua --checks --verbose              # also why each known bug fails
 lua5.1 tools/harness/run.lua --checks --questie              # all of them beside Questie (the stand-in)
+lua5.1 tools/harness/run.lua --checks --jobs 4               # 4 at a time (default: one per processor)
 ```
 
 Small, exact tests in the simulated world, for what the bot can't judge. They live in `checks/*.lua`, and
