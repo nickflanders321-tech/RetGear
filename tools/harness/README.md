@@ -57,6 +57,7 @@ lua5.1 tools/harness/run.lua --coverage /tmp/cov.txt         # also: which lines
 | `--save-sv FILE` | | Write `WaypathDB` out after the run |
 | `--chat` | | Print what the add-on wrote to chat |
 | `--verbose` | | Tracebacks, plus the globals and widget methods the harness doesn't model |
+| `--questie` | | With a stand-in for Questie (below). With `--checks`, every check runs with it |
 
 **A second login.** `--save-sv a.lua`, then `--sv a.lua`, is the next session with the first one's data.
 `--sv` also reads a real `WTF/Account/<ACCOUNT>/SavedVariables/Waypath.lua`, so you can log in with a player's
@@ -64,6 +65,16 @@ actual saved data.
 
 **Checking a change.** Run the commands that reach the code you changed (`--cmd`), or the whole thing. A
 `--coverage` run shows whether the changed lines ran at all.
+
+**Beside Questie (`--questie`).** Nearly every player runs Questie, and Waypath+ behaves differently beside it: it
+lets go of its own objective spots for quests away from your level and asks Questie's database instead, steps back
+from what Questie already shows, and keeps its tracker off Questie's. `questie.lua` is a stand-in that answers what
+Waypath+ asks of Questie (`QuestieLoader:ImportModule("QuestieDB"/"ZoneDB")`, `Questie.db.profile`,
+`Questie_BaseFrame`), from its own copy of `Objectives.lua`. Like the real one, its database answers nothing until
+5 seconds after login. It isn't Questie: it doesn't catch Questie's own quirks, only Waypath+'s code beside it.
+Run the checks both ways after a change to anything that reads Questie or objective spots:
+`--checks` and `--checks --questie`. A check that needs Questie whatever the flag says has `questie = true`
+(`checks/questie.lua`).
 
 ## Seeing it: scenes and pictures
 
@@ -219,6 +230,7 @@ who switch it on.
 lua5.1 tools/harness/run.lua --checks                        # all of them (~15 seconds)
 lua5.1 tools/harness/run.lua --checks --only reload          # those whose name contains "reload"
 lua5.1 tools/harness/run.lua --checks --verbose              # also why each known bug fails
+lua5.1 tools/harness/run.lua --checks --questie              # all of them beside Questie (the stand-in)
 ```
 
 Small, exact tests in the simulated world, for what the bot can't judge. They live in `checks/*.lua`, and

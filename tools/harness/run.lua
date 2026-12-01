@@ -5,7 +5,9 @@
 --
 --   lua5.1 tools/harness/run.lua [--class PALADIN] [--race Scourge] [--faction Horde] [--level 1]
 --                                [--login-only] [--cmd "next,plan"] [--seconds 15] [--sv FILE] [--save-sv FILE]
---                                [--chat] [--verbose]
+--                                [--chat] [--verbose] [--questie]
+--
+-- --questie: with a stand-in for Questie (questie.lua), as nearly every player has; with --checks, every check
 --
 -- Exits 1 when there is a Lua error or a taint write, 0 otherwise. See README.md for what a clean run does and
 -- doesn't prove.
@@ -22,7 +24,7 @@ local C = require("checks")
 local Look = require("look")
 
 local opts = { toc = "Waypath.toc", seconds = 15 }
-local FLAGS = { chat = true, verbose = true, login_only = true, play = true, checks = true }
+local FLAGS = { chat = true, verbose = true, login_only = true, play = true, checks = true, questie = true }
 -- --checks [--only NAME]: every hand-written check in checks/*.lua, each in a fresh game (checks.lua)
 --   (--check-one FILE --name NAME --phase run|reload [--world FILE] [--save-world FILE]: one of them; the runner uses it)
 -- --play: instead of the drive, a bot plays the route in a simulated world (world.lua, play.lua)
@@ -48,7 +50,7 @@ if not toc then io.stderr:write("can't find " .. opts.toc .. ": run this from th
 local version = (readFile(ROOT .. "/VERSION") or "?"):gsub("%s+", "")
 
 -- the check runner: each check in a process of its own
-if opts.checks then os.exit(C.runAll(HERE, opts.only, opts.verbose) and 0 or 1) end
+if opts.checks then os.exit(C.runAll(HERE, opts.only, opts.verbose, opts.questie) and 0 or 1) end
 -- one check: it says which character it wants
 local check
 if opts.check_one then
@@ -58,6 +60,7 @@ if opts.check_one then
   opts.play = true
   opts.race, opts.class, opts.faction, opts.level = opts.race or check.race, opts.class or check.class, opts.faction or check.faction, opts.level or check.level
   for _, a in ipairs(check.addons or {}) do W.otherAddons[a] = true end
+  if check.questie then opts.questie = true end
 end
 
 -- --screen 2560x1440 --ui-scale 0.64: a real player's screen (UIParent's size in UI units follows from them)
@@ -118,6 +121,8 @@ if opts.play then
   if ok then Inv.install(W, Wd, I); withItems = true
   else io.stderr:write("(no items: " .. tostring(why) .. ")\n") end
 end
+-- Questie beside it (questie.lua): its globals are there before Waypath+ loads, as the game loads Questie first
+local QS = opts.questie and require("questie").install(W, ROOT) or nil
 W.seal()
 local RG = {}
 local loaded = 0
@@ -146,6 +151,7 @@ fire("ADDON_LOADED", "Waypath")
 fire("VARIABLES_LOADED")
 fire("SPELLS_CHANGED")
 fire("PLAYER_LOGIN")
+if QS then QS.login(W) end
 fire("PLAYER_ENTERING_WORLD", not opts.sv, opts.sv ~= nil)
 fire("QUEST_LOG_UPDATE")
 fire("BAG_UPDATE_DELAYED")

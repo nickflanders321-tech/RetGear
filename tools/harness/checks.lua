@@ -121,7 +121,7 @@ local function runOne(here, file, name, phase, extra)
   return r
 end
 
-function C.runAll(here, filter, verbose)
+function C.runAll(here, filter, verbose, questie)
   local list = C.list(here)
   local tmp = os.tmpname()
   local counts = { pass = 0, fail = 0, known = 0, fixed = 0 }
@@ -132,8 +132,9 @@ function C.runAll(here, filter, verbose)
     elseif not filter or e.check.name:find(filter, 1, true) then
       local c = e.check
       local sv, world = tmp .. "-sv.lua", tmp .. "-world.lua"
-      local results = { runOne(here, e.file, c.name, "run", c.reload and (" --save-sv " .. shell(sv) .. " --save-world " .. shell(world)) or "") }
-      if c.reload then results[2] = runOne(here, e.file, c.name, "reload", " --sv " .. shell(sv) .. " --world " .. shell(world)) end
+      local q = questie and " --questie" or ""
+      local results = { runOne(here, e.file, c.name, "run", q .. (c.reload and (" --save-sv " .. shell(sv) .. " --save-world " .. shell(world)) or "")) }
+      if c.reload then results[2] = runOne(here, e.file, c.name, "reload", q .. " --sv " .. shell(sv) .. " --world " .. shell(world)) end
       os.remove(sv); os.remove(world)
       local failed, msgs, total = false, {}, 0
       for i, r in ipairs(results) do

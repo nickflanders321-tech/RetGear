@@ -2037,8 +2037,11 @@ do
         end
         for id, d in pairs(RG.QDATA) do
           local soon = (d.l or d.r or 0) >= lvl - 3 and (d.r or 1) <= lvl + 6
-          if d.o and not soon and not chain[id] and not (C_QuestLog.IsOnQuest and C_QuestLog.IsOnQuest(id)) then
-            for _, o in ipairs(d.o) do o[4] = nil end
+          -- (nor one taken only with its items in your bags, bi: you collect them before it's in your log, and Questie is
+          -- only asked about quests in your log; and never a place to go, kind e: our own hand-checked places and
+          -- Polestar's, which Questie doesn't have. Both lost their steps beside Questie: Salve via Hunting, the kitten)
+          if d.o and not d.bi and not soon and not chain[id] and not (C_QuestLog.IsOnQuest and C_QuestLog.IsOnQuest(id)) then
+            for _, o in ipairs(d.o) do if o[1] ~= "e" then o[4] = nil end end
           end
         end
       end
