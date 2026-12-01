@@ -2020,9 +2020,24 @@ do
       -- (Balance Through Strength, Blight No More in Mount Hyjal), and taken after login they showed "no place known"
       local lvl = UnitLevel and UnitLevel("player") or 1
       if RG.QuestieDataWorks and RG.QuestieDataWorks() then
+        -- (nor a dungeon's quests and every quest of their chains: the dungeon quests view sends you through those at
+        -- any level, and picked up after login, Forging the Shaft (level 48, for A Taste of Flame) showed "to do" with
+        -- nowhere to go until a /reload)
+        local chain = {}
+        local function walk(id, depth)
+          if chain[id] or depth > 30 then return end
+          chain[id] = true
+          local d = RG.QDATA[id]
+          for _, p in ipairs(d and d.pg or {}) do walk(p, depth + 1) end
+          for _, p in ipairs(d and d.ps or {}) do walk(p, depth + 1) end
+        end
+        for _, dq in pairs(RG.DUNGEON_QUESTS or {}) do
+          for _, q in ipairs(dq.quests or {}) do if q.id then walk(q.id, 0) end end
+          for _, q in ipairs(dq.extra or {}) do if q.id then walk(q.id, 0) end end
+        end
         for id, d in pairs(RG.QDATA) do
           local soon = (d.l or d.r or 0) >= lvl - 3 and (d.r or 1) <= lvl + 6
-          if d.o and not soon and not (C_QuestLog.IsOnQuest and C_QuestLog.IsOnQuest(id)) then
+          if d.o and not soon and not chain[id] and not (C_QuestLog.IsOnQuest and C_QuestLog.IsOnQuest(id)) then
             for _, o in ipairs(d.o) do o[4] = nil end
           end
         end

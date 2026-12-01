@@ -41,7 +41,10 @@ end
 local qsCache, qsCount = {}, 0
 function RG.QuestieObjectiveSpots(questId, text)
   local key = tostring(questId) .. "|" .. tostring(text or "")
-  if qsCache[key] ~= nil then return qsCache[key] or nil end
+  -- (no answer is asked again after 30 seconds: Questie may not have been ready, and kept for good it left a quest
+  -- taken after login with nowhere to go until a /reload)
+  local c = qsCache[key]
+  if c ~= nil and not (type(c) == "number" and (GetTime and GetTime() or 0) - c > 30) then return type(c) == "table" and c or nil end
   local DB, Zone = questieModule("QuestieDB"), questieModule("ZoneDB")
   if not (DB and DB.GetQuest and Zone and Zone.GetUiMapIdByAreaId) then return nil end
   local ok, res = pcall(function()
@@ -79,7 +82,7 @@ function RG.QuestieObjectiveSpots(questId, text)
   end)
   if not ok then res = nil end
   if qsCount > 400 then qsCache, qsCount = {}, 0 end
-  qsCache[key] = res or false; qsCount = qsCount + 1
+  qsCache[key] = res or (GetTime and GetTime() or 0); qsCount = qsCount + 1
   return res
 end
 -- Questie's database is there and answers (checked once with a quest every client has).
