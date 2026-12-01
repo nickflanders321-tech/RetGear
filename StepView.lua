@@ -670,7 +670,12 @@ function RG.RefreshStepView()
     -- (the picture's place never changes: set when the card is built)
     if itm then
       local nm = itm.name or (itm.link and itm.link:match("%[(.-)%]")) or "the quest item"
-      picName = "|cffffd100Use:|r " .. nm
+      -- (one you wield or wear for the quest, the Torch of Retribution: clicking it equips it, so say so)
+      local instant = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
+      local loc
+      if instant then local ok, _, _, _, l = pcall(instant, itm.link or itm.id or nm); if ok then loc = l end end
+      local wear = type(loc) == "string" and loc ~= "" and loc ~= "INVTYPE_NON_EQUIP_IGNORE" and loc ~= "INVTYPE_BAG"
+      picName = "|cffffd100" .. (wear and "Equip:" or "Use:") .. "|r " .. nm
     elseif picShown then picName = look.name or "" end
     setText(f.picName, picName)
     local by = h + (#lines > 0 and 3 or 0)
