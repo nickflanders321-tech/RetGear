@@ -12,22 +12,76 @@ local _, RG = ...
 --     brings it back).
 local GOLD, GREEN, GREY = RG.COLORS.GOLD, RG.COLORS.GREEN, RG.COLORS.GREY
 
--- Quests that go from one dungeon to another, hand-kept: the quest data has no giver or objective spots for them, and
--- the dungeon lists put them under every dungeon they go through. What to do in each one, as the tracker says it.
--- RG.DUNGEON_TRIPS[quest id] = { [dungeon] = "what happens here", ... }
-RG.DUNGEON_TRIPS = {
-  -- Unfinished Gordok Business: North to pick it up, West for the Gauntlet, North again to hand it in
-  -- (https://www.wowhead.com/classic/quest=7703)
+-- Dungeon quests with rules of their own, hand-kept (the quest data can't say them): the tracker and the dungeon page
+-- (DungeonPage.lua) both read this table, so they say the same thing.
+-- RG.DUNGEON_NOTES[quest id] = {
+--   where = { [dungeon] = "what happens in this dungeon" },  a quest that goes between dungeons (the dungeon lists put it
+--                                                            under each one): short, it's the quest's line in the plan
+--   how = { "step", ... },                                   how to start and finish it, in order
+--   bring = { { item id, count, "name", "where to get it" }, ... },  what to carry in: with it, it's done in one run
+-- }
+RG.DUNGEON_NOTES = {
+  -- Unfinished Gordok Business (https://www.wowhead.com/classic/quest=7703): Captain Kromcrush only talks to you while
+  -- you're king, so it starts and ends with a tribute run in Dire Maul North, and the Gauntlet is in Dire Maul West
   [7703] = {
-    ["Dire Maul North"] = "starts and ends here: Captain Kromcrush gives it after a tribute run (leave him alive), "
-      .. "the Gauntlet of Gordok Might is in Dire Maul West, then come back here to hand it in",
-    ["Dire Maul West"] = "pick it up in Dire Maul North first (Captain Kromcrush, after a tribute run); here, the "
-      .. "Gauntlet of Gordok Might is in a chest near Prince Tortheldrin; hand it in back in Dire Maul North",
+    where = {
+      ["Dire Maul North"] = "starts and ends here, after a tribute run: kill King Gordok and leave Captain Kromcrush alive",
+      ["Dire Maul West"] = "pick it up in Dire Maul North first (a tribute run); the Gauntlet of Gordok Might is here",
+    },
+    how = {
+      "Dire Maul North, a tribute run: go straight to King Gordok and kill him without killing Captain Kromcrush. "
+        .. "That makes you the new king, which ends the run, and Kromcrush is friendly: talk to him for the quest.",
+      "Dire Maul West: loot the Gauntlet of Gordok Might (Prince Tortheldrin stole it from the Gordok).",
+      "Back in Dire Maul North: another tribute run, King Gordok dead and Kromcrush alive, then hand the Gauntlet to Kromcrush.",
+    },
+  },
+  -- The Gordok Ogre Suit (https://www.wowhead.com/classic/quest=5518): Knot Thimblejack gives it once you've freed him
+  -- inside Dire Maul North; bring the cloth, leather and thread in and it's done in the same run
+  [5518] = {
+    how = {
+      "Free Knot Thimblejack in Dire Maul North (the Gordok Shackle Key drops from the ogres there), then he gives it.",
+      "Bring the Auction House items with you and loot the Ogre Tannin inside: then you can hand it in to Knot "
+        .. "in the same run.",
+    },
+    bring = {
+      { 14048, 4, "Bolt of Runecloth", "Auction House" },
+      { 8170, 8, "Rugged Leather", "Auction House" },
+      { 14341, 2, "Rune Thread", "Auction House or a trade supplies vendor" },
+      { 18240, 1, "Ogre Tannin", "inside: a basket upstairs in Dire Maul North" },
+    },
   },
 }
+RG.DUNGEON_NOTES[5519] = RG.DUNGEON_NOTES[5518]   -- (the suit again, the same items)
+function RG.PrepNote(id) return id and RG.DUNGEON_NOTES[id] end
+-- what to do in this dungeon, for a quest that goes between dungeons
 function RG.PrepTrip(id, dungeon)
-  local t = id and RG.DUNGEON_TRIPS[id]
-  return t and dungeon and t[dungeon]
+  local t = RG.PrepNote(id)
+  return t and t.where and dungeon and t.where[dungeon]
+end
+-- what to carry in for a quest, with how many you have: { { id, count, name, where, have, done }, ... }
+function RG.PrepBring(id)
+  local t, out = RG.PrepNote(id), {}
+  for _, b in ipairs((t and t.bring) or {}) do
+    local have = RG.ItemCount and RG.ItemCount(b[1], true) or 0
+    out[#out + 1] = { id = b[1], count = b[2], name = b[3], where = b[4], have = have, done = have >= b[2] }
+  end
+  return out
+end
+-- what to carry into a dungeon for its quests (a plan's, not skipped, not handed in yet): { { quest = plan quest,
+-- items = RG.PrepBring's list, got = how many of them you have enough of }, ... }
+function RG.PrepShopping(plan)
+  local out = {}
+  for _, t in ipairs((plan and plan.quests) or {}) do
+    if t.state ~= "skipped" and t.state ~= "ready" then
+      local items = RG.PrepBring(t.id)
+      if #items > 0 then
+        local got = 0
+        for _, b in ipairs(items) do if b.done then got = got + 1 end end
+        out[#out + 1] = { quest = t, items = items, got = got }
+      end
+    end
+  end
+  return out
 end
 
 local function isDone(id) return C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted and C_QuestLog.IsQuestFlaggedCompleted(id) or false end
@@ -406,6 +460,15 @@ function RG.PrepQuestDetail(s, dungeon)
     end
   end
   if trip and not s.trip then out[#out + 1] = GREY .. (trip:gsub("^%l", string.upper)) .. ".|r" end
+  local note = RG.PrepNote(id)
+  for i, h in ipairs((note and note.how) or {}) do out[#out + 1] = GREY .. i .. ". " .. h .. "|r" end
+  local bring = RG.PrepBring(id)
+  if #bring > 0 then
+    out[#out + 1] = GOLD .. "Bring with you:|r"
+    for _, b in ipairs(bring) do
+      out[#out + 1] = (b.done and GREEN or "|cffffffff") .. "- " .. b.count .. " " .. b.name .. "  " .. b.have .. "/" .. b.count .. "|r" .. GREY .. "  (" .. b.where .. ")|r"
+    end
+  end
   return out
 end
 

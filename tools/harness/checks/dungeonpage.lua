@@ -83,6 +83,42 @@ return {
     end,
   },
   {
+    name = "dungeon-notes-gordok",
+    about = "Dire Maul's hand-kept rules (RG.DUNGEON_NOTES) show on the page and the tracker alike: the tribute run for Unfinished Gordok Business, what to bring for The Gordok Ogre Suit",
+    race = "Orc", class = "MAGE", level = 58,
+    run = function(T)
+      local RG = T.RG
+      local function pane() return clean(table.concat(T.W.visibleTexts(frame(T).dpane), "\n")) end
+      -- West: the line says to pick it up in North first; the pane has the whole trip
+      RG.ShowDungeon("Dire Maul West", "quests", { quest = 7703 }); T.step(1)
+      local row = lines(T, 7703)[1]
+      T.ok(row and clean(row.line.sub):find("Pick it up in Dire Maul North first", 1, true), "West: the quest's line says where it starts (" .. clean(row and row.line.sub) .. ")")
+      T.ok(pane():upper():find("HOW IT WORKS", 1, true) and pane():find("tribute run", 1, true) and pane():find("without killing Captain Kromcrush", 1, true),
+        "the pane explains the tribute run")
+      T.ok(pane():find("hand the Gauntlet to Kromcrush", 1, true), "and the way back to hand it in")
+      -- North: The Gordok Ogre Suit, its items before you go and in its pane
+      local sh
+      for _, s in ipairs(RG.PrepShopping(RG.PrepPlan("Dire Maul North"))) do if s.quest.id == 5518 then sh = s end end
+      T.ok(sh and #sh.items == 4, "The Gordok Ogre Suit has four things to bring")
+      RG.ShowDungeon("Dire Maul North"); T.step(1)
+      T.ok(page(T):upper():find("BRING FOR THE GORDOK OGRE SUIT", 1, true) and #lines(T, "bring") == 4, "the Overview lists them before you go (" .. #lines(T, "bring") .. ")")
+      T.ok(page(T):find("Bolt of Runecloth", 1, true) and page(T):find("basket upstairs", 1, true), "with where each comes from")
+      click(T, lines(T, "bring")[1])
+      T.ok(RG.UIState.dp.tab == "quests" and pane():upper():find("BRING WITH YOU", 1, true) and pane():find("0 / 4", 1, true), "clicking one reads the quest, with what you have")
+      -- the tracker says the same
+      RG.SetTrackerView("dungeon"); RG.ShowDungeon("Dire Maul North"); T.step(1)
+      RG.RefreshTracker(); T.step(0.5)
+      local tl
+      for _, b in ipairs({ T.W.G.WaypathTracker.body:GetChildren() }) do
+        if b:IsShown() and b.text and clean(b.text:GetText()):find("Bring for The Gordok Ogre Suit", 1, true) then tl = b end
+      end
+      T.ok(tl, "the tracker has the line too")
+      local tip = clean(table.concat(RG.PrepQuestDetail({ id = 7703, state = "inside", trip = true }, "Dire Maul North"), " | "))
+      T.ok(tip:find("tribute run", 1, true), "and the tracker's tooltip has the same steps")
+      T.eq(broke(T), nil, "no error")
+    end,
+  },
+  {
     name = "dungeon-bosses",
     about = "the Bosses and loot tab: bosses in order with their loot, picking one reads it, the upgrades filter, other drops; rewards on quests",
     race = "Human", class = "PALADIN", faction = "Alliance", level = 20,

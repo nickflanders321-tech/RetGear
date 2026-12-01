@@ -879,7 +879,7 @@ local function stateWords(t)
   if t.state == "have" then return "In your log: keep it for the run" end
   if t.state == "ready" then return "Ready to hand in" end
   if t.state == "after" then return "After the run" end
-  if t.state == "inside" then return "Starts in the run" end
+  if t.state == "inside" then return t.trip and t.why and (t.why:gsub("^%l", string.upper)) or "Starts in the run" end
   if t.state == "skipped" then return "Skipped, with its chain" end
   if t.state == "level" then return t.why and (t.why:gsub("^at ", "At ")) or "Needs a higher level" end
   if before > 0 then return before .. " quest" .. (before == 1 and "" or "s") .. " before it" end
@@ -1067,6 +1067,18 @@ local function renderOverview(n)
       fn = function() RG.ShowKey(kid) end,
       tip = k.name .. "\nOpens " .. k.opens .. ".\n\n" .. GOLD .. "Click:|r how to get it" })
   end
+  -- what to carry in for its quests (RG.DUNGEON_NOTES): a line an item, ticked when you have enough
+  for _, sh in ipairs(RG.PrepShopping and RG.PrepShopping(plan) or {}) do
+    local qid = sh.quest.id
+    n = DP.group(n, "Bring for " .. sh.quest.name, sh.got .. " of " .. #sh.items, sh.got == #sh.items and green or nil)
+    for _, b in ipairs(sh.items) do
+      if RG.RequestItem then RG.RequestItem(b.id) end
+      n = DP.line(n, { icon = itemIcon(b.id), iconDim = not b.done, title = b.count .. "  " .. b.name, sub = b.where,
+        subColor = b.done and green or nil, right = b.have .. " / " .. b.count, key = "bring",
+        fn = function() d.quest = qid; DP.setTab("quests") end,
+        tip = b.name .. "\n" .. b.where .. ".\n\n" .. GOLD .. "Click:|r read " .. sh.quest.name })
+    end
+  end
   if plan.total == 0 then
     n = DP.words(n, "No quests left to collect for " .. d.name .. "." .. (locked and "" or " You're ready to run it."), T().text)
   elseif #stops == 0 then
@@ -1204,6 +1216,20 @@ local function paneQuest(frame)
   P.text("Level " .. tostring(t.level or "?") .. "  \194\183  " .. stateWords(t) .. (short and ("  \194\183  needs level " .. q.r) or ""), { size = 11.5, color = T().dim })
   local obj = objective(q)
   if obj then P.label("Objective"); P.text(obj, { size = 12 }) end
+  -- (hand-kept rules: the tracker reads the same, DungeonPrep.lua's RG.DUNGEON_NOTES)
+  local note = RG.PrepNote and RG.PrepNote(t.id)
+  if note and note.how then
+    P.label("How it works")
+    for i, h in ipairs(note.how) do P.text(i .. ".  " .. h, { size = 12 }) end
+  end
+  local bring = RG.PrepBring and RG.PrepBring(t.id) or {}
+  if #bring > 0 then
+    P.label("Bring with you")
+    for _, b in ipairs(bring) do
+      P.line((b.done and GREEN or "") .. b.count .. "  " .. b.name .. (b.done and "|r" or "") .. GREY .. "  \194\183  " .. b.where .. "|r",
+        b.have .. " / " .. b.count)
+    end
+  end
   -- (no giver: the item or object that starts it, and the way there when it can be gone and got)
   local how = RG.PrepStartHow(q)
   if how then

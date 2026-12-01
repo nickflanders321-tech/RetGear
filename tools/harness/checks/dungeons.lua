@@ -61,7 +61,7 @@ return {
     race = "Orc", class = "MAGE", level = 58,
     run = function(T)
       local RG = T.RG
-      for _, w in ipairs({ { "Dire Maul North", "Captain Kromcrush gives it" }, { "Dire Maul West", "pick it up in Dire Maul North first" } }) do
+      for _, w in ipairs({ { "Dire Maul North", "tribute run: kill King Gordok and leave Captain Kromcrush alive" }, { "Dire Maul West", "pick it up in Dire Maul North first" } }) do
         local t
         for _, q in ipairs(RG.PrepPlan(w[1]).quests) do if q.id == 7703 then t = q end end
         T.ok(t, "Unfinished Gordok Business is in " .. w[1] .. "'s plan")

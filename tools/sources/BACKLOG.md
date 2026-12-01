@@ -14,15 +14,17 @@ cross-check warnings, or from players' bug reports). Keep entries short and conc
   when a stop is split (no better than bigger steps; stuck steps at 8). What's left is mostly quests 4+ levels above you on
   the first visit and follow-ups the route puts in a later step: the in-game guide's "while you're there" pick-up (Guide.lua)
   is the place to look next. Count trips back as guide problems once they're down.
-- Dungeon quests, more help inside (2026-11-29, the user's idea; tooltips with objectives, giver and turn-in are done):
-  (a) clicking an "in the run" quest in the tracker's dungeon list does nothing yet: open a quest card like Dungeon
-  Journal's (objective, starts at, turn in, chain, our own note), and a quest in your log could open the same card with
-  a button to its quest log entry. (b) A run mode: inside the dungeon (GetInstanceInfo) the tracker becomes the run's
-  checklist (quests to pick up inside, then each objective in boss order, ticked from the quest log, then what to hand
-  in inside and after), maybe a line on a boss's tooltip (GameTooltip:HookScript, never replace it). Boss order and
-  "where in the dungeon" would be hand-kept, in our own words from Wowhead/wiki, not Dungeon Journal's notes. Check in
+- Dungeon quests, a run mode (2026-11-29, the user's idea): inside the dungeon (GetInstanceInfo) the tracker becomes the
+  run's checklist (quests to pick up inside, then each objective in boss order, ticked from the quest log, then what to
+  hand in inside and after), maybe a line on a boss's tooltip (GameTooltip:HookScript, never replace it). Build it on the
+  dungeon pages' boss lists and maps (DungeonLoot.lua, RG.DungeonBosses), not a second hand-kept boss order. Check in
   game whether Forever hides the player's position in instances (Classic does: no arrow there). Prototype on Dire Maul
-  West first. More quests that go between dungeons go in RG.DUNGEON_TRIPS (DungeonPrep.lua).
+  West first. (The quest card idea is the dungeon page's Quests pane; the tracker's "in the run" quests open it.)
+- Dungeon quests with rules of their own (tribute runs, quests that go between dungeons, items to bring in) are hand-kept
+  in RG.DUNGEON_NOTES (DungeonPrep.lua): the tracker and the dungeon page both read it. Add more there as they turn up
+  (Dire Maul's other tribute-run quests, Jail Break, the Scholomance key quests...). The tracker's tooltip
+  (RG.PrepQuestDetail) and the page's pane (DungeonPage.lua `objective`) still word a quest's objectives separately:
+  make them one when either is next changed.
 - Player request #10 (feature, waiting on the owner's decision): a WeakAuras-style reminder for missing buffs and
   consumables, and working as a companion to the OpenXP leveling add-on. Don't build either without the owner's go-ahead.
 

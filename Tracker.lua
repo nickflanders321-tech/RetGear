@@ -1989,7 +1989,8 @@ function RG.RefreshTracker()
         lines[#lines + 1] = ""
         if goal and goal ~= r then lines[#lines + 1] = GOLD .. "Click:|r go and do " .. goal.s.name .. " first"
         elseif goal then lines[#lines + 1] = GOLD .. "Click:|r make it the current step"
-        elseif r.g == "have" or st.state == "have" or st.state == "ready" then lines[#lines + 1] = GOLD .. "Click:|r open it in your quest log" end
+        elseif r.g == "have" or st.state == "have" or st.state == "ready" then lines[#lines + 1] = GOLD .. "Click:|r open it in your quest log"
+        else lines[#lines + 1] = GOLD .. "Click:|r read it on " .. tostring(pl.name) .. "'s page" end
         lines[#lines + 1] = GOLD .. "Right-click:|r skip it and the rest of its chain (or bring it back)"
         n = n + 1
         y = item(n, y, ((wp and isTarget(wp) and r.g == "now") and ARROW or "") .. RG.LevelTag(st.level) .. col .. st.name .. "|r",
@@ -1999,9 +2000,23 @@ function RG.RefreshTracker()
                 if RG.Follow then RG.Follow(wp) end
                 if RG.SyncObjective and RG.Objective then RG.SyncObjective(RG.Objective(true)) end
                 RG.RefreshTracker()
-              elseif (st.state == "have" or st.state == "ready") and RG.OpenQuest then RG.OpenQuest(st.name, st.id) end
+              elseif (st.state == "have" or st.state == "ready") and RG.OpenQuest then RG.OpenQuest(st.name, st.id)
+              elseif RG.ShowDungeon then RG.ShowDungeon(pl.name, "quests", { quest = r.t and r.t.id or st.id }) end   -- (the rest: read it on the dungeon's page)
             end,
             onRightClick = function() RG.PrepSkipMenu(r.t, st) end })
+      end
+      -- what to carry in (RG.DUNGEON_NOTES): a line a quest, the items in its tooltip
+      for _, sh in ipairs(RG.PrepShopping and RG.PrepShopping(pl) or {}) do
+        local all = sh.got == #sh.items
+        local tip = { "|cffffffff" .. sh.quest.name .. "|r", GREY .. "Bring these in and it's done in the same run.|r" }
+        for _, b in ipairs(sh.items) do
+          tip[#tip + 1] = (b.done and GREEN or "|cffffffff") .. b.count .. " " .. b.name .. "  " .. b.have .. "/" .. b.count .. "|r" .. GREY .. "  (" .. b.where .. ")|r"
+        end
+        tip[#tip + 1] = ""; tip[#tip + 1] = GOLD .. "Click:|r open it on " .. tostring(pl.name) .. "'s page"
+        local qid = sh.quest.id
+        n = n + 1; y = item(n, y, (all and GREEN or "|cffffffff") .. "Bring for " .. sh.quest.name .. "|r", { single = true, indent = 2,
+          right = (all and GREEN or GREY) .. sh.got .. "/" .. #sh.items .. "|r", tip = table.concat(tip, "\n"),
+          onClick = function() if RG.ShowDungeon then RG.ShowDungeon(pl.name, "quests", { quest = qid }) end end })
       end
       if skipped > 0 then
         n = n + 1; y = item(n, y, GREY .. skipped .. " skipped  ·  bring back|r", { single = true, indent = 2,
