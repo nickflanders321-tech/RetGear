@@ -47,8 +47,11 @@ local CLASS_LETTER = { WARRIOR = "W", PALADIN = "P", HUNTER = "H", ROGUE = "R", 
 RG.RACE_LETTER = RACE_LETTER[RG.PLAYER_RACE] or ((RG.PLAYER_RACE or ""):find("Sky") and "S") or (faction == "Alliance" and "H") or "?"
 RG.CLASS_LETTER = CLASS_LETTER[RG.PLAYER_CLASS] or "?"
 -- Can this character take the quest? (race and class only; level and prerequisites are checked elsewhere)
+-- A PvP quest (battlegrounds, capturing the Eastern Plaguelands' towers) is nobody's: Waypath+ is a leveling guide, and
+-- these can't be done alone or at a time of your choosing. They're in no plan, route or list.
 function RG.QuestForMe(d)
   if not d then return false end
+  if d.pvp then return false end
   if d.ra and not d.ra:find(RG.RACE_LETTER, 1, true) then return false end
   if d.cl and not d.cl:find(RG.CLASS_LETTER, 1, true) then return false end
   return true

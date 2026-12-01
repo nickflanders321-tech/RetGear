@@ -304,6 +304,10 @@ PLACES = {k: v for k, v in PLACES.items() if not k.startswith('_')}
 # Hand-checked requirements the data lacks (requires.json): quests handed in first, and a faction's standing by name
 REQUIRES = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'requires.json'), encoding='utf-8'))
 REQUIRES = {k: v for k, v in REQUIRES.items() if not k.startswith('_')}
+# PvP quests (pvp.json: the ones the server database calls PvP; and every quest of a battleground zone): marked
+# pvp=true, and the add-on leaves them out of every plan and list (RG.QuestForMe). Keep tools/routes/gen.py the same.
+PVP = set(json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pvp.json'), encoding='utf-8'))['quests'])
+PVP_ZONES = (2597, 3277, 3358)   # Alterac Valley, Warsong Gulch, Arathi Basin
 STANDING = {'Hated': -42000, 'Hostile': -6000, 'Unfriendly': -3000, 'Neutral': 0, 'Friendly': 3000, 'Honored': 9000,
             'Revered': 21000, 'Exalted': 42000}
 def vals(v):   # a Lua array from the dump (a list, or a dict when it had holes), as a list
@@ -627,6 +631,7 @@ for qid, q in sorted(D['quests'].items(), key=lambda kv: int(kv[0])):
         parts.append('si={"n",%s,{%s},{{%d,%.1f,%.1f,0}},0,{},%d}' % (lstr(start[1] or ''), ','.join(lstr(m) for m in chance['after_killing']),
                      start[0][0], start[0][1], start[0][2], start[2]))
     if (sflags or 0) & 1: parts.append('rep=true')
+    if int(qid) in PVP or zone in PVP_ZONES: parts.append('pvp=true')
     # a quest you can only take once you have its items: items to bring and no words for its objectives (Salve via
     # Hunting, cloth donations, library books: talking to the giver opens the hand-in, Continue greyed out without them)
     bring = [L(o)[0] for o in (at(objectives, 3) or [])]

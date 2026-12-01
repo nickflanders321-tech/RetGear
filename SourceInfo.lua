@@ -118,6 +118,7 @@ local function describe(src, lvl)
     local status
     if isDone(qid) then status = GREEN .. "You've done this quest|r"
     elseif RG.InLog and RG.InLog(name, qid) then status = GREEN .. "It's in your quest log|r"
+    elseif d and d.pvp then status = GREY .. "A PvP quest: not part of the guide|r"
     elseif d and RG.QuestForMe and not RG.QuestForMe(d) then status = RED .. "Not available to your race or class|r"
     elseif d and d.r and myLvl < d.r then status = GOLD .. (d.r - myLvl) .. " more level" .. (d.r - myLvl > 1 and "s" or "") .. " before you can take it|r"
     else status = GOLD .. "Go pick it up|r" end
