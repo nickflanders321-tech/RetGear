@@ -27,13 +27,13 @@ return {
       local RG = T.RG
       RG.db.prices[FROST_OIL] = nil
       local left, right = lineOf(T, FROST_OIL)
-      T.ok(left and left:find("N/A", 1, true), "not scanned: N/A (" .. tostring(left) .. ")")
-      T.ok(right and right:find("not scanned", 1, true), "and says so on the right (" .. tostring(right) .. ")")
+      T.ok(right and right:find("N/A", 1, true), "not scanned: N/A (" .. tostring(right) .. ")")
+      T.ok(left and left:find("not scanned", 1, true), "and says so on the right (" .. tostring(right) .. ")")
       -- a full scan's market value wins over the one cheap listing
       RG.db.prices[FROST_OIL] = { price = 100, t = time() - 2 * 3600, seen = time() - 2 * 3600, n = 12, last = 100, v = 2500 }
       left, right = lineOf(T, FROST_OIL)
-      T.ok(left and left:find(RG.Money(2500), 1, true), "the market value, not the cheapest (" .. tostring(left) .. ")")
-      T.ok(right and right:find("2h ago", 1, true), "how old it is (" .. tostring(right) .. ")")
+      T.ok(right and right:find(RG.CoinText(2500), 1, true), "the market value, not the cheapest, on the right (" .. tostring(right) .. ")")
+      T.ok(left and left:find("2h ago", 1, true), "how old it is, on the left (" .. tostring(left) .. ")")
       -- only once
       local n, _G = 0, T.G
       local GameTooltip = _G.GameTooltip
@@ -45,8 +45,22 @@ return {
       -- none listed now: the last price, and says so
       RG.db.prices[LINEN] = { price = 40, t = time() - 3 * 86400, n = 0, none = true, last = 40 }
       left, right = lineOf(T, LINEN)
-      T.ok(left and left:find(RG.Money(40), 1, true), "none listed: the last price seen (" .. tostring(left) .. ")")
-      T.ok(right and right:find("none listed", 1, true) and right:find("3d ago", 1, true), "none listed, 3d ago (" .. tostring(right) .. ")")
+      T.ok(right and right:find(RG.CoinText(40), 1, true), "none listed: the last price seen (" .. tostring(right) .. ")")
+      T.ok(left and left:find("none listed", 1, true) and left:find("3d ago", 1, true), "none listed, 3d ago (" .. tostring(left) .. ")")
+      -- another add-on's price block (Auctionator's Vendor / Auction / Inventory): ours goes right under Vendor
+      local _G = T.G
+      local tt = _G.GameTooltip
+      tt:HookScript("OnTooltipSetItem", function(self)
+        self:AddDoubleLine("|cffffd100Vendor|r", "1s 75c"); self:AddDoubleLine("Auction", "unknown"); self:AddLine("Inventory")
+      end)
+      lineOf(T, FROST_OIL)
+      local order = {}
+      for i = 1, tt:NumLines() do order[#order + 1] = tostring(_G["GameTooltipTextLeft" .. i]:GetText()) end
+      local function at(pat) for i, t in ipairs(order) do if t:find(pat, 1, true) then return i end end end
+      T.ok(at("Vendor") and at("Waypath+ AH") == at("Vendor") + 1, "right under the Vendor line: " .. table.concat(order, " / "))
+      T.ok(at("Auction") == at("Waypath+ AH") + 1 and at("Inventory") == at("Auction") + 1, "the lines below move down one, in order")
+      T.eq(_G["GameTooltipTextRight" .. at("Auction")]:GetText(), "unknown", "their right-hand text moves with them")
+      T.ok(_G["GameTooltipTextRight" .. at("Inventory")]:GetText() == nil, "a line without right-hand text stays without")
       -- turned off
       RG.db.tooltipAH = false
       T.ok(not lineOf(T, FROST_OIL), "the option turns it off")

@@ -980,6 +980,52 @@ local function tipPrice(id, link)
   if not p then return nil end
   return p, rec
 end
+-- money the way the game's own Sell Price line shows it: white numbers with gold, silver and copper coins
+local COIN = "|TInterface\MoneyFrame\UI-%sIcon:0:0:2:0|t"
+local function coins(c)
+  c = math.floor(c + 0.5)
+  local g, sv, cp = math.floor(c / 10000), math.floor((c % 10000) / 100), c % 100
+  local out = {}
+  if g > 0 then out[#out + 1] = g .. " " .. COIN:format("Gold") end
+  if sv > 0 then out[#out + 1] = sv .. " " .. COIN:format("Silver") end
+  if cp > 0 or #out == 0 then out[#out + 1] = cp .. " " .. COIN:format("Copper") end
+  return table.concat(out, " ")
+end
+RG.CoinText = coins
+
+-- Move the tooltip's last line up to just under line `at`: every line in between moves down one (text, colour and
+-- the right-hand text). Only the font strings' text changes; the tooltip itself stays the game's.
+local function plain(t) return type(t) == "string" and (t:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) or nil end
+local function moveLastUnder(tooltip, at)
+  local name, n = tooltip:GetName(), tooltip:NumLines()
+  if not name or at >= n - 1 then return end
+  local function line(i)
+    local L, R = _G[name .. "TextLeft" .. i], _G[name .. "TextRight" .. i]
+    local rShown = R and R:IsShown() and R:GetText()
+    return { L:GetText(), { L:GetTextColor() }, rShown and R:GetText() or nil, rShown and { R:GetTextColor() } or nil }
+  end
+  local function put(i, v)
+    local L, R = _G[name .. "TextLeft" .. i], _G[name .. "TextRight" .. i]
+    L:SetText(v[1]); L:SetTextColor(unpack(v[2]))
+    if R then
+      if v[3] then R:SetText(v[3]); R:SetTextColor(unpack(v[4])); R:Show() else R:SetText(nil); R:Hide() end
+    end
+  end
+  local ours = line(n)
+  for i = n, at + 2, -1 do put(i, line(i - 1)) end
+  put(at + 1, ours)
+end
+-- the line to go under: the "Vendor" price line (Auctionator's), when there is one
+local function vendorLine(tooltip)
+  local name = tooltip:GetName()
+  if not name then return nil end
+  for i = 2, tooltip:NumLines() - 1 do
+    local fs = _G[name .. "TextLeft" .. i]
+    local t = fs and fs:GetText()
+    if type(t) == "string" and not (RG.IsSecret and RG.IsSecret(t)) and plain(t) == "Vendor" then return i end
+  end
+end
+
 local function OnPriceTooltip(tooltip, data)
   if not RG.db or not RG.db.prices or (RG.CardsOnly and RG.CardsOnly()) or not RG.Opt("tooltipAH") then return end
   if tooltip ~= GameTooltip and tooltip ~= ItemRefTooltip then return end
@@ -988,16 +1034,18 @@ local function OnPriceTooltip(tooltip, data)
   if not id then return end
   -- Bind on Pickup, quest and soulbound items never go on the Auction House: no line at all
   if (RG.NeverAuctioned and RG.NeverAuctioned(id)) or (RG.TooltipBound and RG.TooltipBound(tooltip, data)) then return end
+  -- one line: "Waypath+ AH  3d ago" on the left, the price on the right (like the vendor price)
   local label = GOLD .. "Waypath+ AH|r  "
   local p, rec = tipPrice(id, link)
   if not p then
-    tooltip:AddDoubleLine(label .. GREY .. "N/A|r", GREY .. "not scanned yet|r")
+    tooltip:AddDoubleLine(label .. GREY .. "not scanned yet|r", GREY .. "N/A|r")
   else
-    local stack = select(8, RG.ItemInfo(id))
-    local each = (stack and stack > 1) and (GREY .. " each|r") or ""
     local when = ageText(rec.t or rec.seen or time())
-    tooltip:AddDoubleLine(label .. "|cffffffff" .. money(p) .. "|r" .. each, GREY .. (rec.none and ("none listed · " .. when) or when) .. "|r")
+    tooltip:AddDoubleLine(label .. GREY .. (rec.none and ("none listed · " .. when) or when) .. "|r", "|cffffffff" .. coins(p) .. "|r")
   end
+  -- right under the vendor price, when the tooltip has one
+  local at = vendorLine(tooltip)
+  if at then pcall(moveLastUnder, tooltip, at) end
   tooltip:Show()
 end
 if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
