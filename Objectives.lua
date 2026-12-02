@@ -6032,7 +6032,7 @@ RG.QDATA = {
 [99367]={n="An Epic Ride",r=1,l=60,o={{"k","Swift Brown Steed",{"Swift Brown Steed"},{{1424,52.4,55.4,1}},{276891},nil},{"k","Swift Palomino",{"Swift Palomino"},{{1424,52.3,55.3,1}},{276893},nil},{"k","Swift White Steed",{"Swift White Steed"},{{1424,52.2,55.2,1}},{276892},nil}}},
 [99411]={e={1412,47.3,57.6,"Ahab Wheathoof",277182},s={1412,47.3,57.6,"Ahab Wheathoof",277182},n="Kyle's Gone Missing!",r=5,l=7,ra="OUTRS",o={{"k","Kyle the Frenzied",{"Kyle the Frenzied"},{{1412,46.3,62.3,1}},{277154},nil}}},
 [99435]={e={1453,80.2,38.4,"Highlord Bolvar Fordragon",1748},s={1453,74.2,90.3,"Squire Rowe",17804},n="The Great Masquerade",r=50,l=60,ps={6402},x={6403},ra="HDNGA",o={{"e","Reginald's March",{},{{1453,79.5,39.1,0}}}}},
-[99670]={e={2482,41.1,45.2,"Jereman",267158},s={2482,68.8,50.6,"Tiala Whitemane",40833},n="Return to Jereman",r=54,l=60}
+[99670]={e={2482,41.1,45.2,"Jereman",267158},s={2482,68.8,50.6,"Tiala Whitemane",40833},n="Return to Jereman",r=54,l=60,pg={92833,96931}}
 }
 -- the auction houses: { uiMapID, x, y, auctioneer, factions (A, H or AH) }
 RG.AUCTIONEERS = {
