@@ -49,8 +49,8 @@ Styled like the classic WoW interface: the stone-and-gold dialog frame, Characte
 
 | Tab | What's in it |
 |---|---|
-| **Route** | Your faction's path from your starting zone to 60 in four foldable sections: **Now** (your zones and dungeons, with only the steps left to do), **Coming up** (next 5 levels), **Later** and **Done**. Dungeon quests to collect, flight paths, travel, paladin milestones, buy-and-mail quests, camping/fishing steps, and your leveling pace |
-| **Dungeon quests** (Journey) | The dungeon you're preparing for: each of its quests with the chain of quests that comes first, numbered, and what state each is in (pick up, in your log, later, after the run). Click a quest to skip it and the rest of its chain, or bring it back. A dungeon's own quests are picked up and kept; their objectives wait for the run, unless they have nothing to do with its mobs |
+| **Route** | Your faction's path from your starting zone to 60 in four foldable sections: **Now** (your zones and dungeons, with only the steps left to do), **Coming up** (next 5 levels), **Later** and **Done**. Dungeon quests to collect, flight paths, travel, paladin milestones, buy-and-mail quests, camping/fishing steps, and your leveling pace **My quest log** (the chip at the top) is the quest plan: the best order for the quests in your log, stop by stop, on a map |
+| **Dungeon quests** (Journey) | The dungeon you're preparing for: each of its quests with the chain of quests that comes first, numbered, and what state each is in (pick up, in your log, later, after the run). Click a quest to skip it and the rest of its chain, or bring it back. A dungeon's own quests are picked up and kept; their objectives wait for the run, unless they have nothing to do with its mobs The **Keys** chip lists the keys dungeons need, which you have and the way to each, and the Onyxia attunement |
 | **Gear guide** | Upgrades for every slot for your class and spec, levels 8-60: quest rewards (Horde and Alliance), dungeon boss drops, vendors and your own Blacksmithing crafts, grouped by slot near your level |
 | **My gear** | Gear check (your 8 best upgrades from the guide vs what you wear, and the dungeons with the most upgrades for you), score per slot, hit % vs cap, next upgrade for each slot, pre-raid checklist. Click an item to see the dungeon and boss that drop it, or the quest (who starts it, where, at what level), with a map button |
 | **Group** | Solo vs grouped XP/hr, your paladin duties (who needs a Blessing, Aura), shared quests with a Share click, LFG posts for the right dungeon or group quest, and dungeon run reports |
@@ -58,10 +58,9 @@ Styled like the classic WoW interface: the stone-and-gold dialog frame, Characte
 | **Professions** → *Professions* | Every profession's 1-300 route (WoW Forever guides). For each of yours: where you are, how many crafts are left in the step, **how many more of each material you need** (bags and bank counted, plus what crafted reagents like bolts and bars take), and **where to go**: the best herb and ore clusters, beasts to skin and fishing pools for your skill, the mobs, nodes and vendors for what you're short of, and your next trainer. **Double-click a place and the arrow takes you there.** Opening a profession window reads its exact recipes. Also smelt-or-sell, smithing upgrades and material prices |
 | **Professions** → *Fishing & cooking* | Your Fishing and Cooking skill, next rank and how to get it, whether every fish bites in your zone, where to fish for your skill, raw fish in your bags that still level Cooking, fish to catch and cook (recipes, day/night and seasonal fish), poles, lures and gear you own, the Stranglethorn Fishing Extravaganza, **everything fishing can bring up** (every fish, chest, clam and pool: chance per catch, which zones and pools, the skill it starts at, what containers hold, click a pool to pin it), and your catch history |
 | **Professions** → *Camping* | Camp Benefits timer, which object to place (Sharpening Wheel vs Fish Bowl from your stats), campfires and camp objects, and the camping and cooking steps along your route |
-| **Gold & AH** → *Sell & prices* | Your bag items to sell on the AH, plus tracked gear and materials with live prices |
-| **Gold & AH** → *Gold tips* | Gold-making tips for your level with live prices (refreshed weekly) |
-| **Gold & AH** → *Bank alt* | Quests you can skip farming for: what to buy and mail, with a shopping list for your bank alt |
-| **Settings** | Every helper by category (Look, Tracker, Quests and more): switches, choices, accent swatches, size sliders and what the tracker follows, with a search box |
+| **Professions** → *Gold* | **Prices and what to sell**: your bag items worth more on the AH than at a vendor, plus the gear you can buy and your materials with live prices. **Gold tips**: gold-making tips for your level (refreshed weekly); click one to read it |
+| **Professions** → *Bank alt* | Quests you can skip farming for: what to buy and mail, with a shopping list for your bank alt |
+| **Settings** | Every helper in eight categories down the left (Look, Tracker, Quests & travel, Reminders, Gear, Professions & fishing, Bags & Auction House, This character): switches, choices, accent swatches, size sliders and what the tracker follows, each with a line on what it does, and a search box. The fishing switches are on the Fishing & cooking page |
 
 ## Characters: profiles and bank alts
 Every character has its **own profile**: its own settings, route progress, quests, flight paths, professions plan, stat weights and 2nd spec set. Auction House prices, price alerts and window positions are shared by the whole account. The first time a new character logs in with Waypath+, it asks: **New profile** (the full leveling guide, starting fresh with the setup wizard) or **Bank alt**. Settings → *This character* switches between the two, makes a character your main, or starts a character over with a brand new profile (`/wp char profile`, `/wp char alt`, `/wp char reset`).
@@ -79,12 +78,12 @@ Esc > Options > Keybindings > AddOns > Waypath+: open the guide, pin your neares
 |---|---|
 | `/wp` | Open or close the window |
 | `/wp group` · `/wp lfg Scarlet Monastery` | Group tab · post an LFG message |
-| `/wp spec` · `/wp heal` (2nd spec gear) · `/wp fish` · `/wp camp` · `/wp gold` · `/wp mail` · `/wp settings` | Open that tab |
+| `/wp spec` · `/wp heal` (the 2nd spec page, with its gear) · `/wp fish` · `/wp camp` · `/wp gold` · `/wp mail` · `/wp settings` | Open that page |
 | `/wp fp` · `/wp fp list` | Arrow to the nearest flight path you have not learned · open the Flight paths tab |
 | `/wp auto` | Auto accept / turn in on or off |
 | `/wp next` | Point the arrow at your current objective; press again to skip to the next stop |
 | `/wp unhide` | Suggest the new quests you chose "Don't suggest" for again |
-| `/wp plan` · `/wp plan chat` | Open the Quest plan tab · print the planned stops in chat |
+| `/wp plan` · `/wp plan chat` | Open the Route on My quest log (the quest plan) · print the planned stops in chat |
 | `/wp near` · `/wp near go` | What is worth doing close by (rated) · arrow to the first |
 | `/wp why` | Why the guide chose this objective, and what it needs (ticked live) |
 | `/wp goto 45 60 Name` · `goto pin` · `goto list` · `goto done` · `goto clear` | Your own goals, followed one at a time (works in zones with no quest data) |

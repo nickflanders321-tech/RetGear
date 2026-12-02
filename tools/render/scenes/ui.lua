@@ -3,7 +3,7 @@
 --   tracker-<view>   the tracker in each of its views (ordered guide, zone quests, my quest log, professions,
 --                    preobtain dungeon quests), with the main window closed
 --   tracker-menu     the tracker's view menu, open
---   main-<page>      every page of the main window (Journey, Gear, Professions, Cards, Settings)
+--   main-<page>      every page of the main window (Journey, Gear, Professions, Cards, Settings and its categories)
 -- The first-time setup is done first, as a player who has picked "Full guide" sees it.
 --
 --   lua5.1 tools/harness/run.lua --shoot tools/render/scenes/ui.lua --out DIR [--race Orc --class WARRIOR]
@@ -57,13 +57,23 @@ return function(T, opts)
     T.step(0.5)
   end
 
-  -- every page of the main window
-  for _, page in ipairs({ "route", "dungeons", "plan", "flights", "guide", "gear", "raid", "spec", "heal",
-                          "prof", "fish", "ah", "gold", "mail", "cards", "settings" }) do
+  -- every page of the main window (the one-time "New" bubbles put away: they'd cover what's under them)
+  if RG.db then RG.db.seenTips = RG.db.seenTips or {}; RG.db.seenTips.search, RG.db.seenTips.cards = true, true end
+  -- ("plan" is the Route's quest log view and "attune" the Dungeon quests' keys view)
+  for _, page in ipairs({ "route", "plan", "dungeons", "attune", "flights", "guide", "gear", "raid", "spec",
+                          "prof", "fish", "gold", "mail", "cards", "settings" }) do
     if RG.ShowTab then
       RG.ShowTab(page)
       T.step(1)
       T.shoot("main-" .. page)
     end
   end
+  -- every category of the settings
+  for _, c in ipairs(RG.SETTING_CATS or {}) do
+    RG.db.settingsCat = c[1]
+    RG.ShowTab("settings"); if RG.RefreshUINow then RG.RefreshUINow() end
+    T.step(0.5)
+    T.shoot("main-settings-" .. c[1])
+  end
+  if RG.UIState then RG.UIState.routeView = nil end
 end

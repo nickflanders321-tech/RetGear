@@ -37,6 +37,71 @@ return {
     end,
   },
   {
+    name = "merged-pages",
+    about = "the quest plan is a view of the Route, the keys a view of Dungeon quests, the 2nd spec's gear is under the 2nd spec, prices and tips share Gold; their old names still open them",
+    race = "Orc", class = "WARRIOR", level = 30,
+    run = function(T)
+      local RG = T.RG
+      local s = RG.UIState
+      open(T, "plan")
+      T.ok(s.tab == "route" and s.routeView == "log", "the quest plan opens the Route's quest log view")
+      T.ok(chip(T, "My quest log") and chip(T, "Guide steps"), "with both views a chip each")
+      T.ok(page(T):upper():find("YOUR OWN GOALS", 1, true), "it lists the trip and your goals")
+      click(T, chip(T, "Guide steps"))
+      T.ok(s.tab == "route" and not s.routeView and #cards(T) >= 1, "Guide steps goes back to the zones and steps")
+      open(T, "attune")
+      T.ok(s.tab == "dungeons" and s.dqKeys, "the keys open as a view of Dungeon quests")
+      T.ok(page(T):upper():find("YOUR KEYS", 1, true), "listing your keys")
+      click(T, chip(T, "Dungeons"))
+      T.ok(not s.dqKeys and #cards(T) >= 4, "Dungeons goes back to the cards")
+      click(T, chip(T, "Keys"))
+      T.ok(s.dqKeys and page(T):upper():find("YOUR KEYS", 1, true), "and the Keys chip opens them again")
+      open(T, "dungeons")
+      T.ok(not s.dqKeys, "opening Dungeon quests by name shows the dungeons")
+      open(T, "heal")
+      T.eq(s.tab, "spec", "the 2nd spec's gear opens the 2nd spec page")
+      RG.SetSecondSpec("prot"); T.step(0.5); open(T, "spec")
+      T.ok(page(T):find("Protection set", 1, true), "which lists the set under the spec you picked")
+      open(T, "ah")
+      T.eq(s.tab, "gold", "prices open the Gold page")
+      T.ok(page(T):upper():find("PRICES AND WHAT TO SELL", 1, true) and page(T):upper():find("GOLD TIPS", 1, true), "with the prices and the tips on it")
+      local f = T.W.G.WaypathFrame
+      local n = 0
+      for _, b in pairs(f.subBtns) do if b:IsShown() then n = n + 1 end end
+      T.eq(n, 4, "Professions has four tabs")
+      for _, tab in ipairs({ "plan", "attune", "heal", "ah" }) do T.ok(not f.subBtns[tab], "no tab of its own for " .. tab) end
+      noError(T, "the merged pages")
+    end,
+  },
+  {
+    name = "fishing-switches",
+    about = "every fishing switch is on the Fishing & cooking page; Settings links there and its search still finds them",
+    race = "Orc", class = "WARRIOR", level = 30,
+    run = function(T)
+      local RG = T.RG
+      open(T, "fish")
+      local txt = page(T)
+      for _, name in ipairs({ "Fishing HUD", "HUD when not fishing", "Immersive fishing", "Loud bobber splash", "Bobber gone alert", "Auto-loot while fishing",
+        "Double-right-click to cast", "Weapons back in a fight", "Fishing Rack reminder" }) do
+        T.ok(txt:find(name, 1, true), name .. " is on the Fishing page")
+      end
+      local row
+      for _, fr in ipairs(frames(T)) do local t = rawget(fr, "title"); if t and fr:IsVisible() and rawget(fr, "onClick") and clean(t:GetText()) == "Immersive fishing" then row = fr end end
+      local before = RG.Opt("fishImmersive")
+      if row then row.onClick(row); T.step(0.5) end
+      T.ok(row and RG.Opt("fishImmersive") ~= before, "its switch flips the option")
+      RG.db.fishImmersive = before
+      local off
+      for _, fr in ipairs(frames(T)) do local t = rawget(fr, "t"); if t and type(t) == "table" and t.GetText and fr:IsVisible() and clean(t:GetText()) == "Off" then off = fr end end
+      T.ok(off, "the HUD's layout is one choice, with Off")
+      if off then click(T, off); T.ok(not RG.Opt("fishHud"), "Off turns the HUD off") end
+      RG.db.fishHud = true
+      T.eq(RG.SettingHome("fishHud"), "fish", "the search sends a fishing switch to the Fishing page")
+      T.eq(RG.SettingHome("levelBanner"), "remind", "and a merged switch to the category of its control")
+      noError(T, "fish")
+    end,
+  },
+  {
     name = "tabs-fit",
     about = "in a small window every page's tabs stay inside it",
     race = "Orc", class = "WARRIOR", level = 60,
@@ -50,7 +115,7 @@ return {
           for key, b in pairs(f.subBtns) do
             if b:IsShown() then n = n + 1; if (b:GetRight() or 0) > f:GetRight() - 10 then over = key end end
           end
-          T.ok(n >= 4 and not over, tab .. " at " .. size[1] .. ": " .. n .. " tabs inside the window" .. (over and (", not " .. over) or ""))
+          T.ok(n >= 3 and not over, tab .. " at " .. size[1] .. ": " .. n .. " tabs inside the window" .. (over and (", not " .. over) or ""))
         end
       end
     end,

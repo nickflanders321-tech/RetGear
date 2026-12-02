@@ -48,6 +48,7 @@ local function mapName(m)
 end
 
 local function settingCategory(key)
+  if RG.SettingHome then return RG.SettingHome(key) end
   for _, c in ipairs(RG.SETTING_CATS or {}) do
     for _, e in ipairs(c[3] or {}) do
       if e == key or e == "@" .. key then return c[1], c[2] end
@@ -67,6 +68,8 @@ function SOURCES.setting(add)
     if cat and o.label then
       local label = plain(o.label)
       add(label, "Setting  ·  " .. catName, function()
+        -- (the fishing switches are on the Fishing & cooking page)
+        if cat == "fish" then RG.UIState.fishToolsWant = true; RG.ShowTab("fish") return end
         RG.db.settingsCat = cat
         RG.ShowTab("settings")
       end)

@@ -9,7 +9,7 @@ end
 return {
   {
     name = "attune-panel",
-    about = "the Onyxia chain on the Keys page opens on your next quest in the panel; the arrows step through the chain and Follow on the tracker switches to raid prep",
+    about = "the Onyxia chain in the Keys view (Dungeon quests) opens on your next quest in the panel; the arrows step through the chain and Follow on the tracker switches to raid prep",
     race = "Orc", class = "WARRIOR", level = 57,
     run = function(T)
       T.Wd.state.done[98325] = true
@@ -28,7 +28,7 @@ return {
       T.RG.ShowTab("route"); T.step(1); T.RG.ShowTab("attune"); T.step(1)
       T.ok(panel(T):find("2 of 15", 1, true), "coming back opens on your next quest again")
       local follow
-      for _, b in ipairs(f.acts.btns) do if b:IsShown() and clean(b.t:GetText()) == "FOLLOW ON THE TRACKER" then follow = b end end
+      for _, b in ipairs(f.acts.btns) do if b:IsShown() and clean(b.t:GetText()):upper() == "FOLLOW ON THE TRACKER" then follow = b end end
       T.ok(follow, "Follow on the tracker is offered")
       if follow then follow:GetScript("OnClick")(follow); T.step(1); T.ok(T.RG.TrackerView() == "raid", "it switches the tracker to raid prep") end
     end,

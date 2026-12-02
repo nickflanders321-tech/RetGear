@@ -74,6 +74,8 @@ function P.dungeons(n, cur)
       { "My level range", on = s.dqRange, fn = function() s.dqRange = not s.dqRange; refresh() end },
       { "Hide finished", on = s.dqHideDone, fn = function() s.dqHideDone = not s.dqHideDone; refresh() end, tip = "Leave out dungeons with nothing left to collect." },
       { "Edit cards", fn = function() s.edit, s.editTool = "dungeon", "hide"; refresh() end, tip = "Hide dungeons or put them in your own order." },
+      -- (the keys dungeons need, and the Onyxia attunement: what was the Keys tab)
+      { "Keys", fn = function() s.dqKeys = true; toTop(); refresh() end, tip = "The keys dungeons need, which you have, and the way to each; and the Onyxia attunement." },
     }
   end
   n = chips(n, bar)
@@ -371,7 +373,7 @@ function P.ah(n, gear, mats)
   local view = s.ahView or ((#items + #unpriced > 0 and "sell") or (#gear > 0 and "gear") or (#mats > 0 and "mats") or "sell")
   local list = {}
   for _, e in ipairs({ { "sell", "In your bags", #items + #unpriced }, { "gear", "Gear to buy", #gear }, { "mats", "Materials", #mats } }) do
-    list[#list + 1] = { e[2] .. "  ·  " .. e[3], on = view == e[1], fn = function() s.ahView = e[1]; s.ahSel = nil; toTop(); refresh() end }
+    list[#list + 1] = { e[2] .. "  ·  " .. e[3], on = view == e[1], fn = function() s.ahView = e[1]; s.ahSel, s.goldFocus = nil, nil; toTop(); refresh() end }
   end
   n = chips(n, list)
   s.ahShown = nil
@@ -380,7 +382,7 @@ function P.ah(n, gear, mats)
     if s.ahSel == id then s.ahShown = extra end
   end
   local function opt(id, link)
-    return { itemID = id, link = link, icon = itemIconOf(id), picked = s.ahSel == id, fn = function() s.ahSel = id; refresh() end }
+    return { itemID = id, link = link, icon = itemIconOf(id), picked = s.ahSel == id and s.goldFocus ~= "tip", fn = function() s.ahSel, s.goldFocus = id, nil; refresh() end }
   end
   if view == "sell" then
     local cols = { { w = 34 }, { w = 14, right = true }, { w = 18, right = true }, { w = 34, right = true } }
@@ -431,12 +433,12 @@ function P.ahShow()
   local s = S()
   local e = s.ahShown
   local scanned = RG.HasPrices and RG.HasPrices()
-  local steps = { { text = "1.  Open the Auction House." }, { text = "2.  Press Scan prices, at the top of this page." }, { text = "3.  Prices fill in here and on item tooltips." } }
+  local steps = { { text = "1.  Open the Auction House." }, { text = "2.  Press Scan prices, beside this page's tabs." }, { text = "3.  Prices fill in here and on item tooltips." } }
   if not e or (not scanned and not s.ahSel) then
     if not scanned then
-      return { icon = "Interface\\Icons\\INV_Misc_Coin_01", title = "FIRST SCAN", sub = "It takes one Auction House visit.", label = "How", lines = steps }
+      return { icon = "Interface\\Icons\\INV_Misc_Coin_01", title = "First scan", sub = "It takes one Auction House visit.", label = "How", lines = steps }
     end
-    return { icon = "Interface\\Icons\\INV_Misc_Coin_01", title = "PRICES", sub = "Pick an item to see its price." }
+    return { icon = "Interface\\Icons\\INV_Misc_Coin_01", title = "Prices", sub = "Pick an item to see its price." }
   end
   local name, _, quality = RG.ItemInfo(e.link or e.id)
   local spec = { icon = itemIconOf(e.id), itemID = e.id, quality = quality, title = name or (K().itemName(e.id)), titleFont = "body",
@@ -461,7 +463,6 @@ function P.ahActions()
   if e and e.guide and RG.ShowItemSource then
     list[#list + 1] = { "Where to get it", function() RG.ShowItemSource(e.guide) end, "Where it drops, who gives it or how to make it." }
   end
-  list[#list + 1] = { "Scan prices", function() RG.ScanAH(true) end, "Check every watched price (with the Auction House open)." }
   return list
 end
 
@@ -501,10 +502,10 @@ end
 function P.bubbles(frame, tab)
   if not (frame and RG.UIBubble) then return end
   -- (at the foot of the right-hand side, clear of the tabs, the banner's tools and the list)
-  local shown = RG.UIBubble(frame, "search", "One search now finds pages, dungeons, zones, quests, flight paths, gear, settings and your cards.",
-    "BOTTOMRIGHT", frame, "BOTTOMRIGHT", -24, 108)
+  local shown = frame.gsearch and RG.UIBubble(frame, "search", "One search now finds pages, dungeons, zones, quests, flight paths, gear, settings and your cards.",
+    "TOPLEFT", frame.gsearch, "BOTTOMLEFT", 0, -8)
   if shown then return end
   if tab == "dungeons" then
-    RG.UIBubble(frame, "cards", "Edit cards hides dungeons or puts them in your order.", "BOTTOMRIGHT", frame, "BOTTOMRIGHT", -24, 108)
+    RG.UIBubble(frame, "cards", "Edit cards hides dungeons or puts them in your order.", "BOTTOMRIGHT", frame, "BOTTOMRIGHT", -24, 52)
   end
 end

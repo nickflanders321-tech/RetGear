@@ -44,7 +44,7 @@ local function keys(first, last, scholo)
     local line
     for _, f in ipairs(T.W.frames()) do local l = rawget(f, "line"); if type(l) == "table" and l.key == "key" and f:IsVisible() then line = f end end
     click(T, line)
-    T.ok(RG.UIState.tab == "attune" and RG.UIState.keySel == "scholo", "clicking the key goes to how to get it")
+    T.ok(RG.UIState.tab == "dungeons" and RG.UIState.dqKeys and RG.UIState.keySel == "scholo", "clicking the key goes to how to get it")
     RG.ShowKey("crescent"); T.step(1)
     T.ok(page(T):find("Pusillin", 1, true), "a key that drops says who has it")
     click(T, button(T, "Open Dire Maul East"))

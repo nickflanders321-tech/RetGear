@@ -7,17 +7,18 @@ local WHITE = "Interface\\Buttons\\WHITE8X8"
 local GOLDC = { 1, 0.82, 0 }   -- the tracker's gold (fixed: the restyle doesn't follow the accent setting)
 local W = 300
 local tr, lines, collapsed
--- The tracker's look (the restyle mockup): a WoW quest-log panel, dark leather and brass, gold titles in Marcellus.
--- Fixed colours: the accent setting tints the main window, not the tracker. StepView.lua and TrackerExtras.lua use
--- them too (RG.TPAL).
+-- The tracker's look: the main window's dark sheet. One panel with a thin brass edge; nothing inside it is boxed (the
+-- step you're on is a block a shade lighter, a hairline parts the sections), titles in Marcellus, small labels in
+-- Cinzel. Fixed colours: the accent setting tints the main window, not the tracker. StepView.lua and
+-- TrackerExtras.lua use them too (RG.TPAL).
 local P = {
-  panel = { 0.071, 0.051, 0.035 }, border = { 0.42, 0.32, 0.15 }, inner = { 0.165, 0.122, 0.075 }, head = { 0.122, 0.086, 0.051 },
-  gold = { 1, 0.82, 0 }, brass = { 0.79, 0.65, 0.29 }, light = { 0.94, 0.78, 0.37 }, ring = { 0.54, 0.416, 0.18 },
-  btn = { 0.165, 0.114, 0.063 }, btnEdge = { 0.353, 0.263, 0.125 }, red = { 0.431, 0.043, 0.043 }, redEdge = { 0.69, 0.54, 0.227 },
-  box = { 0.102, 0.071, 0.043 }, ink = { 0.949, 0.918, 0.847 }, muted = { 0.604, 0.541, 0.416 }, where = { 0.788, 0.722, 0.561 },
-  strip = { 0.133, 0.094, 0.055 }, line = { 0.227, 0.165, 0.086 }, chip = { 0.18, 0.125, 0.063 }, dark = { 0.043, 0.031, 0.02 },
-  bar = { 0.165, 0.102, 0.055 }, green = { 0.118, 1, 0 }, doneEdge = { 0.184, 0.478, 0.184 }, foot = { 0.086, 0.059, 0.035 },
-  xp = { 0.54, 0.247, 0.82 },
+  panel = { 0.071, 0.063, 0.047 }, border = { 0.353, 0.282, 0.149 }, inner = { 0.071, 0.063, 0.047 }, head = { 0.071, 0.063, 0.047 },
+  gold = { 0.941, 0.804, 0.447 }, brass = { 0.788, 0.651, 0.29 }, light = { 0.941, 0.804, 0.447 }, ring = { 0.353, 0.282, 0.149 },
+  btn = { 0.102, 0.086, 0.063 }, btnEdge = { 0.353, 0.282, 0.149 }, red = { 0.431, 0.043, 0.043 }, redEdge = { 0.69, 0.54, 0.227 },
+  box = { 0.102, 0.086, 0.063 }, ink = { 0.925, 0.894, 0.824 }, muted = { 0.659, 0.608, 0.49 }, where = { 0.659, 0.608, 0.49 },
+  strip = { 0.102, 0.086, 0.063 }, line = { 0.173, 0.145, 0.094 }, chip = { 0.137, 0.114, 0.071 }, dark = { 0.051, 0.043, 0.031 },
+  bar = { 0.102, 0.086, 0.063 }, green = { 0.118, 1, 0 }, doneEdge = { 0.184, 0.478, 0.184 }, foot = { 0.071, 0.063, 0.047 },
+  xp = { 0.604, 0.333, 0.878 }, pick = { 0.137, 0.114, 0.071 }, mute = { 0.561, 0.518, 0.412 },
 }
 RG.TPAL = P
 -- the header (what it follows, and the boxed line under it) and the level bar along the bottom
@@ -26,6 +27,12 @@ function RG.TrackerHeadH() return HEAD_H end
 function RG.TrackerFootH() return FOOT_H end
 local DISPLAY = "Interface\\AddOns\\Waypath\\Media\\Fonts\\Marcellus-Regular.ttf"
 RG.TDISPLAY = DISPLAY
+-- Cinzel for the small labels over a section (its lower case is small capitals)
+local LABEL = "Interface\\AddOns\\Waypath\\Media\\Fonts\\Cinzel-SemiBold.ttf"
+local function lfont(fs, size)
+  if not fs:SetFont(LABEL, size, "") then fs:SetFont("Fonts\\FRIZQT__.TTF", size, "") end
+end
+RG.TLabelFont = lfont
 -- Marcellus for titles (the game's own font if it won't load)
 local function dfont(fs, size)
   if not fs:SetFont(DISPLAY, size, "") then fs:SetFont("Fonts\\FRIZQT__.TTF", size, "") end
@@ -33,7 +40,7 @@ end
 RG.TDisplayFont = dfont
 -- A filled box with a 1-pixel edge, of plain textures on f itself (nothing of the game's; under f's own text, never a
 -- frame over it). ox: how far it reaches out past f's sides. key: where it's kept on f, for a second box on one frame.
--- Called again, it only recolours (and shows it).
+-- Called again, it only recolours (and shows it). edge nil: no edge (a tinted block, or with no fill nothing at all).
 local function framed(f, fill, edge, alpha, sub, ox, key)
   key = key or "_fr"
   local fr = rawget(f, key)
@@ -50,7 +57,14 @@ local function framed(f, fill, edge, alpha, sub, ox, key)
     f[key] = fr
   end
   if fill then fr.fill:SetColorTexture(fill[1], fill[2], fill[3], alpha or 1); fr.fill:Show() else fr.fill:Hide() end
-  for _, k in ipairs({ "t", "b", "l", "r" }) do fr[k]:SetColorTexture(edge[1], edge[2], edge[3], 1); fr[k]:Show() end
+  for _, k in ipairs({ "t", "b", "l", "r" }) do
+    if edge then fr[k]:SetColorTexture(edge[1], edge[2], edge[3], 1); fr[k]:Show() else fr[k]:Hide() end
+  end
+  if not edge then
+    -- (shown again later, it keeps to what it has: a fill or nothing)
+    local hasFill = fill and true or false
+    fr.SetShown = function(self, on) self.fill:SetShown(on and hasFill) end
+  end
   return fr
 end
 RG.TFramed = framed
@@ -584,8 +598,9 @@ function RG.ShowMenu(entries, title, anchor)
       b.r = b:CreateFontString(nil, "OVERLAY"); b.r:SetPoint("TOPRIGHT", -10, -5); b.r:SetJustifyH("RIGHT")
       b.n = b:CreateFontString(nil, "OVERLAY"); b.n:SetPoint("TOPLEFT", 27, -19); b.n:SetJustifyH("LEFT")
       b.m = b:CreateFontString(nil, "OVERLAY"); b.m:SetJustifyH("RIGHT")
-      b.hl = b:CreateTexture(nil, "HIGHLIGHT"); b.hl:SetAllPoints(); b.hl:SetColorTexture(1, 0.82, 0, 0.1)
-      b.t:SetTextColor(P.ink[1], P.ink[2], P.ink[3])
+      b.hl = b:CreateTexture(nil, "HIGHLIGHT"); b.hl:SetAllPoints(); b.hl:SetColorTexture(P.pick[1], P.pick[2], P.pick[3], 1)
+      b.hl:SetDrawLayer("HIGHLIGHT", -1)
+      b.t:SetTextColor(P.ink[1], P.ink[2], P.ink[3]); b.r:SetTextColor(P.muted[1], P.muted[2], P.muted[3])
       b:RegisterForClicks("LeftButtonUp")
       b:SetScript("OnClick", function(self) menuFrame:Hide(); if self.fn then pcall(self.fn) end end)
       menuFrame.btns[i] = b
@@ -675,10 +690,11 @@ local function line(i)
   -- a route step's number in its ring, and the band behind the step you're on
   b.num = b:CreateFontString(nil, "OVERLAY"); b.num:SetFont("Fonts\\ARIALN.TTF", 9, ""); b.num:SetPoint("CENTER", b.box, "CENTER", 0, 0); b.num:Hide()
   b.band = b:CreateTexture(nil, "BACKGROUND"); b.band:SetPoint("TOPLEFT", -6, 2); b.band:SetPoint("BOTTOMRIGHT", 6, -3); b.band:SetColorTexture(P.gold[1], P.gold[2], P.gold[3], 0.07); b.band:Hide()
-  -- a section's header: a brass-edged bar, its title in gold, the fold mark on the right
-  b.secF = framed(b, P.bar, P.border, 1, -6, 4, "_sec"); b.secF:SetShown(false)
-  b.fold = b:CreateFontString(nil, "OVERLAY"); b.fold:SetFont("Fonts\\ARIALN.TTF", 14, ""); b.fold:SetPoint("TOPRIGHT", -3, -2)
-  b.fold:SetTextColor(P.gold[1], P.gold[2], P.gold[3]); b.fold:Hide()
+  -- a section's header: a hairline over it, its title a small label, the fold mark on the right
+  b.secF = b:CreateTexture(nil, "BORDER"); b.secF:SetHeight(1); b.secF:SetPoint("TOPLEFT", 0, 3); b.secF:SetPoint("TOPRIGHT", 0, 3)
+  b.secF:SetColorTexture(P.line[1], P.line[2], P.line[3], 1); b.secF:Hide()
+  b.fold = b:CreateFontString(nil, "OVERLAY"); b.fold:SetFont("Fonts\\ARIALN.TTF", 13, ""); b.fold:SetPoint("TOPRIGHT", -2, -4)
+  b.fold:SetTextColor(P.mute[1], P.mute[2], P.mute[3]); b.fold:Hide()
   b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
   b:SetScript("OnClick", function(self, btn)
     if btn == "RightButton" and self.menu and IsShiftKeyDown and IsShiftKeyDown() then RG.ShowMenu(self.menu()); return end   -- Shift + right-click: more options
@@ -721,14 +737,12 @@ end
 local function build()
   tr = CreateFrame("Frame", "WaypathTracker", UIParent, "BackdropTemplate")
   tr:SetWidth(W); tr:SetClampedToScreen(true); tr:SetMovable(true); tr:EnableMouse(true); tr:SetFrameStrata("MEDIUM")
-  -- dark leather with a brass edge and a darker line inside it; the header a shade lighter, ruled off in brass
+  -- one dark sheet with a thin brass edge
   framed(tr, P.panel, P.border, RG.db.trackerAlpha or 0.92)
-  local inner = CreateFrame("Frame", nil, tr); inner:SetPoint("TOPLEFT", 1, -1); inner:SetPoint("BOTTOMRIGHT", -1, 1)
-  framed(inner, nil, P.inner)
   tr.headBg = tr:CreateTexture(nil, "BACKGROUND", nil, -7); tr.headBg:SetPoint("TOPLEFT", 1, -1); tr.headBg:SetPoint("TOPRIGHT", -1, -1); tr.headBg:SetHeight(33)
   tr.headBg:SetColorTexture(P.head[1], P.head[2], P.head[3], 1)
   tr.headLine = tr:CreateTexture(nil, "BORDER"); tr.headLine:SetPoint("TOPLEFT", 1, -34); tr.headLine:SetPoint("TOPRIGHT", -1, -34); tr.headLine:SetHeight(1)
-  tr.headLine:SetColorTexture(P.border[1], P.border[2], P.border[3], 1)
+  tr.headLine:SetColorTexture(0, 0, 0, 0); tr.headBg:SetColorTexture(0, 0, 0, 0)
   local pos = RG.db.trackerPos
   if pos then tr:SetPoint(pos[1], UIParent, pos[2], pos[3], pos[4]) else tr:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -40, -260) end
   -- (a place saved by its middle or bottom made the tracker grow upwards, over whatever sits above it: pin its top)
@@ -792,7 +806,7 @@ local function build()
   mb.chev = mb:CreateTexture(nil, "OVERLAY"); mb.chev:SetSize(10, 10); mb.chev:SetPoint("LEFT", mb.text, "RIGHT", 5, -1)
   mb.chev:SetTexture("Interface\\AddOns\\Waypath\\Media\\Icons\\FoldRight"); mb.chev:SetVertexColor(P.brass[1], P.brass[2], P.brass[3])
   if mb.chev.SetRotation then pcall(mb.chev.SetRotation, mb.chev, -math.pi / 2) end
-  mb.hl = mb:CreateTexture(nil, "HIGHLIGHT"); mb.hl:SetAllPoints(); mb.hl:SetColorTexture(1, 0.82, 0, 0.06)
+  mb.hl = mb:CreateTexture(nil, "HIGHLIGHT"); mb.hl:SetAllPoints(); mb.hl:SetColorTexture(1, 1, 1, 0.04)
   mb:SetScript("OnClick", function(self) if RG.TrackerModeMenu then RG.TrackerModeMenu(self) end end)
   mb:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_LEFT"); GameTooltip:SetText("What the tracker follows", P.gold[1], P.gold[2], P.gold[3])
@@ -807,8 +821,8 @@ local function build()
   -- the line under it
   -- (the button is the box: as wide as its text and caret, set as the text changes; what it counts sits at the
   -- tracker's right edge)
-  local cx = CreateFrame("Button", nil, tr); cx:SetHeight(20); cx:SetPoint("TOPLEFT", 8, -40); cx:SetWidth(120)
-  cx.boxF = framed(cx, P.box, P.btnEdge)
+  local cx = CreateFrame("Button", nil, tr); cx:SetHeight(20); cx:SetPoint("TOPLEFT", 4, -40); cx:SetWidth(120)
+  cx.boxF = framed(cx, nil, nil)
   cx.box = cx.boxF   -- (the old name)
   cx.right = cx:CreateFontString(nil, "OVERLAY"); cx.right:SetPoint("RIGHT", tr, "TOPRIGHT", -8, -50); cx.right:SetJustifyH("RIGHT"); cx.right:SetWordWrap(false)
   cx.left = cx:CreateFontString(nil, "OVERLAY"); cx.left:SetPoint("LEFT", 8, 0); cx.left:SetJustifyH("LEFT"); cx.left:SetWordWrap(false)
@@ -818,21 +832,19 @@ local function build()
   cx.chev:SetTexture("Interface\\AddOns\\Waypath\\Media\\Icons\\FoldRight"); cx.chev:SetVertexColor(P.brass[1], P.brass[2], P.brass[3])
   if cx.chev.SetRotation then pcall(cx.chev.SetRotation, cx.chev, -math.pi / 2) end
   cx.chev:Hide()
-  cx.hl = cx:CreateTexture(nil, "HIGHLIGHT"); cx.hl:SetPoint("TOPLEFT", 1, -1); cx.hl:SetPoint("BOTTOMRIGHT", -1, 1); cx.hl:SetColorTexture(1, 0.82, 0, 0.08)
+  cx.hl = cx:CreateTexture(nil, "HIGHLIGHT"); cx.hl:SetPoint("TOPLEFT", 1, -1); cx.hl:SetPoint("BOTTOMRIGHT", -1, 1); cx.hl:SetColorTexture(1, 1, 1, 0.05)
   cx:SetScript("OnClick", function(self) if self.onClick then self.onClick(self) end end)
   cx:SetScript("OnEnter", function(self) if self.tip then GameTooltip:SetOwner(self, "ANCHOR_LEFT"); GameTooltip:SetText(self.tip, 1, 1, 1, 1, true); GameTooltip:Show() end end)
   cx:SetScript("OnLeave", function() GameTooltip:Hide() end)
   dragFrom(cx)
   tr.ctx = cx
 
-  -- the buttons on the right: small brass-edged squares, the fold button red like the game's close buttons
-  local function hdrBtn(label, x, fn, tip, red)
+  -- the buttons on the right: quiet icons, lit when you point at them
+  local function hdrBtn(label, x, fn, tip)
     local b = CreateFrame("Button", nil, tr); b:SetSize(22, 22); b:SetPoint("TOPRIGHT", x, -6)
-    framed(b, red and P.red or P.btn, red and P.redEdge or P.btnEdge)
     b.t = b:CreateFontString(nil, "OVERLAY"); b.t:SetFont("Fonts\\ARIALN.TTF", 16, ""); b.t:SetPoint("CENTER", 0, 1); b.t:SetText(label)
-    local base = red and P.gold or P.brass
-    b.t:SetTextColor(base[1], base[2], base[3])
-    b.hl = b:CreateTexture(nil, "HIGHLIGHT"); b.hl:SetPoint("TOPLEFT", 1, -1); b.hl:SetPoint("BOTTOMRIGHT", -1, 1); b.hl:SetColorTexture(1, 0.82, 0, 0.12)
+    b.t:SetTextColor(P.muted[1], P.muted[2], P.muted[3])
+    b.hl = b:CreateTexture(nil, "HIGHLIGHT"); b.hl:SetPoint("TOPLEFT", 1, -1); b.hl:SetPoint("BOTTOMRIGHT", -1, 1); b.hl:SetColorTexture(1, 1, 1, 0.08)
     b:SetScript("OnClick", fn)
     b:SetScript("OnEnter", function(self) GameTooltip:SetOwner(self, "ANCHOR_LEFT"); GameTooltip:SetText(tip); GameTooltip:Show() end)
     b:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -846,11 +858,10 @@ local function build()
     elseif RG.ShowTab then RG.ShowTab(tab) elseif RG.ToggleUI then RG.ToggleUI() end
   end, "Open the full guide")
   tr.guideBtn = g
-  local gi = g:CreateTexture(nil, "OVERLAY"); gi:SetSize(13, 13); gi:SetPoint("CENTER"); gi:SetTexture("Interface\\AddOns\\Waypath\\Media\\Icons\\Journey"); gi:SetVertexColor(P.brass[1], P.brass[2], P.brass[3])
+  local gi = g:CreateTexture(nil, "OVERLAY"); gi:SetSize(13, 13); gi:SetPoint("CENTER"); gi:SetTexture("Interface\\AddOns\\Waypath\\Media\\Icons\\Journey"); gi:SetVertexColor(P.muted[1], P.muted[2], P.muted[3])
   -- arrow on/off switch
   local ab = CreateFrame("Button", nil, tr); ab:SetSize(22, 22); ab:SetPoint("TOPRIGHT", -58, -6)
-  framed(ab, P.btn, P.btnEdge)
-  ab.hl = ab:CreateTexture(nil, "HIGHLIGHT"); ab.hl:SetPoint("TOPLEFT", 1, -1); ab.hl:SetPoint("BOTTOMRIGHT", -1, 1); ab.hl:SetColorTexture(1, 0.82, 0, 0.12)
+  ab.hl = ab:CreateTexture(nil, "HIGHLIGHT"); ab.hl:SetPoint("TOPLEFT", 1, -1); ab.hl:SetPoint("BOTTOMRIGHT", -1, 1); ab.hl:SetColorTexture(1, 1, 1, 0.08)
   ab.icon = ab:CreateTexture(nil, "OVERLAY"); ab.icon:SetSize(12, 12); ab.icon:SetPoint("CENTER"); ab.icon:SetTexture("Interface\\AddOns\\Waypath\\Media\\Icons\\Arrow")
   ab:SetScript("OnClick", function(self)
     RG.db.arrow = not RG.Opt("arrow")
@@ -879,7 +890,7 @@ local function build()
   tr.eta = tr:CreateFontString(nil, "OVERLAY"); tr.eta:SetPoint("BOTTOMRIGHT", -9, 15); tr.eta:SetJustifyH("RIGHT"); tfont(tr.eta, 10.5)
   tr.eta:SetTextColor(P.muted[1], P.muted[2], P.muted[3])
   local xpBox = CreateFrame("Frame", nil, tr); xpBox:SetHeight(6); xpBox:SetPoint("BOTTOMLEFT", 8, 6); xpBox:SetPoint("BOTTOMRIGHT", -8, 6)
-  framed(xpBox, P.dark, P.btnEdge)
+  framed(xpBox, P.line, nil)
   tr.xpBox = xpBox
   tr.xp = xpBox:CreateTexture(nil, "ARTWORK"); tr.xp:SetHeight(4); tr.xp:SetPoint("TOPLEFT", 1, -1)
   tr.xp:SetColorTexture(P.xp[1], P.xp[2], P.xp[3], 1)
@@ -960,14 +971,14 @@ local function section(n, y, label, key, right)
   -- the bar: title in Marcellus gold on the left, what it counts on the right, then + or - (folded or open)
   b.secF:SetShown(true)
   b.fold:SetShown(key ~= nil); b.fold:SetText(isFolded and "+" or "-")
-  b.text:ClearAllPoints(); b.text:SetPoint("TOPLEFT", 4, -4); dfont(b.text, fontSize(13))
+  b.text:ClearAllPoints(); b.text:SetPoint("TOPLEFT", 0, -6); lfont(b.text, fontSize(11.5))
   b.text:SetWordWrap(false); if b.text.SetMaxLines then b.text:SetMaxLines(1) end
-  b.text:SetShadowColor(0, 0, 0, 0.9); b.text:SetShadowOffset(1, -1)
-  b.text:SetTextColor(P.gold[1], P.gold[2], P.gold[3])
+  b.text:SetShadowColor(0, 0, 0, 0)
+  b.text:SetTextColor(P.brass[1], P.brass[2], P.brass[3])
   b.text:SetText(label)
   tfont(b.right, fontSize(10.5)); b.right:SetText(right or ""); b.right:SetShown(right ~= nil)
-  b.right:SetTextColor(P.where[1], P.where[2], P.where[3])
-  b.right:ClearAllPoints(); b.right:SetPoint("TOPRIGHT", key and -16 or -4, -5)
+  b.right:SetTextColor(P.mute[1], P.mute[2], P.mute[3])
+  b.right:ClearAllPoints(); b.right:SetPoint("TOPRIGHT", key and -16 or 0, -6)
   b.text:SetWidth(math.max(40, W - 24 - 8 - (right and ((b.right:GetStringWidth() or 0) + 8) or 0) - (key and 16 or 4)))
   if rawget(b, "pbg") then b.pbg:Hide(); b.pbar:Hide() end
   b:ClearAllPoints(); b:SetPoint("TOPLEFT", 0, -y); b:SetHeight(20); b:Show()
@@ -2274,8 +2285,9 @@ end
 -- ---------------------------------------------------------------------------------------------------------------------
 -- The menu at the top of the tracker, and the zone picker of zone quests (Smart.lua keeps the choices)
 -- ---------------------------------------------------------------------------------------------------------------------
-local DOT = "|TInterface\\AddOns\\Waypath\\Media\\Disc:10:10:0:0|t  "
-local RING = "|TInterface\\AddOns\\Waypath\\Media\\Ring:10:10:0:0|t  "
+-- (a gold tick; the others get the tick's clear corner, so the names line up)
+local DOT = "|TInterface\\AddOns\\Waypath\\Media\\Check:12:12:0:0:64:64:0:64:0:64:240:205:114|t  "
+local RING = "|TInterface\\AddOns\\Waypath\\Media\\Check:12:12:0:0:64:64:0:2:0:2|t  "
 function RG.TrackerModeMenu(anchor)
   local view = RG.TrackerView()
   local function pick(v)

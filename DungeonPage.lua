@@ -133,7 +133,7 @@ end
 local SPLIT = {   -- each tab: how wide the list is, or how wide the pane is
   over = { pane = 330 }, bosses = { list = 260 }, quests = { list = 300 }, map = { pane = 230 },
 }
-local STACK_BELOW = 520   -- a content area narrower than this puts the pane under the list
+local STACK_BELOW = 560   -- a content area narrower than this puts the pane under the list
 --- g = { left, top, bottom, width (the window's), height, pad, scroll }; returns the list's width.
 function DP.layout(frame, g)
   local d = DP.state()
@@ -219,7 +219,10 @@ local function drawLine(r, e)
     end)
     c:SetScript("OnEnter", tipOn); c:SetScript("OnLeave", tipOff)
   end
-  box(c, e.picked and th.pick or th.panel, e.picked and th.gold or (e.dashed and EDGE or th.edge))
+  -- (no box round a line: a hairline over it, and the picked one a shade lighter)
+  if e.picked then box(c, th.pick, th.pick) else c:SetBackdrop(nil) end
+  if not c.hair then c.hair = c:CreateTexture(nil, "BORDER"); c.hair:SetHeight(1); c.hair:SetPoint("TOPLEFT", 0, 0); c.hair:SetPoint("TOPRIGHT", 0, 0) end
+  c.hair:SetColorTexture(th.line[1], th.line[2], th.line[3], 1); c.hair:SetShown(not e.picked)
   local W = kit().width()
   local lead = 0
   local s = sz(30)

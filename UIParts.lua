@@ -150,9 +150,13 @@ end
 -- ---------------------------------------------------------------------------
 -- A custom row: nothing of the usual row shows, only its own container
 -- ---------------------------------------------------------------------------
-local function custom(r, key)
+local function padx() return kit().padx or 0 end
+-- the room a custom row has: the list's width less the margin every row keeps at each side
+local function roomW() return kit().width() - 2 * padx() end
+local NONE = { 0, 0, 0, 0 }
+local function custom(r, key, kind)
   kit().hideAll(r)
-  r.itemID, r.link, r.kind = nil, nil, "custom"
+  r.itemID, r.link, r.kind = nil, nil, kind or "custom"
   r:SetBackdrop(nil); r.hl:Hide(); kit().glow(r, false)
   r.ctl = rawget(r, "ctl") or {}
   local c = r.ctl[key]
@@ -161,7 +165,7 @@ local function custom(r, key)
     c.items = {}
     r.ctl[key] = c
   end
-  c:ClearAllPoints(); c:SetPoint("TOPLEFT", r, "TOPLEFT", 0, 0); c:SetPoint("BOTTOMRIGHT", r, "BOTTOMRIGHT", 0, 0)
+  c:ClearAllPoints(); c:SetPoint("TOPLEFT", r, "TOPLEFT", padx(), 0); c:SetPoint("BOTTOMRIGHT", r, "BOTTOMRIGHT", -padx(), 0)
   for _, i in ipairs(c.items) do i:Hide() end
   c:Show()
   return c
@@ -171,9 +175,9 @@ end
 -- Filter chips: { { label, on = true, fn, tip }, ... }; they wrap onto more lines when they need to
 -- ---------------------------------------------------------------------------
 function RG.UIChips(r, chips)
-  local c = custom(r, "chips")
-  local T, W = kit().T, kit().width()
-  local h = max(24, sz(22))
+  local c = custom(r, "chips", "chips")
+  local T, W = kit().T, roomW()
+  local h = max(22, sz(21))
   local x, y = 0, 0
   for i, e in ipairs(chips) do
     local b = c.items[i]
@@ -185,18 +189,20 @@ function RG.UIChips(r, chips)
       b:SetScript("OnEnter", tip); b:SetScript("OnLeave", tipOff)
       c.items[i] = b
     end
-    face(b.t, sz(11.5)); b.t:SetText(e[1])
+    if e.on and RG.UIFontSemi then RG.UIFontSemi(b.t, sz(11.5)) else face(b.t, sz(11.5)) end
+    b.t:SetText(e[1])
     local w = ceil(b.t:GetStringWidth() or 40) + 22
     if x > 0 and x + w > W then x, y = 0, y + h + 5 end
     b:SetSize(w, h); b:ClearAllPoints(); b:SetPoint("TOPLEFT", c, "TOPLEFT", x, -y)
-    box(b, e.on and T.pick or T.panel, e.on and T.gold or { 0.3, 0.26, 0.18, 1 })
-    local tc = e.on and T.title or T.text
+    box(b, e.on and T.pick or NONE, e.on and T.pick or T.line)
+    local tc = e.on and T.title or T.dim
     b.t:SetTextColor(tc[1], tc[2], tc[3], 1)
     b.fn, b.tip, b.label = e.fn, e.tip, e[1]
     b:Show()
     x = x + w + 6
   end
-  r.h = y + h
+  r.h = y + h + 8
+  c:ClearAllPoints(); c:SetPoint("TOPLEFT", r, "TOPLEFT", padx(), -8); c:SetPoint("BOTTOMRIGHT", r, "BOTTOMRIGHT", -padx(), 0)
   r:Show()
   return r
 end
@@ -247,8 +253,8 @@ end
 --- height: each card's; or nil with `shape` (width : height), so the cards keep their picture's shape
 function RG.UICards(r, cards, cols, height, shape)
   local c = custom(r, "cards")
-  local T, W = kit().T, kit().width()
-  local gap = 8
+  local T, W = kit().T, roomW()
+  local gap = 10
   -- fewer columns when the cards would be too narrow to read
   while cols > 1 and (W - gap * (cols - 1)) / cols < 150 do cols = cols - 1 end
   local w = floor((W - gap * (cols - 1)) / cols)
@@ -258,8 +264,8 @@ function RG.UICards(r, cards, cols, height, shape)
     if not b then b = newCard(c); c.items[i] = b end
     local col, row = (i - 1) % cols, floor((i - 1) / cols)
     b:SetSize(w, h); b:ClearAllPoints(); b:SetPoint("TOPLEFT", c, "TOPLEFT", col * (w + gap), -row * (h + gap))
-    local tint = d.tint or { 0.14, 0.115, 0.075 }
-    box(b, { tint[1], tint[2], tint[3], 1 }, d.picked and T.gold or { 0.42, 0.33, 0.17, 1 })
+    local tint = d.tint or T.panel
+    box(b, { tint[1], tint[2], tint[3], 1 }, d.picked and T.gold or T.line)
     local pictured = RG.DrawCardArt(b.art, b.fade, d.art, w - 2, h - 2, tint, d.dim)
     -- (the shading is for words over a picture; a plain card needs none)
     RG.CardShade(b.top, b.bot, h - 2, pictured)
@@ -288,7 +294,8 @@ function RG.UICards(r, cards, cols, height, shape)
     fitTitle(b.title, d.title or "", max(40, w - 18 - beside), size)
     b.title:ClearAllPoints(); b.title:SetPoint("TOPLEFT", 9, -7)
     b.title:SetJustifyH("LEFT"); b.title:SetWordWrap(false)
-    b.title:SetTextColor(T.title[1], T.title[2], T.title[3], 1)
+    local ttl = (d.picked or pictured) and T.title or (T.ink or T.title)
+    b.title:SetTextColor(ttl[1], ttl[2], ttl[3], 1)
     -- (a tag stands to the left of levels that moved down to its corner)
     local aside = low and (b.right:GetStringWidth() + 9) or 0
     b.tag:SetText(tag or ""); b.tag:ClearAllPoints(); b.tag:SetPoint("BOTTOMRIGHT", -9 - aside, 7); b.tag:SetTextColor(tc[1], tc[2], tc[3], 1)
@@ -331,7 +338,7 @@ function RG.UIMap(r, mapID, pins, height, title)
   local l, tiles = mapArt(mapID)
   if not l then return false end
   local c = custom(r, "map")
-  local W = kit().width()
+  local W = roomW()
   local T = kit().T
   local scale = W / l.layerWidth
   local full = l.layerHeight * scale
@@ -382,7 +389,7 @@ function RG.UIMap(r, mapID, pins, height, title)
     over.pins = {}
   end
   over:SetFrameLevel((c:GetFrameLevel() or 1) + 4); over:Show()
-  over:SetBackdropBorderColor(0.42, 0.33, 0.17, 1)
+  over:SetBackdropBorderColor(T.line[1], T.line[2], T.line[3], 1)
   face(over.name, sz(11.5)); over.name:SetText(title or ""); over.name:SetTextColor(0.95, 0.9, 0.8, 1)
   over.shade:ClearAllPoints(); over.shade:SetPoint("TOPLEFT", over.name, "TOPLEFT", -5, 4); over.shade:SetPoint("BOTTOMRIGHT", over.name, "BOTTOMRIGHT", 5, -4)
   over.shade:SetShown(title and true or false)
@@ -423,15 +430,16 @@ end
 -- ---------------------------------------------------------------------------
 function RG.UITable(r, cols, cells, opt)
   opt = opt or {}
-  local c = custom(r, "table")
-  local T, W = kit().T, kit().width()
+  local c = custom(r, "table", "table")
+  local T, W = kit().T, roomW()
   local b = c.items[1]
   if not b then
     b = CreateFrame("Button", nil, c, "BackdropTemplate")
     b:RegisterForClicks("AnyUp")
     b.cells = {}
     b.icon = b:CreateTexture(nil, "ARTWORK")
-    b.hl = b:CreateTexture(nil, "HIGHLIGHT"); b.hl:SetPoint("TOPLEFT", 1, -1); b.hl:SetPoint("BOTTOMRIGHT", -1, 1); b.hl:SetColorTexture(1, 1, 1, 0.06)
+    b.hl = b:CreateTexture(nil, "HIGHLIGHT"); b.hl:SetPoint("TOPLEFT", 0, -1); b.hl:SetPoint("BOTTOMRIGHT", 0, 0); b.hl:SetColorTexture(1, 1, 1, 0.05)
+    b.rule = b:CreateTexture(nil, "BORDER"); b.rule:SetHeight(1); b.rule:SetPoint("TOPLEFT", 0, 0); b.rule:SetPoint("TOPRIGHT", 0, 0)
     b:SetScript("OnClick", function(self, button)
       if button == "RightButton" then if self.rightFn then self.rightFn(self) end return end
       local link = self.link or (self.itemID and RG.ItemInfo and select(2, RG.ItemInfo(self.itemID)))
@@ -453,10 +461,10 @@ function RG.UITable(r, cols, cells, opt)
     b:SetScript("OnLeave", tipOff)
     c.items[1] = b
   end
-  local h = opt.head and sz(20) or sz(28)
+  local h = opt.head and sz(22) or sz(30)
   b:SetSize(W, h); b:ClearAllPoints(); b:SetPoint("TOPLEFT", c, "TOPLEFT", 0, 0)
-  if opt.head then box(b, { 0, 0, 0, 0 }, { 0, 0, 0, 0 })
-  else box(b, opt.picked and T.pick or T.panel, opt.picked and T.gold or { 0.26, 0.22, 0.15, 1 }) end
+  box(b, opt.picked and T.pick or NONE, NONE)
+  b.rule:SetColorTexture(T.line[1], T.line[2], T.line[3], 1); b.rule:SetShown(not opt.head and not opt.picked)
   b.hl:SetShown(not opt.head)
   b:EnableMouse(not opt.head)
   local total = 0
@@ -467,18 +475,18 @@ function RG.UITable(r, cols, cells, opt)
     if not fs then fs = b:CreateFontString(nil, "OVERLAY"); b.cells[i] = fs end
     local cw = floor(W * col.w / total)
     local lead = (i == 1 and opt.icon) and (h - 8 + 8) or 0
-    face(fs, sz(opt.head and 10.5 or 12), opt.head)
+    if opt.head and RG.UIFontLabel then RG.UIFontLabel(fs, sz(9.5)) else face(fs, sz(12)) end
     fs:SetText(opt.head and tostring(cells[i] or ""):upper() or tostring(cells[i] or ""))
-    local tc = opt.head and T.dim or T.text
+    local tc = opt.head and (T.mute or T.dim) or T.text
     fs:SetTextColor(tc[1], tc[2], tc[3], 1)
     fs:SetJustifyH(col.right and "RIGHT" or "LEFT"); fs:SetWordWrap(false)
-    fs:ClearAllPoints(); fs:SetPoint("LEFT", b, "LEFT", x + 8 + lead, 0); fs:SetWidth(max(10, cw - 16 - lead))
+    fs:ClearAllPoints(); fs:SetPoint("LEFT", b, "LEFT", x + (i == 1 and 0 or 8) + lead, 0); fs:SetWidth(max(10, cw - 16 - lead))
     fs:Show()
     x = x + cw
   end
   for i = #cols + 1, #b.cells do b.cells[i]:Hide() end
   if opt.icon then
-    b.icon:SetSize(h - 8, h - 8); b.icon:ClearAllPoints(); b.icon:SetPoint("LEFT", b, "LEFT", 5, 0)
+    b.icon:SetSize(h - 8, h - 8); b.icon:ClearAllPoints(); b.icon:SetPoint("LEFT", b, "LEFT", 0, 0)
     b.icon:SetTexture(opt.icon); b.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93); b.icon:Show()
   else b.icon:Hide() end
   b.fn, b.rightFn, b.tip, b.itemID, b.link = opt.fn, opt.rightFn, opt.tip, opt.itemID, opt.link
@@ -504,12 +512,13 @@ function RG.UIBubble(parent, key, text, point, anchor, relPoint, x, y)
   if not b then
     b = CreateFrame("Frame", nil, parent, "BackdropTemplate")
     b:SetFrameStrata("DIALOG"); b:EnableMouse(true)
-    box(b, { 0.18, 0.14, 0.06, 0.99 }, { 0.95, 0.84, 0.55, 1 })
-    b.head = b:CreateFontString(nil, "OVERLAY"); face(b.head, 12.5, true); b.head:SetPoint("TOPLEFT", 12, -10); b.head:SetText("New"); b.head:SetTextColor(0.98, 0.86, 0.5, 1)
+    local T = kit().T
+    box(b, { T.pick[1], T.pick[2], T.pick[3], 0.99 }, T.gold)
+    b.head = b:CreateFontString(nil, "OVERLAY"); face(b.head, 13, true); b.head:SetPoint("TOPLEFT", 12, -10); b.head:SetText("New"); b.head:SetTextColor(T.title[1], T.title[2], T.title[3], 1)
     b.t = b:CreateFontString(nil, "OVERLAY"); face(b.t, 12.5); b.t:SetPoint("TOPLEFT", b.head, "BOTTOMLEFT", 0, -5); b.t:SetWidth(256); b.t:SetJustifyH("LEFT"); b.t:SetTextColor(0.93, 0.89, 0.8, 1)
     b.ok = CreateFrame("Button", nil, b, "BackdropTemplate"); b.ok:SetSize(70, 22); b.ok:SetPoint("BOTTOMRIGHT", -10, 9)
-    box(b.ok, { 0.914, 0.749, 0.306, 1 }, { 0.96, 0.84, 0.54, 1 })
-    b.ok.t = b.ok:CreateFontString(nil, "OVERLAY"); face(b.ok.t, 11, true); b.ok.t:SetPoint("CENTER", 0, 0); b.ok.t:SetText("Got it"); b.ok.t:SetTextColor(0.23, 0.165, 0.07, 1)
+    box(b.ok, { T.gold[1], T.gold[2], T.gold[3], 1 }, T.gold)
+    b.ok.t = b.ok:CreateFontString(nil, "OVERLAY"); face(b.ok.t, 12, true); b.ok.t:SetPoint("CENTER", 0, 0); b.ok.t:SetText("Got it"); b.ok.t:SetTextColor(0.102, 0.078, 0.031, 1)
     b.ok:SetScript("OnClick", function() RG.db.seenTips[key] = true; b:Hide(); if RG.RefreshUI then RG.RefreshUI() end end)
     parent.bubbles[key] = b
   end

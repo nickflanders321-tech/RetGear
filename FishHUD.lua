@@ -865,6 +865,11 @@ end
 
 -- the Fishing tab's line: the layout now, and the next one
 function RG.FishHUDLayout() return RG.Opt("fishHud") and layout() or nil end
+--- Pick the layout outright ("ring", "bar" or "column"), or nil to turn the HUD off
+function RG.FishHUDSetLayout(l)
+  if l then RG.db.fishHud = true; cfg().layout = l else RG.db.fishHud = false end
+  RG.FishHUDRefresh(true)
+end
 function RG.FishHUDNextLayout()
   if not RG.Opt("fishHud") then RG.db.fishHud = true; cfg().layout = "ring"
   else

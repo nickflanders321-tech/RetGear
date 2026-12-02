@@ -1,4 +1,4 @@
--- The settings page (UI.lua): categories as chips over the list, switches, choices, swatches, sliders and the route style cards;
+-- The settings page (UI.lua): categories in a list at the left, switches, choices, swatches, sliders, actions and the route style cards;
 -- and the tracker's route block at the top.
 local function clean(s) return (tostring(s or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", "")) end
 -- a visible button whose label (field `field`) reads `text`
@@ -14,7 +14,7 @@ local function openSettings(T, cat)
   T.RG.ShowTab("settings"); T.step(1)
   if cat then
     local b = button(T, "t", cat)
-    T.ok(b, "the category " .. cat .. " is one of the chips")
+    T.ok(b, "the category " .. cat .. " is in the list")
     if b then click(b); T.step(1) end
   end
 end
@@ -99,6 +99,46 @@ return {
       T.eq(RG.RouteMode(), "guide", "clicking Ordered guide picks it")
       T.ok(page(T):find("Smart zone order", 1, true), "with the smart zone order beside it")
       T.ok(not button(T, "t", "Leave out"), "and no switch for dungeon quests (the guide recommends dungeons instead)")
+    end,
+  },
+  {
+    name = "settings-merged-controls",
+    about = "one control stands for the switches that were one decision: quest objectives, level-up, tooltip scores, ore and herb alerts; actions sit with their settings",
+    race = "Orc", class = "WARRIOR", level = 10,
+    run = function(T)
+      local RG = T.RG
+      local function pick(cat, label) openSettings(T, cat); local b = button(T, "t", label); T.ok(b, cat .. " offers " .. label); if b then click(b); T.step(1) end end
+      pick("Tracker", "One line per quest")
+      T.ok(not RG.Opt("trackerObjectives"), "One line per quest turns the objectives off")
+      pick("Tracker", "The quest I'm on")
+      T.ok(RG.Opt("trackerObjectives") and RG.Opt("trackerFocus"), "The quest I'm on lists one quest's objectives")
+      pick("Tracker", "Every quest")
+      T.ok(RG.Opt("trackerObjectives") and not RG.Opt("trackerFocus"), "Every quest lists them all")
+      pick("Reminders", "Report")
+      T.ok(RG.Opt("levelReport") and not RG.Opt("levelBanner"), "Report: the line, no banner")
+      pick("Reminders", "Both")
+      T.ok(RG.Opt("levelReport") and RG.Opt("levelBanner"), "Both: the banner and the line")
+      pick("Gear", "Score")
+      T.ok(RG.Opt("tooltip") and not RG.Opt("tooltipBest"), "Score: no best-for-my-level line")
+      pick("Gear", "Score and best for my level")
+      T.ok(RG.Opt("tooltip") and RG.Opt("tooltipBest"), "and with it")
+      pick("Professions & fishing", "Every node")
+      T.ok(RG.Opt("oreAlert") and RG.Opt("herbAlert") and RG.Opt("oreAlertAll"), "Every node: ore and herbs, skill or not")
+      pick("Professions & fishing", "Ones that give skill")
+      T.ok(RG.Opt("oreAlert") and RG.Opt("herbAlert") and not RG.Opt("oreAlertAll"), "Ones that give skill")
+      -- nothing was dropped: every option has a place
+      local lost = {}
+      for _, o in ipairs(RG.OPTIONS) do if o.label and not RG.SettingHome(o.key) then lost[#lost + 1] = o.key end end
+      T.eq(table.concat(lost, " "), "", "options with no place in the settings")
+      -- the actions that moved beside their settings
+      openSettings(T, "Tracker")
+      T.ok(page(T):find("Move the tracker back", 1, true), "Move the tracker back is under Tracker")
+      openSettings(T, "Gear")
+      T.ok(page(T):find("Swap to 2nd spec gear", 1, true), "the gear swap is under Gear")
+      openSettings(T, "Look")
+      T.ok(page(T):find("Reset the look", 1, true), "Reset the look is on Look")
+      local f = T.W.G.WaypathFrame
+      T.ok(not f.show:IsShown(), "no panel: what a setting does is under its name")
     end,
   },
   {
