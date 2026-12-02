@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.73.3
+- Leatherworking: the Barbaric Shoulders step says to make or buy the Cured Heavy Hides now if you skipped them at 130-143.
+- Skinning: the 125-175 step points at the Highperch wyverns in Thousand Needles (the few level 31 Patriarchs from skill 155).
+
+## v1.73.2
+- Quest, gear, map and profession data updated from WoW Forever's latest game data.
+- Card packs updated from WoW Forever's latest game data (new bosses, loot, rares, models or pictures).
+
 ## v1.73.1
 - **Recommended dungeons in the guide.** The ordered guide no longer makes a dungeon its step, and the dungeons yes/no setting is gone. The tracker has a "Recommended dungeons" section instead: click a dungeon to collect its quests in Preobtain Dungeon Quests, and "Back to the ordered guide" returns you.
 - **Keys in Preobtain Dungeon Quests.** A dungeon that needs a key you don't have lists the key and the quests that lead to it.

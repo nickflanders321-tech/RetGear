@@ -671,6 +671,7 @@ RG.CLASS_GEAR_A.ROGUE = {
   { id = 279879, slot = "Shoulder", lvl = 36, how = "Quest", src = "The Web of Magic (Loremaster Dibbs)", zone = "Alterac Mountains", score = 21, q = 95798, name = "Rune-Etched Epaulets", gen = true },
   { id = 282704, slot = "Shoulder", lvl = 36, how = "Rare mob", src = "Darbel Montrose", zone = "Arathi Highlands", score = 15, bl = 39, alt = true, name = "Shadow Council Apprentice's Mantle", gen = true },
   { id = 19508, slot = "Wrist", lvl = 36, how = "Dungeon", src = "High Inquisitor Fairbanks", zone = "Scarlet Monastery", score = 22, bl = 40, name = "Branded Leather Bracers", gen = true },
+  { id = 274931, slot = "Wrist", lvl = 36, how = "Quest", src = "Fit for a Princess (Tessa Dawnbright)", zone = "Riverglades", score = 8, q = 95913, alt = true, name = "Fur-Lined Bracers", gen = true },
   { id = 4114, slot = "Back", lvl = 37, how = "Quest", src = "Keep An Eye Out (Dizzy One-Eye)", zone = "Stranglethorn Vale", score = 12, q = 576, alt = true, name = "Darktide Cape", gen = true },
   { id = 281746, slot = "Back", lvl = 37, how = "Rare mob", src = "Kurmokk", zone = "Stranglethorn Vale", score = 8, bl = 42, alt = true, name = "Kurmokk's Pelt", gen = true },
   { id = 867, slot = "Hands", lvl = 37, how = "Dungeon", src = "Scarlet Abbot", zone = "Scarlet Monastery", score = 25, bl = 40, ah = true, also = { { how = "BoE", src = "Drops from Scarlet Abbot and others", zone = "Auction House · Scarlet Monastery" } }, name = "Gloves of Holy Might", gen = true },

@@ -9,9 +9,9 @@ Mob level: 1-2
 75-150
 Go to the small raptor camp just west of Northwatch Hold. Skin the level 16-17 ones until 80, from 80 you can skin the level 18 ones too. Stay here until 150, the last 10 points are green but the respawn is fast.
 Mob level: 16-18
-75-130 Loch Modan
+75-130 in Loch Modan
 Mob level: 16-17
-130-150 Wetlands
+130-150 in Wetlands
 Mob level: 25-27
 150-225
 150-160 In front of the cave
@@ -19,6 +19,8 @@ Mob level: 22-24
 160-225 Foothill Caverns
 Mob level: 30-32
 Mob level: 26-29
+Most of them are level 28-29 and you can skin those at 150. There are only a few Highperch Patriarchs, and you can skin the level 31 ones from 155.
+Mob level: 28-31
 225-250
 Mob level: 43-46
 Mob level: 43-47
