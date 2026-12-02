@@ -3343,6 +3343,12 @@ local SPECIAL = {
       if RG.SetAccent then RG.SetAccent("brass", true) end
       refreshAll()
     end },
+  moveMode = { kind = "action", name = "Move pop-ups and on-screen pieces", desc = "Closes this window and outlines every Waypath+ piece in green (the tracker, the arrow, alerts, the fishing HUD): drag each where you want it, then click Done at the top of the screen. Also: /wp move, or the game's Edit Mode.", button = "Place them",
+    run = function()
+      if InCombatLockdown and InCombatLockdown() then RG.Print("Not during a fight: try again once it's over.") return end
+      if frame then frame:Hide() end
+      if RG.MoveMode then RG.MoveMode(true) end
+    end },
   showErrors = { kind = "action", name = "Show Waypath+ errors", desc = function() return (RG.db.errors and #RG.db.errors or 0) .. " caught. Opens a window you can copy from." end, button = "Show",
     run = function() if RG.ShowErrors then RG.ShowErrors() end end },
   trackerReset = { kind = "action", name = "Move the tracker back", desc = "Puts the on-screen tracker back on the right side at its normal size.", button = "Move it back",
@@ -3369,7 +3375,7 @@ for _, sp in pairs(SPECIAL) do for _, k in ipairs(sp.keys or {}) do COVERED[k] =
 for _, k in ipairs(FISH_SWITCHES) do COVERED[k] = true end
 -- the categories, in order; "#..." is a heading, "@..." a control from SPECIAL, anything else an option's switch
 local SETTING_CATS = {
-  { "look", "Look", { "#Colours", "@accent", "#Sizes", "@arrowSize", "@trackerSize", "@trackerAlpha", "@textSize", "#Text", "@font", "@spacing", "@resetLook",
+  { "look", "Look", { "#Colours", "@accent", "#Sizes and places", "@arrowSize", "@trackerSize", "@trackerAlpha", "@textSize", "@moveMode", "#Text", "@font", "@spacing", "@resetLook",
     "#The add-on", "minimap", "sounds", "quietErrors", "@showErrors", "sharePrompt", "learnShare" } },
   { "tracker", "Tracker", { "#What it follows", "@routeStyle", "routeGuide", "smart", "smartStepOrder", "profQuests",
     "#What it shows", "tracker", "@objectives", "trackerItems", "trackerProfs", "fishTracker", "dungeonHelper",

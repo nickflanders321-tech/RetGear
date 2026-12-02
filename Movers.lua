@@ -1,7 +1,7 @@
 -- Waypath+ movers: our pop-up alerts can be placed wherever you like.
 --   Open the game's Edit Mode (or type /wp move) and each of our pop-ups and on-screen pieces shows a sample with a
 --   green outline and its name: drag it where you want it, right-click it to put it back. Leave Edit Mode (or /wp move
---   again) to finish. Windows that already drag by their title (the guide, the card album...) keep doing that.
+--   again, or the Done button on the bar at the top of the screen) to finish. Windows that already drag by their title (the guide, the card album...) keep doing that.
 --   Only our own frames are moved; Blizzard's Edit Mode is only watched (HookScript), never changed.
 local _, RG = ...
 
@@ -90,6 +90,42 @@ function RG.MoversOn() return on end
 local makers = {}
 function RG.RegisterMoverMaker(fn) makers[#makers + 1] = fn end
 
+-- While placing with /wp move: a bar at the top of the screen that says what to do, with Reset all and Done. (In the
+-- game's Edit Mode there's no bar: leaving Edit Mode is the way out.)
+local bar
+local function moveBar()
+  if bar then return bar end
+  bar = CreateFrame("Frame", "WaypathMoveBar", UIParent, "BackdropTemplate")
+  bar:SetFrameStrata("DIALOG"); bar:SetPoint("TOP", UIParent, "TOP", 0, -90); bar:SetHeight(40)
+  bar:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+  bar:SetBackdropColor(0.071, 0.051, 0.035, 0.96); bar:SetBackdropBorderColor(0.66, 0.52, 0.25, 1)
+  bar:EnableMouse(true)
+  bar.text = bar:CreateFontString(nil, "OVERLAY"); RG.Font(bar.text, "medium", 12); bar.text:SetPoint("LEFT", 14, 0)
+  bar.text:SetTextColor(0.949, 0.918, 0.847)
+  bar.text:SetText("|cffffd100Placing Waypath+|r   Drag the green boxes  \194\183  right-click one to put it back")
+  local function button(label, gold, fn, tip)
+    local b = CreateFrame("Button", nil, bar, "BackdropTemplate")
+    b:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+    if gold then b:SetBackdropColor(0.79, 0.65, 0.29, 1); b:SetBackdropBorderColor(0.94, 0.78, 0.37, 1)
+    else b:SetBackdropColor(0.227, 0.153, 0.086, 1); b:SetBackdropBorderColor(0.42, 0.32, 0.15, 1) end
+    b.t = b:CreateFontString(nil, "OVERLAY"); RG.Font(b.t, "semibold", 12); b.t:SetPoint("CENTER", 0, 0); b.t:SetText(label)
+    if gold then b.t:SetTextColor(0.102, 0.078, 0.031) else b.t:SetTextColor(0.918, 0.82, 0.623) end
+    b:SetSize(math.ceil(b.t:GetStringWidth() or 40) + 28, 26)
+    local hl = b:CreateTexture(nil, "HIGHLIGHT"); hl:SetPoint("TOPLEFT", 1, -1); hl:SetPoint("BOTTOMRIGHT", -1, 1); hl:SetColorTexture(1, 1, 1, 0.1)
+    b:SetScript("OnClick", fn)
+    b:SetScript("OnEnter", function(self) GameTooltip:SetOwner(self, "ANCHOR_BOTTOM"); GameTooltip:SetText(tip, 1, 1, 1, 1, true); GameTooltip:Show() end)
+    b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    return b
+  end
+  bar.done = button("Done", true, function() RG.MoveMode(false) end, "Stop placing: everything stays where you put it. Also: /wp move")
+  bar.done:SetPoint("RIGHT", -8, 0)
+  bar.reset = button("Reset all", false, function() if SlashCmdList.WAYPATH then SlashCmdList.WAYPATH("move reset") end end, "Put every Waypath+ piece back in its usual place. Also: /wp move reset")
+  bar.reset:SetPoint("RIGHT", bar.done, "LEFT", -8, 0)
+  bar:SetWidth(14 + math.ceil(bar.text:GetStringWidth() or 300) + 24 + bar.reset:GetWidth() + 8 + bar.done:GetWidth() + 8)
+  bar:Hide()
+  return bar
+end
+
 function RG.MoveMode(state)
   if state == nil then state = not on end
   if state == on then return end
@@ -97,9 +133,10 @@ function RG.MoveMode(state)
   if state then for _, fn in ipairs(makers) do pcall(fn) end end   -- (made first, while still hidden: then shown as samples)
   on = state
   for _, m in ipairs(movers) do if on then show(m) else hide(m) end end
+  if on and not RG.__editMode then moveBar():Show() elseif bar then bar:Hide() end
   if on and not RG.__moveHint then
     RG.__moveHint = true
-    RG.Print("Placing Waypath+ pop-ups: drag the green boxes, right-click one to put it back. " .. (RG.__editMode and "Close Edit Mode" or "Type /wp move again") .. " when you're done.")
+    RG.Print("Placing Waypath+ pop-ups: drag the green boxes, right-click one to put it back. " .. (RG.__editMode and "Close Edit Mode" or "Click Done at the top of the screen (or type /wp move again)") .. " when you're done.")
   end
 end
 

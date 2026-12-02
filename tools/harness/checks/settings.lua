@@ -137,6 +137,18 @@ return {
       T.ok(page(T):find("Swap to 2nd spec gear", 1, true), "the gear swap is under Gear")
       openSettings(T, "Look")
       T.ok(page(T):find("Reset the look", 1, true), "Reset the look is on Look")
+      -- placing things: from Settings, with a Done button to leave
+      local place = button(T, "t", "Place them")
+      T.ok(place, "Look offers to move the pop-ups and on-screen pieces")
+      if place then click(place); T.step(1) end
+      local bar = T.W.G.WaypathMoveBar
+      T.ok(RG.MoversOn() and not T.W.G.WaypathFrame:IsShown(), "it closes the window and starts placing")
+      T.ok(bar and bar:IsShown() and bar.done:IsShown(), "a bar with Done shows while placing")
+      if bar then click(bar.done); T.step(1) end
+      T.ok(not RG.MoversOn() and bar and not bar:IsShown(), "Done ends it and puts the bar away")
+      T.slash("/wp move"); T.ok(RG.MoversOn() and bar:IsShown(), "/wp move shows the bar too")
+      T.slash("/wp move"); T.ok(not RG.MoversOn() and not bar:IsShown(), "and /wp move again ends it")
+      openSettings(T, "Look")
       local f = T.W.G.WaypathFrame
       T.ok(not f.show:IsShown(), "no panel: what a setting does is under its name")
     end,
