@@ -590,9 +590,9 @@ function RG.PrepWaitText(plan)
 end
 
 -- Every dungeon by where you stand with it, for the tracker's dungeon menu:
--- { { key, title, fold (folded until you open it), rows = { { name, from, to, plan, left, right, key, mid, now } } }, ... }
--- (right: the words at the right end; key: the key you're missing, in a few words; mid: how many are in your log of
--- the ones you can get; now: how many have something to go and do right now)
+-- { { key, title, fold (folded until you open it), rows = { { name, from, to, plan, left, right, key, now } } }, ... }
+-- (right: the words at the right end, for a dungeon whose quests you're collecting how many are in your log of the
+-- ones you can get; key: the key you're missing, in a few words; now: how many have something to go and do right now)
 -- "collect": your level fits (or one of its quests is in your log) and there are quests still to get; "nokey": every
 -- quest you can get before the run is in your log, but you don't have the key that lets you in; "ready": the same, with
 -- nothing in the way; "above" / "below": your level is under its first / over its last and it has quests left; "done":
@@ -648,8 +648,7 @@ function RG.PrepMenuGroups()
             end
           end
         end
-        g, row.now, row.mid, row.key = "collect", now, pl.obtained .. "/" .. pl.can, keyNote
-        row.right = now > 0 and (now .. " to do now") or "waiting"
+        g, row.now, row.right, row.key = "collect", now, pl.obtained .. "/" .. pl.can, keyNote
       end
     end
     row.group, row.i = g, #by[g].rows + 1

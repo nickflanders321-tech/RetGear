@@ -1201,7 +1201,7 @@ function RG.RefreshTracker()
       left = "Selected Dungeon: |cffffffff" .. tostring(pl.name or "none") .. "|r"
       right = pl.total > 0 and (pl.obtained .. "/" .. (pl.can or pl.total)) or nil
       click = function(self) if RG.TrackerDungeonMenu then RG.TrackerDungeonMenu(self) end end
-      tip = GOLD .. "Preobtain Dungeon Quests|r: every quest for the dungeon you pick, and the quests that lead to them, before you run it. The dungeon's own quests are picked up and kept for the run.\n\n" .. GOLD .. "Click:|r pick a dungeon"
+      tip = GOLD .. "Dungeon Quest Prep|r: every quest for the dungeon you pick, and the quests that lead to them, before you run it. The dungeon's own quests are picked up and kept for the run.\n\n" .. GOLD .. "Click:|r pick a dungeon"
       drop = true
     elseif view == "raid" then
       local pl = RG.AttunementPlan and RG.AttunementPlan() or { total = 0, doneN = 0 }
@@ -1346,7 +1346,7 @@ function RG.RefreshTracker()
     y = gap(y)
   end
   -- the ordered guide never sends you into a dungeon: it recommends the ones for your level here (Smart.lua,
-  -- RG.RecommendedDungeons). A click switches the tracker to Preobtain Dungeon Quests for that dungeon.
+  -- RG.RecommendedDungeons). A click switches the tracker to Dungeon Quest Prep for that dungeon.
   local function recommendedDungeons()
     local rec = RG.RecommendedDungeons and RG.RecommendedDungeons()
     if not rec or (#rec.list == 0 and #rec.skipped == 0) then return end
@@ -1363,7 +1363,7 @@ function RG.RefreshTracker()
         tip = "|cffffffff" .. name .. "|r  (dungeon, levels " .. e.from .. "-" .. e.to .. ")\n" ..
           GREY .. e.left .. " of its quests left for you: " .. e.have .. " in your log, " .. e.pickup .. " to pick up now.\n" ..
           (lvl >= go and "You're the level to run it." or ("Worth running from level " .. go .. ": collect its quests on the way.")) .. "|r\n\n" ..
-          GOLD .. "Click:|r collect its quests before the run (Preobtain Dungeon Quests)\n" .. GOLD .. "Right-click:|r skip it (not running it)",
+          GOLD .. "Click:|r collect its quests before the run (Dungeon Quest Prep)\n" .. GOLD .. "Right-click:|r skip it (not running it)",
         onClick = function() if RG.SetPrepDungeon then RG.SetPrepDungeon(name, true) end end,
         onRightClick = function() RG.SkipDungeon(name) end })
     end
@@ -2277,20 +2277,12 @@ local DOT = "|TInterface\\AddOns\\Waypath\\Media\\Disc:10:10:0:0|t  "
 local RING = "|TInterface\\AddOns\\Waypath\\Media\\Ring:10:10:0:0|t  "
 function RG.TrackerModeMenu(anchor)
   local view = RG.TrackerView()
-  local function pick(v, name, about)
+  local function pick(v)
     local on = view == v
-    return { (on and DOT or RING) .. (on and GOLD or "|cffffffff") .. name .. "|r" .. GREY .. "   " .. about .. "|r", function() RG.SetTrackerView(v) end }
+    return { (on and DOT or RING) .. (on and GOLD or "|cffffffff") .. RG.ModeName(v) .. "|r", function() RG.SetTrackerView(v) end }
   end
-  RG.ShowMenu({
-    { "Leveling", head = true },
-    pick("guide", "Ordered guide", "the route, zone by zone"),
-    pick("zone", "Zone quests", "one zone's route: yours, or pick one"),
-    pick("log", "My quest log", "only the quests you have"),
-    { "Other", head = true },
-    pick("prof", "Professions", "your plans, step by step"),
-    pick("dungeon", "Preobtain Dungeon Quests", "a dungeon's quests and their chains"),
-    pick("raid", "Raid prep", "Onyxia's Lair attunement"),
-  }, nil, anchor)
+  -- (the names only: what each one is, is in the tooltip of the line under the header once it's picked)
+  RG.ShowMenu({ pick("guide"), pick("zone"), pick("log"), pick("prof"), pick("dungeon"), pick("raid") }, nil, anchor)
 end
 
 -- zone quests: the zone you're in, or one of the route's zones near your level (picked until you log out)
@@ -2298,8 +2290,7 @@ function RG.TrackerZoneMenu(anchor)
   local lvl = UnitLevel and UnitLevel("player") or 1
   local zn, picked = RG.FollowZone()
   local here = RG.ZoneName() or ""
-  local e = { { "Zone quests: which zone?", head = true },
-    { (not picked and DOT or RING) .. (not picked and GOLD or "|cffffffff") .. "The zone I'm in|r" .. GREY .. (here ~= "" and ("   " .. here .. " now") or "") .. "|r", function() RG.SetZonePick(nil) end } }
+  local e = { { (not picked and DOT or RING) .. (not picked and GOLD or "|cffffffff") .. "The zone I'm in|r" .. GREY .. (here ~= "" and ("   " .. here) or "") .. "|r", function() RG.SetZonePick(nil) end } }
   local byZone, list = {}, {}
   for _, r in ipairs(RG.ROUTE or {}) do
     if r.kind == "zone" and r.to >= lvl - 6 and r.from <= lvl + 6 then
@@ -2316,12 +2307,13 @@ function RG.TrackerZoneMenu(anchor)
   for i, z in ipairs(list) do
     if i > 18 then break end
     local b = math.floor(z.from / 10) * 10
-    if b ~= band then band = b; e[#e + 1] = { "Levels " .. b .. "-" .. (b + 10), head = true } end
+    if b ~= band then band = b; e[#e + 1] = { "Levels " .. b .. "-" .. (b + 10), head = true, gap = true } end
     local on = picked and zn == z.zone
     local pct = z.total > 0 and math.floor(z.done / z.total * 100 + 0.5) or nil
     e[#e + 1] = { (on and DOT or RING) .. (on and GOLD or (pct == 100 and GREY or "|cffffffff")) .. z.zone .. "|r" .. GREY .. "  " .. z.from .. "-" .. z.to ..
-      (pct and (pct == 100 and "   done" or ("   " .. pct .. "%")) or "") .. (z.zone == here and "   (here)" or "") .. "|r",
-      function() RG.SetZonePick(z.zone) end }
+      (z.zone == here and "   here" or "") .. "|r",
+      function() RG.SetZonePick(z.zone) end,
+      right = pct and (GREY .. (pct == 100 and "done" or (pct .. "%")) .. "|r") or nil }
   end
   RG.ShowMenu(e, nil, anchor)
 end
@@ -2371,8 +2363,8 @@ function RG.TrackerDungeonMenu(anchor)
           local skipped = RG.DungeonSkipped and RG.DungeonSkipped(d.name)
           e[#e + 1] = { (on and DOT or RING) .. (on and GOLD or (g.key == "done" and GREY or "|cffffffff")) .. d.name .. "|r" .. GREY .. range .. (d.key and ("   " .. d.key) or "") .. (skipped and "   skipped" or "") .. "|r",
             function() if skipped then RG.SkipDungeon(d.name, true) end; RG.SetPrepDungeon(d.name) end,
-            right = d.right and (((g.key == "collect" and (d.now or 0) > 0 and GOLD) or (g.key == "ready" and GREEN) or GREY) .. d.right .. "|r") or nil,
-            mid = d.mid and ((on and GOLD or "|cffffffff") .. d.mid .. "|r") or nil }
+            right = d.right and (((g.key == "collect" and (d.now or 0) > 0 and "|cffffffff") or (g.key == "ready" and GREEN) or GREY) .. d.right .. "|r") or nil,
+            now = d.now }
         end
       end
     end

@@ -74,7 +74,7 @@ return {
         for _, e in ipairs(shown or {}) do
           local text = clean(e[1])
           if e.fold then group = text end
-          rows[#rows + 1] = { text = text, group = not e.fold and group or nil, head = e.fold, e = e, right = clean(e.right or ""), note = clean(e.note or ""), mid = clean(e.mid or "") }
+          rows[#rows + 1] = { text = text, group = not e.fold and group or nil, head = e.fold, e = e, right = clean(e.right or ""), note = clean(e.note or ""), now = e.now }
         end
         return rows
       end
@@ -91,15 +91,15 @@ return {
       T.ok(scholo and scholo.text:find("key 0/8", 1, true), "its line has the key it's missing, in a few words (" .. tostring(scholo and scholo.text) .. ")")
       T.ok(scholo and scholo.note == "" and not scholo.text:find("Needs", 1, true), "on one line, without the dungeon some of its quests wait for")
       T.ok(scholo and not scholo.text:find("%d%d%-%d%d"), "and without a level range: your level fits")
-      T.ok(scholo and scholo.mid:find("^0/%d"), "with how many are in the log (" .. tostring(scholo and scholo.mid) .. ")")
-      T.ok(scholo and scholo.right:find("^%d+ to do now$"), "and how many have something to do now (" .. tostring(scholo and scholo.right) .. ")")
+      T.ok(scholo and scholo.right:find("^0/%d+$"), "with how many are in the log at the right, and nothing else (" .. tostring(scholo and scholo.right) .. ")")
+      T.ok(scholo and scholo.e.mid == nil, "no second column: the menu stays narrow")
       -- the ones with something to do now come first, the furthest along before the rest; all waiting: last
       local last, lastPct, order = true, 2, true
       for _, r in ipairs(m) do
         if r.group == "Quests to collect" then
-          local now = r.right ~= "waiting"
+          local now = (r.now or 0) > 0
           if now and not last then order = false end
-          local a, b = r.mid:match("^(%d+)/(%d+)$")
+          local a, b = r.right:match("^(%d+)/(%d+)$")
           local pct = a and tonumber(b) > 0 and tonumber(a) / tonumber(b) or 0
           if now ~= last then lastPct = 2 end
           if pct > lastPct then order = false end
@@ -119,7 +119,7 @@ return {
       local first
       for _, r in ipairs(m) do if r.group == "Quests to collect" then first = r break end end
       T.ok(first and first.text:find("Lower Blackrock Spire", 1, true), "a dungeon with a quest in the log leads the group (" .. tostring(first and first.text) .. ")")
-      T.ok(first and first.mid:find("^1/"), "counted (" .. tostring(first and first.mid) .. ")")
+      T.ok(first and first.right:find("^1/"), "counted (" .. tostring(first and first.right) .. ")")
       local below = find(m, "Below your level, quests left", true)
       T.ok(below, "the outlevelled dungeons with quests left have their own group")
       T.ok(below and below.right:find("+", 1, true), "folded: its header has a +")
