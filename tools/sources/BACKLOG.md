@@ -7,6 +7,15 @@ cross-check warnings, or from players' bug reports). Keep entries short and conc
 
 ## To do
 
+- Zone quests doesn't offer a quest you're standing at (2026-12-02, the user's report, level 59 Orc Mage in Mount
+  Hyjal): Marn Euhorn (68.3, 46.7) offered Rootwork (92016) in his quest window, but the tracker in Zone quests had
+  no step to pick it up: its first step was "Pick up Highfeather Helper" 626 yd away, and the six steps shown had no
+  Marn Euhorn line. The quest is in the route: Routes/Generated.lua's step "Marn Euhorn (levels 59-60): Cleansing
+  Winds, Power Wash, Rootwork, Arch Absolution" (92017, 96301, 92016, 96302), and Rootwork needs Cleansing Winds
+  (ps = 92017), so the user had met that. Not looked into yet. To check: is that step among the "+15 more steps" and
+  only ordered late (the step's level, or the smart step order not counting "you're standing at its giver"), or is it
+  held back; and whether a quest whose giver you're talking to should always get a pick-up line. Reproduce with
+  `--play-zone "Mount Hyjal" --race Orc --class MAGE --level 59` before changing anything.
 - Trips back (2026-11-27): the bot lists every time it comes back to a quest giver for a quest it could have taken on
   the visit before (`--play`, "Trips back"). Steps of up to 14 quests (was 8) took a Human Mage's run to 60 from 87 to 83 and
   an Orc Warrior's from 89 to 76, with more quests done. Tried and dropped: taking quests up to 5 levels above you at a stop
