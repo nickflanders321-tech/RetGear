@@ -4848,7 +4848,7 @@ RG.QDATA = {
 [93464]={e={1443,38.9,27.2,"Azore Aldamort",11863},s={1435,26.0,31.4,"Magtoor",1776},n="The Visiting Mage",r=30,l=38,ps={1389},nx=93465},
 [93465]={e={1443,38.9,27.2,"Azore Aldamort",11863},s={1443,38.9,27.2,"Azore Aldamort",11863},n="Notes on Draenethyst",r=30,l=40,ps={93464},nx=93678,o={{"i","Gimashi's Findings",{"Gimashi"},{{1443,80.1,76.4,1}},{255003},258774}}},
 [93510]={e={1433,30.4,57.0,"Weathered Anchor"},eo=654126,s={2482,8.8,46.5,"Veteran of the Third War",255038},n="Wake Memories",r=54,l=58,ps={96550},o={{"e","Tobin's spot on Lake Everstill visited",{},{{1433,30.1,57.6,0}}}}},
-[93521]={e={2482,68.8,50.6,"Tiala Whitemane",40833},n="Challenger of the Gods",r=57,l=60,si={"o","Bookshelf",{},{{2482,76.9,35.4,0}},1,{},710894}},
+[93521]={e={2482,68.8,50.6,"Tiala Whitemane",40833},n="Challenger of the Gods",r=57,l=60,uk="the Bookshelf in Tiala's Summit house doesn't offer it yet; what opens it isn't known",si={"o","Bookshelf",{},{{2482,76.9,35.4,0}},1,{},710894}},
 [93546]={e={2652,42.0,79.0,"Vindael",254717},s={2652,42.0,79.0,"Vindael",254717},n="Spectral Iron Ore",r=35,l=42,ps={93450},nx=96060,o={{"i","Spectral Iron Ore",{},{{2652,53.4,47.7,0},{2652,72.3,67.7,0},{2652,37.1,89.9,0},{2652,32.7,58.9,0},{2652,51.8,82.2,0},{2652,44.5,65.3,0}},{},259226}}},
 [93547]={e={2482,68.8,50.6,"Tiala Whitemane",40833},s={2482,68.8,50.6,"Tiala Whitemane",40833},n="A Thorny Solution",r=57,l=60,ps={93407}},
 [93551]={e={2482,27.5,50.9,"Veteran of the Third War",265375},s={1433,30.5,57.0,"Veteran of the Third War",255305},n="Praise",r=54,l=58,o={{"e","Veteran of the Third War met in Mount Hyjal",{},{{2482,27.5,51.0,0}}}}},
