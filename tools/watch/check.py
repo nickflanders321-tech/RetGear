@@ -86,6 +86,7 @@ if tree and tree != state.get('questiedb_forever_tree'):
     out['new_tree'] = tree
     print('QuestieDB Forever data changed: %s -> %s' % (state.get('questiedb_forever_tree'), tree), file=sys.stderr)
     state['questiedb_forever_tree'] = tree
+    state.pop('questiedb_failed_tree', None)  # a new tree: an old failure no longer applies (watch.yml sets it again if this one fails)
 
 # --- 2b. the game client's own tables (data/wago, from .github/workflows/fetch-wago.yml) -----------------------
 # New raids, bosses, encounters, loading screens and item icons arrive there with a patch: a new export rebuilds too.
