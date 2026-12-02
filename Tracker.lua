@@ -281,11 +281,6 @@ local function currentEntry()
     end
     return best or done
   end
-  -- solo: a dungeon you're ready for comes first, as a "find a group, or skip" step (Smart.lua, RG.DungeonDue)
-  if RG.DungeonDue then
-    local ok, due = pcall(RG.DungeonDue)
-    if ok and due then return due end
-  end
   if RG.SmartEntry then
     local ok, pick = pcall(RG.SmartEntry)
     if ok and pick then return pick end
@@ -421,7 +416,7 @@ function RG.StepQuestLines(entry, i, myQuests)
       if not done and not q and RG.QuestIsGrey and RG.QuestIsGrey(d.l) and not (RG.GreyButNeeded and RG.GreyButNeeded(id, isDone)) then done = true end
       if not done and not q then why, never = RG.QuestBlocked(id, d, isDone) end
       if never then done = true end   -- the other branch, a later step, or not for you: nothing to do here
-      -- a dungeon quest while they're left out (one in your log, finished, can still be handed in)
+      -- a dungeon quest: the guide and zone quests leave them out (one in your log, finished, can still be handed in)
       if not done and not (q and q.complete) and RG.DungeonQuestHidden and RG.DungeonQuestHidden(id) then done = true end
       total = total + 1
       if done then doneN = doneN + 1
@@ -578,38 +573,70 @@ function RG.ShowMenu(entries, title, anchor)
   end
   for _, b in ipairs(menuFrame.btns) do b:Hide() end
   local y, wMax = 8, 150
-  local function row(i, text, fn, head)
+  -- e: the entry, for its extras (right: text on the right; note: a second, smaller line; gap: space above it;
+  -- fold: a heading you can click)
+  local function row(i, text, fn, head, e)
     local b = menuFrame.btns[i]
     if not b then
       b = CreateFrame("Button", nil, menuFrame)
       b:SetHeight(20)
       b.t = b:CreateFontString(nil, "OVERLAY"); b.t:SetPoint("LEFT", 10, 0); b.t:SetJustifyH("LEFT")
+      b.r = b:CreateFontString(nil, "OVERLAY"); b.r:SetPoint("TOPRIGHT", -10, -5); b.r:SetJustifyH("RIGHT")
+      b.n = b:CreateFontString(nil, "OVERLAY"); b.n:SetPoint("TOPLEFT", 27, -19); b.n:SetJustifyH("LEFT")
       b.hl = b:CreateTexture(nil, "HIGHLIGHT"); b.hl:SetAllPoints(); b.hl:SetColorTexture(1, 0.82, 0, 0.1)
       b.t:SetTextColor(P.ink[1], P.ink[2], P.ink[3])
       b:RegisterForClicks("LeftButtonUp")
       b:SetScript("OnClick", function(self) menuFrame:Hide(); if self.fn then pcall(self.fn) end end)
       menuFrame.btns[i] = b
     end
-    if RG.Font then RG.Font(b.t, head and "regular" or "medium", head and 11 or 12) else b.t:SetFont("Fonts\\ARIALN.TTF", 12, "") end
-    b.t:SetText(text); b.fn = not head and fn or nil
-    b.hl:SetShown(not head)
+    local right, note, fold = e and e.right, e and e.note, e and e.fold
+    local small = head and not fold
+    if RG.Font then
+      RG.Font(b.t, small and "regular" or "medium", small and 11 or 12); RG.Font(b.r, "regular", 11); RG.Font(b.n, "regular", 11)
+    else
+      b.t:SetFont("Fonts\\ARIALN.TTF", 12, ""); b.r:SetFont("Fonts\\ARIALN.TTF", 11, ""); b.n:SetFont("Fonts\\ARIALN.TTF", 11, "")
+    end
+    b.t:SetText(text); b.fn = (not head or fold) and fn or nil
+    b.r:SetText(right or ""); b.n:SetText(note or "")
+    b.t:ClearAllPoints()
+    if note then b.t:SetPoint("TOPLEFT", 10, -4) else b.t:SetPoint("LEFT", 10, 0) end
+    b.hl:SetShown(not head or b.fn ~= nil)
+    local h = note and 34 or 20
+    if e and e.gap then y = y + 6 end
+    b:SetHeight(h)
     b:ClearAllPoints(); b:SetPoint("TOPLEFT", 4, -y); b:SetPoint("TOPRIGHT", -4, -y)
     b:Show()
-    wMax = math.max(wMax, (b.t:GetStringWidth() or 100) + 28)
-    y = y + 20
+    wMax = math.max(wMax, (b.t:GetStringWidth() or 100) + 28 + (right and ((b.r:GetStringWidth() or 30) + 16) or 0),
+      note and ((b.n:GetStringWidth() or 100) + 45) or 0)
+    y = y + h
   end
   local i = 0
   if title then i = i + 1; row(i, GREY .. title .. "|r", nil, true) end
-  -- (an entry { text, fn }; { text, head = true } is a heading, { text, off = true } a greyed-out line)
+  -- (an entry { text, fn }; { text, head = true } is a heading, { text, off = true } a greyed-out line,
+  -- { text, fn, fold = true } a heading you can click, in its own colours)
   for _, e in ipairs(entries) do
     i = i + 1
-    if e.head then row(i, GREY .. e[1] .. "|r", nil, true)
-    elseif e.off then row(i, "|cff6a6a6a" .. e[1] .. "|r", nil, true)
-    else row(i, e[1], e[2]) end
+    if e.fold then row(i, e[1], e[2], true, e)
+    elseif e.head then row(i, GREY .. e[1] .. "|r", nil, true, e)
+    elseif e.off then row(i, "|cff6a6a6a" .. e[1] .. "|r", nil, true, e)
+    else row(i, e[1], e[2], nil, e) end
   end
   menuFrame:SetSize(wMax, y + 8)
+  -- (one taller than the screen is drawn smaller, so its last lines can still be reached)
+  local sw, sh = UIParent:GetWidth(), UIParent:GetHeight()
+  local fit = (type(sh) == "number" and sh > 100 and y + 8 > sh - 16) and (sh - 16) / (y + 8) or 1
+  menuFrame:SetScale(fit)
   if anchor and anchor.GetBottom then
-    menuFrame:ClearAllPoints(); menuFrame:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -2)
+    menuFrame:ClearAllPoints()
+    -- (a wide one under something near the right edge of the screen hangs from its right corner, not off the screen)
+    local left = anchor.GetLeft and anchor:GetLeft()
+    local as, us = anchor.GetEffectiveScale and anchor:GetEffectiveScale(), UIParent:GetEffectiveScale()
+    if type(left) == "number" and type(as) == "number" and type(us) == "number" and us > 0 and type(sw) == "number"
+        and left * as / us + wMax * fit > sw then
+      menuFrame:SetPoint("TOPRIGHT", anchor, "BOTTOMRIGHT", 0, -2)
+    else
+      menuFrame:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -2)
+    end
     menuCatcher:Show(); menuFrame:Show()
     return
   end
@@ -617,7 +644,7 @@ function RG.ShowMenu(entries, title, anchor)
   local s = UIParent:GetEffectiveScale()
   if type(s) ~= "number" or s <= 0 then s = 1 end
   if type(cx) ~= "number" or type(cy) ~= "number" then cx, cy = 600, 600 end
-  menuFrame:ClearAllPoints(); menuFrame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", cx / s - 6, cy / s + 6)
+  menuFrame:ClearAllPoints(); menuFrame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", cx / s / fit - 6, cy / s / fit + 6)
   menuCatcher:Show(); menuFrame:Show()
 end
 
@@ -755,7 +782,7 @@ local function build()
   mb:SetScript("OnClick", function(self) if RG.TrackerModeMenu then RG.TrackerModeMenu(self) end end)
   mb:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_LEFT"); GameTooltip:SetText("What the tracker follows", P.gold[1], P.gold[2], P.gold[3])
-    GameTooltip:AddLine("Click: the ordered guide, one zone's quests, your quest log or your professions, and whether dungeon quests show.", 1, 1, 1, true)
+    GameTooltip:AddLine("Click: the ordered guide, one zone's quests, your quest log, your professions, a dungeon's quests or raid prep.", 1, 1, 1, true)
     GameTooltip:AddLine(RG.Opt("trackerLocked") and "Locked (unlock in Settings)" or "Drag to move the tracker", 0.8, 0.8, 0.8)
     GameTooltip:AddLine("Mouse wheel: scroll the list  ·  Ctrl / Shift / Alt + wheel: size, width, see-through", 0.8, 0.8, 0.8, true)
     GameTooltip:Show()
@@ -859,7 +886,7 @@ end
 
 -- The dungeon quests list (view "dungeon") comes in groups (RG.PrepList's), each under a line with its name. A group
 -- folds with a click on that line, for this session only: they're all open again at every login and /reload.
-local PREP_GROUP = { now = "To do now", wait = "Needs an earlier quest", level = "Needs a level",
+local PREP_GROUP = { now = "To do now", key = "For the key", other = "Needs another dungeon first", wait = "Needs an earlier quest", level = "Needs a level",
   have = "In your log, kept for the run", inside = "Picked up in the run", after = "After the run" }
 local prepFold = {}
 -- Sections fold with a click on their header (remembered between sessions).
@@ -1290,44 +1317,54 @@ function RG.RefreshTracker()
   -- its quests; then what comes after (the guide: the next zones and dungeons; zone quests: where to go when it's done)
   local function oneLine(t) return (plain(t or ""):gsub("%s+", " "):gsub("^ ", "")) end
   local function comingUp(r)
-    local rows = {}
-    for _, o in ipairs(nextZones(r, 3)) do rows[#rows + 1] = { r = o.r, why = o.why } end
-    local off, left = not RG.DungeonQuestsOn(), 0
-    for _, d in ipairs(RG.ROUTE or {}) do
-      local dq = d.kind == "dungeon" and RG.DUNGEON_QUESTS and RG.DUNGEON_QUESTS[d.zone]
-      if dq and lvl >= (dq.prep or d.from) and lvl <= d.to and not RG.DungeonQuestsDone(dq) then
-        if off then left = left + 1 elseif #rows < 5 then rows[#rows + 1] = { r = d, dq = dq } end
-      end
-    end
-    if #rows == 0 and left == 0 then return end
+    local rows = nextZones(r, 3)
+    if #rows == 0 then return end
     local isFolded
     n = n + 1; y, isFolded = section(n, y, "Coming up", "next")
     if isFolded then y = gap(y) return end
     for _, row in ipairs(rows) do
       local z = row.r.zone
       n = n + 1
-      if row.dq then
-        local missing = 0
-        for _, q in ipairs(row.dq.quests or {}) do
-          local st = RG.QuestState and RG.QuestState((q[1]:gsub("%s*%(.-%)$", "")))
-          if not st and (not q.id or RG.QuestPrereqsMet(q.id)) then missing = missing + 1 end
-        end
-        y = item(n, y, "|cffffffff" .. z .. "|r  |cffb9a8ffdungeon|r", { single = true, indent = 8,
-          right = GREY .. row.r.from .. "-" .. row.r.to .. "|r",
-          tip = "|cffffffff" .. z .. "|r  (dungeon, levels " .. row.r.from .. "-" .. row.r.to .. ")\n" .. GREY .. (missing > 0 and (missing .. " of its quests still to pick up.") or "All its quests are in your log.") .. "|r" ..
-            "\n" .. GREY .. "Leave dungeon quests out: the menu at the top of the tracker, or Settings > Tracker.|r\n\n" .. GOLD .. "Click:|r the Route tab",
-          onClick = function() if RG.ShowTab then RG.ShowTab("route") end end })
-      else
-        y = item(n, y, "|cffffffff" .. z .. "|r", { single = true, indent = 8, right = GREY .. row.r.from .. "-" .. row.r.to .. "|r",
-          tip = "|cffffffff" .. z .. "|r\n" .. GREY .. tostring(row.why or "") .. "|r\n\n" .. GOLD .. "Click:|r how to get there",
-          onClick = function() local t = RG.TravelSummary and RG.TravelSummary(z); RG.Print(z .. ": " .. (t or "see the Route tab for the way there.")) end })
-      end
+      y = item(n, y, "|cffffffff" .. z .. "|r", { single = true, indent = 8, right = GREY .. row.r.from .. "-" .. row.r.to .. "|r",
+        tip = "|cffffffff" .. z .. "|r\n" .. GREY .. tostring(row.why or "") .. "|r\n\n" .. GOLD .. "Click:|r how to get there",
+        onClick = function() local t = RG.TravelSummary and RG.TravelSummary(z); RG.Print(z .. ": " .. (t or "see the Route tab for the way there.")) end })
     end
-    if left > 0 then
+    y = gap(y)
+  end
+  -- the ordered guide never sends you into a dungeon: it recommends the ones for your level here (Smart.lua,
+  -- RG.RecommendedDungeons). A click switches the tracker to Preobtain Dungeon Quests for that dungeon.
+  local function recommendedDungeons()
+    local rec = RG.RecommendedDungeons and RG.RecommendedDungeons()
+    if not rec or (#rec.list == 0 and #rec.skipped == 0) then return end
+    local isFolded
+    n = n + 1; y, isFolded = section(n, y, "Recommended dungeons", "recdungeons")
+    if isFolded then y = gap(y) return end
+    local SHOW = 4
+    for i, e in ipairs(rec.list) do
+      if i > SHOW then break end
+      local name, go = e.name, e.dq.go or e.from
       n = n + 1
-      y = item(n, y, GREY .. left .. " dungeon" .. (left == 1 and "" or "s") .. " left out  ·  show|r", { single = true, indent = 8,
-        tip = "You've left dungeon quests out (the menu at the top of the tracker, or Settings > Tracker).\n\n" .. GOLD .. "Click:|r show them again",
-        onClick = function() RG.db.dungeonQuests = true; if RG.RouteChanged then RG.RouteChanged() end end })
+      y = item(n, y, "|cffffffff" .. name .. "|r" .. GREY .. "  ·  " .. e.left .. " quest" .. (e.left == 1 and "" or "s") .. "|r", { single = true, indent = 8,
+        right = GREY .. e.from .. "-" .. e.to .. "|r",
+        tip = "|cffffffff" .. name .. "|r  (dungeon, levels " .. e.from .. "-" .. e.to .. ")\n" ..
+          GREY .. e.left .. " of its quests left for you: " .. e.have .. " in your log, " .. e.pickup .. " to pick up now.\n" ..
+          (lvl >= go and "You're the level to run it." or ("Worth running from level " .. go .. ": collect its quests on the way.")) .. "|r\n\n" ..
+          GOLD .. "Click:|r collect its quests before the run (Preobtain Dungeon Quests)\n" .. GOLD .. "Right-click:|r skip it (not running it)",
+        onClick = function() if RG.SetPrepDungeon then RG.SetPrepDungeon(name, true) end end,
+        onRightClick = function() RG.SkipDungeon(name) end })
+    end
+    if #rec.list > SHOW then
+      n = n + 1
+      y = item(n, y, GREY .. "+" .. (#rec.list - SHOW) .. " more in Dungeon quests|r", { single = true, indent = 8,
+        tip = "Every dungeon, with its quests, bosses and loot.\n\n" .. GOLD .. "Click:|r Journey > Dungeon quests",
+        onClick = function() if RG.ShowTab then RG.ShowTab("dungeons") end end })
+    end
+    if #rec.skipped > 0 then
+      local names = rec.skipped
+      n = n + 1
+      y = item(n, y, GREY .. #names .. " skipped  ·  show|r", { single = true, indent = 8,
+        tip = "You skipped " .. table.concat(names, ", ") .. ".\n\n" .. GOLD .. "Click:|r recommend " .. (#names == 1 and "it" or "them") .. " again",
+        onClick = function() for _, nm in ipairs(names) do RG.SkipDungeon(nm, true) end end })
     end
     y = gap(y)
   end
@@ -1373,19 +1410,6 @@ function RG.RefreshTracker()
         y = item(n, y, GREY .. "Also good: " .. table.concat(names, ", ") .. "|r", { single = true, indent = 2,
           tip = GOLD .. "Smart zone order|r picks the zone that suits your level, where you are and your quest log.\n\n" .. (function() local t = {} for _, o in ipairs(alts) do t[#t + 1] = "|cffffffff" .. o.r.zone .. "|r: " .. o.why end return table.concat(t, "\n") end)() .. "\n\n" .. GOLD .. "Settings > Tracker|r turns it off." })
       end
-    end
-    -- a dungeon: find a group for it (a ready-made LFG post), or skip it and go back to questing
-    if view == "guide" and r.kind == "dungeon" then
-      local dname = r.zone
-      n = n + 1
-      y = item(n, y, GOLD .. "Find a group for " .. dname .. "|r", { single = true, indent = 2, right = GOLD .. "post LFG|r",
-        tip = GOLD .. dname .. "|r (levels " .. r.from .. "-" .. r.to .. ") is next: collect its quests below, then queue up with a group.\n\n" ..
-          GOLD .. "Click:|r post in LookingForGroup: " .. (RG.LFGMessage and RG.LFGMessage(dname) or dname),
-        onClick = function() if RG.PostLFG then RG.PostLFG(dname) end end })
-      n = n + 1
-      y = item(n, y, GREY .. "Skip " .. dname .. "|r", { single = true, indent = 2,
-        tip = "Not running " .. dname .. "? Skip it: the guide goes back to questing and won't send you there again. (Preobtain Dungeon Quests still lists it.)\n\n" .. GOLD .. "Click:|r skip it",
-        onClick = function() RG.SkipDungeon(dname) end })
     end
     -- a flight master you haven't learned yet, close by: grab it while you're here
     if RG.NearbyFlight then
@@ -1619,7 +1643,7 @@ function RG.RefreshTracker()
         onClick = function() RG.UndoTick() end })
     end
     y = gap(y)
-    if view == "guide" then comingUp(r) end
+    if view == "guide" then recommendedDungeons(); comingUp(r) end
   end
   if view == "guide" or view == "zone" then routeSection() end
   if view == "log" and #quests > 0 then
@@ -1648,10 +1672,8 @@ function RG.RefreshTracker()
         for id in pairs(hiddenQ) do if not inLog[id] then hiddenQ[id] = nil end end
         if next(hiddenQ) == nil then RG.db.trackerHidden = nil; hiddenQ = nil end
       end
-      local dunN = 0
       for _, q in ipairs(quests) do
-        if hiddenQ and hiddenQ[q.id] then hiddenN = hiddenN + 1
-        elseif not q.complete and RG.DungeonQuestHidden and RG.DungeonQuestHidden(q.id, q.zone) then dunN = dunN + 1 else
+        if hiddenQ and hiddenQ[q.id] then hiddenN = hiddenN + 1 else
         local z = q.zone or "Other"
         local g = byZone[z]
         if not g then g = { zone = z, list = {}, here = (z == here) }; byZone[z] = g; groups[#groups + 1] = g end
@@ -1803,11 +1825,6 @@ function RG.RefreshTracker()
       if hiddenN > 0 then
         n = n + 1; y = item(n, y, GREY .. hiddenN .. " hidden|r", { single = true, indent = 12, tip = "You hid " .. hiddenN .. " quest" .. (hiddenN == 1 and "" or "s") .. " from the tracker.\n\n" .. GOLD .. "Click:|r show them again",
           onClick = function() RG.db.trackerHidden = nil; RG.RefreshTracker() end })
-      end
-      if dunN > 0 then
-        n = n + 1; y = item(n, y, GREY .. dunN .. " dungeon quest" .. (dunN == 1 and "" or "s") .. " hidden  ·  show|r", { single = true, indent = 12,
-          tip = "Quests you can only finish inside a dungeon are left out (the menu at the top of the tracker, or Settings > Tracker).\n\n" .. GOLD .. "Click:|r show them again",
-          onClick = function() RG.db.dungeonQuests = true; if RG.RouteChanged then RG.RouteChanged() end end })
       end
       if hidden > 0 then
         n = n + 1; y = item(n, y, GREY .. "+" .. hidden .. " more in your quest log|r", { single = true, indent = 12, onClick = function() if ToggleQuestLog then ToggleQuestLog() end end })
@@ -1966,6 +1983,13 @@ function RG.RefreshTracker()
     local rows, skipped = RG.PrepList(pl, stops, work)
     local nowN = 0
     for _, r in ipairs(rows) do if r.g == "now" then nowN = nowN + 1 end end
+    if RG.db.prepBack then
+      n = n + 1
+      y = item(n, y, GOLD .. "<  Back to the ordered guide|r", { single = true, indent = 2,
+        tip = "You came here from the guide's recommended dungeons.\n\n" .. GOLD .. "Click:|r go back to the ordered guide",
+        onClick = function() RG.SetTrackerView("guide") end })
+      y = gap(y)
+    end
     local isFolded
     n = n + 1; y, isFolded = section(n, y, "Quests · " .. tostring(pl.name or "no dungeon"), "prepquests",
       pl.total > 0 and (GREY .. (nowN > 0 and (nowN .. " to do now") or (pl.obtained .. "/" .. pl.can .. " in your log")) .. "|r") or nil)
@@ -1975,16 +1999,39 @@ function RG.RefreshTracker()
       elseif nowN == 0 then
         n = n + 1
         y = item(n, y, pl.ready and (GREEN .. "Ready for " .. pl.name .. ": every quest you can get before the run is in your log.|r")
-          or (GREY .. "Nothing to go and do right now: " .. pl.waiting .. " wait for a level or an earlier quest.|r"), { indent = 2 })
+          or (GREY .. "Nothing to go and do right now. " .. RG.PrepWaitText(pl):gsub("^Nothing to go and do right now%.$", "") .. "|r"), { indent = 2 })
+      end
+      -- the keys it asks for that you don't have (Keys.lua): a line each. One with quests has them in the list below
+      for _, ke in ipairs(pl.keys or {}) do
+        local k, ks, kt = ke.key, ke.state, ke.quest
+        local enter = k.need == "enter"
+        local off = kt and kt.state == "skipped"
+        local tip = { "|cffffffff" .. k.name .. "|r", GREY .. "Opens " .. k.opens .. ". " .. (enter and "One in the group needs it to get in." or "A shortcut: the run works without it.") .. "|r" }
+        if off then tip[#tip + 1] = GREY .. "You skipped its quests.|r"
+        elseif k.drop then tip[#tip + 1] = "|cffffffff" .. k.drop.text .. "|r"
+        else
+          tip[#tip + 1] = "|cffffffff" .. ks.words .. "|r" .. ((ks.next and ks.next.name) and (GREY .. "  ·  next: " .. ks.next.name .. "|r") or "")
+          if kt then tip[#tip + 1] = GREY .. "Its quests are in the list below.|r" end
+        end
+        tip[#tip + 1] = ""
+        tip[#tip + 1] = off and (GOLD .. "Click:|r bring its quests back") or (GOLD .. "Click:|r how to get it (Journey > Keys)")
+        local kid = k.id
+        n = n + 1
+        y = item(n, y, (enter and GOLD or GREY) .. "Key:|r |cffffffff" .. k.name .. "|r", { single = true, indent = 2,
+          right = off and (GREY .. "skipped|r") or ((enter and GOLD or GREY) .. tostring(ks.short or "") .. "|r"), tip = table.concat(tip, "\n"),
+          onClick = function() if off then RG.PrepSkipMenu(kt) elseif RG.ShowKey then RG.ShowKey(kid) end end })
       end
       local byId = {}
       for _, r in ipairs(rows) do byId[r.s.id] = r end
       -- one line a chain: the quests you can do now, the ones picked up in the run, and the dungeon's own quests; a
       -- chain's quests in between (Blackrock Depths' A Taste of Flame is 11) are in its tooltip and on the dungeon page
       local targets, shown = {}, {}
-      for _, t in ipairs(pl.quests) do targets[t.id] = t end
+      local allTargets = RG.PrepTargets and RG.PrepTargets(pl) or pl.quests
+      for _, t in ipairs(allTargets) do targets[t.id] = t end
       for _, r in ipairs(rows) do
-        if targets[r.s.id] or not (r.g == "wait" or r.g == "after" or r.g == "level") then shown[#shown + 1] = r end
+        -- (of a key's waiting quests: the last, and one picked up inside a dungeon)
+        local between = r.g == "wait" or r.g == "after" or r.g == "level" or (r.g == "key" and r.s.state ~= "inside")
+        if targets[r.s.id] or not between then shown[#shown + 1] = r end
       end
       -- in groups, each under a line that says what they are and how many (click it to fold them away; they're all
       -- open again at every login and /reload): what a quest waits for is said once, not on every line
@@ -2013,7 +2060,16 @@ function RG.RefreshTracker()
           -- the tooltip: what's next for it, or why it waits
           local lines = { "|cffffffff" .. st.name .. "|r" .. (st.level and (GREY .. "  (level " .. st.level .. ")|r") or "") }
           if r.stop then lines[#lines + 1] = RG.PrepStepText(r.stop.item) .. (zone and (GREY .. ", " .. zone .. "|r") or "") end
-          if r.g == "have" then lines[#lines + 1] = GREY .. "In your log: one of " .. tostring(pl.name) .. "'s quests, kept for the run.|r"
+          if st.key then
+            lines[#lines + 1] = GOLD .. "For the " .. (st.key.name:gsub("^The ", "")) .. "|r" .. GREY .. ": it opens " .. st.key.opens .. ".|r"
+            local advice = RG.PrepKeyAdvice and RG.PrepKeyAdvice(st.key, st.id)
+            if advice then lines[#lines + 1] = "|cffffffff" .. advice .. "|r" end
+          end
+          if r.g == "other" then
+            lines[#lines + 1] = GOLD .. "Done inside " .. st.other .. "|r" .. GREY .. ": run it first, then come back to " .. tostring(pl.name) .. "'s quests.|r"
+            if st.why then lines[#lines + 1] = GREY .. (st.why:gsub("^%l", string.upper)) .. ".|r" end
+          elseif r.g == "have" then lines[#lines + 1] = GREY .. "In your log: one of " .. tostring(pl.name) .. "'s quests, kept for the run.|r"
+          elseif r.g == "key" and st.state == "after" then lines[#lines + 1] = GREY .. "Comes after the quest before it, which is done inside a dungeon.|r"
           elseif r.g == "after" then lines[#lines + 1] = GREY .. "Comes after a quest you can only do inside " .. tostring(pl.name) .. ".|r"
           elseif r.g == "inside" and not st.trip then lines[#lines + 1] = GREY .. (st.why and (st.why:gsub("^%l", string.upper)) or "Starts inside the dungeon") .. ": pick it up during the run.|r"
           elseif st.why then lines[#lines + 1] = GREY .. (st.why:gsub("^%l", string.upper)) .. ".|r" end
@@ -2031,35 +2087,44 @@ function RG.RefreshTracker()
             lines[#lines + 1] = GREY .. "First: " .. table.concat(names, ", ") .. "|r"
           end
           -- (the first of a chain that's for one of the dungeon's quests: say which)
-          if not tt and r.g == "now" then
+          if not tt and (r.g == "now" or r.g == "other") then
             local opens = {}
-            for _, t in ipairs(pl.quests) do
+            for _, t in ipairs(allTargets) do
               for i, cs in ipairs(t.chain) do
                 if cs.id == st.id and t.id ~= st.id then opens[#opens + 1] = t.name .. " (step " .. ((t.done or 0) + i) .. " of " .. ((t.done or 0) + #t.chain) .. ")" break end
               end
             end
             if #opens > 0 then lines[#lines + 1] = GREY .. "Leads to " .. table.concat(opens, ", ") .. ".|r" end
           end
-          if (work.keep[st.id] or st.target) and r.g ~= "have" and r.g ~= "after" and r.g ~= "inside" then
+          if st.other and r.g ~= "other" then
+            lines[#lines + 1] = GREY .. "Done inside " .. st.other .. ": pick it up and keep it for that run.|r"
+          elseif (work.keep[st.id] or st.target) and r.g ~= "have" and r.g ~= "after" and r.g ~= "inside" and r.g ~= "key" and r.g ~= "other" then
             lines[#lines + 1] = GREY .. "One of " .. tostring(pl.name) .. "'s quests: pick it up and keep it for the run.|r"
           end
           lines[#lines + 1] = ""
-          if goal and goal ~= r then lines[#lines + 1] = GOLD .. "Click:|r go and do " .. goal.s.name .. " first"
+          -- (done inside another dungeon: a click prepares for that one, where it's one of the quests kept for the run)
+          local toOther = r.g == "other" and RG.DUNGEON_QUESTS and RG.DUNGEON_QUESTS[st.other] and st.other or nil
+          if toOther then lines[#lines + 1] = GOLD .. "Click:|r switch to " .. toOther .. "'s quests"
+          elseif goal and goal ~= r then lines[#lines + 1] = GOLD .. "Click:|r go and do " .. goal.s.name .. " first"
           elseif goal then lines[#lines + 1] = GOLD .. "Click:|r make it the current step"
           elseif r.g == "have" or st.state == "have" or st.state == "ready" then lines[#lines + 1] = GOLD .. "Click:|r open it in your quest log"
+          elseif r.t and r.t.keyOnly then lines[#lines + 1] = GOLD .. "Click:|r how to get the key (Journey > Keys)"
           else lines[#lines + 1] = GOLD .. "Click:|r read it on " .. tostring(pl.name) .. "'s page" end
           lines[#lines + 1] = GOLD .. "Right-click:|r skip it and the rest of its chain (or bring it back)"
           n = n + 1
           y = item(n, y, ((wp and isTarget(wp) and r.g == "now") and ARROW or "") .. RG.LevelTag(st.level) .. col .. st.name .. "|r",
             { single = true, indent = 8, band = isCur, tip = table.concat(lines, "\n"),
-              right = (tt and r.g == "wait" and chainN > 1) and (GREY .. (chainN - 1) .. " before it|r")
-                or ((r.g == "now" or r.g == "wait" or r.g == "level") and RG.PrepRowAction(r)) or nil,
+              right = (r.g == "other" and (GREY .. st.other .. "|r"))
+                or (tt and (r.g == "wait" or (r.g == "key" and st.state ~= "inside")) and chainN > 1) and (GREY .. (chainN - 1) .. " before it|r")
+                or ((r.g == "now" or r.g == "wait" or r.g == "level" or (r.g == "key" and st.state ~= "inside")) and RG.PrepRowAction(r)) or nil,
               onClick = function()
-                if wp then
+                if toOther then RG.SetPrepDungeon(toOther)
+                elseif wp then
                   if RG.Follow then RG.Follow(wp) end
                   if RG.SyncObjective and RG.Objective then RG.SyncObjective(RG.Objective(true)) end
                   RG.RefreshTracker()
                 elseif (st.state == "have" or st.state == "ready") and RG.OpenQuest then RG.OpenQuest(st.name, st.id)
+                elseif r.t and r.t.keyOnly then if RG.ShowKey then RG.ShowKey(r.t.key.id) end   -- (a key's own quest: its page)
                 elseif RG.ShowDungeon then RG.ShowDungeon(pl.name, "quests", { quest = r.t and r.t.id or st.id }) end   -- (the rest: read it on the dungeon's page)
               end,
               onRightClick = function() RG.PrepSkipMenu(r.t, st) end })
@@ -2196,15 +2261,12 @@ end
 -- ---------------------------------------------------------------------------------------------------------------------
 local DOT = "|TInterface\\AddOns\\Waypath\\Media\\Disc:10:10:0:0|t  "
 local RING = "|TInterface\\AddOns\\Waypath\\Media\\Ring:10:10:0:0|t  "
-local BOX_ON = "|TInterface\\Buttons\\UI-CheckBox-Check:16:16:0:0|t "
-local BOX_OFF = "|TInterface\\Buttons\\UI-CheckBox-Up:16:16:0:0|t "
 function RG.TrackerModeMenu(anchor)
   local view = RG.TrackerView()
   local function pick(v, name, about)
     local on = view == v
     return { (on and DOT or RING) .. (on and GOLD or "|cffffffff") .. name .. "|r" .. GREY .. "   " .. about .. "|r", function() RG.SetTrackerView(v) end }
   end
-  local dun = RG.DungeonQuestsOn()
   RG.ShowMenu({
     { "Leveling", head = true },
     pick("guide", "Ordered guide", "the route, zone by zone"),
@@ -2214,11 +2276,6 @@ function RG.TrackerModeMenu(anchor)
     pick("prof", "Professions", "your plans, step by step"),
     pick("dungeon", "Preobtain Dungeon Quests", "a dungeon's quests and their chains"),
     pick("raid", "Raid prep", "Onyxia's Lair attunement"),
-    { " ", head = true },
-    { (dun and BOX_ON or BOX_OFF) .. "Dungeon quests" .. GREY .. (dun and "   included" or "   left out") .. "|r", function()
-      RG.db.dungeonQuests = not dun
-      if RG.RouteChanged then RG.RouteChanged() end
-    end },
   }, nil, anchor)
 end
 
@@ -2269,26 +2326,40 @@ end
 function RG.TrackerDungeonMenu(anchor)
   local cur = RG.PrepDungeon and RG.PrepDungeon()
   local raidOn = RG.TrackerView and RG.TrackerView() == "raid"
-  local e = { { "Preobtain quests for which dungeon?", head = true } }
+  local e = {}
   local auto = not (RG.db and RG.db.prepDungeon) and not raidOn
   e[#e + 1] = { (auto and DOT or RING) .. (auto and GOLD or "|cffffffff") .. "The next one for my level|r", function()
     RG.db.prepDungeon = nil
     if RG.PrepForget then RG.PrepForget() end
     if RG.TrackerView() ~= "dungeon" then RG.SetTrackerView("dungeon") elseif RG.RouteChanged then RG.RouteChanged() end
   end }
-  -- every dungeon, whatever your level: ones with nothing to collect greyed out, ones you've collected everything for
-  -- marked done
-  for _, d in ipairs(RG.PrepDungeons and RG.PrepDungeons(true) or {}) do
-    local range = "  " .. d.from .. "-" .. d.to
-    if not (d.dq and #(d.dq.quests or {}) > 0) then
-      e[#e + 1] = { d.name .. range .. "   no quests to collect", off = true }
-    else
-      local on = not auto and not raidOn and d.name == cur
-      local done = RG.DungeonQuestsDone and RG.DungeonQuestsDone(d.dq)
-      -- (one you skipped in the guide says so; picking it brings it back)
-      local skipped = RG.DungeonSkipped and RG.DungeonSkipped(d.name)
-      e[#e + 1] = { (on and DOT or RING) .. (on and GOLD or (done and GREY or "|cffffffff")) .. d.name .. "|r" .. GREY .. range .. (done and "   done" or (skipped and "   skipped" or "")) .. "|r",
-        function() if skipped then RG.SkipDungeon(d.name, true) end; RG.SetPrepDungeon(d.name) end }
+  -- every dungeon, whatever your level, by where you stand with it (RG.PrepMenuGroups): quests to collect, ready to
+  -- run (with and without its key), then above your level, below it, done and without quests, which stay folded to
+  -- one line until you click it (remembered). A folded group still shows the dungeon you picked.
+  local folds = RG.db.prepMenuFold or {}
+  for _, g in ipairs(RG.PrepMenuGroups and RG.PrepMenuGroups() or {}) do
+    if #g.rows > 0 then
+      local folded = folds[g.key]
+      if folded == nil then folded = g.fold or false end
+      e[#e + 1] = { (folded and "|cff9a917e" or GOLD) .. g.title .. "|r", function()
+        RG.db.prepMenuFold = RG.db.prepMenuFold or {}
+        RG.db.prepMenuFold[g.key] = not folded
+        RG.TrackerDungeonMenu(anchor)
+      end, fold = true, gap = true, right = GREY .. #g.rows .. "|r" .. GOLD .. (folded and "  +" or "  -") .. "|r" }
+      for _, d in ipairs(g.rows) do
+        local on = not auto and not raidOn and d.name == cur
+        local range = "  " .. d.from .. "-" .. d.to
+        if folded and not on then                                     -- (hidden until its group is opened)
+        elseif g.key == "none" then e[#e + 1] = { d.name .. range, off = true }
+        else
+          -- (one you skipped in the guide says so; picking it brings it back)
+          local skipped = RG.DungeonSkipped and RG.DungeonSkipped(d.name)
+          e[#e + 1] = { (on and DOT or RING) .. (on and GOLD or (g.key == "done" and GREY or "|cffffffff")) .. d.name .. "|r" .. GREY .. range .. (skipped and "   skipped" or "") .. "|r",
+            function() if skipped then RG.SkipDungeon(d.name, true) end; RG.SetPrepDungeon(d.name) end,
+            right = d.right and ((on and GOLD or (g.key == "ready" and GREEN or GREY)) .. d.right .. "|r") or nil,
+            note = d.note and (GREY .. d.note .. "|r") or nil }
+        end
+      end
     end
   end
   RG.ShowMenu(e, nil, anchor)
@@ -2363,7 +2434,6 @@ table.insert(RG.OPTIONS, { key = "trackerLocked", label = "Lock the tracker in p
 table.insert(RG.OPTIONS, { key = "trackerProfs", label = "Show your professions' next step and missing materials on the tracker", default = true })
 table.insert(RG.OPTIONS, { key = "trackerFade", label = "Fade the tracker during combat", default = false })
 table.insert(RG.OPTIONS, { key = "trackerCombatFold", label = "Fold the tracker to one line during combat", default = true })
-table.insert(RG.OPTIONS, { key = "dungeonQuests", label = "Dungeon quests: show quests you can only finish inside a dungeon when the guide sends you there (group play style, once all their earlier quests are done) and in your quest log", default = true })
 table.insert(RG.OPTIONS, { key = "smart", label = "Smart zone order: the ordered guide picks the zone that suits your level, where you are and your quest log", default = true })
 local fade = CreateFrame("Frame")
 fade:RegisterEvent("PLAYER_REGEN_DISABLED"); fade:RegisterEvent("PLAYER_REGEN_ENABLED")

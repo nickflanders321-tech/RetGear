@@ -21,6 +21,8 @@ return {
     race = "Orc", class = "WARRIOR", level = 12,
     run = function(T)
       local RG = T.RG
+      -- (with every group opened: most are above a level 12's and stay folded until asked for)
+      RG.db.prepMenuFold = { above = false, below = false, done = false, none = false }
       local shown
       local was = RG.ShowMenu
       RG.ShowMenu = function(e) shown = e end
@@ -53,6 +55,127 @@ return {
       end
       T.ok(inside("Dire Maul North", "The Gordok Ogre Suit"), "The Gordok Ogre Suit is a Dire Maul North quest (picked up inside)")
       T.ok(not RG.DUNGEON_QUESTS["Dire Maul"], "no single Dire Maul entry")
+    end,
+  },
+  {
+    name = "prep-dungeon-menu-groups",
+    about = "the dungeon menu groups dungeons by where you stand: quests to collect, ready to run with and without the key, above and below your level, done; the long groups are folded to one line until clicked, and that's remembered",
+    race = "Orc", class = "WARRIOR", level = 58,
+    run = function(T)
+      local RG = T.RG
+      -- the menu as the player would see it (fn: something to click first, with the menu still caught)
+      local function menu(fn)
+        local shown
+        local was = RG.ShowMenu
+        RG.ShowMenu = function(e) shown = e end
+        if fn then fn() else RG.TrackerDungeonMenu() end
+        RG.ShowMenu = was
+        local rows, group = {}, nil
+        for _, e in ipairs(shown or {}) do
+          local text = clean(e[1])
+          if e.fold then group = text end
+          rows[#rows + 1] = { text = text, group = not e.fold and group or nil, head = e.fold, e = e, right = clean(e.right or ""), note = clean(e.note or "") }
+        end
+        return rows
+      end
+      local function find(rows, name, head)
+        for _, r in ipairs(rows) do if (head and r.head or not head and not r.head) and r.text:find(name, 1, true) then return r end end
+      end
+      local function all(rows) local t = {}; for _, r in ipairs(rows) do t[#t + 1] = (r.head and "## " or "") .. r.text end return table.concat(t, " | ") end
+
+      -- a fresh level 58: its dungeons under "Quests to collect", the ones outlevelled folded away
+      local m = menu()
+      T.ok(find(m, "The next one for my level"), "the first line is still 'The next one for my level'")
+      local scholo = find(m, "Scholomance")
+      T.eq(scholo and scholo.group, "Quests to collect", "Scholomance has quests to collect (" .. all(m) .. ")")
+      T.ok(scholo and scholo.note:find("Skeleton Key", 1, true), "its line names the key it's missing (" .. tostring(scholo and scholo.note) .. ")")
+      T.ok(scholo and scholo.note:find("Needs Upper Blackrock Spire first", 1, true), "and the dungeon it waits for")
+      T.ok(scholo and scholo.right:find("0 / %d"), "with how many are in the log (" .. tostring(scholo and scholo.right) .. ")")
+      local below = find(m, "Below your level, quests left", true)
+      T.ok(below, "the outlevelled dungeons with quests left have their own group")
+      T.ok(below and below.right:find("+", 1, true), "folded: its header has a +")
+      T.ok(not find(m, "Ragefire Chasm"), "and Ragefire Chasm isn't listed until it's opened")
+      T.ok(not find(m, "Above your level", true), "no 'Above your level' group at 58: nothing is")
+      -- a click on the header opens it, the menu stays up, and it's remembered
+      if below then m = menu(below.e[2]) end
+      local rfc = find(m, "Ragefire Chasm")
+      T.eq(rfc and rfc.group, "Below your level, quests left", "clicking the header lists them (" .. all(m) .. ")")
+      T.ok(rfc and rfc.right:find("quest", 1, true), "each with its quests left (" .. tostring(rfc and rfc.right) .. ")")
+      T.eq(RG.db.prepMenuFold and RG.db.prepMenuFold.below, false, "the choice is kept")
+      m = menu()
+      T.ok(find(m, "Ragefire Chasm"), "and holds the next time the menu opens")
+      local head = find(m, "Below your level, quests left", true)
+      if head then m = menu(head.e[2]) end
+      T.ok(not find(m, "Ragefire Chasm"), "a second click folds it again")
+
+      -- where you stand, from each dungeon's plan: every quest you can get in the log -> ready (without the key that
+      -- lets you in: its own group; a key for a shortcut keeps nobody out); nothing left -> done
+      local plan = RG.PrepPlan
+      RG.PrepPlan = function(name)
+        local pl = plan(name)
+        if name == "Scholomance" or name == "Blackrock Depths" then
+          local c = {}
+          for k, v in pairs(pl) do c[k] = v end
+          c.obtained, c.ready = c.can, true
+          return c
+        elseif name == "Stratholme Living" then
+          local c = {}
+          for k, v in pairs(pl) do c[k] = v end
+          c.total, c.skipped, c.obtained = 0, 0, 0
+          return c
+        end
+        return pl
+      end
+      m = menu()
+      scholo = find(m, "Scholomance")
+      T.eq(scholo and scholo.group, "Ready to run (missing key)", "all of Scholomance's quests in the log, no Skeleton Key (" .. all(m) .. ")")
+      T.ok(scholo and scholo.note:find("Skeleton Key", 1, true), "the line names the key (" .. tostring(scholo and scholo.note) .. ")")
+      local brd = find(m, "Blackrock Depths")
+      T.eq(brd and brd.group, "Ready to run", "Blackrock Depths is ready: the Shadowforge Key only opens a shortcut")
+      T.ok(brd and brd.right:find("quest", 1, true), "with the quests you take in (" .. tostring(brd and brd.right) .. ")")
+      local done = find(m, "Done", true)
+      T.ok(done and done.right:find("+", 1, true), "a dungeon with nothing left goes under Done, folded")
+      T.ok(not find(m, "Stratholme Living"), "so Stratholme Living isn't listed")
+      -- ... unless it's the one you picked
+      RG.db.prepDungeon = "Stratholme Living"
+      RG.SetTrackerView("dungeon")
+      m = menu()
+      local live = find(m, "Stratholme Living")
+      T.eq(live and live.group, "Done", "the dungeon you picked shows in its folded group")
+      T.ok(not find(m, "Ragefire Chasm"), "the others of a folded group stay hidden")
+      RG.PrepPlan = plan
+      RG.db.prepDungeon = nil
+      -- picking a line still switches to that dungeon
+      m = menu()
+      local ubrs = find(m, "Upper Blackrock Spire")
+      if ubrs and ubrs.e[2] then ubrs.e[2]() end
+      T.eq(RG.db.prepDungeon, "Upper Blackrock Spire", "clicking a dungeon picks it")
+    end,
+  },
+  {
+    name = "prep-dungeon-menu-above",
+    about = "at a low level the dungeon menu folds everything above your level into one line",
+    race = "Orc", class = "WARRIOR", level = 12,
+    run = function(T)
+      local RG = T.RG
+      local shown
+      local was = RG.ShowMenu
+      RG.ShowMenu = function(e) shown = e end
+      RG.TrackerDungeonMenu()
+      local head, listed
+      for _, e in ipairs(shown or {}) do
+        if e.fold and clean(e[1]) == "Above your level" then head = e end
+        if clean(e[1]):find("Scholomance", 1, true) then listed = true end
+      end
+      T.ok(head, "there's an 'Above your level' group")
+      T.ok(not listed, "folded: Scholomance isn't listed at 12")
+      if head then head[2]() end
+      RG.ShowMenu = was
+      local group, where
+      for _, e in ipairs(shown or {}) do
+        if e.fold then group = clean(e[1]) elseif clean(e[1]):find("Scholomance", 1, true) then where = group end
+      end
+      T.eq(where, "Above your level", "opened, Scholomance is in it")
     end,
   },
   {
@@ -248,53 +371,182 @@ return {
     end,
   },
   {
-    name = "dungeon-ready-prereqs",
-    about = "the group play style's guide sends you into a dungeon only once every quest it has can be taken (Ruins of Lordaeron waits for A Recipe for Death)",
-    race = "Scourge", class = "MAGE", level = 16,
-    run = function(T)
-      local RG = T.RG
-      T.ok(not T.done(447), "A Recipe for Death isn't done")
-      T.ok(not RG.DungeonReady("Ruins of Lordaeron"), "so Ruins of Lordaeron isn't ready (The New Plague needs it)")
-      RG.db.playStyle = "group"
-      local picked = false
-      for _, o in ipairs(RG.SmartRank and RG.SmartRank() or {}) do if o.r.zone == "Ruins of Lordaeron" then picked = true end end
-      T.ok(not picked, "and the group play style's zone order doesn't offer it")
-      RG.db.playStyle = nil
-    end,
-  },
-  {
-    name = "solo-dungeon-step",
-    about = "solo: the guide's step for a dungeon you're ready for is 'Find a group' with Skip; skipping goes back to questing, the dungeon menu brings it back",
+    name = "guide-recommends-dungeons",
+    about = "the ordered guide never makes a dungeon its step: it recommends the ones for your level in a section; a click opens Preobtain Dungeon Quests for it, with a line back; right-click skips one",
     race = "Orc", class = "WARRIOR", level = 15,
     run = function(T)
       local RG = T.RG
-      local ready = RG.DungeonReady
-      RG.DungeonReady = function(name) return name == "Ragefire Chasm" end   -- (its earlier quests taken as done)
       RG.SetRouteMode("guide", true); T.step(2)
       local r = RG.CurrentRouteEntry()
-      T.ok(r and r.zone == "Ragefire Chasm", "the guide sends you to Ragefire Chasm (" .. tostring(r and r.zone) .. ")")
-      RG.RefreshTracker(); T.step(1)
-      T.ok(T.trackerFind("Find a group for Ragefire Chasm"), "with a find-a-group line (" .. table.concat(T.tracker(), " | ") .. ")")
-      T.ok(T.trackerFind("Skip Ragefire Chasm"), "and a Skip line")
+      T.ok(r and r.kind == "zone", "the guide's step is a questing zone (" .. tostring(r and r.zone) .. ")")
+      for _, style in ipairs({ "group", "solo" }) do
+        RG.db.playStyle = style   -- (an old setting: it no longer puts dungeons in the zone order)
+        local picked = false
+        for _, o in ipairs(RG.SmartRankNow()) do if o.r.kind == "dungeon" then picked = true end end
+        T.ok(not picked, "the zone order has no dungeons (old play style " .. style .. ")")
+      end
+      RG.db.playStyle = nil
       local id
       for _, q in ipairs(RG.DUNGEON_QUESTS["Ragefire Chasm"].quests or {}) do id = id or q.id end
-      T.ok(id and not RG.DungeonQuestHidden(id), "its quests show while the guide sends you there")
-      RG.SkipDungeon("Ragefire Chasm"); T.step(2)
-      r = RG.CurrentRouteEntry()
-      T.ok(not (r and r.kind == "dungeon"), "skipped: the guide goes back to questing (" .. tostring(r and r.zone) .. ")")
-      T.ok(id and RG.DungeonQuestHidden(id), "and its quests leave the guide")
+      T.ok(id and RG.DungeonQuestHidden(id), "a dungeon quest stays out of the guide")
+      local rec = RG.RecommendedDungeons()
+      local e
+      for _, x in ipairs(rec.list) do if x.name == "Ragefire Chasm" then e = x end end
+      T.ok(e and e.left > 0, "Ragefire Chasm is recommended at 15, with quests left (" .. tostring(e and e.left) .. ")")
+      RG.RefreshTracker(); T.step(1)
+      T.ok(T.trackerFind("Recommended dungeons"), "the tracker has the section (" .. table.concat(T.tracker(), " | ") .. ")")
+      T.ok(not T.trackerFind("Find a group for"), "and no find-a-group step")
+      local row = trackerLine(T, "Ragefire Chasm")
+      T.ok(row and row.onClick, "with a line for Ragefire Chasm")
+      if not (row and row.onClick) then return end
+      -- a click: the dungeon's quests, and a way back
+      row.onClick(); T.step(2)
+      T.eq(RG.TrackerView(), "dungeon", "clicking it switches to Preobtain Dungeon Quests")
+      T.eq(RG.PrepDungeon(), "Ragefire Chasm", "for that dungeon")
+      T.ok(not RG.DungeonQuestHidden(id), "where its quests show")
+      local back = trackerLine(T, "Back to the ordered guide")
+      T.ok(back and back.onClick, "with a line back to the guide (" .. table.concat(T.tracker(), " | ") .. ")")
+      if back and back.onClick then back.onClick(); T.step(2) end
+      T.eq(RG.TrackerView(), "guide", "which goes back to the ordered guide")
+      T.eq(RG.db.prepBack, nil, "and is forgotten")
+      -- picked from the menu instead: no line back
+      RG.SetPrepDungeon("Ragefire Chasm"); T.step(2)
+      T.ok(not trackerLine(T, "Back to the ordered guide"), "no line back when you picked the dungeon view yourself")
+      RG.SetRouteMode("guide", true); T.step(2)
+      -- right-click: skipped
+      row = trackerLine(T, "Ragefire Chasm")
+      if row and row.onRightClick then row.onRightClick(); T.step(2) end
+      T.ok(RG.DungeonSkipped("Ragefire Chasm"), "right-click skips it")
+      T.ok(not trackerLine(T, "Ragefire Chasm"), "it's no longer recommended")
+      T.ok(T.trackerFind("1 skipped"), "a line says one is skipped (" .. table.concat(T.tracker(), " | ") .. ")")
       local shown
       local was = RG.ShowMenu
-      RG.ShowMenu = function(e) shown = e end
+      RG.ShowMenu = function(m) shown = m end
       RG.TrackerDungeonMenu()
       RG.ShowMenu = was
       local pick
-      for _, e in ipairs(shown or {}) do if clean(e[1]):find("Ragefire Chasm", 1, true) then pick = e end end
+      for _, m in ipairs(shown or {}) do if clean(m[1]):find("Ragefire Chasm", 1, true) then pick = m end end
       T.ok(pick and clean(pick[1]):find("skipped", 1, true), "the dungeon menu says it's skipped")
       if pick and pick[2] then pick[2]() end
       T.ok(not RG.DungeonSkipped("Ragefire Chasm"), "picking it there brings it back")
-      RG.DungeonReady = ready
+      RG.SkipDungeon("Ragefire Chasm"); RG.SetRouteMode("guide", true); T.step(2)
+      local show = trackerLine(T, "1 skipped")
+      if show and show.onClick then show.onClick(); T.step(2) end
+      T.ok(not RG.DungeonSkipped("Ragefire Chasm"), "and so does the skipped line")
+    end,
+  },
+  {
+    name = "prep-keys-horde",
+    about = "Preobtain Dungeon Quests has the key a dungeon asks for: the Skeleton Key's quests for Scholomance (done and handed in, not kept), the Seal of Ascension's for Upper Blackrock Spire, a line for one that drops",
+    race = "Orc", class = "WARRIOR", level = 60,
+    run = function(T)
+      local RG = T.RG
+      RG.SetPrepDungeon("Scholomance"); T.step(2)
+      local pl = RG.PrepPlan("Scholomance")
+      local ke = pl.keys and pl.keys[1]
+      T.ok(ke and ke.key.id == "scholo", "Scholomance's plan has the Skeleton Key")
+      local t = ke and ke.quest
+      T.ok(t and t.id == 5511 and t.keyOnly, "with The Key to Scholomance, the Horde's (" .. tostring(t and t.id) .. ")")
+      if not t then return end
+      T.eq(#t.chain, 8, "its chain is the 8 quests from the Bulwark")
+      T.eq(t.chain[1].id, 5096, "starting with Scarlet Diversions")
+      T.eq(t.chain[1].state, "pickup", "which you can pick up")
+      for _, q in ipairs(pl.quests) do T.ok(q.id ~= 5511, "it isn't counted as one of Scholomance's quests (" .. q.name .. ")") end
+      local work = RG.PrepWork()
+      T.ok(work.full[5096] and not work.keep[5096], "Scarlet Diversions is done and handed in, not kept")
+      local pk = false
+      for _, x in ipairs(work.pickups) do if x.id == 5096 then pk = true end end
+      T.ok(pk, "and the planner goes to pick it up")
+      local last = prepRow(RG, 5511)
+      T.ok(last and last.g == "key", "The Key to Scholomance waits under 'For the key' (" .. tostring(last and last.g) .. ")")
+      RG.RefreshTracker(); T.step(1)
+      local all = table.concat(T.tracker(), " | ")
+      T.ok(trackerLine(T, "Key: Skeleton Key"), "the tracker has a line for the key (" .. all .. ")")
+      T.ok(trackerLine(T, "Scarlet Diversions"), "its first quest")
+      T.ok(trackerLine(T, "The Key to Scholomance"), "and its last")
+      T.ok(not trackerLine(T, "Araj's Scarab"), "the ones in between stay in the tooltip")
+      -- the last quest in your log is finished, not kept for the run
+      T.accept(5096); T.step(2)
+      pl = RG.PrepPlan("Scholomance")
+      local first = prepRow(RG, 5096)
+      T.ok(first and first.g == "now", "Scarlet Diversions in your log is something to do now (" .. tostring(first and first.g) .. ")")
+      -- with the key: nothing about it
+      T.give(13704); T.step(2)
+      RG.PrepForget()
+      pl = RG.PrepPlan("Scholomance")
+      T.eq(#pl.keys, 0, "with the Skeleton Key in your bags the plan has no key")
+      T.eq(#pl.keyq, 0, "and none of its quests")
+      -- Upper Blackrock Spire: the Seal's quest is one of the dungeon's own
+      pl = RG.PrepPlan("Upper Blackrock Spire")
+      ke = pl.keys and pl.keys[1]
+      T.ok(ke and ke.key.id == "seal" and ke.quest and ke.quest.id == 4743 and not ke.quest.keyOnly, "Upper Blackrock Spire's key is the Seal of Ascension, its quest one of the dungeon's")
+      T.eq(#pl.keyq, 0, "so nothing is added beside them")
+      local vael
+      for _, st in ipairs(ke and ke.quest and ke.quest.chain or {}) do if st.id == 4742 then vael = st end end
+      T.ok(vael and vael.key and tostring(vael.why):find("Lower Blackrock Spire", 1, true), "its first quest says it starts in Lower Blackrock Spire (" .. tostring(vael and vael.why) .. ")")
+      -- one that drops: a line, no quests
+      RG.SetPrepDungeon("Scarlet Monastery Cathedral"); T.step(2)
+      pl = RG.PrepPlan("Scarlet Monastery Cathedral")
+      ke = pl.keys and pl.keys[1]
+      T.ok(ke and ke.key.id == "scarlet" and not ke.quest, "the Cathedral's key is The Scarlet Key, which drops")
+      RG.RefreshTracker(); T.step(1)
+      T.ok(trackerLine(T, "Key: The Scarlet Key"), "the tracker has a line for it (" .. table.concat(T.tracker(), " | ") .. ")")
       RG.SetRouteMode("guide", true)
+    end,
+  },
+  {
+    name = "prep-other-dungeon",
+    about = "a quest of a chain that's done inside another dungeon (Egg Freezing, in Upper Blackrock Spire, on the way to Scholomance's Dawn's Gambit) is listed under 'Needs another dungeon first' with that dungeon; a click switches to it, where it's kept for the run",
+    race = "Orc", class = "WARRIOR", level = 60,
+    run = function(T)
+      local RG = T.RG
+      for _, id in ipairs({ 4726, 4808, 4809, 4810 }) do T.complete(id) end
+      T.accept(4734)
+      -- (the quest data has no objective for it, so the simulated world calls it finished: in the game it isn't until
+      -- the Eggscilliscope is tested in the Rookery, and the quest log files it under Blackrock Spire)
+      local was = RG.MyQuests
+      RG.MyQuests = function(...)
+        local l = was(...)
+        for _, q in ipairs(l) do if q.id == 4734 then q.complete, q.zone = false, "Blackrock Spire" end end
+        return l
+      end
+      RG.PrepForget()
+      RG.SetPrepDungeon("Scholomance"); T.step(2)
+      local r = prepRow(RG, 4734)
+      T.eq(r and r.g, "other", "Egg Freezing, in your log, is under 'Needs another dungeon first'")
+      T.eq(r and r.s.other, "Upper Blackrock Spire", "which is Upper Blackrock Spire")
+      local work = RG.PrepWork()
+      T.ok(work.keep[4734] and not work.full[4734], "it's kept, not something to go and do")
+      local dawn = prepRow(RG, 4771)
+      T.eq(dawn and dawn.g, "wait", "Dawn's Gambit waits for an earlier quest")
+      local pl = RG.PrepPlan()
+      T.eq(pl.otherRuns[1], "Upper Blackrock Spire", "the plan says it waits for Upper Blackrock Spire")
+      T.ok(RG.PrepWaitText(pl):find("1 waits for Upper Blackrock Spire", 1, true), "in words (" .. RG.PrepWaitText(pl) .. ")")
+      RG.RefreshTracker(); T.step(1)
+      T.ok(T.trackerFind("Needs another dungeon first"), "the tracker has the group (" .. table.concat(T.tracker(), " | ") .. ")")
+      local line = trackerLine(T, "Egg Freezing")
+      T.ok(line and line.right and clean(line.right:GetText()):find("Upper Blackrock Spire", 1, true), "its line names the dungeon")
+      if line and line.onClick then line.onClick(); T.step(2) end
+      T.eq(RG.PrepDungeon(), "Upper Blackrock Spire", "a click switches to Upper Blackrock Spire's quests")
+      r = prepRow(RG, 4734)
+      T.eq(r and r.g, "have", "where Egg Freezing is in your log, kept for the run")
+      local egg = prepRow(RG, 4735)
+      T.eq(egg and egg.g, "after", "and Egg Collection comes after the run")
+      RG.MyQuests = was
+      RG.SetRouteMode("guide", true)
+    end,
+  },
+  {
+    name = "prep-keys-alliance",
+    about = "the Alliance's Skeleton Key chain (Chillwind Camp) is in Scholomance's plan",
+    race = "Human", class = "WARRIOR", level = 60,
+    run = function(T)
+      local RG = T.RG
+      local pl = RG.PrepPlan("Scholomance")
+      local t = pl.keys and pl.keys[1] and pl.keys[1].quest
+      T.ok(t and t.id == 5505 and t.keyOnly, "The Key to Scholomance, the Alliance's (" .. tostring(t and t.id) .. ")")
+      T.eq(t and #t.chain, 8, "its chain is the 8 quests from Chillwind Camp")
+      T.eq(t and t.chain[1] and t.chain[1].id, 5092, "starting with Clear the Way")
     end,
   },
   {
@@ -354,14 +606,14 @@ return {
       T.go({ 1418, 6.0, 47.0 }); T.step(2)   -- Kargath
       local stops = (RG.GuidePlan() or {}).stops or {}
       local rows = RG.PrepList(nil, stops)
-      local pos, bad, back, rank = {}, nil, nil, { now = 1, wait = 2, level = 3, have = 4, inside = 5, after = 6 }
+      local pos, bad, back, rank = {}, nil, nil, { now = 1, key = 1.5, wait = 2, level = 3, have = 4, inside = 5, after = 6 }
       for i, r in ipairs(rows) do
         if pos[r.s.id] then bad = r.s.name end
         pos[r.s.id] = i
         if i > 1 and rank[rows[i - 1].g] > rank[r.g] then back = r.s.name end
       end
       T.ok(#rows > 10 and not bad, "every quest once (" .. #rows .. " lines; " .. tostring(bad) .. " twice)")
-      T.ok(not back, "the groups in order: now, later, level, in your log, in the run, after the run (" .. tostring(back) .. ")")
+      T.ok(not back, "the groups in order: now, for the key, later, level, in your log, in the run, after the run (" .. tostring(back) .. ")")
       local early
       for i, r in ipairs(rows) do
         for _, p in ipairs(r.before) do if pos[p] and pos[p] > i then early = r.s.name end end

@@ -3288,22 +3288,18 @@ local SPECIAL = {
       { "log", "My quest log", "Only the quests you have; new ones join as you pick them up. The tracker shows your quests." } },
     get = function() return RG.RouteMode and RG.RouteMode() or "log" end,
     set = function(v) if RG.SetRouteMode then RG.SetRouteMode(v, true) end; refreshAll() end },
-  dungeons = { kind = "choice", name = "Dungeon quests", desc = "Quests you can only finish inside a dungeon, in the guide, zone quests and your quest log. Left out, a line on the tracker says how many and shows them again." },
 }
 do
   local f = choiceOf("trackerInter", { true, "Modern" }, { false, "Game font" }); for k, v in pairs(f) do SPECIAL.font[k] = v end
   local s = choiceOf("trackerRoomy", { false, "Compact" }, { true, "Roomy" }); for k, v in pairs(s) do SPECIAL.spacing[k] = v end
   local l = choiceOf("compactTracker", { true, "Short" }, { false, "Everything" }); for k, v in pairs(l) do SPECIAL.length[k] = v end
-  local dq = choiceOf("dungeonQuests", { true, "Include" }, { false, "Leave out" }); for k, v in pairs(dq) do SPECIAL.dungeons[k] = v end
-  local dset = SPECIAL.dungeons.set
-  SPECIAL.dungeons.set = function(v) dset(v); if RG.RouteChanged then RG.RouteChanged() end end
 end
 -- options a control above stands for (they get no switch of their own)
 local COVERED = { trackerInter = true, trackerRoomy = true, compactTracker = true, trackerFade = true, trackerCombatFold = true }
 -- the categories, in order; "#..." is a heading, "@..." a control from SPECIAL, anything else an option's switch
 local SETTING_CATS = {
   { "look", "Look", { "#Colours", "@accent", "#Sizes", "@arrowSize", "@trackerSize", "@trackerAlpha", "@textSize", "#Text", "@font", "@spacing" } },
-  { "tracker", "Tracker", { "#What it follows", "@routeStyle", "smart", "smartStepOrder", "@dungeons", "profQuests",
+  { "tracker", "Tracker", { "#What it follows", "@routeStyle", "smart", "smartStepOrder", "profQuests",
     "#What it shows", "tracker", "trackerObjectives", "trackerFocus", "trackerItems", "fishTracker", "dungeonHelper",
     "#How it behaves", "@length", "@fight", "trackerLocked" } },
   { "quests", "Quests", { "autoQuest", "autoReward", "rewardPicker", "newQuests", "nameplateAlert", "targetMacro", "questUpgradeMarks", "shareObjective" } },

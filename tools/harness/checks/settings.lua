@@ -98,10 +98,7 @@ return {
       if guide then click(guide); T.step(1) end
       T.eq(RG.RouteMode(), "guide", "clicking Ordered guide picks it")
       T.ok(page(T):find("Smart zone order", 1, true), "with the smart zone order beside it")
-      T.ok(page(T):find("Dungeon quests", 1, true), "and dungeon quests to include or leave out")
-      local out = button(T, "t", "Leave out")
-      if out then click(out); T.step(1) end
-      T.ok(not RG.DungeonQuestsOn(), "clicking Leave out leaves dungeon quests out")
+      T.ok(not button(T, "t", "Leave out"), "and no switch for dungeon quests (the guide recommends dungeons instead)")
     end,
   },
   {
@@ -156,7 +153,7 @@ return {
   },
   {
     name = "dungeon-quests-left-out",
-    about = "a dungeon quest stays out of the leveling guide until the guide sends you into its dungeon; your quest log shows it; the option off leaves it out everywhere",
+    about = "a dungeon quest stays out of the ordered guide and zone quests; your quest log and the dungeon's own view show it",
     race = "Orc", class = "WARRIOR", level = 20,
     run = function(T)
       local RG = T.RG
@@ -168,18 +165,13 @@ return {
       if not id then return end
       T.ok(RG.IsDungeonQuest(id), "it counts as a dungeon quest")
       RG.SetRouteMode("guide", true); T.step(2)
-      T.ok(RG.DungeonQuestHidden(id), "the leveling guide leaves it out while it isn't sending you into " .. dname)
-      local was = RG.CurrentRouteEntry
-      RG.CurrentRouteEntry = function() return { kind = "dungeon", zone = dname, from = 1, to = 60 } end
-      T.step(2)
-      T.ok(not RG.DungeonQuestHidden(id), "and shows it once the guide sends you into " .. dname)
-      RG.CurrentRouteEntry = was
-      T.step(2)
+      T.ok(RG.DungeonQuestHidden(id), "the ordered guide leaves it out")
+      RG.SetRouteMode("zone", true); T.step(1)
+      T.ok(RG.DungeonQuestHidden(id), "and so do zone quests")
       RG.SetRouteMode("log", true); T.step(1)
       T.ok(not RG.DungeonQuestHidden(id), "My quest log shows it")
-      RG.db.dungeonQuests = false
-      T.ok(RG.DungeonQuestHidden(id), "left out everywhere once the option is off")
-      RG.db.dungeonQuests = nil
+      RG.SetPrepDungeon(dname); T.step(1)
+      T.ok(not RG.DungeonQuestHidden(id), "and so does Preobtain Dungeon Quests")
       RG.SetRouteMode("guide", true)
     end,
   },

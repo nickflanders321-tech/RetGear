@@ -10,6 +10,8 @@ local _, RG = ...
 --   * A quest whose chain goes through another quest done inside the dungeon comes after the run.
 --   * Skipping a quest skips its whole chain from there (Journey > Dungeon quests, or right-click on the tracker
 --     brings it back).
+--   * A key the dungeon asks for that you don't have (Keys.lua) is part of it: the quests that give it are done and
+--     handed in before the run (Scholomance's Skeleton Key); one that drops says where.
 local GOLD, GREEN, GREY = RG.COLORS.GOLD, RG.COLORS.GREEN, RG.COLORS.GREY
 
 -- Dungeon quests with rules of their own, hand-kept (the quest data can't say them): the tracker and the dungeon page
@@ -52,7 +54,17 @@ RG.DUNGEON_NOTES = {
   },
 }
 RG.DUNGEON_NOTES[5519] = RG.DUNGEON_NOTES[5518]   -- (the suit again, the same items)
+-- Seal of Ascension, the key to Upper Blackrock Spire (Keys.lua): Vaelan gives its first quest inside the Lower Spire
+RG.DUNGEON_NOTES[4742] = { where = { ["Upper Blackrock Spire"] = "starts in Lower Blackrock Spire: Vaelan, near the start, gives it" } }
+RG.DUNGEON_NOTES[4743] = { where = { ["Upper Blackrock Spire"] = "starts in Lower Blackrock Spire too: Vaelan gives it once the first Seal of Ascension is handed in" } }
 function RG.PrepNote(id) return id and RG.DUNGEON_NOTES[id] end
+-- Quests done inside a dungeon that nothing else says so for: the quest data has no objective for them, they're handed
+-- in outside, and no dungeon's list has them (they only lead to one that is). RG.DUNGEON_INSIDE[quest id] = dungeon
+RG.DUNGEON_INSIDE = {
+  -- Egg Freezing (https://www.wowhead.com/classic/quest=4734): test the Eggscilliscope Prototype on an egg in the
+  -- Rookery of Upper Blackrock Spire; it leads to Egg Collection (Upper Blackrock Spire) and Dawn's Gambit (Scholomance)
+  [4734] = "Upper Blackrock Spire",
+}
 -- what to do in this dungeon, for a quest that goes between dungeons
 function RG.PrepTrip(id, dungeon)
   local t = RG.PrepNote(id)
@@ -178,12 +190,46 @@ end
 -- Gorge, was kept "for the run" from then on)
 local function noSpotsOutside(o) return o[4] ~= nil and #o[4] == 0 end
 local function needsInside(id)
+  if RG.DUNGEON_INSIDE[id] then return true end
   local d = qd(id)
   if not d then return false end
   for _, o in ipairs(d.o or {}) do
     if noSpotsOutside(o) then return true end
   end
   return not d.e and RG.IsDungeonQuest and RG.IsDungeonQuest(id) and true or false
+end
+-- The other dungeon a quest of a chain is done inside, when it isn't the one you're preparing for (Egg Freezing, in
+-- Upper Blackrock Spire, is on the way to Scholomance's Dawn's Gambit): by hand (RG.DUNGEON_INSIDE), from the dungeons'
+-- lists, or, for one in your log that the data has no place for, the dungeon the quest log files it under. nil: none
+-- (it's done outside, or inside this dungeon).
+local listsOf
+local function otherDungeon(id, dungeon, logged)
+  local by = RG.DUNGEON_INSIDE[id]
+  if by then return by ~= dungeon and by or nil end
+  if not listsOf then
+    listsOf = {}
+    for name, dq in pairs(RG.DUNGEON_QUESTS or {}) do
+      for _, list in ipairs({ dq.quests or {}, dq.extra or {} }) do
+        for _, q in ipairs(list) do
+          if q.id then local l = listsOf[q.id]; if not l then l = {}; listsOf[q.id] = l end; l[#l + 1] = name end
+        end
+      end
+    end
+    for _, l in pairs(listsOf) do table.sort(l) end
+  end
+  local l = listsOf[id]
+  if l then
+    for _, name in ipairs(l) do if name == dungeon then return nil end end
+    return l[1]
+  end
+  -- (in your log under a dungeon's name, with nothing outside to go and do: "Blackrock Spire" is this dungeon when
+  -- you're preparing for Upper Blackrock Spire)
+  local z = logged and not logged.complete and logged.zone
+  if z and z ~= "" and RG.IsDungeonQuest and RG.IsDungeonQuest(nil, z) and not tostring(dungeon):find(z, 1, true) then
+    local d = qd(id)
+    for _, o in ipairs(d and d.o or {}) do if not noSpotsOutside(o) then return nil end end
+    return z
+  end
 end
 -- an objective of a dungeon quest that's done before the run: nothing to do with mobs (an object, an item lying about)
 function RG.PrepObjectiveBefore(id, label)
@@ -255,9 +301,10 @@ function RG.PrepDungeon()
   end
   return best
 end
-function RG.SetPrepDungeon(name)
+-- back: picked from the ordered guide's recommended dungeons (the dungeon view then has a line back to the guide)
+function RG.SetPrepDungeon(name, back)
   RG.db.prepDungeon = name
-  if RG.TrackerView and RG.TrackerView() ~= "dungeon" and RG.SetTrackerView then RG.SetTrackerView("dungeon")
+  if RG.TrackerView and RG.TrackerView() ~= "dungeon" and RG.SetTrackerView then RG.SetTrackerView("dungeon", back)
   elseif RG.RouteChanged then RG.RouteChanged() end
 end
 
@@ -265,9 +312,15 @@ end
 -- The plan for one dungeon
 -- ---------------------------------------------------------------------------------------------------------------------
 -- { name, quests = { target, ... }, obtained, total, skipped, after, inside, waiting,
---   ready (every one you can get is in your log), can (how many you can get before the run) }
---   target = { id, name, level, state, why, chain = { step, ... } }   (the chain: earlier quests first, the target last)
---   step   = { id, name, level, state, why, pre = { earlier quest ids }, target = true for the dungeon's own quest }
+--   ready (every one you can get is in your log), can (how many you can get before the run),
+--   keys = { { key (RG.KEYS' entry), state (RG.KeyState), quest = its target, or nil for one that drops }, ... }: the keys
+--     it asks for that you don't have,
+--   keyq = { target, ... }: the keys' own quests that aren't the dungeon's (keyOnly: done and handed in, not kept) }
+--   target = { id, name, level, state, why, chain = { step, ... }, key = the key it gives }   (the chain: earlier quests
+--     first, the target last)
+--   step   = { id, name, level, state, why, pre = { earlier quest ids }, target = true for the dungeon's own quest,
+--     key = the key its chain gives, other = the other dungeon it's done inside (picked up and kept for that run) }
+--   target.waitsFor = the other dungeon a quest of its chain is done inside; plan.otherRuns = those dungeons' names
 -- state: "have" (in your log), "ready" (in your log, done: hand it in), "pickup", "wait" (an earlier quest first),
 --   "level", "after" (comes after the run), "inside" (picked up in the dungeon, or from an item that drops), "skipped"
 local memo, memoT, memoName
@@ -275,7 +328,7 @@ function RG.PrepPlan(name)
   name = name or RG.PrepDungeon()
   local now = GetTime and GetTime() or 0
   if memo and memoName == name and memoT == now then return memo end
-  local plan = { name = name, quests = {}, obtained = 0, total = 0, skipped = 0, after = 0, inside = 0, waiting = 0, can = 0 }
+  local plan = { name = name, quests = {}, obtained = 0, total = 0, skipped = 0, after = 0, inside = 0, waiting = 0, can = 0, otherRuns = {} }
   local dq = name and RG.DUNGEON_QUESTS and RG.DUNGEON_QUESTS[name]
   if not dq then return plan end
   local inLog = {}
@@ -289,86 +342,116 @@ function RG.PrepPlan(name)
       if id and not isTarget[id] then isTarget[id] = true; ids[#ids + 1] = id end
     end
   end
+  -- one quest with its chain. key: the key it gives (RG.KEYS' entry); keyOnly: a key's quest that isn't one of the
+  -- dungeon's own: all of it is done and handed in before the run (Keys.lua says where: none of it is inside)
+  local function build(id, d, key, keyOnly)
+    local whyT, never = RG.QuestBlocked(id, d)
+    -- (one that starts from an item that may drop: the run is where it drops)
+    if never and not inLog[id] and not (whyT and whyT:find("^starts from")) then return nil end
+    -- the chain: earlier quests (depth first, so each comes after the ones it needs), then the quest itself
+    local order, seen = {}, {}
+    local function walk(x, depth)
+      if seen[x] or depth > 25 then return end
+      seen[x] = true
+      for _, p in ipairs(prereqs(x)) do walk(p, depth + 1) end
+      order[#order + 1] = x
+    end
+    walk(id, 0)
+    local t = { id = id, name = d.n or "?", level = d.l, chain = {}, key = key, keyOnly = keyOnly or nil }
+    local skippedFrom, afterRun = false, false
+    for _, x in ipairs(order) do
+      local xd = qd(x)
+      local s = { id = x, name = xd and xd.n or "?", level = xd and xd.l, target = (x == id and not keyOnly) or nil, key = key, pre = prereqs(x) }
+      local why, nv = RG.QuestBlocked(x, xd)
+      -- (an earlier quest that's itself done inside a dungeon: what comes after it waits for the run; inside another
+      -- dungeon: it's picked up and kept for that one's run, and what comes after it waits for it like any earlier quest)
+      local other = not keyOnly and x ~= id and otherDungeon(x, name, inLog[x]) or nil
+      local inside = not keyOnly and x ~= id and not other and needsInside(x)
+      if sk[x] then skippedFrom = true end
+      if skippedFrom then s.state = "skipped"
+      elseif afterRun then s.state = "after"
+      elseif other then
+        s.other, s.keep = other, true
+        if inLog[x] then s.state = inLog[x].complete and "ready" or "have"
+        elseif nv then s.state, s.why = "never", why
+        elseif not pickupWp(xd) then s.state, s.why = "inside", RG.PrepTrip(x, name) or ("starts inside " .. other)
+        elseif why and why:find("^at level") then s.state, s.why = "level", why
+        elseif why then s.state, s.why = "wait", why
+        else s.state = "pickup" end
+        if s.state ~= "ready" and s.state ~= "never" then t.waitsFor = t.waitsFor or other end
+      elseif inLog[x] then
+        s.state = inLog[x].complete and not s.target and "ready" or "have"
+        if inside and not inLog[x].complete then afterRun = true end
+      elseif not pickupWp(xd) and (not nv or (why and why:find("^starts from"))) then
+        -- nowhere outside to pick it up: it starts inside the dungeon (or from an item that drops there); one above
+        -- your level waits for it like any other (A Binding Contract is 60: not "in the run" at 52)
+        s.state, afterRun = "inside", true
+        local trip = RG.PrepTrip(x, name)
+        s.why = trip or ((xd and xd.si and xd.si[2]) and ("starts from " .. xd.si[2]) or ("starts inside " .. tostring(name)))
+        s.trip = trip and true or nil
+        if why and why:find("^at level") then s.state, s.why, s.trip = "level", why, nil end
+      elseif inside and not nv then
+        -- done inside: picked up and kept like the dungeon's own quests; what comes after it waits for the run
+        s.state = (why and (why:find("^at level") and "level" or "wait")) or "pickup"
+        s.why, s.keep, afterRun = why, true, true
+      elseif nv then s.state, s.why = "never", why
+      elseif why and why:find("^at level") then s.state, s.why = "level", why
+      elseif why then s.state, s.why = "wait", why
+      else s.state = "pickup" end
+      if s.state ~= "never" then t.chain[#t.chain + 1] = s end
+    end
+    -- (where each is in its chain: "step 3/11" says more than "later". The chain only holds what's left to do, so
+    -- the quests of it you've done count first: steps count up as you go, and the total stays the same)
+    local doneN, seenD = 0, {}
+    local function walkDone(x, depth)
+      local xd = qd(x)
+      if not xd or depth > 25 then return end
+      local function visit(p)
+        if seenD[p] or not qd(p) then return end
+        seenD[p] = true
+        if isDone(p) then doneN = doneN + 1 end
+        walkDone(p, depth + 1)
+      end
+      for _, p in ipairs(xd.pg or {}) do visit(p) end
+      if xd.ps and #xd.ps > 0 then
+        local pick
+        for _, p in ipairs(xd.ps) do if isDone(p) then pick = p break end end
+        if not pick then for _, p in ipairs(xd.ps) do if forMe(qd(p)) then pick = p break end end end
+        if pick then visit(pick) end
+      end
+    end
+    walkDone(id, 0)
+    t.done = doneN
+    for i, st in ipairs(t.chain) do st.step, st.of = doneN + i, doneN + #t.chain end
+    local last = t.chain[#t.chain]
+    t.state = last and last.state or "pickup"
+    t.why, t.trip = last and last.why, last and last.trip
+    -- the next thing to do in it (for the tracker's line)
+    for _, s in ipairs(t.chain) do
+      if s.state ~= "have" or s.target then t.nextStep = s break end
+    end
+    return t
+  end
+  -- the keys the dungeon asks for that you don't have (Keys.lua), and the quest that gives each (nil: it drops)
+  local keyOf = {}
+  plan.keys, plan.keyq = {}, {}
+  for _, k in ipairs(RG.KeysFor and RG.KeyState and RG.KeysFor(name) or {}) do
+    local ks = RG.KeyState(k.id)
+    if not ks.have then
+      local kq = k.quest
+      if type(kq) == "function" then kq = kq() end
+      if kq and not isDone(kq) and qd(kq) then keyOf[kq] = k end
+      plan.keys[#plan.keys + 1] = { key = k, state = ks, questId = kq }
+    end
+  end
   local seenTarget = {}
   for _, id in ipairs(ids) do
     local d = qd(id)
     -- (a breadcrumb to another of the dungeon's quests isn't one of its own: in your log, it's the first of that one's chain)
     if d and not seenTarget[id] and not isDone(id) and forMe(d) and not (d.bc and isTarget[d.bc] and not isDone(d.bc)) then
       seenTarget[id] = true
-      local whyT, never = RG.QuestBlocked(id, d)
-      -- (one that starts from an item that may drop: the run is where it drops)
-      if not never or inLog[id] or (whyT and whyT:find("^starts from")) then
-        -- the chain: earlier quests (depth first, so each comes after the ones it needs), then the quest itself
-        local order, seen = {}, {}
-        local function walk(x, depth)
-          if seen[x] or depth > 25 then return end
-          seen[x] = true
-          for _, p in ipairs(prereqs(x)) do walk(p, depth + 1) end
-          order[#order + 1] = x
-        end
-        walk(id, 0)
-        local t = { id = id, name = d.n or q[1], level = d.l, chain = {} }
-        local skippedFrom, afterRun = false, false
-        for _, x in ipairs(order) do
-          local xd = qd(x)
-          local s = { id = x, name = xd and xd.n or "?", level = xd and xd.l, target = x == id, pre = prereqs(x) }
-          local why, nv = RG.QuestBlocked(x, xd)
-          -- (an earlier quest that's itself done inside a dungeon: what comes after it waits for the run)
-          local inside = x ~= id and needsInside(x)
-          if sk[x] then skippedFrom = true end
-          if skippedFrom then s.state = "skipped"
-          elseif afterRun then s.state = "after"
-          elseif inLog[x] then
-            s.state = inLog[x].complete and not s.target and "ready" or "have"
-            if inside and not inLog[x].complete then afterRun = true end
-          elseif not pickupWp(xd) and (not nv or (why and why:find("^starts from"))) then
-            -- nowhere outside to pick it up: it starts inside the dungeon (or from an item that drops there); one above
-            -- your level waits for it like any other (A Binding Contract is 60: not "in the run" at 52)
-            s.state, afterRun = "inside", true
-            local trip = RG.PrepTrip(x, name)
-            s.why = trip or ((xd and xd.si and xd.si[2]) and ("starts from " .. xd.si[2]) or ("starts inside " .. tostring(name)))
-            s.trip = trip and true or nil
-            if why and why:find("^at level") then s.state, s.why, s.trip = "level", why, nil end
-          elseif inside and not nv then
-            -- done inside: picked up and kept like the dungeon's own quests; what comes after it waits for the run
-            s.state = (why and (why:find("^at level") and "level" or "wait")) or "pickup"
-            s.why, s.keep, afterRun = why, true, true
-          elseif nv then s.state, s.why = "never", why
-          elseif why and why:find("^at level") then s.state, s.why = "level", why
-          elseif why then s.state, s.why = "wait", why
-          else s.state = "pickup" end
-          if s.state ~= "never" then t.chain[#t.chain + 1] = s end
-        end
-        -- (where each is in its chain: "step 3/11" says more than "later". The chain only holds what's left to do, so
-        -- the quests of it you've done count first: steps count up as you go, and the total stays the same)
-        local doneN, seenD = 0, {}
-        local function walkDone(x, depth)
-          local xd = qd(x)
-          if not xd or depth > 25 then return end
-          local function visit(p)
-            if seenD[p] or not qd(p) then return end
-            seenD[p] = true
-            if isDone(p) then doneN = doneN + 1 end
-            walkDone(p, depth + 1)
-          end
-          for _, p in ipairs(xd.pg or {}) do visit(p) end
-          if xd.ps and #xd.ps > 0 then
-            local pick
-            for _, p in ipairs(xd.ps) do if isDone(p) then pick = p break end end
-            if not pick then for _, p in ipairs(xd.ps) do if forMe(qd(p)) then pick = p break end end end
-            if pick then visit(pick) end
-          end
-        end
-        walkDone(id, 0)
-        t.done = doneN
-        for i, st in ipairs(t.chain) do st.step, st.of = doneN + i, doneN + #t.chain end
-        local last = t.chain[#t.chain]
-        t.state = last and last.state or "pickup"
-        t.why, t.trip = last and last.why, last and last.trip
-        -- the next thing to do in it (for the tracker's line)
-        for _, s in ipairs(t.chain) do
-          if s.state ~= "have" or s.target then t.nextStep = s break end
-        end
+      local t = build(id, d, keyOf[id])
+      if t then
         plan.quests[#plan.quests + 1] = t
         plan.total = plan.total + 1
         if t.state == "have" then plan.obtained = plan.obtained + 1
@@ -376,6 +459,23 @@ function RG.PrepPlan(name)
         elseif t.state == "after" then plan.after = plan.after + 1
         elseif t.state == "inside" then plan.inside = plan.inside + 1
         elseif t.state == "level" or t.state == "wait" then plan.waiting = plan.waiting + 1 end
+        if t.waitsFor and t.state ~= "skipped" and t.state ~= "have" then
+          local known = false
+          for _, o in ipairs(plan.otherRuns) do if o == t.waitsFor then known = true end end
+          if not known then plan.otherRuns[#plan.otherRuns + 1] = t.waitsFor end
+        end
+      end
+    end
+  end
+  -- a key's quest: one of the dungeon's own (Dark Iron Legacy in Blackrock Depths) is in the list above; else its chain
+  -- is added beside the dungeon's quests (the Skeleton Key's, for Scholomance), and doesn't count as one of them
+  for _, e in ipairs(plan.keys) do
+    local kq = e.questId
+    if kq and keyOf[kq] then
+      for _, t in ipairs(plan.quests) do if t.id == kq then e.quest = t end end
+      if not e.quest and forMe(qd(kq)) then
+        e.quest = build(kq, qd(kq), e.key, true)
+        if e.quest then plan.keyq[#plan.keyq + 1] = e.quest end
       end
     end
   end
@@ -398,7 +498,7 @@ end
 function RG.PrepOrder(plan)
   plan = plan or RG.PrepPlan()
   local out, n = {}, 0
-  for _, t in ipairs(plan.quests) do
+  for _, t in ipairs(RG.PrepTargets(plan)) do
     for _, s in ipairs(t.chain) do
       if not out[s.id] then n = n + 1; out[s.id] = n end
     end
@@ -406,6 +506,21 @@ function RG.PrepOrder(plan)
   return out
 end
 function RG.PrepForget() memo = nil end
+-- everything the plan walks you through: the dungeon's quests, then the quests of a key it asks for
+function RG.PrepTargets(plan)
+  plan = plan or RG.PrepPlan()
+  if not plan.keyq or #plan.keyq == 0 then return plan.quests end
+  local out = {}
+  for _, t in ipairs(plan.quests) do out[#out + 1] = t end
+  for _, t in ipairs(plan.keyq) do out[#out + 1] = t end
+  return out
+end
+-- what Keys.lua says about one quest of a key's chain ("Take the fragments and 15 gold to Krinkle Goodsteel...")
+function RG.PrepKeyAdvice(key, id)
+  for _, st in ipairs((key and key.stages and key.stages()) or {}) do
+    for _, q in ipairs(st.quests or {}) do if q[1] == id then return q[2] end end
+  end
+end
 
 -- What the planner may pick in this view (Guide.lua): { full = { [id] = true }  (do and hand in), keep = { [id] = true }
 -- (pick up and keep: only its objectives that aren't about the dungeon's mobs), pickups = { { id, name, level, wp } } }
@@ -413,12 +528,13 @@ function RG.PrepWork()
   local plan = RG.PrepPlan()
   local work = { full = {}, keep = {}, pickups = {}, plan = plan }
   local picked = {}   -- (a quest several chains share is picked up once)
-  for _, t in ipairs(plan.quests) do
+  for _, t in ipairs(RG.PrepTargets(plan)) do
     for _, s in ipairs(t.chain) do
       if (s.state == "have" or s.state == "ready" or s.state == "pickup") and not picked[s.id] then
         picked[s.id] = true
-        -- (the dungeon's own quests, and earlier ones done inside a dungeon, are kept, not done; a finished one is handed in)
-        local inside = not s.target and needsInside(s.id)
+        -- (the dungeon's own quests, and earlier ones done inside a dungeon, are kept, not done; a finished one is handed
+        -- in; a key's own quests are done and handed in)
+        local inside = not s.target and not t.keyOnly and (s.other ~= nil or needsInside(s.id))
         if (s.target or inside) and s.state ~= "ready" then work.keep[s.id] = true else work.full[s.id] = true end
         if s.state == "pickup" then
           local wp = pickupWp(qd(s.id))
@@ -456,6 +572,81 @@ function RG.PrepSummary(plan)
   if plan.total == 0 then return "Nothing to collect for " .. tostring(plan.name or "this dungeon") end
   if plan.ready then return "Ready for " .. plan.name .. ": " .. plan.obtained .. " quest" .. (plan.obtained == 1 and "" or "s") .. " in your log" end
   return plan.obtained .. " of " .. plan.can .. " in your log"
+end
+
+-- With nothing to go and do right now: what the rest waits for ("1 waits for Upper Blackrock Spire.")
+function RG.PrepWaitText(plan)
+  plan = plan or RG.PrepPlan()
+  local runs = plan.otherRuns or {}
+  if #runs > 0 then
+    local n = 0
+    for _, t in ipairs(plan.quests) do if t.waitsFor and t.state ~= "skipped" and t.state ~= "have" then n = n + 1 end end
+    local rest = plan.waiting - n
+    return n .. (n == 1 and " waits for " or " wait for ") .. table.concat(runs, " and ") .. "."
+      .. (rest > 0 and (" " .. rest .. (rest == 1 and " waits" or " wait") .. " for a level or an earlier quest.") or "")
+  end
+  if plan.waiting > 0 then return plan.waiting .. " wait for a level or an earlier quest." end
+  return "Nothing to go and do right now."
+end
+
+-- Every dungeon by where you stand with it, for the tracker's dungeon menu:
+-- { { key, title, fold (folded until you open it), rows = { { name, from, to, plan, left, right, note } } }, ... }
+-- "collect": your level fits (or one of its quests is in your log) and there are quests still to get; "nokey": every
+-- quest you can get before the run is in your log, but you don't have the key that lets you in; "ready": the same, with
+-- nothing in the way; "above" / "below": your level is under its first / over its last and it has quests left; "done":
+-- nothing left; "none": it has no quests to collect
+local MENU_GROUPS = {
+  { key = "collect", title = "Quests to collect" },
+  { key = "nokey", title = "Ready to run (missing key)" },
+  { key = "ready", title = "Ready to run" },
+  { key = "above", title = "Above your level", fold = true },
+  { key = "below", title = "Below your level, quests left", fold = true },
+  { key = "done", title = "Done", fold = true },
+  { key = "none", title = "No quests to collect", fold = true },
+}
+function RG.PrepMenuGroups()
+  local lvl = UnitLevel and UnitLevel("player") or 1
+  local by, out = {}, {}
+  for _, g in ipairs(MENU_GROUPS) do
+    local e = { key = g.key, title = g.title, fold = g.fold, rows = {} }
+    by[g.key] = e; out[#out + 1] = e
+  end
+  local function quests(n) return n .. (n == 1 and " quest" or " quests") end
+  for _, d in ipairs(RG.PrepDungeons(true)) do
+    local row = { name = d.name, from = d.from, to = d.to }
+    local g = "none"
+    if d.dq and #(d.dq.quests or {}) > 0 then
+      local pl = RG.PrepPlan(d.name)
+      local first = d.dq.prep or d.from
+      row.plan, row.left = pl, pl.total - pl.skipped
+      -- the key that lets you in (one that only opens a shortcut keeps nobody out)
+      local keyNote
+      for _, k in ipairs(pl.keys or {}) do
+        if k.key.need == "enter" then
+          keyNote = k.key.drop and (k.key.name .. " drops in " .. k.key.drop.dungeon) or ("Key: " .. k.key.name .. " " .. k.state.short)
+        end
+      end
+      if row.left == 0 then
+        g = "done"
+        if pl.skipped > 0 then row.right = pl.skipped .. " skipped" end
+      elseif pl.obtained == 0 and lvl < first then g, row.right = "above", quests(row.left)
+      elseif pl.obtained == 0 and lvl > d.to then g, row.right = "below", quests(row.left)
+      elseif pl.ready then
+        g = keyNote and "nokey" or "ready"
+        local n = pl.obtained + pl.inside
+        row.right, row.note = quests(n > 0 and n or row.left), keyNote
+      else
+        g, row.right = "collect", pl.obtained .. " / " .. pl.can
+        local notes = {}
+        if #pl.otherRuns > 0 then notes[#notes + 1] = "Needs " .. table.concat(pl.otherRuns, " and ") .. " first" end
+        notes[#notes + 1] = keyNote
+        if #notes > 0 then row.note = table.concat(notes, "  ·  ") end
+      end
+    end
+    row.group = g
+    by[g].rows[#by[g].rows + 1] = row
+  end
+  return out
 end
 
 -- More about one of a dungeon's quests, for its tooltip: who gives it and takes it back, its objectives (with your
@@ -521,15 +712,17 @@ end
 --   4. "have": the dungeon's own quests in your log, kept for the run
 --   5. "inside": the ones picked up inside the dungeon
 --   6. "after": the ones that come after a quest done inside the dungeon (so after the "inside" ones they may need)
+--   "key" (after "now"): a key's quests that wait (for an earlier quest, a level, or a quest done inside a dungeon)
+--   "other" (after "key"): a quest of a chain that's done inside another dungeon, in your log (or picked up in there)
 -- { { s = step, t = the target it's for, g = group above, stop = { stop, item } (its first step in the plan, or nil),
 --     before = { earlier quest ids still to do } }, ... }, skipped (how many quests are skipped)
-local GROUP_RANK = { now = 1, wait = 2, level = 3, have = 4, inside = 5, after = 6 }
+local GROUP_RANK = { now = 1, key = 1.5, other = 1.7, wait = 2, level = 3, have = 4, inside = 5, after = 6 }
 function RG.PrepList(plan, stops, work)
   plan = plan or RG.PrepPlan()
   work = work or RG.PrepWork()
   -- every quest of every chain once, with the target it's for (the first that needs it)
   local nodes, all = {}, {}
-  for _, t in ipairs(plan.quests) do
+  for _, t in ipairs(RG.PrepTargets(plan)) do
     for _, s in ipairs(t.chain) do
       if not nodes[s.id] then nodes[s.id] = { s = s, t = t }; all[#all + 1] = nodes[s.id] end
     end
@@ -546,10 +739,13 @@ function RG.PrepList(plan, stops, work)
     local s = nd.s
     local kept = s.target or s.keep or work.keep[s.id]
     local g
-    if s.state == "skipped" then skipped = skipped + 1
+    -- (a key's own quests, skipped, aren't counted: the key's line says so and brings them back)
+    if s.state == "skipped" then if not nd.t.keyOnly then skipped = skipped + 1 end
     elseif at[s.id] then g = "now"
     elseif s.state == "pickup" or s.state == "ready" or (s.state == "have" and not kept) then g = "now"
+    elseif s.other and (s.state == "have" or s.state == "inside") then g = "other"
     elseif s.state == "have" then g = "have"
+    elseif s.key then g = "key"
     else g = GROUP_RANK[s.state] and s.state or "wait" end
     if g then
       nd.g, nd.stop = g, first[s.id]

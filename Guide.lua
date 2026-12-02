@@ -328,7 +328,7 @@ local function buildTasks()
     id = id or (q and q.id)
     if prep then return (id and (prep.full[id] or prep.keep[id])) and true or false end
     if routeIds and not (id and routeIds[id]) then return false end
-    -- a dungeon quest while they're left out (one that's finished can still be handed in)
+    -- a dungeon quest: the guide and zone quests leave them out (one that's finished can still be handed in)
     if not (q and q.complete) and RG.DungeonQuestHidden and RG.DungeonQuestHidden(id, q and q.zone) then return false end
     return true
   end
@@ -1584,7 +1584,7 @@ local function buildObjective()
     obj.kind, obj.key = "prep", "prep:" .. tostring(pl.name)
     obj.text = RG.PrepSummary(pl)
     obj.why = pl.ready and ("Every quest for " .. tostring(pl.name) .. " you can get before the run is in your log.")
-      or (pl.waiting > 0 and (pl.waiting .. " wait for a level or an earlier quest.") or "Nothing to go and do right now.")
+      or RG.PrepWaitText(pl)
     obj.reqs, obj.count, obj.index = {}, 0, 0
     return obj, plan
   end

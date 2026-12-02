@@ -231,7 +231,6 @@ local function buildPages()
     sy = sy - 62
   end
   segment("What matters most?", "goal", { { "fast", "Level fast" }, { "balanced", "Balanced" }, { "scenic", "Enjoy the zones" } }, "balanced")
-  segment("Solo or with others?", "playStyle", { { "solo", "Solo only" }, { "group", "Open to dungeons and groups" } }, "solo")
   segment("Travel", "travel", { { "any", "Use boats, zeppelins and hearth" }, { "walk", "Keep travel short" } }, "any")
   segment("What to follow", "routeStyle", {
     { "guide", "Ordered guide", "The full route, zone by zone, with every step." },
@@ -309,7 +308,7 @@ local function buildPages()
     local pr = RG.PRESETS[RG.db.preset or "full"]
     local lv = {}
     for _, n in ipairs({ "Mining", "Herbalism", "Skinning", "Blacksmithing", "Engineering", "Alchemy", "Leatherworking", "Tailoring", "Enchanting", "Cooking", "Fishing", "First Aid" }) do if RG.Plans(n) then lv[#lv + 1] = n end end
-    summary:SetText(GOLD .. "You:|r " .. RG.DetectLine() .. ", " .. (RG.db.goal or "balanced") .. ", " .. (RG.db.playStyle or "solo") .. "\n" .. GOLD .. "Help level:|r " .. pr.label .. "\n" .. GOLD .. "Professions:|r " .. (#lv > 0 and table.concat(lv, ", ") or "none") .. "\n"
+    summary:SetText(GOLD .. "You:|r " .. RG.DetectLine() .. ", " .. (RG.db.goal or "balanced") .. "\n" .. GOLD .. "Help level:|r " .. pr.label .. "\n" .. GOLD .. "Professions:|r " .. (#lv > 0 and table.concat(lv, ", ") or "none") .. "\n"
       .. GOLD .. "Auto quests:|r " .. (RG.Opt("autoQuest") and "on (hold Shift to pause)" or "off") .. "\n" .. GOLD .. "Main spec:|r " .. ((RG.MainSpec and RG.MainSpec()) and RG.MainSpec().name or "?") .. ((RG.MainSpecChosen and RG.MainSpecChosen()) and "" or " (not picked: /wp spec)") .. "\n" .. GOLD .. "2nd spec:|r " .. ((RG.SecondSpecActive and RG.SecondSpecActive()) and (RG.SecondSpecActive().name .. (RG.Opt("healSet") and ", collecting its gear" or "")) or "none yet (/wp spec)") .. "\n\n"
       .. GOLD .. "Worth remembering|r\n"
       .. GOLD .. "/wp|r  the full guide        " .. GOLD .. "/wp next|r  pin your nearest objective\n"
