@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.73.1
+- **Recommended dungeons in the guide.** The ordered guide no longer makes a dungeon its step, and the dungeons yes/no setting is gone. The tracker has a "Recommended dungeons" section instead: click a dungeon to collect its quests in Preobtain Dungeon Quests, and "Back to the ordered guide" returns you.
+- **Keys in Preobtain Dungeon Quests.** A dungeon that needs a key you don't have lists the key and the quests that lead to it.
+- **Quests that need another dungeon first** (Egg Freezing for Scholomance's Dawn's Gambit) are in their own group that names the dungeon. Click it to switch to that dungeon.
+- **The Selected Dungeon dropdown is grouped by where you stand:** Quests to collect, Ready to run (missing key), Ready to run, Above your level, Below your level and Done. The long groups stay folded until you click them. Each dungeon is one line with the key you're missing, how many of its quests are in your log and how many have something to do right now. The ones with something to do come first.
+- **Fixed: Blood and Thunder (before Warlord's Command) only said "to do".** It now sends you to talk to Warlord Goretooth in Kargath.
+
 ## v1.73.0
 - **To Kill With Purpose is a proper step now.** It sends you to the Scourge at Corin's Crossing for 7 Living Rot, counts the rot in your bags ("Collect 7 Living Rot 3/7"), and then says to use the Mortar and Pestle to make the Coagulated Rot. Looting a Living Rot makes it your current step, as a kill does for other quests. The step's note says each Living Rot spoils 10 minutes after you loot it. The "Timed" tag is gone: the quest itself has no timer.
 - **The WaypathTarget macro is back.** It targets the nearest quest mob you still need (including the ones that drop a quest item), and it rewrites itself out of combat as your quests change. Targeting reaches farther than nameplates, so a key bound to it finds a quest mob before you can see its nameplate. After a /reload, open /macro, drag WaypathTarget from Character Specific Macros to a bar and bind a key. Settings > Quests > Quest target macro turns it off.
