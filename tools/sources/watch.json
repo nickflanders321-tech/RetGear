@@ -1,7 +1,7 @@
 {
   "game_build": "1.60.1.71139",
   "game_build_source": "https://blizztrack.com/view/wowf?type=versions",
-  "questiedb_forever_tree": "ab26ed4132731bd30d51f8d95b32527ed5e4f6c4",
+  "questiedb_forever_tree": "79cdca659a795aa7fe73abe358eb41fded3a9381",
   "last_issue_seen": 80,
   "checked": "2026-11-30T13:53:29Z",
   "wago_export": "fb083d6a2b5c05f31d5e0ec81e256de415731413",
@@ -10,14 +10,14 @@
     "blacksmithing": "02672c362942b7d8efd976be401648041d39bdb1",
     "enchanting": "a9fd482d301f5cb3ad77ea735e31a95de5e56f59",
     "engineering": "4c49c9a04983a202aad391e8ce9d7b465c7857c9",
-    "leatherworking": "443cdf20e2a6ca698a1d19e949ce6d7189fa0f66",
+    "leatherworking": "23e7a4ba00606ff36b5eae6862dc415759c6c924",
     "tailoring": "9930a74094ac884b85898502b774e6e2265bddc2",
     "cooking": "82a43cfb35f08a0bbc56ebffd0d1e7585feec8a9",
     "first-aid": "295efdb03a9aaf45affd0842652b77486d1db88d",
     "fishing": "c24e3b78eb76e617f195e1972568722d972606ac",
     "mining": "94cbd6c2ef4297debc6f3900e4fabeb2b4d9a255",
     "herbalism": "f80f1cb17163f260fd76cd63d77dd499c89a25df",
-    "skinning": "5aae9a05f0f14ccdd516a2ca80cacffbc2e6da3c"
+    "skinning": "62f3e93066ff3aa5b479f5fb1c0c58011fabfca5"
   },
   "profguides_format": 2,
   "questiedb_failed_tree": "7c8272257f58fc461b37094e6ef1cea631ec1b85"
