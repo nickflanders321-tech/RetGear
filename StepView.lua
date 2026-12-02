@@ -313,7 +313,7 @@ local function build()
   -- drops and how. (Not round: the game draws a model in its frame's rectangle, so a round ring let arms and yawns
   -- stick out past it, and a box small enough to stay inside the ring made the model tiny.)
   f.pic = CreateFrame("Frame", nil, f); f.pic:SetSize(MODEL_W, MODEL_H); f.pic:SetPoint("TOPLEFT", 8, -(STRIP + 8))
-  if RG.TFramed then RG.TFramed(f.pic, P.dark, P.line) end
+  if RG.TFramed then RG.TFramed(f.pic, P.dark, P.ring) end
   f.icon = f.pic:CreateTexture(nil, "ARTWORK"); f.icon:SetSize(46, 46); f.icon:SetPoint("CENTER"); f.icon:Hide()
   f.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
   f.picName = newText(f, 9); f.picName:SetPoint("TOP", f.pic, "BOTTOM", 0, -3); f.picName:SetWidth(MODEL_W + 8); f.picName:SetJustifyH("CENTER")
@@ -324,11 +324,10 @@ local function build()
   f.line = f:CreateTexture(nil, "ARTWORK"); f.line:SetHeight(1); f.line:SetColorTexture(P.line[1], P.line[2], P.line[3], 1)
   f.skip = CreateFrame("Button", nil, f); f.skip:SetSize(40, 17); f.skip:SetPoint("TOPRIGHT", -5, -5); f.skip:Hide()   -- (shown by the layout, which moves the distance over)
   f.skip:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-  -- (a quiet word, not a red button: it lights when you point at it)
-  if RG.TFramed then RG.TFramed(f.skip, nil, P.ring) end
+  if RG.TFramed then RG.TFramed(f.skip, P.red, P.redEdge) end
   local sbg = f.skip:CreateTexture(nil, "ARTWORK"); sbg:SetPoint("TOPLEFT", 1, -1); sbg:SetPoint("BOTTOMRIGHT", -1, 1); sbg:SetColorTexture(1, 0.82, 0, 0);
   f.skip.label = newText(f.skip, 10.5, "semibold"); f.skip.label:SetPoint("CENTER", 0, 0); f.skip.label:SetJustifyH("CENTER"); f.skip.label:SetText("Skip")
-  f.skip.label:SetTextColor(P.muted[1], P.muted[2], P.muted[3])
+  f.skip.label:SetTextColor(P.gold[1], P.gold[2], P.gold[3])
   f.skip:SetScript("OnClick", function(_, button) if button == "RightButton" then skipMenu() else skipNow() end end)
   f.skip:SetScript("OnEnter", function(self)
     sbg:SetColorTexture(1, 0.82, 0, 0.14)
@@ -342,7 +341,7 @@ local function build()
   f.skip:SetScript("OnLeave", function() sbg:SetColorTexture(1, 0.82, 0, 0); GameTooltip:Hide() end)
   -- Unskip, beside Skip (brass, not red): only while there's a skip to take back (what /wp undo does)
   f.unskip = CreateFrame("Button", nil, f); f.unskip:SetSize(52, 17); f.unskip:Hide()
-  if RG.TFramed then RG.TFramed(f.unskip, nil, P.ring) end
+  if RG.TFramed then RG.TFramed(f.unskip, P.chip, P.ring) end
   local ubg = f.unskip:CreateTexture(nil, "ARTWORK"); ubg:SetPoint("TOPLEFT", 1, -1); ubg:SetPoint("BOTTOMRIGHT", -1, 1); ubg:SetColorTexture(1, 0.82, 0, 0)
   f.unskip.label = newText(f.unskip, 10.5, "semibold"); f.unskip.label:SetPoint("CENTER", 0, 0); f.unskip.label:SetJustifyH("CENTER"); f.unskip.label:SetText("Unskip")
   f.unskip.label:SetTextColor(P.light[1], P.light[2], P.light[3])
@@ -808,7 +807,7 @@ function RG.RefreshStepView()
       if need and need > 1 then
         if not bar then
           bar = { bg = f:CreateTexture(nil, "ARTWORK", nil, 1), fill = f:CreateTexture(nil, "ARTWORK", nil, 2) }
-          bar.bg:SetHeight(3); bar.bg:SetColorTexture(P.line[1], P.line[2], P.line[3], 1); bar.fill:SetHeight(3)
+          bar.bg:SetHeight(3); bar.bg:SetColorTexture(P.bar[1], P.bar[2], P.bar[3], 1); bar.fill:SetHeight(3)
           pair[3] = bar
         end
         local bw = math.max(10, W - x - 8)

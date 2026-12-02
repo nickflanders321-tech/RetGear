@@ -8,32 +8,33 @@ local GetItemInfo = function(...) return RG.ItemInfo(...) end   -- the game has 
 -- Theme
 -- ---------------------------------------------------------------------------
 local T = {
-  bg      = { 0.071, 0.063, 0.047, 1 },   -- the sheet
-  rail    = { 0.051, 0.043, 0.031, 1 },   -- the rail at the left
-  side    = { 0.051, 0.043, 0.031, 1 },   -- sunk boxes (search)
-  panel   = { 0.102, 0.086, 0.063, 1 },   -- a lifted block (a card, the strip over a page)
-  raised  = { 0.137, 0.114, 0.071, 1 },   -- a pressed or picked button
-  edge    = { 0.353, 0.282, 0.149, 1 },   -- the edge of a box you pick or press
-  line    = { 0.173, 0.145, 0.094, 1 },   -- a hairline between rows
+  -- (dark leather and brass, like the game's own windows and like the tracker: Tracker.lua's RG.TPAL)
+  bg      = { 0.071, 0.051, 0.035, 1 },   -- the sheet
+  rail    = { 0.051, 0.036, 0.024, 1 },   -- the rail at the left
+  side    = { 0.043, 0.031, 0.02, 1 },    -- sunk boxes (search)
+  panel   = { 0.122, 0.086, 0.051, 1 },   -- a lifted block (a card, the strip over a page)
+  raised  = { 0.227, 0.153, 0.086, 1 },   -- a button
+  edge    = { 0.42, 0.32, 0.15, 1 },      -- the edge of a box you pick or press
+  line    = { 0.227, 0.165, 0.086, 1 },   -- a hairline between rows
   gold    = RG.ACCENT,                    -- the accent (brass)
   goldDim = { 0.55, 0.45, 0.26 },
   green   = { 0.49, 0.79, 0.54 },
   red     = { 0.95, 0.38, 0.38 },
   purple  = { 0.64, 0.21, 0.93 },         -- epic purple
   blue    = { 0.0, 0.44, 0.87 },          -- rare blue
-  ink     = { 0.925, 0.894, 0.824 },      -- names
-  text    = { 0.824, 0.776, 0.675 },
-  dim     = { 0.659, 0.608, 0.49 },
-  mute    = { 0.561, 0.518, 0.412 },
-  row     = { 0.102, 0.086, 0.063 },
-  rowEdge = { 0.353, 0.282, 0.149 },
-  small   = { 0.086, 0.075, 0.055, 1 },
-  title   = { 0.941, 0.804, 0.447 },      -- gold titles
-  subT    = { 0.824, 0.776, 0.675 },      -- the line under a title
-  pick    = { 0.137, 0.114, 0.071, 1 },   -- the picked row, tab or category
-  box     = { 0.071, 0.063, 0.047, 1 },
-  boxEdge = { 0.173, 0.145, 0.094, 1 },
-  frame   = { 0.541, 0.427, 0.2, 1 },     -- the window's edge
+  ink     = { 0.949, 0.918, 0.847 },      -- names
+  text    = { 0.85, 0.8, 0.7 },
+  dim     = { 0.69, 0.62, 0.48 },
+  mute    = { 0.604, 0.541, 0.416 },
+  row     = { 0.122, 0.086, 0.051 },
+  rowEdge = { 0.42, 0.32, 0.15 },
+  small   = { 0.102, 0.071, 0.043, 1 },
+  title   = { 0.96, 0.82, 0.45 },         -- gold titles
+  subT    = { 0.918, 0.82, 0.623 },       -- the line under a title, a button's words
+  pick    = { 0.165, 0.114, 0.063, 1 },   -- the picked row, tab or category
+  box     = { 0.071, 0.051, 0.035, 1 },
+  boxEdge = { 0.227, 0.165, 0.086, 1 },
+  frame   = { 0.66, 0.52, 0.25, 1 },      -- the window's gold edge
 }
 -- A dungeon's page in the dungeon's own colours (as a dungeon journal themes each dungeon): its tiles, their edges and
 -- the gold headings tinted toward the colour of its Mythic (ArcadeMythicPlus.lua). Set for that page only; every
@@ -3469,7 +3470,7 @@ local function segButtons(box, opts, cur, onPick)
     if picked then b.t:SetTextColor(unpack(T.title)) else b.t:SetTextColor(T.dim[1], T.dim[2], T.dim[3], 1) end
     local w = math.ceil(b.t:GetStringWidth() or 40) + pad * 2
     b:SetSize(w, h); b:ClearAllPoints(); b:SetPoint("LEFT", box, "LEFT", x, 0)
-    if picked then tile(b, T.pick, T.gold) else tile(b, { 0, 0, 0, 0 }, { 0, 0, 0, 0 }) end
+    if picked then tile(b, T.raised, T.gold) else tile(b, { 0, 0, 0, 0 }, { 0, 0, 0, 0 }) end
     local val = o[1]
     b:SetScript("OnClick", function() if PlaySound and SOUNDKIT then pcall(PlaySound, SOUNDKIT.U_CHAT_SCROLL_BUTTON or 1115) end; onPick(val) end)
     b:SetScript("OnEnter", o[3] and function(self) GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:SetText(o[3], 1, 1, 1, 1, true); GameTooltip:Show() end or nil)
@@ -3478,7 +3479,7 @@ local function segButtons(box, opts, cur, onPick)
   end
   for i = #opts + 1, #box.btns do box.btns[i]:Hide() end
   box:SetSize(x + 1, h + 6)
-  tile(box, { 0, 0, 0, 0 }, T.edge)
+  tile(box, T.side, T.edge)
 end
 
 -- pick one of a few: the name, what it does, and a segmented control (under the text when the window is narrow)
@@ -3514,9 +3515,9 @@ local function setAction(r, name, desc, label, fn)
     local hl = c.act:CreateTexture(nil, "HIGHLIGHT"); hl:SetPoint("TOPLEFT", 1, -1); hl:SetPoint("BOTTOMRIGHT", -1, 1); hl:SetColorTexture(1, 1, 1, 0.07)
   end
   local b = c.act
-  font(b.t, FONT_DISP, sz(12.5)); b.t:SetText(label or "Run"); b.t:SetTextColor(T.ink[1], T.ink[2], T.ink[3], 1)
+  font(b.t, FONT_DISP, sz(12.5)); b.t:SetText(label or "Run"); b.t:SetTextColor(T.subT[1], T.subT[2], T.subT[3], 1)
   b:SetSize(math.ceil(b.t:GetStringWidth() or 30) + sz(24), sz(26))
-  tile(b, { 0, 0, 0, 0 }, T.edge)
+  tile(b, T.raised, T.edge)
   b:ClearAllPoints(); b:SetPoint("RIGHT", r, "RIGHT", -PADX, 0)
   b:SetScript("OnClick", function() if PlaySound and SOUNDKIT then pcall(PlaySound, SOUNDKIT.U_CHAT_SCROLL_BUTTON or 1115) end; if fn then fn() end end)
   b:Show()
@@ -3651,7 +3652,7 @@ local function setCards(r, list, cur, onPick, dim)
     local picked = o[1] == cur
     pickTile(b, picked)   -- like the Arena's opponent picker
     b.stripe:Hide()
-    font(b.t, FONT_DISP, sz(14.5)); b.t:SetText((picked and "|cfff0cd72" or INK) .. o[2] .. "|r")
+    font(b.t, FONT_DISP, sz(14.5)); b.t:SetText((picked and "|cfff5d173" or INK) .. o[2] .. "|r")
     b:SetFrameLevel(box:GetFrameLevel() + (picked and 2 or 1))
     font(b.tag, FONT_BODY, sz(10.5)); b.tag:SetText(picked and (accentCode() .. "in use|r") or ""); b.tag:ClearAllPoints(); b.tag:SetPoint("TOPRIGHT", b, "TOPRIGHT", -14, -sz(15))
     font(b.body, FONT_NUM, sz(12)); b.body:SetText(o[3]); b.body:SetTextColor(unpack(T.dim))
@@ -3992,10 +3993,10 @@ local function placeNav()
     -- a dungeon's own header (its picture, name and tabs) stands in the list's column
     bn:SetPoint("TOPLEFT", frame, "TOPLEFT", L, -(HEAD_TOP + 10)); bn:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -PAD, -(HEAD_TOP + 10))
   else
-    bn:SetPoint("TOPLEFT", frame, "TOPLEFT", L - LGAP, -HEAD_TOP); bn:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -1, -HEAD_TOP)
+    bn:SetPoint("TOPLEFT", frame, "TOPLEFT", L - LGAP, -HEAD_TOP); bn:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -2, -HEAD_TOP)
   end
   bn:SetHeight(math.max(1, bh)); bn:SetShown(bh > 0)
-  bn.rule:SetShown(not dp)
+  bn.rule:SetShown(not dp); bn.bg:SetShown(not dp)
   local top = HEAD_TOP + bh + (dp and 20 or 0)
   local showOn = (panelFn() and showcaseFits()) and true or false
   local acts = actsFn()
@@ -4010,7 +4011,7 @@ local function placeNav()
   local heroH = heroOn and sz(74) or 0
   local hero = frame.hero
   hero:ClearAllPoints()
-  hero:SetPoint("TOPLEFT", frame, "TOPLEFT", L - LGAP, -top); hero:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -1, -top)
+  hero:SetPoint("TOPLEFT", frame, "TOPLEFT", L - LGAP, -top); hero:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -2, -top)
   hero:SetHeight(math.max(1, heroH)); hero:SetShown(heroOn)
   top = top + heroH
   local listTop = top
@@ -4025,9 +4026,9 @@ local function placeNav()
   CW = math.max(300, fw - left - right)
   content:SetWidth(CW)
   local s = frame.show
-  s:ClearAllPoints(); s:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -1, -top); s:SetWidth(SHOW_W)
+  s:ClearAllPoints(); s:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -2, -top); s:SetWidth(SHOW_W)
   frame.showRoom = fh - top - FOOT_H
-  frame.showRule:ClearAllPoints(); frame.showRule:SetPoint("TOPLEFT", frame, "TOPRIGHT", -(SHOW_W + 1), -top); frame.showRule:SetPoint("BOTTOMLEFT", frame, "BOTTOMRIGHT", -(SHOW_W + 1), FOOT_H)
+  frame.showRule:ClearAllPoints(); frame.showRule:SetPoint("TOPLEFT", frame, "TOPRIGHT", -(SHOW_W + 2), -top); frame.showRule:SetPoint("BOTTOMLEFT", frame, "BOTTOMRIGHT", -(SHOW_W + 2), FOOT_H)
   frame.showRule:SetShown(showOn)
   if not showOn then s:Hide(); frame.show2:Hide() end
   if not acts then frame.acts:Hide() end
@@ -4196,7 +4197,7 @@ local function fillActions(list, mode, width)
     local main = i == 1
     font(b.t, FONT_DISP, sz(mode == "panel" and 12.5 or 13.5)); b.t:SetText(e[1] or "")
     if main then tile(b, { T.gold[1], T.gold[2], T.gold[3], 1 }, { T.gold[1], T.gold[2], T.gold[3], 1 }); b.t:SetTextColor(0.102, 0.078, 0.031, 1)
-    else tile(b, NONE, T.edge); b.t:SetTextColor(T.ink[1], T.ink[2], T.ink[3], 1) end
+    else tile(b, T.raised, T.edge); b.t:SetTextColor(T.subT[1], T.subT[2], T.subT[3], 1) end
     local bw = math.ceil(b.t:GetStringWidth() or 60) + sz(mode == "panel" and 20 or 28)
     b:SetSize(bw, bh)
     b.fn, b.tip, b.off = e[2], e[3], e.off
@@ -4515,7 +4516,7 @@ function RG.RefreshUINow()
     frame.gsearch:ClearAllPoints(); frame.gsearch:SetPoint("LEFT", frame, "TOPLEFT", x, -(HEAD_TOP / 2))
     frame.gsearch:SetWidth(math.max(160, math.min(440, fw - x - 56)))
   end
-  frame.topRule:ClearAllPoints(); frame.topRule:SetPoint("TOPLEFT", frame, "TOPLEFT", L - LGAP, -HEAD_TOP); frame.topRule:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -1, -HEAD_TOP)
+  frame.topRule:ClearAllPoints(); frame.topRule:SetPoint("TOPLEFT", frame, "TOPLEFT", L - LGAP, -HEAD_TOP); frame.topRule:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -2, -HEAD_TOP)
   footer:SetText((RG.DungeonPage and RG.DungeonPage.isOpen() and RG.DungeonPage.footer())
     or (state.tab == "route" and state.homeShown and "Click a key for how to get it  \194\183  click a dungeon for its page")
     or (keysView() and FOOTERS.attune) or (planView() and FOOTERS.plan) or FOOTERS[state.tab])
@@ -4654,12 +4655,12 @@ end
 local function panelButton(parent, text, w, h)
   local b = CreateFrame("Button", nil, parent, "BackdropTemplate")
   b:SetSize(w, h or 22)
-  tile(b, NONE, T.edge)
-  b.label = b:CreateFontString(nil, "OVERLAY"); font(b.label, FONT_DISP, 12.5); b.label:SetPoint("CENTER", 0, 0); b.label:SetTextColor(unpack(T.ink))
+  tile(b, T.raised, T.edge)
+  b.label = b:CreateFontString(nil, "OVERLAY"); font(b.label, FONT_DISP, 12.5); b.label:SetPoint("CENTER", 0, 0); b.label:SetTextColor(unpack(T.subT))
   b.SetText = function(self, t) self.label:SetText(t) end
   b.GetText = function(self) return self.label:GetText() end
   b:SetScript("OnEnter", function(self) self:SetBackdropBorderColor(T.gold[1], T.gold[2], T.gold[3], 1); self.label:SetTextColor(unpack(T.title)) end)
-  b:SetScript("OnLeave", function(self) self:SetBackdropBorderColor(T.edge[1], T.edge[2], T.edge[3], 1); self.label:SetTextColor(unpack(T.ink)) end)
+  b:SetScript("OnLeave", function(self) self:SetBackdropBorderColor(T.edge[1], T.edge[2], T.edge[3], 1); self.label:SetTextColor(unpack(T.subT)) end)
   b:SetText(text)
   return b
 end
@@ -4703,14 +4704,14 @@ local function relayout()
   sd.satchel:SetShown(full and (fh - navBottom) >= (96 + NAV_H + 30))
   sd.settings:SetSize(sw, NAV_H); sd.settings.text:SetShown(full)
   sd.settings.icon:ClearAllPoints(); if full then sd.settings.icon:SetPoint("LEFT", 20, 0) else sd.settings.icon:SetPoint("CENTER") end
-  frame.contentLeft = sw + LGAP
+  frame.contentLeft = sw + 2 + LGAP
   -- the foot: the page's hint, the quick switches on the right (their label only when there's room)
   frame.quickLabel:SetShown(fw >= 1240)
   local qw = frame.quickW + (frame.quickLabel:IsShown() and (frame.quickLabel:GetStringWidth() + 12) or 0)
   frame.quick:SetWidth(qw)
-  frame.footRule:ClearAllPoints(); frame.footRule:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", sw, FOOT_H); frame.footRule:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -1, FOOT_H)
-  frame.footActsRule:ClearAllPoints(); frame.footActsRule:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", sw, FOOT_H + sz(ACT_H) + 16); frame.footActsRule:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -1, FOOT_H + sz(ACT_H) + 16)
-  footer:ClearAllPoints(); footer:SetPoint("LEFT", frame, "BOTTOMLEFT", sw + LGAP + PADX, FOOT_H / 2)
+  frame.footRule:ClearAllPoints(); frame.footRule:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", sw + 2, FOOT_H); frame.footRule:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -2, FOOT_H)
+  frame.footActsRule:ClearAllPoints(); frame.footActsRule:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", sw + 2, FOOT_H + sz(ACT_H) + 16); frame.footActsRule:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -2, FOOT_H + sz(ACT_H) + 16)
+  footer:ClearAllPoints(); footer:SetPoint("LEFT", frame, "BOTTOMLEFT", sw + 2 + LGAP + PADX, FOOT_H / 2 + 1)
   footer:SetWidth(math.max(160, fw - sw - LGAP - PADX - PAD - qw - 30)); footer:SetHeight(FOOT_H - 8)
   placeNav()
 end
@@ -4734,7 +4735,7 @@ end
 local function buildSidebar()
   local sd = CreateFrame("Frame", nil, frame)
   frame.side = sd
-  sd:SetPoint("TOPLEFT", frame, "TOPLEFT", 1, -1); sd:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 1, 1); sd:SetWidth(SIDE_W)
+  sd:SetPoint("TOPLEFT", frame, "TOPLEFT", 2, -2); sd:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 2, 2); sd:SetWidth(SIDE_W)
   sd:SetFrameLevel((frame:GetFrameLevel() or 1) + 2)
   local bg = sd:CreateTexture(nil, "BACKGROUND"); bg:SetAllPoints(); bg:SetColorTexture(T.rail[1], T.rail[2], T.rail[3], 1)
   local edge = sd:CreateTexture(nil, "BORDER"); edge:SetWidth(1); edge:SetPoint("TOPRIGHT"); edge:SetPoint("BOTTOMRIGHT"); edge:SetColorTexture(T.line[1], T.line[2], T.line[3], 1)
@@ -4814,8 +4815,8 @@ local function build()
   local last = RG.db and RG.db.lastTab
   last = last and (MOVED[last] or last)
   if last and TITLES[last] and last ~= "group" then state.tab = last end
-  -- one sheet with a thin brass edge
-  tile(frame, T.bg, T.frame)
+  -- one sheet in a gold edge
+  tile(frame, T.bg, T.frame, true)
   frame:SetMovable(true); frame:EnableMouse(true); frame:RegisterForDrag("LeftButton")
   frame:SetScript("OnDragStart", frame.StartMoving)
   frame:SetScript("OnDragStop", function(self) self:StopMovingOrSizing(); local p, _, rp, x, y = self:GetPoint(); RG.db.windowPos = { p, rp, x, y } end)
@@ -4873,6 +4874,7 @@ local function build()
   local bn = CreateFrame("Frame", nil, frame, "BackdropTemplate"); frame.banner = bn
   bn:SetHeight(TAB_H); bn:SetFrameLevel((frame:GetFrameLevel() or 1) + 1)
   bn.rule = bn:CreateTexture(nil, "ARTWORK"); bn.rule:SetHeight(1); bn.rule:SetPoint("BOTTOMLEFT"); bn.rule:SetPoint("BOTTOMRIGHT"); bn.rule:SetColorTexture(T.line[1], T.line[2], T.line[3], 1)
+  bn.bg = bn:CreateTexture(nil, "BACKGROUND"); bn.bg:SetAllPoints(); bn.bg:SetColorTexture(0.102, 0.071, 0.043, 1)
   -- (the old look's page title and its line: other pages still hide and show them)
   bn.title = bn:CreateFontString(nil, "OVERLAY"); font(bn.title, FONT_DISP, 12); bn.title:Hide()
   frame.sectionSub = bn:CreateFontString(nil, "OVERLAY"); font(frame.sectionSub, FONT_BODY, 12); frame.sectionSub:Hide()
