@@ -1148,7 +1148,8 @@ function RG.RefreshTracker()
   local view = RG.TrackerView and RG.TrackerView() or "log"
   local alt = RG.IsAlt and RG.IsAlt()
   tr.modeBtn.text:SetWidth(0); tr.modeBtn.text:SetText(alt and "Bank alt" or (RG.ModeName and RG.ModeName(view)) or "Waypath+")
-  if (tr.modeBtn.text:GetStringWidth() or 0) > W - 150 then tr.modeBtn.text:SetWidth(W - 150) end
+  -- (from 36 in to the chevron and the three buttons at the right: "Dungeon Quest Prep" fits a tracker of the smallest width)
+  if (tr.modeBtn.text:GetStringWidth() or 0) > W - 138 then tr.modeBtn.text:SetWidth(W - 138) end
   do
     local okO, o = pcall(RG.Objective or function() end)
     tr.crest:SetDesaturated(not (okO and o and o.wp))
