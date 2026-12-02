@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.73.3
+- Leatherworking: the Barbaric Shoulders step says to make or buy the Cured Heavy Hides now if you skipped them at 130-143.
+- Skinning: the 125-175 step points at the Highperch wyverns in Thousand Needles (the few level 31 Patriarchs from skill 155).
+
 ## v1.73.2
 - Quest, gear, map and profession data updated from WoW Forever's latest game data.
 - Card packs updated from WoW Forever's latest game data (new bosses, loot, rares, models or pictures).

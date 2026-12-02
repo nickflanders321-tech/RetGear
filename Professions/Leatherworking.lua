@@ -33,7 +33,7 @@ L.plan = {
   { from = 125, to = 130, craft = "Heavy Leather", n = 8, mats = "5 Medium Leather each" },
   { from = 130, to = 143, craft = "Cured Heavy Hide", n = 25, mats = "1 Heavy Hide, 3 Salt each. Keep them for the shoulders and gloves. (Heavy Hides hard to get, or dearer than 294 Medium Leather? Make 21 Hillman's Leather Gloves from 130 to 150 instead)" },
   { from = 143, to = 150, craft = "Hillman's Leather Gloves", n = 8, mats = "14 Medium Leather, 4 Fine Thread each" },
-  { from = 150, to = 165, craft = "Barbaric Shoulders", n = 15, mats = "8 Heavy Leather, 1 Cured Heavy Hide, 2 Fine Thread each (or 15 Barbaric Leggings, 10 Heavy Leather, 1 Moss Agate, 2 Fine Thread each)" },
+  { from = 150, to = 165, craft = "Barbaric Shoulders", n = 15, mats = "8 Heavy Leather, 1 Cured Heavy Hide, 2 Fine Thread each. Skipped the Cured Heavy Hides at 130-143? Make or buy 15 now (or 15 Barbaric Leggings, 10 Heavy Leather, 1 Moss Agate, 2 Fine Thread each)" },
   { from = 165, to = 175, craft = "Guardian Gloves", n = 10, mats = "4 Heavy Leather, 1 Cured Heavy Hide, 1 Silken Thread each (or 10 Barbaric Harness)" },
   { from = 175, to = 185, craft = "Barbaric Harness", n = 10, mats = "14 Heavy Leather, 2 Fine Thread, 1 Iron Buckle each (or 10 Thick Armor Kits, 5 Thick Leather, 1 Silken Thread each)" },
   { from = 185, to = 205, craft = "Nightscape Headband", n = 22, mats = "5 Thick Leather, 2 Silken Thread each" },
