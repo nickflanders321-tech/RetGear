@@ -5877,7 +5877,7 @@ RG.QDATA = {
 [98321]={e={1426,45.3,51.9,"Tognus Flintfire",1241},s={1426,45.3,51.9,"Tognus Flintfire",1241},n="Flintfire's Shipment",r=4,l=7,ra="HDNGA",o={{"i","Flintfire's Shipment",{},{{1426,42.5,50.5,0},{1426,39.9,47.1,0},{1426,42.0,46.5,0},{1426,40.4,46.6,0}},{},280413}}},
 [98322]={e={1426,44.1,57.1,"Mountaineer Gretchen",271546},s={1426,46.7,53.8,"Senir Whitebeard",1252},n="Secure the Mountain",r=4,l=8,nx=98319,ra="HDNGA"},
 [98323]={e={1426,46.7,53.8,"Senir Whitebeard",1252},s={1426,44.1,57.1,"Mountaineer Gretchen",271546},n="Secure the Mountain",r=4,l=8,ps={98319},ra="HDNGA"},
-[98325]={e={1418,5.8,47.5,"Warlord Goretooth",9077},s={1418,5.8,47.5,"Warlord Goretooth",9077},n="Blood and Thunder",r=55,l=60,ra="OUTRS"},
+[98325]={e={1418,5.8,47.5,"Warlord Goretooth",9077},s={1418,5.8,47.5,"Warlord Goretooth",9077},n="Blood and Thunder",r=55,l=60,ra="OUTRS",o={{"e","Talk to Warlord Goretooth",{},{{1418,5.8,47.5,0}}}}},
 [98326]={e={1426,31.5,44.6,"Gretta Ganter",8508},s={1426,31.5,44.6,"Gretta Ganter",8508},n="Frosthowl",r=5,l=9,ra="HDNGA",o={{"i","Sack of Fish",{"Frosthowl"},{{1426,39.3,48.8,1}},{271587},280426}}},
 [98338]={n="REUSE ME",r=30,l=33,ps={79360},x={79364}},
 [98340]={e={1450,56.2,30.6,"Dendrite Starblaze",11802},s={1456,76.5,27.2,"Turak Runetotem",3033},n="The Great Cat Spirit",r=20,l=20,x={98393},nx=98341,ra="TS",cl="D",cq=true},

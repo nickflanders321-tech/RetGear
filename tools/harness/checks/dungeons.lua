@@ -74,7 +74,7 @@ return {
         for _, e in ipairs(shown or {}) do
           local text = clean(e[1])
           if e.fold then group = text end
-          rows[#rows + 1] = { text = text, group = not e.fold and group or nil, head = e.fold, e = e, right = clean(e.right or ""), note = clean(e.note or "") }
+          rows[#rows + 1] = { text = text, group = not e.fold and group or nil, head = e.fold, e = e, right = clean(e.right or ""), note = clean(e.note or ""), mid = clean(e.mid or "") }
         end
         return rows
       end
@@ -88,9 +88,38 @@ return {
       T.ok(find(m, "The next one for my level"), "the first line is still 'The next one for my level'")
       local scholo = find(m, "Scholomance")
       T.eq(scholo and scholo.group, "Quests to collect", "Scholomance has quests to collect (" .. all(m) .. ")")
-      T.ok(scholo and scholo.note:find("Skeleton Key", 1, true), "its line names the key it's missing (" .. tostring(scholo and scholo.note) .. ")")
-      T.ok(scholo and scholo.note:find("Needs Upper Blackrock Spire first", 1, true), "and the dungeon it waits for")
-      T.ok(scholo and scholo.right:find("0 / %d"), "with how many are in the log (" .. tostring(scholo and scholo.right) .. ")")
+      T.ok(scholo and scholo.text:find("key 0/8", 1, true), "its line has the key it's missing, in a few words (" .. tostring(scholo and scholo.text) .. ")")
+      T.ok(scholo and scholo.note == "" and not scholo.text:find("Needs", 1, true), "on one line, without the dungeon some of its quests wait for")
+      T.ok(scholo and not scholo.text:find("%d%d%-%d%d"), "and without a level range: your level fits")
+      T.ok(scholo and scholo.mid:find("^0/%d"), "with how many are in the log (" .. tostring(scholo and scholo.mid) .. ")")
+      T.ok(scholo and scholo.right:find("^%d+ to do now$"), "and how many have something to do now (" .. tostring(scholo and scholo.right) .. ")")
+      -- the ones with something to do now come first, the furthest along before the rest; all waiting: last
+      local last, lastPct, order = true, 2, true
+      for _, r in ipairs(m) do
+        if r.group == "Quests to collect" then
+          local now = r.right ~= "waiting"
+          if now and not last then order = false end
+          local a, b = r.mid:match("^(%d+)/(%d+)$")
+          local pct = a and tonumber(b) > 0 and tonumber(a) / tonumber(b) or 0
+          if now ~= last then lastPct = 2 end
+          if pct > lastPct then order = false end
+          last, lastPct = now, pct
+        end
+      end
+      T.ok(order, "sorted: something to do now first, then by how far along (" .. all(m) .. ")")
+      -- with one of its quests in the log it moves up past the untouched ones
+      local take
+      for _, t in ipairs(RG.PrepPlan("Lower Blackrock Spire").quests) do
+        if t.state == "pickup" and #t.chain == 1 then take = t.id break end
+      end
+      T.ok(take, "Lower Blackrock Spire has a quest a fresh 58 can pick up")
+      if take then T.accept(take) end
+      RG.PrepForget()
+      m = menu()
+      local first
+      for _, r in ipairs(m) do if r.group == "Quests to collect" then first = r break end end
+      T.ok(first and first.text:find("Lower Blackrock Spire", 1, true), "a dungeon with a quest in the log leads the group (" .. tostring(first and first.text) .. ")")
+      T.ok(first and first.mid:find("^1/"), "counted (" .. tostring(first and first.mid) .. ")")
       local below = find(m, "Below your level, quests left", true)
       T.ok(below, "the outlevelled dungeons with quests left have their own group")
       T.ok(below and below.right:find("+", 1, true), "folded: its header has a +")
@@ -129,7 +158,7 @@ return {
       m = menu()
       scholo = find(m, "Scholomance")
       T.eq(scholo and scholo.group, "Ready to run (missing key)", "all of Scholomance's quests in the log, no Skeleton Key (" .. all(m) .. ")")
-      T.ok(scholo and scholo.note:find("Skeleton Key", 1, true), "the line names the key (" .. tostring(scholo and scholo.note) .. ")")
+      T.ok(scholo and scholo.text:find("key 0/8", 1, true), "the line names the key (" .. tostring(scholo and scholo.text) .. ")")
       local brd = find(m, "Blackrock Depths")
       T.eq(brd and brd.group, "Ready to run", "Blackrock Depths is ready: the Shadowforge Key only opens a shortcut")
       T.ok(brd and brd.right:find("quest", 1, true), "with the quests you take in (" .. tostring(brd and brd.right) .. ")")
@@ -433,6 +462,27 @@ return {
       local show = trackerLine(T, "1 skipped")
       if show and show.onClick then show.onClick(); T.step(2) end
       T.ok(not RG.DungeonSkipped("Ragefire Chasm"), "and so does the skipped line")
+    end,
+  },
+  {
+    name = "prep-talk-to-giver",
+    about = "a quest in your log with nothing to go and do but talk to the one who gave it (Blood and Thunder, before Warlord's Command) sends you to them, not 'to do' with nowhere to go (tools/objectives/places.json)",
+    race = "Orc", class = "WARRIOR", level = 58,
+    run = function(T)
+      local RG = T.RG
+      T.accept(98325)
+      RG.PrepForget()
+      RG.SetPrepDungeon("Lower Blackrock Spire"); T.step(3)
+      local r = prepRow(RG, 98325)
+      T.eq(r and r.g, "now", "Blood and Thunder, in your log, is something to do now")
+      local it = r and r.stop and r.stop.item
+      T.ok(it, "and has a step in the plan")
+      T.eq(it and it.label, "Talk to Warlord Goretooth", "which is to talk to Warlord Goretooth")
+      local wp = r and r.stop and r.stop.stop and r.stop.stop.wp
+      T.ok(wp and wp[1] == 1418 and math.abs(wp[2] - 5.8) < 0.5 and math.abs(wp[3] - 47.5) < 0.5, "where he stands in Kargath")
+      local o = RG.Objective(true)
+      T.ok(o and o.wp, "the current step has somewhere to point the arrow (" .. tostring(o and o.text) .. ")")
+      RG.SetRouteMode("guide", true)
     end,
   },
   {

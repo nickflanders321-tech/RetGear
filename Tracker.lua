@@ -562,7 +562,7 @@ function RG.ShowMenu(entries, title, anchor)
   if not menuFrame then
     menuFrame = CreateFrame("Frame", "WaypathMenu", UIParent, "BackdropTemplate")
     menuFrame:SetFrameStrata("FULLSCREEN_DIALOG"); menuFrame:SetClampedToScreen(true)
-    framed(menuFrame, P.panel, P.border, 0.98)
+    framed(menuFrame, P.panel, P.border, 1)
     menuFrame.btns = {}
     menuCatcher = CreateFrame("Button", nil, UIParent)
     menuCatcher:SetAllPoints(UIParent); menuCatcher:SetFrameStrata("FULLSCREEN"); menuCatcher:RegisterForClicks("AnyUp")
@@ -572,9 +572,9 @@ function RG.ShowMenu(entries, title, anchor)
     tinsert(UISpecialFrames, "WaypathMenu")
   end
   for _, b in ipairs(menuFrame.btns) do b:Hide() end
-  local y, wMax = 8, 150
-  -- e: the entry, for its extras (right: text on the right; note: a second, smaller line; gap: space above it;
-  -- fold: a heading you can click)
+  local y, wMax, midW, midR = 8, 150, 0, 0
+  -- e: the entry, for its extras (right: text on the right; mid: a short column left of it; note: a second, smaller
+  -- line; gap: space above it; fold: a heading you can click)
   local function row(i, text, fn, head, e)
     local b = menuFrame.btns[i]
     if not b then
@@ -583,21 +583,28 @@ function RG.ShowMenu(entries, title, anchor)
       b.t = b:CreateFontString(nil, "OVERLAY"); b.t:SetPoint("LEFT", 10, 0); b.t:SetJustifyH("LEFT")
       b.r = b:CreateFontString(nil, "OVERLAY"); b.r:SetPoint("TOPRIGHT", -10, -5); b.r:SetJustifyH("RIGHT")
       b.n = b:CreateFontString(nil, "OVERLAY"); b.n:SetPoint("TOPLEFT", 27, -19); b.n:SetJustifyH("LEFT")
+      b.m = b:CreateFontString(nil, "OVERLAY"); b.m:SetJustifyH("RIGHT")
       b.hl = b:CreateTexture(nil, "HIGHLIGHT"); b.hl:SetAllPoints(); b.hl:SetColorTexture(1, 0.82, 0, 0.1)
       b.t:SetTextColor(P.ink[1], P.ink[2], P.ink[3])
       b:RegisterForClicks("LeftButtonUp")
       b:SetScript("OnClick", function(self) menuFrame:Hide(); if self.fn then pcall(self.fn) end end)
       menuFrame.btns[i] = b
     end
-    local right, note, fold = e and e.right, e and e.note, e and e.fold
+    local right, note, fold, mid = e and e.right, e and e.note, e and e.fold, e and e.mid
     local small = head and not fold
     if RG.Font then
-      RG.Font(b.t, small and "regular" or "medium", small and 11 or 12); RG.Font(b.r, "regular", 11); RG.Font(b.n, "regular", 11)
+      RG.Font(b.t, small and "regular" or "medium", small and 11 or 12); RG.Font(b.r, "regular", 11); RG.Font(b.n, "regular", 11); RG.Font(b.m, "regular", 11)
     else
       b.t:SetFont("Fonts\\ARIALN.TTF", 12, ""); b.r:SetFont("Fonts\\ARIALN.TTF", 11, ""); b.n:SetFont("Fonts\\ARIALN.TTF", 11, "")
+      b.m:SetFont("Fonts\\ARIALN.TTF", 11, "")
     end
     b.t:SetText(text); b.fn = (not head or fold) and fn or nil
-    b.r:SetText(right or ""); b.n:SetText(note or "")
+    b.r:SetText(right or ""); b.n:SetText(note or ""); b.m:SetText(mid or "")
+    -- (the middle column lines up down the menu: it sits left of the widest text on the right of a line that has one)
+    if mid then
+      midW = math.max(midW, b.m:GetStringWidth() or 24)
+      midR = math.max(midR, b.r:GetStringWidth() or 60)
+    end
     b.t:ClearAllPoints()
     if note then b.t:SetPoint("TOPLEFT", 10, -4) else b.t:SetPoint("LEFT", 10, 0) end
     b.hl:SetShown(not head or b.fn ~= nil)
@@ -606,8 +613,8 @@ function RG.ShowMenu(entries, title, anchor)
     b:SetHeight(h)
     b:ClearAllPoints(); b:SetPoint("TOPLEFT", 4, -y); b:SetPoint("TOPRIGHT", -4, -y)
     b:Show()
-    wMax = math.max(wMax, (b.t:GetStringWidth() or 100) + 28 + (right and ((b.r:GetStringWidth() or 30) + 16) or 0),
-      note and ((b.n:GetStringWidth() or 100) + 45) or 0)
+    b.wT, b.wR, b.mid = (b.t:GetStringWidth() or 100) + 28, right and ((b.r:GetStringWidth() or 30) + 16) or 0, mid and true or false
+    wMax = math.max(wMax, b.wT + b.wR, note and ((b.n:GetStringWidth() or 100) + 45) or 0)
     y = y + h
   end
   local i = 0
@@ -620,6 +627,13 @@ function RG.ShowMenu(entries, title, anchor)
     elseif e.head then row(i, GREY .. e[1] .. "|r", nil, true, e)
     elseif e.off then row(i, "|cff6a6a6a" .. e[1] .. "|r", nil, true, e)
     else row(i, e[1], e[2], nil, e) end
+  end
+  for n = 1, i do
+    local b = menuFrame.btns[n]
+    if b.mid then
+      b.m:ClearAllPoints(); b.m:SetPoint("TOPRIGHT", -(10 + midR + 14), -5)
+      wMax = math.max(wMax, b.wT + midW + 14 + midR + 26)
+    end
   end
   menuFrame:SetSize(wMax, y + 8)
   -- (one taller than the screen is drawn smaller, so its last lines can still be reached)
@@ -2348,16 +2362,17 @@ function RG.TrackerDungeonMenu(anchor)
       end, fold = true, gap = true, right = GREY .. #g.rows .. "|r" .. GOLD .. (folded and "  +" or "  -") .. "|r" }
       for _, d in ipairs(g.rows) do
         local on = not auto and not raidOn and d.name == cur
-        local range = "  " .. d.from .. "-" .. d.to
+        -- (the level range only where it's the point: the dungeons above and below you, and the ones without quests)
+        local range = (g.key == "above" or g.key == "below" or g.key == "none") and ("  " .. d.from .. "-" .. d.to) or ""
         if folded and not on then                                     -- (hidden until its group is opened)
         elseif g.key == "none" then e[#e + 1] = { d.name .. range, off = true }
         else
           -- (one you skipped in the guide says so; picking it brings it back)
           local skipped = RG.DungeonSkipped and RG.DungeonSkipped(d.name)
-          e[#e + 1] = { (on and DOT or RING) .. (on and GOLD or (g.key == "done" and GREY or "|cffffffff")) .. d.name .. "|r" .. GREY .. range .. (skipped and "   skipped" or "") .. "|r",
+          e[#e + 1] = { (on and DOT or RING) .. (on and GOLD or (g.key == "done" and GREY or "|cffffffff")) .. d.name .. "|r" .. GREY .. range .. (d.key and ("   " .. d.key) or "") .. (skipped and "   skipped" or "") .. "|r",
             function() if skipped then RG.SkipDungeon(d.name, true) end; RG.SetPrepDungeon(d.name) end,
-            right = d.right and ((on and GOLD or (g.key == "ready" and GREEN or GREY)) .. d.right .. "|r") or nil,
-            note = d.note and (GREY .. d.note .. "|r") or nil }
+            right = d.right and (((g.key == "collect" and (d.now or 0) > 0 and GOLD) or (g.key == "ready" and GREEN) or GREY) .. d.right .. "|r") or nil,
+            mid = d.mid and ((on and GOLD or "|cffffffff") .. d.mid .. "|r") or nil }
         end
       end
     end

@@ -590,7 +590,9 @@ function RG.PrepWaitText(plan)
 end
 
 -- Every dungeon by where you stand with it, for the tracker's dungeon menu:
--- { { key, title, fold (folded until you open it), rows = { { name, from, to, plan, left, right, note } } }, ... }
+-- { { key, title, fold (folded until you open it), rows = { { name, from, to, plan, left, right, key, mid, now } } }, ... }
+-- (right: the words at the right end; key: the key you're missing, in a few words; mid: how many are in your log of
+-- the ones you can get; now: how many have something to go and do right now)
 -- "collect": your level fits (or one of its quests is in your log) and there are quests still to get; "nokey": every
 -- quest you can get before the run is in your log, but you don't have the key that lets you in; "ready": the same, with
 -- nothing in the way; "above" / "below": your level is under its first / over its last and it has quests left; "done":
@@ -623,7 +625,7 @@ function RG.PrepMenuGroups()
       local keyNote
       for _, k in ipairs(pl.keys or {}) do
         if k.key.need == "enter" then
-          keyNote = k.key.drop and (k.key.name .. " drops in " .. k.key.drop.dungeon) or ("Key: " .. k.key.name .. " " .. k.state.short)
+          keyNote = k.key.drop and ("key in " .. k.key.drop.dungeon) or ("key " .. (k.state.short:gsub(" ", "")))
         end
       end
       if row.left == 0 then
@@ -634,18 +636,32 @@ function RG.PrepMenuGroups()
       elseif pl.ready then
         g = keyNote and "nokey" or "ready"
         local n = pl.obtained + pl.inside
-        row.right, row.note = quests(n > 0 and n or row.left), keyNote
+        row.right, row.key = quests(n > 0 and n or row.left), keyNote
       else
-        g, row.right = "collect", pl.obtained .. " / " .. pl.can
-        local notes = {}
-        if #pl.otherRuns > 0 then notes[#notes + 1] = "Needs " .. table.concat(pl.otherRuns, " and ") .. " first" end
-        notes[#notes + 1] = keyNote
-        if #notes > 0 then row.note = table.concat(notes, "  ·  ") end
+        -- how many of them have something to go and do now: a quest to pick up or hand in, or an earlier one of its
+        -- chain that's in your log (the rest wait for a level, or for another dungeon's run)
+        local now = 0
+        for _, t in ipairs(pl.quests or {}) do
+          if t.state ~= "have" and t.state ~= "skipped" and t.state ~= "after" and t.state ~= "inside" then
+            for _, s in ipairs(t.chain or {}) do
+              if s.state == "pickup" or s.state == "ready" or (s.state == "have" and not s.target) then now = now + 1 break end
+            end
+          end
+        end
+        g, row.now, row.mid, row.key = "collect", now, pl.obtained .. "/" .. pl.can, keyNote
+        row.right = now > 0 and (now .. " to do now") or "waiting"
       end
     end
-    row.group = g
-    by[g].rows[#by[g].rows + 1] = row
+    row.group, row.i = g, #by[g].rows + 1
+    by[g].rows[row.i] = row
   end
+  -- the ones with something to do now first, the furthest along before the rest
+  table.sort(by.collect.rows, function(a, b)
+    if (a.now > 0) ~= (b.now > 0) then return a.now > 0 end
+    local pa, pb = a.plan.can > 0 and a.plan.obtained / a.plan.can or 0, b.plan.can > 0 and b.plan.obtained / b.plan.can or 0
+    if pa ~= pb then return pa > pb end
+    return a.i < b.i
+  end)
   return out
 end
 
