@@ -46,4 +46,25 @@ specs, which the add-on shows only to a caster main spec; a piece a non-caster s
 Hand-written entries in each class's `guide` table (tips, Forever-only items, crafts) take
 priority over generated ones.
 
+**Best in slot (`--sims`, `--wowsims-bis`).** wowsims/forever's gear presets (`ui/specs/<class>/<spec>/gear_sets/*.gear.json`,
+MIT) are each spec's best in slot. With `--sims <checkout>` every piece of them is on the class's lists, marked
+`bis = "<spec keys>"` (`SIM_SPEC` in gen.py says which of our specs each preset is for; a preset it doesn't know is reported
+and left out until it has one). The add-on's pre-raid checklist follows your main spec's set, and every list says
+"(best in slot)" on its pieces. A piece the lists' rules find no source for still gets one: `--wowsims-bis <db.json>` adds
+the simulator's item database's sources for these pieces only (a summoned boss's dungeon too); crafted pieces whose plans
+are a rare drop or a reputation reward, Bind on Equip pieces, a battleground's reputation rewards and drops from many
+mobs in one place are listed as such. The other side's twin of a piece (the same stats: Eye of Orgrimmar for Songstone
+of Ironforge) counts too. A Warrior's or Rogue's bow or gun is listed only from these sets, as an alternative, never on the
+upgrade path. The run ends with the pieces still without a source. There are presets for Warriors, Rogues, Mages, Priests,
+Warlocks and Holy Paladins; none for Hunters, Shamans, Druids or the other Paladin specs. `regenerate.sh` passes both.
+
+**Tier 0.5.** The chain's four reward quests (An Earnest Proposition, Just Compensation, Anthion's Parting Words, Saving the
+Best for Last) give the class's set: `TIER_SETS` in RaidGear.lua has it as `chain = true`. Mokvar, Deliana, the Kor'kron
+Elite and the Ironforge Guards sell WoW Forever's versions of every class's set (one per spec for the hybrids). The game's
+tooltip says each is for one class, but the item data doesn't, so the set's name decides whose a piece is, and only that
+class's lists have it.
+
+A quest giver with no faction in QuestieDB's data (Highlord Taelan Fordring, Princess Moira) gives to both sides: the
+quest's own races decide.
+
 `boss_loot.json` (read automatically): boss drops of the newest dungeons that QuestieDB and wowsims have no source for; `{dungeon: {boss: [item names]}}`. Every name must match exactly one game item.

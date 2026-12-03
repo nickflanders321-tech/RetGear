@@ -234,6 +234,7 @@ RG.RAID_GEAR.DRUID = {
 }
 RG.TIER_SETS.DRUID = {
   { tier = "Tier 0", name = "Wildheart Raiment", ids = { 16720, 16718, 16706, 16714, 16717, 16716, 16719, 16715 } },
+  { tier = "Tier 0.5", name = "Feralheart Raiment", chain = true, ids = { 22109, 22112, 22113, 22108, 22110, 22106, 22111, 22107 } },
   { tier = "Tier 1", name = "Cenarion Raiment", raid = "Molten Core", ids = { 16834, 16836, 16833, 16830, 16831, 16828, 16835, 16829 } },
   { tier = "Tier 2", name = "Stormrage Raiment", raid = "Blackwing Lair", ids = { 16900, 16902, 16897, 16904, 16899, 16903, 16901, 16898 } },
   { tier = "Tier 2.5", name = "Genesis Raiment", raid = "Temple of Ahn'Qiraj", ids = { 21353, 21354, 21357, 21356, 21355 } },
@@ -268,6 +269,7 @@ RG.RAID_GEAR.HUNTER = {
   { id = 16847, slot = "Legs", lvl = 60, how = "Raid", src = "Magmadar", zone = "Molten Core", score = 142, tier = "Tier 1", alt = true, name = "Giantstalker's Leggings", gen = true },
   { id = 17069, slot = "Ranged", lvl = 60, how = "Raid", src = "Magmadar", zone = "Molten Core", score = 412, alt = true, name = "Striker's Mark", gen = true },
   { id = 17063, slot = "Ring", lvl = 60, how = "Raid", src = "Ragnaros", zone = "Molten Core", score = 117, alt = true, name = "Band of Accuria", gen = true },
+  { id = 18821, slot = "Ring", lvl = 60, how = "Raid", src = "Magmadar", zone = "Molten Core", score = 67, also = { { how = "Raid", src = "Garr", zone = "Molten Core" }, { how = "Raid", src = "Baron Geddon", zone = "Molten Core" }, { how = "Raid", src = "Golemagg the Incinerator", zone = "Molten Core" } }, alt = true, name = "Quick Strike Ring", gen = true },
   { id = 16848, slot = "Shoulder", lvl = 60, how = "Raid", src = "Sulfuron Harbinger", zone = "Molten Core", score = 116, tier = "Tier 1", alt = true, name = "Giantstalker's Epaulets", gen = true },
   { id = 16851, slot = "Waist", lvl = 60, how = "Raid", src = "Raid trash", zone = "Molten Core", score = 103, tier = "Tier 1", alt = true, name = "Giantstalker's Belt", gen = true },
   { id = 18812, slot = "Wrist", lvl = 60, how = "Raid", src = "Majordomo Executus", zone = "Molten Core", score = 99, alt = true, name = "Wristguards of True Flight", gen = true },
@@ -357,6 +359,7 @@ RG.RAID_GEAR.HUNTER = {
 }
 RG.TIER_SETS.HUNTER = {
   { tier = "Tier 0", name = "Beastmaster's Garb", ids = { 16677, 16679, 16674, 16681, 16676, 16680, 16678, 16675 } },
+  { tier = "Tier 0.5", name = "Beastmaster Armor", chain = true, ids = { 22013, 22016, 22060, 22011, 22015, 22010, 22017, 22061 } },
   { tier = "Tier 1", name = "Giantstalker Armor", raid = "Molten Core", ids = { 16846, 16848, 16845, 16850, 16852, 16851, 16847, 16849 } },
   { tier = "Tier 2", name = "Dragonstalker Armor", raid = "Blackwing Lair", ids = { 16939, 16937, 16942, 16935, 16940, 16936, 16938, 16941 } },
   { tier = "Tier 2.5", name = "Striker's Garb", raid = "Temple of Ahn'Qiraj", ids = { 21366, 21367, 21370, 21368, 21365 } },
@@ -398,6 +401,7 @@ RG.RAID_GEAR.MAGE = {
   { id = 17109, slot = "Neck", lvl = 60, how = "Raid", src = "Lucifron", zone = "Molten Core", score = 31, alt = true, name = "Choker of Enlightenment", gen = true },
   { id = 19142, slot = "Off Hand", lvl = 60, how = "Raid", src = "Magmadar", zone = "Molten Core", score = 27, also = { { how = "Raid", src = "Garr", zone = "Molten Core" }, { how = "Raid", src = "Baron Geddon", zone = "Molten Core" }, { how = "Raid", src = "Golemagg the Incinerator", zone = "Molten Core" } }, alt = true, name = "Fire Runed Grimoire", gen = true },
   { id = 19147, slot = "Ring", lvl = 60, how = "Raid", src = "Lucifron", zone = "Molten Core", score = 33, also = { { how = "Raid", src = "Gehennas", zone = "Molten Core" }, { how = "Raid", src = "Shazzrah", zone = "Molten Core" }, { how = "Raid", src = "Sulfuron Harbinger", zone = "Molten Core" } }, alt = true, name = "Ring of Spell Power", gen = true },
+  { id = 18821, slot = "Ring", lvl = 60, how = "Raid", src = "Magmadar", zone = "Molten Core", score = 10, also = { { how = "Raid", src = "Garr", zone = "Molten Core" }, { how = "Raid", src = "Baron Geddon", zone = "Molten Core" }, { how = "Raid", src = "Golemagg the Incinerator", zone = "Molten Core" } }, alt = true, name = "Quick Strike Ring", gen = true },
   { id = 16797, slot = "Shoulder", lvl = 60, how = "Raid", src = "Baron Geddon", zone = "Molten Core", score = 38, tier = "Tier 1", alt = true, name = "Arcanist Mantle", gen = true },
   { id = 19136, slot = "Waist", lvl = 60, how = "Raid", src = "Magmadar", zone = "Molten Core", score = 38, also = { { how = "Raid", src = "Garr", zone = "Molten Core" }, { how = "Raid", src = "Baron Geddon", zone = "Molten Core" }, { how = "Raid", src = "Golemagg the Incinerator", zone = "Molten Core" } }, alt = true, name = "Mana Igniting Cord", gen = true },
   { id = 16802, slot = "Waist", lvl = 60, how = "Raid", src = "Raid trash", zone = "Molten Core", score = 33, tier = "Tier 1", alt = true, name = "Arcanist Belt", gen = true },
@@ -496,6 +500,7 @@ RG.RAID_GEAR.MAGE = {
 }
 RG.TIER_SETS.MAGE = {
   { tier = "Tier 0", name = "Magister's Regalia", ids = { 16686, 16689, 16688, 16683, 16684, 16685, 16687, 16682 } },
+  { tier = "Tier 0.5", name = "Sorcerer's Regalia", chain = true, ids = { 22065, 22068, 22069, 22063, 22066, 22062, 22067, 22064 } },
   { tier = "Tier 1", name = "Arcanist Regalia", raid = "Molten Core", ids = { 16795, 16797, 16798, 16799, 16801, 16802, 16796, 16800 } },
   { tier = "Tier 2", name = "Netherwind Regalia", raid = "Blackwing Lair", ids = { 16914, 16917, 16916, 16918, 16913, 16818, 16915, 16912 } },
   { tier = "Tier 2.5", name = "Enigma Vestments", raid = "Temple of Ahn'Qiraj", ids = { 21347, 21345, 21343, 21346, 21344 } },
@@ -545,7 +550,9 @@ RG.RAID_GEAR.PALADIN = {
   { id = 18814, slot = "Neck", lvl = 60, how = "Raid", src = "Ragnaros", zone = "Molten Core", score = 96, alt = true, name = "Choker of the Fire Lord", gen = true },
   { id = 17106, slot = "Off Hand", lvl = 60, how = "Raid", src = "Ragnaros", zone = "Molten Core", score = 163, alt = true, name = "Malistar's Defender", gen = true },
   { id = 17063, slot = "Ring", lvl = 60, how = "Raid", src = "Ragnaros", zone = "Molten Core", score = 174, alt = true, name = "Band of Accuria", gen = true },
+  { id = 18821, slot = "Ring", lvl = 60, how = "Raid", src = "Magmadar", zone = "Molten Core", score = 86, also = { { how = "Raid", src = "Garr", zone = "Molten Core" }, { how = "Raid", src = "Baron Geddon", zone = "Molten Core" }, { how = "Raid", src = "Golemagg the Incinerator", zone = "Molten Core" } }, alt = true, name = "Quick Strike Ring", gen = true },
   { id = 19140, slot = "Ring", lvl = 60, how = "Raid", src = "Majordomo Executus", zone = "Molten Core", score = 51, alt = true, name = "Cauterizing Band", gen = true },
+  { id = 18879, slot = "Ring", lvl = 60, how = "Raid", src = "Lucifron", zone = "Molten Core", score = 26, also = { { how = "Raid", src = "Gehennas", zone = "Molten Core" }, { how = "Raid", src = "Shazzrah", zone = "Molten Core" }, { how = "Raid", src = "Sulfuron Harbinger", zone = "Molten Core" } }, alt = true, name = "Heavy Dark Iron Ring", gen = true },
   { id = 18810, slot = "Shoulder", lvl = 60, how = "Raid", src = "Majordomo Executus", zone = "Molten Core", score = 68, alt = true, low = true, name = "Wild Growth Spaulders", gen = true },
   { id = 16856, slot = "Shoulder", lvl = 60, how = "Raid", src = "Baron Geddon", zone = "Molten Core", score = 59, tier = "Tier 1", alt = true, name = "Lawbringer Spaulders", gen = true },
   { id = 19137, slot = "Waist", lvl = 60, how = "Raid", src = "Ragnaros", zone = "Molten Core", score = 187, alt = true, name = "Onslaught Girdle", gen = true },
@@ -717,6 +724,7 @@ RG.RAID_GEAR.PALADIN = {
 }
 RG.TIER_SETS.PALADIN = {
   { tier = "Tier 0", name = "Lightforge Armor", ids = { 16727, 16729, 16726, 16722, 16724, 16723, 16728, 16725 } },
+  { tier = "Tier 0.5", name = "Soulforge Armor", chain = true, ids = { 22091, 22093, 22089, 22088, 22090, 22086, 22092, 22087 } },
   { tier = "Tier 1", name = "Lawbringer Armor", raid = "Molten Core", ids = { 16854, 16856, 16853, 16857, 16860, 16858, 16855, 16859 } },
   { tier = "Tier 2", name = "Judgement Armor", raid = "Blackwing Lair", ids = { 16955, 16953, 16958, 16951, 16956, 16952, 16954, 16957 } },
   { tier = "Tier 2.5", name = "Avenger's Battlegear", raid = "Temple of Ahn'Qiraj", ids = { 21387, 21391, 21389, 21390, 21388 } },
@@ -760,6 +768,7 @@ RG.RAID_GEAR.PRIEST = {
   { id = 17109, slot = "Neck", lvl = 60, how = "Raid", src = "Lucifron", zone = "Molten Core", score = 33, alt = true, name = "Choker of Enlightenment", gen = true },
   { id = 19140, slot = "Ring", lvl = 60, how = "Raid", src = "Majordomo Executus", zone = "Molten Core", score = 49, alt = true, name = "Cauterizing Band", gen = true },
   { id = 19147, slot = "Ring", lvl = 60, how = "Raid", src = "Lucifron", zone = "Molten Core", score = 38, also = { { how = "Raid", src = "Gehennas", zone = "Molten Core" }, { how = "Raid", src = "Shazzrah", zone = "Molten Core" }, { how = "Raid", src = "Sulfuron Harbinger", zone = "Molten Core" } }, alt = true, name = "Ring of Spell Power", gen = true },
+  { id = 18821, slot = "Ring", lvl = 60, how = "Raid", src = "Magmadar", zone = "Molten Core", score = 15, also = { { how = "Raid", src = "Garr", zone = "Molten Core" }, { how = "Raid", src = "Baron Geddon", zone = "Molten Core" }, { how = "Raid", src = "Golemagg the Incinerator", zone = "Molten Core" } }, alt = true, name = "Quick Strike Ring", gen = true },
   { id = 16816, slot = "Shoulder", lvl = 60, how = "Raid", src = "Sulfuron Harbinger", zone = "Molten Core", score = 27, tier = "Tier 1", alt = true, name = "Mantle of Prophecy", gen = true },
   { id = 18809, slot = "Waist", lvl = 60, how = "Raid", src = "Majordomo Executus", zone = "Molten Core", score = 41, alt = true, name = "Sash of Whispered Secrets", gen = true },
   { id = 19136, slot = "Waist", lvl = 60, how = "Raid", src = "Magmadar", zone = "Molten Core", score = 37, also = { { how = "Raid", src = "Garr", zone = "Molten Core" }, { how = "Raid", src = "Baron Geddon", zone = "Molten Core" }, { how = "Raid", src = "Golemagg the Incinerator", zone = "Molten Core" } }, alt = true, name = "Mana Igniting Cord", gen = true },
@@ -868,6 +877,7 @@ RG.RAID_GEAR.PRIEST = {
 }
 RG.TIER_SETS.PRIEST = {
   { tier = "Tier 0", name = "Devout Raiment", ids = { 16693, 16695, 16690, 16697, 16692, 16696, 16694, 16691 } },
+  { tier = "Tier 0.5", name = "Vestments of the Virtuous", chain = true, ids = { 22080, 22082, 22083, 22079, 22081, 22078, 22085, 22084 } },
   { tier = "Tier 1", name = "Vestments of Prophecy", raid = "Molten Core", ids = { 16813, 16816, 16815, 16819, 16812, 16817, 16814, 16811 } },
   { tier = "Tier 2", name = "Vestments of Transcendence", raid = "Blackwing Lair", ids = { 16921, 16924, 16923, 16926, 16920, 16925, 16922, 16919 } },
   { tier = "Tier 2.5", name = "Vestments of the Oracle", raid = "Temple of Ahn'Qiraj", ids = { 21348, 21350, 21351, 21352, 21349 } },
@@ -919,6 +929,7 @@ RG.RAID_GEAR.ROGUE = {
   { id = 22808, slot = "Main Hand", lvl = 60, how = "Raid", src = "Thaddius", zone = "Naxxramas", score = 758, alt = true, name = "The Castigator", gen = true },
   { id = 23044, slot = "Main Hand", lvl = 60, how = "Raid", src = "Raid trash", zone = "Naxxramas", score = 756, alt = true, name = "Harbinger of Doom", gen = true },
   { id = 22804, slot = "Main Hand", lvl = 60, how = "Raid", src = "Maexxna", zone = "Naxxramas", score = 753, alt = true, name = "Maexxna's Fang", gen = true },
+  { id = 22816, slot = "Main Hand", lvl = 60, how = "Raid", src = "Noth the Plaguebringer", zone = "Naxxramas", score = 751, alt = true, name = "Hatchet of Sundered Bone", gen = true },
   { id = 23014, slot = "Main Hand", lvl = 60, how = "Raid", src = "Instructor Razuvious", zone = "Naxxramas", score = 738, alt = true, name = "Iblis, Blade of the Fallen Seraph", gen = true },
   { id = 23053, slot = "Neck", lvl = 60, how = "Raid", src = "Kel'Thuzad", zone = "Naxxramas", score = 77, alt = true, name = "Stormrage's Talisman of Seething", gen = true },
   { id = 23023, slot = "Neck", lvl = 60, how = "Raid", src = "Gothik the Harvester", zone = "Naxxramas", score = 51, alt = true, name = "Sadist's Collar", gen = true },
@@ -950,7 +961,7 @@ RG.RAID_GEAR.ROGUE = {
   { id = 21693, slot = "Head", lvl = 60, how = "Raid", src = "Princess Yauj", zone = "Temple of Ahn'Qiraj", score = 67, also = { { how = "Raid", src = "Vem", zone = "Temple of Ahn'Qiraj" }, { how = "Raid", src = "Lord Kri", zone = "Temple of Ahn'Qiraj" } }, alt = true, name = "Guise of the Devourer", gen = true },
   { id = 21362, slot = "Legs", lvl = 60, how = "Raid", src = "Ouro (Ouro's Intact Hide)", zone = "Temple of Ahn'Qiraj", score = 126, tier = "Tier 2.5", alt = true, tk = 20927, name = "Deathdealer's Leggings", gen = true },
   { id = 21126, slot = "Main Hand", lvl = 60, how = "Raid", src = "C'Thun", zone = "Temple of Ahn'Qiraj", score = 743, alt = true, name = "Death's Sting", gen = true },
-  { id = 21244, slot = "Main Hand", lvl = 60, how = "Raid", src = "The Prophet Skeram (Imperial Qiraji Armaments)", zone = "Temple of Ahn'Qiraj", score = 709, also = { { how = "Raid", src = "Battleguard Sartura (Imperial Qiraji Armaments)", zone = "Temple of Ahn'Qiraj" }, { how = "Raid", src = "Fankriss the Unyielding (Imperial Qiraji Armaments)", zone = "Temple of Ahn'Qiraj" }, { how = "Raid", src = "Princess Yauj (Imperial Qiraji Armaments)", zone = "Temple of Ahn'Qiraj" } }, alt = true, tk = 21232, name = "Blessed Qiraji Pugio", gen = true },
+  { id = 21244, slot = "Main Hand", lvl = 60, how = "Raid", src = "The Prophet Skeram (Imperial Qiraji Armaments)", zone = "Temple of Ahn'Qiraj", score = 588, also = { { how = "Raid", src = "Battleguard Sartura (Imperial Qiraji Armaments)", zone = "Temple of Ahn'Qiraj" }, { how = "Raid", src = "Fankriss the Unyielding (Imperial Qiraji Armaments)", zone = "Temple of Ahn'Qiraj" }, { how = "Raid", src = "Princess Yauj (Imperial Qiraji Armaments)", zone = "Temple of Ahn'Qiraj" } }, alt = true, tk = 21232, name = "Blessed Qiraji Pugio", gen = true },
   { id = 21664, slot = "Neck", lvl = 60, how = "Raid", src = "Fankriss the Unyielding", zone = "Temple of Ahn'Qiraj", score = 71, alt = true, name = "Barbed Choker", gen = true },
   { id = 21677, slot = "Ring", lvl = 60, how = "Raid", src = "Viscidus", zone = "Temple of Ahn'Qiraj", score = 67, alt = true, name = "Ring of the Qiraji Fury", gen = true },
   { id = 21596, slot = "Ring", lvl = 60, how = "Raid", src = "C'Thun", zone = "Temple of Ahn'Qiraj", score = 59, alt = true, name = "Ring of the Godslayer", gen = true },
@@ -970,6 +981,7 @@ RG.RAID_GEAR.ROGUE = {
 }
 RG.TIER_SETS.ROGUE = {
   { tier = "Tier 0", name = "Shadowcraft Armor", ids = { 16707, 16708, 16721, 16710, 16712, 16713, 16709, 16711 } },
+  { tier = "Tier 0.5", name = "Darkmantle Armor", chain = true, ids = { 22005, 22008, 22009, 22004, 22006, 22002, 22007, 22003 } },
   { tier = "Tier 1", name = "Nightslayer Armor", raid = "Molten Core", ids = { 16821, 16823, 16820, 16825, 16826, 16827, 16822, 16824 } },
   { tier = "Tier 2", name = "Bloodfang Armor", raid = "Blackwing Lair", ids = { 16908, 16832, 16905, 16911, 16907, 16910, 16909, 16906 } },
   { tier = "Tier 2.5", name = "Deathdealer's Embrace", raid = "Temple of Ahn'Qiraj", ids = { 21360, 21361, 21364, 21362, 21359 } },
@@ -1021,6 +1033,7 @@ RG.RAID_GEAR.SHAMAN = {
   { id = 18814, slot = "Neck", lvl = 60, how = "Raid", src = "Ragnaros", zone = "Molten Core", score = 38, alt = true, name = "Choker of the Fire Lord", gen = true },
   { id = 17109, slot = "Neck", lvl = 60, how = "Raid", src = "Lucifron", zone = "Molten Core", score = 24, alt = true, name = "Choker of Enlightenment", gen = true },
   { id = 17063, slot = "Ring", lvl = 60, how = "Raid", src = "Ragnaros", zone = "Molten Core", score = 128, alt = true, name = "Band of Accuria", gen = true },
+  { id = 18821, slot = "Ring", lvl = 60, how = "Raid", src = "Magmadar", zone = "Molten Core", score = 77, also = { { how = "Raid", src = "Garr", zone = "Molten Core" }, { how = "Raid", src = "Baron Geddon", zone = "Molten Core" }, { how = "Raid", src = "Golemagg the Incinerator", zone = "Molten Core" } }, alt = true, name = "Quick Strike Ring", gen = true },
   { id = 19140, slot = "Ring", lvl = 60, how = "Raid", src = "Majordomo Executus", zone = "Molten Core", score = 52, alt = true, name = "Cauterizing Band", gen = true },
   { id = 19147, slot = "Ring", lvl = 60, how = "Raid", src = "Lucifron", zone = "Molten Core", score = 33, also = { { how = "Raid", src = "Gehennas", zone = "Molten Core" }, { how = "Raid", src = "Shazzrah", zone = "Molten Core" }, { how = "Raid", src = "Sulfuron Harbinger", zone = "Molten Core" } }, alt = true, name = "Ring of Spell Power", gen = true },
   { id = 18810, slot = "Shoulder", lvl = 60, how = "Raid", src = "Majordomo Executus", zone = "Molten Core", score = 70, alt = true, low = true, name = "Wild Growth Spaulders", gen = true },
@@ -1179,6 +1192,7 @@ RG.RAID_GEAR.SHAMAN = {
 }
 RG.TIER_SETS.SHAMAN = {
   { tier = "Tier 0", name = "The Elements", ids = { 16667, 16669, 16666, 16671, 16672, 16673, 16668, 16670 } },
+  { tier = "Tier 0.5", name = "The Five Thunders", chain = true, ids = { 22097, 22101, 22102, 22095, 22099, 22098, 22100, 22096 } },
   { tier = "Tier 1", name = "Earthfury", raid = "Molten Core", ids = { 16842, 16844, 16841, 16840, 16839, 16838, 16843, 16837 } },
   { tier = "Tier 2", name = "The Ten Storms", raid = "Blackwing Lair", ids = { 16947, 16945, 16950, 16943, 16948, 16944, 16946, 16949 } },
   { tier = "Tier 2.5", name = "Stormcaller's Garb", raid = "Temple of Ahn'Qiraj", ids = { 21372, 21376, 21374, 21375, 21373 } },
@@ -1217,6 +1231,7 @@ RG.RAID_GEAR.WARLOCK = {
   { id = 17109, slot = "Neck", lvl = 60, how = "Raid", src = "Lucifron", zone = "Molten Core", score = 32, alt = true, name = "Choker of Enlightenment", gen = true },
   { id = 19142, slot = "Off Hand", lvl = 60, how = "Raid", src = "Magmadar", zone = "Molten Core", score = 30, also = { { how = "Raid", src = "Garr", zone = "Molten Core" }, { how = "Raid", src = "Baron Geddon", zone = "Molten Core" }, { how = "Raid", src = "Golemagg the Incinerator", zone = "Molten Core" } }, alt = true, name = "Fire Runed Grimoire", gen = true },
   { id = 19147, slot = "Ring", lvl = 60, how = "Raid", src = "Lucifron", zone = "Molten Core", score = 33, also = { { how = "Raid", src = "Gehennas", zone = "Molten Core" }, { how = "Raid", src = "Shazzrah", zone = "Molten Core" }, { how = "Raid", src = "Sulfuron Harbinger", zone = "Molten Core" } }, alt = true, name = "Ring of Spell Power", gen = true },
+  { id = 18821, slot = "Ring", lvl = 60, how = "Raid", src = "Magmadar", zone = "Molten Core", score = 10, also = { { how = "Raid", src = "Garr", zone = "Molten Core" }, { how = "Raid", src = "Baron Geddon", zone = "Molten Core" }, { how = "Raid", src = "Golemagg the Incinerator", zone = "Molten Core" } }, alt = true, name = "Quick Strike Ring", gen = true },
   { id = 16807, slot = "Shoulder", lvl = 60, how = "Raid", src = "Baron Geddon", zone = "Molten Core", score = 34, tier = "Tier 1", alt = true, name = "Felheart Shoulder Pads", gen = true },
   { id = 18809, slot = "Waist", lvl = 60, how = "Raid", src = "Majordomo Executus", zone = "Molten Core", score = 45, alt = true, name = "Sash of Whispered Secrets", gen = true },
   { id = 16806, slot = "Waist", lvl = 60, how = "Raid", src = "Raid trash", zone = "Molten Core", score = 41, tier = "Tier 1", alt = true, name = "Felheart Belt", gen = true },
@@ -1313,6 +1328,7 @@ RG.RAID_GEAR.WARLOCK = {
 }
 RG.TIER_SETS.WARLOCK = {
   { tier = "Tier 0", name = "Dreadmist Raiment", ids = { 16698, 16701, 16700, 16703, 16705, 16702, 16699, 16704 } },
+  { tier = "Tier 0.5", name = "Deathmist Raiment", chain = true, ids = { 22074, 22073, 22075, 22071, 22077, 22070, 22072, 22076 } },
   { tier = "Tier 1", name = "Felheart Raiment", raid = "Molten Core", ids = { 16808, 16807, 16809, 16804, 16805, 16806, 16810, 16803 } },
   { tier = "Tier 2", name = "Nemesis Raiment", raid = "Blackwing Lair", ids = { 16929, 16932, 16931, 16934, 16928, 16933, 16930, 16927 } },
   { tier = "Tier 2.5", name = "Doomcaller's Attire", raid = "Temple of Ahn'Qiraj", ids = { 21337, 21335, 21334, 21336, 21338 } },
@@ -1350,7 +1366,8 @@ RG.RAID_GEAR.WARRIOR = {
   { id = 17106, slot = "Off Hand", lvl = 60, how = "Raid", src = "Ragnaros", zone = "Molten Core", score = 158, alt = true, name = "Malistar's Defender", gen = true },
   { id = 17066, slot = "Off Hand", lvl = 60, how = "Raid", src = "Garr", zone = "Molten Core", score = 156, alt = true, name = "Drillborer Disk", gen = true },
   { id = 17063, slot = "Ring", lvl = 60, how = "Raid", src = "Ragnaros", zone = "Molten Core", score = 124, alt = true, name = "Band of Accuria", gen = true },
-  { id = 18879, slot = "Ring", lvl = 60, how = "Raid", src = "Lucifron", zone = "Molten Core", score = 26, also = { { how = "Raid", src = "Gehennas", zone = "Molten Core" }, { how = "Raid", src = "Shazzrah", zone = "Molten Core" }, { how = "Raid", src = "Sulfuron Harbinger", zone = "Molten Core" } }, alt = true, name = "Heavy Dark Iron Ring", gen = true },
+  { id = 18821, slot = "Ring", lvl = 60, how = "Raid", src = "Magmadar", zone = "Molten Core", score = 75, also = { { how = "Raid", src = "Garr", zone = "Molten Core" }, { how = "Raid", src = "Baron Geddon", zone = "Molten Core" }, { how = "Raid", src = "Golemagg the Incinerator", zone = "Molten Core" } }, alt = true, bis = "arms fury", name = "Quick Strike Ring", gen = true },
+  { id = 18879, slot = "Ring", lvl = 60, how = "Raid", src = "Lucifron", zone = "Molten Core", score = 26, also = { { how = "Raid", src = "Gehennas", zone = "Molten Core" }, { how = "Raid", src = "Shazzrah", zone = "Molten Core" }, { how = "Raid", src = "Sulfuron Harbinger", zone = "Molten Core" } }, alt = true, bis = "prot", name = "Heavy Dark Iron Ring", gen = true },
   { id = 16868, slot = "Shoulder", lvl = 60, how = "Raid", src = "Sulfuron Harbinger", zone = "Molten Core", score = 40, tier = "Tier 1", alt = true, name = "Pauldrons of Might", gen = true },
   { id = 19137, slot = "Waist", lvl = 60, how = "Raid", src = "Ragnaros", zone = "Molten Core", score = 150, alt = true, name = "Onslaught Girdle", gen = true },
   { id = 16864, slot = "Waist", lvl = 60, how = "Raid", src = "Raid trash", zone = "Molten Core", score = 51, tier = "Tier 1", alt = true, name = "Belt of Might", gen = true },
@@ -1469,6 +1486,7 @@ RG.RAID_GEAR.WARRIOR = {
   { id = 21601, slot = "Ring", lvl = 60, how = "Raid", src = "Emperor Vek'lor", zone = "Temple of Ahn'Qiraj", score = 30, alt = true, name = "Ring of Emperor Vek'lor", gen = true },
   { id = 21596, slot = "Ring", lvl = 60, how = "Raid", src = "C'Thun", zone = "Temple of Ahn'Qiraj", score = 29, alt = true, name = "Ring of the Godslayer", gen = true },
   { id = 21677, slot = "Ring", lvl = 60, how = "Raid", src = "Viscidus", zone = "Temple of Ahn'Qiraj", score = 27, alt = true, name = "Ring of the Qiraji Fury", gen = true },
+  { id = 21695, slot = "Ring", lvl = 60, how = "Raid", src = "Princess Yauj", zone = "Temple of Ahn'Qiraj", score = 26, also = { { how = "Raid", src = "Vem", zone = "Temple of Ahn'Qiraj" }, { how = "Raid", src = "Lord Kri", zone = "Temple of Ahn'Qiraj" } }, alt = true, name = "Angelista's Touch", gen = true },
   { id = 21330, slot = "Shoulder", lvl = 60, how = "Raid", src = "Viscidus (Qiraji Bindings of Command)", zone = "Temple of Ahn'Qiraj", score = 125, also = { { how = "Raid", src = "Princess Huhuran (Qiraji Bindings of Command)", zone = "Temple of Ahn'Qiraj" } }, tier = "Tier 2.5", alt = true, tk = 20928, name = "Conqueror's Spaulders", gen = true },
   { id = 21639, slot = "Shoulder", lvl = 60, how = "Raid", src = "Fankriss the Unyielding", zone = "Temple of Ahn'Qiraj", score = 68, alt = true, name = "Pauldrons of the Unrelenting", gen = true },
   { id = 21683, slot = "Shoulder", lvl = 60, how = "Raid", src = "Princess Yauj", zone = "Temple of Ahn'Qiraj", score = 53, alt = true, name = "Mantle of the Desert Crusade", gen = true },
@@ -1490,6 +1508,7 @@ RG.RAID_GEAR.WARRIOR = {
 }
 RG.TIER_SETS.WARRIOR = {
   { tier = "Tier 0", name = "Battlegear of Valor", ids = { 16731, 16733, 16730, 16735, 16737, 16736, 16732, 16734 } },
+  { tier = "Tier 0.5", name = "Battlegear of Heroism", chain = true, ids = { 21999, 22001, 21997, 21996, 21998, 21994, 22000, 21995 } },
   { tier = "Tier 1", name = "Battlegear of Might", raid = "Molten Core", ids = { 16866, 16868, 16865, 16861, 16863, 16864, 16867, 16862 } },
   { tier = "Tier 2", name = "Battlegear of Wrath", raid = "Blackwing Lair", ids = { 16963, 16961, 16966, 16959, 16964, 16960, 16962, 16965 } },
   { tier = "Tier 2.5", name = "Conqueror's Battlegear", raid = "Temple of Ahn'Qiraj", ids = { 21329, 21330, 21331, 21332, 21333 } },

@@ -11,12 +11,17 @@ local _, RG = ...
 -- ---------------------------------------------------------------------------
 -- Prices
 -- ---------------------------------------------------------------------------
--- What one item costs you: a vendor material at the vendor's price; anything else at the last AH price, or what it
--- costs to make (bars, bolts) when that's cheaper or it has no AH price. nil when unknown.
+-- What one item costs you: where it's cheapest to buy (RG.MatBuy, ProfRoute.lua: the Auction House when it's cheaper
+-- than the vendor, or nearly as cheap and the vendor is in another town), or what it costs to make (bars, bolts) when
+-- that's cheaper or it has no price. nil when unknown.
 function RG.MatUnitCost(id, depth)
   local info = RG.MAT_INFO and RG.MAT_INFO[id]
-  if info and info[2] == "vendor" and info.p then return info.p, "vendor" end
-  local ah = RG.Price and RG.Price(id)
+  local ah, src
+  if RG.MatBuy then ah, src = RG.MatBuy(id)
+  else
+    if info and info[2] == "vendor" and info.p then return info.p, "vendor" end
+    ah, src = RG.Price and RG.Price(id), "ah"
+  end
   depth = depth or 0
   if depth < 2 and info and info[2] == "crafted" and RG.Recipe and RG.CanMake and RG.CanMake(info[1]) then
     local rec = RG.Recipe(info[1])
@@ -33,7 +38,7 @@ function RG.MatUnitCost(id, depth)
       end
     end
   end
-  if ah then return ah, "ah" end
+  if ah then return ah, src or "ah" end
   return nil
 end
 
@@ -46,12 +51,18 @@ function RG.GatheredBy(id)
   return nil
 end
 -- What a crafted item brings back at a vendor (each). Guaranteed money, so it lowers what a step really costs.
+local sellOf   -- (what a vendor pays for what a recipe makes, from the generated data: before the item is cached)
 function RG.SellBack(itemID)
   if not itemID or itemID == 0 then return 0 end
   local p = RG.ProfitInfo and RG.ProfitInfo(itemID)
-  if p and p.vendor then return p.vendor end
+  if p and p.vendor and p.vendor > 0 then return p.vendor end
   local sell = RG.ItemInfo and select(11, RG.ItemInfo(itemID))
-  return tonumber(sell) or 0
+  if tonumber(sell) and tonumber(sell) > 0 then return tonumber(sell) end
+  if not sellOf then
+    sellOf = {}
+    for _, r in pairs(RG.RECIPES or {}) do if r.i and r.v then sellOf[r.i] = r.v end end
+  end
+  return sellOf[itemID] or tonumber(sell) or 0
 end
 
 -- What the materials still to get cost you: total (copper), how many have no price, how much of it is in your bags,
@@ -353,14 +364,6 @@ function RG.CraftsWithMisses(left, colour)
   return left + math.max(1, math.ceil(left * extra))
 end
 
--- Cheapest or fastest (fewest materials still to get): RG.db.profPath, "cheap" by default.
-function RG.ProfPathMode() return (RG.db and RG.db.profPath) or "cheap" end
-function RG.ToggleProfPath()
-  if not RG.db then return end
-  RG.db.profPath = RG.ProfPathMode() == "cheap" and "fast" or "cheap"
-  if RG.RefreshUI then RG.RefreshUI() end
-end
-
 -- ---------------------------------------------------------------------------
 -- Shopping list: every material still to get for a stretch of the route
 -- ---------------------------------------------------------------------------
@@ -392,10 +395,14 @@ function RG.ProfShopping(name, scope)
         -- what you make sells back at a vendor
         local made = rec.i or ((RG.RECIPES or {})[recipe] or {}).i
         sellBack = sellBack + RG.SellBack(made) * runs * math.max(1, rec.y or 1)
-        -- a recipe you still have to learn from an item
+        -- a recipe you still have to learn: from an item, or a trainer's fee (the route knows which, and what it costs)
         if not learnSeen[recipe] and RG.RecipeKnown(recipe, name) ~= true then
           local src = RG.RecipeSource(recipe)
-          if src then learnSeen[recipe] = true; learn[#learn + 1] = { recipe = recipe, src = src, from = st.from } end
+          local how = st.route and st.learn
+          if src or (how and (how.cost or 0) > 0 and how.how ~= "known") then
+            learnSeen[recipe] = true
+            learn[#learn + 1] = { recipe = recipe, src = src or { how = "Trainer", price = how.cost, rank = st.from }, how = how, from = st.from }
+          end
         end
       end
       if scope == "step" or (scope == "next" and steps >= 2) then break end
@@ -434,8 +441,11 @@ function RG.ProfShopping(name, scope)
       elseif short > 0 then out.unknown = out.unknown + 1 end
     end
   end
-  -- recipes to buy from a vendor count toward what you'll spend
-  for _, l in ipairs(learn) do if l.src.how == "Vendor" and l.src.price then out.total = out.total + l.src.price end end
+  -- learning recipes counts toward what you'll spend: the trainer's fee, the vendor's price, or the Auction House's
+  for _, l in ipairs(learn) do
+    local c = (l.how and l.how.cost) or ((l.src.how == "Vendor" or l.src.how == "Trainer") and l.src.price) or nil
+    if c then out.total = out.total + c end
+  end
   out.total, out.owned, out.gathered = math.floor(out.total + 0.5), math.floor(out.owned + 0.5), math.floor(out.gathered + 0.5)
   table.sort(out.list, function(a, b) if (a.short > 0) ~= (b.short > 0) then return a.short > 0 end return a.name < b.name end)
   return out

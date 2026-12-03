@@ -15,7 +15,7 @@ Standing rules: no talent advice, never hide or move protected Blizzard frames.
 - **Vendor and bag cleaner:** one click to sell grey and known-worthless items, and a "keep for Alts/Professions" list.
 - **Gold tracker:** gold per hour by activity (questing, fishing, gathering) and an all-character wealth total.
 - **Auction undercut helper:** suggested listing price from your scans, with a one-click post.
-- **Profession leveling planner:** cheapest materials path per skill range, with a shopping list that checks your bags and bank alt.
+- **Profession leveling planner:** the cheapest route to 300 from every recipe you could make (materials, recipe and trainer costs, less what the crafts sell back for), errands in order on the page and the tracker, and a shopping list that checks your bags, bank and other characters.
 
 ## 3. Make it feel finished
 - ~~**Step pager and search box:** flip through route steps one at a time; search quests, items and NPCs.~~ (done v0.76.0)

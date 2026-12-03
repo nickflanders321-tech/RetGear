@@ -753,7 +753,24 @@ local function build()
   -- (a place saved by its middle or bottom made the tracker grow upwards, over whatever sits above it: pin its top)
   if pos and not tostring(pos[1]):find("^TOP") and C_Timer and C_Timer.After then C_Timer.After(0, function() pcall(RG.TrackerSavePos) end) end
   tr:RegisterForDrag("LeftButton")
-  tr:SetScript("OnDragStart", function(self) if not RG.Opt("trackerLocked") and not (RG.TrackerFrozen and RG.TrackerFrozen()) then self:StartMoving() end end)
+  -- Dragging: a drag always ends when the button is let go. (It used to be left going when it ended in combat, and
+  -- the tracker then followed the mouse until /reload: nothing on it is protected, so it can stop at any time.) While
+  -- it moves, a check every fifth of a second ends it too once the button is up, whatever swallowed the release.
+  local dragTicker
+  local function dragEnd()
+    if dragTicker then dragTicker:Cancel(); dragTicker = nil end
+    tr:StopMovingOrSizing()
+    pcall(RG.TrackerSavePos)
+  end
+  local function dragBegin()
+    if RG.Opt("trackerLocked") or (RG.TrackerFrozen and RG.TrackerFrozen()) then return end
+    tr:StartMoving()
+    if dragTicker then dragTicker:Cancel() end
+    if C_Timer and C_Timer.NewTicker and IsMouseButtonDown then
+      dragTicker = C_Timer.NewTicker(0.2, function() if not IsMouseButtonDown("LeftButton") then dragEnd() end end)
+    end
+  end
+  tr:SetScript("OnDragStart", dragBegin)
   -- Ctrl + mouse wheel: size  ·  Shift + mouse wheel: width
   tr:EnableMouseWheel(true)
   tr:SetScript("OnMouseWheel", function(self, delta)
@@ -770,7 +787,7 @@ local function build()
     end
     RG.RefreshTracker()
   end)
-  tr:SetScript("OnDragStop", function(self) if InCombatLockdown() then return end self:StopMovingOrSizing(); RG.TrackerSavePos() end)
+  tr:SetScript("OnDragStop", dragEnd)
   -- Edit Mode / /wp move shows it with the other pop-ups (it keeps its own saved place, by its top-right corner)
   if RG.RegisterMover then
     RG.RegisterMover(tr, "tracker", "Tracker", nil, nil, { own = {
@@ -800,8 +817,8 @@ local function build()
   tr.dist = RG.NewText(tr, "GameFontHighlightSmall"); tr.dist:Hide()
   local function dragFrom(f)
     f:RegisterForDrag("LeftButton")
-    f:SetScript("OnDragStart", function() if not RG.Opt("trackerLocked") and not (RG.TrackerFrozen and RG.TrackerFrozen()) then tr:StartMoving() end end)
-    f:SetScript("OnDragStop", function() if InCombatLockdown() then return end tr:StopMovingOrSizing(); RG.TrackerSavePos() end)
+    f:SetScript("OnDragStart", dragBegin)
+    f:SetScript("OnDragStop", dragEnd)
   end
   RG.TrackerDragFrom = dragFrom
   local mb = CreateFrame("Button", nil, tr); mb:SetHeight(22); mb:SetPoint("TOPLEFT", 34, -6); mb:SetPoint("TOPRIGHT", -88, -6)
@@ -858,7 +875,7 @@ local function build()
   tr.min = hdrBtn("-", -6, function() RG.db.trackerCollapsed = not RG.db.trackerCollapsed; RG.RefreshTracker() end, "Collapse or expand", true)
   local g = hdrBtn("", -32, function()
     local v = RG.TrackerView and RG.TrackerView() or "guide"
-    local tab = (v == "prof" and "prof") or (v == "dungeon" and "dungeons") or (v == "raid" and "raidprep") or "journey"
+    local tab = (v == "prof" and "prof") or (v == "dungeon" and "dungeons") or (v == "raid" and "raidprep") or (v == "gear" and "guide") or "journey"
     if tab == "dungeons" and RG.ShowDungeon then RG.ShowDungeon(RG.PrepDungeon(), "quests")
     elseif RG.ShowTab then RG.ShowTab(tab) elseif RG.ToggleUI then RG.ToggleUI() end
   end, "Open the full guide")
@@ -1227,6 +1244,17 @@ function RG.RefreshTracker()
       click = function(self) if RG.TrackerRaidMenu then RG.TrackerRaidMenu(self) end end
       tip = GOLD .. "Raid Prep|r: the Drakefire Amulet chain that opens Onyxia's Lair, for your faction, in the fewest trips. The arrow follows the next quest.\n\n" .. GOLD .. "Click:|r pick a raid"
       drop = true
+    elseif view == "gear" then
+      -- (GearTrack.lua: the same pick per slot as the Gear tab)
+      local okS, st = pcall(RG.GearStatus or function() end)
+      st = okS and st or nil
+      local list = RG.GearErrands and RG.GearErrands() or {}
+      local gain = 0
+      for _, e in ipairs(list) do gain = gain + (e.gain or 0) end
+      left = st and ("|cffffffff" .. st.atBest .. " of " .. st.total .. "|r" .. GREY .. " slots at their best|r") or "Your gear"
+      right = gain > 0.5 and (GREEN .. string.format("+%.0f", gain) .. " to get|r") or nil
+      click = function() if RG.ShowTab then RG.ShowTab("guide") end end
+      tip = GOLD .. "Gear Guide|r: your upgrades as errands, in the order of the trip: what's in your bags first, then what's where you are, then quests in your log, then the rest, dungeons last. The first one is the card above.\n\n" .. GOLD .. "Click:|r the Gear Guide page"
     else
       left = "Your professions' next steps"
       tip = GOLD .. "Professions|r: the step you're on in each profession you're levelling, and what you're short of. The menu above goes back to leveling."
@@ -1294,6 +1322,17 @@ function RG.RefreshTracker()
       y = gap(y)
     end
   end
+  -- 0a2. professions you picked at the setup and haven't learned, when a trainer is near and you have the fee, and the
+  -- tool each needs (ProfStart.lua); then gear (GearTrack.lua): an upgrade in your bags (a click puts it on), the gear
+  -- the Auction House has for you while it's open, and what to buy there when your route takes you into its town
+  if RG.ProfStartTop then
+    local okP, pn, py = pcall(RG.ProfStartTop, n, y, view, { item = item, gap = gap, isTarget = isTarget, arrow = ARROW })
+    if okP and pn then n, y = pn, py elseif not okP and RG.RecordError then RG.RecordError("ProfStartTop: " .. tostring(pn)) end
+  end
+  if RG.GearTrackerTop then
+    local okG, gn, gy = pcall(RG.GearTrackerTop, n, y, view, { item = item, section = section, gap = gap, isTarget = isTarget, arrow = ARROW })
+    if okG and gn then n, y = gn, gy elseif not okG and RG.RecordError then RG.RecordError("GearTrackerTop: " .. tostring(gn)) end
+  end
   -- 0. fishing: shows while you hold a pole or caught something in the last 10 minutes
   local fl, fright = nil, nil
   if RG.FishTrackerLines then fl, fright = RG.FishTrackerLines() end
@@ -1346,6 +1385,20 @@ function RG.RefreshTracker()
           end
           if #ups > shown then n = n + 1; y = item(n, y, GREY .. "+" .. (#ups - shown) .. " more on the Gear tab|r", { single = true, onClick = function() if RG.ShowTab then RG.ShowTab("gear") end end }) end
         end
+        -- what it has for your 2nd spec's set (GearTrack.lua)
+        local okP, sp, s2 = pcall(RG.GearSpecPiecesIn or function() return {} end, dn)
+        if okP and s2 and sp and #sp > 0 then
+          local names, tl = {}, {}
+          for i, x in ipairs(sp) do
+            local nm = RG.ItemInfo(x.g.id) or x.g.name or "item"
+            if i <= 3 then names[#names + 1] = nm end
+            tl[#tl + 1] = (x.g.src and (GOLD .. x.g.src .. ":|r ") or "") .. nm .. GREY .. "  +" .. string.format("%.0f", x.d) .. "|r"
+          end
+          n = n + 1
+          y = item(n, y, "|cfff58cbaFor " .. s2.name .. ":|r " .. table.concat(names, GREY .. ", |r") .. (#sp > 3 and (GREY .. " +" .. (#sp - 3) .. "|r") or ""),
+            { single = true, indent = 12, tip = "|cfff58cbaFor your " .. s2.name .. " set|r, from " .. dn .. ":\n" .. table.concat(tl, "\n") .. "\n\n" .. GOLD .. "Click:|r Gear > 2nd Spec",
+              onClick = function() if RG.ShowTab then RG.ShowTab("spec") end end })
+        end
       end
       y = gap(y)
     end
@@ -1382,12 +1435,16 @@ function RG.RefreshTracker()
     for i, e in ipairs(rec.list) do
       if i > SHOW then break end
       local name, go = e.name, e.dq.go or e.from
+      -- (and how many of your upgrades it drops: GearTrack.lua)
+      local ups = RG.GearDungeonCount and RG.GearDungeonCount(name) or 0
       n = n + 1
       y = item(n, y, "|cffffffff" .. name .. "|r" .. GREY .. "  ·  " .. e.left .. " quest" .. (e.left == 1 and "" or "s") .. "|r", { single = true, indent = 8,
-        right = GREY .. e.from .. "-" .. e.to .. "|r",
+        -- (its upgrades for you: the green arrow quests with an upgrade for a reward carry, and how many)
+        right = (ups > 0 and ("|TInterface\\Buttons\\UI-MicroStream-Green:10:10:0:0|t" .. GREEN .. ups .. "|r ") or "") .. GREY .. e.from .. "-" .. e.to .. "|r",
         tip = "|cffffffff" .. name .. "|r  (dungeon, levels " .. e.from .. "-" .. e.to .. ")\n" ..
           GREY .. e.left .. " of its quests left for you: " .. e.have .. " in your log, " .. e.pickup .. " to pick up now.\n" ..
-          (lvl >= go and "You're the level to run it." or ("Worth running from level " .. go .. ": collect its quests on the way.")) .. "|r\n\n" ..
+          (lvl >= go and "You're the level to run it." or ("Worth running from level " .. go .. ": collect its quests on the way.")) .. "|r" ..
+          (ups > 0 and ("\n" .. GREEN .. ups .. (ups == 1 and " upgrade" or " upgrades") .. " for you drop here|r" .. GREY .. " (the Gear Guide view lists them).|r") or "") .. "\n\n" ..
           GOLD .. "Click:|r collect its quests before the run (Dungeon Quest Prep)\n" .. GOLD .. "Right-click:|r skip it (not running it)",
         onClick = function() if RG.SetPrepDungeon then RG.SetPrepDungeon(name, true) end end,
         onRightClick = function() RG.SkipDungeon(name) end })
@@ -1910,8 +1967,8 @@ function RG.RefreshTracker()
     y = gap(y)
   end
   -- 3b. hand-written class chain (paladin): the next step for your level
-  local shownClassSteps = view == "prof" or view == "dungeon" or view == "raid"
-  for _, pr in ipairs((view ~= "prof" and view ~= "dungeon" and view ~= "raid") and RG.ROUTE or {}) do
+  local shownClassSteps = view == "prof" or view == "dungeon" or view == "raid" or view == "gear"
+  for _, pr in ipairs((view ~= "prof" and view ~= "dungeon" and view ~= "raid" and view ~= "gear") and RG.ROUTE or {}) do
     if pr.kind == "pala" and lvl >= pr.from and lvl <= pr.to then
       local pkey = pr.zone .. "|" .. pr.from
       local psteps = RG.STEPS[pkey] or {}
@@ -2242,23 +2299,58 @@ function RG.RefreshTracker()
     end
     y = gap(y)
   end
-  -- 5b. professions (the menu at the top: Professions): the step you're on in each, and what you're short of
+  -- 5a3. gear (the menu at the top: Gear Guide, GearTrack.lua): your upgrades as errands in the order of the trip (the
+  -- first is the card under the header), the ones a few levels away, and your slots at a glance
+  if view == "gear" and RG.GearTrackerView then
+    local okG, gn, gy = pcall(RG.GearTrackerView, n, y, { item = item, section = section, gap = gap, isTarget = isTarget, arrow = ARROW })
+    if okG and gn then n, y = gn, gy elseif not okG and RG.RecordError then RG.RecordError("GearTrackerView: " .. tostring(gn)) end
+  end
+  -- 5b. professions (the menu at the top: Professions): the errands across your professions, in order (the same list
+  -- the Professions page numbers), then a skill bar each. The first errand is the card under the header.
   if view == "prof" then
-    local entries = RG.ProfEntries and RG.ProfEntries() or {}
-    n = n + 1; y = section(n, y, "Professions", nil, GREY .. #entries .. "|r")
-    if #entries == 0 then
+    local errands = RG.ProfErrands and RG.ProfErrands() or {}
+    local ahOpen = (AuctionHouseFrame and AuctionHouseFrame:IsShown()) or (AuctionFrame and AuctionFrame:IsShown())
+    -- old prices: one line, a click points the arrow at the Auction House
+    local craftsNow = false
+    for name, k in pairs(RG.Professions()) do if RG.CRAFTING_PROFS and RG.CRAFTING_PROFS[name] and (k.rank or 0) < 300 then craftsNow = true end end
+    if craftsNow and RG.PricesStale and RG.PricesStale() then
+      local wp = RG.NearestAH and RG.NearestAH()
+      n = n + 1
+      y = item(n, y, "|cffe0a84e" .. RG.PricesAgeText() .. "|r" .. GREY .. "  ·  check them at the AH|r", { single = true, wp = wp,
+        tip = "The cheapest recipes are picked with your Auction House prices: a visit checks them again." .. (wp and ("\n\n" .. GOLD .. "Click:|r arrow to " .. wp[4]) or "") })
+    end
+    n = n + 1; y = section(n, y, "To do", nil, GREY .. #errands .. "|r")
+    if #errands == 0 then
       n = n + 1; y = item(n, y, GREY .. "No profession to level right now. Learn one at a trainer, or open the Professions page for plans.|r", { onClick = function() if RG.ShowTab then RG.ShowTab("prof") end end })
     end
-    for i = 1, math.min(6, #entries) do
-      local e = entries[i]
-      local pl = e.place
+    for i = 1, math.min(8, #errands) do
+      local e = errands[i]
+      local first, second = RG.ErrandText(e)
+      local searches = e.kind == "ah" and ahOpen
       n = n + 1
-      y = item(n, y, (isTarget(pl and pl.wp) and ARROW or "") .. "|cffffffff" .. e.name .. " " .. e.rank .. "|r  " .. e.text, { single = true, wp = pl and pl.wp,
-        tip = "|cffffffff" .. e.name .. "|r " .. e.rank .. "\n" .. e.text .. (pl and ("\n\n" .. GOLD .. "Click:|r arrow to " .. (pl.wp and pl.wp[4] or pl.title or "it")) or "") .. "\n" .. GOLD .. "Right-click:|r open its guide",
-        onRightClick = function() if RG.ShowProf then RG.ShowProf(e.name) end end,
-        onClick = (not pl or not pl.wp) and function() if RG.ShowProf then RG.ShowProf(e.name) end end or nil })
+      y = item(n, y, (isTarget(e.wp) and ARROW or "") .. first .. (second ~= "" and ("\n" .. GREY .. second .. "|r") or ""),
+        { indent = 22, step = { n = i, state = i == 1 and "cur" or "todo" }, band = i == 1, wp = (not searches) and e.wp or nil,
+          tip = first .. (second ~= "" and ("\n" .. second) or "") .. (e.tip and ("\n" .. GREY .. e.tip .. "|r") or "") .. "\n\n" ..
+            (searches and (GOLD .. "Click:|r search the Auction House for it\n") or (e.wp and (GOLD .. "Click:|r arrow on / off\n") or "")) ..
+            GOLD .. "Right-click:|r the Professions page",
+          onClick = (searches or not e.wp) and function() if searches then RG.ErrandGo(e) elseif RG.ShowProf then RG.ShowProf(e.prof or (RG.ProfPage and RG.ProfPage.openOne())) end end or nil,
+          onRightClick = function() if RG.ShowProf then RG.ShowProf(e.prof or (RG.ProfPage and RG.ProfPage.openOne())) end end })
     end
     y = gap(y)
+    -- a skill bar for each profession you're levelling
+    local lv = RG.ProfPage and RG.ProfPage.lists(RG.Professions()) or {}
+    if #lv > 0 then
+      n = n + 1; y = section(n, y, "Skill", nil, nil)
+      local known = RG.Professions()
+      for _, name in ipairs(lv) do
+        local k = known[name] or { rank = 0, max = 0 }   -- (one you plan to level, not learned yet)
+        local cap = math.max(k.max or 0, k.rank or 0, 1)
+        n = n + 1
+        y = item(n, y, "|cffffffff" .. name .. "|r", { single = true, right = (k.rank or 0) .. " / " .. cap, progress = math.min(1, (k.rank or 0) / cap),
+          tip = name .. " " .. (k.rank or 0) .. " / " .. cap .. "\n\n" .. GOLD .. "Click:|r its page", onClick = function() if RG.ShowProf then RG.ShowProf(name) end end })
+      end
+      y = gap(y)
+    end
   end
   -- 6. reminders: the most important few
   local rem = {}   -- reminders: in the main window and as pop-ups
@@ -2310,7 +2402,8 @@ function RG.TrackerModeMenu(anchor)
     return { (on and DOT or RING) .. (on and GOLD or "|cffffffff") .. RG.ModeName(v) .. "|r", function() RG.SetTrackerView(v) end }
   end
   -- (the names only: what each one is, is in the tooltip of the line under the header once it's picked)
-  RG.ShowMenu({ pick("guide"), pick("zone"), pick("log"), pick("prof"), pick("dungeon"), pick("raid") }, nil, anchor)
+  -- (Professions and Gear Guide last: the user's order, 2026-12-03)
+  RG.ShowMenu({ pick("guide"), pick("zone"), pick("log"), pick("dungeon"), pick("raid"), pick("prof"), pick("gear") }, nil, anchor)
 end
 
 -- zone quests: the zone you're in, or one of the route's zones near your level (picked until you log out)
@@ -2425,13 +2518,18 @@ function RG.ProfEntries()
   return entries
 end
 -- the professions view's current step (the card under the tracker's header, StepView.lua)
+-- (the first errand: what to do next across your professions, ProfRoute.lua)
 function RG.ProfFocus()
-  local e = RG.ProfEntries()[1]
+  local list = RG.ProfErrands and RG.ProfErrands() or {}
+  local e = list[1]
   if not e then return nil end
-  local second = RG.ProfEntries()[2]
-  return { verb = e.now.craft and "Make" or "Gather", title = e.name .. " " .. e.rank, line = e.text, wp = e.place and e.place.wp,
-    where = e.place and (e.place.title .. (e.place.sub and (", " .. e.place.sub) or "")) or nil,
-    why = "Professions: the step you're on in " .. e.name .. ".", next = second and (second.name .. " " .. second.rank) or nil }
+  local second = list[2]
+  local k = e.prof and RG.Professions()[e.prof]
+  local _, sub = RG.ErrandText(e)
+  return { verb = e.verb, title = tostring(e.title), line = sub ~= "" and sub or nil, wp = e.wp,
+    where = e.wp and tostring(e.wp[4]) or nil,
+    why = "Professions: " .. (e.prof and (e.prof .. (k and (" " .. k.rank) or "")) or "your next errand") .. ".",
+    next = second and (second.verb .. " " .. tostring(second.title)) or nil }
 end
 
 -- Where the tracker is: always by its top-right corner, so folding and unfolding grows and shrinks it downwards

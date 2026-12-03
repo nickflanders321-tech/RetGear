@@ -386,6 +386,8 @@ local function build()
   -- click: the arrow to it; right-click: skip, and more
   f:SetScript("OnClick", function(self, button)
     if button == "RightButton" then if not self.prof then skipNow() end return end
+    -- (a step that's done with a click, not a trip: putting on a piece from your bags)
+    if self.act then self.act() return end
     if self.wp and RG.Follow then RG.Follow(self.wp) end
   end)
   f:SetScript("OnEnter", function(self)
@@ -397,7 +399,7 @@ local function build()
       if r[2] then GameTooltip:AddDoubleLine(r[1], r[2], 0.9, 0.9, 0.9, r[3] and 0.94 or 0.12, r[3] and 0.78 or 1, r[3] and 0.37 or 0)
       else GameTooltip:AddLine(r[1], 1, 0.82, 0) end
     end
-    GameTooltip:AddLine("Click: the arrow to it" .. (self.prof and "" or "  ·  Right-click: skip it"), 1, 1, 1, true)
+    GameTooltip:AddLine("Click: " .. (self.actTip or "the arrow to it") .. (self.prof and "" or "  ·  Right-click: skip it"), 1, 1, 1, true)
     if not self.prof then GameTooltip:AddLine("Skipped something by mistake? /wp undo brings back the last skip.", 0.8, 0.8, 0.8, true) end
     GameTooltip:Show()
   end)
@@ -543,6 +545,13 @@ local function cardInfo()
     return { verb = p.verb, col = { GOLDC[1], GOLDC[2], GOLDC[3] }, title = p.title, line = p.line, wp = p.wp, where = p.where,
       why = p.why, next = p.next, prof = true }
   end
+  -- the Gear Guide view: your first gear errand (GearTrack.lua); its gain on the right, in green
+  if RG.TrackerView and RG.TrackerView() == "gear" then
+    local p = RG.GearFocus and RG.GearFocus()
+    if not p then return nil end
+    return { verb = p.verb, col = { GOLDC[1], GOLDC[2], GOLDC[3] }, title = p.title, line = p.line, prog = p.prog, done = true, wp = p.wp,
+      where = p.where, why = p.why, next = p.next, prof = true, act = p.act, actTip = p.actTip }
+  end
   local obj = RG.Objective and RG.Objective()
   if not obj then return nil end
   local it = obj.stop and obj.stop.items and obj.stop.items[1]
@@ -603,6 +612,20 @@ local function cardInfo()
   end
   info.next = obj.nextText
   info.skip = (obj.stop or obj.manual or routeKey(obj) or obj.kind == "shop") and true or false
+  -- the quest's reward that's an upgrade (GearPlus.lua): at the hand-in, which one to pick; before, what it'll be
+  if it and it.id and RG.QuestUpgrade and RG.Opt("questUpgradeMarks") then
+    local okU, u = pcall(RG.QuestUpgrade, it.id)
+    if okU and u and (u.d or u.d2) then
+      local name, link, q = RG.ItemInfo(u.link or u.id)
+      local hex = q and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[q] and ITEM_QUALITY_COLORS[q].hex or "|cffffffff"
+      local slot
+      if link and RG.Compare then local _, s = RG.Compare(link); slot = s and RG.SLOT_NAMES and RG.SLOT_NAMES[s] end
+      local gain = u.d and ("|cff7dc98a+" .. string.format("%.0f", u.d) .. (slot and (" " .. slot) or "") .. "|r") or ""
+      local second = u.d2 and ((u.d and " " or "") .. "|cfff58cba+" .. string.format("%.0f", u.d2) .. " 2nd spec|r") or ""
+      info.reward = "|TInterface\\Buttons\\UI-MicroStream-Green:12:12:0:0|t " .. (it.act == "turnin" and "|cff7dc98aPick|r " or "|cff9a8a6aReward|r ") ..
+        hex .. tostring(name or u.name or "the reward") .. "|r  " .. gain .. second
+    end
+  end
   return info
 end
 
@@ -966,6 +989,7 @@ function RG.RefreshStepView()
     -- how to do it (muted), the one thing people get wrong (orange)
     local body = {}
     if info.where then body[#body + 1] = "|cffc9b88f" .. info.where .. "|r" end
+    if info.reward then body[#body + 1] = info.reward end
     if info.it and info.it.act ~= "turnin" and RG.DropInfo then
       -- (several objectives: the drops of each one still to do; else the one the stop is for)
       local done, left = {}, {}
@@ -1086,7 +1110,7 @@ function RG.RefreshStepView()
   end
   setText(f.foot, footText)
   if f.pic:IsShown() ~= picShown then f.pic:SetShown(picShown) end
-  f.wp, f.prof = info.wp, info.prof
+  f.wp, f.prof, f.act, f.actTip = info.wp, info.prof, info.act, info.actTip
   f.tipTitle, f.tipText = info.title, info.whyFull
   if frozen and lastH and lastH > 0 then h = lastH end
   local headH = (RG.TrackerHeadH and RG.TrackerHeadH() or 50) + 4

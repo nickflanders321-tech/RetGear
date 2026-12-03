@@ -35,7 +35,7 @@ return function(T, opts)
   -- the tracker in each view, alone on screen
   local main = G.WaypathFrame or G.WaypathUI
   local view0 = RG.TrackerView and RG.TrackerView()
-  for _, v in ipairs({ "guide", "zone", "log", "prof", "dungeon" }) do
+  for _, v in ipairs({ "guide", "zone", "log", "prof", "dungeon", "gear" }) do
     if RG.SetTrackerView then
       RG.SetTrackerView(v)
       if main and main.Hide then main:Hide() end

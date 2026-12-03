@@ -2,8 +2,12 @@
 """Build Professions/Generated.lua: the data the Professions tab uses to count materials
 and to send you somewhere (double-click a place and the arrow takes you there).
 
-  RG.RECIPES[craft name]  = { s = spell, i = item made, y = how many per craft, r = { {itemID, count}, ... }, c = { yellow, grey } }
-                            (c: the skill where it turns yellow and grey, from WoW Forever's tables, with --wago)
+  RG.RECIPES[craft name]  = { s = spell, i = item made, y = how many per craft, r = { {itemID, count}, ... }, c = { yellow, grey },
+                              p = profession, l = skill to learn it, t = trainer's fee (copper), tl = level the trainer wants,
+                              v = what a vendor pays for one of what it makes (copper) }
+                            (c: the skill where it turns yellow and grey, from WoW Forever's tables, with --wago; with --wago
+                            it also holds every recipe of the crafting professions that something teaches)
+  RG.PROF_TRAINER_SPOTS[profession] = { {uiMapID, x, y, label, faction, highest skill taught}, ... }
   RG.RECIPE_SRC[craft name] = { item = recipe item, rank = skill to learn, price = vendor price, lim = limited stock,
                                v = { vendor spots, faction "A"/"H"/"AH" last }, d = { drop spots, chance last }, q = { quest ids } }
                             for every craft in Professions/*.lua plans, plus the recipes for crafted
@@ -12,7 +16,7 @@ and to send you somewhere (double-click a place and the arrow takes you there).
                             leather, meat, fish, elemental, enchant, crafted, drop
   RG.MAT_SPOTS[itemID]    = { {uiMapID, x, y, label, lvl, score}, ... }   mobs that drop it (Horde-safe,
                             not in dungeons, not elite), best first
-  RG.MAT_VENDORS[itemID]  = { {uiMapID, x, y, label}, ... }   Horde vendors that sell it
+  RG.MAT_VENDORS[itemID]  = { {uiMapID, x, y, label, faction}, ... }   vendors that sell it (both factions)
   RG.MAT_NODES[itemID]    = { node name, ... }               herb or ore nodes it comes from
   RG.GATHER_SPOTS[node]   = { {uiMapID, x, y, label}, ... }   the densest clusters of that herb/vein
   RG.SKIN_SPOTS           = { {uiMapID, x, y, label, lvl}, ... }  skinnable beasts by level
@@ -32,7 +36,7 @@ Usage:
 import json, math, os, re, sys, glob
 from collections import defaultdict
 
-W_RANK, W_COL = {}, {}
+W_RANK, W_COL, W_SELL = {}, {}, {}
 WAGO = None   # --wago <dir>: WoW Forever's own crafting tables (the data/wago branch): Forever's reagents win over Classic's
 if '--wago' in sys.argv:
     k = sys.argv.index('--wago'); WAGO = sys.argv[k + 1].rstrip('/') + '/'; del sys.argv[k:k + 2]
@@ -77,8 +81,11 @@ items = {int(r["entry"]): r for r in rows("item_template")}
 spells = rows("spell_template")
 creatures = {int(r["Entry"]): r for r in rows("creature_template")}
 cloot, rloot, sloot, vend = rows("creature_loot_template"), rows("reference_loot_template"), rows("skinning_loot_template"), rows("npc_vendor")
-try: trainer_rows = rows("npc_trainer") + rows("npc_trainer_template")
-except Exception: trainer_rows = []
+try: trainer_rows_direct = rows("npc_trainer")
+except Exception: trainer_rows_direct = []
+try: rows_tmpl = rows("npc_trainer_template")
+except Exception: rows_tmpl = []
+trainer_rows = trainer_rows_direct + rows_tmpl
 try: quest_rows = rows("quest_template")
 except Exception: quest_rows = []
 gobj = {int(r["entry"]): r for r in rows("gameobject_template")}
@@ -244,7 +251,10 @@ if WAGO:
     w_by_name = {}
     W_COL = {}   # spell -> (skill where it turns yellow, skill where it turns grey)
     # the skill a recipe item needs in WoW Forever (many high-end patterns need 20-45 points less than in Classic)
-    W_RANK = {int(r['ID']): int(r['RequiredSkillRank'] or 0) for r in _w('ItemSparse') if int(r.get('RequiredSkillRank') or 0) > 0}
+    W_RANK, W_SELL = {}, {}
+    for r in _w('ItemSparse'):
+        if int(r.get('RequiredSkillRank') or 0) > 0: W_RANK[int(r['ID'])] = int(r['RequiredSkillRank'])
+        if int(r.get('SellPrice') or 0) > 0: W_SELL[int(r['ID'])] = int(r['SellPrice'])
     for r in _w('SkillLineAbility'):
         if int(r['SkillLine']) in PROF_LINES:
             sp = int(r['Spell']); nm = w_names.get(sp)
@@ -264,6 +274,106 @@ if WAGO:
             missing.remove(c); changed += 1
     print("WoW Forever's tables: %d recipes take other reagents than Classic's" % changed, file=sys.stderr)
 print("recipes %d, not found: %s" % (len(RECIPES), ", ".join(missing)), file=sys.stderr)
+
+# the materials of the plans' own recipes (these get farming spots; the rest only what they are and who sells them)
+plan_mats = set()
+for r in RECIPES.values():
+    for iid, _ in r["r"]: plan_mats.add(iid)
+
+# ---------------------------------------------------------------------------
+# Trainers: what each teaches, for how much, from what skill and level (cMaNGOS npc_trainer, and the templates
+# creatures point at)
+# ---------------------------------------------------------------------------
+spell_by_id = {int(x["Id"]): x for x in spells}
+def taught(sid):
+    sp = spell_by_id.get(sid)
+    if sp and int(sp["Effect1"]) == 36: return int(sp.get("EffectTriggerSpell1") or 0)
+    return 0
+trainer_taught = set()
+TRAIN = {}                         # craft spell -> (fee, skill, level): the cheapest way a trainer teaches it
+teaches_by = defaultdict(set)      # creature -> craft spells it teaches
+tmpl_rows = defaultdict(list)
+try:
+    for row in rows_tmpl: tmpl_rows[int(row["entry"])].append(row)
+except NameError: pass
+def _train_row(row, who=None):
+    t = int(row["spell"]); craft = taught(t) or t
+    trainer_taught.add(t); trainer_taught.add(craft)
+    fee, sk, lv = int(row.get("spellcost") or 0), int(row.get("reqskillvalue") or 0), int(row.get("reqlevel") or 0)
+    old = TRAIN.get(craft)
+    if not old or fee < old[0]: TRAIN[craft] = (fee, sk, lv)
+    if who is not None: teaches_by[who].add(craft)
+for row in trainer_rows_direct: _train_row(row, int(row["entry"]))
+for cid, c in creatures.items():
+    tid = int(c.get("TrainerTemplateId") or 0)
+    for row in tmpl_rows.get(tid, []): _train_row(row, cid)
+for rl in tmpl_rows.values():
+    for row in rl: _train_row(row)
+recipe_items = defaultdict(list)   # craft spell -> recipe items
+for iid, it in items.items():
+    if int(it["class"]) != 9: continue
+    for k in (1, 2):
+        sid = taught(int(it.get("spellid_%d" % k) or 0))
+        if sid: recipe_items[sid].append(iid)
+
+# ---------------------------------------------------------------------------
+# Every recipe of the crafting professions you can get (a trainer teaches it, an item does, or you know it from the
+# start), so the add-on can pick the cheapest at each skill: p = profession, l = skill to learn it, t = the trainer's
+# fee, tl = the level the trainer wants (with --wago: WoW Forever's own recipes and colours)
+# ---------------------------------------------------------------------------
+CRAFT_LINES = {171: "Alchemy", 164: "Blacksmithing", 333: "Enchanting", 202: "Engineering", 165: "Leatherworking",
+               197: "Tailoring", 185: "Cooking", 129: "First Aid", 186: "Mining"}
+PROF_OF, LEARN = {}, {}            # spell -> profession, skill to learn it
+added = 0
+if WAGO:
+    for r in _w('SkillLineAbility'):
+        sl = int(r['SkillLine'])
+        if sl not in CRAFT_LINES: continue
+        sp = int(r['Spell'])
+        PROF_OF.setdefault(sp, CRAFT_LINES[sl])
+        LEARN.setdefault(sp, int(r['MinSkillLineRank'] or 0))
+        hi = int(r['TrivialSkillLineRankHigh'] or 0)
+        if sl == 186 or hi <= 0 or sp not in w_reag or LEARN[sp] > 300: continue
+        nm = w_names.get(sp)
+        if not nm or nm in RECIPES: continue
+        auto = r['AcquireMethod'] == '1'
+        if not (sp in TRAIN or recipe_items.get(sp) or auto): continue   # (nothing teaches it: not in the game)
+        made, y = w_made.get(sp, (0, 1))
+        RECIPES[nm] = {"s": sp, "i": made, "y": y, "r": w_reag[sp], "name": nm}
+        added += 1
+print("every recipe you can get: %d more" % added, file=sys.stderr)
+PROF_TRAINERS_ALL = defaultdict(list)   # profession -> trainers: (map, point, label, faction, highest skill they teach for)
+for cid, crafts in teaches_by.items():
+    profs = defaultdict(int)
+    for cs in crafts:
+        p = PROF_OF.get(cs)
+        if p: profs[p] = max(profs[p], TRAIN.get(cs, (0, 0, 0))[1])
+    sp = npc_spawns.get(cid)
+    if not profs or not sp or cid not in npc_name: continue
+    fac = "AH" if sp[1] in ("AH", "") else sp[1]
+    for z, pts in sp[0].items():
+        if z not in ui or z in DUNGEON_AREAS: continue
+        for p, top in profs.items():
+            PROF_TRAINERS_ALL[p].append((ui[z], pts[0], "%s (%s)" % (npc_name[cid], AREA.get(z, "?")), fac, top))
+        break
+# WoW Forever's own trainers (the junior trainers in the starting zones, "Kagil <Junior Skinning Trainer>") aren't in
+# the Classic tables: every NPC whose title names a profession's trainer counts, for learning the profession at least
+ALL_PROFS = ("Alchemy", "Blacksmithing", "Enchanting", "Engineering", "Leatherworking", "Tailoring", "Cooking", "First Aid",
+             "Mining", "Herbalism", "Skinning", "Fishing")
+seen_tr = {(p, o[2].split(" (")[0]) for p, l in PROF_TRAINERS_ALL.items() for o in l}
+for nid, (sp, friend, sub, flags) in sorted(npc_spawns.items()):
+    m = re.match(r"^(Junior |Journeyman |Expert |Artisan |Master )?(.+?) Trainer$", sub or "")
+    if not m or m.group(2) not in ALL_PROFS: continue
+    p, nm = m.group(2), npc_name.get(nid)
+    if not nm or (p, nm) in seen_tr: continue
+    fac = "AH" if friend in ("AH", "") else friend
+    top = 75 if m.group(1) == "Junior " else 300
+    for z, pts in sp.items():
+        if z not in ui or z in DUNGEON_AREAS: continue
+        PROF_TRAINERS_ALL[p].append((ui[z], pts[0], "%s (%s)" % (nm, AREA.get(z, "?")), fac, top))
+        seen_tr.add((p, nm))
+        break
+for p in PROF_TRAINERS_ALL: PROF_TRAINERS_ALL[p].sort(key=lambda o: (o[2], o[0]))
 
 mats = set()
 for r in RECIPES.values():
@@ -354,18 +464,26 @@ vendors_of = defaultdict(list)
 for row in vend:
     if int(row.get("maxcount") or 0) != 0: continue
     vendors_of[int(row["item"])].append(int(row["entry"]))
-CAPITAL_MAPS = {1454: 0, 1458: 0, 1456: 0}   # Orgrimmar, Undercity, Thunder Bluff first
-def vendor_spots(iid, limit=6):
+CAPITAL_MAPS = {1454: 0, 1458: 0, 1456: 0, 1453: 0, 1455: 0, 1457: 0}   # the capitals first
+def vendor_spots(iid, limit=10):
+    """Vendors of both factions (the add-on keeps yours): (rank, map, point, label, faction "A"/"H"/"AH")."""
     out = []
     for vid in vendors_of.get(iid, []):
         sp = npc_spawns.get(vid)
-        if not sp or "H" not in sp[1]: continue
+        if not sp: continue
+        fac = "AH" if sp[1] in ("AH", "") else sp[1]
         for z, pts in sp[0].items():
             if z not in ui or z in DUNGEON_AREAS: continue
             p = pts[0]
-            out.append((CAPITAL_MAPS.get(ui[z], 1), ui[z], p, "%s%s (%s)" % (npc_name[vid], (" <" + sp[2] + ">") if sp[2] else "", AREA.get(z, "?"))))
+            out.append((CAPITAL_MAPS.get(ui[z], 1), ui[z], p, "%s%s (%s)" % (npc_name[vid], (" <" + sp[2] + ">") if sp[2] else "", AREA.get(z, "?")), fac))
     out.sort(key=lambda o: (o[0], o[3]))
-    return out[:limit]
+    # (both factions get room: the first few of each)
+    res, per = [], defaultdict(int)
+    for o in out:
+        k = "A" if o[4] == "A" else ("H" if o[4] == "H" else "AH")
+        if per[k] >= max(1, limit // 2): continue
+        per[k] += 1; res.append(o)
+    return res
 
 def kind_of(iid):
     it = items.get(iid)
@@ -405,8 +523,8 @@ for iid in sorted(mats):
     k = kind_of(iid)
     MAT_INFO[iid] = (it["name"], k)
     if k == "vendor": MAT_VENDORS[iid] = vendor_spots(iid)
-    if node_items.get(iid): MAT_NODES[iid] = node_items[iid]
-    if k in ("cloth", "meat", "drop", "elemental", "fish", "leather", "enchant", "gem"):
+    if node_items.get(iid) and iid in plan_mats: MAT_NODES[iid] = node_items[iid]
+    if iid in plan_mats and k in ("cloth", "meat", "drop", "elemental", "fish", "leather", "enchant", "gem"):
         cands = dict(drop_of.get(iid, {}))
         for cid, ch in skin_of.get(iid, {}).items(): cands[cid] = max(cands.get(cid, 0), ch * 0.6)
         sp = mob_spots(cands)
@@ -495,21 +613,6 @@ print("mats %d (spots %d, vendors %d, nodes %d), gather %d, skin spots %d, fish 
 # Recipes you learn from an item (a pattern, plans, formula...): who sells it, what drops it, which quest gives it
 # (recipes a trainer teaches are left out: the trainer lines cover those)
 # ---------------------------------------------------------------------------
-spell_by_id = {int(x["Id"]): x for x in spells}
-def taught(sid):
-    sp = spell_by_id.get(sid)
-    if sp and int(sp["Effect1"]) == 36: return int(sp.get("EffectTriggerSpell1") or 0)
-    return 0
-trainer_taught = set()
-for row in trainer_rows:
-    t = int(row["spell"]); trainer_taught.add(t)
-    if taught(t): trainer_taught.add(taught(t))
-recipe_items = defaultdict(list)   # craft spell -> recipe items
-for iid, it in items.items():
-    if int(it["class"]) != 9: continue
-    for k in (1, 2):
-        sid = taught(int(it.get("spellid_%d" % k) or 0))
-        if sid: recipe_items[sid].append(iid)
 vend_rows = defaultdict(list)      # item -> (vendor, limited)
 for row in vend: vend_rows[int(row["item"])].append((int(row["entry"]), int(row.get("maxcount") or 0) > 0))
 quest_rewards = defaultdict(list)  # item -> quests
@@ -618,8 +721,24 @@ L = ["-- GENERATED by tools/profs/gen.py: do not edit by hand.",
 for nm in sorted(RECIPES):
     r = RECIPES[nm]
     col = W_COL.get(r["s"]) if WAGO else None
-    L.append("  [%s] = { s = %d, i = %d, y = %d, r = { %s }%s%s }," % (lua_str(nm), r["s"], r["i"], r["y"], ", ".join("{ %d, %d }" % x for x in r["r"]),
-             ", guide = true" if r.get("guide") else "", (", c = { %d, %d }" % col) if col else ""))
+    extra = ""
+    if r["s"] in PROF_OF: extra += ", p = %s" % lua_str(PROF_OF[r["s"]])
+    tr = TRAIN.get(r["s"])
+    # the skill to learn it: what the trainer wants, else what the recipe item wants (the client's own table says 1
+    # for most)
+    learn = tr and tr[1] or 0
+    if not learn:
+        for iid in recipe_items.get(r["s"], []):
+            learn = W_RANK.get(iid) or int(items[iid].get("RequiredSkillRank") or 0)
+            if learn: break
+    learn = learn or LEARN.get(r["s"], 0)
+    if learn: extra += ", l = %d" % learn
+    sell = W_SELL.get(r["i"]) if WAGO else None
+    if sell is None and r["i"] in items: sell = int(items[r["i"]].get("SellPrice") or 0)
+    if sell: extra += ", v = %d" % sell
+    if tr: extra += ", t = %d" % tr[0] + (", tl = %d" % tr[2] if tr[2] > 1 else "")
+    L.append("  [%s] = { s = %d, i = %d, y = %d, r = { %s }%s%s%s }," % (lua_str(nm), r["s"], r["i"], r["y"], ", ".join("{ %d, %d }" % x for x in r["r"]),
+             ", guide = true" if r.get("guide") else "", (", c = { %d, %d }" % col) if col else "", extra))
 L.append("}"); L.append("RG.MAT_INFO = {")
 def buy_fields(iid):
     # vendor materials: what one costs at a vendor (p, copper) and how many come in one purchase (b)
@@ -634,7 +753,7 @@ L.append("}"); L.append("RG.MAT_SPOTS = {")
 for iid in sorted(MAT_SPOTS): L.append("  [%d] = { %s }," % (iid, ", ".join(wp(o[1], o[2], o[3], ", %d" % o[4]) for o in MAT_SPOTS[iid])))
 L.append("}"); L.append("RG.MAT_VENDORS = {")
 for iid in sorted(MAT_VENDORS):
-    if MAT_VENDORS[iid]: L.append("  [%d] = { %s }," % (iid, ", ".join(wp(o[1], o[2], o[3]) for o in MAT_VENDORS[iid])))
+    if MAT_VENDORS[iid]: L.append("  [%d] = { %s }," % (iid, ", ".join(wp(o[1], o[2], o[3], ", %s" % lua_str(o[4])) for o in MAT_VENDORS[iid])))
 L.append("}"); L.append("RG.MAT_FISH = {")
 for iid in sorted(MAT_FISH):
     if iid in MAT_INFO and MAT_FISH[iid]: L.append("  [%d] = { %s }," % (iid, ", ".join(lua_str(z) for z in MAT_FISH[iid])))
@@ -648,6 +767,9 @@ L.append("}"); L.append("RG.FISH_SPOTS = {")
 for m in sorted(FISH): L.append("  [%d] = %s," % (m, wp(m, FISH[m][0], FISH[m][1])))
 L.append("}"); L.append("RG.PROF_TRAINERS = {")
 for nm in sorted(TRAINERS): t = TRAINERS[nm]; L.append("  [%s] = %s," % (lua_str(nm), wp(t[0], t[1], t[2])))
+L.append("}"); L.append("-- { map, x, y, label, faction, the highest skill a recipe they teach needs }"); L.append("RG.PROF_TRAINER_SPOTS = {")
+for p in sorted(PROF_TRAINERS_ALL):
+    L.append("  [%s] = { %s }," % (lua_str(p), ", ".join(wp(o[0], o[1], o[2], ", %s, %d" % (lua_str(o[3]), o[4])) for o in PROF_TRAINERS_ALL[p])))
 L.append("}"); L.append("RG.RECIPE_SRC = {")
 for nm in sorted(RECIPE_SRC):
     x = RECIPE_SRC[nm]

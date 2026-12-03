@@ -70,13 +70,14 @@ return {
       RG.SetSecondSpec("prot"); T.step(0.5); open(T, "spec")
       T.ok(page(T):find("Protection set", 1, true), "which lists the set under the spec you picked")
       open(T, "ah")
-      T.eq(s.tab, "gold", "prices open the Gold page")
-      T.ok(page(T):upper():find("PRICES AND WHAT TO SELL", 1, true) and page(T):upper():find("GOLD TIPS", 1, true), "with the prices and the tips on it")
+      T.eq(s.tab, "prof", "the old prices page (gone, with gold tips) opens Professions")
+      open(T, "gold")
+      T.eq(s.tab, "prof", "and so does the old Gold page")
       local f = T.W.G.WaypathFrame
       local n = 0
       for _, b in pairs(f.subBtns) do if b:IsShown() then n = n + 1 end end
-      T.eq(n, 4, "Professions has four tabs")
-      for _, tab in ipairs({ "plan", "attune", "heal", "ah" }) do T.ok(not f.subBtns[tab], "no tab of its own for " .. tab) end
+      T.eq(n, 3, "Professions has three tabs")
+      for _, tab in ipairs({ "plan", "attune", "heal", "ah", "gold" }) do T.ok(not f.subBtns[tab], "no tab of its own for " .. tab) end
       noError(T, "the merged pages")
     end,
   },
@@ -162,7 +163,7 @@ return {
       T.ok(RG.db.windowSize and RG.db.windowSize[1] == 700 and RG.db.windowSize[2] == 580, "let go: the size is remembered")
       G.GetCursorPosition = function() return 0, 0 end
       -- the smallest window: every page that has a panel still has it
-      for _, tab in ipairs({ "route", "plan", "attune", "raidprep", "flights", "misc", "gold" }) do
+      for _, tab in ipairs({ "route", "plan", "attune", "raidprep", "flights", "misc", "prof" }) do
         open(T, tab)
         T.ok(f.show:IsShown() and f.show:GetWidth() == 300, tab .. " keeps its panel in the smallest window")
       end
@@ -237,8 +238,8 @@ return {
       list = { all[1], all[2], all[3], { name = "Player vs. Player", isHeader = true, isHeaderExpanded = false }, all[6], all[7] }
       RG.RefreshUINow(); T.step(0.5)
       T.ok(page(T):find("Honor Points", 1, true), "a currency under a header folded in the game's window stays")
-      -- a short window: the satchel keeps its three lines and shows the currencies there's room for
-      size(1120, 480)
+      -- a short window: the satchel keeps its two lines (hearth, gold) and shows the currencies there's room for
+      size(1120, 462)
       local n = 0
       for _, v in ipairs(f.side.curRows) do if v:IsVisible() then n = n + 1 end end
       T.ok(f.side.satchel:IsShown() and n == 2, "a short window shows the ones that fit (" .. n .. " of 3)")

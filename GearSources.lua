@@ -271,10 +271,50 @@ RG.SOURCE_GROUPS = { "Your bags", "Quest", "Dungeon", "Raid", "Crafted", "Auctio
 function RG.GearGroupOf(g) return GROUP[g.how] or "Other" end
 
 -- A short "where from" line for any entry (the panel and the lists use it)
-function RG.GearSourceText(g)
+-- ---------------------------------------------------------------------------
+-- Best in slot: wowsims/forever's gear sets for a spec. tools/gear/gen.py marks every piece of them on the gear lists
+-- with the specs whose set wears it (g.bis = "arms fury"). The simulator has sets for Warriors, Rogues, Mages, Priests,
+-- Warlocks and Holy Paladins; none for Hunters, Shamans, Druids or the other Paladin specs.
+-- ---------------------------------------------------------------------------
+local function mainKey() local m = RG.MainSpec and RG.MainSpec(); return m and m.key end
+-- is this list entry in the set of a spec (default: your main spec)?
+function RG.IsBis(g, key)
+  key = key or mainKey()
+  return key ~= nil and g ~= nil and g.bis ~= nil and (" " .. g.bis .. " "):find(" " .. key .. " ", 1, true) ~= nil
+end
+local bisCache = {}
+local function bisOf(key)
+  key = key or mainKey()
+  local cls = RG.PLAYER_CLASS
+  if not (key and cls) then return nil end
+  local ck = cls .. ":" .. key
+  if bisCache[ck] == nil then
+    local out, by = {}, {}
+    local function add(list)
+      for _, g in ipairs(list or {}) do
+        if g.id and not by[g.id] and RG.IsBis(g, key) then by[g.id] = g; out[#out + 1] = g end
+      end
+    end
+    add((RG.CLASS_GEAR or {})[cls])
+    local specs = (RG.SPEC_GEAR or {})[cls] or {}
+    add(specs[key])
+    for k, l in pairs(specs) do if k ~= key then add(l) end end
+    add((RG.RAID_GEAR or {})[cls])
+    bisCache[ck] = #out > 0 and { list = out, by = by } or false
+  end
+  return bisCache[ck] or nil
+end
+-- every piece of a spec's best-in-slot sets (default: your main spec's), one entry per item; nil when it has none
+function RG.BisList(key) local b = bisOf(key); return b and b.list end
+-- the list entry of a best-in-slot item, or nil
+function RG.BisEntry(id, key) local b = bisOf(key); return b and id and b.by[id] end
+
+-- specKey: the spec whose best-in-slot pieces get "(best in slot)" (default: your main spec)
+function RG.GearSourceText(g, specKey)
   local t = g.src or ""
   if g.zone and g.zone ~= "" then t = t .. ", " .. g.zone end
   if g.tier then t = t .. "  (" .. g.tier .. " set)" end
+  if RG.IsBis(g, specKey) then t = t .. "  (best in slot)" end
   return t
 end
 -- its price, if it's bought: the Auction House listing, the list entry's Auction House price, or the materials

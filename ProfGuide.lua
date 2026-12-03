@@ -271,14 +271,15 @@ function RG.ProfPlan(P)
   return {}
 end
 
--- Which of a step's recipes to make for `crafts` crafts: the cheapest (prices known) or the one needing the fewest
--- materials still to get (RG.ProfPathMode() "fast", or no prices yet). Fish count as harder to get if you don't fish,
--- and a recipe your window shows grey is skipped while another isn't. Returns recipe, its materials, its cost.
+-- Which of a step's recipes to make for `crafts` crafts: the cheapest (prices known) or, with no prices yet, the one
+-- needing the fewest materials still to get. Fish count as harder to get if you don't fish, and a recipe your window
+-- shows grey is skipped while another isn't. Returns recipe, its materials, its cost.
+-- (With prices, ProfRoute.lua's route has one recipe a step, already the cheapest of every recipe you could make.)
 function RG.ProfPickOption(st, crafts, prof)
   local opts = options(st)
   if #opts == 0 then return nil end
   local fisher = RG.Skill("Fishing") ~= nil
-  local cheap = (not RG.ProfPathMode or RG.ProfPathMode() == "cheap") and RG.MatsCost and RG.HasPrices and RG.HasPrices()
+  local cheap = RG.MatsCost and RG.HasPrices and RG.HasPrices()
   local best, bestScore, bestMats, bestCost
   for _, o in ipairs(opts) do
     local m = RG.MatsFor(o, crafts)
@@ -342,7 +343,9 @@ function RG.ProfNow(name, skillOverride)
     -- a few extra for the crafts that won't give a point (yellow and green) ...
     res.leftWithMisses = RG.CraftsWithMisses and RG.CraftsWithMisses(res.left, res.colour) or res.left
     -- ... or, once Waypath+ has seen where this recipe turns yellow and grey, the game's own skill-up chance
-    if RG.ExpectedCrafts then
+    -- (a step of the worked-out route already counts the misses)
+    if now.route then res.leftWithMisses = res.left
+    elseif RG.ExpectedCrafts then
       local exp, grey = RG.ExpectedCrafts(res.craft, skill, now.to)
       if exp then
         res.expected, res.greyAt = exp, grey
@@ -467,7 +470,7 @@ function RG.MatPlaces(id, max)
     end
   end
   if RG.MAT_VENDORS and RG.MAT_VENDORS[id] then
-    local v = pickNear(RG.MAT_VENDORS[id])
+    local v = pickNear(RG.MAT_VENDORS[id], function(w) return not RG.ForMyFaction or RG.ForMyFaction(w[5]) end)
     if v then add("Buy " .. name, v[4], v) end
   end
   for _, node in ipairs((RG.MAT_NODES or {})[id] or {}) do

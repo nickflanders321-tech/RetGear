@@ -183,7 +183,8 @@ function RG.PreRaidPicks()
     entry.id, entry.slot, entry.lvl = id, name, max(f.level, entry.from or 0)
     if entry.lvl == 0 then entry.lvl = lvl end
     bySlot[name] = bySlot[name] or {}
-    bySlot[name][#bySlot[name] + 1] = { g = entry, d = delta }
+    -- (bis: in wowsims/forever's best-in-slot set for your main spec, which comes first in its slot)
+    bySlot[name][#bySlot[name] + 1] = { g = entry, d = delta, bis = RG.BisEntry and RG.BisEntry(id) and true or nil }
   end
   -- every dungeon your level can still use: boss drops, other drops and its quests' rewards
   for _, d in ipairs(RG.PrepDungeons and RG.PrepDungeons(true) or {}) do
@@ -214,7 +215,11 @@ function RG.PreRaidPicks()
   end
   local slots = {}
   for name, picks in pairs(bySlot) do
-    table.sort(picks, function(a, b) if a.d ~= b.d then return a.d > b.d end return a.g.id < b.g.id end)
+    table.sort(picks, function(a, b)
+      if (a.bis or false) ~= (b.bis or false) then return a.bis or false end
+      if a.d ~= b.d then return a.d > b.d end
+      return a.g.id < b.g.id
+    end)
     slots[#slots + 1] = { slot = name, picks = picks }
   end
   table.sort(slots, function(a, b) if a.picks[1].d ~= b.picks[1].d then return a.picks[1].d > b.picks[1].d end return a.slot < b.slot end)
@@ -284,7 +289,7 @@ function P.preRaid(n)
       local logged = g.how == "Quest" and g.src and RG.InLog and RG.InLog((g.src:gsub("%s*%(.-%)$", "")))
       local how = (owned == "owned" and (GOLD .. "In your bags|r")) or (logged and (GOLD .. "Quest in your log|r")) or (GREY .. g.how .. "|r")
       local where = (g.how == "Quest" and "Quest: " or "") .. tostring(g.src or "") .. ((g.zone and g.zone ~= "") and (GREY .. "  ·  " .. g.zone .. "|r") or "")
-      K().setItem(ir, g.id, link, (name or g.name or "") .. GREY .. "   " .. sl.slot .. "|r", where, GREEN .. string.format("+%.0f", e.d) .. "|r", how, nil, quality, small)
+      K().setItem(ir, g.id, link, (name or g.name or "") .. GREY .. "   " .. sl.slot .. "|r" .. (e.bis and (GOLD .. "   BiS|r") or ""), where, GREEN .. string.format("+%.0f", e.d) .. "|r", how, nil, quality, small)
       ir.onClick = g.go
       ir.tip = GOLD .. "Click:|r where to get it"
     end

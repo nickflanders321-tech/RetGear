@@ -237,7 +237,8 @@ function Inv.install(w, wd, items)
   G.GetInventorySlotInfo = function(name) local s = SLOT_NAMES[name]; if s then return s, 0 end end
   G.EquipItemByName = function(x, slot)
     local id = I.id(x)
-    local b, s = id and find(id)
+    if not id then return end
+    local b, s = find(id)   -- (not `id and find(id)`: that keeps only the bag and drops the slot)
     if b then Inv.equipFrom(b, s, tonumber(slot)) end
   end
   -- bags

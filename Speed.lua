@@ -16,7 +16,9 @@ for _, o in ipairs({
   { key = "routeGuide",    label = "Leveling route: step-by-step zone route on the Route tab and in the tracker, and the arrow follows its steps", default = true },
   { key = "autoArrow",     label = "Arrow follows my next route step automatically", default = true },
   { key = "smartStepOrder", label = "Within a zone, do the step with quests I already have, or the one I'm standing at, first (otherwise the guide's order)", default = true },
-  { key = "newQuests",     label = "Show new quests I can pick up nearby", default = true },
+  -- (off unless you turn it on in Settings: the guide still picks up the quests it wants on the way, see
+  -- RG.NearbyNewQuests' "valued")
+  { key = "newQuests",     label = "Show new quests I can pick up nearby", default = false },
   { key = "compactTracker", label = "Keep the tracker short (fewer lines: quests near you first, a one-line fishing readout)", default = true },
   { key = "trackerRoomy", label = "Roomier tracker (more space between lines)", default = false },
   { key = "trackerObjectives", label = "List each quest's objectives under it, coloured by progress (off: one line per quest)", default = true },

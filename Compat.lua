@@ -25,6 +25,7 @@ local NEEDS = {
   { "Quest target macro", { "CreateMacro", "EditMacro", "GetMacroIndexByName" } },
   { "Quests that need a faction's standing", { "C_Reputation.GetFactionDataByIndex|GetFactionInfo", "C_Reputation.GetNumFactions|GetNumFactions" } },
   { "Currencies in the satchel", { "C_CurrencyInfo.GetCurrencyListSize", "C_CurrencyInfo.GetCurrencyListInfo" } },
+  { "Putting on an upgrade from the tracker", { "EquipItemByName|C_Item.EquipItemByName", "InCombatLockdown" } },
 }
 
 local function resolve(path)

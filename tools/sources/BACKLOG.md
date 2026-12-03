@@ -54,6 +54,12 @@ cross-check warnings, or from players' bug reports). Keep entries short and conc
   by: needs a source). The Scholomance key's chain is outside any dungeon: Keys.lua has it.
 - Player request #10 (feature, waiting on the owner's decision): a WeakAuras-style reminder for missing buffs and
   consumables, and working as a companion to the OpenXP leveling add-on. Don't build either without the owner's go-ahead.
+- Tracker, a view per gear set (2026-12-03, the user's to-do): more choices in the tracker's view menu, below Gear Guide,
+  that follow one set at a time. Tier 0 and Tier 0.5 first, then the raid sets. Each shows the set's missing pieces
+  in trip order (where each drops and how often, the dungeon's quests and key), the Tier 0.5 quest chain's steps, and
+  tokens to hand in. What's there to build on: the gear lists mark Tier 0 and 0.5 pieces (`tier` in
+  Classes/<Class>Gear.lua, from tools/gear/gen.py); RaidUI.lua has every raid set, its pieces and where they drop
+  (RG.TierList, RG.TierWhere, TierData.lua). Tier 0.5 isn't in RG.TIER_SETS yet.
 
 1. **Mount Hyjal still has no quests (Riverglades done in v1.31.0, Shen'dralas in v1.32.0):** QuestieDB's Forever data has only one
    Alliance quest there and no guide lists Horde hubs yet. Known so far: Steamwheedle ship
@@ -204,6 +210,12 @@ cross-check warnings, or from players' bug reports). Keep entries short and conc
   other faction; and the Alliance Desolace and Shen'dralas steps' Facing the Truth (93041), Checking Things Out (93122),
   Long-Term Solutions (93072) and Threat of Starvation (93129) need Nerlokh's and Bristleback Retreat quests (93035,
   93037, 93062, 93066) that the data gives only to the Horde.
+- wowsims/forever's best-in-slot sets, two pieces the gear lists don't have (2026-12-03; tools/gear/gen.py reports them):
+  Onyxia Tooth Pendant (18404) is in the Warrior phase 1 sets, a reward of For All To See / Celebrating Good Times after the
+  Head of Onyxia, which the lists leave out as raid quests (the raid list has no quest rewards yet). Mighty Cloak (10148) has
+  random bonus stats, which the add-on finds on the Auction House itself. (Settled the same day, the user: WoW Forever
+  Rogues can learn one-handed axes, so Flurry Axe is on their lists now; Band of Piety (22681) and its Argent Dawn
+  quests, Superior Armaments of Battle, are in the game.)
 - Add guide disagreements here (what each source says, and the date).
 
 ## Done

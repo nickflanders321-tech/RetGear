@@ -203,11 +203,83 @@ local function tierHalf()
   return ids
 end
 
+-- (the chain's set from Classes/RaidGear.lua, with the versions Mokvar, Deliana and the guards sell after it: another spec's
+-- version of a piece is the slot's other choice)
+local chainSet, chainKey
 function RG.TierList()
-  local out = {}
-  for _, s in ipairs((RG.TIER_SETS or {})[RG.PLAYER_CLASS] or {}) do out[#out + 1] = s end
+  local out, at = {}, nil
+  for _, s in ipairs((RG.TIER_SETS or {})[RG.PLAYER_CLASS] or {}) do
+    out[#out + 1] = s
+    if s.chain then at = #out end
+  end
   local half = tierHalf()
-  if #half >= 3 then table.insert(out, 2, { tier = "Tier 0.5", name = "Class quest gear (Tier 0.5)", ids = half, half = true }) end
+  if at then
+    local s = out[at]
+    local key = tostring(s) .. ":" .. #half .. ":" .. tostring(RG.guideBuilt or 0)
+    if chainKey ~= key then
+      local ids, seen = {}, {}
+      for _, id in ipairs(s.ids) do ids[#ids + 1] = id; seen[id] = true end
+      for _, id in ipairs(half) do if not seen[id] then ids[#ids + 1] = id; seen[id] = true end end
+      chainSet, chainKey = { tier = s.tier, name = s.name, chain = true, ids = ids }, key
+    end
+    out[at] = chainSet
+  elseif #half >= 3 then table.insert(out, 2, { tier = "Tier 0.5", name = "Class quest gear (Tier 0.5)", ids = half, half = true }) end
+  return out
+end
+
+-- ---------------------------------------------------------------------------
+-- Tier 0.5's quest chain (Dungeon Set 2): your class's An Earnest Proposition from Mokvar or Deliana through Saving the
+-- Best for Last, 29 quests in WoW Forever's data. Each step is the quest's next one, else the quest that names it as a
+-- prerequisite (the chain splits by class and joins again).
+-- ---------------------------------------------------------------------------
+local chainIds
+local function t05Ids()
+  if chainIds ~= nil then return chainIds or nil end
+  local Q, mine = RG.QDATA, RG.QuestForMe
+  if not (Q and mine) then return nil end
+  local after, start = {}, nil
+  for id, q in pairs(Q) do
+    for _, p in ipairs(q.ps or {}) do
+      local a = after[p]
+      if not a then a = {}; after[p] = a end
+      a[#a + 1] = id
+    end
+    if q.n == "An Earnest Proposition" and mine(q) and (not start or id < start) then start = id end
+  end
+  local ids, seen, id = {}, {}, start
+  while id and Q[id] and not seen[id] and #ids < 60 do
+    seen[id] = true
+    ids[#ids + 1] = id
+    if Q[id].n == "Saving the Best for Last" then break end
+    local nx = Q[id].nx
+    if not (nx and Q[nx] and mine(Q[nx])) then
+      nx = nil
+      local cands = after[id] or {}
+      table.sort(cands)
+      for _, c in ipairs(cands) do if mine(Q[c]) and not seen[c] then nx = c; break end end
+    end
+    id = nx
+  end
+  chainIds = (#ids > 1 and Q[ids[#ids]].n == "Saving the Best for Last") and ids or false
+  return chainIds or nil
+end
+--- { done = how many of its quests you've handed in, total, next = { id, name, who, wp, inLog } (nil once it's done) },
+--- or nil when the quest data has no chain for you
+function RG.T05Chain()
+  local ids = t05Ids()
+  if not ids then return nil end
+  -- (a later quest handed in means every one before it is done too)
+  local last = 0
+  for i, id in ipairs(ids) do if RG.QuestDone(id) then last = i end end
+  local out = { done = last, total = #ids }
+  local nx = ids[last + 1]
+  if nx then
+    local q = RG.QDATA[nx]
+    local inLog = RG.InLog and RG.InLog(q.n, nx) or false
+    -- in your log: where it's handed in; else who gives it
+    local at = (inLog and q.e) or q.s
+    out.next = { id = nx, name = q.n, inLog = inLog, who = at and at[4], wp = at and at[1] and { at[1], at[2], at[3], at[4] } or nil }
+  end
   return out
 end
 

@@ -590,7 +590,14 @@ def draw_line(cv, segs, x, baseline, f, size, shadow, stroke, alpha, clip, _):
                 tc = [L_, T_, L_, B_, R_, T_, R_, B_]
             except (ValueError, ZeroDivisionError):
                 pass
-        draw_tex(cv, {"r": rect, "tex": parts[0], "tc": tc, "a": alpha})
+        # |T...:r:g:b|t tints the texture (0-255 each), as the game does
+        vc = None
+        if len(parts) >= 14:
+            try:
+                vc = [float(parts[11]) / 255, float(parts[12]) / 255, float(parts[13]) / 255, 1]
+            except ValueError:
+                vc = None
+        draw_tex(cv, {"r": rect, "tex": parts[0], "tc": tc, "a": alpha, "vc": vc})
 
 
 def blit(cv, a, x0, y0, alpha, clip):

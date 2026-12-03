@@ -87,40 +87,52 @@ end
 -- So one cheap listing or one greedy one doesn't move the price Waypath+ compares against; the cheapest listing
 -- right now is still shown next to it.
 -- ---------------------------------------------------------------------------
-local function scanValue(prices)            -- prices: unit prices, one per auction (or per item in a stack)
-  local n = #prices
-  if n == 0 then return nil end
-  table.sort(prices)
+-- The same, from a count of how many are listed at each price ({ [unit price] = how many }): every listing counts,
+-- however many there are. A full scan used to keep only the first 400 items of an item it read (60 of one no list
+-- watches), in whatever order the server sends auctions, so a few big stacks at a silly price could be the whole
+-- sample: Thick Leather, 6,733 listed at 6s 49c and up, was valued at 1g 71s.
+local function histValue(H)
+  local ps = {}
+  for p in pairs(H) do ps[#ps + 1] = p end
+  if #ps == 0 then return nil end
+  table.sort(ps)
+  local n = 0
+  for _, p in ipairs(ps) do n = n + H[p] end
   -- one addition of ours: a listing under 40% of the middle price is a mistake or a bait listing, not the market
   -- (without it a single 10c listing among 1g ones would be the whole value, since the 20% jump cuts right after it)
   -- Only when they're a few (5% of what's listed at most): a big cheap lot is the market, not a mistake. Felcloth had
   -- 89 of its 307 at 1g 25s to 1g 50s under a middle price of 4g; leaving them out priced it at 3g 68s.
-  local mid = prices[math.floor((n + 1) / 2)]
-  local first = 1
-  while first < n and prices[first] < mid * 0.4 do first = first + 1 end
-  if first > 1 and first - 1 <= math.max(1, math.floor(n * 0.05)) then
-    local rest = {}
-    for i = first, n do rest[#rest + 1] = prices[i] end
-    prices, n = rest, #rest
-  end
-  local keep = { prices[1] }
+  local half, mid, run = math.floor((n + 1) / 2), ps[#ps], 0
+  for _, p in ipairs(ps) do run = run + H[p]; if run >= half then mid = p break end end
+  local first, cheap = 1, 0
+  while first < #ps and ps[first] < mid * 0.4 do cheap = cheap + H[ps[first]]; first = first + 1 end
+  if cheap == 0 or cheap > math.max(1, math.floor(n * 0.05)) then first = 1 else n = n - cheap end
+  -- the cheapest 30% at most; past the cheapest 15%, a jump of 20% or more to the next price ends it
   local cap = math.max(1, math.floor(n * 0.30 + 0.5))
-  for i = 2, math.min(n, cap) do
-    if i > n * 0.15 and prices[i] >= prices[i - 1] * 1.2 then break end
-    keep[#keep + 1] = prices[i]
+  local kp, kq, k = {}, {}, 0
+  for g = first, #ps do
+    local p = ps[g]
+    if k > 0 and (k + 1 > cap or (k + 1 > n * 0.15 and p >= ps[g - 1] * 1.2)) then break end
+    local q = math.min(H[p], cap - k)
+    kp[#kp + 1], kq[#kq + 1], k = p, q, k + q
   end
   local sum = 0
-  for _, v in ipairs(keep) do sum = sum + v end
-  local avg = sum / #keep
-  if #keep < 3 then return avg end
+  for i = 1, #kp do sum = sum + kp[i] * kq[i] end
+  local avg = sum / k
+  if k < 3 then return avg end
   local sq = 0
-  for _, v in ipairs(keep) do sq = sq + (v - avg) ^ 2 end
-  local sd = math.sqrt(sq / (#keep - 1))
+  for i = 1, #kp do sq = sq + kq[i] * (kp[i] - avg) ^ 2 end
+  local sd = math.sqrt(sq / (k - 1))
   local s2, c2 = 0, 0
-  for _, v in ipairs(keep) do if math.abs(v - avg) <= 1.5 * sd then s2 = s2 + v; c2 = c2 + 1 end end
+  for i = 1, #kp do if math.abs(kp[i] - avg) <= 1.5 * sd then s2 = s2 + kp[i] * kq[i]; c2 = c2 + kq[i] end end
   return c2 > 0 and s2 / c2 or avg
 end
-RG.__scanValue = scanValue   -- (tests)
+local function scanValue(prices)            -- prices: unit prices, one per auction (or per item in a stack)
+  local H = {}
+  for _, p in ipairs(prices) do H[p] = (H[p] or 0) + 1 end
+  return histValue(H)
+end
+RG.__scanValue, RG.__histValue = scanValue, histValue   -- (tests)
 local function dayIndex() return math.floor(time() / 86400) end
 local function marketOf(rec)
   if not (rec and rec.d) then return nil end
@@ -447,15 +459,11 @@ local function readFull(total, getInfo, isModern, getLink)
             end
           end
         end
-        -- watched items: every item counts once in the market value (a stack of 20 is 20 items), up to 400 per item
-        if watched(id) then
-          local L = all[id]; if not L then L = {}; all[id] = L end
-          for _ = 1, math.min(stack or 1, 400 - #L) do L[#L + 1] = per end
-        else
-          -- any other item: a smaller sample, enough for its market value on the tooltip
-          local L = all[id]; if not L then L = {}; all[id] = L end
-          for _ = 1, math.min(stack or 1, 60 - #L) do L[#L + 1] = per end
-        end
+        -- every item listed counts once in the value (a stack of 20 is 20 items): how many at each unit price, to the
+        -- copper. (Not a sample of the first ones read: the server's order isn't the price's.)
+        local H = all[id]; if not H then H = {}; all[id] = H end
+        local pc = math.floor(per + 0.5)
+        H[pc] = (H[pc] or 0) + (stack or 1)
         if watched(id) then
           -- gear can come in random-enchant variants: each one priced on its own
           if getLink and (stack or 1) == 1 then
@@ -467,7 +475,8 @@ local function readFull(total, getInfo, isModern, getLink)
                 if not vBest[key] or per < vBest[key] then vBest[key] = per end
                 vCount[key] = (vCount[key] or 0) + 1
                 local V = vAll[key]; if not V then V = {}; vAll[key] = V end
-                if #V < 100 then V[#V + 1] = per end
+                local pc = math.floor(per + 0.5)
+                V[pc] = (V[pc] or 0) + 1
               end
             end
           end
@@ -485,12 +494,12 @@ local function readFull(total, getInfo, isModern, getLink)
       local complete = total > 0 and unknown <= total * 0.02
       for id in pairs(w) do
         if best[id] then
-          local v = scanValue(all[id] or {})
+          local v = histValue(all[id] or {})
           record(id, math.floor(best[id]), count[id], v and math.floor(v + 0.5)); n = n + 1
         elseif complete then record(id, nil, 0) end
       end
       for key, p in pairs(vBest) do
-        local v = scanValue(vAll[key] or {})
+        local v = histValue(vAll[key] or {})
         record(key, math.floor(p), vCount[key], v and math.floor(v + 0.5))
       end
       -- the gear lists' Auction House source: every piece of gear listed now
@@ -503,10 +512,10 @@ local function readFull(total, getInfo, isModern, getLink)
             -- Watched, but on none of this character's lists (a mining material without the profession, something
             -- in your bags the sell list leaves out): it gets its price like the rest. These were passed over by
             -- both loops, so Solid Stone never had a price from a full scan.
-            local v = scanValue(all[id] or {})
+            local v = histValue(all[id] or {})
             record(id, math.floor(p), count[id], v and math.floor(v + 0.5)); n = n + 1
           else
-            local v = complete and scanValue(all[id] or {})
+            local v = complete and histValue(all[id] or {})
             remember(id, math.floor(p), count[id], nil, v and math.floor(v + 0.5) or nil); others = others + 1
           end
         end

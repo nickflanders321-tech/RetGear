@@ -6,10 +6,18 @@ you somewhere (double-click a place and the arrow takes you there):
 - `RG.RECIPES`: the reagents for every craft in `Professions/*.lua` plans (and for crafted reagents
   such as bolts, bars and elixirs), from the classic database's trade skill spells. Forever-only
   recipes fall back to the guide's own material text. In game, opening a profession window replaces
-  these with what the client shows.
+  these with what the client shows. With `--wago` it also holds every other recipe of the crafting
+  professions that something teaches (a trainer, a recipe item, or the profession itself), so
+  `ProfRoute.lua` can pick the cheapest at each skill. Each recipe carries `p` (profession), `l` (the
+  skill to learn it: the trainer's, else the recipe item's), `t` and `tl` (the trainer's fee and the
+  level the trainer wants, from cMaNGOS `npc_trainer` and the trainer templates) and `v` (what a vendor
+  pays for one of what it makes).
+- `RG.PROF_TRAINER_SPOTS`: every trainer of each profession, with their faction and the highest skill
+  a recipe they teach needs (so a recipe's errand points at a trainer who teaches it).
 - `RG.MAT_INFO`, `RG.MAT_SPOTS`, `RG.MAT_VENDORS`, `RG.MAT_NODES`, `RG.MAT_FISH`: what kind of material
   each reagent is and where it comes from: mobs (loot tables, Horde-safe, not elite, not in dungeons),
-  Horde vendors, herb and ore nodes, fishing zones.
+  vendors of both factions (each spot ends with its faction; the add-on keeps yours), herb and ore nodes,
+  fishing zones. Farming spots and nodes are kept for the plans' own materials only.
 - `RG.GATHER_SPOTS`: the densest cluster of each herb and vein per zone (from `NodeData.lua`).
 - `RG.SKIN_SPOTS`: skinnable beasts by level. `RG.FISH_SPOTS`: fishing pools.
 - `RG.PROF_TRAINERS`: a map pin for every trainer named in the plans. `RG.ZONE_MAPS`: zone name to map.
@@ -51,3 +59,15 @@ hour, so a game patch that moves a recipe's range stops the release and opens a 
 WoW Forever's ranges differ from Classic's past about 200: in Blacksmithing, Leatherworking and Tailoring most
 recipes turn grey 20 to 45 points earlier, and their patterns need that much less skill. Plans from Classic guides
 go grey there; plan from the tables (yellow and grey per recipe), not from Classic sites.
+
+## Where to learn a profession and buy its tool: `start.lua`
+
+`Professions/StartData.lua` holds every trainer of each profession, WoW Forever's junior trainers in the starting
+areas too (Kagil teaches Skinning in the Valley of Trials), and everyone who sells a profession's tool (Skinning Knife,
+Mining Pick, Blacksmith Hammer, Arclight Spanner, Fishing Pole), from QuestieDB's merged WoW Forever data. The
+tracker reads it (`ProfStart.lua`): a profession you picked at the setup and haven't learned is a line at the top as
+soon as one of its trainers is near and you have the 10 copper, and so is the tool once you have the profession.
+
+```sh
+lua5.1 tools/profs/start.lua /tmp/qdb .
+```

@@ -23,12 +23,14 @@ Usage:
   lua5.1 specs_dump.lua <Waypath+ folder> /tmp/specs.json
   git clone --depth 1 -b data/itemdb https://github.com/nickflanders321-tech/RetGear.git /tmp/itemdb   (LibItemDB, MIT)
   git clone --depth 1 -b data/wago https://github.com/nickflanders321-tech/RetGear.git /tmp/wago   (the client's DB2 tables, .github/workflows/fetch-wago.yml)
-  python3 gen.py /tmp/classic.sql /tmp/forever_gear.json /tmp/qdb <Waypath+ folder> [Class ...] [--specs /tmp/specs.json] [--itemdb /tmp/itemdb] [--wago /tmp/wago] [--sims /tmp/wowsims]
+  python3 gen.py /tmp/classic.sql /tmp/forever_gear.json /tmp/qdb <Waypath+ folder> [Class ...] [--specs /tmp/specs.json] [--itemdb /tmp/itemdb] [--wago /tmp/wago] [--sims /tmp/wowsims [--wowsims-bis /tmp/wowsims/assets/database/db.json]]
 
 With --wowsims <wowsims/forever assets/database/db.json> (MIT, (c) the wowsims team), what that simulator's item database says about
 where an item comes from fills the gaps in QuestieDB's: a piece QuestieDB lists no source for, but wowsims says drops from a
 5-player dungeon boss or its trash, is sold by a Horde (or Alliance) vendor, or is a quest reward a Horde (Alliance) character can
 take, joins the candidates. QuestieDB's sources always win; PvP, raid and reputation entries are left to the other sources.
+--wowsims-bis <db.json> does the same for the best-in-slot pieces of --sims's presets only (the rest of the lists stay as
+QuestieDB has them): see tools/gear/README.md, "Best in slot".
 
 With --wago, WoW Forever's own recipes join: the game client's tables say which craft makes which item, which recipe
 item teaches it and the skill it needs (a craft no recipe item teaches is learned from the trainer). Where a recipe
@@ -60,8 +62,42 @@ if SIMS:
         if _spec == "shared" or _cls in CASTER_CLASSES or (_cls, _spec) in CASTER_SPECS: continue
         for _it in json.load(open(_f)).get("items", []):
             if _it.get("id"): SIM_LOW[_cls.upper()].add(int(_it["id"]))
+# wowsims/forever's gear presets are its best in slot for a spec (its pre-raid sets and its phase 1 raid sets): which of
+# our specs (Classes/Specs.lua keys) each preset is for. A preset that isn't here is reported and left out, so a new one
+# gets its spec before it counts. Rogue and Warlock presets are builds: each goes with the spec it's built in.
+SIM_SPEC = {
+    ("warrior", "prebis_arms"): "arms", ("warrior", "p1_arms"): "arms", ("warrior", "prebis_fury"): "fury", ("warrior", "prebis_fury_2h"): "fury",
+    ("warrior", "p1_fury"): "fury", ("warrior", "preraid"): "prot", ("warrior", "prebis_balanced"): "prot", ("warrior", "prebis_offensive"): "prot",
+    ("warrior", "p1_bis"): "prot",
+    ("mage", "preraid"): "arcane", ("mage", "preraidFire"): "fire", ("mage", "preraidFrost"): "frost",
+    ("priest", "preraid"): "holy disc", ("paladin", "default"): "holy",
+    ("rogue", "muti"): "assassination", ("rogue", "sinister"): "combat", ("rogue", "backstab"): "combat", ("rogue", "hemo"): "subtlety",
+    ("warlock", "aff_wrack"): "aff", ("warlock", "sm_ruin"): "aff destro", ("warlock", "demo_fire_brand"): "demo", ("warlock", "demo_shadow_brand"): "demo",
+    ("warlock", "destro"): "destro",
+}
+SIM_BIS = defaultdict(lambda: defaultdict(set))   # class token -> item id -> the specs it's best in slot for
+SIM_SETS_SEEN = []
+if SIMS:
+    for _f in sorted(glob.glob(os.path.join(SIMS, "ui", "specs", "*", "*", "gear_sets", "*.gear.json"))):
+        _p = _f.replace("\\", "/").split("/")
+        _cls, _stem = _p[-4], _p[-1][:-len(".gear.json")]
+        _sp = SIM_SPEC.get((_cls, _stem))
+        if not _sp:
+            print("wowsims: no spec for the preset %s/%s (add it to SIM_SPEC in tools/gear/gen.py)" % (_cls, _stem), file=sys.stderr)
+            continue
+        SIM_SETS_SEEN.append("%s/%s" % (_cls, _stem))
+        for _it in json.load(open(_f)).get("items", []):
+            if _it.get("id"):
+                for _s in _sp.split(): SIM_BIS[_cls.upper()][int(_it["id"])].add(_s)
 if "--wowsims" in args:
     i = args.index("--wowsims"); WOWSIMS = args[i + 1]; del args[i:i + 2]
+# --wowsims-bis <db.json>: the same, for the best-in-slot pieces of --sims's presets only (where they come from, when
+# QuestieDB doesn't say)
+WS_BIS_ONLY = False
+if "--wowsims-bis" in args:
+    i = args.index("--wowsims-bis"); WOWSIMS = args[i + 1]; WS_BIS_ONLY = True; del args[i:i + 2]
+BIS_ANY = set()
+for _b in SIM_BIS.values(): BIS_ANY.update(_b.keys())
 if "--wago" in args:
     i = args.index("--wago"); WAGO = args[i + 1]; del args[i:i + 2]
 if "--itemdb" in args:
@@ -270,14 +306,30 @@ def _sorted_pairs(kv):
     return dict(sorted(kv, key=k))
 fv = json.load(open(json_path), object_pairs_hook=_sorted_pairs)
 FI, FN, FQ = fv["items"], fv["npcs"], fv["quests"]
-# Tier 0.5: the item names each class gets from Anthion Harmon / Mokvar / Deliana's class-only quests (the vendors sell the same names, for every class)
-T05_NAMES = defaultdict(set)
-_giver_ids = {16012, 16013, 16016}
+# Tier 0.5 (Dungeon Set 2): whose set each piece is. The four quests of the chain reward a class's set, and Mokvar, Deliana,
+# the Kor'kron Elite and the Ironforge Guards sell WoW Forever's versions of every class's set (one per spec for the hybrids:
+# Battleboots and Sabatons of Heroism) to everyone. The game's tooltip says each is for one class ("Classes: Priest"), but
+# the item data doesn't, so the set's name decides. (By the quests' and sellers' names, not their ids: Forever gave
+# Mokvar and Deliana new ones.)
+T05_MARK = (("Heroism", "WARRIOR"), ("Soulforge", "PALADIN"), ("Beastmaster", "HUNTER"), ("Darkmantle", "ROGUE"), ("Virtuous", "PRIEST"),
+            ("Five Thunders", "SHAMAN"), ("Sorcerer's", "MAGE"), ("Deathmist", "WARLOCK"), ("Feralheart", "DRUID"))
+T05_QUESTS = {"An Earnest Proposition", "Just Compensation", "Saving the Best for Last", "Anthion's Parting Words"}
+T05_SELLERS = {"Mokvar", "Deliana", "Anthion Harmon", "Kor'kron Elite", "Ironforge Guard"}
+T05_SET_NAME = {"WARRIOR": "Battlegear of Heroism", "PALADIN": "Soulforge Armor", "HUNTER": "Beastmaster Armor", "ROGUE": "Darkmantle Armor",
+                "PRIEST": "Vestments of the Virtuous", "SHAMAN": "The Five Thunders", "MAGE": "Sorcerer's Regalia", "WARLOCK": "Deathmist Raiment",
+                "DRUID": "Feralheart Raiment"}
+T05_CLASS = {}      # item id -> the class token whose Tier 0.5 set it belongs to
+T05_REWARD = set()  # the pieces the chain's quests give (its "set"; the vendors' versions are the rest)
 for _iid, _it in FI.items():
-    for _q in _it.get("questRewards") or []:
-        _qq = FQ.get(str(_q)) or {}
-        _st = [x for g_ in (_qq.get("start") or []) for x in (g_ if isinstance(g_, list) else [g_])]
-        if _qq.get("classes") and _giver_ids & set(_st) and _it.get("class") == 4: T05_NAMES[int(_qq["classes"])].add(_it["name"])
+    if _it.get("class") != 4: continue
+    _quest = any((FQ.get(str(_q)) or {}).get("name") in T05_QUESTS for _q in _it.get("questRewards") or [])
+    _sold = any((FN.get(str(_v)) or {}).get("name") in T05_SELLERS for _v in _it.get("vendors") or [])
+    if not (_quest or _sold): continue
+    for _mark, _tok in T05_MARK:
+        if _mark in (_it.get("name") or ""):
+            T05_CLASS[int(_iid)] = _tok
+            if _quest: T05_REWARD.add(int(_iid))
+            break
 # two Blackrock Spire bosses QuestieDB has no zone for: Gizrul the Slavener (Halycon's lair, Lower) and Gyth (Rend's mount, Upper); they drop Tier 0 shoulders
 for _nid in ("10268", "10339"):
     if _nid in FN and not FN[_nid].get("zone"): FN[_nid]["zone"] = 1583
@@ -481,7 +533,9 @@ def eligible(d, C):
         elif inv == 22: slot = "Off Hand"
         elif inv in (15, 25, 26): slot = "Ranged"
         else: return None
-        if slot not in slots: return None
+        # (a Warrior's or Rogue's bow, gun or crossbow is listed only when it's in one of wowsims's best-in-slot sets for
+        # the class: pick() keeps it off the upgrade path)
+        if slot not in slots and not (slot == "Ranged" and int(d["entry"]) in (SIM_BIS.get(C.get("tok")) or {})): return None
     elif cls == 4 and inv == 28:   # a relic: the class's own kind (librams, idols, totems)
         if not C.get("relic") or sub != C["relic"]: return None
         slot = "Relic"
@@ -510,6 +564,9 @@ def eligible(d, C):
         return None
     ac, ar = int(d["AllowableClass"]), int(d["AllowableRace"])
     if ac not in (-1, 0) and not (ac & C["bit"]): return None
+    # another class's Tier 0.5 piece (the item data has no class on them: see T05_CLASS)
+    t5 = T05_CLASS.get(int(d["entry"]))
+    if t5 and t5 != C["tok"]: return None
     if ar not in (-1, 0) and not (ar & 178): return None
     if int(d["Quality"]) < 2 or int(d["RandomProperty"]) != 0 or int(d["requiredhonorrank"]) != 0: return None
     return slot
@@ -529,7 +586,8 @@ def raid_item(iid):
     return False
 
 # quests that need a raid boss's drop to start or finish
-RAID_QUESTS = {"The Lord of Blackrock", "The Nightmare Manifests", "Victory for the Horde", "The Savior of Kalimdor"}
+RAID_QUESTS = {"The Lord of Blackrock", "The Nightmare Manifests", "Victory for the Horde", "The Savior of Kalimdor",
+               "For All To See", "Celebrating Good Times"}   # (the last two: after the Head of Onyxia's turn-in, Onyxia Tooth Pendant)
 HORDE = 2 | 16 | 32 | 128 | 8589934592   # Orc, Undead, Tauren, Troll, Skyborne (Horde)
 ALLY = 1 | 4 | 8 | 64 | 4294967296       # Human, Dwarf, Night Elf, Gnome, Skyborne (Alliance)
 CLASS_BIT = 2   # set per class below
@@ -549,7 +607,9 @@ def horde_quest(qid, ally=False):
         ok = False
         for g in givers:
             n = FN.get(str(g))
-            if n and ("A" if ally else "H") in (n.get("faction") or ""): ok = True
+            # (a giver with no faction in the data talks to both sides, Highlord Taelan Fordring or Princess Moira say: the
+            # quest's races decide)
+            if n and (("A" if ally else "H") in (n.get("faction") or "") or not n.get("faction")): ok = True
         if not ok: return None
     return q
 
@@ -561,12 +621,15 @@ def ws_extra(iid):
     reward is left alone."""
     srcs = WS.get(iid) or []
     if not srcs or any("pvp" in x or "rep" in x for x in srcs): return None
-    ex = {"quests": [], "drops": [], "vendors": []}
+    ex = {"quests": [], "drops": [], "vendors": [], "dz": {}}
     for x in srcs:
         if "quest" in x and x["quest"].get("id"): ex["quests"].append(int(x["quest"]["id"]))
         elif "soldBy" in x and x["soldBy"].get("npcId"): ex["vendors"].append(int(x["soldBy"]["npcId"]))
-        elif "drop" in x and x["drop"].get("npcId") and x["drop"].get("difficulty") in (1, None): ex["drops"].append(int(x["drop"]["npcId"]))
-    return ex if any(ex.values()) else None
+        elif "drop" in x and x["drop"].get("npcId") and x["drop"].get("difficulty") in (1, None):
+            ex["drops"].append(int(x["drop"]["npcId"]))
+            # (where it drops: QuestieDB has no zone for a summoned boss, Lord Valthalak in Blackrock Spire say)
+            if x["drop"].get("zoneId"): ex["dz"][int(x["drop"]["npcId"])] = int(x["drop"]["zoneId"])
+    return ex if (ex["quests"] or ex["drops"] or ex["vendors"]) else None
 
 # boss_loot.json (next to this script): boss drops of WoW Forever's newest dungeons that neither QuestieDB nor wowsims
 # has a source for yet, taken from a published loot table and checked item by item against the game's own item data
@@ -585,7 +648,8 @@ if os.path.exists(_bl):
 
 def sources(iid, ally=False):
     out = _sources(iid, ally)
-    if not out and WS:
+    # (--wowsims-bis: wowsims's sources for its own best-in-slot pieces only, the rest of the lists as QuestieDB has them)
+    if not out and WS and (not WS_BIS_ONLY or int(iid) in BIS_ANY):
         ex = ws_extra(iid)
         if ex: out = _sources(iid, ally, ex)
     if not out and int(iid) in BOSS_LOOT:
@@ -598,8 +662,9 @@ def _sources(iid, ally=False, ex=None):
     far = HORDE_FAR_A if ally else HORDE_FAR
     f = FI.get(str(iid))
     if ex:
-        f = dict(f or {}); f["questRewards"] = L(f.get("questRewards")) + ex["quests"]
-        f["npcDrops"] = L(f.get("npcDrops")) + ex["drops"]; f["vendors"] = L(f.get("vendors")) + ex["vendors"]
+        f = dict(f or {}); f["questRewards"] = L(f.get("questRewards")) + [q for q in ex["quests"] if q not in L(f.get("questRewards"))]
+        f["npcDrops"] = L(f.get("npcDrops")) + [n for n in ex["drops"] if n not in L(f.get("npcDrops"))]
+        f["vendors"] = L(f.get("vendors")) + [v for v in ex["vendors"] if v not in L(f.get("vendors"))]
     if not f: return []
     out = []
     for qid in L(f.get("questRewards")):
@@ -630,7 +695,7 @@ def _sources(iid, ally=False, ex=None):
             if not n: continue
             # (QuestieDB lists a supply officer's or quartermaster's wares as drops too: that is a purchase, shown below)
             if int(nid) in set(int(v) for v in L(f.get("vendors"))) and re.search(r"Supply Officer|Quartermaster", n.get("sub") or ""): continue
-            z = n.get("zone")
+            z = n.get("zone") or (ex["dz"].get(int(nid)) if ex else None)
             d = DUNGEON.get(z)
             if d:
                 if d in RAIDS or d in far: continue
@@ -796,6 +861,79 @@ def craft_source(iid, ally=False):
             "zone": ("Bind on Equip" if boe else "Bind on Pickup") + " · " + best["rec"],
             "prof": best["prof"], "sk": best["sk"], "boe": boe, "mf": mf}
 
+# wowsims's professions (its proto Profession enum), for a crafted piece our recipe data doesn't know
+WS_PROF = {2: "Blacksmithing", 3: "Enchanting", 4: "Engineering", 8: "Leatherworking", 11: "Tailoring"}
+def recipe_word(prof): return {"Blacksmithing": "Plans", "Engineering": "Schematic", "Enchanting": "Formula"}.get(prof, "Pattern")
+def recipe_anywhere(rid, ally, prof, sk):
+    """Where a recipe comes from, reputation rewards and rare drops too (for a best-in-slot piece only: see bis_fallback)"""
+    rec = recipe_source(rid, ally, prof, sk)
+    if rec: return rec
+    f = FR.get(str(rid)) or {}
+    d = items.get(rid) or {}
+    rank = int(d.get("RequiredReputationRank") or 0) if int(d.get("RequiredReputationFaction") or 0) else 0
+    for vid in L(f.get("vendors")):
+        n = FN.get(str(vid))
+        if n and (("A" if ally else "H") in (n.get("faction") or "") or not n.get("faction")):
+            z = zone_name(n.get("zone")) or DUNGEON.get(n.get("zone"))
+            return "Vendor: " + n["name"] + (" (" + z + ")" if z else "") + \
+                   ((" · " + ((n.get("sub") + ", ") if n.get("sub") else "") + REP_RANK.get(rank, "Friendly")) if rank else "")
+    return recipe_word(prof) + ": a rare drop"
+def bis_fallback(iid, ally):
+    """A source for one of wowsims's best-in-slot pieces that the lists' rules give none: made from plans that are a rare drop
+    or a reputation reward (someone of that profession makes it; on the Auction House when it binds on equip), or a piece
+    that binds on equip and only drops at random (the Auction House)"""
+    d = items.get(iid) or {}
+    best = None
+    for c in CRAFT.get(iid, []):
+        rec = recipe_anywhere(c["rid"], ally, c["prof"], c["sk"]) if c.get("rid") else c["rec"]
+        cand = dict(c, rec=rec)
+        if not best or cand["sk"] < best["sk"]: best = cand
+    if not best:
+        for x in WS.get(iid) or []:
+            p = WS_PROF.get((x.get("crafted") or {}).get("profession"))
+            if p:
+                best = {"prof": p, "sk": 0, "spec": None, "rec": recipe_word(p) + ": a rare drop"}
+                break
+    if best:
+        boe = int(d.get("bonding") or 0) != 1
+        return [{"how": "Crafted", "lvl": 0, "src": best["prof"] + (" (" + best["spec"] + ")" if best.get("spec") else ""),
+                 "zone": ("Bind on Equip" if boe else "Bind on Pickup") + " · " + best["rec"],
+                 "prof": best["prof"], "sk": best["sk"], "boe": boe, "mf": False}]
+    # a battleground's or another reputation's quartermaster of your side (the lists leave PvP out of leveling gear)
+    rank = int(d.get("RequiredReputationRank") or 0) if int(d.get("RequiredReputationFaction") or 0) else 0
+    for vid in L((FI.get(str(iid)) or {}).get("vendors")):
+        n = FN.get(str(vid))
+        if n and ("A" if ally else "H") in (n.get("faction") or ""):
+            return [{"how": "Reputation", "lvl": 0, "src": n["name"],
+                     "zone": (n.get("sub") or "Quartermaster") + " · " + REP_RANK.get(rank, "Friendly") + " · " + (zone_name(n.get("zone")) or "")}]
+    if str(d.get("bonding")) == "2" and int(d.get("RandomProperty") or 0) == 0:
+        return [{"how": "BoE", "lvl": 0, "src": "World drop", "zone": "Auction House"}]
+    m = many_drops(iid, ally)
+    return [m] if m else []
+def many_drops(iid, ally):
+    """A piece many mobs drop, all in one place: a dungeon's bosses (Scholomance's Burial Shawl), or one zone's elites"""
+    ids = [int(n) for n in L((FI.get(str(iid)) or {}).get("npcDrops"))]
+    ex = ws_extra(int(iid)) if WS else None
+    dz = ex["dz"] if ex else {}
+    if ex: ids += [n for n in ex["drops"] if n not in ids]
+    if len(ids) <= 4: return None
+    ns = [FN.get(str(nid)) or {} for nid in ids]
+    # (a mob with no zone in the data doesn't count against the others' one place)
+    zs = {n.get("zone") or dz.get(nid) for n, nid in zip(ns, ids)} - {None, 0}
+    if len(zs) != 1: return None
+    z = zs.pop()
+    dn = DUNGEON.get(z)
+    if dn:
+        if dn in RAIDS or dn in (HORDE_FAR_A if ally else HORDE_FAR): return None
+        boss = all((n.get("rank") or 0) >= 1 for n in ns)
+        return {"how": "Dungeon", "lvl": 0, "src": "Several bosses" if boss else "Several mobs", "zone": dn,
+                "bl": max(n.get("maxLevel") or 0 for n in ns) or None}
+    zn = zone_name(z) if isinstance(z, int) else None
+    if not zn or zn in (HORDE_ZONES if ally else ALLIANCE_ZONES): return None
+    first = next((n["name"] for n in ns if n.get("name")), None)
+    return {"how": "Rare mob", "lvl": 0, "src": (first + " and others") if first else "Elites", "zone": zn,
+            "bl": max(n.get("maxLevel") or 0 for n in ns) or None}
+
 # ---------------------------------------------------------------------------
 # Pick the upgrades, class by class
 # ---------------------------------------------------------------------------
@@ -843,10 +981,25 @@ def pick(C, lvl_from=5, ally=False, only_slots=None, alts=True):
         craft = src_cache[ck]
         if craft and src: src.append(dict(craft))       # also craftable: shown as another source
         if not src and craft: src = [dict(craft)]
+        # (a best-in-slot piece of wowsims's stays though its stats score nothing: its worth is a proc or a use, which
+        # the simulator counts and the weights can't, Heart of Wyrmthalak say; and it gets a source though its plans are
+        # rare or it only drops at random)
+        sim_pick = iid in (SIM_BIS.get(C["tok"]) or {})
+        if not src and sim_pick:
+            fk = ("bisfb", iid, ally)
+            if fk not in src_cache: src_cache[fk] = bis_fallback(iid, ally)
+            src = [dict(x) for x in src_cache[fk]]
         if not src: continue
+        # (a melee class's bow or gun, let in for wowsims's sets alone: never on the upgrade path)
+        bis_only = slot == "Ranged" and slot not in MODEL_SLOTS[C["model"]]
         tier = None
         if int(d.get("itemset") or 0) == T0_SETS.get(C["tok"]): tier = "Tier 0"
-        elif d["name"] in T05_NAMES.get(C["bit"], ()) and any(x["how"] in ("Quest", "Vendor") and any(g in (x.get("src") or "") for g in T05_GIVERS + ("Ironforge Guard", "Kor'kron Elite")) for x in src): tier = "Tier 0.5"   # (named by a quest only your class can take; the vendors sell every class's set)
+        elif T05_CLASS.get(iid) == C["tok"]: tier = "Tier 0.5"
+        # (a Tier 0.5 vendor sells its pieces once you've finished the chain)
+        if tier == "Tier 0.5":
+            for x in src:
+                if x["how"] == "Vendor" and x["src"] in T05_SELLERS and "Tier 0.5" not in (x.get("zone") or ""):
+                    x["zone"] = (x.get("zone") or "") + "  ·  after the Tier 0.5 chain"
         av = any(x["how"] == "Reputation" and re.search(r"Stormpike|Frostwolf", x["zone"] or "") for x in src)   # Alterac Valley's reputation vendors
         real = None
         if any(x["how"] == "Vendor" and x["src"] == PIX for x in src):
@@ -854,8 +1007,9 @@ def pick(C, lvl_from=5, ally=False, only_slots=None, alts=True):
         req = int(d["RequiredLevel"]) or max(1, int(d["ItemLevel"]) - 5)
         # Pix Xizzix's belts and cloaks have no level in the client's item table but need level 60 (QuestieDB and the vendor lists agree)
         if real is not None and not int(d["RequiredLevel"]) and int((FI.get(str(iid)) or {}).get("reqLevel") or 0): req = int(FI[str(iid)]["reqLevel"])
-        # (a set piece with no level requirement but a high item level, like Tier 0.5's legs, is a level 60 piece)
-        if req > 60 and tier and not int(d["RequiredLevel"]): req = 60
+        # (a set piece with no level requirement but a high item level, like Tier 0.5's legs, is a level 60 piece, and so is
+        # a best-in-slot piece of wowsims's like that: Band of Piety)
+        if req > 60 and (tier or sim_pick) and not int(d["RequiredLevel"]): req = 60
         if req > 60: continue
         src.sort(key=lambda x: ORDER.get(x["how"], 9))
         s0 = src[0]
@@ -864,20 +1018,24 @@ def pick(C, lvl_from=5, ally=False, only_slots=None, alts=True):
         a0, _, _ = score(d, slot, C, f=0.0)
         a1, _, _ = score(d, slot, C, f=1.0)
         sc, st, stat_only = score(d, slot, C, lvl)
-        if sc <= 0: continue
+        if sc <= 0 and not sim_pick: continue
         # armor and jewelry must carry stats this class wants, not only Stamina
-        if slot in ARMOR_INV.values() and stat_only <= 1.0: continue
+        if slot in ARMOR_INV.values() and stat_only <= 1.0 and not sim_pick: continue
         if lvl < max(5, lvl_from - 2): continue
         cands[slot].append({"id": iid, "name": d["name"], "slot": slot, "lvl": lvl, "score": sc, "A": a0, "B": a1 - a0, "q": int(d["Quality"]),
                             "tier": tier, "real": real, "av": av,
                             "how": s0["how"], "src": s0["src"], "zone": s0["zone"], "q": s0.get("q"), "bl": s0.get("bl"),
                             "prof": s0.get("prof"), "sk": s0.get("sk"), "boe": s0.get("boe"), "onah": any(x["how"] == "BoE" for x in src),
-                            "mf": s0.get("mf"),
+                            "mf": s0.get("mf"), "bis_only": bis_only or None,
                             "also": [x for x in src[1:3] if x["how"] != "Crafted"]})
     picked = []
     start = (lvl_from // 5) * 5
     for slot, all_c in cands.items():
         all_c.sort(key=lambda c: (c["lvl"], -c["score"]))
+        # (a slot the class's lists don't keep, a Warrior's ranged slot say: wowsims's best-in-slot pieces only, as alternatives)
+        if all(c.get("bis_only") for c in all_c):
+            if alts: picked += [dict(c, alt=True) for c in all_c]
+            continue
         lst = [c for c in all_c if c["how"] not in EXTRA]
         by_id = {}
         # 1) the upgrade path: anything better than everything available at its level or below (each weighed at
@@ -930,6 +1088,13 @@ def pick(C, lvl_from=5, ally=False, only_slots=None, alts=True):
                 if c["how"] == "Crafted" and c.get("mf") and c["id"] not in by_id and c["id"] not in extra and c["lvl"] >= lvl_from - 2:
                     extra[c["id"]] = dict(c, alt=True)
                     picked.append(extra[c["id"]])
+            # 7) every piece of wowsims/forever's best-in-slot sets for this class (--sims), with where it comes from: the
+            #    level 60 list follows them (bis on the entry, written by the caller)
+            bis = SIM_BIS.get(C["tok"]) or {}
+            for c in all_c:
+                if c["id"] in bis and c["id"] not in by_id and c["id"] not in extra:
+                    extra[c["id"]] = dict(c, alt=True)
+                    picked.append(extra[c["id"]])
     picked.sort(key=lambda c: (c["lvl"], c["slot"]))
     return picked
 
@@ -954,6 +1119,7 @@ def entry(c):
     if c.get("tk"): extra += ", tk = %d" % c["tk"]
     if c.get("low"): extra += ", low = true"
     if c.get("ws"): extra += ", ws = %s" % lua_str(c["ws"])
+    if c.get("bis"): extra += ", bis = %s" % lua_str(c["bis"])
     # the name too: the game never sends some items' details (the list shows this name instead of "Loading item")
     return "  { id = %d, slot = %s, lvl = %d, how = %s, src = %s, zone = %s, score = %d%s, name = %s, gen = true },\n" % (
         c["id"], lua_str(c["slot"]), c["lvl"], lua_str(c["how"]), lua_str(c["src"]), lua_str(c["zone"] or ""), round(c["score"]), extra, lua_str(c["name"]))
@@ -1058,7 +1224,37 @@ def prune_raid(lst):
     keep.sort(key=lambda c: (c["zone"], c["slot"], -c["score"]))
     return keep
 
+def tag_bis(lst, tok):
+    """bis = the specs (Classes/Specs.lua keys) whose wowsims/forever best-in-slot set wears the piece"""
+    bis = SIM_BIS.get(tok) or {}
+    for c in lst:
+        if c["id"] in bis: c["bis"] = " ".join(sorted(bis[c["id"]]))
+
+# wowsims names one item where the two sides get twins, the same piece from each side's version of a quest (Songstone of
+# Ironforge for the Alliance, Eye of Orgrimmar for the Horde): an item with the very same stats, slot and item level as a
+# best-in-slot piece, and no third one like them, is best in slot for the same specs
+def twin_sig(d):
+    dps, speed = weapon(d)
+    return (int(d["class"]), int(d["subclass"]), int(d["InventoryType"]), int(d["Quality"]), int(d["ItemLevel"]),
+            tuple(sorted((k, v) for k, v in stats_of(d).items() if v)), round(dps, 1), round(speed, 2))
+TWINS = set()   # (class token, item id): a twin added here (a class version of Royal Seal of Eldre'Thalas is one too, which the
+                # class can't get: the lists find no source for it, and the report below leaves twins out)
+if SIM_BIS:
+    _by_sig = defaultdict(list)
+    for _iid, _d in items.items():
+        if not int(_d.get("RandomProperty") or 0): _by_sig[twin_sig(_d)].append(_iid)
+    for _tok, _bis in SIM_BIS.items():
+        for _iid in list(_bis):
+            _same = _by_sig.get(twin_sig(items[_iid]), []) if _iid in items else []
+            if len(_same) == 2:
+                _other = _same[0] if _same[1] == _iid else _same[1]
+                if _other not in _bis:
+                    _bis[_other] = set(_bis[_iid]); TWINS.add((_tok, _other))
+    BIS_ANY.update(i for _b in SIM_BIS.values() for i in _b)
+    print("wowsims: %d best-in-slot pieces have a twin for the other side" % len(TWINS), file=sys.stderr)
+
 CLASSES = {}
+LISTED = defaultdict(set)   # class token -> every item id its lists hold (for the report of best-in-slot pieces with no source)
 for path in sorted(glob.glob(os.path.join(addon_dir, 'Classes', '*.lua'))):
     if path.endswith('Gear.lua') or path.endswith('Specs.lua') or path.endswith('SimWeights.lua'): continue
     C = read_class(path)
@@ -1091,6 +1287,9 @@ for path in sorted(glob.glob(os.path.join(addon_dir, 'Classes', '*.lua'))):
         more = [c for c in prune_raid(raid_entries(S)) if (c["id"], c.get("ws")) not in have]
         RAID_OUT[C["tok"]] += more
     RAID_OUT[C["tok"]].sort(key=lambda c: (c["zone"], c["slot"], -c["score"]))
+    for lst in (picked, picked_a, RAID_OUT[C["tok"]]):
+        tag_bis(lst, C["tok"])
+        LISTED[C["tok"]].update(c["id"] for c in lst)
     print("%-8s raid pieces %d of %d" % (C["name"], len(RAID_OUT[C["tok"]]), len(raid)), file=sys.stderr)
     cnt = defaultdict(int)
     for c in picked: cnt[c["slot"]] += 1
@@ -1140,9 +1339,24 @@ if not ONLY:
             ps.sort(key=lambda i: (SLOT_ORDER.index(ARMOR_INV.get(int(items[i]["InventoryType"]), "Ring")) if ARMOR_INV.get(int(items[i]["InventoryType"])) in SLOT_ORDER else 99, i))
             out.append("  { tier = %s, name = %s,%s ids = { %s } }," % (lua_str(tier), lua_str(name),
                        (" raid = %s," % lua_str(TIER_RAID[tier])) if tier in TIER_RAID else "", ", ".join(str(i) for i in ps)))
+            # Tier 0.5 after Tier 0: the pieces the chain's four quests give (the vendors' versions are on the gear lists)
+            if tier == "Tier 0":
+                p5 = [i for i in T05_REWARD if T05_CLASS.get(i) == tok and i in items]
+                p5.sort(key=lambda i: (SLOT_ORDER.index(ARMOR_INV.get(int(items[i]["InventoryType"]), "Ring")) if ARMOR_INV.get(int(items[i]["InventoryType"])) in SLOT_ORDER else 99, i))
+                if p5:
+                    out.append("  { tier = \"Tier 0.5\", name = %s, chain = true, ids = { %s } }," % (lua_str(T05_SET_NAME[tok]), ", ".join(str(i) for i in p5)))
         out.append("}")
     with open(os.path.join(addon_dir, "Classes", "RaidGear.lua"), "w", encoding="utf-8") as f: f.write("\n".join(out) + "\n")
     print("wrote Classes/RaidGear.lua", file=sys.stderr)
+
+# wowsims/forever's best-in-slot pieces the lists couldn't take: no source in the data, or not for this class (a report)
+if SIMS:
+    print("wowsims presets: %s" % ", ".join(SIM_SETS_SEEN), file=sys.stderr)
+    for _tok, _bis in sorted(SIM_BIS.items()):
+        _miss = sorted(i for i in _bis if i not in LISTED.get(_tok, set()) and (_tok, i) not in TWINS)
+        if _miss and (not ONLY or _tok in ONLY):
+            print("%-8s best in slot, not on the lists (no source in the data): %s" % (_tok, ", ".join(
+                "%s (%d)" % (items[i]["name"] if i in items else "?", i) for i in _miss)), file=sys.stderr)
 
 # ---------------------------------------------------------------------------
 # 2nd specs: gear to collect from level 30 for every other spec
@@ -1172,6 +1386,7 @@ if SPECS_JSON:
                 S["shield"] = bool(sp.get("shield"))
                 S["kind"] = sp.get("kind")
                 picked = pick(S, SPEC_FROM, ally, alts=False)
+                tag_bis(picked, tok)
                 cnt = defaultdict(int)
                 for c in picked: cnt[c["slot"]] += 1
                 print("%-8s %-14s %s picked %3d: %s" % (C["name"], sp["name"], "Alliance" if ally else "Horde", len(picked), dict(sorted(cnt.items()))), file=sys.stderr)

@@ -23,7 +23,8 @@
 
 ## Professions, leveled the smart way
 - **All twelve professions, 1-300,** with recipes, trainers, vendors and farming spots, and ore and herb alerts near a node that still gives skill.
-- **What each step costs,** at vendor prices and your Auction House prices, with the cheapest recipe picked for you (one click switches to the one you can make from your bags). Ore, herbs and leather you gather yourself count as free.
+- **The cheapest way to 300,** worked out from every recipe you could make at each skill: materials where they're cheapest (the Auction House, or a vendor when it's in town or clearly cheaper), what the recipe costs to learn (trainer, vendor, or the Auction House for one that drops), less what you make sells back for. Old prices? It sends you to the Auction House first.
+- **Errands in order, on the page and the tracker:** learn the recipe, buy the materials, make them, train the next rank. Click one and the arrow points the way.
 - **The recipe's real colour and the game's own odds:** open your profession window and Waypath+ works out how many crafts a step really takes.
 - **Shopping list** for this step, the next one or the rest of the route, with what you have (on this character and your others), what's left to get and what it costs. At a vendor, a **Buy profession materials** button appears; nothing is bought until you click it.
 - **Where to get each recipe,** what you can make right now, your most profitable crafts, and tooltips that warn you before you sell a material your next steps need.
@@ -55,4 +56,4 @@ Install, log in, and a short setup asks how much help you want (Full guidance, B
 Made in English. On German, French, Spanish and other game clients the arrow, tracker, route choice and professions work too; the add-on's own text stays in English for now, and a few sub-zone names still need an English client.
 
 ### License and credits
-Free software under the GNU GPL v3. Quest and spawn data from [QuestieDB](https://github.com/Questie/QuestieDB); item stats from [cMaNGOS classic-db](https://github.com/cmangos/classic-db). Waypath+ gives no talent advice and never hides or moves protected Blizzard frames. All card and pack art is drawn for Waypath+ or comes from your own game files.
+Free software under the GNU GPL v3. Quest and spawn data from [QuestieDB](https://github.com/Questie/QuestieDB); item stats from [cMaNGOS classic-db](https://github.com/cmangos/classic-db); stat weights and best-in-slot sets from the WoW Forever simulator, [wowsims/forever](https://github.com/wowsims/forever). Waypath+ gives no talent advice and never hides or moves protected Blizzard frames. All card and pack art is drawn for Waypath+ or comes from your own game files.

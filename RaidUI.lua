@@ -556,6 +556,17 @@ local function viewPieces(K, n, info)
   if open == nil and nx then open = nx.id end
   n = DP.group(n, set.name, info.have .. " of " .. info.slots .. " yours", info.have > 0 and { 0.56, 0.9, 0.6 } or nil)
   if info.have >= info.slots and info.slots > 0 then n = DP.words(n, "You have the whole set.", { 0.56, 0.9, 0.6 }) end
+  -- Tier 0.5: how far along its quest chain you are, and the next quest (a click: the arrow to whoever gives or takes it)
+  local ch = set.chain and RG.T05Chain and RG.T05Chain()
+  if ch then
+    local nx = ch.next
+    local wp = nx and nx.wp
+    n = DP.line(n, { icon = "Interface\\Icons\\INV_Misc_Book_09", title = nx and ("Quest chain: " .. ch.done .. " of " .. ch.total .. " done") or ("Quest chain: all " .. ch.total .. " done"),
+      sub = nx and ((nx.inLog and "In your log: " or "Next: ") .. nx.name .. (nx.who and ("  \194\183  " .. (nx.inLog and "hand in to " or "from ") .. nx.who) or ""))
+        or "Done: the set's vendors sell each spec's version of its pieces now",
+      right = wp and "arrow" or nil, rightColor = K.T.title, key = "tierchain",
+      fn = wp and function() follow(wp, nx.who) end or nil })
+  end
   local jump
   for _, pc in ipairs(info.pieces) do
     local id = pc.id

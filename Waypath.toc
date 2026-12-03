@@ -64,6 +64,7 @@ Professions\FirstAid.lua
 Professions\Cooking.lua
 Professions\Fishing.lua
 Professions\Generated.lua
+Professions\StartData.lua
 Profile.lua
 Waypoints.lua
 Objectives.lua
@@ -184,12 +185,14 @@ SourceInfo.lua
 ProfGuide.lua
 ProfNudge.lua
 ProfPlus.lua
+ProfRoute.lua
 WeaponSkill.lua
 Levels.lua
 UI.lua
 UISearch.lua
 UIParts.lua
 UIPages.lua
+ProfPage.lua
 DungeonPage.lua
 DungeonData.lua
 DungeonLoot.lua
@@ -198,6 +201,8 @@ DungeonMapData.lua
 DungeonMap.lua
 GearPlus.lua
 GearSources.lua
+GearTrack.lua
+ProfStart.lua
 RaidGear.lua
 TierData.lua
 RaidTiers.lua

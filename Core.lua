@@ -588,6 +588,8 @@ function RG.GetStats(link)
   local raw = GetItemStats and GetItemStats(link)
   local data = C_TooltipInfo and C_TooltipInfo.GetHyperlink and C_TooltipInfo.GetHyperlink(link)
   local s = RG.ParseItemStats(raw, data and data.lines)
+  -- (the same lines tell RG.ClassAllows and RG.UnscoredEffect what they need, without a second look at the tooltip)
+  if data and data.lines and #data.lines > 1 and not aside[link] then aside[link] = RG.ReadAside(data.lines, UnitClass and UnitClass("player")) end
   -- Only remember the result once the item's data has actually loaded.
   if raw or (data and data.lines and #data.lines > 1) then cache[link] = s end
   return s
@@ -861,6 +863,10 @@ local function compareRaw(link, onlySlot, parts)
     slots = { onlySlot }
   end
   if not RG.CanUse(link) then return nil end   -- wrong armor type or weapon skill
+  -- another class's piece: its tooltip says "Classes: Priest" (Tier 0.5's vendor sets, class quest rewards). GetStats reads
+  -- the tooltip first, which tells ClassAllows too
+  RG.GetStats(link)
+  if not RG.ClassAllows(link) then return nil end
   local cap = RG.db.hitCap
   local curHit = RG.CurrentHit()
   local best

@@ -89,7 +89,7 @@ local function saveTab() if RG.db then RG.db.lastTab = state.tab end end
 local SECTIONS = {
   { key = "journey", label = "Journey", icon = "Interface\\AddOns\\Waypath\\Media\\Icons\\Journey", tabs = { "route", "keys", "dungeons", "raidprep", "flights", "misc" } },
   { key = "equip",   label = "Gear",    icon = "Interface\\AddOns\\Waypath\\Media\\Icons\\Gear", tabs = { "guide", "gear", "raid", "spec" } },
-  { key = "economy", label = "Professions", icon = "Interface\\AddOns\\Waypath\\Media\\Icons\\Economy", tabs = { "prof", "fish", "gold", "mail" } },
+  { key = "economy", label = "Professions", icon = "Interface\\AddOns\\Waypath\\Media\\Icons\\Economy", tabs = { "prof", "fish", "mail" } },
   { key = "cards",   label = "Cards",   icon = "Interface\\AddOns\\Waypath\\Media\\Icons\\Cards", tabs = { "cards" } },
 }
 local GROUPS, PARENT = {}, {}
@@ -106,7 +106,7 @@ state.lastSub = {}
 -- Pages that are part of another page now, or have another name: the quest plan is a view of the Route, the 2nd
 -- spec's gear is under the 2nd spec, prices and gold tips share the Gold page, and the keys ("attune") are the
 -- Dungeon Keys tab. Their old names still open them (/wp plan, links from the tracker, a saved last page).
-local MOVED = { plan = "route", attune = "keys", heal = "spec", ah = "gold" }
+local MOVED = { plan = "route", attune = "keys", heal = "spec", ah = "prof", gold = "prof" }
 local function landOn(tab)
   if tab == "plan" then state.routeView = "log" end
   return MOVED[tab] or tab
@@ -980,446 +980,45 @@ function RENDER.gear()
     end
   end
   setBar(scoreRow, (RG.SCORE_NAME or "Upgrade score"):gsub(" score$", "") .. " gear score", total, math.max(total, 1), T.gold, string.format("%s%.0f|r", GOLD, total))
-  -- pre-raid checklist: the level 52+ picks from the gear guide, one row per item
-  n = n + 1; setHeader(getRow(n), "Pre-raid checklist · the best piece for each slot from dungeons, quests, tier sets, crafting and Pix Xizzix, level 52 to 60")
+  -- pre-raid checklist: wowsims/forever's best-in-slot set for your main spec where it has one (Classes/<Class>Gear.lua's
+  -- bis marks; not its raid pieces), else the level 52+ picks from the gear guide; one row per item
+  local mspec = RG.MainSpec and RG.MainSpec()
+  local bisList = RG.BisList and RG.BisList()
+  n = n + 1; setHeader(getRow(n), bisList and ("Pre-raid checklist · best in slot for " .. (mspec.name or mspec.key) .. " (wowsims/forever's sets), from dungeons, quests, tier sets and crafting")
+    or "Pre-raid checklist · the best piece for each slot from dungeons, quests, tier sets, crafting and Pix Xizzix, level 52 to 60")
   for _, slot in ipairs(GUIDE_SLOTS) do
-    local best = {}
-    for _, list in ipairs({ RG.GUIDE, RG.GUIDE_ALT or {} }) do
-      for _, g in ipairs(list) do if g.id and g.slot == slot and g.lvl >= 52 and (list == RG.GUIDE or not g.ws) then best[#best + 1] = g end end
+    local best, bis = {}, false
+    for _, g in ipairs(bisList or {}) do if g.slot == slot and g.how ~= "Raid" then best[#best + 1] = g end end
+    if #best > 0 then bis = true else
+      for _, list in ipairs({ RG.GUIDE, RG.GUIDE_ALT or {} }) do
+        for _, g in ipairs(list) do if g.id and g.slot == slot and g.lvl >= 52 and (list == RG.GUIDE or not g.ws) then best[#best + 1] = g end end
+      end
     end
-    table.sort(best, function(a, b) return (a.score or 999) > (b.score or 999) end)
+    -- (the set's pieces you wear or carry first: a slot with two sets' picks shows the one you have)
+    local rank = { equipped = 0, owned = 1 }
+    table.sort(best, function(a, b)
+      local x, y = bis and (rank[RG.OwnState(a.id) or ""] or 2) or 0, bis and (rank[RG.OwnState(b.id) or ""] or 2) or 0
+      if x ~= y then return x < y end
+      return (a.score or 999) > (b.score or 999)
+    end)
     for i = 1, math.min((slot == "Ring" or slot == "Trinket") and 2 or 1, #best) do
       local g = best[i]
       n = n + 1
       local name, link2, quality = itemName(g.id)
       local own = RG.OwnState(g.id)
       local pill = own == "equipped" and (GREEN .. "Equipped|r") or (own == "owned" and (GOLD .. "In your bags|r") or (GREY .. "Not yet|r"))
-      setItem(getRow(n), g.id, link2, name .. GREY .. "   " .. (GUIDE_SLOT_LABEL[g.slot] or g.slot) .. "|r", g.src .. ((g.zone and g.zone ~= "") and (GREY .. "  ·  " .. g.zone .. "|r") or "") .. (g.tier and (GOLD .. "  ·  " .. g.tier .. " set|r") or ""), pill, (g.real and g.real > 0) and (GREY .. g.real .. " Reals|r") or (g.ah and RG.PriceText(g.id) or ""), own == "equipped" and "green" or nil, quality)
+      setItem(getRow(n), g.id, link2, name .. GREY .. "   " .. (GUIDE_SLOT_LABEL[g.slot] or g.slot) .. "|r" .. (bis and (GOLD .. "   BiS|r") or ""), g.src .. ((g.zone and g.zone ~= "") and (GREY .. "  ·  " .. g.zone .. "|r") or "") .. (g.tier and (GOLD .. "  ·  " .. g.tier .. " set|r") or ""), pill, (g.real and g.real > 0) and (GREY .. g.real .. " Reals|r") or (g.ah and RG.PriceText(g.id) or ""), own == "equipped" and "green" or nil, quality)
     end
   end
   return n
 end
 
-local PROF_ORDER = { "Mining", "Herbalism", "Skinning", "Blacksmithing", "Engineering", "Alchemy", "Leatherworking", "Tailoring", "Enchanting", "Cooking", "Fishing", "First Aid" }
-local RANKS = { { "apprentice", "Apprentice", 0, 1 }, { "journeyman", "Journeyman", 50, 10 }, { "expert", "Expert", 125, 20 }, { "artisan", "Artisan", 200, 35 } }
-local KIND_WORD = { vendor = "vendor", herb = "herb", ore = "ore", stone = "stone", gem = "gem", cloth = "cloth", leather = "leather",
-  meat = "meat", fish = "fish", elemental = "elemental", enchant = "enchanting", crafted = "you make it", drop = "drop" }
 function RG.ShowProf(name)
-  state.profSel = name
+  state.profSel, state.profOpenNone = name, nil
   if RG.ShowTab then RG.ShowTab("prof") end
 end
-function RENDER.prof()
-  local known = RG.Professions()
-  local lvl = UnitLevel("player")
-  local n = 0
-  local function head(t) n = n + 1; setHeader(getRow(n), t) end
-  local function line(id, title, sub, right, right2, icon, accent, quality, small)
-    n = n + 1; local r = getRow(n)
-    local link = id and select(2, RG.ItemInfo(id))
-    setItem(r, id, link, title, sub, right, right2, accent, quality, small)
-    if icon then r.icon:SetTexture(icon) end
-    return r
-  end
-  -- a place you can double-click to send the arrow there
-  local function place(pl, icon)
-    local r = line(nil, "|cffffffff" .. pl.title .. "|r", pl.sub or "", "", "", icon or "Interface\\Icons\\INV_Misc_Map_01", pl.wp and "gold" or nil)
-    if pl.wp then
-      r.onDoubleClick = RG.ArrowFn(pl.wp)
-      r.tip = "Click to put " .. pl.wp[4] .. " on your map and point the arrow at it."
-    end
-    return r
-  end
-  -- your professions: one section each, open or folded
-  local mine = {}
-  for _, name in ipairs(PROF_ORDER) do
-    local def = RG.PROFESSIONS[name]
-    -- side professions (Cooking, Fishing, First Aid) always have their section: anyone can learn them
-    if def and not (RG.db.profIgnore and RG.db.profIgnore[name]) and (known[name] or def.kind == "secondary" or (RG.Plans and RG.Plans(name))) then mine[#mine + 1] = name end
-  end
-  if RG.Pages then n = RG.Pages.professions(n, known, PROF_ORDER) end
-  local browsing = state.profSel and RG.PROFESSIONS[state.profSel] and state.profSel
-  for _, m in ipairs(mine) do if m == browsing then browsing = nil end end
-  RG.db.profOpen = RG.db.profOpen or {}
-  local function isOpen(name)
-    local v = RG.db.profOpen[name]
-    if v == nil then return #mine <= 2 or name == mine[1] or name == state.profSel end
-    return v
-  end
-  local mains = 0
-  for _, m in ipairs(mine) do if RG.PROFESSIONS[m].kind ~= "secondary" then mains = mains + 1 end end
-  if mains == 0 then
-    head("Your professions")
-    local pr = line(nil, "|cffffffffPick two main professions|r", "Mining + Blacksmithing  ·  Herbalism + Alchemy  ·  Skinning + Leatherworking  ·  Tailoring + Enchanting", "", "", 136240, nil, nil, true)
-    pr.tip = "Two main professions, plus Cooking, Fishing and First Aid.\n\nLearn one at a trainer and it appears here on its own. Mining also pairs with Engineering. Two gathering professions make the most gold while leveling."
-  end
-
-  -- the camp object (and, for Cooking, the campfire) that goes with a profession
-  local function campBlock(sel)
-    local lines = {}
-    for _, o in ipairs(RG.CAMP_OBJECTS or {}) do if o.prof == sel then lines[#lines + 1] = o end end
-    if sel ~= "Cooking" and #lines == 0 then return end
-    local un = 0
-    for _, o in ipairs(lines) do if (known[sel] and known[sel].rank or 0) >= o.skill then un = un + 1 end end
-    head("Camp" .. (#lines > 0 and ("  ·  " .. un .. " / " .. #lines .. " unlocked") or ""))
-    if sel == "Cooking" then
-      local st, left = RG.CampState()
-      local txt = st == "active" and (GREEN .. (left and string.format("%d min left", math.ceil(left / 60)) or "Active") .. "|r") or (st == "sitting" and (GOLD .. "Keep sitting...|r") or (st == "near" and (GOLD .. "Sit by the fire|r") or (GREY .. "No camp buff|r")))
-      line(nil, "|cffffffffCamp buffs|r", "Place a campfire, add a camp object, /sit for a minute: the buffs last an hour.", txt, "", "Interface\\Icons\\Spell_Fire_Fire", "gold", nil, true)
-      for _, c in ipairs(RG.CAMPFIRES or {}) do
-        local have = (known.Cooking and known.Cooking.rank or 0) >= c.cook
-        line(nil, (have and "|cffffffff" or GREY) .. c.name .. "|r" .. GREY .. "   " .. c.slots .. " slots|r", c.how, have and (GREEN .. "Ready|r") or (GOLD .. "Cooking " .. c.cook .. "|r"), "", "Interface\\Icons\\Spell_Fire_Fire", have and "green" or nil, nil, true)
-      end
-    end
-    for _, o in ipairs(lines) do
-      local have = (known[sel] and known[sel].rank or 0) >= o.skill
-      line(nil, (have and "|cffffffff" or GREY) .. o.name .. "|r" .. GREY .. "   skill " .. o.skill .. "|r", o.buff .. GREY .. "  ·  " .. o.how .. (o.mats and ("  ·  " .. o.mats) or "") .. "|r", have and (GREEN .. "Unlocked|r") or (GOLD .. "Skill " .. o.skill .. "|r"), "", RG.PROFESSIONS[sel] and RG.PROFESSIONS[sel].icon, have and "green" or nil, nil, true)
-    end
-  end
-
-  local function body(sel)
-  -- a section: its bar (click to fold or open), then the guide
-  local P = RG.PROFESSIONS[sel]
-  local k = known[sel]
-  local rank, max = k and k.rank or 0, k and k.max or 0
-  if k and not k.max then max = rank end
-  local open = isOpen(sel)
-  -- (open and not learned: the Learn line under it says so, once)
-  n = n + 1; setBar(getRow(n), (open and "[-]  " or "[+]  ") .. sel, rank, math.max(max, rank, 1), T.gold, k and (rank .. " / " .. max) or (open and "" or (GREY .. "Not learned yet|r")))
-  rows[n].onClick = function() RG.db.profOpen[sel] = not isOpen(sel); RG.RefreshUINow() end
-  rows[n].tip = open and "Click to fold this profession." or "Click to open this profession."
-  local now = RG.ProfNow(sel, rank)
-  if not open then
-    local what
-    if not k then what = GOLD .. "Not learned yet|r"
-    elseif now and now.done then what = GREEN .. "Done: 300|r"
-    elseif now and now.craft then
-      local short = 0
-      for _, e in ipairs(now.mats or {}) do if not e.via then short = short + e.short end end
-      what = "Now: " .. now.craft .. " x" .. (now.left or 0) .. (short > 0 and (GREY .. "  ·  " .. short .. " materials to get|r") or (GREEN .. "  ·  you have everything|r"))
-    elseif now and now.st then what = "Now: " .. (now.st.gather or now.st.skin or (now.st.fish and ("fish in " .. now.st.fish)) or "") .. GREY .. "  ·  until " .. now.st.to .. "|r" end
-    if what and k then line(nil, what, "", "", "", P.icon, nil, nil, true) end   -- (not learned: the bar already says so)
-    return
-  end
-  local T2 = P.train or {}
-  -- training
-  if not k then
-    local start = T2.start and T2.start[RG.RACE_LETTER]
-    local pin = RG.TrainerPin(start or T2.apprentice)
-    local r = line(nil, GOLD .. "Learn " .. sel .. "|r" .. GREY .. "  ·  no level needed|r", start and ("Closest trainer: " .. start) or (T2.apprentice or ""), GOLD .. "Train|r", "", P.icon, "gold")
-    if pin then r.onDoubleClick = RG.ArrowFn(pin); r.tip = "Click to put " .. pin[4] .. " on your map." end
-  else
-    for ri = 2, #RANKS do
-      local key, label, needSkill, needLvl = RANKS[ri][1], RANKS[ri][2], RANKS[ri][3], RANKS[ri][4]
-      local cap = ({ 75, 150, 225, 300 })[ri - 1]
-      if max <= cap and max < 300 and rank >= needSkill - 10 and T2[key] then
-        local ready = rank >= needSkill and lvl >= needLvl
-        local pin = RG.TrainerPin(T2[key])
-        local r = line(nil, (ready and GOLD or "|cffffffff") .. "Train " .. label .. "|r" .. GREY .. "  ·  skill " .. needSkill .. ", level " .. needLvl .. "|r", T2[key],
-          ready and (GOLD .. "Train now|r") or (GREY .. (rank < needSkill and ("at skill " .. needSkill) or ("at level " .. needLvl)) .. "|r"), "", P.icon, ready and "gold" or nil)
-        if pin then r.onDoubleClick = RG.ArrowFn(pin); r.tip = "Click to put " .. pin[4] .. " on your map." end
-        break
-      end
-    end
-  end
-  -- now: the current step and its materials
-  if now and now.done then
-    line(nil, GREEN .. sel .. " is maxed|r", "Nothing left to level. Its recipes and gold tips are still on the Gold tab.", "", "", P.icon, "green")
-  elseif now and now.st then
-    local st = now.st
-    if now.craft then
-      head("Now: " .. now.craft .. "  ·  skill " .. st.from .. "-" .. st.to)
-      local others = {}
-      for _, o in ipairs(now.options or {}) do if o ~= now.craft then others[#others + 1] = o end end
-      local col = RG.ColourText and RG.ColourText(now.colour)
-      local extra = (now.leftWithMisses or 0) - (now.left or 0)
-      -- (kept to a line or two: what to make and whether you can, the colour when it's known, the alternatives. The
-      -- how-it's-counted notes are in the tooltip)
-      local more = {}
-      local sub = col or ""
-      if not col then more[#more + 1] = "Open your " .. sel .. " window once and Waypath+ reads the recipe's colour." end
-      if now.expected then
-        more[#more + 1] = "About " .. now.expected .. " crafts by the game's odds (learned from your crafting)" .. ((now.greyAt and now.greyAt < st.to) and (", grey at " .. now.greyAt) or "") .. "."
-      elseif extra > 0 then more[#more + 1] = "The materials include " .. extra .. " extra for misses." end
-      if #others > 0 then sub = sub .. (sub ~= "" and "  ·  " or "") .. GREY .. "or: " .. table.concat(others, ", ") .. "|r" end
-      -- how many you can make right now (bags), after making the bars/bolts, and with vendor materials too
-      if now.canNow then
-        local parts = { (now.canNow > 0 and "|cffffffff" or GREY) .. "You can make " .. now.canNow .. " now|r" }
-        if (now.canCrafted or 0) > now.canNow then parts[#parts + 1] = now.canCrafted .. " after making the bars or bolts" end
-        if now.canVendor and now.canVendor > (now.canCrafted or 0) then parts[#parts + 1] = now.canVendor .. " with vendor materials" end
-        sub = parts[1] .. (#parts > 1 and (GREY .. "  ·  " .. table.concat(parts, "  ·  ", 2) .. "|r") or "") .. (sub ~= "" and ("\n" .. sub) or "")
-      end
-      local mr = line(nil, "|cffffffffMake " .. (now.left or 0) .. " more " .. now.craft .. "|r", sub,
-        GOLD .. (now.left or 0) .. " left|r", GREY .. "to skill " .. st.to .. "|r", P.icon, "gold")
-      mr.tip = (st.mats and (st.mats .. "\n\n") or "") .. (#more > 0 and (table.concat(more, "\n") .. "\n\n") or "") .. "Crafts left are the guide's count for the rest of this step (it already includes some misses)."
-      -- a recipe learned from an item (pattern, plans, formula): where to get it
-      if now.learnSrc then
-        local txt = RG.RecipeSourceText(now.craft)
-        if txt then
-          local lr = line(nil, (now.known == false and (GOLD .. "Learn it first|r") or (GREY .. "Not from a trainer|r")) .. "|cffffffff  " .. now.craft .. "|r",
-            txt,
-            now.learnSrc.how and (GOLD .. now.learnSrc.how .. "|r") or "", now.learnSrc.rank and now.learnSrc.rank > 0 and (GREY .. "skill " .. now.learnSrc.rank .. "|r") or "", "Interface\\Icons\\INV_Scroll_03", now.known == false and "gold" or nil)
-          if now.learnSrc.best then
-            lr.onDoubleClick = RG.ArrowFn({ now.learnSrc.best[1], now.learnSrc.best[2], now.learnSrc.best[3], now.learnSrc.best[4] })
-          end
-          local more = {}
-          for i = 2, math.min(4, #now.learnSrc.vendors) do more[#more + 1] = "also sold by " .. now.learnSrc.vendors[i][4] end
-          for _, d in ipairs(now.learnSrc.drops) do more[#more + 1] = "drops from " .. d[4] end
-          lr.tip = (now.learnSrc.best and "Double-click: point the arrow there.\n" or "") .. table.concat(more, "\n")
-            .. (now.known == nil and ("\n\nOpen your " .. sel .. " window and Waypath+ knows if you have it.") or "")
-        end
-      end
-      if now.skippedGrey then
-        line(nil, GREY .. tostring(now.skippedGrey.craft) .. " has gone grey for you|r", GREY .. "No more points from it, so Waypath+ moved on to this step.|r", "", "", P.icon, nil, nil, true)
-      end
-      if #others > 0 then
-        -- cheapest or fastest: which of the step's recipes to make
-        local mode = RG.ProfPathMode and RG.ProfPathMode() or "cheap"
-        n = n + 1
-        setStep(getRow(n), "", GREY .. "Picking: |r" .. (mode == "cheap" and "the cheapest" or "the fewest materials to get") .. GREY .. "  ·  click for " .. (mode == "cheap" and "the fewest materials to get" or "the cheapest") .. "|r", false,
-          function() if RG.ToggleProfPath then RG.ToggleProfPath() end end)
-        rows[n].iconBorder:Hide(); rows[n].icon:Hide()
-        rows[n].tip = "Cheapest: the recipe whose missing materials cost the least (vendor prices, then your last Auction House prices).\nFewest materials: the one you're closest to making from your bags (less to farm or buy)."
-      end
-      -- shopping list: this step, the next one too, or the rest of the route
-      state.profShop = state.profShop or {}
-      local scope = state.profShop[sel] or "step"
-      local shop = RG.ProfShopping and RG.ProfShopping(sel, scope)
-      if shop then
-        local SC = { step = "this step", next = "this step and the next", all = "the rest of the route" }
-        local NEXT = { step = "next", next = "all" }
-        local PREV = { next = "step", all = "next" }
-        local function go(to) if to then state.profShop[sel] = to; RG.RefreshUI() end end
-        local missing = 0
-        for _, e in ipairs(shop.list) do if e.short > 0 then missing = missing + 1 end end
-        local cost = shop.total > 0 and (" ~" .. RG.Money(shop.total)) or ""
-        head("Shopping list  ·  " .. SC[scope])
-        rows[n].onClick = function() go(NEXT[scope]) end
-        rows[n].onRightClick = function() go(PREV[scope]) end
-        rows[n].tip = (NEXT[scope] and ("Click: " .. SC[NEXT[scope]] .. ".") or "") .. (PREV[scope] and ((NEXT[scope] and "\n" or "") .. "Right-click: back to " .. SC[PREV[scope]] .. ".") or "")
-        n = n + 1
-        local summary = missing == 0 and #(shop.learn or {}) == 0 and (GREEN .. "You have everything for " .. SC[scope] .. "|r")
-          or ("|cffffffff" .. missing .. " to get|r" .. (shop.total > 0 and (GREY .. "  ·  about |r" .. RG.Money(shop.total) .. GREY .. " to buy|r") or "")
-            .. (shop.unknown > 0 and (GREY .. "  ·  " .. shop.unknown .. " without a price|r") or "")
-            .. (shop.owned > 0 and (GREY .. "  ·  you already have " .. RG.Money(shop.owned) .. " of it|r") or ""))
-        setStep(getRow(n), "", summary, false, nil)
-        rows[n].iconBorder:Hide(); rows[n].icon:Hide(); rows[n].tip = nil
-        -- what it really costs you: less what you gather yourself, less what the crafts sell back for at a vendor
-        if (shop.gathered or 0) > 0 or (shop.sellBack or 0) > 0 then
-          local parts = {}
-          if (shop.gathered or 0) > 0 then parts[#parts + 1] = "you gather " .. RG.Money(shop.gathered) .. GREY .. " worth yourself (not in the total)" end
-          if (shop.sellBack or 0) > 0 then parts[#parts + 1] = "what you make sells back for |r" .. RG.Money(shop.sellBack) .. GREY .. " at a vendor" end
-          local net = (shop.total or 0) - (shop.sellBack or 0)
-          n = n + 1
-          setStep(getRow(n), "", GREY .. table.concat(parts, "  ·  ") .. ((shop.sellBack or 0) > 0 and ("  ·  |r" .. (net > 0 and ("|cffffffffreally costs about " .. RG.Money(net) .. "|r") or (GREEN .. "pays for itself|r"))) or "|r"), false, nil)
-          rows[n].iconBorder:Hide(); rows[n].icon:Hide(); rows[n].tip = "Gathered: ore, herbs, leather or fish from a gathering profession you have count as free (they cost time, not gold).\nSells back: what a vendor pays for the items you'll make (often more on the Auction House)."
-        end
-        -- move between the three views both ways: back to a shorter list, or on to a longer one
-        if PREV[scope] then
-          n = n + 1
-          setStep(getRow(n), "", GOLD .. "< Back|r" .. GREY .. "  to " .. SC[PREV[scope]] .. "|r", false, function() go(PREV[scope]) end)
-          rows[n].iconBorder:Hide(); rows[n].icon:Hide(); rows[n].tip = nil
-        end
-        if NEXT[scope] then
-          n = n + 1
-          setStep(getRow(n), "", GOLD .. "Show more >|r" .. GREY .. "  " .. SC[NEXT[scope]] .. "|r", false, function() go(NEXT[scope]) end)
-          rows[n].iconBorder:Hide(); rows[n].icon:Hide(); rows[n].tip = nil
-        end
-        local ahOpen = (AuctionHouseFrame and AuctionHouseFrame:IsShown()) or (AuctionFrame and AuctionFrame:IsShown())
-        for _, l in ipairs(shop.learn or {}) do
-          local known = RG.RecipeKnown(l.recipe, sel)
-          local r = line(l.src.item, "|cffffffff" .. (RG.ItemInfo(l.src.item) or ("Recipe: " .. l.recipe)) .. "|r" .. GREY .. "   recipe, skill " .. (l.src.rank or l.from) .. "|r",
-            RG.RecipeSourceText(l.recipe) or "", known == false and ("|cffff6060Learn it|r") or (GREY .. "if you don't have it|r"),
-            (l.src.how == "Vendor" and l.src.price and l.src.price > 0) and (GREY .. "vendor ~|r" .. RG.Money(l.src.price)) or "", "Interface\\Icons\\INV_Scroll_03", nil, nil, true)
-          if l.src.best then r.onDoubleClick = RG.ArrowFn({ l.src.best[1], l.src.best[2], l.src.best[3], l.src.best[4] }); r.tip = "Double-click: point the arrow there." end
-        end
-        for _, e in ipairs(shop.list) do
-          local info = RG.MAT_INFO and RG.MAT_INFO[e.id]
-          local kind = info and KIND_WORD[info[2]] or ""
-          local name, _, quality = RG.ItemInfo(e.id)
-          local title = (e.short > 0 and "|cffffffff" or GREEN) .. (name or e.name) .. "|r" .. GREY .. "   " .. kind .. "|r"
-          local sub = "Need " .. e.need .. "  ·  you have " .. e.have .. (e.alts and (GREY .. "  ·  " .. e.alts .. "|r") or "")
-          local price = ""
-          if e.short > 0 and e.gather then
-            price = GREEN .. "you gather it|r"
-          elseif e.short > 0 and e.unit then
-            price = GREY .. ((e.src == "vendor" and "vendor ") or (e.src == "make" and "to make ") or "AH ") .. "~|r" .. RG.Money(math.floor(e.unit * e.short + 0.5))
-          end
-          local r = line(e.id, title, sub, e.short > 0 and ("|cffff6060" .. e.short .. " more|r") or (GREEN .. "Ready|r"), price, nil, e.short > 0 and nil or "green", quality, true)
-          if e.short > 0 then
-            local pl = RG.MatPlaces(e.id, 1)[1]
-            local tips = {}
-            if pl and pl.wp then r.onDoubleClick = RG.ArrowFn(pl.wp); tips[#tips + 1] = pl.title .. ": " .. pl.wp[4] .. "\nDouble-click: point the arrow there." end
-            if e.src ~= "vendor" then
-              r.onClick = function() if RG.AHSearchItem then RG.AHSearchItem(e.id) end end
-              tips[#tips + 1] = (ahOpen and "Click: search the Auction House for it." or "At the Auction House, click to search for it.")
-            else
-              tips[#tips + 1] = "Sold by profession supply vendors: at one, the \"Buy profession materials\" button buys what's missing (only when you click it)."
-            end
-            r.tip = table.concat(tips, "\n")
-          end
-        end
-      else
-        line(nil, GREY .. "Materials: " .. (st.mats or "see the guide") .. "|r", "Open your " .. sel .. " window once and Waypath+ reads the exact recipe from it.", "", "", P.icon, nil, nil, true)
-      end
-    elseif st.gather then
-      head("Now: " .. st.gather .. (st.also and (" and " .. st.also) or "") .. "  ·  skill " .. st.from .. "-" .. st.to)
-      local zonesOf = (sel == "Mining" and RG.ORE_ZONES) or RG.HERB_ZONES or {}
-      line(nil, "|cffffffff" .. (sel == "Mining" and "Mine " or "Pick ") .. st.gather .. "|r", (zonesOf[st.gather] or "") .. (sel == "Herbalism" and (GREY .. "  ·  needs character level " .. math.max(1, math.floor(st.from / 5)) .. "|r") or ""), GOLD .. (st.to - rank) .. " points|r", GREY .. "to skill " .. st.to .. "|r", P.icon, "gold")
-    elseif st.fish then
-      head("Now: fishing  ·  skill " .. st.from .. "-" .. st.to)
-      line(nil, "|cffffffffFish in " .. st.fish .. "|r", (st.where or "") .. (st.lvl and (GREY .. "  ·  from character level " .. st.lvl .. "|r") or ""), GOLD .. (st.to - rank) .. " points|r", GREY .. "to skill " .. st.to .. "|r", P.icon, "gold")
-    elseif st.skin then
-      head("Now: skinning  ·  skill " .. st.from .. "-" .. st.to)
-      line(nil, "|cffffffff" .. st.skin .. "|r", (st.where or "") .. GREY .. "  ·  you can skin up to level " .. RG.SkinMaxLevel(rank) .. "|r", GOLD .. (st.to - rank) .. " points|r", "", P.icon, "gold")
-    end
-    -- where to go
-    local places = RG.ProfPlaces(sel, now)
-    if #places > 0 then
-      head("Where to go")
-      for _, pl in ipairs(places) do place(pl) end
-    end
-    -- what comes next
-    if now.next then
-      local nx = now.next
-      local opts = RG.StepOptions(nx)
-      local label = opts[1] or nx.gather or nx.skin or (nx.fish and ("Fish in " .. nx.fish))
-      local sub = nx.mats or ""
-      if opts[1] then
-        local m = RG.MatsFor(opts[1], nx.n or 0)
-        if m then
-          local parts = {}
-          for _, e in ipairs(m) do if not e.via and e.short > 0 then parts[#parts + 1] = e.short .. " " .. e.name end end
-          sub = #parts > 0 and ("Still to get: " .. table.concat(parts, ", ")) or (GREEN .. "You already have the materials|r")
-        end
-      end
-      head("Next")
-      line(nil, "|cffffffff" .. label .. (nx.n and (GREY .. "   x" .. nx.n .. "|r") or "") .. "|r" .. GREY .. "  ·  skill " .. nx.from .. "-" .. nx.to .. "|r", sub, "", "", P.icon, nil, nil, true)
-    end
-  end
-  -- the whole route
-  head(sel .. " 1-300"); rows[n].tip = "Source: " .. (P.source or "WoW Forever guide")
-  if (state.profFullOf or {})[sel] then
-    for _, st in ipairs(RG.ProfPlan(P)) do
-      local here = now and now.st == st
-      local passed = rank >= st.to and not st.train
-      local title
-      if st.train then title = GOLD .. "Train: " .. st.train .. "|r"
-      elseif st.craft then
-        title = st.craft .. GREY .. "   x" .. (st.n or "?") .. "|r"
-        if not passed and RG.ProfPickOption and RG.HasPrices and RG.HasPrices() then
-          local _, _, c = RG.ProfPickOption(st, st.n or 0, sel)
-          if c and c > 0 then title = title .. GREY .. "  ~|r" .. RG.Money(c) end
-        end
-      elseif st.gather then title = st.gather .. (st.also and (GREY .. " and " .. st.also .. "|r") or "")
-      elseif st.skin then title = st.skin
-      elseif st.fish then title = "Fish in " .. st.fish end
-      title = (here and GOLD or (passed and GREY or "|cffffffff")) .. (title or "") .. "|r"
-      line(nil, title .. GREY .. "  ·  " .. st.from .. (st.to ~= st.from and ("-" .. st.to) or "") .. "|r", st.mats or st.where or "", here and (GREEN .. "You're here|r") or (passed and (GREY .. "Done|r") or ""), "", P.icon, here and "gold" or nil, nil, true)
-    end
-  end
-  n = n + 1
-  state.profFullOf = state.profFullOf or {}
-  setStep(getRow(n), "", "Show every step of the " .. sel .. " route", state.profFullOf[sel], function() state.profFullOf[sel] = not state.profFullOf[sel]; RG.RefreshUI() end)
-  if P.fishTab then line(nil, "|cffffffffFishing guide|r", "Zones by skill, lures, poles and the derby are on the Fishing tab (/wp fish).", "", "", P.icon, nil, nil, true) end
-  if P.supplies then line(nil, GREY .. "Supplies|r", P.supplies, "", "", P.icon, nil, nil, true) end
-
-  -- Mining and Blacksmithing extras
-  if sel == "Mining" and known["Mining"] and RG.HasPrices and RG.HasPrices() then   -- (before any AH visit there's nothing to compare)
-    head("Smelt or sell")
-    local any = false
-    for _, sm in ipairs(RG.SMELT) do
-      local ore, bar = RG.Price(sm.ore), RG.Price(sm.bar)
-      local oreName, barName = RG.ItemInfo(sm.ore), RG.ItemInfo(sm.bar)
-      if ore and bar and oreName and barName then
-        any = true
-        local better = bar > ore
-        line(sm.bar, barName, GREY .. "Bar " .. RG.Money(bar) .. "  vs  ore " .. RG.Money(ore) .. "|r", better and (GREEN .. "Smelt it|r") or (GOLD .. "Sell the ore|r"), "", nil, better and "green" or nil)
-      end
-    end
-    if not any then n = n + 1; setStep(getRow(n), "", "Open the Auction House once to compare ore and bar prices here.", false, nil); rows[n].iconBorder:Hide(); rows[n].icon:Hide(); rows[n].tip = nil end
-  end
-  if known[sel] and (sel == "Blacksmithing" or sel == "Leatherworking" or sel == "Tailoring" or sel == "Engineering") then
-    local bs = known[sel]
-    local headed = false
-    for _, g in ipairs(RG.GUIDE) do
-      local needs = (g.prof == sel and g.sk) or (sel == "Blacksmithing" and not g.prof and g.bs)
-      if needs and g.id then
-        if not headed then head(sel .. " upgrades for you"); headed = true end
-        local name, link, quality = itemName(g.id)
-        local can = bs and bs.rank >= needs
-        local d = link and RG.GuideDelta(g)
-        local own = RG.OwnState(g.id)
-        local right = own == "equipped" and (GREEN .. "Equipped|r") or (can and (GREEN .. "You can make this|r") or (GREY .. "Needs " .. needs .. "|r"))
-        local right2 = (g.lvl > lvl and (GREY .. "Wear at " .. g.lvl .. "|r")) or (d and d > 0.5 and (GREEN .. "Upgrade +" .. string.format("%.0f", d) .. "|r")) or ""
-        line(g.id, name .. GREY .. "   " .. g.slot .. "  ·  lvl " .. g.lvl .. "|r", g.src .. ((g.zone and g.zone ~= "") and (GREY .. "  ·  " .. g.zone .. "|r") or ""), right, right2, nil, can and not own and "green" or nil, quality)
-      end
-    end
-  end
-  -- material prices for this profession
-  local ids = P.mats or {}
-  if #ids > 0 and k then
-    -- only what has a price or is in your bags; the rest is one line (it would only say "no price yet")
-    local rest = 0
-    local headed = false
-    for _, id in ipairs(ids) do
-      local cnt = RG.MatCount and RG.MatCount(id) or 0
-      if (RG.Price and RG.Price(id)) or cnt > 0 then
-        if not headed then head("Material prices"); headed = true end
-        local nm2, _, quality = itemName(id)
-        line(id, nm2, cnt > 0 and ("You have " .. cnt) or "", "", RG.PriceText(id) or "", nil, nil, quality, true)
-      else rest = rest + 1 end
-    end
-    if rest > 0 and not (RG.HasPrices and RG.HasPrices()) then
-      if not headed then head("Material prices") end
-      n = n + 1; setStep(getRow(n), "", GREY .. "Open the Auction House once to see what " .. sel .. "'s " .. rest .. " materials cost.|r", false, nil)
-      rows[n].iconBorder:Hide(); rows[n].icon:Hide(); rows[n].tip = nil
-    end
-  end
-  campBlock(sel)
-  end -- body
-
-  local shownMain, shownSide
-  for _, name in ipairs(mine) do
-    local side = RG.PROFESSIONS[name].kind == "secondary"
-    if side and not shownSide then shownSide = true; head("Side professions  ·  no slot needed") end
-    if not side and not shownMain and mains > 0 then shownMain = true; head("Main professions") end
-    body(name)
-  end
-  if browsing then head("Reading: " .. browsing); body(browsing) end
-
-  -- the most profitable things you can make right now (recipes your profession windows showed, at today's prices)
-  if RG.ProfitCrafts and RG.HasPrices and RG.HasPrices() then
-    local any = false
-    for _, name in ipairs(mine) do
-      local list, total = RG.ProfitCrafts(name, 5)
-      if list and #list > 0 then
-        if not any then head("Most profitable crafts you know"); any = true end
-        for _, c in ipairs(list) do
-          local nm, _, quality = RG.ItemInfo(c.item)
-          local r = line(c.item, (nm or c.name) .. GREY .. "   " .. name .. "|r",
-            GREY .. "Materials |r" .. RG.Money(math.floor(c.cost + 0.5)) .. GREY .. "  ·  sells for |r" .. RG.Money(math.floor(c.sell + 0.5)) .. GREY .. " (" .. c.where .. ")|r",
-            GREEN .. "+" .. RG.Money(math.floor(c.profit + 0.5)) .. "|r", "", nil, nil, quality, true)
-          r.tip = "Profit per craft at your last Auction House prices (after the 5% cut), or what a vendor pays if that's more. Out of " .. total .. " " .. name .. " recipes with prices for every material."
-        end
-      end
-    end
-  end
-
-  -- every other profession's route
-  head("Other professions")
-  for _, name in ipairs(PROF_ORDER) do
-    local isMine = false
-    for _, m in ipairs(mine) do if m == name then isMine = true end end
-    local P2 = RG.PROFESSIONS[name]
-    if P2 and not isMine then
-      local steps = 0
-      for _, st in ipairs(RG.ProfPlan(P2)) do if not st.train then steps = steps + 1 end end
-      local r = line(nil, (name == browsing and GOLD or "|cffffffff") .. name .. "|r", steps .. " steps from 1 to 300" .. GREY .. "  ·  " .. (P2.kind == "gather" and "gathering" or (P2.kind or "")) .. "|r", name == browsing and (GREEN .. "Open|r") or "", "", P2.icon, name == browsing and "gold" or nil, nil, true)
-      r.onClick = function() state.profSel = name; state.profFullOf = state.profFullOf or {}; state.profFullOf[name] = true; RG.RefreshUINow() end
-    end
-  end
-  return n
-end
+-- Professions > Professions: ProfPage.lua draws it (and its panel and buttons, at the end of this file)
+function RENDER.prof() return RG.ProfPage and RG.ProfPage.render() or 0 end
 
 -- The current objective as a row (shared by the Route and Quest plan tabs).
 local ACT_ICON = { turnin = "Interface\\GossipFrame\\ActiveQuestIcon", pickup = "Interface\\GossipFrame\\AvailableQuestIcon",
@@ -1956,104 +1555,6 @@ local function renderRoute()
   if nDone > 0 and section("Done", "secDone", nDone .. " finished", false) then
     for i = #entries, 1, -1 do local e = entries[i]; if e.where == "done" then card(e, false) end end
   end
-  return n
-end
-
-local function renderAH()
-  setHeader(getRow(1), "Prices and what to sell")
-  local ids = RG.TrackedIDs()
-  table.sort(ids, function(a, b)
-    local ga, gb = RG.GuideByID[a], RG.GuideByID[b]
-    local la, lb = ga and ga.lvl or 99, gb and gb.lvl or 99
-    if la ~= lb then return la < lb end
-    return a < b
-  end)
-  local n = 1
-  -- scan status
-  local st = RG.AHScanState and RG.AHScanState()
-  local last = RG.db.lastFullScan
-  local mins = last and math.floor((time() - last) / 60)
-  n = n + 1
-  local has = RG.HasPrices and RG.HasPrices()
-  setItem(getRow(n), nil, nil, st and (GOLD .. "Checking prices: " .. st .. "|r") or "|cffffffffPrices|r",
-    st and "Search for anything yourself and Waypath+ steps aside right away."
-      or (not has and "Open the Auction House once and the prices fill in here."
-      or ((mins and ("Last full scan " .. (mins < 60 and (mins .. " min") or (math.floor(mins / 60) .. " h")) .. " ago") or "Prices from your visits") .. GREY .. "  ·  opening the AH updates them|r")),
-    st and (GREY .. "click to stop|r") or "", "", st and "gold" or nil, nil, true)
-  rows[n].icon:SetTexture("Interface\\Icons\\INV_Misc_Coin_01")
-  if st then rows[n].onClick = function() if RG.StopAHScan then RG.StopAHScan() end end end
-  local gear, mats = {}, {}
-  for _, id in ipairs(ids) do if RG.GuideByID[id] or RG.db.tracked[id] then gear[#gear + 1] = id else mats[#mats + 1] = id end end
-  return RG.Pages.ah(n, gear, mats)
-end
-
-
-local GOLD_ICON = {
-  ["Auction House"] = "Interface\\Icons\\INV_Misc_Coin_01",
-  Mining = "Interface\\Icons\\Trade_Mining",
-  Blacksmithing = "Interface\\Icons\\Trade_BlackSmithing",
-  Farming = "Interface\\Icons\\INV_Fabric_Linen_01",
-  Forever = "Interface\\Icons\\INV_Misc_Note_01",
-  Fishing = "Interface\\Icons\\Trade_Fishing",
-}
-local function renderGold()
-  -- what your bags, the gear you can buy and your materials sell for (what was the Sell & prices tab)...
-  local n = renderAH()
-  local G = RG.GOLD
-  -- ...then the tips (the one you click is read in the panel)
-  local prof = RG.Professions()
-  local tips = RG.GoldTips(state.goldAll)
-  state.goldList = tips
-  local tipShown
-  if state.showOn and state.goldFocus == "tip" then
-    for _, t in ipairs(tips) do if t.title == state.goldSel then tipShown = t.title end end
-  end
-  if not tipShown and state.goldFocus == "tip" then state.goldFocus = nil end
-  n = n + 1; setHeader(getRow(n), "Gold tips")
-  local order, byCat = {}, {}
-  for _, t in ipairs(tips) do
-    if not byCat[t.cat] then byCat[t.cat] = {}; order[#order + 1] = t.cat end
-    table.insert(byCat[t.cat], t)
-  end
-  for _, cat in ipairs(order) do
-    n = n + 1
-    setStep(getRow(n), "", GOLD .. (cat == "Forever" and "New in WoW Forever" or cat) .. "|r", false, nil)
-    rows[n].iconBorder:Hide(); rows[n].icon:Hide(); rows[n].tip = nil; rows[n].hl:Hide()
-    for _, t in ipairs(byCat[cat]) do
-      n = n + 1
-      local missing = t.prof and not prof[t.prof]
-      local right = missing and (GREY .. "needs " .. t.prof .. "|r") or ((t.from <= 1 and t.to >= 60) and "" or (GREY .. "levels " .. t.from .. "-" .. t.to .. "|r"))
-      if state.showOn then
-        -- (one line each; the panel reads the one you pick)
-        local title = t.title
-        setStep(getRow(n), "", (missing and GREY or "|cffffffff") .. title .. "|r" .. (right ~= "" and ("   " .. right) or ""), false, nil)
-        rows[n].iconBorder:Hide(); rows[n].icon:Hide(); rows[n].tip = nil
-        rows[n].inset = 14
-        rows[n].onClick = function() state.goldSel, state.goldFocus = title, "tip"; RG.RefreshUI() end
-        rows[n].tip = "Click to read it in the panel."
-        if tipShown == title then setGlow(rows[n], true) end
-      else
-        setItem(getRow(n), nil, nil, (missing and GREY or "|cffffffff") .. t.title .. "|r", t.text, right, "", nil)
-        rows[n].icon:SetTexture(GOLD_ICON[cat] or (RG.PROFESSIONS[cat] and RG.PROFESSIONS[cat].icon) or "Interface\\Icons\\INV_Misc_Coin_02")
-      end
-      if t.ids and not missing then
-        -- the tip's items, only once the AH has a price for them (otherwise they'd only repeat "no price yet")
-        for _, id in ipairs(t.ids) do
-          if RG.Price(id) then
-            n = n + 1
-            local name, link, quality = itemName(id)
-            local p = RG.ProfitInfo and RG.ProfitInfo(id)
-            local vend = p and p.vendor and p.vendor > 0 and (GREY .. "vendor |r" .. RG.Money(p.vendor)) or ""
-            setItem(getRow(n), id, link, name, vend, "", RG.PriceText(id) or "", nil, quality, true)
-          end
-        end
-      end
-    end
-  end
-  n = n + 1
-  setStep(getRow(n), "", "Show tips for every level, not just mine", state.goldAll, function() state.goldAll = not state.goldAll; RG.RefreshUI() end)
-  n = n + 1; setStep(getRow(n), "", GREY .. "Tips updated " .. G.updated .. "|r", false, nil)
-  rows[n].iconBorder:Hide(); rows[n].icon:Hide(); rows[n].tip = G.note
   return n
 end
 
@@ -4244,23 +3745,20 @@ local function updateHeader()
   -- the satchel
   sd.hearth:SetText(GetBindLocation and GetBindLocation() or "?")
   sd.gold:SetText(RG.Money and RG.Money(GetMoney and GetMoney() or 0) or "")
-  local ok, _, _, total = false
-  if RG.ProfitList then ok, _, _, total = pcall(RG.ProfitList) end
-  sd.sell:SetText((ok and type(total) == "number" and total > 0 and RG.Money) and RG.Money(total) or GREY .. "nothing yet|r")
   -- ...and the other currencies you hold, a line each: as many as there is room for between the sections and the
-  -- satchel's three lines (relayout hides the whole satchel when even those don't fit)
+  -- satchel's two lines (relayout hides the whole satchel when even those don't fit)
   local cur = RG.Currencies and RG.Currencies() or {}
-  local room = (frame:GetHeight() or H) - (NAV_TOP + #sd.nav * NAV_H) - NAV_H - 34 - 92
+  local room = (frame:GetHeight() or H) - (NAV_TOP + #sd.nav * NAV_H) - NAV_H - 34 - 74
   local shown = math.max(0, math.min(#cur, math.floor(room / 18)))
   for i = 1, math.max(shown, #sd.curRows) do
     local v = sd.curRows[i]
     if i <= shown then
-      if not v then v = sd.satRow(3 + i, "", true); sd.curRows[i] = v end
+      if not v then v = sd.satRow(2 + i, "", true); sd.curRows[i] = v end
       v:SetText(tostring(cur[i].quantity)); v:Show()
       v.label:SetText(RG.CURRENCY_SHORT[cur[i].name] or cur[i].name); v.label:SetWidth(math.max(40, SIDE_W - 39 - 10 - (v:GetStringWidth() or 20))); v.label:Show()
     elseif v then v:Hide(); v.label:Hide() end
   end
-  sd.satchel:SetHeight(92 + shown * 18)
+  sd.satchel:SetHeight(74 + shown * 18)
 end
 
 -- ---------------------------------------------------------------------------
@@ -4627,7 +4125,7 @@ function RG.RefreshUI()
   C_Timer.After(0.15, refreshCheck)
 end
 -- (a page with two views names the second one: the keys, the quest plan)
-RENDER.guide, RENDER.route, RENDER.settings, RENDER.gold, RENDER.spec = renderGuide, renderRoute, renderSettings, renderGold, renderSpec
+RENDER.guide, RENDER.route, RENDER.settings, RENDER.spec = renderGuide, renderRoute, renderSettings, renderSpec
 RENDER.attune, RENDER.dungeons, RENDER.plan = renderAttune, renderDungeons, renderPlan
 function RG.RefreshUINow()
   if not frame or not frame:IsShown() then return end
@@ -4691,7 +4189,6 @@ function RG.RefreshUINow()
     local c = b.isOn() and T.gold or T.mute
     b.ic:SetVertexColor(c[1], c[2], c[3], 1)
   end
-  frame.scan:SetShown(state.tab == "gold")
   -- stack rows with their own heights (a row of chips or cards asks for room under it)
   local y = 0
   for i = 1, n do
@@ -4759,7 +4256,7 @@ function RG.RefreshUINow()
   elseif subs then state.lastSub[parentOf(state.tab)] = state.tab end
   local anchor
   local room = fw - PAD - 6 - tabsEnd
-  for _, f in ipairs({ frame.scan, frame.near, frame.onlyUp }) do
+  for _, f in ipairs({ frame.near, frame.onlyUp }) do
     if f and f:IsShown() then
       if f:GetWidth() + 10 <= room then room = room - f:GetWidth() - 10 else f:Hide() end
     end
@@ -4767,7 +4264,7 @@ function RG.RefreshUINow()
   if frame.search and frame.search:IsShown() then
     if room >= 120 then frame.search:SetWidth(math.min(210, room)) else frame.search:Hide() end
   end
-  for _, f in ipairs({ frame.scan, frame.search, frame.near, frame.onlyUp }) do
+  for _, f in ipairs({ frame.search, frame.near, frame.onlyUp }) do
     if f and f:IsShown() then
       f:ClearAllPoints()
       if anchor then f:SetPoint("RIGHT", anchor, "LEFT", -10, 0) else f:SetPoint("RIGHT", frame, "TOPRIGHT", -(PAD + 4), -(HEAD_TOP + TAB_H / 2)) end
@@ -4858,7 +4355,7 @@ local function relayout()
   end
   local navBottom = navTop + #sd.nav * NAV_H
   -- the satchel only where there's room for it under the sections
-  sd.satchel:SetShown(full and (fh - navBottom) >= (96 + NAV_H + 30))
+  sd.satchel:SetShown(full and (fh - navBottom) >= (78 + NAV_H + 30))
   sd.settings:SetSize(sw, NAV_H); sd.settings.text:SetShown(full)
   sd.settings.icon:ClearAllPoints(); if full then sd.settings.icon:SetPoint("LEFT", 20, 0) else sd.settings.icon:SetPoint("CENTER") end
   frame.contentLeft = sw + 2 + LGAP
@@ -4947,10 +4444,10 @@ local function buildSidebar()
   st:SetPoint("BOTTOMLEFT", 0, 0)
   st:SetScript("OnClick", function() state.tab = "settings"; scroll:SetVerticalScroll(0); saveTab(); RG.RefreshUINow() end)
   st:SetScript("OnEnter", function(self) if sideWidth() ~= SIDE_W then GameTooltip:SetOwner(self, "ANCHOR_RIGHT"); GameTooltip:SetText("Settings"); GameTooltip:Show() end end)
-  -- the satchel: hearth, gold, what your bags would sell for, then the other currencies you hold (updateHeader adds
+  -- the satchel: hearth and gold, then the other currencies you hold (updateHeader adds
   -- a line for each, and the satchel grows upwards by as many)
   local sat = CreateFrame("Frame", nil, sd); sd.satchel = sat
-  sat:SetPoint("BOTTOMLEFT", 0, NAV_H + 4); sat:SetPoint("BOTTOMRIGHT", -1, NAV_H + 4); sat:SetHeight(92)
+  sat:SetPoint("BOTTOMLEFT", 0, NAV_H + 4); sat:SetPoint("BOTTOMRIGHT", -1, NAV_H + 4); sat:SetHeight(74)
   local rule = sat:CreateTexture(nil, "ARTWORK"); rule:SetHeight(1); rule:SetPoint("TOPLEFT"); rule:SetPoint("TOPRIGHT"); rule:SetColorTexture(T.line[1], T.line[2], T.line[3], 1)
   local head = newFS(sat, FONT_HEAD, 10.5, T.gold); head:SetPoint("TOPLEFT", 20, -14); head:SetText("SATCHEL")
   -- a line: what it is on the left, how much on the right. The amount gives way to a long label, except on a
@@ -4963,7 +4460,7 @@ local function buildSidebar()
     v.label = l
     return v
   end
-  sd.hearth = satRow(1, "Hearth"); sd.gold = satRow(2, "Gold"); sd.sell = satRow(3, "Sellable")
+  sd.hearth = satRow(1, "Hearth"); sd.gold = satRow(2, "Gold")
   sd.satRow, sd.curRows = satRow, {}
   -- under the mouse: every currency with its picture and whole name (a long name is cut short on its line, and a short
   -- window leaves some out)
@@ -5187,14 +4684,7 @@ local function build()
   frame.search:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
   frame.search:Hide()
 
-  frame.scan = panelButton(frame, "Scan prices", 104, 26)
-  frame.scan:SetScript("OnClick", function() RG.ScanAH(true) end)
-  frame.scan:SetScript("OnEnter", function(self)
-    self:SetBackdropBorderColor(T.gold[1], T.gold[2], T.gold[3], 1)
-    GameTooltip:SetOwner(self, "ANCHOR_BOTTOM"); GameTooltip:SetText("Check every watched price (with the Auction House open).", 1, 1, 1, 1, true); GameTooltip:Show()
-  end)
-  frame.scan:SetScript("OnLeave", function(self) self:SetBackdropBorderColor(T.edge[1], T.edge[2], T.edge[3], 1); GameTooltip:Hide() end)
-  for _, f in ipairs({ frame.near, frame.onlyUp, frame.search, frame.scan }) do f:SetFrameLevel((frame:GetFrameLevel() or 1) + 3) end
+  for _, f in ipairs({ frame.near, frame.onlyUp, frame.search }) do f:SetFrameLevel((frame:GetFrameLevel() or 1) + 3) end
 
   -- the search for everything (UISearch.lua), in the top bar of every page
   if RG.AttachSearch then
@@ -5585,70 +5075,8 @@ ACTIONS.flights = function()
     { "Pin on the map", function() if wp then RG.PinWaypoint(wp) end end, nil, off = not wp },
   }
 end
--- Professions > Gold tips: the tip picked
-SHOWCASE.gold = function()
-  if state.goldFocus ~= "tip" then return RG.Pages and RG.Pages.ahShow() end
-  for _, t in ipairs(state.goldList or {}) do
-    if t.title == state.goldSel then
-      return { icon = GOLD_ICON[t.cat] or "Interface\\Icons\\INV_Misc_Coin_02", title = t.title, titleFont = "body",
-        sub = (t.cat == "Forever" and "New in WoW Forever" or t.cat) .. ((t.from <= 1 and t.to >= 60) and "" or ("  ·  levels " .. t.from .. "-" .. t.to)),
-        label = "The tip", lines = { { text = t.text } } }
-    end
-  end
-  return RG.Pages and RG.Pages.ahShow()
-end
-ACTIONS.gold = function() return state.goldFocus ~= "tip" and RG.Pages and RG.Pages.ahActions() or nil end
-
--- the profession the panel shows: the one you picked (a click in its list), else the first you're levelling
-local function profShown(known)
-  if state.profSel and known[state.profSel] and RG.PROFESSIONS[state.profSel] then return state.profSel end
-  for _, name in ipairs(PROF_ORDER) do
-    local k = known[name]
-    if k and RG.PROFESSIONS[name] and (k.max or 0) > 0 and (k.rank or 0) < 300 then return name end
-  end
-  for _, name in ipairs(PROF_ORDER) do if known[name] and RG.PROFESSIONS[name] then return name end end
-end
-SHOWCASE.prof = function()
-  local known = RG.Professions()
-  local sel = profShown(known)
-  if not sel then
-    return { icon = "Interface\\Icons\\INV_Misc_Note_01", title = "No profession yet", sub = "Learn one at a trainer and it shows up here, with what to make next and what you still need." }
-  end
-  local P, k = RG.PROFESSIONS[sel], known[sel]
-  local rank = k.rank or 0
-  local max = math.max(k.max or 0, rank, 1)
-  local spec = { icon = P.icon or 134400, title = sel, sub = (P.kind == "secondary" and "Secondary profession" or "Primary profession") .. "  ·  " .. rank .. " of " .. max,
-    bar = { rank, max, rank .. " / " .. max } }
-  local now = RG.ProfNow and RG.ProfNow(sel, rank)
-  local lines = {}
-  if now and now.done then lines[1] = { text = GREEN .. sel .. " is maxed.|r" }
-  elseif now and now.craft then
-    lines[1] = { text = "|cff3fd94a" .. now.craft .. "|r" .. GREY .. "  x" .. (now.left or 0) .. "|r", dot = "disc" }
-    local short = 0
-    for _, e in ipairs(now.mats or {}) do
-      if not e.via and (e.short or 0) > 0 then
-        short = short + 1
-        if #lines < 5 then lines[#lines + 1] = { text = e.name or ("item " .. tostring(e.id)), right = (e.have or 0) .. " / " .. (e.need or 0), dot = "ring", dotDim = true } end
-      end
-    end
-    if short == 0 then lines[#lines + 1] = { text = GREEN .. "You have every material.|r" } end
-  elseif now and now.st then
-    local st = now.st
-    local what = st.gather and ((sel == "Mining" and "Mine " or "Pick ") .. st.gather) or (st.skin and ("Skin " .. st.skin)) or (st.fish and ("Fish in " .. st.fish)) or "Keep going"
-    lines[1] = { text = what, right = "to " .. st.to, dot = "disc" }
-  end
-  if #lines > 0 then spec.label, spec.lines = (now and now.craft) and "Next to make" or "Now", lines end
-  local mine = {}
-  for _, name in ipairs(PROF_ORDER) do
-    local kk = known[name]
-    if kk and RG.PROFESSIONS[name] then
-      mine[#mine + 1] = { text = (name == sel and "|cfff5d173" or "|cffe8dcc2") .. name .. "|r", right = (kk.rank or 0) .. " / " .. math.max(kk.max or 0, kk.rank or 0),
-        dot = name == sel and "disc" or "ring", dotDim = name ~= sel, fn = function() state.profSel = name; RG.RefreshUINow() end, tip = "Show " .. name .. " here." }
-    end
-  end
-  if #mine > 1 then spec.label2, spec.lines2 = "Your professions", mine end
-  return spec
-end
+SHOWCASE.prof = function() return RG.ProfPage and RG.ProfPage.panel() or nil end
+ACTIONS.prof = function() return RG.ProfPage and RG.ProfPage.actions() or nil end
 
 -- (Settings has no panel: what a setting does is on the line under its name, and its actions are rows in the list)
 

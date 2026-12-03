@@ -27,7 +27,7 @@ C.hitCap = 9
 -- Armor: level each type can be worn from (1 cloth, 2 leather, 3 mail, 4 plate).
 C.classBit = 8
 C.model = "DW"
-C.weapons = { 2, 3, 4, 7, 13, 15, 16, 18 }
+C.weapons = { 0, 2, 3, 4, 7, 13, 15, 16, 18 }   -- (one-handed axes too: a WoW Forever rogue can learn them)
 C.armor = { [1] = 1, [2] = 1 }
 C.shield = false
 

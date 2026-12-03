@@ -278,7 +278,7 @@ local function onVendor()
   local more = #items > 3 and (GREY .. " and " .. (#items - 3) .. " more|r") or ""
   RG.Print(GOLD .. "Don't vendor these|r, they're worth more on the AH (about " .. RG.Money(total) .. " extra): " .. table.concat(names, ", ") .. more)
   if RG.Toast then
-    RG.Toast("Keep for the AH", #items .. " item" .. (#items > 1 and "s" or "") .. " in your bags (marked with a " .. COIN .. ") sell for about " .. RG.Money(total) .. " more on the Auction House.", "Interface\\Icons\\INV_Misc_Coin_01", "Show me", function() if RG.ShowTab then RG.ShowTab("ah") end end, 8)
+    RG.Toast("Keep for the AH", #items .. " item" .. (#items > 1 and "s" or "") .. " in your bags (marked with a " .. COIN .. ") sell for about " .. RG.Money(total) .. " more on the Auction House.", "Interface\\Icons\\INV_Misc_Coin_01", "List them", function() SlashCmdList.WAYPATH("profit") end, 8)
   end
 end
 
@@ -341,7 +341,7 @@ function RG.Reminders()
   if on() then
     local items, _, total = RG.ProfitList()
     if #items > 0 then
-      out[#out + 1] = { COIN .. " " .. GOLD .. #items .. " bag item" .. (#items > 1 and "s" or "") .. " to sell on the AH|r" .. GREY .. "  (+" .. RG.Money(total) .. ")|r", function() if RG.ShowTab then RG.ShowTab("ah") end end, 7 }
+      out[#out + 1] = { COIN .. " " .. GOLD .. #items .. " bag item" .. (#items > 1 and "s" or "") .. " to sell on the AH|r" .. GREY .. "  (+" .. RG.Money(total) .. ")|r", function() SlashCmdList.WAYPATH("profit") end, 7 }
     end
   end
   return out
@@ -353,7 +353,6 @@ end
 local base = SlashCmdList.WAYPATH
 SlashCmdList.WAYPATH = function(msg)
   local cmd, rest = (msg or ""):match("^%s*(%S+)%s*(.*)$")
-  if cmd and cmd:lower() == "gold" then if RG.ShowTab then RG.ShowTab("gold") end return end
   if not (cmd and cmd:lower() == "profit") then return base(msg) end
   local sub, arg = rest:match("^(%S+)%s*(.*)$")
   sub = sub and sub:lower()

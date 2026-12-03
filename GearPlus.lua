@@ -139,7 +139,8 @@ local function bestFor(gs)
         local _, link = RG.ItemInfo(g.id)
         if link then
           local sc = RG.Score(link)
-          if sc and (not top or sc > top) then top, topG = sc, g end
+          -- (not another class's piece: its tooltip says "Classes: Priest")
+          if sc and (not top or sc > top) and RG.ClassAllows(link) then top, topG = sc, g end
         else RG.RequestItem(g.id) end
       end
     end
@@ -159,6 +160,8 @@ function RG.PercentOfBest(link)
   local loc = link and RG.EquipLoc(link)
   local gs = loc and LOC_GUIDE[loc]
   if not gs or not RG.CanUse(link) then return nil end
+  RG.GetStats(link)   -- (reads the tooltip, which tells ClassAllows whose piece it is)
+  if not RG.ClassAllows(link) then return nil end
   -- an item you can't wear yet isn't compared with the best for your level
   local minLevel = select(5, RG.ItemInfo(link))
   if minLevel and minLevel > (UnitLevel("player") or 1) then return nil end
@@ -171,9 +174,14 @@ if TooltipDataProcessor and Enum and Enum.TooltipDataType then
     if not RG.db or (RG.CardsOnly and RG.CardsOnly()) or not RG.Opt("tooltip") or not RG.Opt("tooltipBest") or not tooltip.GetItem then return end
     local _, link = tooltip:GetItem()
     if not link then return end
+    local id = tonumber(link:match("item:(%d+)"))
+    -- one of wowsims/forever's best-in-slot pieces for your main spec (above your level too)
+    local m = RG.MainSpec and RG.MainSpec()
+    if id and m and RG.BisEntry and RG.BisEntry(id) then
+      tooltip:AddLine(GOLD .. "Best in slot for " .. (m.name or m.key) .. "|r" .. GREY .. "  (wowsims/forever's sets)|r", 1, 1, 1, true)
+    end
     local pct, g = RG.PercentOfBest(link)
     if not pct then return end
-    local id = tonumber(link:match("item:(%d+)"))
     local col = pct >= 100 and GREEN or (pct >= 85 and GOLD or GREY)
     local txt = pct >= 100 and "The best for your level" .. (pct > 101 and string.format(" (%d%% of the guide's pick)", math.floor(pct + 0.5)) or "")
       or string.format("%d%% of the best for your level", math.floor(pct + 0.5))

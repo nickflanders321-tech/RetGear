@@ -106,6 +106,44 @@ return {
     end,
   },
   {
+    name = "ah-full-scan-counts-every-listing",
+    about = "a full scan values an item from every listing, not the first ones the server sends: Thick Leather, 6,733 listed from 6s 49c, was 1g 71s when a greedy seller's stacks came first",
+    run = function(T)
+      local RG, G = T.RG, T.W.G
+      local THICK, RUNECLOTH = 4304, 14047
+      local CA = T.W.apis.C_AuctionHouse
+      rawset(G, "AuctionHouseFrame", { IsShown = function() return true end })
+      CA.ReplicateItems = function() end
+      CA.GetNumReplicateItems = function() return 0 end
+      RG.db.lastFullScan = nil
+      RG.db.prices[THICK], RG.db.prices[RUNECLOTH] = nil, nil
+      RG.ScanAH(true)
+      -- 25 stacks of 20 at 1g 71s read first (500 items: more than the old sample of 400, or 60 for an item nothing
+      -- watches), then 330 stacks of 20 from 6s 49c to about 7s 15c
+      local rows = {}
+      for _, id in ipairs({ THICK, RUNECLOTH }) do
+        for _ = 1, 25 do rows[#rows + 1] = { id, 20, 20 * 17100 } end
+        for j = 0, 329 do rows[#rows + 1] = { id, 20, 20 * (649 + (j % 67)) } end
+      end
+      CA.GetNumReplicateItems = function() return #rows end
+      CA.GetReplicateItemInfo = function(i)
+        local r = rows[i + 1]
+        return nil, nil, r[2], nil, nil, nil, nil, nil, nil, r[3], nil, nil, nil, nil, nil, nil, r[1]
+      end
+      CA.GetReplicateItemLink = function() return nil end
+      T.W.fire("REPLICATE_ITEM_LIST_UPDATE"); T.step(30)
+      for _, id in ipairs({ THICK, RUNECLOTH }) do
+        local rec = RG.db.prices[id]
+        T.eq(rec and rec.price, 649, id .. ": the cheapest is 6s 49c")
+        local tip = RG.__tipPrice(id)
+        T.ok(tip and tip >= 649 and tip <= 700, id .. ": its listings are worth about 6s 60c, not 1g 71s (" .. tostring(tip) .. ")")
+      end
+      -- the counts give what the list of every item gave
+      T.eq(RG.__histValue({ [10] = 1, [10000] = 20 }), 10000, "one stray 10c listing among twenty at 1g still isn't the market")
+      rawset(G, "AuctionHouseFrame", nil)
+    end,
+  },
+  {
     name = "ah-old-prices-let-go",
     about = "prices worked out before the fixes are let go once: records with a history go, the others keep their cheapest price",
     run = function(T)
