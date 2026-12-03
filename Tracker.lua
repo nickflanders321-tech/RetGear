@@ -409,7 +409,9 @@ local function noteTip(qn)
   if qn.n then about[#about + 1] = qn.n end
   return #about > 0 and ("\n\n" .. table.concat(about, "\n")) or ""
 end
-function RG.StepQuestLines(entry, i, myQuests)
+-- A route step's quests, one line each. every: every quest, by the game's rules alone (RG.QuestBlocked), never the
+-- Ordered Guide's waits; the main window's Zone Quests view asks so, whatever view the tracker is in.
+function RG.StepQuestLines(entry, i, myQuests, every)
   local key = entry and (entry.zone .. "|" .. entry.from)
   local ids = key and RG.STEP_QUESTS and RG.STEP_QUESTS[key] and RG.STEP_QUESTS[key][i]
   if not (ids and RG.QDATA) then return nil end
@@ -428,7 +430,7 @@ function RG.StepQuestLines(entry, i, myQuests)
       local why, never
       -- grey and not in your log: optional, so it's left out (a grey one you already have still shows)
       if not done and not q and RG.QuestIsGrey and RG.QuestIsGrey(d.l) and not (RG.GreyButNeeded and RG.GreyButNeeded(id, isDone)) then done = true end
-      if not done and not q then why, never = RG.QuestHeld(id, d, isDone) end
+      if not done and not q then why, never = (every and RG.QuestBlocked or RG.QuestHeld)(id, d, isDone) end
       if never then done = true end   -- the other branch, a later step, or not for you: nothing to do here
       -- a dungeon quest: the guide and zone quests leave them out (one in your log, finished, can still be handed in)
       if not done and not (q and q.complete) and RG.QuestHiddenFromRoute and RG.QuestHiddenFromRoute(id) then done = true end
@@ -439,7 +441,7 @@ function RG.StepQuestLines(entry, i, myQuests)
         if q and q.complete then
           l.act, l.npc = "turnin", d.e and d.e[4]
           l.wp = d.e and { d.e[1], d.e[2], d.e[3], d.e[4] ~= "" and d.e[4] or d.n }
-        elseif q and RG.QuestForLater and RG.QuestForLater(id, d.l) then
+        elseif q and not every and RG.QuestForLater and RG.QuestForLater(id, d.l) then
           -- (the Ordered Guide's own: in your log, and left until you're nearer its level)
           l.act, l.npc = "later", "at level " .. RG.QuestForLater(id, d.l)
         elseif q then

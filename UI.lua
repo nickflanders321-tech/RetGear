@@ -1696,7 +1696,8 @@ local function renderRoute()
           local srow = getRow(n)
           -- generated steps: a short title here, the quests one per row below
           local ql, qd, qt, place, levels
-          if RG.StepQuestLines then ql, qd, qt, place, levels = RG.StepQuestLines(r, i) end
+          -- (Zone Quests goes for every quest: the Ordered Guide's waits aren't its own, whatever the tracker follows)
+          if RG.StepQuestLines then ql, qd, qt, place, levels = RG.StepQuestLines(r, i, nil, state.routeView == "zone") end
           local shown = text
           if ql and place then shown = place .. (levels and (" (" .. levels .. ")") or "") .. GREY .. "  ·  " .. qd .. "/" .. qt .. " quests done|r" end
           if i == nextI and not isDone then shown = GOLD .. "Next:|r " .. shown end
