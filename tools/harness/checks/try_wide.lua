@@ -52,6 +52,27 @@ return {
     end,
   },
   {
+    name = "guide-rules-saved-choices",
+    about = "at login a character's own choices are put back; one that is the guide's own now (made while the rule was still being tried) is forgotten",
+    race = "Orc", class = "MAGE", level = 12,
+    run = function(T)
+      local RG = T.RG
+      -- as saved by a character who switched the set on when it was a trial, then set the gate to 2 and leave off
+      RG.db.try = { wide = true, sameMob = true, stay = 3, soloElite = 3, gate = 2, leave = false }
+      T.W.fire("PLAYER_LOGIN"); T.step(1)
+      T.eq(RG.TRY.gate, 2, "the gate is this character's 2")
+      T.ok(not RG.TRY.leave, "and leaving quests out is off")
+      T.ok(RG.GuideWide() and RG.TRY.stay == 3 and RG.TRY.soloElite == 3, "the rest is the guide's own")
+      local kept = {}
+      for k in pairs(RG.db.try or {}) do kept[#kept + 1] = k end
+      table.sort(kept)
+      T.eq(table.concat(kept, ","), "gate,leave", "only the two that differ from the guide's own stay saved")
+      RG.db.try = { wide = true, stay = 3 }
+      T.W.fire("PLAYER_LOGIN"); T.step(1)
+      T.eq(RG.db.try, nil, "with nothing that differs, nothing stays saved")
+    end,
+  },
+  {
     name = "guide-plans-the-zone",
     about = "the Ordered Guide's plan takes in its whole zone and the tracker lists its stops; /wp try wide off is the guide step by step, and /wp try default brings the rule back",
     race = "Orc", class = "MAGE", level = 12,

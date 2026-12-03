@@ -2138,8 +2138,14 @@ for _, e in ipairs({ "PLAYER_LOGIN", "QUEST_LOG_UPDATE", "QUEST_TURNED_IN", "QUE
 ev:SetScript("OnEvent", function(_, event, a1, a2, a3, a4)
   if event == "PLAYER_LOGIN" then
     if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then pcall(C_ChatInfo.RegisterAddonMessagePrefix, "WPOBJ") end
-    -- (the Ordered Guide's rules this character changed, /wp try: false is one switched off)
-    for k, v in pairs(RG.db and RG.db.try or {}) do RG.TRY[k] = v or nil end
+    -- (the Ordered Guide's rules this character changed, /wp try: false is one switched off. A choice that is the
+    -- guide's own now, made while the rule was still being tried, is forgotten: it isn't a change any more)
+    for k, v in pairs(RG.db and RG.db.try or {}) do
+      local def = RG.TRY_DEFAULT and RG.TRY_DEFAULT[k]
+      if def == nil then def = false end
+      if v == def then RG.db.try[k] = nil else RG.TRY[k] = v or nil end
+    end
+    if RG.db and RG.db.try and next(RG.db.try) == nil then RG.db.try = nil end
     -- after a reload or login: put the arrow back on what you were doing
     C_Timer.After(4, function() if RG.db then cache.dirty = true; RG.SyncObjective(RG.Objective(true)); if RG.RefreshTracker then RG.RefreshTracker() end end end)
     return
