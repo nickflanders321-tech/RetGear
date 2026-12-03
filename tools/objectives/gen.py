@@ -304,6 +304,30 @@ PLACES = {k: v for k, v in PLACES.items() if not k.startswith('_')}
 # Hand-checked requirements the data lacks (requires.json): quests handed in first, and a faction's standing by name
 REQUIRES = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'requires.json'), encoding='utf-8'))
 REQUIRES = {k: v for k, v in REQUIRES.items() if not k.startswith('_')}
+# (a quest seen to be repeatable that the data doesn't flag, Beads for Brerufa: the flag QuestieDB uses for them, so it
+# is one everywhere below; tools/routes/gen.py does the same)
+for _k, _v in REQUIRES.items():
+    _q = D['quests'].get(_k)
+    if not (_v.get('repeatable') and _q is not None): continue
+    if isinstance(_q, dict): _q['9'] = (_q.get('9') or 0) | 1
+    else: _q = list(_q) + [None] * max(0, 9 - len(_q)); _q[8] = (_q[8] or 0) | 1; D['quests'][_k] = _q
+# Drop rates seen in play (rates.json), for items no source has a rate for: read before every source. Each entry says
+# who saw it and when; "each" is how many one drop gives on average (Wormwing Pinfeathers: one or two)
+RATES = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'rates.json'), encoding='utf-8'))
+RATES = {int(k): v for k, v in RATES.items() if not k.startswith('_')}
+def seen_rate(item, npc):
+    r = RATES.get(int(item)) if item else None
+    if not r or (r.get('npcs') and int(npc) not in r['npcs']): return None
+    return float(r['chance'])
+# The capitals: a kill objective whose mobs are only there, for a quest given and handed in elsewhere, matched a
+# creature somewhere else entirely (Memory Mist's "Wisp" in Mount Hyjal took Darnassus's wisps)
+CAPITALS = {1453, 1454, 1455, 1456, 1457, 1458}   # Stormwind, Orgrimmar, Ironforge, Thunder Bluff, Darnassus, Undercity
+def giver_point(q, prefer_zone):
+    """Where a quest's first giver with a known spot stands, or None."""
+    for gi in (at(at(q, 2), 1) or []):
+        p = rep_points(spawns_of('npc', gi)[1] or {}, prefer_zone, 1)
+        if p: return p[0]
+    return None
 # Hand-checked quest items you make from another item that drops (made.json): Coagulated Rot from 7 Living Rot
 MADE = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'made.json'), encoding='utf-8'))
 MADE = {int(k): v for k, v in MADE.items() if not k.startswith('_')}
@@ -475,7 +499,8 @@ for qid, q in sorted(D['quests'].items(), key=lambda kv: int(kv[0])):
             if not sname: continue
             if skind == 'npc' and sname not in mobs:
                 mobs.append(sname); ids.append(int(sid))
-                ch = item and CHANCE.get((int(item), 'npc', int(sid)))
+                ch = item and seen_rate(item, sid)
+                if item and ch is None: ch = CHANCE.get((int(item), 'npc', int(sid)))
                 if item and ch is None: ch = DROP.get(sid, {}).get(int(item))
                 fdb = item and FDB_CHANCE.get(int(item), {}).get(('npc', int(sid)))
                 if item and ch is None: ch = fdb
@@ -486,7 +511,8 @@ for qid, q in sorted(D['quests'].items(), key=lambda kv: int(kv[0])):
             if si >= 4: continue
             for p in cluster_points(sp, zone, 2, 4 if si == 0 else 2): pts.append(p + (len(mobs) if skind == 'npc' else 0,))
         if pts or mobs:
-            objs.append((kind, label, mobs, pts[:8], ids, thing, chances if item and any(chances) else None, made)); npts += len(pts[:8])
+            each = item and (RATES.get(int(item)) or {}).get('each')
+            objs.append((kind, label, mobs, pts[:8], ids, thing, chances if item and any(chances) else None, made, each))
     for o in map(L, at(objectives, 1) or []):          # kill
         n, _ = spawns_of('npc', o[0]); add('kill', (o[1] if len(o) > 1 and o[1] else n) or '?', [('npc', o[0])])
     for o in map(L, at(objectives, 2) or []):          # use / interact with an object
@@ -502,12 +528,19 @@ for qid, q in sorted(D['quests'].items(), key=lambda kv: int(kv[0])):
         if mk:
             made = (loot, int(mk['n']), int(mk['use']), at(it, 1) or '?', at(D['items'].get(str(mk['use'])) or [], 1) or '?')
         npcs = list(at(it, 2) or [])
-        # the mobs that drop it most often first; the rarely-dropping ones only if nothing better is known
+        # the mobs that drop it most often first; the rarely-dropping ones only if nothing better is known. "Most often"
+        # counts how many of them there are, up to what the quest asks for (at least 5): one named mob that always drops
+        # it isn't a better place for 12 Raptor Heads than the Sunscale raptors at 80% all over (Ishamuhale, one spawn,
+        # six levels above the quest, was its first spot). For a single item it still comes first at a high enough rate.
         ch = {n: DROP.get(n, {}).get(loot) for n in npcs}
         known = [c for c in ch.values() if c]
         if known:
             best = max(known)
-            npcs = sorted([n for n in npcs if ch[n] and ch[n] >= best * 0.35], key=lambda n: -ch[n]) + [n for n in npcs if not ch[n]]
+            need = max(5, REQ.get(int(qid), {}).get(int(o[0])) or 1)
+            def many(n):
+                sp = spawns_of('npc', n)[1] or {}
+                return sum(len(v) for v in sp.values() if isinstance(v, (list, dict)))
+            npcs = sorted([n for n in npcs if ch[n] and ch[n] >= best * 0.35], key=lambda n: -ch[n] * min(need, many(n))) + [n for n in npcs if not ch[n]]
         # (and the ones in the quest's own zone before those elsewhere: Barbecued Buzzard Wings is the Badlands
         # buzzards', though Tanaris's rocs drop the wing a little more often)
         # (not for a quest filed under a dungeon: its own mobs are inside, with no spot outside. Red Silk Bandanas)
@@ -525,6 +558,31 @@ for qid, q in sorted(D['quests'].items(), key=lambda kv: int(kv[0])):
     for o in map(L, at(objectives, 5) or []):          # kill credit (several mobs count)
         ids = o[0] if isinstance(o[0], list) else []
         add('kill', (o[2] if len(o) > 2 and o[2] else '?'), [('npc', i) for i in ids])
+    # Spots that aren't this quest's, though its objectives' data names them. "own": the maps the quest is given and
+    # handed in on, the giver's first.
+    gp = giver_point(q, zone)
+    own = [m for m in ((gp[0] if gp else None), (end[0][0] if end else None)) if m]
+    # (1) another version's place: quests that exclude each other (x) and share an object, each version given in its own
+    # starting zone. The Great Outdoors' Basic Campfire has spots only beside the Dun Morogh and Elwynn givers, in every
+    # version, so an Orc was sent from Durotar to Dun Morogh. A spot beside another version's giver, on a map this one
+    # isn't given or handed in on, goes: the objective may be left with no place, as when no source has one.
+    sib = []
+    for x in (vals(excl) if excl else []):
+        xq = D['quests'].get(str(x))
+        p = xq and giver_point(xq, at(xq, 8) if isinstance(at(xq, 8), int) else 0)
+        if p: sib.append(p)
+    def theirs(p):
+        return p[0] not in own and any(s[0] == p[0] and abs(s[1] - p[1]) <= 3 and abs(s[2] - p[2]) <= 3 for s in sib)
+    for i, ob in enumerate(objs):
+        pts = [p for p in ob[3] if not (sib and theirs(p))]
+        # (2) a kill objective whose mobs are only in capitals, for a quest given and handed in outside every capital
+        # (Exploring the Horde is given in Orgrimmar and done in the other capitals: kept)
+        if ob[0] == 'kill' and own and pts and not any(m in CAPITALS for m in own) and all(p[0] in CAPITALS for p in pts): pts = []
+        # (3) the spots on the giver's map first, then the hand-in's: a mage of the Alliance was sent to Undercity for
+        # Investigate the Blue Recluse's items, the Horde version's spot, though Stormwind's was the second
+        pts.sort(key=lambda p: own.index(p[0]) if p[0] in own else len(own))
+        objs[i] = ob[:3] + (pts,) + ob[4:]
+        npts += len(pts)
     # places: an event or somewhere to reach, which the objectives above can't show (release the kitten at the moonwell,
     # scout the mine). In the order they're done: what to do first (QuestieDB's extraObjectives, only for a quest with
     # no other spot to show), then the place the quest's event ends (triggerEnd). A hand-checked place replaces them.
@@ -715,11 +773,14 @@ for qid, q in sorted(D['quests'].items(), key=lambda kv: int(kv[0])):
         for ob in objs:
             kind, label, mobs, pts, ids, thing, chances = ob[:7]
             made = ob[7] if len(ob) > 7 else None
+            each = ob[8] if len(ob) > 8 else None
             extra = ''
-            if ids or thing or chances or made:
+            if ids or thing or chances or made or each:
                 extra = ',{%s},%s' % (','.join(str(i) for i in ids), str(int(thing)) if thing else 'nil')
-                if chances or made: extra += (',{%s}' % ','.join('%g' % round(c, 1) for c in chances)) if chances else ',nil'
+                if chances or made or each: extra += (',{%s}' % ','.join('%g' % round(c, 1) for c in chances)) if chances else ',nil'
                 if made: extra += ',{%d,%d,%d,%s,%s}' % (made[0], made[1], made[2], lstr(made[3]), lstr(made[4]))
+                elif each: extra += ',nil'
+                if each: extra += ',%g' % float(each)
             os_.append('{%s,%s,{%s},{%s}%s}' % (lstr(kind[0]), lstr(label), ','.join(lstr(m) for m in mobs),
                        ','.join('{%d,%.1f,%.1f,%d}' % p for p in pts), extra))
         parts.append('o={' + ','.join(os_) + '}')
@@ -745,6 +806,7 @@ head = ['-- Waypath+ quest objectives: where to finish each quest and where its 
         '--     (kind e: an event or a place to reach, its label says what to do there; done in the order listed)',
         '--     (kind i, an 8th value: the item is made from another, {item looted, how many, item used to make it, their names}:',
         '--     the item ID and drop rates are the looted one\'s. tools/objectives/made.json)',
+        '--     (kind i, a 9th value: how many one drop gives on average, when it is more than one: tools/objectives/rates.json)',
         '--   si = {o/i, object or item that starts it, {mob names}, {{uiMapID, x, y, mob#}, ...}, 1 = always drops there / 0 = only sometimes,',
         '--         {mob NPC IDs}, item or object ID, {drop % per mob}} }',
         'local _, RG = ...', 'RG.QDATA = {']

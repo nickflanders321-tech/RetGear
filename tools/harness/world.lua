@@ -302,7 +302,7 @@ local function addToLog(id)
       else need = kind == "i" and 6 or 1 end
     end
     e.objs[#e.objs + 1] = { kind = kind, label = o[2] or "?", mobs = o[3] or {}, ids = o[5] or {}, spots = o[4] or {}, chances = o[7],
-      thing = o[6], need = need, have = 0, talk = f and f.talk or nil }
+      each = o[9], thing = o[6], need = need, have = 0, talk = f and f.talk or nil }
   end
   S.log[#S.log + 1] = e
   S.stats.accepted = S.stats.accepted + 1
@@ -382,10 +382,12 @@ local function progress(e, o, by, touched)
   end
 end
 -- How often (percent) an item objective's k-th mob drops it: the add-on's own rate; when it has none, M.drop, or
--- every time from a mob there's only one of (a named mob's quest item: Kor'ghan's, the Bloodtalon Matriarch's)
+-- every time from a mob there's only one of (a named mob's quest item: Kor'ghan's, the Bloodtalon Matriarch's). Times
+-- how many one drop gives (o.each, Objectives.lua's 9th value: Wormwing Pinfeathers come one or two at a time), so it's
+-- the items a kill gives on average, in hundredths: 150 is one and a half.
 local function dropRate(o, k)
   local pct = o.chances and tonumber(o.chances[k]) or 0
-  if pct > 0 then return math.min(100, pct) end
+  if pct > 0 then return math.min(100, pct) * (tonumber(o.each) or 1) end
   if not Wd.facts then return 50 end
   local _, rank, spawns = mobFacts(o.ids[k])
   if (spawns or 9) <= 2 or (rank or 0) >= 2 then return 100 end
@@ -570,9 +572,9 @@ function Wd.farm(o, need, qlevel)
   local name, npc = o[3] and o[3][1], o[5] and o[5][1]
   if not name then Wd.spend("gather", need * M.object); return need * M.object end
   local lvl, rank, spawns = mobFacts(npc, qlevel)
-  local pct = dropRate({ chances = o[7], ids = o[5] or {} }, 1)
+  local pct = dropRate({ chances = o[7], ids = o[5] or {}, each = o[9] }, 1)
   local touched, secs = {}, 0
-  for n = 1, math.min(MAX_KILLS, math.ceil(need * 100 / math.min(100, pct) - EPS)) do
+  for n = 1, math.min(MAX_KILLS, math.ceil(need * 100 / pct - EPS)) do
     local t = killSeconds(lvl, me.level, rank)
     if spawns and n > spawns then t = math.max(t, M.respawn / spawns) end
     secs = secs + t

@@ -47,6 +47,13 @@ if FIXES and os.path.exists(os.path.join(FIXES, 'corrections', 'quests.json')):
             if isinstance(_q, dict): _q[str(_i)] = _st[_f]
             else:
                 _q = list(_q) + [None] * max(0, _i - len(_q)); _q[_i - 1] = _st[_f]; D['quests'][_k] = _q
+# Repeatable quests the data doesn't flag (tools/objectives/requires.json "repeatable": Beads for Brerufa): flagged as
+# QuestieDB flags repeatables, so no step lists them (the same as tools/objectives/gen.py)
+for _k, _v in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'objectives', 'requires.json'), encoding='utf-8')).items():
+    _q = D['quests'].get(_k)
+    if _k.startswith('_') or not (isinstance(_v, dict) and _v.get('repeatable')) or _q is None: continue
+    if isinstance(_q, dict): _q['9'] = (_q.get('9') or 0) | 1
+    else: _q = list(_q) + [None] * max(0, 9 - len(_q)); _q[8] = (_q[8] or 0) | 1; D['quests'][_k] = _q
 # PvP quests aren't part of any route (tools/objectives/pvp.json, and every quest of a battleground zone: the same
 # rule as tools/objectives/gen.py, which marks them pvp=true)
 _pvp = set(json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'objectives', 'pvp.json'), encoding='utf-8'))['quests'])

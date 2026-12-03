@@ -1,0 +1,5 @@
+{
+  "_about": "Drop rates seen in play, for quest items none of the sources has a rate for (or a wrong one). gen.py reads them before every source (CHANCE: Polestar's item sources, the cMaNGOS loot tables, ForeverDB). Every entry says who saw it and when. The step card and the route bot's clock use them.",
+  "_format": {"<item ID>": {"name": "item name, to read the file by", "chance": "percent of kills that drop it", "each": "optional: how many one drop gives on average, when more than one", "npcs": "optional: only these NPC IDs (else every mob the data says drops it)", "src": ["who saw it, when, and what"]}},
+  "268997": {"name": "Wormwing Pinfeather", "chance": 100, "each": 1.5, "src": ["the user, in play, 2026-12-02: Highfeather Helper (92147, Mount Hyjal), one or two feathers from every Wormwing harpy (Harpy, Windwitch, Ambusher, Fledgling, Zarrat Wormwing): 14 of the 18 after 10 kills, with a screenshot of the step card"]}
+}
