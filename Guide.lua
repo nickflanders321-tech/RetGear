@@ -555,6 +555,98 @@ local function buildTasks(narrow)
       end
     end
   end
+  -- (RG.TRY.early = N, the Ordered Guide's: a quest it holds for later, more than its gate above you, is picked up at a
+  -- giver the plan goes to anyway when it opens within N levels; doing it still waits. Picking up costs nothing, and
+  -- coming back a level later for it was most of the bot's trips back: Minshina's Skull at Master Gadrin, at 5)
+  local early = mode == "guide" and RG.TRY and tonumber(RG.TRY.early)
+  if early and cur and zoneLike then
+    local lvl = UnitLevel and UnitLevel("player") or 1
+    local isDone = RG.QuestDone or function() return false end
+    local cells = {}
+    for _, t in ipairs(tasks) do
+      for _, u in ipairs(t.pts) do
+        local k = math.floor(u.x / 40) * 65536 + math.floor(u.y / 40)
+        local c = cells[k]; if not c then c = {}; cells[k] = c end
+        c[#c + 1] = u
+      end
+    end
+    local function nearPlan(p)
+      local cx, cy = math.floor(p.x / 40), math.floor(p.y / 40)
+      for dx = -1, 1 do
+        for dy = -1, 1 do
+          for _, u in ipairs(cells[(cx + dx) * 65536 + (cy + dy)] or {}) do if dist(p.x, p.y, u.x, u.y) <= 40 then return true end end
+        end
+      end
+    end
+    local have = {}
+    for _, t in ipairs(tasks) do if t.id then have[t.id] = true end end
+    for i = 1, #(RG.STEPS[r.zone .. "|" .. r.from] or {}) do
+      if i == cur or not RG.StepIsDone(r, i) then
+        for _, id in ipairs(RG.STEP_QUESTS[r.zone .. "|" .. r.from][i] or {}) do
+          local d = RG.QDATA and RG.QDATA[id]
+          local at = d and d.s and not have[id] and not logged(id, d.n) and not isDone(id) and RG.QuestForLater and RG.QuestForLater(id, d.l)
+          if at and at <= lvl + early and not RG.QuestBlocked(id, d, isDone) and not (RG.QuestLeftOut and RG.QuestLeftOut(id)) then
+            local swp = { d.s[1], d.s[2], d.s[3], d.s[4] ~= "" and d.s[4] or d.n }
+            local p = inZone(swp) and pt(swp)
+            if p and nearPlan(p) then
+              have[id] = true
+              tasks[#tasks + 1] = { act = "pickup", title = d.n, id = id, label = d.s[4], pts = { p }, level = d.l }
+            end
+          end
+        end
+      end
+    end
+  end
+  -- what a quest of the zone waits on that starts in another zone and ends in this one, not done on your way there: a
+  -- trip, as the zone's other quests out of it. The Atal'ai Exile (from Fel'zerul in Stonard to the exile in the
+  -- Hinterlands) comes before the Hinterlands' Return to Fel'Zerul; with the Swamp of Sorrows passed by, the step waited
+  -- on it for good. The guide's own rules still decide (a quest it leaves out, or for later, isn't one).
+  if tripIds and cur then
+    local isDone = RG.QuestDone or function() return false end
+    local have = {}
+    for _, t in ipairs(tasks) do if t.id then have[t.id] = true end end
+    for _, t in ipairs(off) do if t.id then have[t.id] = true end end
+    local ask = mode == "guide" and RG.QuestHeld or RG.QuestBlocked
+    for id, i in pairs(tripIds) do
+      local d = RG.QDATA and RG.QDATA[id]
+      if d and not isDone(id) and not logged(id, d.n) and not (i ~= cur and RG.StepIsDone(r, i)) then
+        local before = {}
+        for _, p in ipairs(d.pg or {}) do before[#before + 1] = p end
+        if d.ps and #d.ps == 1 then before[#before + 1] = d.ps[1] end
+        for _, p in ipairs(before) do
+          local pd = RG.QDATA[p]
+          if pd and not tripIds[p] and not have[p] and pd.s and pd.e and pd.e[1] and inZone(pd.e) and not inZone(pd.s)
+            and not pd.rep and not isDone(p) and not logged(p, pd.n) and (not RG.QuestForMe or RG.QuestForMe(pd))
+            and not (RG.QuestHiddenFromRoute and RG.QuestHiddenFromRoute(p)) and not ask(p, pd, isDone) then
+            have[p] = true
+            off[#off + 1] = { act = "pickup", title = pd.n, id = p, label = pd.s[4], wp = { pd.s[1], pd.s[2], pd.s[3], pd.s[4] ~= "" and pd.s[4] or pd.n }, level = pd.l, step = i }
+          end
+        end
+      end
+    end
+  end
+  -- what the giver you're talking to offers (RG.TalkOffers, Speed.lua): a quest of the route entry the plan has no
+  -- pick-up for gets one here, where you stand, whatever kept it out. Rootwork was in Marn Euhorn's quest window and on
+  -- no line of the card (the user's report, 2026-12-02; not seen again in the simulated world). The guide's own rules
+  -- still hold (RG.QuestHeld): a quest it leaves out or for later isn't offered back.
+  local talk = mode ~= "log" and mode ~= "prep" and RG.TalkOffers and RG.TalkOffers()
+  if talk and px then
+    local have = {}
+    for _, t in ipairs(tasks) do if t.id and t.act == "pickup" then have[t.id] = true end end
+    local rr = RG.CurrentRouteEntry and RG.CurrentRouteEntry()
+    local inRoute = {}
+    for _, ids in pairs(rr and RG.STEP_QUESTS and RG.STEP_QUESTS[rr.zone .. "|" .. rr.from] or {}) do for _, id in ipairs(ids) do inRoute[id] = true end end
+    local isDone = RG.QuestDone or function() return false end
+    for id in pairs(talk.ids) do
+      local d = RG.QDATA and RG.QDATA[id]
+      if d and inRoute[id] and not have[id] and not d.rep and not logged(id, d.n) and not isDone(id)
+        and not (RG.QuestHiddenFromRoute and RG.QuestHiddenFromRoute(id))
+        and not (mode == "guide" and RG.QuestHeld(id, d, isDone)) then
+        have[id] = true
+        tasks[#tasks + 1] = { act = "pickup", title = d.n, id = id, label = talk.npc, pts = { { x = px, y = py, wp = talk.wp } }, level = d.l }
+      end
+    end
+  end
   -- while you're there (the guide): a quest of this step or a later one of the zone whose giver stands where the plan
   -- already goes is picked up then, not on a trip back; one that waits on a quest handed in there comes right after
   -- that hand-in (Seeking Spiritual Aid, then Cleansed Water Returns to Felwood from Islen Waterseer in the Barrens)
@@ -2274,6 +2366,8 @@ SlashCmdList.WAYPATH = function(msg)
       { "leave", "leave", "quests that cost the route more time than they give are left out (Routes/NotWorth.lua), but for gear you'd use" },
       { "rare", "rare", "a quest for an item that drops under N% of the time isn't offered", true },
       { "late", "late", "every zone stays N levels past its range", true },
+      { "fit", "fit", "the guide goes to a zone at the levels its own quests suit, not its route window's" },
+      { "early", "early", "a quest held for later is picked up where the plan goes anyway when it opens within N levels", true },
     }
     local name, val = rest:lower():match("^(%S*)%s*(%S*)")
     local DEF = RG.TRY_DEFAULT or {}

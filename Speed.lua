@@ -1821,12 +1821,42 @@ do
     end
     return byGiver[name]
   end
+  -- What the giver you're talking to offers, for the plan (RG.TalkOffers): a quest of the route it has no pick-up for
+  -- gets one where you stand (Rootwork at Marn Euhorn was in his quest window and on no line of the card).
+  local talk
+  local function rememberOffers(npc, ids)
+    local map = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
+    local pos = map and C_Map.GetPlayerMapPosition and C_Map.GetPlayerMapPosition(map, "player")
+    local x, y
+    if pos and pos.GetXY then x, y = pos:GetXY() end
+    if not (x and y) or RG.IsSecret and (RG.IsSecret(x) or RG.IsSecret(y)) then return end
+    local now = GetTime and GetTime() or 0
+    -- (the same giver a moment ago: what they offered then still counts, a quest taken since is in your log)
+    if talk and talk.npc == npc and now - talk.t < 90 then for id in pairs(talk.ids) do ids[id] = true end end
+    talk = { npc = npc, ids = ids, t = now, wp = { map, x * 100, y * 100, npc } }
+    if RG.MarkObjectiveDirty then RG.MarkObjectiveDirty() end
+  end
+  -- { npc, ids = { [quest] = true }, wp } while you're still beside them (a minute and a half at most), else nil
+  function RG.TalkOffers()
+    if not talk or not GetTime or GetTime() - talk.t > 90 then return nil end
+    local c1, x1, y1 = RG.PlayerWorld()
+    local c2, x2, y2 = RG.WpWorld(talk.wp)
+    if not (c1 and c2 and c1 == c2) then return nil end
+    if (x1 - x2) ^ 2 + (y1 - y2) ^ 2 > 25 * 25 then return nil end
+    return talk
+  end
   local function noteOffers(ids, titles)
     if not (RG.db and RG.QDATA and UnitName) then return end
     local npc = RG.SafeCall(UnitName, "npc")
     if not npc or RG.SafeCall(UnitIsPlayer, "npc") then return end
     local list = giverQuests(npc)
     if not list then return end
+    do
+      local offered = {}
+      for id in pairs(ids) do offered[id] = true end
+      for _, id in ipairs(list) do local d = RG.QDATA[id]; if d.n and titles[d.n] then offered[id] = true end end
+      if next(offered) then rememberOffers(npc, offered) end
+    end
     local map = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
     local info = map and C_Map.GetMapInfo and C_Map.GetMapInfo(map)
     local parent = info and info.parentMapID
@@ -1887,6 +1917,9 @@ do
       for _, q in ipairs(C_GossipInfo.GetAvailableQuests() or {}) do learn(q.questID, q.title, q.questLevel) end
     elseif event == "QUEST_DETAIL" and GetQuestID then
       learn(GetQuestID(), GetTitleText and GetTitleText(), nil)
+      -- (a giver who opens straight on one quest's window offers that one)
+      local id, npc = GetQuestID(), RG.SafeCall(UnitName, "npc")
+      if id and id > 0 and npc and RG.QDATA and RG.QDATA[id] and not RG.SafeCall(UnitIsPlayer, "npc") then pcall(rememberOffers, npc, { [id] = true }) end
     end
   end)
 end
