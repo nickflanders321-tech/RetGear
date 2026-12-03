@@ -255,6 +255,7 @@ def lstr(s): return '"' + s.replace('\\', '\\\\').replace('"', '\\"') + '"'
 COVERED = {}
 WARNINGS = set()   # quests kept although their earlier quest is marked for other races (printed at the end)
 LEFT_OUT = []      # quests left out because what they need first can't be had on a questing route (printed at the end)
+MOVED = []         # quests moved up into an earlier step that kills the same mob (printed at the end)
 HORDE_LETTERS, ALLY_LETTERS = 'OURTS', 'HDNGA'
 def covered(letter, qid):
     """Is quest qid on this route before the leg being built? For a shared leg (X, F): on every race's route."""
@@ -287,6 +288,23 @@ def starter(q, zones):
         if best: return dict(src=best[1], point=best[2], item=at(it, 1) or '?', sure=best[0] >= SURE_DROP)
     return None
 
+def quest_mobs(q):
+    """The mobs a quest's objectives want, by NPC ID: the ones to kill (and the ones that count for a kill credit), and
+    for an item to collect the mobs that drop it (up to 8, as the objectives list them)."""
+    objs = at(q, 7)
+    out = set()
+    for o in (at(objs, 1) or []):
+        o = o if isinstance(o, list) else [o.get(str(i)) for i in range(1, 3)]
+        if o and o[0]: out.add(int(o[0]))
+    for o in (at(objs, 5) or []):
+        ids = (o if isinstance(o, list) else [o.get('1')])[0]
+        for i in (ids if isinstance(ids, list) else []): out.add(int(i))
+    for o in (at(objs, 3) or []):
+        o = o if isinstance(o, list) else [o.get(str(i)) for i in range(1, 3)]
+        it = o and o[0] and D['items'].get(str(o[0]))
+        for n in ((at(it, 2) or [])[:8] if it else []): out.add(int(n))
+    return frozenset(out)
+
 def make_quest(qid, q, letter, zones):
     """A quest record for a leg, or None when this race can't take it (other race or faction, a repeatable quest, or
     one that starts from an item or object nobody knows the place of). Zone and level are the caller's to check.
@@ -317,7 +335,7 @@ def make_quest(qid, q, letter, zones):
     ends = [i for i in (at(ends, 1) or []) if npc(i)[1]]
     return dict(id=int(qid), name=name, lvl=ql, req=rl or 1, giver=giver, pre=list(preG or []) + list(preS or []),
                 preG=list(preG or []), preS=list(preS or []), start=start,
-                maybe=bool(start and not start['sure']), ender=ends[0] if ends else None, cls=cls)
+                maybe=bool(start and not start['sure']), ender=ends[0] if ends else None, cls=cls, mobs=quest_mobs(q))
 
 def owner_lo(letter, z):
     """The lowest starting level of the legs on this race's route that take quests filed under zone z (None: no leg)."""
@@ -464,9 +482,29 @@ def build(letter, zone_name, lo, hi, zones, qmin=0):
             taken += qs
             qs = [q for q in walked.values() if ready(q) and hub_of(q)[0] == label]
         for i in range(0, len(taken), MAX_PER_STEP):
-            steps.append({'hub': label, 'point': point, 'q': taken[i:i + MAX_PER_STEP]})
+            steps.append({'hub': label, 'point': point, 'q': taken[i:i + MAX_PER_STEP], 'L': L})
         last_point = point
         L = max(L, min(hi, sorted(q['lvl'] for q in taken)[len(taken) // 2]))
+    # Same mob, same step: a quest that wants a mob which a quest of an earlier step already has you killing moves up
+    # into that step (kill ten of them for one giver, loot eight of their hides for another), when it can be taken by
+    # then: its earlier quests are in the steps before, and it's no further above the level the zone was walked at there
+    # than the step's own quests could be. The add-on then has you pick both up before you start on either, and one lot
+    # of kills does for both. (The step keeps its hub; the quest keeps its own giver, named in the step's "From".)
+    where = {}
+    for i, st in enumerate(steps):
+        for q in st['q']: where[q['id']] = i
+    for j in range(1, len(steps)):
+        for q in list(steps[j]['q']):
+            if not q['mobs']: continue
+            for i in range(j):
+                st = steps[i]
+                if (len(st['q']) < MAX_PER_STEP + 4 and q['req'] <= st['L'] + 1 and q['lvl'] <= st['L'] + 3
+                        and any(q['mobs'] & x['mobs'] for x in st['q'])
+                        and all(where.get(p, -1) < i for p in q['pre'] if p in walked)):
+                    steps[j]['q'].remove(q); st['q'].append(q); where[q['id']] = i
+                    MOVED.append('%s %s: %s (%d) joins step %d (%s), which kills the same mob' % (letter, zone_name, q['name'], q['id'], i + 1, st['hub']))
+                    break
+    steps = [st for st in steps if st['q']]
     # A class quest joins the step at the hub where its giver stands, or the nearest one (Paladins see a Paladin quest
     # there, nobody else does). A quest from an item that only sometimes drops joins the step where it's handed in
     # (the add-on shows it once you have it), or the one nearest its drop. Only steps at or after its level, if any.
@@ -674,7 +712,10 @@ def dungeon_entry(qid, areas, ally):
     name, starts, ql, rl, races, classes = at(q, 1), at(q, 2), at(q, 5), at(q, 4), int(at(q, 6) or 0), int(at(q, 10) or 0)
     areas = set(areas) | {a for a in SUBAREAS if SUBAREAS[a] in areas}
     giver, inside = None, None
-    for i in (at(starts, 1) or []):
+    # (your own side's giver first: Tabetha's Task and A Lesson in Literacy have one in each side's cities, and the
+    # Alliance list named the Undercity one)
+    other = 'H' if ally else 'A'
+    for i in sorted(at(starts, 1) or [], key=lambda i: (at(D['npcs'].get(str(i)) or [], 3) or 'AH') == other):
         gname, sp = npc(i)
         p = first_point(sp, [])
         if p: giver = (gname, p); break
@@ -716,5 +757,6 @@ emit_dungeons('RG.GEN_DUNGEONS_A', True)
 os.makedirs(OUT + 'Routes', exist_ok=True)
 open(OUT + 'Routes/Generated.lua', 'w', encoding='utf-8').write('\n'.join(lines) + '\n')
 for w in LEFT_OUT: print('left out: ' + w, file=sys.stderr)
+for w in MOVED: print('same mob: ' + w, file=sys.stderr)
 for w in sorted(WARNINGS): print('check the data: ' + w, file=sys.stderr)
 print('%d steps written' % total, file=sys.stderr)

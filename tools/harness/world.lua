@@ -3,11 +3,49 @@
 -- rules: you must stand at the quest giver to accept, near an objective to make progress, and at the finisher to
 -- hand in; required level, earlier quests in a chain, race and class, and a full quest log all stop an accept.
 --
--- Quests come from the add-on's own data (RG.QDATA, Objectives.lua). That data has no objective counts and no XP, so
--- those are made up (KILLS/ITEMS below and questXP): the levels the bot reaches are approximate.
+-- Quests come from the add-on's own data (RG.QDATA, Objectives.lua). That data has no objective counts and no XP. The
+-- bots get them from the facts cache (Wd.facts: facts.py, from Polestar's forever-db): each quest's XP, how many of
+-- each thing it asks for, each mob's level, rank and spawns. Without it (the hand-written checks, or no cache) they're
+-- made up (KILLS/ITEMS below and questXP), and the levels reached are approximate.
+--
+-- The clock (Wd.MODEL): how long a kill, a flight or a hand-in takes. A kill counts for every quest in the log that
+-- wants that mob, and a quest item drops at its rate (the expected number, not dice: every run comes out the same).
 local Wd = {}
+local Tr = require("travel")
+Wd.travel = Tr
 
-local KILLS, ITEMS, OBJECTS = 6, 4, 1   -- how many of each an objective asks for (the data doesn't say)
+local KILLS, ITEMS, OBJECTS = 6, 4, 1   -- how many of each an objective asks for, when the facts don't say
+local EPS = 1e-6
+local MAX_COUNT = 100   -- an objective that asks for more than this is the data's mistake (426 Gently Cursed Bones): not known
+local MAX_KILLS = 150   -- kills at one objective before it's called done (a 0.4% drop that only falls while you have the quest)
+
+-- How long things take and what a fight costs. Round numbers for someone who knows the game, not measurements: they're
+-- for comparing one route with another, and README.md ("The clock") says what they leave out.
+Wd.MODEL = {
+  -- getting around (travel.lua)
+  run = 7, mount = 11.2, mountLevel = 40,   -- yards per second on foot, and on the mount from level 40
+  path = 1.15,                               -- the ground is never a straight line
+  fly = 28, flyFixed = 25,                   -- a flight: yards per second as the crow flies; the flight master, taking off and landing
+  ride = 240,                                -- a zeppelin or a boat: waiting for it, and the crossing
+  far = 600,                                 -- somewhere no known way leads to (and any other zone, without the maps cache)
+  -- fighting
+  kill = 12, killPerLevel = 0.5,             -- seconds for a mob of your level, at level 0, and more per level of yours (17 at 10, 27 at 30, 42 at 60):
+                                             -- the fight, the loot, getting to the next one, food and drink in between
+  above = { 1.15, 1.35, 1.7, 2.2, 3, 4.5, 7, 10 },   -- times that for a mob 1, 2, ... levels above you (8 and more: the last)
+  below = 0.07, belowMin = 0.6,              -- a mob below you: this much quicker a level, down to this share
+  elite = 3.5,                               -- an elite takes this many times as long alone, and gives twice the XP
+  respawn = 300,                             -- seconds until a mob is back: killing more than the camp has spawns waits on this
+  tooHigh = 5,                               -- a mob this many levels above you isn't fought (the add-on calls its quest "Too hard"), nor
+  eliteUnder = 3,                            -- an elite unless you're this many levels above it: not alone
+  giveUp = 180,                              -- seconds lost finding that out, the first time the guide sends you to one
+  hopeless = 45,                             -- minutes at one objective, for less than a third of what grinding would give: not done
+  drop = 35,                                 -- percent, for a quest item whose drop rate isn't known (100 from a mob there's only one of)
+  -- everything else
+  object = 15,                               -- seconds for each thing to click or pick up, and getting to it
+  event = 45, escort = 240,                  -- an objective that's a place to be or something to see through; an escort
+  talk = 6,                                  -- taking a quest, handing one in, or an objective that's a word with someone
+}
+local M = Wd.MODEL
 local NEAR_NPC, NEAR_OBJ = 0.03, 0.06   -- how close (in map fractions) counts as "at" an NPC / an objective spot
 local MAX_LOG = 40   -- (WoW Forever's quest log holds 40)
 local ZONE_YARDS = { 3500, 2333 }       -- a zone's size, for distances (the real sizes aren't in the repo's data)
@@ -21,26 +59,76 @@ Wd.XPMAX = XPMAX
 
 local W, G, me, Q, RG
 local S = { log = {}, done = {}, killed = {}, xp = 0, map = nil, x = 0.5, y = 0.5, money = 0, dialog = nil, waypoint = nil,
-  stats = { accepted = 0, handedIn = 0, autoAccepted = 0, autoHandedIn = 0, kills = 0, questXP = 0, killXP = 0, seconds = 0 } }
+  stats = { accepted = 0, handedIn = 0, autoAccepted = 0, autoHandedIn = 0, kills = 0, questXP = 0, killXP = 0, seconds = 0,
+    time = {}, levelAt = {} } }
 Wd.state = S
 local zoneName = {}     -- uiMapID -> zone name
 
 local function fire(ev, ...) W.fire(ev, ...) end
+local camp   -- (the mobs of a camp, further down)
+
+-- The bots' clock: what the seconds went on (walk, travel, kill, gather, talk, other), for the report.
+function Wd.spend(kind, secs)
+  local t = S.stats.time
+  t[kind] = (t[kind] or 0) + secs
+end
 
 -- ---------------------------------------------------------------------------
 -- XP and levels
 -- ---------------------------------------------------------------------------
-local function questXP(q, plvl)
-  local base = math.max(40, 95 * (q or plvl) - 150)
+-- A quest's XP at hand-in: what the facts say it gives at its own level (else the median of that level's quests, else a
+-- made-up line), less when you've outgrown it: the game's own rule, full up to 5 levels over, then 80, 60, 40, 20, 10%.
+local function questXP(id, q, plvl)
+  local F = Wd.facts
+  local f = F and F.quests[id]
+  local base = f and f[1] or -1
+  if base < 0 then base = (F and q and F.xpByLevel[q]) or math.max(40, 95 * (q or plvl) - 150) end
   local diff = plvl - (q or plvl)
   if diff <= 5 then return base end
-  local f = ({ [6] = 0.8, [7] = 0.6, [8] = 0.4, [9] = 0.2 })[diff] or 0.1
-  return math.floor(base * f / 5 + 0.5) * 5
+  local share = ({ [6] = 0.8, [7] = 0.6, [8] = 0.4, [9] = 0.2 })[diff] or 0.1
+  return math.floor(base * share / 5 + 0.5) * 5
 end
-local function killXP(mlvl, plvl)
-  if mlvl < plvl - 5 then return 0 end
-  return math.max(0, math.floor((45 + 5 * mlvl) * (1 + 0.05 * (mlvl - plvl)) + 0.5))
+Wd.questXP = questXP
+-- A kill's XP (the original game's rule): your level's base, 5% more per level the mob is above you (up to 4), less
+-- per level below, nothing once it's grey. An elite gives twice.
+local function greyLevel(pl)
+  if pl <= 5 then return 0 end
+  if pl <= 39 then return pl - 5 - math.floor(pl / 10) end
+  return pl - 1 - math.floor(pl / 5)
 end
+local function zeroDiff(pl)
+  if pl <= 7 then return 5 elseif pl <= 9 then return 6 elseif pl <= 11 then return 7 elseif pl <= 15 then return 8
+  elseif pl <= 19 then return 9 elseif pl <= 29 then return 11 elseif pl <= 39 then return 12 elseif pl <= 44 then return 13
+  elseif pl <= 49 then return 14 elseif pl <= 54 then return 15 elseif pl <= 59 then return 16 end
+  return 17
+end
+local function killXP(mlvl, plvl, rank)
+  local base = 45 + 5 * plvl
+  local xp
+  if mlvl >= plvl then xp = base * (1 + 0.05 * math.min(mlvl - plvl, 4))
+  elseif mlvl > greyLevel(plvl) then xp = base * (1 - (plvl - mlvl) / zeroDiff(plvl))
+  else xp = 0 end
+  if rank == 1 or rank == 2 or rank == 3 then xp = xp * 2 end
+  return math.max(0, math.floor(xp + 0.5))
+end
+-- How long one kill takes (Wd.MODEL): longer for a mob above you, a little quicker below, much longer for an elite.
+local function killSeconds(mlvl, plvl, rank)
+  local d = math.floor(mlvl - plvl + 0.5)
+  local t = M.kill + M.killPerLevel * plvl
+  if d > 0 then t = t * (M.above[d] or M.above[#M.above])
+  elseif d < 0 then t = t * math.max(M.belowMin, 1 + M.below * d) end
+  if rank == 1 or rank == 2 or rank == 3 then t = t * M.elite end
+  return t
+end
+Wd.killSeconds = killSeconds
+-- a mob by its NPC ID: its level (the middle of its range), rank and number of spawns; the quest's level when the facts
+-- don't know it
+local function mobFacts(npc, qlevel)
+  local n = npc and Wd.facts and Wd.facts.npcs[npc]
+  if n and n[1] > 0 then return (n[1] + n[2]) / 2, n[3], n[4] > 0 and n[4] or nil end
+  return qlevel or me.level, 0, nil
+end
+Wd.mobFacts = mobFacts
 function Wd.giveXP(n, from)
   if me.level >= 60 then return end
   S.xp = S.xp + n
@@ -48,6 +136,10 @@ function Wd.giveXP(n, from)
   while me.level < 60 and S.xp >= XPMAX[me.level] do
     S.xp = S.xp - XPMAX[me.level]
     me.level = me.level + 1
+    -- (when each level was reached, and what its XP came from so far: how fast the route levels)
+    local spent = {}
+    for k, v in pairs(S.stats.time) do spent[k] = v end
+    S.stats.levelAt[me.level] = { t = S.stats.seconds, quest = S.stats.questXP, kill = S.stats.killXP, quests = S.stats.handedIn, kills = S.stats.kills, time = spent }
     W.context = "PLAYER_LEVEL_UP (" .. me.level .. ")"
     fire("PLAYER_LEVEL_UP", me.level, 10, 1, 0, 1, 1, 1, 1, 1)
   end
@@ -97,7 +189,22 @@ function Wd.setPos(m, x, y)
     W.context = "ZONE_CHANGED_NEW_AREA (" .. mapName(m) .. ")"
     fire("ZONE_CHANGED_NEW_AREA"); fire("ZONE_CHANGED")
   end
+  -- a flight master right here: the flight path is learned, and the add-on sees the taxi map as you would
+  if Wd.flightsOn then
+    local new = Tr.learnAt({ m, x * 100, y * 100 })
+    if new then
+      S.stats.flightPaths = (S.stats.flightPaths or 0) + #new
+      W.context = "TAXIMAP_OPENED (" .. new[1] .. ")"
+      fire("TAXIMAP_OPENED"); fire("TAXIMAP_CLOSED")
+    end
+  end
 end
+-- How long it takes to get to a waypoint { uiMapID, x 0-100, y 0-100 } from where the player stands, and how: "walk",
+-- "fly" (between flight paths learned), "ride" (a zeppelin or boat) or "far"; and the yards walked on the way.
+function Wd.tripTo(wp)
+  return Tr.seconds({ S.map, S.x * 100, S.y * 100 }, wp)
+end
+function Wd.speed() return Tr.speed() end
 local function near(spot, dist)
   -- spot = { uiMapID, x 0-100, y 0-100 }
   return spot and spot[1] == S.map and math.abs(spot[2] / 100 - S.x) <= dist and math.abs(spot[3] / 100 - S.y) <= dist
@@ -143,13 +250,59 @@ function Wd.canAccept(id)
   return true
 end
 
+-- How many of each thing a quest's objectives ask for (the facts), matched to the add-on's own objectives: a kill by
+-- one of its mobs, an item or an object by its ID; failing that by its place among the objectives of its kind, when
+-- both list as many. [objective's index] = { need, talk = someone to talk to (the add-on's data calls that a creature) }
+local function factsFor(id, d)
+  local out = {}
+  local f = Wd.facts and Wd.facts.quests[id]
+  if not f then return out end
+  local byKind = { k = {}, i = {}, o = {} }
+  for _, fo in ipairs(f[2]) do
+    local kind = fo[1] == "t" and "k" or fo[1]
+    if byKind[kind] then table.insert(byKind[kind], fo) end
+  end
+  local nth, ours = { k = 0, i = 0, o = 0 }, { k = 0, i = 0, o = 0 }
+  for _, o in ipairs(d.o or {}) do if ours[o[1]] then ours[o[1]] = ours[o[1]] + 1 end end
+  for j, o in ipairs(d.o or {}) do
+    local kind = o[1]
+    if byKind[kind] then
+      nth[kind] = nth[kind] + 1
+      local hit
+      for _, fo in ipairs(byKind[kind]) do
+        if kind == "k" then for _, npc in ipairs(o[5] or {}) do if npc == fo[2] then hit = fo end end
+        elseif fo[2] == o[6] then hit = fo end
+        if hit then break end
+      end
+      if not hit and #byKind[kind] == ours[kind] then hit = byKind[kind][nth[kind]] end
+      if hit then out[j] = { need = hit[3] > 0 and hit[3] <= MAX_COUNT and hit[3] or nil, talk = hit[1] == "t" } end
+    end
+  end
+  return out
+end
+
 local function addToLog(id)
   local d = Q[id]
   local e = { id = id, title = d.n, level = d.l or d.r or me.level, objs = {} }
-  for _, o in ipairs(d.o or {}) do
+  local facts = factsFor(id, d)
+  local note = RG and RG.QNOTE and RG.QNOTE[id]
+  e.escort = note and note.g and note.g:find("s", 1, true) and true or false
+  for j, o in ipairs(d.o or {}) do
     local kind = o[1]
-    local need = kind == "k" and KILLS or kind == "i" and ITEMS or OBJECTS
-    e.objs[#e.objs + 1] = { kind = kind, label = o[2] or "?", mobs = o[3] or {}, spots = o[4] or {}, need = need, have = 0 }
+    local f = facts[j]
+    local need = f and f.need
+    -- (an item made from another, o[8] = { item looted, how many, ... }: that many of the looted one for each)
+    if kind == "i" and o[8] then need = (need or 1) * (o[8][2] or 1) end
+    if not need then
+      if not Wd.facts then need = kind == "k" and KILLS or kind == "i" and ITEMS or OBJECTS
+      elseif kind == "k" then
+        -- (no count known: one, for someone there is only one of; else a camp's worth)
+        local _, rank, spawns = mobFacts(o[5] and o[5][1])
+        need = (f and f.talk or #(o[3] or {}) == 1 and ((spawns or 9) <= 1 or rank >= 2)) and 1 or 8
+      else need = kind == "i" and 6 or 1 end
+    end
+    e.objs[#e.objs + 1] = { kind = kind, label = o[2] or "?", mobs = o[3] or {}, ids = o[5] or {}, spots = o[4] or {}, chances = o[7],
+      thing = o[6], need = need, have = 0, talk = f and f.talk or nil }
   end
   S.log[#S.log + 1] = e
   S.stats.accepted = S.stats.accepted + 1
@@ -170,7 +323,7 @@ local function turnIn(id, choice)
   local e = entry(id)
   local d = Q[id]
   if Wd.hooks.turnIn then Wd.hooks.turnIn(id, choice, e) end
-  local xp = questXP(e and e.level or (d and d.l), me.level)
+  local xp = questXP(id, e and e.level or (d and d.l), me.level)
   local money = math.max(0, (d and d.l or 1) * 25)
   removeFromLog(id)
   S.done[id] = true
@@ -216,41 +369,218 @@ function Wd.accept(id, fromBag)
   return entry(id) ~= nil or S.done[id] == true, "the quest window didn't accept it"
 end
 
--- Work on a quest's objectives here: every objective with a spot near the player is done (kills give XP).
--- Returns how many objectives moved, and the seconds it took.
+-- An objective moves on by `by` (a whole kill or thing, or a drop's share of one item): the bags get the items, and
+-- `touched` notes it for the game's messages once the work is done.
+local function progress(e, o, by, touched)
+  local before = math.floor(o.have + EPS)
+  o.have = o.have + by
+  if o.need - o.have < EPS then o.have = o.need end
+  local after = math.floor(o.have + EPS)
+  if after > before then
+    if Wd.hooks.objective then Wd.hooks.objective(e, o, after - before) end
+    if not touched[o] then touched[o] = e; touched[#touched + 1] = o end
+  end
+end
+-- How often (percent) an item objective's k-th mob drops it: the add-on's own rate; when it has none, M.drop, or
+-- every time from a mob there's only one of (a named mob's quest item: Kor'ghan's, the Bloodtalon Matriarch's)
+local function dropRate(o, k)
+  local pct = o.chances and tonumber(o.chances[k]) or 0
+  if pct > 0 then return math.min(100, pct) end
+  if not Wd.facts then return 50 end
+  local _, rank, spawns = mobFacts(o.ids[k])
+  if (spawns or 9) <= 2 or (rank or 0) >= 2 then return 100 end
+  return M.drop
+end
+Wd.dropRate = dropRate
+-- One mob dies: its XP, and every quest in the log that wants it moves on, whichever one the player came for. A kill
+-- counts for each "kill these" that names it; an item it drops for a quest comes at its rate (the expected share, so a
+-- 40% drop is one item every two and a half kills).
+local function kill(name, lvl, rank, touched)
+  S.stats.kills = S.stats.kills + 1
+  S.killed[name] = (S.killed[name] or 0) + 1
+  Wd.giveXP(killXP(lvl, me.level, rank), "kill")
+  for _, e in ipairs(S.log) do
+    for _, o in ipairs(e.objs) do
+      if o.have < o.need and not o.talk and (o.kind == "k" or o.kind == "i") then
+        for k, m in ipairs(o.mobs) do
+          if m == name then
+            if o.kind == "k" then progress(e, o, 1, touched) else progress(e, o, dropRate(o, k) / 100, touched) end
+            break
+          end
+        end
+      end
+    end
+  end
+end
+-- The mobs to kill for objective o of log entry e, standing at a spot of its k-th mob: every mob of the objective that
+-- lives around here (one with a spot of its own close by, and the ones past the fourth, which have no spots of their
+-- own in the add-on's data but are the quest zone's too). { { name, lvl, rank, spawns, killed = 0 }, ..., spawns = the
+-- camp's }, or nil and why not: what a player alone wouldn't take on (Wd.MODEL: mobs far above them, elites that
+-- aren't well below them), or an objective that would take hours for a fraction of what grinding gives.
+local CAMP = 0.08   -- map fractions: the objective's other spots this close are the same camp
+function camp(e, o, k)
+  local here = {}
+  for _, sp in ipairs(o.spots) do
+    if sp[4] and sp[4] > 0 and sp[1] == S.map and math.abs(sp[2] / 100 - S.x) <= CAMP and math.abs(sp[3] / 100 - S.y) <= CAMP then here[sp[4]] = true end
+  end
+  here[k] = true
+  local pool, hard, need = { spawns = 0 }, nil, nil
+  for i, name in ipairs(o.mobs) do
+    if here[i] or i > 4 then
+      local lvl, rank, spawns = mobFacts(o.ids[i], e.level)
+      local elite = rank == 1 or rank == 2 or rank == 3
+      if Wd.facts and (lvl - me.level >= M.tooHigh or (elite and me.level - lvl < M.eliteUnder)) then
+        hard = hard or string.format("%s is level %.0f%s", name, lvl, elite and " elite" or "")
+        -- (the level it can be taken on at)
+        local at = elite and math.ceil(lvl + M.eliteUnder) or math.floor(lvl - M.tooHigh) + 1
+        if not need or at < need then need = at end
+      else
+        pool[#pool + 1] = { name = name, lvl = lvl, rank = rank, spawns = spawns or 8, killed = 0, k = i }
+        pool.spawns = pool.spawns + (spawns or 8)
+      end
+    end
+  end
+  if #pool == 0 then return nil, (hard or "nothing to fight") .. " (you're " .. me.level .. ")", need or 99 end
+  if Wd.facts and o.kind == "i" then
+    -- how long it would take, and what it would give, against grinding mobs of your own level for as long
+    local kills, secs, xp, total = 0, 0, 0, 0
+    for _, m in ipairs(pool) do total = total + m.spawns end
+    local rate = 0
+    for _, m in ipairs(pool) do rate = rate + dropRate(o, m.k) / 100 * m.spawns / total end
+    kills = math.min(MAX_KILLS, (o.need - o.have) / math.max(rate, 0.001))
+    for _, m in ipairs(pool) do
+      local share = kills * m.spawns / total
+      secs = secs + share * killSeconds(m.lvl, me.level, m.rank)
+      xp = xp + share * killXP(m.lvl, me.level, m.rank)
+    end
+    if kills > pool.spawns then secs = math.max(secs, pool.spawns * M.kill + (kills - pool.spawns) * M.respawn / pool.spawns) end
+    xp = xp + questXP(e.id, e.level, me.level) / math.max(1, #e.objs)
+    local grind = killXP(me.level, me.level, 0) / killSeconds(me.level, me.level, 0)
+    if secs > M.hopeless * 60 and xp / secs < grind / 3 then
+      return nil, string.format("%s would take about %d kills and %.0f minutes for %d XP (grinding gives that in %.0f)", o.label, kills, secs / 60, xp, xp / grind / 60), 99
+    end
+  end
+  return pool
+end
+
+-- the game's messages for the objectives that moved (each once, with where it stands now)
+local function announce(touched)
+  if #touched == 0 then return end
+  for _, o in ipairs(touched) do
+    local e = touched[o]
+    W.context = "UI_INFO_MESSAGE (" .. o.label .. ")"
+    fire("UI_INFO_MESSAGE", 0, string.format("%s: %d/%d", o.label, math.floor(o.have + EPS), o.need))
+    fire("QUEST_WATCH_UPDATE", logIndex(e.id))
+  end
+  fire("QUEST_LOG_UPDATE"); fire("UNIT_QUEST_LOG_CHANGED", "player")
+end
+
+-- Work on a quest's objectives here: every objective of it with a spot near the player is seen through. The mob that
+-- lives at that spot is killed until the objective is done (each kill also counting for the other quests in the log
+-- that want that mob); things to click or pick up are picked up. Returns how many objectives moved, and the seconds
+-- it took (Wd.MODEL: kills by the mob's level and rank, slower once there are more to kill than it has spawns).
 function Wd.work(id)
   local e = entry(id)
   if not e then return 0, 0 end
   local moved, secs = 0, 0
+  local touched = {}
+  local kinds = { kill = 0, gather = 0, talk = 0 }
+  local gaveUp, notBefore   -- (what the player wouldn't take on here, and the level they would at)
+  Wd.lastWork = {}   -- (what it came to, in words, for the bots' notes)
   for _, o in ipairs(e.objs) do
     if o.have < o.need then
-      local here = #o.spots == 0
-      for _, sp in ipairs(o.spots) do if near(sp, NEAR_OBJ) then here = true break end end
-      if here then
-        local mobs = #o.mobs > 0 and o.kind ~= "o"
-        local tries = o.kind == "i" and mobs and (o.need - o.have) * 2 or (o.need - o.have)
-        for _ = 1, tries do
-          if mobs then
-            S.stats.kills = S.stats.kills + 1
-            -- (kills by mob name, for what they drop: an objective with several mobs counts each kill for each of them)
-            for _, m in ipairs(o.mobs) do S.killed[m] = (S.killed[m] or 0) + 1 end
-            Wd.giveXP(killXP(e.level, me.level), "kill")
-            secs = secs + 25
-          else
-            secs = secs + 8
+      local here, mobAt = #o.spots == 0, nil
+      for _, sp in ipairs(o.spots) do if near(sp, NEAR_OBJ) then here, mobAt = true, sp[4] break end end
+      -- (one of its mobs lives here by another objective's spots, of this quest or another in the log: The Flawless
+      -- Flame's Magma Elementals drop its Heart of Flame where the data lists them for its Golem Oil, and the guide
+      -- sends you to the nearest place the mob is. The world used to call that a waypoint away from the objective)
+      if not here and not o.talk and (o.kind == "k" or o.kind == "i") then
+        for _, e2 in ipairs(S.log) do
+          for _, o2 in ipairs(e2.objs) do
+            if o2 ~= o and not here then
+              for _, sp in ipairs(o2.spots) do
+                local name = sp[4] and sp[4] > 0 and o2.mobs and o2.mobs[sp[4]]
+                if name and near(sp, NEAR_OBJ) then
+                  for k, m in ipairs(o.mobs or {}) do if m == name then here, mobAt = true, k break end end
+                  if here then break end
+                end
+              end
+            end
           end
         end
-        if Wd.hooks.objective then Wd.hooks.objective(e, o, o.need - o.have) end
-        o.have = o.need
-        moved = moved + 1
-        W.context = "UI_INFO_MESSAGE (" .. o.label .. ")"
-        fire("UI_INFO_MESSAGE", 0, string.format("%s: %d/%d", o.label, o.have, o.need))
-        fire("QUEST_WATCH_UPDATE", logIndex(id))
-        fire("QUEST_LOG_UPDATE"); fire("UNIT_QUEST_LOG_CHANGED", "player")
+      end
+      if here then
+        local k = mobAt and mobAt > 0 and o.mobs[mobAt] and mobAt or (mobAt == nil and #o.mobs > 0 and 1) or nil
+        if o.talk then
+          kinds.talk = kinds.talk + M.talk
+          progress(e, o, o.need - o.have, touched)
+        elseif k and o.kind ~= "o" and o.kind ~= "e" then
+          local pool, why, at = camp(e, o, k)
+          if not pool then
+            -- (nothing here a player alone would fight, or not worth the hours: left, and said)
+            gaveUp = gaveUp or why
+            if not notBefore or (at or 99) > notBefore then notBefore = at or 99 end
+          else
+            local n, spent, at = 0, 0, me.level
+            local names = {}
+            while o.have < o.need and n < MAX_KILLS do
+              n = n + 1
+              -- (the camp's mobs in turn, each as often as there are of it)
+              local m = pool[1]
+              for _, x in ipairs(pool) do if x.killed / x.spawns < m.killed / m.spawns then m = x end end
+              m.killed = m.killed + 1
+              local t = killSeconds(m.lvl, me.level, m.rank)
+              if n > pool.spawns then t = math.max(t, M.respawn / pool.spawns) end
+              kinds.kill = kinds.kill + t; spent = spent + t
+              kill(m.name, m.lvl, m.rank, touched)
+            end
+            if o.have < o.need then progress(e, o, o.need - o.have, touched) end   -- (MAX_KILLS in: call it done)
+            for _, x in ipairs(pool) do
+              if x.killed > 0 then names[#names + 1] = string.format("%d %s (level %.0f%s)", x.killed, x.name, x.lvl, (x.rank or 0) > 0 and " elite" or "") end
+            end
+            Wd.lastWork[#Wd.lastWork + 1] = string.format("%s, at %d%s, in %.1f min", table.concat(names, " + "), at,
+              n > pool.spawns and (", " .. pool.spawns .. " spawns") or "", spent / 60)
+          end
+        else
+          local n = math.ceil(o.need - o.have - EPS)
+          kinds.gather = kinds.gather + (o.kind == "e" and (e.escort and M.escort or M.event) or n * M.object)
+          progress(e, o, o.need - o.have, touched)
+        end
+        if not (gaveUp and o.have < o.need) then moved = moved + 1 end
       end
     end
   end
-  return moved, secs
+  announce(touched)
+  for kind, t in pairs(kinds) do if t > 0 then Wd.spend(kind, t); secs = secs + t end end
+  return moved, secs, gaveUp, notBefore
+end
+-- Abandon a quest (the quest log's Abandon button).
+function Wd.abandon(id)
+  if not entry(id) then return false end
+  removeFromLog(id)
+  fire("QUEST_REMOVED", id)
+  fire("QUEST_LOG_UPDATE"); fire("UNIT_QUEST_LOG_CHANGED", "player")
+  return true
+end
+
+-- Collect `need` of an item that isn't a quest in the log yet (a quest taken by handing its items in: Salve via
+-- Hunting), from the mobs of the add-on's own objective entry `o` ({kind, label, mobs, spots, mob IDs, item, drop %}):
+-- the kills it takes at the drop rate, each counting for the quests in the log as any kill does. Returns the seconds.
+function Wd.farm(o, need, qlevel)
+  local name, npc = o[3] and o[3][1], o[5] and o[5][1]
+  if not name then Wd.spend("gather", need * M.object); return need * M.object end
+  local lvl, rank, spawns = mobFacts(npc, qlevel)
+  local pct = dropRate({ chances = o[7], ids = o[5] or {} }, 1)
+  local touched, secs = {}, 0
+  for n = 1, math.min(MAX_KILLS, math.ceil(need * 100 / math.min(100, pct) - EPS)) do
+    local t = killSeconds(lvl, me.level, rank)
+    if spawns and n > spawns then t = math.max(t, M.respawn / spawns) end
+    secs = secs + t
+    kill(name, lvl, rank, touched)
+  end
+  announce(touched)
+  Wd.spend("kill", secs)
+  return secs
 end
 
 -- Buy what a quest asks you to bring (the card's "Buy 10 Zesty Clam Meat at the auction house", "Buy Soothing Spices
@@ -309,7 +639,18 @@ end
 function Wd.install(w)
   W, G, me = w, w.G, w.me
   S.map = me.map
+  Tr.install(Wd, M, me)
   local A = W.apis
+  -- the taxi map: the flight paths learned so far (travel.lua), by the game's names for them
+  local function taxiNodes()
+    local out = {}
+    for i, name in ipairs(Tr.knownNames()) do out[i] = { name = name, state = 1, nodeID = i } end
+    return out
+  end
+  if A.C_TaxiMap then A.C_TaxiMap.GetAllTaxiNodes = function() return taxiNodes() end end
+  G.NumTaxiNodes = function() return #Tr.knownNames() end
+  G.TaxiNodeName = function(i) return Tr.knownNames()[i] end
+  G.TaxiNodeGetType = function(i) return Tr.knownNames()[i] and "REACHABLE" or "NONE" end
   local QL = A.C_QuestLog
   local function info(i)
     local e = S.log[i]
@@ -323,8 +664,9 @@ function Wd.install(w)
     local out = {}
     for _, o in ipairs(e.objs) do
       local t = o.kind == "k" and (o.label .. " slain") or o.label
-      out[#out + 1] = { text = string.format("%s: %d/%d", t, o.have, o.need), type = o.kind == "k" and "monster" or o.kind == "i" and "item" or o.kind == "e" and "event" or "object",
-        finished = o.have >= o.need, numFulfilled = o.have, numRequired = o.need }
+      local have = math.floor(o.have + EPS)   -- (a drop's share of an item isn't an item yet)
+      out[#out + 1] = { text = string.format("%s: %d/%d", t, have, o.need), type = o.kind == "k" and "monster" or o.kind == "i" and "item" or o.kind == "e" and "event" or "object",
+        finished = o.have >= o.need, numFulfilled = have, numRequired = o.need }
     end
     return out
   end
@@ -373,7 +715,7 @@ function Wd.install(w)
     local e = S.log[i or 0]
     local o = e and e.objs[j]
     if not o then return nil end
-    return string.format("%s: %d/%d", o.label, o.have, o.need), o.kind == "k" and "monster" or o.kind == "i" and "item" or o.kind == "e" and "event" or "object", o.have >= o.need
+    return string.format("%s: %d/%d", o.label, math.floor(o.have + EPS), o.need), o.kind == "k" and "monster" or o.kind == "i" and "item" or o.kind == "e" and "event" or "object", o.have >= o.need
   end
   -- the quest window (talking to a giver or finisher)
   G.GetQuestID = function() return S.dialog and S.dialog.id or 0 end
@@ -445,6 +787,7 @@ function Wd.attach(rg)
   Q = RG.QDATA or {}
   for z, m in pairs(RG.ZONE_MAPS or {}) do zoneName[m] = z end
   for m, z in pairs({ [1454] = "Orgrimmar", [1456] = "Thunder Bluff", [1458] = "Undercity", [1453] = "Stormwind City", [1455] = "Ironforge", [1457] = "Darnassus" }) do zoneName[m] = z end
+  Tr.attach(RG.FLIGHTS)
 end
 function Wd.quest(id) return Q[id] end
 
@@ -460,7 +803,7 @@ function Wd.restore(t)
   S.done = {}
   for _, id in ipairs(t.done or {}) do S.done[id] = true end
   S.log = t.log or {}
-  for _, e in ipairs(S.log) do for _, o in ipairs(e.objs or {}) do o.mobs, o.spots = o.mobs or {}, o.spots or {} end end
+  for _, e in ipairs(S.log) do for _, o in ipairs(e.objs or {}) do o.mobs, o.spots, o.ids = o.mobs or {}, o.spots or {}, o.ids or {} end end
   S.xp, me.level, S.money = t.xp or 0, t.level or me.level, t.money or 0
   S.map, S.x, S.y = t.map or S.map, t.x or S.x, t.y or S.y
   if t.waypoint and t.waypoint.m then S.waypoint = G.UiMapPoint.CreateFromCoordinates(t.waypoint.m, t.waypoint.x, t.waypoint.y) end

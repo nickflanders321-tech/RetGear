@@ -24,12 +24,15 @@ local C = require("checks")
 local Look = require("look")
 
 local opts = { toc = "Waypath.toc", seconds = 15 }
-local FLAGS = { chat = true, verbose = true, login_only = true, play = true, checks = true, questie = true }
+local FLAGS = { chat = true, verbose = true, login_only = true, play = true, checks = true, questie = true, card = true, levels = true, wide = true, same_mob = true }
 -- --checks [--only NAME]: every hand-written check in checks/*.lua, each in a fresh game (checks.lua)
 --   [--jobs N]: how many run at once (default: one per processor)
 --   (--check-one FILE --name NAME --phase run|reload [--world FILE] [--save-world FILE]: one of them; the runner uses it)
 -- --play: instead of the drive, a bot plays the route in a simulated world (world.lua, play.lua)
 --   [--until-level 20] [--max-actions 4000]
+--   [--card]: it does what the step card says (the plan's order, as a player following the arrow), not the step's lines in their order
+--   [--levels]: also how long each level took and where its XP came from
+--   [--model "kill=40,run=6"]: other numbers for the world's clock (Wd.MODEL in world.lua)
 -- --play-zone "Mount Hyjal": instead, a bot does one zone in "Zone quests" mode, following the step card (zoneplay.lua)
 --   [--level 55] [--max-actions 800]
 -- --coverage FILE: note every line of the add-on that runs, and write which lines never did (slower: a line hook)
@@ -115,6 +118,18 @@ if opts.play then
   if mf then Wd.mapsData = mf() else io.stderr:write("(no maps cache: zones are 3500 yards and unconnected; sh tools/harness/maps.sh builds it)\n") end
   local sf = loadfile(HERE .. "/.cache/starters.lua")
   if sf then Wd.starters = sf() or {} else io.stderr:write("(no starters cache: quests that start from an item or object are found anywhere; sh tools/harness/starters.sh builds it)\n") end
+  -- the bots' clock: each quest's XP and counts, each mob's level (sh tools/harness/facts.sh builds it), and flight
+  -- paths learned on the way. Not for the hand-written checks: they keep the made-up counts their words are written for.
+  if not check then
+    local ff = loadfile(HERE .. "/.cache/facts.lua")
+    if ff then Wd.facts = ff() else io.stderr:write("(no facts cache: quest XP and how many kills a quest asks for are made up; sh tools/harness/facts.sh builds it)\n") end
+    Wd.flightsOn = true
+    -- --model "kill=40,run=6": other numbers for the clock
+    for k, v in tostring(opts.model or ""):gmatch("([%w_]+)=([%d%.]+)") do
+      if Wd.MODEL[k] == nil or type(Wd.MODEL[k]) ~= "number" then io.stderr:write("--model: the clock has no number called " .. k .. " (see Wd.MODEL in world.lua)\n") os.exit(2) end
+      Wd.MODEL[k] = tonumber(v)
+    end
+  end
   -- items: LibItemDB's tables from the data/itemdb branch (cached in tools/harness/.cache/itemdb)
   local cache = HERE .. "/.cache/itemdb"
   local ok, why = I.ensure(cache)
@@ -132,6 +147,27 @@ for _, f in ipairs(luaFiles) do
   if W.loadFile(ROOT, f, "Waypath", RG) then loaded = loaded + 1 end
 end
 if opts.play then Wd.attach(RG); if withItems then Inv.attach(RG) end end
+-- what's being tried in the guide (Guide.lua's RG.TRY), to measure it against the guide as it is:
+--   --wide: the ordered guide plans the whole zone of its route entry at once, as zone quests does
+--   --same-mob: an objective waits for a quest to pick up close by that wants the same mob
+--   --gate N: a quest more than N levels above you waits; --solo-elite N: an elite quest waits until you're N levels
+--   above it; --rare N: a quest for an item that drops under N% of the time isn't offered
+--   --stay N: the zone you're working on stays in the running N levels past its range while its quests are in your log;
+--   --late N: every zone does, N levels past its range
+--   --leave-out FILE: the quests in FILE (an id a line) are left out of the ordered guide, with what follows them
+if RG.TRY then
+  RG.TRY.wide, RG.TRY.sameMob = opts.wide == true, opts.same_mob == true
+  RG.TRY.gate, RG.TRY.soloElite, RG.TRY.rare = tonumber(opts.gate), tonumber(opts.solo_elite), tonumber(opts.rare)
+  RG.TRY.stay, RG.TRY.late = tonumber(opts.stay), tonumber(opts.late)
+  if opts.leave_out then
+    local f = assert(io.open(opts.leave_out), "no such file: " .. tostring(opts.leave_out))
+    local set, n = {}, 0
+    for line in f:lines() do local id = tonumber(line:match("^%s*(%d+)")); if id then set[id] = true; n = n + 1 end end
+    f:close()
+    RG.TRY.leave = set
+    io.stderr:write(n .. " quests left out of the ordered guide (" .. opts.leave_out .. ")\n")
+  end
+end
 -- a second login (a check's /reload): the world as the first one left it
 if opts.world then
   local chunk = loadfile(opts.world)
@@ -160,6 +196,8 @@ fire("ZONE_CHANGED_NEW_AREA")
 fire("PLAYER_MONEY")
 W.context = "the first seconds after login"
 W.advance(tonumber(opts.seconds) or 15)
+-- --goal fast|balanced|scenic: the setup answer that weighs travel against work in the smart zone order (Smart.lua)
+if opts.goal and RG.db then RG.db.goal = opts.goal end
 
 -- --dump-route FILE: the route this character gets, as JSON (tools/audit/compare_guides.py reads it), then stop
 if opts.dump_route then
@@ -228,8 +266,12 @@ elseif opts.play then
     for id in pairs(Wd.state.done) do done[#done + 1] = id end
     table.sort(done)
     local fh = assert(io.open(opts.play_dump, "wb"))
+    local levels = {}
+    for lv, a in pairs(Wd.state.stats.levelAt or {}) do levels[#levels + 1] = { level = lv, t = a.t, quest = a.quest, kill = a.kill, quests = a.quests, kills = a.kills, time = a.time } end
+    table.sort(levels, function(a, b) return a.level < b.level end)
     fh:write(W.json({ race = W.me.race, faction = W.me.faction, class = W.me.class, path = played.path,
-      classDone = played.classQuests, classSeen = played.classSeen, done = done }))
+      classDone = played.classQuests, classSeen = played.classSeen, done = done,
+      seconds = Wd.state.stats.seconds, time = Wd.state.stats.time, trips = played.trips, levels = levels, events = played.events }))
     fh:close()
   end
 elseif not opts.login_only then
@@ -315,8 +357,43 @@ if played then
     played.startLevel, played.endLevel, played.actions, st.seconds / 3600, nSteps))
   out:write(string.format("Quests: %d accepted (%d by the add-on's auto-accept), %d handed in (%d by its auto hand-in). %d kills.\n",
     st.accepted, st.autoAccepted, st.handedIn, st.autoHandedIn, st.kills))
-  out:write(string.format("XP: %d from quests, %d from kills (made-up numbers: see world.lua). Steps ticked by hand: %d hand-written, %d to get past a problem.\n",
-    st.questXP, st.killXP, played.ticked, played.tickedHand))
+  out:write(string.format("XP: %d from quests, %d from kills (%s). Steps ticked by hand: %d hand-written, %d to get past a problem.\n",
+    st.questXP, st.killXP, Wd.facts and "each quest's own XP and counts, each mob's level: facts.py" or "made-up numbers: no facts cache, see world.lua", played.ticked, played.tickedHand))
+  do
+    -- what the time went on (the world's clock: Wd.MODEL), and when each tenth level came
+    local t, known = st.time or {}, 0
+    for _, v in pairs(t) do known = known + v end
+    local function h(v) return string.format("%.1f h", (v or 0) / 3600) end
+    local tr = played.trips or {}
+    out:write(string.format("Time: %s. Walking %s, travel to other zones %s (%d flights, %d on foot, %d by zeppelin or boat%s), kills %s, gathering %s, talking %s%s, the rest %s.\n",
+      h(st.seconds), h(t.walk), h(t.travel), tr.fly or 0, tr.walk or 0, tr.ride or 0, (tr.far or 0) > 0 and (", " .. tr.far .. " with no way known") or "",
+      h(t.kill), h(t.gather), h(t.talk), ((t.grind or 0) > 0 and (", grinding " .. h(t.grind)) or "") .. ((t.wasted or 0) > 0 and (", finding things too hard " .. h(t.wasted)) or ""),
+      h(math.max(0, st.seconds - known))))
+    local marks = {}
+    for lv = 10, 60, 10 do
+      local a = st.levelAt and st.levelAt[lv]
+      if a then marks[#marks + 1] = string.format("%d in %.1f h", lv, a.t / 3600) end
+    end
+    if #marks > 0 then out:write("Levels: " .. table.concat(marks, ", ") .. ".\n") end
+    if opts.card then
+      out:write(string.format("By the step card: %d things done from the card, %d from the step's lines where the card had no stop for them.\n", played.cardActs or 0, played.lineActs or 0))
+    end
+    if opts.levels and st.levelAt then
+      out:write("\nLevel by level (minutes it took: walking, travel to other zones, kills; the share of its XP from quests; quests handed in; kills):\n")
+      local prev = { t = 0, quest = 0, kill = 0, quests = 0, kills = 0, time = {} }
+      for lv = played.startLevel + 1, played.endLevel do
+        local a = st.levelAt[lv]
+        if a then
+          local q, k = a.quest - prev.quest, a.kill - prev.kill
+          local function m(kind) return ((a.time[kind] or 0) - (prev.time[kind] or 0)) / 60 end
+          out:write(string.format("  %2d -> %2d  %6.1f min (walk %5.1f, travel %5.1f, kills %5.1f)  %3.0f%% quests  %3d quests  %4d kills  %4.1f min/quest\n", lv - 1, lv, (a.t - prev.t) / 60,
+            m("walk"), m("travel"), m("kill") + m("grind"), (q + k) > 0 and q / (q + k) * 100 or 0, a.quests - prev.quests, a.kills - prev.kills,
+            (a.quests - prev.quests) > 0 and (a.t - prev.t) / 60 / (a.quests - prev.quests) or 0))
+          prev = a
+        end
+      end
+    end
+  end
   out:write(string.format("Quests found on the way (they start from an item or object): %d.\n", played.found or 0))
   do
     local late, n = 0, #played.classQuests
@@ -397,8 +474,14 @@ if played then
     end
   end
   -- trips back to a quest giver for a quest it could have taken on the visit before (not counted as a failure yet)
-  local revisits, info = {}, {}
-  for _, p in ipairs(played.info) do if p.kind == "revisit" then revisits[#revisits + 1] = p else info[#info + 1] = p end end
+  local revisits, info, notNow = {}, {}, {}
+  for _, p in ipairs(played.info) do
+    if p.kind == "revisit" then revisits[#revisits + 1] = p elseif p.kind == "not-now" then notNow[#notNow + 1] = p else info[#info + 1] = p end
+  end
+  if #notNow > 0 then
+    out:write(string.format("\nNot for now (%d, not counted): the guide sent the bot to something a player alone wouldn't fight at that level, or that isn't worth the hours:\n", #notNow))
+    for _, p in ipairs(notNow) do out:write(string.format("    %s%s\n", p.text, p.count > 1 and (" (" .. p.count .. " times)") or "")) end
+  end
   if #revisits > 0 then
     out:write(string.format("\nTrips back (%d, not counted): the bot came back to a quest giver for a quest it could have taken on its visit before:\n", #revisits))
     for _, p in ipairs(revisits) do out:write(string.format("    %s\n        at level %d, %s\n", p.text, p.level, tostring(p.where))) end

@@ -110,6 +110,7 @@ A clean run means nothing the harness can reach throws a Lua error or writes to 
 lua5.1 tools/harness/run.lua --play                          # Undead Paladin, level 1 to 20 (a few seconds)
 lua5.1 tools/harness/run.lua --play --until-level 60 --race Human --class MAGE    # the whole route (~3 minutes)
 lua5.1 tools/harness/run.lua --play --verbose                # also: every quest it took, did and handed in
+lua5.1 tools/harness/run.lua --play --card --levels --until-level 60 --race Orc --class MAGE   # by the step card, with each level's time
 ```
 
 `--play` replaces the drive with a bot that levels a fresh character by doing only what Waypath+ says. It runs in a
@@ -139,7 +140,65 @@ It reports:
   `--verbose` and not counted.
 - **Levels ground:** where the route ran out of quests for the character's level.
 
+- **Not for now** (listed, not counted): what the guide sent the bot to that a player alone wouldn't fight at that
+  level (a mob 5 or more levels above them, an elite they aren't well above), or that would take hours for a fraction
+  of what grinding gives. The bot finds out when it gets there, drops the quest and leaves it until it has the level.
+- **Time**: how long it all took by the world's clock (below), and what the time went on: walking, travel to other
+  zones (flights, on foot, zeppelins and boats), kills, gathering, talking, grinding. `--levels` adds a line for each
+  level: its minutes, the share of its XP that came from quests, quests handed in, kills.
+
 `--until-level` (default 20) and `--max-actions` (default 4000) set when it stops.
+
+**By the step card (`--card`).** Without it the bot takes the step's quest lines in the order the tracker lists them.
+With it, it does what the step card says (`RG.Objective`: the plan's first stop), as a player following the arrow
+does, and falls back to the step's lines only where the card has no stop for them (said, and counted). It's the truer
+measure of the Ordered Guide: the plan's order, the "right beside you" grab and the storyline rule all take part.
+
+### The clock: how long things take, and what they give
+
+`sh tools/harness/facts.sh` builds `.cache/facts.lua` (`facts.py`) from Polestar's forever-db, the checkout
+`tools/watch/regenerate.sh` uses: each quest's XP, how many of each thing its objectives ask for, each mob's level,
+rank and number of spawns. With it the bots' world (`world.lua`) is no longer made up:
+
+- A quest gives its own XP (less when you've outgrown it, by the game's rule), and an objective asks for its own
+  count. A quest item drops at the rate the add-on's own data has for it (the expected number, not dice, so every run
+  comes out the same); with no rate known, 35%, or every time from a mob there's only one of.
+- **A kill counts for every quest in the log that wants that mob**, whichever one the bot came for: ten kills for
+  one quest are ten rolls for another's drop. So an order that has both quests in the log before the first kill is
+  measurably quicker than one that doesn't.
+- A camp is all of an objective's mobs that live around the spot, killed in turn. A kill takes 12 seconds plus half
+  a second per level of yours (the fight, the loot, getting to the next one, food and drink), more for a mob above
+  you, a little less below, 3.5 times as long for an elite. More kills than the camp has spawns wait on respawns.
+- Getting around (`travel.lua`): on foot at 7 yards a second (11.2 from level 40), by flight between flight
+  masters the bot has walked up to, by zeppelin or boat between continents (4 minutes for the wait and the crossing).
+  So what a trip costs depends on where the route has already been.
+
+The numbers are `Wd.MODEL` in `world.lua`: round figures for a player who knows the game, not measurements. They are
+for comparing one route with another; the total is about what an average player's /played is, and a real one also
+dies, sells, trains and waits for other players' kills. `--model "kill=15,run=6"` runs with other numbers.
+Without the cache, and in the hand-written checks (whose words are written for them), counts and XP are made up as
+before: 6 kills, 4 items, XP by a formula.
+
+### Trying a route idea (`RG.TRY`)
+
+An idea for the Ordered Guide goes in behind a switch in `RG.TRY` (Profile.lua): off in the game, on in a bot run by
+its flag, so the same character can be played to 60 with and without it and the hours compared. In the game
+`/wp try` lists them and `/wp try <name> [N]` switches one on for that character only (to see it; not a setting);
+`/wp try fast` switches on the quickest set measured so far, `/wp try off` everything off.
+
+| flag | `RG.TRY` | what it does |
+|---|---|---|
+| `--wide` | `wide` | the Ordered Guide plans the whole zone of its route entry at once, as Zone Quests does (the tracker lists the plan's stops) |
+| `--same-mob` | `sameMob` | an objective waits for a quest to pick up close by that wants the same mob |
+| `--stay N` | `stay` | the zone you're working on stays in the running N levels past its range while its quests are in your log |
+| `--late N` | `late` | every zone stays in the running N levels past its range |
+| `--gate N` | `gate` | a quest more than N levels above you waits |
+| `--solo-elite N` | `soloElite` | an elite quest waits until you're N levels above it |
+| `--rare N` | `rare` | a quest for an item that drops under N% of the time isn't offered |
+
+`--goal fast|balanced|scenic` sets the setup answer the smart zone order weighs travel by. A run is the same every
+time (no dice), so one run a character is enough, but one character isn't: a switch that saves an Orc five hours can
+cost a Human eight. Compare on several characters of both sides before believing a number.
 
 ### One zone in "Zone quests" mode (`--play-zone`)
 
@@ -214,11 +273,9 @@ Gear adds two guide problems:
 The report also gives the add-on's score for everything worn at levels 10, 20, ... (`--verbose` lists the
 gear worn at the end).
 
-What it can't judge: the world's objective counts (6 kills, 4 items) and its XP are made up, because the quest
-data has neither. So the levels the bot reaches are approximate. A problem that depends on the character's level
-(for example a quest gone grey) may not happen to a real player. Zone sizes are a guess, and zones aren't connected
-(travel between them takes a flat 5 minutes). There are no mob drops, dungeons or Auction House, and quest rewards
-are only the ones the gear lists know.
+What it can't judge: the clock is a model (above), so hours are for comparing routes, not a promise. Without the
+facts cache the counts and XP are made up, and without the maps cache zones are a guess and unconnected. There are
+no deaths, dungeons, other players or Auction House, and quest rewards are only the ones the gear lists know.
 
 Note: the bot follows the leveling route (`RG.CurrentRouteEntry`, `RG.NextStep`...), which in game is the
 "Leveling route (WIP)" setting, `routeGuide`. That setting is off by default, so its problems reach the players

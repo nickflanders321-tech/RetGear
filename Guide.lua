@@ -7,6 +7,7 @@ local R_NEAR = 70        -- yards: tasks this close to each other share one stop
 local CHAIN_GO = 400     -- yards: a stop of a quest chain you're in this close comes before quests on their own
 local CHAIN_RECENT = 1200   -- seconds: a quest whose earlier part you handed in this recently is a chain you're in
 local CHAIN_MAX = 24     -- tasks a quest chain's next quests may add to a plan (see buildTasks)
+local SAME_MOB_YD = 1500 -- yards: an objective waits for a quest to pick up that wants the same mob, when its giver is this close to the mob
 local chainNear, chainWps, inChain   -- (defined further down, used by buildTasks and the planner)
 local RUN = 7            -- yards per second on foot
 local ARROWTAG = "|TInterface\\Minimap\\MinimapArrow:12:12|t "
@@ -233,8 +234,46 @@ if CreateFrame then
   f:SetScript("OnEvent", function(_, _, qid) local d = qid and RG.QDATA and RG.QDATA[qid]; if d then recentTurnIns[qid] = d end end)
 end
 local objGroups   -- (see buildTasks)
+-- The ordered guide plans a whole zone at a time, as zone quests does: the zone of the route entry it's on. Every quest
+-- of the zone you can take is in the plan at once, so a camp is visited once for all the quests that want it and the
+-- trips out of the zone come together, after what's in it. (Step by step, a step's quests were planned alone: its
+-- hand-in across the sea was a trip of its own, and the next step sent you back to the camp you'd just left.)
+-- The zone an entry's plan covers: the entry's own, or for an area with no map of its own (the Valley of Trials) the
+-- zone its first step is in. nil: no such plan (no steps, a zone the maps don't know).
+-- (being measured with the bot: off unless the harness asks for it, run.lua --wide / --same-mob; RG.TRY, Profile.lua)
+function RG.GuideWide() return RG.TRY.wide == true end
+local function entryZone(r)
+  if not r then return nil end
+  if RG.ZONE_MAPS and RG.ZONE_MAPS[r.zone] then return r.zone end
+  for _, part in ipairs(RG.ZONE_PARTS and RG.ZONE_PARTS[r.zone] or {}) do if RG.ZONE_MAPS and RG.ZONE_MAPS[part] then return r.zone end end
+  if r._planZone == nil then
+    local wp = RG.StepWaypoint and RG.StepWaypoint(r, 1)
+    r._planZone = (wp and RG.MapZone and RG.MapZone(wp[1])) or false
+  end
+  return r._planZone or nil
+end
+RG.GuideEntryZone = entryZone
+-- The mobs a quest's objectives want (to kill, or for what they drop), by name: every objective's, or one objective's
+-- by its label. From the quest data, made once per quest. nil when it wants none.
+local mobsMemo = {}
+local function questMobs(id, label)
+  local key = label and (id .. "\0" .. label) or id
+  local m = mobsMemo[key]
+  if m ~= nil then return m or nil end
+  local d = RG.QDATA and RG.QDATA[id]
+  local set, any = {}, false
+  for _, o in ipairs(d and d.o or {}) do
+    -- (an item made from another, o[8]: the plan's task is named for the one you loot)
+    if (o[1] == "k" or o[1] == "i") and (not label or o[2] == label or (o[8] and o[8][4] == label)) then
+      for _, name in ipairs(o[3] or {}) do set[name] = true; any = true end
+    end
+  end
+  mobsMemo[key] = any and set or false
+  return any and set or nil
+end
 local ptCache, ptN = {}, 0   -- spot -> its point in world coordinates (a spot never moves); emptied now and then (the game's Lua can't drop entries whose value points back at the key)
-local function buildTasks()
+-- narrow: the ordered guide's plan for the step it's on alone (what its plan of the whole zone leaves over)
+local function buildTasks(narrow)
   local c, px, py = RG.PlayerWorld()
   if not c then return nil end
   local tasks, elsewhere = {}, 0
@@ -257,9 +296,16 @@ local function buildTasks()
   --   list: all of yours); your quest log: only your quests
   local mode = RG.RouteMode and RG.RouteMode() or "log"
   local zoneName = mode == "zone" and RG.FollowZone and RG.FollowZone() or nil
+  -- (the ordered guide, a zone at a time: planned like zone quests for the zone of its route entry)
+  local wide = false
+  if mode == "guide" and not narrow and RG.GuideWide() then
+    zoneName = entryZone(RG.CurrentRouteEntry and RG.CurrentRouteEntry())
+    wide = zoneName ~= nil
+  end
+  local zoneLike = mode == "zone" or wide
   local function inZone(wp) return not zoneName or (wp and RG.MapZone and RG.ZoneIs(RG.MapZone(wp[1]), zoneName)) end
   local routeIds
-  if mode == "guide" then
+  if mode == "guide" and not wide then
     local r0 = RG.CurrentRouteEntry and RG.CurrentRouteEntry()
     local sq = r0 and RG.STEP_QUESTS and RG.STEP_QUESTS[r0.zone .. "|" .. r0.from]
     if sq then
@@ -277,7 +323,7 @@ local function buildTasks()
   -- to Nami in Everlook, who gives Crate Expectations, which opens four more Hyjal quests). Their hand-ins and pick-ups
   -- outside the zone are trips, after what's in the zone (tripStops). Quest ID -> its step in the zone's route.
   local tripIds
-  if mode == "zone" and zoneName then
+  if zoneLike and zoneName then
     local r0 = RG.CurrentRouteEntry and RG.CurrentRouteEntry()
     local sq = r0 and r0.zone == zoneName and RG.STEP_QUESTS and RG.STEP_QUESTS[r0.zone .. "|" .. r0.from]
     if sq then
@@ -330,6 +376,9 @@ local function buildTasks()
     if routeIds and not (id and routeIds[id]) then return false end
     -- a dungeon quest: the guide and zone quests leave them out (one that's finished can still be handed in)
     if not (q and q.complete) and RG.DungeonQuestHidden and RG.DungeonQuestHidden(id, q and q.zone) then return false end
+    -- (being measured, RG.TRY: a quest in your log that's for later, well above you or an elite one alone, isn't
+    -- planned yet; nor one whose items hardly ever drop)
+    if mode ~= "log" and not (q and q.complete) and id and ((RG.QuestForLater and RG.QuestForLater(id, q and q.level)) or (RG.QuestRareDrop and RG.QuestRareDrop(id))) then return false end
     return true
   end
   local function pt(wp)
@@ -466,7 +515,7 @@ local function buildTasks()
   if cur then
     local nSteps = #(RG.STEPS[r.zone .. "|" .. r.from] or {})
     local picked = {}
-    for i = (mode == "zone" and 1 or cur), (mode == "zone" and nSteps or cur) do
+    for i = (zoneLike and 1 or cur), (zoneLike and nSteps or cur) do
       if i == cur or not RG.StepIsDone(r, i) then
         for _, l in ipairs(RG.StepQuestLines(r, i, quests) or {}) do
           -- (and a quest you hand in as you take it, its items in your bags: Salve via Hunting)
@@ -509,7 +558,7 @@ local function buildTasks()
   -- while you're there (the guide): a quest of this step or a later one of the zone whose giver stands where the plan
   -- already goes is picked up then, not on a trip back; one that waits on a quest handed in there comes right after
   -- that hand-in (Seeking Spiritual Aid, then Cleansed Water Returns to Felwood from Islen Waterseer in the Barrens)
-  if cur and mode == "guide" then
+  if cur and mode == "guide" and not wide then
     local key = r.zone .. "|" .. r.from
     local sq = RG.STEP_QUESTS and RG.STEP_QUESTS[key] or {}
     local turnins, have = {}, {}
@@ -655,7 +704,37 @@ local function buildTasks()
       end
     end
   end
-  return tasks, elsewhere, c, px, py, (prep or tripIds) and off or nil, tripIds ~= nil
+  -- Same mob, one trip: an objective isn't started while a quest still to pick up close by wants the same mob (kill
+  -- ten of them for one quest, loot eight of their hides for another). Picked up first, both are done with the same
+  -- kills. Only a pickup you can make now, whose giver isn't a long way from where the mob lives (SAME_MOB_YD); one
+  -- you skipped holds nothing up (planFromTasks).
+  if RG.QDATA and mode ~= "prep" and RG.TRY.sameMob then
+    local picks
+    for _, t in ipairs(tasks) do
+      if t.act == "pickup" and t.id and not t.deps and t.pts[1] then
+        local mobs = questMobs(t.id)
+        if mobs then picks = picks or {}; picks[#picks + 1] = t; t.mobs = mobs end
+      end
+    end
+    for _, t in ipairs(picks and tasks or {}) do
+      if t.act == "doing" and t.id and not t.chain and not t.deps then
+        local mine = questMobs(t.id, t.label)
+        for _, p in ipairs(mine and picks or {}) do
+          if p.id ~= t.id then
+            local shared = false
+            for name in pairs(mine) do if p.mobs[name] then shared = true break end end
+            if shared then
+              local g = p.pts[1]
+              for _, sp in ipairs(t.pts) do
+                if dist(g.x, g.y, sp.x, sp.y) <= SAME_MOB_YD then t.wait = t.wait or {}; t.wait[#t.wait + 1] = p break end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+  return tasks, elsewhere, c, px, py, (prep or tripIds) and off or nil, tripIds ~= nil, zoneName
 end
 
 -- Preobtaining a dungeon's quests: its steps on another continent come after the ones on yours, in the order of the
@@ -910,6 +989,8 @@ local function planFromTasks(tasks, px, py)
   local function ready(t)
     if t.done then return false end
     if t.deps then for _, d in ipairs(t.deps) do if not d.done then return false end end end
+    -- (a quest to pick up first, for the same mob: buildTasks. One you skipped doesn't hold this up)
+    if t.wait then for _, d in ipairs(t.wait) do if not d.done and not d._sk then return false end end end
     return true
   end
   -- The rule of thumb: from (cx, cy), the spot that's cheapest for what's done there (a spot where several tasks wait
@@ -1410,7 +1491,11 @@ local function buildObjective()
   -- your own goals come first
   local g = RG.db and RG.db.goals and RG.db.goals[1]
   -- planner
-  local tasks, elsewhere, c, px, py, off, trips = buildTasks()
+  local tasks, elsewhere, c, px, py, off, trips, planZone = buildTasks()
+  -- (the ordered guide: its plan of the whole zone has nothing to do now, so the step it's on, planned alone)
+  if tasks and #tasks == 0 and not (off and #off > 0) and RG.RouteMode and RG.RouteMode() == "guide" and RG.GuideWide() then
+    tasks, elsewhere, c, px, py, off, trips, planZone = buildTasks(true)
+  end
   if tasks then
     plan.stops, plan.total = planFromTasks(tasks, px, py)
     plan.elsewhere = elsewhere or 0
@@ -1419,7 +1504,7 @@ local function buildObjective()
     -- zone quests, away on a trip: what the trips have in the zone you're in comes first, before going back (Praise, picked
     -- up in Thousand Needles, then Lifted by Legacy at the same carving, not a flight to Mount Hyjal and back)
     local here = trips and RG.ZoneName and RG.ZoneName()
-    if here and RG.FollowZone and not RG.ZoneIs(here, RG.FollowZone()) and RG.MapZone then
+    if here and planZone and not RG.ZoneIs(here, planZone) and RG.MapZone then
       -- (and when all the zone has waiting is hand-ins, the other trips too, so you go back once: Thousand Needles, then
       -- Undercity and Redridge, then Mount Hyjal for Praise and Grain of Memory together. Something to do there, such as
       -- Crate Expectations' shipment that expires, takes you back first.)
@@ -2048,6 +2133,8 @@ for _, e in ipairs({ "PLAYER_LOGIN", "QUEST_LOG_UPDATE", "QUEST_TURNED_IN", "QUE
 ev:SetScript("OnEvent", function(_, event, a1, a2, a3, a4)
   if event == "PLAYER_LOGIN" then
     if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then pcall(C_ChatInfo.RegisterAddonMessagePrefix, "WPOBJ") end
+    -- (route ideas you switched on to try them, /wp try: nothing is on unless you did)
+    for k, v in pairs(RG.db and RG.db.try or {}) do RG.TRY[k] = v end
     -- after a reload or login: put the arrow back on what you were doing
     C_Timer.After(4, function() if RG.db then cache.dirty = true; RG.SyncObjective(RG.Objective(true)); if RG.RefreshTracker then RG.RefreshTracker() end end end)
     return
@@ -2161,6 +2248,54 @@ SlashCmdList.WAYPATH = function(msg)
     shared = nil
     RG.Print("Sharing your objective with your party: " .. (RG.db.shareObjective and "on" or "off"))
     if RG.db.shareObjective then announce(RG.Objective()) end
+    return
+  elseif cmd == "try" then
+    -- Route ideas still being measured with the bot (RG.TRY, Profile.lua): /wp try switches one on for this character,
+    -- to see it in the game before it's anyone's default. Not in the help: nothing here is a setting yet.
+    local TRYS = {
+      { "wide", "wide", "the Ordered Guide plans its whole zone at once, as Zone Quests does" },
+      { "samemob", "sameMob", "an objective waits for a quest to pick up close by that wants the same mob" },
+      { "gate", "gate", "a quest more than N levels above you waits", true },
+      { "elite", "soloElite", "an elite quest waits until you're N levels above it", true },
+      { "rare", "rare", "a quest for an item that drops under N% of the time isn't offered", true },
+      { "stay", "stay", "the zone you're working on stays N levels past its range while its quests are in your log", true },
+      { "late", "late", "every zone stays N levels past its range", true },
+    }
+    local name, val = rest:lower():match("^(%S*)%s*(%S*)")
+    RG.db.try = RG.db.try or {}
+    if name == "off" then
+      for _, t in ipairs(TRYS) do RG.db.try[t[2]], RG.TRY[t[2]] = nil, nil end
+      RG.TryChanged(); RG.Print("Route ideas: all off (the guide as released).")
+      return
+    end
+    if name == "fast" then
+      -- the set that measured quickest on the bot's eight characters (tools/sources/BACKLOG.md, "Ordered Guide,
+      -- shortest playtime to 60"). (Not spelled out as a command here: the harness's drive runs every one it reads
+      -- in the source, and it should go on driving the guide as released.)
+      for _, t in ipairs(TRYS) do RG.db.try[t[2]], RG.TRY[t[2]] = nil, nil end
+      for k, v in pairs({ wide = true, sameMob = true, stay = 3, gate = 4, soloElite = 3 }) do RG.db.try[k], RG.TRY[k] = v, v end
+      RG.TryChanged()
+      RG.Print("Route ideas: the quickest set measured is on " .. GREY .. "(whole zones, stay 3, gate 4, elite 3, same mob; try off undoes it)|r")
+      return
+    end
+    for _, t in ipairs(TRYS) do
+      if t[1] == name then
+        local v
+        if t[4] then v = tonumber(val)   -- (a number switches it on; anything else, off)
+        elseif val == "off" then v = nil
+        elseif val == "on" then v = true
+        else v = (not RG.TRY[t[2]]) or nil end
+        RG.db.try[t[2]], RG.TRY[t[2]] = v, v
+        RG.TryChanged()
+        RG.Print("Route idea " .. GOLD .. t[1] .. "|r: " .. (v == nil and "off" or (v == true and "on" or tostring(v))) .. GREY .. "  (" .. t[3] .. ")|r")
+        return
+      end
+    end
+    RG.Print(GOLD .. "Route ideas being tried|r " .. GREY .. "(this character only; /wp try off switches all off, \"fast\" in its place switches on the quickest set measured)|r")
+    for _, t in ipairs(TRYS) do
+      local v = RG.TRY[t[2]]
+      RG.Print("  /wp try " .. t[1] .. (t[4] and " N" or "") .. ": " .. (v == nil and (GREY .. "off|r") or (GREEN .. (v == true and "on" or tostring(v)) .. "|r")) .. GREY .. "  " .. t[3] .. "|r")
+    end
     return
   elseif cmd == "log" then
     local r = rest:lower()

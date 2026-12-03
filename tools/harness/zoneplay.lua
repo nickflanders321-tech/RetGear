@@ -16,7 +16,6 @@
 -- and at the end, what the zone has left: quests still in the log, and the zone's quests it never took, with why.
 local Z = {}
 
-local WALK = 7          -- yards per second (running, no mount)
 local LEAVE = 150       -- yards from a quest giver that count as having left it
 
 function Z.run(W, Wd, RG, opts, Inv, I)
@@ -38,11 +37,14 @@ function Z.run(W, Wd, RG, opts, Inv, I)
   local function note(s) R.log[#R.log + 1] = string.format("[%2d] %s", me.level, s) end
   local function qname(id) local d = RG.QDATA[id]; return tostring(d and d.n or "?") .. " (" .. tostring(id) .. ")" end
 
-  local function wait(secs)
+  local M = Wd.MODEL   -- (the clock: how long a hand-in, a kill, a flight takes)
+  local function wait(secs, kind)
     S.stats.seconds = S.stats.seconds + secs
+    if kind then Wd.spend(kind, secs) end
     local framed = math.min(secs, 60)
     W.step(framed, 1)
-    if secs > framed then W.advance(secs - framed) end
+    local rest = secs - framed   -- (ten minutes at a time: play.lua's wait says why)
+    while rest > 0 do local part = math.min(rest, 600); W.advance(part); rest = rest - part end
   end
   -- the card as the tracker has it now (worked out afresh: the bot doesn't wait for the guide's once-a-second beat)
   local function card()
@@ -69,12 +71,15 @@ function Z.run(W, Wd, RG, opts, Inv, I)
     note(string.format("  LEG %s %s %d %.1f %.1f -> %d %.1f %.1f | %s", travel and "travel" or "walk", yards and string.format("%d", yards) or "?",
       S.map, S.x * 100, S.y * 100, toMap, tx * 100, ty * 100, tostring(R.cur)))
   end
+  R.trips = { walk = 0, fly = 0, ride = 0, far = 0 }
   local function walk(wp)
     if not wp or not wp[1] then return end
     local tx, ty = wp[2] / 100, wp[3] / 100
+    local trip, how = Wd.tripTo(wp)
     if wp[1] ~= S.map then
       local d = Wd.yards(S.map, S.x, S.y, wp[1], tx, ty)
       leg(d, wp[1], true, tx, ty)
+      R.trips[how] = (R.trips[how] or 0) + 1
       R.travels = R.travels + 1
       if os.getenv("BOT_DEBUG") then
         for k, st in ipairs((RG.GuidePlan() or {}).stops or {}) do
@@ -88,19 +93,26 @@ function Z.run(W, Wd, RG, opts, Inv, I)
       if not d then R.travelOcean = (R.travelOcean or 0) + 1 end
       note("travels to " .. Wd.mapName(wp[1]) .. " (the card's spot is outside " .. tostring(Wd.mapName(S.map)) .. ")")
       Wd.setPos(wp[1], tx, ty)
-      wait(d and math.min(d / WALK, 600) or 600)
+      wait(trip, "travel")
       leave()
       return
     end
     local d = Wd.yards(S.map, S.x, S.y, wp[1], tx, ty) or 0
     if d > 5 then leg(d, wp[1], false, tx, ty); R.walked = R.walked + d end
-    local secs = d / WALK
+    if how ~= "walk" then
+      -- (a flight within the zone: Crossroads to Camp Taurajo)
+      Wd.setPos(wp[1], tx, ty)
+      wait(trip, "travel")
+      leave()
+      return
+    end
+    local secs = trip
     local n = math.max(1, math.min(30, math.floor(secs / 2)))
     local x0, y0 = S.x, S.y
     W.context = "walking"
     for k = 1, n do
       Wd.setPos(S.map, x0 + (tx - x0) * k / n, y0 + (ty - y0) * k / n)
-      wait(secs / n)
+      wait(secs / n, "walk")
     end
     leave()
   end
@@ -261,7 +273,7 @@ function Z.run(W, Wd, RG, opts, Inv, I)
           local d = RG.QDATA[it.id]
           atGiver(d and d.s and d.s[5], it.id, "pickup", where)
         else problem("pickup", "the card says pick up " .. qname(it.id) .. ", but the game says: " .. tostring(why), where) end
-        wait(3)
+        wait(M.talk, "talk")
       elseif it.act == "turnin" then
         local d = RG.QDATA[it.id]
         if not e and d and d.bi and RG.HasBringItems and RG.HasBringItems(d) then
@@ -278,7 +290,7 @@ function Z.run(W, Wd, RG, opts, Inv, I)
           problem("card", "the card heads with handing in " .. qname(it.id) .. ", which isn't in the quest log", where)
         elseif not complete(e) then
           local left = {}
-          for _, o in ipairs(e.objs) do if o.have < o.need then left[#left + 1] = o.label .. " " .. o.have .. "/" .. o.need end end
+          for _, o in ipairs(e.objs) do if o.have < o.need then left[#left + 1] = o.label .. " " .. math.floor(o.have) .. "/" .. o.need end end
           problem("card", "the card heads with handing in " .. qname(it.id) .. " while its objectives aren't done (" .. table.concat(left, ", ") .. ")", where)
         end
         walk(obj.wp)
@@ -288,7 +300,7 @@ function Z.run(W, Wd, RG, opts, Inv, I)
           local d = RG.QDATA[it.id]
           atGiver(d and d.e and d.e[5], it.id, "turnin", where)
         elseif e and complete(e) then problem("turnin", "the card says hand in " .. qname(it.id) .. ", but: " .. tostring(why), where) end
-        wait(3)
+        wait(M.talk, "talk")
       else
         -- an objective (or items to bring): work on it where the card says
         local farm = not e and RG.BringFarmable and RG.BringFarmable(RG.QDATA[it.id])
@@ -296,12 +308,13 @@ function Z.run(W, Wd, RG, opts, Inv, I)
           -- items to collect for a quest you take by handing them in (Salve via Hunting): the world gives them where
           -- they drop, as a player killing there would get them
           walk(obj.wp)
+          local secs = 0
           for _, f in ipairs(farm) do
             if Inv then Inv.add(f.item, f.need) end
-            S.stats.kills = S.stats.kills + f.need
+            secs = secs + Wd.farm(f.o, f.need, (RG.QDATA[it.id] or {}).l)
           end
           note("collects the items for " .. qname(it.id))
-          wait(60)
+          wait(math.max(secs, 5))
         elseif not e then
           problem("card", "the card heads with working on " .. qname(it.id) .. ", which isn't in the quest log", where)
           if obj.stop and RG.SkipStop then RG.SkipStop(obj.stop) end
@@ -318,8 +331,15 @@ function Z.run(W, Wd, RG, opts, Inv, I)
             end
             if moved > 0 then note("buys " .. tostring(it.label):gsub("^Buy ", "")) end
           end
-          if moved == 0 then moved, secs = Wd.work(it.id) end
-          if moved == 0 then
+          local gaveUp
+          if moved == 0 then moved, secs, gaveUp = Wd.work(it.id) end
+          if gaveUp then
+            -- (what a player alone wouldn't fight at this level, or see through: skipped, as they would)
+            note("gives up on " .. qname(it.id) .. ": " .. tostring(gaveUp))
+            R.gaveUps = (R.gaveUps or 0) + 1
+            if obj.stop and RG.SkipStop then RG.SkipStop(obj.stop) end
+          end
+          if moved == 0 and not gaveUp then
             local sp = Wd.objectiveSpot(it.id)
             if sp then
               problem("waypoint", "the card's spot for " .. qname(it.id) .. " (" .. tostring(it.label) .. ") isn't near the objective", where)
@@ -385,7 +405,7 @@ function Z.run(W, Wd, RG, opts, Inv, I)
   for _, e in ipairs(S.log) do
     if zoneIds[e.id] then
       local left = {}
-      for _, o in ipairs(e.objs) do if o.have < o.need then left[#left + 1] = o.label .. " " .. o.have .. "/" .. o.need end end
+      for _, o in ipairs(e.objs) do if o.have < o.need then left[#left + 1] = o.label .. " " .. math.floor(o.have) .. "/" .. o.need end end
       R.left.inLog[#R.left.inLog + 1] = qname(e.id) .. (complete(e) and ": done, not handed in" or (": " .. table.concat(left, ", ")))
     end
   end

@@ -9,12 +9,10 @@
 -- keeps coming back to without anything changing. Those are failures, like Lua errors.
 local P = {}
 
-local WALK = 7          -- yards per second (running, no mount)
-local OTHER_ZONE = 600  -- seconds to get to another continent (or anywhere, without the maps cache)
-
 function P.run(W, Wd, RG, opts, Inv, I)
   local S = Wd.state
   local me = W.me
+  local M = Wd.MODEL   -- (the clock: how long a hand-in, a kill, a flight takes)
   local untilLevel = tonumber(opts.until_level) or 20
   local maxActions = tonumber(opts.max_actions) or 4000
   local R = { actions = 0, problems = {}, ticked = 0, tickedHand = 0, ground = {}, startLevel = me.level, steps = {}, log = {} }
@@ -29,11 +27,16 @@ function P.run(W, Wd, RG, opts, Inv, I)
   local function note(s) R.log[#R.log + 1] = string.format("[%2d] %s", me.level, s) end
 
   -- time passes: timers and per-frame updates (coarse while walking: one frame a second, at most a minute of them)
-  local function wait(secs)
+  -- kind: what it went on ("walk", "travel", "talk", "grind"; the world notes its own kills and gathering)
+  local function wait(secs, kind)
     S.stats.seconds = S.stats.seconds + secs
+    if kind then Wd.spend(kind, secs) end
     local framed = math.min(secs, 60)
     W.step(framed, 1)
-    if secs > framed then W.advance(secs - framed) end
+    -- (the rest ten minutes at a time: hours of kills in one go ran into W.advance's guard against a runaway timer,
+    -- and FIFTY! YEP!'s 146 kills were reported as a Lua error)
+    local rest = secs - framed
+    while rest > 0 do local part = math.min(rest, 600); W.advance(part); rest = rest - part end
   end
   -- the zones the bot goes through, in order, with the levels it was there ({ zone, from, to, why }): how much it mixes
   -- zones, and what the guide sent it there for (R.why: the route entry, step and the one thing it was doing)
@@ -82,30 +85,33 @@ function P.run(W, Wd, RG, opts, Inv, I)
       if not v.left and (wp[1] ~= v.map or (Wd.yards(v.map, v.x, v.y, wp[1], wp[2] / 100, wp[3] / 100) or 0) > 150) then v.left = true end
     end
   end
-  -- walk to a waypoint { uiMapID, x 0-100, y 0-100 }
+  -- go to a waypoint { uiMapID, x 0-100, y 0-100 }: on foot (or the mount), by the flight paths learned so far, by
+  -- zeppelin or boat (travel.lua works out which, and how long it takes)
+  R.trips = { walk = 0, fly = 0, ride = 0, far = 0 }
   local function walk(wp)
     if not wp or not wp[1] then return end
     leaveGivers(wp)
     local tx, ty = wp[2] / 100, wp[3] / 100
-    if wp[1] ~= S.map then
+    local secs, how = Wd.tripTo(wp)
+    if wp[1] ~= S.map or how ~= "walk" then
+      -- to another zone, or a flight within this one: there in one go
       notePlace()
-      -- to another zone: the real distance on one continent (flights cap it at 10 minutes), a boat or zeppelin otherwise
-      local d = Wd.yards(S.map, S.x, S.y, wp[1], tx, ty)
       W.context = "travelling to " .. Wd.mapName(wp[1])
+      if wp[1] ~= S.map then
+        R.trips[how] = (R.trips[how] or 0) + 1
+        if opts.verbose then note(string.format("  TRIP %s %.0fs %s -> %s | %s", how, secs, Wd.mapName(S.map), Wd.mapName(wp[1]), tostring(R.why))) end
+      end
       Wd.setPos(wp[1], tx, ty)
       notePlace()
-      wait(d and math.min(d / WALK, 600) or OTHER_ZONE)
-      R.travel = (R.travel or 0) + (d and math.min(d / WALK, 600) or OTHER_ZONE)
+      wait(secs, "travel")
       return
     end
-    local d = Wd.yards(S.map, S.x, S.y, wp[1], tx, ty) or 0
-    local secs = d / WALK
     local n = math.max(1, math.min(30, math.floor(secs / 2)))
     local x0, y0 = S.x, S.y
     W.context = "walking"
     for k = 1, n do
       Wd.setPos(S.map, x0 + (tx - x0) * k / n, y0 + (ty - y0) * k / n)
-      wait(secs / n)
+      wait(secs / n, "walk")
     end
   end
 
@@ -138,11 +144,11 @@ function P.run(W, Wd, RG, opts, Inv, I)
     R.ground[#R.ground + 1] = { level = from, why = why }
     W.context = "grinding"
     local guard = 0
-    while me.level == from and me.level < 60 and guard < 400 do
+    while me.level == from and me.level < 60 and guard < 4000 do
       guard = guard + 1
       S.stats.kills = S.stats.kills + 1
       Wd.giveXP(Wd.killXP(me.level, me.level), "kill")
-      if guard % 10 == 0 then wait(250) end
+      if guard % 10 == 0 then wait(10 * Wd.killSeconds(me.level, me.level, 0), "grind") end
     end
   end
 
@@ -365,6 +371,27 @@ function P.run(W, Wd, RG, opts, Inv, I)
     end
   end
 
+  -- --card: the step card as the tracker has it now (RG.Objective: the plan's first stop), worked out afresh: the bot
+  -- doesn't wait for the guide's once-a-second beat. It's what a player following the arrow does, where the bot
+  -- without --card takes the step's quest lines in their listed order.
+  local function card()
+    if RG.ForgetQuestSpots then RG.ForgetQuestSpots() end
+    if RG.ForgetNextStep then RG.ForgetNextStep() end
+    RG.lastGuideError = nil
+    local obj = RG.Objective(true)
+    if RG.lastGuideError then problem("plan-error", "the plan failed: " .. tostring(RG.lastGuideError), "level " .. me.level) end
+    return obj
+  end
+  local function complete(e) for _, o in ipairs(e.objs) do if o.have < o.need then return false end end return true end
+  local function qname(id) local d = RG.QDATA[id]; return tostring(d and d.n or "?") .. " (" .. tostring(id) .. ")" end
+  R.cardActs, R.lineActs = 0, 0
+  R.notBefore, R.gaveUps = {}, 0   -- what the bot wouldn't fight or see through (a player's judgement: world.lua's camp), and the level it would at
+  -- everything done, in order, for --play-dump: { seconds so far, level, XP so far, route entry, step, what, quest, map }
+  R.events = {}
+  local function event(key, i, act, id)
+    R.events[#R.events + 1] = { math.floor(S.stats.seconds), me.level, S.stats.questXP + S.stats.killXP, key or "", i or 0, act or "", id or 0, S.map or 0 }
+  end
+
   local lastSig, same = nil, 0
   while me.level < untilLevel and R.actions < maxActions do
     -- the tracker's class quests come first when it says "pick up now"
@@ -386,29 +413,82 @@ function P.run(W, Wd, RG, opts, Inv, I)
     local r = RG.CurrentRouteEntry and RG.CurrentRouteEntry()
     if not r then
       grind("the guide has no route entry for this level")
+      event(nil, nil, "grind")
     else
       local i = RG.NextStep(r)
       local key = r.zone .. "|" .. r.from
       local text = i and RG.STEPS[key] and RG.STEPS[key][i] or nil
       if not i then
         grind("every step in " .. r.zone .. " (" .. r.from .. "-" .. r.to .. ") is done")
+        event(key, nil, "grind")
       else
         local where = key .. " step " .. i
         R.steps[where] = true
         local lines = RG.StepQuestLines(r, i)
         local l
         for _, x in ipairs(lines or {}) do if x.act ~= "later" then l = x break end end
+        -- (--card) what the card says to do comes before the step's own lines: its first thing, where it says
+        local obj = opts.card and card() or nil
+        local it = obj and obj.stop and obj.stop.items and obj.stop.items[1]
+        if it and it.id then
+          local line = l
+          local e = Wd.entry(it.id)
+          local d = RG.QDATA[it.id]
+          l = { act = it.act, id = it.id, name = it.title or (d and d.n), wp = obj.wp, card = obj, label = it.label }
+          if it.act == "turnin" and not e and d and d.bi and RG.HasBringItems and RG.HasBringItems(d) then l.bi = true
+          elseif it.act == "doing" and not e and RG.BringFarmable and RG.BringFarmable(d) then l.farm = true
+          elseif it.act ~= "pickup" and not e then
+            problem("card", "the card heads with " .. (it.act == "turnin" and "handing in " or "working on ") .. qname(it.id) .. ", which isn't in the quest log", where)
+            if RG.SkipStop then RG.SkipStop(obj.stop) end
+            l = line
+          elseif it.act == "turnin" and not complete(e) then
+            local left = {}
+            for _, o in ipairs(e.objs) do if o.have < o.need then left[#left + 1] = o.label .. " " .. math.floor(o.have) .. "/" .. o.need end end
+            problem("card", "the card heads with handing in " .. qname(it.id) .. " while its objectives aren't done (" .. table.concat(left, ", ") .. ")", where)
+          end
+          if l and l.card then R.cardActs = R.cardActs + 1 end
+        elseif obj and obj.kind == "shop" then
+          -- the shopping stop before a new zone: the nearest auction house, and what the zone's quests ask you to bring
+          R.why = where .. ": shopping for " .. r.zone
+          walk(obj.wp)
+          for _, e in ipairs(RG.BringList(r) or {}) do if Inv and Inv.add then Inv.add(e.item, e.need) end end
+          RG.db.shopDone = RG.db.shopDone or {}; RG.db.shopDone[obj.shopKey] = true
+          note("shops for " .. r.zone)
+          wait(60, "talk")
+          l, lines = { act = "shopped", id = 0 }, lines or {}
+        elseif opts.card and l then
+          -- the card has no stop for something the step's lines say can be done now: the bot goes by the line, and says so
+          R.lineActs = R.lineActs + 1
+          problem("no-card", "the card (" .. tostring(obj and (tostring(obj.kind) .. ": " .. tostring(obj.text)) or "empty") .. ") has no stop for " ..
+            l.act .. " " .. qname(l.id) .. ", which the step lists as something to do now", where)
+        end
         R.why = where .. ": " .. (l and (l.act .. " " .. tostring(l.name)) or "step")
         local progress = 0
         for _, e in ipairs(S.log) do for _, o in ipairs(e.objs) do progress = progress + o.have end end
-        local sig = where .. ":" .. (l and (l.act .. ":" .. l.id) or "none") .. ":" .. #S.log .. ":" .. Wd.state.stats.handedIn .. ":" .. me.level .. ":" .. progress
+        local sig = where .. ":" .. (l and (l.act .. ":" .. l.id .. ":" .. tostring(l.label or "")) or "none") .. ":" .. #S.log .. ":" .. Wd.state.stats.handedIn .. ":" .. me.level .. ":" .. progress
         if sig == lastSig then same = same + 1 else same = 0 end
         lastSig = sig
-        if same >= 3 then
+        if l and l.act == "shopped" then
+          -- (done above)
+        elseif l and l.act == "pickup" and R.notBefore[l.id] and me.level < R.notBefore[l.id] then
+          -- a quest the bot gave up on, offered again before it's the level for it: left alone, as a player who knows it
+          -- would (the add-on's own "not offered", which lasts until the next level)
+          RG.db.notOffered = RG.db.notOffered or {}
+          RG.db.notOffered[l.id] = me.level
+          if RG.MarkQuestsDirty then RG.MarkQuestsDirty() end
+          if RG.MarkObjectiveDirty then RG.MarkObjectiveDirty() end
+          R.declined = (R.declined or 0) + 1
+          same = 0
+          wait(1)
+        elseif same >= 3 and l and l.card and same < 6 then
+          -- the card stuck on one stop: skip it, as a player pressing Skip would (the step is ticked if that doesn't help)
+          problem("stuck", "the card keeps saying " .. l.act .. " " .. qname(l.id) .. " with nothing changing; the bot skipped the stop", where .. ": " .. tostring(text))
+          if RG.SkipStop then RG.SkipStop(l.card.stop) end
+        elseif same >= 3 then
           problem("stuck", "the guide keeps sending the bot to the same thing with nothing changing: " ..
             (l and (l.act .. " " .. tostring(l.name) .. " (" .. l.id .. ")") or "this step") .. ". The bot ticked the step to move on.", where .. ": " .. tostring(text))
           tick(key, i, text, true); R.tickedHand = R.tickedHand + 1; same = 0
-        elseif lines == nil then
+        elseif lines == nil and not (l and l.card) then
           -- a hand-written step: go there and tick it
           local wp = RG.StepWaypoint and RG.StepWaypoint(r, i)
           walk(wp)
@@ -417,7 +497,9 @@ function P.run(W, Wd, RG, opts, Inv, I)
             tick(key, i, text); R.ticked = R.ticked + 1
           end
         elseif not l then
-          if #lines == 0 then
+          if lines == nil then
+            -- (a hand-written step the card had nothing for either: handled above)
+          elseif #lines == 0 then
             problem("empty", "a step that isn't done has no quests left to do; the bot ticked it", where .. ": " .. tostring(text))
             tick(key, i, text, true); R.tickedHand = R.tickedHand + 1
           else
@@ -425,7 +507,8 @@ function P.run(W, Wd, RG, opts, Inv, I)
             local why, levelOnly = {}, true
             for _, x in ipairs(lines) do
               why[#why + 1] = tostring(x.name) .. ": " .. tostring(x.npc)
-              if not tostring(x.npc):lower():find("level") then levelOnly = false end
+              -- (a quest the bot is leaving until it's the level for it waits for a level too)
+              if not tostring(x.npc):lower():find("level") and not tostring(x.npc):find("not offered yet", 1, true) then levelOnly = false end
             end
             local starter
             for _, x in ipairs(lines) do starter = starter or missingStarter(x.id) end
@@ -439,7 +522,7 @@ function P.run(W, Wd, RG, opts, Inv, I)
             else
               -- one problem per blocked quest, by cause; a cascade (the bot skipped the prerequisite) isn't the guide's fault
               for _, x in ipairs(lines) do
-                if not tostring(x.npc):lower():find("level") then
+                if not tostring(x.npc):lower():find("level") and not tostring(x.npc):find("not offered yet", 1, true) then
                   local kind, sentence = blockedWhy(x.id, key, i)
                   problem(kind, tostring(x.name) .. " (" .. x.id .. ") is blocked: " .. sentence, where .. ": " .. tostring(text))
                 end
@@ -458,17 +541,18 @@ function P.run(W, Wd, RG, opts, Inv, I)
           else
             problem("pickup", "the guide says pick up " .. tostring(l.name) .. " (" .. l.id .. "), but the game says: " .. tostring(why), where .. ": " .. tostring(text))
           end
-          wait(5)
+          wait(M.talk, "talk")
         elseif l.act == "doing" and l.farm then
           -- items to collect for a quest you take by handing them in (Salve via Hunting): the world gives them where
           -- they drop, as a player killing there would get them
           walk(l.wp)
+          local secs = 0
           for _, f in ipairs(RG.BringFarmable(RG.QDATA[l.id]) or {}) do
             if Inv then Inv.add(f.item, f.need) end
-            S.stats.kills = S.stats.kills + f.need
+            secs = secs + Wd.farm(f.o, f.need, (RG.QDATA[l.id] or {}).l)
           end
           note("collects the items for " .. tostring(l.name))
-          wait(60)
+          wait(math.max(secs, 5))
         elseif l.act == "doing" then
           local wp = l.wp
           if not wp then
@@ -476,17 +560,41 @@ function P.run(W, Wd, RG, opts, Inv, I)
             wp = sp
           end
           walk(wp)
-          local moved, secs = Wd.work(l.id)
-          if moved == 0 then
+          local moved, secs = 0, 0
+          -- (the card's "Buy 10 Zesty Clam Meat at the auction house": bought there, into the bags)
+          if l.card and tostring(l.label):match("^Buy ") then
+            moved, secs = Wd.buy(l.id, l.label), 30
+            for _, b in ipairs((RG.QDATA[l.id] or {}).br or {}) do
+              local name = W.G.GetItemInfo and W.G.GetItemInfo(b[1])
+              if Inv and Inv.add and (not name or tostring(l.label):find(name, 1, true)) then Inv.add(b[1], b[2]); moved = moved + 1 end
+            end
+            if moved > 0 then note("buys " .. tostring(l.label):gsub("^Buy ", "")) end
+          end
+          local gaveUp, notBefore
+          if moved == 0 then moved, secs, gaveUp, notBefore = Wd.work(l.id) end
+          if moved == 0 and not gaveUp then
             -- the guide's waypoint isn't where the objective is: try the world's own spot, and say so
             local sp = Wd.objectiveSpot(l.id)
             if sp and l.wp then
               problem("waypoint", "the guide's waypoint for " .. tostring(l.name) .. " (" .. l.id .. ") isn't near its objective", where)
               walk(sp)
-              moved, secs = Wd.work(l.id)
+              moved, secs, gaveUp, notBefore = Wd.work(l.id)
             end
           end
-          if moved > 0 then note("works on " .. tostring(l.name)) end
+          if moved > 0 then note("works on " .. tostring(l.name) .. (#(Wd.lastWork or {}) > 0 and (": " .. table.concat(Wd.lastWork, "; ")) or "")) end
+          if gaveUp then
+            -- what a player alone wouldn't take on, or see through: they find out when they get there, drop the quest
+            -- and leave it until they're the level for it (if ever)
+            R.gaveUps = R.gaveUps + 1
+            R.notBefore[l.id] = notBefore or 99
+            problem("not-now", "the guide sent the bot to " .. tostring(l.name) .. " (" .. l.id .. ") at level " .. me.level .. ": " .. tostring(gaveUp), where)
+            note("gives up on " .. tostring(l.name) .. ": " .. tostring(gaveUp) .. (notBefore and notBefore < 99 and (" (again at " .. notBefore .. ")") or ""))
+            wait(M.giveUp, "wasted")
+            Wd.abandon(l.id)
+            RG.db.notOffered = RG.db.notOffered or {}
+            RG.db.notOffered[l.id] = me.level
+            if RG.MarkQuestsDirty then RG.MarkQuestsDirty() end
+          end
           wait(math.max(secs, 5))
         elseif l.act == "turnin" then
           walk(l.wp)
@@ -506,8 +614,9 @@ function P.run(W, Wd, RG, opts, Inv, I)
           else
             problem("turnin", "the guide says hand in " .. tostring(l.name) .. " (" .. l.id .. "), but: " .. tostring(why), where)
           end
-          wait(5)
+          wait(M.talk, "talk")
         end
+        event(key, i, l and l.act or "step", l and l.id)
       end
     end
   end
@@ -519,7 +628,9 @@ function P.run(W, Wd, RG, opts, Inv, I)
   -- cascades are reported, but only the first cause counts as a failure
   R.info = {}
   local keep = {}
-  for _, p in ipairs(R.problems) do if p.kind == "cascade" or p.kind == "item-start" or p.kind == "revisit" then R.info[#R.info + 1] = p else keep[#keep + 1] = p end end
+  for _, p in ipairs(R.problems) do
+    if p.kind == "cascade" or p.kind == "item-start" or p.kind == "revisit" or p.kind == "no-card" or p.kind == "not-now" then R.info[#R.info + 1] = p else keep[#keep + 1] = p end
+  end
   R.problems = keep
   return R
 end

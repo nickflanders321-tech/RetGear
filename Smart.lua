@@ -108,11 +108,18 @@ function RG.SmartRankNow()
   local logIds = {}
   for _, q in ipairs(RG.MyQuests and RG.MyQuests() or {}) do if q.id then logIds[q.id] = true end end
   local out = {}
+  -- (being measured, RG.TRY. late = N: every zone stays in the running N levels past its range. stay = N: the zone
+  -- you're working on does, on top of that, while quests of it are in your log: you aren't sent away with a log full
+  -- of its quests, which then sit there until the log is full)
+  local T = RG.TRY or {}
+  local keep = T.stay and RG.db and RG.db.smartKey
   for _, r in ipairs(RG.ROUTE or {}) do
     -- (questing zones only: dungeons are the tracker's "Recommended dungeons", never a step of the guide)
-    if r.kind == "zone" and lvl >= r.from - 1 and lvl <= r.to then
+    local to = r.to + (T.late or 0)
+    local kept = keep and lvl > to and lvl <= to + T.stay and keep == r.zone .. "|" .. r.from
+    if r.kind == "zone" and lvl >= r.from - 1 and (lvl <= to or kept) then
       local open, total, inLog = workOf(r, logIds)
-      if open > 0 then
+      if open > 0 and (not kept or inLog > 0) then
         local mid = (r.from + r.to) / 2
         local fit = 1 - math.min(1, math.abs(lvl - mid) / math.max(4, (r.to - r.from)))
         if lvl < r.from then fit = fit - 0.3 end
@@ -178,8 +185,11 @@ function RG.SmartEntry()
   end
   -- the best zone where the tracker has something to do now (the best by score if none of the first few has)
   local best
+  -- (being measured, RG.TRY: with quests waiting for a level, a zone can rank well with nothing to do now; then every
+  -- zone is asked, not only the first few)
+  local few = (RG.TRY and (RG.TRY.gate or RG.TRY.soloElite)) and 99 or 5
   for k, o in ipairs(list) do
-    if k > 5 then break end
+    if k > few then break end
     if workNow(o.r) then best = o break end
   end
   best = best or list[1]

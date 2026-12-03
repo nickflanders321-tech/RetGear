@@ -191,6 +191,80 @@ local function eventOn(id, d)
   return RG.CalendarHas and RG.CalendarHas(h and h[1] or d.ho) or false
 end
 RG.QuestEventOn = eventOn
+-- What's being tried in the guide and measured with the bot (tools/harness/run.lua --gate, --solo-elite, --rare,
+-- --wide, --same-mob): nothing here is on in the game until its numbers say so.
+RG.TRY = RG.TRY or {}
+-- Leaving a quest for later, or out, is the Ordered Guide's alone: it's the quickest route to 60 and needn't do
+-- everything. Zone Quests, your quest log and a dungeon's own lists go for every quest (the user's call, 2026-12-03).
+-- A quest that is only in a dungeon's list isn't the guide's to hold back either (one of the guide's own steps or a
+-- class quest is, even when a dungeon lists it too).
+local stepQuest
+local function forGuide(id)
+  if RG.TrackerView and RG.TrackerView() ~= "guide" then return false end
+  if not (RG.IsDungeonQuest and RG.IsDungeonQuest(id)) then return true end
+  local d = RG.QDATA and RG.QDATA[id]
+  if d and d.cq then return true end
+  if not stepQuest then
+    local t = {}
+    for _, steps in pairs(RG.STEP_QUESTS or {}) do
+      for _, ids in pairs(steps) do for _, q in ipairs(ids) do t[q] = true end end
+    end
+    if next(t) == nil then return false end   -- (asked before the route is built: not kept)
+    stepQuest = t
+  end
+  return stepQuest[id] == true
+end
+-- A quest to leave for later: more than TRY.gate levels above you (its mobs are slow to kill and quick to kill you), or
+-- an elite one while you're less than TRY.soloElite levels above it (alone, that's a group's fight). Returns the level
+-- to come back at, or nil.
+function RG.QuestForLater(id, level)
+  local t = RG.TRY
+  if not (t.gate or t.soloElite) or not forGuide(id) then return nil end
+  local lvl = UnitLevel("player") or 1
+  level = level or (RG.QDATA and RG.QDATA[id] and RG.QDATA[id].l) or 0
+  if level <= 0 then return nil end
+  if t.gate and level > lvl + t.gate then return level - t.gate end
+  if t.soloElite then
+    local n = RG.QNOTE and RG.QNOTE[id]
+    if n and n.g and n.g:find("e", 1, true) and lvl < level + t.soloElite then return level + t.soloElite end
+  end
+  return nil
+end
+-- A quest the Ordered Guide leaves out, and with it what follows it: TRY.leave = { [quest id] = true }, the quests
+-- that cost its route more time than their XP is worth by the bot's own runs (tools/harness/README.md). One you took
+-- yourself is still seen through.
+function RG.QuestLeftOut(id)
+  local t = RG.TRY.leave
+  return (t and t[id] and forGuide(id)) and true or false
+end
+-- A quest the guide doesn't lead you to: it asks for something that hardly ever drops (under TRY.rare percent from
+-- everything known to drop it: The Green Hills of Stranglethorn's pages), which you collect on the way or not at all.
+local rareMemo = {}
+function RG.QuestRareDrop(id)
+  local t = RG.TRY
+  if not t.rare or not forGuide(id) then return false end
+  local v = rareMemo[id]
+  if v == nil then
+    v = false
+    local d = RG.QDATA and RG.QDATA[id]
+    for _, o in ipairs(d and d.o or {}) do
+      if o[1] == "i" and type(o[7]) == "table" and #(o[3] or {}) > 0 then
+        local best = 0
+        for _, c in ipairs(o[7]) do if (tonumber(c) or 0) > best then best = tonumber(c) end end
+        if best > 0 and best < t.rare then v = true end
+      end
+    end
+    rareMemo[id] = v
+  end
+  return v
+end
+-- (a switch changed, /wp try: what was worked out with the old ones is forgotten)
+function RG.TryChanged()
+  rareMemo = {}
+  if RG.MarkQuestsDirty then RG.MarkQuestsDirty() end
+  if RG.GuideReset then RG.GuideReset() end
+  if RG.QueueTracker then RG.QueueTracker() end
+end
 local goneAt, goneMemo = nil, {}
 function RG.QuestBlocked(id, d, isDone, inLog, quick, depth)
   d = d or (RG.QDATA and RG.QDATA[id])
@@ -231,6 +305,9 @@ function RG.QuestBlocked(id, d, isDone, inLog, quick, depth)
   -- it starts from an item that only sometimes drops: nothing to go and get (it shows once it's in your log)
   -- what opens it isn't known (tools/objectives/requires.json "unknown"): left out until it's in your log
   if d.uk then return why(quick, d.uk), true end
+  -- (being measured, RG.TRY: a collection whose items hardly ever drop isn't offered, nor what follows it)
+  if RG.QuestRareDrop(id) and not inLog(id) then return why(quick, "its items hardly ever drop: collect them on the way"), true end
+  if RG.QuestLeftOut(id) and not inLog(id) then return why(quick, "left out of the Ordered Guide: more time than it's worth"), true end
   if not d.s and d.si and d.si[5] ~= 1 then
     -- (a giver who only turns up now and then, after you kill something: Anywhere But Here's Veteran of the Third War)
     if d.si[1] == "n" then return why(quick, d.si[2] .. " appears now and then after killing ", table.concat(d.si[3] or {}, " or ")), true end
@@ -281,6 +358,12 @@ function RG.QuestBlocked(id, d, isDone, inLog, quick, depth)
   if d.sw and not takenBy(d.sw, isDone, inLog) then return why(quick, "after ", qname(d.sw)) end
   if d.dq then for _, p in ipairs(d.dq) do if inLog(p) then return why(quick, "after you finish ", qname(p)) end end end
   if (d.r or 1) > lvl then return why(quick, "at level ", d.r) end
+  -- (being measured, RG.TRY: a quest well above you, or an elite one alone, waits. Not when asked about as another
+  -- quest's earlier quest: one that only waits for your level isn't one you can never take)
+  if not depth then
+    local later = RG.QuestForLater(id, d.l)
+    if later then return why(quick, "at level ", later) end
+  end
   if d.rp then local v = repOf(d.rp[1]); if v and v < d.rp[2] then return why(quick, "needs more reputation") end end
   if d.rn then local v = repByName(d.rn[1]); if v and v < d.rn[2] then return why(quick, "needs more reputation with ", d.rn[1]) end end
   if d.rx then local v = repOf(d.rx[1]); if v and v >= d.rx[2] then return why(quick, "your reputation is too high"), true end end
