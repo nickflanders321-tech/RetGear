@@ -110,4 +110,25 @@ return {
       T.ok(all:upper():find("DONE  \194\183  1", 1, true) and all:find("You've finished every quest line here", 1, true), "finished: it's under Done, and nothing is left to do")
     end,
   },
+  {
+    name = "chicken-says-cluck",
+    about = "targeting a Wild Chicken whose quest you haven't done says to /chicken at it, once a session; the guides leave CLUCK! CLUCK! out until it's in your log",
+    race = "Orc", class = "MAGE", level = 56,
+    run = function(T)
+      local RG, G, W = T.RG, T.W.G, T.W
+      local Q = 96601
+      local d = T.quest(Q)
+      T.ok(d and d.uk, "CLUCK! CLUCK! waits until it's in your log (" .. tostring(d and d.uk) .. ")")
+      T.ok(RG.QuestBlocked(Q, d), "the game's rules as the add-on knows them hold it back: " .. tostring(RG.QuestBlocked(Q, d)))
+      local saved = G.UnitGUID
+      local target = "Creature-0-1-2-3-265796-0000000001"
+      G.UnitGUID = function(u) if u == "target" then return target end return saved(u) end
+      local function said() local n = 0; for _, l in ipairs(W.chat) do if clean(l):find("/chicken at this chicken", 1, true) then n = n + 1 end end return n end
+      W.fire("PLAYER_TARGET_CHANGED"); T.step(0.5)
+      T.eq(said(), 1, "targeting the Wild Chicken: a line in chat")
+      W.fire("PLAYER_TARGET_CHANGED"); T.step(0.5)
+      T.eq(said(), 1, "once a session")
+      G.UnitGUID = saved
+    end,
+  },
 }

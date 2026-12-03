@@ -83,6 +83,30 @@ function RG.SleepingBagLine()
   return { text = icon .. "|cffff9f43Well-Rested has run out|r" .. RG.COLORS.GREY .. ": 3 minutes in your sleeping bag for 3% more XP|r", tip = tip }
 end
 function RG.OpenSleepingBag() if RG.ShowTab then RG.ShowTab("misc") end end
+
+-- Quests a chicken starts once you /chicken at it, again and again (the user's report, 2026-12-02): CLUCK! from a
+-- Chicken (NPC 620; quest 3861, confirmed by the user in Riverglades) and CLUCK! CLUCK! from Mount Hyjal's Wild
+-- Chicken (NPC 265796; 96601). The guides leave them out until they're in your log (they don't know a chicken is near);
+-- targeting one says so in chat, once a session, while its quest is neither done nor in your log.
+local CHICKENS = { [620] = 3861, [265796] = 96601 }
+do
+  local told = {}
+  local f = CreateFrame("Frame")
+  pcall(f.RegisterEvent, f, "PLAYER_TARGET_CHANGED")
+  f:SetScript("OnEvent", function()
+    if (RG.CardsOnly and RG.CardsOnly()) or not (UnitGUID and RG.QDATA) then return end
+    local guid = UnitGUID("target")
+    if type(guid) ~= "string" or (RG.IsSecret and RG.IsSecret(guid)) then return end
+    local kind, _, _, _, _, id = strsplit("-", guid)
+    local q = kind == "Creature" and CHICKENS[tonumber(id)]
+    if not q or told[q] then return end
+    local d = RG.QDATA[q]
+    if (RG.QuestDone and RG.QuestDone(q)) or (C_QuestLog and C_QuestLog.IsOnQuest and C_QuestLog.IsOnQuest(q)) then return end
+    if d and (d.r or 1) > (UnitLevel("player") or 1) then return end
+    told[q] = true
+    RG.Print(RG.COLORS.GOLD .. tostring(d and d.n or "CLUCK!") .. "|r: /chicken at this chicken again and again until it offers you the quest.")
+  end)
+end
 -- (the minutes count down on the tracker: it's asked to draw again when the line's text would change)
 do
   local last
