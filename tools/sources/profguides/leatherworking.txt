@@ -25,7 +25,7 @@ This WoW Forever Leatherworking leveling guide will show you the fastest and che
 36x Black Dye (vendor)
 36x Rune Thread (vendor)
 265-300
-This step has a few alternatives, so there is no list for it. You will need 410 to 686 Rugged Leather and 50 to 490 Runecloth for it, depending on which recipe you pick. I recommend buying these when you get there.
+This part has a few alternatives, so I recommend buying the materials when you get there. You will need 410 to 686 Rugged Leather and 50 to 490 Runecloth , depending on which recipe you pick.
 Pattern: Barbaric Leggings (145) - (Binds when picked up)
 Pattern: Wicked Leather Gauntlets (235) - (Binds when picked up)
 Pattern: Runic Leather Headband (265) - (Binds when picked up)
@@ -48,6 +48,7 @@ Journeyman Leatherworking (70-150)
 22x Fine Leather Belt - 132 Light Leather, 44 Coarse Thread
 105-125
 20x Dark Leather Belt - 20 Fine Leather Belt, 20 Cured Medium Hide, 40 Fine Thread, 20 Gray Dye
+If you didn't make the Cured Medium Hides at 80-95, make Dark Leather Pants until 120 and then Hillman's Leather Gloves:
 16x Dark Leather Pants - 192 Medium Leather, 16 Gray Dye, 16 Fine Thread
 5x Hillman's Leather Gloves - 70 Medium Leather, 20 Fine Thread
 125-130
