@@ -73,8 +73,7 @@ python3 tools/arcade/dungeons.py "$T/classic.sql" "$T/forever_gear.json" "$T/qdb
 # the dungeon pages' bosses, loot and quest rewards (after the gear lists and the card packs it reads)
 DJ=""; [ -s "$T/wago/Map.csv.gz" ] && DJ="--wago $T/wago"; [ -s "$T/itemdb/Forever/enUS/Names.lua" ] && DJ="$DJ --itemdb $T/itemdb"
 python3 tools/dungeons/gen.py "$T/classic.sql" . $DJ
-# their maps, drawn from where creatures stand (after gen.py: it reads DungeonData.lua)
-python3 -c "import numpy, PIL" 2>/dev/null && python3 tools/dungeons/maps.py "$T/classic.sql" .
+# (their maps, tools/dungeons/maps.py, are run by hand and looked over: they download Blizzard's tables and models)
 # the Field Guide: every rare out in the world, by zone, and the world bosses
 python3 tools/arcade/field.py "$T/classic.sql" "$T/forever_gear.json" "$T/qdb" "$T/npcs.tsv" .
 # raid packs: WoW Forever's raids from the game client's own tables (needs the data/wago export)

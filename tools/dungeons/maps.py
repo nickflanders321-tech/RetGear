@@ -1,62 +1,136 @@
 #!/usr/bin/env python3
-"""The dungeon pages' maps (DungeonMap.lua) -> Media/Maps/*.tga and DungeonMapData.lua.
+"""The dungeon pages' maps (DungeonMap.lua) -> DungeonMapData.lua.
 
-  python3 tools/dungeons/maps.py <classic.sql> <addon dir> [--preview <dir>]
+  python3 tools/dungeons/maps.py <classic.sql> <addon dir> [--cache <dir>] [--preview <dir>]
 
-The game has no dungeon map pictures for these, so each is drawn from where cMaNGOS classic-db's creatures and
-objects stand and walk: a patch of floor round each, patches close together joined into passages, stray bits left
-off. North is up, as on the minimap. Pins: the entrance, each boss's spawn, and the places a dungeon quest sends you
-(only where it's one spot, not creatures met all over). A new WoW Forever dungeon has no creature data, so no map.
-Every map is looked at by a person before it ships: one that doesn't read as a place goes in LEFT_OUT.
-Run after gen.py (it reads DungeonData.lua). --preview also writes each as a PNG with its pins marked.
+The pictures are Blizzard's own dungeon maps. The game files of WoW Forever hold them though its own tables don't list
+them, so the tables of a later client that does (Mists of Pandaria Classic: it keeps the original layouts, the old
+Scholomance and Scarlet Monastery among them) say which picture files make up each floor and where it lies in the
+world. Nothing is shipped: the add-on shows the files the player's game already has.
+
+Where each boss stands comes from cMaNGOS classic-db: its spawn, or for one that is summoned or turns up in an event,
+what brings it (PLACED below: the thing in the data it appears at). Which floor that spot is on comes from the
+building's own model: the room whose floor lies under it, matched to the floor the map tables give that room.
+
+WoW Forever's own dungeons have no such map, and where their bosses stand isn't in any data: none here.
+
+Run by hand when the maps change (it downloads the tables and models from wago.tools into the cache). --preview draws
+each floor with its pins, to be looked at by a person before shipping.
 """
-import collections, os, re, sys
+import collections, csv, io, os, re, sys, urllib.request
 import numpy as np
-from PIL import Image, ImageDraw
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import wmo
+
+ART_BUILD = "5.5.4.71089"       # the client whose tables list the maps
+GAME_BUILD = "1.60.1.71139"     # WoW Forever, for its list of maps and their world files
 
 args = sys.argv[1:]
-PREVIEW = None
-if "--preview" in args:
-    i = args.index("--preview")
-    PREVIEW = args[i + 1]
-    del args[i:i + 2]
+
+
+def option(name, default=None):
+    if name in args:
+        i = args.index(name)
+        v = args[i + 1]
+        del args[i:i + 2]
+        return v
+    return default
+
+
+PREVIEW = option("--preview")
+CACHE = option("--cache", os.path.join(HERE, "..", "harness", ".cache", "mapart"))
 SQL, ADDON = args[0], os.path.abspath(args[1])
 sql = open(SQL, encoding="utf-8", errors="replace").read()
 
-# dungeons whose creature positions don't draw a readable map (looked at one by one), and why
-LEFT_OUT = {}
-# dungeons whose floors lie over each other (seen from above all at once, one shapeless area): a drawing for each band
-# of heights, top first. (name, from height, up to height); a single band only cuts its wing out of a shared map.
-LOW, HIGH = -1e9, 1e9
-FLOORS = {
-    "Blackrock Depths": [("Upper", -63, HIGH), ("Lower", LOW, -63)],
-    "Lower Blackrock Spire": [("Top", 55, 93), ("Middle", 15, 55), ("Bottom", LOW, 15)],
-    "Upper Blackrock Spire": [("", 93, HIGH)],
-    "Scholomance": [("Top", 100, HIGH), ("Second", 89, 100), ("Third", 79, 89), ("Bottom", LOW, 79)],
-    "The Temple of Atal'Hakkar": [("Upper", -78, HIGH), ("Middle", -120, -78), ("Lower", LOW, -120)],
+W, H, TILE, COLS = 1002, 668, 256, 4        # a floor's picture: 4 x 3 tiles, this much of them used
+
+# a map of a dungeon whose floor the tables don't type as a dungeon's
+EXTRA_FLOORS = {209: [219]}
+# floors the tables give no name, or one their picture contradicts (Scholomance's third floor is labelled the
+# Headmaster's Study on the picture, and its fourth holds the vaults)
+FLOOR_NAMES = {230: "Hall of the Keepers", 231: "Khaz'Goroth's Seat", 308: "Headmaster's Study", 309: "The Vaults"}
+# floors whose newer picture is the one that matches the building: Scholomance's older ones don't line up with its rooms
+NEWER_BUILD = "12.1.7.71138"
+NEWER_ART = (306, 307, 308, 309)
+# a dungeon with maps of its own in a later client, in the same place in the world: those floors, and which one each
+# boss stands on (the later building differs, so rooms can't say). Upper Blackrock Spire: Dragonspire Hall (616), the
+# Hall of Binding and the Rookery (617), and above them the stadium, the furnace and the throne (618).
+OWN_FLOORS = {"Upper Blackrock Spire": {
+    "from": 1358, "floors": (616, 617, 618), "names": {616: "Dragonspire Hall", 617: "Hall of Binding", 618: "Spire Throne"},
+    "door": 616,
+    "bosses": {"Pyroguard Emberseer": 617, "Solakar Flamewreath": 617, "Jed Runewatcher": 617, "Goraluk Anvilcrack": 617,
+               "Warchief Rend Blackhand": 618, "The Beast": 618, "General Drakkisath": 618, "Lord Valthalak": 618}}}
+# a map that leaves part of the dungeon out: that part is drawn from the building's model (as WoW Forever has it) in the
+# map's own colours, a picture of ours laid over Blizzard's (Media/Maps). Wailing Caverns' eastern branch.
+EXTEND = {279: "WailingCavernsEast"}
+
+# Bosses with no spawn of their own, and what in the data they appear at:
+#   ("npc" | "go", name)   that creature or object (several: their middle); a floor after it: the floor it's drawn on
+#   ("event",)             where a database script summons them
+#   ("art", map, x, y)     the room the picture itself names for them, where the data has no spot
+ARENA = ("go", "Arena Spoils", 243)       # (the Ring of the Law is drawn on the city's floor)
+PLACED = {
+    "Gorosh the Dervish": ARENA, "Anub'shiah": ARENA, "Eviscerator": ARENA,
+    "Grizzle": ARENA, "Hedrum the Creeper": ARENA, "Ok'thor the Breaker": ARENA,
+    "Baron Aquanis": ("go", "Fathom Stone"),
+    "Darkmaster Gandling": ("art", 308, 0.725, 0.465),      # the Headmaster's Study
+    "Dreamscythe": ("npc", "Morphaz"), "Weaver": ("npc", "Morphaz"),   # (the corridor's four dragonkin)
+    "Hurley Blackbreath": ("go", "Dark Iron Ale Mug"), "Watchman Doomgrip": ("go", "Secret Safe"), "Dark Guard": ("event",),
+    "Grubbis": ("npc", "Blastmaster Emi Shortfuse"),
+    "Tuten'kash": ("go", "Gong"),
+    "Mutanus the Devourer": ("npc", "Naralex"),
+    "Kormok": ("go", "Kormok Brazier Spell Focus"), "Death Knight Darkreaver": ("event",), "Kirtonos the Herald": ("event",),
+    "Balnazzar": ("npc", "Grand Crusader Dathrohan"), "Ramstein the Gorger": ("go", "Slaughter Square Gate"), "Black Guard Swordsmith": ("event",),
+    "Postmaster Malown": ("go", "King's Square Postbox"),
+    "Warchief Rend Blackhand": ("go", "Doodad_Drake_Rider_portcullis"), "Solakar Flamewreath": ("go", "Father Flame"),
+    "Lord Valthalak": ("go", "Lord Valthalak Brazier Spell Focus"), "Urok Doomhowl": ("event",), "Gizrul the Slavener": ("npc", "Halycon"),
+    "Lord Hel'nurath": ("go", "Warlock Mount Ritual Circle"),
+    "Atal'alarion": ("go", "Atal'ai Statue"),
+    "Avatar of Hakkar": ("art", 220, 0.239, 0.455),       # the Sanctum of the Fallen God
+    "Ironaya": ("event",), "Gahz'rilla": ("event",), "Nekrum Gutchewer": ("event",), "Shadowpriest Sezz'ziz": ("event",),
 }
 # a boss who isn't standing there himself: he shows up where this one is
 ARRIVES_WITH = {"Sneed": "Sneed's Shredder"}
-# yards of floor round each creature, where the usual amount runs a dungeon's rooms together
-NARROW = { "Shadowfang Keep": 3.5, "The Stockade": 5.0 }
-
-W, H = 512, 328          # the drawn picture, in the top of a 512x512 texture (the client wants powers of two)
-SS = 2                   # drawn at twice that, then shrunk: smooth edges
-PAD = 30
-REACH = 8.0              # yards of floor round each creature
-JOIN = 36.0              # creatures this close (in yards) stand in the same passage
-LINK = 130.0             # areas this close are joined by a narrow passage (a stretch with no one standing in it)
-FLOOR = (168, 138, 90)
-GROUND = (30, 23, 14)
-EDGE = (92, 70, 40)
 
 
-def rows(table):
+def fetch(url, path):
+    if not os.path.exists(path):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        data = urllib.request.urlopen(req, timeout=180).read()
+        with open(path + ".part", "wb") as f:
+            f.write(data)
+        os.replace(path + ".part", path)
+    return open(path, "rb").read()
+
+
+def table(name, build=ART_BUILD):
+    data = fetch("https://wago.tools/db2/%s/csv?build=%s" % (name, build), os.path.join(CACHE, build, name + ".csv"))
+    return list(csv.DictReader(io.StringIO(data.decode("utf-8"))))
+
+
+class Files:
+    """the game files of one build (by default the map tables': its building models carry the room numbers they use)"""
+    def __init__(self, build=None):
+        self.build = build or ART_BUILD
+
+    def read(self, fid):
+        try:
+            data = fetch("https://wago.tools/api/casc/%d?version=%s" % (int(fid), self.build), os.path.join(CACHE, self.build, "files", str(int(fid))))
+        except Exception as e:                      # a file this build doesn't have
+            print("  (no file %s: %s)" % (fid, e), file=sys.stderr)
+            return None
+        return data or None
+
+
+def rows(table_name):
     """the rows of a table in the SQL dump, as dictionaries of strings"""
-    m = re.search(r"CREATE TABLE `%s` \((.*?)\) ENGINE" % table, sql, re.S)
+    m = re.search(r"CREATE TABLE `%s` \((.*?)\) ENGINE" % table_name, sql, re.S)
     cols = re.findall(r"^\s*`(\w+)`", m.group(1), re.M)
     value = re.compile(r"'(?:[^'\\]|\\.|'')*'|[^,()]+")
-    for ins in re.finditer(r"INSERT INTO `%s` VALUES " % table, sql):
+    for ins in re.finditer(r"INSERT INTO `%s` VALUES " % table_name, sql):
         i = ins.end()
         while i < len(sql) and sql[i] == "(":
             j, depth, inq = i + 1, 1, False
@@ -89,6 +163,10 @@ def unlua(s):
     return s.replace('\\"', '"').replace("\\\\", "\\")
 
 
+def s(x):
+    return '"' + x.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
 # --------------------------------------------------------------------------- the dungeons and their bosses (gen.py's)
 data = open(os.path.join(ADDON, "DungeonData.lua"), encoding="utf-8").read()
 dungeons = {}                                   # name -> { m, bosses = [ (name, creature id) ] }
@@ -104,13 +182,12 @@ for line in re.split(r"(?m)^RG\.DUNGEON_ITEMS = ", data)[0].split("\n"):
 maps = {d["m"] for d in dungeons.values()}
 
 # --------------------------------------------------------------------------- where things stand
-names = {}                                       # creature entry -> name
-quest_loot_id = {}
+names, quest_loot_id = {}, {}
 for r in rows("creature_template"):
     e = int(r["Entry"])
     names[e] = r["Name"]
     quest_loot_id[e] = int(r["LootId"])
-spawn_entry = collections.defaultdict(list)      # guid -> the creatures that may stand there
+spawn_entry = collections.defaultdict(list)
 for r in rows("creature_spawn_entry"):
     spawn_entry[int(r["guid"])].append(int(r["entry"]))
 group_entry = collections.defaultdict(list)
@@ -121,27 +198,11 @@ for r in rows("spawn_group_spawn"):
     if not spawn_entry.get(g):
         spawn_entry[g] = group_entry.get(int(r["Id"]), [])
 creatures = collections.defaultdict(list)        # map -> [ (entries, x, y, z) ]
-guid_map = {}
 for r in rows("creature"):
     m = int(r["map"])
     if m in maps:
         g, e = int(r["guid"]), int(r["id"])
-        guid_map[g] = (m, e)
         creatures[m].append(([e] if e else spawn_entry.get(g, []), float(r["position_x"]), float(r["position_y"]), float(r["position_z"])))
-ways = collections.defaultdict(list)             # map -> [ (x, y, z) ] : points creatures walk through
-for r in rows("creature_movement"):
-    g = int(r["Id"])
-    if g in guid_map:
-        ways[guid_map[g][0]].append((float(r["PositionX"]), float(r["PositionY"]), float(r["PositionZ"])))
-entry_maps = collections.defaultdict(set)
-for m, list_ in creatures.items():
-    for es, *_ in list_:
-        for e in es:
-            entry_maps[e].add(m)
-for r in rows("creature_movement_template"):
-    e = int(r["Entry"])
-    for m in entry_maps.get(e, ()):
-        ways[m].append((float(r["PositionX"]), float(r["PositionY"]), float(r["PositionZ"])))
 objects = collections.defaultdict(list)          # map -> [ (entry, x, y, z) ]
 for r in rows("gameobject"):
     m = int(r["map"])
@@ -158,6 +219,11 @@ for r in rows("areatrigger_teleport"):
     m = int(r["target_map"])
     if m in maps:
         doors[m].append((r["name"], float(r["target_position_x"]), float(r["target_position_y"]), float(r["target_position_z"])))
+summoned = collections.defaultdict(list)         # creature entry -> [ (x, y, z) ] : where database scripts summon it
+for t in re.findall(r"CREATE TABLE `(dbscripts_on_[a-z_]+)`", sql):
+    for r in rows(t):
+        if int(r.get("command") or 0) == 10:
+            summoned[int(r["datalong"])].append((float(r["x"]), float(r["y"]), float(r["z"])))
 
 # which arrival point is each dungeon's front door
 DOOR = {
@@ -218,13 +284,13 @@ def quest_places(m):
         for k in range(1, 5):
             t = int(r.get("ReqCreatureOrGOId%d" % k) or 0)
             if t > 0 and t in here_c:
-                s = spots(here_c[t])
-                if s:
-                    found[names[t]] = s
+                sp = spots(here_c[t])
+                if sp:
+                    found[names[t]] = sp
             elif t < 0 and -t in here_o:
-                s = spots(here_o[-t])
-                if s:
-                    found[object_name[-t]] = s
+                sp = spots(here_o[-t])
+                if sp:
+                    found[object_name[-t]] = sp
         for k in range(1, 7):
             item = int(r.get("ReqItemId%d" % k) or 0)
             if not item:
@@ -232,7 +298,6 @@ def quest_places(m):
             droppers = {e for l in loot_of_item.get(item, ()) for e in loot_creatures.get(l, ())}
             wanted = object_of_item.get(item, set())
             objs = {e for e in here_o if object_loot.get(e) in wanted}
-            # (an item that also drops out in the world, or from many kinds of creature, has no one place)
             pts, who = [], []
             for e in sorted(droppers):
                 if e in here_c:
@@ -242,318 +307,372 @@ def quest_places(m):
                 if e in here_o:
                     pts += here_o[e]
                     who.append(object_name[e])
+            # (an item that also drops out in the world, or from many kinds of creature, has no one place)
             if who and len(droppers) + len(objs) <= 3:
-                s = spots(pts)
-                if s:
-                    found[who[0]] = s
+                sp = spots(pts)
+                if sp:
+                    found[who[0]] = sp
         for what, (x, y, z) in found.items():
             out.append((q, what, x, y, z))
     return out
 
 
-# --------------------------------------------------------------------------- drawing
-def blur(a, sigma):
-    r = int(4 * sigma + 0.5)
-    k = np.exp(-0.5 * (np.arange(-r, r + 1) / sigma) ** 2)
-    k /= k.sum()
-    for axis in (0, 1):
-        pad = [(r, r) if ax == axis else (0, 0) for ax in (0, 1)]
-        p = np.pad(a, pad, mode="symmetric")
-        out = np.zeros_like(a)
-        n = a.shape[axis]
-        for i, w in enumerate(k):
-            out += w * (p[i:i + n, :] if axis == 0 else p[:, i:i + n])
-        a = out
-    return a
+# --------------------------------------------------------------------------- the maps, their pictures and their rooms
+uimap = {int(r["ID"]): r for r in table("UiMap")}
+art_of = {}
+for r in table("UiMapXMapArt"):
+    if int(r["PhaseID"] or 0) == 0:
+        art_of.setdefault(int(r["UiMapID"]), int(r["UiMapArtID"]))
+tiles_of = collections.defaultdict(list)
+for r in table("UiMapArtTile"):
+    if int(r["LayerIndex"] or 0) == 0:
+        tiles_of[int(r["UiMapArtID"])].append((int(r["RowIndex"]), int(r["ColIndex"]), int(r["FileDataID"])))
+group_members = table("UiMapGroupMember")
+floor_name = {int(r["UiMapID"]): r["Name_lang"] for r in group_members if r["Name_lang"]}
+floor_index = {int(r["UiMapID"]): int(r["FloorIndex"]) for r in group_members}
+uimap.update({int(r["ID"]): r for r in table("UiMap", NEWER_BUILD) if int(r["ID"]) in
+              {u for o in OWN_FLOORS.values() for u in o["floors"]}})
+newer_art = {int(r["UiMapID"]): int(r["UiMapArtID"]) for r in table("UiMapXMapArt", NEWER_BUILD) if int(r["PhaseID"] or 0) == 0}
+newer_tiles = collections.defaultdict(list)
+for r in table("UiMapArtTile", NEWER_BUILD):
+    if int(r["LayerIndex"] or 0) == 0:
+        newer_tiles[int(r["UiMapArtID"])].append((int(r["RowIndex"]), int(r["ColIndex"]), int(r["FileDataID"])))
+for r in table("UiMapGroupMember", NEWER_BUILD):
+    if int(r["UiMapID"]) in NEWER_ART and r["Name_lang"]:
+        floor_name[int(r["UiMapID"])] = r["Name_lang"]
+own = {u for o in OWN_FLOORS.values() for u in o["floors"]}
+for u in list(NEWER_ART) + sorted(own):
+    art_of[u] = newer_art[u]
+    tiles_of[newer_art[u]] = newer_tiles[newer_art[u]]
 
 
-def parts(walk):
-    """labels of the joined areas of a mask, and their sizes"""
-    lab = np.zeros(walk.shape, np.int32)
-    sizes = [0]
-    h, w = walk.shape
-    grid = walk.tolist()
-    seen = lab.tolist()
-    for y0, x0 in zip(*np.nonzero(walk)):
-        y0, x0 = int(y0), int(x0)
-        if seen[y0][x0]:
-            continue
-        n = len(sizes)
-        stack, count = [(y0, x0)], 0
-        seen[y0][x0] = n
-        while stack:
-            y, x = stack.pop()
-            count += 1
-            for yy, xx in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
-                if 0 <= yy < h and 0 <= xx < w and grid[yy][xx] and not seen[yy][xx]:
-                    seen[yy][xx] = n
-                    stack.append((yy, xx))
-        sizes.append(count)
-    return np.array(seen, np.int32), sizes
+class Row:
+    def __init__(self, r):
+        self.map = int(r["UiMapID"])
+        self.group, self.placement = int(r["WMOGroupID"] or 0), int(r["WMODoodadPlacementID"] or 0)
+        self.x0, self.y0, self.z0 = float(r["Region_0"]), float(r["Region_1"]), float(r["Region_2"])
+        self.x1, self.y1, self.z1 = float(r["Region_3"]), float(r["Region_4"]), float(r["Region_5"])
+        self.full = (float(r["UiMin_0"]), float(r["UiMin_1"]), float(r["UiMax_0"]), float(r["UiMax_1"])) == (0, 0, 1, 1)
+
+    def project(self, x, y):
+        """a world spot as parts of the picture's width and height (north up)"""
+        return (self.y1 - y) / (self.y1 - self.y0), (self.x1 - x) / (self.x1 - self.x0)
 
 
-def neighbours(pts):
-    """pts sorted by x; the pairs close enough to share a passage; and which area each point is then in"""
-    pts = pts[np.argsort(pts[:, 0])]
-    root = list(range(len(pts)))
+floors = collections.defaultdict(lambda: collections.defaultdict(list))   # instance -> floor map -> [ Row ]
+for r in table("UiMapAssignment"):
+    m, u = int(r["MapID"]), int(r["UiMapID"])
+    if m in maps and u in uimap and (uimap[u]["Type"] == "4" or u in EXTRA_FLOORS.get(m, [])):
+        row = Row(r)
+        if row.full:
+            floors[m][u].append(row)
 
-    def find(i):
-        while root[i] != i:
-            root[i] = root[root[i]]
-            i = root[i]
-        return i
-    near_pairs = []
-    for i, a in enumerate(pts):
-        lo = np.searchsorted(pts[:, 0], a[0] - JOIN)
-        hi = np.searchsorted(pts[:, 0], a[0] + JOIN, side="right")
-        dist = np.hypot(*(pts[lo:hi] - a).T)
-        for j in [j for j in np.argsort(dist) if 0 < dist[j] < JOIN][:4]:
-            near_pairs.append((a, pts[lo + j]))
-            root[find(i)] = find(lo + j)
-    return pts, near_pairs, root, find
+own_rows = {}                                    # floor map -> its row (the whole picture)
+for r in table("UiMapAssignment", NEWER_BUILD):
+    u = int(r["UiMapID"])
+    if u in {u for o in OWN_FLOORS.values() for u in o["floors"]} and u not in own_rows:
+        row = Row(r)
+        if row.full:
+            own_rows[u] = row
 
-
-def without_strays(pts, anchors):
-    """leaves out one or two creatures standing off on their own, unless a boss or the door is there"""
-    pts, _, _, find = neighbours(pts)
-    size = collections.Counter(find(i) for i in range(len(pts)))
-    held = set()
-    for i, a in enumerate(pts):
-        if len(anchors) and np.hypot(*(anchors - a).T).min() < JOIN:
-            held.add(find(i))
-    return pts[[size[find(i)] > 2 or find(i) in held for i in range(len(pts))]]
+files = Files()
+wdt_of = {int(r["ID"]): int(r["WdtFileDataID"] or 0) for r in table("Map", GAME_BUILD)}
+_rooms = {}
 
 
-def passages(pts):
-    """pairs of points to join: each with its near neighbours, then areas still apart by their narrowest gap"""
-    pts, near_pairs, root, find = neighbours(pts)
-    gaps = []
-    for i, a in enumerate(pts):
-        lo = np.searchsorted(pts[:, 0], a[0] - LINK)
-        hi = np.searchsorted(pts[:, 0], a[0] + LINK, side="right")
-        dist = np.hypot(*(pts[lo:hi] - a).T)
-        gaps += [(float(dist[j]), i, int(lo + j)) for j in range(len(dist)) if dist[j] < LINK and find(int(lo + j)) != find(i)]
-    links = []
-    for _, i, j in sorted(gaps):
-        if find(i) != find(j):
-            root[find(i)] = find(j)
-            links.append((pts[i], pts[j]))
-    return near_pairs, links
+def rooms(m):
+    """[ (room id, floor triangles in the world) ] of the instance's buildings"""
+    if m not in _rooms:
+        out, loaded = [], {}
+        wanted = {row.group for rs in floors[m].values() for row in rs if row.group}
+        placed = {row.placement for rs in floors[m].values() for row in rs}
+        for fid, uid, pos, rot, whole in wmo.placements(files, wdt_of[m]):
+            if not (whole or uid in placed):
+                continue
+            if fid not in loaded:
+                loaded[fid] = wmo.load_wmo(files, fid)
+            for group, tri in loaded[fid]:
+                if group in wanted and len(tri):
+                    out.append((group, wmo.world(tri, pos, rot[1] + 180, 1, whole)))
+        _rooms[m] = out
+    return _rooms[m]
 
 
-def draw(name, d, band=None):
+problems = []
+
+
+def floor_of(m, p, what):
+    """the floor map a world spot is on, and the row to place it with"""
+    here = floors[m]
+    x, y, z = p
+    if len(here) == 1:
+        u = next(iter(here))
+        return u, here[u][0]
+    found = []                                   # (how far aside, how far below, room)
+    for reach in (0.0, 3.0, 8.0):
+        for dx, dy in ((0, 0), (reach, 0), (-reach, 0), (0, reach), (0, -reach)):
+            for group, tri in rooms(m):
+                d = wmo.below(tri, (x + dx, y + dy, z), up=3.0, down=14.0 if reach < 8 else 40.0)
+                if d is not None:
+                    found.append((reach, abs(d), group))
+        if found:
+            break
+    for reach, d, group in sorted(found):
+        match = [row for rs in here.values() for row in rs if row.group == group and row.z0 <= z + 1.5 and z <= row.z1]
+        if match:
+            row = max(match, key=lambda r: r.z0)
+            u, v = row.project(x, y)
+            if -0.02 <= u <= 1.02 and -0.02 <= v <= 1.02:
+                return row.map, row
+    inside = [row for rs in here.values() for row in rs if row.x0 <= x <= row.x1 and row.y0 <= y <= row.y1 and row.z0 <= z <= row.z1]
+    if inside:
+        row = max(inside, key=lambda r: r.z0)
+        problems.append("%d %s: no room under it, took floor %d by its box" % (m, what, row.map))
+        return row.map, row
+    problems.append("%d %s at (%.0f, %.0f, %.0f): on no floor" % (m, what, x, y, z))
+    return None, None
+
+
+def boss_spot(m, name, cid):
+    """((x, y, z), how it was found: "spawn", or "appears"), or None"""
+    # (its own spawns first: a spot where one of several creatures may stand is the last resort)
+    here = sorted(((len(es), x, y, z) for es, x, y, z in creatures[m] if any(e == cid or names.get(e) == name for e in es)), key=lambda h: h[0])
+    if here:
+        return here[0][1:], "spawn"
+    if name in ARRIVES_WITH:
+        other = boss_spot(m, ARRIVES_WITH[name], 0)
+        if other:
+            return other[0], "appears"
+    how = PLACED.get(name)
+    if not how:
+        return None
+    if how[0] in ("npc", "go"):
+        pts = ([(x, y, z) for es, x, y, z in creatures[m] if any(names.get(e) == how[1] for e in es)] if how[0] == "npc"
+               else [(x, y, z) for e, x, y, z in objects[m] if object_name.get(e) == how[1]])
+        if pts:
+            return tuple(float(v) for v in np.mean(np.array(pts), axis=0)), "appears"
+    elif how[0] == "event":
+        ids = [e for e, n in names.items() if n == name] + ([cid] if cid else [])
+        pts = [p for e in ids for p in summoned.get(e, [])]
+        if pts:
+            return pts[0], "appears"
+    return None
+
+
+def build(name, d):
+    """the floors of a dungeon page: [ { u, name, tiles, door, pins, appears, quests } ]"""
     m = d["m"]
-    reach = NARROW.get(name, REACH)
-    zlo, zhi = band or (LOW, HIGH)
+    if m not in floors:
+        return None
+    mine_only = OWN_FLOORS.get(name)
+    placed = []                                  # (spot, floor): for a dungeon with floors of its own
 
-    def level(z):
-        return zlo <= z < zhi
-    pts = [(x, y, z) for es, x, y, z in creatures[m]]
-    walked = [p for p in ways[m] if level(p[2])]
-    chest = [(x, y, z) for e, x, y, z in objects[m] if level(z)]
+    def place(p, what, forced=None, boss=None):
+        if mine_only:
+            if boss:
+                u = mine_only["bosses"].get(boss)
+            elif what.endswith("entrance"):
+                u = mine_only["door"]
+            else:                                # (a quest spot: with whatever stands nearest it)
+                u = min(placed, key=lambda q: sum((a - b) ** 2 for a, b in zip(q[0], p)))[1] if placed else mine_only["floors"][0]
+            if not u:
+                problems.append("%s: which floor is %s on?" % (name, what))
+                return None, None
+            placed.append((p, u))
+            return u, own_rows[u]
+        if forced:
+            return forced, floors[m][forced][0]
+        return floor_of(m, p, what)
+    out = {u: {"u": u, "pins": {}, "appears": [], "quests": [], "door": None}
+           for u in (mine_only["floors"] if mine_only else floors[m])}
+    mine = set()
+    for boss, cid in d["bosses"]:
+        art = PLACED.get(boss)
+        if art and art[0] == "art":
+            out[art[1]]["pins"][boss] = (art[2], art[3])
+            out[art[1]]["appears"].append(boss)
+            mine.add(art[1])
+            continue
+        spot = boss_spot(m, boss, cid)
+        if not spot:
+            problems.append("%s: no spot for %s" % (name, boss))
+            continue
+        u, row = place(spot[0], name + ": " + boss, art[2] if art and len(art) == 3 and art[0] != "art" else None, boss)
+        if u:
+            out[u]["pins"][boss] = row.project(spot[0][0], spot[0][1])
+            if spot[1] != "spawn":
+                out[u]["appears"].append(boss)
+            mine.add(u)
     door = front_door(name, m)
-    if len(pts) < 40:
-        return None
-    pts = [p for p in pts if level(p[2])]
-    if len(pts) < 8:
-        return None
-    if door and not level(door[2]):
-        door = None
-    bosses = {}                                  # boss index (1..) -> (x, y)
-    for i, (bn, cid) in enumerate(d["bosses"]):
-        where = [(x, y, z) for es, x, y, z in creatures[m] if any(e == cid or names.get(e) == bn for e in es)]
-        if where and level(where[0][2]):
-            bosses[i + 1] = (where[0][0], where[0][1])
-    for i, (bn, _) in enumerate(d["bosses"]):
-        if bn in ARRIVES_WITH:
-            other = [k for k, b in enumerate(d["bosses"]) if b[0] == ARRIVES_WITH[bn]]
-            if other and other[0] + 1 in bosses:
-                bosses[i + 1] = bosses[other[0] + 1]
-    allp = pts + walked + chest + ([door] if door else [])
-    # a dungeon with wings in one map: the areas holding this wing's bosses and door are its own
-    world = np.array([(p[0], p[1]) for p in allp])
-    anchors = list(bosses.values()) + ([(door[0], door[1])] if door else [])
-    wing = band is None and sum(1 for o in dungeons.values() if o["m"] == m) > 1
-    world = without_strays(world, np.array(anchors) if anchors else np.empty((0, 2)))
-
-    def render(keep_points):
-        sx, sy = -keep_points[:, 1], -keep_points[:, 0]          # north up
-        w, h = W * SS, H * SS
-        pad = PAD * SS
-        scale = min((w - 2 * pad) / max(1.0, sx.max() - sx.min()), (h - 2 * pad) / max(1.0, sy.max() - sy.min()))
-        ox = (w - scale * (sx.max() + sx.min())) / 2
-        oy = (h - scale * (sy.max() + sy.min())) / 2
-
-        def at(x, y):
-            return (-y * scale + ox, -x * scale + oy)
-        mask = Image.new("L", (w, h), 0)
-        dr = ImageDraw.Draw(mask)
-        r = max(3.5 * SS, reach * scale)
-        for x, y in world:
-            u, v = at(x, y)
-            dr.ellipse([u - r, v - r, u + r, v + r], fill=255)
-        near_pairs, links = passages(world)
-        for a, b in near_pairs:                                 # points close enough to be the same passage
-            dr.line([at(*a), at(*b)], fill=255, width=max(2, int(r * 1.5)))
-        for a, b in links:                                      # areas apart: a narrow way between them
-            dr.line([at(*a), at(*b)], fill=255, width=max(7 * SS, int(r * 0.7)))
-        soft = blur(np.asarray(mask, np.float32) / 255.0, 3.0 * SS)
-        walk = soft > 0.40
-        lab, sizes = parts(walk)
-        keep = set()
-        for x, y in anchors:
-            u, v = at(x, y)
-            ui, vi = int(round(u)), int(round(v))
-            if 0 <= vi < h and 0 <= ui < w and lab[vi, ui]:
-                keep.add(int(lab[vi, ui]))
-        biggest = max(sizes[1:] or [0])
-        for n in range(1, len(sizes)):
-            if not wing and (sizes[n] >= max(1200 * SS * SS, biggest * 0.12)):
-                keep.add(n)
-        return walk & np.isin(lab, list(keep)), lab, keep, at, scale
-
-    walk, lab, keep, at, scale = render(world)
-    if wing:
-        # draw again, fitted to the areas kept
-        inside = []
-        for k, (x, y) in enumerate(world):
-            u, v = at(x, y)
-            ui, vi = int(round(u)), int(round(v))
-            if 0 <= vi < H * SS and 0 <= ui < W * SS and int(lab[vi, ui]) in keep:
-                inside.append((x, y))
-        if len(inside) < 20:
-            return None
-        world = np.array(inside)
-        walk, lab, keep, at, scale = render(world)
-    else:
-        inside = []
-        for x, y in world:
-            u, v = at(x, y)
-            ui, vi = int(round(u)), int(round(v))
-            if 0 <= vi < H * SS and 0 <= ui < W * SS and walk[vi, ui]:
-                inside.append((x, y))
-        if len(inside) >= 20 and len(inside) < len(world):
-            world = np.array(inside)
-            walk, lab, keep, at, scale = render(world)
-
-    floor = blur(walk.astype(np.float32), 0.9)
-    edge = np.clip((blur(walk.astype(np.float32), 2.6 * SS) > 0.07).astype(np.float32) - walk, 0, 1)
-    edge = blur(edge, 0.9)
-    h, w = walk.shape
-    yy, xx = np.mgrid[0:h, 0:w]
-    vig = 1 - 0.45 * np.clip(((xx / w - 0.5) ** 2 + (yy / h - 0.5) ** 2) * 2, 0, 1)
-    img = np.empty((h, w, 3), np.float32)
-    img[...] = GROUND
-    img *= vig[..., None]
-    for layer, color in ((edge, EDGE), (floor, FLOOR)):
-        c = np.array(color, np.float32)[None, None, :] * (vig[..., None] * 0.35 + 0.65)
-        img = img * (1 - layer[..., None]) + c * layer[..., None]
-    # (flat steps of colour: the file packs far smaller, and it looks the same)
-    img = np.clip(np.round(img / 3.0) * 3, 0, 255).astype(np.uint8)
-    pic = Image.fromarray(img).resize((W, H), Image.BOX)
-    pic = Image.fromarray((np.round(np.asarray(pic, np.float32) / 3.0) * 3).clip(0, 255).astype(np.uint8))
-
-    def frac(x, y):
-        u, v = at(x, y)
-        u, v = u / (W * SS), v / (H * SS)
-        if 0.0 <= u <= 1.0 and 0.0 <= v <= 1.0:
-            return round(u, 3), round(v, 3)
-        return None
-
-    def on_floor(x, y):
-        u, v = at(x, y)
-        ui, vi = int(round(u)), int(round(v))
-        if not (0 <= vi < h and 0 <= ui < w):
-            return False
-        return bool(walk[max(0, vi - 10):vi + 11, max(0, ui - 10):ui + 11].any())
-    pins = {i: frac(*p) for i, p in bosses.items() if on_floor(*p)}
-    out = {"pic": pic, "pins": {i: p for i, p in pins.items() if p}, "bosses": len(d["bosses"]),
-           "door": frac(door[0], door[1]) if door and on_floor(door[0], door[1]) else None, "quests": []}
+    if door:
+        u, row = place(door, name + ": entrance")
+        if u:
+            out[u]["door"] = row.project(door[0], door[1])
+            mine.add(u)
+    # a place with several pages (wings): each keeps the floors its bosses and door are on
+    shared = sum(1 for o in dungeons.values() if o["m"] == m) > 1
+    keep = [u for u in out if (u in mine or not shared or mine_only)]
     for q, what, x, y, z in quest_places(m):
-        if level(z) and on_floor(x, y) and frac(x, y):
-            out["quests"].append((q, what) + frac(x, y))
-    return out
+        u, row = place((x, y, z), "quest " + what)
+        if u in keep:
+            a, b = row.project(x, y)
+            if 0 <= a <= 1 and 0 <= b <= 1:
+                out[u]["quests"].append((q, what, a, b))
+    got = []
+    for u in sorted(keep, key=lambda u: (floor_index.get(u, 0), u)):
+        f = out[u]
+        tiles = [t[2] for t in sorted(tiles_of[art_of[u]])]
+        if len(tiles) != 12:
+            problems.append("%s: floor %d has %d tiles" % (name, u, len(tiles)))
+            continue
+        f["tiles"] = tiles
+        f["name"] = (mine_only["names"].get(u) if mine_only else None) or FLOOR_NAMES.get(u) or floor_name.get(u) or ""
+        if u in EXTEND:
+            f["over"] = EXTEND[u]
+        got.append(f)
+    return got
 
 
-def slug(name):
-    return re.sub(r"[^A-Za-z0-9]", "", name)
+def kept(mask, spots_):
+    """the joined areas of a mask that hold any of these pixels"""
+    from PIL import ImageDraw
+    work = mask.point(lambda v: 255 if v > 127 else 0)
+    for x, y in spots_:
+        if 0 <= x < work.width and 0 <= y < work.height and work.getpixel((x, y)) == 255:
+            ImageDraw.floodfill(work, (x, y), 128)
+    return work.point(lambda v: 255 if v == 128 else 0)
 
 
-def s(x):
-    return '"' + x.replace("\\", "\\\\").replace('"', '\\"') + '"'
+def extension(u, m, name):
+    """a floor's missing part, drawn from WoW Forever's own building model in the map's colours, as a picture with
+    nothing where the map already draws: Media/Maps/<name>.tga (the 1002 x 668 map at half size in a 512 square)"""
+    from PIL import Image, ImageDraw, ImageFilter
+    row = floors[m][u][0]
+    game = Files(GAME_BUILD)
+
+    def mask(tris):
+        pic = Image.new("L", (W, H), 0)
+        dr = ImageDraw.Draw(pic)
+        for tri in tris:
+            a_, b_, c_ = tri[:, 0], tri[:, 1], tri[:, 2]
+            up = np.cross(b_ - a_, c_ - a_)[:, 2] > 0      # floors, not ceilings
+            for t in tri[up]:
+                dr.polygon([(row.project(v[0], v[1])[0] * W, row.project(v[0], v[1])[1] * H) for v in t], fill=255, outline=255)
+        return pic
+
+    whole = []
+    for fid, uid, pos, rot, glob in wmo.placements(game, wdt_of[m]):
+        for group, tri in wmo.load_wmo(game, fid):
+            if len(tri):
+                whole.append(wmo.world(tri, pos, rot[1] + 180, 1, glob))
+    drawn_rooms = mask([tri for g, tri in rooms(m)])
+    drawn = drawn_rooms.filter(ImageFilter.MaxFilter(9))
+    full = mask(whole).filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.MinFilter(3))
+    new = np.asarray(full, np.float32) / 255.0 * (1 - np.asarray(drawn, np.float32) / 255.0)
+    new = Image.fromarray((new * 255).astype(np.uint8)).filter(ImageFilter.MedianFilter(5))
+    new = new.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.MinFilter(5))      # (the model's pinholes)
+    # only what someone stands in: stray shells of the model are no part of the dungeon
+    stand = [(int(a_ * W), int(b_ * H)) for a_, b_ in (row.project(x, y) for es, x, y, z in creatures[m])]
+    new = kept(new, stand)
+    # the map's own look: its floors' colour, darker toward the sides, a brown wall round it with a soft shadow
+    art = Image.new("RGB", (W, H))
+    for i, t in enumerate(sorted(tiles_of[art_of[u]])):
+        raw = files.read(t[2])
+        if raw:
+            art.paste(Image.open(io.BytesIO(raw)).convert("RGB"), ((i % COLS) * TILE, (i // COLS) * TILE))
+    inner = np.asarray(drawn_rooms.filter(ImageFilter.MinFilter(9))) > 127
+    sandy = np.median(np.asarray(art, np.float32)[inner], axis=0) if inner.any() else np.array((190, 150, 90), np.float32)
+    wall = new.filter(ImageFilter.MaxFilter(11))
+    keep_off = 1 - np.asarray(drawn.filter(ImageFilter.GaussianBlur(1)), np.float32) / 255.0
+    wall_a = np.clip(np.asarray(wall.filter(ImageFilter.GaussianBlur(2)), np.float32) / 255.0 * keep_off, 0, 1)
+    floor_a = np.asarray(new.filter(ImageFilter.GaussianBlur(0.8)), np.float32) / 255.0
+    depth = np.asarray(new.filter(ImageFilter.GaussianBlur(7)), np.float32) / 255.0
+    rng = np.random.RandomState(1)
+    grain = np.asarray(Image.fromarray((rng.rand(H // 4, W // 4) * 255).astype(np.uint8)).resize((W, H), Image.BICUBIC), np.float32) / 255.0
+    sand = sandy * (0.72 + 0.36 * np.clip(depth, 0, 1))[..., None] + (grain[..., None] - 0.5) * 16
+    rgb = np.zeros((H, W, 3), np.float32)
+    rgb[...] = sandy * 0.42
+    rgb = rgb * (1 - floor_a[..., None]) + sand * floor_a[..., None]
+    alpha = np.maximum(wall_a * 0.9, floor_a)
+    out = np.dstack([np.clip(rgb, 0, 255), alpha * 255]).astype(np.uint8)
+    small = Image.fromarray(out, "RGBA").resize((W // 2, H // 2), Image.LANCZOS)
+    sheet = Image.new("RGBA", (512, 512), (0, 0, 0, 0))
+    sheet.paste(small, (0, 0))
+    media = os.path.join(ADDON, "Media", "Maps")
+    os.makedirs(media, exist_ok=True)
+    sheet.save(os.path.join(media, name + ".tga"))
+    return sheet
 
 
-media = os.path.join(ADDON, "Media", "Maps")
-os.makedirs(media, exist_ok=True)
-if PREVIEW:
-    os.makedirs(PREVIEW, exist_ok=True)
+def at(p):
+    return "{ %.3f, %.3f }" % (min(1, max(0, p[0])), min(1, max(0, p[1])))
+
+
 L = ["-- GENERATED by tools/dungeons/maps.py: do not edit by hand.",
-     "-- The dungeon maps (Media/Maps; DungeonMap.lua draws them). Places are parts of the picture's width and height:",
-     "--   RG.DUNGEON_MAPS[name] = { file, door = { x, y }, pins = { [boss name] = { x, y } },",
-     "--     quests = { { quest id, what's there, x, y }, ... } }",
-     "-- One whose floors lie over each other: { floors = { { name, file, door, pins, quests }, ... } }, the top one first.",
+     "-- The dungeon maps (DungeonMap.lua draws them): Blizzard's own map pictures, shown from the player's game files.",
+     "-- Places are parts of the picture's width and height.",
+     "--   RG.DUNGEON_MAPS[name] = { floors = { { name, tiles = { 12 file ids, row by row }, door = { x, y },",
+     "--     pins = { [boss name] = { x, y } }, appears = { [boss name] = true (summoned or event: it appears there) },",
+     "--     quests = { { quest id, what's there, x, y }, ... }, over = a picture of ours in Media/Maps for what the map",
+     "--     leaves out }, ... } }",
      "local _, RG = ...",
+     "RG.DUNGEON_ART = { width = %d, height = %d, tile = %d, columns = %d }" % (W, H, TILE, COLS),
      "RG.DUNGEON_MAPS = {"]
-written = set()
-report = []
+report, built = [], {}
 for name in sorted(dungeons):
-    if name in LEFT_OUT:
-        report.append("  %-30s left out: %s" % (name, LEFT_OUT[name]))
+    got = build(name, dungeons[name])
+    if not got:
+        report.append("  %-30s no map" % name)
         continue
-    drawn = []                                   # (floor name, picture file, what draw() found)
-    for floor_name, zlo, zhi in FLOORS.get(name) or [(None, None, None)]:
-        got = draw(name, dungeons[name], None if floor_name is None else (zlo, zhi))
-        if got:
-            drawn.append((floor_name, slug(name) + slug(floor_name or "") + ".tga", got))
-    if not drawn:
-        report.append("  %-30s no creature data" % name)
-        continue
-    for floor_name, fn, got in drawn:
-        sheet = Image.new("RGB", (W, 512), GROUND)
-        sheet.paste(got["pic"], (0, 0))
-        sheet.save(os.path.join(media, fn))
-        written.add(fn)
-        label = name + (" " + floor_name if floor_name else "")
-        if PREVIEW:
-            p = got["pic"].copy()
-            dr = ImageDraw.Draw(p)
-            for i, (x, y) in got["pins"].items():
-                u, v = x * W, y * H
-                dr.ellipse([u - 9, v - 9, u + 9, v + 9], fill=(20, 24, 40), outline=(255, 220, 120))
-                dr.text((u - 3 if i < 10 else u - 6, v - 5), str(i), fill=(255, 240, 200))
-            if got["door"]:
-                u, v = got["door"][0] * W, got["door"][1] * H
-                dr.rectangle([u - 6, v - 6, u + 6, v + 6], fill=(90, 200, 110))
-            for q in got["quests"]:
-                u, v = q[2] * W, q[3] * H
-                dr.polygon([(u, v - 6), (u + 6, v), (u, v + 6), (u - 6, v)], fill=(110, 170, 255))
-            dr.text((6, 4), label, fill=(255, 240, 200))
-            p.save(os.path.join(PREVIEW, fn[:-4] + ".png"))
-        report.append("  %-36s pins %2d of %2d bosses  door %s  quest places %d" %
-                      (label, len(got["pins"]), got["bosses"], "yes" if got["door"] else "no ", len(got["quests"])))
-
-    boss_names = [b[0] for b in dungeons[name]["bosses"]]
-
-    def entry(got):
-        out = []
-        if got["door"]:
-            out.append("door = { %s, %s }," % got["door"])
-        out.append("pins = { %s }," % ", ".join("[%s] = { %s, %s }" % ((s(boss_names[i - 1]),) + p) for i, p in sorted(got["pins"].items())))
-        out.append("quests = { %s } }," % ", ".join("{ %d, %s, %s, %s }" % (q, s(w), x, y) for q, w, x, y in got["quests"]))
-        return out
-    if len(drawn) == 1:
-        L.append("  [%s] = { file = %s," % (s(name), s(drawn[0][1][:-4])))
-        L.extend("    " + line for line in entry(drawn[0][2]))
-    else:
-        L.append("  [%s] = { floors = {" % s(name))
-        for floor_name, fn, got in drawn:
-            L.append("    { name = %s, file = %s," % (s(floor_name), s(fn[:-4])))
-            L.extend("      " + line for line in entry(got))
-        L.append("  } },")
+    built[name] = got
+    L.append("  [%s] = { floors = {" % s(name))
+    for f in got:
+        L.append("    { name = %s, tiles = { %s }," % (s(f["name"]), ", ".join(str(t) for t in f["tiles"])))
+        if f.get("over"):
+            extension(f["u"], dungeons[name]["m"], f["over"])
+            L.append("      over = %s," % s(f["over"]))
+        if f["door"]:
+            L.append("      door = %s," % at(f["door"]))
+        L.append("      pins = { %s }," % ", ".join("[%s] = %s" % (s(b), at(p)) for b, p in sorted(f["pins"].items())))
+        if f["appears"]:
+            L.append("      appears = { %s }," % ", ".join("[%s] = true" % s(b) for b in sorted(f["appears"])))
+        L.append("      quests = { %s } }," % ", ".join("{ %d, %s, %.3f, %.3f }" % (q, s(w), x, y) for q, w, x, y in f["quests"]))
+    L.append("  } },")
+    pinned = sum(len(f["pins"]) for f in got)
+    report.append("  %-30s floors %d  bosses %2d / %2d  door %s  quest places %d" % (
+        name, len(got), pinned, len(dungeons[name]["bosses"]), "yes" if any(f["door"] for f in got) else "no ", sum(len(f["quests"]) for f in got)))
 L.append("}")
-for fn in os.listdir(media):
-    if fn.endswith(".tga") and fn not in written:
-        os.remove(os.path.join(media, fn))
 open(os.path.join(ADDON, "DungeonMapData.lua"), "w", encoding="utf-8", newline="\n").write("\n".join(L) + "\n")
-print("dungeon maps: %d drawn" % len(written))
 print("\n".join(report))
+print("\n".join(sorted(set(p for p in problems if "quest " not in p))))
+
+if PREVIEW:
+    from PIL import Image, ImageDraw
+    os.makedirs(PREVIEW, exist_ok=True)
+    for name, got in sorted(built.items()):
+        order = [b[0] for b in dungeons[name]["bosses"]]
+        for f in got:
+            pic = Image.new("RGB", (W, H), (20, 14, 8))
+            for i, fid in enumerate(f["tiles"]):
+                raw = (Files(NEWER_BUILD) if f["u"] in NEWER_ART or f["u"] in own_rows else files).read(fid)
+                if raw:
+                    im = Image.open(io.BytesIO(raw)).convert("RGBA")
+                    pic.paste(im, ((i % COLS) * TILE, (i // COLS) * TILE), im)
+            if f.get("over"):
+                top = Image.open(os.path.join(ADDON, "Media", "Maps", f["over"] + ".tga")).convert("RGBA").crop((0, 0, W // 2, H // 2)).resize((W, H))
+                pic.paste(top, (0, 0), top)
+            dr = ImageDraw.Draw(pic)
+            for b, (x, y) in f["pins"].items():
+                u, v = x * W, y * H
+                col = (150, 30, 30) if b in f["appears"] else (20, 24, 60)
+                dr.ellipse([u - 11, v - 11, u + 11, v + 11], fill=col, outline=(255, 230, 140), width=2)
+                dr.text((u - 5, v - 5), str(order.index(b) + 1), fill=(255, 255, 255))
+                dr.text((u + 13, v - 5), b, fill=(0, 0, 0))
+            if f["door"]:
+                u, v = f["door"][0] * W, f["door"][1] * H
+                dr.rectangle([u - 8, v - 8, u + 8, v + 8], fill=(40, 170, 80))
+            for q in f["quests"]:
+                u, v = q[2] * W, q[3] * H
+                dr.polygon([(u, v - 4), (u + 4, v), (u, v + 4), (u - 4, v)], fill=(60, 120, 255))
+            dr.text((8, 8), name + "  " + f["name"], fill=(255, 255, 255))
+            pic.save(os.path.join(PREVIEW, "%s %d.png" % (re.sub(r"[^A-Za-z0-9]", "", name), f["u"])))

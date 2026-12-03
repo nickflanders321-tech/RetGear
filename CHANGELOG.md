@@ -1,5 +1,17 @@
 # Changelog
 
+## v1.74.0
+- **Dungeon maps are Blizzard's own.** The Map tab of every Classic dungeon now shows the game's dungeon map, with walls, rooms and named floors, in place of our drawings. Bosses' faces stand on it where you meet them, with your quest spots.
+- **Floors show one at a time.** Pick one by name. Where there are too many for a row of names (Shadowfang Keep has seven), arrows step through them.
+- **Upper Blackrock Spire and Scholomance** use Blizzard's newer maps of them. **Wailing Caverns'** eastern caves, which Blizzard's map leaves out, are drawn in by Waypath+.
+- **Summoned and event bosses** are marked where they turn up, and say so. Four have no known spot and are named under their map: Deviate Moccasin, Plaguemaw the Rotting, Festering Rotslime and Timmy the Cruel.
+- Boss spots come from Classic, so WoW Forever may differ. The new Forever dungeons still have no map.
+- The add-on takes about 25 MB less disk space.
+- **A Mythic's reveal no longer shows its boss zoomed in.** The card springs up empty, and the creature appears once the card has landed, with its camera set for that size (again a moment later, for a model that loads late).
+- **54 cards framed better.** In a sweep of every creature card, 61 showed their boss with the head cut off or the model filling the card (Darkmaster Gandling, Arugal, Herod, Scarlet Judge, Bazil Thredd, the Scarlet knights, Captain Dreadrise, Bandalar and others). Each now sits back until its head is in. The Primeval Elemental, whose model the game doesn't have, shows scenery.
+- **A pack holds each card once** while its pool has other cards to give. A small dungeon's lone rare used to come out two or three times in one pack, and so did a Raider.
+- **The pack summary's Rewards have their own line,** with several set rewards joined ("Set rewards: ... (+10) · ... (+8)"), where they were cut short with "...". The Prismatic meter's label stays on one line above its bar.
+
 ## v1.73.3
 - Leatherworking: the Barbaric Shoulders step says to make or buy the Cured Heavy Hides now if you skipped them at 130-143.
 - Skinning: the 125-175 step points at the Highperch wyverns in Thousand Needles (the few level 31 Patriarchs from skill 155).

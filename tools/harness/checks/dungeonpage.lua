@@ -299,27 +299,44 @@ return {
     race = "Human", class = "PALADIN", faction = "Alliance", level = 20,
     run = function(T)
       local RG = T.RG
-      local lost, drawn = {}, 0
+      local lost, drawn, off = {}, 0, {}
+      local art = RG.DUNGEON_ART
+      local want = art.columns * math.ceil(art.height / art.tile)
       for name in pairs(RG.DUNGEON_MAPS) do
         drawn = drawn + 1
         local bosses, known, placed = RG.DungeonBosses(name), {}, 0
         for i, b in ipairs(bosses) do known[b.n] = true; if RG.DungeonBossPin(name, i) then placed = placed + 1 end end
         for _, m in ipairs(RG.DungeonFloors(name)) do
-          local f = io.open("Media/Maps/" .. m.file .. ".tga", "rb")
-          if f then f:close() else lost[#lost + 1] = m.file end
+          local tiles = 0
+          for _, id in ipairs(m.tiles or {}) do if type(id) == "number" and id > 0 then tiles = tiles + 1 end end
+          if tiles ~= want then lost[#lost + 1] = name .. ": " .. tiles .. " of " .. want .. " tiles" end
+          if m.over then
+            local f = io.open("Media/Maps/" .. m.over .. ".tga", "rb")
+            if f then f:close() else lost[#lost + 1] = m.over end
+          end
+          if #RG.DungeonFloors(name) > 1 and (m.name or "") == "" then lost[#lost + 1] = name .. ": a floor without a name" end
           for who, p in pairs(m.pins) do
             if not known[who] or p[1] < 0 or p[1] > 1 or p[2] < 0 or p[2] > 1 then lost[#lost + 1] = name .. ": " .. who end
           end
         end
-        if placed == 0 then lost[#lost + 1] = name .. ": no boss placed" end
+        for i, b in ipairs(bosses) do if not RG.DungeonBossPin(name, i) then off[#off + 1] = b.n end end
       end
-      T.ok(drawn >= 20, "the Classic dungeons have maps (" .. drawn .. ")")
-      T.eq(table.concat(lost, ", "), "", "every map has its picture and its pins name its own bosses")
+      table.sort(off)
+      T.eq(drawn, 26, "every Classic dungeon page has a map")
+      T.eq(table.concat(lost, ", "), "", "every map has its pictures and its pins name its own bosses")
+      -- (the ones no source gives a spot for; a new name here means a boss fell off its map)
+      T.eq(table.concat(off, ", "), "Deviate Moccasin, Festering Rotslime, Plaguemaw the Rotting, Timmy the Cruel", "every other boss is on its map")
       T.ok(not RG.DungeonMap("The Hall of Thanes"), "a new dungeon has none")
       local tabs = {}
       for _, t in ipairs(RG.DungeonPage.tabs("The Hall of Thanes")) do tabs[t[1]] = true end
       T.ok(not tabs.map, "and so no Map tab")
+      RG.ShowDungeon("Wailing Caverns", "map"); T.step(1)
+      local function added()
+        for _, c in ipairs(T.W.frames()) do local t = rawget(c, "added"); if t and c:IsVisible() and t:IsShown() then return tostring(t:GetTexture()) end end
+      end
+      T.ok((added() or ""):find("WailingCavernsEast", 1, true), "the part Blizzard's map leaves out is drawn over it")
       RG.ShowDungeon("The Deadmines", "map"); T.step(1)
+      T.eq(added(), nil, "and only there")
       local f = frame(T)
       local function pins()
         local out = {}
@@ -328,10 +345,13 @@ return {
       end
       local function pane() return clean(table.concat(T.W.visibleTexts(f.dpane), "\n")) end
       local at = pins()
-      T.ok(at["Rhahk'Zor"] and at["Edwin VanCleef"], "the bosses stand on the map")
+      T.ok(at["Rhahk'Zor"] and not at["Edwin VanCleef"], "a floor's bosses stand on its map")
       T.eq(at["Rhahk'Zor"] and at["Rhahk'Zor"].pin.label, "1", "numbered in order")
       T.eq(at["Miner Johnson"] and at["Miner Johnson"].pin.label, "R", "a rare marked R")
       T.ok(pane():find("Rhahk'Zor", 1, true), "the first boss reads in the pane")
+      for _, c in ipairs(T.W.frames()) do if rawget(c, "label") == "Ironclad Cove" and c:IsVisible() then click(T, c) break end end
+      at = pins()
+      T.ok(at["Edwin VanCleef"], "and the next floor's on its own")
       click(T, at["Edwin VanCleef"])
       T.ok(pane():find("Edwin VanCleef", 1, true) and pane():find("Cruel Barb", 1, true), "a click reads that boss")
       local more
@@ -366,9 +386,18 @@ return {
       for _, name in ipairs(floors) do
         RG.ShowDungeon(name, "map"); T.step(0.5)
         for k, fl in ipairs(RG.DungeonFloors(name)) do
-          for _, c in ipairs(T.W.frames()) do
-            local l = rawget(c, "label")
-            if type(l) == "string" and l:find(fl.name, 1, true) == 1 and c:IsVisible() then click(T, c) break end
+          local function chip(words)
+            for _, c in ipairs(T.W.frames()) do
+              local l = rawget(c, "label")
+              if type(l) == "string" and l:find(words, 1, true) == 1 and c:IsVisible() then return c end
+            end
+          end
+          if chip(fl.name) then click(T, chip(fl.name))
+          else                                       -- (too many floors for a button each: the arrows step through them)
+            for _ = 1, #RG.DungeonFloors(name) do
+              if RG.UIState.dp.mapFloor == k or not chip(">") then break end
+              click(T, chip(">"))
+            end
           end
           if RG.UIState.dp.mapFloor ~= k then bad[#bad + 1] = name .. " " .. fl.name .. " not shown" end
           for _, c in ipairs(T.W.frames()) do
