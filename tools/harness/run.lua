@@ -159,13 +159,24 @@ if opts.play then Wd.attach(RG); if withItems then Inv.attach(RG) end end
 --   in your log; --late N: every zone does; --rare N: a quest for an item that drops under N% of the time isn't
 --   offered. "off" for N switches the rule off.
 --   --leave-out FILE: the quests in FILE (an id a line) are left out, to try a list before it's the add-on's
+--   --fit all | "Zone,Zone": the guide goes to those zones at the levels their quests suit (Smart.lua RG.FIT_WINDOWS)
+--   --early N: a quest held for later is picked up at a giver the plan goes to anyway when it opens within N levels
 if RG.TRY then
   local T = RG.TRY
   if opts.plain then for k in pairs(T) do T[k] = nil end end
   local function flag(key, on, off) if opts[on] then T[key] = true end; if opts[off] then T[key] = nil end end
   flag("wide", "wide", "narrow"); flag("sameMob", "same_mob", "no_same_mob"); flag("leave", "leave", "no_leave")
-  for opt, key in pairs({ gate = "gate", solo_elite = "soloElite", stay = "stay", late = "late", rare = "rare" }) do
+  for opt, key in pairs({ gate = "gate", solo_elite = "soloElite", stay = "stay", late = "late", rare = "rare", early = "early" }) do
     if opts[opt] ~= nil then T[key] = tonumber(opts[opt]) end   -- ("off", or anything that isn't a number: off)
+  end
+  -- --fit all | "Zone,Zone": the guide goes to these zones at the levels their quests suit (Smart.lua RG.FIT_WINDOWS)
+  if opts.fit then
+    if opts.fit == "all" then T.fit = true
+    elseif opts.fit == "off" then T.fit = nil
+    else
+      T.fit = {}
+      for z in tostring(opts.fit):gmatch("[^,]+") do T.fit[(z:gsub("^%s+", ""):gsub("%s+$", ""))] = true end
+    end
   end
   if opts.leave_out then
     local f = assert(io.open(opts.leave_out), "no such file: " .. tostring(opts.leave_out))

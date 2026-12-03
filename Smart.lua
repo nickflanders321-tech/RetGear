@@ -102,6 +102,26 @@ function RG.SmartRank()
   rankCache, rankT = RG.SmartRankNow(), now
   return rankCache
 end
+-- The levels each zone's own quests suit, where they're far from the route's window (each zone alone, no travel: the
+-- levels at which 60% of its quests can be done and they give within 10% of their best XP an hour, at the mobs' own
+-- levels; the bot's facts, 2026-12-03). RG.TRY.fit (Profile.lua): the guide goes to a zone in these levels instead of
+-- its route window's (true: every zone here; a set of zone names: those). Only when the guide goes there: the zone's
+-- steps, its quests and saved progress stay the route entry's.
+RG.FIT_WINDOWS = {
+  Horde = { ["Stonetalon Mountains"] = { 25, 26 }, ["Thousand Needles"] = { 31, 36 }, ["Stranglethorn Vale"] = { 40, 45 },
+    ["Shen'dralas"] = { 40, 48 }, ["Tanaris"] = { 46, 51 }, ["Feralas"] = { 44, 50 }, ["The Hinterlands"] = { 49, 52 }, ["Azshara"] = { 47, 58 } },
+  Alliance = { ["Darkshore"] = { 18, 21 }, ["Redridge Mountains"] = { 20, 22 }, ["Ashenvale"] = { 28, 32 }, ["Wetlands"] = { 28, 32 },
+    ["Duskwood"] = { 25, 33 }, ["Hillsbrad Foothills"] = { 31, 37 }, ["Stranglethorn Vale"] = { 40, 45 }, ["Feralas"] = { 44, 51 },
+    ["Tanaris"] = { 46, 51 }, ["Searing Gorge"] = { 47, 53 }, ["Winterspring"] = { 56, 60 } },
+}
+-- When the guide goes to a route entry: its levels { from, to }, or the fit's (RG.TRY.fit)
+function RG.GuideWindow(r)
+  local f = RG.TRY and RG.TRY.fit
+  local w = f and r.kind == "zone" and RG.FIT_WINDOWS[(UnitFactionGroup and UnitFactionGroup("player")) or "Horde"]
+  w = w and w[r.zone]
+  if w and (f == true or (type(f) == "table" and f[r.zone])) then return w[1], w[2] end
+  return r.from, r.to
+end
 function RG.SmartRankNow()
   local lvl = UnitLevel and UnitLevel("player") or 1
   local p, here = profile(), hereZone()
@@ -115,14 +135,15 @@ function RG.SmartRankNow()
   local keep = T.stay and RG.db and RG.db.smartKey
   for _, r in ipairs(RG.ROUTE or {}) do
     -- (questing zones only: dungeons are the tracker's "Recommended dungeons", never a step of the guide)
-    local to = r.to + (T.late or 0)
+    local from, rto = RG.GuideWindow(r)
+    local to = rto + (T.late or 0)
     local kept = keep and lvl > to and lvl <= to + T.stay and keep == r.zone .. "|" .. r.from
-    if r.kind == "zone" and lvl >= r.from - 1 and (lvl <= to or kept) then
+    if r.kind == "zone" and lvl >= from - 1 and (lvl <= to or kept) then
       local open, total, inLog = workOf(r, logIds)
       if open > 0 and (not kept or inLog > 0) then
-        local mid = (r.from + r.to) / 2
-        local fit = 1 - math.min(1, math.abs(lvl - mid) / math.max(4, (r.to - r.from)))
-        if lvl < r.from then fit = fit - 0.3 end
+        local mid = (from + rto) / 2
+        local fit = 1 - math.min(1, math.abs(lvl - mid) / math.max(4, (rto - from)))
+        if lvl < from then fit = fit - 0.3 end
         local work = total > 0 and (open / total) or 0.5
         local d = hops(here, r.zone)
         if RG.db and RG.db.travel ~= "walk" and r.fp and RG.KnowsFP and RG.KnowsFP(r.fp) then d = math.min(d, 1) end

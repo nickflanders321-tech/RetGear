@@ -197,6 +197,8 @@ hidden `/wp try` does for one character (`/wp try` lists them, `/wp try <name> [
 | `leave` | on | `--no-leave`, `--leave` | the quests of `Routes/NotWorth.lua` are left out, with what follows them (tools/routes/README.md); `--leave-out FILE` tries a list of ids before it's the add-on's |
 | `late` | off | `--late N` | every zone stays in the running N levels past its range |
 | `rare` | off | `--rare N` | a quest for an item that drops under N% of the time isn't offered |
+| `fit` | off | `--fit all`, `--fit "Zone,Zone"` | the guide goes to a zone at the levels its own quests suit (Smart.lua `RG.FIT_WINDOWS`), not its route window's |
+| `early` | off | `--early N` | a quest held for later is picked up at a giver the plan goes to anyway when it opens within N levels; doing it still waits |
 
 `--plain` switches every rule off (the guide step by step, as it was before them), and "off" for N switches a number
 rule off. The rules are the Ordered Guide's alone: Zone Quests and My Quest Log go for every quest, and what the game

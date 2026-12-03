@@ -420,12 +420,38 @@ end
 -- camp's }, or nil and why not: what a player alone wouldn't take on (Wd.MODEL: mobs far above them, elites that
 -- aren't well below them), or an objective that would take hours for a fraction of what grinding gives.
 local CAMP = 0.08   -- map fractions: the objective's other spots this close are the same camp
+-- Where each mob lives, from every quest's objectives in the add-on's data: a mob's spots for one quest are its spots
+-- for all. A kill counts for every quest that wants that mob, so the add-on learns where an objective moved on from a
+-- kill made for another quest (RG.db.objLearn: Bloodfury Ambushers killed for Bloodfury Trinkets, at the Slayers'
+-- camp), and the card sends you there next: the mob has to be there in this world too.
+local mobSpots
+local function mobNear(name, test)
+  if not mobSpots then
+    mobSpots = {}
+    for _, d in pairs(Q) do
+      for _, ob in ipairs(d.o or {}) do
+        if (ob[1] == "k" or ob[1] == "i") and ob[4] and ob[3] then
+          for _, sp in ipairs(ob[4]) do
+            local nm = sp[4] and sp[4] > 0 and ob[3][sp[4]]
+            if nm then local l = mobSpots[nm] or {}; mobSpots[nm] = l; l[#l + 1] = sp end
+          end
+        end
+      end
+    end
+  end
+  for _, sp in ipairs(mobSpots[name] or {}) do
+    if test then if test(sp) then return true end
+    elseif sp[1] == S.map and math.abs(sp[2] / 100 - S.x) <= CAMP and math.abs(sp[3] / 100 - S.y) <= CAMP then return true end
+  end
+  return false
+end
 function camp(e, o, k)
   local here = {}
   for _, sp in ipairs(o.spots) do
     if sp[4] and sp[4] > 0 and sp[1] == S.map and math.abs(sp[2] / 100 - S.x) <= CAMP and math.abs(sp[3] / 100 - S.y) <= CAMP then here[sp[4]] = true end
   end
   here[k] = true
+  for i, name in ipairs(o.mobs) do if not here[i] and mobNear(name) then here[i] = true end end
   local pool, hard, need = { spawns = 0 }, nil, nil
   for i, name in ipairs(o.mobs) do
     if here[i] or i > 4 then
@@ -509,6 +535,11 @@ function Wd.work(id)
               end
             end
           end
+        end
+        -- (or by any quest's, handed in already: the card's spot can be one the add-on learned from such a kill)
+        if not here then
+          local function close(sp) return near(sp, NEAR_OBJ) end
+          for k, m in ipairs(o.mobs or {}) do if mobNear(m, close) then here, mobAt = true, k break end end
         end
       end
       if here then

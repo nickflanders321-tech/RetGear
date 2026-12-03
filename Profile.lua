@@ -201,6 +201,10 @@ RG.QuestEventOn = eventOn
 --   gate = N       a quest more than N levels above you waits
 --   soloElite = N  an elite quest waits until you're N levels above it
 --   leave          the quests of Routes/NotWorth.lua are left out: they cost the route more time than they give
+--   fit            the guide goes to a zone at the levels its own quests suit (Smart.lua RG.FIT_WINDOWS), not its
+--                  route window's (true: every zone there; a set of zone names: those)
+--   early = N      a quest held for later (gate, soloElite) is picked up at a giver the plan goes to anyway when it
+--                  opens within N levels; doing it still waits
 --   rare = N, late = N   tried and not worth having on (off)
 RG.TRY_DEFAULT = { wide = true, sameMob = true, stay = 3, gate = 4, soloElite = 3, leave = true }
 RG.TRY = RG.TRY or {}
