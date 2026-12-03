@@ -66,6 +66,9 @@ local zoneName = {}     -- uiMapID -> zone name
 
 local function fire(ev, ...) W.fire(ev, ...) end
 local camp   -- (the mobs of a camp, further down)
+-- Where this world had each mob killed (name -> { {uiMapID, x, y}, ... }): a mob lives where one was killed. The add-on
+-- learns an objective's spot from a kill made for another quest, and the card sends you there next (kill, mobNear)
+local seenAt = {}
 
 -- The bots' clock: what the seconds went on (walk, travel, kill, gather, talk, other), for the report.
 function Wd.spend(kind, secs)
@@ -400,6 +403,12 @@ Wd.dropRate = dropRate
 local function kill(name, lvl, rank, touched)
   S.stats.kills = S.stats.kills + 1
   S.killed[name] = (S.killed[name] or 0) + 1
+  if S.map then
+    local l = seenAt[name] or {}; seenAt[name] = l
+    local x, y, new = S.x * 100, S.y * 100, true
+    for _, p in ipairs(l) do if p[1] == S.map and math.abs(p[2] - x) < 1 and math.abs(p[3] - y) < 1 then new = false break end end
+    if new then l[#l + 1] = { S.map, x, y } end
+  end
   Wd.giveXP(killXP(lvl, me.level, rank), "kill")
   for _, e in ipairs(S.log) do
     for _, o in ipairs(e.objs) do
@@ -434,14 +443,20 @@ local function mobNear(name, test)
           for _, sp in ipairs(ob[4]) do
             local nm = sp[4] and sp[4] > 0 and ob[3][sp[4]]
             if nm then local l = mobSpots[nm] or {}; mobSpots[nm] = l; l[#l + 1] = sp end
+            -- (and the mobs past its fourth, which have no spots of their own: a camp has them wherever the objective's
+            -- spots are, camp() below, so a kill of one is learned there: Natural Materials' Zapped Land Walkers, at the
+            -- Sprite Darters' camp, for Metallic Fragments)
+            for i = 5, #ob[3] do local l = mobSpots[ob[3][i]] or {}; mobSpots[ob[3][i]] = l; l[#l + 1] = sp end
           end
         end
       end
     end
   end
-  for _, sp in ipairs(mobSpots[name] or {}) do
-    if test then if test(sp) then return true end
-    elseif sp[1] == S.map and math.abs(sp[2] / 100 - S.x) <= CAMP and math.abs(sp[3] / 100 - S.y) <= CAMP then return true end
+  for _, list in ipairs({ mobSpots[name] or {}, seenAt[name] or {} }) do
+    for _, sp in ipairs(list) do
+      if test then if test(sp) then return true end
+      elseif sp[1] == S.map and math.abs(sp[2] / 100 - S.x) <= CAMP and math.abs(sp[3] / 100 - S.y) <= CAMP then return true end
+    end
   end
   return false
 end

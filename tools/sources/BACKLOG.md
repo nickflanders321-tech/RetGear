@@ -250,12 +250,16 @@ cross-check warnings, or from players' bug reports). Keep entries short and conc
     zone's plan (Guide.lua; check `prereq-trip-atalai-exile`).
   - The five "waypoint isn't near its objective" problems were the bot's world: the add-on learns where an objective
     moved on from kills made for another quest, and the world only had the mob at that objective's own spots. A mob is
-    now wherever any quest's data puts it (tools/harness/world.lua).
+    now wherever any quest's data puts it, and wherever the world had one killed (its camps also hold an objective's
+    mobs past the fourth, which have no spots: Natural Materials' Zapped Land Walkers at the Sprite Darters' camp, then
+    Frayfeather Hippogryphs, which count for Resilient Sinew; tools/harness/world.lua). The test tier's Horde bot, which
+    runs without facts.sh's cache, met the second kind after the data rebuild's new mob order.
   - Dungeon notes: Free Knot!, A Shred of Hope, Jail Break!; one wording for objectives (RG.QuestObjectiveWords).
   - The Ordered Guide's rules, measured (the user: keep only what's faster): `fit` on with six zones' windows (Smart.lua
     RG.FIT_WINDOWS; every zone's number is in To do) and the leave-out list with the Horde's new chains. Eight
     characters: 141.19 h before both on the same tree, 137.43 with the windows, 140.86 with the list, 137.03 with both
-    (Horde 132.9, -6.7; Alliance 141.1, -1.65). From 143.15 at the start of the night to 137.03: every character faster
+    (Horde 132.9, -6.7; Alliance 141.1, -1.65); 137.18 once the bot's world knew where it had killed what, with no
+    guide problem on any of the eight. From 143.15 at the start of the night to 137.03: every character faster
     or level (Orc 142.0 -> 132.2, Undead 140.3 -> 131.4, Tauren 144.3 -> 135.1, Troll 138.5 -> 133.0, Human 142.5 ->
     142.4, Night Elf 148.1 -> 140.5, Dwarf 144.0 -> 139.5, Gnome 145.5 -> 142.1). Not taken: `early` (slower, To do).
 
