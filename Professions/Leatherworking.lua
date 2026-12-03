@@ -28,7 +28,7 @@ L.plan = {
   { from = 70,  to = 80,  craft = "Embossed Leather Pants", n = 10, mats = "1 Cured Light Hide, 6 Light Leather, 2 Coarse Thread each (or 14 Embossed Leather Gloves, 3 Light Leather, 2 Coarse Thread each)" },
   { from = 80,  to = 95,  craft = "Cured Medium Hide", n = 20, mats = "1 Medium Hide, 1 Salt each. Keep them for the belts at 105. (Or 19 Fine Leather Belts, 6 Light Leather, 2 Coarse Thread each)" },
   { from = 95,  to = 105, craft = "Fine Leather Belt", n = 22, mats = "6 Light Leather, 2 Coarse Thread each. Keep 20." },
-  { from = 105, to = 125, craft = "Dark Leather Belt", n = 20, mats = "1 Fine Leather Belt, 1 Cured Medium Hide, 2 Fine Thread, 1 Gray Dye each (or 16 Dark Leather Pants, 12 Medium Leather, 1 Gray Dye, 1 Fine Thread each, then 5 Hillman's Leather Gloves)" },
+  { from = 105, to = 125, craft = "Dark Leather Belt", n = 20, mats = "1 Fine Leather Belt, 1 Cured Medium Hide, 2 Fine Thread, 1 Gray Dye each (Skipped the Cured Medium Hides at 80-95? Make 16 Dark Leather Pants to 120 instead, 12 Medium Leather, 1 Gray Dye, 1 Fine Thread each, then 5 Hillman's Leather Gloves)" },
   { from = 125, to = 125, train = "Expert (skill 125, level 20, 50 silver)" },
   { from = 125, to = 130, craft = "Heavy Leather", n = 8, mats = "5 Medium Leather each" },
   { from = 130, to = 143, craft = "Cured Heavy Hide", n = 25, mats = "1 Heavy Hide, 3 Salt each. Keep them for the shoulders and gloves. (Heavy Hides hard to get, or dearer than 294 Medium Leather? Make 21 Hillman's Leather Gloves from 130 to 150 instead)" },

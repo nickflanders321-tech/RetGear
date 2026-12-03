@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.75.2
+- **Leatherworking 105-125:** the Dark Leather Pants route (to 120, then Hillman's Leather Gloves) is now shown as the way to go if you skipped the Cured Medium Hides at 80-95, as in wow-professions.com's updated guide.
+
 ## v1.75.1
 - Quest, gear, map and profession data updated from WoW Forever's latest game data.
 
