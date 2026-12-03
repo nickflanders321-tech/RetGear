@@ -6,6 +6,7 @@ local GOLD, GREEN, GREY = RG.COLORS.GOLD, RG.COLORS.GREEN, RG.COLORS.GREY
 table.insert(RG.OPTIONS, { key = "travelTips", label = "Travel tips when the guide sends me to another zone", default = true })
 
 -- Flight masters by zone: the Horde list is used for Horde characters, ALLY_FP for Alliance ones (see ensure()).
+-- (by the start of the game's own name for the flight path: Moonglade's is "Moonglade", not "Nighthaven", the druids' own)
 local FP = {
   ["Tirisfal Glades"] = "Undercity", ["Undercity"] = "Undercity", ["Silverpine Forest"] = "The Sepulcher", ["Hillsbrad Foothills"] = "Tarren Mill",
   ["Arathi Highlands"] = "Hammerfall", ["The Hinterlands"] = "Revantusk Village", ["Badlands"] = "Kargath", ["Swamp of Sorrows"] = "Stonard",
@@ -14,13 +15,13 @@ local FP = {
   ["Stonetalon Mountains"] = "Sun Rock Retreat", ["Ashenvale"] = "Splintertree Post", ["Thousand Needles"] = "Freewind Post", ["Desolace"] = "Shadowprey Village",
   ["Dustwallow Marsh"] = "Brackenwall Village", ["Tanaris"] = "Gadgetzan", ["Feralas"] = "Camp Mojache", ["Azshara"] = "Valormok", ["Riverglades"] = "Rog'mar",
   ["Mount Hyjal"] = "Tainted Foothills",
-  ["Felwood"] = "Bloodvenom Post", ["Winterspring"] = "Everlook", ["Un'Goro Crater"] = "Marshal's Refuge", ["Silithus"] = "Cenarion Hold", ["Moonglade"] = "Nighthaven",
+  ["Felwood"] = "Bloodvenom Post", ["Winterspring"] = "Everlook", ["Un'Goro Crater"] = "Marshal's Refuge", ["Silithus"] = "Cenarion Hold", ["Moonglade"] = "Moonglade",
 }
 local ALLY_FP = {
   ["Teldrassil"] = "Rut'theran Village", ["Darkshore"] = "Auberdine", ["Ashenvale"] = "Astranaar", ["Stonetalon Mountains"] = "Stonetalon Peak",
   ["Desolace"] = "Nijel's Point", ["Feralas"] = "Feathermoon Stronghold", ["Dustwallow Marsh"] = "Theramore", ["Tanaris"] = "Gadgetzan",
   ["Un'Goro Crater"] = "Marshal's Refuge", ["Silithus"] = "Cenarion Hold", ["Winterspring"] = "Everlook", ["Felwood"] = "Talonbranch Glade",
-  ["Azshara"] = "Talrendis Point", ["Moonglade"] = "Nighthaven", ["The Barrens"] = "Ratchet", ["Mount Hyjal"] = "Tainted Foothills", ["Riverglades"] = "Farholde Keep",
+  ["Azshara"] = "Talrendis Point", ["Moonglade"] = "Moonglade", ["The Barrens"] = "Ratchet", ["Mount Hyjal"] = "Tainted Foothills", ["Riverglades"] = "Farholde Keep",
   ["Dun Morogh"] = "Ironforge", ["Ironforge"] = "Ironforge", ["Loch Modan"] = "Thelsamar", ["Wetlands"] = "Menethil Harbor", ["Arathi Highlands"] = "Refuge Pointe",
   ["Hillsbrad Foothills"] = "Southshore", ["The Hinterlands"] = "Aerie Peak", ["Western Plaguelands"] = "Chillwind Camp", ["Eastern Plaguelands"] = "Light's Hope",
   ["Searing Gorge"] = "Thorium Point", ["Burning Steppes"] = "Morgan's Vigil", ["Redridge Mountains"] = "Lakeshire", ["Duskwood"] = "Darkshire",

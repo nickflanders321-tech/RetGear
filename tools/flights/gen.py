@@ -50,16 +50,18 @@ for m in re.finditer(r'^\s*([A-Z_0-9]+)\s*=\s*(\d+),', open(qdb + 'src/correctio
     if z not in AREA and z in ui: AREA[z] = m.group(1).replace("_", " ").title().replace("'S", "'s")
 NEW_ZONE_BY_MAP = {2548: "Riverglades", 2482: "Mount Hyjal", 2652: "Shen'dralas"}
 
-# the flight path's own name, by flight master NPC
+# the flight path's own name, by flight master NPC: the start of the game's own name for it ("Tarren Mill, Hillsbrad"),
+# which is how a learned one is recognised (RG.KnowsFP). Moonglade's is "Moonglade" alone: its flight masters stand
+# outside Nighthaven, and "Nighthaven, Moonglade" is the druids' own flight
 NODE = {352: "Stormwind", 523: "Sentinel Hill", 931: "Lakeshire", 1387: "Grom'gol", 1571: "Menethil Harbor", 1572: "Thelsamar", 1573: "Ironforge",
   2226: "The Sepulcher", 2299: "Morgan's Vigil", 2389: "Tarren Mill", 2409: "Darkshire", 2432: "Southshore", 2835: "Refuge Pointe", 2851: "Hammerfall",
   2858: "Booty Bay", 2859: "Booty Bay", 2861: "Kargath", 2941: "Thorium Point", 2995: "Thunder Bluff", 3305: "Thorium Point", 3310: "Orgrimmar",
   3615: "Crossroads", 3838: "Rut'theran Village", 3841: "Auberdine", 4267: "Astranaar", 4312: "Sun Rock Retreat", 4314: "Revantusk Village",
   4317: "Freewind Post", 4319: "Thalanaar", 4321: "Theramore", 4407: "Stonetalon Peak", 4551: "Undercity", 6026: "Stonard", 6706: "Nijel's Point",
   6726: "Shadowprey Village", 7823: "Gadgetzan", 7824: "Gadgetzan", 8018: "Aerie Peak", 8019: "Feathermoon Stronghold", 8020: "Camp Mojache",
-  8609: "Nethergarde Keep", 8610: "Valormok", 10378: "Camp Taurajo", 10583: "Marshal's Refuge", 10897: "Nighthaven", 11138: "Everlook", 11139: "Everlook",
+  8609: "Nethergarde Keep", 8610: "Valormok", 10378: "Camp Taurajo", 10583: "Marshal's Refuge", 10897: "Moonglade", 11138: "Everlook", 11139: "Everlook",
   11899: "Brackenwall Village", 11900: "Bloodvenom Post", 11901: "Splintertree Post", 12577: "Talrendis Point", 12578: "Talonbranch Glade",
-  12596: "Chillwind Camp", 12616: "Zoram'gar Outpost", 12617: "Light's Hope", 12636: "Light's Hope", 12740: "Nighthaven",
+  12596: "Chillwind Camp", 12616: "Zoram'gar Outpost", 12617: "Light's Hope", 12636: "Light's Hope", 12740: "Moonglade",
   13177: "Flame Crest", 15177: "Cenarion Hold", 15178: "Cenarion Hold", 16227: "Ratchet"}
 FAC = {}
 for f in (29, 68, 104): FAC[f] = "H"
@@ -72,9 +74,11 @@ FRIEND = {"H": "H", "A": "A"}
 FORE = {}                 # npcID -> faction, for the Forever-only ones
 FM_TITLE = re.compile(r'^(.* )?(Flight Master|Flight Mistress|Gryphon Master|Wind Rider Master|Hippogryph Master|Bat Handler)$')
 # names of WoW Forever's own flight paths whose flight master's subtitle doesn't say it (Bind on Forever's client
-# files: Rog'mar node 3203, Farholde Keep node 3276); the rest fall back to their zone's name, which the game's
-# own taxi node names contain too ("<place>, <zone>")
-NODE.update({255993: "Rog'mar", 257087: "Farholde Keep"})
+# files: Rog'mar node 3203, Farholde Keep node 3276, Tainted Foothills node 3242; Summit of Eternity as a player's
+# own flight map names it); the rest fall back to their zone's name, which the game's own taxi node names contain
+# too ("<place>, <zone>"). A zone with two flight paths needs both named here: under the zone's name either one
+# learned would tick off both.
+NODE.update({255993: "Rog'mar", 257087: "Farholde Keep", 260626: "Tainted Foothills", 41861: "Summit of Eternity"})
 out = []
 for l in open(npcs, encoding='utf-8', errors='replace'):
     p = l.rstrip('\n').split('\t')
@@ -85,8 +89,9 @@ for l in open(npcs, encoding='utf-8', errors='replace'):
         except ValueError: flags = 0
         sub = p[4] or ""
         # WoW Forever's own flight masters come with npcFlags 0 in QuestieDB's Forever data (Grakna in Rog'mar,
-        # Gretchen Mayberry in Farholde Keep, Bluebell in Mount Hyjal): their subtitle says what they are
-        if flags & 8 or (i > 200000 and FM_TITLE.match(sub)):
+        # Gretchen Mayberry in Farholde Keep, Bluebell and Fayran Elthas in Mount Hyjal): their subtitle says what
+        # they are. Not only the new NPC numbers: Fayran Elthas (41861) has a number from a later expansion.
+        if flags & 8 or FM_TITLE.match(sub):
             node = sub[:-len(" Flight Master")] if sub.endswith(" Flight Master") else ""
             fm[i] = (p[1], None)
             if node: NODE.setdefault(i, node)
