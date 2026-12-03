@@ -155,7 +155,7 @@ return {
   },
   {
     name = "tracker-follows-mode",
-    about = "the ordered guide and zone quests show the route (no quest list); my quest log shows your quests (no route); the menu at the top switches",
+    about = "the ordered guide and zone quests show the zone's steps (no quest list); my quest log shows your quests (no steps); the menu at the top switches",
     race = "Orc", class = "WARRIOR", level = 1,
     run = function(T)
       local RG = T.RG
@@ -164,13 +164,14 @@ return {
       T.step(2)
       local function has(pat) for _, t in ipairs(T.tracker()) do if clean(t):lower():find(pat) then return true end end return false end
       RG.SetRouteMode("guide", true); T.step(2)
-      T.ok(has("^route · "), "the guide shows the route: " .. table.concat(T.tracker(), " | "))
+      -- (the ordered guide plans its whole zone, as zone quests does: its steps are the plan's stops, nearest first)
+      T.ok(has("^steps · valley of trials"), "the guide shows the steps of the zone it's on: " .. table.concat(T.tracker(), " | "))
       T.ok(not has("^quests$"), "and not your quest list")
       T.ok(T.trackerFind("Ordered Guide"), "the header says what it follows")
-      T.ok(T.trackerFind("Your Place In The World"), "the step you're on lists its quests")
+      T.ok(has("^hand in your place in the world"), "the step the current step shows is in that list")
       RG.SetRouteMode("log", true); T.step(2)
       T.ok(has("^quests$"), "my quest log shows your quests: " .. table.concat(T.tracker(), " | "))
-      T.ok(not has("^route · "), "and not the route")
+      T.ok(not has("^route · ") and not has("^steps · "), "and not the route's steps")
       RG.SetRouteMode("zone", true); T.step(2)
       T.ok(has("^steps · valley of trials"), "zone quests shows the steps of the zone you're in, nearest first: " .. table.concat(T.tracker(), " | "))
       T.ok(has("^hand in your place in the world"), "the step the current step shows is in that list")

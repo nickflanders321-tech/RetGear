@@ -121,8 +121,8 @@ return {
     end,
   },
   {
-    name = "guide-card-is-the-step",
-    about = "the ordered guide: the current step is always one of the quests of the step the route highlights, even with a closer quest of another step in your log",
+    name = "guide-card-is-a-listed-step",
+    about = "the ordered guide plans its whole zone: the current step is one of the steps the tracker lists, and a quest of your log right where you stand is it, whichever route step it's from",
     race = "Human", class = "MAGE", level = 12,
     run = function(T)
       local RG = T.RG
@@ -131,13 +131,20 @@ return {
       T.go(T.Wd.objectiveSpot(102))
       RG.ForgetNextStep(); local obj = RG.Objective(true); T.step(1)
       local r = RG.CurrentRouteEntry()
-      local cur = r and RG.NextStep(r)
-      T.ok(cur, "the route has a step you're on")
-      if not (obj and cur) then return end
+      T.eq(r and r.zone, "Westfall", "the guide is on the zone you stand in")
+      if not (obj and r) then return end
+      local listed = false
+      for _, st in ipairs((RG.GuidePlan() or {}).stops or {}) do if st == obj.stop then listed = true end end
+      T.ok(listed, "the current step (" .. tostring(obj.qtitle or obj.text) .. ") is one of the plan's stops, which the tracker lists")
+      T.eq(obj.id, 102, "and it's the quest whose gnolls you're standing among")
+      -- (step by step, RG.TRY.wide off, it's a quest of the route step the tracker highlights)
+      RG.TRY.wide = nil; RG.TryChanged(); T.step(1)
+      RG.ForgetNextStep(); obj = RG.Objective(true); T.step(1)
+      local cur = RG.NextStep(r)
       local ids = {}
-      for _, l in ipairs(RG.StepQuestLines(r, cur) or {}) do ids[l.id] = true end
-      local onStep = (obj.id and ids[obj.id]) or (obj.kind == "route" and obj.key:find("#" .. cur .. "$"))
-      T.ok(onStep, "the current step (" .. tostring(obj.qtitle or obj.text) .. ") belongs to the highlighted step " .. cur)
+      for _, l in ipairs(cur and RG.StepQuestLines(r, cur) or {}) do ids[l.id] = true end
+      local onStep = obj and ((obj.id and ids[obj.id]) or (obj.kind == "route" and obj.key:find("#" .. tostring(cur) .. "$")))
+      T.ok(onStep, "without the whole-zone rule, the current step (" .. tostring(obj and (obj.qtitle or obj.text)) .. ") belongs to the highlighted step " .. tostring(cur))
     end,
   },
   {
@@ -158,6 +165,28 @@ return {
         if T.ok(not after or after.key ~= before.key, "skip " .. i .. " moves on from " .. tostring(before.qtitle or before.text) .. " (now " .. tostring(after and (after.qtitle or after.text)) .. ")") then moved = moved + 1 end
       end
       T.ok(moved >= 2, "it moved on each time (" .. moved .. ")")
+    end,
+  },
+  {
+    name = "skip-moves-on-when-on-the-way",
+    about = "Skip on the nearer of two stops makes the other the current step and puts the skipped one last, in Zone Quests and in the Ordered Guide (the plan looks at the whole trip, and the skipped stop used to come straight back when it was on the way)",
+    race = "Orc", class = "WARRIOR", level = 1,
+    run = function(T)
+      local RG = T.RG
+      for _, mode in ipairs({ "zone", "guide" }) do
+        RG.GuideReset(); RG.SetRouteMode(mode, true); T.step(2)
+        RG.ForgetNextStep()
+        local before = RG.Objective(true)
+        local stops = (RG.GuidePlan() or {}).stops or {}
+        T.ok(before and before.stop and #stops >= 2, mode .. ": a fresh Orc has two stops or more (" .. #stops .. "), the first " .. tostring(before and before.text))
+        if not (before and before.stop and #stops >= 2) then return end
+        local skippedKey = before.stop.key
+        RG.SkipStop(before.stop)
+        local after = RG.Objective(true)
+        T.ok(after and after.key ~= before.key, mode .. ": after Skip the current step is another (" .. tostring(after and after.text) .. ")")
+        stops = (RG.GuidePlan() or {}).stops or {}
+        T.eq(stops[#stops] and stops[#stops].key, skippedKey, mode .. ": and the skipped stop is the last")
+      end
     end,
   },
   {

@@ -428,10 +428,10 @@ function RG.StepQuestLines(entry, i, myQuests)
       local why, never
       -- grey and not in your log: optional, so it's left out (a grey one you already have still shows)
       if not done and not q and RG.QuestIsGrey and RG.QuestIsGrey(d.l) and not (RG.GreyButNeeded and RG.GreyButNeeded(id, isDone)) then done = true end
-      if not done and not q then why, never = RG.QuestBlocked(id, d, isDone) end
+      if not done and not q then why, never = RG.QuestHeld(id, d, isDone) end
       if never then done = true end   -- the other branch, a later step, or not for you: nothing to do here
       -- a dungeon quest: the guide and zone quests leave them out (one in your log, finished, can still be handed in)
-      if not done and not (q and q.complete) and RG.DungeonQuestHidden and RG.DungeonQuestHidden(id) then done = true end
+      if not done and not (q and q.complete) and RG.QuestHiddenFromRoute and RG.QuestHiddenFromRoute(id) then done = true end
       total = total + 1
       if done then doneN = doneN + 1
       else
@@ -440,7 +440,7 @@ function RG.StepQuestLines(entry, i, myQuests)
           l.act, l.npc = "turnin", d.e and d.e[4]
           l.wp = d.e and { d.e[1], d.e[2], d.e[3], d.e[4] ~= "" and d.e[4] or d.n }
         elseif q and RG.QuestForLater and RG.QuestForLater(id, d.l) then
-          -- (being measured, RG.TRY: in your log, and left until you're nearer its level)
+          -- (the Ordered Guide's own: in your log, and left until you're nearer its level)
           l.act, l.npc = "later", "at level " .. RG.QuestForLater(id, d.l)
         elseif q then
           l.act, l.prog, l.wp = "doing", q.prog, q.wp
@@ -1419,7 +1419,7 @@ function RG.RefreshTracker()
     local cur = RG.NextStep(r)
     -- zone quests: the steps are the planner's stops, nearest first (the current step is the one the card shows); the
     -- route's own steps only when there's nothing to plan (a hand-written step, say)
-    -- (being measured, RG.TRY.wide: the ordered guide planning its zone whole lists the planner's stops too)
+    -- (the Ordered Guide plans its zone whole, RG.TRY.wide: it lists the planner's stops too)
     local planned = view == "zone" or (view == "guide" and RG.GuideWide and RG.GuideWide())
     local zstops = planned and RG.GuidePlan and (RG.GuidePlan() or {}).stops or nil
     if zstops and #zstops == 0 then zstops = nil end

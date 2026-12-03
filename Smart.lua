@@ -83,7 +83,7 @@ local function workOf(r, logIds)
         if logIds[id] then inLog = inLog + 1; doable = true
         elseif not doable and not isDone(id) then
           local d = RG.QDATA and RG.QDATA[id]
-          if d and not d.rep and (not RG.QuestForMe or RG.QuestForMe(d)) and not (RG.HideProfQuest and RG.HideProfQuest(id)) and not (RG.QuestIsGrey and RG.QuestIsGrey(d.l) and not (RG.GreyButNeeded and RG.GreyButNeeded(id, isDone))) and not (RG.QuestBlocked and RG.QuestBlocked(id, d, isDone, function(q) return logIds[q] or false end, true)) then doable = true end
+          if d and not d.rep and (not RG.QuestForMe or RG.QuestForMe(d)) and not (RG.HideProfQuest and RG.HideProfQuest(id)) and not (RG.QuestIsGrey and RG.QuestIsGrey(d.l) and not (RG.GreyButNeeded and RG.GreyButNeeded(id, isDone))) and not (RG.QuestHeld and RG.QuestHeld(id, d, isDone, function(q) return logIds[q] or false end, true)) then doable = true end
         end
       end
       if doable then open = open + 1 end
@@ -108,9 +108,9 @@ function RG.SmartRankNow()
   local logIds = {}
   for _, q in ipairs(RG.MyQuests and RG.MyQuests() or {}) do if q.id then logIds[q.id] = true end end
   local out = {}
-  -- (being measured, RG.TRY. late = N: every zone stays in the running N levels past its range. stay = N: the zone
-  -- you're working on does, on top of that, while quests of it are in your log: you aren't sent away with a log full
-  -- of its quests, which then sit there until the log is full)
+  -- (RG.TRY, Profile.lua. stay = N: the zone you're working on stays in the running N levels past its range while
+  -- quests of it are in your log: you aren't sent away with a log full of its quests, which then sit there until the
+  -- log is full. late = N: every zone does, N levels past its range)
   local T = RG.TRY or {}
   local keep = T.stay and RG.db and RG.db.smartKey
   for _, r in ipairs(RG.ROUTE or {}) do
@@ -185,8 +185,8 @@ function RG.SmartEntry()
   end
   -- the best zone where the tracker has something to do now (the best by score if none of the first few has)
   local best
-  -- (being measured, RG.TRY: with quests waiting for a level, a zone can rank well with nothing to do now; then every
-  -- zone is asked, not only the first few)
+  -- (with quests waiting for a level, RG.TRY, a zone can rank well with nothing to do now; then every zone is
+  -- asked, not only the first few)
   local few = (RG.TRY and (RG.TRY.gate or RG.TRY.soloElite)) and 99 or 5
   for k, o in ipairs(list) do
     if k > few then break end
@@ -238,6 +238,8 @@ local MODE_NAME = { guide = "Ordered Guide", zone = "Zone Quests", log = "My Que
 function RG.ModeName(m) return MODE_NAME[m or RG.TrackerView()] or "Waypath+" end
 
 local function changed()
+  -- (what you can pick up is asked as the Ordered Guide asks, or not: RG.QuestHeld)
+  if RG.MarkQuestsDirty then RG.MarkQuestsDirty() end
   if RG.ForgetNextStep then RG.ForgetNextStep() end
   if RG.MarkObjectiveDirty then RG.MarkObjectiveDirty() end
   if RG.RefreshTracker then RG.RefreshTracker() end
@@ -349,6 +351,16 @@ function RG.DungeonQuestHidden(id, zone)
   if not RG.IsDungeonQuest(id, zone) then return false end
   local view = RG.TrackerView and RG.TrackerView() or "guide"
   return view == "guide" or view == "zone"   -- (not your quest log, nor a dungeon's own prep view)
+end
+-- Quests with a place of their own outside the route: a dungeon's (the dungeon views) and a Misc line's (Journey > Misc:
+-- the sleeping bag, Misc.lua). The ordered guide and zone quests leave both out; a step doesn't wait for them.
+function RG.QuestHiddenFromRoute(id, zone)
+  if RG.DungeonQuestHidden(id, zone) then return true end
+  if id and RG.MiscQuest and RG.MiscQuest(id) then
+    local view = RG.TrackerView and RG.TrackerView() or "guide"
+    return view == "guide" or view == "zone"
+  end
+  return false
 end
 -- A dungeon you skipped (right-click on it under the guide's recommended dungeons): it isn't recommended again. The
 -- dungeon menu of Preobtain Dungeon Quests still lists it, and picking it there brings it back.

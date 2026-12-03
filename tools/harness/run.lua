@@ -24,7 +24,8 @@ local C = require("checks")
 local Look = require("look")
 
 local opts = { toc = "Waypath.toc", seconds = 15 }
-local FLAGS = { chat = true, verbose = true, login_only = true, play = true, checks = true, questie = true, card = true, levels = true, wide = true, same_mob = true, leave = true }
+local FLAGS = { chat = true, verbose = true, login_only = true, play = true, checks = true, questie = true, card = true, levels = true, wide = true, same_mob = true, leave = true,
+  plain = true, narrow = true, no_same_mob = true, no_leave = true }
 -- --checks [--only NAME]: every hand-written check in checks/*.lua, each in a fresh game (checks.lua)
 --   [--jobs N]: how many run at once (default: one per processor)
 --   (--check-one FILE --name NAME --phase run|reload [--world FILE] [--save-world FILE]: one of them; the runner uses it)
@@ -147,20 +148,25 @@ for _, f in ipairs(luaFiles) do
   if W.loadFile(ROOT, f, "Waypath", RG) then loaded = loaded + 1 end
 end
 if opts.play then Wd.attach(RG); if withItems then Inv.attach(RG) end end
--- what's being tried in the guide (Guide.lua's RG.TRY), to measure it against the guide as it is:
---   --wide: the ordered guide plans the whole zone of its route entry at once, as zone quests does
---   --same-mob: an objective waits for a quest to pick up close by that wants the same mob
+-- The Ordered Guide's rules (Profile.lua's RG.TRY) are on as they are in the game. To measure the guide with one
+-- changed, or a new one, against the guide as it is:
+--   --plain: every rule off (the guide step by step, as it was before them)
+--   --narrow / --wide: the guide plans the step it's on / the whole zone of its route entry at once
+--   --no-same-mob / --same-mob: an objective waits for a quest to pick up close by that wants the same mob
+--   --no-leave / --leave: the quests of Routes/NotWorth.lua are left out (they cost the route more time than they give)
 --   --gate N: a quest more than N levels above you waits; --solo-elite N: an elite quest waits until you're N levels
---   above it; --rare N: a quest for an item that drops under N% of the time isn't offered
---   --stay N: the zone you're working on stays in the running N levels past its range while its quests are in your log;
---   --late N: every zone does, N levels past its range
---   --leave: the quests of Routes/NotWorth.lua are left out of the ordered guide (they cost it more time than they
---   give); --leave-out FILE: the quests in FILE (an id a line) are, to try a list before it's the add-on's
+--   above it; --stay N: the zone you're working on stays in the running N levels past its range while its quests are
+--   in your log; --late N: every zone does; --rare N: a quest for an item that drops under N% of the time isn't
+--   offered. "off" for N switches the rule off.
+--   --leave-out FILE: the quests in FILE (an id a line) are left out, to try a list before it's the add-on's
 if RG.TRY then
-  RG.TRY.wide, RG.TRY.sameMob = opts.wide == true, opts.same_mob == true
-  RG.TRY.gate, RG.TRY.soloElite, RG.TRY.rare = tonumber(opts.gate), tonumber(opts.solo_elite), tonumber(opts.rare)
-  RG.TRY.stay, RG.TRY.late = tonumber(opts.stay), tonumber(opts.late)
-  RG.TRY.leave = opts.leave == true or nil
+  local T = RG.TRY
+  if opts.plain then for k in pairs(T) do T[k] = nil end end
+  local function flag(key, on, off) if opts[on] then T[key] = true end; if opts[off] then T[key] = nil end end
+  flag("wide", "wide", "narrow"); flag("sameMob", "same_mob", "no_same_mob"); flag("leave", "leave", "no_leave")
+  for opt, key in pairs({ gate = "gate", solo_elite = "soloElite", stay = "stay", late = "late", rare = "rare" }) do
+    if opts[opt] ~= nil then T[key] = tonumber(opts[opt]) end   -- ("off", or anything that isn't a number: off)
+  end
   if opts.leave_out then
     local f = assert(io.open(opts.leave_out), "no such file: " .. tostring(opts.leave_out))
     local set, n = {}, 0

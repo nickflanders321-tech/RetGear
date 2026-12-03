@@ -87,6 +87,7 @@ PlayShare.lua
 DungeonPrep.lua
 Attunement.lua
 Keys.lua
+Misc.lua
 Extras.lua
 Movers.lua
 Auction.lua

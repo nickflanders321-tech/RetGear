@@ -240,7 +240,7 @@ local objGroups   -- (see buildTasks)
 -- hand-in across the sea was a trip of its own, and the next step sent you back to the camp you'd just left.)
 -- The zone an entry's plan covers: the entry's own, or for an area with no map of its own (the Valley of Trials) the
 -- zone its first step is in. nil: no such plan (no steps, a zone the maps don't know).
--- (being measured with the bot: off unless the harness asks for it, run.lua --wide / --same-mob; RG.TRY, Profile.lua)
+-- (the Ordered Guide's rules, RG.TRY in Profile.lua: on unless /wp try or a harness flag switches one off)
 function RG.GuideWide() return RG.TRY.wide == true end
 local function entryZone(r)
   if not r then return nil end
@@ -375,9 +375,9 @@ local function buildTasks(narrow)
     if prep then return (id and (prep.full[id] or prep.keep[id])) and true or false end
     if routeIds and not (id and routeIds[id]) then return false end
     -- a dungeon quest: the guide and zone quests leave them out (one that's finished can still be handed in)
-    if not (q and q.complete) and RG.DungeonQuestHidden and RG.DungeonQuestHidden(id, q and q.zone) then return false end
-    -- (being measured, RG.TRY: a quest in your log that's for later, well above you or an elite one alone, isn't
-    -- planned yet; nor one whose items hardly ever drop)
+    if not (q and q.complete) and RG.QuestHiddenFromRoute and RG.QuestHiddenFromRoute(id, q and q.zone) then return false end
+    -- (the Ordered Guide's own, RG.TRY: a quest in your log that's for later, well above you or an elite one alone,
+    -- isn't planned yet; nor one whose items hardly ever drop)
     if mode ~= "log" and not (q and q.complete) and id and ((RG.QuestForLater and RG.QuestForLater(id, q and q.level)) or (RG.QuestRareDrop and RG.QuestRareDrop(id))) then return false end
     return true
   end
@@ -595,7 +595,7 @@ local function buildTasks(narrow)
             local p = inZone(swp) and pt(swp)
             if p and nearPlan(p) then
               local after
-              local why = RG.QuestBlocked(id, d, function(q)
+              local why = RG.QuestHeld(id, d, function(q)
                 if turnins[q] then after = after or turnins[q]; return true end
                 return isDone(q)
               end)
@@ -630,7 +630,7 @@ local function buildTasks(narrow)
       if added >= 3 then break end
       if not have[q.name] and not logged(q.id, q.name) and (q.dist or 99999) <= 900 then
         local p = pt(q.wp)
-        if p and inZone(q.wp) and not (RG.DungeonQuestHidden and RG.DungeonQuestHidden(q.id)) then tasks[#tasks + 1] = { act = "pickup", title = q.name, id = q.id, label = q.giver, pts = { p }, level = q.lvl }; have[q.name] = true; added = added + 1 end
+        if p and inZone(q.wp) and not (RG.QuestHiddenFromRoute and RG.QuestHiddenFromRoute(q.id)) then tasks[#tasks + 1] = { act = "pickup", title = q.name, id = q.id, label = q.giver, pts = { p }, level = q.lvl }; have[q.name] = true; added = added + 1 end
       end
     end
   end
@@ -655,7 +655,7 @@ local function buildTasks(narrow)
           and not (RG.HideProfQuest and RG.HideProfQuest(f)) and not greyChain(f) then
           -- (it may wait only on quests of this chain: the one handed in here, and the ones before it in the plan)
           opened[t.id] = true
-          local why = RG.QuestBlocked and RG.QuestBlocked(f, d, function(q) return opened[q] or isDone(q) end, nil, true)
+          local why = RG.QuestHeld and RG.QuestHeld(f, d, function(q) return opened[q] or isDone(q) end, nil, true)
           local cw = chainWps(f)
           local p0 = cw and cw.s and inZone(cw.s) and pt(cw.s)
           if p0 and t.pts[1] and dist(p0.x, p0.y, t.pts[1].x, t.pts[1].y) > CHAIN_GO then p0 = nil end
@@ -1092,14 +1092,19 @@ local function planFromTasks(tasks, px, py)
     elseif round <= LOOK then
       bestPt, n = cheapest(cx, cy, K, cand, candC)
       if n > 1 then
-        local bestTotal
+        local bestTotal, bestFresh
         for i = 1, n do
           local p, marked = cand[i], {}
+          -- (a spot where all that waits is what you skipped isn't gone to while there's anything else. Every order
+          -- of the trip pays for a skipped stop once, so the whole trip's length alone brought it straight back
+          -- whenever it was on the way: Skip on the first of two stops left the same stop the current step)
+          local fresh = false
+          for _, u in ipairs(nearTasks[p]) do if not u._sk and ready(u) then fresh = true break end end
           local tot = dist(cx, cy, p.x, p.y) + visit(p, marked)
           tot = tot + rollout(p.x, p.y)
           for _, u in ipairs(marked) do u.done = false end
           -- (the rule of thumb's own pick, tried first, keeps a tie)
-          if not bestTotal or tot < bestTotal - 1 then bestTotal, bestPt = tot, p end
+          if bestTotal == nil or (fresh and not bestFresh) or (fresh == bestFresh and tot < bestTotal - 1) then bestTotal, bestPt, bestFresh = tot, p, fresh end
         end
       end
     else bestPt = cheapest(cx, cy) end
@@ -1432,7 +1437,7 @@ function RG.BringList(r)
           -- (in your log, or one you can take now: not one that waits on a chain or a reputation you may never get to)
           local ok = C_QuestLog and C_QuestLog.IsOnQuest and C_QuestLog.IsOnQuest(id)
           if not ok then
-            local why = RG.QuestBlocked(id, d)
+            local why = RG.QuestHeld(id, d)
             ok = not why or (d.bi and tostring(why):find("^bring ")) and true or false
           end
           if ok then
@@ -2133,8 +2138,8 @@ for _, e in ipairs({ "PLAYER_LOGIN", "QUEST_LOG_UPDATE", "QUEST_TURNED_IN", "QUE
 ev:SetScript("OnEvent", function(_, event, a1, a2, a3, a4)
   if event == "PLAYER_LOGIN" then
     if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then pcall(C_ChatInfo.RegisterAddonMessagePrefix, "WPOBJ") end
-    -- (route ideas you switched on to try them, /wp try: nothing is on unless you did)
-    for k, v in pairs(RG.db and RG.db.try or {}) do RG.TRY[k] = v end
+    -- (the Ordered Guide's rules this character changed, /wp try: false is one switched off)
+    for k, v in pairs(RG.db and RG.db.try or {}) do RG.TRY[k] = v or nil end
     -- after a reload or login: put the arrow back on what you were doing
     C_Timer.After(4, function() if RG.db then cache.dirty = true; RG.SyncObjective(RG.Objective(true)); if RG.RefreshTracker then RG.RefreshTracker() end end end)
     return
@@ -2250,52 +2255,62 @@ SlashCmdList.WAYPATH = function(msg)
     if RG.db.shareObjective then announce(RG.Objective()) end
     return
   elseif cmd == "try" then
-    -- Route ideas still being measured with the bot (RG.TRY, Profile.lua): /wp try switches one on for this character,
-    -- to see it in the game before it's anyone's default. Not in the help: nothing here is a setting yet.
+    -- The Ordered Guide's rules (RG.TRY, Profile.lua), each measured with the bot before it became the default: /wp try
+    -- changes one for this character, to see the guide with and without it. Not in the help: nothing here is a
+    -- setting. (No command that changes a rule is spelled out in this file: the harness's drive runs every command it
+    -- reads in the source, and it should go on driving the guide as it is.)
     local TRYS = {
       { "wide", "wide", "the Ordered Guide plans its whole zone at once, as Zone Quests does" },
       { "samemob", "sameMob", "an objective waits for a quest to pick up close by that wants the same mob" },
+      { "stay", "stay", "the zone you're working on stays N levels past its range while its quests are in your log", true },
       { "gate", "gate", "a quest more than N levels above you waits", true },
       { "elite", "soloElite", "an elite quest waits until you're N levels above it", true },
-      { "rare", "rare", "a quest for an item that drops under N% of the time isn't offered", true },
-      { "stay", "stay", "the zone you're working on stays N levels past its range while its quests are in your log", true },
-      { "late", "late", "every zone stays N levels past its range", true },
       { "leave", "leave", "quests that cost the route more time than they give are left out (Routes/NotWorth.lua), but for gear you'd use" },
+      { "rare", "rare", "a quest for an item that drops under N% of the time isn't offered", true },
+      { "late", "late", "every zone stays N levels past its range", true },
     }
     local name, val = rest:lower():match("^(%S*)%s*(%S*)")
+    local DEF = RG.TRY_DEFAULT or {}
+    local function show(v) return (v == nil or v == false) and "off" or (v == true and "on" or tostring(v)) end
+    -- (a character's own choice is kept only where it differs from the guide's: false is "off" where the guide has it on)
+    local function set(key, v)
+      if v == nil then v = false end
+      RG.TRY[key] = v or nil
+      local def = DEF[key]
+      if def == nil then def = false end
+      if v == def then RG.db.try[key] = nil else RG.db.try[key] = v end
+    end
     RG.db.try = RG.db.try or {}
     if name == "off" then
-      for _, t in ipairs(TRYS) do RG.db.try[t[2]], RG.TRY[t[2]] = nil, nil end
-      RG.TryChanged(); RG.Print("Route ideas: all off (the guide as released).")
+      for _, t in ipairs(TRYS) do set(t[2], false) end
+      RG.TryChanged(); RG.Print("Ordered Guide: every rule off for this character " .. GREY .. "(the guide step by step, as it was; \"default\" in its place brings the rules back)|r")
       return
     end
-    if name == "fast" then
-      -- the set that measured quickest on the bot's eight characters (tools/sources/BACKLOG.md, "Ordered Guide,
-      -- shortest playtime to 60"). (Not spelled out as a command here: the harness's drive runs every one it reads
-      -- in the source, and it should go on driving the guide as released.)
-      for _, t in ipairs(TRYS) do RG.db.try[t[2]], RG.TRY[t[2]] = nil, nil end
-      for k, v in pairs({ wide = true, sameMob = true, stay = 3, gate = 4, soloElite = 3, leave = true }) do RG.db.try[k], RG.TRY[k] = v, v end
-      RG.TryChanged()
-      RG.Print("Route ideas: the quickest set measured is on " .. GREY .. "(whole zones, stay 3, gate 4, elite 3, same mob, quests not worth it left out; try off undoes it)|r")
+    if name == "default" or name == "fast" or name == "reset" then
+      for _, t in ipairs(TRYS) do set(t[2], DEF[t[2]]) end
+      RG.TryChanged(); RG.Print("Ordered Guide: its own rules again " .. GREY .. "(whole zones, stay 3, gate 4, elite 3, same mob, quests not worth it left out)|r")
       return
     end
     for _, t in ipairs(TRYS) do
       if t[1] == name then
         local v
-        if t[4] then v = tonumber(val)   -- (a number switches it on; anything else, off)
-        elseif val == "off" then v = nil
+        if val == "off" then v = false
+        elseif val == "default" then v = DEF[t[2]]
+        elseif t[4] then v = tonumber(val)   -- (a number sets it; anything else, off)
         elseif val == "on" then v = true
-        else v = (not RG.TRY[t[2]]) or nil end
-        RG.db.try[t[2]], RG.TRY[t[2]] = v, v
+        else v = not RG.TRY[t[2]] end
+        set(t[2], v)
         RG.TryChanged()
-        RG.Print("Route idea " .. GOLD .. t[1] .. "|r: " .. (v == nil and "off" or (v == true and "on" or tostring(v))) .. GREY .. "  (" .. t[3] .. ")|r")
+        RG.Print("Ordered Guide rule " .. GOLD .. t[1] .. "|r: " .. show(RG.TRY[t[2]]) .. GREY .. "  (" .. t[3] .. "; the guide's own: " .. show(DEF[t[2]]) .. ")|r")
         return
       end
     end
-    RG.Print(GOLD .. "Route ideas being tried|r " .. GREY .. "(this character only; /wp try off switches all off, \"fast\" in its place switches on the quickest set measured)|r")
+    RG.Print(GOLD .. "The Ordered Guide's rules|r " .. GREY .. "(a change is this character's only; \"default\" after the command brings the guide's own back, \"off\" switches every rule off)|r")
     for _, t in ipairs(TRYS) do
       local v = RG.TRY[t[2]]
-      RG.Print("  /wp try " .. t[1] .. (t[4] and " N" or "") .. ": " .. (v == nil and (GREY .. "off|r") or (GREEN .. (v == true and "on" or tostring(v)) .. "|r")) .. GREY .. "  " .. t[3] .. "|r")
+      local own = RG.db.try[t[2]] ~= nil
+      RG.Print("  /wp try " .. t[1] .. (t[4] and " N" or "") .. ": " .. ((v == nil or v == false) and (GREY .. "off|r") or (GREEN .. show(v) .. "|r")) ..
+        (own and (GOLD .. "  yours|r" .. GREY .. " (the guide's own: " .. show(DEF[t[2]]) .. ")|r") or "") .. GREY .. "  " .. t[3] .. "|r")
     end
     return
   elseif cmd == "log" then

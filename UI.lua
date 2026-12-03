@@ -87,7 +87,7 @@ local function saveTab() if RG.db then RG.db.lastTab = state.tab end end
 
 -- Sections in the sidebar, each with its pages as tabs along the top. (The Group page is gone.)
 local SECTIONS = {
-  { key = "journey", label = "Journey", icon = "Interface\\AddOns\\Waypath\\Media\\Icons\\Journey", tabs = { "route", "keys", "dungeons", "raidprep", "flights" } },
+  { key = "journey", label = "Journey", icon = "Interface\\AddOns\\Waypath\\Media\\Icons\\Journey", tabs = { "route", "keys", "dungeons", "raidprep", "flights", "misc" } },
   { key = "equip",   label = "Gear",    icon = "Interface\\AddOns\\Waypath\\Media\\Icons\\Gear", tabs = { "guide", "gear", "raid", "spec" } },
   { key = "economy", label = "Professions", icon = "Interface\\AddOns\\Waypath\\Media\\Icons\\Economy", tabs = { "prof", "fish", "gold", "mail" } },
   { key = "cards",   label = "Cards",   icon = "Interface\\AddOns\\Waypath\\Media\\Icons\\Cards", tabs = { "cards" } },
@@ -97,7 +97,7 @@ for _, sec in ipairs(SECTIONS) do GROUPS[sec.key] = sec.tabs; for _, t in ipairs
 -- old section names still work (/wp money, minimap menu entries...)
 local ALIAS = { money = "economy", spec2 = "equip", group = "journey" }
 -- (a tab's name: every word with its capital)
-local SUBLABEL = { route = "Route", keys = "Dungeon Keys", dungeons = "Dungeon Quests", raidprep = "Raid Prep", flights = "Flight Paths",
+local SUBLABEL = { route = "Route", keys = "Dungeon Keys", dungeons = "Dungeon Quests", raidprep = "Raid Prep", flights = "Flight Paths", misc = "Misc",
   guide = "Gear Guide", gear = "What I Wear", raid = "Raid & Tier", spec = "2nd Spec",
   prof = "Professions", fish = "Fishing & Cooking", camp = "Camping", gold = "Gold", mail = "Bank Alt",
   cards = "Cards", settings = "Settings" }
@@ -2658,6 +2658,61 @@ function RENDER.raidprep()
   return n
 end
 
+-- Journey > Misc: quest lines that aren't the route's (Misc.lua): what each gives, and its quests in order under its
+-- line, as a raid's on Raid Prep. The ones still to do stand over the ones you've finished, and both groups fold. A
+-- click on a quest reads it in the panel; the guides leave these quests out, so this page is where they're followed.
+function RENDER.misc()
+  local n = 0
+  if not (RG.MISC and RG.MiscPlan) then return n end
+  -- (coming to the page opens on your next quest: a click or the panel's arrows move from there)
+  if not state.miscShown then state.miscShown = true; state.attSel = nil end
+  local todo, done = {}, {}
+  for _, m in ipairs(RG.MISC) do
+    local pl = RG.MiscPlan(m.id)
+    if pl then
+      local list = pl.complete and done or todo
+      list[#list + 1] = { line = m, plan = pl }
+    end
+  end
+  -- (the panel reads the line the picked quest is in: the first one still to do until you pick)
+  local shown
+  for _, e in ipairs(todo) do shown = shown or e end
+  for _, e in ipairs(done) do shown = shown or e end
+  if state.attSel then
+    for _, list in ipairs({ todo, done }) do
+      for _, e in ipairs(list) do
+        for _, st in ipairs(e.plan.stages) do for _, s in ipairs(st.steps) do if s.id == state.attSel then shown = e end end end
+      end
+    end
+  end
+  state.attPlan = shown and shown.plan or nil
+  local function lineRows(list)
+    for _, e in ipairs(list) do
+      local m, pl = e.line, e.plan
+      n = n + 1
+      local row = getRow(n)
+      setItem(row, nil, nil, m.name, m.what, "",
+        (pl.complete and GREEN or GREY) .. (pl.complete and "Done" or (pl.doneN .. " of " .. pl.total .. " quests")) .. "|r", pl.complete and "green" or nil, nil, true)
+      row.icon:SetTexture(m.icon)
+      row.tip = nil
+      for _, g in ipairs(m.gives or {}) do n = plainNote(n, GREY .. g .. "|r") end
+      n = chainRows(n, pl)
+    end
+  end
+  local open
+  if #todo > 0 then
+    n, open = RG.UIKit.fold(n, "miscFold", "todo", "To do  \194\183  " .. #todo, false)
+    if open then lineRows(todo) end
+  else
+    n = plainNote(n, GREY .. "You've finished every quest line here.|r")
+  end
+  if #done > 0 then
+    n, open = RG.UIKit.fold(n, "miscFold", "done", "Done  \194\183  " .. #done, true)
+    if open then lineRows(done) end
+  end
+  return n
+end
+
 local function renderPlan()
   local n = 0
   local obj
@@ -4002,6 +4057,7 @@ local TITLES = {
   keys = { "Dungeon Keys", "The keys dungeons need, which you have, and the way to each" },
   flights = { "Flight Paths", "Every flight master for your faction: click one and Waypath+ guides you there" },
   raidprep = { "Raid Prep", "What a raid asks of you before you can enter it, quest by quest" },
+  misc = { "Misc", "Quest lines off the route that are worth knowing about, and what each gives you" },
   fish  = { "Fishing & Cooking", "Where to fish for your skill, ranks, gear, and fish that level your Cooking" },
   mail  = { "Bank Alt", "Quest items to buy and mail instead of farming" },
   cards = { "Cards", "Collect cards from the world and duel with them in Waypath Arena" },
@@ -4584,6 +4640,7 @@ function RG.RefreshUINow()
   if state.tab ~= "dungeons" then state.dp = nil end
   if not keysView() then state.keysShown = nil end
   if state.tab ~= "raidprep" then state.raidShown = nil end
+  if state.tab ~= "misc" then state.miscShown = nil end
   if state.tab ~= "route" then state.homeShown = nil end
   updateHeader()
   placeNav()
@@ -5400,7 +5457,7 @@ local function attPicked()
 end
 -- (a key that drops has no chain: the panel says who has it)
 local function dropKey()
-  if state.tab == "raidprep" then return nil end
+  if state.tab == "raidprep" or state.tab == "misc" then return nil end
   local k = state.keySel and RG.Key and RG.Key(state.keySel)
   return k and k.drop and k or nil
 end
@@ -5423,7 +5480,8 @@ SHOWCASE.attune = function()
     flat = true, title = q.name, titleFont = "body",
     sub = (q.state == "done" and "Done" or (q.state == "have" and "In your log" or (q.isNext and "Your next quest" or "Later in the chain"))) .. (q.level and ("  ·  level " .. q.level) or ""),
     nav = { label = at .. " of " .. #all, prev = go(at - 1), next = go(at + 1) },
-    badge = inDungeon and { text = "Dungeon chain step", color = { 0.62, 0.8, 1 } } or { text = sel == "onyxia" and "Attunement" or "Key quest", color = { 0.82, 0.68, 1 } } }
+    badge = (state.tab == "misc" and { text = (state.attPlan.line and state.attPlan.line.name or "Misc") .. " quest", color = { 0.82, 0.68, 1 } })
+      or (inDungeon and { text = "Dungeon chain step", color = { 0.62, 0.8, 1 } }) or { text = sel == "onyxia" and "Attunement" or "Key quest", color = { 0.82, 0.68, 1 } } }
   local lines = { { text = q.text } }
   local function place(label, p)
     if not p then return end
@@ -5449,8 +5507,10 @@ ACTIONS.attune = function()
   local list = {
     { "Point the arrow", function() if wp then RG.PinWaypoint(wp) end end, wp and ("To " .. tostring(wp[4]) .. ".") or "No place known for this quest.", off = not wp },
   }
-  local key = state.tab ~= "raidprep" and state.keySel and RG.Key and RG.Key(state.keySel)
-  if key then
+  local key = state.tab ~= "raidprep" and state.tab ~= "misc" and state.keySel and RG.Key and RG.Key(state.keySel)
+  if state.tab == "misc" then
+    -- (a Misc line has no view of the tracker: the arrow is how it's followed)
+  elseif key then
     -- (the dungeon the key is for; the tracker's raid prep view is the Onyxia chain only)
     list[#list + 1] = { "Open " .. key.dungeons[1], function() RG.ShowDungeon(key.dungeons[1]) end, "The dungeon this key is for." }
   else
@@ -5465,6 +5525,8 @@ end
 -- (the Dungeon Keys tab; Journey > Raid Prep reads the Onyxia chain the same way)
 SHOWCASE.keys, ACTIONS.keys = SHOWCASE.attune, ACTIONS.attune
 SHOWCASE.raidprep, ACTIONS.raidprep = SHOWCASE.attune, ACTIONS.attune
+-- (Journey > Misc reads a line's quests the same way)
+SHOWCASE.misc, ACTIONS.misc = SHOWCASE.attune, ACTIONS.attune
 
 -- Journey > Quest plan: the stop picked on the map or in the list
 SHOWCASE.plan = function()

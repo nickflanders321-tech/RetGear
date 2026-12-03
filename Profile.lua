@@ -191,9 +191,20 @@ local function eventOn(id, d)
   return RG.CalendarHas and RG.CalendarHas(h and h[1] or d.ho) or false
 end
 RG.QuestEventOn = eventOn
--- What's being tried in the guide and measured with the bot (tools/harness/run.lua --gate, --solo-elite, --rare,
--- --wide, --same-mob): nothing here is on in the game until its numbers say so.
+-- The Ordered Guide's own rules. Each was measured with the route bot before it went in (tools/harness/README.md,
+-- "Trying a route idea"; the numbers are in tools/sources/BACKLOG.md): together they took its eight characters from
+-- 178 hours to 60 to 143 on the bot's clock. /wp try changes one for a character (Guide.lua), a harness flag for a run.
+--   wide           the guide plans the whole zone of its route entry at once, as Zone Quests does
+--   sameMob        an objective waits for a quest to pick up close by that wants the same mob
+--   stay = N       the zone you're working on stays in the running N levels past its range while its quests are in
+--                  your log
+--   gate = N       a quest more than N levels above you waits
+--   soloElite = N  an elite quest waits until you're N levels above it
+--   leave          the quests of Routes/NotWorth.lua are left out: they cost the route more time than they give
+--   rare = N, late = N   tried and not worth having on (off)
+RG.TRY_DEFAULT = { wide = true, sameMob = true, stay = 3, gate = 4, soloElite = 3, leave = true }
 RG.TRY = RG.TRY or {}
+for k, v in pairs(RG.TRY_DEFAULT) do if RG.TRY[k] == nil then RG.TRY[k] = v end end
 -- Leaving a quest for later, or out, is the Ordered Guide's alone: it's the quickest route to 60 and needn't do
 -- everything. Zone Quests, your quest log and a dungeon's own lists go for every quest (the user's call, 2026-12-03).
 -- A quest that is only in a dungeon's list isn't the guide's to hold back either (one of the guide's own steps or a
@@ -271,15 +282,17 @@ function RG.QuestRareDrop(id)
   end
   return v
 end
--- (a switch changed, /wp try: what was worked out with the old ones is forgotten)
+-- (a rule changed, /wp try: what was worked out with the old ones is forgotten)
 function RG.TryChanged()
   rareMemo = {}
   if RG.MarkQuestsDirty then RG.MarkQuestsDirty() end
   if RG.GuideReset then RG.GuideReset() end
   if RG.QueueTracker then RG.QueueTracker() end
 end
-local goneAt, goneMemo = nil, {}
-function RG.QuestBlocked(id, d, isDone, inLog, quick, depth)
+-- Why you can't take a quest now (nil: you can), and whether that's for good on this character. guide: asked as the
+-- Ordered Guide asks, with its own rules on top (RG.QuestHeld below).
+local goneAt, goneMemo = nil, { {}, {} }
+local function blocked(guide, id, d, isDone, inLog, quick, depth)
   d = d or (RG.QDATA and RG.QDATA[id])
   if not d then return nil end
   isDone = isDone or RG.QuestDone or alwaysNo
@@ -288,7 +301,7 @@ function RG.QuestBlocked(id, d, isDone, inLog, quick, depth)
   if d.ho and not inLog(id) and not isDone(id) and not eventOn(id, d) then return why(quick, "only during the " .. d.ho), false end
   if not depth then
     local now = GetTime and GetTime() or 0
-    if goneAt ~= now then goneAt = now; goneMemo = {} end
+    if goneAt ~= now then goneAt = now; goneMemo = { {}, {} } end
   end
   -- an earlier quest you can never take now (it starts from an item that only sometimes drops, you took the other
   -- branch, it needs a profession you don't have): neither can this one, until that one is in your log or done
@@ -298,11 +311,12 @@ function RG.QuestBlocked(id, d, isDone, inLog, quick, depth)
     local pd = RG.QDATA and RG.QDATA[p]
     if not pd then return false end
     -- (asked of hundreds of quests per refresh: the answer is kept for the rest of the frame, per way of asking)
-    local m = goneMemo[isDone]; if not m then m = {}; goneMemo[isDone] = m end
+    local memo = goneMemo[guide and 1 or 2]
+    local m = memo[isDone]; if not m then m = {}; memo[isDone] = m end
     local key = inLog == onQuest and p or -p
     local v = m[key]
     if v == nil then
-      local _, never = RG.QuestBlocked(p, pd, isDone, inLog, true, (depth or 0) + 1)
+      local _, never = blocked(guide, p, pd, isDone, inLog, true, (depth or 0) + 1)
       v = never and true or false
       m[key] = v
     end
@@ -318,9 +332,11 @@ function RG.QuestBlocked(id, d, isDone, inLog, quick, depth)
   -- it starts from an item that only sometimes drops: nothing to go and get (it shows once it's in your log)
   -- what opens it isn't known (tools/objectives/requires.json "unknown"): left out until it's in your log
   if d.uk then return why(quick, d.uk), true end
-  -- (being measured, RG.TRY: a collection whose items hardly ever drop isn't offered, nor what follows it)
-  if RG.QuestRareDrop(id) and not inLog(id) then return why(quick, "its items hardly ever drop: collect them on the way"), true end
-  if RG.QuestLeftOut(id) and not inLog(id) then return why(quick, "left out of the Ordered Guide: more time than it's worth"), true end
+  -- (the Ordered Guide's own: a quest it leaves out, with what follows it; one you took yourself is seen through)
+  if guide and not inLog(id) then
+    if RG.QuestRareDrop(id) then return why(quick, "its items hardly ever drop: collect them on the way"), true end
+    if RG.QuestLeftOut(id) then return why(quick, "left out of the Ordered Guide: more time than it's worth"), true end
+  end
   if not d.s and d.si and d.si[5] ~= 1 then
     -- (a giver who only turns up now and then, after you kill something: Anywhere But Here's Veteran of the Third War)
     if d.si[1] == "n" then return why(quick, d.si[2] .. " appears now and then after killing ", table.concat(d.si[3] or {}, " or ")), true end
@@ -371,9 +387,9 @@ function RG.QuestBlocked(id, d, isDone, inLog, quick, depth)
   if d.sw and not takenBy(d.sw, isDone, inLog) then return why(quick, "after ", qname(d.sw)) end
   if d.dq then for _, p in ipairs(d.dq) do if inLog(p) then return why(quick, "after you finish ", qname(p)) end end end
   if (d.r or 1) > lvl then return why(quick, "at level ", d.r) end
-  -- (being measured, RG.TRY: a quest well above you, or an elite one alone, waits. Not when asked about as another
+  -- (the Ordered Guide's own: a quest well above you, or an elite one alone, waits. Not when asked about as another
   -- quest's earlier quest: one that only waits for your level isn't one you can never take)
-  if not depth then
+  if guide and not depth then
     local later = RG.QuestForLater(id, d.l)
     if later then return why(quick, "at level ", later) end
   end
@@ -385,6 +401,12 @@ function RG.QuestBlocked(id, d, isDone, inLog, quick, depth)
   if no and no == lvl then return why(quick, "not offered yet (you checked)") end
   return nil
 end
+-- The game's own rules, whoever asks: a tooltip, a dungeon's list, a key's page, what a quest still needs.
+function RG.QuestBlocked(id, d, isDone, inLog, quick, depth) return blocked(false, id, d, isDone, inLog, quick, depth) end
+-- As the Ordered Guide asks: its own rules on top (a quest it holds back for later, or leaves out). The route's quest
+-- lines, the ticking of its steps, the zone order, the planner and the list of quests to pick up ask this. Outside the
+-- Ordered Guide (Zone Quests, My Quest Log) the answer is RG.QuestBlocked's: they go for every quest.
+function RG.QuestHeld(id, d, isDone, inLog, quick, depth) return blocked(true, id, d, isDone, inLog, quick, depth) end
 
 -- ---------------------------------------------------------------------------
 -- Class: stat weights, gear guide, talents, rotation, class quests

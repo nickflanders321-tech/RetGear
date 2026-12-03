@@ -69,7 +69,12 @@ return {
       if not felwood(T) then return end
       T.RG.QDATA[SABERS].o = nil   -- (as if the data had no place for it)
       T.go({ 1448, 34.4, 54.0 })
-      T.RG.SetRouteMode("guide", true); T.step(1)   -- (the ordered guide: only the quests of the step you're on)
+      -- (the ordered guide plans its whole zone: every other quest of Felwood's steps done, so the zone is down to it)
+      for _, ids in pairs(T.RG.STEP_QUESTS["Felwood|51"] or {}) do
+        for _, id in ipairs(ids) do if id ~= SABERS then T.Wd.state.done[id] = true end end
+      end
+      T.W.fire("QUEST_LOG_UPDATE")
+      T.RG.SetRouteMode("guide", true); T.step(1)
       local r = T.RG.CurrentRouteEntry()
       if not T.eq(r and r.zone, "Felwood", "the guide is on Felwood") then return end
       T.eq(T.RG.NextStep(r), 2, "on Bloodvenom Post's step")

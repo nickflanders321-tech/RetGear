@@ -152,13 +152,15 @@ return {
   {
     name = "waiting-step-where-you-stand",
     about = "standing at a step whose quests all wait for a higher level, the guide still moves on to one with work",
-    race = "NightElf", class = "WARRIOR", level = 50,
+    -- (level 52: the Ordered Guide leaves a quest more than 4 levels above you for later, RG.TRY.gate, so at 50 every
+    -- step left in Felwood waits and there'd be no step with work to move on to)
+    race = "NightElf", class = "WARRIOR", level = 52,
     run = function(T)
       local r = T.entry("Felwood")
       T.ok(r, "Felwood is on the Alliance route")
       if not r then return end
       local key = r.zone .. "|" .. r.from
-      -- To Winterspring! (5249) is level 53: everything before its step done, and the bot standing at it
+      -- To Winterspring! (5249) needs level 53: everything before its step done, and the bot standing at it
       local at
       for i, ids in ipairs(T.RG.STEP_QUESTS[key] or {}) do for _, id in ipairs(ids) do if id == 5249 then at = at or i end end end
       T.ok(at, "a Felwood step holds To Winterspring!")

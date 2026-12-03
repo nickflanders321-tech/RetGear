@@ -181,25 +181,31 @@ before: 6 kills, 4 items, XP by a formula.
 
 ### Trying a route idea (`RG.TRY`)
 
-An idea for the Ordered Guide goes in behind a switch in `RG.TRY` (Profile.lua): off in the game, on in a bot run by
-its flag, so the same character can be played to 60 with and without it and the hours compared. In the game
-`/wp try` lists them and `/wp try <name> [N]` switches one on for that character only (to see it; not a setting);
-`/wp try fast` switches on the quickest set measured so far, `/wp try off` everything off.
+The Ordered Guide's own rules are switches in `RG.TRY` (Profile.lua). An idea goes in as a switch that is off, is
+measured by playing the same characters to 60 with and without it, and becomes a default (`RG.TRY_DEFAULT`) when the
+hours say so. The bot runs with the defaults, as the game does; a flag changes one for a run, and in the game the
+hidden `/wp try` does for one character (`/wp try` lists them, `/wp try <name> [N|on|off|default]` changes one,
+`/wp try off` is the guide with no rule at all, `/wp try default` the guide's own again).
 
-| flag | `RG.TRY` | what it does |
-|---|---|---|
-| `--wide` | `wide` | the Ordered Guide plans the whole zone of its route entry at once, as Zone Quests does (the tracker lists the plan's stops) |
-| `--same-mob` | `sameMob` | an objective waits for a quest to pick up close by that wants the same mob |
-| `--stay N` | `stay` | the zone you're working on stays in the running N levels past its range while its quests are in your log |
-| `--late N` | `late` | every zone stays in the running N levels past its range |
-| `--gate N` | `gate` | a quest more than N levels above you waits |
-| `--solo-elite N` | `soloElite` | an elite quest waits until you're N levels above it |
-| `--rare N` | `rare` | a quest for an item that drops under N% of the time isn't offered |
-| `--leave` | `leave` | the quests of `Routes/NotWorth.lua` are left out, with what follows them (tools/routes/README.md); `--leave-out FILE` tries a list of ids before it's the add-on's |
+| rule (`RG.TRY`) | default | flags | what it does |
+|---|---|---|---|
+| `wide` | on | `--narrow`, `--wide` | the guide plans the whole zone of its route entry at once, as Zone Quests does (the tracker lists the plan's stops) |
+| `sameMob` | on | `--no-same-mob`, `--same-mob` | an objective waits for a quest to pick up close by that wants the same mob |
+| `stay` | 3 | `--stay N` | the zone you're working on stays in the running N levels past its range while its quests are in your log |
+| `gate` | 4 | `--gate N` | a quest more than N levels above you waits |
+| `soloElite` | 3 | `--solo-elite N` | an elite quest waits until you're N levels above it |
+| `leave` | on | `--no-leave`, `--leave` | the quests of `Routes/NotWorth.lua` are left out, with what follows them (tools/routes/README.md); `--leave-out FILE` tries a list of ids before it's the add-on's |
+| `late` | off | `--late N` | every zone stays in the running N levels past its range |
+| `rare` | off | `--rare N` | a quest for an item that drops under N% of the time isn't offered |
+
+`--plain` switches every rule off (the guide step by step, as it was before them), and "off" for N switches a number
+rule off. The rules are the Ordered Guide's alone: Zone Quests and My Quest Log go for every quest, and what the game
+itself allows (`RG.QuestBlocked`) doesn't know them; the guide's planning asks `RG.QuestHeld`.
 
 `--goal fast|balanced|scenic` sets the setup answer the smart zone order weighs travel by. A run is the same every
 time (no dice), so one run a character is enough, but one character isn't: a switch that saves an Orc five hours can
-cost a Human eight. Compare on several characters of both sides before believing a number.
+cost a Human eight, and one quest chain kept or cut can move a run by hours. Compare on several characters of both
+sides before believing a number (the numbers so far are in tools/sources/BACKLOG.md).
 
 ### One zone in "Zone quests" mode (`--play-zone`)
 

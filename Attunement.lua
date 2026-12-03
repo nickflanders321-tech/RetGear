@@ -101,10 +101,14 @@ local NAMES = { [4182]="Dragonkin Menace", [4183]="The True Masters", [4184]="Th
 
 local SOURCES = "Icy Veins, Wowpedia, WoW Forever guides and the game's own quest data"
 
--- where a quest starts (what = "pickup") or ends ("turnin"): { map, x, y, name } from the quest data
+-- where a quest starts (what = "pickup") or ends ("turnin"): { map, x, y, name } from the quest data. One that
+-- starts from an object to click (the sleeping bag's notes, Misc.lua) starts where the object is.
 local function point(d, what)
   local p = d and (what == "pickup" and d.s or d.e)
   if p and p[1] and p[2] and p[3] then return { p[1], p[2], p[3], (p[4] and p[4] ~= "" and p[4]) or d.n } end
+  local si = d and what == "pickup" and d.si
+  local o = si and si[1] == "o" and si[4] and si[4][1]
+  if o and o[1] and o[2] and o[3] then return { o[1], o[2], o[3], (si[2] and si[2] ~= "" and si[2]) or d.n } end
 end
 
 local function stateOf(id)
@@ -125,8 +129,10 @@ function RG.ChainPlan(src, finalId, sources)
       local d = RG.QDATA and RG.QDATA[id]
       local state = stateOf(id)
       local step = { id = id, text = q[2], state = state, name = (d and d.n) or NAMES[id] or ("Quest " .. id), level = d and d.l or nil }
-      step.pickup = point(d, "pickup")
-      step.turnin = point(d, "turnin")
+      -- (a quest entry can name its own places, q.from and q.to: one the data gives a single start to when it has
+      -- several, Stepping Stones)
+      step.pickup = q.from or point(d, "pickup")
+      step.turnin = q.to or point(d, "turnin")
       step.wp = (state == "have" and (step.turnin or step.pickup)) or step.pickup or step.turnin
       out.steps[#out.steps + 1] = step
       plan.total = plan.total + 1

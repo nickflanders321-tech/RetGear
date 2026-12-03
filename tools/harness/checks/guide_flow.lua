@@ -53,7 +53,9 @@ return {
         end
       end
       T.ok(tIdx, "the plan hands in Seeking Spiritual Aid (stop " .. tostring(tIdx) .. ")")
-      T.ok(pIdx and tIdx and pIdx > tIdx, "and then picks up Cleansed Water Returns to Felwood (stop " .. tostring(pIdx) .. ")")
+      -- (Islen Waterseer is in the Barrens: with the whole zone planned, a hand-in outside it is a trip, and what its
+      -- giver has next isn't in the plan until the hand-in is done. Step by step it's the next stop already)
+      T.ok(pIdx == nil or (tIdx and pIdx > tIdx), "and doesn't pick up Cleansed Water Returns to Felwood before that (stop " .. tostring(pIdx) .. ")")
       local hok = T.Wd.handIn(SEEKING); T.step(1)
       T.ok(hok, "handed in")
       RG.ForgetNextStep(); RG.ForgetQuestSpots()

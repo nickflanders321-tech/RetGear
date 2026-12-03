@@ -7,50 +7,33 @@ cross-check warnings, or from players' bug reports). Keep entries short and conc
 
 ## To do
 
-- Ordered Guide, shortest playtime to 60 (2026-12-02, the user's request). Measured with the route bot following the
-  step card on the clock (`--play --card --levels --until-level 60`, tools/harness/README.md "The clock" and "Trying a
-  route idea"), eight characters, four a side: Orc, Undead, Troll, Tauren; Human, Night Elf, Dwarf, Gnome. The hours
-  are the bot's, for comparing routes, not a real /played. As released: 169.5 h Horde, 187.3 h Alliance on average.
-  Every idea is a switch in `RG.TRY`, off in the game; `/wp try` switches one on for a character.
-  - `wide` with `stay 3` (the guide plans the whole zone of its route entry, as Zone Quests does, and the zone stays
-    while its quests are in your log): 154.1 h, 13.6% less (Horde 9.6%, Alliance 17.3%; 14 to 35 h off every
-    character). Travel between zones 58 h -> 39.5 h, trips back to a giver 385 -> 165 over the eight runs.
-  - with `elite 3` as well (an elite quest waits until you're 3 levels above it): 152.5 h. With `gate 3` instead (a
-    quest more than 3 levels above you waits): 153.9 h, better for the Horde (147.8), worse for the Alliance (159.9).
-    Both: 150.0 h. `gate 4` and `elite 3`: 148.4 h, 16.8% less (21 to 41 h off every character): the best measured.
-  - The user's same-NPC idea is in twice and worth under an hour either way: `sameMob` (an objective waits for a quest
-    to pick up close by that wants the same mob) and the grouping in tools/routes/gen.py (a quest moves to an earlier
-    step that has a quest for the same mob: 86 to 99 quests; Orc 0.9 h less, Human 0.4 h; in Routes/Generated.lua at
-    the next rebuild). A kill already counts for every quest in your log, and most such pairs are in it together.
-  - Tried and dropped: `defer` (what's in a zone the route still goes to waits: 2 to 14 h slower; taken out of the
-    code again), `rare` and `late` (within 2 h either way; still switches), and a gate without `stay`: the guide left
-    the Riverglades at 45 with 16 of its quests just picked up (the entry ends at 44), the log stayed full to 60 and
-    42 pick-ups were refused.
-  - The user's call (2026-12-03): the Ordered Guide is the fastest route and may leave out quests that aren't worth
-    it; the Zone Quests guides should try to hit everything. So a quest that waits or is left out does so in the
-    Ordered Guide only (`forGuide` in Profile.lua): never in Zone Quests or My Quest Log, and never a quest that is
-    only in a dungeon's list.
-  - `leave` (2026-12-03): the quests not worth their time are left out, 117 of them in 61 chains (Routes/NotWorth.lua,
-    built by tools/routes/worth.py from the `gate 4`, `elite 3` runs: a chain that gave under half the run's XP an
-    hour and took 8 minutes or more; tools/routes/README.md). With it: 143.5 h, 19.6% less than released (Horde
-    142.0, Alliance 145.0; 24 to 46 h off every character), 5 h better than without. A quest whose chain rewards
-    something in your gear guide stays (five of the 117 do for some class). A second pass over the runs made with
-    the list (169 quests) came to 142.1 h with three characters slower: not taken.
-  - What the list can't know: a reward that isn't XP or gear. tools/routes/worth_keep.json names quests never to
-    list; it's empty. The one looked at: the sleeping-bag chain ("... and that note you found" 79008, Stepping
-    Stones, Scramble) is in the list for the Alliance, and keeping it made the Alliance's four runs 4 h longer on
-    average (Human and Gnome 7 to 9 h). If the Cozy Sleeping Bag gives an XP bonus on WoW Forever that outweighs
-    that, put 79008 in the file. Worth a look by someone who plays: the list's other chains from the same years
-    (Highway Robbery 79229, Grant's Shield 79362, Silvia's Sword 79363).
-  - Waiting on the user: which of these becomes the Ordered Guide's own, after trying it in the game (`/wp try fast`
-    is everything above that helped, and the one recommended; `/wp try wide` and `/wp try stay 3` the plain one).
-    Before it's the default: the wait rules sit in RG.QuestBlocked, which tooltips and lists outside the route also
-    ask; give them a place of their own in the guide's planning.
-  - Where the hours still go (the Orc's whole-zone run, 152 h): 76 h of kills, 31 of them on mobs 3 to 5 levels
-    above you (72 s a kill against 41 s at your level); 33 h between zones, 229 trips where 25 zones need about 50
-    (`--verbose` prints each as a `TRIP` line with the step it was for); a zone entered too early (Thousand Needles
-    from 25: 12k XP an hour beside Hillsbrad's 20k at the same levels). Next to try: the route's level windows moved
-    to the fit below, the plan of a zone taking its low quests first, and a list of quests not worth their trip.
+- Ordered Guide, what's left of the hours (2026-12-03; what made it the fastest route is under Done). On the bot's
+  clock the guide takes eight characters to 60 in 143.2 h on average, where it took 178.1. Anything new goes in as a
+  switch in `RG.TRY` that is off, measured on several characters of both sides before it's a default
+  (tools/harness/README.md, "Trying a route idea"). What the runs point at:
+  - Kills on mobs above you: in the whole-zone run of an Orc, 31 of 76 kill hours were on mobs 3 to 5 levels above
+    (72 s a kill against 41 s at your level). The gate holds a quest by its own level; a zone's plan could take its
+    low quests first.
+  - Travel, about 37 h still: more trips than the zones need. `--verbose` prints each as a `TRIP` line with the step
+    it was for. One kind is known: with the whole zone planned, a hand-in outside the zone is a trip, and what its
+    giver has next isn't in the plan until the hand-in is done (Seeking Spiritual Aid at Islen Waterseer in the
+    Barrens, then Cleansed Water Returns to Felwood from her: the card does say to pick it up once you've handed in,
+    check `guide-follow-up-pickup`; the plan made before can't count on it).
+  - A zone entered too early: Thousand Needles from 25 gives 12k XP an hour beside Hillsbrad's 20k at the same
+    levels. The level windows below, moved to the fit, are the thing to try.
+  - Routes/NotWorth.lua wants a look from someone who plays: the clock counts XP, the add-on keeps gear-guide
+    rewards, and nothing knows a reward that is neither (tools/routes/worth_keep.json is for those, and empty). The
+    chains to look at first: Highway Robbery (79229), Grant's Shield (79362), Silvia's Sword (79363). Build the list
+    again after the route changes (tools/routes/README.md). A second pass over runs made with the list (169 quests)
+    gained 1.4 h with three characters slower: not taken.
+  - The rules hold wherever the tracker follows the Ordered Guide: the main window's Route page lists a zone's steps
+    with RG.StepQuestLines, so its Zone Quests view shows the guide's waits too while the tracker is on the guide.
+    Give StepQuestLines a way to be asked for every quest.
+  - The same-mob grouping in tools/routes/gen.py reaches Routes/Generated.lua at the next rebuild (86 to 99 quests
+    move; under an hour either way).
+  - The sleeping bag (Journey > Misc): a line on the tracker when its 2 hours are about to run out would be worth more
+    than the page (1 minute asleep starts them over, 3 once they've run out). It's the buff reminder of player request
+    #10 in small: not built.
   - Seen only on the clock's real XP (the test tiers' bots run without `facts.sh`'s cache and pass): an Orc reaches
     The Hinterlands' step 4 "Atal'ai Exile: Return to Fel'Zerul" (1444) at 48 with The Atal'ai Exile (1429, Swamp of
     Sorrows|38 step 6) never done, because the Swamp's entry ended at 45 first; and the guide's waypoint isn't at the
@@ -96,7 +79,9 @@ cross-check warnings, or from players' bug reports). Keep entries short and conc
     Undercity"; `RG.GEN_DUNGEONS_A`). `tools/routes/gen.py` `dungeon_entry` now takes your side's giver first.
   - Real, but a poor trade: "... and that note you found" (79007) starts at the Burned-Out Remains in the Barrens and
     ends at the ones in Westfall for the Horde (QuestieDB and Polestar's forever-db agree; the Alliance's 79008 is the
-    mirror image). The route does it at level 20 from The Barrens' step 8: 35 minutes there and back for 1,750 XP.
+    mirror image). The route did it at level 20 from The Barrens' step 8: 35 minutes there and back for 1,750 XP.
+    **Settled 2026-12-03:** it's the first quest of the sleeping bag's line, which has its own page now (Journey >
+    Misc) and is left out of the guides.
 - Beads for Brerufa (93925, Mount Hyjal) is a repeatable quest and shouldn't be in the guides (2026-12-02, the user's
   report with a screenshot: Zone Quests' current step was "Pick up Beads for Brerufa" at 0 yd, standing at Brerufa
   under the blue repeatable-quest mark). QuestieDB's Forever data doesn't flag it (no `rep=true` in Objectives.lua: the
@@ -303,6 +288,35 @@ cross-check warnings, or from players' bug reports). Keep entries short and conc
 
 ## Done
 
+- 2026-12-03 (on brad/dev): the Ordered Guide is the fastest route to 60 (the user's request: "shortest ordered
+  playtime to lvl 60"). Measured with the route bot following the step card on a clock (`--play --card --levels
+  --until-level 60`; tools/harness/README.md), eight characters, four a side: Orc, Undead, Troll, Tauren; Human, Night
+  Elf, Dwarf, Gnome. The hours are the bot's, for comparing routes, not a real /played. Before: 178.1 h on average
+  (Horde 169.0, Alliance 187.2). Now: 143.2 h (Horde 141.3, Alliance 145.0), 19.6% less, 23 to 46 h off every character.
+  The guide's rules are `RG.TRY_DEFAULT` (Profile.lua), each measured before it went in:
+  - `wide` with `stay 3` (the guide plans the whole zone of its route entry, as Zone Quests does, and the zone stays
+    while its quests are in your log): 154.1 h. Travel between zones 58 h -> 39.5 h, trips back to a giver 385 -> 165
+    over the eight runs. The tracker lists the plan's stops, as it does in Zone Quests.
+  - `gate 4` and `elite 3` (a quest more than 4 levels above you waits; an elite one until you're 3 above it):
+    148.4 h. A gate of 3 was better for the Horde and worse for the Alliance.
+  - `leave` (the quests not worth their time are left out: Routes/NotWorth.lua, 117 quests in 61 chains that gave
+    under half the run's XP an hour and took 8 minutes or more, built by tools/routes/worth.py; one whose chain rewards
+    something in your gear guide stays): 143.5 h.
+  - The user's same-NPC idea, `sameMob` (an objective waits for a quest to pick up close by that wants the same mob)
+    and a grouping in tools/routes/gen.py: under an hour either way, because a kill already counts for every quest in
+    your log and most such pairs are in it together.
+  - Tried and dropped: `defer` (what's in a zone the route still goes to waits: 2 to 14 h slower, taken out again),
+    `rare` and `late` (within 2 h either way; still switches, off), and a gate without `stay` (the guide left the
+    Riverglades at 45 with 16 of its quests just picked up, the log stayed full to 60 and 42 pick-ups were refused).
+  - The user's calls (2026-12-03): the Ordered Guide may leave out quests that aren't worth it; the Zone Quests
+    guides should try to hit everything; the sleeping bag's quest line is for a Misc section after Flight Paths. So
+    the rules are the Ordered Guide's alone (RG.QuestHeld; RG.QuestBlocked is what the game allows, for everything
+    else), never Zone Quests' or My Quest Log's, and Journey has a Misc tab (Misc.lua): the Sleeping Bag, what it
+    gives (3% more XP for 2 hours after 3 minutes asleep; 1 minute before they run out starts them over) and its six
+    quests in order. The guides leave a Misc line's quests out, as they do a dungeon's (RG.QuestHiddenFromRoute).
+  - Fixed on the way: Skip on a stop that lay on the way to the others left it the current step, in Zone Quests too
+    (every order of the trip pays for a skipped stop once, so the look-ahead brought it straight back); `/wp try`
+    changes a rule for one character (hidden).
 - v1.68.0 (open question from 2026-11-26): hand-written dungeon quests now follow the quest data. "Into the Scarlet Monastery"
   is spelled "Into The Scarlet Monastery" in WoW Forever's data, so the three Scarlet Monastery wings listed it twice (the
   hand-written row never matched the generated one); fixed, and tools/audit/crosscheck.py now fails on a name whose

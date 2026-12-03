@@ -216,7 +216,7 @@ function RG.GreyButNeeded(id, isDone, seen)
         for _, p in ipairs(d.ps or {}) do if p ~= id and isDone(p) then needed = false end end
       end
       if needed then
-        local _, never = RG.QuestBlocked(dep, d, isDone)   -- (one you can never take doesn't keep anything open)
+        local _, never = RG.QuestHeld(dep, d, isDone)   -- (one you can never take doesn't keep anything open)
         if not never and (not (RG.QuestIsGrey and RG.QuestIsGrey(d.l)) or RG.GreyButNeeded(dep, isDone, seen)) then return true end
       end
     end
@@ -245,12 +245,13 @@ function stepAuto(entry, text)
           if not ok and rq and RG.QuestIsGrey and RG.QuestIsGrey(rq.l) and not onIt and not RG.GreyButNeeded(id, isDone) then ok = true; skipped = skipped + 1 end
           -- nor does one you can never take now (the other branch, a breadcrumb whose quest you already have...):
           -- the tracker leaves those out, so the step mustn't wait for them
-          if not ok and rq and not onIt and RG.QuestBlocked then
-            local _, never = RG.QuestBlocked(id, rq, isDone)
+          if not ok and rq and not onIt and RG.QuestHeld then
+            local _, never = RG.QuestHeld(id, rq, isDone)
             if never then ok = true end
           end
-          -- nor does a dungeon quest: the guide and zone quests leave them out (Smart.lua, RG.DungeonQuestHidden)
-          if not ok and RG.DungeonQuestHidden and RG.DungeonQuestHidden(id) then ok = true end
+          -- nor does a dungeon quest, or one of a Misc line: the guide and zone quests leave them out (Smart.lua,
+          -- RG.QuestHiddenFromRoute)
+          if not ok and RG.QuestHiddenFromRoute and RG.QuestHiddenFromRoute(id) then ok = true end
           -- one of a pair of either/or quests counts for both
           local d = not ok and RG.QDATA and RG.QDATA[id]
           if d and d.x and isDone then for _, x in ipairs(d.x) do if isDone(x) then ok = true break end end end

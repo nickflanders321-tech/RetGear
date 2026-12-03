@@ -1,6 +1,8 @@
--- /wp try (Guide.lua): a route idea, still being measured with the bot, switched on for one character to see it in the
--- game. With "wide" the Ordered Guide plans its whole zone at once, as Zone Quests does, and the tracker lists the
--- plan's stops; switched off again, the guide is as released. Nothing is on unless the character asked.
+-- The Ordered Guide's own rules (RG.TRY, Profile.lua): on for every character, each measured with the bot before it went
+-- in. The guide plans its whole zone at once, as Zone Quests does, and the tracker lists the plan's stops; a quest well
+-- above you or an elite one waits; the quests of Routes/NotWorth.lua are left out. They are the Ordered Guide's alone:
+-- Zone Quests and My Quest Log go for every quest, and what the game itself allows (RG.QuestBlocked) doesn't know
+-- them. /wp try changes one for a character (hidden: to see the guide with and without it).
 local function quests(plan)
   local ids, n = {}, 0
   for _, st in ipairs(plan and plan.stops or {}) do
@@ -8,69 +10,74 @@ local function quests(plan)
   end
   return n
 end
--- a quest of the guide's own zone steps whose level is in a range (the rules hold back only those), and its level
+-- a quest of the guide's own zone steps whose level is in a range, and its level (not an elite one: those wait longer)
 local function stepQuest(RG, lo, hi)
   local best
   for _, steps in pairs(RG.STEP_QUESTS or {}) do
     for _, ids in pairs(steps) do
       for _, q in ipairs(ids) do
         local l = RG.QDATA[q] and RG.QDATA[q].l
-        if l and l >= lo and l <= hi and (not best or q < best) then best = q end
+        local elite = RG.QNOTE and RG.QNOTE[q] and RG.QNOTE[q].g and RG.QNOTE[q].g:find("e", 1, true)
+        if l and l >= lo and l <= hi and not elite and (not best or q < best) then best = q end
       end
     end
   end
   return best, best and RG.QDATA[best].l
 end
--- a dungeon's quest that isn't one of the guide's steps
+-- a dungeon's quest that isn't one of the guide's steps, nor a class quest
 local function dungeonQuest(RG)
   local inStep = {}
   for _, steps in pairs(RG.STEP_QUESTS or {}) do for _, ids in pairs(steps) do for _, q in ipairs(ids) do inStep[q] = true end end end
   local best
   for _, list in pairs(RG.DUNGEON_QUESTS or {}) do
-    for _, q in ipairs(list.quests or {}) do if q.id and not inStep[q.id] and (not best or q.id < best) then best = q.id end end
+    for _, q in ipairs(list.quests or {}) do
+      local d = q.id and RG.QDATA[q.id]
+      if d and not d.cq and not inStep[q.id] and (not best or q.id < best) then best = q.id end
+    end
   end
   return best
 end
 
 return {
   {
-    name = "try-is-off-until-asked",
-    about = "no route idea is on for a character who never asked for one",
+    name = "guide-rules-are-on",
+    about = "a character who never touched /wp try has the Ordered Guide's own rules, and nothing saved",
     race = "Orc", class = "MAGE", level = 12,
     run = function(T)
       local RG = T.RG
-      for k, v in pairs(RG.TRY) do T.ok(not v, "RG.TRY." .. tostring(k) .. " is off") end
-      T.ok(not RG.GuideWide(), "the Ordered Guide isn't planning whole zones")
+      for k, v in pairs(RG.TRY_DEFAULT) do T.eq(RG.TRY[k], v, "RG.TRY." .. tostring(k)) end
+      for k, v in pairs(RG.TRY) do T.ok(RG.TRY_DEFAULT[k] ~= nil, "nothing else is on (" .. tostring(k) .. ")") end
+      T.ok(RG.GuideWide(), "the Ordered Guide plans whole zones")
       T.eq(RG.db.try, nil, "and nothing is saved")
     end,
   },
   {
-    name = "try-wide-plans-the-zone",
-    about = "/wp try wide: the Ordered Guide's plan takes in its whole zone and the tracker lists its stops; /wp try off puts both back",
+    name = "guide-plans-the-zone",
+    about = "the Ordered Guide's plan takes in its whole zone and the tracker lists its stops; /wp try wide off is the guide step by step, and /wp try default brings the rule back",
     race = "Orc", class = "MAGE", level = 12,
     run = function(T)
       local RG = T.RG
       RG.SetRouteMode("guide", true); T.step(2)
       local r = RG.CurrentRouteEntry()
       T.ok(r, "the guide has a zone for a level 12 Orc (" .. tostring(r and r.zone) .. ")")
-      local before = quests(RG.GuidePlan())
-      T.ok(not T.trackerFind("^Steps · "), "as released, the tracker lists the route's steps")
-      T.slash("/wp try wide"); T.step(2)
-      T.ok(RG.GuideWide(), "/wp try wide switches it on")
-      T.eq(RG.db.try and RG.db.try.wide, true, "and saves it for this character")
-      local after = quests(RG.GuidePlan())
-      T.ok(after > before, "the plan takes in more of the zone's quests than one step's (" .. before .. " before, " .. after .. " now)")
-      T.ok(T.trackerFind("^Steps · "), "and the tracker lists the plan's stops")
-      T.slash("/wp try off"); T.step(2)
-      T.ok(not RG.GuideWide(), "/wp try off switches it off")
-      T.eq(RG.db.try and RG.db.try.wide, nil, "and forgets it")
-      T.eq(quests(RG.GuidePlan()), before, "the plan is the step's again")
-      T.ok(not T.trackerFind("^Steps · "), "and the tracker lists the route's steps again")
+      local whole = quests(RG.GuidePlan())
+      T.ok(T.trackerFind("^Steps · "), "the tracker lists the plan's stops")
+      T.slash("/wp try wide off"); T.step(2)
+      T.ok(not RG.GuideWide(), "/wp try wide off: the guide plans the step it's on")
+      T.eq(RG.db.try and RG.db.try.wide, false, "saved for this character as switched off")
+      local step = quests(RG.GuidePlan())
+      T.ok(step < whole, "the plan holds one step's quests, fewer than the zone's (" .. step .. " against " .. whole .. ")")
+      T.ok(not T.trackerFind("^Steps · "), "and the tracker lists the route's steps")
+      T.slash("/wp try default"); T.step(2)
+      T.ok(RG.GuideWide(), "/wp try default: the guide's own rules again")
+      T.eq(RG.db.try and RG.db.try.wide, nil, "nothing of it is saved")
+      T.eq(quests(RG.GuidePlan()), whole, "the plan is the zone's again")
+      T.ok(T.trackerFind("^Steps · "), "and the tracker lists its stops again")
     end,
   },
   {
-    name = "try-number-switches",
-    about = "/wp try gate 3: a quest more than 3 levels above you waits; a word that isn't a number switches it off",
+    name = "guide-holds-quests-above-you",
+    about = "the Ordered Guide leaves a quest more than 4 levels above you for later; /wp try gate changes how many, or switches it off; Zone Quests, My Quest Log and a dungeon's list never wait",
     race = "Orc", class = "MAGE", level = 12,
     run = function(T)
       local RG = T.RG
@@ -79,62 +86,65 @@ return {
       local close = stepQuest(RG, 12, 15)
       T.ok(far and close, "the route has a quest well above a level 12 (" .. tostring(far) .. ", level " .. tostring(farL) .. ") and one near (" .. tostring(close) .. ")")
       if not (far and close) then return end
-      T.eq(RG.QuestForLater(far), nil, "as released, it doesn't wait")
-      T.slash("/wp try gate 3")
-      T.eq(RG.TRY.gate, 3, "/wp try gate 3")
-      T.eq(RG.QuestForLater(far), farL - 3, "now it waits until you're 3 levels under its own")
-      T.eq(RG.QuestForLater(close), nil, "one within 3 levels of you doesn't")
+      T.eq(RG.QuestForLater(far), farL - 4, "it waits until you're 4 levels under its own")
+      T.eq(RG.QuestForLater(close), nil, "one within 4 levels of you doesn't")
+      T.slash("/wp try gate 2")
+      T.eq(RG.TRY.gate, 2, "/wp try gate 2")
+      T.eq(RG.db.try.gate, 2, "saved for this character")
+      T.eq(RG.QuestForLater(far), farL - 2, "now it waits until 2 levels under its own")
       -- the Ordered Guide's alone: Zone Quests and your quest log go for everything
       RG.SetRouteMode("zone", true)
       T.eq(RG.QuestForLater(far), nil, "in Zone Quests nothing waits")
       RG.SetRouteMode("log", true)
       T.eq(RG.QuestForLater(far), nil, "nor in My Quest Log")
       RG.SetRouteMode("guide", true)
-      T.eq(RG.QuestForLater(far), farL - 3, "back in the Ordered Guide it waits again")
-      -- and only the guide's own steps
+      T.eq(RG.QuestForLater(far), farL - 2, "back in the Ordered Guide it waits again")
       local dq = dungeonQuest(RG)
       T.ok(dq, "there's a dungeon quest that isn't a step of the guide (" .. tostring(dq) .. ")")
       if dq then T.eq(RG.QuestForLater(dq, 60), nil, "it never waits: a dungeon's list isn't the guide's to hold back") end
       T.slash("/wp try gate off")
       T.eq(RG.TRY.gate, nil, "/wp try gate off")
-      T.eq(RG.QuestForLater(far), nil, "and nothing waits")
+      T.eq(RG.db.try.gate, false, "saved as switched off")
+      T.eq(RG.QuestForLater(far), nil, "and nothing waits for its level")
+      T.slash("/wp try gate default")
+      T.eq(RG.TRY.gate, 4, "/wp try gate default: 4 again")
+      T.eq(RG.db.try.gate, nil, "and nothing saved")
     end,
   },
   {
-    name = "try-fast-set",
-    about = "/wp try fast: the quickest set the bot measured, in one go; /wp try off undoes all of it",
+    name = "guide-rules-off-and-back",
+    about = "/wp try off: every rule off for this character (the guide step by step, as it was), kept through a reload's saved data; /wp try default: the guide's own again, nothing saved",
     race = "Human", class = "MAGE", level = 30,
     run = function(T)
       local RG = T.RG
       RG.SetRouteMode("guide", true)
-      T.slash("/wp try rare 5")   -- (one that isn't in the set: it goes)
-      T.slash("/wp try fast"); T.step(2)
-      T.ok(RG.GuideWide(), "whole zones")
-      T.eq(RG.TRY.stay, 3, "the zone stays 3 levels past its range")
-      T.eq(RG.TRY.gate, 4, "a quest more than 4 levels above you waits")
-      T.eq(RG.TRY.soloElite, 3, "an elite quest waits until you're 3 above it")
-      T.eq(RG.TRY.sameMob, true, "an objective waits for a pick-up that wants the same mob")
-      T.eq(RG.TRY.leave, true, "quests not worth their time are left out")
-      T.eq(RG.TRY.rare, nil, "and what was on beside it is off")
       local far, farL = stepQuest(RG, 35, 40)
       T.ok(far, "the route has a quest more than 4 levels above a level 30 (" .. tostring(far) .. ", level " .. tostring(farL) .. ")")
       if far then T.eq(RG.QuestForLater(far), farL - 4, "it waits until you're 4 levels under its own") end
-      T.ok(RG.CurrentRouteEntry(), "the guide still has a zone (" .. tostring((RG.CurrentRouteEntry() or {}).zone) .. ")")
+      T.ok(RG.CurrentRouteEntry(), "the guide has a zone (" .. tostring((RG.CurrentRouteEntry() or {}).zone) .. ")")
       T.ok(RG.Objective(true), "and something to do")
       T.slash("/wp try off"); T.step(1)
-      for k, v in pairs(RG.TRY) do T.ok(not v, "RG.TRY." .. tostring(k) .. " is off again") end
+      for k in pairs(RG.TRY_DEFAULT) do
+        T.ok(not RG.TRY[k], "RG.TRY." .. tostring(k) .. " is off")
+        T.eq(RG.db.try[k], false, "and saved as switched off")
+      end
+      T.ok(not RG.GuideWide(), "the guide plans the step it's on")
+      if far then T.eq(RG.QuestForLater(far), nil, "and nothing waits") end
+      T.ok(RG.Objective(true), "it still has something to do")
+      T.slash("/wp try default"); T.step(1)
+      for k, v in pairs(RG.TRY_DEFAULT) do T.eq(RG.TRY[k], v, "RG.TRY." .. tostring(k) .. " is the guide's own again") end
       T.eq(next(RG.db.try or {}), nil, "nothing is saved")
     end,
   },
   {
-    name = "try-leave-out",
-    about = "/wp try leave: the Ordered Guide leaves out the quests of Routes/NotWorth.lua with their chains, keeps one whose reward is in your gear guide, and Zone Quests still offers them all",
+    name = "guide-leaves-out-not-worth",
+    about = "the Ordered Guide leaves out the quests of Routes/NotWorth.lua with their chains, keeps one whose reward is in your gear guide, sees through one you took yourself, and Zone Quests still offers them all",
     race = "Orc", class = "MAGE", level = 28,
     run = function(T)
       local RG = T.RG
       RG.SetRouteMode("guide", true)
       T.ok(RG.NOT_WORTH and next(RG.NOT_WORTH), "the list is loaded")
-      -- a quest of the list an Orc Mage can take, whose chain rewards nothing in the gear guide; and one that does
+      -- a quest of the list an Orc Mage can take now, whose chain rewards nothing in the gear guide; and one that does
       local gear = {}
       for _, g in ipairs(RG.GUIDE or {}) do if g.q then gear[g.q] = true end end
       local keptRoot = {}
@@ -144,27 +154,25 @@ return {
         local d = RG.QDATA[q]
         if d and RG.QuestForMe(d) then
           if keptRoot[root] then kept = (kept and kept < q) and kept or q
-          elseif not d.pg and not d.ps then out = (out and out < q) and out or q end
+          elseif d.s and not d.pg and not d.ps and (d.r or 1) <= 28 and (d.l or 1) <= 32 and not RG.QuestBlocked(q, d) then out = (out and out < q) and out or q end
         end
       end
-      T.ok(out, "the list has a quest for an Orc Mage that rewards nothing in the gear guide (" .. tostring(out and RG.QDATA[out].n) .. ")")
+      T.ok(out, "the list has a quest an Orc Mage could take now that rewards nothing in the gear guide (" .. tostring(out and RG.QDATA[out].n) .. ")")
       if not out then return end
-      T.ok(not RG.QuestLeftOut(out), "as released, it isn't left out")
-      T.slash("/wp try leave"); T.step(1)
-      T.eq(RG.TRY.leave, true, "/wp try leave switches it on")
-      T.ok(RG.QuestLeftOut(out), "now the Ordered Guide leaves it out")
-      local why, never = RG.QuestBlocked(out, RG.QDATA[out])
-      T.ok(why and never, "it isn't offered, for good (" .. tostring(why) .. ")")
-      T.accept(out)
-      if T.Wd.entry(out) then T.eq(RG.QuestBlocked(out, RG.QDATA[out]), nil, "but once you've taken it yourself it's seen through") end
-      if kept then
-        T.ok(not RG.QuestLeftOut(kept), RG.QDATA[kept].n .. " stays: its chain rewards something in the gear guide")
-      end
+      T.ok(RG.QuestLeftOut(out), "the Ordered Guide leaves it out")
+      local why, never = RG.QuestHeld(out, RG.QDATA[out])
+      T.ok(why and never, "as the guide asks, it isn't offered, for good (" .. tostring(why) .. ")")
+      T.eq(RG.QuestBlocked(out, RG.QDATA[out]), nil, "the game itself would give it to you: that's all a tooltip or a dungeon's list asks")
+      if kept then T.ok(not RG.QuestLeftOut(kept), RG.QDATA[kept].n .. " stays: its chain rewards something in the gear guide") end
       RG.SetRouteMode("zone", true)
       T.ok(not RG.QuestLeftOut(out), "Zone Quests leaves nothing out")
+      T.eq(RG.QuestHeld(out, RG.QDATA[out]), nil, "and offers it")
       RG.SetRouteMode("guide", true)
+      local ok = T.accept(out)
+      if ok then T.eq(RG.QuestHeld(out, RG.QDATA[out]), nil, "once you've taken it yourself, the guide sees it through") end
       T.slash("/wp try leave off")
-      T.ok(not RG.QuestLeftOut(out), "/wp try leave off: back to as released")
+      T.ok(not RG.QuestLeftOut(out), "/wp try leave off: it's left out no more")
+      T.eq(RG.db.try.leave, false, "saved for this character")
     end,
   },
 }

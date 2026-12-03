@@ -535,7 +535,7 @@ local function availableQuests()
   for L = lvl - 5, lvl + 3 do for _, id in ipairs(byLevel[L] or {}) do local d = RG.QDATA[id]
     local st = d and startOf(d)
     if st and d.n and lvl >= (d.r or 1) and not inLog[id] and not done(id) and RG.QuestForMe(d) then
-      if not RG.QuestBlocked(id, d, done, logged, true) then
+      if not RG.QuestHeld(id, d, done, logged, true) then
         -- the entry for a quest never changes, so it is made once and reused (rebuilding the list made ~40 KB of garbage)
         local e = entryOf[id]
         if not e then e = { id = id, name = d.n, lvl = d.l, giver = st[4], wp = { st[1], st[2], st[3], st[4] ~= "" and st[4] or d.n } }; entryOf[id] = e end
@@ -625,7 +625,7 @@ function RG.ClassQuests(max)
           if ok and d.ps then ok = false; for _, p in ipairs(d.ps) do if done(p) or inLog[p] then ok = true break end end end
           -- everything else that keeps the giver from offering it (counting the quest before it as done while you're on it)
           if ok then
-            local why = RG.QuestBlocked(id, d, function(q) return done(q) or inLog[q] end, function(q) return inLog[q] or false end)
+            local why = RG.QuestHeld(id, d, function(q) return done(q) or inLog[q] end, function(q) return inLog[q] or false end)
             if why and not why:find("^at level") then ok = false end
           end
           if ok then

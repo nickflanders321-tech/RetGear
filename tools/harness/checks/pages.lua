@@ -28,7 +28,7 @@ return {
     about = "every page of the main window draws",
     race = "Orc", class = "WARRIOR", level = 30,
     run = function(T)
-      for _, tab in ipairs({ "route", "dungeons", "plan", "flights", "attune", "raidprep", "guide", "gear", "spec", "heal", "prof", "fish", "ah", "gold", "mail", "cards", "settings" }) do
+      for _, tab in ipairs({ "route", "dungeons", "plan", "flights", "misc", "attune", "raidprep", "guide", "gear", "spec", "heal", "prof", "fish", "ah", "gold", "mail", "cards", "settings" }) do
         open(T, tab); noError(T, tab)
       end
     end,
@@ -58,13 +58,13 @@ return {
       -- the tabs, in order, every word of a name with its capital
       local wf = T.W.G.WaypathFrame
       local names, last = {}, -1
-      for i, t in ipairs({ "route", "keys", "dungeons", "raidprep", "flights" }) do
+      for i, t in ipairs({ "route", "keys", "dungeons", "raidprep", "flights", "misc" }) do
         local b = wf.subBtns[t]
         names[i] = b and b:IsShown() and b.text:GetText() or "?"
         T.ok(b and (b:GetLeft() or 0) > last, names[i] .. " is tab " .. i)
         last = b and b:GetLeft() or last
       end
-      T.eq(table.concat(names, ", "), "Route, Dungeon Keys, Dungeon Quests, Raid Prep, Flight Paths", "Journey's tabs")
+      T.eq(table.concat(names, ", "), "Route, Dungeon Keys, Dungeon Quests, Raid Prep, Flight Paths, Misc", "Journey's tabs")
       open(T, "heal")
       T.eq(s.tab, "spec", "the 2nd spec's gear opens the 2nd spec page")
       RG.SetSecondSpec("prot"); T.step(0.5); open(T, "spec")
@@ -162,7 +162,7 @@ return {
       T.ok(RG.db.windowSize and RG.db.windowSize[1] == 700 and RG.db.windowSize[2] == 580, "let go: the size is remembered")
       G.GetCursorPosition = function() return 0, 0 end
       -- the smallest window: every page that has a panel still has it
-      for _, tab in ipairs({ "route", "plan", "attune", "raidprep", "flights", "gold" }) do
+      for _, tab in ipairs({ "route", "plan", "attune", "raidprep", "flights", "misc", "gold" }) do
         open(T, tab)
         T.ok(f.show:IsShown() and f.show:GetWidth() == 300, tab .. " keeps its panel in the smallest window")
       end

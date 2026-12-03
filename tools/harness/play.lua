@@ -66,7 +66,7 @@ function P.run(W, Wd, RG, opts, Inv, I)
     for _, id in ipairs(givers[npc] or {}) do
       local d = RG.QDATA[id]
       if not S.done[id] and not Wd.entry(id) and (not RG.QuestForMe or RG.QuestForMe(d)) and not (RG.HideProfQuest and RG.HideProfQuest(id))
-        and not (RG.QuestIsGrey and RG.QuestIsGrey(d.l)) and not RG.QuestBlocked(id, d) then out[id] = true end
+        and not (RG.QuestIsGrey and RG.QuestIsGrey(d.l)) and not RG.QuestHeld(id, d) then out[id] = true end
     end
     return out
   end
@@ -213,7 +213,7 @@ function P.run(W, Wd, RG, opts, Inv, I)
     -- what the guide itself thinks of the prerequisite
     local isDone = function(q) return S.done[q] == true end
     local why, never
-    if RG.QuestBlocked then why, never = RG.QuestBlocked(p, pd, isDone) end
+    if RG.QuestHeld then why, never = RG.QuestHeld(p, pd, isDone) end
     if never then
       return "hidden-prereq", "needs " .. pname .. " (" .. at.key .. " step " .. at.i .. "), which the guide hides as never available: " .. tostring(why)
     end

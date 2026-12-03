@@ -241,7 +241,25 @@ local function skipNow()
       local r = RG.TrackerView and RG.TrackerView() == "guide" and RG.CurrentRouteEntry and RG.CurrentRouteEntry()
       local cur = r and RG.NextStep and RG.NextStep(r)
       local key = r and (r.zone .. "|" .. r.from)
-      if cur and RG.TickStep then
+      if r and RG.GuideWide and RG.GuideWide() and RG.TickStep then
+        -- (the guide plans its whole zone: this stop was all that's left of it, so the route step its quests belong
+        -- to is skipped, each of them if they're from more than one, and the guide moves on to the next zone)
+        local ids, ticked = {}, false
+        for _, it in ipairs(obj.stop.items or {}) do if it.id then ids[it.id] = true end end
+        for i, list in pairs((RG.STEP_QUESTS and RG.STEP_QUESTS[key]) or {}) do
+          local mine = false
+          for _, id in ipairs(list) do if ids[id] then mine = true end end
+          if mine and not RG.StepIsDone(r, i) then
+            if not ticked and RG.UnskipStop then RG.UnskipStop() end
+            RG.TickStep(key .. "#" .. i, RG.STEPS[key] and RG.STEPS[key][i] or ""); ticked = true
+          end
+        end
+        if ticked then afterSkip("this step (/wp undo brings it back)")
+        else
+          afterSkip((obj.qtitle or "this stop") .. " for an hour")
+          RG.Print("Nothing else to go to in " .. tostring(r.zone) .. ", so it stays the current step.")
+        end
+      elseif cur and RG.TickStep then
         -- (the stop's own skip is taken back, so /wp undo brings back the step)
         if RG.UnskipStop then RG.UnskipStop() end
         RG.TickStep(key .. "#" .. cur, RG.STEPS[key] and RG.STEPS[key][cur] or "")
