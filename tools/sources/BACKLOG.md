@@ -7,121 +7,40 @@ cross-check warnings, or from players' bug reports). Keep entries short and conc
 
 ## To do
 
-- Ordered Guide, what's left of the hours (2026-12-03; what made it the fastest route is under Done). On the bot's
-  clock the guide takes eight characters to 60 in 143.2 h on average, where it took 178.1. Anything new goes in as a
-  switch in `RG.TRY` that is off, measured on several characters of both sides before it's a default
-  (tools/harness/README.md, "Trying a route idea"). What the runs point at:
+- Ordered Guide, what's left of the hours (2026-12-03, again 2026-12-04; what made it faster is under Done). On the bot's
+  clock the guide takes eight characters to 60 in 137.0 h on average (143.2 on 2026-12-03, 178.1 before its rules).
+  Anything new goes in as a switch in `RG.TRY` that is off, measured on several characters of both sides before it's a
+  default (tools/harness/README.md, "Trying a route idea"). What the runs point at:
   - Kills on mobs above you: in the whole-zone run of an Orc, 31 of 76 kill hours were on mobs 3 to 5 levels above
     (72 s a kill against 41 s at your level). The gate holds a quest by its own level; a zone's plan could take its
     low quests first.
-  - Travel, about 37 h still: more trips than the zones need. `--verbose` prints each as a `TRIP` line with the step
-    it was for. One kind is known: with the whole zone planned, a hand-in outside the zone is a trip, and what its
-    giver has next isn't in the plan until the hand-in is done (Seeking Spiritual Aid at Islen Waterseer in the
-    Barrens, then Cleansed Water Returns to Felwood from her: the card does say to pick it up once you've handed in,
-    check `guide-follow-up-pickup`; the plan made before can't count on it).
-  - A zone entered too early: Thousand Needles from 25 gives 12k XP an hour beside Hillsbrad's 20k at the same
-    levels. The level windows below, moved to the fit, are the thing to try.
-  - Routes/NotWorth.lua wants a look from someone who plays: the clock counts XP, the add-on keeps gear-guide
-    rewards, and nothing knows a reward that is neither (tools/routes/worth_keep.json is for those, and empty). The
-    chains to look at first: Highway Robbery (79229), Grant's Shield (79362), Silvia's Sword (79363). Build the list
-    again after the route changes (tools/routes/README.md). A second pass over runs made with the list (169 quests)
-    gained 1.4 h with three characters slower: not taken.
-  - The rules hold wherever the tracker follows the Ordered Guide: the main window's Route page lists a zone's steps
-    with RG.StepQuestLines, so its Zone Quests view shows the guide's waits too while the tracker is on the guide.
-    Give StepQuestLines a way to be asked for every quest.
-  - The same-mob grouping in tools/routes/gen.py reaches Routes/Generated.lua at the next rebuild (86 to 99 quests
-    move; under an hour either way).
-  - The sleeping bag (Journey > Misc): a line on the tracker when its 2 hours are about to run out would be worth more
-    than the page (1 minute asleep starts them over, 3 once they've run out). It's the buff reminder of player request
-    #10 in small: not built.
-  - Seen only on the clock's real XP (the test tiers' bots run without `facts.sh`'s cache and pass): an Orc reaches
-    The Hinterlands' step 4 "Atal'ai Exile: Return to Fel'Zerul" (1444) at 48 with The Atal'ai Exile (1429, Swamp of
-    Sorrows|38 step 6) never done, because the Swamp's entry ended at 45 first; and the guide's waypoint isn't at the
-    world's objective for Natural Materials (3128), Battle of Hillsbrad (528), Harpies Threaten (6282), The Trogg
-    Threat (267) and Prowlers of the Barrens (903), about one a run (the bot walks to its own spot and says so).
-  - Level windows against what the zones' quests suit (each zone alone, no travel: the levels at which 60% of its
-    quests can be done and they give within 10% of their best XP an hour, at the mobs' own levels). Horde: Stonetalon
-    25-26 (written 18-27), Thousand Needles 31-36 (26-35), Stranglethorn 40-45 (32-45), Shen'dralas 40-48 (38-43),
-    Tanaris 46-51 (41-50), Feralas 44-50 (42-50), The Hinterlands 49-52 (44-52), Azshara 47-58 (50-58). Alliance:
-    Darkshore 18-21 (12-21), Redridge 20-22 (15-24), Ashenvale 28-32 (20-30), Wetlands 28-32 (21-31), Duskwood 25-33
-    (22-30), Hillsbrad 31-37 (22-35), Stranglethorn 40-45 (32-48), Feralas 44-51 (41-48), Tanaris 46-51 (41-50),
-    Searing Gorge 47-53 (45-50), Winterspring 56-60 (53-59). The rest agree within two levels.
-- Zone quests doesn't offer a quest you're standing at (2026-12-02, the user's report, level 59 Orc Mage in Mount
-  Hyjal): Marn Euhorn (68.3, 46.7) offered Rootwork (92016) in his quest window, but the tracker in Zone quests had
-  no step to pick it up: its first step was "Pick up Highfeather Helper" 626 yd away, and the six steps shown had no
-  Marn Euhorn line. The quest is in the route: Routes/Generated.lua's step "Marn Euhorn (levels 59-60): Cleansing
-  Winds, Power Wash, Rootwork, Arch Absolution" (92017, 96301, 92016, 96302), and Rootwork needs Cleansing Winds
-  (ps = 92017), so the user had met that. Not looked into yet. To check: is that step among the "+15 more steps" and
-  only ordered late (the step's level, or the smart step order not counting "you're standing at its giver"), or is it
-  held back; and whether a quest whose giver you're talking to should always get a pick-up line. Reproduce with
-  `--play-zone "Mount Hyjal" --race Orc --class MAGE --level 59` before changing anything.
-- Wrong places the route bot's trips showed (2026-12-02; `--play --card --verbose` prints a `TRIP` line for every trip
-  to another zone, and a Horde character in Dun Morogh stands out). None fixed yet except the last:
-  - The Great Outdoors (the camping quest, one version for each starting zone: 96604 Durotar, 96605 Mulgore, 96607
-    Tirisfal, 96606 Teldrassil, 96101 Raan Wildwind's; right only for 95998 Elwynn and 96608 Dun Morogh): its two
-    Basic Campfire objectives (object 460003) have spots only in Dun Morogh (46.7, 53.8) and Elwynn (44.9, 63.2),
-    beside those two givers, in every version. With the whole zone planned (Zone Quests) an Orc is sent from Durotar to
-    Dun Morogh: 25 minutes each way for a level 6 quest. Each version's campfire is surely beside its own giver, but
-    no source says so: until one does, drop a spot that sits at another version's giver (the versions exclude each
-    other, `x`), so the objective has no place.
-  - Memory Mist (96303, Mount Hyjal): its objective "Wisp" got the spots of Darnassus's wisps (NPC 3681), so a Horde
-    character is walked from Moonglade to Darnassus. It's one of the quests with no place in any source (Open
-    questions): a kill-credit name that matches a creature somewhere else entirely shouldn't take its spots.
-  - Item objectives lead to the mob with the highest drop chance, even when there's only one of it: Raptor Thieves
-    (869, level 13) lists Ishamuhale first (100%, one spawn, level 19), then the Sunscale raptors (80%, everywhere), so
-    the first spot is Ishamuhale's. In `tools/objectives/gen.py` order an item's mobs by chance times spawns (or put a
-    mob with one or two spawns after any with five or more), and check the diff of Objectives.lua before taking it.
-  - Investigate the Blue Recluse (1920, Alliance mages): its items' first spot is the Undercity one (85.6, 9.9; the
-    Horde version's), the Stormwind one second. The bot's class quests go by the first spot and walked a Human to
-    Undercity; check what the arrow picks in the game, and put the spot on the giver's map first.
-  - **Fixed in the generator, in the file at the next rebuild:** the Alliance dungeon lists named the Horde giver of a
-    quest with one on each side (Tabetha's Task "Anastasia Hartwell, Undercity", A Lesson in Literacy "Owen Thadd,
-    Undercity"; `RG.GEN_DUNGEONS_A`). `tools/routes/gen.py` `dungeon_entry` now takes your side's giver first.
-  - Real, but a poor trade: "... and that note you found" (79007) starts at the Burned-Out Remains in the Barrens and
-    ends at the ones in Westfall for the Horde (QuestieDB and Polestar's forever-db agree; the Alliance's 79008 is the
-    mirror image). The route did it at level 20 from The Barrens' step 8: 35 minutes there and back for 1,750 XP.
-    **Settled 2026-12-03:** it's the first quest of the sleeping bag's line, which has its own page now (Journey >
-    Misc) and is left out of the guides.
-- Beads for Brerufa (93925, Mount Hyjal) is a repeatable quest and shouldn't be in the guides (2026-12-02, the user's
-  report with a screenshot: Zone Quests' current step was "Pick up Beads for Brerufa" at 0 yd, standing at Brerufa
-  under the blue repeatable-quest mark). QuestieDB's Forever data doesn't flag it (no `rep=true` in Objectives.lua: the
-  generator only reads the special flag, `tools/objectives/gen.py` `sflags & 1`), so the route has it for both sides:
-  Routes/Generated.lua "Brerufa (level 54): Beads for Brerufa." and "Brerufa (levels 54-57): Balance Through Strength,
-  Beads for Brerufa." To do: a hand-checked mark for it (a "repeatable" key on its entry in
-  `tools/objectives/requires.json`, read where the flag is), so the data says `rep=true` and the route generator and
-  the trackers leave it out as they do other repeatables; then look for its kind: other "Beads for ..." and
-  reputation hand-ins in the new zones that start and end at one NPC with no objective in the data.
-- Wormwing Pinfeathers drop every time, one or two a kill (2026-12-02, the user's report from play, with a screenshot of
-  the step card: Highfeather Helper, 92147, Mount Hyjal, 14 of 18 feathers after 10 kills). They drop from all five
-  Wormwing harpies the card lists (Wormwing Harpy, Windwitch, Ambusher, Fledgling, Zarrat Wormwing; item 268997). The
-  data has no rate for the item (no chances on the objective in Objectives.lua: none of the three rate sources knows
-  it), so the card's table shows no rate and the bot's clock takes 35% (52 kills where about 12 do). To do: (1) a
-  hand-kept file of rates seen in play, read before the sources' (`tools/objectives/gen.py` `CHANCE`; say who saw it
-  and when), with this as its first entry: 100%, 1 to 2 each; (2) the card counts one drop a kill ("Kills 10, Drops
-  10" beside 14 feathers) and its "About 4 kills to go" is feathers left, not kills: count what a kill gave
-  (DropRecord.lua keeps kills and drops, `RG.db.drops`; StepView.lua draws the table) and divide by it; the bot's `dropRate` (tools/harness/world.lua) should take the same number; (3)
-  "Your %" stayed "-" on every row with 4 kills and 4 drops: check how many kills it waits for, and whether 100% after
-  a handful is worth showing.
-- The CLUCK! quests start from an emote, not from talking to a giver (2026-12-02, the user's report): Cluck! (Riverglades)
-  and Cluck! Cluck! (Mount Hyjal) are started by targeting a wild chicken and typing /chicken at it over and over until
-  it offers the quest. To do: (1) a note on each that says so (hand-checked notes go in `tools/questnotes/notes.json`;
-  the tracker shows them in the quest's tooltip); (2) keep both out of the Ordered Guide and Zone Quests until they're
-  in your log (as `tools/objectives/requires.json`'s "unknown" does: `d.uk` in RG.QuestBlocked), unless the add-on can
-  tell you're beside a wild chicken and offers it only then (the user's idea: your target's name, UnitName("target"),
-  being "Wild Chicken" is the simplest sign; check it reads without taint). What the data has today: CLUCK! CLUCK! is
-  96601 (starts and ends at Wild Chicken, NPC 265796, Mount Hyjal 14.4, 47.3; level 54; 1 Especially Delicious Berries,
-  item 274958, at 13.5, 44.3). It's in no step of Routes/Generated.lua, so neither guide offers it now, but only by the
-  generator's filters (not looked into which): make that deliberate. The Riverglades one isn't in Objectives.lua under
-  that name; the only other is Classic's CLUCK! (3861, Westfall's Chicken, NPC 620, marked repeatable and "Children's
-  Week"). Find the Riverglades quest's ID (QuestieDB's Forever data, or in game with its quest window open) before
-  writing its note: only verified IDs.
+  - Travel: an Orc's run to 48 (2026-12-04, `--verbose`, `TRIP` lines) spent 18.4 h on 121 trips to other zones. The
+    single quests that cost most: A Conqueror's Crown (58 min of trips), Ongeku (53), A Lesson in Literacy (a class
+    quest, 38), Warsong Supplies (33), The Swarm Grows (33), Testing the Vessel (31), Dream Dust in the Swamp (29). The
+    leave-out list judges them with their chains and didn't list these (tools/routes/README.md: a rebuilt list was
+    slower); a rule for a trip that serves one quest is the next thing to try. One kind is known: with the whole zone
+    planned, a hand-in outside the zone is a trip, and what its giver has next isn't in the plan until the hand-in is
+    done (Seeking Spiritual Aid at Islen Waterseer in the Barrens, then Cleansed Water Returns to Felwood from her).
+  - Level windows: every zone's fit was tried alone (2026-12-04, its side's four characters, the same tree; Horde
+    baseline 139.45 h, Alliance 142.65). Taken: Horde Thousand Needles 31-36 (-2.7 h), Tanaris 46-51 (-1.5); Alliance
+    Winterspring 56-60 (-1.1), Tanaris 46-51 (-0.95), Feralas 44-51 (-0.9), Searing Gorge 47-53 (-0.7). Not: Horde
+    Shen'dralas (-0.1), Feralas (0), Azshara (+0.1), The Hinterlands (+0.35), Stonetalon (+0.8), Stranglethorn (+5.2);
+    Alliance Darkshore (+0.3), Ashenvale (+0.9), Stranglethorn (+0.9), Wetlands (+1.6), Duskwood (+2.9), Redridge (+3.1),
+    Hillsbrad (+3.3). Every fit at once: +0.9. The route pages still show the route windows (26-35 for Thousand
+    Needles); only when the guide goes there follows the fit.
+  - Routes/NotWorth.lua wants a look from someone who plays (the user: "we will have to check the Not Worth quests over
+    time"): the clock counts XP, the add-on keeps gear-guide rewards, and nothing knows a reward that is neither
+    (tools/routes/worth_keep.json is for those, and empty). The chains to look at first: Highway Robbery (79229),
+    Grant's Shield (79362), Silvia's Sword (79363), The Forgotten Pools (870, new).
 - Trips back (2026-11-27): the bot lists every time it comes back to a quest giver for a quest it could have taken on
   the visit before (`--play`, "Trips back"). Steps of up to 14 quests (was 8) took a Human Mage's run to 60 from 87 to 83 and
   an Orc Warrior's from 89 to 76, with more quests done. Tried and dropped: taking quests up to 5 levels above you at a stop
   (more trips and stuck steps: the guide won't send you for them that early) and keeping each giver's quests in one step
   when a stop is split (no better than bigger steps; stuck steps at 8). What's left is mostly quests 4+ levels above you on
   the first visit and follow-ups the route puts in a later step: the in-game guide's "while you're there" pick-up (Guide.lua)
-  is the place to look next. Count trips back as guide problems once they're down.
+  is the place to look next. Count trips back as guide problems once they're down. Tried 2026-12-04: `RG.TRY.early`
+  (a quest the gate holds back is picked up where the plan stops anyway when it opens within N levels; doing it still
+  waits): 1 level 1.2 h slower, 2 levels 2.25 h slower on eight characters. Off. About 10 trips back a run remain.
 - Dungeon quests, a run mode (2026-11-29, the user's idea): inside the dungeon (GetInstanceInfo) the tracker becomes the
   run's checklist (quests to pick up inside, then each objective in boss order, ticked from the quest log, then what to
   hand in inside and after), maybe a line on a boss's tooltip (GameTooltip:HookScript, never replace it). Build it on the
@@ -129,10 +48,10 @@ cross-check warnings, or from players' bug reports). Keep entries short and conc
   game whether Forever hides the player's position in instances (Classic does: no arrow there). Prototype on Dire Maul
   West first. (The quest card idea is the dungeon page's Quests pane; the tracker's "in the run" quests open it.)
 - Dungeon quests with rules of their own (tribute runs, quests that go between dungeons, items to bring in) are hand-kept
-  in RG.DUNGEON_NOTES (DungeonPrep.lua): the tracker and the dungeon page both read it. Add more there as they turn up
-  (Dire Maul's other tribute-run quests, Jail Break, the Scholomance key quests...). The tracker's tooltip
-  (RG.PrepQuestDetail) and the page's pane (DungeonPage.lua `objective`) still word a quest's objectives separately:
-  make them one when either is next changed.
+  in RG.DUNGEON_NOTES (DungeonPrep.lua): the tracker and the dungeon page both read it, and word a quest's objectives
+  the same way (RG.QuestObjectiveWords). Free Knot!, A Shred of Hope and Jail Break! are in since 2026-12-04. Add more as
+  they turn up: Dire Maul's other tribute-run quests (The Gordok Taste Test, 5528, has nothing in the quest data to go
+  by: needs a source). The Scholomance key's chain is outside any dungeon: Keys.lua has it.
 - Player request #10 (feature, waiting on the owner's decision): a WeakAuras-style reminder for missing buffs and
   consumables, and working as a companion to the OpenXP leveling add-on. Don't build either without the owner's go-ahead.
 
@@ -236,12 +155,13 @@ cross-check warnings, or from players' bug reports). Keep entries short and conc
    (Ezra Grimm, Stratholme), Sewing Machine (Vectus, Scholomance), Loom (Baroness Anastari, Stratholme), Seed Hybridizer (Tendris Warpwood,
    Dire Maul West), Plague Doctor's Laboratory (Doctor Theolen Krastinov, Scholomance). Give Nanaya a pin once the data has her spawn.
 
-11. **Dungeon quests not in QuestieDB yet:** Ancient Gurubashi Idol (Mazu'kon, Mulgore), A Token of Vengeance, Tome of
-   Twilight and Eye of Mugg (Krom'rosh) are in Mmonster's guides but not in the Forever quest data, so they're only named
-   in the step text. Add them to H.dungeons (and their Alliance versions) once the data has them (2026-11-09).
-   Same for Alcaz Prison (Mmonster: The Dragon's Journal, Alliance, from Blazeroar's drop), Blackmaw Hold (quest items
-   Claws of the Great Bear, Blackmaw Ritual Totem, Tusks of the Unbroken, Head of Varrox Bleakhoof) and The Shaper's
-   Terrace (Freya's Sigil, Stone Heart of the Watcher): their quests and givers haven't been found yet (2026-11-09).
+11. ~~Dungeon quests not in QuestieDB yet~~ **Done (2026-12-03, found while checking the Storylines add-on):** QuestieDB's
+   Forever data has them all now, and the generated dungeon lists (RG.GEN_DUNGEONS / _A) carry them: Ancient Gurubashi
+   Idol (96774) and Ancient Gurubashi Secrets (97130), A Token of Vengeance (94975), Tome of Twilight (94972 / 94984), Eye
+   of Mugg (94968 / 94982), The Dragon's Journal (96772), Blackmaw Magic (97173 / 97198), Claws That Rend, Tusks that Gore
+   (92069). Left: Blackmaw Reclamation (92065, Head of Varrox Bleakhoof, level 60) and In Demand - Titan Relics (96088,
+   Pix Xizzix: Sunken Temple, Blackmaw Hold and The Shaper's Terrace) are in the data but in no dungeon list (the lists
+   follow Dungeon Journal's); Stone Heart of the Watcher is in no source yet.
 12. **Blackmaw Hold's portal:** the pin is the tunnel mouth (38.7, 33.4 Azshara, both guides); the portal itself is at the
    top of the tunnel (Mmonster 34.9, 23.8 on the Azshara map, Warcraft Tavern 66.6, 84.4 on the Winterspring map). Check in
    game which map the game shows there before adding a second pin.
@@ -287,6 +207,57 @@ cross-check warnings, or from players' bug reports). Keep entries short and conc
 - Add guide disagreements here (what each source says, and the date).
 
 ## Done
+
+- 2026-12-04 (on brad/dev, overnight from the user's list; not pushed, VERSION not bumped):
+  - The step card at a hand-in says what the quest took (the user's request): kills, XP, time from the first kill until
+    the objectives were done, items a kill (XP an hour for kills alone), coin looted and what the rest of the loot
+    sells for, beside the picture of who takes it; kills by mob in its tooltip. DropRecord.lua keeps it per character
+    (RG.db.runs) until the quest leaves your log; XP from the game's "X dies, you gain N experience" line. Check
+    `what-it-took`. Not seen in the game yet: whether this client hands add-ons that XP line and the coin by corpse
+    (GetLootSourceInfo); without them the card shows "–" there and still counts the kills.
+  - Wormwing Pinfeathers (the user's report): tools/objectives/rates.json, drop rates seen in play, read before every
+    source (100%, 1.5 a drop: Objectives.lua's objectives take a 9th value, how many one drop gives); the drop record
+    counts items per corpse (r[3]), the card's DROPS column shows them and "About N kills to go" divides by what a kill
+    gives; the bot's clock takes the same. A rate of your own shows from 5 kills (was 10), marked rough.
+  - Beads for Brerufa: `"repeatable": true` in requires.json (both generators set QuestieDB's flag); handed in twice in
+    the user's play log. Others of its kind in the new zones, starting and ending at one NPC with no objective in the
+    data, none handed in more than once in that log, so not marked: Summit Sentries (93127), Phantasmal Problems
+    (93450), A Thorny Solution (93547), Herbs of the Hollow (93828), Water of Hyjal (93830), A Sacrifice in Vain
+    (94493), Barkskin Beginnings (94504), Pay to Play (94669), The Experimental Method (95316), Threading a Solution
+    (95769), Burrow Bonding (96666).
+  - CLUCK! (3861, the Riverglades one: the user's ID) and CLUCK! CLUCK! (96601): quest notes on how a chicken starts
+    them, CLUCK! CLUCK! waits in both guides until it's in your log (requires.json "unknown"; CLUCK! is repeatable in
+    the data, so it never was in them), and targeting a chicken whose quest you haven't done says so in chat (Misc.lua).
+  - Rootwork at Marn Euhorn (the user's report): not seen again in the simulated world (a clean character, and the zone
+    bot at 59, pick it up right after Cleansing Winds; the user's saved data had no tick, skip or not-offered mark for
+    it). What a giver you're talking to offers is now a pick-up where you stand when the plan has none for it
+    (RG.TalkOffers, Speed.lua; check `talk-offers-pickup`). One way it could have happened, for the next report: Zone
+    Quests' own "new quests nearby" adds 3 at most.
+  - Wrong places: The Great Outdoors' campfire spots beside another version's giver are dropped (the Durotar, Mulgore,
+    Tirisfal, Teldrassil and Zephras versions have no place now); Memory Mist's Darnassus wisps (a kill objective only
+    in capitals, for a quest given and handed in elsewhere); an item's mobs ordered by rate times how many there are, up
+    to what the quest asks for (Raptor Thieves starts at the Sunscale raptors; about 260 quests' first mob moved); the
+    giver's map first (Investigate the Blue Recluse: Stormwind). The Alliance dungeon givers fix is in the file.
+  - Data rebuilt on QuestieDB of 2026-12-02 23:30 (with the same-mob grouping). On the bot's clock, eight characters:
+    143.15 h before, 141.05 h after (seven of eight faster).
+  - The main window's Zone Quests view lists every quest (RG.StepQuestLines(entry, i, quests, every)). Left: a step whose
+    quests are all ones the Ordered Guide leaves out still ticks itself there while the tracker is on the guide (step
+    ticking, Quests.lua, asks the guide's rules).
+  - Sleeping Bag reminder on the tracker (Misc.lua, a row at the top): Well-Rested (spell 429959, the Cozy Sleeping Bag
+    item 211527: the client's tables) with 10 minutes or less left, or run out; under 60, with the bag, not in an
+    instance. Settings > Reminders.
+  - The Atal'ai Exile: a quest of the zone that waits on one from another zone ending in this one is a trip in the
+    zone's plan (Guide.lua; check `prereq-trip-atalai-exile`).
+  - The five "waypoint isn't near its objective" problems were the bot's world: the add-on learns where an objective
+    moved on from kills made for another quest, and the world only had the mob at that objective's own spots. A mob is
+    now wherever any quest's data puts it (tools/harness/world.lua).
+  - Dungeon notes: Free Knot!, A Shred of Hope, Jail Break!; one wording for objectives (RG.QuestObjectiveWords).
+  - The Ordered Guide's rules, measured (the user: keep only what's faster): `fit` on with six zones' windows (Smart.lua
+    RG.FIT_WINDOWS; every zone's number is in To do) and the leave-out list with the Horde's new chains. Eight
+    characters: 141.19 h before both on the same tree, 137.43 with the windows, 140.86 with the list, 137.03 with both
+    (Horde 132.9, -6.7; Alliance 141.1, -1.65). From 143.15 at the start of the night to 137.03: every character faster
+    or level (Orc 142.0 -> 132.2, Undead 140.3 -> 131.4, Tauren 144.3 -> 135.1, Troll 138.5 -> 133.0, Human 142.5 ->
+    142.4, Night Elf 148.1 -> 140.5, Dwarf 144.0 -> 139.5, Gnome 145.5 -> 142.1). Not taken: `early` (slower, To do).
 
 - 2026-12-03 (on brad/dev): the Ordered Guide is the fastest route to 60 (the user's request: "shortest ordered
   playtime to lvl 60"). Measured with the route bot following the step card on a clock (`--play --card --levels

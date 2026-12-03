@@ -2388,7 +2388,7 @@ SlashCmdList.WAYPATH = function(msg)
     end
     if name == "default" or name == "fast" or name == "reset" then
       for _, t in ipairs(TRYS) do set(t[2], DEF[t[2]]) end
-      RG.TryChanged(); RG.Print("Ordered Guide: its own rules again " .. GREY .. "(whole zones, stay 3, gate 4, elite 3, same mob, quests not worth it left out)|r")
+      RG.TryChanged(); RG.Print("Ordered Guide: its own rules again " .. GREY .. "(whole zones, stay 3, gate 4, elite 3, same mob, quests not worth it left out, zone windows that fit)|r")
       return
     end
     for _, t in ipairs(TRYS) do

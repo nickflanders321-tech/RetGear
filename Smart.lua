@@ -106,13 +106,12 @@ end
 -- levels at which 60% of its quests can be done and they give within 10% of their best XP an hour, at the mobs' own
 -- levels; the bot's facts, 2026-12-03). RG.TRY.fit (Profile.lua): the guide goes to a zone in these levels instead of
 -- its route window's (true: every zone here; a set of zone names: those). Only when the guide goes there: the zone's
--- steps, its quests and saved progress stay the route entry's.
+-- steps, its quests and saved progress stay the route entry's. Only the zones whose fit made the bot's four
+-- characters of that side faster, each tried alone (tools/sources/BACKLOG.md has every zone's number): the others'
+-- fits were slower (Stranglethorn by 5 hours for the Horde) or made no difference.
 RG.FIT_WINDOWS = {
-  Horde = { ["Stonetalon Mountains"] = { 25, 26 }, ["Thousand Needles"] = { 31, 36 }, ["Stranglethorn Vale"] = { 40, 45 },
-    ["Shen'dralas"] = { 40, 48 }, ["Tanaris"] = { 46, 51 }, ["Feralas"] = { 44, 50 }, ["The Hinterlands"] = { 49, 52 }, ["Azshara"] = { 47, 58 } },
-  Alliance = { ["Darkshore"] = { 18, 21 }, ["Redridge Mountains"] = { 20, 22 }, ["Ashenvale"] = { 28, 32 }, ["Wetlands"] = { 28, 32 },
-    ["Duskwood"] = { 25, 33 }, ["Hillsbrad Foothills"] = { 31, 37 }, ["Stranglethorn Vale"] = { 40, 45 }, ["Feralas"] = { 44, 51 },
-    ["Tanaris"] = { 46, 51 }, ["Searing Gorge"] = { 47, 53 }, ["Winterspring"] = { 56, 60 } },
+  Horde = { ["Thousand Needles"] = { 31, 36 }, ["Tanaris"] = { 46, 51 } },
+  Alliance = { ["Feralas"] = { 44, 51 }, ["Tanaris"] = { 46, 51 }, ["Searing Gorge"] = { 47, 53 }, ["Winterspring"] = { 56, 60 } },
 }
 -- When the guide goes to a route entry: its levels { from, to }, or the fit's (RG.TRY.fit)
 function RG.GuideWindow(r)

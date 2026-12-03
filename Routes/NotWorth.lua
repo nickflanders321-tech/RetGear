@@ -3,8 +3,7 @@
 -- (under 50% of the run's XP an hour at those levels, 8 minutes or more), each with the quests that need it.
 -- Only the Ordered Guide asks (Profile.lua RG.QuestLeftOut), and it keeps a quest that rewards something in your
 -- gear guide. Zone Quests goes for every quest.
--- Alliance, 4 runs: 36 chains (11.7 h a character, were their XP earned elsewhere at the run's own rate)
--- Horde, 4 runs: 25 chains (8.4 h a character, were their XP earned elsewhere at the run's own rate)
+-- Horde, 4 runs: 23 chains (7.7 h a character, were their XP earned elsewhere at the run's own rate)
 -- RG.NOT_WORTH[quest id] = the first quest of its chain
 local _, RG = ...
 RG.NOT_WORTH = {
@@ -20,6 +19,11 @@ RG.NOT_WORTH = {
   [555] = 555,   -- Soothing Turtle Bisque
   [638] = 638,   -- Trollbane
   [865] = 865,   -- Raptor Horns
+  [870] = 870,   -- The Forgotten Pools
+  [877] = 870,   -- The Stagnant Oasis
+  [880] = 870,   -- Altered Beings
+  [1489] = 870,   -- Hamuul Runetotem
+  [3301] = 870,   -- Mura Runetotem
   [990] = 990,   -- Trek to Ashenvale
   [1022] = 1022,   -- The Howling Vale
   [1037] = 1022,   -- Velinde Starsong
@@ -81,6 +85,7 @@ RG.NOT_WORTH = {
   [5245] = 5244,   -- Troubled Spirits of Kel'Theril
   [5246] = 5244,   -- Fragments of the Past
   [5361] = 5361,   -- Family Tree
+  [5386] = 5386,   -- Catch of the Day
   [5762] = 5762,   -- Hemet Nesingwary
   [5763] = 5763,   -- Hunting in Stranglethorn
   [5881] = 5881,   -- Calling in the Reserves
@@ -97,6 +102,7 @@ RG.NOT_WORTH = {
   [79363] = 79363,   -- Silvia's Sword
   [91564] = 91564,   -- Itching for a Fixing
   [91611] = 91611,   -- Deadliest Catch
+  [91734] = 91734,   -- Remote Contact
   [91882] = 91882,   -- The Grand Alliance
   [91952] = 91952,   -- The Source of the Corruption
   [92020] = 92020,   -- Hol'anyee's Big Book of Big Lizards

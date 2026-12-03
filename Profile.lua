@@ -193,7 +193,8 @@ end
 RG.QuestEventOn = eventOn
 -- The Ordered Guide's own rules. Each was measured with the route bot before it went in (tools/harness/README.md,
 -- "Trying a route idea"; the numbers are in tools/sources/BACKLOG.md): together they took its eight characters from
--- 178 hours to 60 to 143 on the bot's clock. /wp try changes one for a character (Guide.lua), a harness flag for a run.
+-- 178 hours to 60 to 143 on the bot's clock (2026-12-03), and with the zone windows that fit, 137 (2026-12-04). /wp try
+-- changes one for a character (Guide.lua), a harness flag for a run.
 --   wide           the guide plans the whole zone of its route entry at once, as Zone Quests does
 --   sameMob        an objective waits for a quest to pick up close by that wants the same mob
 --   stay = N       the zone you're working on stays in the running N levels past its range while its quests are in
@@ -205,8 +206,8 @@ RG.QuestEventOn = eventOn
 --                  route window's (true: every zone there; a set of zone names: those)
 --   early = N      a quest held for later (gate, soloElite) is picked up at a giver the plan goes to anyway when it
 --                  opens within N levels; doing it still waits
---   rare = N, late = N   tried and not worth having on (off)
-RG.TRY_DEFAULT = { wide = true, sameMob = true, stay = 3, gate = 4, soloElite = 3, leave = true }
+--   rare = N, late = N, early = N   tried and not worth having on (off)
+RG.TRY_DEFAULT = { wide = true, sameMob = true, stay = 3, gate = 4, soloElite = 3, leave = true, fit = true }
 RG.TRY = RG.TRY or {}
 for k, v in pairs(RG.TRY_DEFAULT) do if RG.TRY[k] == nil then RG.TRY[k] = v end end
 -- Leaving a quest for later, or out, is the Ordered Guide's alone: it's the quickest route to 60 and needn't do

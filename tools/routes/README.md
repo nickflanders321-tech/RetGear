@@ -58,6 +58,12 @@ python3 tools/routes/worth.py --lua Routes/NotWorth.lua /tmp/worth-*.json
 ```
 
 The header of `worth.py` says how a quest is judged (with the quests that need it, against the run's own XP an hour).
+
+The list as it stands (2026-12-04): the 2026-12-03 list, plus the chains the Horde's four runs without it judged not
+worth their time (`worth.py --keep Routes/NotWorth.lua` on the Horde's dumps alone): The Forgotten Pools' chain, Catch
+of the Day, Remote Contact. Built again from all eight runs it was 1.9 h slower on the bot's clock (the Alliance's
+characters lost up to 11 h), and with the old list kept 0.9 h slower; the Horde's new chains alone took 0.65 h off the
+Horde's runs and changed nothing for the Alliance. Measure a rebuilt list before taking it.
 Then run the same characters with the list (no flag) and compare the hours with the `--no-leave` runs: a list is only
 worth having if the runs say so. `worth_keep.json` names quests it must never list.
 
