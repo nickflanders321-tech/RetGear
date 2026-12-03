@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.75.1
+- Quest, gear, map and profession data updated from WoW Forever's latest game data.
+
 ## v1.75.0
 - **The ordered guide is the quickest way to 60.** It plans the whole zone you're in as one trip, the way Zone Quests does, so the tracker lists the zone's stops nearest first, with everything to hand in, pick up and do at each. A quest more than 4 levels above you waits until you're closer to it, an elite quest until you're 3 levels above it, and the guide doesn't send you away from a zone while its quests are still in your log. Quests that cost far more time than they give are left out, unless one of them leads to gear in your gear guide. In our tests this took characters of every race to 60 in about a fifth less time, with far less flying back and forth.
 - **Zone Quests still offers every quest** in the zone: only the ordered guide leaves things out or holds them back.

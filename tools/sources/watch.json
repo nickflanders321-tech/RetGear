@@ -1,7 +1,7 @@
 {
   "game_build": "1.60.1.71139",
   "game_build_source": "https://blizztrack.com/view/wowf?type=versions",
-  "questiedb_forever_tree": "79cdca659a795aa7fe73abe358eb41fded3a9381",
+  "questiedb_forever_tree": "acbe2156156fac8089c79af6b02d4d61ff3d23a8",
   "last_issue_seen": 80,
   "checked": "2026-11-30T13:53:29Z",
   "wago_export": "fb083d6a2b5c05f31d5e0ec81e256de415731413",
@@ -10,7 +10,7 @@
     "blacksmithing": "02672c362942b7d8efd976be401648041d39bdb1",
     "enchanting": "a9fd482d301f5cb3ad77ea735e31a95de5e56f59",
     "engineering": "4c49c9a04983a202aad391e8ce9d7b465c7857c9",
-    "leatherworking": "23e7a4ba00606ff36b5eae6862dc415759c6c924",
+    "leatherworking": "657cde4ab510b338f58df3371717fd07a61b8353",
     "tailoring": "9930a74094ac884b85898502b774e6e2265bddc2",
     "cooking": "82a43cfb35f08a0bbc56ebffd0d1e7585feec8a9",
     "first-aid": "295efdb03a9aaf45affd0842652b77486d1db88d",
