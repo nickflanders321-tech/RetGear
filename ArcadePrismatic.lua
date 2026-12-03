@@ -178,6 +178,7 @@ local function meterOf(r)
   m.glow = m:CreateTexture(nil, "OVERLAY"); m.glow:SetColorTexture(1, 1, 1, 1); m.glow:SetPoint("BOTTOMLEFT", 0, 0); m.glow:SetSize(300, 7); m.glow:SetAlpha(0)
   m.t = (u and u.fs) and u.fs(m, "head", 10.5) or m:CreateFontString(nil, "OVERLAY")
   m.t:SetPoint("BOTTOM", m, "BOTTOM", 0, 10); m.t:SetTextColor(0.8, 0.72, 1)
+  m.t:SetWidth(300); m.t:SetJustifyH("CENTER"); if m.t.SetWordWrap then m.t:SetWordWrap(false) end   -- (one line, never over the bar)
   m.sh = r.seal and r.seal:CreateTexture(nil, "ARTWORK", nil, 3)
   if m.sh then m.sh:SetTexture(MEDIA .. "PrismRainbow"); m.sh:SetBlendMode("ADD"); m.sh:SetAllPoints(r.seal); m.sh:Hide() end
   rawset(r, "pmeter", m)

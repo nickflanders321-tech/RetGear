@@ -716,8 +716,14 @@ local function openOne(a, kind, dn)
     else a.mpity[dn] = meta.mythPityBefore + 1 end
   end
   local gotFull = false
+  local taken = {}   -- (a pack doesn't hold the same card twice while its pool has others: a small dungeon's single rare came out three times)
   for i = 1, size do
     local c = rollCard(a, dn)
+    for _ = 1, 12 do
+      if not taken[c] then break end
+      c = rollCard(a, dn)
+    end
+    taken[c] = true
     if i == size and mythic then c = mythic end
     local least = c.tier == 6 and 3 or (c.tier == 7 and 4 or 1)
     if i > size - def.rares then least = math.max(least, 2) end   -- the last cards: rare or better (one in a pack, two in a jumbo, three in a super jumbo)
@@ -1833,7 +1839,7 @@ end
 -- creatures whose model this client draws as nothing (an invisible one whose look is a spell: Dream Fog; a model that
 -- needs the game's own effects: Ragnaros, Hakkar; or a model file the install lacks: Spirit of the Damned). The card shows
 -- its own painted scenery for them, as for any model the art check finds bad. Display id -> true.
-RG.ARCADE_BAD_MODEL = { [11686] = true, [2168] = true, [15295] = true, [2078] = true, [11121] = true, [11012] = true, [16170] = true, [263886] = true }
+RG.ARCADE_BAD_MODEL = { [11686] = true, [2168] = true, [15295] = true, [2078] = true, [11121] = true, [11012] = true, [16170] = true, [263886] = true, [143898] = true }
 -- an NPC card shows that creature's own model; a place card a piece of its zone's own world map
 local function hasArt(c)
   if c.kind == 2 then
@@ -1869,6 +1875,62 @@ RG.ARCADE_CAMFIX = {
   ["Metzen the Reindeer"] = 2.16,
   -- dungeon hearts whose head ran off the top of the card (or that stood small in it), set by eye in the Mythic sweep
   ["Plunder"] = 1.6, ["Relic Guardian"] = 1.6, ["Overlord Mugg"] = 2.2, ["Charlga Razorflank"] = 2.2, ["Archaedas"] = 1.9,
+  -- found by the full card sweep (tools/render/check_cards.py, tune2): the head ran off the top of the card, or the model
+  -- filled it (dungeon bosses and quest creatures the game draws by id)
+  ["Bandalar"] = 1.7, ["Arugal"] = 1.79,
+  ["Atrexis the Grave Knight"] = 1.12,
+  ["Bazil Thredd"] = 1.16,
+  ["Blackmaw Behemoth"] = 1.16,
+  ["Cannon Master Willey"] = 1.12,
+  ["Captain Dreadrise"] = 1.41,
+  ["Cleansing Elemental"] = 1.26,
+  ["Darkmaster Gandling"] = 1.78,
+  ["Death's Head Sage"] = 4.11,
+  ["Defias Wizard"] = 1.12,
+  ["Den'dralass"] = 1.86,
+  ["Doctor Theolen Krastinov"] = 1.12,
+  ["Doomkin"] = 1.53,
+  ["Dragonmaw Saboteur"] = 1.41,
+  ["Earthcaller Halmgar"] = 4.11,
+  ["Elder Mystic Razorsnout"] = 4.11,
+  ["Elder Shaman Bloodmane"] = 1.26,
+  ["Geolord Mottle"] = 4.11,
+  ["Grand Crusader Dathrohan"] = 1.16,
+  ["Herod"] = 1.21,
+  ["Jorul"] = 1.36,
+  ["Knight Farris"] = 1.53,
+  ["Knight Stearn"] = 1.53,
+  ["Knight-Captain Caldoran"] = 1.12,
+  ["Lord Maldazzar"] = 1.41,
+  ["Lordaeron Captain"] = 1.26,
+  ["Magmatus"] = 1.31,
+  ["Maleki the Pallid"] = 1.12,
+  ["Matriarch Bristlefur"] = 1.36,
+  ["Mowgh"] = 1.36,
+  ["Mystmane"] = 1.86,
+  ["Nar'gurk"] = 1.31,
+  ["Overseer Myoleth"] = 1.26,
+  ["Razorfen Earthbreaker"] = 4.11,
+  ["STX-96/FR"] = 2.17,
+  ["STX-97/IC"] = 2.17,
+  ["STX-98/PO"] = 2.17,
+  ["Scarlet High Clerist"] = 1.12,
+  ["Scarlet Judge"] = 1.36,
+  ["Sergeant Hartman"] = 1.21,
+  ["Skeletal Soldier"] = 1.51,
+  ["Slavecrusher Grox"] = 1.26,
+  ["Snarlsnout"] = 2.75,
+  ["Soboz"] = 1.93,
+  ["Stormherald Ukta"] = 1.93,
+  ["Sun Admirer"] = 1.21,
+  ["The Condemned One"] = 1.53,
+  ["The Snatcher"] = 1.53,
+  ["Thornstarter Igleg"] = 3.75,
+  ["Twilight Commander Zarmok"] = 1.53,
+  ["Var'Taka"] = 1.47,
+  ["Wandering Swordsman"] = 1.41,
+  ["Withermaw"] = 1.36,
+  ["Wrathvine"] = 1.21,
   -- found by tools/render/tune.py on the real art (tiny or zoomed in the card sweep)
   ["Anachronos"] = 1.28, ["Anachronos the Ancient"] = 1.44, ["Aspect of Banality"] = 1.01, ["Aspect of Corruption"] = 1.01,
   ["Aspect of Malice"] = 0.96, ["Aspect of Shadow"] = 1.01, ["Ayamiss the Hunter"] = 0.9, ["Azzere the Skyblade"] = 1.44,
@@ -2782,12 +2844,23 @@ local function summarize()
   else reveal.setBits = nil end
   local extra = {}
   if meta.daily and meta.streak then extra[#extra + 1] = "Pack streak: day " .. meta.streak .. (meta.streak % 7 == 0 and "  (reward pack earned)" or "") end
-  if reveal.notes and #reveal.notes > 0 then extra[#extra + 1] = "|cff7be08a" .. table.concat(reveal.notes, "   ·   ") .. "|r" end
-  -- one short third line for everything else (set progress, streak, bonuses), so the screen stays calm
+  -- one short third line for everything else (set progress, streak), so the screen stays calm; the rewards have a line of their own
   local more = {}
   for _, b in ipairs(reveal.setBits or {}) do more[#more + 1] = b end
   for _, b in ipairs(extra) do more[#more + 1] = b end
   if #more > 0 then rows[#rows + 1] = { "Progress", table.concat(more, "   ·   ") } end
+  if reveal.notes and #reveal.notes > 0 then
+    -- (several set rewards share one "Set rewards:", and say "+8", not "+8 coins": a long line was cut short with "...")
+    local sets, other = {}, {}
+    for _, nt in ipairs(reveal.notes) do
+      local s = nt:match("^Set reward: (.+)$")
+      if s then sets[#sets + 1] = #reveal.notes > 1 and s:gsub(" coins%)", ")") or s else other[#other + 1] = nt end
+    end
+    local bits = {}
+    if #sets > 0 then bits[1] = (#sets > 1 and "Set rewards: " or "Set reward: ") .. table.concat(sets, "  ·  ") end
+    for _, nt in ipairs(other) do bits[#bits + 1] = nt end
+    rows[#rows + 1] = { "Rewards", "|cff7be08a" .. table.concat(bits, "   ·   ") .. "|r" }
+  end
   do   -- packs still waiting to be opened
     local a, left = store(), {}
     if a then
@@ -3270,6 +3343,7 @@ function RG.ArcadeMythicMoment(g)
   local st = { endAt = (one and (ENGRAVE + #shownGl * STEP + 0.6) or 1.6) + (spec.extra or 0), engraved = 0, glintAt = {} }
   m.st = st
   m.card:SetScale(0.25)
+  do local mdl = rawget(m.card, "model"); if mdl and mdl.creature and mdl.Hide then mdl:Hide() end end   -- (the creature waits for the landing)
   m:Show()
   if prism then if not playFx("prismatic") then playFx("mythic") end else playFx(one and "ring" or "mythic") end
   reveal.shakeT, reveal.shakeK = 0.35, 4
@@ -3294,7 +3368,24 @@ function RG.ArcadeMythicMoment(g)
     self.card:SetScale(math.max(0.05, 0.25 + 0.75 * back(clamp(e / 0.75))))
     -- (its model's camera is fixed at the size it had when last set: set it again as the card grows, and once more when
     -- it has landed. Waiting for the size to settle showed the zoomed-in middle of the boss first: Plunder, Aku'mai)
-    if e < 1.1 then RG.ArcadeRefitModel(rawget(self.card, "model")) end
+    -- The creature itself waits for the card to land (hidden, not faded: a 3D model ignores alpha): it appears once the
+    -- card is full size, with its camera set for that size (again at 0.9 s and 1.4 s, for a model that loaded late).
+    -- Whatever the game does to a model's camera while its frame is growing, the boss is never seen half-zoomed.
+    local model = rawget(self.card, "model")
+    if model and model.creature and model.Show then
+      local land = 0.75
+      if e < land then
+        if model:IsShown() then model:Hide() end
+      else
+        if not model:IsShown() then model:Show() end
+        st.landed = st.landed or 0
+        for i, at in ipairs({ land, 0.9, 1.4 }) do
+          if e >= at and st.landed < i then st.landed = i; RG.ArcadeRefitModel(model) end
+        end
+      end
+    else
+      if e < 1.1 then RG.ArcadeRefitModel(model) end
+    end
     -- sparks
     for _, p in ipairs(self.parts) do
       local q = e / p.life
