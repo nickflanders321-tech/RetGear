@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+- **A Mythic's reveal no longer shows its boss zoomed in.** The card springs up empty, and the creature appears once the card has landed, with its camera set for that size (again a moment later, for a model that loads late).
+- **54 cards framed better.** In a sweep of every creature card, 61 showed their boss with the head cut off or the model filling the card (Darkmaster Gandling, Arugal, Herod, Scarlet Judge, Bazil Thredd, the Scarlet knights, Captain Dreadrise, Bandalar and others). Each now sits back until its head is in. The Primeval Elemental, whose model the game doesn't have, shows scenery.
+- **A pack holds each card once** while its pool has other cards to give. A small dungeon's lone rare used to come out two or three times in one pack, and so did a Raider.
+- **The pack summary's Rewards have their own line,** with several set rewards joined ("Set rewards: ... (+10) · ... (+8)"), where they were cut short with "...". The Prismatic meter's label stays on one line above its bar.
+
 ## v1.72.2
 - **The Skinning plan follows wow-professions.com's updated WoW Forever guide:** beasts level 43-47 in Feralas, Tanaris or The Hinterlands for 225-250, then Ravasaurs in Un'Goro Crater for 250-280 and Un'Goro's dinosaurs (Diemetradons, Pterrordaxes) for 280-300.
 
