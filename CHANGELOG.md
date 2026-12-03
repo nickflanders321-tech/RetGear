@@ -1,5 +1,17 @@
 # Changelog
 
+## v1.75.0
+- **The ordered guide is the quickest way to 60.** It plans the whole zone you're in as one trip, the way Zone Quests does, so the tracker lists the zone's stops nearest first, with everything to hand in, pick up and do at each. A quest more than 4 levels above you waits until you're closer to it, an elite quest until you're 3 levels above it, and the guide doesn't send you away from a zone while its quests are still in your log. Quests that cost far more time than they give are left out, unless one of them leads to gear in your gear guide. In our tests this took characters of every race to 60 in about a fifth less time, with far less flying back and forth.
+- **Zone Quests still offers every quest** in the zone: only the ordered guide leaves things out or holds them back.
+- **New Misc tab in Journey,** after Flight Paths, for quest lines worth knowing about that aren't on the route. The first is the **Sleeping Bag**: six quests for a bag that gives 3% more XP from kills and quests for 2 hours once you've slept in it for 3 minutes (1 minute keeps it going if you sleep again before the 2 hours run out). Click a quest to read it and point the arrow at it. The guides leave these quests out.
+- **A new look for the main window and the tracker.** The main window is one sheet with a rail at the left and tabs along the top, and a panel at the right that reads whatever you pick. Journey's tabs are Route, Dungeon Keys, Dungeon Quests, Raid Prep, Flight Paths and Misc. The Route has three views (Ordered Guide, Zone Quests with a card for every zone, and My Quest Log). Settings are in 8 categories, every option still there. The tracker keeps its brown leather and brass.
+- **Some pages are part of others now:** the quest plan is the Route's My Quest Log view, the 2nd spec's gear is under the 2nd spec, and selling prices and gold tips share the Gold page. Their old commands and links still open them.
+- **The arrow keeps up beside Shortest Path Forever.** It used to stay on an objective you'd finished (through the hand-in and the next step) while Shortest Path Forever was guiding you. A step you click yourself now ends when it's done, and progress made in a fight moves the arrow the moment the fight ends.
+- **Fixed: Skip sometimes left the same stop as the current step** when that stop lay on the way to the others. A skipped stop now always goes last.
+- **/wp move has a Done bar** at the top of the screen (with Reset all), and Settings > Look has a button to start placing things.
+- **Flight paths:** Moonglade is found by the game's own name, so a learned one shows as learned, and Mount Hyjal lists both its flight paths (Summit of Eternity and Tainted Foothills).
+- **Mount Hyjal:** Return to Jereman waits for Ve'han's Fall and the Capricious Corvid chain, and Challenger of the Gods stays out of the guide until it's in your quest log.
+
 ## v1.74.0
 - **Dungeon maps are Blizzard's own.** The Map tab of every Classic dungeon now shows the game's dungeon map, with walls, rooms and named floors, in place of our drawings. Bosses' faces stand on it where you meet them, with your quest spots.
 - **Floors show one at a time.** Pick one by name. Where there are too many for a row of names (Shadowfang Keep has seven), arrows step through them.
