@@ -48,7 +48,7 @@ return function(T, opts)
 
   -- its view menu, open (from the header's title)
   if RG.TrackerModeMenu then
-    local title = T.findText("Ordered guide") or T.findText("Zone quests") or T.findText("My quest log")
+    local title = T.findText("Ordered Guide") or T.findText("Zone Quests") or T.findText("My Quest Log")
     RG.TrackerModeMenu(title)
     T.step(0.5)
     T.shoot("tracker-menu")
@@ -60,7 +60,7 @@ return function(T, opts)
   -- every page of the main window (the one-time "New" bubbles put away: they'd cover what's under them)
   if RG.db then RG.db.seenTips = RG.db.seenTips or {}; RG.db.seenTips.search, RG.db.seenTips.cards = true, true end
   -- ("plan" is the Route's quest log view and "attune" the Dungeon quests' keys view)
-  for _, page in ipairs({ "route", "plan", "dungeons", "attune", "flights", "guide", "gear", "raid", "spec",
+  for _, page in ipairs({ "route", "plan", "dungeons", "attune", "raidprep", "flights", "guide", "gear", "raid", "spec",
                           "prof", "fish", "gold", "mail", "cards", "settings" }) do
     if RG.ShowTab then
       RG.ShowTab(page)

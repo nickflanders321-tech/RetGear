@@ -25,39 +25,46 @@ local function noError(T, tab) T.ok(not page(T):find("This page hit an error", 1
 return {
   {
     name = "pages-draw",
-    about = "every page of the main window draws, with the maps on and off",
+    about = "every page of the main window draws",
     race = "Orc", class = "WARRIOR", level = 30,
     run = function(T)
-      for _, off in ipairs({ false, true }) do
-        for _, tab in ipairs({ "route", "dungeons", "plan", "flights", "attune", "guide", "gear", "spec", "heal", "prof", "fish", "ah", "gold", "mail", "cards", "settings" }) do
-          T.RG.db.hideMaps = off or nil
-          open(T, tab); noError(T, tab .. (off and " (no maps)" or ""))
-        end
+      for _, tab in ipairs({ "route", "dungeons", "plan", "flights", "attune", "raidprep", "guide", "gear", "spec", "heal", "prof", "fish", "ah", "gold", "mail", "cards", "settings" }) do
+        open(T, tab); noError(T, tab)
       end
     end,
   },
   {
     name = "merged-pages",
-    about = "the quest plan is a view of the Route, the keys a view of Dungeon quests, the 2nd spec's gear is under the 2nd spec, prices and tips share Gold; their old names still open them",
+    about = "the quest plan is a view of the Route, the keys are the Dungeon Keys tab, the 2nd spec's gear is under the 2nd spec, prices and tips share Gold; their old names still open them",
     race = "Orc", class = "WARRIOR", level = 30,
     run = function(T)
       local RG = T.RG
       local s = RG.UIState
       open(T, "plan")
       T.ok(s.tab == "route" and s.routeView == "log", "the quest plan opens the Route's quest log view")
-      T.ok(chip(T, "My quest log") and chip(T, "Guide steps"), "with both views a chip each")
-      T.ok(page(T):upper():find("YOUR OWN GOALS", 1, true), "it lists the trip and your goals")
-      click(T, chip(T, "Guide steps"))
-      T.ok(s.tab == "route" and not s.routeView and #cards(T) >= 1, "Guide steps goes back to the zones and steps")
+      T.ok(chip(T, "Ordered Guide") and chip(T, "Zone Quests") and chip(T, "My Quest Log"), "with a chip for each of the three views")
+      T.eq(chip(T, "My Quest Log").label, "My Quest Log", "and no count of stops on the chip")
+      T.ok(not page(T):find("Add a goal", 1, true) and not page(T):upper():find("YOUR OWN GOALS", 1, true), "no goals section while you have none")
+      RG.db.goals = { { 1411, 45.2, 60.8, "Camp" } }; RG.RefreshUINow(); T.step(0.5)
+      T.ok(page(T):upper():find("YOUR OWN GOALS", 1, true) and page(T):find("Camp", 1, true) and not page(T):find("Add a goal", 1, true), "a goal of yours is listed, with no line on how to add one")
+      RG.db.goals = nil; RG.RefreshUINow(); T.step(0.5)
+      click(T, chip(T, "Ordered Guide"))
+      T.ok(s.tab == "route" and not s.routeView and page(T):upper():find("COMING UP", 1, true), "Ordered Guide goes back to the route's steps")
       open(T, "attune")
-      T.ok(s.tab == "dungeons" and s.dqKeys, "the keys open as a view of Dungeon quests")
-      T.ok(page(T):upper():find("YOUR KEYS", 1, true), "listing your keys")
-      click(T, chip(T, "Dungeons"))
-      T.ok(not s.dqKeys and #cards(T) >= 4, "Dungeons goes back to the cards")
-      click(T, chip(T, "Keys"))
-      T.ok(s.dqKeys and page(T):upper():find("YOUR KEYS", 1, true), "and the Keys chip opens them again")
+      T.eq(s.tab, "keys", "the keys' old name opens the Dungeon Keys tab")
+      T.ok(page(T):upper():find("UNOBTAINED KEYS", 1, true) and #cards(T) == 0, "listing your keys")
       open(T, "dungeons")
-      T.ok(not s.dqKeys, "opening Dungeon quests by name shows the dungeons")
+      T.ok(#cards(T) >= 4 and not chip(T, "Keys") and not chip(T, "Dungeons"), "Dungeon Quests is the dungeons' cards: no chip to switch to the keys")
+      -- the tabs, in order, every word of a name with its capital
+      local wf = T.W.G.WaypathFrame
+      local names, last = {}, -1
+      for i, t in ipairs({ "route", "keys", "dungeons", "raidprep", "flights" }) do
+        local b = wf.subBtns[t]
+        names[i] = b and b:IsShown() and b.text:GetText() or "?"
+        T.ok(b and (b:GetLeft() or 0) > last, names[i] .. " is tab " .. i)
+        last = b and b:GetLeft() or last
+      end
+      T.eq(table.concat(names, ", "), "Route, Dungeon Keys, Dungeon Quests, Raid Prep, Flight Paths", "Journey's tabs")
       open(T, "heal")
       T.eq(s.tab, "spec", "the 2nd spec's gear opens the 2nd spec page")
       RG.SetSecondSpec("prot"); T.step(0.5); open(T, "spec")
@@ -108,7 +115,7 @@ return {
     run = function(T)
       open(T, "route")
       local f = T.W.G.WaypathFrame
-      for _, size in ipairs({ { 640, 480 }, { 820, 600 }, { 1120, 760 } }) do
+      for _, size in ipairs({ { 700, 480 }, { 860, 600 }, { 1120, 760 } }) do
         for _, tab in ipairs({ "route", "guide", "prof" }) do
           open(T, tab); f:SetSize(size[1], size[2]); T.RG.UIRelayout(); T.RG.RefreshUINow(); T.step(0.5)
           local over, n = nil, 0
@@ -121,14 +128,139 @@ return {
     end,
   },
   {
+    name = "window-resize",
+    about = "dragging the window's corner: it grows by as far as the mouse moves (no jump on the press), the page follows as it goes, and every page with a panel keeps it in the smallest window",
+    race = "Orc", class = "WARRIOR", level = 30,
+    run = function(T)
+      local RG, G = T.RG, T.W.G
+      open(T, "route")
+      local f = G.WaypathFrame
+      f:SetSize(1000, 700); RG.UIRelayout(); RG.RefreshUINow(); T.step(0.5)
+      local grip
+      for _, c in ipairs(frames(T)) do
+        if c:GetParent() == f and c:GetScript("OnDoubleClick") and c:GetScript("OnMouseDown") and (c:GetWidth() or 0) == 16 then grip = c end
+      end
+      T.ok(grip, "the window has its resize corner")
+      if not grip then return end
+      local sc = f:GetEffectiveScale()
+      local at = { 900, 300 }
+      G.GetCursorPosition = function() return at[1] * sc, at[2] * sc end
+      G.IsMouseButtonDown = function() return true end
+      local left, top = f:GetLeft(), f:GetTop()
+      grip:GetScript("OnMouseDown")(grip, "LeftButton"); T.step(0.2)
+      T.ok(math.abs(f:GetWidth() - 1000) < 1 and math.abs(f:GetHeight() - 700) < 1, "pressing the corner changes nothing by itself (" .. f:GetWidth() .. " x " .. f:GetHeight() .. ")")
+      T.ok(math.abs(f:GetLeft() - left) < 1 and math.abs(f:GetTop() - top) < 1, "and the window stays where it stands")
+      at[1], at[2] = 900 - 250, 300 + 120
+      T.step(0.3)
+      T.ok(math.abs(f:GetWidth() - 750) < 1 and math.abs(f:GetHeight() - 580) < 1, "the mouse 250 left and 120 up: the window is that much smaller (" .. f:GetWidth() .. " x " .. f:GetHeight() .. ")")
+      T.ok(f.show:IsShown() and f.show:GetWidth() == 300 and (f.show:GetRight() or 0) <= (f:GetRight() or 0) + 1, "its panel has followed the edge already, before the button is let go")
+      at[1] = 900 - 900
+      T.step(0.3)
+      T.eq(f:GetWidth(), 700, "it stops at the smallest width")
+      G.IsMouseButtonDown = function() return false end
+      T.step(0.3)
+      T.ok(RG.db.windowSize and RG.db.windowSize[1] == 700 and RG.db.windowSize[2] == 580, "let go: the size is remembered")
+      G.GetCursorPosition = function() return 0, 0 end
+      -- the smallest window: every page that has a panel still has it
+      for _, tab in ipairs({ "route", "plan", "attune", "raidprep", "flights", "gold" }) do
+        open(T, tab)
+        T.ok(f.show:IsShown() and f.show:GetWidth() == 300, tab .. " keeps its panel in the smallest window")
+      end
+      open(T, "route")
+      T.ok(f.hero:IsShown(), "and the Route keeps the strip over it")
+      open(T, "settings")
+      T.ok(f.cats:IsShown(), "and Settings its list of categories")
+      f:SetSize(1120, 760); RG.db.windowSize = nil; RG.UIRelayout(); RG.RefreshUINow(); T.step(0.5)
+      noError(T, "resizing")
+    end,
+  },
+  {
+    name = "rail-button",
+    about = "\"Open the rail\" shows only where it can open the rail: not in a window too small for the open rail",
+    race = "Orc", class = "WARRIOR", level = 30,
+    run = function(T)
+      local RG = T.RG
+      open(T, "route")
+      local f = T.W.G.WaypathFrame
+      local sd = f.side
+      local function size(w, h) f:SetSize(w, h); RG.UIRelayout(); RG.RefreshUINow(); T.step(0.5) end
+      RG.db.sideCollapsed = nil
+      size(1120, 760)
+      T.ok(sd.collapse:IsShown() and not sd.expand:IsShown(), "open rail: the fold button, no open button")
+      size(700, 480)
+      T.ok(sd:GetWidth() < 100 and not sd.expand:IsShown() and not sd.collapse:IsShown(), "too small for the rail: folded, and no button that couldn't open it")
+      size(1120, 760)
+      T.ok(sd:GetWidth() > 100, "wide again, the rail is open again by itself")
+      click(T, sd.collapse)
+      T.ok(sd:GetWidth() < 100 and sd.expand:IsShown(), "folded by its button: the open button shows")
+      size(700, 480)
+      T.ok(not sd.expand:IsShown(), "which goes too while the window is too small")
+      size(1120, 760)
+      T.ok(sd.expand:IsShown(), "and is back with the room")
+      click(T, sd.expand)
+      T.ok(sd:GetWidth() > 100 and not RG.db.sideCollapsed, "it opens the rail")
+    end,
+  },
+  {
+    name = "satchel-currencies",
+    about = "the rail's satchel lists the currencies you hold under its gold: the ones the game lists and the ones under a header folded there, as many as fit",
+    race = "Orc", class = "WARRIOR", level = 30,
+    run = function(T)
+      local RG = T.RG
+      local api = T.W.apis.C_CurrencyInfo
+      local all = {
+        { name = "Dungeon and Raid", isHeader = true, isHeaderExpanded = true },
+        { name = "Tarnished Undermine Real", quantity = 30, discovered = true, currencyID = 3001 },
+        { name = "Empty Pockets", quantity = 0, discovered = true, currencyID = 3004 },
+        { name = "Player vs. Player", isHeader = true, isHeaderExpanded = true },
+        { name = "Honor Points", quantity = 5, discovered = true, currencyID = 3002 },
+        { name = "Professions & Tradeskills", isHeader = true, isHeaderExpanded = true },
+        { name = "Merchant's Favor", quantity = 7, discovered = true, currencyID = 3003 },
+      }
+      local list = all
+      api.GetCurrencyListSize = function() return #list end
+      api.GetCurrencyListInfo = function(i) return list[i] end
+      api.GetCurrencyInfo = function(id) for _, c in ipairs(all) do if c.currencyID == id then return c end end end
+      RG.db.currencySeen = nil
+      open(T, "route")
+      local f = T.W.G.WaypathFrame
+      local function size(w, h) f:SetSize(w, h); RG.UIRelayout(); RG.RefreshUINow(); T.step(0.5) end
+      size(1120, 760)
+      local txt = page(T)
+      T.ok(txt:find("Tarnished Reals", 1, true) and txt:find("Honor Points", 1, true) and txt:find("Merchant's Favor", 1, true), "each currency you hold has a line in the satchel")
+      T.ok(not txt:find("Tarnished Undermine Real", 1, true), "a name too long for its line goes by a shorter one")
+      T.ok(not txt:find("Empty Pockets", 1, true), "one you hold none of doesn't")
+      local row
+      for _, v in ipairs(f.side.curRows) do if v:IsVisible() and v.label:GetText() == "Merchant's Favor" then row = v end end
+      T.eq(row and row:GetText(), "7", "with how many you hold")
+      -- a header folded in the game's Currency tab takes its currencies out of the game's list: they stay here
+      list = { all[1], all[2], all[3], { name = "Player vs. Player", isHeader = true, isHeaderExpanded = false }, all[6], all[7] }
+      RG.RefreshUINow(); T.step(0.5)
+      T.ok(page(T):find("Honor Points", 1, true), "a currency under a header folded in the game's window stays")
+      -- a short window: the satchel keeps its three lines and shows the currencies there's room for
+      size(1120, 480)
+      local n = 0
+      for _, v in ipairs(f.side.curRows) do if v:IsVisible() then n = n + 1 end end
+      T.ok(f.side.satchel:IsShown() and n == 2, "a short window shows the ones that fit (" .. n .. " of 3)")
+      T.ok((f.side.satchel:GetTop() or 0) <= (f.side.nav[#f.side.nav]:GetBottom() or 0), "and the satchel stays under the sections")
+      size(1120, 760)
+      api.GetCurrencyListSize, api.GetCurrencyListInfo, api.GetCurrencyInfo = nil, nil, nil
+      RG.db.currencySeen = nil
+      RG.RefreshUINow(); T.step(0.5)
+      T.ok(not page(T):find("Honor Points", 1, true), "none to list: the satchel is its three lines again")
+      noError(T, "the satchel")
+    end,
+  },
+  {
     name = "dungeon-cards",
-    about = "dungeon cards: a click opens that dungeon's page and prepares it, back returns, filters narrow them, edit mode hides and reorders",
+    about = "dungeon cards: every dungeon has one; a click opens that dungeon's page and prepares it, back returns; in edit mode a click hides a card and a drag onto another moves it",
     race = "Orc", class = "WARRIOR", level = 20,
     run = function(T)
       local RG = T.RG
       open(T, "dungeons")
       local list = cards(T)
-      T.ok(#list >= 4, "a card for each dungeon in range (" .. #list .. ")")
+      T.eq(#list, #RG.PrepDungeons(true), "a card for every dungeon, whatever your level")
+      T.ok(not chip(T, "My level range") and chip(T, "Hide finished") and chip(T, "Edit cards") and not chip(T, "Keys"), "no level filter: Hide finished and Edit cards")
       local f = T.W.G.WaypathFrame
       T.ok(not f.show:IsShown() and not f.acts:IsShown(), "the cards stand alone: no panel or buttons")
       local other
@@ -147,10 +279,61 @@ return {
       click(T, chip(T, "Done"))
       T.ok(not card(T, target), "after Done it's gone from the grid")
       click(T, chip(T, "Edit cards"))
-      click(T, chip(T, "Reorder"))
-      local before = cards(T)[2].card.key
-      click(T, cards(T)[2])
-      T.eq(cards(T)[1].card.key, before, "reorder moves a card earlier")
+      T.ok(chip(T, "Reset") and chip(T, "Done") and not chip(T, "Reorder") and not chip(T, "Hide cards"), "editing shows Reset and Done: no tool to choose first")
+      -- a card dragged onto another takes its place, and the cards between move up by one
+      -- (the card is held for as long as the mouse button is down: press, move over the other card, let go)
+      local G = T.W.G
+      local function press(down) G.IsMouseButtonDown = function() return down end end
+      local function dragOnto(from, to)
+        press(true)
+        from:GetScript("OnDragStart")(from, "LeftButton")
+        T.step(0.3)
+        if to then rawset(to, "IsMouseOver", function() return true end) end
+        press(false)
+        T.step(0.3)
+        if to then rawset(to, "IsMouseOver", nil) end
+        T.step(0.3)
+      end
+      local g = cards(T)
+      local k1, k2, k3, k4 = g[1].card.key, g[2].card.key, g[3].card.key, g[4].card.key
+      dragOnto(g[4], g[1])
+      g = cards(T)
+      T.eq(table.concat({ g[1].card.key, g[2].card.key, g[3].card.key, g[4].card.key }, ", "), table.concat({ k4, k1, k2, k3 }, ", "), "a card dragged back onto another takes its place")
+      dragOnto(g[1], g[3])
+      g = cards(T)
+      T.eq(table.concat({ g[1].card.key, g[2].card.key, g[3].card.key, g[4].card.key }, ", "), table.concat({ k1, k2, k4, k3 }, ", "), "dragged forwards, it lands after the card it's dropped on")
+      -- the card itself comes away with the mouse, leaving an outline where it was, and goes back when it's let go
+      local held = g[2]
+      local grid = held:GetParent()
+      local level = held:GetFrameLevel()
+      press(true)
+      held:GetScript("OnDragStart")(held, "LeftButton"); T.step(0.3)
+      T.ok(grid.slot and grid.slot:IsShown() and held:GetFrameLevel() > level, "the card you hold is lifted over the others, an outline in its place")
+      -- the button still down, the card stays held: through the game's own "drag stopped" (it comes when a card is
+      -- hidden for a moment), through redraws of the page (which are put off), for as long as it takes
+      held:GetScript("OnDragStop")(held)
+      RG.RefreshUINow(); RG.RefreshUI(); T.step(3)
+      T.ok(RG.UICardHeld() and grid.slot:IsShown() and held:IsVisible() and held:GetFrameLevel() > level, "held for as long as the button is down, whatever redraws meanwhile")
+      rawset(g[4], "IsMouseOver", function() return true end)
+      press(false); T.step(0.3)
+      rawset(g[4], "IsMouseOver", nil); T.step(0.3)
+      T.ok(not RG.UICardHeld() and not grid.slot:IsShown() and held:GetFrameLevel() == level, "let go, it is back in the grid")
+      g = cards(T)
+      T.eq(table.concat({ g[1].card.key, g[2].card.key, g[3].card.key, g[4].card.key }, ", "), table.concat({ k1, k4, k3, k2 }, ", "), "on the card it was let go over")
+      dragOnto(g[4], g[2])
+      g = cards(T)
+      T.eq(table.concat({ g[1].card.key, g[2].card.key, g[3].card.key, g[4].card.key }, ", "), table.concat({ k1, k2, k4, k3 }, ", "), "(and back)")
+      -- the window closed under a held card: the card is let go, and the page isn't left frozen
+      press(true)
+      g[2]:GetScript("OnDragStart")(g[2], "LeftButton"); T.step(0.3)
+      T.W.G.WaypathFrame:Hide(); T.step(0.3); press(false)
+      open(T, "dungeons")
+      T.ok(not RG.UICardHeld() and chip(T, "Done") and not grid.slot:IsShown(), "closing the window lets a held card go")
+      g = cards(T)
+      dragOnto(g[2], nil)
+      T.eq(cards(T)[2].card.key, k2, "let go away from any card, nothing moves")
+      T.ok(not RG.IsHiddenCard("dungeon", k2) or k2 == target, "and a drag isn't a click: it hides nothing")
+      T.eq(g[2]:GetAlpha(), RG.IsHiddenCard("dungeon", k2) and 0.45 or 1, "the card that was held is back to its own look")
       click(T, chip(T, "Reset"))
       T.ok(not RG.IsHiddenCard("dungeon", target), "reset brings every card back")
       click(T, chip(T, "Done"))
@@ -162,23 +345,117 @@ return {
   },
   {
     name = "route-flights-gear",
-    about = "a zone card filters the route; flight filters and the panel; the gear guide's source filters",
+    about = "Zone Quests has a card for every zone and a click shows its steps; flight paths in two groups that fold, with the panel; the gear guide's source filters",
     race = "Orc", class = "WARRIOR", level = 20,
     run = function(T)
       local RG = T.RG
       open(T, "route")
+      T.eq(#cards(T), 0, "the ordered guide is the route's list: no zone cards over it")
+      click(T, chip(T, "Zone Quests"))
+      local zones, seen = 0, {}
+      for _, r in ipairs(RG.ROUTE) do if r.kind == "zone" and not seen[r.zone] then seen[r.zone] = true; zones = zones + 1 end end
+      -- (the level bands fold, and one with nothing left in it starts folded: all open for the count)
+      local function band(start)
+        for _, fr in ipairs(frames(T)) do
+          local h = rawget(fr, "head")
+          if h and rawget(fr, "kind") == "head" and fr:IsVisible() and clean(h:GetText()):sub(1, #start) == start then return fr end
+        end
+      end
+      T.ok(band("LEVELS 10-20") and band("LEVELS 20-30"), "the zones stand under their level bands")
+      RG.db.zoneFold = {}
+      for b = 0, 60, 10 do RG.db.zoneFold[tostring(b)] = false end
+      RG.RefreshUINow(); T.step(0.5)
+      T.eq(#cards(T), zones, "Zone Quests: a card for every zone of the route, not only the ones for your level")
+      click(T, band("LEVELS 20-30"))
+      T.ok(RG.db.zoneFold["20"] == true and #cards(T) < zones and not card(T, "Ashenvale"), "a click on a band folds its zones away")
+      click(T, band("LEVELS 20-30"))
+      T.eq(#cards(T), zones, "and another brings them back")
       local z = cards(T)[1]
-      T.ok(z, "zone cards on the route")
       if z then
         local zone = z.card.key
-        click(T, z); T.eq(RG.UIState.search, zone, "a zone card shows only that zone")
-        click(T, card(T, zone)); T.eq(RG.UIState.search, "", "and again shows the whole route")
+        click(T, z)
+        T.ok(RG.UIState.zoneSel == zone and #cards(T) == 0 and page(T):find(zone, 1, true), "a zone card shows that zone's steps")
+        click(T, chip(T, "All Zones"))
+        T.ok(not RG.UIState.zoneSel and #cards(T) == zones, "All Zones goes back to the cards")
       end
+      RG.db.zoneFold = nil
+      click(T, chip(T, "Ordered Guide"))
+      -- a zone's line says where it is in a few words: its notes are in the tooltip, not a paragraph on the page
+      local longest = 0
+      for _, fr in ipairs(frames(T)) do
+        local sub = rawget(fr, "sub")
+        if sub and fr:IsVisible() and rawget(fr, "kind") == "item" and sub:IsShown() then longest = math.max(longest, #clean(sub:GetText() or "")) end
+      end
+      T.ok(longest < 160, "no paragraph under a zone's name (the longest line is " .. longest .. " letters)")
       open(T, "flights")
       T.ok(T.W.G.WaypathFrame.show:IsShown(), "flight paths have the panel")
-      click(T, chip(T, "Learned")); noError(T, "flights, learned")
-      T.ok(not chip(T, "Favourites"), "no favourites filter on flight paths")
-      click(T, chip(T, "All"))
+      T.ok(not chip(T, "Learned") and not chip(T, "All") and not chip(T, "Maps"), "no filter chips on flight paths")
+      -- two groups: the ones to learn, open, and the ones you have, folded away until you click their label
+      RG.db.fps = { ["Orgrimmar, Durotar"] = true }; RG.fpVer = (RG.fpVer or 0) + 1; RG.db.flightFold = nil
+      RG.RefreshUINow(); T.step(0.5)
+      local function label(start)
+        for _, f in ipairs(frames(T)) do
+          local h = rawget(f, "head")
+          if h and rawget(f, "kind") == "head" and f:IsVisible() and clean(h:GetText()):sub(1, #start) == start then return f end
+        end
+      end
+      T.ok(label("FLIGHT PATHS TO LEARN") and label("LEARNED  \194\183  1"), "the ones to learn and the ones you have, each under its label")
+      T.ok(page(T):find("Devrak", 1, true) and not page(T):find("Doras", 1, true), "to learn is open, learned is folded")
+      T.ok(not page(T):find("fly there once", 1, true), "no hint at the foot of flight paths")
+      -- a click picks a flight path for the panel there and then (no wait for a double-click, no queued redraw)
+      local f = T.W.G.WaypathFrame
+      local function row(name)
+        for _, fr in ipairs(frames(T)) do
+          local t = rawget(fr, "title")
+          if t and fr:IsVisible() and rawget(fr, "onClick") and clean(t:GetText()) == name then return fr end
+        end
+      end
+      local r = row("Camp Taurajo")
+      T.ok(r, "a row for Camp Taurajo")
+      if r then
+        r:GetScript("OnClick")(r, "LeftButton")
+        T.eq(RG.UIState.flightSel, "Camp Taurajo", "a click picks a flight path at once")
+        T.eq(clean(f.show.title:GetText()), "Camp Taurajo", "and the panel shows it straight away")
+        T.step(0.5)
+      end
+      -- the smallest window keeps the panel, at its full width (its buttons stay side by side): the list gives up the room
+      local w0, h0 = f:GetWidth(), f:GetHeight()
+      f:SetSize(700, 480); RG.UIRelayout(); RG.RefreshUINow(); T.step(0.5)
+      local pw = f.show:GetWidth() or 0
+      T.ok(f.show:IsShown() and pw == 300, "the smallest window keeps the panel, as wide as ever (" .. pw .. ")")
+      local guide, pin
+      for _, b in ipairs(f.acts.btns) do
+        if b:IsShown() then
+          local t = clean(b.t:GetText())
+          if t == "Guide Me There" then guide = b elseif t == "Pin on the Map" then pin = b end
+        end
+      end
+      -- (whether they stand side by side depends on the text size: at the usual one they do; here only that neither hangs out)
+      T.ok(guide and pin and (pin:GetRight() or 9999) <= (f:GetRight() or 0) and (guide:GetRight() or 9999) <= (f:GetRight() or 0), "its two buttons inside the window")
+      T.ok((f.show:GetLeft() or 0) - (f:GetLeft() or 0) >= 76 + 300, "with room for the list beside it")
+      T.ok(page(T):find("Guide Me There", 1, true) and page(T):find("Crossroads", 1, true), "its buttons in it, the list still there")
+      T.ok(not page(T):find("Devrak", 1, true), "and a row's line is down to its zone, so it stays one line")
+      f:SetSize(w0, h0); RG.UIRelayout(); RG.RefreshUINow(); T.step(0.5)
+      click(T, label("LEARNED"))
+      T.ok(page(T):find("Doras", 1, true) and RG.db.flightFold.learned == false, "a click on Learned opens it, and that's remembered")
+      click(T, label("FLIGHT PATHS TO LEARN"))
+      T.ok(not page(T):find("Devrak", 1, true) and page(T):find("Doras", 1, true), "and a click on the other folds it away")
+      click(T, label("LEARNED"))
+      RG.UISetPageSearch("devrak"); T.step(0.5)
+      T.ok(page(T):find("Devrak", 1, true), "a search finds a flight path in a folded group")
+      RG.UISetPageSearch(""); T.step(0.5)
+      -- learned by the game's own names: Moonglade's flight path is "Moonglade", and Mount Hyjal has two
+      RG.db.fps = { ["Moonglade"] = true, ["Summit of Eternity, Mount Hyjal"] = true }; RG.fpVer = RG.fpVer + 1
+      local known, hyjal = {}, 0
+      for _, e in ipairs(RG.FlightList()) do
+        known[e.node] = e.known
+        if e.zone == "Mount Hyjal" then hyjal = hyjal + 1 end
+      end
+      T.eq(known["Moonglade"], true, "Moonglade's flight path is known by the name the game gives it")
+      T.eq(hyjal, 2, "Mount Hyjal has both its flight paths")
+      T.ok(known["Summit of Eternity"] == true and known["Tainted Foothills"] == false, "and learning one of them doesn't tick off the other")
+      RG.db.fps, RG.db.flightFold = nil, nil; RG.fpVer = RG.fpVer + 1
+      noError(T, "flights")
       open(T, "guide")
       T.ok(not chip(T, "Favourites"), "no favourites filter on the gear guide")
       click(T, chip(T, "Quest")); noError(T, "gear guide, quest rewards")

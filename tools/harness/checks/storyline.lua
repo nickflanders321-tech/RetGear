@@ -1,5 +1,5 @@
 -- Mount Hyjal, as a level 55 player reported it (2026-11-27), their quest log rebuilt from their saved variables: every
--- other Hyjal quest done, these in the log. Zone quests.
+-- other Hyjal quest done, these in the log. Zone Quests.
 --   1. Just finished The Experimental Method: hand it in to the Curious Crow and follow A Fitting End's chain, not off to
 --      a camp of shrubs for three quests on their own (about as far, a few yards less walking in all).
 --   2. A Revenge Now Bitter, right after Amalgamated Marrow: decide Felflick's fate (89 yards) and hand in, not the shrubs.

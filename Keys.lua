@@ -1,6 +1,6 @@
 local _, RG = ...
--- Dungeon keys (Journey > Keys): which dungeons need one, whether you have it, and the way to it: its quests in order,
--- or who drops it. The Onyxia attunement (Attunement.lua) is listed with them.
+-- Dungeon keys (Journey > Dungeon Keys): which dungeons need one, whether you have it, and the way to it: its
+-- quests in order, or who drops it. (The Onyxia attunement, Attunement.lua, has a page of its own: Journey > Raid Prep.)
 --
 -- The items, their quests and drops come from the classic data and were checked against it; the quests' levels, givers
 -- and places are read from the game's own quest data (RG.QDATA), so they match this client.

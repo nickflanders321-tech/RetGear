@@ -1293,6 +1293,66 @@ function RG.KnowsFP(part)
   return hit
 end
 function RG.Skill(name) local p = RG.Professions()[name]; return p and p.rank or nil end
+-- A title's or a button's words, every one with its capital ("Hide finished" -> "Hide Finished"), but for the small
+-- joining words inside it ("Pin on the Map"). Words already in capitals stay; so does text with colour codes in it.
+local SMALL_WORDS = { a = 1, an = 1, the = 1, ["and"] = 1, ["or"] = 1, of = 1, on = 1, ["in"] = 1, to = 1, ["for"] = 1, at = 1, by = 1, per = 1 }
+function RG.TitleCase(s)
+  if type(s) ~= "string" or s:find("|", 1, true) then return s end
+  local first = true
+  return (s:gsub("%f[%w\128-\255][%a\128-\255][%w'\128-\255]*", function(w)
+    local was = first
+    first = false
+    if not was and SMALL_WORDS[w] then return w end
+    return w:sub(1, 1):upper() .. w:sub(2)
+  end))
+end
+-- a shorter name for a currency whose own doesn't fit a narrow line (the satchel in the main window's rail)
+RG.CURRENCY_SHORT = { ["Tarnished Undermine Real"] = "Tarnished Reals" }
+-- The currencies you hold other than gold, in the order of the game's Currency tab: { { name, quantity, icon, id }, ... }.
+-- The game's list leaves out what's under a header you've folded there, so each one seen is remembered by its ID and
+-- read on its own after that (never by opening the headers: that would change the game's own window).
+function RG.Currencies()
+  local C = C_CurrencyInfo
+  local out = {}
+  if not (C and C.GetCurrencyListSize and C.GetCurrencyListInfo) then return out end
+  local seen = RG.db and RG.db.currencySeen
+  local listed = {}
+  local okN, size = pcall(C.GetCurrencyListSize)
+  for i = 1, (okN and tonumber(size)) or 0 do
+    local ok, info = pcall(C.GetCurrencyListInfo, i)
+    if ok and type(info) == "table" and not info.isHeader and info.name then
+      local id = info.currencyID
+      if not id and C.GetCurrencyListLink and C.GetCurrencyIDFromLink then
+        local okL, link = pcall(C.GetCurrencyListLink, i)
+        if okL and link then local okI, v = pcall(C.GetCurrencyIDFromLink, link); id = okI and v or nil end
+      end
+      -- (one you've moved to Unused in the game's window is left out here too)
+      local keep = info.discovered ~= false and not info.isTypeUnused
+      if id then
+        listed[id] = true
+        if RG.db and (keep or seen) then
+          if not seen then seen = {}; RG.db.currencySeen = seen end
+          seen[id] = keep or nil
+        end
+      end
+      if keep and (tonumber(info.quantity) or 0) > 0 then out[#out + 1] = { name = info.name, quantity = info.quantity, icon = info.iconFileID, id = id } end
+    end
+  end
+  if seen and C.GetCurrencyInfo then
+    local more = {}
+    for id in pairs(seen) do
+      if not listed[id] then
+        local ok, info = pcall(C.GetCurrencyInfo, id)
+        if ok and type(info) == "table" and info.name and (tonumber(info.quantity) or 0) > 0 then
+          more[#more + 1] = { name = info.name, quantity = info.quantity, icon = info.iconFileID, id = id }
+        end
+      end
+    end
+    table.sort(more, function(a, b) return a.name < b.name end)
+    for _, c in ipairs(more) do out[#out + 1] = c end
+  end
+  return out
+end
 -- Crafted gear in the gear guide (generated entries carry prof and sk, hand-written ones bs):
 --   "make"  you can make it now
 --   "buy"   Bind on Equip, and you can't make it (yet): buy one on the Auction House

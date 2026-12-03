@@ -19,10 +19,12 @@ local function keys(first, last, scholo)
   return function(T)
     local RG = T.RG
     RG.ShowTab("attune"); T.step(1)
-    T.ok(page(T):find("YOUR KEYS", 1, true), "the Keys page lists your keys")
-    for _, name in ipairs({ "Skeleton Key", "Crescent Key", "Seal of Ascension", "Shadowforge Key", "Drakefire Amulet" }) do
+    T.ok(page(T):find("UNOBTAINED KEYS", 1, true), "the Keys page lists the keys you still need")
+    for _, name in ipairs({ "Skeleton Key", "Crescent Key", "Seal of Ascension", "Shadowforge Key" }) do
       T.ok(page(T):find(name, 1, true), "it lists the " .. name)
     end
+    T.ok(not page(T):find("Drakefire Amulet", 1, true), "the Onyxia attunement isn't a dungeon key: it's on Raid Prep")
+    T.ok(not page(T):find("Sources:", 1, true), "no line about where the data comes from")
     T.eq(RG.UIState.keySel, "crescent", "it opens on the next key you need")
     RG.ShowKey("scholo"); T.step(1)
     local pl = RG.KeyPlan("scholo")
@@ -31,10 +33,28 @@ local function keys(first, last, scholo)
     for _, st in ipairs(pl.stages) do for _, s in ipairs(st.steps) do if not RG.QDATA[s.id] then missing[#missing + 1] = s.id end end end
     T.eq(table.concat(missing, " "), "", "all of them are in this character's quest data")
     T.ok(page(T):find(first, 1, true), "its first quest is listed (" .. first .. ")")
+    -- what the key takes, as one numbered list: no trips, nothing about where you stand
+    local txt = page(T)
+    T.ok(not txt:upper():find("YOU ARE HERE", 1, true) and not txt:upper():find("THE SKELETON KEY\n", 1, true), "its quests are one list, not split by trip")
+    T.ok(txt:find("8.", 1, true) and txt:find("The Key to Scholomance", 1, true), "all eight, numbered, down to the last")
     T.eq(pl.next and pl.next.id, scholo, "and is the next one")
     T.ok(not RG.KeyState("scholo").have, "you don't have it yet")
     T.Wd.state.done[last] = true; RG.RefreshUINow(); T.step(0.5)
     T.ok(RG.KeyState("scholo").have, "the last quest handed in: you have it")
+    -- a key you have moves under Obtained keys, which is folded away until you click it
+    RG.db.keyFold = nil; RG.UIState.keySel, RG.UIState.keyPicked = "crescent", "crescent"; RG.RefreshUINow(); T.step(0.5)
+    local function label(start)
+      for _, f in ipairs(T.W.frames()) do
+        local h = rawget(f, "head")
+        if h and rawget(f, "kind") == "head" and f:IsVisible() and clean(h:GetText()):sub(1, #start) == start then return f end
+      end
+    end
+    T.ok(label("OBTAINED KEYS  \194\183  1") and not page(T):find("Skeleton Key", 1, true), "it is under Obtained keys, folded")
+    click(T, label("OBTAINED KEYS"))
+    T.ok(page(T):find("Skeleton Key", 1, true) and RG.db.keyFold.have == false, "a click opens the group, and that's remembered")
+    click(T, label("UNOBTAINED KEYS"))
+    T.ok(not page(T):find("Seal of Ascension", 1, true), "and the other folds away the same way")
+    RG.db.keyFold = nil
     RG.ShowDungeon("Scholomance"); T.step(1)
     T.ok(page(T):find("Skeleton Key", 1, true) and page(T):find("You have it", 1, true), "Scholomance's page says so")
     T.Wd.state.done[last] = nil
@@ -44,7 +64,7 @@ local function keys(first, last, scholo)
     local line
     for _, f in ipairs(T.W.frames()) do local l = rawget(f, "line"); if type(l) == "table" and l.key == "key" and f:IsVisible() then line = f end end
     click(T, line)
-    T.ok(RG.UIState.tab == "dungeons" and RG.UIState.dqKeys and RG.UIState.keySel == "scholo", "clicking the key goes to how to get it")
+    T.ok(RG.UIState.tab == "keys" and RG.UIState.keySel == "scholo", "clicking the key goes to how to get it")
     RG.ShowKey("crescent"); T.step(1)
     T.ok(page(T):find("Pusillin", 1, true), "a key that drops says who has it")
     click(T, button(T, "Open Dire Maul East"))

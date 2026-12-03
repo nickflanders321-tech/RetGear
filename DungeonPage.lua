@@ -1283,14 +1283,6 @@ end
 -- ---------------------------------------------------------------------------
 -- What UI.lua calls
 -- ---------------------------------------------------------------------------
-local FOOT = {
-  over = "Click a quest for the arrow  \194\183  click an item for where it comes from  \194\183  Shift-click an item to link it",
-  quests = "Click a quest to read it  \194\183  right-click to skip it and its chain",
-  bosses = "Click a boss for its loot  \194\183  Shift-click an item to link it  \194\183  Ctrl-click to try it on",
-  map = "Click a face for that boss  \194\183  Quest places shows where your quests send you",
-}
-function DP.footer() local d = DP.state(); return d and FOOT[d.tab] or "" end
-
 --- the list's rows (UI.lua's renderDungeons)
 function DP.render()
   local d = DP.state()

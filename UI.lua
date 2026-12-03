@@ -79,7 +79,7 @@ local SET = {}
 -- which function draws a page's list (kept in a table: this file is at Lua's limit of 200 locals)
 local RENDER = {}
 
-local frame, scroll, content, tabs, footer, sectionTitle
+local frame, scroll, content, tabs, sectionTitle
 local rows = {}
 local state = { tab = "route", near = true, onlyUp = false, bySlot = false, src = nil, open = {} }
 RG.UIState = state
@@ -87,7 +87,7 @@ local function saveTab() if RG.db then RG.db.lastTab = state.tab end end
 
 -- Sections in the sidebar, each with its pages as tabs along the top. (The Group page is gone.)
 local SECTIONS = {
-  { key = "journey", label = "Journey", icon = "Interface\\AddOns\\Waypath\\Media\\Icons\\Journey", tabs = { "route", "dungeons", "flights" } },
+  { key = "journey", label = "Journey", icon = "Interface\\AddOns\\Waypath\\Media\\Icons\\Journey", tabs = { "route", "keys", "dungeons", "raidprep", "flights" } },
   { key = "equip",   label = "Gear",    icon = "Interface\\AddOns\\Waypath\\Media\\Icons\\Gear", tabs = { "guide", "gear", "raid", "spec" } },
   { key = "economy", label = "Professions", icon = "Interface\\AddOns\\Waypath\\Media\\Icons\\Economy", tabs = { "prof", "fish", "gold", "mail" } },
   { key = "cards",   label = "Cards",   icon = "Interface\\AddOns\\Waypath\\Media\\Icons\\Cards", tabs = { "cards" } },
@@ -96,23 +96,23 @@ local GROUPS, PARENT = {}, {}
 for _, sec in ipairs(SECTIONS) do GROUPS[sec.key] = sec.tabs; for _, t in ipairs(sec.tabs) do PARENT[t] = sec.key end end
 -- old section names still work (/wp money, minimap menu entries...)
 local ALIAS = { money = "economy", spec2 = "equip", group = "journey" }
-local SUBLABEL = { route = "Route", dungeons = "Dungeon quests", flights = "Flight paths", guide = "Gear guide", gear = "What I wear", raid = "Raid & tier", spec = "2nd spec",
-  prof = "Professions", fish = "Fishing & cooking", camp = "Camping", gold = "Gold", mail = "Bank alt",
+-- (a tab's name: every word with its capital)
+local SUBLABEL = { route = "Route", keys = "Dungeon Keys", dungeons = "Dungeon Quests", raidprep = "Raid Prep", flights = "Flight Paths",
+  guide = "Gear Guide", gear = "What I Wear", raid = "Raid & Tier", spec = "2nd Spec",
+  prof = "Professions", fish = "Fishing & Cooking", camp = "Camping", gold = "Gold", mail = "Bank Alt",
   cards = "Cards", settings = "Settings" }
 local function parentOf(tab) return PARENT[tab] or tab end
 state.lastSub = {}
--- Pages that are part of another page now: the quest plan is a view of the Route, the keys a view of Dungeon quests,
--- the 2nd spec's gear is under the 2nd spec, and prices and gold tips share the Gold page. Their old names still open
--- them (/wp plan, links from the tracker, a saved last page).
-local MOVED = { plan = "route", attune = "dungeons", heal = "spec", ah = "gold" }
+-- Pages that are part of another page now, or have another name: the quest plan is a view of the Route, the 2nd
+-- spec's gear is under the 2nd spec, prices and gold tips share the Gold page, and the keys ("attune") are the
+-- Dungeon Keys tab. Their old names still open them (/wp plan, links from the tracker, a saved last page).
+local MOVED = { plan = "route", attune = "keys", heal = "spec", ah = "gold" }
 local function landOn(tab)
-  if tab == "plan" then state.routeView = "log"
-  elseif tab == "attune" then state.dqKeys, state.dp = true, nil
-  elseif tab == "dungeons" then state.dqKeys = nil end
+  if tab == "plan" then state.routeView = "log" end
   return MOVED[tab] or tab
 end
--- which view a page with two is on
-local function keysView() return state.tab == "dungeons" and state.dqKeys and not state.dp and true or false end
+-- Journey > Dungeon Keys
+local function keysView() return state.tab == "keys" end
 local function planView() return state.tab == "route" and state.routeView == "log" end
 
 -- A box with a 1 px edge, for the things you pick between or press (cards, buttons, the search). A frame RG.Round
@@ -273,6 +273,8 @@ local function getRow(i)
       local now = GetTime()
       if self.pending and now - self.pending < 0.35 then self.pending = nil; self.onDoubleClick(self); return end
       self.pending = now
+      -- (a row whose click only picks it does that at once: nothing to undo if a second click makes it a double-click)
+      if rawget(self, "instant") then if self.onClick then self.onClick(self) end return end
       local single = self.onClick
       C_Timer.After(0.35, function() if self.pending == now then self.pending = nil; if single then single(self) end end end)
       return
@@ -289,7 +291,7 @@ local function getRow(i)
 end
 
 local function hideAll(r)
-  r.onClick = nil; r.onRightClick = nil; r.tip = nil; r.onDoubleClick = nil; r.hover = nil
+  r.onClick = nil; r.onRightClick = nil; r.tip = nil; r.onDoubleClick = nil; r.hover = nil; r.instant = nil
   if rawget(r, "rgLine") then r.rgLine:Hide() end
   if rawget(r, "glowTex") then r.glowTex:Hide(); r.glowBar:Hide() end
   r.title:SetWordWrap(false); r.sub:SetWordWrap(false)
@@ -698,6 +700,37 @@ RG.UIKit.hideAll, RG.UIKit.glow = hideAll, setGlow
 RG.UIKit.width = function() return CW end
 RG.UIKit.padx = PADX   -- the margin a row keeps at each side (UIParts.lua's chips, cards, maps and tables keep it too)
 RG.UIKit.scrollTop = function() if scroll then scroll:SetVerticalScroll(0) end end
+-- A group's label that folds: a click folds the group away or brings it back, with + or - at the right saying which
+-- (remembered per character in RG.db[store][key], as the tracker's sections are). open: show it open whatever is
+-- remembered, and with nothing to click (a search's results). Returns the new number of rows, and whether it's open.
+RG.UIKit.fold = function(n, store, key, label, foldedAtFirst, open)
+  local folded = RG.db[store] and RG.db[store][key]
+  if folded == nil then folded = foldedAtFirst end
+  if open then folded = false end
+  n = n + 1
+  local r = getRow(n)
+  setHeader(r, label)
+  if not open then
+    font(r.meta, FONT_NUM, sz(14)); r.meta:SetTextColor(T.gold[1], T.gold[2], T.gold[3], 1)
+    r.meta:SetText(folded and "+" or "-"); r.meta:ClearAllPoints(); r.meta:SetPoint("BOTTOMRIGHT", r, "BOTTOMRIGHT", -PADX, 6); r.meta:Show()
+    r.hl:Show()
+    r.onClick = function() RG.db[store] = RG.db[store] or {}; RG.db[store][key] = not folded; RG.RefreshUINow() end
+    r.tip = folded and "Click to show these." or "Click to fold these away."
+  end
+  return n, not folded
+end
+-- while something in the list is being dragged: the list scrolls when the mouse is near its top or bottom
+RG.UIKit.dragScroll = function(dt)
+  if not (scroll and GetCursorPosition) then return end
+  local _, y = GetCursorPosition()
+  y = (y or 0) / (scroll:GetEffectiveScale() or 1)
+  local top, bottom = scroll:GetTop(), scroll:GetBottom()
+  if not (top and bottom) then return end
+  local dir = (y > top - 34 and -1) or (y < bottom + 34 and 1) or 0
+  if dir == 0 then return end
+  local range = scroll:GetVerticalScrollRange() or 0
+  scroll:SetVerticalScroll(math.max(0, math.min(range, (scroll:GetVerticalScroll() or 0) + dir * 600 * dt)))
+end
 function RENDER.gear()
   local n, total = 0, 0
   local hit, cap = RG.CurrentHit(), RG.db.hitCap
@@ -1391,19 +1424,35 @@ end
 -- The current objective as a row (shared by the Route and Quest plan tabs).
 local ACT_ICON = { turnin = "Interface\\GossipFrame\\ActiveQuestIcon", pickup = "Interface\\GossipFrame\\AvailableQuestIcon",
   doing = "Interface\\Icons\\INV_Sword_27", goal = "Interface\\Icons\\INV_Misc_Map_01", route = "Interface\\Icons\\INV_Misc_Map_01", dungeon = "Interface\\Icons\\INV_Misc_Bone_HumanSkull_01" }
--- The Route tab's two views: the guide's steps, or the trip for the quests in your log (what was the Quest plan tab)
+-- The Route tab's three views, named as the tracker names what it follows: the ordered guide (the route in order, zone
+-- by zone), zone quests (every zone of the route; the one you pick shows its steps) and my quest log (the trip for the
+-- quests you have: what was the Quest plan tab). state.routeView: nil (the guide), "zone" or "log".
 local function routeViewChips(n)
-  local plan = RG.GuidePlan and RG.GuidePlan()
-  local stops = plan and plan.stops and #plan.stops or 0
-  local log = state.routeView == "log"
-  local function go(v) return function() state.routeView = v; state.planSel = nil; if scroll then scroll:SetVerticalScroll(0) end; RG.RefreshUINow() end end
+  local view = state.routeView or "guide"
+  local function go(v)
+    return function()
+      state.routeView = v ~= "guide" and v or nil
+      state.planSel, state.zoneSel, state.search = nil, nil, ""
+      if frame.search then frame.search:SetText("") end
+      if scroll then scroll:SetVerticalScroll(0) end
+      RG.RefreshUINow()
+    end
+  end
   n = n + 1
   RG.UIChips(getRow(n), {
-    { "Guide steps", on = not log, fn = go(nil), tip = "The route, zone by zone, with every step." },
-    { "My quest log" .. (stops > 0 and ("  \194\183  " .. stops .. (stops == 1 and " stop" or " stops")) or ""), on = log, fn = go("log"),
-      tip = "The best order for the quests in your log, with what each one needs." },
+    { "Ordered Guide", on = view == "guide", fn = go("guide"), tip = "The route in order, zone by zone, with every step." },
+    { "Zone Quests", on = view == "zone", fn = go("zone"), tip = "Every zone of the route: pick one for its steps." },
+    { "My Quest Log", on = view == "log", fn = go("log"), tip = "The best order for the quests in your log, with what each one needs." },
   })
   return n
+end
+-- Journey > Route > Zone Quests, on a zone (the search for everything, a link)
+function RG.ShowRouteZone(zone)
+  state.routeView, state.zoneSel, state.search = "zone", zone, ""
+  RG.ShowTab("route")
+  if frame and frame.search then frame.search:SetText("") end
+  if scroll then scroll:SetVerticalScroll(0) end
+  RG.RefreshUINow()
 end
 local function nowRow(n, withReqs)
   local obj = RG.Objective and RG.Objective()
@@ -1422,13 +1471,19 @@ local function nowRow(n, withReqs)
   r.tip = (obj.tag and (obj.tagColor .. obj.tag .. "|r: " .. (obj.tagNote or "") .. "\n\n") or "") .. "Click for the map pin and arrow. Double-click turns the arrow on or off." .. (r.onRightClick and " Right-click skips this stop." or "")
   end
   if withReqs then
+    -- What the stop you're on needs before it can be done (the strip over the page names the stop): each line is
+    -- ticked once it's met. They only tell: there is nothing to click.
+    local labelled = false
     for _, rq in ipairs(obj.reqs or {}) do
       if rq.ok ~= nil or rq.kind == "obj" then
+        if not labelled then labelled = true; n = n + 1; setHeader(getRow(n), "This stop needs") end
         n = n + 1
         local sr = getRow(n)
         setItem(sr, nil, nil, (rq.ok and GREY or "|cffffffff") .. rq.text .. "|r", "", "", "", nil, nil, true)
         sr.icon:SetTexture("Interface\\AddOns\\Waypath\\Media\\" .. (rq.ok and "Disc" or "Ring")); sr.icon:SetTexCoord(0, 1, 0, 1)
         sr.icon:SetVertexColor(rq.ok and T.gold[1] or 0.5, rq.ok and T.gold[2] or 0.5, rq.ok and T.gold[3] or 0.5, 1)
+        sr.hl:Hide()
+        sr.tip = rq.ok and "Done." or "Still to do, before this stop can be finished."
       end
     end
   end
@@ -1442,8 +1497,9 @@ local function renderRoute()
   -- (at 60 this is the level 60 page, until the zones are asked for: Endgame.lua)
   local home = RG.EndgameHome and RG.EndgameHome() or false
   state.homeShown = home
+  local zoneView = state.routeView == "zone"
+  if zoneView then home = false; state.homeShown = false end
   if (state.search or "") == "" then n = routeViewChips(n); n = nowRow(n) end
-  if RG.Pages and not home then n = RG.Pages.route(n) end
   -- reminders (bags, hearth, trainer, repairs...): they left the tracker and live here now
   state.scRem = nil
   if (state.search or "") == "" and RG.Reminders then
@@ -1453,7 +1509,7 @@ local function renderRoute()
       table.sort(rem, function(a, b) local pa, pb = a[3] or 3, b[3] or 3; if pa ~= pb then return pa < pb end return a.i < b.i end)
       state.scRem = rem   -- (with the panel on the right showing, they're listed there instead)
     end
-    if okR and type(rem) == "table" and #rem > 0 and not state.showOn then
+    if okR and type(rem) == "table" and #rem > 0 and not state.showOn and not zoneView then
       n = n + 1; setHeader(getRow(n), "Reminders")
       for i = 1, math.min(4, #rem) do
         local rr = rem[i]
@@ -1468,7 +1524,7 @@ local function renderRoute()
     end
   end
   if home then state.scZone = nil; return RG.Pages.home(n) end
-  if lvl >= 60 and (state.search or "") == "" and RG.Pages and RG.Pages.home then
+  if lvl >= 60 and (state.search or "") == "" and RG.Pages and RG.Pages.home and not zoneView then
     n = n + 1
     local r = getRow(n)
     setStep(r, "", GOLD .. "Back to the level 60 page|r", false, function() state.fullRoute = nil; scroll:SetVerticalScroll(0); RG.RefreshUI() end)
@@ -1476,7 +1532,7 @@ local function renderRoute()
   end
   -- the step-by-step route switched off (an old setting): the zones for your level still show
   local routeOn = RG.Opt("routeGuide")
-  if not routeOn and (state.search or "") == "" then
+  if not routeOn and (state.search or "") == "" and not zoneView then
     n = n + 1
     setItem(getRow(n), nil, nil, "Leveling route off", "Your quests, the tracker and the arrow work as usual, and the zones for your level are below.", "", GOLD .. "Turn it on|r")
     local wr = getRow(n)
@@ -1542,39 +1598,41 @@ local function renderRoute()
     local row = getRow(n)
     local col = e.done and GREY or (now and GOLD or "|cffffffff")
     local gather = not e.done and RG.GatherHere and RG.GatherHere(r.zone)
-    local sub = (r.notes ~= "" and r.notes or "")   -- (the hub is already in the title)
-    if gather then sub = sub .. GREY .. "  ·  " .. gather .. "|r" end
+    -- The line under the name is a few words at most (a travel tip is nothing but its sentence). What used to be a
+    -- paragraph here (the zone's notes, what to gather, the flight paths, dungeon advice) is in the row's tooltip.
+    local sub = r.kind == "travel" and (r.notes or "") or ""
+    local about = {}
+    if r.kind ~= "travel" and r.notes and r.notes ~= "" then about[#about + 1] = r.notes end
+    if gather then about[#about + 1] = gather end
     local range = r.from == r.to and ("Level " .. r.from) or ("Levels " .. r.from .. "-" .. r.to)
     -- "You are here" only where you are; the entry the tracker follows says "Now", the others at your level just their range
     local hereZone = RG.ZoneName() == r.zone
     local status = e.done and (GREEN .. "Done|r") or (now and ((hereZone and (GREEN .. "You are here|r")) or (e.focus and (GOLD .. "Now|r")) or (GREY .. range .. "|r")) or (GREY .. range .. "|r"))
     if r.fp and not e.done then
       local k = RG.KnowsFP(r.fp)
-      if k == false and lvl >= r.from - 1 then status = GOLD .. "Grab the " .. r.fp .. " flight path|r"
-      elseif k == true and r.kind ~= "travel" then sub = sub .. GREY .. "  ·  flight path learned|r" end
+      if k == false and lvl >= r.from - 1 then status = GOLD .. "Grab the " .. r.fp .. " flight path|r" end
     elseif r.kind == "zone" and not e.done and RG.ZoneFlights and lvl >= r.from - 1 then
       -- no flight path written on the entry: name the zone's own flight paths you don't have yet
       local missing = {}
       for _, node in ipairs(RG.ZoneFlights(r.zone)) do if RG.KnowsFP(node) == false then missing[#missing + 1] = node end end
       if #missing == 1 then status = GOLD .. "Grab the " .. missing[1] .. " flight path|r"
-      elseif #missing > 1 then status = GOLD .. "Grab " .. #missing .. " flight paths|r"; sub = sub .. GREY .. "  ·  flight paths here: " .. table.concat(missing, ", ") .. "|r" end
+      elseif #missing > 1 then status = GOLD .. "Grab " .. #missing .. " flight paths|r"; about[#about + 1] = "Flight paths here: " .. table.concat(missing, ", ") end
     end
     if e.dq then
       if e.dqDone then status = GREEN .. "Quests done|r"
       elseif lvl >= e.dq.prep and lvl < e.dq.go then status = GOLD .. "Collect quests now|r"
       elseif lvl >= e.dq.go and lvl <= r.to then status = GREEN .. "Go now|r" end
-      sub = "Head over at level " .. e.dq.go .. GREY .. "  ·  " .. (e.dq.note or r.notes) .. "|r"
+      sub = "Head over at level " .. e.dq.go
+      if e.dq.note and e.dq.note ~= "" then about[1] = e.dq.note end
     end
-    if r.kind == "dungeon" and not e.done and (now or e.where == "next") and RG.DUNGEON_XP_TIP then
-      sub = sub .. GREY .. "  ·  " .. RG.DUNGEON_XP_TIP .. "|r"
-    end
+    if r.kind == "dungeon" and not e.done and (now or e.where == "next") and RG.DUNGEON_XP_TIP then about[#about + 1] = RG.DUNGEON_XP_TIP end
     local titleText = r.kind == "travel" and ("|cff6FA8DC" .. "Travel" .. "|r" .. GREY .. "   level " .. r.from .. "|r") or (col .. r.zone .. "|r" .. GREY .. (r.kind == "pala" and "" or ("   " .. r.hub)) .. "|r")
     local open = routeOn and e.steps and not e.done and ((state.open[e.key] == nil and openDefault) or state.open[e.key] == true)
     local left = e.steps and (#e.steps - e.doneN) or 0
     local meta = (KIND[r.kind] or "") .. ((routeOn and e.steps) and (GREY .. "   ·   " .. (e.done and ("all " .. #e.steps .. " done") or (left .. " to do")) .. "|r") or "")
     if routeOn and e.pending and not e.done then
       meta = (KIND[r.kind] or "") .. GOLD .. "   ·   steps coming|r"
-      if now then sub = sub .. GREY .. "  ·  Until the steps arrive, take the quests you find here: the tracker follows them.|r" end
+      if now then about[#about + 1] = "Until the steps arrive, take the quests you find here: the tracker follows them." end
     end
     local accent = e.done and nil or (now and "gold" or (r.kind == "pala" and "gold" or (r.kind == "dungeon" and "purple" or (r.kind == "travel" and "blue" or nil))))
     if state.hero and r.kind ~= "travel" and r.kind ~= "pala" and (r.hub or "") ~= "" then
@@ -1586,6 +1644,9 @@ local function renderRoute()
     if routeOn and e.steps and not e.done then row.tip = open and "Click to fold the steps." or "Click to open the steps." end
     local ew = RG.WAYPOINTS and (RG.WAYPOINTS.dungeons[r.zone] or (RG.StepWaypoint and RG.StepWaypoint(r, 1)))
     if ew then row.onRightClick = function() RG.PinWaypoint(ew) end; row.tip = (type(row.tip) == "string" and (row.tip .. "\n") or "") .. "Right-click: show " .. ew[4] .. " on the map." end
+    if #about > 0 and not e.done then
+      row.tip = "|cffffffff" .. (r.kind == "travel" and "Travel" or r.zone) .. "|r\n" .. GREY .. table.concat(about, "\n\n") .. "|r" .. (type(row.tip) == "string" and ("\n\n" .. GOLD .. row.tip .. "|r") or "")
+    end
     row.icon:SetTexture(ICON[r.kind] or 134269)
     if e.done then return end
     -- how to get there from where you are
@@ -1782,6 +1843,35 @@ local function renderRoute()
   end
   local function count(where) local c = 0; for _, e in ipairs(entries) do if e.where == where then c = c + 1 end end; return c end
 
+  -- nothing at your exact level (a new character that ticked its starting zone, say): the next zone is "Now"
+  if count("now") == 0 then
+    for _, e in ipairs(entries) do if e.where == "next" then e.where = "now"; e.upNext = true; break end end
+  end
+  -- the entry the tracker follows: first under Now, open, and what the panel shows
+  local cur = RG.CurrentRouteEntry and RG.CurrentRouteEntry()
+  local focus
+  for _, e in ipairs(entries) do if e.where == "now" and cur and e.r == cur then focus = e end end
+  if not focus then for _, e in ipairs(entries) do if e.where == "now" and not e.pending and e.r.kind ~= "travel" then focus = e; break end end end
+
+  -- Zone Quests: every zone of the route as a card (UIPages.lua); the one you pick shows its steps here, with a
+  -- line that goes back to the cards
+  if zoneView then
+    local mine = {}
+    for _, e in ipairs(entries) do if state.zoneSel and e.r.kind == "zone" and e.r.zone == state.zoneSel then mine[#mine + 1] = e end end
+    if #mine == 0 then
+      state.zoneSel, state.scZone = nil, focus
+      return RG.Pages and RG.Pages.zones(n, entries, function(zone) state.zoneSel = zone; if scroll then scroll:SetVerticalScroll(0) end; RG.RefreshUINow() end) or n
+    end
+    n = n + 1
+    RG.UIChips(getRow(n), { { "All Zones", fn = function() state.zoneSel = nil; if scroll then scroll:SetVerticalScroll(0) end; RG.RefreshUINow() end, tip = "Back to every zone." } })
+    state.scZone = mine[1]
+    for _, e in ipairs(mine) do
+      if not e.done and state.scZone.done then state.scZone = e end
+      state.hero = true; card(e, true); state.hero = nil
+    end
+    return n
+  end
+
   -- search box: every entry whose zone, hub, notes or steps mention the words
   local sq = (state.search or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
   if sq ~= "" then
@@ -1794,19 +1884,11 @@ local function renderRoute()
     if hits == 0 then n = n + 1; setHeader(getRow(n), "No route entry matches \"" .. state.search .. "\"") end
     return n
   end
-  -- nothing at your exact level (a new character that ticked its starting zone, say): the next zone is "Now"
-  if count("now") == 0 then
-    for _, e in ipairs(entries) do if e.where == "next" then e.where = "now"; e.upNext = true; break end end
-  end
   -- Now: always open, steps showing
   local upNext = false
   for _, e in ipairs(entries) do if e.upNext then upNext = true end end
   if section((upNext and "Up next" or "Now") .. "  ·  level " .. lvl, "secNow", nil, true) then
     -- the entry the tracker follows comes first, open; the others at your level stay folded below it
-    local cur = RG.CurrentRouteEntry and RG.CurrentRouteEntry()
-    local focus
-    for _, e in ipairs(entries) do if e.where == "now" and cur and e.r == cur then focus = e end end
-    if not focus then for _, e in ipairs(entries) do if e.where == "now" and not e.pending and e.r.kind ~= "travel" then focus = e; break end end end
     local any = false
     if focus then focus.focus = true; state.hero = true; card(focus, true); state.hero = nil; any = true end
     state.scZone = focus
@@ -2324,41 +2406,57 @@ function RENDER.flights()
     local hay = (e.node .. " " .. e.zone .. " " .. (e.npc or "")):lower()
     if sq == "" or hay:find(sq, 1, true) then
       hits = hits + 1
-      if sq ~= "" or not RG.Pages or RG.Pages.flightKeep(e) then
-        if e.known == true then learned[#learned + 1] = e else todo[#todo + 1] = e end
-      end
+      if e.known == true then learned[#learned + 1] = e else todo[#todo + 1] = e end
     end
   end
+  -- a group's label, with how many are in it (it folds; a search opens every group, so nothing it finds stays hidden)
+  local function group(key, label, count, foldedAtFirst)
+    local open
+    n, open = RG.UIKit.fold(n, "flightFold", key, label .. "  \194\183  " .. count, foldedAtFirst, sq ~= "")
+    return open
+  end
+  local picked = state.showOn and RG.Pages and RG.Pages.flightPicked(list)
   local function row(e)
     n = n + 1
     local r = getRow(n)
     local status = e.known == true and (GREEN .. "Learned|r") or (e.known == false and (GOLD .. "Not learned|r") or "")
     local right2 = e.dist and (e.dist >= 1000 and string.format("%.1f km", e.dist / 1000) or string.format("%d yd", e.dist)) or ""
-    setItem(r, nil, nil, "|cffffffff" .. e.node .. "|r", e.zone .. GREY .. "  ·  " .. (e.npc or "") .. "  ·  " .. string.format("%.0f, %.0f", e.x, e.y) .. "|r", status, right2, nil)
+    -- (in a narrow list only the zone: the flight master and the spot are in the panel, and the line stays one line)
+    local where = CW >= 430 and (e.zone .. GREY .. "  ·  " .. (e.npc or "") .. "  ·  " .. string.format("%.0f, %.0f", e.x, e.y) .. "|r") or e.zone
+    setItem(r, nil, nil, "|cffffffff" .. e.node .. "|r", where, status, right2, nil)
     r.icon:SetTexture("Interface\\Icons\\Ability_Mount_Gryphon_01")
     local wp, node = e.wp, e.node
-    if state.showOn then r.onClick = function() state.flightSel = node; RG.RefreshUI() end
-    else r.onClick = function() RG.Follow(wp) end end
-    if state.showOn and RG.Pages and RG.Pages.flightPicked(list) == e then setGlow(r, true) end
     r.onDoubleClick = RG.ArrowFn(wp)
     r.onRightClick = function() RG.PinWaypoint(wp) end
-    r.tip = "Click to be guided to " .. e.node .. " (map pin and arrow). Right-click to pin only."
+    if state.showOn then
+      -- a click picks it for the panel, at once: no wait to see whether it becomes a double-click, and the page is
+      -- redrawn now, not with the next batch of changes
+      r.instant = true
+      r.onClick = function() state.flightSel = node; RG.RefreshUINow() end
+      if picked == e then setGlow(r, true) end
+      r.tip = "Click to pick " .. e.node .. ": its buttons are in the panel. Double-click for the arrow, right-click to pin it on the map."
+    else
+      r.onClick = function() RG.Follow(wp) end
+      r.tip = "Click to be guided to " .. e.node .. " (map pin and arrow). Right-click to pin only."
+    end
   end
   if hits == 0 then n = n + 1; setHeader(getRow(n), sq ~= "" and ("No flight path matches \"" .. state.search .. "\"") or "No flight path data") return n end
-  if sq == "" and RG.Pages then n = RG.Pages.flights(n, list) end
-  if #todo == 0 and #learned == 0 then n = n + 1; setHeader(getRow(n), "No flight path in this filter") end
+  local function note(text)
+    n = n + 1; setStep(getRow(n), "", GREY .. text .. "|r", false, nil)
+    rows[n].iconBorder:Hide(); rows[n].icon:Hide(); rows[n].tip = nil; rows[n].hl:Hide()
+  end
   local unknown = false
   for _, e in ipairs(todo) do if e.known == nil then unknown = true end end
+  -- two groups: the ones still to learn, open, and the ones you have, folded away until you ask for them
   if #todo > 0 then
-    n = n + 1; setHeader(getRow(n), (sq == "" and "Flight paths to learn" or "Not learned") .. "  ·  " .. #todo)
-    if unknown then
-      n = n + 1; setStep(getRow(n), "", GREY .. "Talk to any flight master once and Waypath+ learns which of these you already have.|r", false, nil)
-      rows[n].iconBorder:Hide(); rows[n].icon:Hide(); rows[n].tip = nil
+    if group("todo", sq == "" and "Flight paths to learn" or "Not learned", #todo, false) then
+      if unknown then note("Talk to any flight master once and Waypath+ learns which of these you already have.") end
+      for _, e in ipairs(todo) do row(e) end
     end
-    for _, e in ipairs(todo) do row(e) end
+  elseif sq == "" then
+    note("You have learned every flight path.")
   end
-  if #learned > 0 then
-    n = n + 1; setHeader(getRow(n), "Learned  ·  " .. #learned)
+  if #learned > 0 and group("learned", "Learned", #learned, true) then
     for _, e in ipairs(learned) do row(e) end
   end
   return n
@@ -2375,41 +2473,32 @@ local function renderDungeons()
   state.dqCur = nil
   return RG.Pages and RG.Pages.dungeons(0, RG.PrepDungeon()) or 0
 end
--- the two views of the Dungeon quests tab
-local function dungeonViewChips(n)
-  n = n + 1
-  RG.UIChips(getRow(n), {
-    { "Dungeons", on = false, fn = function() state.dqKeys = nil; if scroll then scroll:SetVerticalScroll(0) end; RG.RefreshUINow() end, tip = "Every dungeon, with the quests to collect before you run it." },
-    { "Keys", on = true, tip = "The keys dungeons need, which you have, and the way to each; and the Onyxia attunement." },
-  })
-  return n
-end
-
--- Journey > Keys: a line for each dungeon key and for the Onyxia attunement; the one picked opens under its line
+-- Journey > Dungeon Keys: a line for each dungeon key, the ones you still need over the ones you have; the one picked
+-- opens under its line
 local function keyRow(n, sel, id, item, name, sub, short, have)
   n = n + 1
   local r = getRow(n)
   if RG.RequestItem then RG.RequestItem(item) end
   setItem(r, item, nil, name, sub, "", (have and GREEN or GREY) .. short .. "|r", sel == id and "gold" or (have and "green" or nil), nil, true)
-  r.onClick = function() state.keySel, state.keyPicked, state.attSel, state.keyReveal = id, id, nil, true; RG.RefreshUI() end
+  r.onClick = function() state.keySel, state.keyPicked, state.attSel, state.keyReveal = id, id, nil, true; RG.RefreshUINow() end
   r.tip = GOLD .. "Click:|r how to get it"
   return n
 end
--- the keys your level can still use first, then the Onyxia attunement, then the ones you've outgrown
+-- the keys your level can still use first, then the ones you've outgrown
 local function keyOrder()
   local lvl, out, old = UnitLevel("player") or 1, {}, {}
   for _, k in ipairs(RG.KEYS or {}) do
     local list = lvl > k.to and old or out
     list[#list + 1] = k.id
   end
-  out[#out + 1] = "onyxia"
   for _, id in ipairs(old) do out[#out + 1] = id end
   return out
 end
--- Journey > Keys, on a key ("onyxia": the attunement)
+-- The page of a key: Journey > Dungeon Keys, on that key. "onyxia" (the attunement): Journey > Raid Prep.
 function RG.ShowKey(id)
+  if id == "onyxia" then RG.ShowTab("raidprep") return end
   state.keyWant, state.keyPicked = id, id
-  RG.ShowTab("attune")
+  RG.ShowTab("keys")
 end
 -- a key that drops: who has it, and the way to that boss
 local function openKeyDrop(k)
@@ -2419,117 +2508,77 @@ local function openKeyDrop(k)
   RG.ShowDungeon(d.dungeon, at and "bosses" or "over", at and { boss = at } or nil)
 end
 
--- a chain's quests under its line (the Onyxia attunement's, or a key's)
-local function chainRows(n, pl, sel, key, attuned)
+-- A chain's quests (a key's, or the Onyxia attunement's): one numbered line each, in the order you do them. A quest's
+-- state is in its colour: done grey and ticked, in your log gold, the rest white, your next one marked. Nothing here
+-- depends on where you stand, and the quests aren't grouped by trip: what to do on the way is in the panel, for the
+-- quest you pick.
+local function chainRows(n, pl)
   local picked = state.attSel or (pl.next and pl.next.id)
-  if not key and attuned then
-    n = n + 1
-    setStep(getRow(n), "", GREEN .. "Attuned: Onyxia's Lair is open to you.|r", true, nil)
-  end
-  local nx = pl.next
-  if nx and not state.showOn then   -- (the panel shows your next quest when there's room for it)
-    n = n + 1
-    local r = getRow(n)
-    setItem(r, nil, nil, GOLD .. "Next: " .. nx.name .. "|r", nx.text, "", "", "gold")
-    r.icon:SetTexture(136058)
-    r.onClick = nx.wp and function() RG.PinWaypoint(nx.wp) end or nil
-    r.tip = nx.wp and ("Point the arrow at " .. tostring(nx.wp[4]) .. ".") or nil
-  end
-  -- The whole chain at a glance (as a quest-chain journal shows it): one numbered line per quest, its state in its
-  -- colour (done green and ticked, in your log gold, still to do white, later trips dimmed), and the advice only where
-  -- you are. A finished trip folds into one line (click it to open it again); the trip you're on shows where it is and
-  -- what to do on the same visit; a quest's own advice is in its tooltip.
-  state.attuneOpen = state.attuneOpen or {}
-  local curStage
-  for _, st in ipairs(pl.stages) do
-    for _, s in ipairs(st.steps) do if s.isNext then curStage = st.n end end
-  end
-  local num = 0
   -- (the Alliance chain has five quests called The True Masters: those say who each one sends you to)
   local named = {}
   for _, st in ipairs(pl.stages) do for _, s in ipairs(st.steps) do named[s.name] = (named[s.name] or 0) + 1 end end
+  local num = 0
   for _, st in ipairs(pl.stages) do
-    local left = 0
-    for _, s in ipairs(st.steps) do if s.state ~= "done" then left = left + 1 end end
-    local at = sel .. ":" .. st.n
-    local open = state.attuneOpen[at]
-    if left == 0 and not open then
-      -- a finished trip: one line
-      local first, last = num + 1, num + #st.steps
-      num = last
+    for _, s in ipairs(st.steps) do
+      num = num + 1
       n = n + 1
       local r = getRow(n)
-      setStep(r, first == last and tostring(first) or (first .. "-" .. last), st.title, true, nil, "every quest of this trip")
-      r.onClick = function() state.attuneOpen[at] = true; RG.RefreshUI() end
-      r.tip = GREEN .. st.title .. "|r\n" .. st.where .. "\n\n" .. GOLD .. "Click:|r show its quests"
-    else
-      local here = st.n == curStage
-      n = n + 1
-      setHeader(getRow(n), (here and (GOLD .. "You are here  ·  |r") or "") .. st.title .. (left == 0 and ("  ·  " .. GREEN .. "done|r") or ""))
-      if open and left == 0 then
-        getRow(n).onClick = function() state.attuneOpen[at] = nil; RG.RefreshUI() end
-      end
-      for _, s in ipairs(st.steps) do
-        num = num + 1
-        n = n + 1
-        local r = getRow(n)
-        local lvl = s.level and RG.LevelTag and RG.LevelTag(s.level) or ""
-        local col = s.state == "done" and GREY or (s.state == "have" and "|cffffd100" or (s.isNext and "|cffffffff" or (here and "|cffffffff" or "|cffb4ab98")))
-        local tag = s.state == "have" and ("  " .. GREEN .. "· in your log|r") or (s.isNext and ("  " .. GOLD .. "· next|r") or "")
-        local to = named[s.name] > 1 and s.turnin and s.turnin[4]
-        local label = s.name .. ((to and to ~= s.name) and ("|r" .. GREY .. "  to " .. to) or "")
-        setStep(r, tostring(num), lvl .. col .. label .. "|r" .. tag, s.state == "done", nil, s.state == "done" and s.name or nil)
-        local p = s.wp
-        -- (with the panel showing, a click reads the quest there; in a narrow window it points the arrow, as before)
-        local sid = s.id
-        if state.showOn then
-          r.onClick = function() state.attSel = sid; RG.RefreshUI() end
-          r.onRightClick = p and function() RG.PinWaypoint(p) end or nil
-          r.tip = "|cffffffff" .. s.name .. "|r\n" .. GOLD .. "Click:|r read it" .. (p and ("  ·  " .. GOLD .. "Right-click:|r point the arrow at " .. tostring(p[4])) or "")
-        else
-          r.onClick = p and function() RG.PinWaypoint(p) end or nil
-          r.tip = "|cffffffff" .. s.name .. "|r\n" .. s.text .. (p and ("\n\n" .. GOLD .. "Click:|r point the arrow at " .. tostring(p[4])) or "")
-        end
-        if (state.showOn and sid == picked) or (not state.showOn and s.isNext) then setGlow(r, true) end
-      end
-      -- where the trip is, and what to do on the same visit: only for the trip you're on
-      if here and not state.showOn then
-        n = n + 1
-        local r = getRow(n)
-        local text = st.where .. (st.from and ("  ·  from level " .. st.from) or "")
-        for _, t in ipairs(st.tips or {}) do text = text .. "\n" .. t end
-        setStep(r, "", GREY .. text .. "|r", false, nil)
-        r.iconBorder:Hide(); r.icon:Hide(); r.tip = nil
-      end
+      local lvl = s.level and RG.LevelTag and RG.LevelTag(s.level) or ""
+      local col = s.state == "done" and GREY or (s.state == "have" and "|cffffd100" or "|cffffffff")
+      local tag = s.state == "have" and ("  " .. GREEN .. "\194\183 in your log|r") or (s.isNext and ("  " .. GOLD .. "\194\183 next|r") or "")
+      local to = named[s.name] > 1 and s.turnin and s.turnin[4]
+      local label = s.name .. ((to and to ~= s.name) and ("|r" .. GREY .. "  to " .. to) or "")
+      setStep(r, tostring(num), lvl .. col .. label .. "|r" .. tag, s.state == "done", nil, s.state == "done" and s.name or nil)
+      local p, sid = s.wp, s.id
+      -- a click reads the quest in the panel
+      r.onClick = function() state.attSel = sid; RG.RefreshUINow() end
+      r.onRightClick = p and function() RG.PinWaypoint(p) end or nil
+      r.tip = "|cffffffff" .. s.name .. "|r\n" .. GOLD .. "Click:|r read it" .. (p and ("  \194\183  " .. GOLD .. "Right-click:|r point the arrow at " .. tostring(p[4])) or "")
+      if sid == picked then setGlow(r, true) end
     end
   end
+  return n
+end
+-- a grey line of words with no ring before it
+local function plainNote(n, text)
+  n = n + 1
+  local r = getRow(n)
+  setStep(r, "", text, false, nil)
+  r.iconBorder:Hide(); r.icon:Hide(); r.tip = nil; r.hl:Hide()
   return n
 end
 
 local function renderAttune()
   local n = 0
-  if not RG.AttunementPlan then return n end
-  n = dungeonViewChips(n)
-  local onyxia = RG.AttunementPlan()
-  -- (coming to the page opens the key asked for; from raid prep the Onyxia chain; else the one you last picked, else
-  -- the next one you need. And it opens on your next quest: a click or the panel's arrows move from there)
+  if not (RG.KEYS and RG.Key and RG.KeyState) then return n end
+  local todo, have = {}, {}
+  for _, id in ipairs(keyOrder()) do
+    local list = RG.KeyState(id).have and have or todo
+    list[#list + 1] = id
+  end
+  -- (coming to the page opens the key asked for, else the one you last picked, else the next one you need. And it
+  -- opens on that key's next quest: a click or the panel's arrows move from there)
   if not state.keysShown then
     state.keysShown = true
     state.attSel, state.keyReveal = nil, true
-    state.keySel = (RG.TrackerView and RG.TrackerView() == "raid" and "onyxia") or state.keyPicked or (RG.NextKey and RG.NextKey()) or "onyxia"
+    state.keySel = state.keyPicked or (RG.NextKey and RG.NextKey()) or nil
   end
-  if state.keyWant then state.keySel, state.attSel, state.keyReveal, state.keyWant = state.keyWant, nil, true, nil end
-  local sel = state.keySel or "onyxia"
-  local key = sel ~= "onyxia" and RG.Key and RG.Key(sel) or nil
-  if not key then sel = "onyxia"; state.keySel = sel end
+  if state.keyWant then
+    state.keySel, state.attSel, state.keyReveal = state.keyWant, nil, true
+    -- (a key asked for by name is shown: its group opens if it was folded away)
+    local group = RG.KeyState(state.keyWant) and RG.KeyState(state.keyWant).have and "have" or "todo"
+    if group == "have" or (RG.db.keyFold and RG.db.keyFold[group]) then RG.db.keyFold = RG.db.keyFold or {}; RG.db.keyFold[group] = false end
+    state.keyWant = nil
+  end
+  local sel = state.keySel
+  if not (sel and RG.Key(sel)) then sel = todo[1] or have[1]; state.keySel = sel end
+  local key = sel and RG.Key(sel)
   local ks = key and RG.KeyState(sel)
-  local pl = onyxia
-  if key then pl = RG.KeyPlan(sel) end
+  local pl = key and RG.KeyPlan(sel) or nil
   state.attPlan = pl
-  n = n + 1; setHeader(getRow(n), "Your keys")
-  local attuned = onyxia.complete or (RG.AttunementItemInBags and RG.AttunementItemInBags()) or false
-  local detail = function(m)
-    if key and (not pl or (ks.have and not pl.complete)) then
+  -- what a key takes, under its line: its quests in order, or who drops it
+  local function detail(m)
+    if not pl or (ks.have and not pl.complete) then
       -- (a key that drops: who has it. One with quests that you already carry: they're behind you)
       m = m + 1
       local r = getRow(m)
@@ -2539,26 +2588,73 @@ local function renderAttune()
       r.tip = open and (GOLD .. "Click:|r open " .. key.drop.dungeon) or nil
       return m
     end
-    return chainRows(m, pl, sel, key, attuned)
+    return chainRows(m, pl)
   end
-  for _, id in ipairs(keyOrder()) do
-    if id == "onyxia" then
-      n = keyRow(n, sel, id, 16309, "Drakefire Amulet", "Raid: Onyxia's Lair", attuned and "Have it" or (onyxia.doneN .. " of " .. onyxia.total .. " quests"), attuned)
-    else
+  local function keyRows(list)
+    for _, id in ipairs(list) do
       local k, st = RG.Key(id), RG.KeyState(id)
       n = keyRow(n, sel, id, k.item, k.name, (k.need == "enter" and "Opens " or "Shortcut: ") .. k.short,
         st.have and "Have it" or (st.total and (st.doneN .. " of " .. st.total .. " quests") or "Drops"), st.have)
-    end
-    if id == sel then
-      -- (just picked: its line is brought into view, so what it opens isn't left below the fold)
-      if state.keyReveal then state.reveal, state.keyReveal = n, nil end
-      n = detail(n)
+      if id == sel then
+        -- (just picked: its line is brought into view, so what it opens isn't left below the fold)
+        if state.keyReveal then state.reveal, state.keyReveal = n, nil end
+        n = detail(n)
+      end
     end
   end
-  n = n + 1
-  local r = getRow(n)
-  setStep(r, "", GREY .. "Sources: " .. (pl and pl.sources or RG.KEY_SOURCES) .. ".|r", false, nil)
-  r.iconBorder:Hide(); r.icon:Hide(); r.tip = nil
+  -- two groups that fold: the keys you still need, open, and the ones you have, folded away until you ask for them
+  local open
+  if #todo > 0 then
+    n, open = RG.UIKit.fold(n, "keyFold", "todo", "Unobtained keys  \194\183  " .. #todo, false)
+    if open then keyRows(todo) end
+  else
+    n = plainNote(n, GREY .. "You have every key the dungeons ask for.|r")
+  end
+  if #have > 0 then
+    n, open = RG.UIKit.fold(n, "keyFold", "have", "Obtained keys  \194\183  " .. #have, true)
+    if open then keyRows(have) end
+  end
+  return n
+end
+
+-- Journey > Raid Prep: what a raid asks of you before you can enter it, quest by quest. The raids still to do stand
+-- over the ones you've finished, and both groups fold (as the keys do). One raid so far: Onyxia's Lair and its
+-- Drakefire Amulet (Attunement.lua). With one there is nothing to pick: its quests are always open under its line.
+function RENDER.raidprep()
+  local n = 0
+  if not RG.AttunementPlan then return n end
+  local pl = RG.AttunementPlan()
+  -- (coming to the page opens on your next quest: a click or the panel's arrows move from there)
+  if not state.raidShown then state.raidShown = true; state.attSel = nil end
+  state.attPlan = pl
+  local attuned = pl.complete or (RG.AttunementItemInBags and RG.AttunementItemInBags()) or false
+  local raids = { { name = "Onyxia's Lair", item = 16309, what = "Drakefire Amulet", done = attuned, plan = pl } }
+  local todo, done = {}, {}
+  for _, r in ipairs(raids) do
+    local list = r.done and done or todo
+    list[#list + 1] = r
+  end
+  local function raidRows(list)
+    for _, r in ipairs(list) do
+      n = n + 1
+      local row = getRow(n)
+      if RG.RequestItem then RG.RequestItem(r.item) end
+      setItem(row, r.item, nil, r.name, r.what, "",
+        (r.done and GREEN or GREY) .. (r.done and "Attuned" or (r.plan.doneN .. " of " .. r.plan.total .. " quests")) .. "|r", r.done and "green" or nil, nil, true)
+      n = chainRows(n, r.plan)
+    end
+  end
+  local open
+  if #todo > 0 then
+    n, open = RG.UIKit.fold(n, "raidFold", "todo", "Incomplete  \194\183  " .. #todo, false)
+    if open then raidRows(todo) end
+  else
+    n = plainNote(n, GREY .. "You are attuned for every raid that asks for it.|r")
+  end
+  if #done > 0 then
+    n, open = RG.UIKit.fold(n, "raidFold", "done", "Complete  \194\183  " .. #done, true)
+    if open then raidRows(done) end
+  end
   return n
 end
 
@@ -2576,7 +2672,6 @@ local function renderPlan()
   local plan = RG.GuidePlan and RG.GuidePlan() or { stops = {}, elsewhere = 0 }
   local stops = plan.stops or {}
   if #stops > 0 then
-    if RG.Pages then n = RG.Pages.planMap(n) end
     local mins = plan.eta and math.max(1, math.floor(plan.eta / 60 + 0.5))
     n = n + 1; setHeader(getRow(n), "Your trip  ·  " .. #stops .. " stop" .. (#stops > 1 and "s" or "") .. (mins and ("  ·  about " .. mins .. " min on foot") or ""))
     for i, st in ipairs(stops) do
@@ -2659,21 +2754,20 @@ local function renderPlan()
       r.tip = "Click to be guided to the quest giver."
     end
   end
-  -- your own goals
+  -- your own goals (/wp goto): listed while you have any
   local goals = RG.db.goals or {}
-  n = n + 1; setHeader(getRow(n), "Your own goals" .. (#goals > 0 and ("  ·  " .. #goals) or ""))
-  for i, g in ipairs(goals) do
-    n = n + 1
-    local r = getRow(n)
-    setItem(r, nil, nil, "|cffffffff" .. i .. ".  " .. tostring(g[4]) .. "|r", string.format("%.1f, %.1f", g[2], g[3]), i == 1 and (GOLD .. "Heading here|r") or "", "", i == 1 and "gold" or nil)
-    r.icon:SetTexture(ACT_ICON.goal)
-    r.onClick = function() RG.Follow(g) end
-    r.onRightClick = function() RG.RemoveGoal(i) end
-    r.tip = "Click for the arrow. Right-click removes this goal."
+  if #goals > 0 then
+    n = n + 1; setHeader(getRow(n), "Your own goals  \194\183  " .. #goals)
+    for i, g in ipairs(goals) do
+      n = n + 1
+      local r = getRow(n)
+      setItem(r, nil, nil, "|cffffffff" .. i .. ".  " .. tostring(g[4]) .. "|r", string.format("%.1f, %.1f", g[2], g[3]), i == 1 and (GOLD .. "Heading here|r") or "", "", i == 1 and "gold" or nil)
+      r.icon:SetTexture(ACT_ICON.goal)
+      r.onClick = function() RG.Follow(g) end
+      r.onRightClick = function() RG.RemoveGoal(i) end
+      r.tip = "Click for the arrow. Right-click removes this goal."
+    end
   end
-  n = n + 1
-  setItem(getRow(n), nil, nil, "|cffffffffAdd a goal|r", "/wp goto 45.2 60.8 Camp  ·  /wp goto pin turns your map pin into one  ·  works in zones with no quest data", "", "")
-  getRow(n).icon:SetTexture("Interface\\Icons\\INV_Misc_Map02")
   return n
 end
 
@@ -3311,11 +3405,11 @@ local SPECIAL = {
     opts = { { "stay", "Stay" }, { "fade", "Fade" }, { "fold", "Fold up" } },
     get = function() return RG.Opt("trackerCombatFold") and "fold" or (RG.Opt("trackerFade") and "fade" or "stay") end,
     set = function(v) RG.db.trackerCombatFold = v == "fold"; RG.db.trackerFade = v == "fade"; refreshAll() end },
-  routeStyle = { kind = "cards", name = "What to follow", desc = "Ordered guide Zone quests My quest log. Also: the menu at the top of the tracker.",
+  routeStyle = { kind = "cards", name = "What to follow", desc = "Ordered Guide Zone Quests My Quest Log. Also: the menu at the top of the tracker.",
     opts = {
-      { "guide", "Ordered guide", "The full route, zone by zone, with every step. The tracker shows the route." },
-      { "zone", "Zone quests", "One zone's route: the zone you're in, or one you pick at the top of the tracker. The tracker shows the route." },
-      { "log", "My quest log", "Only the quests you have; new ones join as you pick them up. The tracker shows your quests." } },
+      { "guide", "Ordered Guide", "The full route, zone by zone, with every step. The tracker shows the route." },
+      { "zone", "Zone Quests", "One zone's route: the zone you're in, or one you pick at the top of the tracker. The tracker shows the route." },
+      { "log", "My Quest Log", "Only the quests you have; new ones join as you pick them up. The tracker shows your quests." } },
     get = function() return RG.RouteMode and RG.RouteMode() or "log" end,
     set = function(v) if RG.SetRouteMode then RG.SetRouteMode(v, true) end; refreshAll() end },
   -- one control for what used to be two or three switches (the options underneath are the same ones)
@@ -3897,52 +3991,35 @@ function RENDER.raid()
 end
 
 local TITLES = {
-  route = { "Leveling route", "Your path from your starting zone to 60" },
-  guide = { "Gear guide", "Upgrades for your spec by level, and where they come from" },
-  gear  = { "My gear", "What you're wearing and what to chase next" },
+  route = { "Leveling Route", "Your path from your starting zone to 60" },
+  guide = { "Gear Guide", "Upgrades for your spec by level, and where they come from" },
+  gear  = { "My Gear", "What you're wearing and what to chase next" },
   prof  = { "Professions", "Where you are in each profession, what you still need, and where to go for it" },
   settings = { "Settings", "How Waypath+ looks and what it does for you, by category" },
   gold  = { "Gold", "What to sell, what things cost, and up-to-date ways to make money" },
   camp  = { "Camping", "Campfire buffs, what to place, and the camp steps along your route" },
-  dungeons = { "Dungeon quests", "Collect a dungeon's quests, and the quests that lead to them, before you run it" },
-  flights = { "Flight paths", "Every flight master for your faction: click one and Waypath+ guides you there" },
-  fish  = { "Fishing & cooking", "Where to fish for your skill, ranks, gear, and fish that level your Cooking" },
-  mail  = { "Bank alt", "Quest items to buy and mail instead of farming" },
+  dungeons = { "Dungeon Quests", "Collect a dungeon's quests, and the quests that lead to them, before you run it" },
+  keys = { "Dungeon Keys", "The keys dungeons need, which you have, and the way to each" },
+  flights = { "Flight Paths", "Every flight master for your faction: click one and Waypath+ guides you there" },
+  raidprep = { "Raid Prep", "What a raid asks of you before you can enter it, quest by quest" },
+  fish  = { "Fishing & Cooking", "Where to fish for your skill, ranks, gear, and fish that level your Cooking" },
+  mail  = { "Bank Alt", "Quest items to buy and mail instead of farming" },
   cards = { "Cards", "Collect cards from the world and duel with them in Waypath Arena" },
-  group = { "Group play", "How grouping is going, your class duties, shared quests and finding a group" },
-  spec  = { "2nd spec", "Pick any spec of your class: how to play it and the gear to collect for it" },
-  raid  = { "Raid & tier", "Your best raid upgrades, every tier set and the way to each piece" },
+  group = { "Group Play", "How grouping is going, your class duties, shared quests and finding a group" },
+  spec  = { "2nd Spec", "Pick any spec of your class: how to play it and the gear to collect for it" },
+  raid  = { "Raid & Tier", "Your best raid upgrades, every tier set and the way to each piece" },
 }
 -- a sub-tab's name on its button (the Route tab is the level 60 page at 60)
 local function subName(sub)
   if sub == "route" and (UnitLevel("player") or 1) >= 60 then return "Level 60" end
   return SUBLABEL[sub] or sub
 end
-local FOOTERS = {
-  route = "Click a zone to open its tasks  ·  steps tick themselves  ·  Shift-click to skip one  ·  finished steps are hidden",
-  guide = "Click an item to see where it drops or which quest gives it  ·  Shift-click to link  ·  Ctrl-click to preview",
-  gear  = "Click an item to see where it drops or which quest gives it  ·  /wp weight tunes the score",
-  prof  = "Double-click a place for the arrow  ·  counts include your bank (open it once)",
-  settings = "Settings are saved per character (prices and window positions are shared)",
-  gold  = "Opening the AH refreshes old prices  ·  your own searches pause the scan  ·  /wp alert [item] 25  ·  tips are updated weekly",
-  plan = "Click a stop for the arrow  ·  right-click skips it for 10 minutes  ·  /wp next  ·  /wp goto adds a goal",
-  dungeons = "Click a dungeon to open its page  ·  Edit cards hides dungeons or puts them in your order  ·  Keys lists the keys dungeons need",
-  attune = "Click a key for how to get it  ·  click a quest to read it  ·  right-click for the arrow",
-  flights = "Click a flight path for the arrow  ·  fly there once to learn it  ·  /wp fp points at the nearest one you haven't learned",
-  fish  = "Open your Cooking window once so Waypath+ knows your recipes  ·  /wp fishmode: immersive fishing on/off  ·  /wp fishkeep: keep another add-on's meter visible",
-  camp  = "One camp object per hour  ·  camp buffs don't stack with the matching class buff  ·  /wp camp",
-  mail  = "Click an item to search the AH for it  ·  /wp main makes the current character your main",
-  cards = "Click a card to play, open a pack or browse your collection  ·  /wp arena  ·  /wp cards",
-  group = "Click a quest to share it  ·  click a suggestion to post LFG  ·  /wp lfg Scarlet Monastery posts your own",
-  spec  = "Dual spec unlocks at level 40 at your class trainer  ·  pieces in your 2nd set are never sold  ·  /wp spec",
-  raid  = "Click a piece for how to get it  ·  Shift-click to link  ·  Ctrl-click to preview  ·  tokens are read from your bags",
-}
-
 -- ---------------------------------------------------------------------------
 -- The window: one dark sheet. A rail at the left (you, the four sections, your satchel, Settings); a top bar with the
 -- section's name and the search for everything; the section's pages as underlined tabs with the page's tools beside
--- them; the list; a panel at the right for the thing picked on that page, with its buttons; a hint and the quick
--- switches at the foot. Hairlines part the regions: nothing is boxed.
+-- them; the list; a panel at the right for the thing picked on that page, with its buttons; the quick switches at the
+-- foot (no line of hints there: it was a lot of small print that nobody needed). Hairlines part the regions: nothing
+-- is boxed.
 -- ---------------------------------------------------------------------------
 -- TOP_H: the top bar. TAB_H: the tabs and tools under it. HERO_H: the strip over a page that has one (where you're
 -- heading, with the page's buttons). ACT_H: the row of buttons at the foot of a page with no panel or strip.
@@ -3960,28 +4037,22 @@ for _, sec in ipairs(SECTIONS) do SECLABEL[sec.key] = sec.label end
 local SHOWCASE, ACTIONS, HERO = {}, {}, {}
 -- the ones for the view the page is on
 local function panelFn()
-  if state.tab == "dungeons" then return keysView() and SHOWCASE.attune or nil end
+  if state.tab == "dungeons" then return nil end
   if state.tab == "route" then return planView() and SHOWCASE.plan or SHOWCASE.route end
   return SHOWCASE[state.tab]
 end
 local function actsFn()
-  if state.tab == "dungeons" then return keysView() and ACTIONS.attune or ACTIONS.dungeons end
+  if state.tab == "dungeons" then return ACTIONS.dungeons end
   if state.tab == "route" then return planView() and ACTIONS.plan or ACTIONS.route end
   return ACTIONS[state.tab]
 end
 
 local function sideWidth()
   if not frame then return SIDE_W end
-  if (RG.db and RG.db.sideCollapsed) or (frame:GetWidth() or W) < 820 then return SIDE_MIN end
+  if (RG.db and RG.db.sideCollapsed) or (frame:GetWidth() or W) < 860 then return SIDE_MIN end
   return SIDE_W
 end
 local function contentLeft() return (frame and frame.contentLeft) or (SIDE_W + LGAP) end
-local function showcaseFits()
-  if not frame then return false end
-  local fw = frame:GetWidth() or W
-  return fw - contentLeft() - PAD - SHOW_W - 10 >= 400
-end
-
 -- the tabs' strip, the strip over the page, the list, the settings' categories, the panel and the buttons, for this
 -- page and window size
 local function placeNav()
@@ -4004,12 +4075,16 @@ local function placeNav()
   bn:SetHeight(math.max(1, bh)); bn:SetShown(bh > 0)
   bn.rule:SetShown(not dp); bn.bg:SetShown(not dp)
   local top = HEAD_TOP + bh + (dp and 20 or 0)
-  local showOn = (panelFn() and showcaseFits()) and true or false
+  -- A page that has a panel keeps it at every window size, 300 wide, so what is in it never moves about (or comes and
+  -- goes) as the window is resized: the list gives up the room. The same goes for the strip over a page and the
+  -- settings' list of categories. They always fit: the window can't be made narrower than leaves the list 300 beside
+  -- the panel (700 wide, with the rail folded), and the rail folds below 860, where list, panel and rail fit.
+  local showOn = panelFn() and true or false
   local acts = actsFn()
   -- (the dungeon cards have no buttons; a dungeon's page has them on its Overview and Quests tabs)
-  if state.tab == "dungeons" and not keysView() then acts = (dp and (state.dp.tab == "over" or state.dp.tab == "quests")) and acts or nil end
+  if state.tab == "dungeons" then acts = (dp and (state.dp.tab == "over" or state.dp.tab == "quests")) and acts or nil end
   local right = PAD + (showOn and (SHOW_W + 8) or 0)
-  local heroOn = (HERO[state.tab] and not dp and (fw - L) >= 520) and true or false
+  local heroOn = (HERO[state.tab] and not dp) and true or false
   state.showOn, state.heroOn = showOn, heroOn
   state.actMode = acts and ((heroOn and "hero") or (showOn and "panel") or "foot") or nil
   local footActs = state.actMode == "foot"
@@ -4022,7 +4097,7 @@ local function placeNav()
   top = top + heroH
   local listTop = top
   -- the settings' categories, down the left of the page
-  local catsOn = state.tab == "settings" and (fw - L) >= 600
+  local catsOn = state.tab == "settings"
   state.catsOn = catsOn
   local cats = frame.cats
   cats:ClearAllPoints(); cats:SetPoint("TOPLEFT", frame, "TOPLEFT", L - LGAP, -top); cats:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", L - LGAP, FOOT_H)
@@ -4114,6 +4189,20 @@ local function updateHeader()
   local ok, _, _, total = false
   if RG.ProfitList then ok, _, _, total = pcall(RG.ProfitList) end
   sd.sell:SetText((ok and type(total) == "number" and total > 0 and RG.Money) and RG.Money(total) or GREY .. "nothing yet|r")
+  -- ...and the other currencies you hold, a line each: as many as there is room for between the sections and the
+  -- satchel's three lines (relayout hides the whole satchel when even those don't fit)
+  local cur = RG.Currencies and RG.Currencies() or {}
+  local room = (frame:GetHeight() or H) - (NAV_TOP + #sd.nav * NAV_H) - NAV_H - 34 - 92
+  local shown = math.max(0, math.min(#cur, math.floor(room / 18)))
+  for i = 1, math.max(shown, #sd.curRows) do
+    local v = sd.curRows[i]
+    if i <= shown then
+      if not v then v = sd.satRow(3 + i, "", true); sd.curRows[i] = v end
+      v:SetText(tostring(cur[i].quantity)); v:Show()
+      v.label:SetText(RG.CURRENCY_SHORT[cur[i].name] or cur[i].name); v.label:SetWidth(math.max(40, SIDE_W - 39 - 10 - (v:GetStringWidth() or 20))); v.label:Show()
+    elseif v then v:Hide(); v.label:Hide() end
+  end
+  sd.satchel:SetHeight(92 + shown * 18)
 end
 
 -- ---------------------------------------------------------------------------
@@ -4201,7 +4290,7 @@ local function fillActions(list, mode, width)
   for i, e in ipairs(list) do
     local b = actButton(i)
     local main = i == 1
-    font(b.t, FONT_DISP, sz(mode == "panel" and 12.5 or 13.5)); b.t:SetText(e[1] or "")
+    font(b.t, FONT_DISP, sz(mode == "panel" and 12.5 or 13.5)); b.t:SetText(RG.TitleCase(e[1] or ""))
     if main then tile(b, { T.gold[1], T.gold[2], T.gold[3], 1 }, { T.gold[1], T.gold[2], T.gold[3], 1 }); b.t:SetTextColor(0.102, 0.078, 0.031, 1)
     else tile(b, T.raised, T.edge); b.t:SetTextColor(T.subT[1], T.subT[2], T.subT[3], 1) end
     local bw = math.ceil(b.t:GetStringWidth() or 60) + sz(mode == "panel" and 20 or 28)
@@ -4484,6 +4573,9 @@ RENDER.guide, RENDER.route, RENDER.settings, RENDER.gold, RENDER.spec = renderGu
 RENDER.attune, RENDER.dungeons, RENDER.plan = renderAttune, renderDungeons, renderPlan
 function RG.RefreshUINow()
   if not frame or not frame:IsShown() then return end
+  -- (not while a card is held by the mouse: a redraw hides every row first, and that would drop it. UIParts.lua
+  -- redraws when the card is let go.)
+  if RG.UICardHeld and RG.UICardHeld() then return end
   for _, r in pairs(rows) do r:Hide() end
   -- (a page that is part of another now: a saved last page, or one set by name)
   if MOVED[state.tab] then state.tab = landOn(state.tab) end
@@ -4491,6 +4583,7 @@ function RG.RefreshUINow()
   if state.tab == "raid" and not (RG.RaidShown and RG.RaidShown()) then state.tab = "guide" end
   if state.tab ~= "dungeons" then state.dp = nil end
   if not keysView() then state.keysShown = nil end
+  if state.tab ~= "raidprep" then state.raidShown = nil end
   if state.tab ~= "route" then state.homeShown = nil end
   updateHeader()
   placeNav()
@@ -4523,9 +4616,6 @@ function RG.RefreshUINow()
     frame.gsearch:SetWidth(math.max(160, math.min(440, fw - x - 56)))
   end
   frame.topRule:ClearAllPoints(); frame.topRule:SetPoint("TOPLEFT", frame, "TOPLEFT", L - LGAP, -HEAD_TOP); frame.topRule:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -2, -HEAD_TOP)
-  footer:SetText((RG.DungeonPage and RG.DungeonPage.isOpen() and RG.DungeonPage.footer())
-    or (state.tab == "route" and state.homeShown and "Click a key for how to get it  \194\183  click a dungeon for its page")
-    or (keysView() and FOOTERS.attune) or (planView() and FOOTERS.plan) or FOOTERS[state.tab])
   frame.near:SetShown(state.tab == "guide" and not state.preRaid)
   if frame.onlyUp then frame.onlyUp:SetShown(state.tab == "guide" and not state.preRaid) end
   frame.near:SetChecked(state.near); frame.onlyUp:SetChecked(state.onlyUp)
@@ -4535,7 +4625,7 @@ function RG.RefreshUINow()
     if frame.search then frame.search:SetText("") end
   end
   if frame.search then
-    frame.search:SetShown(state.tab == "settings" or (state.tab == "route" and not state.homeShown and not planView()) or state.tab == "flights")
+    frame.search:SetShown(state.tab == "settings" or (state.tab == "route" and not state.homeShown and not state.routeView) or state.tab == "flights")
     frame.search.hint:SetText(state.tab == "route" and "Search the route" or (state.tab == "flights" and "Search flight paths" or "Search settings"))
   end
   for _, b in ipairs(frame.hdr or {}) do
@@ -4663,7 +4753,7 @@ local function panelButton(parent, text, w, h)
   b:SetSize(w, h or 22)
   tile(b, T.raised, T.edge)
   b.label = b:CreateFontString(nil, "OVERLAY"); font(b.label, FONT_DISP, 12.5); b.label:SetPoint("CENTER", 0, 0); b.label:SetTextColor(unpack(T.subT))
-  b.SetText = function(self, t) self.label:SetText(t) end
+  b.SetText = function(self, t) self.label:SetText(RG.TitleCase(t)) end
   b.GetText = function(self) return self.label:GetText() end
   b:SetScript("OnEnter", function(self) self:SetBackdropBorderColor(T.gold[1], T.gold[2], T.gold[3], 1); self.label:SetTextColor(unpack(T.title)) end)
   b:SetScript("OnLeave", function(self) self:SetBackdropBorderColor(T.edge[1], T.edge[2], T.edge[3], 1); self.label:SetTextColor(unpack(T.subT)) end)
@@ -4676,7 +4766,7 @@ local function chip(parent, text, onClick)
   b.box = CreateFrame("Frame", nil, b, "BackdropTemplate"); b.box:SetSize(13, 13); b.box:SetPoint("LEFT", 2, 0)
   tile(b.box, T.side, T.edge)
   b.tick = b.box:CreateTexture(nil, "OVERLAY"); b.tick:SetPoint("TOPLEFT", -1, 1); b.tick:SetPoint("BOTTOMRIGHT", 1, -1); b.tick:SetTexture(MEDIA .. "Check"); b.tick:SetVertexColor(T.title[1], T.title[2], T.title[3], 1)
-  b.label = b:CreateFontString(nil, "OVERLAY"); font(b.label, FONT_BODY, 12); b.label:SetPoint("LEFT", b.box, "RIGHT", 7, 0); b.label:SetTextColor(T.dim[1], T.dim[2], T.dim[3]); b.label:SetText(text)
+  b.label = b:CreateFontString(nil, "OVERLAY"); font(b.label, FONT_BODY, 12); b.label:SetPoint("LEFT", b.box, "RIGHT", 7, 0); b.label:SetTextColor(T.dim[1], T.dim[2], T.dim[3]); b.label:SetText(RG.TitleCase(text))
   b:SetSize(b.label:GetStringWidth() + 26, 24)
   b:SetScript("OnEnter", function(self) self.label:SetTextColor(T.ink[1], T.ink[2], T.ink[3]) end)
   b:SetScript("OnLeave", function(self) self.label:SetTextColor(T.dim[1], T.dim[2], T.dim[3]) end)
@@ -4695,7 +4785,9 @@ local function relayout()
   sd:SetWidth(sw)
   local fw, fh = frame:GetWidth() or W, frame:GetHeight() or H
   for _, f in ipairs({ sd.name, sd.cls, sd.xp, sd.sub, sd.collapse }) do f:SetShown(full) end
-  sd.expand:SetShown(not full)
+  -- "Open the rail" only where it can open: in a window under 860 wide the rail is folded for want of room
+  -- (sideWidth), not by your click, and the button would do nothing
+  sd.expand:SetShown(not full and fw >= 860)
   sd.portBox:ClearAllPoints()
   if full then sd.portBox:SetSize(40, 40); sd.portBox:SetPoint("TOPLEFT", sd, "TOPLEFT", 18, -18)
   else sd.portBox:SetSize(34, 34); sd.portBox:SetPoint("TOP", sd, "TOP", 0, -12) end
@@ -4711,14 +4803,12 @@ local function relayout()
   sd.settings:SetSize(sw, NAV_H); sd.settings.text:SetShown(full)
   sd.settings.icon:ClearAllPoints(); if full then sd.settings.icon:SetPoint("LEFT", 20, 0) else sd.settings.icon:SetPoint("CENTER") end
   frame.contentLeft = sw + 2 + LGAP
-  -- the foot: the page's hint, the quick switches on the right (their label only when there's room)
+  -- the foot: the quick switches on the right (their label only when there's room)
   frame.quickLabel:SetShown(fw >= 1240)
   local qw = frame.quickW + (frame.quickLabel:IsShown() and (frame.quickLabel:GetStringWidth() + 12) or 0)
   frame.quick:SetWidth(qw)
   frame.footRule:ClearAllPoints(); frame.footRule:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", sw + 2, FOOT_H); frame.footRule:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -2, FOOT_H)
   frame.footActsRule:ClearAllPoints(); frame.footActsRule:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", sw + 2, FOOT_H + sz(ACT_H) + 16); frame.footActsRule:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -2, FOOT_H + sz(ACT_H) + 16)
-  footer:ClearAllPoints(); footer:SetPoint("LEFT", frame, "BOTTOMLEFT", sw + 2 + LGAP + PADX, FOOT_H / 2 + 1)
-  footer:SetWidth(math.max(160, fw - sw - LGAP - PADX - PAD - qw - 30)); footer:SetHeight(FOOT_H - 8)
   placeNav()
 end
 RG.UIRelayout = function() relayout(); RG.RefreshUI() end
@@ -4798,24 +4888,43 @@ local function buildSidebar()
   st:SetPoint("BOTTOMLEFT", 0, 0)
   st:SetScript("OnClick", function() state.tab = "settings"; scroll:SetVerticalScroll(0); saveTab(); RG.RefreshUINow() end)
   st:SetScript("OnEnter", function(self) if sideWidth() ~= SIDE_W then GameTooltip:SetOwner(self, "ANCHOR_RIGHT"); GameTooltip:SetText("Settings"); GameTooltip:Show() end end)
-  -- the satchel: hearth, gold, what your bags would sell for
+  -- the satchel: hearth, gold, what your bags would sell for, then the other currencies you hold (updateHeader adds
+  -- a line for each, and the satchel grows upwards by as many)
   local sat = CreateFrame("Frame", nil, sd); sd.satchel = sat
   sat:SetPoint("BOTTOMLEFT", 0, NAV_H + 4); sat:SetPoint("BOTTOMRIGHT", -1, NAV_H + 4); sat:SetHeight(92)
   local rule = sat:CreateTexture(nil, "ARTWORK"); rule:SetHeight(1); rule:SetPoint("TOPLEFT"); rule:SetPoint("TOPRIGHT"); rule:SetColorTexture(T.line[1], T.line[2], T.line[3], 1)
   local head = newFS(sat, FONT_HEAD, 10.5, T.gold); head:SetPoint("TOPLEFT", 20, -14); head:SetText("SATCHEL")
-  local function satRow(i, label)
-    local l = newFS(sat, FONT_BODY, 11.5, T.mute); l:SetPoint("TOPLEFT", 20, -16 - i * 18); l:SetText(label)
+  -- a line: what it is on the left, how much on the right. The amount gives way to a long label, except on a
+  -- currency's line (nameLed), where the name is cut short to leave the amount whole.
+  local function satRow(i, label, nameLed)
+    local l = newFS(sat, FONT_BODY, 11.5, T.mute); l:SetPoint("TOPLEFT", 20, -16 - i * 18); l:SetText(label); l:SetWordWrap(false)
     local v = newFS(sat, FONT_BODY, 11.5, T.text, "RIGHT"); v:SetPoint("TOPRIGHT", -18, -16 - i * 18)
-    v:SetPoint("LEFT", l, "RIGHT", 8, 0); v:SetWordWrap(false)
+    if not nameLed then v:SetPoint("LEFT", l, "RIGHT", 8, 0) end
+    v:SetWordWrap(false)
+    v.label = l
     return v
   end
   sd.hearth = satRow(1, "Hearth"); sd.gold = satRow(2, "Gold"); sd.sell = satRow(3, "Sellable")
+  sd.satRow, sd.curRows = satRow, {}
+  -- under the mouse: every currency with its picture and whole name (a long name is cut short on its line, and a short
+  -- window leaves some out)
+  sat:EnableMouse(true)
+  sat:SetScript("OnEnter", function(self)
+    local cur = RG.Currencies and RG.Currencies() or {}
+    if #cur == 0 then return end
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT"); GameTooltip:SetText("Currencies", T.gold[1], T.gold[2], T.gold[3])
+    for _, c in ipairs(cur) do
+      GameTooltip:AddDoubleLine((c.icon and ("|T" .. c.icon .. ":14:14:0:0|t ") or "") .. c.name, tostring(c.quantity), 1, 1, 1, 1, 1, 1)
+    end
+    GameTooltip:Show()
+  end)
+  sat:SetScript("OnLeave", function() GameTooltip:Hide() end)
 end
 
 local function build()
   frame = CreateFrame("Frame", "WaypathFrame", UIParent, "BackdropTemplate")
   local size = RG.db and RG.db.windowSize
-  frame:SetSize(size and size[1] or W, size and size[2] or H)
+  frame:SetSize(math.max(700, size and size[1] or W), size and size[2] or H)   -- (a size saved when it could be narrower)
   local pos = RG.db and RG.db.windowPos
   if pos then frame:SetPoint(pos[1], UIParent, pos[2], pos[3], pos[4]) else frame:SetPoint("CENTER") end
   local last = RG.db and RG.db.lastTab
@@ -4850,16 +4959,50 @@ local function build()
   end
   -- drag the bottom-right corner to resize the window (it remembers its size)
   frame:SetResizable(true)
-  if frame.SetResizeBounds then frame:SetResizeBounds(640, 480, 1600, 1200) elseif frame.SetMinResize then frame:SetMinResize(640, 480); if frame.SetMaxResize then frame:SetMaxResize(1600, 1200) end end
+  if frame.SetResizeBounds then frame:SetResizeBounds(700, 480, 1600, 1200) elseif frame.SetMinResize then frame:SetMinResize(700, 480); if frame.SetMaxResize then frame:SetMaxResize(1600, 1200) end end
   local grip = CreateFrame("Button", nil, frame)
   grip:SetSize(16, 16); grip:SetPoint("BOTTOMRIGHT", -2, 2); grip:SetFrameLevel((frame:GetFrameLevel() or 1) + 20)
   grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up"); grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
-  grip:SetScript("OnMouseDown", function() frame:StartSizing("BOTTOMRIGHT") end)
-  grip:SetScript("OnMouseUp", function()
-    frame:StopMovingOrSizing()
+  -- The window follows the mouse by our own hand, not the game's StartSizing: that sizes from where the window's anchor
+  -- says it is, which isn't where it stands once the screen's edge has pushed it back in, and the window jumped to a
+  -- bigger size the moment the corner was pressed. Here the window is first pinned where it stands, and its size is
+  -- what it was plus how far the mouse has moved, kept inside the smallest and largest sizes and the screen.
+  -- The page is redrawn as it goes (about 20 times a second), so what's in the window follows its edge.
+  local sizing
+  local function sizeEnd()
+    if not sizing then return end
+    sizing = nil
+    grip:SetScript("OnUpdate", nil)
     if RG.db then RG.db.windowSize = { math.floor(frame:GetWidth() + 0.5), math.floor(frame:GetHeight() + 0.5) }; local p, _, rp, x, y = frame:GetPoint(); RG.db.windowPos = { p, rp, x, y } end
     fitScreen(); relayout(); RG.RefreshUINow()
+  end
+  grip:SetScript("OnMouseDown", function(_, button)
+    if button and button ~= "LeftButton" then return end
+    local sc = frame:GetEffectiveScale() or 1
+    if sc <= 0 then sc = 1 end
+    local cx, cy = GetCursorPosition()
+    local left, top = frame:GetLeft(), frame:GetTop()
+    if not (left and top) then return end
+    frame:ClearAllPoints(); frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
+    sizing = { x = (cx or 0) / sc, y = (cy or 0) / sc, w = frame:GetWidth(), h = frame:GetHeight(), sc = sc, left = left, top = top, drawn = 0 }
+    grip:SetScript("OnUpdate", RG.PerfWrap("window resize", function()
+      local s = sizing
+      if not s then return end
+      if IsMouseButtonDown and not IsMouseButtonDown("LeftButton") then sizeEnd() return end
+      local mx, my = GetCursorPosition()
+      mx, my = (mx or 0) / s.sc, (my or 0) / s.sc
+      -- (no wider or taller than the screen has room for, from where the window's corner is)
+      local roomW = (UIParent:GetRight() or 4000) * (UIParent:GetEffectiveScale() or 1) / s.sc - s.left
+      local roomH = s.top - (UIParent:GetBottom() or 0) * (UIParent:GetEffectiveScale() or 1) / s.sc
+      local w = math.max(700, math.min(1600, roomW, s.w + (mx - s.x)))
+      local h = math.max(480, math.min(1200, roomH, s.h - (my - s.y)))
+      if math.abs(w - frame:GetWidth()) < 0.5 and math.abs(h - frame:GetHeight()) < 0.5 then return end
+      frame:SetSize(w, h)   -- (OnSizeChanged lays the window out again)
+      local now = GetTime and GetTime() or 0
+      if now - s.drawn >= 0.05 then s.drawn = now; RG.RefreshUINow() end
+    end))
   end)
+  grip:SetScript("OnMouseUp", sizeEnd)
   grip:SetScript("OnEnter", function(self) GameTooltip:SetOwner(self, "ANCHOR_TOPLEFT"); GameTooltip:SetText("Drag to resize"); GameTooltip:AddLine("Double-click for the standard size", 1, 1, 1); GameTooltip:Show() end)
   grip:SetScript("OnLeave", function() GameTooltip:Hide() end)
   grip:SetScript("OnDoubleClick", function() frame:SetSize(W, H); if RG.db then RG.db.windowSize = nil; RG.db.windowScale = nil end; fitScreen(); relayout(); RG.RefreshUINow() end)
@@ -4958,7 +5101,7 @@ local function build()
       b.line = b:CreateTexture(nil, "OVERLAY"); b.line:SetHeight(2); b.line:SetPoint("BOTTOMLEFT", 0, 0); b.line:SetPoint("BOTTOMRIGHT", 0, 0)
       b:SetScript("OnEnter", function(self) if not self.on then self.text:SetTextColor(unpack(T.ink)) end end)
       b:SetScript("OnLeave", function(self) if not self.on then self.text:SetTextColor(unpack(T.dim)) end end)
-      b:SetScript("OnClick", function() state.tab, state.dp = sub, nil; if sub == "dungeons" then state.dqKeys = nil end; scroll:SetVerticalScroll(0); saveTab(); RG.RefreshUINow() end)
+      b:SetScript("OnClick", function() state.tab, state.dp = sub, nil; scroll:SetVerticalScroll(0); saveTab(); RG.RefreshUINow() end)
       b:SetFrameLevel((frame:GetFrameLevel() or 1) + 3)
       frame.subBtns[sub] = b
     end
@@ -5027,11 +5170,6 @@ local function build()
   content = CreateFrame("Frame", nil, scroll); content:SetSize(CW, 10)
   scroll:SetScrollChild(content)
 
-  footer = frame:CreateFontString(nil, "OVERLAY"); font(footer, FONT_BODY, 11.5); footer:SetTextColor(unpack(T.mute))
-  -- long footers wrap onto a second line instead of running off the window
-  footer:SetWidth(CW); footer:SetHeight(FOOT_H - 8); footer:SetJustifyH("LEFT"); footer:SetJustifyV("MIDDLE"); footer:SetWordWrap(true)
-  if footer.SetMaxLines then footer:SetMaxLines(2) end
-
   relayout()
   frame:SetScript("OnShow", function() if PlaySound and SOUNDKIT then pcall(PlaySound, SOUNDKIT.IG_CHARACTER_INFO_OPEN or 839) end; relayout(); RG.RefreshUI() end)
   frame:SetScript("OnHide", function() saveTab(); if PlaySound and SOUNDKIT then pcall(PlaySound, SOUNDKIT.IG_CHARACTER_INFO_CLOSE or 840) end end)
@@ -5053,8 +5191,7 @@ function RG.UIPages()
   end
   out.settings = { label = "Settings", section = "Waypath+", title = "Settings" }
   -- (views of another page: their old names still open them)
-  out.plan = { label = "Quest plan", section = "Journey", title = "My quest log" }
-  out.attune = { label = "Keys", section = "Journey", title = "Keys and attunements" }
+  out.plan = { label = "Quest plan", section = "Journey", title = "My Quest Log" }
   out.ah = { label = "Sell & prices", section = "Professions", title = "Auction House" }
   return out
 end
@@ -5156,7 +5293,6 @@ SHOWCASE.route = function()
     end
     if #lines > 0 then spec.label, spec.lines = "Next steps", lines end
   end
-  if not spec.lines and r.notes and r.notes ~= "" then spec.label, spec.lines = "About", { { text = r.notes } } end
   return spec
 end
 HERO.route = function()
@@ -5184,7 +5320,7 @@ ACTIONS.route = function()
   if state.homeShown then
     return {
       { "Follow the arrow", function() if obj and obj.wp and RG.Follow then RG.Follow(obj.wp) end end, "Put the current step on your map and point the arrow at it.", off = not (obj and obj.wp) },
-      { "Keys", function() RG.ShowTab("attune") end, "The keys dungeons need, and the Onyxia attunement." },
+      { "Keys", function() RG.ShowTab("keys") end, "The keys dungeons need, and the way to each." },
       { "Pre-raid gear", function() RG.ShowPreRaid() end, "The best piece each slot can get from dungeons and quests." },
       { "Report step", function() if RG.ReportStep then RG.ReportStep() end end, "Copy what you are on (step, quests, position) to paste into a bug report." },
     }
@@ -5247,8 +5383,8 @@ local function dqPlace(p)
   return (p[4] or "?") .. (zone and (GREY .. ", " .. zone .. "|r") or "")
 end
 
--- Journey > Onyxia: the quest picked in the chain (your next one when you arrive): what to do, where it starts and
--- ends, and what to do on the same visit
+-- Keys and Raid Prep: the quest picked in the chain (your next one when you arrive): what to do, where it starts
+-- and ends, and what to do on the same visit
 local function attAll()
   local all = {}
   for _, st in ipairs((state.attPlan and state.attPlan.stages) or {}) do
@@ -5264,6 +5400,7 @@ local function attPicked()
 end
 -- (a key that drops has no chain: the panel says who has it)
 local function dropKey()
+  if state.tab == "raidprep" then return nil end
   local k = state.keySel and RG.Key and RG.Key(state.keySel)
   return k and k.drop and k or nil
 end
@@ -5279,8 +5416,8 @@ SHOWCASE.attune = function()
   local e, at, all = attPicked()
   if not e then return nil end
   local q = e.s
-  local sel = state.keySel or "onyxia"
-  local function go(i) local o = all[i]; return o and function() state.attSel = o.s.id; state.attuneOpen[sel .. ":" .. o.stage.n] = true; RG.RefreshUI() end or nil end
+  local sel = state.tab ~= "raidprep" and state.keySel or "onyxia"
+  local function go(i) local o = all[i]; return o and function() state.attSel = o.s.id; RG.RefreshUINow() end or nil end
   local inDungeon = e.stage.where:find("Blackrock", 1, true) or e.stage.where:find("Spire", 1, true)
   local spec = { icon = q.state == "done" and "Interface\\Buttons\\UI-CheckBox-Check" or (q.state == "have" and "Interface\\GossipFrame\\ActiveQuestIcon" or "Interface\\GossipFrame\\AvailableQuestIcon"),
     flat = true, title = q.name, titleFont = "body",
@@ -5312,7 +5449,7 @@ ACTIONS.attune = function()
   local list = {
     { "Point the arrow", function() if wp then RG.PinWaypoint(wp) end end, wp and ("To " .. tostring(wp[4]) .. ".") or "No place known for this quest.", off = not wp },
   }
-  local key = state.keySel and RG.Key and RG.Key(state.keySel)
+  local key = state.tab ~= "raidprep" and state.keySel and RG.Key and RG.Key(state.keySel)
   if key then
     -- (the dungeon the key is for; the tracker's raid prep view is the Onyxia chain only)
     list[#list + 1] = { "Open " .. key.dungeons[1], function() RG.ShowDungeon(key.dungeons[1]) end, "The dungeon this key is for." }
@@ -5324,6 +5461,10 @@ ACTIONS.attune = function()
   end
   return list
 end
+
+-- (the Dungeon Keys tab; Journey > Raid Prep reads the Onyxia chain the same way)
+SHOWCASE.keys, ACTIONS.keys = SHOWCASE.attune, ACTIONS.attune
+SHOWCASE.raidprep, ACTIONS.raidprep = SHOWCASE.attune, ACTIONS.attune
 
 -- Journey > Quest plan: the stop picked on the map or in the list
 SHOWCASE.plan = function()

@@ -224,7 +224,7 @@ function RG.TrackerView()
   if v == "prof" or v == "dungeon" or v == "raid" then return v end
   return RG.RouteMode()
 end
-local MODE_NAME = { guide = "Ordered guide", zone = "Zone quests", log = "My quest log", prof = "Professions", dungeon = "Dungeon Quest Prep", raid = "Raid prep" }
+local MODE_NAME = { guide = "Ordered Guide", zone = "Zone Quests", log = "My Quest Log", prof = "Professions", dungeon = "Dungeon Quest Prep", raid = "Raid Prep" }
 function RG.ModeName(m) return MODE_NAME[m or RG.TrackerView()] or "Waypath+" end
 
 local function changed()
@@ -243,9 +243,9 @@ function RG.SetRouteMode(mode, quiet)
   -- the guide and zone quests need the leveling route: picking one turns it on
   if mode ~= "log" and not RG.Opt("routeGuide") then RG.db.routeGuide = true end
   if not quiet then
-    RG.Print(({ guide = "Ordered guide: the tracker follows the route, zone by zone" .. (RG.db.smart == false and ", in its order." or " (the smart zone order picks the zone that suits you best)."),
-      zone = "Zone quests: the tracker follows one zone's route (" .. (RG.FollowZone() or "the zone you're in") .. "). Pick another zone at the top of the tracker.",
-      log = "My quest log: the tracker follows only the quests you have." })[mode])
+    RG.Print(({ guide = "Ordered Guide: the tracker follows the route, zone by zone" .. (RG.db.smart == false and ", in its order." or " (the smart zone order picks the zone that suits you best)."),
+      zone = "Zone Quests: the tracker follows one zone's route (" .. (RG.FollowZone() or "the zone you're in") .. "). Pick another zone at the top of the tracker.",
+      log = "My Quest Log: the tracker follows only the quests you have." })[mode])
   end
   changed()
 end
@@ -272,7 +272,7 @@ function RG.SmartToggle(on, quiet)
   changed()
 end
 
--- Zone quests: the zone it follows. The one you picked (until you log out), else the one you're in. Second value:
+-- Zone Quests: the zone it follows. The one you picked (until you log out), else the one you're in. Second value:
 -- true when you picked it.
 -- Route entries that take in more than one of the game's zones (the Horde route's Western & Eastern Plaguelands)
 RG.ZONE_PARTS = { ["Western & Eastern Plaguelands"] = { "Western Plaguelands", "Eastern Plaguelands" } }
@@ -313,7 +313,7 @@ end
 -- Dungeon quests: ones you can only finish inside a dungeon (the quests of each dungeon's list, picked up outside or
 -- inside, and any your quest log files under a dungeon). The ordered guide and zone quests never show them: the guide
 -- only quests, and recommends the dungeons for your level in a section of their own; a click there opens Preobtain
--- Dungeon Quests for that dungeon (DungeonPrep.lua), which does show them. My quest log shows the ones you've taken.
+-- Dungeon Quests for that dungeon (DungeonPrep.lua), which does show them. My Quest Log shows the ones you've taken.
 local dqIds, dqZones
 function RG.IsDungeonQuest(id, zone)
   if not dqIds then

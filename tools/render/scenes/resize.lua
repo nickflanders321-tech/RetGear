@@ -25,7 +25,7 @@ return function(T)
   T.slash("/wp"); T.step(1)
   if G.WaypathSetup then G.WaypathSetup:Hide() end
   local ui = RG.UIState
-  for _, tab in ipairs({ "route", "dungeons", "plan", "flights", "attune", "guide", "gear", "raid", "spec", "heal", "prof", "fish", "ah", "gold", "mail", "cards", "settings" }) do
+  for _, tab in ipairs({ "route", "dungeons", "plan", "flights", "attune", "raidprep", "guide", "gear", "raid", "spec", "heal", "prof", "fish", "ah", "gold", "mail", "cards", "settings" }) do
     ui.tab = tab
     pcall(RG.RefreshUI); T.step(0.4)
     over("tab-" .. tab)

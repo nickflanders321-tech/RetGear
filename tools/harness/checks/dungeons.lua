@@ -308,7 +308,7 @@ return {
   },
   {
     name = "raid-prep-onyxia",
-    about = "Raid prep has its own raid menu (Onyxia's Lair), not in the dungeon menu; it shows the attunement in the tracker, and the arrow follows its next quest",
+    about = "Raid Prep has its own raid menu (Onyxia's Lair), not in the dungeon menu; it shows the attunement in the tracker, and the arrow follows its next quest",
     race = "Orc", class = "WARRIOR", level = 58,
     run = function(T)
       local RG = T.RG

@@ -97,7 +97,7 @@ function P.home(n)
   if #keys == 0 then
     local r; r, n = row(n)
     K().setStep(r, "", GREEN .. "You have every key the dungeons ask for.|r", true, function() RG.ShowTab("attune") end)
-    r.tip = GOLD .. "Click:|r keys and attunements"
+    r.tip = GOLD .. "Click:|r the keys"
   end
   for _, e in ipairs(keys) do
     local r; r, n = row(n)

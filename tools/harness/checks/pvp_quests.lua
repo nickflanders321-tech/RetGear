@@ -1,5 +1,5 @@
 -- PvP quests (battlegrounds, world PvP like the Eastern Plaguelands' towers) are in no plan: the data marks them
--- (pvp=true, tools/objectives/pvp.json) and RG.QuestForMe turns them down. Seen in game on 1 Dec 2026: Zone quests in
+-- (pvp=true, tools/objectives/pvp.json) and RG.QuestForMe turns them down. Seen in game on 1 Dec 2026: Zone Quests in
 -- the Plaguelands began with "Pick up Bolstering Our Defenses" (capture four towers).
 local TOWERS, AV_GRAVEYARDS, AB_BATTLE = 9665, 7082, 8120
 

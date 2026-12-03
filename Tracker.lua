@@ -248,7 +248,7 @@ local function currentEntry()
     for i = 1, #steps do if not RG.StepIsDone(r, i) then return true end end
     return false
   end
-  -- Zone quests (Smart.lua): the route never picks another zone than the one it follows (yours, or one you picked).
+  -- Zone Quests (Smart.lua): the route never picks another zone than the one it follows (yours, or one you picked).
   -- Of that zone's route entries, the one for your level with work left, else the nearest in level with work, else a
   -- finished one (the tracker then says so and suggests where to go next); nil where the route has nothing (a city, a
   -- zone off the route).
@@ -598,8 +598,8 @@ function RG.ShowMenu(entries, title, anchor)
       b.r = b:CreateFontString(nil, "OVERLAY"); b.r:SetPoint("TOPRIGHT", -10, -5); b.r:SetJustifyH("RIGHT")
       b.n = b:CreateFontString(nil, "OVERLAY"); b.n:SetPoint("TOPLEFT", 27, -19); b.n:SetJustifyH("LEFT")
       b.m = b:CreateFontString(nil, "OVERLAY"); b.m:SetJustifyH("RIGHT")
-      b.hl = b:CreateTexture(nil, "HIGHLIGHT"); b.hl:SetAllPoints(); b.hl:SetColorTexture(P.pick[1], P.pick[2], P.pick[3], 1)
-      b.hl:SetDrawLayer("HIGHLIGHT", -1)
+      -- (a light gold wash: the highlight is drawn over the words, so a solid colour hides the line under the mouse)
+      b.hl = b:CreateTexture(nil, "HIGHLIGHT"); b.hl:SetAllPoints(); b.hl:SetColorTexture(1, 0.82, 0, 0.12)
       b.t:SetTextColor(P.ink[1], P.ink[2], P.ink[3]); b.r:SetTextColor(P.muted[1], P.muted[2], P.muted[3])
       b:RegisterForClicks("LeftButtonUp")
       b:SetScript("OnClick", function(self) menuFrame:Hide(); if self.fn then pcall(self.fn) end end)
@@ -853,7 +853,7 @@ local function build()
   tr.min = hdrBtn("-", -6, function() RG.db.trackerCollapsed = not RG.db.trackerCollapsed; RG.RefreshTracker() end, "Collapse or expand", true)
   local g = hdrBtn("", -32, function()
     local v = RG.TrackerView and RG.TrackerView() or "guide"
-    local tab = (v == "prof" and "prof") or (v == "dungeon" and "dungeons") or (v == "raid" and "attune") or "journey"
+    local tab = (v == "prof" and "prof") or (v == "dungeon" and "dungeons") or (v == "raid" and "raidprep") or "journey"
     if tab == "dungeons" and RG.ShowDungeon then RG.ShowDungeon(RG.PrepDungeon(), "quests")
     elseif RG.ShowTab then RG.ShowTab(tab) elseif RG.ToggleUI then RG.ToggleUI() end
   end, "Open the full guide")
@@ -1186,7 +1186,7 @@ function RG.RefreshTracker()
       left = r and ("|cffffffff" .. r.zone .. "|r" .. GREY .. "  ·  levels " .. r.from .. "-" .. r.to .. "|r") or (GREY .. "No route zone for your level|r")
       right = RG.db.smart == false and "in order" or "smart order"
       click = function() if RG.ShowTab then RG.ShowTab("route") end end
-      tip = GOLD .. "Ordered guide|r: the route, zone by zone" .. (RG.db.smart == false and ", in its order." or ". The smart zone order picks the zone that suits your level, where you are and your quest log.") ..
+      tip = GOLD .. "Ordered Guide|r: the route, zone by zone" .. (RG.db.smart == false and ", in its order." or ". The smart zone order picks the zone that suits your level, where you are and your quest log.") ..
         "\nSettings > Tracker switches the smart zone order.\n\n" .. GOLD .. "Click:|r the Route tab"
     elseif view == "zone" then
       local zn, picked = RG.FollowZone()
@@ -1198,7 +1198,7 @@ function RG.RefreshTracker()
       end
       left = "Selected Zone: |cffffffff" .. tostring(zn or "?") .. "|r"
       click = function(self) if RG.TrackerZoneMenu then RG.TrackerZoneMenu(self) end end
-      tip = GOLD .. "Zone quests|r: one zone's route. It follows the zone you're in" .. (picked and "" or (" (" .. tostring(zn or "?") .. " now)")) .. ", or keeps to one you pick (until you log out).\n\n" .. GOLD .. "Click:|r pick a zone"
+      tip = GOLD .. "Zone Quests|r: one zone's route. It follows the zone you're in" .. (picked and "" or (" (" .. tostring(zn or "?") .. " now)")) .. ", or keeps to one you pick (until you log out).\n\n" .. GOLD .. "Click:|r pick a zone"
       drop = true
     elseif view == "log" then
       local ready = 0
@@ -1206,7 +1206,7 @@ function RG.RefreshTracker()
       left = #quests .. "/" .. ((C_QuestLog.GetMaxNumQuestsCanAccept and C_QuestLog.GetMaxNumQuestsCanAccept()) or 20) .. " quests" .. (ready > 0 and (GREY .. "  ·  |r" .. GREEN .. ready .. " ready|r") or "")
       right = "nearest first"
       click = function() if ToggleQuestLog then ToggleQuestLog() end end
-      tip = GOLD .. "My quest log|r: only the quests you have. Pick up a quest and it joins the plan." ..
+      tip = GOLD .. "My Quest Log|r: only the quests you have. Pick up a quest and it joins the plan." ..
         (RG.Opt("routeGuide") and "" or ("\n" .. GREY .. "The ordered guide and zone quests need the leveling route: pick one in the menu above and it's turned on.|r")) .. "\n\n" .. GOLD .. "Click:|r open your quest log"
     elseif view == "dungeon" then
       local pl = RG.PrepPlan and RG.PrepPlan() or { total = 0, obtained = 0, can = 0 }
@@ -1217,10 +1217,10 @@ function RG.RefreshTracker()
       drop = true
     elseif view == "raid" then
       local pl = RG.AttunementPlan and RG.AttunementPlan() or { total = 0, doneN = 0 }
-      left = "Raid prep: |cffffffffOnyxia's Lair|r"
+      left = "Raid Prep: |cffffffffOnyxia's Lair|r"
       right = pl.complete and (GREEN .. "attuned|r") or (pl.total > 0 and (pl.doneN .. "/" .. pl.total) or nil)
       click = function(self) if RG.TrackerRaidMenu then RG.TrackerRaidMenu(self) end end
-      tip = GOLD .. "Raid prep|r: the Drakefire Amulet chain that opens Onyxia's Lair, for your faction, in the fewest trips. The arrow follows the next quest.\n\n" .. GOLD .. "Click:|r pick a raid"
+      tip = GOLD .. "Raid Prep|r: the Drakefire Amulet chain that opens Onyxia's Lair, for your faction, in the fewest trips. The arrow follows the next quest.\n\n" .. GOLD .. "Click:|r pick a raid"
       drop = true
     else
       left = "Your professions' next steps"
@@ -1403,7 +1403,7 @@ function RG.RefreshTracker()
         n = n + 1; y, isFolded = section(n, y, "Route · " .. zn, "route", GREY .. "no steps|r")
         if not isFolded then
           n = n + 1; y = item(n, y, GREY .. "No route steps in this zone.|r", { single = true, indent = 2,
-            tip = "Zone quests keeps to one zone's route, and " .. zn .. " has none. Go to a zone on the route (below), or pick one at the top of the tracker, and it follows you there." })
+            tip = "Zone Quests keeps to one zone's route, and " .. zn .. " has none. Go to a zone on the route (below), or pick one at the top of the tracker, and it follows you there." })
           y = RG.TrackerNextZones and RG.TrackerNextZones(n, y, item, nil) or y
           n = RG.trackerN or n
         end
@@ -1487,7 +1487,7 @@ function RG.RefreshTracker()
         for _, o in ipairs(nextZones(r, 2)) do names[#names + 1] = o.r.zone end
         if #names > 0 then
           n = n + 1; y = item(n, y, GREY .. "When it's done: " .. table.concat(names, " or ") .. "|r", { single = true, indent = 2,
-            tip = "Zone quests keeps to " .. r.zone .. ". When it's done, go to one of these (or pick one at the top of the tracker) and it follows you there." })
+            tip = "Zone Quests keeps to " .. r.zone .. ". When it's done, go to one of these (or pick one at the top of the tracker) and it follows you there." })
         end
       end
     end
@@ -1655,7 +1655,7 @@ function RG.RefreshTracker()
       n = n + 1; y = item(n, y, GOLD .. "New zone: steps are coming.|r " .. GREY .. "Take the quests you find here. The Route tab has other zones for your level.|r", { onClick = function() if RG.ShowTab then RG.ShowTab("route") end end })
     elseif view == "zone" then
       n = n + 1; y = item(n, y, GREEN .. "All done in " .. r.zone .. ".|r", { single = true, onClick = function() if RG.ShowTab then RG.ShowTab("route") end end,
-        tip = "Zone quests keeps to one zone, so it won't send you elsewhere. Go to the next zone yourself (below), or pick one at the top of the tracker, and it follows you there.\n\n" .. GOLD .. "Click:|r the Route tab" })
+        tip = "Zone Quests keeps to one zone, so it won't send you elsewhere. Go to the next zone yourself (below), or pick one at the top of the tracker, and it follows you there.\n\n" .. GOLD .. "Click:|r the Route tab" })
       y = RG.TrackerNextZones and RG.TrackerNextZones(n, y, item, r) or y
       n = RG.trackerN or n
     else
@@ -2040,7 +2040,7 @@ function RG.RefreshTracker()
           if kt then tip[#tip + 1] = GREY .. "Its quests are in the list below.|r" end
         end
         tip[#tip + 1] = ""
-        tip[#tip + 1] = off and (GOLD .. "Click:|r bring its quests back") or (GOLD .. "Click:|r how to get it (Journey > Keys)")
+        tip[#tip + 1] = off and (GOLD .. "Click:|r bring its quests back") or (GOLD .. "Click:|r how to get it (Journey > Dungeon Keys)")
         local kid = k.id
         n = n + 1
         y = item(n, y, (enter and GOLD or GREY) .. "Key:|r |cffffffff" .. k.name .. "|r", { single = true, indent = 2,
@@ -2134,7 +2134,7 @@ function RG.RefreshTracker()
           elseif goal and goal ~= r then lines[#lines + 1] = GOLD .. "Click:|r go and do " .. goal.s.name .. " first"
           elseif goal then lines[#lines + 1] = GOLD .. "Click:|r make it the current step"
           elseif r.g == "have" or st.state == "have" or st.state == "ready" then lines[#lines + 1] = GOLD .. "Click:|r open it in your quest log"
-          elseif r.t and r.t.keyOnly then lines[#lines + 1] = GOLD .. "Click:|r how to get the key (Journey > Keys)"
+          elseif r.t and r.t.keyOnly then lines[#lines + 1] = GOLD .. "Click:|r how to get the key (Journey > Dungeon Keys)"
           else lines[#lines + 1] = GOLD .. "Click:|r read it on " .. tostring(pl.name) .. "'s page" end
           lines[#lines + 1] = GOLD .. "Right-click:|r skip it and the rest of its chain (or bring it back)"
           n = n + 1
@@ -2197,8 +2197,8 @@ function RG.RefreshTracker()
       for _, st in ipairs(pl.stages) do if left(st) == 0 then doneStages = doneStages + 1 end end
       if doneStages > 0 and not pl.complete then
         n = n + 1; y = item(n, y, GREY .. doneStages .. (doneStages == 1 and " trip" or " trips") .. " done|r", { single = true,
-          tip = "Trips you've finished. Journey > Onyxia attunement shows the whole chain.\n\n" .. GOLD .. "Click:|r open it",
-          onClick = function() if RG.ShowTab then RG.ShowTab("attune") end end })
+          tip = "Trips you've finished. Journey > Raid Prep shows the whole chain.\n\n" .. GOLD .. "Click:|r open it",
+          onClick = function() if RG.ShowTab then RG.ShowTab("raidprep") end end })
       end
       for _, st in ipairs(pl.complete and {} or pl.stages) do
         if left(st) > 0 then

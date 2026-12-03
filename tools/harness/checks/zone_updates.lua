@@ -1,4 +1,4 @@
--- Zone quests in Winterspring: as objectives are done and quests handed in, the plan keeps up (no error freezing it on
+-- Zone Quests in Winterspring: as objectives are done and quests handed in, the plan keeps up (no error freezing it on
 -- an old plan until /reload, every quest with something left still in it).
 local EVERLOOK = { 1452, 61.4, 38.8 }
 

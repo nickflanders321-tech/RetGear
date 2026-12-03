@@ -90,13 +90,13 @@ return {
       -- what to follow: three cards
       RG.db.routeGuide = true
       openSettings(T, "Tracker")
-      T.ok(page(T):find("Zone quests", 1, true) and page(T):find("My quest log", 1, true), "the three things to follow are explained")
-      local zq = button(T, "t", "Zone quests")
+      T.ok(page(T):find("Zone Quests", 1, true) and page(T):find("My Quest Log", 1, true), "the three things to follow are explained")
+      local zq = button(T, "t", "Zone Quests")
       if zq then click(zq); T.step(1) end
-      T.eq(RG.RouteMode(), "zone", "clicking Zone quests picks it")
-      local guide = button(T, "t", "Ordered guide")
+      T.eq(RG.RouteMode(), "zone", "clicking Zone Quests picks it")
+      local guide = button(T, "t", "Ordered Guide")
       if guide then click(guide); T.step(1) end
-      T.eq(RG.RouteMode(), "guide", "clicking Ordered guide picks it")
+      T.eq(RG.RouteMode(), "guide", "clicking Ordered Guide picks it")
       T.ok(page(T):find("Smart zone order", 1, true), "with the smart zone order beside it")
       T.ok(not button(T, "t", "Leave out"), "and no switch for dungeon quests (the guide recommends dungeons instead)")
     end,
@@ -166,7 +166,7 @@ return {
       RG.SetRouteMode("guide", true); T.step(2)
       T.ok(has("^route · "), "the guide shows the route: " .. table.concat(T.tracker(), " | "))
       T.ok(not has("^quests$"), "and not your quest list")
-      T.ok(T.trackerFind("Ordered guide"), "the header says what it follows")
+      T.ok(T.trackerFind("Ordered Guide"), "the header says what it follows")
       T.ok(T.trackerFind("Your Place In The World"), "the step you're on lists its quests")
       RG.SetRouteMode("log", true); T.step(2)
       T.ok(has("^quests$"), "my quest log shows your quests: " .. table.concat(T.tracker(), " | "))
@@ -221,7 +221,7 @@ return {
       RG.SetRouteMode("zone", true); T.step(1)
       T.ok(RG.DungeonQuestHidden(id), "and so do zone quests")
       RG.SetRouteMode("log", true); T.step(1)
-      T.ok(not RG.DungeonQuestHidden(id), "My quest log shows it")
+      T.ok(not RG.DungeonQuestHidden(id), "My Quest Log shows it")
       RG.SetPrepDungeon(dname); T.step(1)
       T.ok(not RG.DungeonQuestHidden(id), "and so does Preobtain Dungeon Quests")
       RG.SetRouteMode("guide", true)

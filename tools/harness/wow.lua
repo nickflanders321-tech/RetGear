@@ -990,6 +990,7 @@ G.IsShiftKeyDown = function() return W.mods.shift end
 G.IsControlKeyDown = function() return W.mods.ctrl end
 G.IsAltKeyDown = function() return W.mods.alt end
 G.IsModifierKeyDown = function() return W.mods.shift or W.mods.ctrl or W.mods.alt end
+G.IsMouseButtonDown = function() return false end   -- (nobody holds a mouse button: a drag that was started ends by itself)
 G.IsModifiedClick = function(what) if what == "DRESSUP" then return W.mods.ctrl end return W.mods.shift end
 G.GetBindingKey = function() return nil end
 G.GetBindingAction = function() return "" end

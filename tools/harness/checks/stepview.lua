@@ -61,7 +61,7 @@ return {
       T.ok(all:find("About %d+ kills? to go"), "and about how many kills are left")
       T.ok(f.pic and f.pic:IsShown(), "with a picture of what to look for")
       T.ok(all:find("Bring back %d+ Gnoll Paw for Patrolling Westfall"), "and how to do it, in the quest log's words")
-      T.ok(not (all:find("Zone quests:", 1, true) or all:find("The guide:", 1, true) or all:find("My quest log", 1, true) or all:find("You picked it", 1, true)),
+      T.ok(not (all:find("Zone Quests:", 1, true) or all:find("The guide:", 1, true) or all:find("My Quest Log", 1, true) or all:find("You picked it", 1, true)),
         "not what the header already says")
       -- a quest you picked yourself: the card still says how to do it, not that you picked it
       T.RG.ArrowTo(T.Wd.objectiveSpot(102)); T.RG.Objective(true); T.RG.RefreshStepView(); T.step(1)

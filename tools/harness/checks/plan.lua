@@ -1,4 +1,4 @@
--- The plan (Guide.lua): the order of the stops the current step and Zone quests' list follow, and a stop you pick
+-- The plan (Guide.lua): the order of the stops the current step and Zone Quests' list follow, and a stop you pick
 -- yourself.
 local SANCTUARY = { 1448, 51.1, 82.0 }   -- Felwood: Emerald Sanctuary
 

@@ -1,4 +1,4 @@
--- Zone quests' plan is the same before and after a /reload: what it plans is worked out again as you play, not only
+-- Zone Quests' plan is the same before and after a /reload: what it plans is worked out again as you play, not only
 -- at login.
 local function planList(RG)
   local out = {}

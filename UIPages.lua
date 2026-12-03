@@ -19,11 +19,10 @@ local function cards(n, list, cols, h, shape) local r; r, n = row(n); RG.UICards
 local function refresh() RG.RefreshUINow() end
 local function toTop() local k = K(); if k.scrollTop then k.scrollTop() end end
 local function level() return (UnitLevel and UnitLevel("player")) or 1 end
-local function hiddenMaps() return RG.db and RG.db.hideMaps end
 
--- a map row, when this client has the map's picture and maps aren't switched off
+-- a map row, when this client has the map's picture
 local function map(n, mapID, pins, height, title)
-  if hiddenMaps() or not (mapID and RG.MapHasArt(mapID)) then return n end
+  if not (mapID and RG.MapHasArt(mapID)) then return n end
   local r = K().getRow(n + 1)
   if RG.UIMap(r, mapID, pins, K().sz(height), title) then return n + 1 end
   return n
@@ -34,19 +33,16 @@ local function mapName(m)
   return ok and info and info.name or nil
 end
 local function playerMap() return C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player") or nil end
-local function mapsChip()
-  return { "Maps", on = not hiddenMaps(), fn = function() RG.db.hideMaps = not RG.db.hideMaps or nil; refresh() end, tip = "Show or hide the maps on these pages." }
-end
 
 -- ---------------------------------------------------------------------------
--- Journey > Dungeon quests: the dungeons as picture cards, with filters and an edit mode
+-- Journey > Dungeon quests: every dungeon as a picture card. Edit cards is where you hide the ones you don't want
+-- here (a click) and put them in your own order (drag one onto another)
 -- ---------------------------------------------------------------------------
 -- a dungeon card's shape: between the two kinds of loading screen, so each shows nearly whole
 local DUNGEON_SHAPE = 2.5
 function P.dungeons(n, cur)
   if not RG.PrepDungeons then return n end
-  local s, lvl = S(), level()
-  if s.dqRange == nil then s.dqRange = true end
+  local s = S()
   local editing = s.edit == "dungeon"
   local all = {}
   for _, d in ipairs(RG.PrepDungeons(true)) do all[#all + 1] = d end
@@ -56,26 +52,20 @@ function P.dungeons(n, cur)
     return summary[name]
   end
   for _, d in ipairs(all) do
-    local inRange = d.to >= lvl - 6 and d.from <= lvl + 8
-    local keep = editing or d.name == cur or ((not s.dqRange or inRange) and (not s.dqHideDone or planOf(d.name).total > 0))
-    if keep then list[#list + 1] = { key = d.name, d = d, inRange = inRange } end
+    local keep = editing or d.name == cur or not s.dqHideDone or planOf(d.name).total > 0
+    if keep then list[#list + 1] = { key = d.name, d = d } end
   end
   local shown = RG.ArrangeCards("dungeon", list, editing)
   local bar
   if editing then
     bar = {
-      { "Hide cards", on = s.editTool ~= "move", fn = function() s.editTool = "hide"; refresh() end, tip = "Click a card to hide it, or to bring it back." },
-      { "Reorder", on = s.editTool == "move", fn = function() s.editTool = "move"; refresh() end, tip = "Click a card to move it one place earlier." },
       { "Reset", fn = function() RG.ResetCards("dungeon"); refresh() end, tip = "Every card back, in the usual order." },
       { "Done", on = true, fn = function() s.edit = nil; refresh() end },
     }
   else
     bar = {
-      { "My level range", on = s.dqRange, fn = function() s.dqRange = not s.dqRange; refresh() end },
       { "Hide finished", on = s.dqHideDone, fn = function() s.dqHideDone = not s.dqHideDone; refresh() end, tip = "Leave out dungeons with nothing left to collect." },
-      { "Edit cards", fn = function() s.edit, s.editTool = "dungeon", "hide"; refresh() end, tip = "Hide dungeons or put them in your own order." },
-      -- (the keys dungeons need, and the Onyxia attunement: what was the Keys tab)
-      { "Keys", fn = function() s.dqKeys = true; toTop(); refresh() end, tip = "The keys dungeons need, which you have, and the way to each; and the Onyxia attunement." },
+      { "Edit cards", fn = function() s.edit = "dungeon"; refresh() end, tip = "Hide the dungeons you don't want here (click a card) and put the rest in your own order (drag a card onto another)." },
     }
   end
   n = chips(n, bar)
@@ -100,12 +90,10 @@ function P.dungeons(n, cur)
     local slots = #best > 0 and RG.DungeonPage.slotsToImprove(name, best) or 0
     if slots > 0 then card.tag = slots .. (slots == 1 and " slot to improve" or " slots to improve") end
     if editing then
-      card.edit = s.editTool == "move" and "move" or "hide"
-      card.fn = function()
-        if s.editTool == "move" then RG.MoveCard("dungeon", shown, name) else RG.ToggleHiddenCard("dungeon", name) end
-        refresh()
-      end
-      card.tip = s.editTool == "move" and "Move " .. name .. " one place earlier." or "Hide or show " .. name .. "."
+      card.edit = "hide"
+      card.fn = function() RG.ToggleHiddenCard("dungeon", name); refresh() end
+      card.dropFn = function(onto) RG.MoveCardTo("dungeon", shown, name, onto); refresh() end
+      card.tip = "Click: " .. (RG.IsHiddenCard("dungeon", name) and "show " or "hide ") .. name .. ".\nDrag it onto another card to move it there."
     else
       card.fn = function() RG.ShowDungeon(name) end
       card.tip = "Open " .. name .. "." .. (name == cur and "\nThe tracker is preparing for this one." or "")
@@ -113,61 +101,67 @@ function P.dungeons(n, cur)
     out[#out + 1] = card
   end
   if #out > 0 then n = cards(n, out, 2, nil, DUNGEON_SHAPE)
-  else n = header(n, "No dungeon matches those filters") end
+  else n = header(n, s.dqHideDone and "Every dungeon here is finished or hidden" or "Every dungeon is hidden: Edit cards brings them back") end
   if RG.PrepForget then RG.PrepForget() end
   return n
 end
 
 -- ---------------------------------------------------------------------------
--- Journey > Route: the zones around your level, and a map of where you're going
+-- Journey > Route > Zone Quests: every zone of the route as a picture card, by level band; a click shows its steps
 -- ---------------------------------------------------------------------------
-function P.route(n)
-  if not (RG.ROUTE and RG.Opt("routeGuide")) then return n end
-  local s, lvl = S(), level()
+--- entries: the route's entries as UI.lua worked them out ({ r, steps, doneN, done, pending }); pick(zone): a card's click
+function P.zones(n, entries, pick)
+  local lvl = level()
   local here = RG.ZoneName and RG.ZoneName()
-  local list, seen = {}, {}
-  for _, r in ipairs(RG.ROUTE) do
-    if r.kind == "zone" and r.to >= lvl and not seen[r.zone] and #list < 8 then
-      seen[r.zone] = true
-      list[#list + 1] = { key = r.zone, r = r }
+  local byZone, list = {}, {}
+  for _, e in ipairs(entries or {}) do
+    local r = e.r
+    if r.kind == "zone" then
+      local z = byZone[r.zone]
+      if not z then z = { zone = r.zone, from = r.from, to = r.to, done = 0, total = 0, left = 0 }; byZone[r.zone] = z; list[#list + 1] = z end
+      z.from, z.to = min(z.from, r.from), max(z.to, r.to)
+      z.total = z.total + (e.steps and #e.steps or 0)
+      z.done = z.done + (e.steps and e.doneN or 0)
+      if not e.done then z.left = z.left + 1 end
+      if e.pending then z.pending = true end
     end
   end
-  local out = {}
-  for i = 1, min(3, #list) do
-    local r, zone = list[i].r, list[i].key
-    local picked = s.search == zone
-    out[#out + 1] = { key = zone, title = zone, right = r.from .. "-" .. r.to, art = { RG.PlaceArt(zone) },
-      sub = picked and "Showing only this" or (zone == here and "You are here" or (r.from <= lvl and "For your level" or "From level " .. r.from)),
-      picked = picked or zone == here,
-      fn = function() toTop(); RG.UISetPageSearch(picked and "" or zone) end,
-      tip = zone .. "  \194\183  levels " .. r.from .. "-" .. r.to .. "\n" .. (picked and "Click: show the whole route again." or ("Click: show only " .. zone .. ".")) }
+  table.sort(list, function(a, b) if a.from ~= b.from then return a.from < b.from end return a.zone < b.zone end)
+  if #list == 0 then return header(n, "No zones on your route") end
+  -- by level band; a band folds at a click on its label, and one with nothing left to do in it starts folded
+  local bands = {}
+  for _, z in ipairs(list) do
+    local b = z.from >= 60 and 60 or floor(z.from / 10) * 10
+    local band = bands[#bands]
+    if not band or band.at ~= b then band = { at = b, zones = {}, left = 0 }; bands[#bands + 1] = band end
+    band.zones[#band.zones + 1] = z
+    local isHere = RG.ZoneIs and RG.ZoneIs(here, z.zone) or here == z.zone
+    z.here = isHere
+    if z.left > 0 or isHere then band.left = band.left + 1 end
   end
-  -- (the zone paintings' own shape, so each shows whole)
-  if #out > 0 then n = cards(n, out, 3, nil, 120 / 84) end
-  -- where you're headed: the current step's zone, with the trip's stops pinned on it
-  local obj = RG.Objective and RG.Objective()
-  local mapID = (obj and obj.wp and obj.wp[1]) or playerMap()
-  local pins, lit = {}, false
-  local plan = RG.GuidePlan and RG.GuidePlan()
-  for i, st in ipairs((plan and plan.stops) or {}) do
-    local wp = st.wp
-    if wp and wp[1] == mapID and #pins < 9 then
-      local on = obj and obj.stop == st
-      lit = lit or on
-      pins[#pins + 1] = { x = wp[2], y = wp[3], label = i, on = on, tip = (RG.StopText and RG.StopText(st) or tostring(wp[4])) .. "\nClick for the arrow.",
-        fn = function() RG.Follow(wp) end }
+  for _, band in ipairs(bands) do
+    local open
+    n, open = K().fold(n, "zoneFold", tostring(band.at), (band.at >= 60 and "Level 60" or ("Levels " .. band.at .. "-" .. (band.at + 10))) .. "  \194\183  " .. #band.zones, band.left == 0)
+    if open then
+      local out = {}
+      for _, z in ipairs(band.zones) do
+        local finished = z.left == 0
+        local sub = z.here and "You are here" or (finished and "Done") or (z.total > 0 and (z.done .. " of " .. z.total .. " steps done"))
+          or (z.pending and "Steps coming") or (z.from <= lvl and "For your level" or ("From level " .. z.from))
+        local zone = z.zone
+        out[#out + 1] = { key = zone, title = zone, right = z.from .. "-" .. z.to, art = { RG.PlaceArt(zone) }, sub = sub,
+          subColor = (z.here and GREENC) or (finished and { 0.62, 0.6, 0.55 }) or nil, picked = z.here, dim = finished and not z.here,
+          fn = function() pick(zone) end,
+          tip = zone .. "  \194\183  levels " .. z.from .. "-" .. z.to .. "\nClick: its steps." }
+      end
+      n = cards(n, out, 3, nil, 120 / 84)
     end
   end
-  if obj and obj.wp and obj.wp[1] == mapID and not lit then
-    local wp = obj.wp
-    pins[#pins + 1] = { x = wp[2], y = wp[3], label = "!", on = true, tip = tostring(obj.text or wp[4]) .. "\nClick for the arrow.", fn = function() RG.Follow(wp) end }
-  end
-  if (s.search or "") == "" then n = map(n, mapID, pins, 100, mapName(mapID)) end
   return n
 end
 
 -- ---------------------------------------------------------------------------
--- Journey > Quest plan: the trip on a map, and the stop you pick in the panel
+-- Journey > Route > My Quest Log: the stop you pick in the panel
 -- ---------------------------------------------------------------------------
 function P.planPicked()
   local plan = RG.GuidePlan and RG.GuidePlan()
@@ -181,30 +175,11 @@ function P.planPicked()
   end
   return i and stops[i], i, stops
 end
-function P.planMap(n)
-  local st, sel, stops = P.planPicked()
-  local mapID = st and st.wp and st.wp[1]
-  if not mapID then return n end
-  local pins = {}
-  for i, o in ipairs(stops) do
-    if o.wp and o.wp[1] == mapID and #pins < 12 then
-      pins[#pins + 1] = { x = o.wp[2], y = o.wp[3], label = i, on = i == sel, tip = (RG.StopText and RG.StopText(o) or tostring(o.wp[4])),
-        fn = function() S().planSel = i; refresh() end }
-    end
-  end
-  return map(n, mapID, pins, 140, (mapName(mapID) or "The trip") .. "  ·  walking order")
-end
 
 -- ---------------------------------------------------------------------------
--- Journey > Flight paths: chips, a map of the zone with its flight masters, and the one you pick in the panel
+-- Journey > Flight paths: the one the panel shows (the list itself is UI.lua's)
 -- ---------------------------------------------------------------------------
-function P.flightKeep(e)
-  local f = S().flightFilter
-  if f == "todo" then return e.known ~= true
-  elseif f == "learned" then return e.known == true
-  elseif f == "zone" then return e.zone == (RG.ZoneName and RG.ZoneName()) end
-  return true
-end
+-- the one you clicked; until then the nearest you haven't learned (this zone's first), or the nearest of all
 function P.flightPicked(list)
   local s = S()
   list = list or (RG.FlightList and RG.FlightList()) or {}
@@ -212,31 +187,12 @@ function P.flightPicked(list)
   local here = RG.ZoneName and RG.ZoneName()
   local first
   for _, e in ipairs(list) do
-    if P.flightKeep(e) and e.known ~= true then
+    if e.known ~= true then
       if e.zone == here then return e end
       first = first or e
     end
   end
   return first or list[1]
-end
-function P.flights(n, list)
-  local s = S()
-  local function f(key, label) return { label, on = s.flightFilter == key, fn = function() s.flightFilter = key; s.flightSel = nil; refresh() end } end
-  n = chips(n, { f(nil, "All"), f("todo", "Not learned"), f("learned", "Learned"), f("zone", "This zone"), mapsChip() })
-  local sel = P.flightPicked(list)
-  local mapID = sel and sel.wp and sel.wp[1]
-  if mapID then
-    local pins = {}
-    for _, e in ipairs(list) do
-      if e.wp and e.wp[1] == mapID and #pins < 12 then
-        local node = e.node
-        pins[#pins + 1] = { x = e.wp[2], y = e.wp[3], label = #pins + 1, on = e == sel, tip = node .. (e.known == true and "  (learned)" or ""),
-          fn = function() s.flightSel = node; refresh() end }
-      end
-    end
-    n = map(n, mapID, pins, 150, mapName(mapID) or sel.zone)
-  end
-  return n
 end
 
 -- ---------------------------------------------------------------------------

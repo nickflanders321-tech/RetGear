@@ -700,7 +700,7 @@ local function offStops(off)
   return stops
 end
 
--- Zone quests: the zone's trips out (see buildTasks), after the stops in the zone. What's at one spot is one stop (Nami
+-- Zone Quests: the zone's trips out (see buildTasks), after the stops in the zone. What's at one spot is one stop (Nami
 -- and Umaron Stragarelm in Everlook); the nearest first on your continent, then the rest in the route's order; a stop
 -- you skipped goes last.
 local function tripStops(off, c, px, py)

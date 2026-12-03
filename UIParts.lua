@@ -52,14 +52,17 @@ function RG.ArrangeCards(kind, cards, editing)
   for i, e in ipairs(list) do out[i] = e.c end
   return out
 end
---- Move a card one place earlier in a grid (`shown` is the grid as it's arranged now).
-function RG.MoveCard(kind, shown, key)
-  RG.db.cardOrder = RG.db.cardOrder or {}
-  local order = {}
-  for i, c in ipairs(shown) do order[i] = c.key end
-  for i = 2, #order do
-    if order[i] == key then order[i], order[i - 1] = order[i - 1], order[i] break end
+--- Move a card to another card's place in a grid (`shown` is the grid as it's arranged now): the cards between the
+--- two move up by one, as when you drag a card onto another.
+function RG.MoveCardTo(kind, shown, key, onto)
+  local order, from, to = {}, nil, nil
+  for i, c in ipairs(shown) do
+    order[i] = c.key
+    if c.key == key then from = i elseif c.key == onto then to = i end
   end
+  if not (from and to) then return end
+  table.remove(order, from); table.insert(order, to, key)
+  RG.db.cardOrder = RG.db.cardOrder or {}
   RG.db.cardOrder[kind] = order
 end
 
@@ -190,7 +193,7 @@ function RG.UIChips(r, chips)
       c.items[i] = b
     end
     if e.on and RG.UIFontSemi then RG.UIFontSemi(b.t, sz(11.5)) else face(b.t, sz(11.5)) end
-    b.t:SetText(e[1])
+    b.t:SetText(RG.TitleCase(e[1]))
     local w = ceil(b.t:GetStringWidth() or 40) + 22
     if x > 0 and x + w > W then x, y = 0, y + h + 5 end
     b:SetSize(w, h); b:ClearAllPoints(); b:SetPoint("TOPLEFT", c, "TOPLEFT", x, -y)
@@ -209,12 +212,105 @@ end
 
 -- ---------------------------------------------------------------------------
 -- Picture cards. card = { key, title, sub, right, tag, tagColor, art = { RG.PlaceArt(name) }, tint, fn, rightFn, tip,
---   picked, dim, packs = true (the three card packs on the picture), edit = "hide" | "move" | nil,
+--   picked, dim, packs = true (the three card packs on the picture), edit = "hide" | nil (the corner says hide or
+--   show), dropFn (edit mode: the card can be dragged onto another, and this is called with that card's key),
 --   subColor, sub2 (a line above sub), sub2Color }
 -- ---------------------------------------------------------------------------
+-- Dragging a card onto another: the card you hold comes away with the mouse (its place stays, as an empty outline),
+-- and the card under the mouse gets a brass edge: yours takes its place. Letting go there calls the held card's
+-- dropFn; letting go anywhere else puts it back. The list scrolls while the mouse is near its top or bottom.
+-- (No bar to show which side of that card yours lands: it had to be drawn over the held card to be seen, and read as
+-- a stray line through it.)
+-- The card is held for as long as the mouse button is down, and that is asked of the game every frame: its own "the
+-- drag stopped" also comes when the card is hidden for a moment, which every redraw of the page does, and cards were
+-- dropped half a second into a drag with the button still down. For the same reason the page isn't redrawn while a
+-- card is held (RG.UICardHeld; UI.lua redraws when it's let go).
+local drag   -- { grid, from (the card held), over (the card under the mouse), dx, dy (where on the card you took hold), level }
+local HELD = 0.86   -- the held card lets a little of what's under it show
+local function cardAlpha(d) return (d.edit == "hide" and RG.IsHiddenCard(d.editKind, d.key)) and 0.45 or 1 end
+local function mouse(f)
+  local x, y = GetCursorPosition()
+  local sc = f:GetEffectiveScale() or 1
+  if sc <= 0 then sc = 1 end
+  return (x or 0) / sc, (y or 0) / sc
+end
+local function dragOver()
+  for _, it in ipairs(drag.grid.items) do
+    if it ~= drag.from and it:IsShown() and it.card and it.card.dropFn and it:IsMouseOver() then return it end
+  end
+end
+local function dragMark(over)
+  local d, T = drag, kit().T
+  if d.over and d.over ~= over and d.over.card then
+    local e = d.over.card.picked and T.gold or T.line
+    d.over:SetBackdropBorderColor(e[1], e[2], e[3], e[4] or 1)
+  end
+  d.over = over
+  if over then over:SetBackdropBorderColor(T.gold[1], T.gold[2], T.gold[3], 1) end
+end
+-- the held card back in its place in the grid, as it was
+local function dragHome(d)
+  local b = d.from
+  b:ClearAllPoints(); b:SetPoint("TOPLEFT", d.grid, "TOPLEFT", b.homeX or 0, b.homeY or 0)
+  b:SetFrameLevel(d.level)
+  b:SetAlpha(b.card and cardAlpha(b.card) or 1)
+  d.grid.slot:Hide()
+end
+--- drop: let go with the mouse (the card lands on the one under it, if there is one). quiet: no redraw afterwards
+--- (the caller is about to redraw).
+local function dragEnd(drop, quiet)
+  local d = drag
+  if not d then return end
+  local over = drop and dragOver() or nil
+  dragMark(nil)
+  drag = nil
+  d.grid:SetScript("OnUpdate", nil)
+  dragHome(d)
+  local card = d.from.card
+  if over and card and card.dropFn then card.dropFn(over.card.key)   -- (which redraws the page)
+  elseif not quiet and RG.RefreshUINow then RG.RefreshUINow() end   -- (whatever was put off while the card was held)
+end
+local function buttonDown() return not IsMouseButtonDown or IsMouseButtonDown("LeftButton") end
+--- Is a card being dragged? UI.lua asks before it redraws the page, and puts the redraw off while one is. A drag that
+--- can't go on (the window was closed under it, or the button is up) ends here, so the page is never left frozen.
+function RG.UICardHeld()
+  if not drag then return false end
+  if not drag.grid:IsVisible() then dragEnd(false, true) return false end
+  if IsMouseButtonDown and not buttonDown() then dragEnd(true, true) return false end
+  return true
+end
+local function dragStart(b)
+  if drag then dragEnd(false, true) end
+  local c, T = b:GetParent(), kit().T
+  if not c.slot then c.slot = CreateFrame("Frame", nil, c, "BackdropTemplate") end
+  local level = b:GetFrameLevel() or 1
+  -- the place it leaves: an empty outline
+  c.slot:ClearAllPoints(); c.slot:SetPoint("TOPLEFT", c, "TOPLEFT", b.homeX or 0, b.homeY or 0); c.slot:SetSize(b:GetWidth(), b:GetHeight())
+  box(c.slot, { 0, 0, 0, 0.25 }, T.line); c.slot:SetFrameLevel(level); c.slot:Show()
+  local mx, my = mouse(b)
+  drag = { grid = c, from = b, level = level, dx = mx - (b:GetLeft() or mx), dy = my - (b:GetTop() or my) }
+  b:SetFrameLevel(level + 20)
+  b:SetAlpha(HELD)
+  GameTooltip:Hide()
+  c:SetScript("OnUpdate", RG.PerfWrap("card drag", function(_, dt)
+    local d = drag
+    if not d then return end
+    -- let go: it lands on the card under the mouse, or goes back
+    if IsMouseButtonDown and not buttonDown() then dragEnd(true) return end
+    local x, y = mouse(b)
+    b:ClearAllPoints(); b:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x - d.dx, y - d.dy)
+    if kit().dragScroll then kit().dragScroll(dt or 0) end
+    local over = dragOver()
+    if over ~= d.over then dragMark(over) end
+  end))
+end
 local function newCard(c)
   local b = CreateFrame("Button", nil, c, "BackdropTemplate")
   b:RegisterForClicks("AnyUp")
+  b:RegisterForDrag("LeftButton")
+  b:SetScript("OnDragStart", function(self) if self.card and self.card.dropFn then dragStart(self) end end)
+  -- (the game's "drag stopped" only where it can't be asked whether the button is down: see above)
+  b:SetScript("OnDragStop", function(self) if drag and drag.from == self and not IsMouseButtonDown then dragEnd(true) end end)
   b.art = b:CreateTexture(nil, "ARTWORK", nil, 0)
   b.fade = b:CreateTexture(nil, "ARTWORK", nil, 1)
   b.top = b:CreateTexture(nil, "ARTWORK", nil, 3); b.top:SetPoint("TOPLEFT", 1, -1); b.top:SetPoint("TOPRIGHT", -1, -1)
@@ -263,7 +359,10 @@ function RG.UICards(r, cards, cols, height, shape)
     local b = c.items[i]
     if not b then b = newCard(c); c.items[i] = b end
     local col, row = (i - 1) % cols, floor((i - 1) / cols)
-    b:SetSize(w, h); b:ClearAllPoints(); b:SetPoint("TOPLEFT", c, "TOPLEFT", col * (w + gap), -row * (h + gap))
+    b.homeX, b.homeY = col * (w + gap), -row * (h + gap)
+    -- (a card held by the mouse stays with it through a redraw: its place is kept for when it's let go)
+    if not (drag and drag.from == b) then b:ClearAllPoints(); b:SetPoint("TOPLEFT", c, "TOPLEFT", b.homeX, b.homeY) end
+    b:SetSize(w, h)
     local tint = d.tint or T.panel
     box(b, { tint[1], tint[2], tint[3], 1 }, d.picked and T.gold or T.line)
     local pictured = RG.DrawCardArt(b.art, b.fade, d.art, w - 2, h - 2, tint, d.dim)
@@ -273,7 +372,7 @@ function RG.UICards(r, cards, cols, height, shape)
     local narrow = pictured and w < 200
     local big = pictured and not narrow
     face(b.right, sz(10.5)); face(b.sub, sz(10.5)); face(b.tag, sz(10.5))
-    local tag = d.edit == "hide" and (RG.IsHiddenCard(d.editKind, d.key) and "show  +" or "hide  x") or (d.edit == "move" and "move earlier  <") or d.tag
+    local tag = d.edit == "hide" and (RG.IsHiddenCard(d.editKind, d.key) and "show  +" or "hide  x") or d.tag
     local tc = d.edit and { 0.62, 0.82, 1 } or d.tagColor or { 0.9, 0.85, 0.72 }
     local hasRight = d.right and d.right ~= ""
     -- a narrow card, or a long name, gets the whole top line: the levels go to the bottom corner
@@ -309,8 +408,9 @@ function RG.UICards(r, cards, cols, height, shape)
     b.sub2:SetShown(d.sub2 and true or false)
     -- (two lines of words want the shading a little higher)
     if d.sub2 and pictured then b.bot:SetHeight(floor((h - 2) * 0.46)) end
-    b:SetAlpha((d.edit == "hide" and RG.IsHiddenCard(d.editKind, d.key)) and 0.45 or 1)
-    b.fn, b.rightFn, b.tip, b.card = d.fn, d.rightFn, d.tip, d
+    b.fn, b.rightFn, b.tip, b.card, b.at = d.fn, d.rightFn, d.tip, d, i
+    -- (a hidden card is faint in edit mode)
+    b:SetAlpha((drag and drag.from == b and HELD) or cardAlpha(d))
     b:Show()
   end
   local rowsN = max(1, ceil(#cards / cols))
@@ -542,7 +642,7 @@ function RG.CheckUnlocks(level)
   if pl.complete or pl.doneN > 0 then RG.db.toldOnyxia = true return false end   -- (already on it: nothing to announce)
   RG.db.toldOnyxia = true
   RG.Toast("Onyxia attunement", "You can start the chain now" .. (pl.next and (": " .. pl.next.name .. ".") or "."), RG.LOGO, "Open",
-    function() if RG.ShowTab then RG.ShowTab("attune") end end, 20)
+    function() if RG.ShowTab then RG.ShowTab("raidprep") end end, 20)
   return true
 end
 do

@@ -98,8 +98,7 @@ function SOURCES.zone(add)
       seen[r.zone] = true
       local zone = r.zone
       add(zone, "Route  ·  levels " .. tostring(r.from) .. "-" .. tostring(r.to), function()
-        RG.ShowTab("route")
-        if RG.UISetPageSearch then RG.UISetPageSearch(zone) end
+        if RG.ShowRouteZone then RG.ShowRouteZone(zone) else RG.ShowTab("route") end
       end)
     end
   end

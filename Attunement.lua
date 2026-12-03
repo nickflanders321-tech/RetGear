@@ -1,5 +1,5 @@
 local _, RG = ...
--- Onyxia's Lair attunement (Journey > Onyxia attunement): the whole Drakefire Amulet chain for your faction, in the order
+-- Onyxia's Lair attunement (Journey > Raid Prep): the whole Drakefire Amulet chain for your faction, in the order
 -- that costs the fewest trips, with where each quest starts and ends and what to do for it.
 --
 -- The quests, their levels and where they start and end come from the game's own quest data (RG.QDATA), the same data the
