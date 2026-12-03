@@ -33,3 +33,29 @@ lua5.1 tools/audit/audit.lua        # every race/class still passes?
 Legs and hub anchors (an NPC who stands at each town) are the `LEGS` and `ANCHORS` tables at
 the top of `gen.py`. The route entries themselves (zone order, notes, travel tips) are in
 `Races/<Race>.lua`.
+
+A quest also moves to an earlier step of its zone when that step has a quest for the same mob (kill ten of them for
+one, collect eight drops from them for the other), as long as it can be taken there; the run prints each as a
+`same mob: ...` line.
+
+## Quests not worth their time (`worth.py`)
+
+Builds `Routes/NotWorth.lua` (`RG.NOT_WORTH`): the quests the Ordered Guide may leave out, because by the route bot's
+own runs they cost its route more time than their XP is worth. The Ordered Guide is the fastest route and may leave
+quests out; Zone Quests goes for every quest, so only the Ordered Guide asks the list (`RG.QuestLeftOut`,
+Profile.lua), and it keeps a quest whose chain rewards something in your gear guide (the bot only counts XP).
+
+It isn't part of `tools/watch/regenerate.sh`: it needs the bot's runs (about fifteen minutes for eight characters),
+with the route as it is to be used and `tools/harness/facts.sh`'s cache in place. After a change to the route:
+
+```sh
+for c in Orc:MAGE Scourge:WARRIOR Troll:HUNTER Tauren:SHAMAN Human:MAGE NightElf:HUNTER Dwarf:PALADIN Gnome:WARLOCK; do
+  lua5.1 tools/harness/run.lua --play --card --until-level 60 --max-actions 30000 --race ${c%%:*} --class ${c##*:} \
+    --wide --same-mob --stay 3 --gate 4 --solo-elite 3 --play-dump /tmp/worth-${c%%:*}.json &
+done; wait
+python3 tools/routes/worth.py --lua Routes/NotWorth.lua /tmp/worth-*.json
+```
+
+The header of `worth.py` says how a quest is judged (with the quests that need it, against the run's own XP an hour).
+Then run the same characters with `--leave` and compare the hours: a list is only worth having if the runs say so.
+

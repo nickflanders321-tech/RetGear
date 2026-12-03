@@ -195,6 +195,7 @@ its flag, so the same character can be played to 60 with and without it and the 
 | `--gate N` | `gate` | a quest more than N levels above you waits |
 | `--solo-elite N` | `soloElite` | an elite quest waits until you're N levels above it |
 | `--rare N` | `rare` | a quest for an item that drops under N% of the time isn't offered |
+| `--leave` | `leave` | the quests of `Routes/NotWorth.lua` are left out, with what follows them (tools/routes/README.md); `--leave-out FILE` tries a list of ids before it's the add-on's |
 
 `--goal fast|balanced|scenic` sets the setup answer the smart zone order weighs travel by. A run is the same every
 time (no dice), so one run a character is enough, but one character isn't: a switch that saves an Orc five hours can

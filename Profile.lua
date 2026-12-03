@@ -230,12 +230,25 @@ function RG.QuestForLater(id, level)
   end
   return nil
 end
--- A quest the Ordered Guide leaves out, and with it what follows it: TRY.leave = { [quest id] = true }, the quests
--- that cost its route more time than their XP is worth by the bot's own runs (tools/harness/README.md). One you took
--- yourself is still seen through.
+-- A quest the Ordered Guide leaves out, and with it what follows it. TRY.leave is true for the measured list
+-- (Routes/NotWorth.lua, RG.NOT_WORTH: the quests that cost its route more time than their XP is worth by the bot's own
+-- runs, tools/routes/worth.py), or a list of the harness's own ({ [quest id] = true }). A quest of the measured list
+-- that rewards something in your gear guide is kept, with its chain (the bot only counts XP). One you took yourself
+-- is still seen through.
+local keepRoot, keepAt
 function RG.QuestLeftOut(id)
   local t = RG.TRY.leave
-  return (t and t[id] and forGuide(id)) and true or false
+  if not t then return false end
+  if type(t) == "table" then return (t[id] and forGuide(id)) and true or false end
+  local root = RG.NOT_WORTH and RG.NOT_WORTH[id]
+  if not root or not forGuide(id) then return false end
+  if not keepRoot or keepAt ~= RG.guideBuilt then
+    keepRoot, keepAt = {}, RG.guideBuilt
+    local mine = {}
+    for _, g in ipairs(RG.GUIDE or {}) do if g.q then mine[g.q] = true end end
+    for q, r in pairs(RG.NOT_WORTH) do if mine[q] then keepRoot[r] = true end end
+  end
+  return not keepRoot[root]
 end
 -- A quest the guide doesn't lead you to: it asks for something that hardly ever drops (under TRY.rare percent from
 -- everything known to drop it: The Green Hills of Stranglethorn's pages), which you collect on the way or not at all.
@@ -454,6 +467,7 @@ local function buildGuide(specKey)
     for i = #RG.GUIDE, 1, -1 do RG.GUIDE[i] = nil end
     for i, g in ipairs(guide) do RG.GUIDE[i] = g end
   else RG.GUIDE = guide end
+  RG.guideBuilt = (RG.guideBuilt or 0) + 1   -- (what's worked out from the guide is worked out again: RG.QuestLeftOut)
 end
 RG.BuildGuide = buildGuide
 buildGuide(nil)

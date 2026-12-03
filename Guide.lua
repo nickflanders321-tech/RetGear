@@ -2260,6 +2260,7 @@ SlashCmdList.WAYPATH = function(msg)
       { "rare", "rare", "a quest for an item that drops under N% of the time isn't offered", true },
       { "stay", "stay", "the zone you're working on stays N levels past its range while its quests are in your log", true },
       { "late", "late", "every zone stays N levels past its range", true },
+      { "leave", "leave", "quests that cost the route more time than they give are left out (Routes/NotWorth.lua), but for gear you'd use" },
     }
     local name, val = rest:lower():match("^(%S*)%s*(%S*)")
     RG.db.try = RG.db.try or {}
@@ -2273,9 +2274,9 @@ SlashCmdList.WAYPATH = function(msg)
       -- shortest playtime to 60"). (Not spelled out as a command here: the harness's drive runs every one it reads
       -- in the source, and it should go on driving the guide as released.)
       for _, t in ipairs(TRYS) do RG.db.try[t[2]], RG.TRY[t[2]] = nil, nil end
-      for k, v in pairs({ wide = true, sameMob = true, stay = 3, gate = 4, soloElite = 3 }) do RG.db.try[k], RG.TRY[k] = v, v end
+      for k, v in pairs({ wide = true, sameMob = true, stay = 3, gate = 4, soloElite = 3, leave = true }) do RG.db.try[k], RG.TRY[k] = v, v end
       RG.TryChanged()
-      RG.Print("Route ideas: the quickest set measured is on " .. GREY .. "(whole zones, stay 3, gate 4, elite 3, same mob; try off undoes it)|r")
+      RG.Print("Route ideas: the quickest set measured is on " .. GREY .. "(whole zones, stay 3, gate 4, elite 3, same mob, quests not worth it left out; try off undoes it)|r")
       return
     end
     for _, t in ipairs(TRYS) do

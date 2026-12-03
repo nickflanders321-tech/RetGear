@@ -1,0 +1,4 @@
+{
+  "_about": "Quests tools/routes/worth.py never lists as not worth their time, whatever the bot's clock says: it only counts XP, and a quest here gives something else that matters to a leveling character. A chain is kept when any of its quests is here. Key: quest id; value: why (and who said so, when). Gear is not for this file: the add-on keeps a quest whose chain rewards something in your gear guide by itself.",
+  "_example": "\"79008\": \"the sleeping-bag chain: its reward is an XP bonus the clock can't count (checked in game, date)\". Not listed now: measured on 2026-12-03, keeping that chain made the Alliance's runs 4 hours longer on average, and what the bag gives on WoW Forever hasn't been checked."
+}

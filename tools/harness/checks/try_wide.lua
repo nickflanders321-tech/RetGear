@@ -114,6 +114,7 @@ return {
       T.eq(RG.TRY.gate, 4, "a quest more than 4 levels above you waits")
       T.eq(RG.TRY.soloElite, 3, "an elite quest waits until you're 3 above it")
       T.eq(RG.TRY.sameMob, true, "an objective waits for a pick-up that wants the same mob")
+      T.eq(RG.TRY.leave, true, "quests not worth their time are left out")
       T.eq(RG.TRY.rare, nil, "and what was on beside it is off")
       local far, farL = stepQuest(RG, 35, 40)
       T.ok(far, "the route has a quest more than 4 levels above a level 30 (" .. tostring(far) .. ", level " .. tostring(farL) .. ")")
@@ -123,6 +124,47 @@ return {
       T.slash("/wp try off"); T.step(1)
       for k, v in pairs(RG.TRY) do T.ok(not v, "RG.TRY." .. tostring(k) .. " is off again") end
       T.eq(next(RG.db.try or {}), nil, "nothing is saved")
+    end,
+  },
+  {
+    name = "try-leave-out",
+    about = "/wp try leave: the Ordered Guide leaves out the quests of Routes/NotWorth.lua with their chains, keeps one whose reward is in your gear guide, and Zone Quests still offers them all",
+    race = "Orc", class = "MAGE", level = 28,
+    run = function(T)
+      local RG = T.RG
+      RG.SetRouteMode("guide", true)
+      T.ok(RG.NOT_WORTH and next(RG.NOT_WORTH), "the list is loaded")
+      -- a quest of the list an Orc Mage can take, whose chain rewards nothing in the gear guide; and one that does
+      local gear = {}
+      for _, g in ipairs(RG.GUIDE or {}) do if g.q then gear[g.q] = true end end
+      local keptRoot = {}
+      for q, root in pairs(RG.NOT_WORTH) do if gear[q] then keptRoot[root] = true end end
+      local out, kept
+      for q, root in pairs(RG.NOT_WORTH) do
+        local d = RG.QDATA[q]
+        if d and RG.QuestForMe(d) then
+          if keptRoot[root] then kept = (kept and kept < q) and kept or q
+          elseif not d.pg and not d.ps then out = (out and out < q) and out or q end
+        end
+      end
+      T.ok(out, "the list has a quest for an Orc Mage that rewards nothing in the gear guide (" .. tostring(out and RG.QDATA[out].n) .. ")")
+      if not out then return end
+      T.ok(not RG.QuestLeftOut(out), "as released, it isn't left out")
+      T.slash("/wp try leave"); T.step(1)
+      T.eq(RG.TRY.leave, true, "/wp try leave switches it on")
+      T.ok(RG.QuestLeftOut(out), "now the Ordered Guide leaves it out")
+      local why, never = RG.QuestBlocked(out, RG.QDATA[out])
+      T.ok(why and never, "it isn't offered, for good (" .. tostring(why) .. ")")
+      T.accept(out)
+      if T.Wd.entry(out) then T.eq(RG.QuestBlocked(out, RG.QDATA[out]), nil, "but once you've taken it yourself it's seen through") end
+      if kept then
+        T.ok(not RG.QuestLeftOut(kept), RG.QDATA[kept].n .. " stays: its chain rewards something in the gear guide")
+      end
+      RG.SetRouteMode("zone", true)
+      T.ok(not RG.QuestLeftOut(out), "Zone Quests leaves nothing out")
+      RG.SetRouteMode("guide", true)
+      T.slash("/wp try leave off")
+      T.ok(not RG.QuestLeftOut(out), "/wp try leave off: back to as released")
     end,
   },
 }

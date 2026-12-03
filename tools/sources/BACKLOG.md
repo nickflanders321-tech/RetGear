@@ -30,13 +30,22 @@ cross-check warnings, or from players' bug reports). Keep entries short and conc
     it; the Zone Quests guides should try to hit everything. So a quest that waits or is left out does so in the
     Ordered Guide only (`forGuide` in Profile.lua): never in Zone Quests or My Quest Log, and never a quest that is
     only in a dungeon's list.
+  - `leave` (2026-12-03): the quests not worth their time are left out, 117 of them in 61 chains (Routes/NotWorth.lua,
+    built by tools/routes/worth.py from the `gate 4`, `elite 3` runs: a chain that gave under half the run's XP an
+    hour and took 8 minutes or more; tools/routes/README.md). With it: 143.5 h, 19.6% less than released (Horde
+    142.0, Alliance 145.0; 24 to 46 h off every character), 5 h better than without. A quest whose chain rewards
+    something in your gear guide stays (five of the 117 do for some class). A second pass over the runs made with
+    the list (169 quests) came to 142.1 h with three characters slower: not taken.
+  - What the list can't know: a reward that isn't XP or gear. tools/routes/worth_keep.json names quests never to
+    list; it's empty. The one looked at: the sleeping-bag chain ("... and that note you found" 79008, Stepping
+    Stones, Scramble) is in the list for the Alliance, and keeping it made the Alliance's four runs 4 h longer on
+    average (Human and Gnome 7 to 9 h). If the Cozy Sleeping Bag gives an XP bonus on WoW Forever that outweighs
+    that, put 79008 in the file. Worth a look by someone who plays: the list's other chains from the same years
+    (Highway Robbery 79229, Grant's Shield 79362, Silvia's Sword 79363).
   - Waiting on the user: which of these becomes the Ordered Guide's own, after trying it in the game (`/wp try fast`
-    is the best set above and the one recommended; `/wp try wide` and `/wp try stay 3` the plain one). Before it's
-    the default: the wait rules sit in RG.QuestBlocked, which tooltips and lists outside the route also ask; give
-    them a place of their own in the guide's planning.
-  - Next, now that the guide may leave quests out: a list of quests not worth their time, from the bot's own runs
-    (the time between one event and the next against the XP it gave, a quest's chain counted with it), tried the
-    same way: the runs with the list against the runs without.
+    is everything above that helped, and the one recommended; `/wp try wide` and `/wp try stay 3` the plain one).
+    Before it's the default: the wait rules sit in RG.QuestBlocked, which tooltips and lists outside the route also
+    ask; give them a place of their own in the guide's planning.
   - Where the hours still go (the Orc's whole-zone run, 152 h): 76 h of kills, 31 of them on mobs 3 to 5 levels
     above you (72 s a kill against 41 s at your level); 33 h between zones, 229 trips where 25 zones need about 50
     (`--verbose` prints each as a `TRIP` line with the step it was for); a zone entered too early (Thousand Needles

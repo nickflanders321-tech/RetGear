@@ -24,7 +24,7 @@ local C = require("checks")
 local Look = require("look")
 
 local opts = { toc = "Waypath.toc", seconds = 15 }
-local FLAGS = { chat = true, verbose = true, login_only = true, play = true, checks = true, questie = true, card = true, levels = true, wide = true, same_mob = true }
+local FLAGS = { chat = true, verbose = true, login_only = true, play = true, checks = true, questie = true, card = true, levels = true, wide = true, same_mob = true, leave = true }
 -- --checks [--only NAME]: every hand-written check in checks/*.lua, each in a fresh game (checks.lua)
 --   [--jobs N]: how many run at once (default: one per processor)
 --   (--check-one FILE --name NAME --phase run|reload [--world FILE] [--save-world FILE]: one of them; the runner uses it)
@@ -154,11 +154,13 @@ if opts.play then Wd.attach(RG); if withItems then Inv.attach(RG) end end
 --   above it; --rare N: a quest for an item that drops under N% of the time isn't offered
 --   --stay N: the zone you're working on stays in the running N levels past its range while its quests are in your log;
 --   --late N: every zone does, N levels past its range
---   --leave-out FILE: the quests in FILE (an id a line) are left out of the ordered guide, with what follows them
+--   --leave: the quests of Routes/NotWorth.lua are left out of the ordered guide (they cost it more time than they
+--   give); --leave-out FILE: the quests in FILE (an id a line) are, to try a list before it's the add-on's
 if RG.TRY then
   RG.TRY.wide, RG.TRY.sameMob = opts.wide == true, opts.same_mob == true
   RG.TRY.gate, RG.TRY.soloElite, RG.TRY.rare = tonumber(opts.gate), tonumber(opts.solo_elite), tonumber(opts.rare)
   RG.TRY.stay, RG.TRY.late = tonumber(opts.stay), tonumber(opts.late)
+  RG.TRY.leave = opts.leave == true or nil
   if opts.leave_out then
     local f = assert(io.open(opts.leave_out), "no such file: " .. tostring(opts.leave_out))
     local set, n = {}, 0
@@ -269,8 +271,22 @@ elseif opts.play then
     local levels = {}
     for lv, a in pairs(Wd.state.stats.levelAt or {}) do levels[#levels + 1] = { level = lv, t = a.t, quest = a.quest, kill = a.kill, quests = a.quests, kills = a.kills, time = a.time } end
     table.sort(levels, function(a, b) return a.level < b.level end)
+    -- the quests the bot touched: name, level and what each waits for (tools/routes/worth.py judges a quest together
+    -- with the quests that need it)
+    local seen, quests = {}, {}
+    for _, e in ipairs(played.events or {}) do
+      local id = e[7]
+      local d = id and id ~= 0 and not seen[id] and RG.QDATA and RG.QDATA[id]
+      if d then
+        seen[id] = true
+        local needs = {}
+        for _, key in ipairs({ "pg", "ps" }) do for _, p in ipairs(d[key] or {}) do needs[#needs + 1] = p end end
+        if d.pa then needs[#needs + 1] = d.pa end
+        quests[#quests + 1] = { id = id, n = d.n, l = d.l, needs = #needs > 0 and needs or nil }
+      end
+    end
     fh:write(W.json({ race = W.me.race, faction = W.me.faction, class = W.me.class, path = played.path,
-      classDone = played.classQuests, classSeen = played.classSeen, done = done,
+      classDone = played.classQuests, classSeen = played.classSeen, done = done, quests = quests,
       seconds = Wd.state.stats.seconds, time = Wd.state.stats.time, trips = played.trips, levels = levels, events = played.events }))
     fh:close()
   end
