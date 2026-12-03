@@ -49,8 +49,9 @@ RG.DropPhrase = dropPhrase
 local ROUGH_KILLS = 30   -- a rate you counted from fewer kills than this is marked as rough
 -- The mobs that drop an item, one a row, for the step card's table, in the data's order (the quest zone's own mobs
 -- first, the likeliest of them first): { { name, npc, rate = percent or nil, mine = counted by you, rough = from few
--- kills, kills, drops (yours, DropRecord.lua) }, ... }, and all their kills and drops together. A mob the data says never
--- drops it is left out, and so are the client's placeholder names ("[DNT] ...").
+-- kills, kills, dropped = kills that dropped it, drops = how many you looted (yours, DropRecord.lua) }, ... }, and all
+-- their kills and drops together. A mob the data says never drops it is left out, and so are the client's placeholder
+-- names ("[DNT] ..."). The rate is how many kills drop it; a kill can drop more than one (Wormwing Pinfeathers).
 local function dropRows(mobs, npcs, chances, item)
   local rows, kills, drops = {}, 0, 0
   local byNpc = item and RG.db and RG.db.drops and RG.db.drops[item]
@@ -59,9 +60,9 @@ local function dropRows(mobs, npcs, chances, item)
     if (not chances or (c and c > 0)) and not tostring(name):find("^%[DNT%]") then
       local nid = npcs and npcs[i]
       local r = byNpc and nid and byNpc[nid]
-      local row = { name = tostring(name), npc = nid, rate = c, kills = r and r[1] or 0, drops = r and r[2] or 0 }
-      if not chances and row.kills >= (RG.DROP_MIN_KILLS or 10) and row.drops > 0 then
-        row.rate, row.mine, row.rough = 100 * row.drops / row.kills, true, row.kills < ROUGH_KILLS
+      local row = { name = tostring(name), npc = nid, rate = c, kills = r and r[1] or 0, dropped = r and r[2] or 0, drops = r and (r[3] or r[2]) or 0 }
+      if not chances and row.kills >= (RG.DROP_MIN_KILLS or 10) and row.dropped > 0 then
+        row.rate, row.mine, row.rough = 100 * row.dropped / row.kills, true, row.kills < ROUGH_KILLS
       end
       rows[#rows + 1] = row
       kills, drops = kills + row.kills, drops + row.drops
@@ -99,7 +100,8 @@ function RG.DropInfo(id, label)
             or (drops .. " in " .. kills .. " kill" .. (kills == 1 and "" or "s") .. " so far"))
         end
         if text then
-          local x = { item = name, text = text, rate = chances and true or nil, mine = mine and true or nil, listed = o[7] and true or nil }
+          -- (each: how many one drop gives on average, when it's more than one: Objectives.lua's 9th value)
+          local x = { item = name, text = text, rate = chances and true or nil, mine = mine and true or nil, listed = o[7] and true or nil, each = tonumber(o[9]) }
           x.rows, x.kills, x.drops = dropRows(o[3], o[5], o[7], o[6])
           out[#out + 1] = x
         end
@@ -676,15 +678,21 @@ local function tableRule(i, y)
   if moved(t, y) then t:ClearAllPoints(); t:SetPoint("TOPLEFT", 8, -y); t:SetPoint("TOPRIGHT", -8, -y) end
   if not t:IsShown() then t:Show() end
 end
--- About how many more kills for what's left of an item: by the best rate among its mobs (the data's), else by all
--- your own kills and drops together once there are enough of them. nil when there's no telling.
+-- About how many more kills for what's left of an item: by the best rate among its mobs (the data's, times how many
+-- one drop gives), else by all your own kills and what they gave together once there are enough of them. nil when
+-- there's no telling. (Kills, not items: 4 feathers left at one or two a kill is about 3 kills.)
 local function killsToGo(d, left)
   if not (left and left > 0) then return nil end
-  local best, rough
-  for _, row in ipairs(d.rows) do if row.rate and not row.mine and (not best or row.rate > best) then best = row.rate end end
-  if not best and d.kills >= (RG.DROP_MIN_KILLS or 10) and d.drops > 0 then best, rough = 100 * d.drops / d.kills, d.kills < ROUGH_KILLS end
-  if not best or best <= 0 then return nil end
-  return math.max(left, math.ceil(left / math.min(1, best / 100) - 0.001)), rough
+  local per, rough
+  for _, row in ipairs(d.rows) do
+    if row.rate and not row.mine then
+      local p = math.min(1, row.rate / 100) * (d.each or 1)
+      if not per or p > per then per = p end
+    end
+  end
+  if not per and d.kills >= (RG.DROP_MIN_KILLS or 10) and d.drops > 0 then per, rough = d.drops / d.kills, d.kills < ROUGH_KILLS end
+  if not per or per <= 0 then return nil end
+  return math.max(1, math.ceil(left / per - 0.001)), rough
 end
 -- One item's table at y (down the card): returns where it ends. st = { line, rule }: the lines and rules used so far.
 -- title: what the column of names is called ("Drops from", or "Scavenger Paw from" when the quest has several items).
@@ -744,6 +752,107 @@ local function drawTable(d, title, left, y, st, short)
   end
   return y
 end
+-- What the quest took, at its hand-in (RG.QuestRunSummary, DropRecord.lua): beside the picture of who takes it, where
+-- the table of kills and drops was while you were at it. A small label with a hairline, then a grid of numbers with a
+-- word under each: kills, XP, time; then items a kill (or XP an hour, for a quest of kills alone), the coin looted and
+-- what the rest of the loot sells for. Three across (two on a narrow tracker).
+local function comma(n)
+  local s = tostring(math.floor((n or 0) + 0.5))
+  local out = s:reverse():gsub("(%d%d%d)", "%1,"):reverse()
+  return (out:gsub("^,", ""))
+end
+-- (short: gold and silver, or silver alone from 10 silver; copper only under that)
+local function coins(c)
+  c = math.floor((c or 0) + 0.5)
+  local g, s, cu = math.floor(c / 10000), math.floor(c / 100) % 100, c % 100
+  local GI, SI, CI = "|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:1:0|t", "|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:1:0|t", "|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:1:0|t"
+  if g >= 100 then return g .. GI end
+  if g > 0 then return g .. GI .. (s > 0 and (" " .. s .. SI) or "") end
+  if s >= 10 then return s .. SI end
+  if s > 0 then return s .. SI .. (cu > 0 and (" " .. cu .. CI) or "") end
+  return cu .. CI
+end
+local function took(secs)
+  secs = secs or 0
+  if secs < 60 then return "<1 min" end
+  if secs < 3600 then return math.floor(secs / 60 + 0.5) .. " min" end
+  return string.format("%dh %02dm", math.floor(secs / 3600), math.floor(secs % 3600 / 60))
+end
+local function shortNum(n)
+  if n >= 10000 then return (string.format("%.1fk", n / 1000):gsub("%.0k$", "k")) end
+  return comma(n)
+end
+local function hideSummary()
+  local s = f and f.sum
+  if not (s and s.head:IsShown()) then return end
+  s.head:Hide(); s.rule:Hide()
+  for _, tile in ipairs(s.tiles) do tile.v:Hide(); tile.l:Hide() end
+end
+-- (returns how tall it is)
+local function drawSummary(sum, x, y, W)
+  local P = RG.TPAL
+  local s = f.sum
+  if not s then
+    s = { tiles = {} }
+    s.head = f:CreateFontString(nil, "OVERLAY"); s.head:SetJustifyH("LEFT")
+    s.rule = f:CreateTexture(nil, "ARTWORK"); s.rule:SetHeight(1); s.rule:SetColorTexture(P.line[1], P.line[2], P.line[3], 1)
+    for i = 1, 6 do
+      local v = f:CreateFontString(nil, "OVERLAY"); v:SetJustifyH("LEFT"); v:SetWordWrap(false)
+      local l = f:CreateFontString(nil, "OVERLAY"); l:SetJustifyH("LEFT"); l:SetWordWrap(false)
+      s.tiles[i] = { v = v, l = l }
+    end
+    f.sum = s
+  end
+  if s.gen ~= gen then
+    -- (fonts set again after a /reload's repaint, with their text)
+    s.gen = gen
+    if RG.TLabelFont then RG.TLabelFont(s.head, 9) else RG.Font(s.head, "semibold", 9) end
+    s.head:SetTextColor(P.muted[1], P.muted[2], P.muted[3]); s.head._svT = nil
+    for _, tile in ipairs(s.tiles) do
+      RG.Font(tile.v, "display", 14); tile.v:SetTextColor(P.ink[1], P.ink[2], P.ink[3]); tile.v._svT = nil
+      if RG.TLabelFont then RG.TLabelFont(tile.l, 8.5) else RG.Font(tile.l, "semibold", 8.5) end
+      tile.l:SetTextColor(P.muted[1], P.muted[2], P.muted[3]); tile.l._svT = nil
+    end
+  end
+  local aw = W - x - 8
+  local cols = aw >= 165 and 3 or 2
+  -- (three across: the first column a little narrower, its numbers are short; the coin needs the room)
+  local colX = cols == 3 and { 0, aw * 0.27, aw * 0.635 } or { 0, aw * 0.5 }
+  local colW = cols == 3 and { aw * 0.27, aw * 0.365, aw * 0.365 } or { aw * 0.5, aw * 0.5 }
+  setText(s.head, "What it took")
+  local hw = (s.head:GetStringWidth() or 60)
+  if moved(s.head, x, y, aw) then
+    s.head:ClearAllPoints(); s.head:SetPoint("TOPLEFT", x, -y)
+    s.rule:ClearAllPoints(); s.rule:SetPoint("TOPLEFT", x + hw + 6, -(y + 6)); s.rule:SetPoint("TOPRIGHT", -8, -(y + 6))
+  end
+  -- the fourth: items a kill for a quest of items; XP an hour for one of kills alone (once it took a minute)
+  local fourth, fourthL = "–", "per kill"
+  if sum.perKill then fourth = string.format("%.1f", sum.perKill):gsub("%.0$", "")
+  elseif sum.xp and sum.secs >= 60 then fourth, fourthL = shortNum(sum.xp * 3600 / sum.secs), "xp an hour" end
+  local cells = {
+    { comma(sum.kills), sum.kills == 1 and "kill" or "kills" },
+    { sum.xp and comma(sum.xp) or "–", "xp" },
+    { took(sum.secs), "time" },
+    { fourth, fourthL },
+    { sum.copper > 0 and coins(sum.copper) or "–", "looted" },
+    { sum.vendor > 0 and coins(sum.vendor) or "–", "vendor" },
+  }
+  local top, ROW = y + 16, 32
+  for i, c in ipairs(cells) do
+    local tile = s.tiles[i]
+    local col, row = (i - 1) % cols + 1, math.floor((i - 1) / cols)
+    local tx, ty, cw = x + colX[col], top + row * ROW, colW[col]
+    if moved(tile.v, tx, ty, cw) then
+      tile.v:ClearAllPoints(); tile.v:SetPoint("TOPLEFT", tx, -ty); tile.v:SetWidth(cw - 3)
+      tile.l:ClearAllPoints(); tile.l:SetPoint("TOPLEFT", tx, -(ty + 17)); tile.l:SetWidth(cw - 3)
+    end
+    setText(tile.v, c[1]); setText(tile.l, c[2])
+    if not tile.v:IsShown() then tile.v:Show(); tile.l:Show() end
+  end
+  if not s.head:IsShown() then s.head:Show(); s.rule:Show() end
+  return 16 + math.ceil(#cells / cols) * ROW - 4
+end
+
 function RG.RefreshStepView()
   local t = _G.WaypathTracker
   if not (t and t:IsShown()) or (RG.CardsOnly and RG.CardsOnly()) or not (RG.Opt and RG.Opt("tracker")) then
@@ -916,8 +1025,19 @@ function RG.RefreshStepView()
     bodyText = table.concat(body, "\n"); showBody = #body > 0
     setText(f.body, bodyText)
     local bh = showBody and (f.body:GetStringHeight() or 0) or 0
+    -- what the quest took, at its hand-in: under the lines beside the picture
+    local sum = info.it and info.it.act == "turnin" and info.it.id and RG.QuestRunSummary and RG.QuestRunSummary(info.it.id)
+    local sh = 0
+    if sum then
+      local gap = showBody and 9 or 2
+      sh = drawSummary(sum, x, by + bh + gap, W) + gap
+      tipRows = tipRows or {}
+      tipRows[#tipRows + 1] = { "What it took" }
+      for _, m in ipairs(sum.mobs) do tipRows[#tipRows + 1] = { "  " .. m[1], m[2] .. (m[2] == 1 and " kill" or " kills"), true } end
+      if sum.item then tipRows[#tipRows + 1] = { "  " .. sum.item, sum.items .. " looted", true } end
+    else hideSummary() end
     local ph = picShown and (STRIP + 8 + MODEL_H + 3 + math.max(10, (f.picName:GetStringHeight() or 10))) or 0
-    h = math.max(by + bh, ph) + 8
+    h = math.max(by + bh + sh, ph) + 8
     -- who drops its items, across the card
     for i, tb in ipairs(tables) do
       local d = tb.d
@@ -942,6 +1062,7 @@ function RG.RefreshStepView()
     end
   else
     setText(f.picName, "")
+    hideSummary()
     h = h + 4
   end
   if f.body:IsShown() ~= showBody then f.body:SetShown(showBody) end
