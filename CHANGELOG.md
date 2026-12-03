@@ -1,5 +1,16 @@
 # Changelog
 
+## v1.76.0
+- **What it took.** When you finish a quest that needed drops, its hand-in card shows what it took: mobs killed, XP gained, the time it took, drops per kill, the coin you looted and what the loot sells for at a vendor. Hover over the card for the kills by mob. Until now the count vanished the moment you had the last item.
+- **A Sleeping Bag reminder.** While you level with the Sleeping Bag in your bags, a line on the tracker says when Well-Rested has 10 minutes left and when it has run out. Click it for the bag's quests in Journey > Misc. It doesn't show at 60 or in dungeons, and Settings > Reminders can turn it off.
+- **The ordered guide is a little quicker** (about 4% in our tests, eight characters to 60). It goes to six zones at the levels their quests fit: for the Horde, Thousand Needles at 31-36 and Tanaris at 46-51; for the Alliance, Feralas at 44-51, Tanaris at 46-51, Searing Gorge at 47-53 and Winterspring at 56-60. The Horde also leaves out a few more quest chains that cost far more time than they give.
+- **The guide no longer misses a quest you're offered.** If the quest giver you're talking to offers a quest the plan doesn't have, it's a pick-up right there. A quest that needs another one first from a different zone now sends you there for it.
+- **Zone Quests lists every quest** on the Route page again. The ordered guide's "later" holds show only in its own view.
+- **CLUCK!:** targeting a chicken whose CLUCK! quest you haven't done tells you in chat to /chicken at it. The quest stays out of the guides until it's in your quest log.
+- **Quest fixes:** Beads for Brerufa can be done again, Wormwing Pinfeathers drop from every Wormwing (so the kills to go are right), and fewer quests point at the wrong place (Raptor Thieves points at the Sunscale raptors).
+- **Dungeon notes** for Free Knot!, A Shred of Hope and Jail Break!. A quest's objectives now read the same on the tracker and on the dungeon page.
+- Quest data updated from WoW Forever's latest game data.
+
 ## v1.75.2
 - **Leatherworking 105-125:** the Dark Leather Pants route (to 120, then Hillman's Leather Gloves) is now shown as the way to go if you skipped the Cured Medium Hides at 80-95, as in wow-professions.com's updated guide.
 
