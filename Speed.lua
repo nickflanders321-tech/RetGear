@@ -1384,6 +1384,30 @@ local function currentPin()
   local wp = C_Map and C_Map.GetUserWaypoint and C_Map.GetUserWaypoint()
   return wp and { map = wp.uiMapID, x = wp.position.x * 100, y = wp.position.y * 100 }
 end
+-- Where Waypath+ last put the pin. Kept in the saved variables too: the game keeps the pin itself across a /reload, and
+-- with this forgotten the pin looked like one you'd placed, which the guide then left alone until you reached it.
+local function placed()
+  if not lastPlaced and RG.db and RG.db.lastPin then
+    local p = RG.db.lastPin
+    lastPlaced, lastLabel = { map = p[1], x = p[2], y = p[3] }, p[4]
+  end
+  return lastPlaced
+end
+-- Is the pin on the map (cur) Waypath+'s own? One it placed and nothing has moved. Or, while Shortest Path Forever
+-- guides a pin we handed it, wherever the game's pin is now: it moves the game's pin along its own route (to the next
+-- bend, with its "marker follows the arrow" on), so the pin isn't where we put it, and that isn't you choosing a place.
+-- Read as yours, it stopped the arrow following the guide: every step after the first stayed on the one before.
+-- (A place you choose in Shortest Path Forever itself ends our journey there, and is yours.)
+local function ourPin(cur)
+  local lp = placed()
+  if cur and lp and samePin(cur, lp) then return true end
+  return spfActive()
+end
+-- Where the arrow is headed: the game's pin, or the place we handed Shortest Path Forever while it moves that pin about.
+local function headed()
+  if spfActive() and placed() then return lastPlaced end
+  return currentPin()
+end
 -- The game's map code reacts to a new pin by running protected calls; if that is triggered from our
 -- (insecure) code in combat it gets blocked. So pins and clears wait until combat ends.
 -- We never "super-track" the pin: the game answers that at once by rebuilding its objective tracker, and doing that
@@ -1403,6 +1427,7 @@ function RG.PinWaypoint(wp, quiet)
   local ok = pcall(C_Map.SetUserWaypoint, UiMapPoint.CreateFromCoordinates(wp[1], wp[2] / 100, wp[3] / 100))
   if not ok then if not quiet then RG.Print("Can't pin " .. wp[4] .. " from here.") end return end
   lastPlaced = { map = wp[1], x = wp[2], y = wp[3] }; lastLabel = wp[4]
+  if RG.db then RG.db.lastPin = { wp[1], wp[2], wp[3], wp[4] } end
   pinSerial = pinSerial + 1
   local api = spfApi()
   if api then pcall(api.Navigate, "Waypath+", wp[1], wp[2] / 100, wp[3] / 100, wp[4]) end
@@ -1447,7 +1472,7 @@ function RG.ArrowOnState() return RG.Opt("arrow") and true or false end
 -- Double-click a quest, step or quest giver: arrow on to it, or off if it's already the target.
 function RG.ArrowTo(wp)
   if not wp then return end
-  local cur = currentPin()
+  local cur = headed()
   if cur and samePin(cur, { map = wp[1], x = wp[2], y = wp[3] }) then
     RG.ArrowOff()
     if RG.PickManually then RG.PickManually(nil) end
@@ -1471,11 +1496,11 @@ end
 -- true when the pin on the map is one Waypath+ placed (not one you set yourself)
 function RG.PinIsOurs()
   local cur = currentPin()
-  return cur and lastPlaced and samePin(cur, lastPlaced) or false
+  return cur and ourPin(cur) or false
 end
 function RG.HasPin() return currentPin() ~= nil end
 function RG.ArrowTarget(wp)
-  local cur = currentPin()
+  local cur = headed()
   return wp and cur and samePin(cur, { map = wp[1], x = wp[2], y = wp[3] }) or false
 end
 -- Dead: the arrow leads you back to your body. Following the way you walked before (learned paths) and Shortest
@@ -1532,7 +1557,7 @@ function RG.AutoPin(key, wp)
   if not RG.Opt("routeGuide") or not RG.Opt("autoArrow") or not RG.Opt("arrow") or key == lastAuto then return end
   if IsInInstance and IsInInstance() then return end
   local cur = currentPin()
-  if cur and not samePin(cur, lastPlaced) then return end -- you placed your own pin: leave it
+  if cur and not ourPin(cur) then return end -- you placed your own pin: leave it
   lastAuto = key
   RG.PinWaypoint(wp, true)
 end
@@ -1544,6 +1569,7 @@ function RG.SetWaypoint(x, y)
   if not mapID or (C_Map.CanSetUserWaypointOnMap and not C_Map.CanSetUserWaypointOnMap(mapID)) then RG.Print("Can't place a pin here.") return end
   C_Map.SetUserWaypoint(UiMapPoint.CreateFromCoordinates(mapID, x / 100, y / 100))
   lastPlaced = nil -- a pin you chose: auto-follow leaves it alone
+  if RG.db then RG.db.lastPin = nil end
   refreshArrow()
   RG.Notify(string.format("Pin set at %.1f, %.1f: follow the arrow", x, y))
 end
@@ -1671,7 +1697,7 @@ do
     local wp
     for _, q in ipairs(RG.MyQuests and RG.MyQuests() or {}) do if q.id == qid and q.wp then wp = q.wp; break end end
     wp = wp or liveTurnIn(qid, title(qid))
-    if wp and RG.Follow then RG.Follow({ wp[1], wp[2], wp[3], wp[4] or title(qid) }) end
+    if wp and RG.Follow then RG.Follow({ wp[1], wp[2], wp[3], wp[4] or title(qid) }, { id = qid }) end
   end
   local sf = CreateFrame("Frame")
   pcall(sf.RegisterEvent, sf, "SUPER_TRACKING_CHANGED")

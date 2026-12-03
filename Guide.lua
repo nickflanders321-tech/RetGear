@@ -1120,6 +1120,12 @@ local lastObjKey, objSince
 -- A stop you picked yourself (a quest or step clicked on the tracker): it's the current step for 3 minutes whatever the
 -- plan says; then only while you're on your way (closer than a minute ago) or there (working on it). Done, or
 -- turned off: back to the plan.
+-- The pick is the thing you clicked, not the place it's at: the quests to pick up there, the objective, the hand-in
+-- (manual.keys: the tasks of the plan's stop at that spot when you picked; with a quest named, that quest's). Once
+-- none of them is left in the plan (the quest is in your log, the objective done, the quest handed in) the pick is
+-- over and the plan leads again. What else is at that spot, or turns up there afterwards, was never the pick: a
+-- click on "Pick up Bone Sweet Bone" had the step say "Hand in Bone Sweet Bone" the moment it was picked up (its
+-- hand-in is at the same NPC), and a pick of some stags stayed on a stop near them once they were dead.
 local MANUAL_HOLD, MANUAL_IDLE, MANUAL_THERE = 180, 60, 100
 local GRAB_YD = 60   -- yards: a pickup or hand-in this close is done before going on (see below)
 local manual
@@ -1131,7 +1137,8 @@ function RG.PickManually(wp, task)
   cache.obj = nil; cache.dirty = true
 end
 local function sameSpot(a, b) return a and b and a[1] == b[1] and math.abs((a[2] or 0) - (b[2] or 0)) < 0.15 and math.abs((a[3] or 0) - (b[3] or 0)) < 0.15 end
--- the plan's stop you picked (its index), or nil and how far away it is (nil when there's no pick, or it has run out)
+-- the plan's stop you picked (its index), or nil and how far away it is (nil when there's no pick, or it has run out);
+-- false for a place that isn't a stop of the plan
 local function manualStop(stops, c, px, py)
   local m = manual
   if not m then return nil end
@@ -1145,21 +1152,53 @@ local function manualStop(stops, c, px, py)
     m.bestT = now   -- (on another continent: held until you get to that continent, where how close you get counts)
   end
   if now - m.t > MANUAL_HOLD and now - (m.bestT or m.t) > MANUAL_IDLE then manual = nil; cache.obj = nil return nil end
-  -- the stop at that spot, or with a task at it (a quest's objective spot, its giver), else the stop nearest it
-  local nearI, nearD
-  for i, s in ipairs(stops) do
-    if sameSpot(s.wp, m.wp) then m.matched = true return i, d end
-    for _, it in ipairs(s.items) do
-      for _, p in ipairs(it.pts or {}) do if sameSpot(p.wp, m.wp) then m.matched = true return i, d end end
+  if not m.keys then
+    -- what you picked: what the plan's first stop at that spot has (a stop there, or one with a task that has a spot
+    -- there), else the stop nearest it; a quest you clicked by name, only that quest's. (The first: a later stop at
+    -- the same NPC is something else, the hand-in of the quest this one gives.)
+    local keys, any = {}, false
+    local function take(st)
+      for _, it in ipairs(st.items) do
+        if not m.task or (it.id == m.task.id and (not m.task.act or it.act == m.task.act)) then keys[taskKey(it)] = true; any = true end
+      end
     end
-    if mx and c2 == c and s.x then
-      local sd = dist(s.x, s.y, mx, my)
-      if sd <= 120 and (not nearD or sd < nearD) then nearI, nearD = i, sd end
+    local nearS, nearD
+    for _, st in ipairs(stops) do
+      local here = sameSpot(st.wp, m.wp)
+      for _, it in ipairs(not here and st.items or {}) do
+        for _, p in ipairs(it.pts or {}) do if sameSpot(p.wp, m.wp) then here = true break end end
+        if here then break end
+      end
+      if here then
+        take(st)
+        if any then break end
+      elseif mx and c2 == c and st.x then
+        local sd = dist(st.x, st.y, mx, my)
+        if sd <= 120 and (not nearD or sd < nearD) then nearS, nearD = st, sd end
+      end
     end
+    if not any and nearS then take(nearS) end
+    -- (a quest clicked by name with nothing of it near that spot: wherever the plan has it)
+    if not any and m.task then for _, st in ipairs(stops) do take(st) end end
+    if any then m.keys = keys end
   end
-  if nearI then m.matched = true return nearI, d end
-  -- it was a stop of the plan and isn't any more: done
-  if m.matched then manual = nil; cache.obj = nil return nil end
+  if m.keys then
+    -- the stop that has it now, the nearest when several do (an objective's spot moves as the plan does)
+    local best, bestD
+    for i, st in ipairs(stops) do
+      for _, it in ipairs(st.items) do
+        if m.keys[taskKey(it)] then
+          local sd = st.pd or 1e9
+          if not bestD or sd < bestD then best, bestD = i, sd end
+          break
+        end
+      end
+    end
+    if best then return best, d end
+    -- it's done (picked up, finished, handed in), or gone from the plan: the pick is over
+    manual = nil; cache.obj = nil
+    return nil
+  end
   -- a place, not a stop of the plan (a step's town, a flight master): until you get there
   if d and d <= 25 then manual = nil; cache.obj = nil return nil end
   return false, d
@@ -1254,19 +1293,35 @@ function RG.WorkingOn() return working and working.id or nil end
 do
   local f = CreateFrame("Frame")
   -- (bags too, only while a quest in your log asks for an item made from another: a Living Rot looted)
-  for _, e in ipairs({ "QUEST_LOG_UPDATE", "UNIT_QUEST_LOG_CHANGED", "PLAYER_LOGIN", "BAG_UPDATE_DELAYED" }) do pcall(f.RegisterEvent, f, e) end
+  for _, e in ipairs({ "QUEST_LOG_UPDATE", "UNIT_QUEST_LOG_CHANGED", "PLAYER_LOGIN", "BAG_UPDATE_DELAYED", "PLAYER_REGEN_ENABLED" }) do pcall(f.RegisterEvent, f, e) end
   local queued
+  local afterFight = false   -- (something moved during a fight: the arrow follows once it's over)
   local run = RG.PerfWrap("guide.working", function()
     queued = false
     if RG.CardsOnly and RG.CardsOnly() then return end
     local ok, moved = pcall(scanProgress)
-    -- (out of combat the arrow turns at once; in combat the heartbeat turns it once the fight is over)
-    if ok and moved and not inCombat() and RG.SyncObjective then
-      RG.SyncObjective(RG.Objective(true))
-      if RG.QueueTracker then RG.QueueTracker() end
+    -- (out of combat the arrow turns at once; in combat, the moment the fight is over: the last kill of a quest is
+    -- counted while you're still in the fight, and the arrow stayed on its mobs until the next heartbeat)
+    if ok and moved and RG.SyncObjective then
+      if inCombat() then afterFight = true
+      else
+        RG.SyncObjective(RG.Objective(true))
+        if RG.QueueTracker then RG.QueueTracker() end
+      end
     end
   end)
   f:SetScript("OnEvent", function(_, event, unit)
+    if event == "PLAYER_REGEN_ENABLED" then
+      if afterFight and C_Timer and C_Timer.After then
+        afterFight = false
+        C_Timer.After(0, RG.PerfWrap("guide.afterFight", function()
+          if (RG.CardsOnly and RG.CardsOnly()) or inCombat() or not RG.db then return end
+          RG.SyncObjective(RG.Objective(true))
+          if RG.QueueTracker then RG.QueueTracker() end
+        end))
+      end
+      return
+    end
     if event == "UNIT_QUEST_LOG_CHANGED" and unit ~= "player" then return end
     if event == "BAG_UPDATE_DELAYED" and not madeInLog then return end
     if queued or not (C_Timer and C_Timer.After) then return end
@@ -1532,11 +1587,14 @@ local function buildObjective()
     if mi then pick = mi end
     local grabbed = grab ~= nil
     local s = stops[pick]
-    -- the quest you clicked at this stop heads it
-    local mt = mi and not grabbed and not worked and manual and manual.task
-    if mt then
+    -- what you clicked at this stop heads it
+    local mk = mi and not grabbed and not worked and manual and manual.keys
+    if mk then
       for j, x in ipairs(s.items) do
-        if j > 1 and x.id == mt.id and (not mt.act or x.act == mt.act) then table.insert(s.items, 1, table.remove(s.items, j)) break end
+        if mk[taskKey(x)] then
+          if j > 1 then table.insert(s.items, 1, table.remove(s.items, j)) end
+          break
+        end
       end
     end
     local it = s.items[1]
@@ -1743,7 +1801,10 @@ function RG.SkipStop(stop)
   -- your pick, when it's this stop: let go of it too, or it brings the stop you skipped straight back ("You picked it")
   if manual then
     local mine = sameSpot(stop.wp, manual.wp)
-    for _, it in ipairs(stop.items) do for _, p in ipairs(it.pts or {}) do if sameSpot(p.wp, manual.wp) then mine = true end end end
+    for _, it in ipairs(stop.items) do
+      if manual.keys and manual.keys[taskKey(it)] then mine = true end
+      for _, p in ipairs(it.pts or {}) do if sameSpot(p.wp, manual.wp) then mine = true end end
+    end
     if mine then manual = nil end
   end
   RG.lastStopSkip = { keys = keys, text = stopText(stop, true), t = time and time() or 0 }
