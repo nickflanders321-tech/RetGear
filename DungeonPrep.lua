@@ -54,6 +54,31 @@ RG.DUNGEON_NOTES = {
   },
 }
 RG.DUNGEON_NOTES[5519] = RG.DUNGEON_NOTES[5518]   -- (the suit again, the same items)
+-- Free Knot! (https://www.wowhead.com/classic/quest=5525): the Gordok Shackle Key drops from Dire Maul North's ogres
+-- (the quest data: a Gordok Bushwacker about one time in four, the guards about one in eight), and Knot Thimblejack
+-- takes it as you talk to him (it's a quest you take by handing the key in)
+RG.DUNGEON_NOTES[5525] = {
+  how = {
+    "Kill Dire Maul North's ogres until one drops a Gordok Shackle Key: a Gordok Bushwacker about one time in four, "
+      .. "the guards (Fengus, Slip'kik, Mol'dar, Captain Kromcrush) about one in eight.",
+    "Talk to Knot Thimblejack with the key in your bags: that frees him and hands the quest in. Then he gives The Gordok Ogre Suit.",
+  },
+}
+RG.DUNGEON_NOTES[7429] = RG.DUNGEON_NOTES[5525]   -- (freeing him again, for his cache)
+-- Marshal Windsor's chain in Blackrock Depths (Attunement.lua, the Onyxia attunement, says the same): the Shred of Hope
+-- and Jail Break! fit one run with A Crumpled Up Note
+RG.DUNGEON_NOTES[4282] = {
+  how = {
+    "Kill General Angerforge and Golem Lord Argelmach and loot Marshal Windsor's lost information from each.",
+    "Then Jail Break! in the same run: Windsor, in the Detention Block, gives it once this is handed in to him.",
+  },
+}
+RG.DUNGEON_NOTES[4322] = {
+  how = {
+    "An escort: talk to Marshal Windsor in the Detention Block and see him out of the prison alive.",
+    "Hand it in to Marshal Maxwell at Morgan's Vigil, in the Burning Steppes. He gives the Stormwind quest that follows.",
+  },
+}
 -- Seal of Ascension, the key to Upper Blackrock Spire (Keys.lua): Vaelan gives its first quest inside the Lower Spire
 RG.DUNGEON_NOTES[4742] = { where = { ["Upper Blackrock Spire"] = "starts in Lower Blackrock Spire: Vaelan, near the start, gives it" } }
 RG.DUNGEON_NOTES[4743] = { where = { ["Upper Blackrock Spire"] = "starts in Lower Blackrock Spire too: Vaelan gives it once the first Seal of Ascension is handed in" } }
@@ -99,6 +124,29 @@ end
 local function isDone(id) return C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted and C_QuestLog.IsQuestFlaggedCompleted(id) or false end
 local function onQuest(id) return C_QuestLog and C_QuestLog.IsOnQuest and C_QuestLog.IsOnQuest(id) or false end
 local function qd(id) return id and RG.QDATA and RG.QDATA[id] end
+-- A quest's objectives in words, one a line: the tracker's tooltip (RG.PrepQuestDetail) and the dungeon page's quest
+-- pane (DungeonPage.lua) say them the same way. { { text, prog, done }, ... }: in your log, with the game's progress
+-- (RG.QuestObjectiveLines); else from the quest data, at most 4 ("Kill Immol'thar", "Collect Gordok Shackle Key (from
+-- Gordok Brute, Gordok Mauler)"). The client's own labels in brackets ("[DNT] Kill Credit: ...") lose the brackets.
+function RG.QuestObjectiveWords(id)
+  local out = {}
+  local objs = onQuest(id) and RG.QuestObjectiveLines and RG.QuestObjectiveLines(id) or {}
+  if #objs > 0 then
+    for _, o in ipairs(objs) do out[#out + 1] = { text = o.text, prog = o.prog, done = o.done } end
+    return out
+  end
+  local d = qd(id)
+  for i, o in ipairs((d and d.o) or {}) do
+    if i > 4 then break end
+    local label = type(o[2]) == "string" and (o[2]:gsub("^%b[]%s*Kill Credit:%s*", "")) or nil
+    if label and label ~= "" and not label:find("^%[") then
+      local text = (RG.ObjectiveLine and RG.ObjectiveLine(o[1], label)) or label
+      local from = o[1] == "i" and type(o[3]) == "table" and #o[3] > 0 and #o[3] <= 3 and (" (from " .. table.concat(o[3], ", ") .. ")") or ""
+      out[#out + 1] = { text = text .. from }
+    end
+  end
+  return out
+end
 local function forMe(d) return d and (not RG.QuestForMe or RG.QuestForMe(d)) end
 
 -- Where you pick a quest up outside: its giver, or an item or poster that lies about (nil: it starts inside a dungeon,
@@ -682,17 +730,8 @@ function RG.PrepQuestDetail(s, dungeon)
     if giver and s.state ~= "have" and s.state ~= "ready" then out[#out + 1] = GREY .. "Given by " .. giver .. "|r" end
     if d.e and d.e[4] and d.e[4] ~= "" then out[#out + 1] = GREY .. "Hand in to " .. d.e[4] .. "|r" end
   end
-  local objs = onQuest(id) and RG.QuestObjectiveLines and RG.QuestObjectiveLines(id) or {}
-  if #objs > 0 then
-    for _, o in ipairs(objs) do
-      out[#out + 1] = (o.done and GREEN or "|cffffffff") .. "- " .. o.text .. (o.prog and ("  " .. o.prog) or "") .. "|r"
-    end
-  else
-    for _, o in ipairs(d.o or {}) do
-      local text = RG.ObjectiveLine and RG.ObjectiveLine(o[1], o[2]) or tostring(o[2])
-      local from = o[1] == "i" and o[3] and #o[3] > 0 and #o[3] <= 3 and (" (" .. table.concat(o[3], ", ") .. ")") or ""
-      out[#out + 1] = "|cffffffff- " .. text .. from .. "|r"
-    end
+  for _, o in ipairs(RG.QuestObjectiveWords(id)) do
+    out[#out + 1] = (o.done and GREEN or "|cffffffff") .. "- " .. o.text .. (o.prog and ("  " .. o.prog) or "") .. "|r"
   end
   if trip and not s.trip then out[#out + 1] = GREY .. (trip:gsub("^%l", string.upper)) .. ".|r" end
   local note = RG.PrepNote(id)

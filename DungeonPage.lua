@@ -894,19 +894,13 @@ local function place(p)
   return (p[4] or "?") .. (zone and (", " .. zone) or "")
 end
 -- what it asks, from its objectives ("k" kill, "i" bring an item, "o" an object, "e" an event)
-local function objective(d)
-  local kills, other = {}, {}
-  for i, o in ipairs((d and d.o) or {}) do
-    if i > 4 then break end
-    local name = type(o[2]) == "string" and not o[2]:find("^%[") and o[2] or (type(o[2]) == "string" and (o[2]:gsub("^%b[]%s*Kill Credit:%s*", "")) or nil)
-    if name and o[1] == "k" then kills[#kills + 1] = name
-    elseif name and o[1] == "i" then
-      local who = type(o[3]) == "table" and o[3][1]
-      other[#other + 1] = "Bring " .. name .. (who and (" (from " .. who .. ")") or "")
-    elseif name then other[#other + 1] = name end
+-- (the same words as the tracker's tooltip: DungeonPrep.lua's RG.QuestObjectiveWords)
+local function objective(id)
+  local lines = {}
+  for _, o in ipairs(RG.QuestObjectiveWords and RG.QuestObjectiveWords(id) or {}) do
+    lines[#lines + 1] = (o.done and GREEN or "") .. o.text .. (o.prog and ("  " .. o.prog) or "") .. (o.done and "|r" or "")
   end
-  if #kills > 0 then table.insert(other, 1, "Kill " .. table.concat(kills, " and ")) end
-  return #other > 0 and table.concat(other, "\n") or nil
+  return #lines > 0 and table.concat(lines, "\n") or nil
 end
 -- the next thing to do in a quest's chain, and where: { map, x, y, name }
 local function nextStep(t)
@@ -1217,7 +1211,7 @@ local function paneQuest(frame)
   -- (the level it needs, only while you're under it and the state doesn't already say so)
   local short = q and q.r and t.state ~= "level" and (UnitLevel("player") or 1) < q.r
   P.text("Level " .. tostring(t.level or "?") .. "  \194\183  " .. stateWords(t) .. (short and ("  \194\183  needs level " .. q.r) or ""), { size = 11.5, color = T().dim })
-  local obj = objective(q)
+  local obj = objective(t.id)
   if obj then P.label("Objective"); P.text(obj, { size = 12 }) end
   -- (hand-kept rules: the tracker reads the same, DungeonPrep.lua's RG.DUNGEON_NOTES)
   local note = RG.PrepNote and RG.PrepNote(t.id)
