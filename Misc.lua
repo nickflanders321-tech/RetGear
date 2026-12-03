@@ -51,6 +51,55 @@ RG.MISC_SOURCES = "the game's own quest data, and play"
 function RG.MiscLine(id)
   for _, m in ipairs(RG.MISC) do if m.id == id then return m end end
 end
+
+-- The Sleeping Bag's reminder, a row at the top of the tracker (Tracker.lua): while you're under 60 with the bag in your
+-- bags, when its Well-Rested has 10 minutes or less to go (a minute asleep starts the 2 hours over), and once it has
+-- run out (3 minutes asleep for all of it). Not inside an instance. The bag is the Cozy Sleeping Bag (item 211527) and
+-- its buff Well-Rested (spell 429959, "Experience gains increased by 1%", up to 3 times): the game client's own item
+-- and spell tables (ItemSparse, SpellName and SpellEffect, from the data/wago branch).
+table.insert(RG.OPTIONS, { key = "sleepingBag", label = "Remind me when the Sleeping Bag's Well-Rested runs out", default = true })
+local BAG, BUFF, SOON = 211527, 429959, 600
+local function wellRested()
+  return RG.FindAura("player", "HELPFUL", function(a) return (a.spellId == BUFF or a.name == "Well-Rested") and a end)
+end
+-- { text, tip } for the tracker, or nil
+function RG.SleepingBagLine()
+  if not (RG.Opt and RG.Opt("sleepingBag")) or (RG.IsAlt and RG.IsAlt()) then return nil end
+  if (UnitLevel and UnitLevel("player") or 60) >= ((GetMaxPlayerLevel and GetMaxPlayerLevel()) or 60) then return nil end
+  if IsInInstance and select(1, IsInInstance()) then return nil end
+  if not (RG.ItemCount and RG.ItemCount(BAG) > 0) then return nil end
+  local a, unreadable = wellRested()
+  if unreadable then return nil end   -- (auras can't be read right now: no guessing)
+  local icon = "|TInterface\\Icons\\Spell_Nature_Sleep:14:14:0:0|t "
+  local tip = "|cffffffffCozy Sleeping Bag|r\nUnroll it and sleep in it: each minute asleep is 1% more XP (up to 3%) for 2 hours, from kills and from quests you hand in. A minute asleep before the 2 hours run out starts them over.\n\n" ..
+    RG.COLORS.GOLD .. "Click:|r Journey > Misc, the Sleeping Bag"
+  if a then
+    local exp = tonumber(a.expirationTime)
+    local left = exp and exp > 0 and GetTime and (exp - GetTime()) or nil
+    if not left or left > SOON or left <= 0 then return nil end
+    local m = math.max(1, math.ceil(left / 60))
+    return { text = icon .. RG.COLORS.GOLD .. "Well-Rested ends in " .. m .. " min|r" .. RG.COLORS.GREY .. ": a minute in your sleeping bag starts it over|r", tip = tip, left = left }
+  end
+  return { text = icon .. "|cffff9f43Well-Rested has run out|r" .. RG.COLORS.GREY .. ": 3 minutes in your sleeping bag for 3% more XP|r", tip = tip }
+end
+function RG.OpenSleepingBag() if RG.ShowTab then RG.ShowTab("misc") end end
+-- (the minutes count down on the tracker: it's asked to draw again when the line's text would change)
+do
+  local last
+  local function check()
+    if RG.CardsOnly and RG.CardsOnly() then return end
+    local ok, l = pcall(RG.SleepingBagLine)
+    local text = ok and l and l.text or nil
+    if text ~= last then last = text; if RG.QueueTracker then RG.QueueTracker() end end
+  end
+  if RG.PerfWrap then check = RG.PerfWrap("sleeping bag", check) end
+  local boot = CreateFrame("Frame")
+  boot:RegisterEvent("PLAYER_LOGIN")
+  boot:SetScript("OnEvent", function(self)
+    self:UnregisterAllEvents()
+    if C_Timer and C_Timer.NewTicker then C_Timer.NewTicker(20, check) end
+  end)
+end
 -- a line's quests as a plan (the shape of RG.AttunementPlan), with whether you've finished it
 function RG.MiscPlan(id)
   local m = RG.MiscLine(id)

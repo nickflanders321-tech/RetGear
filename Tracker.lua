@@ -1284,6 +1284,14 @@ function RG.RefreshTracker()
   end
   local compact = RG.Opt and RG.Opt("compactTracker")
   local MAXQ = compact and 14 or 40   -- (the list scrolls, so this is generous; ready quests never count)
+  -- 0a. the sleeping bag (Misc.lua): its Well-Rested about to run out, or run out, while you level with the bag
+  do
+    local okB, bag = pcall(RG.SleepingBagLine or function() end)
+    if okB and bag then
+      n = n + 1; y = item(n, y, bag.text, { single = true, tip = bag.tip, onClick = RG.OpenSleepingBag })
+      y = gap(y)
+    end
+  end
   -- 0. fishing: shows while you hold a pole or caught something in the last 10 minutes
   local fl, fright = nil, nil
   if RG.FishTrackerLines then fl, fright = RG.FishTrackerLines() end
