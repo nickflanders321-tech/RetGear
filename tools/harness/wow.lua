@@ -1126,6 +1126,19 @@ G.C_DateAndTime = apiTable("C_DateAndTime", { GetCurrentCalendarTime = function(
 end, GetServerTimeLocal = function() return G.time() end })
 G.C_Calendar = apiTable("C_Calendar", { GetNumDayEvents = function() return 0 end, GetDate = function() return G.C_DateAndTime.GetCurrentCalendarTime() end,
   GetMonthInfo = function() local d = os.date("*t", G.time()); return { month = d.month, year = d.year, numDays = 30, firstWeekday = 1 } end })
+-- WoW Forever's Legacy tree (1187): one node per perk in W.legacy (spell -> rank); a check sets a rank and fires
+-- TRAIT_CONFIG_UPDATED
+W.legacy = { [1225451] = 0 }
+G.C_Traits = apiTable("C_Traits", {
+  GetConfigIDByTreeID = function(tree) return tree == 1187 and 1 or nil end,
+  GetTreeNodes = function(tree)
+    if tree ~= 1187 then return {} end
+    local t = {}; for spell in pairs(W.legacy) do t[#t + 1] = spell end; table.sort(t); return t
+  end,
+  GetNodeInfo = function(_, node) return W.legacy[node] and { entryIDs = { node }, activeRank = W.legacy[node] } or nil end,
+  GetEntryInfo = function(_, entry) return W.legacy[entry] and { definitionID = entry } or nil end,
+  GetDefinitionInfo = function(def) return W.legacy[def] and { spellID = def } or nil end,
+})
 G.C_Spell = apiTable("C_Spell", { GetSpellInfo = function() return nil end, GetSpellName = function() return nil end, IsSpellDataCached = function() return false end })
 G.C_Minimap = apiTable("C_Minimap")
 for _, n in ipairs({ "C_AuctionHouse", "C_GossipInfo", "C_TradeSkillUI", "C_ClassTalents", "C_Traits", "C_MerchantFrame", "C_EncounterJournal",

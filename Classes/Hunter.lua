@@ -1,5 +1,5 @@
 -- Waypath+ class data: Hunter (Beast Mastery leveling).
--- Stat weights, what the class can wear and wield, and the hand-written gear tips.
+-- Stat weights and what the class can wear and wield.
 -- The generated gear list is in Classes/HunterGear.lua (tools/gear).
 local _, RG = ...
 local C = { name = "Hunter", spec = "Beast Mastery", scoreName = "Hunter", lfgName = "Hunter" }
@@ -33,11 +33,8 @@ C.weapons = { 0, 1, 2, 3, 6, 7, 8, 10, 13, 15, 16, 18 }
 C.armor = { [1] = 1, [2] = 1, [3] = 40 }
 C.shield = false
 
--- Hand-written tips shown in the gear guide (items come from the generated list).
+-- Hand-written gear guide entries: items the generated list (Classes/HunterGear.lua) doesn't have. None yet.
 C.guide = {
-  { tip = true, lvl = 1, text = "Your bow, gun or crossbow is your biggest upgrade: check the bowyer and gunsmith in your capital every few levels, and buy arrows or bullets in bulk." },
-  { tip = true, lvl = 10, text = "Tame your first pet at 10 (the class quests on your tracker walk you through it). Pets do much of your damage while leveling." },
-  { tip = true, lvl = 40, text = "You can wear mail from 40. Agility still matters more than armor." },
 }
 
 RG.RegisterClass("HUNTER", C)

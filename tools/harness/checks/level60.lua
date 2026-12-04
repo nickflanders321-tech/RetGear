@@ -127,10 +127,16 @@ return {
       RG.ShowTab("route"); T.step(2); RG.RefreshUINow()
       T.ok(page(T):find("KEYS TO COLLECT", 1, true) and page(T):find("DUNGEONS WORTH RUNNING", 1, true), "keys and dungeons")
       T.ok(page(T):find("slots to improve", 1, true) or page(T):find("slot to improve", 1, true), "each dungeon with the slots it improves")
-      click(T, button(T, "Pre-raid gear"))
+      -- (pre-raid gear is Gear > Best in Slot now: the character sheet, BisPage.lua)
+      local bis
+      for _, c in ipairs(T.W.frames()) do
+        local t = rawget(c, "title")
+        if c:IsVisible() and type(t) == "table" and t.GetText and clean(t:GetText()) == "Best in slot, slot by slot" and c:GetScript("OnClick") then bis = c end
+      end
+      click(T, bis)
       T.step(2); RG.RefreshUINow()
-      T.ok(RG.UIState.tab == "guide" and RG.UIState.preRaid, "Pre-raid gear opens in the gear guide")
-      T.ok(page(T):find("WHERE TO RUN", 1, true) and page(T):find("BEST FOR EACH SLOT", 1, true), "where to run, then slot by slot")
+      T.ok(RG.UIState.tab == "bis" and RG.UIState.bisWhere == "pre", "Best in slot opens Gear > Best in Slot on Pre-raid")
+      T.ok(page(T):find("Pre-raid best in slot", 1, true) and page(T):find("HEAD", 1, true) and page(T):find("TRINKET 2", 1, true), "the character sheet, every slot named")
       local slots = RG.PreRaidPicks()
       local bad = {}
       for _, s in ipairs(slots) do

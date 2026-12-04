@@ -28,9 +28,22 @@ return {
     about = "every page of the main window draws",
     race = "Orc", class = "WARRIOR", level = 30,
     run = function(T)
-      for _, tab in ipairs({ "route", "dungeons", "plan", "flights", "misc", "attune", "raidprep", "guide", "gear", "spec", "heal", "prof", "fish", "cook", "ah", "gold", "mail", "cards", "settings" }) do
+      for _, tab in ipairs({ "route", "dungeons", "plan", "flights", "misc", "attune", "raidprep", "guide", "gear", "bis", "spec", "heal", "prof", "fish", "cook", "ah", "gold", "mail", "cards", "settings" }) do
         open(T, tab); noError(T, tab)
       end
+    end,
+  },
+  {
+    name = "pages-draw-60",
+    about = "at 60 the Gear tabs draw too: Best in Slot (and a set of yours) and Tier Sets, which took Raid & Tier's place (its old name opens Tier Sets)",
+    race = "Orc", class = "WARRIOR", level = 60,
+    run = function(T)
+      local RG = T.RG
+      for _, tab in ipairs({ "guide", "gear", "bis", "tiers", "spec" }) do open(T, tab); noError(T, tab) end
+      RG.NewGoalSet("Molten Core")
+      RG.ShowBestInSlot(RG.GoalSets()[1].id); T.step(0.5); noError(T, "a set of yours")
+      open(T, "raid")
+      T.eq(RG.UIState.tab, "tiers", "Raid & Tier's old name opens Tier Sets")
     end,
   },
   {
@@ -494,8 +507,9 @@ return {
       noError(T, "flights")
       open(T, "guide")
       T.ok(not chip(T, "Favourites"), "no favourites filter on the gear guide")
-      click(T, chip(T, "Quest")); noError(T, "gear guide, quest rewards")
-      click(T, chip(T, "All sources")); noError(T, "gear guide, all sources")
+      T.ok(not chip(T, "Quest") and not chip(T, "All sources") and not chip(T, "Slot by slot"), "no filters on the gear guide: it's always slot by slot")
+      T.ok(not page(T):find("Not an upgrade", 1, true), "nothing on the gear guide that isn't an upgrade")
+      noError(T, "gear guide")
     end,
   },
   {

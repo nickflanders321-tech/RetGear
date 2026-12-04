@@ -173,6 +173,8 @@ local function custom(r, key, kind)
   c:Show()
   return c
 end
+-- (for pages that draw their own: BisPage.lua's character sheet)
+RG.UICustomRow = custom
 
 -- ---------------------------------------------------------------------------
 -- Filter chips: { { label, on = true, fn, tip }, ... }; they wrap onto more lines when they need to

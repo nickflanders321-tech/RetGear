@@ -196,23 +196,8 @@ function P.flightPicked(list)
 end
 
 -- ---------------------------------------------------------------------------
--- Gear: filters
+-- Gear > Gear Guide > Pre-raid gear (Endgame.lua): the way back to every upgrade, slot by slot
 -- ---------------------------------------------------------------------------
-local SOURCES = { "Quest", "Dungeon", "Rare mob", "Vendor", "Crafted", "Drop" }
-function P.guideChips(r)
-  local s = S()
-  local list = { { "All sources", on = not s.src and not s.preRaid, fn = function() s.src, s.preRaid = nil, nil; toTop(); refresh() end } }
-  for _, src in ipairs(SOURCES) do
-    list[#list + 1] = { src, on = s.src == src and not s.preRaid, fn = function() s.src = (s.src ~= src or s.preRaid) and src or nil; s.preRaid = nil; toTop(); refresh() end }
-  end
-  list[#list + 1] = { "Slot by slot", on = s.bySlot and not s.preRaid, fn = function() s.bySlot = not s.bySlot or s.preRaid or nil; s.preRaid = nil; toTop(); refresh() end }
-  -- (the last stretch and 60: dungeons and quests only, the best for each slot; Endgame.lua)
-  if level() >= 55 or s.preRaid then
-    list[#list + 1] = { "Pre-raid gear", on = s.preRaid, fn = function() s.preRaid = not s.preRaid or nil; if s.preRaid then s.src, s.bySlot = nil, nil end toTop(); refresh() end,
-      tip = "The best piece each slot can get from dungeons and quests, and where to get it." }
-  end
-  RG.UIChips(r, list)
-end
 
 -- Gear > What I wear: every slot at a glance, with the upgrade waiting for it
 local SLOTS = { { 1, "Head" }, { 2, "Neck" }, { 3, "Shoulder" }, { 15, "Back" }, { 5, "Chest" }, { 9, "Wrist" }, { 10, "Hands" }, { 6, "Waist" },

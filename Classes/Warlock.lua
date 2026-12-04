@@ -1,5 +1,5 @@
 -- Waypath+ class data: Warlock (Affliction leveling).
--- Stat weights, what the class can wear and wield, and the hand-written gear tips.
+-- Stat weights and what the class can wear and wield.
 -- The generated gear list is in Classes/WarlockGear.lua (tools/gear).
 local _, RG = ...
 local C = { name = "Warlock", spec = "Affliction", scoreName = "Affliction", lfgName = "Warlock", lfgNote = "summons" }
@@ -31,12 +31,8 @@ C.weapons = { 7, 10, 15, 19 }
 C.armor = { [1] = 1 }
 C.shield = false
 
--- Hand-written tips shown in the gear guide (items come from the generated list).
+-- Hand-written gear guide entries: items the generated list (Classes/WarlockGear.lua) doesn't have. None yet.
 C.guide = {
-  { tip = true, lvl = 10, text = "Get your Voidwalker at 10 from the class quest on your tracker: it tanks while your DoTs work." },
-  { tip = true, lvl = 5, text = "Life Tap and drink less: Stamina is worth more to you than to any other caster." },
-  { tip = true, lvl = 30, text = "Your felhunter quest at 30 and Felsteed at 40 are on the tracker when you reach them. Since the November 9 hotfix Summon Felsteed teaches the riding skill too; if you did it before, summon your Felsteed once to get it." },
-  { tip = true, lvl = 60, text = "Dreadsteed of Xoroth (Mor'zul Bloodbringer, Burning Steppes): since the November 25 hotfix finishing it also teaches Journeyman Riding; if you finished it before, Zevrost in the Cleft of Shadow (Orgrimmar) teaches it for free." },
 }
 
 RG.RegisterClass("WARLOCK", C)

@@ -162,17 +162,20 @@ function RG.QuestRequirements(id)
   return out
 end
 
+-- Creatures a quest has you do something else to than kill, though the database counts them as kills (hand-written):
+-- the verb for them. Lazy Peons: smack the sleeping peons with the Foreman's Blackjack to wake them ("Peons Awoken").
+RG.OBJ_VERB = { ["Lazy Peon"] = "Wake" }
 -- One objective as the current step says it: "Kill 15 Hillsbrad Farmers", "9/15" (the progress nil when there's none)
 function RG.ObjectiveLine(okind, label, have, need)
   -- (an event or a place: the label already says what to do, "Release Winna's kitten at the corrupted moonwell")
   if okind == "e" then return tostring(label or "?"), (have and need and need > 0) and (have .. "/" .. need) or nil end
-  local verb = ({ k = "Kill", i = "Collect", o = "Use" })[okind or ""] or "Get"
   label = tostring(label or "?")
+  local verb = (okind == "k" and RG.OBJ_VERB[label]) or ({ k = "Kill", i = "Collect", o = "Use" })[okind or ""] or "Get"
   -- (the game counts meeting or freeing someone as a creature: "Elder Pinespeaker met" in Meet the Elders. A name ends
   -- in a capitalised word; one that ends in a lower-case word is the game's own description, shown as it is)
   if okind == "k" and label:match("%s%l[%l%-']*$") then return label, (have and need and need > 0) and (have .. "/" .. need) or nil end
   local many = need and need > 1
-  if many and verb == "Kill" and not label:find("s$") then label = label .. "s" end
+  if many and okind == "k" and not label:find("s$") then label = label .. "s" end
   return verb .. " " .. (many and (need .. " ") or "") .. label, (have and need and need > 0) and (have .. "/" .. need) or nil
 end
 -- Every objective of a quest in your log, in the quest log's order, each with its own progress:

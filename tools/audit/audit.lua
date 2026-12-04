@@ -246,7 +246,7 @@ for _, race in ipairs(RACE_ORDER) do
       if sp.main then mains = mains + 1 end
       for _, k in ipairs({ "key", "name", "role", "kind", "tab", "icon", "stats", "source" }) do if not sp[k] then bad("no " .. k) end end
       if sp.build or sp.goal or sp.talents then bad("talent data present (Waypath+ gives no talent advice)") end
-      if not (sp.tips and #sp.tips > 0) then bad("no tips") end
+      if sp.tips or sp.forever then bad("tips on how to play it (Waypath+ shows none: the user's call, 2026-12-03)") end
       if not sp.main then
         if not (sp.weights and next(sp.weights)) then bad("no weights") end
         local list = ((RG.SPEC_GEAR or {})[RG.PLAYER_CLASS] or {})[sp.key] or {}
@@ -263,7 +263,7 @@ for _, race in ipairs(RACE_ORDER) do
       if not sp.main then
         local list = ((RG.SPEC_GEAR or {})[RG.PLAYER_CLASS] or {})[sp.key] or {}
         local key = (ALLIANCE[race] and "Alliance " or "Horde ") .. class .. " " .. sp.name
-        if not SCORE[key] or #list < SCORE[key].n then SCORE[key] = { n = #list, builds = #(sp.build or {}), tips = #(sp.tips or {}), ok = ok } end
+        if not SCORE[key] or #list < SCORE[key].n then SCORE[key] = { n = #list, builds = #(sp.build or {}), ok = ok } end
       end
       if ok then specOK = specOK + 1 end
     end
@@ -278,8 +278,8 @@ if arg[1] == "--scorecard" or arg[2] == "--scorecard" then
   local keys = {}
   for k in pairs(SCORE) do keys[#keys + 1] = k end
   table.sort(keys)
-  print("| Faction / class / spec | Gear items | Build lines | Tips | Ready |\n|---|---|---|---|---|")
-  for _, k in ipairs(keys) do local v = SCORE[k]; print(string.format("| %s | %d | %d | %d | %s |", k, v.n, v.builds, v.tips, v.ok and "yes" or "NO")) end
+  print("| Faction / class / spec | Gear items | Build lines | Ready |\n|---|---|---|---|")
+  for _, k in ipairs(keys) do local v = SCORE[k]; print(string.format("| %s | %d | %d | %s |", k, v.n, v.builds, v.ok and "yes" or "NO")) end
 end
 local head = { "Race / class", "Start (steps)", "Steps 1-20", "With waypoint", "Route gaps", "Class quests (1-9/10-19/20-39/40+)", "Dungeon quests", "Problems", "Gear guide", "Professions with a trainer nearby", "2nd specs ready" }
 if MARKDOWN then

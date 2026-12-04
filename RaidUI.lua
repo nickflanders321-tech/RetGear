@@ -1,4 +1,5 @@
--- Waypath+ raid gear: the "Raid & tier" page (UI.lua hands over its row helpers as RG.UIKit and calls RG.RaidRender).
+-- Waypath+ raid gear: Gear > Tier Sets (RG.TierSetsRender, at the end: the tier sets view on a tab of its own, a tab a
+-- tier) and the old "Raid & tier" page (RG.RaidRender, no longer on a tab). UI.lua hands over its row helpers as RG.UIKit.
 -- Three views behind one switch row: Upgrades (your best raid upgrades, and every route to one slot), Tier sets (a grid of
 -- every set of your class: one row per tier, one icon per slot) and Raids (the bosses of each raid, with what they drop for
 -- you). The page and its tab only exist from level 58.
@@ -690,7 +691,13 @@ local function viewTiers(K, n, sc)
   local sets = RG.TierList()
   if #sets == 0 then n = n + 1; note(K, n, GREY .. "No tier sets for your class.|r"); return n end
   local sel = state.tierSet
-  if sel ~= "all" and not (sel and sets[sel]) then
+  -- (a tier asked for by name: the tracker going for a tier set; and no "All sets" now, a tab a tier: the user's pick)
+  if state.tierWant then
+    for i, s in ipairs(sets) do if s.tier == state.tierWant then sel = i end end
+    state.tierWant, state.tierSet = nil, sel
+  end
+  if sel == "all" then sel = nil end
+  if not (sel and sets[sel]) then
     -- the first view: the newest raid set you already have a piece of, else the first raid set
     sel = nil
     for i, s in ipairs(sets) do if s.raid and RG.TierProgress(s).have > 0 then sel = i end end
@@ -701,7 +708,7 @@ local function viewTiers(K, n, sc)
   local infos = {}
   for i, set in ipairs(sets) do infos[i] = setInfo(set) end
   local function pick(v) return function() state.tierSet = v; state.tierOpen = nil; if K.scrollTop then K.scrollTop() end; RG.RefreshUINow() end end
-  local chips = { { "All sets", on = sel == "all", fn = pick("all") } }
+  local chips = {}
   for i, info in ipairs(infos) do
     chips[#chips + 1] = { info.set.tier .. "  " .. info.have .. "/" .. info.slots, on = sel == i, fn = pick(i), tip = info.set.name }
   end
@@ -828,4 +835,28 @@ function RG.RaidRender(n, K)
   if ok then return res end
   if RG.RecordError then RG.RecordError("RaidRender: " .. tostring(res)) end
   return n
+end
+
+-- ---------------------------------------------------------------------------
+-- Gear > Tier Sets (the user's pick, 2026-12-03: a tab a tier): the tier sets view on a page of its own, and its button
+-- to go for the set on the tracker (GearGoals.lua)
+-- ---------------------------------------------------------------------------
+function RG.TierSetsRender(n, K)
+  if not RG.RaidShown() then return n end
+  local ok, res = pcall(viewTiers, K, n, RG.RaidScan())
+  if ok then return res end
+  if RG.RecordError then RG.RecordError("TierSetsRender: " .. tostring(res)) end
+  return n
+end
+function RG.TierSetsActions()
+  local state = RG.UIState
+  local sets = RG.TierList()
+  local set = state and type(state.tierSet) == "number" and sets[state.tierSet] or nil
+  if not set then return nil end
+  local key = "tier:" .. set.tier
+  local on = RG.GearGoalKey and RG.GearGoalKey() == key
+  return { { on and ("Going for " .. set.tier) or ("Go for " .. set.tier), function()
+    RG.SetGearGoal(key)
+    if RG.SetTrackerView then RG.SetTrackerView("gear") end
+  end, "The tracker's Gear Guide works toward " .. tostring(set.name) .. ", piece by piece.", off = on } }
 end

@@ -43,7 +43,7 @@ the class's specs from `--specs`; add `--sims /tmp/wowsims` to keep the wowsims 
 Raid armor below the class's best type is dropped for damage and tank specs (kept, flagged `low = true`, for healer and caster
 specs, which the add-on shows only to a caster main spec; a piece a non-caster sim set wears is exempt). The class gear files are unchanged by this.
 
-Hand-written entries in each class's `guide` table (tips, Forever-only items, crafts) take
+Hand-written entries in each class's `guide` table (Forever-only items, crafts) take
 priority over generated ones.
 
 **Best in slot (`--sims`, `--wowsims-bis`).** wowsims/forever's gear presets (`ui/specs/<class>/<spec>/gear_sets/*.gear.json`,

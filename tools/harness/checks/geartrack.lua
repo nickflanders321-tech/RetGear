@@ -28,7 +28,137 @@ local function knownPick(T)
   end
 end
 
+-- ...and with a second slot: a helm in your bags for the head (RG.GearStatus lists the head first, the tracker the
+-- weapon first)
+local IRON_HELM = 7915
+local function twoPicks(T)
+  local RG = T.RG
+  RG.GearStatus = function()
+    local slots = {}
+    local head = { slot = 1, link = nil, score = 0 }
+    if T.Inv.equip[1] ~= IRON_HELM then
+      head.next = { g = { id = IRON_HELM, link = T.link(IRON_HELM), slot = "Head", lvl = 30, how = "Bags", src = "In your bags", zone = "", live = "bags" }, d = 25, soon = true }
+    end
+    local hand = { slot = 16, link = T.Inv.equip[16] and T.link(T.Inv.equip[16]) or nil, score = 0 }
+    if T.Inv.equip[16] ~= BRUTE_HAMMER then
+      hand.next = { g = { id = BRUTE_HAMMER, link = T.link(BRUTE_HAMMER), slot = "2H", lvl = 30, how = "Bags", src = "In your bags", zone = "", live = "bags" }, d = 120, soon = true }
+    end
+    slots[1], slots[2] = head, hand
+    local best = (head.next and 0 or 1) + (hand.next and 0 or 1)
+    return { slots = slots, atBest = best, total = 2 }
+  end
+end
+local function card(T) T.RG.RefreshStepView(); T.step(0.2); return T.G.WaypathStepView end
+-- what the game's tooltip says, a line each (left and right)
+local function tipText(T)
+  local tt, out = T.G.GameTooltip, {}
+  for i = 1, tt:NumLines() do
+    local l, r = T.G["GameTooltipTextLeft" .. i], T.G["GameTooltipTextRight" .. i]
+    out[#out + 1] = clean(l and l:GetText()) .. " " .. clean(r and r:GetText())
+  end
+  return table.concat(out, "\n")
+end
+
 return {
+  {
+    name = "gear-needs-profession",
+    about = "a piece that takes a profession to wear (Rose Colored Goggles: Engineering 230 in WoW Forever, no level needed) is no upgrade for a character without the skill, and counts again once they have it",
+    race = "Orc", class = "HUNTER", level = 5,
+    run = function(T)
+      local RG = T.RG
+      local GOGGLES = 10503
+      -- the tooltip's line is read; a level line is no skill
+      local m = RG.ReadAside({ { leftText = "Rose Colored Goggles" }, { leftText = "Requires Engineering (230)" } }, "Hunter")
+      T.ok(m.skill and m.skill.name == "Engineering" and m.skill.rank == 230, "Requires Engineering (230) is read from the tooltip")
+      T.ok(not RG.ReadAside({ { leftText = "Requires Level 40" } }, "Hunter").skill, "Requires Level 40 is no profession")
+      -- (the fake game's tooltips have no such line: the goggles get one, before the game knows them)
+      local TI = T.W.apis.C_TooltipInfo
+      local orig = TI.GetHyperlink
+      TI.GetHyperlink = function(link, ...)
+        local d = orig(link, ...)
+        if d and d.id == GOGGLES and d.lines and #d.lines > 0 then d.lines[#d.lines + 1] = { leftText = "Requires Engineering (230)" } end
+        return d
+      end
+      T.give(GOGGLES); T.step(1)
+      local link = T.link(GOGGLES)
+      RG.CompareReset()
+      T.ok(not RG.SkillAllows(link), "without Engineering you can't wear them")
+      T.eq(RG.Compare(link), nil, "so they're no upgrade")
+      local profs = RG.Professions
+      RG.Professions = function() return { Engineering = { rank = 230, max = 300 } } end
+      RG.CompareReset()
+      T.ok(RG.SkillAllows(link) and RG.Compare(link) ~= nil, "with Engineering 230 they count again")
+      RG.Professions = profs
+      TI.GetHyperlink = orig
+      RG.CompareReset()
+    end,
+  },
+  {
+    name = "gear-guide-slots",
+    about = "the Gear Guide view lists one upgrade a slot, weapons first and then head to toe; the card's Skip moves on to the next slot, which comes back with Unskip, a click on its box, or once you level up; the slot boxes are labelled",
+    race = "Orc", class = "WARRIOR", level = 30,
+    run = function(T)
+      local RG = T.RG
+      T.give(BRUTE_HAMMER); T.give(IRON_HELM)
+      twoPicks(T)
+      RG.SetTrackerView("gear"); T.step(1)
+      refresh(T)
+      local list = RG.GearErrands()
+      T.eq(#list, 2, "two slots with an upgrade")
+      T.ok(list[1] and list[1].slot == 16 and list[2] and list[2].slot == 1, "the weapon first, then the head (" .. tostring(list[1] and list[1].slot) .. ", " .. tostring(list[2] and list[2].slot) .. ")")
+      T.ok(T.trackerFind("Equip  ·  in your bags"), "a line says what to do and where")
+      -- the card: the hammer, with its icon, and Skip
+      local sv = card(T)
+      T.ok(sv and sv:IsShown() and sv.gIcon and sv.gIcon:IsShown(), "the card shows the item's icon")
+      T.ok(sv and sv.skip:IsShown(), "and a Skip button")
+      local p = RG.GearFocus()
+      T.ok(p and p.slotID == 16 and p.link, "the card is the weapon (" .. tostring(p and p.slotID) .. ")")
+      -- pointing at the icon shows the item and what it costs or where it comes from
+      if sv and sv.gIcon then
+        sv.gIcon:GetScript("OnEnter")(sv.gIcon); T.step(0.1)
+        local tip = tipText(T)
+        T.ok(T.G.GameTooltip:IsShown() and tip:find("Brute Hammer", 1, true), "pointing at the icon shows the item")
+        T.ok(tip:find("Gain", 1, true) and tip:find("+120", 1, true) and tip:find("in your bags", 1, true), "then its gain and where it is (" .. tip:gsub("\n", " | ") .. ")")
+        sv.gIcon:GetScript("OnLeave")(sv.gIcon)
+      end
+      -- the boxes: one a slot, labelled
+      local labels = {}
+      for _, b in ipairs(RG.GearStripBoxes()) do if b:IsShown() then labels[#labels + 1] = b.label:GetText() end end
+      T.eq(table.concat(labels, " "), "2H He", "a labelled box for each slot, in the same order")
+      -- Skip: on to the head
+      sv.skip:GetScript("OnClick")(sv.skip, "LeftButton"); T.step(0.5); refresh(T)
+      list = RG.GearErrands()
+      T.ok(#list == 1 and list[1].slot == 1, "after Skip the head is first, and the weapon is gone")
+      sv = card(T)
+      T.ok(RG.GearFocus() and RG.GearFocus().slotID == 1, "the card is the head")
+      T.ok(sv.unskip:IsShown(), "Unskip shows")
+      -- Unskip brings it back
+      sv.unskip:GetScript("OnClick")(sv.unskip, "LeftButton"); T.step(0.5); refresh(T)
+      T.eq(RG.GearErrands()[1].slot, 16, "Unskip brings the weapon back")
+      -- a right-click on the card skips too; a click on its box brings it back
+      sv = card(T)
+      sv:GetScript("OnClick")(sv, "RightButton"); T.step(0.5); refresh(T)
+      T.eq(RG.GearErrands()[1].slot, 1, "a right-click on the card skips it")
+      local box
+      for _, b in ipairs(RG.GearStripBoxes()) do if b:IsShown() and b.label:GetText() == "2H" then box = b end end
+      T.ok(box and box.info and box.info.state == "skip", "its box says it's skipped")
+      if box then
+        box:GetScript("OnEnter")(box); T.step(0.1)
+        T.ok(tipText(T):find("Skipped: Brute Hammer", 1, true), "and so does its tooltip")
+        box:GetScript("OnLeave")(box)
+        box:GetScript("OnClick")(box, "LeftButton"); T.step(0.5); refresh(T)
+      end
+      T.eq(RG.GearErrands()[1].slot, 16, "a click on its box brings it back")
+      -- skipped, then a level up: it comes back by itself
+      RG.GearSkipFocus(); refresh(T)
+      T.eq(RG.GearErrands()[1].slot, 1, "skipped again")
+      T.setLevel(31); refresh(T)
+      T.eq(RG.GearErrands()[1].slot, 16, "after a level up the weapon is back")
+      -- the boxes are the Gear Guide view's alone
+      RG.SetTrackerView("guide"); T.step(1); refresh(T)
+      T.eq(#RG.GearStripBoxes(), 0, "no slot boxes on the guide's tracker")
+    end,
+  },
   {
     name = "gear-guide-view",
     about = "the tracker's menu ends with Professions, then Gear Guide; the Gear Guide view lists an upgrade in your bags as its first errand, the card says Equip, and a click on it puts it on",

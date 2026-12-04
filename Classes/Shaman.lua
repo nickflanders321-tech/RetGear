@@ -1,5 +1,5 @@
 -- Waypath+ class data: Shaman (Enhancement leveling).
--- Stat weights, what the class can wear and wield, and the hand-written gear tips.
+-- Stat weights and what the class can wear and wield.
 -- The generated gear list is in Classes/ShamanGear.lua (tools/gear).
 local _, RG = ...
 local C = { name = "Shaman", spec = "Enhancement", scoreName = "Enh", lfgName = "Enhancement Shaman", lfgNote = "totems" }
@@ -35,11 +35,8 @@ C.armor = { [1] = 1, [2] = 1, [3] = 40 }
 C.shield = true
 C.relic = 9
 
--- Hand-written tips shown in the gear guide (items come from the generated list).
+-- Hand-written gear guide entries: items the generated list (Classes/ShamanGear.lua) doesn't have. None yet.
 C.guide = {
-  { tip = true, lvl = 1, text = "Your weapon is your biggest upgrade: a slow two-handed axe, mace or staff. Rockbiter, then Windfury at 30, both scale with weapon speed." },
-  { tip = true, lvl = 4, text = "Do your totem quests as they come up (Earth at 4, Fire at 10, Water at 20, Air at 30): they're on your tracker." },
-  { tip = true, lvl = 40, text = "You can wear mail from 40. Keep whichever piece has more Strength and Agility." },
 }
 
 RG.RegisterClass("SHAMAN", C)

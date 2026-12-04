@@ -110,7 +110,7 @@ return {
       local alts = RG.ProfStepAlternatives("First Aid", first)
       T.ok(alts[1] and alts[1].picked and alts[1].name == "Heavy Silk Bandage", "why this recipe: it is listed first, picked")
       -- the errands
-      local errands = RG.ProfErrands()
+      local errands = RG.ProfErrands("First Aid")
       local learn, buy, make
       for _, e in ipairs(errands) do
         if e.kind == "learn" and e.title == "Heavy Silk Bandage" then learn = e end
@@ -152,7 +152,7 @@ return {
       RG.ShowProf("First Aid"); T.step(1)
       local text = page(T)
       T.ok(not text:find("This page hit an error", 1, true), "the page draws")
-      T.ok(text:upper():find("TO DO, IN ORDER", 1, true) ~= nil, "the open profession lists what to do")
+      T.ok(text:upper():find("NOW", 1, true) ~= nil and not text:upper():find("TO DO, IN ORDER", 1, true), "the open profession lists what to do under Now (one list with the step)")
       T.ok(text:find("Heavy Silk Bandage", 1, true) ~= nil, "and the step's recipe")
       T.ok(text:upper():find("FINISHED", 1, true) ~= nil, "Fishing (300) is under Finished")
       T.ok(text:upper():find("NOT LEARNED", 1, true) ~= nil, "the others are under Not learned")
@@ -165,7 +165,7 @@ return {
       T.ok(not text:find("This page hit an error", 1, true), "the page draws with everything open")
       T.ok(text:find("Tailoring", 1, true) ~= nil, "opened: the unlearned ones are listed")
       -- the tracker
-      RG.SetTrackerView("prof"); RG.RefreshTracker(); T.step(1)
+      RG.ProfPick("First Aid"); RG.SetTrackerView("prof"); RG.RefreshTracker(); T.step(1)
       T.ok(T.trackerFind("Heavy Silk Bandage") ~= nil, "the tracker lists the errands")
       T.ok(T.trackerFind("First Aid") ~= nil, "and the skill bars")
       -- one picked in the setup but not learned yet (Mining): listed with the others, to learn, on the page and the tracker
@@ -178,6 +178,120 @@ return {
       RG.RefreshTracker(); T.step(1)
       T.ok(T.trackerFind("Mining") ~= nil, "and the tracker lists learning it")
       undo()
+    end,
+  },
+  {
+    name = "prof-owned-free",
+    about = "materials in your bags are free on the route to 300: its cost drops by what you have, the step says what it uses of yours, and the shopping list buys only the rest",
+    race = "Orc", class = "WARRIOR", level = 36,
+    run = function(T)
+      local RG = T.RG
+      local undo = setup(T)
+      local r = RG.ProfRoute("First Aid")
+      local before = r and r.total
+      T.ok(before and before > 0, "First Aid's route costs something with empty bags (" .. tostring(before) .. ")")
+      T.eq(r and r.owned, 0, "and uses nothing of yours")
+      T.give(SILK, 40)
+      RG.ProfRouteReset()
+      r = RG.ProfRoute("First Aid")
+      local first
+      for _, st in ipairs(r and r.steps or {}) do if st.craft then first = st; break end end
+      T.ok(r and r.total < before, "with 40 Silk Cloth in the bags it costs less (" .. tostring(before) .. " -> " .. tostring(r and r.total) .. ")")
+      T.ok(r and r.owned and r.owned >= 40 * 400 - 1 and r.owned <= 40 * 400 + 1, "by what the 40 silk is worth (" .. tostring(r and r.owned) .. ")")
+      T.eq(first and first.craft, "Heavy Silk Bandage", "still Heavy Silk Bandage")
+      T.ok(first and (first.owned or 0) > 0, "the step says it uses your silk")
+      undo()
+    end,
+  },
+  {
+    name = "prof-pick",
+    about = "each profession has its own errands (its own Auction House trip, numbered from 1); the tracker works on one profession, picked in the drop-down under its header (one at a time, like Raid Prep), and the card follows it",
+    race = "Orc", class = "WARRIOR", level = 36,
+    run = function(T)
+      local RG, G = T.RG, T.W.G
+      local undo = setup(T)
+      local fa, bs = RG.ProfErrands("First Aid"), RG.ProfErrands("Blacksmithing")
+      T.ok(#fa > 0 and #bs > 0, "First Aid and Blacksmithing each have errands (" .. #fa .. ", " .. #bs .. ")")
+      local mixed = false
+      for _, e in ipairs(fa) do if e.prof ~= "First Aid" then mixed = true end end
+      for _, e in ipairs(bs) do if e.prof ~= "Blacksmithing" then mixed = true end end
+      T.ok(not mixed, "every errand belongs to its own profession")
+      T.eq(fa[1] and fa[1].n, 1, "First Aid's are numbered from 1")
+      T.eq(bs[1] and bs[1].n, 1, "and so are Blacksmithing's")
+      -- (Blacksmithing's Make errand: the Auction House line has the same title in both)
+      local bsLine
+      for _, e in ipairs(bs) do if e.kind == "make" then bsLine = tostring(e.title) end end
+      T.ok(bsLine ~= nil, "Blacksmithing has something to make")
+      -- pick First Aid
+      RG.ProfPick("First Aid"); RG.SetTrackerView("prof"); RG.RefreshTracker(); T.step(1)
+      T.eq(RG.ProfPicked(), "First Aid", "First Aid is picked")
+      T.ok(T.trackerFind("Profession: First Aid") ~= nil, "the line under the header says so")
+      T.ok(T.trackerFind("Heavy Silk Bandage") ~= nil, "the tracker lists First Aid's errands")
+      T.ok(T.trackerFind(bsLine) == nil, "and not Blacksmithing's")
+      local card = RG.ProfFocus()
+      T.ok(card and tostring(card.why):find("First Aid", 1, true), "the card is a First Aid errand (" .. tostring(card and card.why) .. ")")
+      -- the drop-down: one choice each, the picked one marked; picking Blacksmithing swaps them
+      RG.TrackerProfMenu(G.UIParent); T.step(0.2)
+      local menu = clean(table.concat(T.W.visibleTexts(G.WaypathMenu), " | "))
+      T.ok(menu:find("Work on which profession?", 1, true) and menu:find("Blacksmithing", 1, true) and menu:find("First Aid", 1, true), "the drop-down lists the professions")
+      G.WaypathMenu:Hide()
+      RG.ProfPick("Blacksmithing"); T.step(1)
+      T.eq(RG.ProfPicked(), "Blacksmithing", "Blacksmithing is picked")
+      T.ok(T.trackerFind(bsLine) ~= nil, "its errands are listed")
+      T.ok(T.trackerFind("Heavy Silk Bandage") == nil, "First Aid's are gone")
+      -- the mode menu has no list of professions to tick
+      RG.TrackerModeMenu(G.UIParent); T.step(0.2)
+      menu = clean(table.concat(T.W.visibleTexts(G.WaypathMenu), " | "))
+      T.ok(not menu:find("First Aid", 1, true), "the mode menu only picks the mode")
+      G.WaypathMenu:Hide()
+      -- the Professions page lists only the open profession's errands
+      RG.ShowProf("First Aid"); T.step(1)
+      T.ok(not page(T):find(bsLine, 1, true), "First Aid's page doesn't list Blacksmithing's errands")
+      RG.db.profPick = nil
+      undo()
+    end,
+  },
+  {
+    name = "prof-working-overtime",
+    about = "Working Overtime (the Legacy perk, 4% a rank, multiplied) is read from the Legacy tree: at 5/5 a yellow or green craft gives a point 1.2 times as often, so the route takes fewer crafts",
+    race = "Orc", class = "WARRIOR", level = 36,
+    run = function(T)
+      local RG, W = T.RG, T.W
+      local undo = setup(T)
+      T.eq(RG.WorkingOvertime(), 0, "no ranks: 0")
+      T.eq(RG.SkillUpChance(200, 230, 215), 0.5, "halfway from yellow to grey: 50%")
+      local function crafts()
+        local r = RG.ProfRoute("First Aid")
+        local n = 0
+        for _, st in ipairs(r and r.steps or {}) do n = n + (st.n or 0) end
+        return n
+      end
+      local before = crafts()
+      W.legacy[1225451] = 5; T.W.fire("TRAIT_CONFIG_UPDATED"); T.step(0.2)
+      T.eq(RG.WorkingOvertime(), 5, "5/5 read from the tree")
+      T.ok(math.abs(RG.SkillUpChance(200, 230, 215) - 0.6) < 1e-9, "50% becomes 60%")
+      T.eq(RG.SkillUpChance(200, 230, 204), 1, "a chance of 87% is certain")
+      T.eq(RG.SkillUpChance(200, 230, 190), 1, "orange stays certain")
+      T.eq(RG.SkillUpChance(200, 230, 230), 0, "grey stays nothing")
+      local after = crafts()
+      T.ok(after < before, "the route to 300 takes fewer crafts (" .. before .. " -> " .. after .. ")")
+      W.legacy[1225451] = 0; T.W.fire("TRAIT_CONFIG_UPDATED"); T.step(0.2)
+      T.eq(RG.WorkingOvertime(), 0, "refunded: 0 again")
+      undo()
+    end,
+  },
+  {
+    name = "tracker-no-level-bar-at-60",
+    about = "at max level the tracker has no level bar at the bottom (Level 60 · 0%, max level)",
+    race = "Orc", class = "WARRIOR", level = 60,
+    run = function(T)
+      local RG, G = T.RG, T.W.G
+      RG.RefreshTracker(); T.step(1)
+      local tr = G.WaypathTracker
+      T.ok(tr ~= nil, "the tracker is there")
+      T.ok(tr and tr.lvl and not tr.lvl:IsShown(), "no Level 60 line")
+      T.ok(tr and tr.xpBox and not tr.xpBox:IsShown(), "no XP bar")
+      T.eq(RG.TrackerFootH(), 6, "and the tracker ends under its last line")
     end,
   },
 }

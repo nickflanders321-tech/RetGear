@@ -1,6 +1,6 @@
 -- Waypath+ class data: Paladin (Retribution leveling, Holy off-spec).
 -- Everything paladin-specific lives here: stat weights, the hand-written gear
--- guide, class quests and route milestones, and rotation tips.
+-- guide, class quests and route milestones.
 -- The generated gear list is in Classes/PaladinGear.lua.
 local _, RG = ...
 local P = { name = "Paladin", spec = "Retribution", offSpec = "Holy", scoreName = "Ret", lfgName = "Ret Paladin", lfgNote = "Blessings, Purify" }
@@ -51,14 +51,8 @@ P.relic = 7   -- librams
 -- polearms (trained at a weapon master from level 20), but not staves.
 --
 -- Tailored for an Undead (Horde) Paladin: only Horde or neutral quests, and
--- dungeons on the Horde side of the map where there's a choice. Entries with
--- tip = true are advice rows, not items.
+-- dungeons on the Horde side of the map where there's a choice.
 P.guide = {
-  { tip = true, lvl = 1,  text = "Undead paladins start in Deathknell, Tirisfal Glades. Your class quests run out of Bandarion Keep in the Whispering Wood, north Tirisfal." },
-  { tip = true, lvl = 8,  text = "Until your first quest two-hander, buy the slowest 2H axe, mace or sword you can afford from the weapon vendors in Brill or Undercity, or the Auction House." },
-  { tip = true, lvl = 16, text = "Ruins of Lordaeron (16-22, above Undercity): The Wrath of Rath'mael rewards the Forsaken Greataxe and Unending Torment the Monstrous Cleaver, both two-handers. The Lordaeron Captain (Horde only) drops the Haunting Blade (2H sword) and Phantom Armor (mail chest); The Baron drops Abomination Bones (mail chest, +8 Strength). Beta data, no item IDs yet." },
-  { tip = true, lvl = 10, text = "Bandarion Keep (Whispering Wood, north-west Tirisfal) is your paladin hub from level 10. Check it whenever you train." },
-  { tip = true, lvl = 20, text = "Wolf's Bane, your level 20 paladin quest weapon (Fenris Isle, Silverpine): slow 3.4 speed, +10 Strength, +9 Stamina and a holy blast proc. It needs materials from Shadowfang Keep, Blackfathom Deeps and the Deadmines; worth it over most quest weapons until Razorfen Kraul. Beta stats, may change." },
   -- ===== Two-handed weapons (the biggest upgrade path for Ret) =====
   { id = 6214,  slot = "2H",  lvl = 11, how = "Crafted", src = "Blacksmithing", zone = "Your own craft (copper)", bs = 65 },
   { id = 7230,  slot = "2H",  lvl = 18, how = "Dungeon", src = "Mr. Smite", zone = "The Deadmines (Westfall, a long trip for Horde)" },
@@ -140,18 +134,6 @@ P.steps = {
     "Justice and Retribution: start the epic Forsaken Charger chain (the Retribution path for Horde paladins). The steps aren't published yet; check Bandarion Keep. Since the November 25 hotfix finishing it also teaches Journeyman Riding; if you finished it before, Danitha Morr in Bandarion Keep teaches it for free.",
     "Keep farming dungeons for pre-raid gear while you work on it.",
   },
-}
-
--- Leveling priority, adjusted for Forever's changes (Judgement no longer uses
--- up your Seal; Holy Strike is baseline at 6).
-P.rotation = {
-  "Before a long session, make camp: campfire + Sharpening Wheel, sit for a minute, and you're buffed for an hour.",
-  "Keep Blessing of Might on yourself (1 hour in Forever).",
-  "Seal of Command up (Seal of Righteousness before 20). Judgement no longer removes it.",
-  "Holy Strike on cooldown. It's Holy damage, so armor doesn't reduce it.",
-  "Judgement on cooldown.",
-  "Exorcism on Undead and Demons. Hammer of Wrath when a target is below 20% health.",
-  "Consecration when 2 to 4 enemies are on you. It's weak past 4 targets.",
 }
 
 RG.RegisterClass("PALADIN", P)

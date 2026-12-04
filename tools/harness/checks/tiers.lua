@@ -23,8 +23,8 @@ local function chip(T, label)
 end
 local function open(T, tier)
   local RG = T.RG
-  RG.ShowTab("raid")
-  RG.UIState.raidView, RG.UIState.tierSet, RG.UIState.tierView, RG.UIState.tierOpen = "tier", nil, nil, nil
+  RG.ShowTab("tiers")
+  RG.UIState.tierSet, RG.UIState.tierView, RG.UIState.tierOpen = nil, nil, nil
   RG.RefreshUINow(); T.step(0.5)
   if tier then click(T, chip(T, tier .. "  ")) end
 end
@@ -135,7 +135,7 @@ return {
   },
   {
     name = "tier-places",
-    about = "Where to go groups what you still need by raid and dungeon, most first, and the grid and each line open the piece",
+    about = "Where to go groups what you still need by raid and dungeon, most first, and each line opens the piece; a tab a tier, no All sets",
     race = "Human", class = "PALADIN", faction = "Alliance", level = 60,
     run = function(T)
       local RG = T.RG
@@ -150,14 +150,17 @@ return {
       T.ok(loatheb and loatheb.line.sub:find("Redemption Legguards", 1, true), "each boss with what it holds")
       click(T, loatheb)
       T.ok(not RG.UIState.tierView and detail(T):find("Desecrated Legguards", 1, true), "a click opens the piece")
-      click(T, chip(T, "All sets"))
-      click(T, chip(T, "Where to go"))
-      T.ok(page(T):upper():find("MOLTEN CORE", 1, true) and page(T):upper():find("SCHOLOMANCE", 1, true), "every set at once")
-      click(T, chip(T, "Every set at a glance"))
-      local cell
-      for _, f in ipairs(T.W.frames()) do local data = rawget(f, "data"); if type(data) == "table" and data.id == 16854 and f:IsVisible() then cell = f end end
-      click(T, cell)
-      T.ok(RG.UIState.tierOpen == 16854 and detail(T):find("Garr", 1, true), "a piece in the grid opens it")
+      -- (a tab a tier: no "All sets" any more, the user's pick of 2026-12-03)
+      T.ok(not chip(T, "All sets"), "no All sets: a tab a tier")
+      click(T, chip(T, "Tier 1  "))
+      T.ok(page(T):upper():find("MOLTEN CORE", 1, true), "Tier 1's places: Molten Core")
+      click(T, chip(T, "Piece by piece"))
+      -- (nothing open: the next piece opens by itself, and a click on an open one folds it)
+      RG.UIState.tierOpen = false; RG.RefreshUINow(); T.step(0.3)
+      local helm
+      for _, f in ipairs(lines(T, "tierpiece")) do if f.line.itemID == 16854 then helm = f end end
+      click(T, helm)
+      T.ok(RG.UIState.tierOpen == 16854 and detail(T):find("Garr", 1, true), "a piece opens with where it drops")
       for i = 1, #RG.TierList() do
         for _, v in ipairs({ false, "places" }) do
           RG.UIState.tierSet, RG.UIState.tierView = i, v or nil; RG.RefreshUINow(); T.step(0.2)

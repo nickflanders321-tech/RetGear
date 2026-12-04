@@ -1,5 +1,5 @@
 -- Waypath+ class data: Priest (Shadow leveling).
--- Stat weights, what the class can wear and wield, and the hand-written gear tips.
+-- Stat weights and what the class can wear and wield.
 -- The generated gear list is in Classes/PriestGear.lua (tools/gear).
 local _, RG = ...
 local C = { name = "Priest", spec = "Shadow", scoreName = "Shadow", lfgName = "Shadow Priest", lfgNote = "Fortitude" }
@@ -32,11 +32,8 @@ C.weapons = { 4, 10, 15, 19 }
 C.armor = { [1] = 1 }
 C.shield = false
 
--- Hand-written tips shown in the gear guide (items come from the generated list).
+-- Hand-written gear guide entries: items the generated list (Classes/PriestGear.lua) doesn't have. None yet.
 C.guide = {
-  { tip = true, lvl = 5, text = "A wand is your best leveling damage until Shadowform: buy one on the Auction House or from an Enchanter, and finish every mob with it." },
-  { tip = true, lvl = 10, text = "Take Spirit Tap early in Shadow: with a high-Spirit set you barely need to drink." },
-  { tip = true, lvl = 20, text = "Pick Holy or Discipline as your 2nd spec (2nd Spec tab) and Waypath+ collects a healing set for dungeons." },
 }
 
 RG.RegisterClass("PRIEST", C)

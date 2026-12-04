@@ -1174,6 +1174,11 @@ function RG.RefreshTracker()
   local frac = (max and max > 0) and math.min(1, xp / max) or 0
   tr.lvl:SetText("Level " .. lvl .. " · " .. math.floor(frac * 100) .. "%" .. (rested and rested > 0 and "  ·  |cff7fa6e6rested|r" or ""))
   local maxLvl = (GetMaxPlayerLevel and GetMaxPlayerLevel()) or 60
+  -- at max level the level bar has nothing to say: it goes, and the tracker ends under its last line
+  -- (a bank alt keeps it: its line says whose alt it is)
+  local maxed = lvl >= maxLvl and not (RG.IsAlt and RG.IsAlt())
+  FOOT_H = maxed and 6 or 30
+  for _, f in ipairs({ tr.footBg, tr.footLine, tr.lvl, tr.eta, tr.xpBox }) do f:SetShown(not maxed) end
   if lvl >= maxLvl then tr.eta:SetText("max level")
   elseif eta and RG.FormatETA then tr.eta:SetText("level " .. (lvl + 1) .. " in about " .. RG.FormatETA(eta))
   else tr.eta:SetText("") end
@@ -1245,19 +1250,30 @@ function RG.RefreshTracker()
       tip = GOLD .. "Raid Prep|r: the Drakefire Amulet chain that opens Onyxia's Lair, for your faction, in the fewest trips. The arrow follows the next quest.\n\n" .. GOLD .. "Click:|r pick a raid"
       drop = true
     elseif view == "gear" then
-      -- (GearTrack.lua: the same pick per slot as the Gear tab)
-      local okS, st = pcall(RG.GearStatus or function() end)
-      st = okS and st or nil
-      local list = RG.GearErrands and RG.GearErrands() or {}
-      local gain = 0
-      for _, e in ipairs(list) do gain = gain + (e.gain or 0) end
-      left = st and ("|cffffffff" .. st.atBest .. " of " .. st.total .. "|r" .. GREY .. " slots at their best|r") or "Your gear"
-      right = gain > 0.5 and (GREEN .. string.format("+%.0f", gain) .. " to get|r") or nil
-      click = function() if RG.ShowTab then RG.ShowTab("guide") end end
-      tip = GOLD .. "Gear Guide|r: your upgrades as errands, in the order of the trip: what's in your bags first, then what's where you are, then quests in your log, then the rest, dungeons last. The first one is the card above.\n\n" .. GOLD .. "Click:|r the Gear Guide page"
+      -- (GearTrack.lua and GearGoals.lua: what it goes for, picked in the list this line opens, your own sets too)
+      local okG, goal, list = pcall(RG.GearGoalNow or function() end)
+      if not (okG and goal) then goal, list = { kind = "now", line = "Upgrades now" }, {} end
+      left = "Going for: |cffffffff" .. tostring(goal.line) .. "|r"
+      if goal.kind == "now" then
+        local gain = 0
+        for _, e in ipairs(list or {}) do gain = gain + (e.gain or 0) end
+        right = gain > 0.5 and (GREEN .. string.format("+%.0f", gain) .. " to get|r") or nil
+      else
+        right = (goal.worn or 0) .. "/" .. (goal.total or 0)
+      end
+      click = function(self) if RG.TrackerGearMenu then RG.TrackerGearMenu(self) end end
+      tip = GOLD .. "Gear Guide|r: " .. (goal.kind == "now" and "the best upgrade you can get now for each slot, weapons first and then head to toe."
+        or ("going for " .. tostring(goal.name) .. ": its pieces you don't wear yet, slot by slot (" .. (goal.worn or 0) .. " of " .. (goal.total or 0) .. " worn).")) ..
+        " The first one is the card above: Skip moves on to the next slot.\n\n" .. GOLD .. "Click:|r go for something else: Pre-raid, a tier set or one of your own sets"
+      drop = true
     else
-      left = "Your professions' next steps"
-      tip = GOLD .. "Professions|r: the step you're on in each profession you're levelling, and what you're short of. The menu above goes back to leveling."
+      local picked = RG.ProfPicked and RG.ProfPicked()
+      local k = picked and RG.Professions()[picked]
+      left = "Profession: |cffffffff" .. tostring(picked or "none") .. "|r"
+      right = k and ((k.rank or 0) .. "/" .. math.max(k.max or 0, k.rank or 0)) or nil
+      click = function(self) if RG.TrackerProfMenu then RG.TrackerProfMenu(self) end end
+      tip = GOLD .. "Professions|r: what to do next for the profession you pick, in order: buy, learn, make, train.\n\n" .. GOLD .. "Click:|r pick a profession"
+      drop = true
     end
     local cx = tr.ctx
     cx.right:SetText(right or ""); cx.onClick, cx.tip = click, tip
@@ -2305,49 +2321,63 @@ function RG.RefreshTracker()
     local okG, gn, gy = pcall(RG.GearTrackerView, n, y, { item = item, section = section, gap = gap, isTarget = isTarget, arrow = ARROW })
     if okG and gn then n, y = gn, gy elseif not okG and RG.RecordError then RG.RecordError("GearTrackerView: " .. tostring(gn)) end
   end
-  -- 5b. professions (the menu at the top: Professions): the errands across your professions, in order (the same list
-  -- the Professions page numbers), then a skill bar each. The first errand is the card under the header.
+  -- 5b. professions (the menu at the top: Professions): the profession picked in the drop-down under the header (one at
+  -- a time, RG.ProfPicked), its errands in order (the same list its Professions page numbers), then a skill bar for each
+  -- profession. The first errand is the card under the header.
   if view == "prof" then
-    local errands = RG.ProfErrands and RG.ProfErrands() or {}
     local ahOpen = (AuctionHouseFrame and AuctionHouseFrame:IsShown()) or (AuctionFrame and AuctionFrame:IsShown())
-    -- old prices: one line, a click points the arrow at the Auction House
-    local craftsNow = false
-    for name, k in pairs(RG.Professions()) do if RG.CRAFTING_PROFS and RG.CRAFTING_PROFS[name] and (k.rank or 0) < 300 then craftsNow = true end end
-    if craftsNow and RG.PricesStale and RG.PricesStale() then
+    local known = RG.Professions()
+    local picked = RG.ProfPicked and RG.ProfPicked()
+    local function page(name) if RG.ShowProf then RG.ShowProf(name) end end
+    -- old prices: one line, a click points the arrow at the Auction House (for the picked one, when it's a craft)
+    local pk = picked and known[picked]
+    if pk and (pk.rank or 0) < 300 and RG.CRAFTING_PROFS and RG.CRAFTING_PROFS[picked] and RG.PricesStale and RG.PricesStale() then
       local wp = RG.NearestAH and RG.NearestAH()
       n = n + 1
       y = item(n, y, "|cffe0a84e" .. RG.PricesAgeText() .. "|r" .. GREY .. "  ·  check them at the AH|r", { single = true, wp = wp,
         tip = "The cheapest recipes are picked with your Auction House prices: a visit checks them again." .. (wp and ("\n\n" .. GOLD .. "Click:|r arrow to " .. wp[4]) or "") })
     end
-    n = n + 1; y = section(n, y, "To do", nil, GREY .. #errands .. "|r")
-    if #errands == 0 then
+    if not picked then
       n = n + 1; y = item(n, y, GREY .. "No profession to level right now. Learn one at a trainer, or open the Professions page for plans.|r", { onClick = function() if RG.ShowTab then RG.ShowTab("prof") end end })
+    else
+      -- (checking prices is the line above: not a step of its own)
+      local rows = {}
+      for _, e in ipairs(RG.ProfErrands(picked)) do if not (e.kind == "ah" and e.verb == "Scan") then rows[#rows + 1] = e end end
+      n = n + 1; y = section(n, y, "To do", nil, GREY .. #rows .. "|r")
+      if #rows == 0 then
+        local done = pk and (pk.rank or 0) >= 300
+        n = n + 1
+        y = item(n, y, GREY .. (done and (picked .. " is finished: 300 / 300. Pick another above.") or "Nothing to do for it right now.") .. "|r", { tip = GOLD .. "Click:|r its page", onClick = function() page(picked) end })
+      end
+      for i = 1, math.min(8, #rows) do
+        local e = rows[i]
+        local first, second = RG.ErrandText(e)
+        local searches = e.kind == "ah" and ahOpen
+        n = n + 1
+        y = item(n, y, (isTarget(e.wp) and ARROW or "") .. first .. (second ~= "" and ("\n" .. GREY .. second .. "|r") or ""),
+          { indent = 22, step = { n = i, state = i == 1 and "cur" or "todo" }, band = i == 1, wp = (not searches) and e.wp or nil,
+            tip = first .. (second ~= "" and ("\n" .. second) or "") .. (e.tip and ("\n" .. GREY .. e.tip .. "|r") or "") .. "\n\n" ..
+              (searches and (GOLD .. "Click:|r search the Auction House for it\n") or (e.wp and (GOLD .. "Click:|r arrow on / off\n") or "")) ..
+              GOLD .. "Right-click:|r the " .. picked .. " page",
+            onClick = (searches or not e.wp) and function() if searches then RG.ErrandGo(e) else page(picked) end end or nil,
+            onRightClick = function() page(picked) end })
+      end
+      if #rows > 8 then
+        n = n + 1
+        y = item(n, y, GREY .. "+" .. (#rows - 8) .. " more on the " .. picked .. " page|r", { single = true, indent = 22, onClick = function() page(picked) end })
+      end
+      y = gap(y)
     end
-    for i = 1, math.min(8, #errands) do
-      local e = errands[i]
-      local first, second = RG.ErrandText(e)
-      local searches = e.kind == "ah" and ahOpen
-      n = n + 1
-      y = item(n, y, (isTarget(e.wp) and ARROW or "") .. first .. (second ~= "" and ("\n" .. GREY .. second .. "|r") or ""),
-        { indent = 22, step = { n = i, state = i == 1 and "cur" or "todo" }, band = i == 1, wp = (not searches) and e.wp or nil,
-          tip = first .. (second ~= "" and ("\n" .. second) or "") .. (e.tip and ("\n" .. GREY .. e.tip .. "|r") or "") .. "\n\n" ..
-            (searches and (GOLD .. "Click:|r search the Auction House for it\n") or (e.wp and (GOLD .. "Click:|r arrow on / off\n") or "")) ..
-            GOLD .. "Right-click:|r the Professions page",
-          onClick = (searches or not e.wp) and function() if searches then RG.ErrandGo(e) elseif RG.ShowProf then RG.ShowProf(e.prof or (RG.ProfPage and RG.ProfPage.openOne())) end end or nil,
-          onRightClick = function() if RG.ShowProf then RG.ShowProf(e.prof or (RG.ProfPage and RG.ProfPage.openOne())) end end })
-    end
-    y = gap(y)
-    -- a skill bar for each profession you're levelling
-    local lv = RG.ProfPage and RG.ProfPage.lists(RG.Professions()) or {}
-    if #lv > 0 then
+    -- a skill bar for each profession you have or plan
+    local pick = RG.ProfPickable and RG.ProfPickable() or {}
+    if #pick > 0 then
       n = n + 1; y = section(n, y, "Skill", nil, nil)
-      local known = RG.Professions()
-      for _, name in ipairs(lv) do
+      for _, name in ipairs(pick) do
         local k = known[name] or { rank = 0, max = 0 }   -- (one you plan to level, not learned yet)
         local cap = math.max(k.max or 0, k.rank or 0, 1)
         n = n + 1
-        y = item(n, y, "|cffffffff" .. name .. "|r", { single = true, right = (k.rank or 0) .. " / " .. cap, progress = math.min(1, (k.rank or 0) / cap),
-          tip = name .. " " .. (k.rank or 0) .. " / " .. cap .. "\n\n" .. GOLD .. "Click:|r its page", onClick = function() if RG.ShowProf then RG.ShowProf(name) end end })
+        y = item(n, y, (name == picked and "|cfff5d173" or "|cffffffff") .. name .. "|r", { single = true, right = (k.rank or 0) .. " / " .. cap, progress = math.min(1, (k.rank or 0) / cap),
+          tip = name .. " " .. (k.rank or 0) .. " / " .. cap .. "\n\n" .. GOLD .. "Click:|r its page", onClick = function() page(name) end })
       end
       y = gap(y)
     end
@@ -2404,6 +2434,20 @@ function RG.TrackerModeMenu(anchor)
   -- (the names only: what each one is, is in the tooltip of the line under the header once it's picked)
   -- (Professions and Gear Guide last: the user's order, 2026-12-03)
   RG.ShowMenu({ pick("guide"), pick("zone"), pick("log"), pick("dungeon"), pick("raid"), pick("prof"), pick("gear") }, nil, anchor)
+end
+
+-- professions: which one the tracker works on (one at a time, like Raid Prep's raid)
+function RG.TrackerProfMenu(anchor)
+  local cur = RG.ProfPicked and RG.ProfPicked()
+  local known = RG.Professions()
+  local e = { { "Work on which profession?", head = true } }
+  for _, name in ipairs(RG.ProfPickable and RG.ProfPickable() or {}) do
+    local on = name == cur
+    local k = known[name]
+    e[#e + 1] = { (on and DOT or RING) .. (on and GOLD or "|cffffffff") .. name .. "|r" .. GREY .. "   " .. (k and ((k.rank or 0) .. " / " .. math.max(k.max or 0, k.rank or 0)) or "not learned") .. "|r",
+      function() RG.ProfPick(name) end }
+  end
+  RG.ShowMenu(e, nil, anchor)
 end
 
 -- zone quests: the zone you're in, or one of the route's zones near your level (picked until you log out)
@@ -2518,9 +2562,13 @@ function RG.ProfEntries()
   return entries
 end
 -- the professions view's current step (the card under the tracker's header, StepView.lua)
--- (the first errand: what to do next across your professions, ProfRoute.lua)
+-- (the first errand of the professions you follow, ProfRoute.lua; checking prices is the tracker's own line, so it
+-- leads only when there's nothing else)
 function RG.ProfFocus()
-  local list = RG.ProfErrands and RG.ProfErrands() or {}
+  local all = RG.ProfErrands and RG.ProfErrands() or {}
+  local list = {}
+  for _, x in ipairs(all) do if not (x.kind == "ah" and x.verb == "Scan") then list[#list + 1] = x end end
+  if #list == 0 then list = all end
   local e = list[1]
   if not e then return nil end
   local second = list[2]

@@ -91,10 +91,11 @@ function RG.TrackerChrome(show)
   do
     local pos = RG.db and RG.db.trackerPos
     local left = (pos and tostring(pos[1]) or "TOPRIGHT"):find("RIGHT") and true or false
-    if c.grip.leftSide ~= left then
-      c.grip.leftSide = left
+    local foot = RG.TrackerFootH and RG.TrackerFootH() or 0
+    if c.grip.leftSide ~= left or c.grip.footAt ~= foot then
+      c.grip.leftSide, c.grip.footAt = left, foot
       c.grip:ClearAllPoints()
-      c.grip:SetPoint(left and "BOTTOMLEFT" or "BOTTOMRIGHT", t, left and "BOTTOMLEFT" or "BOTTOMRIGHT", left and 2 or -2, (RG.TrackerFootH and RG.TrackerFootH() or 0) + 2)
+      c.grip:SetPoint(left and "BOTTOMLEFT" or "BOTTOMRIGHT", t, left and "BOTTOMLEFT" or "BOTTOMRIGHT", left and 2 or -2, foot + 2)
       if left then c.grip.tex:SetTexCoord(1, 0, 0, 1) else c.grip.tex:SetTexCoord(0, 1, 0, 1) end
     end
   end

@@ -1,5 +1,5 @@
 -- Waypath+ class data: Druid (Feral leveling).
--- Stat weights, what the class can wear and wield, and the hand-written gear tips.
+-- Stat weights and what the class can wear and wield.
 -- The generated gear list is in Classes/DruidGear.lua (tools/gear).
 local _, RG = ...
 local C = { name = "Druid", spec = "Feral", scoreName = "Feral", lfgName = "Feral Druid", lfgNote = "Mark of the Wild" }
@@ -32,11 +32,8 @@ C.armor = { [1] = 1, [2] = 1 }
 C.shield = false
 C.relic = 8
 
--- Hand-written tips shown in the gear guide (items come from the generated list).
+-- Hand-written gear guide entries: items the generated list (Classes/DruidGear.lua) doesn't have. None yet.
 C.guide = {
-  { tip = true, lvl = 10, text = "Bear Form at 10 (class quest on your tracker) makes the next levels easy. Cat Form comes at 20." },
-  { tip = true, lvl = 1, text = "In forms your weapon's damage doesn't count, only its stats: pick staves and maces for Strength and Agility." },
-  { tip = true, lvl = 16, text = "Aquatic Form at 16 is a quick class quest worth doing." },
 }
 
 RG.RegisterClass("DRUID", C)

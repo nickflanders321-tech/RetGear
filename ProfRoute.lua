@@ -202,11 +202,8 @@ end
 -- ---------------------------------------------------------------------------
 -- The route
 -- ---------------------------------------------------------------------------
-local function chance(y, g, s)
-  if s < y then return 1 end
-  if s >= g then return 0 end
-  return (g - s) / max(1, g - y)
-end
+-- (the game's chance of a point, with Working Overtime: ProfPlus.lua)
+local function chance(y, g, s) return RG.SkillUpChance(y, g, s) end
 -- the recipes of a profession, by name (cached once: the generated data doesn't change)
 local byProf
 local function recipesOf(prof)
@@ -235,7 +232,64 @@ local function craftCost(nm)
 end
 RG.ProfCraftCost = craftCost
 
--- the candidates at a profession: { name, l, y, g, learn (cost), how, per (net copper per craft), cost, back }
+-- Materials you own (bags and bank) are free: the route spends them first.
+local function own(id) return (RG.MatCount and RG.MatCount(id)) or 0 end
+-- a reagent's price each and how many you have of it, counting what you hold of what it's made from (a bolt you make:
+-- your bolts, and your cloth as bolts)
+local function stockOf(id)
+  local u, src = RG.MatUnitCost and RG.MatUnitCost(id)
+  if not u then return nil end
+  local have = own(id)
+  if src == "make" then
+    local info = RG.MAT_INFO and RG.MAT_INFO[id]
+    local rec = info and RG.Recipe(info[1])
+    if rec and rec.r and #rec.r > 0 then
+      local runs
+      for _, r in ipairs(rec.r) do local k = floor(own(r[1]) / max(1, r[2])); runs = runs and min(runs, k) or k end
+      have = have + (runs or 0) * max(1, rec.y or 1)
+    end
+  end
+  return u, have
+end
+-- what the materials of x crafts cost to buy, past what you own (x may be a fraction: crafts expected)
+local function matsCost(c, x)
+  local sum = 0
+  for _, m in ipairs(c.mats) do
+    local short = m[2] * x - m[3]
+    if short > 0 then sum = sum + m[1] * short end
+  end
+  return sum
+end
+-- the net cost of d more crafts after x0 in a run (never below nothing), plus a copper a craft so that of two free
+-- ones the one with fewer crafts wins
+local function stretch(c, x0, d, useOwned)
+  if not (useOwned and c.owns) then return (c.per + 1) * d end
+  return max(0, matsCost(c, x0 + d) - matsCost(c, x0) - c.back * d) + d
+end
+-- what n crafts of a recipe take from what you own (stock: the counts left, shared along the route) and what the rest
+-- costs to buy; a reagent you make (a bolt) comes from your cloth first
+local function spend(id, n, stock, depth)
+  if stock[id] == nil then stock[id] = own(id) end
+  local use = min(stock[id], n)
+  stock[id] = stock[id] - use
+  local short = n - use
+  if short <= 0 then return 0 end
+  local u, src = RG.MatUnitCost(id)
+  if src == "make" and depth < 2 then
+    local info = RG.MAT_INFO and RG.MAT_INFO[id]
+    local rec = info and RG.Recipe(info[1])
+    if rec and rec.r and #rec.r > 0 then
+      local runs = math.ceil(short / max(1, rec.y or 1))
+      local sum = 0
+      for _, r in ipairs(rec.r) do sum = sum + spend(r[1], r[2] * runs, stock, depth + 1) end
+      return sum
+    end
+  end
+  return (u or 0) * short
+end
+
+-- the candidates at a profession: { name, l, y, g, learn (cost), how, per (net copper per craft), cost, back,
+-- mats = { { price each, count a craft, owned }, ... }, owns (you have some of its materials) }
 local function candidates(prof)
   local out = {}
   local lvl = level()
@@ -251,7 +305,13 @@ local function candidates(prof)
         if cost then
           -- (a craft that pays for itself counts as nearly free, not as a reason to make more of them)
           local per = max(0, cost - back)
-          out[#out + 1] = { name = nm, l = l, y = y, g = gr, learn = learn.cost or 0, how = learn, per = per, cost = cost, back = back }
+          local mats, owns = {}, false
+          for _, r in ipairs(RG.Recipe(nm).r) do
+            local u, have = stockOf(r[1])
+            mats[#mats + 1] = { u or 0, r[2], have or 0 }
+            if (have or 0) > 0 then owns = true end
+          end
+          out[#out + 1] = { name = nm, l = l, y = y, g = gr, learn = learn.cost or 0, how = learn, per = per, cost = cost, back = back, mats = mats, owns = owns }
         end
       end
     end
@@ -260,11 +320,14 @@ local function candidates(prof)
 end
 
 -- the cheapest run of recipes from skill `from` to `to`: { { c = candidate, a = from, b = to, crafts }, ... }, and
--- how far it got (a skill where nothing you can get gives points ends it early)
-local function solve(cands, from, to)
+-- how far it got (a skill where nothing you can get gives points ends it early). useOwned: what you own is free to
+-- each recipe (each one sees all of it: the route that comes out is priced again with what's really left)
+local function solve(cands, from, to, useOwned)
   local best = { [from] = 0 }
   local backR, backA = {}, {}
-  local oc, os, oa = {}, {}, {}   -- per candidate: the open run's cost, where it started, the skill it reached
+  -- per candidate: the open run's cost, where it started, the skill it reached, and the crafts given to it so far (in
+  -- any run: what you own goes to a recipe once, not again each time a run of it starts afresh)
+  local oc, os, oa, on = {}, {}, {}, {}
   local reached = from
   for s = from, to - 1 do
     local b = best[s]
@@ -275,14 +338,15 @@ local function solve(cands, from, to)
       if s >= c.l and s < c.g then
         local p = chance(c.y, c.g, s)
         if p > 0 then
-          -- one point here: the expected crafts (1 / chance), each at its net cost, plus a copper a craft so that of
-          -- two free ones the one with fewer crafts wins
-          local pp = (c.per + 1) / p
-          local cont = (oa[i] == s) and oc[i] or nil
-          local fresh = b + c.learn
-          local base, start
-          if cont and cont <= fresh then base, start = cont, os[i] else base, start = fresh, s end
-          oc[i], os[i], oa[i] = base + pp, start, s + 1
+          -- one point here: the expected crafts (1 / chance) at their net cost, what you own used first
+          local d = 1 / p
+          local x0 = on[i] or 0
+          local more = stretch(c, x0, d, useOwned)
+          local fresh = b + c.learn + more
+          local cont = (oa[i] == s) and (oc[i] + more) or nil
+          if cont and cont <= fresh then oc[i] = cont
+          else oc[i], os[i] = fresh, s end
+          on[i], oa[i] = x0 + d, s + 1
           if not bestNext or oc[i] < bestNext then bestNext, bi = oc[i], i end
         end
       end
@@ -325,9 +389,8 @@ function RG.ProfRoute(name, skill)
   local hit = cache[key]
   if hit and t - hit.t < 30 then return hit.r end
   local cands = candidates(name)
-  local segs, reached = solve(cands, skill, 300)
-  local r
-  if #segs > 0 then
+  local function build(segs, reached)
+    if #segs == 0 then return nil end
     local steps, total, back = {}, 0, 0
     -- the plan's train steps still ahead of you, at their skill
     local trains = {}
@@ -353,19 +416,23 @@ function RG.ProfRoute(name, skill)
     end
     segs = cut
     local ti = 1
+    local stock, ownedAll = {}, 0   -- what you own, used up step by step: it's free
     for _, sg in ipairs(segs) do
       while trains[ti] and trains[ti].from <= sg.a do steps[#steps + 1] = trains[ti]; ti = ti + 1 end
-      local cost = sg.c.cost * sg.crafts
+      local cost = 0
+      for _, x in ipairs(RG.Recipe(sg.c.name).r) do cost = cost + spend(x[1], x[2] * sg.crafts, stock, 0) end
+      local owned = max(0, sg.c.cost * sg.crafts - cost)
       local bk = sg.c.back * sg.crafts
       local learn = (not sg.cont) and sg.c.how or { how = "known", cost = 0 }   -- (learned in the part before the cut)
       local rec = RG.Recipe(sg.c.name)
       local mats = {}
       for _, x in ipairs(rec and rec.r or {}) do mats[#mats + 1] = x[2] .. " " .. ((RG.MatName and RG.MatName(x[1])) or ("item " .. x[1])) end
-      steps[#steps + 1] = { from = sg.a, to = sg.b, craft = sg.c.name, n = sg.crafts, cost = floor(cost + 0.5), back = floor(bk + 0.5), learn = learn,
+      steps[#steps + 1] = { from = sg.a, to = sg.b, craft = sg.c.name, n = sg.crafts, cost = floor(cost + 0.5), owned = floor(owned + 0.5), back = floor(bk + 0.5), learn = learn,
         learnCost = learn and learn.how ~= "known" and learn.how ~= "auto" and (learn.cost or 0) or 0, route = true,
         mats = table.concat(mats, ", ") .. " each", colour = { sg.c.y, sg.c.g } }
       total = total + cost + steps[#steps].learnCost
       back = back + bk
+      ownedAll = ownedAll + owned
     end
     while trains[ti] do steps[#steps + 1] = trains[ti]; ti = ti + 1 end
     -- past where the recipes you can get run out: the hand-written plan
@@ -379,7 +446,16 @@ function RG.ProfRoute(name, skill)
         end
       end
     end
-    r = { steps = steps, from = skill, to = 300, reached = reached, total = floor(total + 0.5), back = floor(back + 0.5), cands = cands }
+    return { steps = steps, from = skill, to = 300, reached = reached, total = floor(total + 0.5), back = floor(back + 0.5), owned = floor(ownedAll + 0.5), cands = cands }
+  end
+  -- the cheapest at market prices, and (when you own some of the materials) the cheapest with them free: each priced
+  -- with what you really have, used up step by step, and the one that costs you less is the route
+  local r = build(solve(cands, skill, 300, false))
+  local owns = false
+  for _, c in ipairs(cands) do if c.owns then owns = true; break end end
+  if owns then
+    local r2 = build(solve(cands, skill, 300, true))
+    if r2 and (not r or r2.reached > r.reached or (r2.reached == r.reached and r2.total - r2.back < r.total - r.back)) then r = r2 end
   end
   cache[key] = { t = t, r = r }
   return r
@@ -404,7 +480,10 @@ function RG.ProfStepAlternatives(name, st)
       local to = min(st.to, c.g)
       local cost = c.learn
       local crafts = 0
-      for s = st.from, to - 1 do local p = chance(c.y, c.g, s); if p > 0 then crafts = crafts + 1 / p; cost = cost + c.per / p end end
+      for s = st.from, to - 1 do
+        local p = chance(c.y, c.g, s)
+        if p > 0 then cost = cost + stretch(c, crafts, 1 / p, true) - 1 / p; crafts = crafts + 1 / p end
+      end
       -- (one that can't reach the end of the stretch: what the rest would cost at the picked one's rate)
       out[#out + 1] = { name = c.name, cost = floor(cost + 0.5), crafts = math.ceil(crafts), greyAt = c.g < st.to and c.g or nil, picked = c.name == st.craft,
         perPoint = cost / max(1, to - st.from), learn = c.how }
@@ -450,99 +529,139 @@ function RG.ProfRankAt(P, key, default)
   end
   return default
 end
---- { { verb, title, sub, cost (copper), wp, prof, kind = "scan"|"ah"|"vendor"|"learn"|"train"|"make"|"gather",
----     items = { { id, n, name } }, tip }, ... } in the order to do them
-local buildErrands
+--- The professions you can pick: the ones you have (finished ones too) and the ones you plan to learn, in order.
+function RG.ProfPickable()
+  local out = {}
+  local known = RG.Professions and RG.Professions() or {}
+  for _, name in ipairs(ORDER) do
+    if RG.PROFESSIONS and RG.PROFESSIONS[name] and (known[name] or (RG.Plans and RG.Plans(name))) then out[#out + 1] = name end
+  end
+  return out
+end
+
+--- One profession's errands, in the order to do them: { { verb, title, sub, cost (copper), wp, prof, n,
+--- kind = "ah"|"vendor"|"learn"|"train"|"make"|"gather", items = { { id, n, name } }, tip }, ... }.
+--- Each profession has its own list, numbered from 1 (the Auction House and vendors aren't shared between them).
+--- With no name: the profession the tracker works on (RG.ProfPicked).
+local buildFor
 local errMemo, errAt = nil, -10
-function RG.ProfErrands()
+function RG.ProfErrands(prof)
   local t = (GetTime and GetTime()) or 0
-  if errMemo and t - errAt < 2 then return errMemo end
-  errMemo, errAt = buildErrands(), t
-  return errMemo
+  if not errMemo or t - errAt >= 2 then
+    errMemo, errAt = {}, t
+    if RG.Professions and RG.ProfNow then
+      local known = RG.Professions()
+      for _, name in ipairs(ORDER) do
+        local ok, list = pcall(buildFor, name, known)
+        if ok then errMemo[name] = list elseif RG.RecordError then RG.RecordError("ProfErrands " .. name .. ": " .. tostring(list)) end
+      end
+    end
+  end
+  if prof then return errMemo[prof] or {} end
+  local picked = RG.ProfPicked()
+  return picked and errMemo[picked] or {}
+end
+
+-- The profession the tracker works on, one at a time (the drop-down under its header, like Raid Prep's): the one you
+-- picked while you still have or plan it; else the first with something to do; else the first you have.
+function RG.ProfPicked()
+  local list = RG.ProfPickable()
+  local p = RG.db and RG.db.profPick
+  for _, name in ipairs(list) do if name == p then return p end end
+  for _, name in ipairs(list) do if #RG.ProfErrands(name) > 0 then return name end end
+  return list[1]
+end
+function RG.ProfPick(name)
+  if not RG.db then return end
+  RG.db.profPick = name
+  -- (one the setup said not to guide comes back when you pick it here)
+  if RG.db.profIgnore and RG.db.profIgnore[name] and RG.IgnoreProfession then RG.IgnoreProfession(name, false) end
+  RG.ProfRouteReset()
+  if RG.RefreshTracker then RG.RefreshTracker() end
+  if RG.RefreshUI then RG.RefreshUI() end
 end
 local resetRoutes = RG.ProfRouteReset
 function RG.ProfRouteReset() resetRoutes(); errMemo = nil end
-buildErrands = function()
+buildFor = function(name, known)
   local out = {}
-  if not (RG.Professions and RG.ProfNow) then return out end
-  local known = RG.Professions()
-  local ah = { items = {}, cost = 0, profs = {} }
+  local k = known[name]
+  local P = RG.PROFESSIONS and RG.PROFESSIONS[name]
+  if not P then return out end
+  -- one you said you'd level (the setup) and haven't learned: learn it at the closest trainer
+  if not k then
+    if RG.Plans and RG.Plans(name) then
+      local pin, where = RG.ProfLearnSpot(name)
+      out[1] = { verb = "Learn", title = name, sub = where or "a trainer", wp = pin, prof = name, kind = "learn", n = 1 }
+    end
+    return out
+  end
+  if (k.rank or 0) >= 300 or (RG.db and RG.db.profIgnore and RG.db.profIgnore[name]) then return out end
+  local ah = { items = {}, cost = 0 }
   local vendors, vendorOrder = {}, {}
   local learns, makes, ready, trains, gathers = {}, {}, {}, {}, {}
   local anyCraft = false
-  for _, name in ipairs(ORDER) do
-    local k = known[name]
-    local P = RG.PROFESSIONS and RG.PROFESSIONS[name]
-    -- one you said you'd level (the setup) and haven't learned: learn it at the closest trainer
-    if not k and P and RG.Plans and RG.Plans(name) then
-      local pin, where = RG.ProfLearnSpot(name)
-      learns[#learns + 1] = { verb = "Learn", title = name, sub = where or "a trainer", wp = pin, prof = name, kind = "learn" }
+  local nowS = RG.ProfNow(name, k.rank)
+  -- the next rank: when you're within reach of your cap
+  local T = trainText(P)
+  for _, rk in ipairs(RANK_OF) do
+    local maxNow = k.max or 0
+    local at = RG.ProfRankAt(P, rk[3], rk[1])
+    if maxNow <= rk[5] and maxNow < 300 and k.rank >= at - 10 and T[rk[3]] then
+      local pin = RG.TrainerPin and RG.TrainerPin(T[rk[3]])
+      local can = k.rank >= at and level() >= rk[4]
+      trains[#trains + 1] = { verb = "Train", title = rk[2] .. " " .. name, sub = (pin and pin[4] or T[rk[3]]) .. (can and "" or (GREY .. "  ·  at skill " .. at .. ", level " .. rk[4] .. "|r")),
+        wp = pin, prof = name, kind = "train", ready = can }
+      break
     end
-    if k and P and (k.rank or 0) < 300 and not (RG.db and RG.db.profIgnore and RG.db.profIgnore[name]) then
-      local nowS = RG.ProfNow(name, k.rank)
-      -- the next rank: when you're within reach of your cap
-      local T = trainText(P)
-      for _, rk in ipairs(RANK_OF) do
-        local maxNow = k.max or 0
-        local at = RG.ProfRankAt(P, rk[3], rk[1])
-        if maxNow <= rk[5] and maxNow < 300 and k.rank >= at - 10 and T[rk[3]] then
-          local pin = RG.TrainerPin and RG.TrainerPin(T[rk[3]])
-          local can = k.rank >= at and level() >= rk[4]
-          trains[#trains + 1] = { verb = "Train", title = rk[2] .. " " .. name, sub = (pin and pin[4] or T[rk[3]]) .. (can and "" or (GREY .. "  ·  at skill " .. at .. ", level " .. rk[4] .. "|r")),
-            wp = pin, prof = name, kind = "train", ready = can }
-          break
-        end
-      end
-      if nowS and nowS.craft and not nowS.done then
-        anyCraft = true
-        local st = nowS.st
-        -- learn the recipe first
-        local learn = st.learn or (RG.RecipeLearn and RG.RecipeLearn(nowS.craft, name))
-        if learn and learn.how ~= "known" and learn.how ~= "auto" and not (nowS.known == true) then
-          if learn.how == "ah" then
-            ah.items[#ah.items + 1] = { id = learn.item, n = 1, name = (RG.ItemInfo and RG.ItemInfo(learn.item)) or ("Recipe: " .. nowS.craft), recipe = true }
-            ah.cost = ah.cost + (learn.cost or 0); ah.profs[name] = true
-          else
-            learns[#learns + 1] = { verb = "Learn", title = nowS.craft, sub = (learn.how == "trainer" and "from " or "") .. tostring(learn.who or "a " .. name .. " trainer"),
-              cost = learn.cost, wp = learn.wp, prof = name, kind = "learn", unsure = learn.unsure,
-              tip = learn.how == "vendor" and ("The recipe is sold by " .. tostring(learn.who) .. (learn.lim and " (limited stock: it may be sold out)" or "") .. ".") or nil }
-          end
-        end
-        -- the materials still to get
-        local short = 0
-        local expanded = {}
-        for _, e in ipairs(nowS.mats or {}) do if e.via then expanded[e.via] = true end end
-        for _, e in ipairs(nowS.mats or {}) do
-          if e.short > 0 and not expanded[e.name] then
-            short = short + 1
-            local gatherer = RG.GatheredBy and RG.GatheredBy(e.id)
-            local unit, src, spot = RG.MatBuy(e.id)
-            if gatherer then
-              local pl = RG.MatPlaces and RG.MatPlaces(e.id, 1)[1]
-              gathers[#gathers + 1] = { verb = gatherer == "Mining" and "Mine" or (gatherer == "Herbalism" and "Pick" or (gatherer == "Fishing" and "Fish" or "Skin")),
-                title = e.short .. " " .. e.name, sub = pl and pl.sub or ("for " .. name), wp = pl and pl.wp, prof = name, kind = "gather" }
-            elseif src == "vendor" and spot then
-              local key = spot[4]
-              if not vendors[key] then vendors[key] = { verb = "Buy", items = {}, cost = 0, wp = wpOf(spot), who = spot[4], kind = "vendor", profs = {} }; vendorOrder[#vendorOrder + 1] = key end
-              local v = vendors[key]
-              v.items[#v.items + 1] = { id = e.id, n = e.short, name = e.name }
-              v.cost = v.cost + (unit or 0) * e.short; v.profs[name] = true
-            else
-              ah.items[#ah.items + 1] = { id = e.id, n = e.short, name = e.name, unpriced = not unit }
-              ah.cost = ah.cost + (unit or 0) * e.short; ah.profs[name] = true
-            end
-          end
-        end
-        local mk = { verb = "Make", title = (nowS.leftWithMisses or nowS.left or 0) .. " " .. nowS.craft, sub = name .. " " .. k.rank .. " → " .. st.to, prof = name, kind = "make" }
-        if short == 0 and (nowS.known == true or not learn or learn.how == "known" or learn.how == "auto") then ready[#ready + 1] = mk else makes[#makes + 1] = mk end
-      elseif nowS and nowS.st and not nowS.done then
-        local st = nowS.st
-        local pl = RG.ProfPlaces and RG.ProfPlaces(name, nowS)[1]
-        local verb = st.gather and (name == "Mining" and "Mine" or "Pick") or (st.skin and "Skin") or (st.fish and "Fish") or "Level"
-        local what = st.gather or st.skin or (st.fish and ("in " .. st.fish)) or name
-        gathers[#gathers + 1] = { verb = verb, title = what, sub = name .. " " .. k.rank .. " → " .. st.to .. (pl and pl.wp and ("  ·  " .. tostring(pl.wp[4])) or ""), wp = pl and pl.wp, prof = name, kind = "gather" }
+  end
+  if nowS and nowS.craft and not nowS.done then
+    anyCraft = true
+    local st = nowS.st
+    -- learn the recipe first
+    local learn = st.learn or (RG.RecipeLearn and RG.RecipeLearn(nowS.craft, name))
+    if learn and learn.how ~= "known" and learn.how ~= "auto" and not (nowS.known == true) then
+      if learn.how == "ah" then
+        ah.items[#ah.items + 1] = { id = learn.item, n = 1, name = (RG.ItemInfo and RG.ItemInfo(learn.item)) or ("Recipe: " .. nowS.craft), recipe = true }
+        ah.cost = ah.cost + (learn.cost or 0)
+      else
+        learns[#learns + 1] = { verb = "Learn", title = nowS.craft, sub = (learn.how == "trainer" and "from " or "") .. tostring(learn.who or "a " .. name .. " trainer"),
+          cost = learn.cost, wp = learn.wp, prof = name, kind = "learn", unsure = learn.unsure,
+          tip = learn.how == "vendor" and ("The recipe is sold by " .. tostring(learn.who) .. (learn.lim and " (limited stock: it may be sold out)" or "") .. ".") or nil }
       end
     end
+    -- the materials still to get
+    local short = 0
+    local expanded = {}
+    for _, e in ipairs(nowS.mats or {}) do if e.via then expanded[e.via] = true end end
+    for _, e in ipairs(nowS.mats or {}) do
+      if e.short > 0 and not expanded[e.name] then
+        short = short + 1
+        local gatherer = RG.GatheredBy and RG.GatheredBy(e.id)
+        local unit, src, spot = RG.MatBuy(e.id)
+        if gatherer then
+          local pl = RG.MatPlaces and RG.MatPlaces(e.id, 1)[1]
+          gathers[#gathers + 1] = { verb = gatherer == "Mining" and "Mine" or (gatherer == "Herbalism" and "Pick" or (gatherer == "Fishing" and "Fish" or "Skin")),
+            title = e.short .. " " .. e.name, sub = pl and pl.sub or ("for " .. name), wp = pl and pl.wp, prof = name, kind = "gather" }
+        elseif src == "vendor" and spot then
+          local key = spot[4]
+          if not vendors[key] then vendors[key] = { verb = "Buy", items = {}, cost = 0, wp = wpOf(spot), who = spot[4], kind = "vendor", prof = name }; vendorOrder[#vendorOrder + 1] = key end
+          local v = vendors[key]
+          v.items[#v.items + 1] = { id = e.id, n = e.short, name = e.name }
+          v.cost = v.cost + (unit or 0) * e.short
+        else
+          ah.items[#ah.items + 1] = { id = e.id, n = e.short, name = e.name, unpriced = not unit }
+          ah.cost = ah.cost + (unit or 0) * e.short
+        end
+      end
+    end
+    local mk = { verb = "Make", title = (nowS.leftWithMisses or nowS.left or 0) .. " " .. nowS.craft, sub = name .. " " .. k.rank .. " → " .. st.to, prof = name, kind = "make", step = true }
+    if short == 0 and (nowS.known == true or not learn or learn.how == "known" or learn.how == "auto") then ready[#ready + 1] = mk else makes[#makes + 1] = mk end
+  elseif nowS and nowS.st and not nowS.done then
+    local st = nowS.st
+    local pl = RG.ProfPlaces and RG.ProfPlaces(name, nowS)[1]
+    local verb = st.gather and (name == "Mining" and "Mine" or "Pick") or (st.skin and "Skin") or (st.fish and "Fish") or "Level"
+    local what = st.gather or st.skin or (st.fish and ("in " .. st.fish)) or name
+    gathers[#gathers + 1] = { verb = verb, title = what, sub = name .. " " .. k.rank .. " → " .. st.to .. (pl and pl.wp and ("  ·  " .. tostring(pl.wp[4])) or ""), wp = pl and pl.wp, prof = name, kind = "gather", step = true }
   end
   -- 1. what you can make right now
   for _, e in ipairs(ready) do out[#out + 1] = e end
@@ -557,7 +676,7 @@ buildErrands = function()
     local wp = RG.NearestAH()
     local e = { verb = #ah.items > 0 and "Buy" or "Scan", title = ("Auction House" .. (wp and (", " .. ((RG.MapZone and RG.MapZone(wp[1])) or "")) or "")):gsub(", $", ""),
       sub = #names > 0 and table.concat(names, ", ") or "Check prices: Waypath+ picks the cheapest recipes with them",
-      cost = ah.cost > 0 and ah.cost or nil, wp = wp, kind = "ah", items = ah.items, stale = stale, profs = ah.profs }
+      cost = ah.cost > 0 and ah.cost or nil, wp = wp, kind = "ah", items = ah.items, stale = stale, prof = name }
     if stale and #ah.items > 0 then e.sub = e.sub .. GREY .. "  ·  and check prices (" .. RG.PricesAgeText():lower() .. ")|r" end
     e.here = ahHere()
     out[#out + 1] = e

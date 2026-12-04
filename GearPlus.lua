@@ -22,7 +22,8 @@ local function emptyOK(slot)
   return false
 end
 
--- { slot, link, score, best = true when nothing usable now beats it, next = { g, d, soon } }
+-- { slot, link, score, best = true when nothing usable now beats it, bis = true when it's the slot's best in slot,
+--   next = { g, d, soon, pick = true when it's your own pick (GearGoals.lua) } }
 -- Every source counts (GearSources.lua): the gear lists, your bags and bank, the Auction House and crafts.
 -- A ring or trinket slot is compared on its own, and the two slots of a pair never suggest the same piece.
 local statusCache, statusT
@@ -73,8 +74,10 @@ function RG.GearStatus()
         end
       end
       e.next = nowBest or nextUp
-      if e.next then picked[slot] = e.next.g.link or e.next.g.id end
       e.best = not nowBest and (link ~= nil or emptyOK(slot))
+      -- (GearGoals.lua) a slot where you wear its best in slot gets nothing more; your own pick for it leads it
+      if RG.GoalAdjustSlot then pcall(RG.GoalAdjustSlot, e, lvl) end
+      if e.next then picked[slot] = e.next.g.link or e.next.g.id end
       out[#out + 1] = e
       counted = counted + 1
       if e.best then atBest = atBest + 1 end
@@ -140,7 +143,7 @@ local function bestFor(gs)
         if link then
           local sc = RG.Score(link)
           -- (not another class's piece: its tooltip says "Classes: Priest")
-          if sc and (not top or sc > top) and RG.ClassAllows(link) then top, topG = sc, g end
+          if sc and (not top or sc > top) and RG.ClassAllows(link) and RG.SkillAllows(link) then top, topG = sc, g end
         else RG.RequestItem(g.id) end
       end
     end
@@ -161,7 +164,7 @@ function RG.PercentOfBest(link)
   local gs = loc and LOC_GUIDE[loc]
   if not gs or not RG.CanUse(link) then return nil end
   RG.GetStats(link)   -- (reads the tooltip, which tells ClassAllows whose piece it is)
-  if not RG.ClassAllows(link) then return nil end
+  if not RG.ClassAllows(link) or not RG.SkillAllows(link) then return nil end
   -- an item you can't wear yet isn't compared with the best for your level
   local minLevel = select(5, RG.ItemInfo(link))
   if minLevel and minLevel > (UnitLevel("player") or 1) then return nil end

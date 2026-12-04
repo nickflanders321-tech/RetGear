@@ -2,7 +2,8 @@ local _, RG = ...
 -- Level 60: what's left once the leveling route is done.
 --   * Journey > Level 60 (the Route tab at 60): the keys you're missing, the dungeons with the most for you, and the
 --     way to the gear list below.
---   * Gear > Gear guide > Pre-raid gear: for each slot, the best piece you can get from a dungeon or a quest, and where.
+--   * RG.PreRaidPicks: for each slot, the best piece you can get from a dungeon or a quest, and where (pre-raid gear
+--     itself is Gear > Best in Slot now: BisPage.lua).
 -- Both weigh items the way their tooltips do, against what you wear now. UI.lua's renderers call these with the number
 -- of rows used so far; each returns the new number. The on-screen tracker isn't touched.
 
@@ -143,7 +144,7 @@ function P.home(n)
   -- gear
   n = header(n, "Gear to collect")
   local r; r, n = row(n)
-  K().setItem(r, nil, nil, "Pre-raid gear, slot by slot", "The best piece each slot can get from dungeons and quests, and where to get it", "", "", nil)
+  K().setItem(r, nil, nil, "Best in slot, slot by slot", "Waypath+'s pick for every slot before the raids, and where to get it: change any slot to the piece you want", "", "", nil)
   r.icon:SetTexture("Interface\\Icons\\INV_Chest_Plate16")
   r.onClick = function() RG.ShowPreRaid() end
   n = line(n, GOLD .. "Show the leveling route and zones|r", function() s.fullRoute = true; K().scrollTop(); RG.RefreshUI() end,
@@ -245,54 +246,8 @@ function RG.PreRaidPicks()
   return slots, runs, best
 end
 
+-- Pre-raid gear is Gear > Best in Slot's Pre-raid set now (BisPage.lua): Waypath+'s pick for every slot, yours on top
 function RG.ShowPreRaid()
-  local s = S()
-  s.preRaid, s.src, s.bySlot = true, nil, nil
+  if RG.ShowBestInSlot then RG.ShowBestInSlot("pre") return end
   RG.ShowTab("guide")
-  K().scrollTop()
-end
-
-function P.preRaid(n)
-  local s = S()
-  local slots, runs, best = RG.PreRaidPicks()
-  s.scBest = best   -- (the panel on the right shows the first)
-  if #slots == 0 then
-    return line(n, GREY .. "Nothing found yet: items are still arriving from the game, or nothing from dungeons and quests beats what you wear.|r")
-  end
-  if #runs > 0 then
-    n = header(n, "Where to run")
-    for i = 1, math.min(3, #runs) do
-      local run = runs[i]
-      local r; r, n = row(n)
-      local count = #run.slots
-      K().setItem(r, nil, nil, run.dungeon, table.concat(run.slots, ", "), "", GREEN .. count .. " of your best " .. (count == 1 and "piece" or "pieces") .. "|r", nil, nil, true)
-      r.icon:SetTexture(136058)
-      local dn = run.dungeon
-      r.onClick = function() RG.ShowDungeon(dn, "bosses") end
-      r.tip = GOLD .. "Click:|r open " .. dn
-    end
-  end
-  local r; r, n = row(n)
-  K().setHeader(r, "Best for each slot, biggest gain first")
-  n = line(n, GOLD .. (s.preMore and "Show only the best of each slot" or "Show other choices for each slot") .. "|r",
-    function() s.preMore = not s.preMore; RG.RefreshUI() end)
-  for _, sl in ipairs(slots) do
-    local two = sl.slot == "Ring" or sl.slot == "Trinket"
-    local count = (two and 2 or 1) + (s.preMore and 2 or 0)
-    for i = 1, math.min(count, #sl.picks) do
-      local e = sl.picks[i]
-      local g = e.g
-      local small = i > (two and 2 or 1)
-      local ir; ir, n = row(n)
-      local name, link, quality = K().itemName(g.id)
-      local owned = RG.OwnState and RG.OwnState(g.id)
-      local logged = g.how == "Quest" and g.src and RG.InLog and RG.InLog((g.src:gsub("%s*%(.-%)$", "")))
-      local how = (owned == "owned" and (GOLD .. "In your bags|r")) or (logged and (GOLD .. "Quest in your log|r")) or (GREY .. g.how .. "|r")
-      local where = (g.how == "Quest" and "Quest: " or "") .. tostring(g.src or "") .. ((g.zone and g.zone ~= "") and (GREY .. "  ·  " .. g.zone .. "|r") or "")
-      K().setItem(ir, g.id, link, (name or g.name or "") .. GREY .. "   " .. sl.slot .. "|r" .. (e.bis and (GOLD .. "   BiS|r") or ""), where, GREEN .. string.format("+%.0f", e.d) .. "|r", how, nil, quality, small)
-      ir.onClick = g.go
-      ir.tip = GOLD .. "Click:|r where to get it"
-    end
-  end
-  return n
 end

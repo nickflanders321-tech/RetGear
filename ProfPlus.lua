@@ -343,16 +343,60 @@ function RG.RecipeThreshold(name, stage)
   end
   return nil
 end
--- Crafts expected to go from skill `from` to `to` with this recipe (the game's skill-up chance: every craft while
--- orange, then (grey - skill) / (grey - yellow)), or nil when the yellow and grey points aren't known yet.
+-- Working Overtime, WoW Forever's Legacy perk (the Professions page of the Legacy tree, tree 1187, spell 1225451, 5
+-- ranks): a yellow or green craft gives a point 4% more often per rank, multiplied (5/5: x1.2, so a 50% chance is 60%,
+-- and one at 84% or more is certain). Players' recorded crafts show it multiplies; it doesn't add 20 points (ProfPlanner's
+-- shared data, about 31,000 crafts at rank 5). Read from the tree, which answers with the Legacy window closed.
+local LEGACY_TREE, WORKING_OVERTIME = 1187, 1225451
+local woRank
+local function readPerk(spellID)
+  local T = C_Traits
+  if type(T) ~= "table" or type(T.GetConfigIDByTreeID) ~= "function" then return nil end
+  local ok, rank = pcall(function()
+    local cfg = T.GetConfigIDByTreeID(LEGACY_TREE)
+    local nodes = type(cfg) == "number" and T.GetTreeNodes(LEGACY_TREE)
+    if type(nodes) ~= "table" then return nil end
+    for _, id in ipairs(nodes) do
+      local info = T.GetNodeInfo(cfg, id)
+      local entryID = type(info) == "table" and type(info.entryIDs) == "table" and info.entryIDs[1]
+      local entry = entryID and T.GetEntryInfo(cfg, entryID)
+      local def = type(entry) == "table" and entry.definitionID and T.GetDefinitionInfo(entry.definitionID)
+      if type(def) == "table" and def.spellID == spellID then return tonumber(info.activeRank) or 0 end
+    end
+    return nil
+  end)
+  return ok and rank or nil
+end
+-- your Working Overtime rank, 0-5 (0 when the game doesn't say)
+function RG.WorkingOvertime()
+  if woRank == nil then woRank = math.max(0, math.min(5, math.floor(readPerk(WORKING_OVERTIME) or 0))) end
+  return woRank
+end
+-- the chance a craft gives a point at this skill: every craft while orange, then (grey - skill) / (grey - yellow),
+-- times Working Overtime's boost, at most certain
+function RG.SkillUpChance(y, g, s)
+  if s < y then return 1 end
+  if s >= g then return 0 end
+  return math.min(1, (g - s) / math.max(1, g - y) * (1 + 0.04 * RG.WorkingOvertime()))
+end
+do  -- spending or refunding Legacy points: read the rank again, and work the routes out again
+  local f = CreateFrame("Frame")
+  for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "TRAIT_CONFIG_UPDATED", "TRAIT_NODE_CHANGED", "TRAIT_TREE_CHANGED" }) do pcall(f.RegisterEvent, f, e) end
+  f:SetScript("OnEvent", function()
+    local before = woRank
+    woRank = nil
+    if before ~= nil and RG.WorkingOvertime() ~= before and RG.ProfRouteReset then RG.ProfRouteReset() end
+  end)
+end
+
+-- Crafts expected to go from skill `from` to `to` with this recipe (RG.SkillUpChance: the game's chance and Working
+-- Overtime), or nil when the yellow and grey points aren't known yet.
 -- Also returns the skill where it goes grey (no more points past that).
 function RG.ExpectedCrafts(name, from, to)
   local y, g = RG.RecipeThreshold(name, "medium"), RG.RecipeThreshold(name, "trivial")
   if not (y and g and g > y and from and to) then return nil end
   local n = 0
-  for s = from, math.min(to, g) - 1 do
-    if s < y then n = n + 1 else n = n + (g - y) / math.max(1, g - s) end
-  end
+  for s = from, math.min(to, g) - 1 do n = n + 1 / RG.SkillUpChance(y, g, s) end
   return math.ceil(n), g
 end
 

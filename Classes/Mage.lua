@@ -1,5 +1,5 @@
 -- Waypath+ class data: Mage (Frost leveling).
--- Stat weights, what the class can wear and wield, and the hand-written gear tips.
+-- Stat weights and what the class can wear and wield.
 -- The generated gear list is in Classes/MageGear.lua (tools/gear).
 local _, RG = ...
 local C = { name = "Mage", spec = "Frost", scoreName = "Frost", lfgName = "Mage", lfgNote = "water" }
@@ -31,11 +31,8 @@ C.weapons = { 7, 10, 15, 19 }
 C.armor = { [1] = 1 }
 C.shield = false
 
--- Hand-written tips shown in the gear guide (items come from the generated list).
+-- Hand-written gear guide entries: items the generated list (Classes/MageGear.lua) doesn't have. None yet.
 C.guide = {
-  { tip = true, lvl = 5, text = "Conjure your own food and water: never buy any. A wand finishes mobs without spending mana." },
-  { tip = true, lvl = 20, text = "Frost is the easy leveling spec: Frost Nova and Frostbolt let you kill without being hit. At 40 Forever adds Frostfire Bolt, which counts as Fire and Frost." },
-  { tip = true, lvl = 30, text = "Arcane Explosion grinding in dungeons and on packs is fast once you have the mana for it." },
 }
 
 RG.RegisterClass("MAGE", C)

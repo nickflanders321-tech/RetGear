@@ -1,8 +1,10 @@
 -- Waypath+ gear on the tracker (the Gear redesign canvas, options A, B and C):
---   * the Gear Guide view (the tracker's menu): your upgrades as errands, in the order of the trip. What's in your bags
---     first, then what's where you are, then quests in your log, then the rest by how much they add, dungeons last. The
---     first errand is the card under the header (StepView.lua). Then the upgrades a level or three away, and your slots
---     at a glance.
+--   * the Gear Guide view (the tracker's menu): each slot's best upgrade you can get now, one line a slot, weapons first
+--     and then head to toe (the Gear Guide page's order). The first is the card under the header (StepView.lua): the
+--     item's icon (point at it for the item), where to get it and what it costs, and Skip. A skipped slot waits until
+--     something changes: you level up, you put on something else there, or a better piece turns up for it. Then the
+--     upgrades a level or three away, and your slots as a row of labelled boxes (green: an upgrade now, amber: one at a
+--     later level, dark: at its best).
 --   * on the other views: an upgrade in your bags is one line, and a click puts it on; with the Auction House open, the
 --     gear it has for you, a click searches for it; on the way into a town with an Auction House (you're there, or a
 --     stop a little ahead is), what to buy there.
@@ -13,6 +15,7 @@
 local _, RG = ...
 local GOLD, GREEN, GREY = RG.COLORS.GOLD, RG.COLORS.GREEN, RG.COLORS.GREY
 local WHITE, PINK, AMBER = "|cffffffff", "|cfff58cba", "|cffe0a84e"
+local GAIN, COST = "|cff7dc98a", "|cffe9c46a"
 local UP_ICON = "|TInterface\\Buttons\\UI-MicroStream-Green:12:12:0:0|t"
 local DAY = 86400
 
@@ -35,17 +38,86 @@ local function itemText(g)
   local plain = name or g.name or ("item " .. tostring(g.id))
   -- (BiS: in wowsims/forever's best-in-slot set for your main spec)
   local bis = RG.IsBis and (RG.IsBis(g) or (g.id and RG.BisEntry and RG.BisEntry(g.id))) and (GOLD .. " BiS|r") or ""
-  return qcol(q) .. plain .. "|r" .. bis, plain
+  return qcol(q) .. plain .. "|r" .. bis, plain, q
 end
 local function gainText(d) return string.format("+%.0f", d or 0) end
-local function slotName(slot) return (RG.SLOT_NAMES and RG.SLOT_NAMES[slot]) or "" end
+-- a piece's gain in green, or (your own pick, or a piece of what the tracker goes for, that isn't a gain) what it is
+local function gainBit(u)
+  if (u.d or 0) > 0.5 then return "|cff7dc98a" .. gainText(u.d) .. "|r" end
+  return u.tag and ("|cff8fd3e3" .. u.tag:lower() .. "|r") or ""
+end
 local function plain(t) return ((t or ""):gsub("|T.-|t", ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
-local function money(c) return (c and c > 0 and RG.Money) and RG.Money(c) or nil end
+local function money(c)
+  if not (c and c > 0) then return nil end
+  if RG.MoneyShort then return RG.MoneyShort(c) end
+  return RG.Money and RG.Money(c) or nil
+end
 local function wornName(link)
   if not link then return nil end
   return (RG.ItemInfo(link)) or link:match("%[(.-)%]")
 end
 local function openGear() if RG.ShowTab then RG.ShowTab("guide") end end
+-- the page of what the tracker goes for (GearGoals.lua): the Gear Guide, Best in Slot (Pre-raid or one of your sets)
+-- or Tier Sets; slot: the one to pick on the Best in Slot tab
+local function goalKey() return RG.GearGoalKey and RG.GearGoalKey() or "now" end
+local function openGoalPage(slot)
+  local key = goalKey()
+  if key == "now" then openGear() return end
+  if key:match("^tier:") then
+    local s = RG.UIState
+    if s then s.tierSet, s.tierView, s.tierOpen = nil, nil, nil; s.tierWant = key:match("^tier:(.+)$") end
+    if RG.ShowTab then RG.ShowTab("tiers") end
+    return
+  end
+  if RG.ShowBestInSlot then RG.ShowBestInSlot(key == "pre" and "pre" or tonumber(key:match("^set:(%d+)$")), slot) end
+end
+RG.GearOpenGoalPage = openGoalPage
+local function itemIcon(id)
+  if not id then return 134400 end
+  local instant = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
+  if instant then
+    local ok, _, _, _, _, icon = pcall(instant, id)
+    if ok and icon then return icon end
+  end
+  return 134400
+end
+
+-- Your slots in the Gear Guide's order: weapons, then head to toe, rings, trinkets (the Gear Guide page, the tracker's
+-- list and its row of boxes all follow it)
+local SLOT_ORDER = { 16, 17, 18, 1, 2, 3, 15, 5, 9, 10, 6, 7, 8, 11, 12, 13, 14 }
+local SLOT_POS = {}
+for i, s in ipairs(SLOT_ORDER) do SLOT_POS[s] = i end
+RG.GEAR_SLOT_ORDER = SLOT_ORDER
+local NAME = { [1] = "Head", [2] = "Neck", [3] = "Shoulder", [15] = "Back", [5] = "Chest", [9] = "Wrist", [10] = "Hands", [6] = "Waist",
+  [7] = "Legs", [8] = "Feet", [11] = "Ring", [12] = "Ring", [13] = "Trinket", [14] = "Trinket", [17] = "Off Hand" }
+local ABBR = { [1] = "He", [2] = "Nk", [3] = "Sh", [15] = "Bk", [5] = "Ch", [9] = "Wr", [10] = "Hd", [6] = "Ws", [7] = "Lg", [8] = "Ft",
+  [11] = "R1", [12] = "R2", [13] = "T1", [14] = "T2", [17] = "OH" }
+local function guideSlot(slot) return RG.GuideSlotFor and RG.GuideSlotFor(slot) end
+-- what a slot is called: the weapon slot by what you wield there, the ranged slot by what your class puts in it
+local function slotName(slot)
+  if NAME[slot] then return NAME[slot] end
+  if slot == 16 then return guideSlot(16) == "2H" and "Two-hand" or "Main Hand" end
+  if slot == 18 then
+    if guideSlot(18) == "Relic" then return "Relic" end
+    return RG.WEAPON_MODEL == "caster" and "Wand" or "Ranged"
+  end
+  return (RG.SLOT_NAMES and RG.SLOT_NAMES[slot]) or ""
+end
+local function slotAbbr(slot)
+  if ABBR[slot] then return ABBR[slot] end
+  if slot == 16 then return guideSlot(16) == "2H" and "2H" or "MH" end
+  if slot == 18 then
+    if guideSlot(18) == "Relic" then return "Rl" end
+    return RG.WEAPON_MODEL == "caster" and "Wd" or "Rg"
+  end
+  return "?"
+end
+local function slotFull(slot)
+  if slot == 11 or slot == 13 then return slotName(slot) .. " 1" end
+  if slot == 12 or slot == 14 then return slotName(slot) .. " 2" end
+  return slotName(slot)
+end
+RG.GearSlotName = slotFull
 
 -- how far a waypoint { map, x, y } is from you, in yards (nil: another continent, or unknown)
 local function yardsTo(wp)
@@ -81,7 +153,7 @@ local function nearestAH()
   end
   return best and ahWp(best) or nil, bestD
 end
--- the town an auctioneer stands in (its map's name: Orgrimmar, Booty Bay's zone...)
+-- the town an auctioneer (or a waypoint) stands in (its map's name: Orgrimmar, Booty Bay's zone...)
 local function townOf(a)
   local info = a and C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(a[1])
   return info and info.name or "town"
@@ -160,12 +232,109 @@ function RG.GearSpecPiecesIn(zone)
 end
 
 -- ---------------------------------------------------------------------------
--- The errands: each slot's best upgrade you can get now, grouped by where you get it
+-- Skip: the card's Skip button (or a right-click on the card) puts a slot's upgrade aside until something changes: you
+-- level up, you put on something else in that slot, or a better piece than the skipped one turns up for it. Per
+-- character (RG.db.gearSkip[slot] = { id, d, lvl, worn }); Unskip on the card, or a click on the slot's box, brings it
+-- back.
 -- ---------------------------------------------------------------------------
--- kind: equip | bank | ah | craft | quest | dungeon | rare | vendor | rep | other
+local cache, cacheT = nil, -99
+local soonCache
+local function skipRec(slot) return RG.db and RG.db.gearSkip and RG.db.gearSkip[slot] end
+-- does the skip still hold? (cleared once you've levelled or changed that slot)
+local function skipStands(slot)
+  local s = skipRec(slot)
+  if not s then return false end
+  local worn = GetInventoryItemLink("player", slot) or false
+  if s.lvl ~= (UnitLevel("player") or 1) or s.worn ~= worn then
+    RG.db.gearSkip[slot] = nil
+    if RG.db.gearSkipLast == slot then RG.db.gearSkipLast = nil end
+    return false
+  end
+  return true
+end
+-- ...and for this pick: a better piece than the one skipped speaks up again (a skip made while going for something
+-- else, below, holds there only)
+local function skipHolds(slot, nx)
+  if not skipStands(slot) then return false end
+  local s = skipRec(slot)
+  if s.goal then return false end
+  if nx and nx.d and nx.d > (s.d or 0) + 0.5 then return false end
+  return true
+end
+-- going for Pre-raid, a tier set or one of your sets: a skip holds for that goal and that piece
+local function goalSkipHolds(slot, id, key)
+  if not skipStands(slot) then return false end
+  local s = skipRec(slot)
+  return s.goal == key and s.id == id
+end
+local function afterSkip()
+  cache = nil
+  if RG.RefreshTracker then RG.RefreshTracker() end
+  if RG.RefreshUI then RG.RefreshUI() end
+end
+function RG.GearSkip(slot)
+  local key = goalKey()
+  if key ~= "now" then
+    for _, e in ipairs((RG.GearErrands())) do
+      if e.slot == slot then
+        RG.db.gearSkip = RG.db.gearSkip or {}
+        RG.db.gearSkip[slot] = { id = e.target, d = 0, lvl = UnitLevel("player") or 1, worn = GetInventoryItemLink("player", slot) or false, t = time(), goal = key }
+        RG.db.gearSkipLast = slot
+        if RG.Notify then RG.Notify("Skipped: " .. plain(e.name or "") .. " (your " .. slotFull(slot) .. "), until you level up or change that slot") end
+        break
+      end
+    end
+    afterSkip()
+    return
+  end
+  local ok, st = pcall(RG.GearStatus)
+  for _, e in ipairs(ok and st and st.slots or {}) do
+    if e.slot == slot and e.next then
+      RG.db.gearSkip = RG.db.gearSkip or {}
+      RG.db.gearSkip[slot] = { id = e.next.g.id, d = e.next.d, lvl = UnitLevel("player") or 1, worn = e.link or false, t = time() }
+      RG.db.gearSkipLast = slot
+      if RG.Notify then
+        RG.Notify("Skipped: " .. plain((itemText(e.next.g))) .. " (your " .. slotFull(slot) .. "), until you level up, change that slot or a better piece turns up")
+      end
+      break
+    end
+  end
+  afterSkip()
+end
+-- the card's Skip: the first slot on the list
+function RG.GearSkipFocus()
+  local e = (RG.GearErrands())[1]
+  if e then RG.GearSkip(e.items[1].slot) end
+end
+function RG.GearUnskip(slot)
+  if RG.db and RG.db.gearSkip then RG.db.gearSkip[slot] = nil end
+  if RG.db and RG.db.gearSkipLast == slot then RG.db.gearSkipLast = nil end
+  afterSkip()
+end
+-- what the card's Unskip would bring back: the last slot skipped, while its skip still stands (nil: nothing)
+function RG.GearUndoableSkip()
+  local slot = RG.db and RG.db.gearSkipLast
+  if not (slot and skipStands(slot)) then return nil end
+  local s = skipRec(slot)
+  local name = s.id and RG.ItemInfo(s.id)
+  return (name or "your upgrade") .. " (" .. slotFull(slot) .. ")"
+end
+function RG.GearUnskipLast()
+  local slot = RG.db and RG.db.gearSkipLast
+  if slot then RG.GearUnskip(slot) end
+end
+function RG.GearSkipped(slot) return skipStands(slot) end
+
+-- ---------------------------------------------------------------------------
+-- The errands: each slot's best upgrade you can get now, one a slot, in the slots' order
+-- ---------------------------------------------------------------------------
+-- kind: equip | bank | ah | craft | quest | dungeon | raid | token | rare | vendor | rep | other (and pick: a slot of
+-- Pre-raid still to choose)
 local function kindOf(g)
   if g.live == "bags" then return "equip" end
   if g.live == "bank" then return "bank" end
+  if g.tk and RG.ItemCount and RG.ItemCount(g.tk, true) > 0 then return "token" end
+  if g.how == "Raid" then return "raid" end
   if g.live == "ah" or g.how == "BoE" or g.how == "AH" then return "ah" end
   if g.live == "craft" or g.live == "altcraft" or g.how == "Crafted" or g.how == "Craft" then return "craft" end
   if g.how == "Quest" then return "quest" end
@@ -175,14 +344,6 @@ local function kindOf(g)
   if g.how == "Reputation" then return "rep" end
   return "other"
 end
-local function keyOf(kind, u)
-  local g = u.g
-  if kind == "equip" or kind == "craft" or kind == "other" then return kind .. ":" .. tostring(g.link or g.id) .. ":" .. tostring(u.slot) end
-  if kind == "bank" or kind == "ah" then return kind end
-  if kind == "quest" then return "quest:" .. tostring(g.q or g.src) end
-  if kind == "dungeon" then return "dungeon:" .. tostring(g.zone) end
-  return kind .. ":" .. tostring(g.src)
-end
 local function questTitle(g) return ((g.src or ""):gsub("%s*%(.-%)$", "")) end
 local function questPlace(g, handIn)
   local d = g.q and RG.QDATA and RG.QDATA[g.q]
@@ -190,203 +351,458 @@ local function questPlace(g, handIn)
   if p and p[1] then return { p[1], p[2], p[3], p[4] } end
   return nil
 end
-local function zoneOf(wp)
-  if not wp then return nil end
-  if RG.MapZone then local ok, z = pcall(RG.MapZone, wp[1]); if ok and z then return z end end
-  local info = C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(wp[1])
-  return info and info.name
-end
 
--- fill in what an errand says: verb, title, sub (the line under it), wp, act (what a click does), tip
+-- fill in what an errand says: name (the item); verb and place (the line under it, short: what to do and where); how
+-- (the same, in full: the giver, the boss, the zone, for the tooltips); cost; extra (one more thing to know); status
+-- (now, here, group); wp; act (what a click does); tip
+local TEAL = "|cff8fd3e3"
 local function describe(e)
   local u = e.items[1]
   local g = u.g
-  local name = itemText(g)
-  local slot = slotName(u.slot)
-  local replaces = u.worn and ("replaces " .. (wornName(u.worn) or "your item")) or "fills an empty slot"
-  e.status = nil
-  -- (the line under each says where and the one thing to know; the slot, the giver and the rest are in the tooltip)
-  if e.kind == "equip" then
-    e.verb, e.title = "Equip", name
-    e.sub = "In your bags  ·  " .. replaces
-    e.act = function() RG.GearEquip(g, u.slot) end
-    e.actTip = "put it on"
-  elseif e.kind == "bank" then
-    local names = {}
-    for _, x in ipairs(e.items) do names[#names + 1] = (itemText(x.g)) end
-    e.verb, e.title = "Bank", #names == 1 and names[1] or (#names .. " pieces")
-    e.sub = "In your bank: take " .. (#names == 1 and "it" or "them") .. " out and put " .. (#names == 1 and "it" or "them") .. " on" .. (#names > 1 and ("  ·  " .. table.concat(names, GREY .. ", |r" .. GREY)) or "")
-  elseif e.kind == "ah" then
-    local names, cost, none = {}, 0, 0
-    for _, x in ipairs(e.items) do
-      names[#names + 1] = (itemText(x.g)) .. " " .. GREEN .. gainText(x.d) .. "|r" .. GREY
-      local p = (x.g.live == "ah" and x.g.price) or (RG.Price and RG.Price(x.g.id)) or nil
-      if p then cost = cost + p end
-      if x.g.live ~= "ah" then none = none + 1 end
-    end
+  -- your pick, said on the line and the card (GearGoals.lua); the page a click opens when there's nothing else to do
+  if e.mine then e.tag, e.tagColor = (e.goal == "set") and "YOUR SET" or "YOUR PICK", TEAL end
+  local key = goalKey()
+  e.page = (key == "now" and "the Gear Guide page") or (key:match("^tier:") and "the Tier Sets tab") or "the Best in Slot tab"
+  -- a slot of Pre-raid still to choose: the off hand, next to a one-hander you picked
+  if e.kind == "pick" then
+    e.slotName = slotFull(e.slot)
+    e.plainName = "Choose your " .. e.slotName:lower()
+    e.name = GREY .. e.plainName .. "|r"
+    e.verb, e.place = "Pick", "Best in Slot"
+    e.how = "your main hand is a one-hander: pick what goes with it on the Best in Slot tab"
+    e.icon, e.replaces, e.id, e.link = "Interface\\Icons\\INV_Misc_QuestionMark", "", nil, nil
+    e.act, e.actTip, e.actLabel = function() openGoalPage(e.slot) end, "pick one on the Best in Slot tab", "Choose"
+    e.line = GREY .. "Pick  ·  Best in Slot|r"
+    e.tip = e.name .. "\n" .. GREY .. "Your main hand pick is one-handed, so your off hand needs a pick too.|r\n\n" .. GOLD .. "Click:|r the Best in Slot tab"
+    return
+  end
+  e.name, e.plainName, e.quality = itemText(g)
+  e.slot, e.slotName = u.slot, slotFull(u.slot)
+  -- (going for something: the weapon slot is named after the piece you go for, not the one you hold)
+  if e.goal and u.slot == 16 and RG.GoalSlotName then e.slotName = RG.GoalSlotName(16, g.id) end
+  e.wornName = u.worn and (wornName(u.worn) or "your item") or nil
+  e.replaces = e.wornName and ("replaces " .. e.wornName) or "fills an empty slot"
+  e.id = g.id
+  e.link = g.link or (g.id and select(2, RG.ItemInfo(g.id))) or nil
+  e.icon = itemIcon(g.id)
+  e.status, e.cost, e.extra, e.more = nil, nil, nil, nil
+  local k = e.kind
+  local zone = (g.zone and g.zone ~= "") and g.zone or nil
+  if k == "equip" then
+    e.verb, e.place, e.status = "Equip", "in your bags", "now"
+    e.act, e.actTip, e.actLabel = function() RG.GearEquip(g, u.slot) end, "put it on", "Equip now"
+  elseif k == "bank" then
+    e.verb, e.place, e.how = "Bank", "in your bank", "take it out of your bank and put it on"
+  elseif k == "ah" then
     e.wp = nearestAH()
-    e.cost = cost > 0 and cost or nil
-    if #e.items == 1 then
-      e.verb, e.title = "Buy", name
-      e.sub = "Auction House" .. (money(e.cost) and ("  ·  " .. money(e.cost)) or "") .. (g.live ~= "ah" and "  ·  not in your last scan" or "")
-    else
-      e.verb, e.title = "Buy", #e.items .. " upgrades at the Auction House"
-      e.sub = table.concat(names, ", ") .. (money(e.cost) and ("  ·  " .. money(e.cost)) or "")
-    end
+    e.verb, e.place = "Buy", "Auction House"
+    e.how = "Auction House" .. (e.wp and (", " .. townOf(e.wp)) or "")
+    e.cost = money((g.live == "ah" and g.price) or (RG.Price and RG.Price(g.id)) or nil)
+    if g.live ~= "ah" then e.extra = "not in your last scan" end
     e.ah = true
-  elseif e.kind == "craft" then
+  elseif k == "craft" then
     local st = RG.CraftState and RG.CraftState(g)
     if g.live == "altcraft" then
-      e.verb, e.title = "Ask", name
-      e.sub = "Your " .. tostring(g.crafter or "alt") .. " can make it"
+      e.verb, e.place, e.how = "Ask", "your " .. tostring(g.crafter or "alt"), "your " .. tostring(g.crafter or "alt") .. " can make it"
     elseif st == "learn" then
-      e.verb, e.title = "Learn", name
-      e.sub = "The recipe first" .. (g.prof and ("  ·  " .. g.prof) or "")
+      e.verb, e.place = "Learn", (g.prof and (g.prof .. " recipe") or "the recipe")
+      e.how = "the recipe first" .. (g.prof and (", " .. g.prof .. (g.sk and (" " .. g.sk) or "")) or "")
     elseif st == "buy" then
-      e.verb, e.title = "Buy", name
-      e.sub = "Auction House (crafted)"
+      e.verb, e.place, e.how = "Buy", "Auction House", "Auction House (crafted)"
       e.wp = nearestAH()
+      e.cost = money(RG.Price and RG.Price(g.id) or nil)
     else
-      e.verb, e.title = "Make", name
-      e.sub = "You can make it" .. (g.prof and ("  ·  " .. g.prof) or "") .. (g.price and money(g.price) and ("  ·  materials " .. money(g.price)) or "")
+      e.verb, e.place, e.how = "Make", g.prof or "your profession", "you can make it" .. (g.prof and (", " .. g.prof) or "")
+      if g.price and money(g.price) then e.cost = money(g.price); e.extra = "materials" end
     end
-  elseif e.kind == "quest" then
-    local inLog, title = false, questTitle(g)
+  elseif k == "quest" then
+    local title = questTitle(g)
+    local inLog = false
     if RG.InLog then local ok, r = pcall(RG.InLog, title, g.q); inLog = ok and r or false end
     e.inLog = inLog
+    e.place = title
     if inLog then
-      e.verb, e.title = "Quest", WHITE .. title .. "|r"
+      e.verb, e.how = "Quest", title .. ", in your log"
       e.wp = questPlace(g, true)
-      e.sub = "Pick " .. name .. GREY
-      e.status = "in your log"
     else
       local open = not g.q or not RG.QuestPrereqsMet or RG.QuestPrereqsMet(g.q)
       e.wp = open and questPlace(g, false) or nil
-      e.verb, e.title = open and "Pick up" or "Chain", WHITE .. title .. "|r"
-      e.sub = (open and ("From " .. tostring(e.wp and e.wp[4] or (g.src or "its giver"):match("%((.-)%)") or "its giver")) or "After an earlier quest") ..
-        "  ·  " .. name .. GREY
+      local giver = e.wp and e.wp[4] or (g.src or ""):match("%((.-)%)")
+      e.verb = open and "Pick up" or "Chain"
+      e.how = title .. ((open and giver) and (", " .. tostring(giver)) or "")
+      if not open then e.extra = "after an earlier quest" end
     end
-  elseif e.kind == "dungeon" then
-    local names = {}
-    for i, x in ipairs(e.items) do if i <= 2 then names[#names + 1] = (itemText(x.g)) .. GREY end end
-    e.verb, e.title = "Run", WHITE .. tostring(g.zone) .. "|r"
-    local more = #e.items > 2 and (" +" .. (#e.items - 2)) or ""
-    e.sub = table.concat(names, ", ") .. more
+  elseif k == "dungeon" then
+    e.verb, e.place, e.status = "Run", tostring(g.zone), "group"
+    e.how = tostring(g.zone) .. ((g.src and g.src ~= "" and g.src ~= g.zone) and (", " .. g.src) or "")
+    e.wp = RG.WAYPOINTS and RG.WAYPOINTS.dungeons and RG.WAYPOINTS.dungeons[g.zone] or nil
+    local more = {}
     local sp, s = RG.GearSpecPiecesIn(g.zone)
-    if s and #sp > 0 then e.sub = e.sub .. "  ·  " .. PINK .. #sp .. " for " .. s.name .. "|r" .. GREY end
+    if s and #sp > 0 then more[#more + 1] = PINK .. #sp .. " for your " .. tostring(s.name) .. " set too|r" end
     local dq = RG.DUNGEON_QUESTS and RG.DUNGEON_QUESTS[g.zone]
     local qn = dq and dq.quests and #dq.quests or 0
-    if qn > 0 then e.sub = e.sub .. "  ·  " .. qn .. (qn == 1 and " quest" or " quests") .. " first" end
-    e.wp = RG.WAYPOINTS and RG.WAYPOINTS.dungeons and RG.WAYPOINTS.dungeons[g.zone] or nil
-  elseif e.kind == "rare" then
-    e.verb, e.title = "Kill", WHITE .. tostring(g.src) .. "|r"
-    e.sub = (g.zone and g.zone ~= "" and (g.zone .. "  ·  ") or "") .. name .. GREY .. "  ·  not always up"
+    if qn > 0 then more[#more + 1] = GREY .. qn .. (qn == 1 and " quest" or " quests") .. " to pick up first|r" end
+    e.more = #more > 0 and table.concat(more, "\n") or nil
+  elseif k == "raid" then
+    local boss, tok = g.src, nil
+    if RG.RaidBossOf then boss, tok = RG.RaidBossOf(g.src) end
+    e.verb, e.status = "Raid", "group"
+    e.place = tostring(g.zone or "a raid") .. ((boss and boss ~= "") and ("  ·  " .. boss) or "")
+    e.how = tostring(boss or "?") .. (tok and (" (its token, " .. tok .. ")") or "") .. ", " .. tostring(g.zone or "a raid")
+    e.wp = RG.WAYPOINTS and RG.WAYPOINTS.dungeons and g.zone and RG.WAYPOINTS.dungeons[g.zone] or nil
+  elseif k == "token" then
+    local where = RG.TierWhere and select(2, pcall(RG.TierWhere, g.id, g))
+    local t = type(where) == "table" and where.turnin or nil
+    e.verb, e.place = "Hand in", t and tostring(t.npc) or "its token"
+    e.how = t and (tostring(t.npc) .. ((t.where and t.where ~= "") and (", " .. t.where) or "") .. ": its token is in your bags") or "its token is in your bags"
+    e.wp, e.status = t and t.wp or nil, "now"
+  elseif k == "rare" then
+    e.verb, e.place = "Kill", tostring(g.src)
+    e.how = tostring(g.src) .. (zone and (", " .. zone) or "")
+    e.extra = "not always up"
     e.wp = RG.WaypointForText and RG.WaypointForText(g.src or "") or nil
-  elseif e.kind == "vendor" then
-    e.verb, e.title = "Buy", name
-    e.sub = tostring(g.src) .. ((g.zone and g.zone ~= "") and (", " .. g.zone) or "") .. ((g.real and g.real > 0) and ("  ·  " .. g.real .. " Reals") or "")
-    e.wp = RG.WaypointForText and RG.WaypointForText(g.src or "") or nil
-  elseif e.kind == "rep" then
-    e.verb, e.title = "Buy", name
-    e.sub = tostring(g.src) .. ((g.zone and g.zone ~= "") and ("  ·  " .. g.zone) or "")
+  elseif k == "vendor" or k == "rep" then
+    e.verb, e.place = "Buy", tostring(g.src)
+    e.how = tostring(g.src) .. (zone and (", " .. zone) or "")
+    if k == "vendor" and g.real and g.real > 0 then e.cost = g.real .. " Reals" end
     e.wp = RG.WaypointForText and RG.WaypointForText(g.src or "") or nil
   else
-    e.verb, e.title = "Get", name
-    e.sub = RG.GearSourceText and RG.GearSourceText(g) or tostring(g.src or "")
+    e.verb = "Get"
+    e.how = RG.GearSourceText and RG.GearSourceText(g) or tostring(g.src or "")
+    e.place = tostring(g.src or e.how)
+    -- (an item you picked that the gear lists don't have)
+    if e.place == "" then e.place, e.how = "not in Waypath+'s lists", "Waypath+'s gear lists don't say where it comes from" end
   end
-  -- where it is from you, said in the line when it tells you something
+  e.how = e.how or e.place
+  -- where it is from you, said when it tells you something
   if not e.status and e.wp then
     local d = yardsTo(e.wp)
     if d and d < 400 then e.status = "here" end
   end
-  -- the tooltip: each piece, what it replaces, and what a click does
-  local tl = {}
-  for _, x in ipairs(e.items) do
-    tl[#tl + 1] = (itemText(x.g)) .. "  " .. GREEN .. gainText(x.d) .. "|r" .. GREY .. "  " .. slotName(x.slot) ..
-      (x.worn and (", over " .. (wornName(x.worn) or "your item")) or ", an empty slot") .. "|r"
-  end
-  e.tip = GOLD .. e.verb .. "|r  " .. e.title .. "\n" .. table.concat(tl, "\n") .. "\n\n" ..
-    (e.act and (GOLD .. "Click:|r " .. (e.actTip or "do it") .. "\n") or (e.wp and (GOLD .. "Click:|r arrow on / off\n") or "")) ..
-    GOLD .. "Right-click:|r the Gear Guide page"
+  -- the line under the item, short: what to do and where, and what it costs
+  e.line = GREY .. e.verb .. "  ·  " .. e.place .. "|r" .. (e.cost and (GREY .. "  ·  |r" .. COST .. e.cost .. "|r") or "")
+  -- the tooltip: the piece, its slot and what it replaces, what to do in full, and what a click does
+  e.tip = e.name .. (((e.gain or 0) > 0.5) and ("  " .. GAIN .. gainText(e.gain) .. "|r") or "") .. (e.tag and ("  " .. e.tagColor .. e.tag .. "|r") or "") .. "\n" ..
+    GREY .. e.slotName .. ", " .. e.replaces .. "|r\n" ..
+    GOLD .. e.verb .. "|r  " .. e.how .. (e.cost and (GREY .. "  ·  |r" .. e.cost .. (e.extra == "materials" and (GREY .. " (materials)|r") or "")) or "") ..
+    ((e.extra and e.extra ~= "materials") and (GREY .. "  ·  " .. e.extra .. "|r") or "") ..
+    (e.more and ("\n" .. e.more) or "") .. "\n\n" ..
+    (e.act and (GOLD .. "Click:|r " .. (e.actTip or "do it") .. "\n") or (e.wp and (GOLD .. "Click:|r arrow on / off\n") or (GOLD .. "Click:|r " .. e.page .. "\n"))) ..
+    GOLD .. "Right-click:|r " .. e.page
 end
 
-local cache, cacheT = nil, -99
-local soonCache
--- The errands, in the order of the trip, and the upgrades a little above your level: { errands }, { soon }, status
+-- Going for Pre-raid, a tier set or one of your sets (GearGoals.lua): a line for each of its slots you don't wear its
+-- piece in yet, in the slots' order. A slot it leaves empty gets nothing.
+local function copyEntry(g)
+  local c = {}
+  for k, v in pairs(g or {}) do c[k] = v end
+  return c
+end
+local function goalErrands(goal)
+  local list = {}
+  for _, slot in ipairs(SLOT_ORDER) do
+    local t = goal.targets[slot]
+    if t and t.have ~= "worn" then
+      local g = copyEntry(t.g)
+      g.id, g.link = t.id, nil
+      g.slot = g.slot or (RG.GoalListSlot and RG.GoalListSlot(slot))
+      if t.have == "bags" then g.live = "bags" elseif t.have == "bank" then g.live = "bank" end
+      local ok, d = pcall(RG.GuideDelta, g, (slot >= 11 and slot <= 14) and slot or nil)
+      d = (ok and d) or 0
+      local u = { g = g, d = d, slot = slot, worn = GetInventoryItemLink("player", slot) }
+      if not goalSkipHolds(slot, t.id, goal.key) then
+        if t.mine and goal.kind ~= "tier" then u.tag = (goal.kind == "set") and "YOUR SET" or "YOUR PICK" end
+        list[#list + 1] = { kind = kindOf(g), items = { u }, gain = d, slot = slot, mine = t.mine and goal.kind ~= "tier", goal = goal.kind, target = t.id }
+      end
+    elseif not t and goal.open and goal.open[slot] == "open" then
+      list[#list + 1] = { kind = "pick", items = { { g = {}, d = 0, slot = slot } }, gain = 0, slot = slot, goal = goal.kind }
+    end
+  end
+  return list
+end
+
+-- The errands (one a slot, in the slots' order), the upgrades a little above your level (in the same order), and the
+-- status they come from
 function RG.GearErrands()
   local now = GetTime and GetTime() or 0
   if cache and now - cacheT < 3 then return cache, soonCache, cache.st end
   local list, soon = {}, {}
+  local okG, goal = pcall(RG.GearGoalInfo or function() return nil end)
+  goal = (okG and goal) or { key = "now", kind = "now", name = "Upgrades now", line = "Upgrades now" }
   local okS, st = pcall(RG.GearStatus)
   if not (okS and st) then st = nil end
-  local byKey = {}
-  for _, e in ipairs(st and st.slots or {}) do
-    local nx = e.next
-    if nx and nx.g and nx.d then
-      local u = { g = nx.g, d = nx.d, slot = e.slot, worn = e.link }
-      if nx.soon then
-        local kind = kindOf(nx.g)
-        local key = keyOf(kind, u)
-        local x = byKey[key]
-        if not x then x = { kind = kind, items = {}, gain = 0 }; byKey[key] = x; list[#list + 1] = x end
-        x.items[#x.items + 1] = u
-        x.gain = x.gain + u.d
-      else
-        soon[#soon + 1] = u
+  if goal.kind ~= "now" then
+    list = goalErrands(goal)
+  else
+    for _, e in ipairs(st and st.slots or {}) do
+      local nx = e.next
+      if nx and nx.g and nx.d then
+        local u = { g = nx.g, d = nx.d, slot = e.slot, worn = e.link }
+        if nx.soon then
+          if nx.pick then u.tag = "YOUR PICK" end
+          if not skipHolds(e.slot, nx) then list[#list + 1] = { kind = kindOf(nx.g), items = { u }, gain = u.d, slot = e.slot, mine = nx.pick, target = nx.g.id } end
+        else
+          soon[#soon + 1] = u
+        end
       end
     end
   end
-  for _, x in ipairs(list) do table.sort(x.items, function(a, b) return a.d > b.d end) end
+  list.goal = goal
   for _, x in ipairs(list) do
     local ok, err = pcall(describe, x)
     if not ok then
-      x.verb, x.title, x.sub = "Get", (itemText(x.items[1].g)), ""
+      x.verb, x.how, x.name, x.line, x.slotName = "Get", "", (itemText(x.items[1].g)), "", slotFull(x.slot)
       if RG.RecordError then RG.RecordError("GearErrands: " .. tostring(err)) end
     end
   end
-  -- the order of the trip: in your bags, then here, then quests in your log, then the rest (biggest gain first),
-  -- dungeons (a group to find) last
-  for _, x in ipairs(list) do
-    if x.kind == "equip" then x.rank = 0
-    elseif x.status == "here" then x.rank = 1
-    elseif x.kind == "quest" and x.inLog then x.rank = 2
-    elseif x.kind == "dungeon" then x.rank = 4
-    else x.rank = 3 end
-  end
-  table.sort(list, function(a, b) if a.rank ~= b.rank then return a.rank < b.rank end return a.gain > b.gain end)
-  table.sort(soon, function(a, b)
-    local la, lb = a.g.lvl or 0, b.g.lvl or 0
-    if la ~= lb then return la < lb end
-    return a.d > b.d
-  end)
+  local function pos(s) return SLOT_POS[s] or 99 end
+  table.sort(list, function(a, b) return pos(a.slot) < pos(b.slot) end)
+  table.sort(soon, function(a, b) return pos(a.slot) < pos(b.slot) end)
   list.st = st
   cache, cacheT, soonCache = list, now, soon
   return list, soon, st
 end
 function RG.GearErrandsReset() cache = nil end
 
--- The card under the header in the Gear Guide view: the first errand
+-- The card under the header in the Gear Guide view: the first errand (StepView.lua draws it)
 function RG.GearFocus()
   local list = RG.GearErrands()
   local e = list[1]
   if not e then return nil end
-  local nx = list[2]
-  local where = e.wp and e.wp[4] or nil
-  return { verb = e.verb, title = e.title, line = e.sub, prog = gainText(e.gain), wp = e.wp, where = where and tostring(where) or nil,
-    why = "Gear Guide: " .. (#e.items == 1 and ("your " .. slotName(e.items[1].slot)) or (#e.items .. " slots")) .. ", " .. gainText(e.gain) .. ".",
-    next = nx and (nx.verb .. " " .. plain(nx.title)) or nil, act = e.act, actTip = e.actTip }
+  return { verb = e.verb, slot = e.slotName, slotID = e.slot, name = e.name, plainName = e.plainName, quality = e.quality, icon = e.icon,
+    link = e.link, id = e.id, how = e.how, line = e.line, cost = e.cost, extra = e.extra, more = e.more, replaces = e.replaces,
+    gain = ((e.gain or 0) > 0.5) and gainText(e.gain) or nil, tag = e.tag, tagColor = e.tagColor, page = e.page,
+    status = e.status, wp = e.wp, where = e.wp and e.wp[4] and tostring(e.wp[4]) or nil, act = e.act, actTip = e.actTip, actLabel = e.actLabel,
+    kind = e.kind }
 end
+-- what the tracker goes for, and how far along it is (Tracker.lua's line under the header)
+function RG.GearGoalNow()
+  local list = RG.GearErrands()
+  return list.goal or { kind = "now", line = "Upgrades now" }, list
+end
+
+-- ---------------------------------------------------------------------------
+-- Your slots at a glance: a box each, labelled, in the slots' order (on the tracker's list, under "Slots")
+-- ---------------------------------------------------------------------------
+-- (fill, edge, label colours; green: an upgrade you can get now, amber: one at a later level, dark: at its best, dim
+-- brass: skipped, faint: empty, with nothing for it yet)
+-- Going for something (GearGoals.lua): gold with a tick, you wear its piece (bis is also a slot at its best in slot on
+-- Upgrades now); brown, to get; blue-green, your own pick to get; amber, a slot still to pick; faint and unlabelled,
+-- a slot the goal leaves alone.
+local BOX = {
+  now = { { 0.102, 0.165, 0.086 }, { 0.49, 0.788, 0.541 }, { 0.812, 0.914, 0.827 } },
+  soon = { { 0.165, 0.114, 0.063 }, { 0.878, 0.659, 0.306 }, { 0.941, 0.839, 0.659 } },
+  best = { { 0.102, 0.071, 0.043 }, { 0.29, 0.22, 0.11 }, { 0.604, 0.541, 0.416 } },
+  skip = { { 0.11, 0.08, 0.045 }, { 0.54, 0.416, 0.18 }, { 0.79, 0.65, 0.29 } },
+  empty = { { 0.059, 0.043, 0.027 }, { 0.2, 0.15, 0.08 }, { 0.42, 0.37, 0.28 } },
+  bis = { { 0.165, 0.114, 0.047 }, { 0.847, 0.71, 0.416 }, { 0.961, 0.82, 0.451 } },
+  todo = { { 0.086, 0.059, 0.039 }, { 0.42, 0.32, 0.149 }, { 0.851, 0.8, 0.702 } },
+  mine = { { 0.059, 0.102, 0.114 }, { 0.247, 0.498, 0.569 }, { 0.749, 0.91, 0.945 } },
+  open = { { 0.165, 0.114, 0.063 }, { 0.878, 0.659, 0.306 }, { 0.941, 0.839, 0.659 } },
+  off = { { 0.047, 0.035, 0.024 }, { 0.15, 0.115, 0.07 }, { 0.36, 0.31, 0.23 } },
+}
+local STRIP_COLS, BOX_H, BOX_GAP = 9, 20, 4
+local strip
+local function stripFrame()
+  local tr = _G.WaypathTracker
+  if not (tr and tr.body) then return nil end
+  if not strip then
+    strip = CreateFrame("Frame", nil, tr.body)
+    strip.boxes = {}
+  end
+  return strip
+end
+-- a box's tooltip and click, from what it shows (b.info)
+local function boxEnter(self)
+  local i = self.info
+  if not i then return end
+  GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+  local col = BOX[i.state][3]
+  GameTooltip:AddLine(i.name, col[1], col[2], col[3])
+  GameTooltip:AddLine("Wearing: " .. (i.worn or "nothing"), 0.8, 0.8, 0.8, true)
+  if i.goal then
+    -- (going for Pre-raid, a tier set or one of your sets)
+    if i.state == "bis" then GameTooltip:AddLine("Done: you wear " .. (i.next or "its piece") .. ".", 1, 1, 1, true)
+    elseif i.state == "off" then GameTooltip:AddLine(i.goal .. " leaves this slot alone: nothing is suggested for it.", 0.8, 0.8, 0.8, true)
+    elseif i.state == "open" then GameTooltip:AddLine("Your main hand pick is one-handed: pick an off hand to go with it on the Best in Slot tab.", 1, 1, 1, true)
+    elseif i.state == "skip" then
+      GameTooltip:AddLine("Skipped: " .. (i.next or "its piece"), 1, 1, 1, true)
+      GameTooltip:AddLine("It comes back when you level up or put on something else here.", 0.8, 0.8, 0.8, true)
+    else
+      GameTooltip:AddLine((i.state == "mine" and "Your pick: " or (i.state == "now" and "In your bags: " or "To get: ")) .. (i.next or "?"), 1, 1, 1, true)
+      if i.line then GameTooltip:AddLine(i.line, 0.8, 0.8, 0.8, true) end
+    end
+    GameTooltip:AddLine(" ")
+    local click = (i.state == "skip" and "bring it back") or (i.act and i.actTip) or (i.wp and "arrow on / off") or i.page
+    GameTooltip:AddLine(GOLD .. "Click:|r " .. tostring(click) .. "  ·  " .. GOLD .. "Right-click:|r " .. tostring(i.page), 1, 1, 1, true)
+    GameTooltip:Show()
+    return
+  end
+  if i.state == "bis" then
+    GameTooltip:AddLine("Best in slot: you wear it, so nothing more is suggested for it.", 1, 1, 1, true)
+  elseif i.state == "now" then
+    GameTooltip:AddLine("Upgrade now: " .. i.next .. "  " .. GAIN .. i.gain .. "|r", 1, 1, 1, true)
+    if i.line then GameTooltip:AddLine(i.line, 0.8, 0.8, 0.8, true) end
+  elseif i.state == "soon" then
+    GameTooltip:AddLine("Next upgrade at level " .. tostring(i.lvl) .. ": " .. i.next .. "  " .. AMBER .. i.gain .. "|r", 1, 1, 1, true)
+    if i.line then GameTooltip:AddLine(i.line, 0.8, 0.8, 0.8, true) end
+  elseif i.state == "skip" then
+    GameTooltip:AddLine("Skipped: " .. i.next .. "  " .. GAIN .. i.gain .. "|r", 1, 1, 1, true)
+    GameTooltip:AddLine("It comes back when you level up, put on something else here, or a better piece turns up.", 0.8, 0.8, 0.8, true)
+  elseif i.state == "empty" then
+    GameTooltip:AddLine("Nothing found for it at your level yet.", 0.8, 0.8, 0.8, true)
+  else
+    GameTooltip:AddLine("At its best: nothing you can get at your level beats it.", 0.8, 0.8, 0.8, true)
+  end
+  GameTooltip:AddLine(" ")
+  local click = (i.state == "skip" and "bring it back") or (i.state == "now" and (i.actTip or (i.wp and "arrow on / off") or "the Gear Guide page"))
+    or (i.state == "soon" and "where to get it") or "the Gear Guide page"
+  GameTooltip:AddLine(GOLD .. "Click:|r " .. click .. (i.state ~= "best" and i.state ~= "empty" and ("  ·  " .. GOLD .. "Right-click:|r the Gear Guide page") or ""), 1, 1, 1, true)
+  GameTooltip:Show()
+end
+local function boxClick(self, button)
+  local i = self.info
+  if not i then return end
+  if i.goal then
+    if button == "RightButton" then openGoalPage(i.slot) return end
+    if i.state == "skip" then RG.GearUnskip(i.slot)
+    elseif i.act then i.act()
+    elseif i.wp and RG.ArrowTo then RG.ArrowTo(i.wp)
+    else openGoalPage(i.slot) end
+    return
+  end
+  if button == "RightButton" then openGear() return end
+  if i.state == "skip" then RG.GearUnskip(i.slot)
+  elseif i.state == "now" and i.act then i.act()
+  elseif i.state == "now" and i.wp and RG.ArrowTo then RG.ArrowTo(i.wp)
+  elseif i.state == "soon" and i.g and RG.ShowItemSource then RG.ShowItemSource(i.g)
+  else openGear() end
+end
+local function stripBox(i)
+  local b = strip.boxes[i]
+  if b then return b end
+  b = CreateFrame("Button", nil, strip)
+  b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  b.label = b:CreateFontString(nil, "OVERLAY"); b.label:SetPoint("CENTER", 0, 0); b.label:SetJustifyH("CENTER")
+  RG.Font(b.label, "semibold", 9.5)
+  b.hl = b:CreateTexture(nil, "HIGHLIGHT"); b.hl:SetPoint("TOPLEFT", 1, -1); b.hl:SetPoint("BOTTOMRIGHT", -1, 1); b.hl:SetColorTexture(1, 1, 1, 0.1)
+  -- (a tick in the corner of a slot that's done)
+  b.tick = b:CreateTexture(nil, "OVERLAY"); b.tick:SetSize(9, 9); b.tick:SetPoint("TOPRIGHT", 3, 3)
+  b.tick:SetTexture("Interface\\AddOns\\Waypath\\Media\\Check"); b.tick:SetVertexColor(0.961, 0.82, 0.451, 1); b.tick:Hide()
+  b:SetScript("OnEnter", boxEnter)
+  b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  b:SetScript("OnClick", boxClick)
+  strip.boxes[i] = b
+  return b
+end
+-- the boxes at y on the tracker's list (the strip is part of the list, not a row of it: the tracker's next refresh hides
+-- it unless the Gear Guide view draws it again). Returns where it ends.
+local function drawStrip(y, cells)
+  local f = stripFrame()
+  if not f then return y end
+  local tr = _G.WaypathTracker
+  local width = (tr.body:GetWidth() or 276)
+  local cols = STRIP_COLS
+  local bw = math.floor((width - (cols - 1) * BOX_GAP) / cols)
+  local rowsN = math.ceil(#cells / cols)
+  local h = rowsN * BOX_H + (rowsN - 1) * BOX_GAP
+  f:ClearAllPoints(); f:SetPoint("TOPLEFT", tr.body, "TOPLEFT", 0, -y); f:SetSize(width, h)
+  for k, c in ipairs(cells) do
+    local b = stripBox(k)
+    local col, row = (k - 1) % cols, math.floor((k - 1) / cols)
+    b:ClearAllPoints(); b:SetPoint("TOPLEFT", col * (bw + BOX_GAP), -row * (BOX_H + BOX_GAP)); b:SetSize(bw, BOX_H)
+    local look = BOX[c.state] or BOX.best
+    if RG.TFramed then RG.TFramed(b, look[1], look[2]) end
+    b.label:SetText(c.abbr); b.label:SetTextColor(look[3][1], look[3][2], look[3][3])
+    b.tick:SetShown(c.state == "bis")
+    b.info = c
+    b:Show()
+  end
+  for k = #cells + 1, #strip.boxes do strip.boxes[k]:Hide(); strip.boxes[k].info = nil end
+  f:Show()
+  return y + h
+end
+-- (the boxes, for the harness's checks)
+function RG.GearStripBoxes() return strip and strip:IsShown() and strip.boxes or {} end
 
 -- ---------------------------------------------------------------------------
 -- The Gear Guide view (Tracker.lua calls this when the menu is on Gear Guide)
 -- h: Tracker.lua's own pieces { item, section, gap, isTarget, arrow }
 -- ---------------------------------------------------------------------------
-local STRIP_ORDER = { 16, 17, 18, 1, 2, 3, 15, 5, 9, 10, 6, 7, 8, 11, 12, 13, 14 }
-local function square(r, g, b) return "|TInterface\\Buttons\\WHITE8X8:10:10:0:0:8:8:0:8:0:8:" .. r .. ":" .. g .. ":" .. b .. "|t" end
+local SHOWN = 8
+-- Going for Pre-raid, a tier set or one of your sets: its pieces still to get, then every slot as a box (done, to get,
+-- your pick, or left alone)
+local function goalView(n, y, h, list)
+  local item, section, gap = h.item, h.section, h.gap
+  local isTarget, ARROW = h.isTarget or function() return false end, h.arrow or ""
+  local goal = list.goal
+  local pageName = (goal.kind == "tier") and "the Tier Sets tab" or "the Best in Slot tab"
+  local function page() openGoalPage() end
+  n = n + 1; y = section(n, y, "To do", nil, GREY .. #list .. "|r")
+  if #list == 0 then
+    local skipped = 0
+    for slot, t in pairs(goal.targets) do if t.have ~= "worn" and goalSkipHolds(slot, t.id, goal.key) then skipped = skipped + 1 end end
+    local text
+    if goal.total == 0 then text = (goal.kind == "set") and ("Nothing in " .. goal.name .. " yet: pick its pieces on the Best in Slot tab.") or "Nothing to go for here yet."
+    elseif skipped > 0 then text = "Nothing else to get: you skipped " .. skipped .. (skipped == 1 and " slot." or " slots.")
+    else text = "Done: you wear every piece of " .. goal.name .. "." end
+    n = n + 1
+    y = item(n, y, GREY .. text .. "|r", { onClick = page, tip = text .. "\n\n" .. GOLD .. "Click:|r " .. pageName })
+  end
+  for i = 1, math.min(SHOWN, #list) do
+    local e = list[i]
+    local right = ((goal.kind == "pre" and e.tag) and (e.tagColor .. "your pick|r") or (GREY .. tostring(e.slotName) .. "|r")) ..
+      (e.status and (GREY .. " · " .. ((e.status == "here" or e.status == "now") and GREEN or GREY) .. e.status .. "|r") or "")
+    n = n + 1
+    y = item(n, y, (isTarget(e.wp) and ARROW or "") .. e.name .. "\n" .. e.line,
+      { indent = 22, step = { n = i, state = i == 1 and "cur" or "todo" }, band = i == 1, right = right,
+        wp = (not e.act) and e.wp or nil, tip = e.tip, onClick = e.act or ((not e.wp) and page) or nil, onRightClick = page })
+  end
+  if #list > SHOWN then
+    n = n + 1
+    y = item(n, y, GREY .. "+" .. (#list - SHOWN) .. " more on " .. pageName .. "|r", { single = true, indent = 22, onClick = page,
+      tip = "Every piece of " .. goal.name .. ", slot by slot.\n\n" .. GOLD .. "Click:|r " .. pageName })
+  end
+  y = gap(y)
+  -- every slot as a box
+  local errOf = {}
+  for _, e in ipairs(list) do errOf[e.slot] = e end
+  local cells, count = {}, { bis = 0, skip = 0, off = 0, open = 0, rest = 0 }
+  for _, slot in ipairs(SLOT_ORDER) do
+    local t = goal.targets[slot]
+    local state, nm
+    if t then
+      nm = (RG.ItemInfo(t.id)) or (t.g and t.g.name) or ("item " .. t.id)
+      if t.have == "worn" then state = "bis"
+      elseif goalSkipHolds(slot, t.id, goal.key) then state = "skip"
+      elseif t.have == "bags" then state = "now"
+      elseif t.mine and goal.kind == "pre" then state = "mine"
+      else state = "todo" end
+    elseif goal.open and goal.open[slot] == "open" then state = "open"
+    else state = "off" end
+    if count[state] then count[state] = count[state] + 1 else count.rest = count.rest + 1 end
+    local er = errOf[slot]
+    local abbr = slotAbbr(slot)
+    if slot == 16 and t then abbr = (RG.GoalIsTwoHand and RG.GoalIsTwoHand(t.id)) and "2H" or "MH" end
+    local worn = GetInventoryItemLink("player", slot)
+    cells[#cells + 1] = { slot = slot, state = state, abbr = abbr, name = slotFull(slot), worn = worn and wornName(worn) or nil, next = nm,
+      line = er and er.line or nil, act = er and er.act or nil, actTip = er and er.actTip or nil, wp = er and er.wp or nil, goal = goal.name, page = pageName }
+  end
+  local parts = { GOLD .. count.bis .. " done|r" }
+  if count.rest > 0 then parts[#parts + 1] = GREY .. count.rest .. " to get|r" end
+  if count.open > 0 then parts[#parts + 1] = AMBER .. count.open .. " to pick|r" end
+  if count.skip > 0 then parts[#parts + 1] = GREY .. count.skip .. " skipped|r" end
+  if count.off > 0 then parts[#parts + 1] = GREY .. count.off .. " not in it|r" end
+  n = n + 1; y = section(n, y, "Slots", nil, table.concat(parts, GREY .. " · |r"))
+  y = drawStrip(y, cells) + 6
+  y = gap(y)
+  return n, y
+end
 function RG.GearTrackerView(n, y, h)
   local item, section, gap = h.item, h.section, h.gap
   local isTarget, ARROW = h.isTarget or function() return false end, h.arrow or ""
   local list, soon, st = RG.GearErrands()
+  if list.goal and list.goal.kind ~= "now" then return goalView(n, y, h, list) end
   -- Auction House listings a day old or more, while one errand is a buy there
   local hasAH = false
   for _, e in ipairs(list) do if e.ah then hasAH = true end end
@@ -401,18 +817,26 @@ function RG.GearTrackerView(n, y, h)
   for _, e in ipairs(list) do total = total + e.gain end
   n = n + 1; y = section(n, y, "To do", nil, GREY .. #list .. "|r" .. (total > 0.5 and ("  " .. GREEN .. gainText(total) .. "|r") or ""))
   if #list == 0 then
+    -- (the slots you skipped wait under Slots: their boxes say so, and a click brings one back)
+    local skipped = 0
+    for _, e in ipairs(st and st.slots or {}) do
+      if e.next and e.next.soon and skipHolds(e.slot, e.next) then skipped = skipped + 1 end
+    end
     n = n + 1
-    y = item(n, y, GREY .. "Nothing to get right now: every slot has the best you can get at your level.|r", { onClick = openGear,
-      tip = "Quests, dungeons, crafts, vendors, your bags and bank" .. ((RG.db and RG.db.ahGear and next(RG.db.ahGear)) and " and the Auction House" or "") .. " were all checked.\n\n" .. GOLD .. "Click:|r the Gear Guide page" })
+    y = item(n, y, GREY .. (skipped > 0 and ("Nothing else to get right now: you skipped " .. skipped .. (skipped == 1 and " slot." or " slots."))
+      or "Nothing to get right now: every slot has the best you can get at your level.") .. "|r", { onClick = openGear,
+      tip = "Quests, dungeons, crafts, vendors, your bags and bank" .. ((RG.db and RG.db.ahGear and next(RG.db.ahGear)) and " and the Auction House" or "") .. " were all checked." ..
+        "\nA slot you skipped comes back when you level up, change it or a better piece turns up, or when you click its box under Slots.\n\n" .. GOLD .. "Click:|r the Gear Guide page" })
   end
-  local SHOWN = 6
+  -- a line a slot: the item, then what to do and where (and what it costs); its gain on the right
   for i = 1, math.min(SHOWN, #list) do
     local e = list[i]
-    local first = GOLD .. e.verb .. "|r  " .. e.title
-    local second = e.sub .. (e.status and (GREY .. "  ·  |r" .. ((e.status == "here" or e.status == "now") and GREEN or GREY) .. e.status .. "|r") or "")
+    -- (your own pick leads its slot even when it isn't the biggest gain: it says so instead)
+    local right = (((e.gain or 0) > 0.5 or not e.tag) and (GAIN .. gainText(e.gain) .. "|r") or (e.tagColor .. "your pick|r")) ..
+      (e.status and (GREY .. " · " .. ((e.status == "here" or e.status == "now") and GREEN or GREY) .. e.status .. "|r") or "")
     n = n + 1
-    y = item(n, y, (isTarget(e.wp) and ARROW or "") .. first .. "\n" .. GREY .. second .. "|r",
-      { indent = 22, step = { n = i, state = i == 1 and "cur" or "todo" }, band = i == 1, right = GREEN .. gainText(e.gain) .. "|r",
+    y = item(n, y, (isTarget(e.wp) and ARROW or "") .. e.name .. "\n" .. e.line,
+      { indent = 22, step = { n = i, state = i == 1 and "cur" or "todo" }, band = i == 1, right = right,
         wp = (not e.act) and e.wp or nil, tip = e.tip,
         onClick = e.act or ((not e.wp) and openGear) or nil, onRightClick = openGear })
   end
@@ -422,42 +846,59 @@ function RG.GearTrackerView(n, y, h)
       tip = "Every slot's best upgrade, with every source for it.\n\n" .. GOLD .. "Click:|r the Gear Guide page" })
   end
   y = gap(y)
-  -- upgrades a level or three away
+  -- upgrades a level or three away (in the slots' order)
   if #soon > 0 then
-    local lo, hi = soon[1].g.lvl or 0, soon[#soon].g.lvl or 0
+    local lo, hi
+    for _, u in ipairs(soon) do
+      local l = u.g.lvl or 0
+      lo, hi = math.min(lo or l, l), math.max(hi or l, l)
+    end
     n = n + 1; y = section(n, y, "Soon", nil, GREY .. "level" .. (lo == hi and (" " .. lo) or ("s " .. lo .. "-" .. hi)) .. "|r")
     for i = 1, math.min(4, #soon) do
       local u = soon[i]
       local nm = itemText(u.g)
       n = n + 1
-      y = item(n, y, nm, { single = true, indent = 8, right = AMBER .. (u.g.lvl or "?") .. "  " .. gainText(u.d) .. "|r",
-        tip = nm .. "  " .. AMBER .. gainText(u.d) .. "|r\n" .. GREY .. slotName(u.slot) .. ", from level " .. tostring(u.g.lvl) .. "  ·  " .. (RG.GearSourceText and RG.GearSourceText(u.g) or "") .. "|r\n\n" ..
+      y = item(n, y, nm, { single = true, indent = 8, right = AMBER .. (u.g.lvl or "?") .. " · " .. gainText(u.d) .. "|r",
+        tip = nm .. "  " .. AMBER .. gainText(u.d) .. "|r\n" .. GREY .. slotFull(u.slot) .. ", from level " .. tostring(u.g.lvl) .. "  ·  " .. (RG.GearSourceText and RG.GearSourceText(u.g) or "") .. "|r\n\n" ..
           GOLD .. "Click:|r where to get it\n" .. GOLD .. "Right-click:|r the Gear Guide page",
         onClick = function() if RG.ShowItemSource then RG.ShowItemSource(u.g) end end, onRightClick = openGear })
     end
     y = gap(y)
   end
-  -- your slots at a glance: a square each (green: an upgrade now, amber: one at a later level, plain: at its best)
+  -- your slots at a glance: a labelled box each
   if st and st.slots and #st.slots > 0 then
-    local by = {}
+    local by, errOf = {}, {}
     for _, e in ipairs(st.slots) do by[e.slot] = e end
-    local sq, tl = {}, {}
-    for _, slot in ipairs(STRIP_ORDER) do
+    for _, e in ipairs(list) do errOf[e.slot] = e end
+    local cells, count = {}, { now = 0, soon = 0, best = 0, skip = 0, empty = 0, bis = 0 }
+    for _, slot in ipairs(SLOT_ORDER) do
       local e = by[slot]
       if e then
         local nx = e.next
-        if nx and nx.soon then sq[#sq + 1] = square(125, 201, 138)
-        elseif nx then sq[#sq + 1] = square(224, 168, 78)
-        else sq[#sq + 1] = square(74, 56, 24) end
-        local worn = e.link and wornName(e.link)
-        tl[#tl + 1] = (nx and nx.soon and GREEN or (nx and AMBER or GREY)) .. slotName(slot) .. "|r" .. GREY .. ": " .. (worn or "empty") ..
-          (nx and ("  ›  " .. ((itemText(nx.g))) .. GREY .. " " .. gainText(nx.d) .. (nx.soon and "" or (" at " .. tostring(nx.g.lvl)))) or "") .. "|r"
+        local state
+        if nx and nx.soon and skipHolds(slot, nx) then state = "skip"
+        elseif nx and nx.soon then state = "now"
+        elseif nx then state = "soon"
+        elseif e.bis then state = "bis"
+        elseif e.best then state = "best"
+        else state = "empty" end
+        count[state] = count[state] + 1
+        local er = errOf[slot]
+        cells[#cells + 1] = { slot = slot, state = state, abbr = slotAbbr(slot), name = slotFull(slot), worn = e.link and wornName(e.link) or nil,
+          next = nx and (itemText(nx.g)) or nil, gain = nx and gainText(nx.d) or nil, lvl = nx and nx.g.lvl or nil, g = nx and nx.g or nil,
+          line = er and er.line or (nx and (GREY .. (RG.GearSourceText and RG.GearSourceText(nx.g) or "") .. "|r")) or nil,
+          act = er and er.act or nil, actTip = er and er.actTip or nil, wp = er and er.wp or nil }
       end
     end
-    n = n + 1; y = section(n, y, "Slots", nil, GREY .. st.atBest .. " of " .. st.total .. " at their best|r")
-    n = n + 1
-    y = item(n, y, table.concat(sq, " "), { single = true, indent = 8,
-      tip = table.concat(tl, "\n") .. "\n\n" .. GOLD .. "Click:|r the Gear Guide page", onClick = openGear })
+    -- (what the colours mean, in the colours)
+    local parts = {}
+    if count.now > 0 then parts[#parts + 1] = GAIN .. count.now .. " now|r" end
+    if count.soon > 0 then parts[#parts + 1] = AMBER .. count.soon .. " later|r" end
+    if count.skip > 0 then parts[#parts + 1] = GREY .. count.skip .. " skipped|r" end
+    if count.bis > 0 then parts[#parts + 1] = GOLD .. count.bis .. " best in slot|r" end
+    parts[#parts + 1] = GREY .. count.best .. " at best|r"
+    n = n + 1; y = section(n, y, "Slots", nil, table.concat(parts, GREY .. " · |r"))
+    y = drawStrip(y, cells) + 6
     y = gap(y)
   end
   return n, y
@@ -506,6 +947,8 @@ local function townAhead()
 end
 local SKIP_VIEWS = { gear = true, prof = true, dungeon = true, raid = true }
 function RG.GearTrackerTop(n, y, view, h)
+  -- (called on every refresh, before the view's own rows: the slot boxes go until the Gear Guide view draws them again)
+  if strip then strip:Hide() end
   if SKIP_VIEWS[view] or not RG.db then return n, y end
   local item, section, gap = h.item, h.section, h.gap
   local isTarget, ARROW = h.isTarget or function() return false end, h.arrow or ""
@@ -520,9 +963,9 @@ function RG.GearTrackerTop(n, y, view, h)
         shown = shown + 1
         local nm = itemText(u.g)
         n = n + 1
-        y = item(n, y, UP_ICON .. " " .. nm .. "  " .. GREEN .. gainText(u.d) .. "|r" .. GREY .. "  " .. slotName(u.slot) .. "|r", { single = true, indent = 4,
+        y = item(n, y, UP_ICON .. " " .. nm .. "  " .. gainBit(u) .. GREY .. "  " .. slotFull(u.slot) .. "|r", { single = true, indent = 4,
           right = GOLD .. "Equip|r",
-          tip = nm .. "  " .. GREEN .. gainText(u.d) .. "|r" .. GREY .. " for your " .. slotName(u.slot) .. ", " .. (u.worn and ("over " .. (wornName(u.worn) or "your item")) or "an empty slot") .. ". It's in your bags.|r\n\n" ..
+          tip = nm .. "  " .. gainBit(u) .. GREY .. " for your " .. slotFull(u.slot) .. ", " .. (u.worn and ("over " .. (wornName(u.worn) or "your item")) or "an empty slot") .. ". It's in your bags.|r\n\n" ..
             GOLD .. "Click:|r put it on\n" .. GOLD .. "Right-click:|r not now",
           onClick = function() RG.GearEquip(u.g, u.slot) end, onRightClick = function() dismiss(u.g, u.slot) end })
         drew = true
@@ -539,9 +982,9 @@ function RG.GearTrackerTop(n, y, view, h)
       local nm = itemText(u.g)
       local price = (u.g.live == "ah" and u.g.price and money(u.g.price)) or nil
       n = n + 1
-      y = item(n, y, nm .. "  " .. GREEN .. gainText(u.d) .. "|r" .. GREY .. "  " .. slotName(u.slot) .. "|r", { single = true, indent = 8,
+      y = item(n, y, nm .. "  " .. gainBit(u) .. GREY .. "  " .. slotFull(u.slot) .. "|r", { single = true, indent = 8,
         right = price and (GOLD .. price .. "|r") or (GREY .. "none listed|r"),
-        tip = nm .. "  " .. GREEN .. gainText(u.d) .. "|r" .. GREY .. " for your " .. slotName(u.slot) .. (price and (", " .. price .. " in your last scan") or ": none in your last scan") .. ".|r\n\n" .. GOLD .. "Click:|r search the Auction House for it",
+        tip = nm .. "  " .. gainBit(u) .. GREY .. " for your " .. slotFull(u.slot) .. (price and (", " .. price .. " in your last scan") or ": none in your last scan") .. ".|r\n\n" .. GOLD .. "Click:|r search the Auction House for it",
         onClick = function() if RG.AHSearchItem then RG.AHSearchItem(u.g.id) end end })
     end
     drew = true
@@ -554,8 +997,8 @@ function RG.GearTrackerTop(n, y, view, h)
       local cost, parts, tl = 0, {}, {}
       for i, u in ipairs(listed) do
         if u.g.price then cost = cost + u.g.price end
-        if i <= 2 then parts[#parts + 1] = (itemText(u.g)) .. " " .. GREEN .. gainText(u.d) .. "|r" end
-        tl[#tl + 1] = (itemText(u.g)) .. "  " .. GREEN .. gainText(u.d) .. "|r" .. GREY .. "  " .. slotName(u.slot) .. (u.g.price and money(u.g.price) and ("  ·  " .. money(u.g.price)) or "") .. "|r"
+        if i <= 2 then parts[#parts + 1] = (itemText(u.g)) .. " " .. gainBit(u) end
+        tl[#tl + 1] = (itemText(u.g)) .. "  " .. gainBit(u) .. GREY .. "  " .. slotFull(u.slot) .. (u.g.price and money(u.g.price) and ("  ·  " .. money(u.g.price)) or "") .. "|r"
       end
       local wp = ahWp(a)
       local town = townOf(a)
@@ -598,4 +1041,25 @@ do
       if C_Timer then C_Timer.After(0.2, function() if RG.RefreshTracker then RG.RefreshTracker() end end) end
     end
   end)
+end
+
+-- ---------------------------------------------------------------------------
+-- The tracker's "Going for:" line (Tracker.lua): what the Gear Guide works toward, your own sets too
+-- ---------------------------------------------------------------------------
+local DOT = "|TInterface\AddOns\Waypath\Media\Check:12:12:0:0:64:64:0:64:0:64:255:209:0|t  "
+local RING = "|TInterface\AddOns\Waypath\Media\Check:12:12:0:0:64:64:0:2:0:2|t  "
+function RG.TrackerGearMenu(anchor)
+  if not (RG.ShowMenu and RG.GearGoalList) then return end
+  local cur = goalKey()
+  local e = { { "Go for which gear?", head = true } }
+  local group
+  for _, g in ipairs(RG.GearGoalList()) do
+    if g.group and g.group ~= group then group = g.group; e[#e + 1] = { g.group, head = true, gap = true } end
+    local on, key = g.key == cur, g.key
+    e[#e + 1] = { (on and DOT or RING) .. (on and GOLD or WHITE) .. g.name .. "|r", function() RG.SetGearGoal(key) end,
+      right = g.right and (GREY .. g.right .. "|r") or nil }
+  end
+  if group ~= "Your goal sets" then e[#e + 1] = { "Your goal sets", head = true, gap = true } end
+  e[#e + 1] = { RING .. GOLD .. "+ New goal set|r", function() if RG.ShowBestInSlot then RG.ShowBestInSlot("new") end end }
+  RG.ShowMenu(e, nil, anchor)
 end

@@ -21,9 +21,9 @@ old talents/rotation/build/goal fields in Classes/*.lua or Classes/Specs.lua.
 ## Where things live
 
 Classes/<Class>.lua (leveling stat weights, weapon model and proficiencies, hand-written gear
-tips), Classes/<Class>Gear.lua (GENERATED leveling gear), Classes/Specs.lua (every spec of
+entries), Classes/<Class>Gear.lua (GENERATED leveling gear), Classes/Specs.lua (every spec of
 every class for the 2nd Spec tab: role, talent tab, stat weights, weapon model, stat priority,
-tips, Forever changes, source URL; RG.SPECS_UPDATED), Classes/SpecGear.lua (GENERATED 2nd-spec
+source URL; RG.SPECS_UPDATED), Classes/SpecGear.lua (GENERATED 2nd-spec
 gear, levels 30-60), SecondSpec.lua (RG.SPEC_HAND hand-written 2nd-spec gear), SourceInfo.lua,
 Races/<Race>.lua (route entries, travel tips, R.prefer), Routes/Horde.lua (H.route, H.steps,
 H.travel, H.dungeons), Routes/Generated.lua (GENERATED starting zones and dungeon quests),
@@ -80,9 +80,11 @@ questions" in BACKLOG.md instead of guessing. Update the "Last checked" dates. A
   src, zone, bs?, ah?, note?}; quest entries use the exact quest name as src, optionally
   "(Giver)"); adjust class weights when guides change a stat priority.
 - **Gold:** RG.GOLD in Gold.lua (update RG.GOLD.updated/note/sources).
-- **Specs (2nd Spec tab):** stat priorities, playstyle tips, Forever changes, dual spec
-  level/cost, named pre-raid items (not talent builds) -> Classes/Specs.lua (bump
-  RG.SPECS_UPDATED), RG.SPEC_HAND and RG.DUAL_SPEC_LEVEL in SecondSpec.lua.
+- **Specs (2nd Spec tab):** stat priorities, dual spec level/cost, named pre-raid items (not
+  talent builds) -> Classes/Specs.lua (bump RG.SPECS_UPDATED), RG.SPEC_HAND and
+  RG.DUAL_SPEC_LEVEL in SecondSpec.lua. No tips on how to play a class or spec and no "new in
+  Forever" notes, in Specs.lua or the class files (removed at the user's request, 2026-12-03;
+  the audit fails on them).
 - **Bank-alt quests:** RG.MAIL_QUESTS in Mail.lua.
 - **Professions:** Forever 1-300 plans, trainers, Forever-only recipes, camping ->
   Professions/<Name>.lua (keep `craft` names exactly as in game, and `craft` and `mats` on the

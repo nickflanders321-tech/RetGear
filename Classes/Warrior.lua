@@ -1,5 +1,5 @@
 -- Waypath+ class data: Warrior (Arms leveling).
--- Stat weights, what the class can wear and wield, and the hand-written gear tips.
+-- Stat weights and what the class can wear and wield.
 -- The generated gear list is in Classes/WarriorGear.lua (tools/gear).
 local _, RG = ...
 local C = { name = "Warrior", spec = "Arms", scoreName = "Arms", lfgName = "Warrior" }
@@ -32,12 +32,8 @@ C.weapons = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 13, 15, 16, 18 }
 C.armor = { [1] = 1, [2] = 1, [3] = 1, [4] = 40 }
 C.shield = true
 
--- Hand-written tips shown in the gear guide (items come from the generated list).
+-- Hand-written gear guide entries: items the generated list (Classes/WarriorGear.lua) doesn't have. None yet.
 C.guide = {
-  { tip = true, lvl = 1, text = "Your weapon is your biggest upgrade: always use the slowest two-hander you can get. Check the weapon vendors in your capital every few levels." },
-  { tip = true, lvl = 10, text = "Learn Defensive Stance at 10 and Berserker Stance at 30 from the class quests on your tracker." },
-  { tip = true, lvl = 30, text = "The level 30 Whirlwind Axe chain (The Islander, Cyclonian) gives one of the best two-handers before 40." },
-  { tip = true, lvl = 40, text = "You can wear plate from 40. Don't switch just for armor: keep whichever piece has more Strength." },
 }
 
 RG.RegisterClass("WARRIOR", C)

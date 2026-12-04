@@ -348,10 +348,21 @@ local function build()
   local sbg = f.skip:CreateTexture(nil, "ARTWORK"); sbg:SetPoint("TOPLEFT", 1, -1); sbg:SetPoint("BOTTOMRIGHT", -1, 1); sbg:SetColorTexture(1, 0.82, 0, 0);
   f.skip.label = newText(f.skip, 10.5, "semibold"); f.skip.label:SetPoint("CENTER", 0, 0); f.skip.label:SetJustifyH("CENTER"); f.skip.label:SetText("Skip")
   f.skip.label:SetTextColor(P.gold[1], P.gold[2], P.gold[3])
-  f.skip:SetScript("OnClick", function(_, button) if button == "RightButton" then skipMenu() else skipNow() end end)
+  f.skip:SetScript("OnClick", function(_, button)
+    -- (the Gear Guide view: on to the next slot's upgrade, GearTrack.lua)
+    if f.gear then if RG.GearSkipFocus then RG.GearSkipFocus() end return end
+    if button == "RightButton" then skipMenu() else skipNow() end
+  end)
   f.skip:SetScript("OnEnter", function(self)
     sbg:SetColorTexture(1, 0.82, 0, 0.14)
     GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    if f.gear then
+      GameTooltip:AddLine("Skip this upgrade", 1, 0.93, 0.74)
+      GameTooltip:AddLine("Click: on to the next slot. This one comes back when you level up, put on something else there, or a better piece turns up.", 1, 1, 1, true)
+      GameTooltip:AddLine("Unskip brings back the last one, and a click on a slot's box under Slots brings that one back.", 0.8, 0.8, 0.8, true)
+      GameTooltip:Show()
+      return
+    end
     GameTooltip:AddLine("Skip this step", 1, 0.93, 0.74)
     GameTooltip:AddLine("Click: skip it (a stop of your quests for an hour; a route step until /wp undo)", 1, 1, 1, true)
     GameTooltip:AddLine("Right-click: never suggest a quest here again", 0.8, 0.8, 0.8, true)
@@ -367,6 +378,7 @@ local function build()
   f.unskip.label:SetTextColor(P.light[1], P.light[2], P.light[3])
   f.unskip:SetScript("OnClick", function()
     GameTooltip:Hide()
+    if f.gear then if RG.GearUnskipLast then RG.GearUnskipLast() end return end
     if SlashCmdList.WAYPATH then SlashCmdList.WAYPATH("undo") end
     if RG.ForgetNextStep then RG.ForgetNextStep() end
     if RG.SyncObjective then RG.SyncObjective(RG.Objective(true)) end
@@ -376,8 +388,12 @@ local function build()
     ubg:SetColorTexture(1, 0.82, 0, 0.14)
     GameTooltip:SetOwner(self, "ANCHOR_TOP")
     GameTooltip:AddLine("Unskip", 1, 0.93, 0.74)
-    GameTooltip:AddLine("Bring back what you skipped last: " .. tostring(RG.UndoableSkip and RG.UndoableSkip() or "nothing"), 1, 1, 1, true)
-    GameTooltip:AddLine("/wp undo does the same.", 0.8, 0.8, 0.8, true)
+    if f.gear then
+      GameTooltip:AddLine("Bring back what you skipped last: " .. tostring(RG.GearUndoableSkip and RG.GearUndoableSkip() or "nothing"), 1, 1, 1, true)
+    else
+      GameTooltip:AddLine("Bring back what you skipped last: " .. tostring(RG.UndoableSkip and RG.UndoableSkip() or "nothing"), 1, 1, 1, true)
+      GameTooltip:AddLine("/wp undo does the same.", 0.8, 0.8, 0.8, true)
+    end
     GameTooltip:Show()
   end)
   f.unskip:SetScript("OnLeave", function() ubg:SetColorTexture(1, 0.82, 0, 0); GameTooltip:Hide() end)
@@ -385,10 +401,16 @@ local function build()
   f.foot:SetTextColor(P.muted[1], P.muted[2], P.muted[3])
   -- click: the arrow to it; right-click: skip, and more
   f:SetScript("OnClick", function(self, button)
-    if button == "RightButton" then if not self.prof then skipNow() end return end
+    if button == "RightButton" then
+      if self.gear then if RG.GearSkipFocus then RG.GearSkipFocus() end return end
+      if not self.prof then skipNow() end
+      return
+    end
     -- (a step that's done with a click, not a trip: putting on a piece from your bags)
     if self.act then self.act() return end
-    if self.wp and RG.Follow then RG.Follow(self.wp) end
+    if self.wp and RG.Follow then RG.Follow(self.wp) return end
+    -- (the page of what the Gear Guide goes for: the Gear Guide page, Best in Slot or Tier Sets)
+    if self.gear then if RG.GearOpenGoalPage then RG.GearOpenGoalPage() elseif RG.ShowTab then RG.ShowTab("guide") end end
   end)
   f:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_LEFT")
@@ -400,7 +422,9 @@ local function build()
       else GameTooltip:AddLine(r[1], 1, 0.82, 0) end
     end
     GameTooltip:AddLine("Click: " .. (self.actTip or "the arrow to it") .. (self.prof and "" or "  ·  Right-click: skip it"), 1, 1, 1, true)
-    if not self.prof then GameTooltip:AddLine("Skipped something by mistake? /wp undo brings back the last skip.", 0.8, 0.8, 0.8, true) end
+    if self.gear then
+      GameTooltip:AddLine("A skipped slot comes back when you level up, put on something else there or a better piece turns up.", 0.8, 0.8, 0.8, true)
+    elseif not self.prof then GameTooltip:AddLine("Skipped something by mistake? /wp undo brings back the last skip.", 0.8, 0.8, 0.8, true) end
     GameTooltip:Show()
   end)
   f:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -545,12 +569,15 @@ local function cardInfo()
     return { verb = p.verb, col = { GOLDC[1], GOLDC[2], GOLDC[3] }, title = p.title, line = p.line, wp = p.wp, where = p.where,
       why = p.why, next = p.next, prof = true }
   end
-  -- the Gear Guide view: your first gear errand (GearTrack.lua); its gain on the right, in green
+  -- the Gear Guide view: the first slot's upgrade (GearTrack.lua): the slot along the top with its gain on the right, the
+  -- item under it (drawGear)
   if RG.TrackerView and RG.TrackerView() == "gear" then
     local p = RG.GearFocus and RG.GearFocus()
     if not p then return nil end
-    return { verb = p.verb, col = { GOLDC[1], GOLDC[2], GOLDC[3] }, title = p.title, line = p.line, prog = p.prog, done = true, wp = p.wp,
-      where = p.where, why = p.why, next = p.next, prof = true, act = p.act, actTip = p.actTip }
+    return { verb = p.verb, col = { GOLDC[1], GOLDC[2], GOLDC[3] }, title = "|cffc9b88f" .. tostring(p.slot or "") .. "|r", gear = p, wp = p.wp,
+      skip = true, act = p.act, actTip = p.actTip or (p.wp and "the arrow to it") or p.page or "the Gear Guide page", tipTitle = p.plainName,
+      whyFull = tostring(p.slot) .. ": " .. tostring(p.replaces) .. "\n" .. tostring(p.verb) .. " " .. plain(p.how) ..
+        (p.cost and ("  ·  " .. plain(p.cost)) or "") .. ((p.extra and p.extra ~= "materials") and ("  ·  " .. p.extra) or "") .. (p.more and ("\n" .. plain(p.more)) or "") }
   end
   local obj = RG.Objective and RG.Objective()
   if not obj then return nil end
@@ -876,6 +903,115 @@ local function drawSummary(sum, x, y, W)
   return 16 + math.ceil(#cells / cols) * ROW - 4
 end
 
+-- The Gear Guide view's card (GearTrack.lua's first errand): under the strip, the item's icon (point at it for the item
+-- itself, then its gain, where it comes from and what it costs; Shift-click links it, Ctrl-click tries it on), its name,
+-- what to do and where, what it replaces, and a button for a piece you can put on now. Folded: the name alone.
+local GICON = 38
+local function gearBits()
+  if f.gIcon then return end
+  local P = RG.TPAL
+  local b = CreateFrame("Button", nil, f); b:SetSize(GICON, GICON); b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  b.edge = b:CreateTexture(nil, "BORDER"); b.edge:SetAllPoints()
+  b.tex = b:CreateTexture(nil, "ARTWORK"); b.tex:SetPoint("TOPLEFT", 1, -1); b.tex:SetPoint("BOTTOMRIGHT", -1, 1); b.tex:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+  b.hl = b:CreateTexture(nil, "HIGHLIGHT"); b.hl:SetPoint("TOPLEFT", 1, -1); b.hl:SetPoint("BOTTOMRIGHT", -1, 1); b.hl:SetColorTexture(1, 1, 1, 0.12)
+  b:SetScript("OnEnter", function(self)
+    local p = f.gearInfo
+    if not p then return end
+    GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+    local shown = false
+    if p.link then shown = pcall(GameTooltip.SetHyperlink, GameTooltip, p.link)
+    elseif p.id and GameTooltip.SetItemByID then shown = pcall(GameTooltip.SetItemByID, GameTooltip, p.id) end
+    if not shown then GameTooltip:SetText(plain(p.name or "")) end
+    GameTooltip:AddLine(" ")
+    if p.gain then GameTooltip:AddDoubleLine("Gain", tostring(p.gain) .. " for your " .. tostring(p.slot), 0.79, 0.72, 0.56, 0.49, 0.79, 0.54)
+    elseif p.tag then GameTooltip:AddDoubleLine(p.tag == "YOUR PICK" and "Your pick" or "Going for", "your " .. tostring(p.slot), 0.79, 0.72, 0.56, 0.56, 0.83, 0.89) end
+    GameTooltip:AddDoubleLine(" ", tostring(p.replaces), 0.79, 0.72, 0.56, 0.8, 0.8, 0.8)
+    GameTooltip:AddDoubleLine(tostring(p.verb), plain(p.how), 0.79, 0.72, 0.56, 1, 1, 1)
+    if p.cost then GameTooltip:AddDoubleLine(p.extra == "materials" and "Materials" or "Cost", p.cost, 0.79, 0.72, 0.56, 1, 1, 1) end
+    if p.extra and p.extra ~= "materials" then GameTooltip:AddLine(p.extra, 0.8, 0.8, 0.8, true) end
+    if p.more then GameTooltip:AddLine(p.more, 1, 1, 1, true) end
+    GameTooltip:AddLine(" ")
+    GameTooltip:AddLine("Click: " .. (p.actTip or (p.wp and "the arrow to it") or p.page or "the Gear Guide page") .. "  ·  Right-click: skip it", 1, 1, 1, true)
+    GameTooltip:Show()
+  end)
+  b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  b:SetScript("OnClick", function(_, button)
+    local p = f.gearInfo
+    if not p then return end
+    -- (Shift-click links it in chat, Ctrl-click tries it on, as the game's own item buttons do)
+    if button == "LeftButton" and p.link and IsModifiedClick then
+      local insert = ChatEdit_InsertLink or (ChatFrameUtil and ChatFrameUtil.InsertLink)
+      if IsModifiedClick("CHATLINK") and insert then insert(p.link) return end
+      if IsModifiedClick("DRESSUP") and DressUpItemLink then DressUpItemLink(p.link) return end
+    end
+    f:GetScript("OnClick")(f, button)
+  end)
+  f.gIcon = b
+  f.gName = f:CreateFontString(nil, "OVERLAY"); f.gName:SetJustifyH("LEFT"); f.gName:SetJustifyV("TOP"); f.gName:SetWordWrap(false)
+  if RG.TDisplayFont then RG.TDisplayFont(f.gName, 15) else RG.Font(f.gName, "semibold", 14) end
+  f.gName:SetShadowColor(0, 0, 0, 0.9); f.gName:SetShadowOffset(1, -1)
+  f.gHow = newText(f, 11.5); f.gHow:SetWordWrap(false); f.gHow:SetTextColor(P.ink[1], P.ink[2], P.ink[3])
+  f.gRepl = newText(f, 11); f.gRepl:SetWordWrap(false); f.gRepl:SetTextColor(P.muted[1], P.muted[2], P.muted[3])
+  -- the one thing to do at once (put it on), as a button
+  local a = CreateFrame("Button", nil, f); a:SetSize(80, 19)
+  if RG.TFramed then RG.TFramed(a, P.chip, P.ring) end
+  a.hl = a:CreateTexture(nil, "HIGHLIGHT"); a.hl:SetPoint("TOPLEFT", 1, -1); a.hl:SetPoint("BOTTOMRIGHT", -1, 1); a.hl:SetColorTexture(1, 0.82, 0, 0.14)
+  a.label = newText(a, 11, "semibold"); a.label:SetPoint("CENTER", 0, 0); a.label:SetJustifyH("CENTER"); a.label:SetTextColor(P.light[1], P.light[2], P.light[3])
+  a:SetScript("OnClick", function() if f.act then f.act() end end)
+  f.gAct = a
+end
+local function hideGear()
+  if not (f and f.gIcon) then return end
+  f.gearInfo = nil
+  for _, w in ipairs({ f.gIcon, f.gName, f.gHow, f.gRepl, f.gAct }) do if w:IsShown() then w:Hide() end end
+end
+-- (returns where the card ends; top: under the strip)
+local function drawGear(p, top, details)
+  gearBits()
+  local P = RG.TPAL
+  f.gearInfo = p
+  local x = 8
+  if details then
+    if moved(f.gIcon, top) then f.gIcon:ClearAllPoints(); f.gIcon:SetPoint("TOPLEFT", 8, -top) end
+    if f.gIcon._tex ~= p.icon or f.gIcon._texG ~= gen then f.gIcon._tex, f.gIcon._texG = p.icon, gen; f.gIcon.tex:SetTexture(p.icon or 134400) end
+    local qc = p.quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[p.quality]
+    local qk = qc and p.quality or -1
+    if f.gIcon._q ~= qk then
+      f.gIcon._q = qk
+      if qc then f.gIcon.edge:SetColorTexture(qc.r, qc.g, qc.b, 1) else f.gIcon.edge:SetColorTexture(P.ring[1], P.ring[2], P.ring[3], 1) end
+    end
+    if not f.gIcon:IsShown() then f.gIcon:Show() end
+    x = 8 + GICON + 9
+  elseif f.gIcon:IsShown() then f.gIcon:Hide() end
+  if moved(f.gName, x, top) then f.gName:ClearAllPoints(); f.gName:SetPoint("TOPLEFT", x, -(top - 1)); f.gName:SetPoint("RIGHT", f, "RIGHT", -8, 0) end
+  setText(f.gName, p.name)
+  if not f.gName:IsShown() then f.gName:Show() end
+  local y = top + 20
+  if details then
+    -- what to do and where, and what it costs; then what it replaces
+    if moved(f.gHow, x, y) then f.gHow:ClearAllPoints(); f.gHow:SetPoint("TOPLEFT", x, -y); f.gHow:SetPoint("RIGHT", f, "RIGHT", -8, 0) end
+    setText(f.gHow, p.line)
+    y = y + 15
+    local rep = tostring(p.replaces or "")
+    if moved(f.gRepl, x, y) then f.gRepl:ClearAllPoints(); f.gRepl:SetPoint("TOPLEFT", x, -y); f.gRepl:SetPoint("RIGHT", f, "RIGHT", -8, 0) end
+    setText(f.gRepl, rep:sub(1, 1):upper() .. rep:sub(2))
+    y = y + 14
+    for _, w in ipairs({ f.gHow, f.gRepl }) do if not w:IsShown() then w:Show() end end
+    y = math.max(y, top + GICON) + 7
+    if p.actLabel then
+      if moved(f.gAct, x, y) then f.gAct:ClearAllPoints(); f.gAct:SetPoint("TOPLEFT", x, -y) end
+      setText(f.gAct.label, p.actLabel)
+      f.gAct:SetWidth(math.max(64, (f.gAct.label:GetStringWidth() or 50) + 22))
+      if not f.gAct:IsShown() then f.gAct:Show() end
+      y = y + 19 + 7
+    elseif f.gAct:IsShown() then f.gAct:Hide() end
+  else
+    for _, w in ipairs({ f.gHow, f.gRepl, f.gAct }) do if w:IsShown() then w:Hide() end end
+    y = top + 19
+  end
+  return y + 1
+end
+
 function RG.RefreshStepView()
   local t = _G.WaypathTracker
   if not (t and t:IsShown()) or (RG.CardsOnly and RG.CardsOnly()) or not (RG.Opt and RG.Opt("tracker")) then
@@ -905,7 +1041,15 @@ function RG.RefreshStepView()
     f.chipF:SetWidth(math.max(22, (f.verb:GetStringWidth() or 20) + 12))
   end
   setText(f.title, info.title)
-  setText(f.dist, info.dist and RG.FormatYards and RG.FormatYards(math.floor(info.dist)) or "")
+  -- (the Gear Guide view: the upgrade's gain where a step's distance goes; your own pick, or a piece of what the tracker
+  -- goes for that isn't a gain, says so there instead)
+  if info.gear then
+    local gp = info.gear
+    setText(f.dist, gp.gain and ("|cff7dc98a" .. tostring(gp.gain) .. "|r") or (gp.tag and ((gp.tagColor or "") .. gp.tag .. "|r")) or "")
+  else
+    setText(f.dist, info.dist and RG.FormatYards and RG.FormatYards(math.floor(info.dist)) or "")
+    hideGear()
+  end
   -- the picture first: the lines go beside it when there is one (folded: no picture, the objective under the strip)
   -- (it isn't hidden and shown again on every refresh: a 3D model loads afresh each time it's shown, which made it flash
   -- once a second)
@@ -1076,6 +1220,8 @@ function RG.RefreshStepView()
           rt and ((row.rough and "~" or "") .. rt .. (row.mine and " yours" or "")) or "no rate yet", row.mine }
       end
     end
+    -- the Gear Guide view's card: the item under the strip
+    if info.gear then h = drawGear(info.gear, STRIP + 8, true) end
     -- what comes after
     showSkip = info.skip and true or false
     if info.next then
@@ -1088,6 +1234,7 @@ function RG.RefreshStepView()
     setText(f.picName, "")
     hideSummary()
     h = h + 4
+    if info.gear then h = drawGear(info.gear, STRIP + 6, false) end
   end
   if f.body:IsShown() ~= showBody then f.body:SetShown(showBody) end
   if f.line:IsShown() ~= showLine then f.line:SetShown(showLine) end
@@ -1099,7 +1246,10 @@ function RG.RefreshStepView()
   for i = st.rule + 1, #(f.trules or {}) do if f.trules[i]:IsShown() then f.trules[i]:Hide() end end
   f.tipRows = tipRows
   -- Unskip only while there's something to bring back; the distance moves over to make room for the buttons
-  local showUnskip = (details and RG.UndoableSkip and RG.UndoableSkip()) and true or false
+  -- (the Gear Guide view: a skipped slot's, GearTrack.lua)
+  local undo
+  if info.gear then undo = RG.GearUndoableSkip and RG.GearUndoableSkip() else undo = RG.UndoableSkip and RG.UndoableSkip() end
+  local showUnskip = (details and undo) and true or false
   if f.skip:IsShown() ~= showSkip or f.unskip:IsShown() ~= showUnskip then
     f.skip:SetShown(showSkip); f.unskip:SetShown(showUnskip)
     f.unskip:ClearAllPoints()
@@ -1110,8 +1260,8 @@ function RG.RefreshStepView()
   end
   setText(f.foot, footText)
   if f.pic:IsShown() ~= picShown then f.pic:SetShown(picShown) end
-  f.wp, f.prof, f.act, f.actTip = info.wp, info.prof, info.act, info.actTip
-  f.tipTitle, f.tipText = info.title, info.whyFull
+  f.wp, f.prof, f.act, f.actTip, f.gear = info.wp, info.prof, info.act, info.actTip, info.gear and true or nil
+  f.tipTitle, f.tipText = info.tipTitle or info.title, info.whyFull
   if frozen and lastH and lastH > 0 then h = lastH end
   local headH = (RG.TrackerHeadH and RG.TrackerHeadH() or 50) + 4
   if moved(f, headH, h) then

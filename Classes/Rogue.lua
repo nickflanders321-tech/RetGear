@@ -1,5 +1,5 @@
 -- Waypath+ class data: Rogue (Combat leveling).
--- Stat weights, what the class can wear and wield, and the hand-written gear tips.
+-- Stat weights and what the class can wear and wield.
 -- The generated gear list is in Classes/RogueGear.lua (tools/gear).
 local _, RG = ...
 local C = { name = "Rogue", spec = "Combat", scoreName = "Combat", lfgName = "Rogue" }
@@ -31,11 +31,8 @@ C.weapons = { 0, 2, 3, 4, 7, 13, 15, 16, 18 }   -- (one-handed axes too: a WoW F
 C.armor = { [1] = 1, [2] = 1 }
 C.shield = false
 
--- Hand-written tips shown in the gear guide (items come from the generated list).
+-- Hand-written gear guide entries: items the generated list (Classes/RogueGear.lua) doesn't have. None yet.
 C.guide = {
-  { tip = true, lvl = 1, text = "Your main-hand weapon is your biggest upgrade: a slow sword (2.6 speed or more) for Sinister Strike. Your off-hand can be fast." },
-  { tip = true, lvl = 20, text = "Learn poisons at 20 (the class quest on your tracker). Instant Poison on both weapons is a big damage boost; in Forever poisons last longer and stack with sharpening stones." },
-  { tip = true, lvl = 10, text = "Keep Thrown or a bow for pulling. Its damage hardly matters." },
 }
 
 RG.RegisterClass("ROGUE", C)

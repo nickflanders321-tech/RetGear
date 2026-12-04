@@ -47,8 +47,9 @@ local function itemInfo(x)
   local it = id and I.get(id)
   if not it then return nil end
   if not known(id) then request(id) return nil end
+  -- (bind: gear is Bind on Pickup as before; materials (cloth, dust, bars, herbs) never bind, like the game)
   return it.name, it.link, it.quality, it.ilvl, it.req, it.className, "", (it.loc ~= "" and 1 or 20), it.loc, 134400, it.sell,
-    it.classID, it.subID, 1, 0, nil, false
+    it.classID, it.subID, (it.loc ~= "") and 1 or 0, 0, nil, false
 end
 local function itemInfoInstant(x)
   local id = I.id(x)

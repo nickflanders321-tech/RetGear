@@ -538,16 +538,22 @@ end
 
 --- What a score can't tell you about an item, from its tooltip's lines and your class's name: { effect = the first
 --- line no weight measures (a use, a chance on hit, a bonus only against some creatures or in some forms, an Equip
---- line none of the patterns reads), notMine = true when the item's classes leave yours out }. Pure.
+--- line none of the patterns reads), notMine = true when the item's classes leave yours out, skill = { name, rank }
+--- when wearing it takes a profession ("Requires Engineering (230)": WoW Forever's engineering goggles, cloaks and
+--- belts) }. Pure.
 function RG.ReadAside(lines, mine)
   local m = {}
   local allowed = type(ITEM_CLASSES_ALLOWED) == "string" and ITEM_CLASSES_ALLOWED or "Classes: %s"
   local classPattern = "^" .. allowed:gsub("([%(%)%.%+%-%*%?%[%]%^%$])", "%%%1"):gsub("%%s", "(.+)")
+  local needs = type(ITEM_MIN_SKILL) == "string" and ITEM_MIN_SKILL or "Requires %s (%d)"
+  local skillPattern = "^" .. needs:gsub("([%(%)%.%+%-%*%?%[%]%^%$])", "%%%1"):gsub("%%s", "(.-)"):gsub("%%d", "(%%d+)") .. "$"
   for _, line in ipairs(lines) do
     local plain = type(line.leftText) == "string" and not (RG.IsSecret and RG.IsSecret(line.leftText)) and line.leftText
     if plain then
       local classes = plain:match(classPattern)
       if classes and mine and not classes:find(mine, 1, true) then m.notMine = true end
+      local skill, rank = plain:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):match(skillPattern)
+      if skill and tonumber(rank) and not m.skill then m.skill = { name = skill, rank = tonumber(rank) } end
       local t = plain:lower():gsub("%s+$", "")
       local effect = t:find("^use:") or t:find("^chance on hit:")
       if not effect and t:find("^equip:") then
@@ -579,6 +585,14 @@ local function readAside(link)
 end
 function RG.UnscoredEffect(link) local m = link and readAside(link); return m and m.effect or nil end
 function RG.ClassAllows(link) local m = link and readAside(link); return not (m and m.notMine) end
+-- can you wear it with the professions you have? (Rose Colored Goggles need Engineering 230 in WoW Forever, and have no
+-- level to wait for: they are no upgrade for anyone else)
+function RG.SkillAllows(link)
+  local m = link and readAside(link)
+  local need = m and m.skill
+  if not need then return true end
+  return ((RG.Skill and RG.Skill(need.name)) or 0) >= need.rank
+end
 
 local cache = {}
 function RG.ClearScoreCache() wipe(cache) end
@@ -867,6 +881,8 @@ local function compareRaw(link, onlySlot, parts)
   -- the tooltip first, which tells ClassAllows too
   RG.GetStats(link)
   if not RG.ClassAllows(link) then return nil end
+  -- one that takes a profession you don't have to wear (the tooltip's red "Requires Engineering (230)")
+  if not RG.SkillAllows(link) then return nil end
   local cap = RG.db.hitCap
   local curHit = RG.CurrentHit()
   local best
