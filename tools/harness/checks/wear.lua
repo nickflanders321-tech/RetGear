@@ -52,10 +52,12 @@ return {
       RG.UIState.wearSel = nil
       RG.ShowTab("gear"); RG.RefreshUINow(); T.step(0.5)
       local p = page(T)
-      for _, want in ipairs({ "What you wear", "HEAD", "NECK", "TRINKET 2", "gear score", "Upgrade now", "At their best" }) do
+      for _, want in ipairs({ "HEAD", "NECK", "TRINKET 2", "gear score", "Upgrade now", "At their best" }) do
         T.ok(p:find(want, 1, true), "the page shows " .. want)
       end
-      T.ok(p:upper():find("STAT WEIGHTS", 1, true), "the stat weights are a chip along the top")
+      -- (the user's calls of 2026-12-04: no line over the sheet, the stat weights in Settings)
+      T.ok(not p:find("What you wear", 1, true), "no What you wear line over the sheet")
+      T.ok(not p:upper():find("STAT WEIGHTS", 1, true), "no stat weights chip: they're in Settings, Gear")
       local cards = slotCards(T)
       local n = 0
       for _ in pairs(cards) do n = n + 1 end

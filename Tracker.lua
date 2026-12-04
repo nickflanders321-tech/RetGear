@@ -1412,8 +1412,8 @@ function RG.RefreshTracker()
           end
           n = n + 1
           y = item(n, y, "|cfff58cbaFor " .. s2.name .. ":|r " .. table.concat(names, GREY .. ", |r") .. (#sp > 3 and (GREY .. " +" .. (#sp - 3) .. "|r") or ""),
-            { single = true, indent = 12, tip = "|cfff58cbaFor your " .. s2.name .. " set|r, from " .. dn .. ":\n" .. table.concat(tl, "\n") .. "\n\n" .. GOLD .. "Click:|r Gear > 2nd Spec",
-              onClick = function() if RG.ShowTab then RG.ShowTab("spec") end end })
+            { single = true, indent = 12, tip = "|cfff58cbaFor your " .. s2.name .. " set|r, from " .. dn .. ":\n" .. table.concat(tl, "\n") .. "\n\n" .. GOLD .. "Click:|r your " .. s2.name .. " set (Gear > What I Wear)",
+              onClick = function() if RG.ShowSecondSet then RG.ShowSecondSet() end end })
         end
       end
       y = gap(y)
@@ -1467,8 +1467,8 @@ function RG.RefreshTracker()
     end
     if #rec.list > SHOW then
       n = n + 1
-      y = item(n, y, GREY .. "+" .. (#rec.list - SHOW) .. " more in Dungeon quests|r", { single = true, indent = 8,
-        tip = "Every dungeon, with its quests, bosses and loot.\n\n" .. GOLD .. "Click:|r Journey > Dungeon quests",
+      y = item(n, y, GREY .. "+" .. (#rec.list - SHOW) .. " more in Dungeons|r", { single = true, indent = 8,
+        tip = "Every dungeon, with its quests, bosses and loot.\n\n" .. GOLD .. "Click:|r Journey > Dungeons",
         onClick = function() if RG.ShowTab then RG.ShowTab("dungeons") end end })
     end
     if #rec.skipped > 0 then
@@ -2128,7 +2128,7 @@ function RG.RefreshTracker()
           if kt then tip[#tip + 1] = GREY .. "Its quests are in the list below.|r" end
         end
         tip[#tip + 1] = ""
-        tip[#tip + 1] = off and (GOLD .. "Click:|r bring its quests back") or (GOLD .. "Click:|r how to get it (Journey > Dungeon Keys)")
+        tip[#tip + 1] = off and (GOLD .. "Click:|r bring its quests back") or (GOLD .. "Click:|r its quests (Journey > Dungeons)")
         local kid = k.id
         n = n + 1
         y = item(n, y, (enter and GOLD or GREY) .. "Key:|r |cffffffff" .. k.name .. "|r", { single = true, indent = 2,
@@ -2222,7 +2222,7 @@ function RG.RefreshTracker()
           elseif goal and goal ~= r then lines[#lines + 1] = GOLD .. "Click:|r go and do " .. goal.s.name .. " first"
           elseif goal then lines[#lines + 1] = GOLD .. "Click:|r make it the current step"
           elseif r.g == "have" or st.state == "have" or st.state == "ready" then lines[#lines + 1] = GOLD .. "Click:|r open it in your quest log"
-          elseif r.t and r.t.keyOnly then lines[#lines + 1] = GOLD .. "Click:|r how to get the key (Journey > Dungeon Keys)"
+          elseif r.t and r.t.keyOnly then lines[#lines + 1] = GOLD .. "Click:|r the key's quests (Journey > Dungeons)"
           else lines[#lines + 1] = GOLD .. "Click:|r read it on " .. tostring(pl.name) .. "'s page" end
           lines[#lines + 1] = GOLD .. "Right-click:|r skip it and the rest of its chain (or bring it back)"
           n = n + 1
@@ -2259,7 +2259,7 @@ function RG.RefreshTracker()
       end
       if skipped > 0 then
         n = n + 1; y = item(n, y, GREY .. skipped .. " skipped  ·  bring back|r", { single = true, indent = 2,
-          tip = "Quests you skipped, with their chains. Journey > Dungeon quests brings them back.\n\n" .. GOLD .. "Click:|r open it",
+          tip = "Quests you skipped, with their chains. Journey > Dungeons brings them back.\n\n" .. GOLD .. "Click:|r open it",
           onClick = function() if RG.ShowDungeon then RG.ShowDungeon(RG.PrepDungeon(), "quests") end end })
       end
     end

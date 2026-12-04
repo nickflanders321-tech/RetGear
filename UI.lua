@@ -88,9 +88,10 @@ local function saveTab() if RG.db then RG.db.lastTab = state.tab end end
 -- Sections in the sidebar, each with its pages as tabs along the top. (The Group page is gone.)
 local SECTIONS = {
   -- (Raids took Raid Prep's place: a card a raid, its attunement one of its tabs; the user's pick, 2026-12-04)
-  { key = "journey", label = "Journey", icon = "Interface\\AddOns\\Waypath\\Media\\Icons\\Journey", tabs = { "route", "keys", "dungeons", "raids", "flights", "misc" } },
+  -- (the Dungeon Keys tab is the Dungeons page's panel: the user's pick, 2026-12-04)
+  { key = "journey", label = "Journey", icon = "Interface\\AddOns\\Waypath\\Media\\Icons\\Journey", tabs = { "route", "dungeons", "raids", "flights", "misc" } },
   -- (Best in Slot and Tier Sets took Raid & Tier's place: the user's pick, 2026-12-03)
-  { key = "equip",   label = "Gear",    icon = "Interface\\AddOns\\Waypath\\Media\\Icons\\Gear", tabs = { "guide", "gear", "bis", "tiers", "spec" } },
+  { key = "equip",   label = "Gear",    icon = "Interface\\AddOns\\Waypath\\Media\\Icons\\Gear", tabs = { "guide", "gear", "bis", "tiers" } },
   { key = "economy", label = "Professions", icon = "Interface\\AddOns\\Waypath\\Media\\Icons\\Economy", tabs = { "prof", "mail" } },
   { key = "cards",   label = "Cards",   icon = "Interface\\AddOns\\Waypath\\Media\\Icons\\Cards", tabs = { "cards" } },
 }
@@ -99,19 +100,21 @@ for _, sec in ipairs(SECTIONS) do GROUPS[sec.key] = sec.tabs; for _, t in ipairs
 -- old section names still work (/wp money, minimap menu entries...)
 local ALIAS = { money = "economy", spec2 = "equip", group = "journey" }
 -- (a tab's name: every word with its capital)
-local SUBLABEL = { route = "Route", keys = "Dungeon Keys", dungeons = "Dungeon Quests", raidprep = "Raid Prep", raids = "Raids", flights = "Flight Paths", misc = "Misc",
-  guide = "Gear Guide", gear = "What I Wear", bis = "Best in Slot", tiers = "Tier Sets", raid = "Raid & Tier", spec = "2nd Spec",
+local SUBLABEL = { route = "Questing", dungeons = "Dungeons", raidprep = "Raid Prep", raids = "Raids", flights = "Flight Paths", misc = "Misc",
+  guide = "Gear Guide", gear = "What I Wear", bis = "Best in Slot", tiers = "Tier Sets", raid = "Raid & Tier",
   prof = "Professions", camp = "Camping", gold = "Gold", mail = "Bank Alt",
   cards = "Cards", settings = "Settings" }
 local function parentOf(tab) return PARENT[tab] or tab end
 state.lastSub = {}
 -- Pages that are part of another page now, or have another name: the quest plan is a view of the Route, the 2nd
--- spec's gear is under the 2nd spec, prices and gold tips share the Gold page, and the keys ("attune") are the
--- Dungeon Keys tab. Fishing & cooking is Fishing and Cooking on the Professions page. Their old names still open them
--- (/wp plan, /wp fish, links from the tracker and the fishing HUD, a saved last page).
-local MOVED = { plan = "route", attune = "keys", heal = "spec", ah = "prof", gold = "prof", fish = "prof", cook = "prof", raid = "tiers", raidprep = "raids" }
+-- spec's set is What I Wear's 2nd spec switch (the specs are picked in Settings, This character), prices and gold tips
+-- share the Gold page, and the keys ("attune", "keys") are the Dungeons page's panel. Fishing & cooking is Fishing and
+-- Cooking on the Professions page. Their old names still open them (/wp plan, /wp fish, links from the tracker and the
+-- fishing HUD, a saved last page).
+local MOVED = { plan = "route", attune = "dungeons", keys = "dungeons", heal = "gear", spec = "gear", ah = "prof", gold = "prof", fish = "prof", cook = "prof", raid = "tiers", raidprep = "raids" }
 local function landOn(tab)
   if tab == "plan" then state.routeView = "log" end
+  if tab == "spec" or tab == "heal" then state.gearSpec2 = true end
   -- (Raid Prep is Onyxia's Lair's Attunement tab on Raids now)
   if tab == "raidprep" then state.raidOpen, state.raidSub, state.raidPiece = "Onyxia's Lair", "attune", nil end
   if tab == "fish" or tab == "cook" then
@@ -121,8 +124,6 @@ local function landOn(tab)
   end
   return MOVED[tab] or tab
 end
--- Journey > Dungeon Keys
-local function keysView() return state.tab == "keys" end
 local function planView() return state.tab == "route" and state.routeView == "log" end
 
 -- A box with a 1 px edge, for the things you pick between or press (cards, buttons, the search). A frame RG.Round
@@ -180,9 +181,16 @@ local function fitText(fs, width)
   fs:SetText(""); fs:SetText(txt)
   local h = fs:GetStringHeight() or 0
   if txt ~= "" and fs.GetUnboundedStringWidth and width > 20 then
-    local uw = fs:GetUnboundedStringWidth() or 0
+    -- each line of the text on its own: measured whole, a source's "Dungeon: ... \n Boss: ... \n Drop rate: ..." got
+    -- the room of one long line and the game cut it short with "..." (the user's screenshot, 2026-12-04)
     local _, size = fs:GetFont()
-    local lines = math.max(1, math.ceil(uw * 1.08 / width))   -- whole words need a little slack
+    local lines = 0
+    for seg in (txt .. "\n"):gmatch("(.-)\n") do
+      fs:SetText(seg)
+      local uw = fs:GetUnboundedStringWidth() or 0
+      lines = lines + math.max(1, math.ceil(uw * 1.08 / width))   -- whole words need a little slack
+    end
+    fs:SetText(txt)
     h = math.max(h, lines * (size or 12) * 1.22)
   end
   fs:SetHeight(math.max(1, h))
@@ -450,7 +458,7 @@ end
 -- tracker's Gear Guide view and its slot boxes follow the same order). A slot with nothing better is left out, and so is
 -- anything that isn't an upgrade.
 local GUIDE_SLOTS = { "2H", "Main Hand", "Off Hand", "Ranged", "Relic", "Head", "Neck", "Shoulder", "Back", "Chest", "Wrist", "Hands", "Waist", "Legs", "Feet", "Ring", "Trinket" }
-local GUIDE_SLOT_LABEL = { ["2H"] = "Two-handed weapon", ["Main Hand"] = "One-handed weapon", ["Off Hand"] = "Off hand", ["Ranged"] = "Ranged / wand", Relic = "Relic (libram, idol or totem)" }
+local GUIDE_SLOT_LABEL = { ["2H"] = "Two-handed weapon", ["Two-Hand"] = "Two-handed weapon", ["Main Hand"] = "One-handed weapon", ["Off Hand"] = "Off hand", ["Ranged"] = "Ranged / wand", Relic = "Relic (libram, idol or totem)" }
 -- where a slot of the gear guide is on your character (both rings, both trinkets)
 local GUIDE_INV = { Head = { 1 }, Neck = { 2 }, Shoulder = { 3 }, Back = { 15 }, Chest = { 5 }, Wrist = { 9 }, Hands = { 10 }, Waist = { 6 }, Legs = { 7 }, Feet = { 8 },
   Ring = { 11, 12 }, Trinket = { 13, 14 }, ["2H"] = { 16 }, ["Main Hand"] = { 16 }, ["Off Hand"] = { 17 }, Ranged = { 18 }, Relic = { 18 } }
@@ -505,11 +513,14 @@ local function guideUpgrades(lvl)
   return bySlot
 end
 
-local function fillGuideItem(r, g, d, two, mine)
+-- a row of the Gear Guide: e = { g, d, mine, spec2 } (spec2: your 2nd spec's list, d its gain over that spec's set)
+local function fillGuideItem(r, e, two)
+  local g, d, s2 = e.g, e.d, e.spec2
   local name, link, quality = itemName(g.link or g.id)
-  local bis = (RG.IsBis and (RG.IsBis(g) or (g.id and RG.BisEntry and RG.BisEntry(g.id)))) and (GOLD .. "   BiS|r") or ""
+  local bisKey = s2 and s2.key or nil
+  local bis = (RG.IsBis and (RG.IsBis(g, bisKey) or (g.id and RG.BisEntry and RG.BisEntry(g.id, bisKey)))) and (GOLD .. "   BiS|r") or ""
   -- (the one the panel shows is the lit one)
-  local accent = (state.scBest and state.scBest[1] and state.scBest[1].g == g) and "gold" or nil
+  local accent = (state.scBest and state.scBest[1] == e) and "gold" or nil
   -- how you get it, in a word or two (and its price)
   local right2 = g.live and RG.GearHowPill(g, true) or (g.ah and RG.PriceText(g.id)) or (GREY .. tostring(g.how) .. "|r")
   if g.bs and (RG.Skill("Blacksmithing") or 0) >= g.bs then right2 = GREEN .. "You can make this|r" end
@@ -528,44 +539,91 @@ local function fillGuideItem(r, g, d, two, mine)
   end
   local sub = tostring(g.src or "") .. ((g.zone and g.zone ~= "") and (GREY .. "  ·  " .. g.zone .. "|r") or "") .. repl
   -- (your own pick for the slot, from the Best in Slot tab: it leads its slot, gain or not)
-  if mine then right2 = "|cff8fd3e3Your pick|r" end
+  if e.mine then right2 = "|cff8fd3e3Your pick|r" end
   setItem(r, g.id, link, name .. bis, sub, (d and d > 0.5) and (GREEN .. string.format("+%.0f", d) .. "|r") or "", right2, accent, quality)
-  r.onClick = function() RG.ShowItemSource(g, { note = GREEN .. string.format("+%.0f", d) .. "|r" .. GREY .. " over what you wear|r" }) end
+  -- a click shows it in the panel at once; where it comes from is the panel's Where to Get It (a click opened that
+  -- pop-up and left the panel on the first piece until the user's report of 2026-12-04)
+  local key = tostring(g.slot) .. ":" .. tostring(g.id)
+  r.onClick = function() state.guideSel = key; RG.RefreshUINow() end
   if qIn then r.onRightClick = function() RG.OpenQuest(qsrc) end end
+end
+
+-- The same page on your 2nd spec (the switch along the top, WearPage.lua), slot by slot like your main spec's: what on
+-- its list you can get at your level beats the piece its set has for the slot (SecondSpec.lua: the best one you own,
+-- scored with its weights), best first. (Until 2026-12-04 it was the whole list in 5-level steps; the user asked for it
+-- to match.) A piece the game hasn't sent yet joins once it has: the page redraws then.
+local function guideUpgrades2(s, lvl)
+  local bySlot = {}
+  local bs = RG.Skill and RG.Skill("Blacksmithing") or 0
+  for _, g in ipairs(RG.SpecGuide(s)) do
+    if g.id and (g.lvl or 0) <= lvl and not (g.bs and bs < g.bs) and not RG.OwnState(g.id) and RG.GearNow(g, lvl) then
+      local link = select(2, RG.ItemInfo(g.id))
+      if not link then RG.RequestItem(g.id) end
+      local d = link and RG.SpecDelta(link)
+      if d and d > 0.5 then
+        local slot = g.slot == "Two-Hand" and "2H" or g.slot
+        bySlot[slot] = bySlot[slot] or {}
+        table.insert(bySlot[slot], { g = g, d = d, spec2 = s })
+      end
+    end
+  end
+  for _, list in pairs(bySlot) do
+    table.sort(list, function(a, b) if a.d ~= b.d then return a.d > b.d end return (a.g.lvl or 0) > (b.g.lvl or 0) end)
+  end
+  return bySlot
 end
 
 local function renderGuide()
   -- (pre-raid gear is the Best in Slot tab now: BisPage.lua)
+  local s2 = RG.WearPage and RG.WearPage.second()
   local lvl = UnitLevel("player")
-  local bySlot = guideUpgrades(lvl)
-  local list, best = {}, {}
+  local bySlot = s2 and guideUpgrades2(s2, lvl) or guideUpgrades(lvl)
+  local set = s2 and RG.SpecSet() or nil
+  local list, pick, first = {}, nil, nil
   state.guideSlotAll = state.guideSlotAll or {}
   for _, slot in ipairs(GUIDE_SLOTS) do
     local items = bySlot[slot]
     if items and #items > 0 then
-      -- the slot, and what you wear in it
+      -- the slot, and what you wear in it (on the 2nd spec: what its set has there)
       local names = {}
-      for _, inv in ipairs(GUIDE_INV[slot] or {}) do
-        local worn = GetInventoryItemLink("player", inv)
-        local wn = worn and (GetItemInfo(worn) or worn:match("%[(.-)%]"))
-        if wn then names[#names + 1] = wn end
+      if s2 then
+        for _, p in ipairs(set[slot == "2H" and "Main Hand" or slot] or {}) do
+          local wn = GetItemInfo(p.link) or p.link:match("%[(.-)%]")
+          if wn then names[#names + 1] = wn end
+        end
+      else
+        for _, inv in ipairs(GUIDE_INV[slot] or {}) do
+          local worn = GetInventoryItemLink("player", inv)
+          local wn = worn and (GetItemInfo(worn) or worn:match("%[(.-)%]"))
+          if wn then names[#names + 1] = wn end
+        end
       end
-      list[#list + 1] = { header = (GUIDE_SLOT_LABEL[slot] or slot):upper() .. GREY .. "    wearing " .. (#names > 0 and table.concat(names, " and ") or "nothing") .. "|r" }
+      list[#list + 1] = { header = (GUIDE_SLOT_LABEL[slot] or slot):upper() .. GREY .. (s2 and ("    your " .. s2.name .. " set: ") or "    wearing ")
+        .. (#names > 0 and table.concat(names, " and ") or "nothing") .. "|r" }
       -- the best three; the rest behind a "show more" line
       local all = state.guideSlotAll[slot]
-      local two = slot == "Ring" or slot == "Trinket"
+      local two = not s2 and (slot == "Ring" or slot == "Trinket")
       for i = 1, (all and #items or math.min(3, #items)) do list[#list + 1] = { e = items[i], two = two } end
       if #items > 3 then
         list[#list + 1] = { more = function() state.guideSlotAll[slot] = not all; RG.RefreshUI() end,
           text = all and "Show fewer" or ("Show " .. (#items - 3) .. " more") }
       end
-      best[#best + 1] = items[1]
+      first = first or items[1]
+      -- (the piece you clicked, while it's still on the page)
+      for _, e in ipairs(items) do if not pick and state.guideSel == tostring(e.g.slot) .. ":" .. tostring(e.g.id) then pick = e end end
     end
   end
-  state.scBest = best   -- (the panel on the right shows the first)
-  if #list == 0 then list[1] = { note = "Nothing to get right now: every slot has the best you can get at your level." } end
+  state.scBest = { pick or first }   -- (the panel on the right shows it: the one you clicked, else the first)
+  if #list == 0 then
+    list[1] = { note = s2 and ("Nothing to get right now: your " .. s2.name .. " set has the best you can get at your level.")
+      or "Nothing to get right now: every slot has the best you can get at your level." }
+  end
+  -- (with a 2nd spec: the switch between the two)
+  local chips = RG.WearPage and RG.WearPage.specChips() or {}
+  local off = 0
+  if #chips > 0 then off = 1; RG.UIChips(getRow(1), chips) end
   for i, e in ipairs(list) do
-    local r = getRow(i)
+    local r = getRow(i + off)
     if e.header then setHeader(r, e.header)
     elseif e.more then
       setStep(r, "", GREY .. e.text .. "|r", false, e.more)
@@ -574,10 +632,10 @@ local function renderGuide()
       setItem(r, nil, nil, GREY .. e.note .. "|r", "", "", "", nil, nil, true)
       r.icon:SetTexture("Interface\\Icons\\INV_Misc_QuestionMark")
     else
-      fillGuideItem(r, e.e.g, e.e.d, e.two, e.e.mine)
+      fillGuideItem(r, e.e, e.two)
     end
   end
-  return #list
+  return #list + off
 end
 
 local SLOT_GUIDE = { [1] = "Head", [2] = "Neck", [3] = "Shoulder", [5] = "Chest", [6] = "Waist", [7] = "Legs", [8] = "Feet", [9] = "Wrist", [10] = "Hands", [11] = "Ring", [12] = "Ring", [13] = "Trinket", [14] = "Trinket", [15] = "Back", [16] = "2H", [17] = "Off Hand", [18] = "Ranged" }
@@ -738,42 +796,10 @@ local function renderRoute()
   local lvl = UnitLevel("player")
   local mining = RG.Skill("Mining") or 0
   local n = 0
-  -- (at 60 this is the level 60 page, until the zones are asked for: Endgame.lua)
-  local home = RG.EndgameHome and RG.EndgameHome() or false
-  state.homeShown = home
+  -- (Journey > Questing is the three quest guides only, at 60 too: the level 60 page, its keys and the card game's
+  -- dungeon week went, and the reminders are in Settings > Reminders: the user's call, 2026-12-04)
   local zoneView = state.routeView == "zone"
-  if zoneView then home = false; state.homeShown = false end
   if (state.search or "") == "" then n = routeViewChips(n); n = nowRow(n) end
-  -- reminders (bags, hearth, trainer, repairs...): they left the tracker and live here now
-  state.scRem = nil
-  if (state.search or "") == "" and RG.Reminders then
-    local okR, rem = pcall(RG.Reminders)
-    if okR and type(rem) == "table" and #rem > 0 then
-      for i, rr in ipairs(rem) do rr.i = i end
-      table.sort(rem, function(a, b) local pa, pb = a[3] or 3, b[3] or 3; if pa ~= pb then return pa < pb end return a.i < b.i end)
-      state.scRem = rem   -- (with the panel on the right showing, they're listed there instead)
-    end
-    if okR and type(rem) == "table" and #rem > 0 and not state.showOn and not zoneView then
-      n = n + 1; setHeader(getRow(n), "Reminders")
-      for i = 1, math.min(4, #rem) do
-        local rr = rem[i]
-        n = n + 1
-        setItem(getRow(n), nil, nil, rr[1], "", "", "", (rr[3] or 3) <= 1 and "gold" or nil, nil, true)
-        local rw = getRow(n)
-        rw.icon:SetTexture("Interface\\AddOns\\Waypath\\Media\\Icons\\Bell"); rw.icon:SetTexCoord(0, 1, 0, 1); rw.icon:SetVertexColor(T.gold[1], T.gold[2], T.gold[3], 0.95)
-        rw.iconBorder:SetColorTexture(0, 0, 0, 0)
-        getRow(n).onClick = rr[2]
-        if rr[4] and RG.ArrowTo then local wp = rr[4]; getRow(n).onClick = function() if rr[2] then rr[2]() end; RG.ArrowTo(wp) end end
-      end
-    end
-  end
-  if home then state.scZone = nil; return RG.Pages.home(n) end
-  if lvl >= 60 and (state.search or "") == "" and RG.Pages and RG.Pages.home and not zoneView then
-    n = n + 1
-    local r = getRow(n)
-    setStep(r, "", GOLD .. "Back to the level 60 page|r", false, function() state.fullRoute = nil; scroll:SetVerticalScroll(0); RG.RefreshUI() end)
-    r.iconBorder:Hide(); r.icon:Hide(); r.tip = nil
-  end
   -- the step-by-step route switched off (an old setting): the zones for your level still show
   local routeOn = RG.Opt("routeGuide")
   if not routeOn and (state.search or "") == "" and not zoneView then
@@ -1203,178 +1229,6 @@ local function renderRoute()
   return n
 end
 
--- ---------------------------------------------------------------------------
--- 2nd Spec: pick any spec of your class, its build and tips (Classes/Specs.lua)
--- ---------------------------------------------------------------------------
-local function specIcon(r, s) r.icon:SetTexture(s and s.icon or "Interface\\Icons\\INV_Misc_QuestionMark") end
-local function dualSpecRows(n, s)
-  local lvl = UnitLevel("player")
-  local ds = RG.HasDualSpec and RG.HasDualSpec()
-  local at = RG.DUAL_SPEC_LEVEL or 40
-  n = n + 1
-  local dsText = lvl < at and ("Unlocks at level " .. at .. " (" .. (at - lvl) .. " to go). Start saving " .. s.name .. " pieces now: they're listed below.")
-    or (ds and ("You have dual spec. Switch at your class trainer, then put on your " .. s.name .. " set.") or "Unlocked! Visit your class trainer in a capital city to learn it.")
-  setItem(getRow(n), nil, nil, "|cffF58CBADual spec: " .. s.name .. "|r", dsText, ds and (GREEN .. "Ready|r") or (lvl >= at and (GOLD .. "Go learn it|r") or (GREY .. "Level " .. at .. "|r")), "", "gold")
-  specIcon(rows[n], s)
-  local _, total = RG.SpecSet()
-  if total > 0 then
-    n = n + 1
-    local wearing = RG.db.wearingHeal
-    local main = RG.MainSpec and RG.MainSpec()
-    local mainName = main and main.name or "main"
-    setItem(getRow(n), nil, nil, wearing and ("|cffffffffPut your " .. mainName .. " gear back on|r") or ("|cffffffffEquip your " .. s.name .. " set|r"),
-      wearing and ("Re-equips the " .. mainName .. " gear you wore before the swap.") or ("Puts on the best " .. s.name .. " piece from your bags for each slot and remembers your " .. mainName .. " gear. Also: /wp gear 2, /wp gear 1."),
-      GOLD .. "Swap|r", "", "gold")
-    if wearing then specIcon(rows[n], main) else specIcon(rows[n], s) end
-    rows[n].onClick = function() if RG.SwapGear then RG.SwapGear() end end
-  end
-  return n
-end
-
--- ---------------------------------------------------------------------------
--- 2nd spec: its gear. Your 2nd set slot by slot, then what to hunt for by level
--- ---------------------------------------------------------------------------
-local HOW_ICON = { Drop = 133639, Quest = 136797, Crafted = 136241, BoE = 133784, Dungeon = 136058, Vendor = 133784, ["Rare mob"] = 133639, Chest = 132596, Reputation = 236681 }
--- the rows from n on, for the 2nd spec s
-local function specGearRows(n, s)
-  local lvl = UnitLevel("player")
-  local set, total = RG.SpecSet()
-  local guide = RG.SpecGuide(s)
-  -- your set, slot by slot
-  local slots = RG.SpecSlots(s)
-  local filled = 0
-  for _, g in pairs(set) do filled = filled + #g end
-  n = n + 1; setHeader(getRow(n), string.format("Your %s set  ·  %d of %d slots  ·  %s score %.0f", s.name, filled, #slots, s.name, total))
-  local used = {}
-  local hasTwoHand = set["Main Hand"] and set["Main Hand"][1] and RG.EquipLoc(set["Main Hand"][1].link) == "INVTYPE_2HWEAPON"
-  -- empty slots fold into one line (the hunting list below fills them); click it to see each slot's next piece
-  local empty = {}
-  for _, slot in ipairs(slots) do
-    used[slot] = (used[slot] or 0) + 1
-    if not (set[slot] and set[slot][used[slot]]) and not (slot == "Off Hand" and hasTwoHand) then empty[#empty + 1] = slot end
-  end
-  used = {}
-  local showEmpty = state.healSlots
-  for _, slot in ipairs(slots) do
-    used[slot] = (used[slot] or 0) + 1
-    local p = set[slot] and set[slot][used[slot]]
-    if not (slot == "Off Hand" and hasTwoHand) and (p or showEmpty) then
-      -- next thing on the list for this slot that you can use soon and don't own
-      local nextG
-      for _, g in ipairs(guide) do
-        local gs = g.slot == "Two-Hand" and "Main Hand" or g.slot
-        if gs == slot and g.lvl <= lvl + 5 and not RG.OwnState(g.id) then
-          local link = select(2, RG.ItemInfo(g.id))
-          local better = not p or not link or RG.SpecScore(link, s) > p.score + 0.5
-          if better then nextG = g; break end
-        end
-      end
-      n = n + 1
-      local r = getRow(n)
-      local hunt = nextG and ((RG.ItemInfo(nextG.id) or "item") .. GREY .. "  ·  " .. nextG.src .. ((nextG.zone and nextG.zone ~= "") and (", " .. nextG.zone) or "") .. "|r") or nil
-      if p then
-        local name, _, quality = RG.ItemInfo(p.link)
-        local where = p.where == "worn" and "wearing it" or (p.where == "bank" and "in your bank" or "in your bags")
-        setItem(r, p.id, p.link, (name or p.link) .. GREY .. "   " .. slot .. "|r", hunt and (GOLD .. "Next: |r" .. hunt) or (GREY .. "Nothing better on the list yet|r"), GREEN .. string.format("%.0f", p.score) .. "|r", GREY .. where .. "|r", nil, quality, true)
-      else
-        setItem(r, nextG and nextG.id or nil, nil, GREY .. slot .. ": nothing yet|r", hunt and (GOLD .. "Look for: |r" .. hunt) or (GREY .. "Any piece with " .. s.stats:match("^[^,]+") .. " will do|r"), "", "", nil, nil, true)
-        if not nextG then r.icon:SetTexture("Interface\\PaperDoll\\UI-Backpack-EmptySlot") end
-      end
-      if nextG then r.onClick = function() RG.ShowItemSource(nextG, { note = GOLD .. "Next for your " .. s.name .. " " .. slot .. "|r" }) end end
-    end
-  end
-  if #empty > 0 then
-    n = n + 1
-    local names, seen = {}, {}
-    for _, sl in ipairs(empty) do if not seen[sl] then seen[sl] = true; names[#names + 1] = sl end end
-    setStep(getRow(n), "", GREY .. (showEmpty and "Hide the empty slots" or ("+ " .. #empty .. " empty: " .. table.concat(names, ", ") .. "  ·  click for what to look for")) .. "|r", false,
-      function() state.healSlots = not showEmpty; RG.RefreshUI() end)
-    rows[n].iconBorder:Hide(); rows[n].icon:Hide(); rows[n].tip = nil
-  end
-  -- the hunting list, in 5-level steps, each named after where most of it comes from
-  local bs = RG.Skill and RG.Skill("Blacksmithing") or 0
-  for lo = 25, 60, 5 do
-    local hi = lo + 4
-    if state.healAll or hi >= lvl - 3 then
-      local inBand, zones, zcount = {}, {}, {}
-      for _, g in ipairs(guide) do
-        if g.lvl >= lo and g.lvl <= hi then
-          inBand[#inBand + 1] = g
-          if g.zone and g.zone ~= "" then
-            if not zcount[g.zone] then zones[#zones + 1] = g.zone end
-            zcount[g.zone] = (zcount[g.zone] or 0) + 1
-          end
-        end
-      end
-      if #inBand > 0 then
-        table.sort(zones, function(a, b) return zcount[a] > zcount[b] end)
-        local top = {}
-        for i = 1, math.min(3, #zones) do top[i] = zones[i] end
-        n = n + 1; setHeader(getRow(n), "Levels " .. math.max(lo, 28) .. "-" .. math.min(hi, 60) .. (#top > 0 and ("  ·  " .. table.concat(top, ", ")) or ""))
-        for _, g in ipairs(inBand) do
-          n = n + 1
-          local name, link, quality = itemName(g.id)
-          local own = RG.OwnState(g.id)
-          local pill
-          if own == "equipped" then pill = GREEN .. "Wearing it|r"
-          elseif own then pill = GREEN .. "Saved|r"
-          elseif g.bs then pill = bs >= g.bs and (GREEN .. "You can make it|r") or (GOLD .. "Blacksmithing " .. g.bs .. "|r")
-          elseif lvl < g.lvl then pill = GREY .. "Level " .. g.lvl .. (g.approx and "ish" or "") .. "|r"
-          else pill = GOLD .. "Go get it|r" end
-          local score = link and RG.SpecScore(link, s) or (g.score or 0)
-          local sub = g.src .. GREY .. "  ·  " .. g.zone .. "  ·  " .. g.slot .. (g.note and ("  ·  " .. g.note) or "") .. "|r"
-          setItem(getRow(n), g.id, link, name, sub, pill, g.ah and RG.PriceText(g.id) or (GREY .. s.name .. " " .. string.format("%.0f", score) .. "|r"), own and "green" or nil, quality)
-          if not link then rows[n].icon:SetTexture(HOW_ICON[g.how] or 134400) end
-          rows[n].onClick = function() RG.ShowItemSource(g) end
-        end
-      end
-    end
-  end
-  n = n + 1
-  setStep(getRow(n), "", "Show the list for every level, not just mine", state.healAll, function() state.healAll = not state.healAll; RG.RefreshUI() end)
-  n = n + 1; setHeader(getRow(n), "Collecting a 2nd set")
-  local tips = {
-    "Collect from level 30: dual spec unlocks at " .. (RG.DUAL_SPEC_LEVEL or 40) .. " in WoW Forever, at your class trainer in a capital city.",
-    "Everything in your " .. s.name .. " set is marked in your bags, and Waypath+ won't vendor or auction it.",
-    "Two sets fill your bags fast: buy bigger bags and park the set in your bank between runs (open your bank once so Waypath+ remembers it).",
-    "Save the set in the game's Equipment Manager too, or use the Swap button above (/wp gear 2, /wp gear 1).",
-    "Scores use " .. s.name .. "'s own stat values. Forever loot is still being mapped: the list updates twice a week.",
-  }
-  for _, t in ipairs(tips) do
-    n = n + 1
-    setItem(getRow(n), nil, nil, "|cffffffff" .. t .. "|r", "", "", "", nil, nil, true)
-    specIcon(rows[n], s)
-  end
-  return n
-end
-
-local function renderSpec()
-  local n = 0
-  local list = RG.SpecList and RG.SpecList() or {}
-  if #list == 0 then n = n + 1; setHeader(getRow(n), "No spec data for your class yet"); return n end
-  local cur = RG.SecondSpec and RG.SecondSpec()
-  local sure = RG.MainSpecChosen and RG.MainSpecChosen()
-  n = n + 1; setHeader(getRow(n), "Your main spec  ·  the one you level as" .. (sure and "" or "  ·  not confirmed yet"))
-  n = RG.Pages.specCards(n, list, "main")
-  n = n + 1; setHeader(getRow(n), "Pick your 2nd spec  ·  click one")
-  n = RG.Pages.specCards(n, list, "second")
-  if not cur then
-    n = n + 1
-    setItem(getRow(n), nil, nil, GREY .. "No 2nd spec yet|r", GREY .. "Pick one above: Waypath+ then collects gear for it, never sells it, and swaps it on when you change spec. Dual spec unlocks at level " .. (RG.DUAL_SPEC_LEVEL or 40) .. ".|r", "", "", nil, nil, true)
-    return n
-  end
-  if RG.IsMainSpec(cur) then
-    n = n + 1
-    setItem(getRow(n), nil, nil, GOLD .. cur.name .. " is the spec you level with|r", GREY .. "Your Gear guide already follows it. Pick one of the other specs to collect a second set.|r", "", "", nil, nil, true)
-  else
-    n = dualSpecRows(n, cur)
-  end
-  -- (the stats are on the spec's row above; no tips on how to play it: the user's call, 2026-12-03)
-  -- its gear: your set slot by slot, then what to hunt for
-  if not RG.IsMainSpec(cur) then n = specGearRows(n, cur) end
-  return n
-end
-
 local function ago(t)
   local m = math.floor((time() - (t or time())) / 60)
   if m < 1 then return "just now" elseif m < 60 then return m .. "m ago" elseif m < 1440 then return math.floor(m / 60) .. "h ago" end
@@ -1603,18 +1457,7 @@ local function renderDungeons()
   state.dqCur = nil
   return RG.Pages and RG.Pages.dungeons(0, RG.PrepDungeon()) or 0
 end
--- Journey > Dungeon Keys: a line for each dungeon key, the ones you still need over the ones you have; the one picked
--- opens under its line
-local function keyRow(n, sel, id, item, name, sub, short, have)
-  n = n + 1
-  local r = getRow(n)
-  if RG.RequestItem then RG.RequestItem(item) end
-  setItem(r, item, nil, name, sub, "", (have and GREEN or GREY) .. short .. "|r", sel == id and "gold" or (have and "green" or nil), nil, true)
-  r.onClick = function() state.keySel, state.keyPicked, state.attSel, state.keyReveal = id, id, nil, true; RG.RefreshUINow() end
-  r.tip = GOLD .. "Click:|r how to get it"
-  return n
-end
--- the keys your level can still use first, then the ones you've outgrown
+-- the keys your level can still use first, then the ones you've outgrown (the Dungeons page's panel)
 local function keyOrder()
   local lvl, out, old = UnitLevel("player") or 1, {}, {}
   for _, k in ipairs(RG.KEYS or {}) do
@@ -1624,18 +1467,28 @@ local function keyOrder()
   for _, id in ipairs(old) do out[#out + 1] = id end
   return out
 end
--- The page of a key: Journey > Dungeon Keys, on that key. "onyxia" (the attunement): Journey > Raid Prep.
-function RG.ShowKey(id)
-  if id == "onyxia" then RG.ShowTab("raidprep") return end
-  state.keyWant, state.keyPicked = id, id
-  RG.ShowTab("keys")
-end
 -- a key that drops: who has it, and the way to that boss
 local function openKeyDrop(k)
   local d = k.drop
   local at
   for i, b in ipairs(RG.DungeonBosses and RG.DungeonBosses(d.dungeon) or {}) do if b.n == d.boss then at = i end end
   RG.ShowDungeon(d.dungeon, at and "bosses" or "over", at and { boss = at } or nil)
+end
+-- A key (the Dungeons page's panel, a key's line on a dungeon page, the tracker, the search): the tracker's Dungeon
+-- Quest Prep for the dungeon it opens, whose list has the key's quests, and Journey > Dungeons (the user's pick,
+-- 2026-12-04). One that drops: the boss that has it. "onyxia" (the attunement): Raids > Onyxia's Lair > Attunement.
+function RG.ShowKey(id)
+  if id == "onyxia" then RG.ShowTab("raidprep") return end
+  local k = RG.Key and RG.Key(id)
+  if not k then RG.ShowTab("dungeons") return end
+  state.keySel = id
+  local ks = RG.KeyState and RG.KeyState(id) or {}
+  if k.drop and not ks.have then openKeyDrop(k) return end
+  if RG.SetPrepDungeon and k.dungeons and k.dungeons[1] then
+    if RG.PrepForget then RG.PrepForget() end
+    RG.SetPrepDungeon(k.dungeons[1])
+  end
+  RG.ShowTab("dungeons")
 end
 
 -- A chain's quests (a key's, or the Onyxia attunement's): one numbered line each, in the order you do them. A quest's
@@ -1677,75 +1530,6 @@ local function plainNote(n, text)
   local r = getRow(n)
   setStep(r, "", text, false, nil)
   r.iconBorder:Hide(); r.icon:Hide(); r.tip = nil; r.hl:Hide()
-  return n
-end
-
-local function renderAttune()
-  local n = 0
-  if not (RG.KEYS and RG.Key and RG.KeyState) then return n end
-  local todo, have = {}, {}
-  for _, id in ipairs(keyOrder()) do
-    local list = RG.KeyState(id).have and have or todo
-    list[#list + 1] = id
-  end
-  -- (coming to the page opens the key asked for, else the one you last picked, else the next one you need. And it
-  -- opens on that key's next quest: a click or the panel's arrows move from there)
-  if not state.keysShown then
-    state.keysShown = true
-    state.attSel, state.keyReveal = nil, true
-    state.keySel = state.keyPicked or (RG.NextKey and RG.NextKey()) or nil
-  end
-  if state.keyWant then
-    state.keySel, state.attSel, state.keyReveal = state.keyWant, nil, true
-    -- (a key asked for by name is shown: its group opens if it was folded away)
-    local group = RG.KeyState(state.keyWant) and RG.KeyState(state.keyWant).have and "have" or "todo"
-    if group == "have" or (RG.db.keyFold and RG.db.keyFold[group]) then RG.db.keyFold = RG.db.keyFold or {}; RG.db.keyFold[group] = false end
-    state.keyWant = nil
-  end
-  local sel = state.keySel
-  if not (sel and RG.Key(sel)) then sel = todo[1] or have[1]; state.keySel = sel end
-  local key = sel and RG.Key(sel)
-  local ks = key and RG.KeyState(sel)
-  local pl = key and RG.KeyPlan(sel) or nil
-  state.attPlan = pl
-  -- what a key takes, under its line: its quests in order, or who drops it
-  local function detail(m)
-    if not pl or (ks.have and not pl.complete) then
-      -- (a key that drops: who has it. One with quests that you already carry: they're behind you)
-      m = m + 1
-      local r = getRow(m)
-      local text = ks.have and (GREEN .. "You have it. It opens " .. key.opens .. ".|r") or key.drop.text
-      local open = key.drop and function() openKeyDrop(key) end or nil
-      setStep(r, "", text, ks.have, open)
-      r.tip = open and (GOLD .. "Click:|r open " .. key.drop.dungeon) or nil
-      return m
-    end
-    return chainRows(m, pl)
-  end
-  local function keyRows(list)
-    for _, id in ipairs(list) do
-      local k, st = RG.Key(id), RG.KeyState(id)
-      n = keyRow(n, sel, id, k.item, k.name, (k.need == "enter" and "Opens " or "Shortcut: ") .. k.short,
-        st.have and "Have it" or (st.total and (st.doneN .. " of " .. st.total .. " quests") or "Drops"), st.have)
-      if id == sel then
-        -- (just picked: its line is brought into view, so what it opens isn't left below the fold)
-        if state.keyReveal then state.reveal, state.keyReveal = n, nil end
-        n = detail(n)
-      end
-    end
-  end
-  -- two groups that fold: the keys you still need, open, and the ones you have, folded away until you ask for them
-  local open
-  if #todo > 0 then
-    n, open = RG.UIKit.fold(n, "keyFold", "todo", "Unobtained keys  \194\183  " .. #todo, false)
-    if open then keyRows(todo) end
-  else
-    n = plainNote(n, GREY .. "You have every key the dungeons ask for.|r")
-  end
-  if #have > 0 then
-    n, open = RG.UIKit.fold(n, "keyFold", "have", "Obtained keys  \194\183  " .. #have, true)
-    if open then keyRows(have) end
-  end
   return n
 end
 
@@ -1848,7 +1632,6 @@ end
 local function renderPlan()
   local n = 0
   local obj
-  state.homeShown = nil
   n = routeViewChips(n)
   n, obj = nowRow(n, true)
   if not obj then
@@ -2472,7 +2255,7 @@ local SETTING_TEXT = {
   gearPanel = { "Gear status panel", "Beside the Character window." },
   bagArrows = { "Upgrade marks on bag icons", "Green: an upgrade for you. Light: a piece for your 2nd spec." },
   upgradeToast = { "Upgrade pop-up", "When you get a gear upgrade." },
-  healSet = { "Collect a 2nd spec set", "Keeps a gear set for your 2nd spec (Gear, 2nd spec)." },
+  healSet = { "Collect a 2nd spec set", "Keeps a gear set for your 2nd spec (pick the spec under This character; see the set on Gear, What I Wear)." },
   specSwap = { "Swap gear with my spec", "Offers to swap gear when you change to or from your 2nd spec." },
   groupDuties = { "Group helper", "In a party: buff and aura reminders, shared quests, LFG posts." },
   groupAlerts = { "Group alerts", "A party member to dispel, or one about to die." },
@@ -2576,8 +2359,16 @@ local SPECIAL = {
       if WaypathTracker then WaypathTracker:ClearAllPoints(); WaypathTracker:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -40, -260) end
       refreshAll()
     end },
-  swapGear = { kind = "action", name = "Swap to 2nd spec gear / back", desc = "Swap between your 2nd spec's set and your main gear (pick the spec under Gear, 2nd spec).", button = "Swap",
+  swapGear = { kind = "action", name = "Swap to 2nd spec gear / back", desc = "Swap between your 2nd spec's set and your main gear (pick the spec in Settings, This character).", button = "Swap",
     run = function() if RG.SwapGear then RG.SwapGear() end end },
+  -- (What I Wear's chip and the Gear Guide's Tune Weights until the user moved them here, 2026-12-04)
+  weights = { kind = "action", name = "Stat weights",
+    desc = function()
+      local pname = RG.WeightProfileName and RG.WeightProfileName()
+      return "How much each stat counts in every gear score. Now: " .. (pname and ("your profile \"" .. pname .. "\"") or "Waypath+'s own for your spec")
+        .. ". Edit them, save them as a profile, or import a Pawn scale (/wp weights)."
+    end, button = "Edit",
+    run = function() if RG.OpenWeightEditor then RG.OpenWeightEditor() end end },
   -- fishing: what you press, the HUD, and the way back from immersive fishing (the guide itself is Fishing on the
   -- Professions page). Everything waits for your own click or key press: the game doesn't let add-ons fish for you.
   fishKey = { kind = "action", name = "One-key fishing",
@@ -2642,7 +2433,7 @@ local SETTING_CATS = {
     "#Your class", "reminders", "stoneReminder", "ammoReminder", "weaponTips",
     "#In a group", "groupDuties", "groupAlerts", "shareObjective",
     "#Cards", "arcadeToasts", "fieldGuideToasts" } },
-  { "gear", "Gear", { "#Scores", "@tipScores", "paperdoll", "gearPanel", "bagArrows", "upgradeToast", "#2nd spec", "healSet", "specSwap", "@swapGear" } },
+  { "gear", "Gear", { "#Scores", "@weights", "@tipScores", "paperdoll", "gearPanel", "bagArrows", "upgradeToast", "#2nd spec", "healSet", "specSwap", "@swapGear" } },
   { "prof", "Professions & fishing", { "#Gathering", "mineReminder", "@nodeAlerts",
     "#Professions", "profReminder", "profTips", "profTooltip", "profBuyButton",
     "#Fishing", "@fishKey", "@fishOutfit", "fishAutoLoot", "fishDoubleRight", "fishCombatSwap", "fishCampTip",
@@ -2980,6 +2771,30 @@ local function renderCharacter(n)
       StaticPopup_Show("WAYPATH_RESET_PROFILE")
     end
   end)
+  -- its specs: the one it levels as, and a 2nd one to collect a set for (the 2nd Spec tab's choice until 2026-12-04)
+  local specs = RG.SpecList and RG.SpecList() or {}
+  if mode ~= "alt" and #specs > 1 then
+    local sure = RG.MainSpecChosen and RG.MainSpecChosen()
+    n = n + 1; setHeader(getRow(n), "Main spec  ·  the one you level as" .. (sure and "" or "  ·  assumed: click yours"))
+    local list = {}
+    for _, sp in ipairs(specs) do
+      local key = sp.key
+      list[#list + 1] = { sp.name, on = RG.IsMainSpec(sp) and true or false, fn = function() RG.SetMainSpec(key) end,
+        tip = sp.name .. "  ·  " .. tostring(sp.role or "") .. "\n" .. tostring(sp.stats or "") .. "\n\nGear scores and the Gear Guide follow your main spec." }
+    end
+    n = n + 1; RG.UIChips(getRow(n), list)
+    n = n + 1; setHeader(getRow(n), "2nd spec  ·  a gear set to collect for dual spec")
+    local cur = RG.SecondSpecActive and RG.SecondSpecActive()
+    list = { { "None", on = cur == nil, fn = function() RG.SetSecondSpec(nil) end, tip = "No 2nd set: Waypath+ collects nothing for another spec." } }
+    for _, sp in ipairs(specs) do
+      if not RG.IsMainSpec(sp) then
+        local key = sp.key
+        list[#list + 1] = { sp.name, on = cur ~= nil and cur.key == key, fn = function() RG.SetSecondSpec(key) end,
+          tip = sp.name .. "  ·  " .. tostring(sp.role or "") .. "\n" .. tostring(sp.stats or "") .. "\n\nWaypath+ keeps the best " .. sp.name .. " piece you own for each slot, marks them in your bags, never sells them, and offers to swap them on when you change spec. See the set on Gear, What I Wear." }
+      end
+    end
+    n = n + 1; RG.UIChips(getRow(n), list)
+  end
   local others = {}
   for _, c in ipairs(RG.KnownChars and RG.KnownChars() or {}) do
     if c.key ~= RG.PlayerKey() then others[#others + 1] = c.key:match("^(.-)%-") .. (c.mode == "alt" and " (bank alt)" or "") .. ((RG.db.main == c.key) and " (main)" or "") end
@@ -2993,6 +2808,34 @@ local function renderCharacter(n)
   action("Run setup again", "Help level, professions, automation and extras, in six short pages", function() if RG.ShowSetup then RG.ShowSetup() end end)
   action("Reset ticked tasks", "Untick every route task you ticked by hand", function() RG.db.stepsDone = {}; RG.RefreshUI(); if RG.RefreshTracker then RG.RefreshTracker() end; RG.Print("Ticked tasks reset.") end)
   action("Abandon grey quests", "Drops quests too low to give useful XP (asks first)", function() if RG.AbandonGreyQuests then RG.AbandonGreyQuests() end end)
+  return n
+end
+
+-- Settings > Reminders: what they say now (bags, hearth, trainer, repairs, ammo...), over their switches. They were on
+-- Journey's route page until the user moved them here, 2026-12-04; a click does what the reminder asks (or points the
+-- arrow at it).
+local function remindersNow(n)
+  local okR, rem = false, nil
+  if RG.Reminders then okR, rem = pcall(RG.Reminders) end
+  n = n + 1; setHeader(getRow(n), "Now")
+  if not (okR and type(rem) == "table" and #rem > 0) then
+    n = n + 1
+    local r = getRow(n)
+    setStep(r, "", GREY .. "Nothing to remind you of right now.|r", false, nil)
+    r.iconBorder:Hide(); r.icon:Hide(); r.tip = nil
+    return n
+  end
+  for i, rr in ipairs(rem) do rr.i = i end
+  table.sort(rem, function(a, b) local pa, pb = a[3] or 3, b[3] or 3; if pa ~= pb then return pa < pb end return a.i < b.i end)
+  for _, rr in ipairs(rem) do
+    n = n + 1
+    local rw = getRow(n)
+    setItem(rw, nil, nil, rr[1], "", "", "", (rr[3] or 3) <= 1 and "gold" or nil, nil, true)
+    rw.icon:SetTexture("Interface\\AddOns\\Waypath\\Media\\Icons\\Bell"); rw.icon:SetTexCoord(0, 1, 0, 1); rw.icon:SetVertexColor(T.gold[1], T.gold[2], T.gold[3], 0.95)
+    rw.iconBorder:SetColorTexture(0, 0, 0, 0)
+    rw.onClick = rr[2]
+    if rr[4] and RG.ArrowTo then local wp = rr[4]; rw.onClick = function() if rr[2] then rr[2]() end; RG.ArrowTo(wp) end end
+  end
   return n
 end
 
@@ -3112,6 +2955,7 @@ local function renderSettings()
     n = n + 1; RG.UIChips(getRow(n), list)
   end
   if cat[1] == "char" then return renderCharacter(n) end
+  if cat[1] == "remind" then n = remindersNow(n) end
   for _, k in ipairs(itemsOf(cat)) do
     if k:sub(1, 1) == "#" then n = n + 1; setHeader(getRow(n), k:sub(2)) else draw(k) end
   end
@@ -3155,15 +2999,14 @@ function RENDER.raid()
 end
 
 local TITLES = {
-  route = { "Leveling Route", "Your path from your starting zone to 60" },
+  route = { "Questing", "The ordered guide, the zones' quests and your quest log" },
   guide = { "Gear Guide", "Upgrades for your spec by level, and where they come from" },
   gear  = { "What I Wear", "What you wear, slot by slot: where each slot stands and its next upgrade" },
   prof  = { "Professions", "Where you are in each profession, what you still need, and where to go for it" },
   settings = { "Settings", "How Waypath+ looks and what it does for you, by category" },
   gold  = { "Gold", "What to sell, what things cost, and up-to-date ways to make money" },
   camp  = { "Camping", "Campfire buffs, what to place, and the camp steps along your route" },
-  dungeons = { "Dungeon Quests", "Collect a dungeon's quests, and the quests that lead to them, before you run it" },
-  keys = { "Dungeon Keys", "The keys dungeons need, which you have, and the way to each" },
+  dungeons = { "Dungeons", "Each dungeon's quests, bosses and loot, and the keys the dungeons ask for" },
   flights = { "Flight Paths", "Every flight master for your faction: click one and Waypath+ guides you there" },
   raidprep = { "Raid Prep", "What a raid asks of you before you can enter it, quest by quest" },
   raids = { "Raids", "Each raid: what its bosses drop for you, its best for each of your slots, and the attunement it asks for" },
@@ -3171,14 +3014,12 @@ local TITLES = {
   mail  = { "Bank Alt", "Quest items to buy and mail instead of farming" },
   cards = { "Cards", "Collect cards from the world and duel with them in Waypath Arena" },
   group = { "Group Play", "How grouping is going, your class duties, shared quests and finding a group" },
-  spec  = { "2nd Spec", "Pick any spec of your class: how to play it and the gear to collect for it" },
   raid  = { "Raid & Tier", "Your best raid upgrades, every tier set and the way to each piece" },
   bis   = { "Best in Slot", "Pre-raid best in slot and your own goal sets, slot by slot: change any slot to the item you want" },
   tiers = { "Tier Sets", "Your class's tier sets, a tab a tier: each piece, what you have and where it drops" },
 }
--- a sub-tab's name on its button (the Route tab is the level 60 page at 60)
+-- a sub-tab's name on its button
 local function subName(sub)
-  if sub == "route" and (UnitLevel("player") or 1) >= 60 then return "Level 60" end
   return SUBLABEL[sub] or sub
 end
 -- ---------------------------------------------------------------------------
@@ -3204,7 +3045,6 @@ for _, sec in ipairs(SECTIONS) do SECLABEL[sec.key] = sec.label end
 local SHOWCASE, ACTIONS, HERO = {}, {}, {}
 -- the ones for the view the page is on
 local function panelFn()
-  if state.tab == "dungeons" then return nil end
   if state.tab == "route" then return planView() and SHOWCASE.plan or SHOWCASE.route end
   return SHOWCASE[state.tab]
 end
@@ -3415,7 +3255,7 @@ local function fillLines(box, list, y, width, room)
       l.fn, l.tip = e.fn, e.tip
       l:EnableMouse((e.fn or e.tip) and true or false)
       l:Show(); shown = shown + 1
-      y = y + math.max(th, 12) + 7
+      y = y + math.max(th, 12) + 7 + (e.gap or 0)   -- (e.gap: more room under it, as between an item's sources)
     end
   end
   for i = #(list or {}) + 1, #box.lines do box.lines[i]:Hide() end
@@ -3574,12 +3414,41 @@ local function fillShowcase(spec, acts)
     local sh = math.ceil(fitText(s.sub, tw)); s.sub:ClearAllPoints(); s.sub:SetPoint("TOPLEFT", s, "TOPLEFT", tx, -by); s.sub:Show(); by = by + sh
   else s.sub:Hide() end
   y = math.max(y + 40, by) + 12
-  if spec.badge then
-    local c = spec.badge.color or T.title
-    font(s.badge.t, FONT_HEAD, sz(9.5)); s.badge.t:SetText(spec.badge.text:upper()); s.badge.t:SetTextColor(c[1], c[2], c[3], 1)
-    s.badge:SetWidth(s.badge.t:GetStringWidth() + 4); s.badge:ClearAllPoints(); s.badge:SetPoint("TOPLEFT", s, "TOPLEFT", SPAD, -y); s.badge:Show()
+  -- (spec.bis: a gold "BiS" box beside the badge: best in slot for your spec, the user's ask 2026-12-04)
+  if not s.bis then
+    s.bis = CreateFrame("Frame", nil, s, "BackdropTemplate"); s.bis:SetHeight(16)
+    s.bis:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+    s.bis.t = newFS(s.bis, FONT_SEMI, 9.5, T.title); s.bis.t:SetPoint("CENTER", 0, 0)
+  end
+  -- (spec.tier: a blue "Tier 0.5" box in the same place, after the BiS box when both: the user's ask, 2026-12-04)
+  if not s.tierTag then
+    s.tierTag = CreateFrame("Frame", nil, s, "BackdropTemplate"); s.tierTag:SetHeight(16)
+    s.tierTag:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+    s.tierTag.t = newFS(s.tierTag, FONT_SEMI, 9.5, T.title); s.tierTag.t:SetPoint("CENTER", 0, 0)
+  end
+  s.tierTag:Hide()
+  if spec.badge or spec.bis or spec.tier then
+    local bx = SPAD
+    if spec.badge then
+      local c = spec.badge.color or T.title
+      font(s.badge.t, FONT_HEAD, sz(9.5)); s.badge.t:SetText(spec.badge.text:upper()); s.badge.t:SetTextColor(c[1], c[2], c[3], 1)
+      s.badge:SetWidth(s.badge.t:GetStringWidth() + 4); s.badge:ClearAllPoints(); s.badge:SetPoint("TOPLEFT", s, "TOPLEFT", SPAD, -y); s.badge:Show()
+      bx = SPAD + s.badge:GetWidth() + 10
+    else s.badge:Hide() end
+    if spec.bis then
+      font(s.bis.t, FONT_SEMI, sz(9.5)); s.bis.t:SetText("BiS"); s.bis.t:SetTextColor(0.12, 0.08, 0.02, 1)
+      s.bis:SetBackdropColor(0.93, 0.72, 0.3, 1); s.bis:SetBackdropBorderColor(1, 0.86, 0.5, 1)
+      s.bis:SetSize(s.bis.t:GetStringWidth() + 12, sz(15)); s.bis:ClearAllPoints(); s.bis:SetPoint("LEFT", s, "TOPLEFT", bx, -(y + 8)); s.bis:Show()
+      s.bis.tip = spec.bisTip
+      bx = bx + s.bis:GetWidth() + 6
+    else s.bis:Hide() end
+    if spec.tier then
+      font(s.tierTag.t, FONT_SEMI, sz(9.5)); s.tierTag.t:SetText(spec.tier); s.tierTag.t:SetTextColor(0.9, 0.95, 1, 1)
+      s.tierTag:SetBackdropColor(0.16, 0.36, 0.62, 1); s.tierTag:SetBackdropBorderColor(0.42, 0.64, 0.92, 1)
+      s.tierTag:SetSize(s.tierTag.t:GetStringWidth() + 12, sz(15)); s.tierTag:ClearAllPoints(); s.tierTag:SetPoint("LEFT", s, "TOPLEFT", bx, -(y + 8)); s.tierTag:Show()
+    end
     y = y + 22
-  else s.badge:Hide() end
+  else s.badge:Hide(); s.bis:Hide() end
   if spec.bar then
     local b = spec.bar
     font(s.barText, FONT_BODY, sz(11.5)); s.barText:SetText(b[3] or "")
@@ -3605,11 +3474,14 @@ local function fillShowcase(spec, acts)
     end
     y = y + sz(38) + 6
   else for _, st in ipairs(s.stats) do st.k:Hide(); st.v:Hide() end end
-  -- the page's buttons, under what they act on
-  if acts and state.actMode == "panel" then
+  -- the page's buttons, under what they act on (none for what it shows now, a raid with no piece picked: hidden, not the
+  -- last page's left standing)
+  if state.actMode == "panel" then
     local ah = fillActions(acts, "panel", w)
-    frame.acts:ClearAllPoints(); frame.acts:SetPoint("TOPLEFT", s, "TOPLEFT", SPAD, -(y + 2))
-    y = y + ah + 16
+    if ah > 0 then
+      frame.acts:ClearAllPoints(); frame.acts:SetPoint("TOPLEFT", s, "TOPLEFT", SPAD, -(y + 2))
+      y = y + ah + 16
+    end
   end
   if spec.label and spec.lines and #spec.lines > 0 then
     font(s.label, FONT_HEAD, sz(10.5)); s.label:SetText(spec.label:upper())
@@ -3733,8 +3605,8 @@ function RG.RefreshUI()
   C_Timer.After(0.15, refreshCheck)
 end
 -- (a page with two views names the second one: the keys, the quest plan)
-RENDER.guide, RENDER.route, RENDER.settings, RENDER.spec = renderGuide, renderRoute, renderSettings, renderSpec
-RENDER.attune, RENDER.dungeons, RENDER.plan = renderAttune, renderDungeons, renderPlan
+RENDER.guide, RENDER.route, RENDER.settings = renderGuide, renderRoute, renderSettings
+RENDER.dungeons, RENDER.plan = renderDungeons, renderPlan
 -- Gear > Best in Slot (BisPage.lua) and Gear > Tier Sets (TierPage.lua); Journey > Raids (RaidsPage.lua)
 function RENDER.raids() return RG.RaidsPage and RG.RaidsPage.render() or 0 end
 function RENDER.bis() return RG.BisPage and RG.BisPage.render() or 0 end
@@ -3750,17 +3622,15 @@ function RG.RefreshUINow()
   -- the Tier Sets page opens at level 58; below that (or with nothing for your class) its tab is hidden
   if state.tab == "tiers" and not (RG.RaidShown and RG.RaidShown()) then state.tab = "bis" end
   if state.tab ~= "dungeons" then state.dp = nil end
-  if not keysView() then state.keysShown = nil end
   if not (state.tab == "raids" and state.raidSub == "attune") then state.raidShown = nil end
   if state.tab ~= "misc" then state.miscShown = nil end
-  if state.tab ~= "route" then state.homeShown = nil end
   updateHeader()
   placeNav()
   for _, r in pairs(rows) do r:SetWidth(CW) end
   local n
   if RG.UIThemeReset then RG.UIThemeReset() end
   local okRender, errRender = pcall(function()
-    local view = (keysView() and "attune") or (planView() and "plan") or state.tab
+    local view = (planView() and "plan") or state.tab
     n = (RENDER[view] or RENDER.gold)()
   end)
   if RG.UIThemeReset then RG.UIThemeReset() end
@@ -3791,7 +3661,7 @@ function RG.RefreshUINow()
     if frame.search then frame.search:SetText("") end
   end
   if frame.search then
-    frame.search:SetShown(state.tab == "settings" or (state.tab == "route" and not state.homeShown and not state.routeView) or state.tab == "flights")
+    frame.search:SetShown(state.tab == "settings" or (state.tab == "route" and not state.routeView) or state.tab == "flights")
     frame.search.hint:SetText(state.tab == "route" and "Search the route" or (state.tab == "flights" and "Search flight paths" or "Search settings"))
   end
   for _, b in ipairs(frame.hdr or {}) do
@@ -4349,16 +4219,27 @@ function RG.ToggleUI()
   if frame:IsShown() then frame:Hide() else frame:Show(); RG.RefreshUINow() end
 end
 
--- Item data arrives a moment after it's first asked for; redraw once it does.
+-- Item data arrives a moment after it's first asked for; redraw once it does. Once an item: the game drops item data it
+-- hasn't needed for a while and loads it again when asked, so a page with many pieces kept redrawing itself, its boxes
+-- flashing (the user's recording of 2026-12-04). An item that failed to load doesn't redraw either.
 local pendingRefresh
+local itemSeen = {}
 local ev = CreateFrame("Frame")
 ev:RegisterEvent("GET_ITEM_INFO_RECEIVED")
 ev:RegisterEvent("BAG_UPDATE_DELAYED")
 ev:RegisterEvent("PLAYER_XP_UPDATE")
 ev:RegisterEvent("SKILL_LINES_CHANGED")
-ev:SetScript("OnEvent", function(_, event)
+ev:SetScript("OnEvent", function(_, event, id, ok)
   if not frame or not frame:IsShown() then return end
   if event == "BAG_UPDATE_DELAYED" then RG.RefreshUI() return end   -- (redrawn with everything else the bags set off)
+  if event == "GET_ITEM_INFO_RECEIVED" then
+    if ok == false then return end
+    local now = GetTime and GetTime() or 0
+    if id then
+      if itemSeen[id] and now - itemSeen[id] < 120 then return end
+      itemSeen[id] = now
+    end
+  end
   if pendingRefresh then return end
   pendingRefresh = true
   C_Timer.After(0.3, function() pendingRefresh = nil; RG.RefreshUI() end)
@@ -4368,41 +4249,8 @@ end)
 -- What the panel on the right and the action bar show on each page (filled after the page draws)
 -- ---------------------------------------------------------------------------
 local ROUTE_ICON = { zone = 134269, dungeon = 136058, pala = 135920, travel = "Interface\\Icons\\Ability_Mount_Wyvern_01" }
-local function remLines()
-  local out = {}
-  for i, rr in ipairs(state.scRem or {}) do
-    if i > 5 then break end
-    local fn = rr[2]
-    if rr[4] and RG.ArrowTo then local wp = rr[4]; fn = function() if rr[2] then rr[2]() end; RG.ArrowTo(wp) end end
-    out[#out + 1] = { text = rr[1], dot = "bell", fn = fn }
-  end
-  if #out == 0 then out[1] = { text = GREY .. "Nothing to remind you of.|r" } end
-  return out
-end
 SHOWCASE.route = function()
-  local spec = { label2 = "Reminders", count2 = (state.scRem and #state.scRem > 0) and tostring(#state.scRem) or "", lines2 = remLines() }
-  if state.homeShown then
-    local h = state.scHome or {}
-    local keys = h.keys or {}
-    spec.icon, spec.title = 133016, "Level 60"
-    spec.sub = #keys == 0 and "You have every dungeon key" or (#keys .. (#keys == 1 and " dungeon key" or " dungeon keys") .. " still to collect")
-    local lines = {}
-    if h.week and not h.week.featuredDone then
-      local name = h.week.featured.name
-      lines[#lines + 1] = { text = "Dungeon of the week: " .. name, dot = "ring", fn = function() RG.ShowDungeon(name) end }
-    end
-    if keys[1] then
-      local id = keys[1].k.id
-      lines[#lines + 1] = { text = "Get the " .. keys[1].k.name:gsub("^The ", "") .. ": it opens " .. keys[1].k.short, dot = "ring", fn = function() RG.ShowKey(id) end }
-    end
-    if h.top then
-      local name = h.top.name
-      lines[#lines + 1] = { text = "Run " .. name .. ": " .. h.top.slots .. (h.top.slots == 1 and " slot" or " slots") .. " to improve", dot = "ring", fn = function() RG.ShowDungeon(name) end }
-    end
-    lines[#lines + 1] = { text = "See your pre-raid gear, slot by slot", dot = "ring", fn = function() RG.ShowPreRaid() end }
-    spec.label, spec.lines = "Next up", lines
-    return spec
-  end
+  local spec = {}
   local e = state.scZone
   if not e then
     spec.icon, spec.title, spec.sub = 134269, "Your route", "Nothing left at your level right now: your next zones are under Coming up."
@@ -4449,14 +4297,6 @@ HERO.cards = function()
 end
 ACTIONS.route = function()
   local obj = RG.Objective and RG.Objective()
-  if state.homeShown then
-    return {
-      { "Follow the arrow", function() if obj and obj.wp and RG.Follow then RG.Follow(obj.wp) end end, "Put the current step on your map and point the arrow at it.", off = not (obj and obj.wp) },
-      { "Keys", function() RG.ShowTab("keys") end, "The keys dungeons need, and the way to each." },
-      { "Pre-raid gear", function() RG.ShowPreRaid() end, "The best piece each slot can get from dungeons and quests." },
-      { "Report step", function() if RG.ReportStep then RG.ReportStep() end end, "Copy what you are on (step, quests, position) to paste into a bug report." },
-    }
-  end
   return {
     { "Follow the arrow", function() if obj and obj.wp and RG.Follow then RG.Follow(obj.wp) end end, "Put the current step on your map and point the arrow at it.", off = not (obj and obj.wp) },
     { "Skip step", function() if RG.SkipCurrentStep then RG.SkipCurrentStep(); RG.RefreshUI() end end, "Skip the current step. /wp undo brings it back.", off = not obj },
@@ -4465,9 +4305,10 @@ ACTIONS.route = function()
 end
 
 local function bestNow() local b = state.scBest; return b and b[1] end
-local function sourceOf(g, d)
+local function sourceOf(g, d, s2)
   if g.go then return g.go() end
-  if RG.ShowItemSource then RG.ShowItemSource(g, d and d > 0.5 and { note = GREEN .. string.format("+%.0f", d) .. "|r" .. GREY .. " over what you wear|r" } or nil) end
+  local over = s2 and (" over your " .. s2.name .. " set") or " over what you wear"
+  if RG.ShowItemSource then RG.ShowItemSource(g, d and d > 0.5 and { note = GREEN .. string.format("+%.0f", d) .. "|r" .. GREY .. over .. "|r" } or nil) end
 end
 local function linkInChat(link)
   if not link then return end
@@ -4479,16 +4320,20 @@ end
 SHOWCASE.guide = function()
   local b = bestNow()
   if not b then
-    return { icon = "Interface\\Icons\\INV_Misc_QuestionMark", title = "No upgrades right now", sub = "Nothing you can get at your level beats what you wear." }
+    local s2 = RG.WearPage and RG.WearPage.second()
+    return { icon = "Interface\\Icons\\INV_Misc_QuestionMark", title = "No upgrades right now",
+      sub = s2 and ("Nothing you can get at your level beats your " .. s2.name .. " set.") or "Nothing you can get at your level beats what you wear." }
   end
-  local g, d = b.g, b.d
+  local g, d, s2 = b.g, b.d, b.spec2
   local name, _, quality = itemName(g.link or g.id)
   local spec = { icon = itemIcon(g.id), itemID = g.id, quality = quality, title = name, titleFont = "body", sub = (GUIDE_SLOT_LABEL[g.slot] or g.slot) .. "  ·  level " .. (g.approx and "~" or "") .. g.lvl,
-    fn = function() sourceOf(g, d) end }
-  local gain = RG.GuideDelta and RG.GuideDelta(g)
-  spec.stats = { { "Slot", g.slot or "" }, { "Level", tostring(g.lvl or "") }, { "Gain", gain and string.format("+%.0f", gain) or "?", T.green } }
+    fn = function() sourceOf(g, d, s2) end }
+  -- (on the 2nd spec the gain is over its set, as its list says; a loss shows as one, not "+-21")
+  local gain = s2 and d or (RG.GuideDelta and RG.GuideDelta(g))
+  spec.bis = (RG.IsBis and RG.IsBis(g, s2 and s2.key)) or (g.id and RG.BisEntry and RG.BisEntry(g.id, s2 and s2.key) ~= nil) or false
+  spec.stats = { { "Slot", g.slot or "" }, { "Level", tostring(g.lvl or "") }, { "Gain", gain and string.format("%+.0f", gain) or "?", (gain or 0) > 0 and T.green or nil } }
   local where = (g.how and (g.how .. ": ") or "") .. (g.src or "") .. ((g.zone and g.zone ~= "") and (GREY .. "  ·  " .. g.zone .. "|r") or "")
-  spec.label, spec.lines = "Where it comes from", { { text = where, fn = function() sourceOf(g, d) end, tip = "Click for where it drops, who gives it or how to make it." } }
+  spec.label, spec.lines = "Where it comes from", { { text = where, fn = function() sourceOf(g, d, s2) end, tip = "Click for where it drops, who gives it or how to make it." } }
   return spec
 end
 ACTIONS.guide = function()
@@ -4496,16 +4341,42 @@ ACTIONS.guide = function()
   local link = b and select(2, itemName(b.g.link or b.g.id))
   local list = {}
   if b then
-    list[#list + 1] = { "Where to get it", function() sourceOf(b.g, b.d) end, "Where it drops, who gives it or how to make it, with the arrow." }
+    list[#list + 1] = { "Where to get it", function() sourceOf(b.g, b.d, b.spec2) end, "Where it drops, who gives it or how to make it, with the arrow." }
     list[#list + 1] = { "Preview", function() if link and DressUpItemLink then DressUpItemLink(link) end end, "Try it on in the dressing room.", off = not link }
     list[#list + 1] = { "Link in chat", function() linkInChat(link) end, nil, off = not link }
   end
-  list[#list + 1] = { "Tune weights", function() if RG.OpenWeightEditor then RG.OpenWeightEditor() end end, "How much each stat counts in the score (/wp weight)." }
-  return list
+  -- (no Tune Weights here: the stat weights are in Settings, Gear, the user's call of 2026-12-04)
+  return #list > 0 and list or nil
 end
 
--- Journey > Dungeon quests: the buttons of an open dungeon page
+-- Journey > Dungeons: the buttons of an open dungeon page
 ACTIONS.dungeons = function() return RG.DungeonPage and RG.DungeonPage.actions() or nil end
+-- Journey > Dungeons' panel: the dungeon keys (it was the Dungeon Keys tab: the user's pick, 2026-12-04). A line a key,
+-- how far its quests are; a click is the tracker's Dungeon Quest Prep for the dungeon it opens, the key's quests in it
+-- (one that drops: the boss that has it).
+SHOWCASE.dungeons = function()
+  if not (RG.KEYS and RG.Key and RG.KeyState) then return nil end
+  local todo, have = {}, {}
+  for _, id in ipairs(keyOrder()) do
+    local k, ks = RG.Key(id), RG.KeyState(id)
+    local ic = RG.ItemIcon and RG.ItemIcon(k.item)
+    local name = (ic and ("|T" .. ic .. ":14:14:0:0:64:64:5:59:5:59|t  ") or "") .. "|cffffffff" .. k.name .. "|r"
+    local opens = GREY .. (k.need == "enter" and "Opens " or "Shortcut: ") .. k.short .. "|r"
+    if ks.have then
+      have[#have + 1] = { text = name .. "\n" .. opens, right = GREEN .. "Have it|r", tip = k.name .. "\nYou have it. It opens " .. k.opens .. "." }
+    else
+      local right = ks.total and (ks.doneN .. " of " .. ks.total .. " quests") or "Drops"
+      local tip = k.name .. "\n" .. GREY .. (k.drop and k.drop.text or ("Opens " .. k.opens .. ".")) .. "|r\n\n" .. GOLD .. "Click:|r " ..
+        (k.drop and ("open " .. k.drop.dungeon) or ("its quests on the tracker (Dungeon Quest Prep: " .. tostring(k.dungeons and k.dungeons[1]) .. ")"))
+      todo[#todo + 1] = { text = name .. "\n" .. opens, right = GREY .. right .. "|r", tip = tip, fn = function() RG.ShowKey(k.id) end, gap = 2 }
+    end
+  end
+  local spec = { icon = 134237, title = "Dungeon Keys",
+    sub = #todo == 0 and "You have every key the dungeons ask for" or (#todo .. (#todo == 1 and " key" or " keys") .. " still to collect"),
+    label = "Unobtained keys", lines = #todo > 0 and todo or { { text = GREY .. "None: you have every key.|r" } } }
+  if #have > 0 then spec.label2, spec.count2, spec.lines2 = "Obtained keys", tostring(#have), have end
+  return spec
+end
 
 -- a quest giver or place for a panel's line: its name and zone
 local function dqPlace(p)

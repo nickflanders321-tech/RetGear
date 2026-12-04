@@ -4,9 +4,10 @@
 -- (green, a tick), an upgrade you can get now (+gain), or better in a few levels (+gain at level N). In the middle: your
 -- gear score, how many slots are at their best, and hit against the cap. Under the sheet, the dungeons with the most
 -- upgrades for you. Click a slot and the panel shows what you wear there, its next upgrade, and the best piece from each
--- kind of source; click a dungeon for its upgrades and the quests to bring. Weapon setup and stat weights are the chips
--- along the top. The data is GearPlus.lua's (RG.GearStatus, RG.GearBySource); the cards are BisPage.lua's. UI.lua's
--- RENDER.gear, SHOWCASE.gear and ACTIONS.gear call these.
+-- kind of source; click a dungeon for its upgrades and the quests to bring. Weapon setup and Sim me are the chips along
+-- the top (the stat weights are in Settings, Gear: the user moved them there, 2026-12-04). The data is GearPlus.lua's (RG.GearStatus, RG.GearBySource); the cards are BisPage.lua's. UI.lua's
+-- RENDER.gear, SHOWCASE.gear and ACTIONS.gear call these. With a 2nd spec picked, a switch along the top shows its set
+-- on the same sheet instead (SecondSpec.lua's RG.SpecSet; the Gear Guide has the switch too).
 local _, RG = ...
 local WP = {}
 RG.WearPage = WP
@@ -174,7 +175,8 @@ local function text(m, key, font, size, color, justify)
   fs:Show()
   return fs
 end
-local function middle(c, x, width, height, count)
+-- (s: the 2nd spec's set is on the sheet: its score, how many slots it has, no hit line)
+local function middle(c, x, width, height, count, s)
   local m = c.mid
   if not m then
     m = CreateFrame("Frame", nil, c)
@@ -191,16 +193,17 @@ local function middle(c, x, width, height, count)
   big:SetText(string.format("%.0f", count.score))
   big:ClearAllPoints(); big:SetPoint("TOP", m, "TOP", 0, -top)
   local of = text(m, "of", RG.UIFont, 11, MUTE)
-  of:SetText("gear score")
+  of:SetText(s and (s.name:lower() .. " score") or "gear score")
   of:ClearAllPoints(); of:SetPoint("TOP", big, "BOTTOM", 0, -2)
-  -- the bar: at their best in green, an upgrade now in gold
-  local total = max(1, count.now + count.soon + count.best)
+  -- the bar: at their best in green, an upgrade now in gold (the 2nd set: the slots it has a piece for)
+  local total = max(1, s and count.of or (count.now + count.soon + count.best))
   local bw = width - 20
   m.barBg:ClearAllPoints(); m.barBg:SetPoint("TOP", of, "BOTTOM", 0, -10); m.barBg:SetSize(bw, 5)
-  local fa, fb = floor(bw * count.best / total), floor(bw * count.now / total)
+  local fa, fb = floor(bw * (s and count.have or count.best) / total), s and 0 or floor(bw * count.now / total)
   m.barA:ClearAllPoints(); m.barA:SetPoint("TOPLEFT", m.barBg, "TOPLEFT", 0, 0); m.barA:SetSize(max(1, fa), 5); m.barA:SetShown(fa > 0)
   m.barB:ClearAllPoints(); m.barB:SetPoint("TOPLEFT", m.barBg, "TOPLEFT", fa, 0); m.barB:SetSize(max(1, fb), 5); m.barB:SetShown(fb > 0)
-  local rows = { { "At their best  " .. count.best, GREENC }, { "Upgrade now  " .. count.now, GOLDC }, { "Better soon  " .. count.soon, AMBERC } }
+  local rows = { { s and ("Collected  " .. count.have .. " of " .. count.of) or ("At their best  " .. count.best), GREENC },
+    { "Upgrade now  " .. count.now, GOLDC }, { "Better soon  " .. count.soon, AMBERC } }
   local y = 14
   for i, e in ipairs(rows) do
     local fs = text(m, "line" .. i, RG.UIFont, 11, e[2], "LEFT")
@@ -210,7 +213,7 @@ local function middle(c, x, width, height, count)
   -- hit against the cap
   local cap = RG.db and RG.db.hitCap or 0
   local hl = text(m, "hit", RG.UIFont, 11, DIM, "LEFT")
-  if cap > 0 and RG.CurrentHit then
+  if cap > 0 and RG.CurrentHit and not s then
     local hit = RG.CurrentHit() or 0
     hl:SetText("Hit  " .. (hit >= cap and GREEN or "|cfff2ead8") .. string.format("%.0f%%", hit) .. "|r" .. GREY .. " / " .. cap .. "%|r")
     hl:ClearAllPoints(); hl:SetPoint("TOPLEFT", m.barBg, "BOTTOMLEFT", 0, -(y + #rows * sz(17) + 8))
@@ -225,7 +228,8 @@ local function middle(c, x, width, height, count)
   m:Show()
 end
 
-local function sheet(n, all, count, sel)
+-- (s, placeOne: the 2nd spec's set, its cards drawn by placeOne)
+local function sheet(n, all, count, sel, s, placeOne)
   local k = K()
   n = n + 1
   local r = k.getRow(n)
@@ -236,16 +240,17 @@ local function sheet(n, all, count, sel)
   local colW = floor((W - midW - 2 * gap) / 2)
   local cardH = max(42, sz(40))
   local i = 0
+  local placeFn = placeOne or placeSlot
   local function place(inv, x, y, width)
     i = i + 1
-    placeSlot(c, i, all[inv], x, y, width, cardH, sel == inv)
+    placeFn(c, i, all[inv], x, y, width, cardH, sel == inv, s)
   end
   for j, inv in ipairs(LEFT) do place(inv, 0, (j - 1) * (cardH + vgap), colW) end
   for j, inv in ipairs(RIGHT) do place(inv, colW + gap + midW + gap, (j - 1) * (cardH + vgap), colW) end
   local wy = #LEFT * (cardH + vgap) + sz(8)
   local w3 = floor((W - 2 * gap) / 3)
   for j, inv in ipairs(WEAPONS) do place(inv, (j - 1) * (w3 + gap), wy, w3) end
-  middle(c, colW + gap, midW, #LEFT * (cardH + vgap) - vgap, count)
+  middle(c, colW + gap, midW, #LEFT * (cardH + vgap) - vgap, count, s)
   for j = i + 1, #c.items do c.items[j]:Hide() end
   r.h = wy + cardH + 8
   r:Show()
@@ -292,12 +297,233 @@ local function dungeonRow(n, list, sel)
 end
 
 -- ---------------------------------------------------------------------------
+-- Your 2nd spec's set (SecondSpec.lua) on the same sheet: the best piece you own for each slot, and the next one on
+-- its list. A switch along the top of What I Wear and the Gear Guide shows it (the user's pick, 2026-12-04: the 2nd
+-- Spec tab is gone, the specs are picked in Settings, This character).
+-- ---------------------------------------------------------------------------
+-- the 2nd spec on show (nil: your main spec's gear)
+function WP.second()
+  if not S().gearSpec2 then return nil end
+  local s = RG.SecondSetOn and RG.SecondSetOn() and RG.SecondSpecActive and RG.SecondSpecActive()
+  return s or nil
+end
+--- the switch between your main spec and your 2nd spec, added to a page's chips (none without a 2nd spec)
+function WP.specChips(chips)
+  chips = chips or {}
+  local s = RG.SecondSetOn and RG.SecondSetOn() and RG.SecondSpecActive and RG.SecondSpecActive()
+  if not s then return chips end
+  local m = RG.MainSpec and RG.MainSpec()
+  local two = WP.second() ~= nil
+  chips[#chips + 1] = { m and m.name or "Main spec", on = not two, fn = function() S().gearSpec2 = nil; refresh() end,
+    tip = "Your main spec, the one you level as: what you wear and its upgrades." }
+  chips[#chips + 1] = { s.name, on = two, fn = function() S().gearSpec2 = true; refresh() end,
+    tip = "Your 2nd spec: the " .. s.name .. " set Waypath+ collects for dual spec, the best piece you own for each slot by " .. s.name .. "'s stat values "
+      .. "(worn, in your bags or in your bank: open your bank once so Waypath+ remembers it). Its pieces are marked in your bags and never sold. "
+      .. "(Pick the specs in Settings, This character.)" }
+  return chips
+end
+--- open What I Wear on your 2nd spec's set
+function RG.ShowSecondSet()
+  S().gearSpec2 = true
+  if RG.ShowTab then RG.ShowTab("gear") end
+end
+
+-- where each of the set's slots is on the sheet: its slot in the set, and which of two (rings, trinkets)
+local SET_ORDER = { 1, 2, 3, 15, 5, 9, 10, 6, 7, 8, 11, 12, 13, 14, 16, 17, 18 }
+local SET_SLOT = { [1] = { "Head", 1 }, [2] = { "Neck", 1 }, [3] = { "Shoulder", 1 }, [15] = { "Back", 1 }, [5] = { "Chest", 1 },
+  [9] = { "Wrist", 1 }, [10] = { "Hands", 1 }, [6] = { "Waist", 1 }, [7] = { "Legs", 1 }, [8] = { "Feet", 1 }, [11] = { "Ring", 1 },
+  [12] = { "Ring", 2 }, [13] = { "Trinket", 1 }, [14] = { "Trinket", 2 }, [16] = { "Main Hand", 1 }, [17] = { "Off Hand", 1 }, [18] = { "Ranged", 1 } }
+local WHERE = { worn = "wearing it", bags = "in your bags", bank = "in your bank" }
+local function listSlot(g) return g.slot == "Two-Hand" and "Main Hand" or g.slot end
+-- the next piece on the spec's list for a slot: not yours yet, better than the set's (skip: ids another slot of the
+-- set already wants). The best you can wear now; else the first within 5 levels. Returns it and its gain (nil when the
+-- game hasn't told us the item yet: the list's own score ranks it).
+local function nextFor(s, slot, p, lvl, skip)
+  local best, bestSc, bestD, soon, soonD
+  for _, g in ipairs(RG.SpecGuide(s)) do
+    if listSlot(g) == slot and (g.lvl or 0) <= lvl + 5 and not RG.OwnState(g.id) and not skip[g.id] then
+      local link = select(2, RG.ItemInfo(g.id))
+      local sc = link and RG.SpecScore(link, s) or (g.score or 0)
+      local d = link and (sc - (p and p.score or 0)) or nil
+      if not p or not link or sc > p.score + 0.5 then
+        if (g.lvl or 0) <= lvl then
+          if not best or sc > bestSc then best, bestSc, bestD = g, sc, d end
+        elseif not soon then soon, soonD = g, d end
+      end
+    end
+  end
+  if best then return best, bestD end
+  return soon, soonD
+end
+-- { [inv] = { inv, slot, p (the set's piece), st = "now" | "soon" | "best" | "none" | "unused", why, next = { g, d, soon } } }
+-- and the counts: have (slots with a piece), of (slots the set has), now, soon, best, score
+local function slots2(s)
+  local lvl = UnitLevel("player") or 1
+  local set, total = RG.SpecSet()
+  local inSet = {}
+  for _, sl in ipairs(RG.SpecSlots(s)) do inSet[sl] = true end
+  local mh = set["Main Hand"] and set["Main Hand"][1]
+  local twoHand = mh and RG.EquipLoc(mh.link) == "INVTYPE_2HWEAPON"
+  local out, c, skip = {}, { have = 0, of = 0, now = 0, soon = 0, best = 0, score = total }, {}
+  for _, inv in ipairs(SET_ORDER) do
+    local slot, k = SET_SLOT[inv][1], SET_SLOT[inv][2]
+    local e = { inv = inv, slot = slot }
+    if not inSet[slot] then e.st, e.why = "unused", "notset"
+    elseif slot == "Off Hand" and twoHand then e.st, e.why = "unused", "twohand"
+    else
+      c.of = c.of + 1
+      local p = set[slot] and set[slot][k]
+      e.p = p
+      if p then c.have = c.have + 1 end
+      local g, d = nextFor(s, slot, p, lvl, skip)
+      if g then skip[g.id] = true; e.next = { g = g, d = d, soon = (g.lvl or 0) <= lvl } end
+      if e.next and e.next.soon then e.st = "now"; c.now = c.now + 1
+      elseif e.next then e.st = "soon"; c.soon = c.soon + 1
+      elseif p then e.st = "best"; c.best = c.best + 1
+      else e.st = "none" end
+    end
+    out[inv] = e
+  end
+  return out, c
+end
+local function gName(g) return (RG.ItemInfo(g.link or g.id)) or g.name or ("Item " .. tostring(g.id)) end
+local function nextLine(nx)
+  if not nx then return nil end
+  return (nx.soon and GREEN or AMBER_T) .. "Next: " .. gName(nx.g) .. (nx.d and ("  " .. gainText(nx.d)) or "") .. "|r"
+    .. (nx.soon and "" or (GREY .. " at level " .. tostring(nx.g.lvl) .. "|r"))
+end
+local function placeSetSlot(c, i, e, x, y, width, h, sel, s)
+  local BP = RG.BisPage
+  local L = BP.LOOK
+  local b = BP.card(c, i)
+  local p, nx = e.p, e.next
+  local look, name, nameC, chip, chipC
+  if e.st == "unused" then
+    look, nameC = L.none, MUTE
+    name = e.why == "twohand" and "Not used: the two-hander takes both hands" or ("Not part of a " .. s.name .. " set")
+  elseif p then
+    local nm, _, q = BP.itemTexts(p.id)
+    name, nameC, look = nm, BP.qColor(q), L[p.where] or L.bags
+  else
+    look, name, nameC = nx and L.todo or L.empty, "Nothing yet", MUTE
+  end
+  if nx then
+    chip = (nx.d and gainText(nx.d) or "Next") .. (nx.soon and "" or (" at " .. tostring(nx.g.lvl or "?")))
+    chipC = nx.soon and GREENC or AMBERC
+  end
+  local id = p and p.id
+  local slot = slotName(e.inv, id)
+  local lines = {}
+  if p then lines[#lines + 1] = s.name .. " score " .. string.format("%.0f", p.score) .. ", " .. WHERE[p.where] end
+  lines[#lines + 1] = nextLine(nx) or (e.st == "unused" and name or (p and "Nothing near your level beats it." or "Nothing on the list for this slot near your level yet."))
+  BP.paint(b, { inv = e.inv, id = id, slot = slot, name = name, nameC = nameC, look = look, owned = id ~= nil,
+    tick = e.st == "best", chip = chip, chipC = chipC, sel = sel,
+    info = { inv = e.inv, id = id, slot = slot, name = id and name or lines[#lines], lines = lines, clickTip = "what to look for",
+      select = function() S().wearSel2 = e.inv; refresh() end } }, width, h)
+  b.line = { key = "wearslot2", slot = e.inv, title = name, right = chip, state = e.st, picked = sel }
+  b:ClearAllPoints(); b:SetPoint("TOPLEFT", c, "TOPLEFT", x, -y); b:Show()
+end
+local function selected2(all)
+  local w = S().wearSel2
+  if type(w) == "number" and all[w] then return w end
+  for _, inv in ipairs(SET_ORDER) do if all[inv].st == "now" then return inv end end
+  for _, inv in ipairs(SET_ORDER) do if all[inv].st == "none" then return inv end end
+  return 16
+end
+
+-- (no line over the sheet saying how far the set is: the sheet's middle says it; the user took the line out, 2026-12-04)
+local function render2(n, s)
+  local k = K()
+  local chips = WP.specChips()
+  -- the set for the WoW Forever simulator, as Sim me does what you wear on your main spec (SimExport.lua)
+  if RG.SimExport then
+    chips[#chips + 1] = { "Sim me", fn = function()
+        local links = {}
+        for inv, e in pairs((slots2(s))) do links[inv] = e.p and e.p.link or nil end
+        RG.SimExport.show(s, links)
+      end,
+      tip = "Your " .. s.name .. " set, race and professions for the WoW Forever simulator (wowsims), with your talents when you're in " .. s.name .. " now. "
+        .. "Copy the text, open the sim's page for the spec, then Import > Addon and paste." }
+  end
+  n = n + 1; RG.UIChips(k.getRow(n), chips)
+  local all, count = slots2(s)
+  n = sheet(n, all, count, selected2(all), s, placeSetSlot)
+  return n
+end
+
+local BADGE2 = { now = { "Get it now", GOLDC }, soon = { "Better soon", AMBERC }, best = { "At its best", GREENC } }
+local function panel2(s)
+  local BP = RG.BisPage
+  local all = slots2(s)
+  local inv = selected2(all)
+  local e = all[inv]
+  local lvl = UnitLevel("player") or 1
+  local slot = slotName(inv, e.p and e.p.id)
+  local spec
+  if e.p then
+    local name, _, q = BP.itemTexts(e.p.id)
+    spec = { icon = RG.ItemIcon and RG.ItemIcon(e.p.id) or 134400, itemID = e.p.id, quality = q, title = name, titleColor = BP.qColor(q),
+      sub = slot .. "  ·  " .. WHERE[e.p.where] }
+  else
+    spec = { icon = BP.emptyIcon(inv), flat = true, title = slot,
+      sub = e.why == "twohand" and "Your " .. s.name .. " two-hander takes both hands." or (e.why == "notset" and ("Not part of a " .. s.name .. " set.") or ("Nothing for your " .. s.name .. " set yet")) }
+  end
+  local bd = BADGE2[e.st]
+  if bd then spec.badge = { text = bd[1], color = bd[2] } end
+  local nx = e.next
+  spec.stats = { { "Score", e.p and string.format("%.0f", e.p.score) or "-" }, { "Next", nx and (nx.d and gainText(nx.d) or "?") or "-", nx and (nx.soon and GREENC or AMBERC) or nil },
+    { "At level", nx and tostring(nx.g.lvl or "?") or "-" } }
+  if e.st == "unused" then return spec end
+  spec.label = "Next for your " .. s.name .. " set"
+  if nx then
+    local g = nx.g
+    spec.lines = { { text = gName(g) .. "\n" .. GREY .. sourceLine(g) .. "|r", right = nx.d and gainText(nx.d) or nil,
+      fn = function() RG.ShowItemSource(g, { note = GOLD .. "Next for your " .. s.name .. " " .. e.slot .. "|r" }) end,
+      tip = "Click: where it drops, who gives it or how to make it." } }
+  else
+    spec.lines = { { text = e.p and "Nothing near your level beats it." or ("Nothing on the list near your level yet: any piece with " .. tostring(s.stats or ""):match("^[^,]*") .. " will do.") } }
+  end
+  -- the spec's list for the slot around your level
+  local l2 = {}
+  for _, g in ipairs(RG.SpecGuide(s)) do
+    if listSlot(g) == e.slot and (g.lvl or 0) <= lvl + 10 and (g.lvl or 0) >= lvl - 12 then
+      local own = RG.OwnState(g.id)
+      local right = (own == "equipped" and (GREEN .. "wearing it|r")) or (own and (GREEN .. "saved|r"))
+        or ((g.lvl or 0) > lvl and (GREY .. "level " .. g.lvl .. "|r")) or (GOLD .. "go get it|r")
+      l2[#l2 + 1] = { text = gName(g) .. "\n" .. GREY .. sourceLine(g) .. "|r", right = right, fn = function() RG.ShowItemSource(g) end,
+        tip = "Click: where it drops, who gives it or how to make it." }
+    end
+  end
+  while #l2 > 6 do table.remove(l2, 1) end
+  if #l2 > 0 then spec.label2, spec.count2, spec.lines2 = "On the " .. s.name .. " list near your level", "", l2 end
+  return spec
+end
+
+local function actions2(s)
+  local all = slots2(s)
+  local e = all[selected2(all)]
+  local nx = e and e.next
+  local list = {}
+  local link = nx and select(2, RG.ItemInfo(nx.g.link or nx.g.id))
+  list[#list + 1] = { "Where to get it", function() if nx then RG.ShowItemSource(nx.g, { note = GOLD .. "Next for your " .. s.name .. " " .. e.slot .. "|r" }) end end,
+    "Where it drops, who gives it or how to make it, with the arrow.", off = not nx }
+  list[#list + 1] = { "Preview", function() if link and DressUpItemLink then DressUpItemLink(link) end end, "Try it on in the dressing room.", off = not link }
+  local _, total = RG.SpecSet()
+  local m = RG.MainSpec and RG.MainSpec()
+  local wearing = RG.db and RG.db.wearingHeal
+  list[#list + 1] = { wearing and ("Put " .. (m and m.name or "main") .. " back on") or ("Equip the " .. s.name .. " set"), function() if RG.SwapGear then RG.SwapGear() end; refresh() end,
+    wearing and "Re-equips the gear you wore before the swap (/wp gear 1)." or ("Puts on the best " .. s.name .. " piece from your bags for each slot and remembers what you wore (/wp gear 2)."),
+    off = total <= 0 and not wearing }
+  return list
+end
+
+-- ---------------------------------------------------------------------------
 -- The page
 -- ---------------------------------------------------------------------------
--- how scores are weighed: your weapon setup (and a Ret Paladin's build), and the stat weights
+-- how scores are weighed: your weapon setup (and a Ret Paladin's build); and Sim me
 local function setupChips(n)
   local k = K()
-  local chips = {}
+  local chips = WP.specChips()
   local setups = RG.WeaponSetupChoices and RG.WeaponSetupChoices()
   if setups then
     local cur = RG.WeaponSetup and RG.WeaponSetup()
@@ -316,13 +542,7 @@ local function setupChips(n)
         tip = "The WoW Forever simulator (wowsims) weighs Ret gear differently for each build. Weights you set yourself stay." }
     end
   end
-  if RG.OpenWeightEditor then
-    local pname = RG.WeightProfileName and RG.WeightProfileName()
-    -- (the chips are title-cased, which a "+'s" would not survive: the profile's name is in the tooltip)
-    chips[#chips + 1] = { "Stat weights", fn = function() RG.OpenWeightEditor() end,
-      tip = "Scores use " .. (pname and ("your profile \"" .. pname .. "\"") or "Waypath+'s own weights for your spec") ..
-        ". Click to edit them, save them as a profile, or import a Pawn scale." }
-  end
+  -- (the stat weights were a chip here: they're in Settings, Gear now, the user's call of 2026-12-04)
   -- your character for the WoW Forever simulator (SimExport.lua)
   if RG.SimExport then
     chips[#chips + 1] = { "Sim me", fn = function() RG.SimExport.show() end,
@@ -332,24 +552,15 @@ local function setupChips(n)
   return n
 end
 
+-- (no "What you wear" line over the sheet: its middle says how many slots can be upgraded; the user took the line out,
+-- 2026-12-04)
 function WP.render()
-  local k = K()
+  local s2 = WP.second()
+  if s2 then return render2(0, s2) end
   local n = setupChips(0)
   local all, count = slots()
   local list = dungeons()
   local sel = selected(all)
-  local loading = select(2, RG.GearCandidates and RG.GearCandidates()) or 0
-  n = n + 1
-  local r = k.getRow(n)
-  local sub
-  if count.now + count.soon == 0 then sub = GREEN .. "Every slot is at its best for your level|r"
-  else
-    sub = (count.now > 0 and (GREEN .. count.now .. (count.now == 1 and " upgrade" or " upgrades") .. " you can get now|r") or "No upgrade you can get now")
-      .. (count.soon > 0 and (GREY .. "  ·  " .. count.soon .. " more in the next few levels|r") or "")
-  end
-  k.setItem(r, nil, nil, "What you wear", sub, loading > 0 and (GREY .. loading .. " items still loading|r") or "", "", nil, nil, true)
-  r.icon:SetTexture("Interface\\Icons\\INV_Chest_Cloth_17")
-  r.tip = nil
   n = sheet(n, all, count, sel)
   n = dungeonRow(n, list, sel)
   return n
@@ -366,6 +577,8 @@ local function pickedDungeon(sel)
 end
 
 function WP.panel()
+  local s2 = WP.second()
+  if s2 then return panel2(s2) end
   local all = slots()
   local sel = selected(all)
   local lvl = UnitLevel("player") or 1
@@ -399,7 +612,7 @@ function WP.panel()
   if s.id then
     local name, _, q = BP.itemTexts(s.id)
     spec = { icon = RG.ItemIcon and RG.ItemIcon(s.id) or 134400, itemID = s.id, quality = q, title = name, titleColor = BP.qColor(q),
-      sub = slot .. "  ·  equipped" }
+      sub = slot .. "  ·  equipped", bis = RG.BisEntry and RG.BisEntry(s.id) ~= nil, tier = RG.TierOfItem and RG.TierOfItem(s.id) or nil }
   else
     spec = { icon = BP.emptyIcon(sel), flat = true, title = slot, sub = s.st == "unused" and "Your two-hander takes both hands." or "Nothing in this slot" }
   end
@@ -448,6 +661,8 @@ function WP.panel()
 end
 
 function WP.actions()
+  local s2 = WP.second()
+  if s2 then return actions2(s2) end
   local all = slots()
   local sel = selected(all)
   if type(sel) == "string" then

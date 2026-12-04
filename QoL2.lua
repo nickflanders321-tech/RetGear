@@ -453,7 +453,7 @@ local function idAt(slot) return GetInventoryItemID and GetInventoryItemID("play
 
 function RG.EquipHealSet()
   if inCombat() then RG.Print("You can't change gear in combat."); return end
-  if not (RG.HealSet and RG.SecondSpecActive and RG.SecondSpecActive()) then RG.Print("Pick a 2nd spec on the 2nd Spec tab first (/wp spec)."); return end
+  if not (RG.HealSet and RG.SecondSpecActive and RG.SecondSpecActive()) then RG.Print("Pick a 2nd spec in Settings, This character first (/wp spec)."); return end
   if RG.HealInvalidate then RG.HealInvalidate() end
   local set = RG.HealSet()
   -- remember what you wear now (only if it isn't the 2nd set already)

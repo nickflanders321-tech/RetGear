@@ -1,5 +1,5 @@
 local _, RG = ...
--- Dungeon keys (Journey > Dungeon Keys): which dungeons need one, whether you have it, and the way to it: its
+-- Dungeon keys (Journey > Dungeons, its panel): which dungeons need one, whether you have it, and the way to it: its
 -- quests in order, or who drops it. (The Onyxia attunement, Attunement.lua, has a page of its own: Journey > Raid Prep.)
 --
 -- The items, their quests and drops come from the classic data and were checked against it; the quests' levels, givers

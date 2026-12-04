@@ -309,12 +309,12 @@ function RG.BisList(key) local b = bisOf(key); return b and b.list end
 -- the list entry of a best-in-slot item, or nil
 function RG.BisEntry(id, key) local b = bisOf(key); return b and id and b.by[id] end
 
--- specKey: the spec whose best-in-slot pieces get "(best in slot)" (default: your main spec)
-function RG.GearSourceText(g, specKey)
+-- (best in slot is a gold "BiS" box where the item is shown now, not "(best in slot)" on its source line: the user's
+-- ask, 2026-12-04)
+function RG.GearSourceText(g)
   local t = g.src or ""
   if g.zone and g.zone ~= "" then t = t .. ", " .. g.zone end
   if g.tier then t = t .. "  (" .. g.tier .. " set)" end
-  if RG.IsBis(g, specKey) then t = t .. "  (best in slot)" end
   return t
 end
 -- its price, if it's bought: the Auction House listing, the list entry's Auction House price, or the materials
@@ -335,20 +335,100 @@ function RG.GearPriceText(g)
 end
 
 -- ---------------------------------------------------------------------------
+-- Every way to get an item, each its own: { { head = "Dungeon: Upper Blackrock Spire", lines = { "Boss: ...",
+-- "Drop rate: 11%" }, g = the list entry } }. The kind of source first, then what it takes (the user's ask,
+-- 2026-12-04: "Items should have all ways to acquire it. Separated. Such as including Auction House: and the price").
+-- g: its list entry, if the caller has one; the other list entries for the item are added.
+-- ---------------------------------------------------------------------------
+local function strip(s) return (tostring(s or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
+-- a list of the lines given, the nils left out
+local function L(...)
+  local t = {}
+  for i = 1, select("#", ...) do local v = select(i, ...); if v ~= nil then t[#t + 1] = v end end
+  return t
+end
+function RG.ItemWays(id, g)
+  local out, seen = {}, {}
+  local function add(head, lines, e)
+    local key = head .. "|" .. table.concat(lines, "|")
+    if seen[key] then return end
+    seen[key] = true
+    out[#out + 1] = { head = head, lines = lines, g = e }
+  end
+  local entries, have = {}, {}
+  local function take(e) if e and not have[e] and not e.live then have[e] = true; entries[#entries + 1] = e end end
+  take(g)
+  take(RG.BisEntry and RG.BisEntry(id))
+  take(RG.GuideByID and RG.GuideByID[id])
+  for _, e in ipairs(RG.GearCandidates and RG.GearCandidates() or {}) do if e.id == id then take(e) end end
+  local ah = false
+  for _, e in ipairs(entries) do
+    local how = e.how
+    if e.boe or e.ah or how == "BoE" or how == "AH" then ah = true end
+    if how == "Dungeon" or how == "Chest" or how == "Drop" or how == "Raid" or how == "BoE" then
+      local ok, where = pcall(RG.TierWhere, id, e)
+      for _, p in ipairs(ok and where and where.places or {}) do
+        local ch = RG.TierChance and RG.TierChance(p.chance)
+        if p.kind == "dungeon" then
+          add("Dungeon: " .. tostring(p.dungeon or p.place), L("Boss: " .. tostring(p.who), ch and ("Drop rate: " .. ch) or nil), e)
+        elseif p.kind == "raid" or p.kind == "token" or p.kind == "trash" then
+          add("Raid: " .. tostring(p.place), L(p.kind == "trash" and "Any of its creatures" or ("Boss: " .. tostring(p.who)),
+            p.kind == "token" and where.token and ("Drops " .. where.token .. ": hand it in for the piece") or nil, ch and ("Drop rate: " .. ch) or nil), e)
+        elseif p.kind == "world" then
+          add("World drop: " .. tostring(p.place), L("Any of its creatures", ch and ("Drop rate: " .. ch) or nil), e)
+        end
+      end
+    elseif how == "Crafted" then
+      local lines = {}
+      for part in (strip(e.zone) .. " \194\183 "):gmatch("(.-)%s*\194\183%s*") do
+        if part ~= "" and not part:find("^Bind") then lines[#lines + 1] = part end
+      end
+      add("Crafted: " .. strip(e.src), lines, e)
+    elseif how == "Quest" then
+      add("Quest: " .. strip(e.src):gsub("%s*%(.-%)$", ""), L(strip(e.zone) ~= "" and strip(e.zone) or nil), e)
+    elseif how == "Vendor" then
+      add("Vendor: " .. strip(e.src), L(strip(e.zone) ~= "" and strip(e.zone) or nil, (e.real and e.real > 0) and (e.real .. " Tarnished Undermine Real") or nil), e)
+    elseif how ~= "AH" then
+      add(tostring(how or "Other") .. ": " .. strip(e.src), L(strip(e.zone) ~= "" and strip(e.zone) or nil), e)
+    end
+  end
+  -- the Auction House, with its price, for anything that can be sold there (binds when equipped)
+  if not ah and GetItemInfo then
+    local bind = select(14, GetItemInfo(id))
+    ah = bind == 2
+  end
+  if ah then
+    local price = RG.Price and RG.Price(id)
+    local money = RG.Money or function(c) return math.floor(c / 10000) .. "g" end
+    -- (a price is enough: an Auction House price means anyone can sell it, no line to say it binds when equipped, the
+    -- user's call 2026-12-04)
+    add("Auction House: " .. (price and money(price) or "no price seen yet"), price and {} or { "Open the Auction House and Waypath+ scans its price" }, nil)
+  end
+  return out
+end
+
+-- ---------------------------------------------------------------------------
 -- Events: bags, bank, profession windows, level and equipment
 -- ---------------------------------------------------------------------------
 local ev = CreateFrame("Frame")
 for _, e in ipairs({ "BAG_UPDATE_DELAYED", "BANKFRAME_OPENED", "BANKFRAME_CLOSED", "PLAYERBANKSLOTS_CHANGED", "TRADE_SKILL_SHOW",
   "TRADE_SKILL_LIST_UPDATE", "TRADE_SKILL_CLOSE", "CRAFT_SHOW", "PLAYER_LEVEL_UP", "PLAYER_EQUIPMENT_CHANGED", "GET_ITEM_INFO_RECEIVED" }) do pcall(ev.RegisterEvent, ev, e) end
 local infoTimer
-ev:SetScript("OnEvent", function(_, event)
+local infoSeen = {}
+ev:SetScript("OnEvent", function(_, event, id, ok)
   if not RG.db then return end
   if event == "BANKFRAME_OPENED" then bankOpen = true; pcall(readBank)
   elseif event == "BANKFRAME_CLOSED" then pcall(readBank); bankOpen = false
   elseif event == "PLAYERBANKSLOTS_CHANGED" or (event == "BAG_UPDATE_DELAYED" and bankOpen) then pcall(readBank)
   elseif event == "GET_ITEM_INFO_RECEIVED" then
-    -- items still loading: rebuild once things settle, not on every item
-    if loading == 0 or infoTimer then return end
+    -- items still loading: rebuild once things settle, not on every item; and an item only once in a while (the game
+    -- drops item data and loads it again, which kept the lists rebuilding: the user's recording of 2026-12-04)
+    if loading == 0 or infoTimer or ok == false then return end
+    local now = GetTime and GetTime() or 0
+    if id then
+      if infoSeen[id] and now - infoSeen[id] < 120 then return end
+      infoSeen[id] = now
+    end
     infoTimer = true
     C_Timer.After(1.5, function() infoTimer = nil; RG.GearSourcesChanged(); if RG.RefreshUI then RG.RefreshUI() end end)
     return

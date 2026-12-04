@@ -345,6 +345,8 @@ local function tierPieces(set)
     local inv = slots[1]
     if inv then
       local have = RG.GoalHave(id, inv)
+      -- (a Tier 0 piece handed in for its Tier 0.5 piece, which you have, is done: the tracker sends you for it no more)
+      if not have and RG.TierUpgradedTo and RG.TierUpgradedTo(id) then have = "worn" end
       local cur = out[inv]
       if not cur or (have and (not cur.have or RANK[have] < RANK[cur.have])) then out[inv] = { id = id, have = have } end
     end
@@ -379,15 +381,15 @@ function RG.GearGoalInfo(key)
   key = key or RG.GearGoalKey()
   if key == "now" then return { key = "now", kind = "now", name = "Upgrades now", line = "Upgrades now" } end
   local info = { key = key, targets = {}, have = 0, worn = 0, total = 0, open = {} }
-  local function add(inv, id, g, mine)
-    local have = RG.GoalHave(id, inv)
+  local function add(inv, id, g, mine, have0)
+    local have = have0 or RG.GoalHave(id, inv)
     info.targets[inv] = { id = id, g = g or entryOf(id), mine = mine and true or false, have = have }
     info.total = info.total + 1
     if have then info.have = info.have + 1 end
     if have == "worn" then info.worn = info.worn + 1 end
   end
   if key == "pre" then
-    info.kind, info.name, info.line = "pre", "Pre-raid", "Pre-raid best in slot"
+    info.kind, info.name, info.line = "pre", "Pre-raid", "Pre-raid BiS"
     for _, inv in ipairs(ORDER) do
       local id, g, mine, why = RG.BisTarget(inv)
       if id then add(inv, id, g, mine) elseif why then info.open[inv] = why end
@@ -412,7 +414,7 @@ function RG.GearGoalInfo(key)
   local pieces = set and tierPieces(set) or {}
   for _, inv in ipairs(ORDER) do
     local pc = pieces[inv]
-    if pc then add(inv, pc.id, entryOf(pc.id), false) end
+    if pc then add(inv, pc.id, entryOf(pc.id), false, pc.have) end
   end
   return info
 end

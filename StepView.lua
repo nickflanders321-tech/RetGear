@@ -992,7 +992,8 @@ local function drawGear(p, top, details)
     if moved(f.gHow, x, y) then f.gHow:ClearAllPoints(); f.gHow:SetPoint("TOPLEFT", x, -y); f.gHow:SetPoint("RIGHT", f, "RIGHT", -8, 0) end
     setText(f.gHow, p.line)
     y = y + 15
-    local rep = tostring(p.replaces or "")
+    -- (a quest chain's piece says what the hand-in wants, or which quest gives it, instead: GearChain.lua)
+    local rep = tostring(p.note or p.replaces or "")
     if moved(f.gRepl, x, y) then f.gRepl:ClearAllPoints(); f.gRepl:SetPoint("TOPLEFT", x, -y); f.gRepl:SetPoint("RIGHT", f, "RIGHT", -8, 0) end
     setText(f.gRepl, rep:sub(1, 1):upper() .. rep:sub(2))
     y = y + 14

@@ -11,7 +11,7 @@ can get are listed. Crafted gear (Blacksmithing, Leatherworking, Tailoring, Engi
 when it clearly beats everything else by then: its recipe must come from a trainer, a vendor of
 your faction, a quest or a dungeon boss (prof = profession, sk = skill, boe = Bind on Equip).
 
-It also builds Classes/SpecGear.lua: for every spec on the 2nd Spec tab (Classes/Specs.lua)
+It also builds Classes/SpecGear.lua: for every spec a 2nd spec can be (Classes/Specs.lua)
 that isn't the class's leveling spec, the gear to start collecting from level 30, scored with
 that spec's weights, weapon model and weapons (tanks get shields, defense, dodge, parry, block
 and armor; healers get +healing, mp5 and Intellect).
@@ -188,85 +188,7 @@ if "VendorTemplateId" in ccol:
 for it, ents in list(VEND.items()):
     for e in list(ents):
         if e in VTEMPLATE: ents |= VTEMPLATE[e]
-# raid loot (cMaNGOS): which raid boss (or raid trash) drops which item, and the kill order within each raid
-RAID_MAPS = {409: "Molten Core", 469: "Blackwing Lair", 249: "Onyxia's Lair", 309: "Zul'Gurub", 509: "Ruins of Ahn'Qiraj",
-             531: "Temple of Ahn'Qiraj", 533: "Naxxramas"}
-RAID_BOSSES = {
-    "Molten Core": ["Lucifron", "Magmadar", "Gehennas", "Garr", "Shazzrah", "Baron Geddon", "Sulfuron Harbinger", "Golemagg the Incinerator", "Majordomo Executus", "Ragnaros"],
-    "Onyxia's Lair": ["Onyxia"],
-    "Blackwing Lair": ["Razorgore the Untamed", "Vaelastrasz the Corrupt", "Broodlord Lashlayer", "Firemaw", "Ebonroc", "Flamegor", "Chromaggus", "Nefarian"],
-    "Zul'Gurub": ["High Priestess Jeklik", "High Priest Venoxis", "High Priestess Mar'li", "Bloodlord Mandokir", "Gri'lek", "Hazza'rah", "Renataki", "Wushoolay",
-                  "High Priest Thekal", "High Priestess Arlokk", "Jin'do the Hexxer", "Hakkar"],
-    "Ruins of Ahn'Qiraj": ["Kurinnaxx", "General Rajaxx", "Moam", "Buru the Gorger", "Ayamiss the Hunter", "Ossirian the Unscarred"],
-    "Temple of Ahn'Qiraj": ["The Prophet Skeram", "Battleguard Sartura", "Fankriss the Unyielding", "Princess Yauj", "Vem", "Lord Kri", "Viscidus", "Princess Huhuran",
-                            "Emperor Vek'lor", "Emperor Vek'nilash", "Ouro", "C'Thun"],
-    "Naxxramas": ["Anub'Rekhan", "Grand Widow Faerlina", "Maexxna", "Noth the Plaguebringer", "Heigan the Unclean", "Loatheb", "Instructor Razuvious",
-                  "Gothik the Harvester", "The Four Horsemen", "Patchwerk", "Grobbulus", "Gluth", "Thaddius", "Sapphiron", "Kel'Thuzad"],
-}
-RAID_EXTRA_IDS = {11502, 11583, 15517, 14515, 15082, 15083, 15084, 15085, 15989}   # bosses the game summons or brings in by script: no spawn in the raid's map (Ragnaros, Nefarian, Ouro, Arlokk, the Edge of Madness, Sapphiron)
-_cc = columns(sql, "creature_template")
-_ct = {int(r[_cc.index("Entry")]): dict(zip(_cc, r)) for r in rows(sql, "creature_template")}
-_spawn = defaultdict(set)   # creature id -> raid maps it spawns in
-_cr = columns(sql, "creature")
-for r in rows(sql, "creature"):
-    dd = dict(zip(_cr, r))
-    if int(dd["map"]) in RAID_MAPS: _spawn[int(dd["id"])].add(int(dd["map"]))
-_loot = {}
-for _t in ("creature_loot_template", "reference_loot_template", "gameobject_loot_template"):
-    _lc = columns(sql, _t)
-    _loot[_t] = defaultdict(list)
-    for r in rows(sql, _t):
-        dd = dict(zip(_lc, r))
-        _loot[_t][int(dd["entry"])].append((int(dd["item"]), int(dd["mincountOrRef"]), dd.get("comments") or ""))
-def _resolve(entry, tbl="creature_loot_template", seen=None):
-    seen = set() if seen is None else seen
-    out = set()
-    for item, ref, cmt in _loot[tbl].get(entry, []):
-        # (the "NPC LOOT" references are the world's random blue and green pool every boss rolls on: Master's Hat from Onyxia is not Onyxia's gear)
-        if cmt.startswith("NPC LOOT"): continue
-        if ref < 0:
-            if -ref in seen: continue
-            seen.add(-ref); out |= _resolve(-ref, "reference_loot_template", seen)
-        else: out.add(item)
-    return out
-RAID_SRC = defaultdict(list)   # item id -> [(raid, boss or None for trash)]
-_byname = defaultdict(list)
-for _e, _d in _ct.items():
-    if int(_d.get("LootId") or 0) and (_e in _spawn or _e in RAID_EXTRA_IDS): _byname[_d["Name"]].append(_e)
-RAID_BOSS_IDS = {}
-for _raid, _names in RAID_BOSSES.items():
-    for _n in _names:
-        ids_ = [e for e in _byname.get(_n, []) if e in RAID_EXTRA_IDS or any(RAID_MAPS[m] == _raid for m in _spawn[e])]
-        if not ids_ and _n in ("The Four Horsemen", "Majordomo Executus"): continue
-        if not ids_: print("raid boss without loot: %s (%s)" % (_n, _raid), file=sys.stderr); continue
-        for e in ids_:
-            RAID_BOSS_IDS[e] = (_raid, _n)
-            for it in _resolve(int(_ct[e]["LootId"])):
-                if (_raid, _n) not in RAID_SRC[it]: RAID_SRC[it].append((_raid, _n))
-# bosses that leave a chest instead of a corpse's loot: Naxxramas's Four Horsemen, Molten Core's Majordomo Executus
-for _go, (_raid, _n) in {181366: ("Naxxramas", "The Four Horsemen"), 16719: ("Molten Core", "Majordomo Executus")}.items():
-    for it in _resolve(_go, "gameobject_loot_template"):
-        if (_raid, _n) not in RAID_SRC[it]: RAID_SRC[it].append((_raid, _n))
-for _e, _m in _spawn.items():
-    if _e in RAID_BOSS_IDS or _e not in _ct or not int(_ct[_e].get("LootId") or 0) or int(_ct[_e]["Rank"]) >= 3: continue
-    for it in _resolve(int(_ct[_e]["LootId"])):
-        for m in _m:
-            if (RAID_MAPS[m], None) not in RAID_SRC[it]: RAID_SRC[it].append((RAID_MAPS[m], None))
-# (wowsims/forever's database says Fankriss the Unyielding drops Pauldrons of the Unrelenting; cMaNGOS lists no source for it)
-for it, srcs in {21639: [("Temple of Ahn'Qiraj", "Fankriss the Unyielding")]}.items():
-    for x in srcs:
-        if x not in RAID_SRC[it]: RAID_SRC[it].append(x)
-# tier tokens: a quest turns the item in for a set piece (Naxxramas's "Desecrated ..." items, Ahn'Qiraj's Qiraji drops)
-_qc = columns(sql, "quest_template")
-RAID_TOKEN = defaultdict(list)   # set piece id -> [token item ids]
-for r in rows(sql, "quest_template"):
-    dd = dict(zip(_qc, r))
-    rew = {int(dd["RewItemId%d" % k] or 0) for k in range(1, 5)} | {int(dd["RewChoiceItemId%d" % k] or 0) for k in range(1, 7)}
-    req = [int(dd["ReqItemId%d" % k] or 0) for k in range(1, 5) if int(dd["ReqItemId%d" % k] or 0)]
-    for it in rew:
-        if it:
-            for t in req:
-                if t not in RAID_TOKEN[it]: RAID_TOKEN[it].append(t)
+# (raid loot: WoW Forever's raids are FOREVER_RAIDS below; the Classic ones aren't in WoW Forever)
 del sql
 print("items %d, spells %d, trainer crafts %d, vendor items %d" % (len(items), len(spells), len(TRAINER), len(VEND)), file=sys.stderr)
 
@@ -285,6 +207,8 @@ if ITEMDB:
         if iid in items:
             d = items[iid]
             d["_idb"] = it
+            # (WoW Forever's own name: it renamed some, Diana's Pearl Necklace 22403 is its Nacreous Shell Necklace)
+            if it.get("name"): d["name"] = it["name"]
             if it["q"]: d["Quality"] = str(it["q"])
             if it["req"]: d["RequiredLevel"] = str(it["req"])
             changed += 1
@@ -321,6 +245,57 @@ T05_SET_NAME = {"WARRIOR": "Battlegear of Heroism", "PALADIN": "Soulforge Armor"
                 "DRUID": "Feralheart Raiment"}
 T05_CLASS = {}      # item id -> the class token whose Tier 0.5 set it belongs to
 T05_REWARD = set()  # the pieces the chain's quests give (its "set"; the vendors' versions are the rest)
+# WoW Forever made the four hand-ins again (new quest ids from a new Mokvar 230317 and Deliana 230319, Anthion Harmon's own,
+# and the Horde Paladin's and Alliance Shaman's, which Classic never had), and they give WoW Forever's pieces, the ones
+# Mokvar, Deliana and the guards also sell (the user handed in Magister's Bindings for Sorcerer's Bindings 226929 on
+# 2026-12-04, not Classic's 22063). QuestieDB has no rewards for the new quests: each gives the class's Forever pieces for
+# the slots its Classic namesake (same name, same class) gave, and Classic's pieces lose those quests (no one can get them
+# now). The newest quest of a name, class and side is WoW Forever's; some Forever pieces were renamed (Sorcerer's Boots
+# are Sorcerer's Sandals), so it goes by slot, and a hybrid's versions (one per spec) are all the slot's.
+T05_GONE = set()   # Classic's pieces, which only the old quests gave: no source at all (not LibItemDB's, which names them)
+T05_BIT = {1: "WARRIOR", 2: "PALADIN", 4: "HUNTER", 8: "ROGUE", 16: "PRIEST", 64: "SHAMAN", 128: "MAGE", 256: "WARLOCK", 1024: "DRUID"}
+def _t05_tok(name):
+    for _mark, _tok in T05_MARK:
+        if _mark in (name or ""): return _tok
+    return None
+def _t05_slot(iid):
+    d = items.get(int(iid))
+    inv = int(d["InventoryType"]) if d else 0
+    return 5 if inv == 20 else inv   # (a robe is a chest)
+def _t05_forever():
+    newest, quests = {}, defaultdict(list)
+    for qid, q in FQ.items():
+        if q.get("name") not in T05_QUESTS or q.get("classes") not in T05_BIT: continue
+        quests[(q["name"], q["classes"])].append(int(qid))
+        k = (q["name"], q["classes"], q.get("races"))
+        newest[k] = max(newest.get(k, 0), int(qid))
+    forever = set(newest.values())
+    gave = defaultdict(set)   # (quest name, class bit) -> the slots its Classic quests gave
+    classic = []              # (item id, its Classic chain quests)
+    for iid, it in FI.items():
+        if it.get("class") != 4 or not _t05_tok(it.get("name")): continue
+        qs = [q for q in it.get("questRewards") or [] if q not in forever and (FQ.get(str(q)) or {}).get("name") in T05_QUESTS]
+        if not qs: continue
+        classic.append((iid, qs))
+        for q in qs: gave[(FQ[str(q)]["name"], FQ[str(q)].get("classes"))].add(_t05_slot(iid))
+    sold = defaultdict(list)  # (class token, slot) -> WoW Forever's pieces
+    for iid, it in FI.items():
+        if it.get("class") != 4 or int(iid) < 200000: continue
+        tok = _t05_tok(it.get("name"))
+        if tok and any((FN.get(str(v)) or {}).get("name") in T05_SELLERS for v in it.get("vendors") or []): sold[(tok, _t05_slot(iid))].append(iid)
+    given = 0
+    for (name, bit), ids in quests.items():
+        for qid in ids:
+            if qid not in forever: continue
+            for slot in gave.get((name, bit), ()):
+                for iid in sold.get((T05_BIT[bit], slot), ()):
+                    FI[iid]["questRewards"] = sorted(set(FI[iid].get("questRewards") or []) | {qid}); given += 1
+    for iid, qs in classic:
+        FI[iid]["questRewards"] = [q for q in FI[iid]["questRewards"] if q not in qs]
+        T05_GONE.add(int(iid))
+    print("Tier 0.5: WoW Forever's quests give %d pieces (%d quest rewards); %d Classic pieces left out" % (
+        len({i for v in sold.values() for i in v if FI[i].get("questRewards")}), given, len(classic)), file=sys.stderr)
+_t05_forever()
 for _iid, _it in FI.items():
     if _it.get("class") != 4: continue
     _quest = any((FQ.get(str(_q)) or {}).get("name") in T05_QUESTS for _q in _it.get("questRewards") or [])
@@ -370,7 +345,8 @@ for m in re.finditer(r'\[(\d+)\] = \{"([^"]+)",(?:\{([\d,]*)\}|nil)', dsrc):
     for alt in (m.group(3) or "").split(","):
         if alt: DUNGEON[int(alt)] = m.group(2)
 RAIDS = {"Molten Core", "Blackwing Lair", "Onyxia's Lair", "Zul'Gurub", "Ruins of Ahn'Qiraj", "Temple of Ahn'Qiraj", "Naxxramas",
-         "Utgarde Keep"}  # (Utgarde: not a classic-level dungeon)
+         "The Barrow Deeps", "Barrow Deeps", "Hyjal Summit", "Scarlet Enclave",
+         "Utgarde Keep"}  # (raid loot is never leveling gear; Utgarde: not a classic-level dungeon)
 HORDE_FAR = {"The Stockade"}  # inside Stormwind
 # Alliance home zones: no quest rewards, rare mobs or vendors from there for the Horde
 ALLIANCE_ZONES = {"Dun Morogh", "Elwynn Forest", "Teldrassil", "Darkshore", "Westfall", "Loch Modan", "Redridge Mountains",
@@ -663,6 +639,7 @@ if os.path.exists(_bl):
                 BOSS_LOOT.setdefault(_ids[0], (_dn, _b))
 
 def sources(iid, ally=False):
+    if int(iid) in T05_GONE: return []
     out = _sources(iid, ally)
     # (--wowsims-bis: wowsims's sources for its own best-in-slot pieces only, the rest of the lists as QuestieDB has them)
     if not out and WS and (not WS_BIS_ONLY or int(iid) in BIS_ANY):
@@ -844,6 +821,22 @@ for rid, d in items.items():
 # WoW Forever's own crafts, from the game client's tables (--wago)
 WAGO_CRAFTS = 0
 IMBUE = {}   # item -> (the item you use, the piece you use it on)
+# ---------------------------------------------------------------------------
+# WoW Forever's raids (Blizzard: The Barrow Deeps, Hyjal Summit and Onyxia's Lair open on December 9, 2026; the Scarlet
+# Enclave later, no date yet). Molten Core, Blackwing Lair, Zul'Gurub, Ahn'Qiraj and Naxxramas are not in WoW Forever:
+# their Classic loot is on no list. A raid's bosses come from the game client's own "Conqueror"
+# achievement for it (--wago); its loot only from WoW Forever's own data: a piece the game client has (LibItemDB) that
+# QuestieDB or LibItemDB says one of those bosses drops. (None of Classic Onyxia's pieces is in the client: its loot
+# waits for WoW Forever's data like the others'.)
+# ---------------------------------------------------------------------------
+FOREVER_RAIDS = [   # name, players, where, the client's achievement for beating it, the day it opens
+    ("The Barrow Deeps", 10, "Mount Hyjal", "Conqueror of the Deeps", "2026-12-09"),
+    ("Hyjal Summit", 20, "Mount Hyjal", "Conqueror of the Wilds", "2026-12-09"),
+    ("Onyxia's Lair", 40, "Dustwallow Marsh", "Conqueror of the Lair", "2026-12-09"),
+]
+RAIDS_LATER = [("Scarlet Enclave", "Confirmed for later: no date yet")]
+F_RAID_BOSSES = {"Onyxia's Lair": ["Onyxia"]}   # raid -> its bosses, in the achievement's order (the client's, with --wago)
+F_RAID_BOSS_ID = {10184: ("Onyxia's Lair", "Onyxia")}   # creature id -> (raid, boss)
 if WAGO:
     import csv, gzip
     def _wago(name):
@@ -894,6 +887,21 @@ if WAGO:
         for made in makes.get(sid, ()):
             if made in items and reag and made not in reag: IMBUE[made] = (min(users), reag[0])
     print("wago: %d pieces made by using an item on another" % len(IMBUE), file=sys.stderr)
+    # each WoW Forever raid's bosses: the game client's "Conqueror" achievement for it lists them (name and creature)
+    _ach = [a for a in _wago("Achievement")]
+    _crit = {r["ID"]: r for r in _wago("Criteria")}
+    _kids = defaultdict(list)
+    for r in _wago("CriteriaTree"): _kids[r["Parent"]].append(r)
+    for _name, _size, _where, _title, _opens in FOREVER_RAIDS:
+        for a in _ach:
+            if a["Title_lang"] != _title: continue
+            for r in _kids.get(a["Criteria_tree"], []):
+                c, nm = _crit.get(r["CriteriaID"]), (r.get("Description_lang") or "").strip()
+                if not c or not nm: continue
+                F_RAID_BOSSES.setdefault(_name, [])
+                if nm not in F_RAID_BOSSES[_name]: F_RAID_BOSSES[_name].append(nm)
+                if c["Type"] == "0" and int(c["Asset"] or 0): F_RAID_BOSS_ID[int(c["Asset"])] = (_name, nm)
+    print("wago: WoW Forever's raids: %s" % ", ".join("%s %d bosses" % (n, len(F_RAID_BOSSES.get(n, []))) for n, *_ in FOREVER_RAIDS), file=sys.stderr)
 def craft_source(iid, ally=False):
     """The easiest way to learn to make this item, or None."""
     best = None
@@ -1025,6 +1033,10 @@ def pick(C, lvl_from=5, ally=False, only_slots=None, alts=True):
         slot = eligible(d, C)
         if not slot: continue
         if only_slots and slot not in only_slots: continue
+        # (not in the game: a piece LibItemDB's scan of the WoW Forever client doesn't have never loads there, "Loading
+        # item 23126" on the 2nd spec's Gear Guide, the user's report of 2026-12-04: Classic's Scourge Invasion and Silithus
+        # Templar drops. Forever's raid loot is held to the same rule in forever_raid_loot)
+        if IDB and not d.get("_idb"): continue
         key = (iid, CLASS_BIT, ally)
         if key not in src_cache: src_cache[key] = sources(iid, ally)
         src = [dict(x) for x in src_cache[key]]
@@ -1177,7 +1189,7 @@ def entry(c):
         c["id"], lua_str(c["slot"]), c["lvl"], lua_str(c["how"]), lua_str(c["src"]), lua_str(c["zone"] or ""), round(c["score"]), extra, lua_str(c["name"]))
 
 # ---------------------------------------------------------------------------
-# Raid gear: boss drops (and the tokens Naxxramas and Ahn'Qiraj's tier sets are bought with), for level 60
+# Raid gear: what WoW Forever's raid bosses drop (FOREVER_RAIDS), for level 60, and the tier sets
 # ---------------------------------------------------------------------------
 # class token -> (tier label, set name, item set id): the game's own item sets (cMaNGOS item_template.itemset)
 TIER_SETS = {
@@ -1193,32 +1205,30 @@ TIER_SETS = {
                "PRIEST": ("Garb of Faith", 525), "SHAMAN": ("The Earthshatterer", 527), "MAGE": ("Frostfire Regalia", 526), "WARLOCK": ("Plagueheart Raiment", 529), "DRUID": ("Dreamwalker Raiment", 521)},
 }
 SET_TIER = {v[1]: t for t, cl in TIER_SETS.items() for v in cl.values()}
+FOREVER_TIERS = {"Tier 0"}   # the tier sets WoW Forever has (Tier 0.5 follows Tier 0); a raid set joins when its raid's data does
 TIER_RAID = {"Tier 1": "Molten Core", "Tier 2": "Blackwing Lair", "Tier 2.5": "Temple of Ahn'Qiraj", "Tier 3": "Naxxramas"}
 
+F_RAID_SRC = None
+def forever_raid_loot():
+    """item id -> [(raid, boss)]: what WoW Forever's raid bosses drop, by WoW Forever's own data (see FOREVER_RAIDS)"""
+    global F_RAID_SRC
+    if F_RAID_SRC is not None: return F_RAID_SRC
+    F_RAID_SRC = defaultdict(list)
+    def add(iid, nid):
+        rb = F_RAID_BOSS_ID.get(int(nid))
+        d = items.get(int(iid))
+        if not rb or not d or not d.get("_idb") or int(d.get("Quality") or 0) < 3: return
+        if rb not in F_RAID_SRC[int(iid)]: F_RAID_SRC[int(iid)].append(rb)
+    for _iid, _f in FI.items():
+        for _n in L(_f.get("npcDrops")): add(_iid, _n)
+    for _iid, _ps in IDB_PLACES.items():
+        for _k, _x, _n in _ps:
+            if _k == "d": add(_iid, _x)
+    print("WoW Forever's raids: %d pieces of loot known" % len(F_RAID_SRC), file=sys.stderr)
+    return F_RAID_SRC
 def raid_sources(iid):
-    """(raid, boss or None, token item name or None) for every place the item comes from: its own drop, or the token it is bought with"""
-    d = items[iid]
-    own = RAID_SRC.get(iid, [])
-    tier = SET_TIER.get(int(d.get("itemset") or 0))
-    out = []
-    if own:
-        # (raid trash is only listed for epic gear and tier set pieces: the rest of its drops are blues nobody farms)
-        for raid, boss in own:
-            if boss is None and not (tier or int(d["Quality"]) >= 4): continue
-            out.append((raid, boss, None, None))
-    if not out:
-        best, trash = [], []
-        for t in RAID_TOKEN.get(iid, []):
-            if t not in items: continue
-            if re.search(r"^Wartorn|Scarab$|^Idol of|Idol$", items[t]["name"]): continue   # (crafting scraps and Ahn'Qiraj's scarab and idol trade-ins are not the token)
-            for raid, boss in RAID_SRC.get(t, []):
-                (best if boss else trash).append((raid, boss, items[t]["name"], t))
-        out = best or trash
-    # (nothing from the Ahn'Qiraj scarab and idol trash for a tier piece that a boss's token also buys)
-    seen, res = set(), []
-    for x in out:
-        if x not in seen: seen.add(x); res.append(x)
-    return res
+    """(raid, boss, None, None) for every WoW Forever raid boss that drops it (forever_raid_loot)"""
+    return [(raid, boss, None, None) for raid, boss in forever_raid_loot().get(iid, [])]
 
 def raid_entries(C, model=None, ws=None):
     """Level 60 raid gear for the class (default weapon setup, or the weapons of another setup when ws is given)"""
@@ -1227,8 +1237,8 @@ def raid_entries(C, model=None, ws=None):
     global RAID_RULE
     C2 = C if model is None else dict(C, model=model, shield=(ws == "SB"))
     out = []
-    for iid, d in items.items():
-        if iid not in RAID_SRC and iid not in RAID_TOKEN: continue
+    for iid in forever_raid_loot():
+        d = items[iid]
         RAID_RULE = True
         try: slot = eligible(d, C2)
         finally: RAID_RULE = False
@@ -1367,15 +1377,20 @@ for path in sorted(glob.glob(os.path.join(addon_dir, 'Classes', '*.lua'))):
 # ---------------------------------------------------------------------------
 if not ONLY:
     SLOT_ORDER = ["Head", "Shoulder", "Chest", "Wrist", "Hands", "Waist", "Legs", "Feet", "Ring"]
-    RAID_SIZE = {"Molten Core": 40, "Onyxia's Lair": 40, "Blackwing Lair": 40, "Zul'Gurub": 20, "Ruins of Ahn'Qiraj": 20, "Temple of Ahn'Qiraj": 40, "Naxxramas": 40}
     out = ["-- GENERATED by tools/gear/gen.py: do not edit by hand.",
-           "-- Level 60 raid gear for every class (drops from the cMaNGOS loot tables; Naxxramas's and Ahn'Qiraj's tier pieces are bought",
-           "-- with the token a boss drops), the raids' boss order, and each class's tier sets (the game's own item sets).",
+           "-- WoW Forever's raids (their bosses from the game client's achievements), what their bosses drop for every class (once",
+           "-- WoW Forever's own data has it), the raids announced for later, and each class's tier sets (Tier 0 and 0.5: Tiers 1 to 3",
+           "-- are from raids WoW Forever doesn't have).",
            "-- Scored with Classes/<Class>.lua's weights; the same list serves both factions.",
            "local _, RG = ...",
            "RG.RAID_ORDER = {"]
-    for raid, bosses in RAID_BOSSES.items():
-        out.append("  { raid = %s, size = %d, bosses = { %s } }," % (lua_str(raid), RAID_SIZE[raid], ", ".join(lua_str(b) for b in bosses)))
+    for raid, size, where, _title, opens in FOREVER_RAIDS:
+        out.append("  { raid = %s, size = %d, where = %s, opens = %s, bosses = { %s } }," % (lua_str(raid), size, lua_str(where), lua_str(opens),
+                   ", ".join(lua_str(b) for b in F_RAID_BOSSES.get(raid, []))))
+    out.append("}")
+    out.append("-- raids WoW Forever has announced without a date")
+    out.append("RG.RAID_LATER = {")
+    for raid, note in RAIDS_LATER: out.append("  { raid = %s, note = %s }," % (lua_str(raid), lua_str(note)))
     out.append("}")
     out.append("RG.RAID_GEAR = RG.RAID_GEAR or {}")
     out.append("RG.TIER_SETS = RG.TIER_SETS or {}")
@@ -1385,7 +1400,8 @@ if not ONLY:
         out.append("}")
         out.append("RG.TIER_SETS.%s = {" % tok)
         for tier, cl in TIER_SETS.items():
-            if tok not in cl: continue
+            # (Tiers 1 to 3 are Molten Core's, Blackwing Lair's, Ahn'Qiraj's and Naxxramas's: not in WoW Forever)
+            if tok not in cl or tier not in FOREVER_TIERS: continue
             name, sid = cl[tok]
             ps = [i for i, d in items.items() if int(d.get("itemset") or 0) == sid and int(d["class"]) == 4]
             ps.sort(key=lambda i: (SLOT_ORDER.index(ARMOR_INV.get(int(items[i]["InventoryType"]), "Ring")) if ARMOR_INV.get(int(items[i]["InventoryType"])) in SLOT_ORDER else 99, i))
@@ -1437,11 +1453,12 @@ def index_text(x):
     if how == "BoE": return src + (" · " + zone if zone else "")
     return how + ": " + src + (" (" + zone + ")" if zone else "")
 LOC_ORDER = {"quest": 0, "drop": 1, "vendor": 2, "reputation": 3, "crafted": 4, "pvp": 5}
+NOT_IN_FOREVER = {"Molten Core", "Blackwing Lair", "Zul'Gurub", "Ruins of Ahn'Qiraj", "Temple of Ahn'Qiraj", "Ahn'Qiraj", "Naxxramas"}
 def index_loc(iid):
-    """LibItemDB's own label when nothing else knows: the most telling one"""
+    """LibItemDB's own label when nothing else knows: the most telling one (never a Classic raid WoW Forever doesn't have)"""
     best = None
     for label, kind in LOCS.get(iid) or ():
-        if kind not in LOC_ORDER: continue
+        if kind not in LOC_ORDER or label in NOT_IN_FOREVER: continue
         k = (label in ("World Drop", "Vendor", "Crafted"), LOC_ORDER[kind], label)
         if best is None or k < best[0]: best = (k, label, kind)
     if not best: return ""
@@ -1454,11 +1471,10 @@ def index_loc(iid):
     return "Reputation: " + label
 def index_where(iid, ally):
     """(where it comes from for that side, whether the side's own sources said so)"""
-    if iid in RAID_SRC or iid in RAID_TOKEN:
-        rs = raid_sources(iid)
-        if rs:
-            raid, boss, tokn, _ = rs[0]
-            return "Raid: " + ((boss + " (" + raid + ")") if boss else raid) + ((" · from " + tokn) if tokn else ""), True
+    rs = raid_sources(iid)
+    if rs:
+        raid, boss, _, _ = rs[0]
+        return "Raid: " + boss + " (" + raid + ")", True
     src = list(sources(iid, ally))
     craft = craft_source(iid, ally) if str(iid) in FI else None
     if craft: src.append(craft)
@@ -1484,8 +1500,8 @@ if not ONLY and IDB:
         if not w: return ""
         if w not in where_ix: where_ix[w] = len(where_ix) + 1
         return str(where_ix[w])
-    # (the game's item data as LibItemDB has it, and every raid piece: LibItemDB leaves out raids WoW Forever hasn't opened)
-    for iid in sorted(set(IDB) | set(RAID_SRC) | set(RAID_TOKEN)):
+    # (the game's item data as LibItemDB has it, and WoW Forever's raid loot)
+    for iid in sorted(set(IDB) | set(forever_raid_loot())):
         d = items.get(iid)
         if not d or int(d["class"]) not in (2, 4) or int(d["InventoryType"]) not in INDEX_INV: continue
         q, req, ilvl = int(d["Quality"]), int(d["RequiredLevel"] or 0), int(d["ItemLevel"] or 0)

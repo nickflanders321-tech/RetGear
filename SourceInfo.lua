@@ -1,5 +1,5 @@
 -- Waypath+ "where do I get this?": click an item in My gear (or the Gear guide,
--- or the 2nd Spec gear list) and a small window shows where it comes from: the
+-- or the Gear Guide's 2nd spec list) and a small window shows where it comes from: the
 -- dungeon and the boss that drops it (boss level, when to run it, the entrance),
 -- or the quest that rewards it (who starts it, where, the level you can take it
 -- at, what to do first, whether it's in your log or done), or the vendor or rare

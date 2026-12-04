@@ -25,6 +25,7 @@ local LABEL = { [1] = "Head", [2] = "Neck", [3] = "Shoulders", [15] = "Back", [5
   [7] = "Legs", [8] = "Feet", [11] = "Ring", [12] = "Ring", [13] = "Trinket", [14] = "Trinket", [16] = "Main Hand", [17] = "Off Hand", [18] = "Ranged" }
 local STATE = {
   equipped = { "worn", "Equipped" }, owned = { "bags", "In your bags" }, token = { "bags", "Token in bags" }, missing = { "todo", "To get" },
+  upgraded = { "worn", "Upgraded" },
 }
 local TITLE, INK, DIM, MUTE = { 0.96, 0.82, 0.45 }, { 0.949, 0.918, 0.847 }, { 0.69, 0.62, 0.48 }, { 0.604, 0.541, 0.416 }
 local GREENC, AMBERC = { 0.49, 0.788, 0.541 }, { 0.878, 0.659, 0.306 }
@@ -34,7 +35,7 @@ local GREENC, AMBERC = { 0.49, 0.788, 0.541 }, { 0.878, 0.659, 0.306 }
 -- ---------------------------------------------------------------------------
 local function sets() return RG.TierList and RG.TierList() or {} end
 --- the index of the set on show, the set, and every set: a tier asked for by name first (the tracker going for it),
---- then the one picked, else the newest raid set you have a piece of, else Tier 1
+--- then the one picked, else the newest raid set you have a piece of, else the first
 local function picked()
   local s, list = S(), sets()
   if s.tierWant then
@@ -45,7 +46,6 @@ local function picked()
   if not (type(sel) == "number" and list[sel]) then
     sel = nil
     for i, set in ipairs(list) do if set.raid and RG.TierProgress(set).have > 0 then sel = i end end
-    if not sel then for i, set in ipairs(list) do if set.tier == "Tier 1" then sel = i end end end
     sel = sel or 1
     s.tierSet = sel
   end
@@ -53,7 +53,14 @@ local function picked()
 end
 -- a set's piece for each slot: the one you have (worn first), else its own first; how many other choices it has (Tier
 -- 0.5's vendor versions)
-local RANK = { equipped = 1, owned = 2, token = 3, missing = 4 }
+local RANK = { equipped = 1, owned = 2, upgraded = 2, token = 3, missing = 4 }
+local function haveIt(pc) return pc.state == "equipped" or pc.state == "owned" or pc.state == "upgraded" end
+-- a Tier 0 piece handed in for its Tier 0.5 piece: "Turned in for Sorcerer's Bindings (Tier 0.5)"
+local function upgradedLine(pc)
+  local to = pc.state == "upgraded" and RG.TierUpgradedTo and RG.TierUpgradedTo(pc.id)
+  if not to then return nil end
+  return "Turned in for " .. (RG.BisPage.itemTexts(to)) .. " (Tier 0.5)"
+end
 local function bySlot(set)
   local p = RG.TierProgress(set)
   local out, extra = {}, 0
@@ -71,7 +78,7 @@ local function bySlot(set)
   local have, slots = 0, 0
   for _, pc in pairs(out) do
     slots = slots + 1
-    if pc.state == "equipped" or pc.state == "owned" then have = have + 1 end
+    if haveIt(pc) then have = have + 1 end
   end
   return out, { have = have, slots = slots, extra = extra }
 end
@@ -133,98 +140,179 @@ local function measure(fs, width)
   end
   return h
 end
+-- how tall wrapped text is, wrapped word by word as the game does (measure()'s guess left a line's gap under the long
+-- set bonuses; the game's own height can be one line before it has wrapped)
+local function wrapHeight(fs, width)
+  local txt = fs:GetText() or ""
+  if not fs.GetUnboundedStringWidth or width <= 20 then return measure(fs, width) end
+  local lines = 0
+  for para in (txt .. "\n"):gmatch("(.-)\n") do
+    local line = ""
+    for word in para:gmatch("%S+") do
+      local cand = line == "" and word or (line .. " " .. word)
+      fs:SetText(cand)
+      if line ~= "" and (fs:GetUnboundedStringWidth() or 0) > width then lines = lines + 1; line = word else line = cand end
+    end
+    lines = lines + 1
+  end
+  -- (a line is as tall as one line of the font says: the old 1.2 times its size left gaps)
+  fs:SetText("Xy")
+  local lineH = fs:GetStringHeight() or 0
+  fs:SetText(txt)
+  if lineH < 4 then local _, size = fs:GetFont(); lineH = (size or 12) * 1.15 end
+  return lines * lineH
+end
 local function stack(m, fs, y, gapAbove)
   y = y + (gapAbove or 0)
   fs:ClearAllPoints(); fs:SetPoint("TOP", m, "TOP", 0, -y); fs:Show()
   return y + max(1, measure(fs, fs:GetWidth() or 100))
 end
+-- The middle as a bonus track (the user's pick, 2026-12-04): the set's name, a pip a piece (green: worn, amber: in
+-- your bags or bank, or its token is; dim: to get), the Tier 0.5 quest chain in a box of its own with its bar and the
+-- next quest, then the set bonuses down the left, each behind a round badge with the pieces it takes (lit once you
+-- have that many). Text is left-aligned under the centred title.
+local MEDIA = "Interface\\AddOns\\Waypath\\Media\\"
+local BOXBG, BOXEDGE = { 0.082, 0.059, 0.039 }, { 0.29, 0.22, 0.11 }
+local PIP_RANK = { equipped = 1, owned = 2, token = 2, missing = 3 }
 local function middle(c, x, width, set, pieces, count)
   local m = c.mid
   if not m then
     m = CreateFrame("Frame", nil, c)
-    m.barBg = m:CreateTexture(nil, "BACKGROUND"); m.barBg:SetColorTexture(0.165, 0.114, 0.063, 1)
-    m.barW = m:CreateTexture(nil, "ARTWORK"); m.barW:SetColorTexture(GREENC[1], GREENC[2], GREENC[3], 1)
-    m.barB = m:CreateTexture(nil, "ARTWORK"); m.barB:SetColorTexture(AMBERC[1], AMBERC[2], AMBERC[3], 1)
-    m.chain = CreateFrame("Button", nil, m)
-    m.chain.t = m.chain:CreateFontString(nil, "OVERLAY"); m.chain.t:SetJustifyH("CENTER"); m.chain.t:SetWordWrap(true); m.chain.t:SetPoint("TOP", 0, 0)
-    local hl = m.chain:CreateTexture(nil, "HIGHLIGHT"); hl:SetAllPoints(); hl:SetColorTexture(1, 0.92, 0.65, 0.08)
-    m.chain:SetScript("OnClick", function(self) if self.fn then self.fn() end end)
-    m.chain:SetScript("OnEnter", function(self) if self.tip then GameTooltip:SetOwner(self, "ANCHOR_RIGHT"); GameTooltip:SetText(self.tip, 1, 1, 1, 1, true); GameTooltip:Show() end end)
-    m.chain:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    m.bonus = {}
+    m.pips, m.badges = {}, {}
+    local ch = CreateFrame("Button", nil, m, "BackdropTemplate")
+    ch.label = ch:CreateFontString(nil, "OVERLAY"); ch.label:SetJustifyH("LEFT")
+    ch.count = ch:CreateFontString(nil, "OVERLAY"); ch.count:SetJustifyH("RIGHT")
+    ch.barBg = ch:CreateTexture(nil, "ARTWORK"); ch.barBg:SetColorTexture(0.165, 0.114, 0.063, 1)
+    ch.bar = ch:CreateTexture(nil, "OVERLAY"); ch.bar:SetColorTexture(GREENC[1], GREENC[2], GREENC[3], 1)
+    ch.t = ch:CreateFontString(nil, "OVERLAY"); ch.t:SetJustifyH("LEFT"); ch.t:SetWordWrap(true)
+    local hl = ch:CreateTexture(nil, "HIGHLIGHT"); hl:SetPoint("TOPLEFT", 1, -1); hl:SetPoint("BOTTOMRIGHT", -1, 1); hl:SetColorTexture(1, 0.92, 0.65, 0.06)
+    ch:SetScript("OnClick", function(self) if self.fn then self.fn() end end)
+    ch:SetScript("OnEnter", function(self) if self.tip then GameTooltip:SetOwner(self, "ANCHOR_RIGHT"); GameTooltip:SetText(self.tip, 1, 1, 1, 1, true); GameTooltip:Show() end end)
+    ch:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    m.chain = ch
     c.mid = m
   end
-  local w = width - 16
-  local worn = 0
-  for _, pc in pairs(pieces) do if pc.state == "equipped" then worn = worn + 1 end end
+  local L = 8                       -- (the left and right margin inside the middle)
+  local w = width - 2 * L
   local y = 2
+  -- the title, centred
   local tier = text(m, "tier", RG.UIFontLabel, 10.5, TITLE, w)
   tier:SetText(set.tier:upper())
   y = stack(m, tier, y)
   m.name = text(m, "name", RG.UIFontHead, 17, INK, w); m.name:SetText(set.half and "Class quest set" or set.name)
   y = stack(m, m.name, y, 2)
-  local cnt = text(m, "count", RG.UIFont, 12, count.have > 0 and GREENC or DIM, w)
+  -- a pip a piece: worn, then had, then to get
+  local states = {}
+  for _, pc in pairs(pieces) do states[#states + 1] = pc.state end
+  table.sort(states, function(a, b) return (PIP_RANK[a] or 3) < (PIP_RANK[b] or 3) end)
+  local ps, pg = max(9, sz(9)), max(5, sz(5))
+  local px = floor((width - (#states * ps + (#states - 1) * pg)) / 2)
+  y = y + 10
+  for i, st in ipairs(states) do
+    local p = m.pips[i]
+    if not p then p = m:CreateTexture(nil, "ARTWORK"); m.pips[i] = p end
+    local col = (st == "equipped" and GREENC) or ((st == "owned" or st == "token") and AMBERC) or BOXEDGE
+    p:SetTexture(MEDIA .. ((st == "missing") and "Ring" or "Disc")); p:SetVertexColor(col[1], col[2], col[3], 1)
+    p:SetSize(ps, ps); p:ClearAllPoints(); p:SetPoint("TOPLEFT", m, "TOPLEFT", px + (i - 1) * (ps + pg), -y); p:Show()
+  end
+  for i = #states + 1, #m.pips do m.pips[i]:Hide() end
+  y = y + ps
+  local cnt = text(m, "count", RG.UIFont, 11.5, count.have > 0 and GREENC or DIM, w)
   cnt:SetText(count.have >= count.slots and count.slots > 0 and "You have the whole set" or (count.have .. " of " .. count.slots .. " yours"))
-  y = stack(m, cnt, y, 6)
-  -- the bar: worn in green, the rest you have in amber
-  local bw = min(w, sz(150))
-  m.barBg:ClearAllPoints(); m.barBg:SetPoint("TOP", m, "TOP", 0, -(y + 6)); m.barBg:SetSize(bw, 5); m.barBg:Show()
-  local fw = count.slots > 0 and floor(bw * worn / count.slots) or 0
-  local fb = count.slots > 0 and floor(bw * (count.have - worn) / count.slots) or 0
-  m.barW:ClearAllPoints(); m.barW:SetPoint("TOPLEFT", m.barBg, "TOPLEFT", 0, 0); m.barW:SetSize(max(1, fw), 5); m.barW:SetShown(fw > 0)
-  m.barB:ClearAllPoints(); m.barB:SetPoint("TOPLEFT", m.barBg, "TOPLEFT", fw, 0); m.barB:SetSize(max(1, fb), 5); m.barB:SetShown(fb > 0)
-  y = y + 6 + 5
-  -- where it comes from
-  local where = text(m, "where", RG.UIFont, 11.5, MUTE, w)
-  local pl = set.chain and "the Tier 0.5 quest chain, then its vendors" or placesOf(set, pieces)
-  where:SetText(pl and ("From " .. pl) or "")
-  y = stack(m, where, y, 8)
-  -- Tier 0.5: how far along its quest chain you are, and the next quest (a click: the arrow to whoever gives or takes it)
-  local ch = set.chain and RG.T05Chain and RG.T05Chain()
-  if ch then
-    local nx = ch.next
-    local title = nx and ("Quest chain: " .. ch.done .. " of " .. ch.total .. " done") or ("Quest chain: all " .. ch.total .. " done")
+  y = stack(m, cnt, y, 5)
+  -- Tier 0.5: its quest chain in a box (a click: the arrow to whoever gives or takes the next quest); other sets: where
+  -- they come from
+  local where = text(m, "where", RG.UIFont, 11, MUTE, w)
+  local chn = set.chain and RG.T05Chain and RG.T05Chain()
+  local ch = m.chain
+  if chn then
+    where:Hide()
+    local nx = chn.next
+    local title = nx and ("Quest chain: " .. chn.done .. " of " .. chn.total .. " done") or ("Quest chain: all " .. chn.total .. " done")
     local sub = nx and ((nx.inLog and "In your log: " or "Next: ") .. nx.name .. (nx.who and ("  \194\183  " .. (nx.inLog and "hand in to " or "from ") .. nx.who) or ""))
       or "Done: the set's vendors sell each spec's version of its pieces now"
-    RG.UIFont(m.chain.t, sz(11.5)); m.chain.t:SetWidth(w); m.chain.t:SetTextColor(TITLE[1], TITLE[2], TITLE[3], 1)
-    m.chain.t:SetText(title .. "\n|cffb09e7a" .. sub .. "|r")
-    local h = max(14, measure(m.chain.t, w))
-    m.chain.t:SetHeight(h)
-    m.chain:SetSize(w, h); m.chain:ClearAllPoints(); m.chain:SetPoint("TOP", m, "TOP", 0, -(y + 8))
+    RG.BisPage.box(ch, BOXBG, BOXEDGE)
+    RG.UIFontLabel(ch.label, sz(10)); ch.label:SetTextColor(TITLE[1], TITLE[2], TITLE[3], 1); ch.label:SetText("QUEST CHAIN")
+    ch.label:ClearAllPoints(); ch.label:SetPoint("TOPLEFT", ch, "TOPLEFT", 8, -7)
+    RG.UIFont(ch.count, sz(10.5)); ch.count:SetTextColor(DIM[1], DIM[2], DIM[3], 1); ch.count:SetText(chn.done .. " / " .. chn.total)
+    ch.count:ClearAllPoints(); ch.count:SetPoint("TOPRIGHT", ch, "TOPRIGHT", -8, -7)
+    local lh = max(10, ch.label:GetStringHeight() or 10)
+    local bw = w - 16
+    ch.barBg:ClearAllPoints(); ch.barBg:SetPoint("TOPLEFT", ch, "TOPLEFT", 8, -(7 + lh + 5)); ch.barBg:SetSize(bw, 4)
+    local fw = chn.total > 0 and floor(bw * chn.done / chn.total) or 0
+    ch.bar:ClearAllPoints(); ch.bar:SetPoint("TOPLEFT", ch.barBg, "TOPLEFT", 0, 0); ch.bar:SetSize(max(1, fw), 4); ch.bar:SetShown(fw > 0)
     local wp = nx and nx.wp
-    m.chain.fn = wp and function() if RG.Follow then RG.Follow({ wp[1], wp[2], wp[3], wp[4] or nx.who }) end end or nil
-    m.chain.tip = wp and ("Click: the arrow to " .. tostring(nx.who or wp[4]) .. ".") or nil
+    RG.UIFont(ch.t, sz(11)); ch.t:SetWidth(bw); ch.t:SetTextColor(INK[1], INK[2], INK[3], 1)
+    local first = nx and (((nx.inLog and "In your log: " or "Next: ")) .. nx.name) or "All done"
+    local second = nx and nx.who and ((nx.inLog and "Hand in to " or "From ") .. nx.who) or (not nx and "The vendors sell each spec's version of its pieces now") or nil
+    ch.t:SetText(((wp and RG.PIN) or "") .. first .. (second and ("\n|cffb09e7a" .. second .. "|r") or ""))
+    ch.t:ClearAllPoints(); ch.t:SetPoint("TOPLEFT", ch.barBg, "BOTTOMLEFT", 0, -7)
+    local th = max(12, wrapHeight(ch.t, bw))
+    local h = 7 + lh + 5 + 4 + 7 + th + 8
+    ch:SetSize(w, h); ch:ClearAllPoints(); ch:SetPoint("TOPLEFT", m, "TOPLEFT", L, -(y + 10))
+    ch.fn = wp and function() if RG.Follow then RG.Follow({ wp[1], wp[2], wp[3], wp[4] or nx.who }) end end or nil
+    ch.tip = wp and ("Click: the arrow to " .. tostring(nx.who or wp[4]) .. ".") or nil
     -- (the checks find it as the chain's line)
-    m.chain.line = { key = "tierchain", title = title, sub = sub }
-    m.chain:Show()
-    y = y + 8 + h
-  else m.chain:Hide() end
-  -- the set bonuses, the ones you have in green
-  local bonuses = RG.SetBonuses and RG.SetBonuses(set)
-  local bi = 0
-  if bonuses then
-    local hd = text(m, "bonusHead", RG.UIFontLabel, 10, TITLE, w); hd:SetText("SET BONUSES")
-    y = stack(m, hd, y, 12)
-    for _, b in ipairs(bonuses) do
-      bi = bi + 1
-      local fs = text(m, "bonus" .. bi, RG.UIFont, 11, count.have >= b.n and GREENC or DIM, w)
-      fs:SetText("(" .. b.n .. ") " .. b.text)
-      y = stack(m, fs, y, 4)
-    end
-  elseif set.half then
-    bi = 1
-    local fs = text(m, "bonus1", RG.UIFont, 11, DIM, w); fs:SetText("No set bonus: pick the pieces that suit your spec.")
-    y = stack(m, fs, y, 10)
+    ch.line = { key = "tierchain", title = title, sub = sub }
+    ch:Show()
+    y = y + 10 + h
+  else
+    ch:Hide()
+    local pl = placesOf(set, pieces)
+    where:SetText(pl and ("From " .. pl) or "")
+    if pl then y = stack(m, where, y, 6) else where:Hide() end
   end
-  if m.bonusHead and not bonuses then m.bonusHead:Hide() end
+  -- the set bonuses, down the left: a badge with the pieces each takes, lit once you have them
+  local bonuses = RG.SetBonuses and RG.SetBonuses(set)
+  local hd = text(m, "bonusHead", RG.UIFontLabel, 10, TITLE, w)
+  local bi = 0
+  local bs = max(17, sz(17))
+  if bonuses or set.half then
+    hd:SetText(bonuses and "SET BONUSES" or "SET BONUS"); hd:SetJustifyH("LEFT")
+    hd:ClearAllPoints(); hd:SetPoint("TOPLEFT", m, "TOPLEFT", L, -(y + 14)); hd:Show()
+    y = y + 14 + max(10, hd:GetStringHeight() or 10)
+  else hd:Hide() end
+  for _, b in ipairs(bonuses or {}) do
+    bi = bi + 1
+    local on = count.have >= b.n
+    local bd = m.badges[bi]
+    if not bd then
+      bd = CreateFrame("Frame", nil, m)
+      bd.disc = bd:CreateTexture(nil, "ARTWORK"); bd.disc:SetAllPoints()
+      bd.n = bd:CreateFontString(nil, "OVERLAY"); bd.n:SetPoint("CENTER", 0, 0)
+      m.badges[bi] = bd
+    end
+    bd:SetSize(bs, bs)
+    bd.disc:SetTexture(MEDIA .. (on and "Disc" or "Ring"))
+    local dc = on and GREENC or DIM
+    bd.disc:SetVertexColor(dc[1], dc[2], dc[3], 1)
+    RG.UIFontSemi(bd.n, sz(10)); bd.n:SetText(tostring(b.n))
+    local nc = on and { 0.06, 0.1, 0.06 } or DIM
+    bd.n:SetTextColor(nc[1], nc[2], nc[3], 1)
+    bd:ClearAllPoints(); bd:SetPoint("TOPLEFT", m, "TOPLEFT", L, -(y + 8)); bd:Show()
+    local tw = w - bs - 8
+    local fs = text(m, "bonus" .. bi, RG.UIFont, 11, on and GREENC or DIM, tw)
+    fs:SetJustifyH("LEFT"); fs:SetText(b.text)
+    fs:ClearAllPoints(); fs:SetPoint("TOPLEFT", bd, "TOPRIGHT", 8, -1); fs:Show()
+    y = y + 8 + max(bs, wrapHeight(fs, tw) + 1)
+  end
+  if not bonuses and set.half then
+    bi = 1
+    local fs = text(m, "bonus1", RG.UIFont, 11, DIM, w)
+    fs:SetJustifyH("LEFT"); fs:SetText("None: pick the pieces that suit your spec.")
+    fs:ClearAllPoints(); fs:SetPoint("TOPLEFT", m, "TOPLEFT", L, -(y + 6)); fs:Show()
+    y = y + 6 + max(1, wrapHeight(fs, w))
+  end
   for j = bi + 1, 12 do local fs = m["bonus" .. j]; if fs then fs:Hide() end end
-  -- other choices (Tier 0.5's vendor versions) and what the tracker goes for
-  local note = text(m, "note", RG.UIFont, 11, MUTE, w)
-  local key = "tier:" .. set.tier
-  local goalOn = RG.GearGoalKey and RG.GearGoalKey() == key
-  note:SetText((count.extra > 0 and (count.extra .. " other " .. (count.extra == 1 and "version" or "versions") .. " of these pieces: the vendors sell each spec's") or "") ..
-    (goalOn and ((count.extra > 0 and "\n" or "") .. "|cff7dc98aThe tracker goes for this set|r") or ""))
-  if note:GetText() ~= "" then y = stack(m, note, y, 10) else note:Hide() end
+  for j = (bonuses and #bonuses or 0) + 1, #m.badges do m.badges[j]:Hide() end
+  -- other choices (Tier 0.5's vendor versions; no "the tracker goes for this set": the user's call, 2026-12-04)
+  local note = text(m, "note", RG.UIFont, 10.5, MUTE, w)
+  note:SetJustifyH("LEFT")
+  note:SetText(count.extra > 0 and ("The vendors also sell " .. count.extra .. " other " .. (count.extra == 1 and "version" or "versions") .. ", one for each spec.") or "")
+  if note:GetText() ~= "" then
+    note:ClearAllPoints(); note:SetPoint("TOPLEFT", m, "TOPLEFT", L, -(y + 14)); note:Show()
+    y = y + 14 + max(1, wrapHeight(note, w))
+  else note:Hide() end
   m:ClearAllPoints(); m:SetPoint("TOPLEFT", c, "TOPLEFT", x, 0); m:SetSize(width, y + 4)
   m:Show()
   return y + 4
@@ -259,11 +347,14 @@ local function sheet(n, set, pieces, count)
     local st = STATE[pc.state] or STATE.missing
     local look = BP.LOOK[st[1]]
     local isNext = nx and nx.id == pc.id
-    local okW, where = pcall(RG.TierWhere, pc.id, pc.g)
-    local line = okW and where and RG.TierLine and RG.TierLine(where) or nil
+    local line = upgradedLine(pc)
+    if not line then
+      local okW, where = pcall(RG.TierWhere, pc.id, pc.g)
+      line = okW and where and RG.TierLine and RG.TierLine(where) or nil
+    end
     local id = pc.id
     BP.paint(b, { inv = inv, id = id, slot = LABEL[inv], name = name, nameC = BP.qColor(q), look = look,
-      owned = pc.state == "equipped" or pc.state == "owned", tick = pc.state == "equipped",
+      owned = haveIt(pc), tick = pc.state == "equipped" or pc.state == "upgraded",
       tag = isNext and pc.state == "missing" and "NEXT" or nil, tagC = TITLE, chip = st[2], sel = sel and sel.id == id,
       info = { inv = inv, id = id, g = pc.g, slot = LABEL[inv], name = name, lines = line and { line } or nil, clickTip = "how to get it",
         select = function() S().tierOpen = id; refresh() end } }, width, cardH)
@@ -323,10 +414,7 @@ function TP.render()
   end
   local pieces, count = bySlot(set)
   n = sheet(n, set, pieces, count)
-  n = n + 1
-  local r = k.getRow(n)
-  k.setStep(r, "", GREY .. "Green with a tick: you wear it. Amber: in your bags or bank, or its token is. Click a piece for how to get it." .. "|r", false, nil)
-  r.iconBorder:Hide(); r.icon:Hide(); r.tip = nil
+  -- (no colour key under the sheet: the user's call, 2026-12-04)
   return n
 end
 
@@ -353,17 +441,19 @@ function TP.panel()
     local words
     if p.kind == "trash" then words = p.place .. "  \194\183  its other creatures"
     elseif p.kind == "world" then words = p.place .. "  \194\183  any of its creatures"
-    elseif p.kind == "ah" then words = "Auction House  \194\183  it binds when equipped"
+    elseif p.kind == "ah" then words = "Auction House"
     else words = p.place .. "  \194\183  " .. tostring(p.who) end
     local wp, place = p.wp, p.place
     lines[#lines + 1] = { text = words, right = RG.TierChance and RG.TierChance(p.chance) or nil,
       fn = wp and function() if RG.Follow then RG.Follow({ wp[1], wp[2], wp[3], wp[4] or place }) end end or nil,
       tip = wp and ("Click: the arrow to " .. tostring(wp[4] or place) .. ".") or nil }
   end
+  local up = upgradedLine(pc)
+  if up then table.insert(lines, 1, { text = up }) end
   if #lines == 0 then lines[1] = { text = "No source is listed for this piece yet." } end
   local spec = { icon = RG.ItemIcon and RG.ItemIcon(pc.id) or 134400, itemID = pc.id, quality = q, title = name, titleColor = RG.BisPage.qColor(q),
     sub = (LABEL[inv or 0] or "") .. "  \194\183  " .. set.tier .. " " .. (set.half and "class quest set" or set.name),
-    badge = { text = st[2], color = (pc.state == "equipped" and GREENC) or ((pc.state == "owned" or pc.state == "token") and AMBERC) or DIM },
+    badge = { text = st[2], color = ((pc.state == "equipped" or pc.state == "upgraded") and GREENC) or ((pc.state == "owned" or pc.state == "token") and AMBERC) or DIM },
     stats = { { "Set", count.have .. " / " .. count.slots, count.have > 0 and GREENC or nil }, { "Level", tostring(select(5, RG.ItemInfo(pc.id)) or 60) },
       { "Chance", (where.places[1] and RG.TierChance and RG.TierChance(where.places[1].chance)) or "-" } },
     label = (where.token and (where.token .. " drops from")) or ((where.places[1] and (where.places[1].kind == "quest" or where.places[1].kind == "vendor")) and "How to get it") or "Where it drops",

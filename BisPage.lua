@@ -54,9 +54,11 @@ end
 local function itemTexts(id, g)
   local name, link, q = RG.ItemInfo(id)
   if not name and RG.RequestItem then RG.RequestItem(id) end
-  -- (the item index knows every piece's name and quality before the game has told us)
+  -- (the item index knows every piece's name and quality before the game has told us; its name is WoW Forever's own, so it
+  -- goes before the gear list's: the list's could be Classic's, and a slot showed both in turn while the game's item
+  -- data came and went, the user's recording of 2026-12-04)
   local e = not (name and q) and RG.IndexEntry and RG.IndexEntry(id) or nil
-  return name or (g and g.name) or (e and e.name) or ("Item " .. tostring(id)), link, q or (e and e.q)
+  return name or (e and e.name) or (g and g.name) or ("Item " .. tostring(id)), link, q or (e and e.q)
 end
 local function slotName(inv, id) return RG.GoalSlotName and RG.GoalSlotName(inv, id) or "" end
 -- "Cloth", "Staff"... (what the game calls the kind of item)
@@ -611,6 +613,19 @@ function BP.render()
   return n
 end
 
+--- the panel's lines for every way to get an item (GearSources.lua's RG.ItemWays): a line each, its kind and place
+--- first ("Dungeon: Upper Blackrock Spire"), then what it takes (the boss, the drop rate, the price)
+function BP.waysLines(id, g)
+  local out = {}
+  for _, w in ipairs(RG.ItemWays and RG.ItemWays(id, g) or {}) do
+    local e = w.g or g or id
+    out[#out + 1] = { text = w.head .. (#w.lines > 0 and ("\n" .. GREY .. table.concat(w.lines, "\n") .. "|r") or ""),
+      fn = function() if RG.ShowItemSource then RG.ShowItemSource(e) end end, tip = "Click: where it is, with the arrow.", gap = 8 }
+  end
+  if #out == 0 then out[1] = { text = sourceText(id, g), fn = function() if RG.ShowItemSource then RG.ShowItemSource(g or id) end end } end
+  return out
+end
+
 function BP.panel()
   local s = S()
   local w = where()
@@ -633,8 +648,9 @@ function BP.panel()
       sub = slot .. (kind and ("  ·  " .. kind) or ""),
       badge = (w == "pre") and (t.mine and { text = "Your pick", color = TEAL_TEXT } or { text = "Waypath+ pick" }) or { text = "In " .. tostring(info.name) },
       stats = { { "Slot", slot }, { "Level", tostring(minLevel or "?") }, { "You", have[1], have[2] } },
+      bis = RG.BisEntry and RG.BisEntry(t.id) ~= nil, tier = RG.TierOfItem and RG.TierOfItem(t.id) or nil,
       label = "Where it comes from",
-      lines = { { text = sourceText(t.id, t.g), fn = function() if RG.ShowItemSource then RG.ShowItemSource(t.g or t.id) end end, tip = "Click: where it drops, who gives it or how to make it." } },
+      lines = BP.waysLines(t.id, t.g),
       fn = function() if RG.ShowItemSource then RG.ShowItemSource(t.g or t.id) end end }
     -- (your pick: Waypath+'s own, beside it)
     if w == "pre" and t.mine then

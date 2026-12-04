@@ -371,7 +371,14 @@ function RG.EquipLoc(item)
   local _, _, _, equipLoc = GetItemInfoInstant(item)
   return equipLoc
 end
+-- (each item asked for at most once a minute: a page that asks for every piece it shows on each redraw, and redraws when
+-- one arrives, kept itself redrawing while the game's item data came and went, the user's recording of 2026-12-04)
+local asked = {}
 function RG.RequestItem(id)
+  if not id then return end
+  local now = GetTime and GetTime() or 0
+  if asked[id] and now - asked[id] < 60 then return end
+  asked[id] = now
   if C_Item and C_Item.RequestLoadItemDataByID then C_Item.RequestLoadItemDataByID(id) end
 end
 
@@ -773,7 +780,7 @@ end
 
 -- Score an item for you. hitRoom = how much hit % still counts before the cap (nil = all of it); slot = the inventory
 -- slot it would go in (17 = off-hand); parts (optional): filled with each stat's share, for the tooltip's breakdown.
--- w and model are optional: the 2nd Spec tab scores with its spec's weights and weapon model.
+-- w and model are optional: the 2nd spec's set scores with its spec's weights and weapon model.
 function RG.Score(link, hitRoom, slot, w, model, parts)
   local s = RG.GetStats(link)
   if not s then return 0 end

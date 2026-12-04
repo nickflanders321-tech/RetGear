@@ -139,10 +139,26 @@ function P.zones(n, entries, pick)
     z.here = isHere
     if z.left > 0 or isHere then band.left = band.left + 1 end
   end
+  -- the bands are a row of chips, one band's cards at a time (a folded row a band left the page mostly empty lines: the
+  -- user's pick, 2026-12-04). It opens on your level's band: the last one that starts at or under your level.
+  local s = S()
+  local want = s.zoneBand
+  local ok = false
+  for _, band in ipairs(bands) do if band.at == want then ok = true end end
+  if not ok then
+    want = bands[1].at
+    for _, band in ipairs(bands) do if band.at <= lvl then want = band.at end end
+  end
+  local list2 = {}
   for _, band in ipairs(bands) do
-    local open
-    n, open = K().fold(n, "zoneFold", tostring(band.at), (band.at >= 60 and "Level 60" or ("Levels " .. band.at .. "-" .. (band.at + 10))) .. "  \194\183  " .. #band.zones, band.left == 0)
-    if open then
+    local at = band.at
+    list2[#list2 + 1] = { at >= 60 and "60" or (at .. "-" .. (at + 10)), on = at == want,
+      tip = (at >= 60 and "Level 60" or ("Levels " .. at .. "-" .. (at + 10))) .. ": " .. #band.zones .. (#band.zones == 1 and " zone" or " zones") .. (band.left == 0 and ", all done" or ""),
+      fn = function() s.zoneBand = at; toTop(); refresh() end }
+  end
+  n = chips(n, list2)
+  for _, band in ipairs(bands) do
+    if band.at == want then
       local out = {}
       for _, z in ipairs(band.zones) do
         local finished = z.left == 0
@@ -197,36 +213,6 @@ end
 
 -- (Gear > What I Wear is WearPage.lua's)
 
--- ---------------------------------------------------------------------------
--- Gear > 2nd spec: specs as choice cards
--- ---------------------------------------------------------------------------
-local ROLE_TINT = { tank = { 0.09, 0.12, 0.19 }, heal = { 0.08, 0.16, 0.1 }, healer = { 0.08, 0.16, 0.1 }, melee = { 0.19, 0.1, 0.07 },
-  ranged = { 0.15, 0.13, 0.06 }, caster = { 0.12, 0.09, 0.19 } }
---- which = "main" (the spec you level as) or "second" (the one you collect for)
-function P.specCards(n, list, which)
-  local cur = RG.SecondSpec and RG.SecondSpec()
-  local sure = RG.MainSpecChosen and RG.MainSpecChosen()
-  local out = {}
-  for _, sp in ipairs(list) do
-    local isMain = RG.IsMainSpec and RG.IsMainSpec(sp)
-    local picked, tag, color, fn
-    if which == "main" then
-      picked = isMain
-      tag = isMain and (sure and "your main spec" or "assumed: click to confirm") or "level as this"
-      color = (isMain and sure) and GREENC or GOLDC
-      fn = function() RG.SetMainSpec(sp.key) end
-    else
-      picked = cur and cur.key == sp.key
-      tag = isMain and (picked and "you level as this" or "your main spec") or (picked and "your 2nd spec" or "choose")
-      color = (picked and not isMain) and GREENC or GOLDC
-      fn = function() if isMain then RG.Print(sp.name .. " is your main spec. Pick a different spec for your second set.") else RG.SetSecondSpec(sp.key) end end
-    end
-    out[#out + 1] = { key = sp.key, title = sp.name, right = sp.role, sub = tag, tag = nil, picked = picked, tagColor = color,
-      tint = ROLE_TINT[tostring(sp.kind or ""):lower()], tip = sp.name .. "  ·  " .. sp.role .. "\n" .. tostring(sp.stats or ""), fn = fn }
-  end
-  return cards(n, out, 3, K().sz(60))
-end
-
 -- Professions > Fishing: the nearest pool on its zone's map
 function P.fishMap(n)
   local pool = RG.NearestPool and RG.NearestPool()
@@ -263,6 +249,28 @@ function P.cardsHome(n)
   K().setItem(r, nil, nil, "|cffffffffCoins|r", "From quests, kills, skill-ups, dungeons, raids and duel wins; at 60 also elites, rares, reputation, gathering and battlegrounds.",
     GOLD .. (a.coins or 0) .. "|r", "", nil)
   r.icon:SetTexture("Interface\\Icons\\INV_Misc_Coin_01")
+  -- the week's card rewards for running dungeons (ArcadeDungeonWeek.lua; it was on Journey's level 60 page until the user
+  -- moved it here, 2026-12-04)
+  local DW = RG.DungeonWeek
+  local week = DW and DW.status()
+  if week then
+    n = header(n, "This week in dungeons")
+    local f = week.featured
+    r, n = row(n)
+    K().setItem(r, nil, nil, "Dungeon of the week: " .. f.name,
+      week.featuredDone and "Done: a new one comes with the weekly reset" or ("First clear: " .. DW.short(DW.PAY.featured)),
+      "", week.featuredDone and (GREEN .. "Done|r") or "", nil, nil, true)
+    r.icon:SetTexture("Interface\\Icons\\INV_Misc_Coin_01")
+    r.onClick = function() RG.ShowDungeon(f.name) end
+    r.tip = GOLD .. "Click:|r open " .. f.name
+    r, n = row(n)
+    local nxt = week.next
+    K().setItem(r, nil, nil, "Dungeon tour: " .. week.tour .. " of " .. DW.PAY.tour[#DW.PAY.tour].at .. " different dungeons",
+      nxt and ("Next at " .. nxt.at .. ": " .. DW.short(nxt)) or "All of this week's steps earned", "", "", nil, nil, true)
+    r.icon:SetTexture("Interface\\Icons\\INV_Misc_Map_01")
+    r.onClick = function() DW.open() end
+    r.tip = GOLD .. "Click:|r all the dungeon rewards (Cards > Today)"
+  end
   return n
 end
 

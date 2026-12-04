@@ -78,4 +78,39 @@ return {
       T.ok(not (RG.db.errors and RG.db.errors[1]), "no errors (" .. tostring(RG.db.errors and RG.db.errors[1] and RG.db.errors[1].msg) .. ")")
     end,
   },
+  {
+    name = "sim-export-2nd-spec",
+    about = "Sim me on What I Wear's 2nd spec switch: the spec's key and its set's pieces in place of what you wear; the talents you're in only when most of their points are in that spec's tree",
+    race = "Orc", class = "WARRIOR", level = 30,
+    run = function(T)
+      local RG, W = T.RG, T.W
+      local SE = RG.SimExport
+      local prot = RG.SPEC_BY.WARRIOR.prot
+      local tr = RG.SIM_TALENTS.WARRIOR
+      local CT, TR = W.apis.C_ClassTalents, W.apis.C_Traits
+      local saved = { CT.GetActiveConfigID, TR.GetConfigInfo, TR.GetTreeNodes, TR.GetNodeInfo, TR.GetEntryInfo }
+      -- (the talents you're in: one talent at a rank)
+      local function points(def, rank)
+        CT.GetActiveConfigID = function() return 7 end
+        TR.GetConfigInfo = function(cfg) return cfg == 7 and { treeIDs = { 70 } } or nil end
+        TR.GetTreeNodes = function(tree) return tree == 70 and { 700 } or saved[3](tree) end
+        TR.GetNodeInfo = function(cfg, node) if cfg == 7 and node == 700 then return { currentRank = rank, activeEntry = { entryID = 7000 } } end return saved[4](cfg, node) end
+        TR.GetEntryInfo = function(cfg, e) if cfg == 7 and e == 7000 then return { definitionID = def } end return saved[5](cfg, e) end
+      end
+      local function restore() CT.GetActiveConfigID, TR.GetConfigInfo, TR.GetTreeNodes, TR.GetNodeInfo, TR.GetEntryInfo = saved[1], saved[2], saved[3], saved[4], saved[5] end
+      local links = { [16] = T.link(BRUTE_HAMMER) }
+      points(tr[1][2], 5)   -- (in Arms)
+      local ok, text, url, about = pcall(SE.build, prot, links)
+      restore()
+      if not T.ok(ok, "the text builds (" .. tostring(not ok and text or "") .. ")") then return end
+      T.ok(text:find('"spec":"prot"', 1, true), "the 2nd spec's key")
+      T.ok(text:find('"talents":""', 1, true) and about.otherTree, "no talents: the ones you're in are Arms'")
+      T.ok(text:find('"id":' .. BRUTE_HAMMER, 1, true) and select(2, text:gsub('"id":', "")) == 1, "the set's piece, and nothing else you wear")
+      T.eq(url, SE.SITE .. "warrior/protection", "the sim's page for Protection")
+      points(tr[3][1], 3)   -- (in Protection)
+      ok, text = pcall(SE.build, prot, links)
+      restore()
+      T.ok(ok and text:find('"talents":"--3"', 1, true), "Protection's talents when you're in them (" .. tostring(ok and text:match('"talents":"[^"]*"')) .. ")")
+    end,
+  },
 }

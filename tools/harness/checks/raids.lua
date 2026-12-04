@@ -1,8 +1,17 @@
 -- Journey > Raids (RaidsPage.lua): Raid Prep became Raids (the user's pick of 2026-12-04): a card a raid; a raid's page
 -- with its Bosses (every piece for your class, boss by boss), Best for each slot and, for Onyxia's Lair, Attunement
--- (Raid Prep's chain, which its old name still opens); every piece can go in one of your goal sets.
-local ARCANIST_CROWN = 16795   -- Garr, Molten Core (Tier 1)
-local RING_OF_SPELL_POWER = 19147
+-- (Raid Prep's chain, which its old name still opens); every piece can go in one of your goal sets. The raids are WoW
+-- Forever's: The Barrow Deeps, Hyjal Summit, Onyxia's Lair, and the Scarlet Enclave to come (the user's pick, 2026-12-04).
+-- (WoW Forever's data has no raid loot yet: its raids open on December 9, 2026. A check that needs some gives The Barrow
+-- Deeps' first boss a piece of it, as the data will once it's known.)
+local SAMPLE = 16686   -- Magister's Crown
+local function withLoot(T)
+  local RG = T.RG
+  RG.RAID_GEAR.MAGE = { { id = SAMPLE, slot = "Head", lvl = 60, how = "Raid", src = "Sonya Darkhallow", zone = "The Barrow Deeps", score = 80,
+    alt = true, name = "Magister's Crown", gen = true } }
+  RG.RaidDataReset()
+  RG.RequestItem(SAMPLE); T.step(1)
+end
 
 local function clean(s) return (tostring(s or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", "")) end
 local function frame(T) return T.W.G.WaypathFrame end
@@ -39,16 +48,17 @@ end
 return {
   {
     name = "raids-cards",
-    about = "Journey's Raid Prep tab is Raids: a card a raid, Onyxia's saying where its attunement stands; Raid Prep's old name opens Onyxia's Lair's Attunement tab",
+    about = "Journey's Raid Prep tab is Raids: a card for each of WoW Forever's raids and one for the Scarlet Enclave to come, none for Classic's; Onyxia's says where its attunement stands; their loot isn't known yet; Raid Prep's old name opens Onyxia's Lair's Attunement tab",
     race = "Orc", class = "MAGE", level = 60,
     run = function(T)
       local RG = T.RG
       RG.ShowTab("raids"); T.step(1)
       T.eq(RG.UIState.tab, "raids", "the Raids tab")
       local p = page(T)
-      for _, r in ipairs({ "Molten Core", "Onyxia's Lair", "Blackwing Lair", "Zul'Gurub", "Ruins of Ahn'Qiraj", "Temple of Ahn'Qiraj", "Naxxramas" }) do
-        T.ok(p:find(r, 1, true), "a card for " .. r)
-      end
+      for _, r in ipairs({ "The Barrow Deeps", "Hyjal Summit", "Onyxia's Lair", "Scarlet Enclave" }) do T.ok(p:find(r, 1, true), "a card for " .. r) end
+      for _, r in ipairs({ "Molten Core", "Blackwing Lair", "Zul'Gurub", "Ahn'Qiraj", "Naxxramas" }) do T.ok(not p:find(r, 1, true), "none for " .. r) end
+      T.ok(p:find("Coming later", 1, true), "the Scarlet Enclave's says it's to come")
+      T.ok(p:find("None of their loot is known yet", 1, true), "and the page that none of their loot is known yet")
       T.ok(p:find("Attunement: 0 of", 1, true), "Onyxia's Lair's card says where its attunement stands")
       T.ok(not p:find("Raid Prep", 1, true), "no Raid Prep tab")
       RG.ShowTab("raidprep"); T.step(1)
@@ -63,51 +73,85 @@ return {
   },
   {
     name = "raids-bosses",
-    about = "a raid's Bosses tab: its bosses in order with every piece they drop for your class; a click fills the panel; Add to a goal set puts a piece in the slot it fills, and its line says so",
+    about = "a raid's Bosses tab: with no loot known, its bosses from the game's own data and that its loot isn't known yet; with loot, every piece for your class under its boss, a click fills the panel, and Add to a goal set puts it in the slot it fills",
     race = "Orc", class = "MAGE", level = 60,
     run = function(T)
       local RG = T.RG
-      for _, g in ipairs(RG.RaidList()) do RG.RequestItem(g.id) end
-      T.step(2)
-      local set = RG.NewGoalSet("Molten Core")
-      RG.ShowRaid("Molten Core", "bosses"); T.step(1)
-      local p = page(T):upper()
-      for _, b in ipairs({ "LUCIFRON", "MAGMADAR", "GARR", "BARON GEDDON", "RAGNAROS" }) do T.ok(p:find(b, 1, true), "the boss " .. b) end
-      T.ok(p:find("ITS OTHER CREATURES", 1, true), "and the raid's trash")
-      local crown = itemRow(T, ARCANIST_CROWN)
-      T.ok(crown ~= nil, "the Arcanist Crown has its line")
-      click(T, crown)
-      T.eq(RG.UIState.raidPiece, ARCANIST_CROWN, "a click picks it")
-      T.ok(page(T):find("Garr", 1, true), "the panel says Garr drops it")
-      T.ok(button(T, "Add to a goal set") and button(T, "Go for Tier 1"), "with Add to a goal set and Go for Tier 1")
-      RG.RaidsPage.addMenu(ARCANIST_CROWN); T.step(0.3)
+      RG.ShowRaid("The Barrow Deeps", "bosses"); T.step(1)
+      local p = page(T)
+      T.ok(p:find("Its loot isn't known yet", 1, true), "its loot isn't known yet")
+      local r
+      for _, x in ipairs(RG.RAID_ORDER) do if x.raid == "The Barrow Deeps" then r = x end end
+      T.eq(r and #r.bosses, 8, "The Barrow Deeps has eight bosses")
+      for _, b in ipairs(r and r.bosses or {}) do T.ok(p:find(b, 1, true), "the boss " .. b) end
+      T.ok(p:find("Bosses", 1, true) and p:find("Not yet", 1, true), "the panel: its bosses, and its loot not yet known")
+      RG.ShowRaid("Hyjal Summit", "bosses"); T.step(0.5)
+      for _, x in ipairs(RG.RAID_ORDER) do if x.raid == "Hyjal Summit" then r = x end end
+      T.eq(r and #r.bosses, 13, "Hyjal Summit has thirteen")
+      -- once WoW Forever's data has its loot
+      withLoot(T)
+      local set = RG.NewGoalSet("Barrow Deeps")
+      RG.ShowRaid("The Barrow Deeps", "bosses"); T.step(1)
+      p = page(T)
+      T.ok(not p:find("Its loot isn't known yet", 1, true), "with loot known, the page lists it")
+      local row = itemRow(T, SAMPLE)
+      T.ok(row ~= nil, "the piece has its line, under its boss")
+      click(T, row)
+      T.eq(RG.UIState.raidPiece, SAMPLE, "a click picks it")
+      T.ok(page(T):find("Sonya Darkhallow", 1, true), "the panel says who drops it")
+      T.ok(button(T, "Add to a goal set") ~= nil, "with Add to a goal set")
+      RG.RaidsPage.addMenu(SAMPLE); T.step(0.3)
       local menu = clean(table.concat(T.W.visibleTexts(T.G.WaypathMenu), " | "))
-      T.ok(menu:find("Molten Core", 1, true) and menu:find("Pre-raid", 1, true) and menu:find("New goal set", 1, true), "the menu: your sets, Pre-raid and a new set")
-      click(T, menuButton(T, "Molten Core"))
-      T.eq(RG.GoalSetItem(set.id, 1), ARCANIST_CROWN, "it goes in the set's head slot")
-      RG.RaidsPage.addMenu(RING_OF_SPELL_POWER); T.step(0.3)
-      click(T, menuButton(T, "Molten Core"))
-      T.eq(RG.GoalSetItem(set.id, 11), RING_OF_SPELL_POWER, "a ring goes in the first ring slot")
+      T.ok(menu:find("Barrow Deeps", 1, true) and menu:find("Pre-raid", 1, true) and menu:find("New goal set", 1, true), "the menu: your sets, Pre-raid and a new set")
+      click(T, menuButton(T, "Barrow Deeps"))
+      T.eq(RG.GoalSetItem(set.id, 1), SAMPLE, "it goes in the set's head slot")
       RG.RefreshUINow(); T.step(0.5)
-      T.ok(page(T):find("in Molten Core", 1, true), "its line says it's in the set")
+      T.ok(page(T):find("in Barrow Deeps", 1, true), "its line says it's in the set, beside its gain")
+      T.eq(broke(T), nil, "no error")
+    end,
+  },
+  {
+    name = "raids-no-stale-buttons",
+    about = "a raid's page with no piece picked has no buttons in its panel: not the last page's left standing (the user's recording, 2026-12-04: Best in Slot's Change Item, the Cards page's Open Packs, Misc's Point the Arrow stayed up)",
+    race = "Orc", class = "MAGE", level = 60,
+    run = function(T)
+      local RG = T.RG
+      RG.ShowBestInSlot("pre"); T.step(1)
+      RG.UIState.bisSel = 16; RG.RefreshUINow(); T.step(0.5)
+      T.ok(button(T, "Change item") ~= nil, "Best in Slot's panel has its buttons")
+      RG.ShowRaid("Onyxia's Lair", "bosses"); T.step(1)
+      T.ok(page(T):find("Onyxia's Lair", 1, true), "the raid's page is up")
+      T.eq(button(T, "Change item"), nil, "and Best in Slot's buttons are gone")
+      T.eq(button(T, "Reset"), nil, "every one of them")
+      withLoot(T)
+      RG.ShowRaid("The Barrow Deeps", "bosses"); T.step(1)
+      click(T, itemRow(T, SAMPLE))
+      T.ok(button(T, "Add to a goal set") ~= nil, "a piece picked: its own buttons")
+      RG.ShowRaid("Hyjal Summit", "bosses"); T.step(0.5)
+      T.eq(button(T, "Add to a goal set"), nil, "and none on a raid with no piece to pick")
       T.eq(broke(T), nil, "no error")
     end,
   },
   {
     name = "raids-best",
-    about = "Best for each slot over every raid (the old Upgrades), and a raid's own, draw without an error",
+    about = "Best for each slot over every raid (the old Upgrades), and a raid's own, draw without an error and say when no loot is known yet",
     race = "Orc", class = "MAGE", level = 60,
     run = function(T)
       local RG = T.RG
       RG.ShowRaid(nil); T.step(0.5)
       click(T, chip(T, "Best for Each Slot") or chip(T, "Best for each slot"))
       T.eq(RG.UIState.raidTop, "best", "the chip over the cards")
+      T.ok(page(T):find("No raid loot is known yet", 1, true), "no raid loot known yet: it says so")
       T.eq(broke(T), nil, "every raid's best draws")
-      RG.ShowRaid("Blackwing Lair", "best"); T.step(0.5)
+      RG.ShowRaid("Hyjal Summit", "best"); T.step(0.5)
       T.eq(RG.UIState.raidSub, "best", "a raid's own Best for each slot")
       T.eq(broke(T), nil, "and draws")
-      RG.ShowRaid("Molten Core", "attune"); T.step(0.5)
+      RG.ShowRaid("Hyjal Summit", "attune"); T.step(0.5)
       T.eq(RG.UIState.raidSub, "bosses", "a raid without an attunement chain opens on its bosses")
+      withLoot(T)
+      RG.ShowRaid(nil); RG.UIState.raidTop = "best"; RG.RefreshUINow(); T.step(0.5)
+      T.ok(not page(T):find("No raid loot is known yet", 1, true), "with loot known, the best for each slot")
+      T.eq(broke(T), nil, "draws")
     end,
   },
 }

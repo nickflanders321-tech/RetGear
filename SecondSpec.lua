@@ -9,7 +9,7 @@
 local _, RG = ...
 local GOLD, GREEN, GREY = RG.COLORS.GOLD, RG.COLORS.GREEN, RG.COLORS.GREY
 
-table.insert(RG.OPTIONS, { key = "healSet", label = "Collect a gear set for my 2nd spec (2nd Spec tab)", default = true })
+table.insert(RG.OPTIONS, { key = "healSet", label = "Collect a gear set for my 2nd spec (Gear, What I Wear)", default = true })
 
 -- ---------------------------------------------------------------------------
 -- Which spec
@@ -19,7 +19,7 @@ local LEGACY_DEFAULT = { PALADIN = "holy" }
 
 function RG.SpecList() return (RG.SPECS or {})[RG.PLAYER_CLASS] or {} end
 local invalidate
--- The spec you level as. Pick it in setup or on the Spec tab; until you do, it is the class's usual leveling spec.
+-- The spec you level as. Pick it in setup or in Settings, This character; until you do, it is the class's usual leveling spec.
 local function dataMain()
   for _, s in ipairs(RG.SpecList()) do if s.main then return s end end
 end
@@ -104,7 +104,7 @@ function RG.SetSecondSpec(key)
   RG.db.healBank = {}   -- the bank memory was scored for the old spec; it refills next bank visit
   if invalidate then invalidate() end
   local s = RG.SecondSpec()
-  if s then RG.Print("2nd spec set to " .. GOLD .. s.name .. "|r. The 2nd Spec tab now lists " .. s.name .. " gear to collect.") end
+  if s then RG.Print("2nd spec set to " .. GOLD .. s.name .. "|r. Its set is on Gear, What I Wear (the " .. s.name .. " switch along the top).") end
   if RG.RefreshUI then RG.RefreshUI() end
 end
 -- A 2nd set only makes sense for a spec other than the one you level with.
@@ -120,7 +120,9 @@ function RG.SpecWeights(s)
   s = s or active()
   if not s then return nil end
   if RG.IsMainSpec(s) then return RG.DEFAULT_WEIGHTS end
-  return s.weights or {}
+  -- (the class's usual leveling spec has no weights of its own: they are the class's, also when you level as another
+  -- spec and collect it as your 2nd: a Mage levelling Arcane scored every Frost piece 0)
+  return s.weights or (s.main and W0) or {}
 end
 function RG.SpecModel(s)
   s = s or active()
@@ -183,7 +185,9 @@ function RG.SpecGuide(s)
   if guideCache[ck] then return guideCache[ck] end
   local out, have = {}, {}
   for _, g in ipairs(((RG.SPEC_HAND[s.class] or {})[s.key]) or {}) do out[#out + 1] = g; have[g.id] = true end
-  local gen = (s.main and RG.IsMainSpec(s)) and ((RG.CLASS_GEAR or {})[s.class] or {}) or (((RG.SPEC_GEAR or {})[s.class] or {})[s.key] or {})
+  -- (the class's usual leveling spec has no list of its own: its list is the class's gear list, also when you level as
+  -- another spec and collect it as your 2nd: a Mage levelling Arcane with a Frost set had an empty list)
+  local gen = s.main and ((RG.CLASS_GEAR or {})[s.class] or {}) or (((RG.SPEC_GEAR or {})[s.class] or {})[s.key] or {})
   for _, g in ipairs(gen) do
     if not have[g.id] and g.lvl >= SPEC_FROM and not g.alt and not g.ws and RG.GearShown(g) then
       local e = {}
@@ -357,7 +361,7 @@ elseif GameTooltip and GameTooltip.HookScript then
 end
 
 -- ---------------------------------------------------------------------------
--- Bank memory, toasts for new pieces, dual spec reminder
+-- Bank memory, toasts for new pieces
 -- ---------------------------------------------------------------------------
 local function readBank()
   local out = {}
@@ -422,15 +426,7 @@ end
 RG.HasDualSpec = hasDualSpec
 RG.DUAL_SPEC_LEVEL = 40
 
-local baseReminders = RG.Reminders
-function RG.Reminders()
-  local out = baseReminders and baseReminders() or {}
-  local s = active()
-  if s and not RG.IsAlt() and (UnitLevel("player") or 1) >= RG.DUAL_SPEC_LEVEL and hasDualSpec() == false and not RG.db.dualSpecSeen then
-    out[#out + 1] = { icon(s) .. GOLD .. "Dual spec is unlocked|r" .. GREY .. "  (learn it at your class trainer; click to hide)|r", function() RG.db.dualSpecSeen = true; if RG.ShowTab then RG.ShowTab("spec") end end, 4 }
-  end
-  return out
-end
+-- (no "dual spec is unlocked" reminder: the user's call, 2026-12-04)
 
 local base = SlashCmdList.WAYPATH
 SlashCmdList.WAYPATH = function(msg)
@@ -443,8 +439,13 @@ SlashCmdList.WAYPATH = function(msg)
         if s.key == rest or s.name:lower():find(rest, 1, true) == 1 then RG.SetSecondSpec(s.key); break end
       end
     end
-    local tab = ((cmd == "heal" or cmd == "holy") and rest == "") and "heal" or "spec"
-    if RG.ShowTab then RG.ShowTab(tab) end
+    -- /wp heal: the set on What I Wear; /wp spec: where the specs are picked (Settings, This character)
+    if (cmd == "heal" or cmd == "holy") and rest == "" then
+      if RG.ShowSecondSet then RG.ShowSecondSet() end
+    elseif RG.ShowTab then
+      RG.db.settingsCat = "char"
+      RG.ShowTab("settings")
+    end
     return
   end
   return base(msg)
@@ -459,7 +460,7 @@ do
       if not RG.db or RG.db.specAsked or not RG.db.setupDone or (RG.IsAlt and RG.IsAlt()) then return end
       if #RG.SpecList() < 2 or (RG.MainSpecChosen and RG.MainSpecChosen()) then return end
       RG.db.specAsked = true
-      RG.Print("Which spec do you level as? Waypath+ is assuming " .. GOLD .. (RG.MainSpec() and RG.MainSpec().name or "your usual spec") .. "|r. Pick yours on the Spec tab: /wp spec")
+      RG.Print("Which spec do you level as? Waypath+ is assuming " .. GOLD .. (RG.MainSpec() and RG.MainSpec().name or "your usual spec") .. "|r. Pick yours in Settings, This character: /wp spec")
     end
     if C_Timer and C_Timer.After then C_Timer.After(8, ask) end
   end)

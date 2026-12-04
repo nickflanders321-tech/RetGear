@@ -8,8 +8,7 @@ local _, RG = ...
 local GOLD, GREEN, RED, GREY = RG.COLORS.GOLD, RG.COLORS.GREEN, RG.COLORS.RED, RG.COLORS.GREY
 local WHITE, PURPLE = "|cffffffff", "|cffA58BD8"
 
-local SHORT = { ["Molten Core"] = "Molten Core", ["Onyxia's Lair"] = "Onyxia", ["Blackwing Lair"] = "Blackwing Lair", ["Zul'Gurub"] = "Zul'Gurub",
-  ["Ruins of Ahn'Qiraj"] = "Ahn'Qiraj 20", ["Temple of Ahn'Qiraj"] = "Ahn'Qiraj 40", ["Naxxramas"] = "Naxxramas" }
+local SHORT = { ["The Barrow Deeps"] = "Barrow Deeps", ["Hyjal Summit"] = "Hyjal Summit", ["Onyxia's Lair"] = "Onyxia" }
 
 local function pctText(u)
   if u.pct and u.pct >= 1 then return string.format("+%d%%", math.floor(u.pct + 0.5)) end
@@ -221,8 +220,8 @@ local function layoutSet(pieces)
 end
 
 -- how a place is written where there's little room
-local ABBR = { ["Molten Core"] = "MC", ["Onyxia's Lair"] = "Onyxia", ["Blackwing Lair"] = "BWL", ["Zul'Gurub"] = "ZG", ["Ruins of Ahn'Qiraj"] = "AQ20",
-  ["Temple of Ahn'Qiraj"] = "AQ40", ["Naxxramas"] = "Naxx", ["Blackrock Spire"] = "BRS", ["Blackrock Depths"] = "BRD", ["Scholomance"] = "Scholo",
+local ABBR = { ["The Barrow Deeps"] = "Barrow", ["Hyjal Summit"] = "Hyjal", ["Onyxia's Lair"] = "Onyxia", ["Blackrock Spire"] = "BRS",
+  ["Blackrock Depths"] = "BRD", ["Scholomance"] = "Scholo",
   ["Stratholme"] = "Strat", ["Auction House"] = "AH" }
 local KIND_WORD = { quest = "Quest", vendor = "Vendor", world = "World drop", ah = "AH", trash = "Trash" }
 -- the two short lines under an icon: the place, and who there
@@ -375,7 +374,7 @@ end
 -- A set's pieces, as far as you've got them
 -- ---------------------------------------------------------------------------
 local QUALITY = { [0] = { 0.62, 0.62, 0.62 }, { 1, 1, 1 }, { 0.31, 0.88, 0.35 }, { 0.35, 0.67, 1 }, { 0.75, 0.48, 1 }, { 1, 0.6, 0.2 } }
-local function have(pc) return pc.state == "equipped" or pc.state == "owned" end
+local function have(pc) return pc.state == "equipped" or pc.state == "owned" or pc.state == "upgraded" end
 -- { set, pieces in slot order, filled = slots you have, slots, slotOfPiece = { [id] = column } }
 local function setInfo(set)
   local p = RG.TierProgress(set)
@@ -463,7 +462,7 @@ local function detail(K, n, pc, where)
     local words
     if p.kind == "trash" then words = p.place .. "  \194\183  its other creatures" .. (p.note and (", such as " .. p.note) or "")
     elseif p.kind == "world" then words = p.place .. "  \194\183  any of its creatures, such as " .. p.who
-    elseif p.kind == "ah" then words = "Auction House  \194\183  it binds when equipped, so anyone can sell it"
+    elseif p.kind == "ah" then words = "Auction House"
     else words = p.place .. "  \194\183  " .. p.who end
     local ch = RG.TierChance(p.chance)
     if ch then classic = true end

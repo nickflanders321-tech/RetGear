@@ -1,5 +1,5 @@
--- Level 60: dungeon keys (Keys.lua), quests that start from an item, the search's short names, the level 60 page and
--- pre-raid gear (Endgame.lua), quieter upgrade counts and first-login windows one at a time.
+-- Level 60: dungeon keys (Keys.lua, Journey > Dungeons' panel), quests that start from an item, the search's short
+-- names, Questing at 60 and pre-raid gear (Endgame.lua), quieter upgrade counts and first-login windows one at a time.
 local function clean(s) return (tostring(s or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", "")) end
 local function frame(T) return T.W.G.WaypathFrame end
 local function page(T) return clean(table.concat(T.W.visibleTexts(frame(T)), "\n")) end
@@ -15,60 +15,58 @@ local function button(T, text)
 end
 local function click(T, f) local fn = f and f:GetScript("OnClick"); if fn then fn(f, "LeftButton") end; T.step(0.6) end
 
+-- a line of the panel on the right, by its words
+local function panelLine(T, text)
+  for _, f in ipairs(T.W.frames()) do
+    local t = rawget(f, "t")
+    if f:IsVisible() and rawget(f, "fn") and type(t) == "table" and t.GetText and clean(t:GetText()):find(text, 1, true) then return f end
+  end
+end
+
+-- (the keys are Journey > Dungeons' panel, and a click is the tracker's Dungeon Quest Prep for the key's dungeon: the
+-- user's pick, 2026-12-04; it was the Dungeon Keys tab)
 local function keys(first, last, scholo)
   return function(T)
     local RG = T.RG
     RG.ShowTab("attune"); T.step(1)
-    T.ok(page(T):find("UNOBTAINED KEYS", 1, true), "the Keys page lists the keys you still need")
+    T.eq(RG.UIState.tab, "dungeons", "the keys' old name opens Dungeons")
+    local pane = clean(table.concat(T.W.visibleTexts(frame(T).show), "\n"))
+    T.ok(pane:find("UNOBTAINED KEYS", 1, true) or pane:find("Unobtained keys", 1, true), "its panel lists the keys you still need")
     for _, name in ipairs({ "Skeleton Key", "Crescent Key", "Seal of Ascension", "Shadowforge Key" }) do
-      T.ok(page(T):find(name, 1, true), "it lists the " .. name)
+      T.ok(pane:find(name, 1, true), "it lists the " .. name)
     end
-    T.ok(not page(T):find("Drakefire Amulet", 1, true), "the Onyxia attunement isn't a dungeon key: it's on Raid Prep")
-    T.ok(not page(T):find("Sources:", 1, true), "no line about where the data comes from")
-    T.eq(RG.UIState.keySel, "crescent", "it opens on the next key you need")
-    RG.ShowKey("scholo"); T.step(1)
+    T.ok(pane:find("0 of 8 quests", 1, true), "a key's quests as one count, not each quest")
+    T.ok(not pane:find("Scarlet Diversions", 1, true) and not pane:find("All Along the Watchtowers", 1, true), "no quest steps")
+    T.ok(not pane:find("Drakefire Amulet", 1, true), "the Onyxia attunement isn't a dungeon key: it's on Raids")
     local pl = RG.KeyPlan("scholo")
     T.eq(pl.total, 8, "the Skeleton Key is eight quests")
     local missing = {}
     for _, st in ipairs(pl.stages) do for _, s in ipairs(st.steps) do if not RG.QDATA[s.id] then missing[#missing + 1] = s.id end end end
     T.eq(table.concat(missing, " "), "", "all of them are in this character's quest data")
-    T.ok(page(T):find(first, 1, true), "its first quest is listed (" .. first .. ")")
-    -- what the key takes, as one numbered list: no trips, nothing about where you stand
-    local txt = page(T)
-    T.ok(not txt:upper():find("YOU ARE HERE", 1, true) and not txt:upper():find("THE SKELETON KEY\n", 1, true), "its quests are one list, not split by trip")
-    T.ok(txt:find("8.", 1, true) and txt:find("The Key to Scholomance", 1, true), "all eight, numbered, down to the last")
-    T.eq(pl.next and pl.next.id, scholo, "and is the next one")
+    T.eq(pl.next and pl.next.id, scholo, "and " .. first .. " is the next one")
+    -- a click: the tracker prepares Scholomance, the key's quests in its list
+    click(T, panelLine(T, "Skeleton Key")); T.step(2); RG.RefreshTracker(); T.step(1)
+    T.eq(RG.TrackerView(), "dungeon", "a click switches the tracker to Dungeon Quest Prep")
+    T.eq(RG.PrepDungeon(), "Scholomance", "for the dungeon the key opens")
+    T.ok(T.trackerFind("Skeleton Key"), "and the key is in it: " .. table.concat(T.tracker(), " | "))
     T.ok(not RG.KeyState("scholo").have, "you don't have it yet")
     T.Wd.state.done[last] = true; RG.RefreshUINow(); T.step(0.5)
     T.ok(RG.KeyState("scholo").have, "the last quest handed in: you have it")
-    -- a key you have moves under Obtained keys, which is folded away until you click it
-    RG.db.keyFold = nil; RG.UIState.keySel, RG.UIState.keyPicked = "crescent", "crescent"; RG.RefreshUINow(); T.step(0.5)
-    local function label(start)
-      for _, f in ipairs(T.W.frames()) do
-        local h = rawget(f, "head")
-        if h and rawget(f, "kind") == "head" and f:IsVisible() and clean(h:GetText()):sub(1, #start) == start then return f end
-      end
-    end
-    T.ok(label("OBTAINED KEYS  \194\183  1") and not page(T):find("Skeleton Key", 1, true), "it is under Obtained keys, folded")
-    click(T, label("OBTAINED KEYS"))
-    T.ok(page(T):find("Skeleton Key", 1, true) and RG.db.keyFold.have == false, "a click opens the group, and that's remembered")
-    click(T, label("UNOBTAINED KEYS"))
-    T.ok(not page(T):find("Seal of Ascension", 1, true), "and the other folds away the same way")
-    RG.db.keyFold = nil
+    pane = clean(table.concat(T.W.visibleTexts(frame(T).show), "\n"))
+    T.ok(pane:find("Obtained keys", 1, true) or pane:find("OBTAINED KEYS", 1, true), "it is under Obtained keys")
     RG.ShowDungeon("Scholomance"); T.step(1)
     T.ok(page(T):find("Skeleton Key", 1, true) and page(T):find("You have it", 1, true), "Scholomance's page says so")
     T.Wd.state.done[last] = nil
     RG.ShowDungeon("Scholomance"); T.step(1)
     T.ok(page(T):find("One in the group needs it", 1, true), "and without it, that the group needs one")
     T.ok(not page(T):find("You're ready to run it", 1, true), "it doesn't say you're ready")
+    RG.db.prepDungeon = "Blackrock Depths"
     local line
     for _, f in ipairs(T.W.frames()) do local l = rawget(f, "line"); if type(l) == "table" and l.key == "key" and f:IsVisible() then line = f end end
     click(T, line)
-    T.ok(RG.UIState.tab == "keys" and RG.UIState.keySel == "scholo", "clicking the key goes to how to get it")
+    T.ok(RG.UIState.tab == "dungeons" and RG.PrepDungeon() == "Scholomance", "clicking the dungeon page's key line prepares it on the tracker")
     RG.ShowKey("crescent"); T.step(1)
-    T.ok(page(T):find("Pusillin", 1, true), "a key that drops says who has it")
-    click(T, button(T, "Open Dire Maul East"))
-    T.ok(RG.UIState.dp and RG.UIState.dp.name == "Dire Maul East" and RG.UIState.dp.tab == "bosses", "and opens that boss")
+    T.ok(RG.UIState.dp and RG.UIState.dp.name == "Dire Maul East" and RG.UIState.dp.tab == "bosses", "a key that drops opens the boss that has it")
     T.eq(broke(T), nil, "no error")
   end
 end
@@ -117,25 +115,27 @@ return {
     end,
   },
   {
-    name = "level-60-page",
-    about = "at 60 the Route tab is the level 60 page: keys to collect, dungeons, pre-raid gear, and the way back to the route",
+    name = "questing-at-60",
+    about = "at 60 Journey > Questing is the three quest guides, as below 60: no keys, card game dungeon week or reminders (the user's call, 2026-12-04); the reminders are in Settings > Reminders; pre-raid gear is Gear > Best in Slot",
     race = "Human", class = "PALADIN", faction = "Alliance", level = 60,
     run = function(T)
       local RG = T.RG
-      for _, d in pairs(RG.DUNGEON_DATA) do for _, b in ipairs(d.b) do for k = 1, #b[6], 2 do RG.RequestItem(b[6][k]) end end end
-      T.step(10)
       RG.ShowTab("route"); T.step(2); RG.RefreshUINow()
-      T.ok(page(T):find("KEYS TO COLLECT", 1, true) and page(T):find("DUNGEONS WORTH RUNNING", 1, true), "keys and dungeons")
-      T.ok(page(T):find("slots to improve", 1, true) or page(T):find("slot to improve", 1, true), "each dungeon with the slots it improves")
-      -- (pre-raid gear is Gear > Best in Slot now: the character sheet, BisPage.lua)
-      local bis
-      for _, c in ipairs(T.W.frames()) do
-        local t = rawget(c, "title")
-        if c:IsVisible() and type(t) == "table" and t.GetText and clean(t:GetText()) == "Best in slot, slot by slot" and c:GetScript("OnClick") then bis = c end
+      local txt = page(T)
+      T.ok(txt:find("Questing", 1, true) and not txt:find("Level 60\n", 1, true), "the tab is Questing")
+      T.ok(txt:find("Ordered Guide", 1, true) and txt:find("Zone Quests", 1, true) and txt:find("My Quest Log", 1, true), "the three guides")
+      for _, gone in ipairs({ "KEYS TO COLLECT", "THIS WEEK IN DUNGEONS", "DUNGEONS WORTH RUNNING", "REMINDERS", "Back to the level 60 page" }) do
+        T.ok(not txt:upper():find(gone:upper(), 1, true), "no " .. gone)
       end
-      click(T, bis)
-      T.step(2); RG.RefreshUINow()
-      T.ok(RG.UIState.tab == "bis" and RG.UIState.bisWhere == "pre", "Best in slot opens Gear > Best in Slot on Pre-raid")
+      T.ok(not txt:find("Dungeon Keys", 1, true) and txt:find("Dungeons", 1, true), "Journey's tabs: Dungeons, no Dungeon Keys")
+      -- the reminders: Settings > Reminders, over their switches
+      local rem = RG.Reminders()
+      RG.db.settingsCat = "remind"; RG.ShowTab("settings"); T.step(1); RG.RefreshUINow()
+      txt = page(T)
+      T.ok(txt:find("NOW", 1, true), "Settings > Reminders has what they say now")
+      if rem[1] then T.ok(txt:find(clean(rem[1][1]), 1, true), "with the first of them (" .. clean(rem[1][1]) .. ")") end
+      RG.ShowPreRaid(); T.step(2); RG.RefreshUINow()
+      T.ok(RG.UIState.tab == "bis" and RG.UIState.bisWhere == "pre", "pre-raid gear opens Gear > Best in Slot on Pre-raid")
       T.ok(page(T):find("Pre-raid best in slot", 1, true) and page(T):find("HEAD", 1, true) and page(T):find("TRINKET 2", 1, true), "the character sheet, every slot named")
       local slots = RG.PreRaidPicks()
       local bad = {}
@@ -144,23 +144,9 @@ return {
       end
       T.ok(#slots >= 8, "a pick for most slots (" .. #slots .. ")")
       T.eq(table.concat(bad, " "), "", "every pick can be worn and has a way to it")
-      RG.ShowTab("route"); T.step(0.5)
-      RG.UIState.fullRoute = true; RG.RefreshUINow(); T.step(0.5)
-      T.ok(page(T):find("Back to the level 60 page", 1, true), "the route and zones are still there, with the way back")
-      RG.UIState.fullRoute = nil; RG.RefreshUINow(); T.step(0.5)
-      T.ok(page(T):find("KEYS TO COLLECT", 1, true), "and back")
       RG.ShowTab("dungeons"); T.step(1)
       T.ok(not page(T):find("%d+ upgrades"), "the dungeon cards count slots, not every item")
       T.eq(broke(T), nil, "no error")
-    end,
-  },
-  {
-    name = "under-60-route-unchanged",
-    about = "below 60 the Route tab is the leveling route as before",
-    race = "Orc", class = "WARRIOR", level = 59,
-    run = function(T)
-      T.RG.ShowTab("route"); T.step(1)
-      T.ok(not page(T):find("KEYS TO COLLECT", 1, true) and not T.RG.UIState.homeShown, "no level 60 page")
     end,
   },
   {

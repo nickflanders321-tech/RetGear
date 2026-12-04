@@ -1,6 +1,6 @@
 -- Best in slot and Tier 0.5 (tools/gear/gen.py, GearSources.lua, UI.lua, RaidGear.lua, RaidUI.lua):
 --   * the gear lists mark wowsims/forever's best-in-slot pieces for each spec (bis = "arms fury"), the pre-raid checklist
---     follows your main spec's set, and a source line says "(best in slot)";
+--     follows your main spec's set, and its pieces are marked best in slot (a "BiS" box, not words on the source line);
 --   * another class's piece (its tooltip says "Classes: Paladin") is never an upgrade, though you could wear its armor;
 --   * Tier 0.5 is its quest chain's set (Classes/RaidGear.lua), with the chain's progress and its next quest.
 local LIONHEART = 12640    -- Lionheart Helm: crafted plate, in every Warrior spec's set
@@ -29,7 +29,7 @@ local function know(T, id) T.G.GetItemInfo(id); T.step(0.5) end
 return {
   {
     name = "bis-checklist",
-    about = "a Warrior's pre-raid picks (Gear > Best in Slot) follow the Arms best-in-slot set; its pieces say (best in slot); a Hunter (no set) gets the best of the gear lists",
+    about = "a Warrior's pre-raid picks (Gear > Best in Slot) follow the Arms best-in-slot set; its pieces are marked best in slot; a Hunter (no set) gets the best of the gear lists",
     race = "Orc", class = "WARRIOR", level = 60,
     run = function(T)
       local RG = T.RG
@@ -39,7 +39,7 @@ return {
       T.ok(list and #list >= 12, "Arms has a best-in-slot set on the gear lists (" .. tostring(list and #list) .. " pieces)")
       local helm = RG.BisEntry(LIONHEART)
       T.ok(helm and helm.how == "Crafted" and helm.prof == "Blacksmithing", "Lionheart Helm is in it, crafted by a blacksmith (" .. tostring(helm and helm.how) .. ")")
-      T.ok(helm and RG.GearSourceText(helm):find("(best in slot)", 1, true), "its source line says best in slot: " .. tostring(helm and RG.GearSourceText(helm)))
+      T.ok(helm and RG.IsBis(helm) and not RG.GearSourceText(helm):find("best in slot", 1, true), "it's marked best in slot, and its source line doesn't say so: " .. tostring(helm and RG.GearSourceText(helm)))
       T.ok(helm and not RG.IsBis(helm, "nope"), "and only for the specs whose set wears it")
       local ranged
       for _, g in ipairs(list or {}) do if g.slot == "Ranged" then ranged = g end end

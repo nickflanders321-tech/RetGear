@@ -32,14 +32,18 @@ python3 tools/gear/gen.py /tmp/classic.sql /tmp/forever_gear.json /tmp/qdb . [Cl
 ```
 
 With `--specs` it also writes `Classes/SpecGear.lua`: for every spec in `Classes/Specs.lua` that
-isn't the class's leveling spec, the gear to start collecting from level 30 (the 2nd Spec tab),
+isn't the class's leveling spec, the gear to start collecting from level 30 (the Gear Guide's 2nd spec switch),
 scored with that spec's weights and weapon model. Tanks (`model = "tank"`) get one-handers and
 shields and value Stamina, armor, Defense, dodge, parry and block; healers value +healing, mp5
 and Intellect; specs can narrow the class's weapons (daggers for Assassination and Subtlety).
 
-Without a class filter it also writes `Classes/RaidGear.lua`: raid loot (cMaNGOS loot tables, including
-references and chests), tier set pieces with their tokens, and the raid and boss order. It unions all of
-the class's specs from `--specs`; add `--sims /tmp/wowsims` to keep the wowsims preset raid items.
+Without a class filter it also writes `Classes/RaidGear.lua`: WoW Forever's raids (`FOREVER_RAIDS`: The Barrow Deeps,
+Hyjal Summit and Onyxia's Lair, opening December 9, 2026; `RAIDS_LATER`: the Scarlet Enclave, no date yet), each raid's
+bosses from the game client's own "Conqueror" achievement for it (`--wago`: Achievement, Criteria, CriteriaTree), what
+those bosses drop once WoW Forever's own data says so (a piece in LibItemDB's client data that QuestieDB or LibItemDB has
+one of them drop: none yet, and none of Classic Onyxia's pieces is in the client), and each class's tier sets: Tier 0 and
+0.5 only (Tiers 1 to 3 come from Molten Core, Blackwing Lair, Ahn'Qiraj and Naxxramas, which WoW Forever doesn't have; a
+raid's own sets join when its data does). The raid lists union all of the class's specs from `--specs`.
 Raid armor below the class's best type is dropped for damage and tank specs (kept, flagged `low = true`, for healer and caster
 specs, which the add-on shows only to a caster main spec; a piece a non-caster sim set wears is exempt). The class gear files are unchanged by this.
 
@@ -76,7 +80,10 @@ Deadliest Catch), its vendors and, for WoW Forever's own items, the NPCs that dr
 QuestieDB's sources (a Classic item's drops stay QuestieDB's: LibItemDB counts the world-drop tables in, every Colossus in
 Silithus "dropping" a choker). The client's tables (wago) add WoW Forever's own crafts and their recipes; a recipe that
 drops from the bosses of several dungeons (the Filigreed and Frothing tailoring patterns) is named by those dungeons
-("Dungeon: bosses of Blackfathom Deeps, Razorfen Kraul and 2 more").
+("Dungeon: bosses of Blackfathom Deeps, Razorfen Kraul and 2 more"). With `--itemdb`, a piece LibItemDB doesn't have is
+left off every list: the game never loads it ("Loading item 23126" for Waistband of Balzaphon). That's Classic content
+WoW Forever doesn't have, like the Scourge Invasion bosses' and the Silithus Templars' drops; raid loot was already held
+to it.
 
 **`ItemIndex.lua`** (with `--itemdb` and no class filter): every piece a character can wear in WoW Forever (green or
 better, level 60 or lower: the game's own item data, and every raid piece), one line an item: id, inventory type, item

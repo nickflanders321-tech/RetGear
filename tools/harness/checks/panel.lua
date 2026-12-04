@@ -18,11 +18,11 @@ return {
       local st = T.RG.UIState
       T.ok(st.tab == "raids" and st.raidOpen == "Onyxia's Lair" and st.raidSub == "attune", "the Onyxia attunement is Onyxia's Lair's Attunement tab on Raids")
       local order = {}
-      for i, t in ipairs({ "route", "keys", "dungeons", "raids", "flights" }) do
+      for i, t in ipairs({ "route", "dungeons", "raids", "flights" }) do
         local b = f.subBtns[t]
         order[i] = b and b:IsShown() and (b:GetLeft() or 0) or -1
       end
-      T.ok(order[1] >= 0 and order[1] < order[2] and order[2] < order[3] and order[3] < order[4] and order[4] < order[5], "a tab of its own, between Dungeon Quests and Flight Paths")
+      T.ok(order[1] >= 0 and order[1] < order[2] and order[2] < order[3] and order[3] < order[4], "a tab of its own, between Dungeons and Flight Paths")
       local whole = clean(table.concat(T.W.visibleTexts(f), "\n"))
       T.ok(whole:find("Opens Onyxia's Lair", 1, true) and whole:find("Attunement", 1, true), "on the raid's Attunement tab")
       T.ok(whole:find("Drakefire Amulet", 1, true) and whole:find("15.", 1, true), "with its amulet and its fifteen quests, numbered")
@@ -44,7 +44,7 @@ return {
       f:SetSize(700, 480); T.RG.UIRelayout(); T.RG.RefreshUINow(); T.step(0.5)
       T.ok(f.show:IsShown() and f.show:GetWidth() == 300 and panel(T):find("2 of 15", 1, true), "the smallest window keeps the panel on the Attunement tab")
       T.RG.ShowTab("attune"); T.step(1)
-      T.ok(T.RG.UIState.tab == "keys" and f.show:IsShown() and f.show:GetWidth() == 300, "and on the keys")
+      T.ok(T.RG.UIState.tab == "dungeons" and f.show:IsShown() and f.show:GetWidth() == 300, "and on the keys (Dungeons' panel)")
       f:SetSize(w0, h0); T.RG.UIRelayout(); T.RG.ShowTab("raidprep"); T.step(1)
       local follow
       for _, b in ipairs(f.acts.btns) do if b:IsShown() and clean(b.t:GetText()):upper() == "FOLLOW ON THE TRACKER" then follow = b end end

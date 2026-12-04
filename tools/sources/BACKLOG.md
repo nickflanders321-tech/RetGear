@@ -190,8 +190,12 @@ cross-check warnings, or from players' bug reports). Keep entries short and conc
 ## Open questions
 
 - Mount Hyjal raids (2026-11-30): expcarry's Hyjal guide (updated November 26) says Hyjal Summit and the Barrow Deeps open on
-  December 9, 2026. Not confirmed by Blizzard yet; when they open, check the raid menu (RaidGear.lua) and the Molten Core
-  questions below.
+  December 9, 2026. **Confirmed (Blizzard, 2026-12-04):** The Barrow Deeps (10 players, 8 bosses), Hyjal Summit (20, 13
+  bosses) and Onyxia's Lair (40, Drakefire Amulet) open December 9, 2026, 3:00 PM PST, weekly lockouts; the Scarlet Enclave
+  later, no date. No Molten Core, Blackwing Lair, Zul'Gurub, Ahn'Qiraj or Naxxramas. Journey > Raids and Tier Sets follow
+  that (tools/gear/gen.py FOREVER_RAIDS, the user's picks of 2026-12-04). Still open: **their loot** (none in any data yet,
+  and none of Classic Onyxia's pieces is in WoW Forever's client): after December 9, regenerate and check that QuestieDB or
+  LibItemDB has their bosses' drops; any raid tier sets of WoW Forever's own then join Tier Sets (FOREVER_TIERS).
 
 - Attunement to the Core (7848, Lothos Riftwaker, Blackrock Mountain) (2026-11-29): Dungeon Journal lists it under
   Blackrock Depths, but Polestar's corrections remove it (live quest scans 19-22 November, two in-game checks: not

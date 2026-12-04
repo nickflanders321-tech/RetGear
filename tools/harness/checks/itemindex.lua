@@ -3,7 +3,7 @@
 -- no gear list), your class only, and a piece off the lists still says where it comes from.
 local WITCHBLADE = 13964   -- Darkmaster Gandling, Scholomance
 local WITS_EDGE = 276632   -- a Scroll of Wit used on a Witchblade (WoW Forever's own)
-local NETHERWIND = 16914   -- Netherwind Crown: Tier 2, Mages only
+local SORCERER = 226935    -- Sorcerer's Crown: Tier 0.5 (WoW Forever's; Classic's 22065 no one can get now), a Mage's (Tier 0's pieces are for anyone)
 local LIONHEART = 12640    -- Lionheart Helm: plate
 local BAD_HAT = 260212     -- WoW Forever's reward for Deadliest Catch, a Horde quest in Azshara
 
@@ -45,7 +45,7 @@ return {
       T.ok(has(RG.IndexFind("wit's edge", 16), WITS_EDGE), "its name finds it for the main hand")
       T.ok(has(RG.IndexFind("WIT'S EDGE", 16), WITS_EDGE), "in any case")
       T.ok(not has(RG.IndexFind("wit's edge", 1), WITS_EDGE), "not for the head")
-      T.ok(has(RG.IndexFind("netherwind crown", 1), NETHERWIND), "a Mage finds the Netherwind Crown")
+      T.ok(has(RG.IndexFind("sorcerer's crown", 1), SORCERER), "a Mage finds the Sorcerer's Crown")
       T.ok(not has(RG.IndexFind("lionheart helm", 1), LIONHEART), "but no plate")
       local hat = has(RG.IndexFind("bad hat", 1), BAD_HAT)
       T.eq(hat and hat.where, "Quest: Deadliest Catch · Azshara", "WoW Forever's new quest reward, from LibItemDB's places")
@@ -91,13 +91,13 @@ return {
   },
   {
     name = "item-index-sides",
-    about = "The item index for the Alliance and a Warrior: a Horde-only quest's reward says whose it is, plate is in and the Mages' crown is out",
+    about = "The item index for the Alliance and a Warrior: a Horde-only quest's reward says whose it is, plate is in and the Mages' Tier 0.5 crown is out",
     race = "Human", class = "WARRIOR", level = 60,
     run = function(T)
       local RG = T.RG
       T.eq(RG.IndexWhere(BAD_HAT), "Horde: Quest: Deadliest Catch · Azshara", "the Horde's quest, said as theirs")
       T.ok(has(RG.IndexFind("lionheart helm", 1), LIONHEART), "a Warrior finds the Lionheart Helm")
-      T.ok(not has(RG.IndexFind("netherwind crown", 1), NETHERWIND), "and not a Mage's tier piece")
+      T.ok(not has(RG.IndexFind("sorcerer's crown", 1), SORCERER), "and not a Mage's tier piece")
     end,
   },
 }

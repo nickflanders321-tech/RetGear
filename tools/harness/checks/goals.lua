@@ -108,7 +108,7 @@ return {
   },
   {
     name = "bis-worn-stops-suggestions",
-    about = "your pick for a slot leads it on the Gear Guide (Upgrades now) while it's in your bags; once you wear it, nothing more is suggested for that slot and its box is gold",
+    about = "your pick for a slot leads it on the Gear Guide (Upgrades now) while it's in your bags; once you wear it, nothing more is suggested for that slot and its box is green",
     race = "Orc", class = "MAGE", level = 60,
     run = function(T)
       local RG = T.RG
@@ -127,7 +127,7 @@ return {
       T.ok(e and e.bis and not e.next, "worn: the slot is at its best in slot, nothing more for it")
       gearView(T)
       local b = boxOf(T, 1)
-      T.eq(b and b.info.state, "bis", "its box is gold")
+      T.eq(b and b.info.state, "bis", "its box is green")
       for _, x in ipairs((RG.GearErrands())) do T.ok(x.slot ~= 1, "no errand for the head") end
       T.eq(broke(T), nil, "no error")
     end,
@@ -172,7 +172,7 @@ return {
       local set = RG.NewGoalSet("Molten Core")
       RG.TrackerGearMenu(G.UIParent); T.step(0.2)
       local menu = clean(table.concat(T.W.visibleTexts(G.WaypathMenu), " | "))
-      for _, want in ipairs({ "Go for which gear?", "Upgrades now", "Pre-raid", "Tier 1", "Molten Core", "+ New goal set" }) do
+      for _, want in ipairs({ "Go for which gear?", "Upgrades now", "Pre-raid", "Tier 0", "Molten Core", "+ New goal set" }) do
         T.ok(menu:find(want, 1, true), "the list has " .. want)
       end
       local pre
@@ -180,7 +180,7 @@ return {
       click(T, pre)
       T.eq(RG.GearGoalKey(), "pre", "picking Pre-raid: the tracker goes for it")
       gearView(T)
-      T.ok(T.trackerFind("Going for: Pre%-raid best in slot") ~= nil, "the line says so")
+      T.ok(T.trackerFind("Going for: Pre%-raid BiS") ~= nil, "the line says so")
       local list = RG.GearErrands()
       T.ok(#list > 0, "its pieces to get are listed (" .. #list .. ")")
       local f = RG.GearFocus()
@@ -211,25 +211,29 @@ return {
   },
   {
     name = "goal-tier",
-    about = "going for a tier set: its pieces you don't wear, with the raid and boss; the Tier Sets tab (a tab a tier) has a Go for button",
+    about = "going for a tier set: its pieces you don't wear, each with where it comes from (Tier 0: the dungeons); the Tier Sets tab (a tab a tier) has a Go for button",
     race = "Orc", class = "MAGE", level = 60,
     run = function(T)
       local RG = T.RG
-      RG.SetGearGoal("tier:Tier 1")
+      RG.SetGearGoal("tier:Tier 0")
       local list = RG.GearErrands()
-      T.eq(#list, 8, "Tier 1's eight pieces")
-      local raid = 0
-      for _, e in ipairs(list) do if e.verb == "Raid" and tostring(e.place):find("Molten Core", 1, true) then raid = raid + 1 end end
-      T.eq(raid, 8, "each one a Molten Core boss (or its trash)")
+      T.eq(#list, 8, "Tier 0's eight pieces")
+      local placed, run = 0, 0
+      for _, e in ipairs(list) do
+        if tostring(e.place or "") ~= "" then placed = placed + 1 end
+        if e.verb == "Run" then run = run + 1 end
+      end
+      T.eq(placed, 8, "each one says where")
+      T.ok(run >= 5, "most of them a dungeon run (" .. run .. ")")
       RG.ShowTab("tiers"); T.step(0.5)
       T.eq(RG.UIState.tab, "tiers", "the Tier Sets tab")
       local sets = RG.TierList()
-      for i, s in ipairs(sets) do if s.tier == "Tier 2" then RG.UIState.tierSet = i end end
+      for i, s in ipairs(sets) do if s.tier == "Tier 0.5" then RG.UIState.tierSet = i end end
       RG.RefreshUINow(); T.step(0.5)
-      local go = button(T, "Go for Tier 2")
-      T.ok(go ~= nil, "its button: Go for Tier 2")
+      local go = button(T, "Go for Tier 0.5")
+      T.ok(go ~= nil, "its button: Go for Tier 0.5")
       click(T, go)
-      T.eq(RG.GearGoalKey(), "tier:Tier 2", "the tracker goes for Tier 2")
+      T.eq(RG.GearGoalKey(), "tier:Tier 0.5", "the tracker goes for Tier 0.5")
       T.eq(RG.TrackerView(), "gear", "on its Gear Guide view")
       T.eq(broke(T), nil, "no error")
     end,

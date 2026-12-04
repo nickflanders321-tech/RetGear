@@ -153,6 +153,7 @@ local function nearestAH()
   end
   return best and ahWp(best) or nil, bestD
 end
+RG.GearNearestAH = nearestAH
 -- the town an auctioneer (or a waypoint) stands in (its map's name: Orgrimmar, Booty Bay's zone...)
 local function townOf(a)
   local info = a and C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(a[1])
@@ -345,12 +346,34 @@ local function kindOf(g)
   return "other"
 end
 local function questTitle(g) return ((g.src or ""):gsub("%s*%(.-%)$", "")) end
-local function questPlace(g, handIn)
-  local d = g.q and RG.QDATA and RG.QDATA[g.q]
+local function questPlace(qid, handIn)
+  local d = qid and RG.QDATA and RG.QDATA[qid]
   local p = d and (handIn and d.e or d.s)
   if p and p[1] then return { p[1], p[2], p[3], p[4] } end
   return nil
 end
+
+-- the line under the item and the tooltip, from what an errand says (GearChain.lua rewrites a quest chain's errands
+-- and has them made again)
+local function finish(e)
+  e.how = e.how or e.place
+  -- where it is from you, said when it tells you something
+  if not e.status and e.wp then
+    local d = yardsTo(e.wp)
+    if d and d < 400 then e.status = "here" end
+  end
+  -- the line under the item, short: what to do and where, and what it costs
+  e.line = GREY .. e.verb .. "  ·  " .. e.place .. "|r" .. (e.cost and (GREY .. "  ·  |r" .. COST .. e.cost .. "|r") or "")
+  -- the tooltip: the piece, its slot and what it replaces, what to do in full, and what a click does
+  e.tip = e.name .. (((e.gain or 0) > 0.5) and ("  " .. GAIN .. gainText(e.gain) .. "|r") or "") .. (e.tag and ("  " .. e.tagColor .. e.tag .. "|r") or "") .. "\n" ..
+    GREY .. e.slotName .. ", " .. e.replaces .. "|r\n" ..
+    GOLD .. e.verb .. "|r  " .. e.how .. (e.cost and (GREY .. "  ·  |r" .. e.cost .. (e.extra == "materials" and (GREY .. " (materials)|r") or "")) or "") ..
+    ((e.extra and e.extra ~= "materials") and (GREY .. "  ·  " .. e.extra .. "|r") or "") ..
+    (e.more and ("\n" .. e.more) or "") .. "\n\n" ..
+    (e.act and (GOLD .. "Click:|r " .. (e.actTip or "do it") .. "\n") or (e.wp and (GOLD .. "Click:|r arrow on / off\n") or (GOLD .. "Click:|r " .. e.page .. "\n"))) ..
+    GOLD .. "Right-click:|r " .. e.page
+end
+RG.GearErrandFinish = finish
 
 -- fill in what an errand says: name (the item); verb and place (the line under it, short: what to do and where); how
 -- (the same, in full: the giver, the boss, the zone, for the tooltips); cost; extra (one more thing to know); status
@@ -417,20 +440,29 @@ local function describe(e)
     end
   elseif k == "quest" then
     local title = questTitle(g)
+    -- (the quest as WoW Forever's own data has it: Tier 0.5's hand-ins were made again under new IDs, GearChain.lua)
+    local qid = (RG.GearQuestId and RG.GearQuestId(g)) or g.q
+    e.qid = qid
     local inLog = false
-    if RG.InLog then local ok, r = pcall(RG.InLog, title, g.q); inLog = ok and r or false end
+    if RG.InLog then local ok, r = pcall(RG.InLog, title, qid); inLog = ok and r or false end
     e.inLog = inLog
     e.place = title
     if inLog then
       e.verb, e.how = "Quest", title .. ", in your log"
-      e.wp = questPlace(g, true)
+      e.wp = questPlace(qid, true)
+      -- (its next objective, else its turn-in, and the arrow there)
+      if RG.GearQuestInLog then pcall(RG.GearQuestInLog, e, qid) end
     else
-      local open = not g.q or not RG.QuestPrereqsMet or RG.QuestPrereqsMet(g.q)
-      e.wp = open and questPlace(g, false) or nil
+      local open = not qid or not RG.QuestPrereqsMet or RG.QuestPrereqsMet(qid)
+      e.wp = open and questPlace(qid, false) or nil
       local giver = e.wp and e.wp[4] or (g.src or ""):match("%((.-)%)")
       e.verb = open and "Pick up" or "Chain"
       e.how = title .. ((open and giver) and (", " .. tostring(giver)) or "")
-      if not open then e.extra = "after an earlier quest" end
+      if not open then
+        e.extra = "after an earlier quest"
+        -- (the quests before it, in order: the one to do now, and the arrow to it)
+        if RG.GearChainStep then pcall(RG.GearChainStep, e, qid) end
+      end
     end
   elseif k == "dungeon" then
     e.verb, e.place, e.status = "Run", tostring(g.zone), "group"
@@ -476,22 +508,7 @@ local function describe(e)
       e.place, e.how = ix or "not in Waypath+'s lists", ix or "Where it comes from isn't known"
     end
   end
-  e.how = e.how or e.place
-  -- where it is from you, said when it tells you something
-  if not e.status and e.wp then
-    local d = yardsTo(e.wp)
-    if d and d < 400 then e.status = "here" end
-  end
-  -- the line under the item, short: what to do and where, and what it costs
-  e.line = GREY .. e.verb .. "  ·  " .. e.place .. "|r" .. (e.cost and (GREY .. "  ·  |r" .. COST .. e.cost .. "|r") or "")
-  -- the tooltip: the piece, its slot and what it replaces, what to do in full, and what a click does
-  e.tip = e.name .. (((e.gain or 0) > 0.5) and ("  " .. GAIN .. gainText(e.gain) .. "|r") or "") .. (e.tag and ("  " .. e.tagColor .. e.tag .. "|r") or "") .. "\n" ..
-    GREY .. e.slotName .. ", " .. e.replaces .. "|r\n" ..
-    GOLD .. e.verb .. "|r  " .. e.how .. (e.cost and (GREY .. "  ·  |r" .. e.cost .. (e.extra == "materials" and (GREY .. " (materials)|r") or "")) or "") ..
-    ((e.extra and e.extra ~= "materials") and (GREY .. "  ·  " .. e.extra .. "|r") or "") ..
-    (e.more and ("\n" .. e.more) or "") .. "\n\n" ..
-    (e.act and (GOLD .. "Click:|r " .. (e.actTip or "do it") .. "\n") or (e.wp and (GOLD .. "Click:|r arrow on / off\n") or (GOLD .. "Click:|r " .. e.page .. "\n"))) ..
-    GOLD .. "Right-click:|r " .. e.page
+  finish(e)
 end
 
 -- Going for Pre-raid, a tier set or one of your sets (GearGoals.lua): a line for each of its slots you don't wear its
@@ -561,6 +578,11 @@ function RG.GearErrands()
   local function pos(s) return SLOT_POS[s] or 99 end
   table.sort(list, function(a, b) return pos(a.slot) < pos(b.slot) end)
   table.sort(soon, function(a, b) return pos(a.slot) < pos(b.slot) end)
+  -- (going for Tier 0.5: its pieces in the order its quest chain hands them out, GearChain.lua)
+  if goal.kind == "tier" and RG.GearChainArrange then
+    local ok, err = pcall(RG.GearChainArrange, list, goal)
+    if not ok and RG.RecordError then RG.RecordError("GearChainArrange: " .. tostring(err)) end
+  end
   list.st = st
   cache, cacheT, soonCache = list, now, soon
   return list, soon, st
@@ -572,8 +594,10 @@ function RG.GearFocus()
   local list = RG.GearErrands()
   local e = list[1]
   if not e then return nil end
-  return { verb = e.verb, slot = e.slotName, slotID = e.slot, name = e.name, plainName = e.plainName, quality = e.quality, icon = e.icon,
-    link = e.link, id = e.id, how = e.how, line = e.line, cost = e.cost, extra = e.extra, more = e.more, replaces = e.replaces,
+  -- (a quest chain's piece: the card's label is where you are in the chain, its line under the item what the chain's
+  -- hand-in wants or which quest gives the piece, GearChain.lua)
+  return { verb = e.chip or e.verb, slot = e.slotName, slotID = e.slot, name = e.name, plainName = e.plainName, quality = e.quality, icon = e.icon,
+    link = e.link, id = e.id, how = e.how, line = e.line, cost = e.cost, extra = e.extra, more = e.more, replaces = e.replaces, note = e.note,
     gain = ((e.gain or 0) > 0.5) and gainText(e.gain) or nil, tag = e.tag, tagColor = e.tagColor, page = e.page,
     status = e.status, wp = e.wp, where = e.wp and e.wp[4] and tostring(e.wp[4]) or nil, act = e.act, actTip = e.actTip, actLabel = e.actLabel,
     kind = e.kind }
@@ -589,7 +613,7 @@ end
 -- ---------------------------------------------------------------------------
 -- (fill, edge, label colours; green: an upgrade you can get now, amber: one at a later level, dark: at its best, dim
 -- brass: skipped, faint: empty, with nothing for it yet)
--- Going for something (GearGoals.lua): gold with a tick, you wear its piece (bis is also a slot at its best in slot on
+-- Going for something (GearGoals.lua): solid green with a green tick, you wear its piece (bis is also a slot at its best in slot on
 -- Upgrades now); brown, to get; blue-green, your own pick to get; amber, a slot still to pick; faint and unlabelled,
 -- a slot the goal leaves alone.
 local BOX = {
@@ -598,7 +622,8 @@ local BOX = {
   best = { { 0.102, 0.071, 0.043 }, { 0.29, 0.22, 0.11 }, { 0.604, 0.541, 0.416 } },
   skip = { { 0.11, 0.08, 0.045 }, { 0.54, 0.416, 0.18 }, { 0.79, 0.65, 0.29 } },
   empty = { { 0.059, 0.043, 0.027 }, { 0.2, 0.15, 0.08 }, { 0.42, 0.37, 0.28 } },
-  bis = { { 0.165, 0.114, 0.047 }, { 0.847, 0.71, 0.416 }, { 0.961, 0.82, 0.451 } },
+  -- (done: filled green, so it stands out from the outlined boxes still to get; the user's ask, 2026-12-04)
+  bis = { { 0.165, 0.38, 0.2 }, { 0.55, 0.88, 0.6 }, { 1, 1, 1 } },
   todo = { { 0.086, 0.059, 0.039 }, { 0.42, 0.32, 0.149 }, { 0.851, 0.8, 0.702 } },
   mine = { { 0.059, 0.102, 0.114 }, { 0.247, 0.498, 0.569 }, { 0.749, 0.91, 0.945 } },
   open = { { 0.165, 0.114, 0.063 }, { 0.878, 0.659, 0.306 }, { 0.941, 0.839, 0.659 } },
@@ -690,8 +715,10 @@ local function stripBox(i)
   RG.Font(b.label, "semibold", 9.5)
   b.hl = b:CreateTexture(nil, "HIGHLIGHT"); b.hl:SetPoint("TOPLEFT", 1, -1); b.hl:SetPoint("BOTTOMRIGHT", -1, 1); b.hl:SetColorTexture(1, 1, 1, 0.1)
   -- (a tick in the corner of a slot that's done)
-  b.tick = b:CreateTexture(nil, "OVERLAY"); b.tick:SetSize(9, 9); b.tick:SetPoint("TOPRIGHT", 3, 3)
-  b.tick:SetTexture("Interface\\AddOns\\Waypath\\Media\\Check"); b.tick:SetVertexColor(0.961, 0.82, 0.451, 1); b.tick:Hide()
+  b.tickBg = b:CreateTexture(nil, "OVERLAY", nil, 1); b.tickBg:SetSize(13, 13); b.tickBg:SetPoint("TOPRIGHT", 5, 5)
+  b.tickBg:SetTexture("Interface\\AddOns\\Waypath\\Media\\Disc"); b.tickBg:SetVertexColor(0.05, 0.12, 0.06, 1); b.tickBg:Hide()
+  b.tick = b:CreateTexture(nil, "OVERLAY", nil, 2); b.tick:SetSize(11, 11); b.tick:SetPoint("CENTER", b.tickBg, "CENTER", 0, 0)
+  b.tick:SetTexture("Interface\\AddOns\\Waypath\\Media\\Check"); b.tick:SetVertexColor(0.49, 0.95, 0.56, 1); b.tick:Hide()
   b:SetScript("OnEnter", boxEnter)
   b:SetScript("OnLeave", function() GameTooltip:Hide() end)
   b:SetScript("OnClick", boxClick)
@@ -717,7 +744,7 @@ local function drawStrip(y, cells)
     local look = BOX[c.state] or BOX.best
     if RG.TFramed then RG.TFramed(b, look[1], look[2]) end
     b.label:SetText(c.abbr); b.label:SetTextColor(look[3][1], look[3][2], look[3][3])
-    b.tick:SetShown(c.state == "bis")
+    b.tick:SetShown(c.state == "bis"); b.tickBg:SetShown(c.state == "bis")
     b.info = c
     b:Show()
   end
@@ -791,7 +818,7 @@ local function goalView(n, y, h, list)
     cells[#cells + 1] = { slot = slot, state = state, abbr = abbr, name = slotFull(slot), worn = worn and wornName(worn) or nil, next = nm,
       line = er and er.line or nil, act = er and er.act or nil, actTip = er and er.actTip or nil, wp = er and er.wp or nil, goal = goal.name, page = pageName }
   end
-  local parts = { GOLD .. count.bis .. " done|r" }
+  local parts = { GREEN .. count.bis .. " done|r" }
   if count.rest > 0 then parts[#parts + 1] = GREY .. count.rest .. " to get|r" end
   if count.open > 0 then parts[#parts + 1] = AMBER .. count.open .. " to pick|r" end
   if count.skip > 0 then parts[#parts + 1] = GREY .. count.skip .. " skipped|r" end

@@ -203,15 +203,18 @@ return {
   },
   {
     name = "dungeon-week-pages",
-    about = "the week shows on the Level 60 page, the featured dungeon's page and the cards' Dungeon week view",
+    about = "the week shows on the Cards page (it left Journey's level 60 page, 2026-12-04), the featured dungeon's page and the cards' Dungeon week view",
     race = "Human", class = "PALADIN", faction = "Alliance", level = 60,
     run = function(T)
       local a = setup(T)
       local RG, DW = T.RG, T.RG.DungeonWeek
       weekFor(RG, "Scholomance", true)
       local function page() return clean(table.concat(T.W.visibleTexts(T.W.G.WaypathFrame), "\n")) end
-      RG.ShowTab("route"); T.step(1.5); RG.RefreshUINow()
-      T.ok(page():find("THIS WEEK IN DUNGEONS", 1, true) and page():find("Dungeon of the week: Scholomance", 1, true), "the Level 60 page names it")
+      RG.ShowTab("cards"); T.step(1.5); RG.RefreshUINow()
+      T.ok(page():find("THIS WEEK IN DUNGEONS", 1, true) and page():find("Dungeon of the week: Scholomance", 1, true), "the Cards page names it")
+      RG.ShowTab("route"); T.step(1); RG.RefreshUINow()
+      T.ok(not page():find("THIS WEEK IN DUNGEONS", 1, true), "Questing doesn't")
+      RG.ShowTab("cards"); T.step(1); RG.RefreshUINow()
       T.ok(page():find("Dungeon tour: 0 of 7", 1, true), "and the tour")
       RG.ShowDungeon("Scholomance"); T.step(1)
       T.ok(page():find("Dungeon of the week", 1, true) and page():find("80 coins", 1, true), "its page says what the first clear pays")

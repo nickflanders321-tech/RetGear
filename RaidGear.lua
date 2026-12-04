@@ -1,6 +1,7 @@
 -- Waypath+ raid gear: the data side of the Raid & tier page (it opens at level 58; RaidUI.lua draws it).
---   * Classes/RaidGear.lua (generated: cMaNGOS loot tables, the game's own item sets) holds every raid piece your class could
---     use, with the boss that drops it (or the boss whose token buys it), your class's tier sets, and the raids' boss order.
+--   * Classes/RaidGear.lua (generated) holds WoW Forever's raids and their bosses (the game client's own data), every piece
+--     your class could use from them once WoW Forever's data says what they drop, your class's tier sets (Tier 0 and 0.5:
+--     Tiers 1 to 3 are from raids WoW Forever doesn't have) and the raids announced for later (RG.RAID_LATER).
 --   * RG.RaidScan weighs each piece against what you wear with the same comparison as every other gear list, so a gain here
 --     means the same thing as a gain anywhere else in the add-on.
 --   * RG.RaidRender (RaidUI.lua) draws three views on the Raid & tier page: your best upgrades (and every route to one slot),
@@ -45,8 +46,11 @@ function RG.RaidList()
   listKey, listCache = key, out
   return out
 end
+--- the raid section (Raids, Tier Sets) is open: from level 58, for a class with raids or tier sets in the data (WoW
+--- Forever's raids before their loot is known too)
 function RG.RaidShown()
-  return (UnitLevel("player") or 1) >= MIN_LEVEL and #RG.RaidList() > 0
+  if (UnitLevel("player") or 1) < MIN_LEVEL then return false end
+  return #RG.RaidList() > 0 or #(RG.RAID_ORDER or {}) > 0 or #(((RG.TIER_SETS or {})[RG.PLAYER_CLASS]) or {}) > 0
 end
 
 -- raid -> { size, bosses }
@@ -191,6 +195,11 @@ local function raidEntry(id)
   return byId[id]
 end
 function RG.RaidEntry(id) return raidEntry(id) end
+--- the raid data changed (a check giving a raid loot WoW Forever's data doesn't have yet): forget what was worked out from it
+function RG.RaidDataReset()
+  listKey, listCache, scan, byId = nil, nil, nil, nil
+  RG.raidDataVer = (RG.raidDataVer or 0) + 1
+end
 
 -- Tier 0.5 has no item set of its own: its pieces are the class-quest and Pix Xizzix ones the gear lists mark
 local function tierHalf()
@@ -263,15 +272,15 @@ local function t05Ids()
   chainIds = (#ids > 1 and Q[ids[#ids]].n == "Saving the Best for Last") and ids or false
   return chainIds or nil
 end
---- { done = how many of its quests you've handed in, total, next = { id, name, who, wp, inLog } (nil once it's done) },
---- or nil when the quest data has no chain for you
+--- { done = how many of its quests you've handed in, total, next = { id, name, who, wp, inLog } (nil once it's done),
+--- ids = the chain's quests in order (GearChain.lua) }, or nil when the quest data has no chain for you
 function RG.T05Chain()
   local ids = t05Ids()
   if not ids then return nil end
   -- (a later quest handed in means every one before it is done too)
   local last = 0
   for i, id in ipairs(ids) do if RG.QuestDone(id) then last = i end end
-  local out = { done = last, total = #ids }
+  local out = { done = last, total = #ids, ids = ids }
   local nx = ids[last + 1]
   if nx then
     local q = RG.QDATA[nx]
@@ -283,22 +292,54 @@ function RG.T05Chain()
   return out
 end
 
--- the entry that says where a set piece comes from: the raid list, else the gear lists
+-- the entry that says where a set piece comes from: the raid list, else the gear lists (the class's own too: a guide built
+-- for another spec, Arcane say, has no Tier 0.5 pieces)
 local function sourceOf(id)
   local g = raidEntry(id)
   if g then return g end
-  for _, list in ipairs({ RG.GUIDE or {}, RG.GUIDE_ALT or {} }) do
+  for _, list in ipairs({ RG.GUIDE or {}, RG.GUIDE_ALT or {}, (RG.CLASS_GEAR or {})[RG.PLAYER_CLASS or ""] or {} }) do
     for _, e in ipairs(list) do if e.id == id and not e.ws then return e end end
   end
   return nil
 end
 RG.TierSource = sourceOf
 
--- one piece's state: "equipped", "owned" (in your bags or bank), "token" (the token that buys it is in your bags) or "missing"
+--- the tier of a set piece ("Tier 0.5"), or nil (Best in Slot's and What I Wear's blue box)
+function RG.TierOfItem(id)
+  if not id then return nil end
+  for _, s in ipairs(RG.TierList()) do
+    for _, x in ipairs(s.ids or {}) do if x == id then return s.tier end end
+  end
+  return nil
+end
+
+-- Tier 0.5's pieces are Tier 0's handed in (An Earnest Proposition takes Magister's Bindings for Sorcerer's Bindings), so
+-- a Tier 0 piece is done once you have Tier 0.5's piece for its slot (the user's ask, 2026-12-04)
+--- the Tier 0.5 piece you have in a Tier 0 piece's slot, or nil
+function RG.TierUpgradedTo(id)
+  if not (id and RG.GoalSlotsFor) then return nil end
+  local t0, t5
+  for _, s in ipairs(RG.TierList()) do
+    if s.tier == "Tier 0" then t0 = s elseif s.tier == "Tier 0.5" and not s.half then t5 = s end
+  end
+  if not (t0 and t5) then return nil end
+  local mine = false
+  for _, x in ipairs(t0.ids or {}) do if x == id then mine = true; break end end
+  local inv = mine and (RG.GoalSlotsFor(id))[1]
+  if not inv then return nil end
+  for _, x in ipairs(t5.ids or {}) do
+    if (RG.GoalSlotsFor(x))[1] == inv and RG.OwnState(x) then return x end
+  end
+  return nil
+end
+
+-- one piece's state: "equipped", "owned" (in your bags or bank), "upgraded" (a Tier 0 piece handed in for its Tier 0.5
+-- piece, which you have), "token" (the token that buys it is in your bags) or "missing"
 function RG.TierPieceState(id)
   local own = RG.OwnState(id)
   if own == "equipped" then return "equipped" end
   if own == "owned" then return "owned" end
+  if RG.TierUpgradedTo(id) then return "upgraded" end
   local g = raidEntry(id)
   if g and g.tk and count(g.tk) > 0 then return "token" end
   return "missing"
@@ -311,7 +352,7 @@ function RG.TierProgress(set)
   for _, u in ipairs(scanNow.ups) do upOf[u.g.id] = u end
   for _, id in ipairs(set.ids) do
     local st = RG.TierPieceState(id)
-    if st == "equipped" then have = have + 1; worn = worn + 1 elseif st == "owned" then have = have + 1 end
+    if st == "equipped" then have = have + 1; worn = worn + 1 elseif st == "owned" or st == "upgraded" then have = have + 1 end
     pieces[#pieces + 1] = { id = id, state = st, g = sourceOf(id), up = upOf[id] }
   end
   return { have = have, worn = worn, pieces = pieces }

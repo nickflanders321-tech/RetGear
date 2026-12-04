@@ -2,7 +2,8 @@
 -- wowsims/forever (https://www.wowsims.com/forever/). The game can't run the sim, so this writes what the sim's
 -- "Import > Addon" box reads: your class, race, level, talents, professions and the gear you wear (each piece's item,
 -- enchant and random suffix). It is the format of wowsims' own exporter add-on (github.com/wowsims/exporter, MIT);
--- the talent order is SimTalents.lua's. Your name and realm are left out: the sim doesn't need them.
+-- the talent order is SimTalents.lua's. Your name and realm are left out: the sim doesn't need them. On What I Wear's
+-- 2nd spec switch it writes that spec's set instead of what you wear (the user's ask, the same day).
 local _, RG = ...
 local SE = {}
 RG.SimExport = SE
@@ -76,6 +77,18 @@ function SE.talents(cls, ranks)
   end
   return (table.concat(out, "-"):gsub("%-+$", ""))
 end
+-- the tree (1-3, in the game's order, as a spec's tab in Classes/Specs.lua) with the most of your points
+function SE.mainTree(cls, ranks)
+  local trees = RG.SIM_TALENTS and RG.SIM_TALENTS[cls or ""]
+  if not (trees and ranks) then return nil end
+  local best, most = nil, 0
+  for t, ids in ipairs(trees) do
+    local sum = 0
+    for _, id in ipairs(ids) do sum = sum + (ranks[id] or 0) end
+    if sum > most then best, most = t, sum end
+  end
+  return best
+end
 
 -- a worn piece: its item, enchant and random suffix, read from its link ("item:id:enchant:gem1:gem2:gem3:gem4:suffix")
 function SE.itemOf(link)
@@ -112,11 +125,13 @@ local function item(it)
   return "{" .. table.concat(p, ",") .. "}"
 end
 
---- what the sim's Import > Addon box reads, and the sim's page for your spec (nil without one)
-function SE.build()
+--- what the sim's Import > Addon box reads, and the sim's page for your spec (nil without one). With spec and links:
+--- another spec's set in place of your main spec and what you wear ({ [inventory slot] = item link }: What I Wear's
+--- 2nd spec switch); its talents only when the ones you're in now are mostly in its tree.
+function SE.build(spec, links)
   local _, cls = UnitClass("player")
   cls = cls or RG.PLAYER_CLASS or ""
-  local ms = RG.MainSpec and RG.MainSpec()
+  local ms = spec or (RG.MainSpec and RG.MainSpec())
   local key = ms and ms.key
   local ver = RG.VERSION or "dev"
   local profs = {}
@@ -127,12 +142,17 @@ function SE.build()
   for _, name in ipairs(names) do profs[#profs + 1] = '{"level":' .. num(have[name].rank or 0) .. ',"name":' .. str(name) .. "}" end
   local items, worn = {}, 0
   for i, slot in ipairs(SE.SLOTS) do
-    local it = SE.itemOf(GetInventoryItemLink("player", slot))
+    local link
+    if links then link = links[slot] else link = GetInventoryItemLink("player", slot) end
+    local it = SE.itemOf(link)
     if it then worn = worn + 1 end
     items[i] = item(it)
   end
   local okT, ranks = pcall(talentRanks)
-  local talents = SE.talents(cls, okT and ranks or nil)
+  ranks = okT and ranks or nil
+  local otherTree = false
+  if spec and ranks and SE.mainTree(cls, ranks) ~= spec.tab then ranks, otherTree = nil, true end
+  local talents = SE.talents(cls, ranks)
   local p = {}
   p[#p + 1] = '"version":' .. str("Waypath+ " .. ver)
   p[#p + 1] = '"flavor":"forever"'
@@ -146,13 +166,14 @@ function SE.build()
   p[#p + 1] = '"professions":[' .. table.concat(profs, ",") .. "]"
   p[#p + 1] = '"gear":{"items":[' .. table.concat(items, ",") .. "]}"
   local page = SE.page(cls, key)
-  return "{" .. table.concat(p, ",") .. "}", page and (SE.SITE .. page) or SE.SITE, { worn = worn, talents = talents ~= "" }
+  return "{" .. table.concat(p, ",") .. "}", page and (SE.SITE .. page) or SE.SITE, { worn = worn, talents = talents ~= "", otherTree = otherTree }
 end
 
---- the copy box: the text, and where to paste it
-function SE.show()
-  local text, url, about = SE.build()
+--- the copy box: the text, and where to paste it (spec, links: another spec's set, as SE.build)
+function SE.show(spec, links)
+  local text, url, about = SE.build(spec, links)
   local note = "Open " .. url:gsub("^https://", "") .. ", then Import > Addon and paste."
-  if not about.talents then note = note .. " Your talents couldn't be read: set them on the sim." end
-  if RG.ShowTrailBox then RG.ShowTrailBox("text", "Sim me  \194\183  Ctrl+A, then Ctrl+C to copy", text, note) end
+  if about.otherTree then note = note .. " You're not in your " .. spec.name .. " talents now: set them on the sim."
+  elseif not about.talents then note = note .. " Your talents couldn't be read: set them on the sim." end
+  if RG.ShowTrailBox then RG.ShowTrailBox("text", "Sim me" .. (spec and ("  \194\183  " .. spec.name) or "") .. "  \194\183  Ctrl+A, then Ctrl+C to copy", text, note) end
 end

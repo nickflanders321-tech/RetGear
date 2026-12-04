@@ -157,7 +157,7 @@ function RG.QuestObjectiveWords(id)
     if i > 4 then break end
     local label = type(o[2]) == "string" and (o[2]:gsub("^%b[]%s*Kill Credit:%s*", "")) or nil
     if label and label ~= "" and not label:find("^%[") then
-      local text = (RG.ObjectiveLine and RG.ObjectiveLine(o[1], label)) or label
+      local text = (RG.ObjectiveLine and RG.ObjectiveLine(o[1], label, nil, nil, o[3])) or label
       local from = o[1] == "i" and type(o[3]) == "table" and #o[3] > 0 and #o[3] <= 3 and (" (from " .. table.concat(o[3], ", ") .. ")") or ""
       out[#out + 1] = { text = text .. from }
     end

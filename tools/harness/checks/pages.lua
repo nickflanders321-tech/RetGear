@@ -39,7 +39,12 @@ return {
     race = "Orc", class = "WARRIOR", level = 60,
     run = function(T)
       local RG = T.RG
-      for _, tab in ipairs({ "guide", "gear", "bis", "tiers", "spec" }) do open(T, tab); noError(T, tab) end
+      for _, tab in ipairs({ "guide", "gear", "bis", "tiers" }) do open(T, tab); noError(T, tab) end
+      -- (a 2nd spec: What I Wear and the Gear Guide on its set)
+      RG.SetSecondSpec("prot"); T.step(0.5)
+      RG.ShowSecondSet(); T.step(1); noError(T, "What I Wear on the 2nd spec")
+      open(T, "guide"); noError(T, "the Gear Guide on the 2nd spec")
+      RG.UIState.gearSpec2 = nil
       RG.NewGoalSet("Molten Core")
       RG.ShowBestInSlot(RG.GoalSets()[1].id); T.step(0.5); noError(T, "a set of yours")
       open(T, "raid")
@@ -48,7 +53,7 @@ return {
   },
   {
     name = "merged-pages",
-    about = "the quest plan is a view of the Route, the keys are the Dungeon Keys tab, the 2nd spec's gear is under the 2nd spec, prices and tips share Gold; their old names still open them",
+    about = "the quest plan is a view of the Route, the keys are the Dungeons page's panel, the 2nd spec's set is What I Wear's 2nd spec switch (the specs are picked in Settings, This character), prices and tips share Gold; their old names still open them",
     race = "Orc", class = "WARRIOR", level = 30,
     run = function(T)
       local RG = T.RG
@@ -64,24 +69,39 @@ return {
       click(T, chip(T, "Ordered Guide"))
       T.ok(s.tab == "route" and not s.routeView and page(T):upper():find("COMING UP", 1, true), "Ordered Guide goes back to the route's steps")
       open(T, "attune")
-      T.eq(s.tab, "keys", "the keys' old name opens the Dungeon Keys tab")
-      T.ok(page(T):upper():find("UNOBTAINED KEYS", 1, true) and #cards(T) == 0, "listing your keys")
+      T.eq(s.tab, "dungeons", "the keys' old names open Dungeons")
+      T.ok(clean(table.concat(T.W.visibleTexts(T.W.G.WaypathFrame.show), "\n")):upper():find("UNOBTAINED KEYS", 1, true), "its panel lists your keys")
+      open(T, "keys")
+      T.eq(s.tab, "dungeons", "the Dungeon Keys tab's name too")
       open(T, "dungeons")
-      T.ok(#cards(T) >= 4 and not chip(T, "Keys") and not chip(T, "Dungeons"), "Dungeon Quests is the dungeons' cards: no chip to switch to the keys")
+      T.ok(#cards(T) >= 4 and not chip(T, "Keys") and not chip(T, "Dungeons"), "Dungeons is the dungeons' cards: no chip to switch to the keys")
       -- the tabs, in order, every word of a name with its capital
       local wf = T.W.G.WaypathFrame
       local names, last = {}, -1
-      for i, t in ipairs({ "route", "keys", "dungeons", "raids", "flights", "misc" }) do
+      for i, t in ipairs({ "route", "dungeons", "raids", "flights", "misc" }) do
         local b = wf.subBtns[t]
         names[i] = b and b:IsShown() and b.text:GetText() or "?"
         T.ok(b and (b:GetLeft() or 0) > last, names[i] .. " is tab " .. i)
         last = b and b:GetLeft() or last
       end
-      T.eq(table.concat(names, ", "), "Route, Dungeon Keys, Dungeon Quests, Raids, Flight Paths, Misc", "Journey's tabs (Raids took Raid Prep's place)")
+      T.eq(table.concat(names, ", "), "Questing, Dungeons, Raids, Flight Paths, Misc", "Journey's tabs (Raids took Raid Prep's place; the keys are Dungeons' panel)")
+      RG.SetSecondSpec("prot"); T.step(0.5)
       open(T, "heal")
-      T.eq(s.tab, "spec", "the 2nd spec's gear opens the 2nd spec page")
-      RG.SetSecondSpec("prot"); T.step(0.5); open(T, "spec")
-      T.ok(page(T):find("Protection set", 1, true), "which lists the set under the spec you picked")
+      T.ok(s.tab == "gear" and s.gearSpec2, "the 2nd spec's old page opens What I Wear on the 2nd spec")
+      T.ok(page(T):find("Protection set", 1, true), "which shows the set of the spec you picked")
+      T.ok(chip(T, "Arms") and chip(T, "Protection"), "with a switch between the main spec and the 2nd")
+      click(T, chip(T, "Arms"))
+      T.ok(not s.gearSpec2 and not page(T):find("Protection set", 1, true), "Arms goes back to what you wear")
+      open(T, "guide")
+      T.ok(chip(T, "Protection"), "the Gear Guide has the switch too")
+      click(T, chip(T, "Protection"))
+      T.ok(not page(T):find("Show the list for every level", 1, true) and not page(T):find("Levels %d+%-%d+"), "and on the 2nd spec it's slot by slot, as on the main spec, not level by level")
+      s.gearSpec2 = nil
+      RG.db.settingsCat = "char"; open(T, "settings")
+      T.ok(page(T):upper():find("MAIN SPEC", 1, true) and page(T):upper():find("2ND SPEC", 1, true), "the specs are picked in Settings, This character")
+      click(T, chip(T, "None"))
+      T.ok(RG.SecondSpecActive() == nil, "None clears the 2nd spec")
+      RG.db.settingsCat = nil
       open(T, "ah")
       T.eq(s.tab, "prof", "the old prices page (gone, with gold tips) opens Professions")
       open(T, "gold")
@@ -90,7 +110,7 @@ return {
       local n = 0
       for _, b in pairs(f.subBtns) do if b:IsShown() then n = n + 1 end end
       T.eq(n, 2, "Professions has two tabs")
-      for _, tab in ipairs({ "plan", "attune", "heal", "ah", "gold", "fish", "raidprep" }) do T.ok(not f.subBtns[tab], "no tab of its own for " .. tab) end
+      for _, tab in ipairs({ "plan", "attune", "heal", "spec", "ah", "gold", "fish", "raidprep" }) do T.ok(not f.subBtns[tab], "no tab of its own for " .. tab) end
       noError(T, "the merged pages")
     end,
   },
@@ -311,7 +331,7 @@ return {
       T.eq(#list, #RG.PrepDungeons(true), "a card for every dungeon, whatever your level")
       T.ok(not chip(T, "My level range") and chip(T, "Hide finished") and chip(T, "Edit cards") and not chip(T, "Keys"), "no level filter: Hide finished and Edit cards")
       local f = T.W.G.WaypathFrame
-      T.ok(not f.show:IsShown() and not f.acts:IsShown(), "the cards stand alone: no panel or buttons")
+      T.ok(f.show:IsShown() and clean(table.concat(T.W.visibleTexts(f.show), "\n")):find("Dungeon Keys", 1, true), "beside the cards, the keys' panel")
       local other
       for _, c in ipairs(list) do if not c.card.picked then other = c.card.key; click(T, c); break end end
       T.eq(RG.UIState.dp and RG.UIState.dp.name, other, "a click opens that dungeon's page")
@@ -403,31 +423,24 @@ return {
       click(T, chip(T, "Zone Quests"))
       local zones, seen = 0, {}
       for _, r in ipairs(RG.ROUTE) do if r.kind == "zone" and not seen[r.zone] then seen[r.zone] = true; zones = zones + 1 end end
-      -- (the level bands fold, and one with nothing left in it starts folded: all open for the count)
-      local function band(start)
-        for _, fr in ipairs(frames(T)) do
-          local h = rawget(fr, "head")
-          if h and rawget(fr, "kind") == "head" and fr:IsVisible() and clean(h:GetText()):sub(1, #start) == start then return fr end
-        end
+      -- (the level bands are chips, one band's cards at a time, opening on your level's: the user's pick, 2026-12-04)
+      T.ok(chip(T, "10-20") and chip(T, "20-30") and card(T, "Ashenvale"), "the bands are chips, on your level's (20-30)")
+      local all, before = 0, #cards(T)
+      for b = 0, 60, 10 do
+        local c = chip(T, b >= 60 and "60" or (b .. "-" .. (b + 10)))
+        if c and c.label == (b >= 60 and "60" or (b .. "-" .. (b + 10))) then click(T, c); all = all + #cards(T) end
       end
-      T.ok(band("LEVELS 10-20") and band("LEVELS 20-30"), "the zones stand under their level bands")
-      RG.db.zoneFold = {}
-      for b = 0, 60, 10 do RG.db.zoneFold[tostring(b)] = false end
-      RG.RefreshUINow(); T.step(0.5)
-      T.eq(#cards(T), zones, "Zone Quests: a card for every zone of the route, not only the ones for your level")
-      click(T, band("LEVELS 20-30"))
-      T.ok(RG.db.zoneFold["20"] == true and #cards(T) < zones and not card(T, "Ashenvale"), "a click on a band folds its zones away")
-      click(T, band("LEVELS 20-30"))
-      T.eq(#cards(T), zones, "and another brings them back")
+      T.eq(all, zones, "Zone Quests: a card for every zone of the route, band by band")
+      click(T, chip(T, "20-30"))
+      T.ok(#cards(T) == before and #cards(T) < zones and card(T, "Ashenvale"), "a band's chip shows only its zones")
       local z = cards(T)[1]
       if z then
         local zone = z.card.key
         click(T, z)
         T.ok(RG.UIState.zoneSel == zone and #cards(T) == 0 and page(T):find(zone, 1, true), "a zone card shows that zone's steps")
         click(T, chip(T, "All Zones"))
-        T.ok(not RG.UIState.zoneSel and #cards(T) == zones, "All Zones goes back to the cards")
+        T.ok(not RG.UIState.zoneSel and #cards(T) == before, "All Zones goes back to the cards")
       end
-      RG.db.zoneFold = nil
       click(T, chip(T, "Ordered Guide"))
       -- a zone's line says where it is in a few words: its notes are in the tooltip, not a paragraph on the page
       local longest = 0

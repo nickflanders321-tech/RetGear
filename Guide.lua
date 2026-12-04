@@ -165,15 +165,24 @@ end
 -- Creatures a quest has you do something else to than kill, though the database counts them as kills (hand-written):
 -- the verb for them. Lazy Peons: smack the sleeping peons with the Foreman's Blackjack to wake them ("Peons Awoken").
 RG.OBJ_VERB = { ["Lazy Peon"] = "Wake" }
--- One objective as the current step says it: "Kill 15 Hillsbrad Farmers", "9/15" (the progress nil when there's none)
-function RG.ObjectiveLine(okind, label, have, need)
+-- is a kill objective's label the game's own description of what you do, not a creature's name? ("Elder Pinespeaker
+-- met" in Meet the Elders: it ends in a lower-case word; "Ysida Freed" in Dead Man's Plea, "Theldren's Team Defeated":
+-- a past tense that isn't the name of any creature it counts, unlike a Swift Brown Steed)
+local function described(label, mobs)
+  if label:match("%s%l[%l%-']*$") then return true end
+  if not (mobs and label:match("%s%u%a*ed$")) then return false end
+  for _, m in ipairs(mobs) do if m == label then return false end end
+  return true
+end
+-- One objective as the current step says it: "Kill 15 Hillsbrad Farmers", "9/15" (the progress nil when there's none).
+-- mobs: the creatures a kill objective counts (Objectives.lua), when known
+function RG.ObjectiveLine(okind, label, have, need, mobs)
   -- (an event or a place: the label already says what to do, "Release Winna's kitten at the corrupted moonwell")
   if okind == "e" then return tostring(label or "?"), (have and need and need > 0) and (have .. "/" .. need) or nil end
   label = tostring(label or "?")
   local verb = (okind == "k" and RG.OBJ_VERB[label]) or ({ k = "Kill", i = "Collect", o = "Use" })[okind or ""] or "Get"
-  -- (the game counts meeting or freeing someone as a creature: "Elder Pinespeaker met" in Meet the Elders. A name ends
-  -- in a capitalised word; one that ends in a lower-case word is the game's own description, shown as it is)
-  if okind == "k" and label:match("%s%l[%l%-']*$") then return label, (have and need and need > 0) and (have .. "/" .. need) or nil end
+  -- (the game counts meeting or freeing someone as a creature: its own description is shown as it is)
+  if okind == "k" and described(label, mobs) then return label, (have and need and need > 0) and (have .. "/" .. need) or nil end
   local many = need and need > 1
   if many and okind == "k" and not label:find("s$") then label = label .. "s" end
   return verb .. " " .. (many and (need .. " ") or "") .. label, (have and need and need > 0) and (have .. "/" .. need) or nil
@@ -188,9 +197,9 @@ function RG.QuestObjectiveLines(id)
   local qd = RG.QDATA and RG.QDATA[id]
   for _, o in ipairs(objs) do
     if o.text and o.text ~= "" then
-      local okind, label, made
+      local okind, label, made, mobs
       for k, d in ipairs((qd and qd.o) or {}) do
-        if RG.MatchObjective(objs, qd.o, k) == o then okind, label, made = d[1], d[2], RG.MadeObjective(d, o) break end
+        if RG.MatchObjective(objs, qd.o, k) == o then okind, label, made, mobs = d[1], d[2], RG.MadeObjective(d, o), d[3] break end
       end
       if not label then
         okind = (o.type == "monster" and "k") or (o.type == "item" and "i") or (o.type == "object" and "o") or nil
@@ -200,7 +209,7 @@ function RG.QuestObjectiveLines(id)
       local text, prog
       -- (an item made from another, Coagulated Rot: "Collect 7 Living Rot 3/7", then "Use the Mortar and Pestle...")
       if made then text, prog = RG.ObjectiveLine(made.okind, made.label, made.have, made.need)
-      elseif okind then text, prog = RG.ObjectiveLine(okind, label, o.numFulfilled, o.numRequired) else text = o.text end
+      elseif okind then text, prog = RG.ObjectiveLine(okind, label, o.numFulfilled, o.numRequired, mobs) else text = o.text end
       out[#out + 1] = { text = text, prog = prog, done = o.finished and true or false, label = made and made.label or label, okind = made and made.okind or okind }
     end
   end
