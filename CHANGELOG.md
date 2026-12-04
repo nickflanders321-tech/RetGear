@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.79.1
+- Quest, gear, map and profession data updated from WoW Forever's latest game data.
+- Card packs updated from WoW Forever's latest game data (new bosses, loot, rares, models or pictures).
+
 ## v1.79.0
 - **Winter Veil packs are in the Shop.** From 15 December to 2 January the Feast of Winter Veil's packs are on sale in all three sizes (Pack, Jumbo and Super Jumbo) for coins, in the Shop's Holidays aisle, as well as earned by its quests. After 2 January they're earned only again. Every card still carries the year it was opened.
 - **Evergreen frame:** every Winter Veil card has a holly-green border with gold trim, holly and a string of lights.
