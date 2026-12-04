@@ -68,8 +68,6 @@ function SOURCES.setting(add)
     if cat and o.label then
       local label = plain(o.label)
       add(label, "Setting  ·  " .. catName, function()
-        -- (the fishing switches are on the Fishing & cooking page)
-        if cat == "fish" then RG.UIState.fishToolsWant = true; RG.ShowTab("fish") return end
         RG.db.settingsCat = cat
         RG.ShowTab("settings")
       end)

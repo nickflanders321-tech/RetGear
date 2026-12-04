@@ -187,7 +187,7 @@ function PP.render()
   -- (a crafting profession: what each step costs, what a vendor pays for what you make, and the difference; a
   -- gathering one: what to gather and where)
   local RCOLS = { { w = 0.95 }, { w = 3.0 }, { w = 1.25, right = true }, { w = 1.25, right = true }, { w = 1.25, right = true } }
-  local GCOLS = { { w = 0.95 }, { w = 2.6 }, { w = 3.2 } }
+  local GCOLS = { { w = 1.2 }, { w = 2.35 }, { w = 3.2 } }
   local LEARN_AT = { trainer = "a trainer", vendor = "a vendor", ah = "the Auction House" }
   local function routeTable(name, P, rank, nowSt)
     local crafting = RG.CRAFTING_PROFS and RG.CRAFTING_PROFS[name]
@@ -213,7 +213,11 @@ function PP.render()
         else
           local what = (here and "|cfff5d173" or WHITE) .. tostring(st.gather or st.skin or (st.fish and st.fish) or "") .. "|r"
           local where = st.where or (st.gather and ((name == "Mining" and RG.ORE_ZONES or RG.HERB_ZONES or {})[st.gather])) or ""
-          tbl(GCOLS, { skill, what, GREY .. where .. "|r" }, { picked = here, tip = tostring(st.gather or st.skin or st.fish or "") .. (where ~= "" and ("\n" .. where) or "") })
+          -- (Fishing's steps say how to fish there, from what level, and pin the spot)
+          if st.lvl and st.fish then where = where .. "  ·  level " .. st.lvl .. "+" end
+          local wp = st.fish and st.wp
+          tbl(GCOLS, { skill, what, GREY .. where .. "|r" }, { picked = here, fn = wp and function() RG.PinWaypoint(wp) end or nil,
+            tip = tostring(st.gather or st.skin or st.fish or "") .. (where ~= "" and ("\n" .. where) or "") .. (st.text and ("\n\n" .. st.text) or "") .. (wp and ("\n\nClick to show " .. tostring(wp[4]) .. " on the map.") or "") })
         end
       end
     end
@@ -403,14 +407,18 @@ function PP.render()
         local r = line(nil, WHITE .. pl.title .. "|r", pl.sub or "", pl.wp and (GOLD .. "Arrow|r") or "", "", "Interface\\Icons\\INV_Misc_Map_01", nil, nil, true)
         if pl.wp then r.onClick = function() RG.ArrowTo(pl.wp) end; r.tip = "Click: point the arrow at " .. pl.wp[4] .. "." end
       end
+      -- (Fishing: how to fish this stretch)
+      if st.fish and st.text then note(GREY .. st.text .. "|r") end
     end
     -- the route and the shopping list, folded
     local plan = RG.ProfPlan(P)
     local steps, total = 0, 0
     for _, st in ipairs(plan) do if not st.train and st.to > rank then steps = steps + 1; total = total + (st.cost or 0) + (st.learnCost or 0) - (st.back or 0) end end
     local isOpen
-    n, isOpen = k.fold(n, "profFold", name .. "#route", "Route to 300  ·  " .. steps .. (steps == 1 and " step" or " steps"), true)
-    if isOpen then routeTable(name, P, kk and rank or 0, now and now.st) end
+    if steps > 0 or not kk then
+      n, isOpen = k.fold(n, "profFold", name .. "#route", "Route to 300  ·  " .. steps .. (steps == 1 and " step" or " steps"), true)
+      if isOpen then routeTable(name, P, kk and rank or 0, now and now.st) end
+    end
     if kk and RG.ProfShopping and RG.CRAFTING_PROFS and RG.CRAFTING_PROFS[name] then
       local shop = RG.ProfShopping(name, "all")
       if shop and (#shop.list > 0 or #(shop.learn or {}) > 0) then
@@ -420,11 +428,12 @@ function PP.render()
         if isOpen then shopTable(shop, ahOpen) end
       end
     end
+    -- Fishing and Cooking: the fishing guide, and the fish that level Cooking (UI.lua draws them)
+    if (name == "Fishing" or name == "Cooking") and k.fishBody then n = k.fishBody(n, name) end
     profitRows(name)
     if name == "Mining" and kk then smeltRows() end
     upgradeRows(name)
     campRows(name)
-    if P.fishTab then note(GREY .. "Zones by skill, lures, poles and the derby are on Fishing & cooking.|r") end
   end
 
   -- your professions being levelled
@@ -446,9 +455,14 @@ function PP.render()
     local isOpen
     n, isOpen = k.fold(n, "profFold", "#finished", "Finished  ·  " .. #finished, true)
     if isOpen then
+      -- (one opens like the others: Fishing's guide, Cooking's fish and the camp objects are still worth a look at 300)
       for _, name in ipairs(finished) do
         local P = RG.PROFESSIONS[name]
-        line(nil, WHITE .. name .. "|r", "", GREEN .. "300 / 300|r", "", P.icon, nil, nil, true)
+        local isOpen2 = open == name
+        local r = line(nil, (isOpen2 and "|cfff5d173" or WHITE) .. name .. "|r", "", GREEN .. "300 / 300|r", "", P.icon, isOpen2 and "gold" or nil, nil, true)
+        r.onClick = function() toggle(name) end
+        r.tip = isOpen2 and "Click to fold it." or "Click to open it."
+        if isOpen2 then body(name) end
       end
     end
   end

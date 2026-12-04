@@ -1341,7 +1341,7 @@ function RG.RefreshTracker()
     n = n + 1; y, isFolded = section(n, y, "Fishing", "fishing", fright)
     if not isFolded then
       for i, l in ipairs(fl) do
-        if not compact or i <= 2 then   -- compact: your skill and the one thing to know; the rest is on the Fishing page
+        if not compact or i <= 2 then   -- compact: your skill and the one thing to know; the rest is under Professions > Fishing
           n = n + 1
           y = item(n, y, l[1], { single = l[2] ~= nil, right = l[2], onClick = l[3], tip = l[4] })   -- no right-hand text: let a long line wrap instead of cutting it short
         end

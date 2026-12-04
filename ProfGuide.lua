@@ -264,7 +264,7 @@ function RG.ProfPlan(P)
   if P.fishTab and RG.FISH_ROUTE then
     if not fishPlan then
       fishPlan = {}
-      for _, f in ipairs(RG.FISH_ROUTE) do fishPlan[#fishPlan + 1] = { from = f.from, to = f.to, fish = f.zone, where = f.spot, lvl = f.lvl } end
+      for _, f in ipairs(RG.FISH_ROUTE) do fishPlan[#fishPlan + 1] = { from = f.from, to = f.to, fish = f.zone, where = f.spot, lvl = f.lvl, text = f.text, wp = f.wp } end
     end
     return fishPlan
   end

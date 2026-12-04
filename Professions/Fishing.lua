@@ -1,6 +1,6 @@
 -- Waypath+ profession data: Fishing (secondary). The full fishing guide (zones by
--- skill, lures, poles, the derby, the fishing panel) lives in Fish.lua and the
--- Fishing tab; this file gives Fishing the same trainer and plan shape as the rest.
+-- skill, lures, poles, the derby, the fishing panel) lives in Fish.lua and under
+-- Fishing on the Professions page; this file gives Fishing the same trainer and plan shape as the rest.
 local _, RG = ...
 local F = { name = "Fishing", kind = "secondary", icon = "Interface\\Icons\\Trade_Fishing" }
 F.source = "wow-professions.com WoW Forever guide"

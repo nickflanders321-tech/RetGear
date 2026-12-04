@@ -89,7 +89,7 @@ local function saveTab() if RG.db then RG.db.lastTab = state.tab end end
 local SECTIONS = {
   { key = "journey", label = "Journey", icon = "Interface\\AddOns\\Waypath\\Media\\Icons\\Journey", tabs = { "route", "keys", "dungeons", "raidprep", "flights", "misc" } },
   { key = "equip",   label = "Gear",    icon = "Interface\\AddOns\\Waypath\\Media\\Icons\\Gear", tabs = { "guide", "gear", "raid", "spec" } },
-  { key = "economy", label = "Professions", icon = "Interface\\AddOns\\Waypath\\Media\\Icons\\Economy", tabs = { "prof", "fish", "mail" } },
+  { key = "economy", label = "Professions", icon = "Interface\\AddOns\\Waypath\\Media\\Icons\\Economy", tabs = { "prof", "mail" } },
   { key = "cards",   label = "Cards",   icon = "Interface\\AddOns\\Waypath\\Media\\Icons\\Cards", tabs = { "cards" } },
 }
 local GROUPS, PARENT = {}, {}
@@ -99,16 +99,22 @@ local ALIAS = { money = "economy", spec2 = "equip", group = "journey" }
 -- (a tab's name: every word with its capital)
 local SUBLABEL = { route = "Route", keys = "Dungeon Keys", dungeons = "Dungeon Quests", raidprep = "Raid Prep", flights = "Flight Paths", misc = "Misc",
   guide = "Gear Guide", gear = "What I Wear", raid = "Raid & Tier", spec = "2nd Spec",
-  prof = "Professions", fish = "Fishing & Cooking", camp = "Camping", gold = "Gold", mail = "Bank Alt",
+  prof = "Professions", camp = "Camping", gold = "Gold", mail = "Bank Alt",
   cards = "Cards", settings = "Settings" }
 local function parentOf(tab) return PARENT[tab] or tab end
 state.lastSub = {}
 -- Pages that are part of another page now, or have another name: the quest plan is a view of the Route, the 2nd
 -- spec's gear is under the 2nd spec, prices and gold tips share the Gold page, and the keys ("attune") are the
--- Dungeon Keys tab. Their old names still open them (/wp plan, links from the tracker, a saved last page).
-local MOVED = { plan = "route", attune = "keys", heal = "spec", ah = "prof", gold = "prof" }
+-- Dungeon Keys tab. Fishing & cooking is Fishing and Cooking on the Professions page. Their old names still open them
+-- (/wp plan, /wp fish, links from the tracker and the fishing HUD, a saved last page).
+local MOVED = { plan = "route", attune = "keys", heal = "spec", ah = "prof", gold = "prof", fish = "prof", cook = "prof" }
 local function landOn(tab)
   if tab == "plan" then state.routeView = "log" end
+  if tab == "fish" or tab == "cook" then
+    state.profSel, state.profOpenNone = tab == "fish" and "Fishing" or "Cooking", nil
+    -- (at 300, or not learned, it's in a folded group at the bottom: open that too)
+    if RG.db then RG.db.profFold = RG.db.profFold or {}; RG.db.profFold["#finished"], RG.db.profFold["#notLearned"] = false, false end
+  end
   return MOVED[tab] or tab
 end
 -- Journey > Dungeon Keys
@@ -1406,7 +1412,7 @@ local function renderRoute()
           cr.icon:SetTexture("Interface\\Icons\\Spell_Fire_Fire")
           cr.onClick = function() RG.ShowTab("camp") end
           local cw = RG.CampWaypoint and RG.CampWaypoint(cs)
-          if cw then cr.onRightClick = function() RG.PinWaypoint(cw) end; cr.tip = "Click for the Camp tab. Right-click: show " .. cw[4] .. " on the map." end
+          if cw then cr.onRightClick = function() RG.PinWaypoint(cw) end; cr.tip = "Click for the camp objects, under Cooking. Right-click: show " .. cw[4] .. " on the map." end
         end
       end
     end
@@ -2328,60 +2334,20 @@ local function renderPlan()
   return n
 end
 
-function RENDER.fish()
-  local n = 0
+-- Professions > Fishing and Cooking: the fishing guide (where to fish now, goals, milestones, catches, poles and lures,
+-- everything fishing brings up) and the fish that level Cooking, under the profession's own Now and Route to 300.
+-- ProfPage.lua calls it for the open profession. Each part folds, remembered with the Professions page's other folds.
+-- (The fishing switches and buttons are in Settings, Professions & fishing.)
+local function fishBody(n, which)
   local p = RG.Professions()
-  local fsk, fmax = (p.Fishing and p.Fishing.rank) or 0, (p.Fishing and p.Fishing.max) or 0
-  local csk, cmax = (p.Cooking and p.Cooking.rank) or 0, (p.Cooking and p.Cooking.max) or 0
-  local lvl = UnitLevel("player")
+  local fsk = (p.Fishing and p.Fishing.rank) or 0
+  local csk = (p.Cooking and p.Cooking.rank) or 0
   local ORANGE = "|cffff8040"
-  -- skill bars
-  local rankName = "not learned"
-  for _, r in ipairs(RG.FISH_RANKS) do if fmax >= r.max then rankName = r.name end end
-  n = n + 1; setBar(getRow(n), "Fishing  ·  " .. rankName, fsk, math.max(fmax, 1), T.blue or T.gold, p.Fishing and (fsk .. " / " .. fmax) or "learn it from a trainer")
-  n = n + 1; setBar(getRow(n), "Cooking", csk, math.max(cmax, 1), T.gold, p.Cooking and (csk .. " / " .. cmax) or "learn it from a trainer")
-  if RG.Pages then n = RG.Pages.fishMap(n) end
-  -- right now
-  n = n + 1; setHeader(getRow(n), "Right now")
-  local nextR, st = RG.FishNextRank()
-  if nextR then
-    n = n + 1
-    local pill = st == "ready" and (GREEN .. "Do it now|r") or (st == "learn" and (GOLD .. "Learn Fishing|r") or (GREY .. "Fishing " .. nextR.at .. ", level " .. nextR.lvl .. "|r"))
-    setItem(getRow(n), nil, nil, "|cffffffffNext rank: " .. nextR.name .. "|r" .. GREY .. "   (cap " .. nextR.max .. ")|r", nextR.how, pill, "", st == "ready" and "gold" or nil)
-    rows[n].icon:SetTexture("Interface\\Icons\\Trade_Fishing")
-    if nextR.wp then local wp = nextR.wp; rows[n].onClick = function() RG.PinWaypoint(wp) end; rows[n].tip = "Click to show " .. wp[4] .. " on the map." end
-  end
-  local z, zoneName = RG.FishZone()
-  n = n + 1
-  if z then
-    local pill = z.status == "all" and (GREEN .. "Every fish bites|r") or (z.status == "some" and (GOLD .. "Some get away|r") or (RED .. "Too low|r"))
-    setItem(getRow(n), nil, nil, "|cffffffff" .. z.zone .. "|r" .. GREY .. string.format("   fishing starts at %d, every fish bites at %d|r", math.max(1, z.min), z.full),
-      string.format("Your skill %d%s%s = %d.%s", z.skill, z.pole > 0 and (" + pole " .. z.pole) or "", z.lure and (" + lure " .. z.lure) or "", z.eff,
-        z.status ~= "all" and (" A lure (+25 to +100) closes the gap.") or "") .. GREY .. "  Zone skill levels follow Wowhead's WoW Forever beta table (the same as Classic); Blizzard hasn't confirmed them.|r", pill, "", z.status == "all" and "green" or nil)
-  else
-    setItem(getRow(n), nil, nil, "|cffffffff" .. (zoneName ~= "" and zoneName or "This zone") .. "|r", "No fishing level known for this zone.", "", "")
-  end
-  rows[n].icon:SetTexture("Interface\\Icons\\INV_Misc_Fish_02")
-  local pool = RG.NearestPool and RG.NearestPool()
-  if pool then
-    n = n + 1
-    setItem(getRow(n), nil, nil, "|cffffffffNearest pool: " .. pool.name .. "|r", pool.where .. GREY .. "  ·  /wp pool|r", GOLD .. "Guide me|r", "", nil, nil, true)
-    rows[n].icon:SetTexture("Interface\\Icons\\INV_Misc_Fish_06")
-    local wp = pool.wp
-    rows[n].onClick = function() RG.Follow(wp) end
-    rows[n].tip = "Click to pin the nearest pool cluster and turn the arrow on."
-  end
-  local s = RG.FishSession()
-  if s and s.catches > 0 then
-    n = n + 1
-    local top = {}
-    for id, c in pairs(s.items) do top[#top + 1] = { id = id, c = c } end
-    table.sort(top, function(a, b) return a.c > b.c end)
-    local parts = {}
-    for i = 1, math.min(3, #top) do parts[#parts + 1] = (itemName(top[i].id) or "?") .. " x" .. top[i].c end
-    setItem(getRow(n), nil, nil, string.format("|cffffffffThis session: %d fish|r", s.catches) .. (s.perHour and (GREY .. "   " .. s.perHour .. " per hour|r") or ""),
-      table.concat(parts, ", "), s.gained > 0 and (GREEN .. "+" .. s.gained .. " skill|r") or "", (s.value or 0) > 0 and ("|cffffffff" .. RG.FishMoney(s.value) .. "|r" .. (s.goldPerHour and (GREY .. "  ·  " .. RG.FishMoney(s.goldPerHour) .. "/hr|r") or "")) or "")
-    rows[n].icon:SetTexture("Interface\\Icons\\INV_Misc_Fish_14")
+  local fishing = which == "Fishing"
+  local function part(key, label, foldedAtFirst)
+    local open
+    n, open = RG.UIKit.fold(n, "profFold", which .. "#" .. key, label, foldedAtFirst)
+    return open
   end
   -- a quiet "+ more / fewer" line under a list
   local function foldLine(open, text, key)
@@ -2389,108 +2355,93 @@ function RENDER.fish()
     setStep(getRow(n), "", GREY .. (open and "Show fewer" or text) .. "|r", false, function() state[key] = not open; RG.RefreshUI() end)
     rows[n].iconBorder:Hide(); rows[n].icon:Hide(); rows[n].tip = nil
   end
-  -- your fishing tools: what you press, then every fishing switch (they're here, not in Settings)
-  n = n + 1; setHeader(getRow(n), "Your fishing tools")
-  rows[n].tip = "Everything here waits for your own click or key press: the game doesn't let add-ons fish for you."
-  if state.fishToolsWant then state.reveal, state.fishToolsWant = n, nil end
-  n = n + 1
-  local key = RG.FishKey and RG.FishKey()
-  SET.action(getRow(n), "One-key fishing", key and ("Press " .. key .. " to cast (it puts a lure on first if yours ran out), then press it again at the splash to hook the fish. It's only taken over while your pole is in your hands. Right-click to stop using it.") or "Pick a key: it casts, then hooks the fish when you press it at the splash.",
-    key or "Pick a key", function() if RG.FishPickKey then RG.FishPickKey(function() RG.RefreshUI() end) end end)
-  rows[n].onRightClick = function() if RG.FishSetKey then RG.FishSetKey(nil); RG.RefreshUI() end end
-  rows[n].tip = "Click to pick a key" .. (key and ", right-click to stop using " .. key or "") .. ". Hooking uses the game's interact key on your bobber."
-  if RG.FishOutfitState then
-    local st, pole = RG.FishOutfitState()
+  local z, zoneName = RG.FishZone()
+  if fishing and part("now", "Right now", false) then
+    -- (the next rank is a step under Now, and on the panel)
+    if RG.Pages then n = RG.Pages.fishMap(n) end
     n = n + 1
-    local poleName = pole and itemName(pole)
-    SET.action(getRow(n), "Fishing outfit", st == "on" and "Your pole is in your hands. A fight puts your weapons back too." or (pole and ("Puts on " .. poleName .. GREY .. " and any fishing gear in your bags.|r") or "No fishing pole in your bags yet: see Poles, lures and fishing gear below."),
-      st == "on" and "Weapons back" or "Go fishing", function() if st == "on" then RG.FishGearOff() elseif pole then RG.FishGearOn() end; if C_Timer then C_Timer.After(0.5, RG.RefreshUI) end end)
-    rows[n].onRightClick = function() RG.FishSaveOutfit() end
-    rows[n].tip = "Click to " .. (st == "on" and "put your weapons back" or "put your fishing outfit on") .. ". Right-click while wearing your fishing hat, boots or gloves to make them part of the outfit.  /wp gofish  \194\183  /wp weapons"
-  end
-  local function switch(k, name, desc)
-    local on = RG.Opt(k)
-    n = n + 1
-    SET.toggle(getRow(n), name or SET.text[k][1], desc or SET.text[k][2], on, function()
-      RG.db[k] = not on
-      if k == "fishDoubleRight" and RG.FishDoubleRightDisarm then RG.FishDoubleRightDisarm() end
-      if k == "fishHudIdle" and RG.FishHUDRefresh then RG.FishHUDRefresh(true) end
-      RG.RefreshUI()
-    end)
-  end
-  if RG.FishHUDLayout and RG.FishHUDSetLayout then
-    -- (the HUD's switch and its layout are one choice)
-    n = n + 1
-    SET.choice(getRow(n), "Fishing HUD", "Cast, lure, food, your pole, camp, cooking and this guide on one set of buttons. Move it in Edit Mode or with /wp move; size with /wp fishhud size 120.",
-      { { "ring", "Ring" }, { "bar", "Bar" }, { "column", "Column" }, { "off", "Off" } }, RG.FishHUDLayout() or "off",
-      function(v) RG.FishHUDSetLayout(v ~= "off" and v or nil); RG.RefreshUI() end)
-  else switch("fishHud") end
-  switch("fishHudIdle")
-  switch("fishImmersive")
-  switch("fishSound")
-  switch("fishRecast")
-  switch("fishAutoLoot", "Auto-loot while fishing", "Your catch goes straight to your bags; your own setting comes back 30 seconds after your last cast.")
-  switch("fishDoubleRight", nil, "With your pole in your hands, two quick right-clicks on the world cast Fishing. Your right button is back to normal a moment later, and in any fight.")
-  switch("fishCombatSwap")
-  switch("fishCampTip")
-  if RG.FishModeRescue then
-    n = n + 1
-    SET.action(getRow(n), "Interface missing?", "If the interface stays hidden after fishing, this brings everything back. Also /wp showui.", "Restore interface", function() RG.FishModeRescue(); RG.RefreshUI() end)
-    n = n + 1
-    setStep(getRow(n), "", GREY .. "A meter disappears while you fish? Point at it and type /wp fishkeep: it stays visible with the rest faded. Type it again to undo; /wp fishkeep list shows them.|r", false, nil)
-    rows[n].iconBorder:Hide(); rows[n].icon:Hide(); rows[n].hl:Hide()
-    rows[n].tip = "Immersive fishing fades the whole interface, other add-ons' frames too.  Hover the frame, then type /wp fishkeep (or /wp fishkeep FrameName).  /wp fishkeep clear forgets them all."
+    if z then
+      local pill = z.status == "all" and (GREEN .. "Every fish bites|r") or (z.status == "some" and (GOLD .. "Some get away|r") or (RED .. "Too low|r"))
+      setItem(getRow(n), nil, nil, "|cffffffff" .. z.zone .. "|r" .. GREY .. string.format("   fishing starts at %d, every fish bites at %d|r", math.max(1, z.min), z.full),
+        string.format("Your skill %d%s%s = %d.%s", z.skill, z.pole > 0 and (" + pole " .. z.pole) or "", z.lure and (" + lure " .. z.lure) or "", z.eff,
+          z.status ~= "all" and (" A lure (+25 to +100) closes the gap.") or "") .. GREY .. "  Zone skill levels follow Wowhead's WoW Forever beta table (the same as Classic); Blizzard hasn't confirmed them.|r", pill, "", z.status == "all" and "green" or nil)
+    else
+      setItem(getRow(n), nil, nil, "|cffffffff" .. (zoneName ~= "" and zoneName or "This zone") .. "|r", "No fishing level known for this zone.", "", "")
+    end
+    rows[n].icon:SetTexture("Interface\\Icons\\INV_Misc_Fish_02")
+    local pool = RG.NearestPool and RG.NearestPool()
+    if pool then
+      n = n + 1
+      setItem(getRow(n), nil, nil, "|cffffffffNearest pool: " .. pool.name .. "|r", pool.where .. GREY .. "  ·  /wp pool|r", GOLD .. "Guide me|r", "", nil, nil, true)
+      rows[n].icon:SetTexture("Interface\\Icons\\INV_Misc_Fish_06")
+      local wp = pool.wp
+      rows[n].onClick = function() RG.Follow(wp) end
+      rows[n].tip = "Click to pin the nearest pool cluster and turn the arrow on."
+    end
+    local s = RG.FishSession()
+    if s and s.catches > 0 then
+      n = n + 1
+      local top = {}
+      for id, c in pairs(s.items) do top[#top + 1] = { id = id, c = c } end
+      table.sort(top, function(a, b) return a.c > b.c end)
+      local parts = {}
+      for i = 1, math.min(3, #top) do parts[#parts + 1] = (itemName(top[i].id) or "?") .. " x" .. top[i].c end
+      setItem(getRow(n), nil, nil, string.format("|cffffffffThis session: %d fish|r", s.catches) .. (s.perHour and (GREY .. "   " .. s.perHour .. " per hour|r") or ""),
+        table.concat(parts, ", "), s.gained > 0 and (GREEN .. "+" .. s.gained .. " skill|r") or "", (s.value or 0) > 0 and ("|cffffffff" .. RG.FishMoney(s.value) .. "|r" .. (s.goldPerHour and (GREY .. "  ·  " .. RG.FishMoney(s.goldPerHour) .. "/hr|r") or "")) or "")
+      rows[n].icon:SetTexture("Interface\\Icons\\INV_Misc_Fish_14")
+    end
   end
   -- goals: Artisan, the Extravaganza, your camp
-  local pg = RG.FishPagle and RG.FishPagle()
+  local pg = fishing and RG.FishPagle and RG.FishPagle()
   local dst, dmin
-  if RG.FishDerby then dst, dmin = RG.FishDerby() end
-  local ct = RG.FishCampTip and RG.FishCampTip()
-  if pg or dst or ct then n = n + 1; setHeader(getRow(n), "Goals") end
-  if pg then
-    n = n + 1
-    setItem(getRow(n), nil, nil, "|cffffffffArtisan Fishing: Nat Pagle's four fish|r", "Take Nat Pagle, Angler Extreme at Tidefury Cove, Dustwallow Marsh first: these fish only bite once you have it. Click a fish to pin where it bites.",
-      (pg.done == 4 and GREEN or GOLD) .. pg.done .. " / 4|r", "", pg.done == 4 and "green" or "gold")
-    rows[n].icon:SetTexture("Interface\\Icons\\INV_Misc_Fish_31")
-    for _, f in ipairs(pg.list) do
+  if fishing and RG.FishDerby then dst, dmin = RG.FishDerby() end
+  local ct = fishing and RG.FishCampTip and RG.FishCampTip()
+  if (pg or dst or ct) and part("goals", "Goals", false) then
+    if pg then
       n = n + 1
-      local name, link, quality = itemName(f.id)
-      setItem(getRow(n), f.id, link, name, GREY .. f.where .. "|r", f.have > 0 and (GREEN .. "Got it|r") or (GREY .. "Not yet|r"), "", nil, quality, true)
-      if f.wp then local wp = f.wp; rows[n].onClick = function() RG.Follow(wp) end; rows[n].tip = "Click to pin where it bites and turn the arrow on." end
-    end
-  end
-  if dst then
-    n = n + 1
-    local h, m = math.floor(dmin / 60), dmin % 60
-    local when = (h >= 24 and (math.floor(h / 24) .. " d " .. (h % 24) .. " h") or (h > 0 and (h .. " h " .. m .. " min") or (m .. " min")))
-    local tf, school = 0, nil
-    if RG.FishTastyfish then tf, school = RG.FishTastyfish() end
-    local sub = dst == "on" and ("Speckled Tastyfish: " .. tf .. " / 40. Turn in 40 to Riggle Bassbait in Booty Bay to win; every 5 also pay out at Jang.") or
-      ("Sundays from 2 pm server time in Stranglethorn Vale." .. (tf > 0 and (" You have " .. tf .. " Speckled Tastyfish: Jang in Booty Bay pays out for every 5.") or ""))
-    setItem(getRow(n), nil, nil, "|cffffffffStranglethorn Fishing Extravaganza|r", sub,
-      dst == "on" and (GREEN .. "On: " .. h .. "h " .. m .. "m left|r") or (GREY .. "in " .. when .. "|r"), "", dst == "on" and "gold" or nil, nil, true)
-    rows[n].icon:SetTexture("Interface\\Icons\\INV_Misc_Fish_30")
-    rows[n].onClick = function() if school then RG.Follow(school) else state.fishDerby = not state.fishDerby; RG.RefreshUI() end end
-    rows[n].onRightClick = function() state.fishDerby = not state.fishDerby; RG.RefreshUI() end
-    rows[n].tip = (school and "Click to pin the Tastyfish schools. " or "") .. "Right-click for how it works and the prizes."
-    if state.fishDerby then
-      for _, line in ipairs(RG.FISH_DERBY) do
-        n = n + 1; setStep(getRow(n), "", GREY .. line .. "|r", false, nil)
-        rows[n].iconBorder:Hide(); rows[n].icon:Hide(); rows[n].tip = nil
+      setItem(getRow(n), nil, nil, "|cffffffffArtisan Fishing: Nat Pagle's four fish|r", "Take Nat Pagle, Angler Extreme at Tidefury Cove, Dustwallow Marsh first: these fish only bite once you have it. Click a fish to pin where it bites.",
+        (pg.done == 4 and GREEN or GOLD) .. pg.done .. " / 4|r", "", pg.done == 4 and "green" or "gold")
+      rows[n].icon:SetTexture("Interface\\Icons\\INV_Misc_Fish_31")
+      for _, f in ipairs(pg.list) do
+        n = n + 1
+        local name, link, quality = itemName(f.id)
+        setItem(getRow(n), f.id, link, name, GREY .. f.where .. "|r", f.have > 0 and (GREEN .. "Got it|r") or (GREY .. "Not yet|r"), "", nil, quality, true)
+        if f.wp then local wp = f.wp; rows[n].onClick = function() RG.Follow(wp) end; rows[n].tip = "Click to pin where it bites and turn the arrow on." end
       end
     end
-  end
-  if ct then
-    n = n + 1
-    setItem(getRow(n), nil, nil, "|cffffffffYour " .. ct.name .. "|r", "Set it down where you fish: " .. ct.what .. ". Needs " .. ct.mats .. ".", GREY .. "Camp tab|r", "", nil, nil, true)
-    rows[n].icon:SetTexture("Interface\\Icons\\INV_Misc_Fish_24")
-    rows[n].onClick = function() if RG.ShowTab then RG.ShowTab("camp") end end
-    rows[n].tip = "Click for the Camp tab: blueprints, materials and where to get them."
+    if dst then
+      n = n + 1
+      local h, m = math.floor(dmin / 60), dmin % 60
+      local when = (h >= 24 and (math.floor(h / 24) .. " d " .. (h % 24) .. " h") or (h > 0 and (h .. " h " .. m .. " min") or (m .. " min")))
+      local tf, school = 0, nil
+      if RG.FishTastyfish then tf, school = RG.FishTastyfish() end
+      local sub = dst == "on" and ("Speckled Tastyfish: " .. tf .. " / 40. Turn in 40 to Riggle Bassbait in Booty Bay to win; every 5 also pay out at Jang.") or
+        ("Sundays from 2 pm server time in Stranglethorn Vale." .. (tf > 0 and (" You have " .. tf .. " Speckled Tastyfish: Jang in Booty Bay pays out for every 5.") or ""))
+      setItem(getRow(n), nil, nil, "|cffffffffStranglethorn Fishing Extravaganza|r", sub,
+        dst == "on" and (GREEN .. "On: " .. h .. "h " .. m .. "m left|r") or (GREY .. "in " .. when .. "|r"), "", dst == "on" and "gold" or nil, nil, true)
+      rows[n].icon:SetTexture("Interface\\Icons\\INV_Misc_Fish_30")
+      rows[n].onClick = function() if school then RG.Follow(school) else state.fishDerby = not state.fishDerby; RG.RefreshUI() end end
+      rows[n].onRightClick = function() state.fishDerby = not state.fishDerby; RG.RefreshUI() end
+      rows[n].tip = (school and "Click to pin the Tastyfish schools. " or "") .. "Right-click for how it works and the prizes."
+      if state.fishDerby then
+        for _, line in ipairs(RG.FISH_DERBY) do
+          n = n + 1; setStep(getRow(n), "", GREY .. line .. "|r", false, nil)
+          rows[n].iconBorder:Hide(); rows[n].icon:Hide(); rows[n].tip = nil
+        end
+      end
+    end
+    if ct then
+      n = n + 1
+      setItem(getRow(n), nil, nil, "|cffffffffYour " .. ct.name .. "|r", "Set it down where you fish: " .. ct.what .. ". Needs " .. ct.mats .. ".", GREY .. "Camp, below|r", "", nil, nil, true)
+      rows[n].icon:SetTexture("Interface\\Icons\\INV_Misc_Fish_24")
+      rows[n].onClick = function() RG.db.profFold = RG.db.profFold or {}; RG.db.profFold["Fishing#camp"] = false; RG.RefreshUI() end
+      rows[n].tip = "Click to open Camp, further down: Fishing's camp objects and what each needs."
+    end
   end
   -- milestones: ranks, camp objects, fish caught
-  if RG.FishMilestones then
-    local ms, msDone = RG.FishMilestones()
-    n = n + 1; setHeader(getRow(n), "Fishing milestones  ·  " .. msDone .. " of " .. #ms)
+  local ms, msDone
+  if fishing and RG.FishMilestones then ms, msDone = RG.FishMilestones() end
+  if ms and part("milestones", "Fishing milestones  ·  " .. msDone .. " of " .. #ms, true) then
     local shownMs = 0
     for _, m in ipairs(ms) do
       -- (all of them when opened; otherwise what's done in the last rank reached, and the next few still to do)
@@ -2507,12 +2458,11 @@ function RENDER.fish()
     foldLine(state.fishMsAll, "+ every milestone, done ones too", "fishMsAll")
   end
   -- what this zone can bring up, and what is worth your time
-  local best = RG.FishBest and RG.FishBest()
-  if best then
-    local mine, myN = nil, 0
-    if RG.FishMyRates then mine, myN = RG.FishMyRates(best.zone) end
-    if myN < 20 then mine = nil end   -- (too few catches to say)
-    n = n + 1; setHeader(getRow(n), "What you can catch here  ·  " .. best.zone .. GREY .. "  (about " .. RG.FishMoney(best.perCatch) .. " per catch" .. (mine and (", your " .. myN .. " catches here in brackets") or "") .. ")|r")
+  local best = fishing and RG.FishBest and RG.FishBest()
+  local mine, myN = nil, 0
+  if best and RG.FishMyRates then mine, myN = RG.FishMyRates(best.zone) end
+  if myN < 20 then mine = nil end   -- (too few catches to say)
+  if best and part("here", "What you can catch here  ·  " .. best.zone .. GREY .. "  (about " .. RG.FishMoney(best.perCatch) .. " per catch" .. (mine and (", your " .. myN .. " catches here in brackets") or "") .. ")|r", false) then
     local shown = 0
     for _, e in ipairs(best.list) do
       if shown >= 8 then break end
@@ -2524,9 +2474,8 @@ function RENDER.fish()
     end
   end
   -- your fishing trips
-  local trips = RG.FishTrips and RG.FishTrips() or {}
-  if #trips > 0 then
-    n = n + 1; setHeader(getRow(n), "Your fishing trips  ·  " .. #trips .. " kept")
+  local trips = fishing and RG.FishTrips and RG.FishTrips() or {}
+  if #trips > 0 and part("trips", "Your fishing trips  ·  " .. #trips .. " kept", true) then
     local shownT = state.fishTripsAll and #trips or math.min(3, #trips)
     for i = 1, shownT do
       local t = trips[i]
@@ -2542,10 +2491,9 @@ function RENDER.fish()
     if #trips > 3 then foldLine(state.fishTripsAll, "+ " .. (#trips - 3) .. " more trips", "fishTripsAll") end
   end
   -- catch log
-  local flog = RG.db.fish and RG.db.fish.log
-  if flog and #flog > 0 then
+  local flog = fishing and RG.db.fish and RG.db.fish.log
+  if flog and #flog > 0 and part("log", string.format("Catch log  ·  all time %s", RG.FishMoney(RG.db.fish.goldTotal or 0)), true) then
     local shownLog = state.fishLogAll and math.min(30, #flog) or math.min(5, #flog)
-    n = n + 1; setHeader(getRow(n), string.format("Catch log  ·  all time %s", RG.FishMoney(RG.db.fish.goldTotal or 0)))
     for i = 1, shownLog do
       local e = flog[i]
       n = n + 1
@@ -2558,12 +2506,14 @@ function RENDER.fish()
     end
     if #flog > 5 then foldLine(state.fishLogAll, "+ " .. (math.min(30, #flog) - 5) .. " more catches", "fishLogAll") end
   end
-  -- cook now
-  local cook, total = RG.CookNow()
-  if not RG.db.cookRecipes then
-    n = n + 1; setItem(getRow(n), nil, nil, GOLD .. "Open your Cooking window once|r", "Then Waypath+ knows your recipes and shows which fish in your bags still give Cooking skill.", "", "", nil, nil, true)
-  elseif total > 0 then
-    n = n + 1; setHeader(getRow(n), string.format("Cook these at your campfire  ·  %d raw fish still give skill", total))
+  -- Cooking: the raw fish in your bags that still give skill
+  local cook, total
+  if not fishing then cook, total = RG.CookNow() end
+  if not fishing and not RG.db.cookRecipes then
+    if part("cookNow", "Cook these at your campfire", false) then
+      n = n + 1; setItem(getRow(n), nil, nil, GOLD .. "Open your Cooking window once|r", "Then Waypath+ knows your recipes and shows which fish in your bags still give Cooking skill.", "", "", nil, nil, true)
+    end
+  elseif not fishing and total > 0 and part("cookNow", string.format("Cook these at your campfire  ·  %d raw fish still give skill", total), false) then
     for _, e in ipairs(cook) do
       n = n + 1
       local name, link, quality = itemName(e.c.id)
@@ -2571,39 +2521,31 @@ function RENDER.fish()
       setItem(getRow(n), e.c.id, link, name .. GREY .. "  x" .. e.have .. "|r", "Cook into " .. e.c.dish, col .. (e.st == "optimal" and "Skill every cook" or (e.st == "medium" and "Skill most cooks" or "Skill sometimes")) .. "|r", "", nil, quality, true)
     end
   end
-  -- where to fish
-  n = n + 1; setHeader(getRow(n), "Where to fish for your skill")
-  for _, r in ipairs(RG.FISH_ROUTE) do
-    n = n + 1
-    local here = fsk >= r.from and fsk < r.to
-    local done = fsk >= r.to
-    setItem(getRow(n), nil, nil, (here and GOLD or (done and GREY or "|cffffffff")) .. r.from .. "-" .. r.to .. "  ·  " .. r.spot .. "|r" .. GREY .. "   " .. r.zone .. "|r", r.text,
-      here and (GREEN .. "You're here|r") or (done and (GREY .. "Done|r") or (GREY .. "level " .. r.lvl .. "+|r")), "", here and "gold" or nil)
-    rows[n].icon:SetTexture("Interface\\Icons\\Trade_Fishing")
-    if r.wp then local wp = r.wp; rows[n].onClick = function() RG.PinWaypoint(wp) end; rows[n].tip = "Click to show " .. wp[4] .. " on the map." end
-  end
-  -- fish to catch and cook
+  -- (where to fish for your skill is Fishing's Route to 300, in ProfPage.lua)
+  -- Cooking: fish to catch and cook
   local night = RG.FishNight()
-  n = n + 1; setHeader(getRow(n), string.format("Fish to catch and cook  ·  Cooking %d  ·  it's %s on the server", csk, night and "night" or "day"))
-  for _, c in ipairs(RG.FISH_COOK) do
-    if c.cook <= csk + 75 or c.ret then
-      n = n + 1
-      local name, link, quality = itemName(c.id)
-      local have = RG.ItemCount(c.id)
-      local cst = RG.CookState(c.dish)
-      local pill
-      if c.time == "night" and not night then pill = GREY .. "Night only|r"
-      elseif c.time == "day" and night then pill = GREY .. "Day only|r"
-      elseif fsk < c.fish then pill = GREY .. "Fishing " .. c.fish .. "|r"
-      elseif csk < c.cook then pill = GREY .. "Cooking " .. c.cook .. "|r"
-      elseif cst == "optimal" or cst == "medium" or cst == "easy" then pill = GREEN .. "Levels Cooking|r"
-      elseif cst == "trivial" then pill = GREY .. "No more skill|r"
-      elseif cst == "missing" then pill = GOLD .. "Get the recipe|r"
-      else pill = "" end
-      local sub = "-> " .. c.dish .. GREY .. "  ·  " .. c.where .. "  ·  Cooking " .. c.cook .. (c.recipe and ("  ·  recipe: " .. c.recipe) or "") .. (c.note and ("  ·  " .. c.note) or "") .. (c.season and ("  ·  " .. c.season .. " only") or "") .. "|r"
-      setItem(getRow(n), c.id, link, name .. (have > 0 and (GREY .. "  x" .. have .. " in bags|r") or ""), sub, pill, "", c.ret and "gold" or nil, quality, true)
+  if not fishing and part("fishCook", string.format("Fish to catch and cook  ·  it's %s on the server", night and "night" or "day"), false) then
+    for _, c in ipairs(RG.FISH_COOK) do
+      if c.cook <= csk + 75 or c.ret then
+        n = n + 1
+        local name, link, quality = itemName(c.id)
+        local have = RG.ItemCount(c.id)
+        local cst = RG.CookState(c.dish)
+        local pill
+        if c.time == "night" and not night then pill = GREY .. "Night only|r"
+        elseif c.time == "day" and night then pill = GREY .. "Day only|r"
+        elseif fsk < c.fish then pill = GREY .. "Fishing " .. c.fish .. "|r"
+        elseif csk < c.cook then pill = GREY .. "Cooking " .. c.cook .. "|r"
+        elseif cst == "optimal" or cst == "medium" or cst == "easy" then pill = GREEN .. "Levels Cooking|r"
+        elseif cst == "trivial" then pill = GREY .. "No more skill|r"
+        elseif cst == "missing" then pill = GOLD .. "Get the recipe|r"
+        else pill = "" end
+        local sub = "-> " .. c.dish .. GREY .. "  ·  " .. c.where .. "  ·  Cooking " .. c.cook .. (c.recipe and ("  ·  recipe: " .. c.recipe) or "") .. (c.note and ("  ·  " .. c.note) or "") .. (c.season and ("  ·  " .. c.season .. " only") or "") .. "|r"
+        setItem(getRow(n), c.id, link, name .. (have > 0 and (GREY .. "  x" .. have .. " in bags|r") or ""), sub, pill, "", c.ret and "gold" or nil, quality, true)
+      end
     end
   end
+  if not fishing then return n end
   -- a grey "+ more / hide" line under a list
   local function moreLine(open, count, what, key)
     n = n + 1
@@ -2611,29 +2553,30 @@ function RENDER.fish()
     rows[n].iconBorder:Hide(); rows[n].icon:Hide(); rows[n].tip = nil
   end
   -- gear: what you have and what you can use now; the rest folds away
-  n = n + 1; setHeader(getRow(n), "Poles, lures and fishing gear")
-  local useful, other = {}, {}
-  for _, g in ipairs(RG.FISH_GEAR) do
-    local have = RG.ItemCount(g.id, true)
-    if have > 0 or (not g.skill or g.skill <= math.max(fsk, 1) + 25) and not tostring(g.how):find("Extravaganza") then useful[#useful + 1] = g else other[#other + 1] = g end
+  if part("gear", "Poles, lures and fishing gear", false) then
+    local useful, other = {}, {}
+    for _, g in ipairs(RG.FISH_GEAR) do
+      local have = RG.ItemCount(g.id, true)
+      if have > 0 or (not g.skill or g.skill <= math.max(fsk, 1) + 25) and not tostring(g.how):find("Extravaganza") then useful[#useful + 1] = g else other[#other + 1] = g end
+    end
+    local gearList = useful
+    if state.fishGearAll then gearList = {}; for _, g in ipairs(useful) do gearList[#gearList + 1] = g end; for _, g in ipairs(other) do gearList[#gearList + 1] = g end end
+    for _, g in ipairs(gearList) do
+      n = n + 1
+      local name, link, quality = itemName(g.id)
+      local have = RG.ItemCount(g.id, true)
+      local pill
+      if have > 0 then pill = GREEN .. (g.kind == "lure" and ("You have " .. have) or "You have it") .. "|r"
+      elseif g.skill and fsk < g.skill then pill = GREY .. "Fishing " .. g.skill .. "|r"
+      else pill = "" end
+      setItem(getRow(n), g.id, link, name .. GREY .. "   +" .. g.bonus .. (g.mins and (" for " .. g.mins .. " min") or "") .. "|r", g.how, pill, "", have > 0 and "green" or nil, quality, true)
+    end
+    if #other > 0 then moreLine(state.fishGearAll, #other, "more for higher skill and the Extravaganza", "fishGearAll") end
   end
-  local gearList = useful
-  if state.fishGearAll then gearList = {}; for _, g in ipairs(useful) do gearList[#gearList + 1] = g end; for _, g in ipairs(other) do gearList[#gearList + 1] = g end end
-  for _, g in ipairs(gearList) do
-    n = n + 1
-    local name, link, quality = itemName(g.id)
-    local have = RG.ItemCount(g.id, true)
-    local pill
-    if have > 0 then pill = GREEN .. (g.kind == "lure" and ("You have " .. have) or "You have it") .. "|r"
-    elseif g.skill and fsk < g.skill then pill = GREY .. "Fishing " .. g.skill .. "|r"
-    else pill = "" end
-    setItem(getRow(n), g.id, link, name .. GREY .. "   +" .. g.bonus .. (g.mins and (" for " .. g.mins .. " min") or "") .. "|r", g.how, pill, "", have > 0 and "green" or nil, quality, true)
-  end
-  if #other > 0 then moreLine(state.fishGearAll, #other, "more for higher skill and the Extravaganza", "fishGearAll") end
   -- everything fishing can bring up
   local FL = RG.FISH_LOOT
   local idx = FL and RG.FishLootIndex()
-  if idx then
+  if idx and part("loot", "Everything fishing can bring up", true) then
     state.fishOpen = state.fishOpen or {}
     local function note(text)
       n = n + 1; setStep(getRow(n), "", text, false, nil)
@@ -2686,8 +2629,7 @@ function RENDER.fish()
       local pool = e.pools[1] and e.pools[1][1]
       if pool and pool.spots[1] then local wp = pool.spots[1]; rows[n].onClick = function() RG.PinWaypoint(wp) end end
     end
-    n = n + 1; setHeader(getRow(n), "Everything fishing can bring up")
-    rows[n].tip = "Chances are per catch, from the game's fishing loot tables (WoW Forever's own numbers aren't published). Hover a row for every zone; click a pool to pin it on your map."
+    note(GREY .. "Chances are per catch, from the game's fishing loot tables (WoW Forever's own numbers aren't published). Hover a row for every zone; click a pool to pin it on your map.|r")
     -- this zone
     local here = FL.zones[zoneName or ""]
     if here then
@@ -2738,26 +2680,27 @@ function RENDER.fish()
     end
   end
   -- sell
-  n = n + 1; setHeader(getRow(n), "Fish other professions buy")
-  for _, f in ipairs(RG.FISH_SELL) do
-    n = n + 1
-    local name, link, quality = itemName(f.id)
-    setItem(getRow(n), f.id, link, name, f.note, "", RG.PriceText(f.id) or "", nil, quality, true)
+  if part("sell", "Fish other professions buy", true) then
+    for _, f in ipairs(RG.FISH_SELL) do
+      n = n + 1
+      local name, link, quality = itemName(f.id)
+      setItem(getRow(n), f.id, link, name, f.note, "", RG.PriceText(f.id) or "", nil, quality, true)
+    end
   end
   -- lifetime
   local d = RG.db.fish
-  if d and (d.total or 0) > 0 then
+  if d and (d.total or 0) > 0 and part("lifetime", string.format("Since you installed Waypath+: %d catches", d.total), true) then
     local top = {}
     for id, c in pairs(d.caught or {}) do top[#top + 1] = { id = id, c = c } end
     table.sort(top, function(a, b) return a.c > b.c end)
     local parts = {}
     for i = 1, math.min(5, #top) do parts[#parts + 1] = (itemName(top[i].id) or "?") .. " " .. top[i].c end
-    n = n + 1; setHeader(getRow(n), string.format("Since you installed Waypath+: %d catches", d.total))
     n = n + 1; setStep(getRow(n), "", table.concat(parts, "  ·  "), false, nil)
     rows[n].iconBorder:Hide(); rows[n].icon:Hide(); rows[n].tip = nil
   end
   return n
 end
+RG.UIKit.fishBody = fishBody
 
 function RENDER.group()
   local n = 0
@@ -2924,8 +2867,8 @@ local SETTING_TEXT = {
   fishImmersive = { "Immersive fishing", "Hides the interface while you fish (move, Esc or Enter brings it back)." },
   fishSound = { "Loud bobber splash", "Music and ambience are muted while you fish." },
   fishRecast = { "Bobber gone alert", "A ding and a screen flash when it's time to cast again." },
-  fishAutoLoot = { "Auto-loot", "While you fish." },
-  fishDoubleRight = { "Double-right-click to cast", "Casts Fishing while you hold your pole." },
+  fishAutoLoot = { "Auto-loot while fishing", "Your catch goes straight to your bags; your own setting comes back 30 seconds after your last cast." },
+  fishDoubleRight = { "Double-right-click to cast", "With your pole in your hands, two quick right-clicks on the world cast Fishing. Your right button is back to normal a moment later, and in any fight." },
   fishCombatSwap = { "Weapons back in a fight", "When a fight starts while you hold your fishing pole." },
   fishCampTip = { "Fishing Rack reminder", "Set down your Fishing Rack or Hut when you start fishing." },
   sellJunk = { "Sell junk", "Sells grey items at vendors." },
@@ -3011,11 +2954,47 @@ local SPECIAL = {
     end },
   swapGear = { kind = "action", name = "Swap to 2nd spec gear / back", desc = "Swap between your 2nd spec's set and your main gear (pick the spec under Gear, 2nd spec).", button = "Swap",
     run = function() if RG.SwapGear then RG.SwapGear() end end },
-  fishLink = { kind = "action", name = "Fishing switches", desc = "The HUD, immersive fishing, the bobber alerts, auto-loot and the rest are on the Fishing & cooking page, under Your fishing tools.", button = "Open the page",
-    run = function() state.fishToolsWant = true; RG.ShowTab("fish") end },
+  -- fishing: what you press, the HUD, and the way back from immersive fishing (the guide itself is Fishing on the
+  -- Professions page). Everything waits for your own click or key press: the game doesn't let add-ons fish for you.
+  fishKey = { kind = "action", name = "One-key fishing",
+    desc = function()
+      local key = RG.FishKey and RG.FishKey()
+      return key and ("Press " .. key .. " to cast (it puts a lure on first if yours ran out), then press it again at the splash to hook the fish. It's only taken over while your pole is in your hands. Right-click to stop using it.")
+        or "Pick a key: it casts, then hooks the fish when you press it at the splash."
+    end,
+    button = function() return (RG.FishKey and RG.FishKey()) or "Pick a key" end,
+    run = function() if RG.FishPickKey then RG.FishPickKey(function() RG.RefreshUI() end) end end,
+    rclick = function() if RG.FishSetKey then RG.FishSetKey(nil); RG.RefreshUI() end end,
+    tip = function() local key = RG.FishKey and RG.FishKey(); return "Click to pick a key" .. (key and (", right-click to stop using " .. key) or "") .. ". Hooking uses the game's interact key on your bobber." end },
+  fishOutfit = { kind = "action", name = "Fishing outfit",
+    desc = function()
+      local st, pole
+      if RG.FishOutfitState then st, pole = RG.FishOutfitState() end
+      if st == "on" then return "Your pole is in your hands. A fight puts your weapons back too." end
+      return pole and ("Puts on " .. (itemName(pole) or "your pole") .. " and any fishing gear in your bags.") or "No fishing pole in your bags yet: Fishing on the Professions page lists poles and where to buy them."
+    end,
+    button = function() local st = RG.FishOutfitState and RG.FishOutfitState(); return st == "on" and "Weapons back" or "Go fishing" end,
+    run = function()
+      if not RG.FishOutfitState then return end
+      local st, pole = RG.FishOutfitState()
+      if st == "on" then RG.FishGearOff() elseif pole then RG.FishGearOn() end
+      if C_Timer then C_Timer.After(0.5, RG.RefreshUI) end
+    end,
+    rclick = function() if RG.FishSaveOutfit then RG.FishSaveOutfit() end end,
+    tip = "Click to put your fishing outfit on, or your weapons back. Right-click while wearing your fishing hat, boots or gloves to make them part of the outfit.  /wp gofish  \194\183  /wp weapons" },
+  -- (the HUD's switch and its layout are one choice)
+  fishHud = { kind = "choice", keys = { "fishHud" }, name = "Fishing HUD", desc = "Cast, lure, food, your pole, camp, cooking and the fishing guide on one set of buttons. Move it in Edit Mode or with /wp move; size with /wp fishhud size 120.",
+    opts = { { "ring", "Ring" }, { "bar", "Bar" }, { "column", "Column" }, { "off", "Off" } },
+    get = function() if RG.FishHUDLayout then return RG.FishHUDLayout() or "off" end; return RG.Opt("fishHud") and "ring" or "off" end,
+    set = function(v)
+      if RG.FishHUDSetLayout then RG.FishHUDSetLayout(v ~= "off" and v or nil) else RG.db.fishHud = v ~= "off" end
+      refreshAll()
+    end },
+  fishRescue = { kind = "action", name = "Interface missing?", button = "Restore interface",
+    desc = "If the interface stays hidden after fishing, this brings everything back (also /wp showui). A meter disappears while you fish? Point at it and type /wp fishkeep: it stays visible with the rest faded.",
+    run = function() if RG.FishModeRescue then RG.FishModeRescue() end; RG.RefreshUI() end,
+    tip = "Immersive fishing fades the whole interface, other add-ons' frames too.  Hover the frame, then type /wp fishkeep (or /wp fishkeep FrameName).  /wp fishkeep list shows them; /wp fishkeep clear forgets them all." },
 }
--- the fishing switches: on Professions, Fishing & cooking (and the settings' search still finds them)
-local FISH_SWITCHES = { "fishHud", "fishHudIdle", "fishImmersive", "fishSound", "fishRecast", "fishAutoLoot", "fishDoubleRight", "fishCombatSwap", "fishCampTip" }
 do
   local f = choiceOf("trackerInter", { true, "Modern" }, { false, "Game font" }); for k, v in pairs(f) do SPECIAL.font[k] = v end
   local s = choiceOf("trackerRoomy", { false, "Compact" }, { true, "Roomy" }); for k, v in pairs(s) do SPECIAL.spacing[k] = v end
@@ -3024,7 +3003,6 @@ end
 -- options a control above stands for (they get no switch of their own)
 local COVERED = {}
 for _, sp in pairs(SPECIAL) do for _, k in ipairs(sp.keys or {}) do COVERED[k] = true end end
-for _, k in ipairs(FISH_SWITCHES) do COVERED[k] = true end
 -- the categories, in order; "#..." is a heading, "@..." a control from SPECIAL, anything else an option's switch
 local SETTING_CATS = {
   { "look", "Look", { "#Colours", "@accent", "#Sizes and places", "@arrowSize", "@trackerSize", "@trackerAlpha", "@textSize", "@moveMode", "#Text", "@font", "@spacing", "@resetLook",
@@ -3043,14 +3021,15 @@ local SETTING_CATS = {
   { "gear", "Gear", { "#Scores", "@tipScores", "paperdoll", "gearPanel", "bagArrows", "upgradeToast", "#2nd spec", "healSet", "specSwap", "@swapGear" } },
   { "prof", "Professions & fishing", { "#Gathering", "mineReminder", "@nodeAlerts",
     "#Professions", "profReminder", "profTips", "profTooltip", "profBuyButton",
-    "#Fishing", "@fishLink" } },
+    "#Fishing", "@fishKey", "@fishOutfit", "fishAutoLoot", "fishDoubleRight", "fishCombatSwap", "fishCampTip",
+    "#The fishing HUD", "@fishHud", "fishHudIdle",
+    "#While you fish", "fishImmersive", "@fishRescue", "fishSound", "fishRecast" } },
   { "bags", "Bags & Auction House", { "#Bags and vendors", "sellJunk", "autoRepair", "bagReminder", "sortButton", "#Auction House", "profitWatch", "tooltipAH", "autoScan", "sharePrices", "ahProgress" } },
   { "char", "This character", {}, sep = true },
 }
 RG.SETTING_CATS = SETTING_CATS
---- Where an option is set now, for the search: its category's key and name; "fish" for the switches on the Fishing page.
+--- Where an option is set now, for the search: its category's key and name.
 function RG.SettingHome(key)
-  for _, k in ipairs(FISH_SWITCHES) do if k == key then return "fish", "Fishing & cooking" end end
   for _, c in ipairs(SETTING_CATS) do
     for _, e in ipairs(c[3]) do
       if e == key then return c[1], c[2] end
@@ -3436,7 +3415,11 @@ local function renderSettings()
       elseif s.kind == "choice" then
         n = n + 1; setChoice(getRow(n), name, desc, s.opts, s.get(), s.set)
       elseif s.kind == "action" then
-        n = n + 1; setAction(getRow(n), name, desc, s.button, s.run)
+        local label, tip = s.button, s.tip
+        if type(label) == "function" then label = label() end
+        if type(tip) == "function" then tip = tip() end
+        n = n + 1; setAction(getRow(n), name, desc, label, s.run)
+        rows[n].onRightClick, rows[n].tip = s.rclick, tip
       elseif s.kind == "cards" then
         if (state.search or "") ~= "" then n = n + 1; setHeader(getRow(n), s.name) end   -- (on its own page the heading above already says it)
         n = n + 1; setCards(getRow(n), s.opts, s.get(), s.set, false)
@@ -3452,13 +3435,13 @@ local function renderSettings()
       RG.db[k] = not on
       if k == "minimap" and RG.MinimapButton then RG.MinimapButton() end
       if k == "fishHud" or k == "fishHudIdle" then if RG.FishHUDRefresh then RG.FishHUDRefresh(true) end end
+      if k == "fishDoubleRight" and RG.FishDoubleRightDisarm then RG.FishDoubleRightDisarm() end
       refreshAll()
     end, (o.label ~= name and o.label ~= desc) and (INK .. name .. "|r\n" .. o.label) or nil)
   end
   local q = state.search and state.search:lower():gsub("^%s+", ""):gsub("%s+$", "") or ""
   if q ~= "" then
-    -- a search looks through every category (and the fishing switches, which live on the Fishing page): what has
-    -- every word, else what has any of them
+    -- a search looks through every category: what has every word, else what has any of them
     local function collect(any)
       local hits = {}
       local function scan(title, keys)
@@ -3477,7 +3460,6 @@ local function renderSettings()
         if #list > 0 then hits[#hits + 1] = { title, list } end
       end
       for _, cat in ipairs(SETTING_CATS) do scan(cat[2], itemsOf(cat)) end
-      scan("Fishing  \194\183  also on the Fishing & cooking page", FISH_SWITCHES)
       return hits
     end
     local hits = collect(false)
@@ -3561,7 +3543,6 @@ local TITLES = {
   flights = { "Flight Paths", "Every flight master for your faction: click one and Waypath+ guides you there" },
   raidprep = { "Raid Prep", "What a raid asks of you before you can enter it, quest by quest" },
   misc = { "Misc", "Quest lines off the route that are worth knowing about, and what each gives you" },
-  fish  = { "Fishing & Cooking", "Where to fish for your skill, ranks, gear, and fish that level your Cooking" },
   mail  = { "Bank Alt", "Quest items to buy and mail instead of farming" },
   cards = { "Cards", "Collect cards from the world and duel with them in Waypath Arena" },
   group = { "Group Play", "How grouping is going, your class duties, shared quests and finding a group" },
@@ -4742,6 +4723,8 @@ function RG.UIPages()
   -- (views of another page: their old names still open them)
   out.plan = { label = "Quest plan", section = "Journey", title = "My Quest Log" }
   out.ah = { label = "Sell & prices", section = "Professions", title = "Auction House" }
+  out.fish = { label = "Fishing", section = "Professions", title = "Fishing" }
+  out.cook = { label = "Cooking", section = "Professions", title = "Cooking" }
   return out
 end
 function RG.UISetPageSearch(text)
@@ -4756,7 +4739,7 @@ function RG.ShowTab(tab)
   tab = ALIAS[tab] or tab
   if GROUPS[tab] then tab = state.lastSub[tab] or GROUPS[tab][1] end
   tab = landOn(tab)
-  if tab == "camp" then tab = "prof"; RG.db.profOpen = RG.db.profOpen or {}; RG.db.profOpen.Cooking = true; state.profSel = "Cooking" end
+  if tab == "camp" then tab = landOn("cook") end
   if not TITLES[tab] then tab = "route" end
   state.tab = tab; saveTab(); frame:Show(); RG.RefreshUI()
 end

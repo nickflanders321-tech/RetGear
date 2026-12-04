@@ -486,7 +486,7 @@ function RG.FishTrips()
 end
 -- Learning from your own catches: the loot tables we ship come from the classic database, and Forever
 -- drops some things (chests, crates, clams) in places that database does not list. Whatever you actually
--- catch is added to that zone, so the Fishing page, the "Here:" line and the route all know about it.
+-- catch is added to that zone, so Professions > Fishing, the "Here:" line and the route all know about it.
 local learned = {}   -- zone .. ":" .. id -> true
 function RG.FishLearned(zone, id) return learned[zone .. ":" .. id] == true end
 local function applySeen(zone, id)
@@ -732,7 +732,7 @@ function RG.FishTrackerLines()
       ct.name .. ": " .. ct.what .. ".\nNeeds " .. ct.mats .. ".\nClick to hide this for the session." }
   end
   local pg = RG.FishPagle()
-  if pg and pg.done > 0 and pg.done < 4 then out[#out + 1] = { GREY .. "Nat Pagle's fish|r", "|cffffffff" .. pg.done .. "/4|r", open, "The four fish Nat Pagle wants for Artisan Fishing (Fishing tab)." } end
+  if pg and pg.done > 0 and pg.done < 4 then out[#out + 1] = { GREY .. "Nat Pagle's fish|r", "|cffffffff" .. pg.done .. "/4|r", open, "The four fish Nat Pagle wants for Artisan Fishing (Fishing, on the Professions page)." } end
   local tf = RG.FishTastyfish()
   if dst == "on" and tf > 0 then out[#out + 1] = { GREY .. "Speckled Tastyfish|r", (tf >= 40 and GREEN or "|cffffffff") .. tf .. "/40|r", open, tf >= 40 and "Hurry to Riggle Bassbait in Booty Bay!" or "40 wins the Extravaganza: turn them in to Riggle Bassbait in Booty Bay." } end
   local cook, n = RG.CookNow()
@@ -760,7 +760,7 @@ function RG.Reminders()
   -- cooking reminder only away from fishing (the Fishing section shows it then)
   if not RG.FishActive() and RG.Plans("Cooking") then
     local _, n = RG.CookNow()
-    if n >= 5 then out[#out + 1] = { GOLD .. "Cook " .. n .. " raw fish|r" .. GREY .. " at your next campfire: they still level Cooking|r", function() if RG.ShowTab then RG.ShowTab("fish") end end, 7 } end
+    if n >= 5 then out[#out + 1] = { GOLD .. "Cook " .. n .. " raw fish|r" .. GREY .. " at your next campfire: they still level Cooking|r", function() if RG.ShowTab then RG.ShowTab("cook") end end, 7 } end
   end
   return out
 end
@@ -793,7 +793,7 @@ local base = SlashCmdList.WAYPATH
 SlashCmdList.WAYPATH = function(msg)
   local cmd = (msg or ""):match("^%s*(%S+)")
   cmd = cmd and cmd:lower()
-  if cmd == "fish" or cmd == "cook" then if RG.ShowTab then RG.ShowTab("fish") end return end
+  if cmd == "fish" or cmd == "cook" then if RG.ShowTab then RG.ShowTab(cmd) end return end
   return base(msg)
 end
 

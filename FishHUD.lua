@@ -1,6 +1,6 @@
 -- Waypath+ fishing HUD: one button in the middle (cast, or put your pole on) with your fishing buttons around it,
 -- each showing the game's own icon, a coloured edge for its state and its count or time left on it.
---   Layouts: a ring (the default), a bar or a column (/wp fishhud ring | bar | column, or the Fishing tab).
+--   Layouts: a ring (the default), a bar or a column (/wp fishhud ring | bar | column, or Settings > Professions & fishing).
 --   The middle button opens the ring and folds it away again; it starts folded every time you log in.
 --   Cast is the first button on the ring (and your fishing key or double-right-click cast too).
 --   Cook mode: the Cook button puts your raw fish around the ring; pick one and the Cook button at the top cooks it,
@@ -291,7 +291,7 @@ end
 local function guideDef()
   return { key = "guide", icon = "Interface\\Icons\\INV_Misc_Book_09", state = "ready",
     fn = function() if RG.FishModeExit then RG.FishModeExit() end; if RG.ShowTab then RG.ShowTab("fish") end end,
-    tip = { "Fishing guide", "Where to fish next, poles, lures and your goals (the Fishing tab)." } }
+    tip = { "Fishing guide", "Where to fish next, poles, lures and your goals (Fishing, on the Professions page)." } }
 end
 
 -- your raw fish that cook into something, best for your skill first
@@ -379,7 +379,7 @@ local function actionDef(list)
         tip = { "Go fishing", "Puts on " .. itemName(pole) .. " and your fishing gear. Click again to cast." } }
     end
     return { key = "cast", icon = "Interface\\RaidFrame\\ReadyCheck-NotReady", state = "bad",
-      tip = { "No fishing pole", "Buy one from any fishing vendor (the Fishing tab has where). This button casts once it's in your hands." } }
+      tip = { "No fishing pole", "Buy one from any fishing vendor (Fishing, on the Professions page, has where). This button casts once it's in your hands." } }
   end
   local ic, n = known(RG.FishSpellName and RG.FishSpellName() or "Fishing")
   -- your line is in the water: a click here would only throw it again, so it waits for the splash
@@ -409,7 +409,7 @@ local function hubDef()
 end
 
 -- what a click does, for the tooltip's last line
-local CLICK = { lure = "put it on your pole", food = "eat it", fire = "light the fire", camp = "place it by your fire", guide = "open the Fishing tab",
+local CLICK = { lure = "put it on your pole", food = "eat it", fire = "light the fire", camp = "place it by your fire", guide = "open the fishing guide",
   find = "show fishing pools on the minimap" }
 local function clickText(d)
   if not (d.secure or d.fn) then return nil end
@@ -499,7 +499,7 @@ local function setTip(self)
       if best.bestEv and best.bestEv.ev > 0 then GameTooltip:AddLine("Worth the most: " .. best.bestEv.name, 0.5, 0.9, 0.5) end
     end
     local k = RG.FishKey and RG.FishKey()
-    GameTooltip:AddLine(k and ("Click or press " .. k .. " to cast; " .. k .. " again at the splash hooks it.") or "Click to cast. Pick a one-key fishing key on the Fishing tab.", 0.6, 0.6, 0.6, true)
+    GameTooltip:AddLine(k and ("Click or press " .. k .. " to cast; " .. k .. " again at the splash hooks it.") or "Click to cast. Pick a one-key fishing key in Settings, Professions & fishing.", 0.6, 0.6, 0.6, true)
     local bk = GetBindingKey and GetBindingKey("CLICK WaypathFishEasy:LeftButton")
     GameTooltip:AddLine("Key for this button: " .. (bk or "none (Key Bindings, Waypath+)"), 0.6, 0.6, 0.6)
     GameTooltip:AddLine("Shift-drag: move the HUD", 0.5, 0.5, 0.5)
@@ -863,7 +863,7 @@ SlashCmdList.WAYPATH = function(msg)
   return base(msg)
 end
 
--- the Fishing tab's line: the layout now, and the next one
+-- the HUD's layout now, and the next one (Settings shows it)
 function RG.FishHUDLayout() return RG.Opt("fishHud") and layout() or nil end
 --- Pick the layout outright ("ring", "bar" or "column"), or nil to turn the HUD off
 function RG.FishHUDSetLayout(l)

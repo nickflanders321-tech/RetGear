@@ -3,7 +3,7 @@
 --
 -- Everything that casts or uses an item goes through a secure button and your own click or key press: the
 -- game allows that, never an add-on acting by itself. Bindings only change out of combat, as the game requires.
---   One key:   a key you choose (Fishing tab). It casts while your bobber is out of the water and, once it's
+--   One key:   a key you choose (Settings). It casts while your bobber is out of the water and, once it's
 --              in, uses the game's own interact key on it, so pressing it at the splash hooks the fish. The key
 --              is only taken over while your pole is in your hands; otherwise it does what it always did.
 --   Auto-loot: on while you fish, back to your own setting 30 seconds after your last cast.
@@ -132,7 +132,7 @@ function RG.FishSetKey(key)
   applyKey()
 end
 
--- the key picker for the Fishing tab: the next key you press (Esc cancels, Backspace clears)
+-- the key picker for Settings, Professions & fishing: the next key you press (Esc cancels, Backspace clears)
 local picker
 function RG.FishPickKey(done)
   if inCombat() then RG.Print("Set your fishing key after the fight.") return end
@@ -274,7 +274,7 @@ end
 function RG.FishGearOn()
   if inCombat() then RG.Print("You can't change gear in a fight.") return false end
   local want = outfit()
-  if not want[16] then RG.Print("No fishing pole in your bags. Buy one from a fishing vendor (Fishing tab).") return false end
+  if not want[16] then RG.Print("No fishing pole in your bags. Buy one from a fishing vendor (Fishing, on the Professions page).") return false end
   if not (equipped(16) and RG.IsFishingPole and RG.IsFishingPole(equipped(16))) then remember() end
   for slot, id in pairs(want) do
     if equipped(slot) ~= id and EquipItemByName then pcall(EquipItemByName, id, slot) end

@@ -28,7 +28,7 @@ return {
     about = "every page of the main window draws",
     race = "Orc", class = "WARRIOR", level = 30,
     run = function(T)
-      for _, tab in ipairs({ "route", "dungeons", "plan", "flights", "misc", "attune", "raidprep", "guide", "gear", "spec", "heal", "prof", "fish", "ah", "gold", "mail", "cards", "settings" }) do
+      for _, tab in ipairs({ "route", "dungeons", "plan", "flights", "misc", "attune", "raidprep", "guide", "gear", "spec", "heal", "prof", "fish", "cook", "ah", "gold", "mail", "cards", "settings" }) do
         open(T, tab); noError(T, tab)
       end
     end,
@@ -76,22 +76,56 @@ return {
       local f = T.W.G.WaypathFrame
       local n = 0
       for _, b in pairs(f.subBtns) do if b:IsShown() then n = n + 1 end end
-      T.eq(n, 3, "Professions has three tabs")
-      for _, tab in ipairs({ "plan", "attune", "heal", "ah", "gold" }) do T.ok(not f.subBtns[tab], "no tab of its own for " .. tab) end
+      T.eq(n, 2, "Professions has two tabs")
+      for _, tab in ipairs({ "plan", "attune", "heal", "ah", "gold", "fish" }) do T.ok(not f.subBtns[tab], "no tab of its own for " .. tab) end
       noError(T, "the merged pages")
     end,
   },
   {
     name = "fishing-switches",
-    about = "every fishing switch is on the Fishing & cooking page; Settings links there and its search still finds them",
+    about = "the fishing guide is Fishing (and its cooking parts Cooking) on the Professions page, with no tab of its own; every fishing switch and button is in Settings, Professions & fishing",
     race = "Orc", class = "WARRIOR", level = 30,
     run = function(T)
       local RG = T.RG
+      local s = RG.UIState
+      -- the guide: under Fishing on the Professions page (/wp fish), the cooking parts under Cooking (/wp cook)
       open(T, "fish")
-      local txt = page(T)
-      for _, name in ipairs({ "Fishing HUD", "HUD when not fishing", "Immersive fishing", "Loud bobber splash", "Bobber gone alert", "Auto-loot while fishing",
-        "Double-right-click to cast", "Weapons back in a fight", "Fishing Rack reminder" }) do
-        T.ok(txt:find(name, 1, true), name .. " is on the Fishing page")
+      T.ok(s.tab == "prof" and s.profSel == "Fishing", "/wp fish opens Professions with Fishing open")
+      local txt = page(T):upper()
+      T.ok(txt:find("RIGHT NOW", 1, true) and txt:find("POLES, LURES AND FISHING GEAR", 1, true), "with the fishing guide under it")
+      T.ok(not txt:find("IMMERSIVE FISHING", 1, true), "and no switches there")
+      T.ok(not txt:find("FISH TO CATCH AND COOK", 1, true), "the cooking parts aren't under Fishing")
+      open(T, "cook")
+      T.ok(s.tab == "prof" and s.profSel == "Cooking", "/wp cook opens Cooking")
+      T.ok(page(T):upper():find("FISH TO CATCH AND COOK", 1, true), "with the fish that level Cooking under it")
+      noError(T, "Fishing and Cooking")
+      -- a fisher: the step says how to fish there, and Route to 300 is the old "where to fish" list (with its levels)
+      local saved = RG.Professions
+      local skill = 120
+      RG.Professions = function() return { Fishing = { rank = skill, max = 150 }, Cooking = { rank = 100, max = 150 } } end
+      RG.db.profFold = RG.db.profFold or {}; RG.db.profFold["Fishing#route"] = false
+      open(T, "fish")
+      txt = page(T)
+      T.ok(txt:find("No lure needed now", 1, true), "Fishing 120: the step says how to fish there")
+      T.ok(txt:find("level 30+", 1, true) and txt:find("level 42+", 1, true), "and the route to 300 has each stretch's level")
+      T.ok(not txt:upper():find("WHERE TO FISH FOR YOUR SKILL", 1, true), "no second list of where to fish")
+      -- at 300 it's under Finished, and still opens with the guide
+      skill = 300
+      RG.Professions = function() return { Fishing = { rank = 300, max = 300 } } end
+      RG.db.profFold["#finished"] = true
+      open(T, "fish")
+      txt = page(T):upper()
+      T.ok(txt:find("FINISHED", 1, true) and txt:find("RIGHT NOW", 1, true), "Fishing 300: /wp fish opens it under Finished, guide and all")
+      T.ok(not txt:find("ROUTE TO 300", 1, true), "with no empty route")
+      noError(T, "Fishing at 120 and 300")
+      RG.Professions = saved
+      -- the switches and buttons: Settings, Professions & fishing
+      RG.db.settingsCat = "prof"
+      open(T, "settings")
+      txt = page(T)
+      for _, name in ipairs({ "One-key fishing", "Fishing outfit", "Fishing HUD", "HUD when not fishing", "Immersive fishing", "Interface missing?", "Loud bobber splash",
+        "Bobber gone alert", "Auto-loot while fishing", "Double-right-click to cast", "Weapons back in a fight", "Fishing Rack reminder" }) do
+        T.ok(txt:find(name, 1, true), name .. " is in Settings")
       end
       local row
       for _, fr in ipairs(frames(T)) do local t = rawget(fr, "title"); if t and fr:IsVisible() and rawget(fr, "onClick") and clean(t:GetText()) == "Immersive fishing" then row = fr end end
@@ -104,7 +138,8 @@ return {
       T.ok(off, "the HUD's layout is one choice, with Off")
       if off then click(T, off); T.ok(not RG.Opt("fishHud"), "Off turns the HUD off") end
       RG.db.fishHud = true
-      T.eq(RG.SettingHome("fishHud"), "fish", "the search sends a fishing switch to the Fishing page")
+      T.eq(RG.SettingHome("fishHud"), "prof", "the search finds a fishing switch in Professions & fishing")
+      T.eq(RG.SettingHome("fishImmersive"), "prof", "every one of them")
       T.eq(RG.SettingHome("levelBanner"), "remind", "and a merged switch to the category of its control")
       noError(T, "fish")
     end,
@@ -123,7 +158,7 @@ return {
           for key, b in pairs(f.subBtns) do
             if b:IsShown() then n = n + 1; if (b:GetRight() or 0) > f:GetRight() - 10 then over = key end end
           end
-          T.ok(n >= 3 and not over, tab .. " at " .. size[1] .. ": " .. n .. " tabs inside the window" .. (over and (", not " .. over) or ""))
+          T.ok(n >= (tab == "prof" and 2 or 3) and not over, tab .. " at " .. size[1] .. ": " .. n .. " tabs inside the window" .. (over and (", not " .. over) or ""))
         end
       end
     end,
