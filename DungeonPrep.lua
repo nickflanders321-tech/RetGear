@@ -21,6 +21,9 @@ local GOLD, GREEN, GREY = RG.COLORS.GOLD, RG.COLORS.GREEN, RG.COLORS.GREY
 --                                                            under each one): short, it's the quest's line in the plan
 --   how = { "step", ... },                                   how to start and finish it, in order
 --   bring = { { item id, count, "name", "where to get it" }, ... },  what to carry in: with it, it's done in one run
+--   starts = "dungeon",                                      the dungeon it's picked up in, when that isn't the one
+--                                                            you're preparing for: it waits for that run (the tracker's
+--                                                            "Needs another dungeon first")
 -- }
 RG.DUNGEON_NOTES = {
   -- Unfinished Gordok Business (https://www.wowhead.com/classic/quest=7703): Captain Kromcrush only talks to you while
@@ -81,7 +84,7 @@ RG.DUNGEON_NOTES[4322] = {
 }
 -- Seal of Ascension, the key to Upper Blackrock Spire (Keys.lua): Vaelan gives its first quest inside the Lower Spire
 RG.DUNGEON_NOTES[4742] = { where = { ["Upper Blackrock Spire"] = "starts in Lower Blackrock Spire: Vaelan, near the start, gives it" } }
-RG.DUNGEON_NOTES[4743] = { where = { ["Upper Blackrock Spire"] = "starts in Lower Blackrock Spire too: Vaelan gives it once the first Seal of Ascension is handed in" } }
+RG.DUNGEON_NOTES[4743] = { where = { ["Upper Blackrock Spire"] = "starts in Lower Blackrock Spire too: Vaelan gives it once the first Seal of Ascension is handed in" }, starts = "Lower Blackrock Spire" }
 -- Arcane Refreshment (https://www.wowhead.com/classic/quest=7463), Mages: Lorekeeper Lydros gives it and takes it back
 -- in the Athenaeum, Dire Maul West's library; Hydrospawn, whose essence it asks for, is in Dire Maul East
 RG.DUNGEON_NOTES[7463] = {
@@ -89,6 +92,7 @@ RG.DUNGEON_NOTES[7463] = {
     ["Dire Maul East"] = "pick it up in Dire Maul West first: Lorekeeper Lydros, in the library (the Athenaeum), gives it",
     ["Dire Maul West"] = "Lorekeeper Lydros gives it and takes it back here, in the library; Hydrospawn is in Dire Maul East",
   },
+  starts = "Dire Maul West",
   how = {
     "Dire Maul West: talk to Lorekeeper Lydros in the library (the Athenaeum) for the quest.",
     "Dire Maul East: kill Hydrospawn and loot the Hydrospawn Essence.",
@@ -451,6 +455,10 @@ function RG.PrepPlan(name)
         s.why = trip or ((xd and xd.si and xd.si[2]) and ("starts from " .. xd.si[2]) or ("starts inside " .. tostring(name)))
         s.trip = trip and true or nil
         if why and why:find("^at level") then s.state, s.why, s.trip = "level", why, nil end
+        -- (the dungeon's own quest, picked up inside another dungeon: it waits for that one's run, like an earlier
+        -- quest of a chain done there)
+        local starts = s.state == "inside" and RG.PrepNote(x) and RG.PrepNote(x).starts
+        if starts and starts ~= name then s.other, t.waitsFor = starts, t.waitsFor or starts end
       elseif inside and not nv then
         -- done inside: picked up and kept like the dungeon's own quests; what comes after it waits for the run
         s.state = (why and (why:find("^at level") and "level" or "wait")) or "pickup"

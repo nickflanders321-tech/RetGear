@@ -587,6 +587,31 @@ return {
     end,
   },
   {
+    name = "prep-starts-other-dungeon",
+    about = "a dungeon's own quest that's picked up inside another dungeon (Arcane Refreshment: Lorekeeper Lydros in Dire Maul West, Hydrospawn in Dire Maul East) is under 'Needs another dungeon first' with that dungeon; in the one it starts in, it's picked up in the run",
+    race = "Orc", class = "MAGE", level = 60,
+    run = function(T)
+      local RG = T.RG
+      RG.PrepForget()
+      RG.SetPrepDungeon("Dire Maul East"); T.step(2)
+      local r = prepRow(RG, 7463)
+      T.eq(r and r.g, "other", "on Dire Maul East, Arcane Refreshment is under 'Needs another dungeon first'")
+      T.eq(r and r.s.other, "Dire Maul West", "which is Dire Maul West")
+      T.ok(r and r.s.why and r.s.why:find("Dire Maul West first", 1, true), "and says to pick it up there (" .. tostring(r and r.s.why) .. ")")
+      local pl = RG.PrepPlan()
+      T.ok(RG.PrepWaitText(pl):find("waits for Dire Maul West", 1, true), "the plan says it waits for Dire Maul West (" .. RG.PrepWaitText(pl) .. ")")
+      RG.RefreshTracker(); T.step(1)
+      local line = trackerLine(T, "Arcane Refreshment")
+      T.ok(line and line.right and clean(line.right:GetText()):find("Dire Maul West", 1, true), "its line names the dungeon")
+      if line and line.onClick then line.onClick(); T.step(2) end
+      T.eq(RG.PrepDungeon(), "Dire Maul West", "a click switches to Dire Maul West's quests")
+      r = prepRow(RG, 7463)
+      T.eq(r and r.g, "inside", "where it's picked up in the run")
+      T.ok(r and r.s.why and r.s.why:find("Lydros", 1, true), "from Lorekeeper Lydros (" .. tostring(r and r.s.why) .. ")")
+      RG.SetRouteMode("guide", true)
+    end,
+  },
+  {
     name = "prep-keys-alliance",
     about = "the Alliance's Skeleton Key chain (Chillwind Camp) is in Scholomance's plan",
     race = "Human", class = "WARRIOR", level = 60,
