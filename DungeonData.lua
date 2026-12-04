@@ -13,7 +13,7 @@ RG.DUNGEON_DATA = {
     { "The Questioner", 0, 0, 0, 256236, { 276741, 0, 276743, 0, 276742, 0 } },
     { "Blazeroar", 0, 0, 0, 255702, { 276746, 0, 276744, 0 } },
     { "Strashaz Enchantress", 0, 0, 0, 255373, { 287025, 0 } },
-  }, o = {  } },
+  }, o = { 287022, "Several bosses" } },
   ["Blackfathom Deeps"] = { m = 48, b = {
     { "Ghamoo-ra", 25, 5027, 0, 0, { 6908, 60, 6907, 40 } },
     { "Lady Sarevess", 25, 4979, 0, 0, { 11121, 40, 888, 40, 3078, 20 } },
@@ -38,7 +38,7 @@ RG.DUNGEON_DATA = {
     { "Mopes", 0, 0, 0, 247412, { 280082, 0 } },
     { "Sabella No-Eyes", 0, 0, 0, 269151, { 280084, 0, 280083, 0 } },
     { "Tunnelweb Matriarch", 0, 0, 0, 250034, { 280086, 0, 280085, 0 } },
-  }, o = { 647, "Blackmaw Headhunter" } },
+  }, o = { 647, "Blackmaw Headhunter", 287033, "Several mobs" } },
   ["Blackrock Depths"] = { m = 230, b = {
     { "High Interrogator Gerstahn", 52, 8761, 0, 0, { 11626, 25, 11625, 25, 22240, 25, 11624, 25 } },
     { "Lord Roccor", 51, 5781, 0, 0, { 11632, 25, 22397, 25, 22234, 25, 11631, 25, 11630, 16 } },
@@ -219,7 +219,7 @@ RG.DUNGEON_DATA = {
     { "Lord Blackwood", 60, 14699, 0, 0, { 23156, 33, 23132, 33, 23139, 33 } },
     { "Scholomance Adept", 59, 11161, 0, 0, { 16684, 5, 16685, 2 } },
     { "Scholomance Necromancer", 59, 11163, 0, 0, { 16702, 2, 16705, 0.5 } },
-  }, o = { 16671, "Splintered Skeleton", 18697, "Old Treasure Chest", 16705, "Scholomance Necromancer and others", 16684, "Scholomance Adept and others", 18700, "Old Treasure Chest", 10373, "Old Treasure Chest" } },
+  }, o = { 16671, "Splintered Skeleton", 18681, "Several bosses", 18697, "Old Treasure Chest", 16705, "Scholomance Necromancer and others", 16684, "Scholomance Adept and others", 18700, "Old Treasure Chest", 10373, "Old Treasure Chest" } },
   ["Shadowfang Keep"] = { m = 33, b = {
     { "Rethilgore", 20, 524, 0, 0, { 5254, 100, 273456, 0, 273457, 0 } },
     { "Razorclaw the Butcher", 22, 524, 0, 0, { 6226, 45, 6633, 45, 1292, 10 } },
@@ -1683,6 +1683,8 @@ RG.DUNGEON_ITEMS = {
   [279842] = { "Battle Spaulders", 3 },
   [279843] = { "Enchanted Sandals", 3 },
   [279844] = { "Striking Staff", 3 },
+  [279845] = { "Solid Gold Band", 2 },
+  [279846] = { "Larcenist's Belt", 2 },
   [279848] = { "Construct Cloak", 2 },
   [279849] = { "Runebound Gloves", 2 },
   [279850] = { "Curio-Adorned Necklace", 3 },
@@ -1782,7 +1784,9 @@ RG.DUNGEON_ITEMS = {
   [286992] = { "Construct's Grips", 3 },
   [287002] = { "Risen Sentry's Links", 3 },
   [287010] = { "Outrider's Gloves", 3 },
+  [287022] = { "Spaulders of Containment", 3 },
   [287025] = { "Enchantresses' Spire", 3 },
+  [287033] = { "Furbolg Berserker's Boots", 3 },
 }
 RG.DUNGEON_QUEST_REWARDS = {
   [17] = { 9030, 0 },
@@ -1956,6 +1960,7 @@ RG.DUNGEON_QUEST_REWARDS = {
   [96800] = { 276898, 1, 276899, 1 },
   [96984] = { 279842, 1, 279843, 1, 279844, 1 },
   [96986] = { 251963, 1, 251965, 1 },
+  [96987] = { 279845, 1, 279846, 1 },
   [96988] = { 279848, 0 },
   [98823] = { 271719, 1, 271766, 1, 271767, 1 },
   [98824] = { 271716, 1, 271766, 1, 271767, 1 },

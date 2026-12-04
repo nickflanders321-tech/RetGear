@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.77.2
+- Quest, gear, map and profession data updated from WoW Forever's latest game data.
+
 ## v1.77.1
 - **Hit from your talents counts.** The gear screen's Hit chance and every upgrade comparison now include the hit your talents give (Precision, Surefooted, Nature's Guidance, Shadow Focus and the like), read from each talent's own tooltip for the rank you have, so a piece with more hit than you need is no longer scored as an upgrade. The bar says where it comes from ("5% from talents"). A talent's hit that only touches a trap or a debuff isn't counted. `/wp talenthit` shows what was read, `/wp talenthit N` sets it by hand and `/wp talenthit auto` goes back to reading it.
 
