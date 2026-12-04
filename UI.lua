@@ -737,7 +737,11 @@ function RENDER.gear()
   -- summary bars first
   n = n + 1; local scoreRow = getRow(n)
   n = n + 1
-  setBar(getRow(n), "Hit chance", math.min(hit, cap), cap, hit >= cap and T.green or T.gold, string.format("%s%.0f%%|r / %d%% cap", hit >= cap and GREEN or "|cffffffff", hit, cap))
+  local th, thBy = 0, nil
+  if RG.TalentHitUsed then th, thBy = RG.TalentHitUsed() end
+  setBar(getRow(n), "Hit chance", math.min(hit, cap), cap, hit >= cap and T.green or T.gold,
+    string.format("%s%.0f%%|r / %d%% cap", hit >= cap and GREEN or "|cffffffff", hit, cap)
+      .. (th > 0 and string.format("  |cff9a96b0(%s%% from %s)|r", tostring(math.floor(th * 10 + 0.5) / 10), thBy == "talents" and "talents" or "what you set") or ""))
   -- slots at their best for your level
   if RG.GearStatus then
     local st = RG.GearStatus()

@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.77.1
+- **Hit from your talents counts.** The gear screen's Hit chance and every upgrade comparison now include the hit your talents give (Precision, Surefooted, Nature's Guidance, Shadow Focus and the like), read from each talent's own tooltip for the rank you have, so a piece with more hit than you need is no longer scored as an upgrade. The bar says where it comes from ("5% from talents"). A talent's hit that only touches a trap or a debuff isn't counted. `/wp talenthit` shows what was read, `/wp talenthit N` sets it by hand and `/wp talenthit auto` goes back to reading it.
+
 ## v1.77.0
 - **Professions, rebuilt around what to do next.** Each profession you're levelling lists **what to do, in order**: learn the recipe, buy the materials at the Auction House or a vendor, make them, train the next rank. The tracker's Professions view follows the same list, and a click points the arrow. With Auction House prices, the route is **the cheapest way to 300** from every recipe you could make: materials where they're cheapest (the Auction House, or a vendor when it's in town or clearly cheaper), what each recipe costs to learn (one that only drops counts when it's on the Auction House), less what your crafts sell back for. Prices more than a day old? It sends you to the Auction House first.
 - **The Professions page** shows the step you're on with a table of every material (bags, bank, other characters, what to buy and what it costs), why that recipe (the others you could make, side by side), and the route and shopping list to 300 folded under it. Finished (300) and unlearned professions are folded at the bottom. The Gold tab is gone: profit crafts and smelt-or-sell are inside each profession.

@@ -555,6 +555,13 @@ function Methods:SetHyperlink(link) showItem(self, link) end
 function Methods:SetBagItem(b, s) showItem(self, W.bagItemLink and W.bagItemLink(b, s)) end
 function Methods:SetInventoryItem(u, slot) showItem(self, W.inventoryItemLink and W.inventoryItemLink(u, slot)) end
 function Methods:SetItemByID(id) showItem(self, id) end
+-- a talent on a tooltip: its lines come from W.talentTooltip(tab, index) when a test supplies one
+function Methods:SetTalent(tab, index)
+  local st = S[self]
+  st.lines, st.item = {}, nil
+  for _, l in ipairs(W.talentTooltip and W.talentTooltip(tab, index) or {}) do st.lines[#st.lines + 1] = { l } end
+  syncLines(self)
+end
 function Methods:GetItem() local it = S[self].item; if it then return it.name, it.link, it.id end end
 function Methods:GetUnit() return nil end
 function Methods:GetSpell() return nil end
