@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.78.1
+- **Engineering:** 75-105 follows the guide's new counts: 27 Coarse Blasting Powder to 93, 9 Coarse Dynamite to 97, then 8 Silver Contacts to 105 (fewer Coarse Stone and Linen Cloth).
+- **Blacksmithing:** with the world-drop plans, 15 Thorium Boots or 15 Thorium Helm also take you from 255 to 270.
+- Quest, gear, map and profession data updated from WoW Forever's latest game data.
+
 ## v1.78.0
 - **WoW Forever's raids.** Journey > Raids (it was Raid Prep) has a card for each raid WoW Forever has: **The Barrow Deeps** (10 players), **Hyjal Summit** (20) and **Onyxia's Lair** (40), opening December 9, and the **Scarlet Enclave**, announced for later. A raid's page lists its bosses (ticked when you've killed them this week), its best piece for each of your slots and, for Onyxia, the attunement chain, and any piece can go in a goal set of yours. Loot shows once WoW Forever's own data has it. Molten Core, Blackwing Lair, Zul'Gurub, Ahn'Qiraj and Naxxramas, which WoW Forever doesn't have, are gone, and so are their tier sets.
 - **Gear has four tabs:** Gear Guide, What I Wear, Best in Slot and Tier Sets, the last three laid out like the character window. **What I Wear** shows where each slot stands (at its best, an upgrade now, or better in a few levels), your gear score and hit in the middle (with how much of it your talents give), and the dungeons with the most upgrades for you. **Best in Slot** shows Waypath+'s pre-raid pick for every slot; make any item your own pick (the picker finds any piece by name), or build goal sets of your own. **Tier Sets** has Tier 0 and Tier 0.5: each piece where it's worn, and in the middle how much of the set you have, where it comes from and its bonuses.
