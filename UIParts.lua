@@ -400,12 +400,17 @@ function RG.UICards(r, cards, cols, height, shape)
     -- (a tag stands to the left of levels that moved down to its corner)
     local aside = low and (b.right:GetStringWidth() + 9) or 0
     b.tag:SetText(tag or ""); b.tag:ClearAllPoints(); b.tag:SetPoint("BOTTOMRIGHT", -9 - aside, 7); b.tag:SetTextColor(tc[1], tc[2], tc[3], 1)
+    local tagW = (tag and tag ~= "") and (b.tag:GetStringWidth() + 6) or 0
+    -- (a card too narrow for its line beside the tag in its corner, big text in a small window: the tag gives way,
+    -- so the two never lie over each other; the card's tooltip and its page still say it)
+    if tagW > 0 and (d.sub or "") ~= "" and (w - 20 - tagW - aside) < 90 then b.tag:SetText(""); tagW = 0 end
+    local corner = tagW + aside
     b.sub:SetText(d.sub or ""); b.sub:ClearAllPoints(); b.sub:SetPoint("BOTTOMLEFT", 9, 7)
-    local corner = ((tag and tag ~= "") and (b.tag:GetStringWidth() + 6) or 0) + aside
     b.sub:SetWidth(max(30, w - 20 - corner)); b.sub:SetJustifyH("LEFT"); b.sub:SetWordWrap(false)
     local c1 = d.subColor or { 0.94, 0.89, 0.78 }; b.sub:SetTextColor(c1[1], c1[2], c1[3], 1)
     face(b.sub2, sz(11)); b.sub2:SetText(d.sub2 or ""); b.sub2:ClearAllPoints(); b.sub2:SetPoint("BOTTOMLEFT", b.sub, "TOPLEFT", 0, 5)
-    b.sub2:SetWidth(max(30, w - 20)); b.sub2:SetJustifyH("LEFT"); b.sub2:SetWordWrap(false)
+    -- (with no line under it, it stands in the corner's row: it stops short of the words there)
+    b.sub2:SetWidth(max(30, w - 20 - (((d.sub or "") == "") and corner or 0))); b.sub2:SetJustifyH("LEFT"); b.sub2:SetWordWrap(false)
     local c2 = d.sub2Color or { 0.94, 0.89, 0.78 }; b.sub2:SetTextColor(c2[1], c2[2], c2[3], 1)
     b.sub2:SetShown(d.sub2 and true or false)
     -- (two lines of words want the shading a little higher)

@@ -63,4 +63,30 @@ return {
       T.ok(obj and obj.id == CLEANSED and obj.act == "pickup", "the current step is to pick it up: " .. tostring(obj and (obj.act .. " " .. tostring(obj.qtitle or obj.text))))
     end,
   },
+  {
+    name = "guide-chance-drop-long-chain",
+    about = "a quest many quests down from one that starts from a chance drop (Rare Books, eight after the Nibbled-On Book) is left out too, whichever quest of the chain is asked about first",
+    race = "Human", class = "MAGE", level = 1,
+    run = function(T)
+      local RG = T.RG
+      local BOOK, RODENTS, KOBOLD, RARE = 91741, 91743, 91758, 91777
+      if not (RG.QDATA[BOOK] and RG.QDATA[RODENTS] and RG.QDATA[KOBOLD] and RG.QDATA[RARE]) then return T.ok(true, "(the chain isn't in this data)") end
+      T.setLevel(7)
+      -- the far end first: the answer used to stop four quests down, and was kept for the next to ask
+      for _, order in ipairs({ { RARE, KOBOLD, RODENTS }, { RODENTS, KOBOLD, RARE }, { KOBOLD, RARE, RODENTS } }) do
+        RG.Touch()
+        for _, id in ipairs(order) do
+          local why, never = RG.QuestHeld(id, RG.QDATA[id])
+          T.ok(never, tostring(RG.QDATA[id].n) .. " can't be taken now, asked " .. (id == order[1] and "first" or "after the others") .. ": " .. tostring(why))
+        end
+      end
+      -- the book found and handed in: the chain is open again, one quest at a time
+      T.Wd.state.done[BOOK] = true
+      RG.Touch()
+      local why, never = RG.QuestHeld(RARE, RG.QDATA[RARE])
+      T.ok(why and not never, "with the Nibbled-On Book handed in, Rare Books waits its turn (" .. tostring(why) .. ")")
+      why, never = RG.QuestHeld(RODENTS, RG.QDATA[RODENTS])
+      T.ok(why and not never, "and so does Rascally Rodents (" .. tostring(why) .. ")")
+    end,
+  },
 }

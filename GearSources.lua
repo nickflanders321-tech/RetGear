@@ -13,14 +13,8 @@ local GetItemInfoInstant = (C_Item and C_Item.GetItemInfoInstant) or _G.GetItemI
 local DAY = 86400
 local AH_FRESH = 3 * DAY   -- listings older than this are forgotten (they've sold or expired by now)
 
--- where an item goes, in the gear lists' slot names
-local LOC_GUIDE = {
-  INVTYPE_HEAD = "Head", INVTYPE_NECK = "Neck", INVTYPE_SHOULDER = "Shoulder", INVTYPE_CLOAK = "Back", INVTYPE_CHEST = "Chest", INVTYPE_ROBE = "Chest",
-  INVTYPE_WRIST = "Wrist", INVTYPE_HAND = "Hands", INVTYPE_WAIST = "Waist", INVTYPE_LEGS = "Legs", INVTYPE_FEET = "Feet", INVTYPE_FINGER = "Ring",
-  INVTYPE_TRINKET = "Trinket", INVTYPE_2HWEAPON = "2H", INVTYPE_WEAPON = "Main Hand", INVTYPE_WEAPONMAINHAND = "Main Hand",
-  INVTYPE_WEAPONOFFHAND = "Off Hand", INVTYPE_SHIELD = "Off Hand", INVTYPE_HOLDABLE = "Off Hand", INVTYPE_RANGED = "Ranged",
-  INVTYPE_RANGEDRIGHT = "Ranged", INVTYPE_THROWN = "Ranged", INVTYPE_RELIC = "Relic",
-}
+-- where an item goes, in the gear lists' slot names (GearPlus.lua's table)
+local LOC_GUIDE = RG.LOC_GUIDE
 function RG.GuideSlotOfLink(link)
   local _, _, _, loc = GetItemInfoInstant(link)
   local gs = loc and LOC_GUIDE[loc]
@@ -46,10 +40,6 @@ local function reqLevel(link, id)
   local name, _, _, _, minLevel = GetItemInfo(link)
   if not name then RG.RequestItem(id); return nil end
   return minLevel or 1
-end
-local function quality(link)
-  local q = select(3, GetItemInfo(link))
-  return q
 end
 
 -- ---------------------------------------------------------------------------
@@ -102,7 +92,6 @@ end
 -- The Auction House: gear seen in the last full scan (Auction.lua hands every gear auction to RG.NoteAHGear)
 -- ---------------------------------------------------------------------------
 -- RG.db.ahGear[key] = { l = item string, p = cheapest buyout, n = how many listed, t = when }   (shared by the account)
-local pendingAH
 function RG.NoteAHGear(list, complete)
   if not RG.db or type(list) ~= "table" then return end
   local now = time()

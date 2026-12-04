@@ -32,7 +32,6 @@ local function mapName(m)
   local ok, info = pcall(C_Map.GetMapInfo, m)
   return ok and info and info.name or nil
 end
-local function playerMap() return C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player") or nil end
 
 -- ---------------------------------------------------------------------------
 -- Journey > Dungeon quests: every dungeon as a picture card. Edit cards is where you hide the ones you don't want

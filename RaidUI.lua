@@ -184,17 +184,19 @@ local EQUIP = { INVTYPE_HEAD = "Head", INVTYPE_SHOULDER = "Shoulder", INVTYPE_CH
 local STATE_TXT = { equipped = GREEN .. "Equipped|r", owned = "|cff4aa3ffIn your bags or bank|r", token = GOLD .. "The token for it is in your bags|r", missing = GREY .. "Not yet|r" }
 local BORDER = { equipped = { 0.37, 0.82, 0.54 }, owned = { 0.29, 0.64, 1.0 }, token = { 0.85, 0.71, 0.35 }, missing = { 0.26, 0.28, 0.30 } }
 
+-- (this client has it under C_Item only: with the old global alone, a piece the gear lists don't carry had no slot)
+local itemInstant = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
 local function slotOf(pc)
   if pc.g and COL_OF[pc.g.slot] then return pc.g.slot end
-  if GetItemInfoInstant then
-    local _, _, _, loc = GetItemInfoInstant(pc.id)
+  if itemInstant then
+    local _, _, _, loc = itemInstant(pc.id)
     if loc and EQUIP[loc] then return EQUIP[loc] end
   end
   return nil
 end
 local function iconOf(id)
   local ic = (C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(id)) or (GetItemIcon and GetItemIcon(id))
-  if not ic and GetItemInfoInstant then ic = select(5, GetItemInfoInstant(id)) end
+  if not ic and itemInstant then ic = select(5, itemInstant(id)) end
   return ic or "Interface\\Icons\\INV_Misc_QuestionMark"
 end
 

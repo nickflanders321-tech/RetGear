@@ -17,20 +17,8 @@ local AHEAD = 250    -- yards from one of the route's next stops
 
 local function myFaction() return ((UnitFactionGroup and UnitFactionGroup("player")) or ""):sub(1, 1) end
 local function forMe(f) local me = myFaction(); return me == "" or tostring(f or ""):find(me, 1, true) ~= nil end
-local function yardsTo(p)
-  if not (p and RG.PlayerWorld and RG.ToWorld) then return nil end
-  local c, px, py = RG.PlayerWorld()
-  local c2, x, y = RG.ToWorld(p[1], p[2], p[3])
-  if not (c and c2 and c == c2 and px and x) then return nil end
-  return math.sqrt((px - x) ^ 2 + (py - y) ^ 2)
-end
-local function yardsBetween(a, b)
-  if not (a and b and RG.ToWorld) then return nil end
-  local c1, x1, y1 = RG.ToWorld(a[1], a[2], a[3])
-  local c2, x2, y2 = RG.ToWorld(b[1], b[2], b[3])
-  if not (c1 and c2 and c1 == c2 and x1 and x2) then return nil end
-  return math.sqrt((x1 - x2) ^ 2 + (y1 - y2) ^ 2)
-end
+-- (yards from you to a point, and between two points: GearTrack.lua's)
+local yardsTo, yardsBetween = RG.YardsTo, RG.YardsBetween
 -- the route's next few stops (the ordered guide's plan)
 local function nextStops()
   local out = {}

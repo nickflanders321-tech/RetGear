@@ -134,6 +134,7 @@ local function yardsBetween(a, b)
   if not (c1 and c2 and c1 == c2 and x1 and x2) then return nil end
   return math.sqrt((x1 - x2) ^ 2 + (y1 - y2) ^ 2)
 end
+RG.YardsTo, RG.YardsBetween = yardsTo, yardsBetween   -- (ProfStart.lua measures the same way)
 
 -- the auction houses of your faction (Objectives.lua's RG.AUCTIONEERS: { map, x, y, auctioneer, "A" / "H" / "AH" })
 local function myAuctioneers()

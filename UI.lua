@@ -174,11 +174,23 @@ local function font(fs, path, size, flags) if not fs:SetFont(path, size, flags o
 -- text makes the client lay it out again at the final width, and the line count
 -- from the text's one-line width backs up GetStringHeight (which can report a
 -- single line for text that was laid out before it was allowed to wrap).
+-- The height of a text at a width, in a font, is kept (fitMemo): a page is drawn again with mostly the same rows, and
+-- measuring meant setting each row's text three or more times over. The text is still set again at the final width,
+-- so the game lays it out there.
+-- (Thrown away every minute, and not kept at all in the first seconds after a login or /reload: our own fonts may
+-- still be loading then, and a height measured in the game's stand-in font must not stay.)
+local fitMemo, fitCount, fitBorn = {}, 0, 0
 local function fitText(fs, width)
   fs:SetWidth(width); fs:SetWordWrap(true)
   if fs.SetMaxLines then fs:SetMaxLines(0) end
   local txt = fs:GetText() or ""
   fs:SetText(""); fs:SetText(txt)
+  local now = GetTime and GetTime() or 0
+  if now - fitBorn > 60 or now < fitBorn then fitMemo, fitCount, fitBorn = {}, 0, now end
+  local path, fsize = fs:GetFont()
+  local key = tostring(path) .. "\1" .. tostring(fsize) .. "\1" .. width .. "\1" .. txt
+  local known = fitMemo[key]
+  if known then fs:SetHeight(math.max(1, known)); return known end
   local h = fs:GetStringHeight() or 0
   if txt ~= "" and fs.GetUnboundedStringWidth and width > 20 then
     -- each line of the text on its own: measured whole, a source's "Dungeon: ... \n Boss: ... \n Drop rate: ..." got
@@ -192,6 +204,11 @@ local function fitText(fs, width)
     end
     fs:SetText(txt)
     h = math.max(h, lines * (size or 12) * 1.22)
+  end
+  -- (not while the font is still loading: a text measured at no height isn't kept)
+  if (h > 0 or txt == "") and now > (RG.loginAt or 0) + 10 then
+    if fitCount >= 4000 then fitMemo, fitCount = {}, 0 end
+    fitMemo[key] = h; fitCount = fitCount + 1
   end
   fs:SetHeight(math.max(1, h))
   return h
@@ -365,31 +382,61 @@ local function setItem(r, id, link, title, sub, right, right2, accent, quality, 
   r.sub:SetText(sub or ""); r.sub:Show()
   -- the word on the right: plain text in its own colour (no box round it)
   local hasPill = right and right ~= ""
+  local pillH = 0
   if hasPill then
     r.pill:SetBackdrop(nil)
+    r.pillText:SetWidth(0); r.pillText:SetHeight(0); r.pillText:SetWordWrap(false); r.pillText:SetJustifyH("RIGHT")
     r.pillText:SetText(right)
-    r.pill:SetSize(math.ceil(r.pillText:GetStringWidth() or 10) + 2, sz(16))
+    local pw, ph = math.ceil(r.pillText:GetStringWidth() or 10) + 2, sz(16)
+    -- (long words on the right, "Grab the Crossroads flight path first" in a narrow window: they wrap, so the row's
+    -- name keeps its room and the two never run into each other; the row grows to fit)
+    local avail = CW - (iconX + size + 12) - PADX
+    local roomR = math.max(math.min(70, avail * 0.3), avail - 22 - 120)
+    if pw > roomR then pw = roomR; ph = math.max(ph, math.ceil(fitText(r.pillText, roomR))); pillH = ph end
+    r.pill:SetSize(pw, ph)
     r.pill:Show()
   end
   local hasMeta = right2 and right2 ~= "" and (not small or not hasPill)
-  if hasMeta then r.meta:SetText(right2); r.meta:Show() end
+  local metaH, metaFit = 0, nil
+  if hasMeta then
+    r.meta:SetWidth(0); r.meta:SetHeight(0); r.meta:SetWordWrap(false); r.meta:SetJustifyH("RIGHT")
+    r.meta:SetText(right2); r.meta:Show()
+    -- (and the quieter words under it, the same way: "Questing  ·  31 to do" beside a town's name in a narrow window)
+    local avail = CW - (iconX + size + 12) - PADX
+    local roomR = math.max(math.min(70, avail * 0.3), avail - 22 - 120)
+    if (r.meta:GetStringWidth() or 0) > roomR then metaFit = roomR; metaH = math.ceil(fitText(r.meta, roomR)) end
+  end
   -- keep the name and its line clear of the right column: with both words there, the name stands beside the upper one
   -- and the line beside the lower one; one word alone is centred, so both keep clear of it
-  local pillW, metaW = hasPill and r.pill:GetWidth() or 0, hasMeta and (r.meta:GetStringWidth() or 0) or 0
+  local pillW, metaW = hasPill and r.pill:GetWidth() or 0, hasMeta and (metaFit or r.meta:GetStringWidth() or 0) or 0
   local stackedRight = hasPill and hasMeta and not small
   local rightW = math.max(pillW, metaW)
+  -- (one of the two wrapped: its second line stands beside the other's text, so both keep clear of the wider)
+  if stackedRight and (pillH > 0 or metaH > 0) then stackedRight = false end
   local titleAvoid = stackedRight and pillW or rightW
   local subAvoid = stackedRight and metaW or rightW
   local leftX = iconX + size + 12
   -- long text wraps and the row grows to fit it (nothing is cut off with "...")
-  local th = fitText(r.title, math.max(120, CW - leftX - PADX - titleAvoid - (titleAvoid > 0 and 22 or 0)))
+  -- (the name's least width gives way in a very narrow list, so it and the word on the right still fit side by side)
+  local least = math.min(120, (CW - leftX - PADX) * 0.55)
+  local th = fitText(r.title, math.max(least, CW - leftX - PADX - titleAvoid - (titleAvoid > 0 and 22 or 0)))
   local hasSub = sub and sub ~= ""
-  local shh = fitText(r.sub, math.max(120, CW - leftX - PADX - subAvoid - (subAvoid > 0 and 22 or 0)))
+  local shh = fitText(r.sub, math.max(least, CW - leftX - PADX - subAvoid - (subAvoid > 0 and 22 or 0)))
   if not hasSub then shh = 0 end
   local gap = hasSub and 2 or 0
   local content = th + gap + shh
   local pad = small and 7 or (hero and 14 or 9)
-  r.h = math.max(r.h, math.ceil(content + pad * 2))
+  -- (the two words at the right, one over the other, need the row's height too: a wrapped one, or big text beside a
+  -- one-line name, and they lay over each other)
+  local rightH = 0
+  if hasPill and hasMeta and not small then
+    local ph0 = pillH > 0 and pillH or math.ceil(r.pillText:GetStringHeight() or sz(11.5))
+    local mh0 = metaH > 0 and metaH or math.ceil(r.meta:GetStringHeight() or sz(11))
+    rightH = ph0 + 2 + mh0
+  else
+    rightH = math.max(pillH, metaH)
+  end
+  r.h = math.max(r.h, math.ceil(content + pad * 2), math.ceil(rightH + pad * 2))
   local top = math.max(pad, (r.h - content) / 2)
   r.title:ClearAllPoints(); r.title:SetPoint("TOPLEFT", r, "TOPLEFT", leftX, -top)
   r.sub:ClearAllPoints(); r.sub:SetPoint("TOPLEFT", r.title, "BOTTOMLEFT", 0, -gap)
@@ -397,7 +444,8 @@ local function setItem(r, id, link, title, sub, right, right2, accent, quality, 
   if small or not hasMeta then
     r.pill:SetPoint("RIGHT", r, "RIGHT", -PADX, 0); r.meta:SetPoint("RIGHT", r, "RIGHT", -PADX, 0)
   else
-    r.pill:SetPoint("TOPRIGHT", r, "TOPRIGHT", -PADX, -(top - 1)); r.meta:SetPoint("BOTTOMRIGHT", r, "BOTTOMRIGHT", -PADX, top)
+    local rtop = math.min(top, math.max(pad, (r.h - rightH) / 2))
+    r.pill:SetPoint("TOPRIGHT", r, "TOPRIGHT", -PADX, -(rtop - 1)); r.meta:SetPoint("BOTTOMRIGHT", r, "BOTTOMRIGHT", -PADX, rtop)
     if not hasPill then r.meta:ClearAllPoints(); r.meta:SetPoint("RIGHT", r, "RIGHT", -PADX, 0) end
   end
   r:Show()
@@ -693,7 +741,12 @@ RG.UIKit.fold = function(n, store, key, label, foldedAtFirst, open)
   local r = getRow(n)
   setHeader(r, label)
   if not open then
+    -- (a long label wraps before it reaches the + / - at its right)
+    local maxW = CW - 2 * PADX - 26
+    r.head:SetWidth(0); r.head:SetHeight(0); r.head:SetWordWrap(false)
+    if (r.head:GetStringWidth() or 0) > maxW then r.h = math.max(HEAD_H(), math.ceil(fitText(r.head, maxW) + 20)) end
     font(r.meta, FONT_NUM, sz(14)); r.meta:SetTextColor(T.gold[1], T.gold[2], T.gold[3], 1)
+    r.meta:SetWidth(0); r.meta:SetHeight(0); r.meta:SetWordWrap(false)
     r.meta:SetText(folded and "+" or "-"); r.meta:ClearAllPoints(); r.meta:SetPoint("BOTTOMRIGHT", r, "BOTTOMRIGHT", -PADX, 6); r.meta:Show()
     r.hl:Show()
     r.onClick = function() RG.db[store] = RG.db[store] or {}; RG.db[store][key] = not folded; RG.RefreshUINow() end
@@ -2590,7 +2643,6 @@ local function setSwatches(r, name, desc, list, cur, onPick)
   local h = labelText(r, name, desc, CW - 2 * PADX)
   placeLabel(r, pad)
   local bw, bh, disc = sz(72), sz(54), sz(24)
-  local perRow = math.max(1, math.floor((CW - 2 * PADX) / bw))
   local MEDIA = "Interface\\AddOns\\Waypath\\Media\\"
   for i, s in ipairs(list) do
     local b = box.btns[i]
@@ -2602,6 +2654,13 @@ local function setSwatches(r, name, desc, list, cur, onPick)
       local hl = b:CreateTexture(nil, "HIGHLIGHT"); hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 0.04)
       box.btns[i] = b
     end
+    -- (every chip as wide as the longest name needs, "High contrast": none runs over the next)
+    font(b.t, FONT_SEMI, sz(11)); b.t:SetText(s[2])
+    bw = math.max(bw, math.ceil(b.t:GetStringWidth() or 0) + 6)
+  end
+  local perRow = math.max(1, math.floor((CW - 2 * PADX) / bw))
+  for i, s in ipairs(list) do
+    local b = box.btns[i]
     local picked = s[1] == cur
     b:SetSize(bw, bh); b:ClearAllPoints()
     b:SetPoint("TOPLEFT", box, "TOPLEFT", ((i - 1) % perRow) * bw, -math.floor((i - 1) / perRow) * bh)
@@ -3459,13 +3518,23 @@ local function fillShowcase(spec, acts)
     s.barText:ClearAllPoints(); s.barText:SetPoint("TOPRIGHT", s, "TOPRIGHT", -SPAD, -y)
     s.bar:Show(); s.barText:Show(); y = y + 24
   else s.bar:Hide(); s.barText:Hide() end
-  if spec.stats then
+  -- the page's buttons are laid out first, to know their height: in a short window with big text the three numbers
+  -- give way to them, so the buttons never hang out of the window's bottom
+  local ah = 0
+  if state.actMode == "panel" then ah = fillActions(acts, "panel", w) end
+  local statsFit = y + sz(38) + 6 + (ah > 0 and (ah + 18) or 0) <= room
+  if spec.stats and statsFit then
     local cw3 = w / 3
     for i, st in ipairs(s.stats) do
       local d = spec.stats[i]
       if d then
         font(st.k, FONT_BODY, sz(10)); font(st.v, FONT_DISP, sz(16))
-        st.k:SetText(d[1]); st.v:SetText(d[2]); st.v:SetTextColor(unpack(d[3] or T.ink))
+        st.k:SetText(d[1]); st.v:SetWidth(0); st.v:SetText(d[2]); st.v:SetTextColor(unpack(d[3] or T.ink))
+        -- (a word too wide for its third of the panel, "Two-hand" in a big font: smaller until it fits, never broken
+        -- in the middle)
+        st.v:SetWordWrap(false)
+        local vs = sz(16)
+        while vs > 10 and (st.v:GetStringWidth() or 0) > cw3 - 4 do vs = vs - 1; font(st.v, FONT_DISP, vs) end
         st.k:SetWidth(cw3); st.v:SetWidth(cw3)
         st.k:ClearAllPoints(); st.k:SetPoint("TOPLEFT", s, "TOPLEFT", SPAD + (i - 1) * cw3, -y)
         st.v:ClearAllPoints(); st.v:SetPoint("TOPLEFT", st.k, "BOTTOMLEFT", 0, -2)
@@ -3477,15 +3546,19 @@ local function fillShowcase(spec, acts)
   -- the page's buttons, under what they act on (none for what it shows now, a raid with no piece picked: hidden, not the
   -- last page's left standing)
   if state.actMode == "panel" then
-    local ah = fillActions(acts, "panel", w)
     if ah > 0 then
       frame.acts:ClearAllPoints(); frame.acts:SetPoint("TOPLEFT", s, "TOPLEFT", SPAD, -(y + 2))
       y = y + ah + 16
     end
   end
+  -- (the label wraps inside the panel; with no room left for it and a line under it, the group isn't started)
+  local lh = 0
   if spec.label and spec.lines and #spec.lines > 0 then
     font(s.label, FONT_HEAD, sz(10.5)); s.label:SetText(spec.label:upper())
-    s.label:ClearAllPoints(); s.label:SetPoint("TOPLEFT", s, "TOPLEFT", SPAD, -(y + 4)); s.label:Show(); y = y + 24
+    lh = math.max(12, math.ceil(fitText(s.label, w)))
+  end
+  if lh > 0 and y + 4 + lh + 12 + sz(12) <= room then
+    s.label:ClearAllPoints(); s.label:SetPoint("TOPLEFT", s, "TOPLEFT", SPAD, -(y + 4)); s.label:Show(); y = y + math.max(24, lh + 10)
     y = fillLines(s, spec.lines, y, w, room - 10)
   else s.label:Hide(); fillLines(s, {}, y, w) end
   s:SetHeight(math.min(room, y + 8))
@@ -3496,7 +3569,10 @@ local function fillShowcase(spec, acts)
     font(s2.label, FONT_HEAD, sz(10.5)); s2.label:SetText(spec.label2:upper())
     font(s2.count, FONT_BODY, sz(11.5)); s2.count:SetText(spec.count2 or "")
     s2:ClearAllPoints(); s2:SetPoint("TOPLEFT", s, "BOTTOMLEFT", 0, -6); s2:SetPoint("TOPRIGHT", s, "BOTTOMRIGHT", 0, -6)
-    local y2 = fillLines(s2, spec.lines2 or {}, 28, w, left - 8)
+    -- (the label keeps clear of the count at its right, and inside the panel)
+    local cw2 = (spec.count2 and spec.count2 ~= "") and ((s2.count:GetStringWidth() or 0) + 10) or 0
+    local lh2 = math.max(12, math.ceil(fitText(s2.label, math.max(60, w - cw2))))
+    local y2 = fillLines(s2, spec.lines2 or {}, math.max(28, 6 + lh2 + 8), w, left - 8)
     s2:SetHeight(math.min(left, y2 + 4)); s2:Show()
   else s2:Hide() end
 end
@@ -3539,8 +3615,7 @@ local function fillCats()
   for _, cat in ipairs(SETTING_CATS) do if cat[1] == cur then found = true end end
   if not found then cur = SETTING_CATS[1][1] end
   local searching = (state.search or "") ~= ""
-  local y = 14
-  for i, cat in ipairs(SETTING_CATS) do
+  for i = 1, #SETTING_CATS do
     local b = c.btns[i]
     if not b then
       b = CreateFrame("Button", nil, c)
@@ -3550,12 +3625,44 @@ local function fillCats()
       local hl = b:CreateTexture(nil, "HIGHLIGHT"); hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 0.04)
       c.btns[i] = b
     end
+  end
+  -- A name a little too long for the list ("Bags & Auction House") is set a point or two smaller, so it keeps to its
+  -- line; one much too long at this text size ("Professions & fishing" with big text) takes a second line. Both are
+  -- measured in the heavier face, so a row doesn't change when it's picked. And the list keeps inside the window:
+  -- with big text in a short window the names get smaller, a point at a time, until every category is on screen.
+  local size, room = sz(12), (c:GetHeight() or 0) - 20
+  local avail = CATS_W - 24 - 14 - 4
+  local heights, pad
+  while true do
+    -- (a row is as tall as it always was at this text size; smaller names, lower rows)
+    local rowMin = (size == sz(12)) and sz(26) or math.floor(size * 26 / 12 + 0.5)
+    pad = (size == sz(12)) and 10 or math.max(6, math.floor(size * 0.6))
+    local total = 14
+    heights = {}
+    for i, cat in ipairs(SETTING_CATS) do
+      local b = c.btns[i]
+      local on = cat[1] == cur and not searching
+      local own = size
+      font(b.t, FONT_SEMI, own); b.t:SetWidth(0); b.t:SetHeight(0); b.t:SetWordWrap(false); b.t:SetText(cat[2])
+      while own > size - 2 and own > 9 and (b.t:GetStringWidth() or 0) > avail do own = own - 0.5; font(b.t, FONT_SEMI, own) end
+      local oneLine = (b.t:GetStringWidth() or 0) <= avail
+      if not oneLine then own = size end
+      font(b.t, on and FONT_SEMI or FONT_BODY, own)
+      heights[i] = oneLine and rowMin or math.max(rowMin, math.ceil(fitText(b.t, avail)) + pad)
+      total = total + heights[i] + 2 + (cat.sep and 13 or 0)
+    end
+    if total <= room or size <= 10 or room <= 0 then break end
+    size = size - 1
+  end
+  local y = 14
+  for i, cat in ipairs(SETTING_CATS) do
+    local b = c.btns[i]
     if cat.sep then y = y + 13 end
     local on = cat[1] == cur and not searching
-    b:SetSize(CATS_W - 24, sz(26)); b:ClearAllPoints(); b:SetPoint("TOPLEFT", c, "TOPLEFT", 12, -y)
+    local bh = heights[i]
+    b:SetSize(CATS_W - 24, bh); b:ClearAllPoints(); b:SetPoint("TOPLEFT", c, "TOPLEFT", 12, -y)
     b.bg:SetColorTexture(T.pick[1], T.pick[2], T.pick[3], 1); b.bg:SetShown(on)
     b.sep:SetColorTexture(T.line[1], T.line[2], T.line[3], 1); b.sep:SetShown(cat.sep and true or false)
-    font(b.t, on and FONT_SEMI or FONT_BODY, sz(12)); b.t:SetText(cat[2])
     local col = on and T.title or T.dim
     b.t:SetTextColor(col[1], col[2], col[3], 1)
     local key = cat[1]
@@ -3565,7 +3672,7 @@ local function fillCats()
       scroll:SetVerticalScroll(0); RG.RefreshUINow()
     end)
     b:Show()
-    y = y + sz(26) + 2
+    y = y + bh + 2
   end
   c:Show()
 end
@@ -3786,19 +3893,6 @@ function RG.RefreshUINow()
   end
 end
 
--- a small outlined button (a page's tool beside its tabs)
-local function panelButton(parent, text, w, h)
-  local b = CreateFrame("Button", nil, parent, "BackdropTemplate")
-  b:SetSize(w, h or 22)
-  tile(b, T.raised, T.edge)
-  b.label = b:CreateFontString(nil, "OVERLAY"); font(b.label, FONT_DISP, 12.5); b.label:SetPoint("CENTER", 0, 0); b.label:SetTextColor(unpack(T.subT))
-  b.SetText = function(self, t) self.label:SetText(RG.TitleCase(t)) end
-  b.GetText = function(self) return self.label:GetText() end
-  b:SetScript("OnEnter", function(self) self:SetBackdropBorderColor(T.gold[1], T.gold[2], T.gold[3], 1); self.label:SetTextColor(unpack(T.title)) end)
-  b:SetScript("OnLeave", function(self) self:SetBackdropBorderColor(T.edge[1], T.edge[2], T.edge[3], 1); self.label:SetTextColor(unpack(T.subT)) end)
-  b:SetText(text)
-  return b
-end
 -- Lay the window out for its current size: the rail (open or folded), the top bar, the list.
 local function relayout()
   if not frame then return end

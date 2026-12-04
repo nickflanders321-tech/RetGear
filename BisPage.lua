@@ -268,7 +268,7 @@ BP.card, BP.paint, BP.box, BP.LOOK, BP.qColor, BP.itemTexts, BP.emptyIcon = card
 function BP.sheetLayout(W, midMin, share, gap)
   local midW = max(midMin, floor(W * share))
   local colW = floor((W - midW - 2 * gap) / 2)
-  if colW >= sz(150) then
+  if colW >= sz(125) then
     return { colW = colW, rightX = colW + gap + midW + gap, midX = colW + gap, midW = midW, per = 3, weapW = floor((W - 2 * gap) / 3) }
   end
   colW = floor((W - gap) / 2)
@@ -302,7 +302,7 @@ local function middle(c, x, width, height, info, w, across)
   m.big:ClearAllPoints(); m.of:ClearAllPoints(); m.barBg:ClearAllPoints()
   local bw
   if across then
-    local lw = floor(width * 0.36)
+    local lw = max(floor(width * 0.36), math.ceil(m.of:GetStringWidth() or 0) + 12)
     m.big:SetPoint("TOP", m, "TOPLEFT", lw / 2, -2)
     bw = width - lw - 12
     m.barBg:SetPoint("TOPLEFT", m, "TOPLEFT", lw + 8, -12)
@@ -371,7 +371,9 @@ end
 -- ---------------------------------------------------------------------------
 -- A text box in a row of its own (a set's name; the picker's search)
 -- ---------------------------------------------------------------------------
-local function editRow(n, key, label, width)
+-- (note: the words beside the box; in a list too narrow for them there, under it, across the page: beside a 240-wide
+-- box in the smallest window they had 30 to themselves and ran down over the sheet, a word a line)
+local function editRow(n, key, label, width, note)
   local k = K()
   n = n + 1
   local r = k.getRow(n)
@@ -390,11 +392,22 @@ local function editRow(n, key, label, width)
   c.label:ClearAllPoints(); c.label:SetPoint("TOPLEFT", c, "TOPLEFT", 0, -8)
   local e = c.box
   RG.UIFont(e, sz(12.5)); RG.UIFont(e.hint, sz(12)); e.hint:SetTextColor(0.604, 0.541, 0.416, 1)
-  e:SetSize(width, max(24, sz(26))); e:ClearAllPoints(); e:SetPoint("TOPLEFT", c.label, "BOTTOMLEFT", 0, -5)
+  local W = k.width() - 2 * (k.padx or 0)
+  local bw, bh = min(width, W), max(24, sz(26))
+  e:SetSize(bw, bh); e:ClearAllPoints(); e:SetPoint("TOPLEFT", c.label, "BOTTOMLEFT", 0, -5)
   RG.UIFont(c.note, sz(11)); c.note:SetTextColor(0.604, 0.541, 0.416, 1)
-  c.note:ClearAllPoints(); c.note:SetPoint("LEFT", e, "RIGHT", 12, 0); c.note:SetPoint("RIGHT", c, "RIGHT", 0, 0)
+  c.note:ClearAllPoints()
+  local side, under = W - bw - 12, 0
+  if side >= sz(150) then
+    c.note:SetPoint("LEFT", e, "RIGHT", 12, 0); c.note:SetWidth(side)
+    c.note:SetText(""); c.note:SetText(note or "")
+  else
+    c.note:SetPoint("TOPLEFT", e, "BOTTOMLEFT", 0, -6); c.note:SetWidth(W)
+    c.note:SetText(""); c.note:SetText(note or "")
+    if (note or "") ~= "" then under = math.ceil(c.note:GetStringHeight() or sz(11)) + 6 end
+  end
   e:Show(); c.label:Show(); c.note:Show()
-  r.h = max(24, sz(26)) + 8 + sz(14) + 12
+  r.h = bh + 8 + sz(14) + 12 + under
   r:Show()
   return n, c
 end
@@ -403,9 +416,8 @@ end
 local function nameRow(n, set)
   local s = S()
   local c
-  n, c = editRow(n, "bisname", "Set name", 240)
+  n, c = editRow(n, "bisname", "Set name", 240, "Click a slot, then Change item. A slot you leave empty stays empty: the Gear Guide suggests nothing there.")
   local e = c.box
-  c.note:SetText("Click a slot, then Change item. A slot you leave empty stays empty: the Gear Guide suggests nothing there.")
   e.hint:SetText("")
   e.setId = set.id
   if not e:HasFocus() then e:SetText(set.name) end
@@ -529,11 +541,10 @@ local function picker(n, w, inv)
   local slot = slotName(inv)
   n = n + 1; k.setHeader(k.getRow(n), "Pick your " .. slot:lower())
   local c
-  n, c = editRow(n, "bisfind", "Search", 260)
+  n, c = editRow(n, "bisfind", "Search", 260, "Or Shift-click an item in your bags.")
   local e = c.box
   findBox = e
   e.hint:SetText("A name, or an item ID")
-  c.note:SetText("Or Shift-click an item in your bags.")
   if (e:GetText() or "") ~= (s.bisFind or "") then e:SetText(s.bisFind or "") end
   e.hint:SetShown((s.bisFind or "") == "")
   e:SetScript("OnTextChanged", function(self)

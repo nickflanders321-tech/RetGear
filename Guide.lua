@@ -10,18 +10,31 @@ local CHAIN_MAX = 24     -- tasks a quest chain's next quests may add to a plan 
 local SAME_MOB_YD = 1500 -- yards: an objective waits for a quest to pick up that wants the same mob, when its giver is this close to the mob
 local chainNear, chainWps, inChain   -- (defined further down, used by buildTasks and the planner)
 local RUN = 7            -- yards per second on foot
-local ARROWTAG = "|TInterface\\Minimap\\MinimapArrow:12:12|t "
-local VERB_ICON = {
-  turnin = "|TInterface\\GossipFrame\\ActiveQuestIcon:13:13:0:-1|t ",
-  pickup = "|TInterface\\GossipFrame\\AvailableQuestIcon:13:13:0:-1|t ",
-  doing = "|TInterface\\Icons\\INV_Sword_27:13:13:0:-1:64:64:5:59:5:59|t ",
-  goal = "|TInterface\\Icons\\INV_Misc_Map_01:13:13:0:-1:64:64:5:59:5:59|t ",
-}
 local ACT_RANK = { turnin = 1, pickup = 2, doing = 3 }
 
 local function opt(k) return RG.Opt and RG.Opt(k) end
 local function dist(ax, ay, bx, by) local dx, dy = ax - bx, ay - by; return math.sqrt(dx * dx + dy * dy) end
 local function isDone(id) return C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted and C_QuestLog.IsQuestFlaggedCompleted(id) end
+-- Is a point within 40 yards of one of the plan's spots? The spots are filed in 40-yard cells, so a point is only
+-- compared with the spots in its own cell and the ones around it. Returns the question as a function of a point.
+local function nearPlanOf(tasks)
+  local cells = {}
+  for _, t in ipairs(tasks) do
+    for _, u in ipairs(t.pts) do
+      local k = math.floor(u.x / 40) * 65536 + math.floor(u.y / 40)
+      local c = cells[k]; if not c then c = {}; cells[k] = c end
+      c[#c + 1] = u
+    end
+  end
+  return function(p)
+    local cx, cy = math.floor(p.x / 40), math.floor(p.y / 40)
+    for dx = -1, 1 do
+      for dy = -1, 1 do
+        for _, u in ipairs(cells[(cx + dx) * 65536 + (cy + dy)] or {}) do if dist(p.x, p.y, u.x, u.y) <= 40 then return true end end
+      end
+    end
+  end
+end
 local function inCombat() return InCombatLockdown and InCombatLockdown() end
 
 -- ===========================================================================
@@ -574,22 +587,7 @@ local function buildTasks(narrow)
   if early and cur and zoneLike then
     local lvl = UnitLevel and UnitLevel("player") or 1
     local isDone = RG.QuestDone or function() return false end
-    local cells = {}
-    for _, t in ipairs(tasks) do
-      for _, u in ipairs(t.pts) do
-        local k = math.floor(u.x / 40) * 65536 + math.floor(u.y / 40)
-        local c = cells[k]; if not c then c = {}; cells[k] = c end
-        c[#c + 1] = u
-      end
-    end
-    local function nearPlan(p)
-      local cx, cy = math.floor(p.x / 40), math.floor(p.y / 40)
-      for dx = -1, 1 do
-        for dy = -1, 1 do
-          for _, u in ipairs(cells[(cx + dx) * 65536 + (cy + dy)] or {}) do if dist(p.x, p.y, u.x, u.y) <= 40 then return true end end
-        end
-      end
-    end
+    local nearPlan = nearPlanOf(tasks)
     local have = {}
     for _, t in ipairs(tasks) do if t.id then have[t.id] = true end end
     for i = 1, #(RG.STEPS[r.zone .. "|" .. r.from] or {}) do
@@ -670,23 +668,7 @@ local function buildTasks(narrow)
       if t.act == "turnin" and t.id then turnins[t.id] = t end
       if t.id then have[t.id] = true end
     end
-    -- (the plan's spots filed in 40-yard cells: a giver is near the plan when a spot in its cell or the ones around is)
-    local cells = {}
-    for _, t in ipairs(tasks) do
-      for _, u in ipairs(t.pts) do
-        local k = math.floor(u.x / 40) * 65536 + math.floor(u.y / 40)
-        local c = cells[k]; if not c then c = {}; cells[k] = c end
-        c[#c + 1] = u
-      end
-    end
-    local function nearPlan(p)
-      local cx, cy = math.floor(p.x / 40), math.floor(p.y / 40)
-      for dx = -1, 1 do
-        for dy = -1, 1 do
-          for _, u in ipairs(cells[(cx + dx) * 65536 + (cy + dy)] or {}) do if dist(p.x, p.y, u.x, u.y) <= 40 then return true end end
-        end
-      end
-    end
+    local nearPlan = nearPlanOf(tasks)
     local isDone = RG.QuestDone or function() return false end
     for i = cur, #(RG.STEPS[key] or {}) do
       if i == cur or not RG.StepIsDone(r, i) then
@@ -2177,71 +2159,6 @@ function RG.SetMinimal(on)
   end
   RG.Print("Minimal tracker " .. (RG.db.minimal and "on: just your current objective. " or "off: all sections back. ") .. GOLD .. "/wp minimal|r switches.")
   if RG.RefreshTracker then RG.RefreshTracker() end
-end
-
--- ===========================================================================
--- Tracker block
--- ===========================================================================
-local function dtext(d) return d and (GREY .. RG.FormatYards(math.floor(d)) .. "|r") or nil end
-function RG.NowLines()
-  local obj = RG.Objective()
-  local out = {}
-  if obj then
-    local act = obj.kind == "goal" and "goal" or (obj.act or obj.kind)
-    local head = (RG.ArrowTarget and obj.wp and RG.ArrowTarget(obj.wp) and ARROWTAG or "") .. (VERB_ICON[act] or "") .. "|cffffffff" .. obj.text .. "|r"
-    local tip = "|cffffffff" .. obj.text .. "|r"
-    if obj.why then tip = tip .. "\n" .. GREY .. obj.why .. "|r" end
-    if obj.tag then tip = tip .. "\n\n" .. obj.tagColor .. obj.tag .. "|r: " .. (obj.tagNote or "") end
-    local lines = {}
-    for _, rq in ipairs(obj.reqs or {}) do
-      if rq.ok ~= nil or rq.kind == "obj" then lines[#lines + 1] = (rq.ok and GREEN .. "[x] |r" or (rq.ok == false and "[ ] " or "[?] ")) .. rq.text end
-    end
-    if #lines > 0 then tip = tip .. "\n\n" .. GOLD .. "Needs:|r\n" .. table.concat(lines, "\n", 1, math.min(#lines, 8)) end
-    if obj.wp then
-      tip = tip .. "\n\n" .. GOLD .. "Click:|r arrow to it\n" .. GOLD .. "Right-click:|r skip to the next stop\n" .. GOLD .. "Double-click:|r arrow on / off\n" .. GOLD .. "Key:|r bind \"Next objective\" in Key Bindings, or /wp next"
-    end
-    out[#out + 1] = { text = head, opts = { indent = 2, right = dtext(obj.dist), tip = tip, wp = obj.wp,
-      menu = function()
-        local e = {}
-        if obj.wp then e[#e + 1] = { "Arrow to it", function() RG.Follow(obj.wp) end } end
-        if obj.stop and obj.count and obj.count > 1 then e[#e + 1] = { "Skip this stop", function() RG.SkipStop(obj.stop); RG.SyncObjective(RG.Objective(true)); RG.RefreshTracker() end } end
-        e[#e + 1] = { "Open the quest plan", function() if RG.ShowTab then RG.ShowTab("plan") end end }
-        return e, "Now"
-      end,
-      onClick = function() if obj.wp then RG.Follow(obj.wp) end end,
-      onRightClick = (obj.stop and obj.count and obj.count > 1) and function() RG.SkipStop(obj.stop); RG.SyncObjective(RG.Objective(true)); RG.RefreshTracker() end
-        or (obj.kind == "goal" and function() RG.RemoveGoal(1) end) or nil } }
-    -- how good it is, in a line of its own so the objective can use the full width
-    if obj.tag and not (opt("compactTracker") and (obj.tag == "Great" or obj.tag == "Okay")) then   -- compact: say it only when it is a warning
-      out[#out + 1] = { text = obj.tagColor .. obj.tag .. "|r" .. GREY .. " · " .. ((obj.tagNote or ""):match("^[^;]*")) .. "|r", opts = { indent = 14, tip = tip, wp = obj.wp,
-        onClick = function() if obj.wp then RG.Follow(obj.wp) end end } }
-    end
-    -- the one thing in the way, or the live objective list
-    local shown = 0
-    for _, rq in ipairs(obj.reqs or {}) do
-      if shown < (opt("compactTracker") and 2 or 3) and ((obj.act == "doing" and rq.kind == "obj") or (obj.act == "pickup" and rq.kind == "req" and rq.ok == false)) then
-        shown = shown + 1
-        out[#out + 1] = { text = (rq.ok and GREY or "|cffffffff") .. rq.text .. "|r", opts = { single = true, indent = 14, box = rq.ok and true or false } }
-      end
-    end
-    if obj.nextText then
-      out[#out + 1] = { text = GREY .. "Then: " .. obj.nextText .. "|r", opts = { indent = 2, wp = obj.nextWp,
-        right = (obj.count and obj.count > 1) and (GREY .. (obj.index or 1) .. "/" .. obj.count .. "|r") or nil,
-        tip = "Your next stop.\n\n" .. GOLD .. "Double-click:|r arrow to it", onClick = function() if RG.ShowTab then RG.ShowTab("plan") end end } }
-    end
-    out.right = obj.count and obj.count > 1 and (GREY .. obj.count .. " stops" .. (cache.plan and cache.plan.eta and cache.plan.eta >= 60 and (" · ~" .. math.floor(cache.plan.eta / 60 + 0.5) .. " min") or "") .. "|r") or nil
-  end
-  -- friends' goals
-  if opt("shareObjective") then
-    local now = GetTime and GetTime() or 0
-    for who, p in pairs(RG.PartyGoals or {}) do
-      if now - p.t < 900 then
-        out[#out + 1] = { text = GREY .. who .. ": |r|cffffffff" .. p.text .. "|r", opts = { single = true, indent = 2, wp = p.wp,
-          tip = who .. "'s current objective.\n\n" .. GOLD .. "Click:|r arrow to it", onClick = function() RG.Follow(p.wp) end } }
-      end
-    end
-  end
-  return out
 end
 
 -- ===========================================================================

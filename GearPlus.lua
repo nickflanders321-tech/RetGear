@@ -27,6 +27,7 @@ end
 -- Every source counts (GearSources.lua): the gear lists, your bags and bank, the Auction House and crafts.
 -- A ring or trinket slot is compared on its own, and the two slots of a pair never suggest the same piece.
 local statusCache, statusT
+local statusLoading   -- (a piece the game hasn't told us about yet was met: the answer is asked again soon)
 local PAIR = { [11] = 12, [12] = 11, [13] = 14, [14] = 13 }
 local function pickFor(slot, gs, cands, lvl, skip)
   local nowBest, nextUp
@@ -35,6 +36,7 @@ local function pickFor(slot, gs, cands, lvl, skip)
       local own = not g.live and RG.OwnState(g.id)
       if not own then
         local d = RG.GuideDelta(g, PAIR[slot] and slot or nil)
+        if d == nil and not RG.ItemInfo(g.link or g.id) then statusLoading = true end
         if d and d > 0.5 then
           local soon = RG.GearNow(g, lvl)
           -- something you already have wins over something to buy or fetch when it's nearly as good
@@ -47,16 +49,29 @@ local function pickFor(slot, gs, cands, lvl, skip)
   end
   return nowBest, nextUp
 end
-local statusKeep
+-- Kept until something it depends on changes: your gear and the items in your bags and bank (GearSources.lua says so
+-- through RG.GearStatusInvalidate), your level, skills and quests (RG.StateGen, Core.lua), and for 15 seconds at most.
+-- It was worked out again every 5 seconds whatever happened, on the next tracker refresh, and it compares every piece
+-- on your lists with what you wear.
+local statusKeep, statusGen
+local NONE = {}
 function RG.GearStatus()
   if RG.GearBagCheck then RG.GearBagCheck() end   -- (a new item in your bags: GearSources.lua)
   local now = GetTime and GetTime() or 0
-  if statusCache and statusT and now - statusT < (statusKeep or 5) then return statusCache end
+  local gen = RG.StateGen and RG.StateGen() or nil
+  if statusCache and statusT and statusGen == gen and now - statusT < (statusKeep or 15) and now >= statusT then return statusCache end
   local t0 = debugprofilestop and debugprofilestop()
   local lvl = UnitLevel("player") or 1
   local cands = RG.GearCandidates and RG.GearCandidates() or {}
+  -- (the candidates by slot, sorted out once: each slot used to walk the whole list for its own)
+  local bySlot = {}
+  for _, g in ipairs(cands) do
+    local key = g.slot
+    if key then local l = bySlot[key]; if not l then l = {}; bySlot[key] = l end; l[#l + 1] = g end
+  end
   local out, atBest, counted = {}, 0, 0
   local picked = {}
+  statusLoading = false
   for _, slot in ipairs(SLOTS) do
     local gs = guideSlot(slot)
     if gs then
@@ -64,13 +79,14 @@ function RG.GearStatus()
       local e = { slot = slot, link = link, score = link and RG.Score(link) or 0 }
       local skip
       if PAIR[slot] and picked[PAIR[slot]] then skip = { [picked[PAIR[slot]]] = true } end
-      local nowBest, nextUp = pickFor(slot, gs, cands, lvl, skip)
+      local mine = bySlot[gs] or NONE
+      local nowBest, nextUp = pickFor(slot, gs, mine, lvl, skip)
       -- a pair: if the other slot would gain more from this piece, let it have it (decided once, for the first of the two)
       if PAIR[slot] and not picked[PAIR[slot]] and nowBest then
         local o = PAIR[slot]
         local od = RG.GuideDelta(nowBest.g, o)
         if od and od > nowBest.d + 0.5 then
-          local alt = pickFor(slot, gs, cands, lvl, { [nowBest.g.link or nowBest.g.id] = true })
+          local alt = pickFor(slot, gs, mine, lvl, { [nowBest.g.link or nowBest.g.id] = true })
           nowBest = alt
         end
       end
@@ -84,9 +100,10 @@ function RG.GearStatus()
       if e.best then atBest = atBest + 1 end
     end
   end
-  statusCache, statusT = { slots = out, atBest = atBest, total = counted }, now
+  statusCache, statusT, statusGen = { slots = out, atBest = atBest, total = counted }, now, gen
   -- a slow pass (a big guide, many addons) is not repeated for a while: opening the window must never freeze the game
-  statusKeep = (t0 and debugprofilestop() - t0 > 300) and 30 or 5
+  -- (while item data is still arriving, as after a login, it's asked again after 5 seconds, as it always was)
+  statusKeep = (t0 and debugprofilestop() - t0 > 300) and 30 or (statusLoading and 5 or 15)
   return statusCache
 end
 function RG.GearStatusInvalidate() statusCache = nil end
@@ -159,6 +176,7 @@ local LOC_GUIDE = {
   INVTYPE_WEAPONOFFHAND = "Off Hand", INVTYPE_SHIELD = "Off Hand", INVTYPE_HOLDABLE = "Off Hand", INVTYPE_RANGED = "Ranged",
   INVTYPE_RANGEDRIGHT = "Ranged", INVTYPE_THROWN = "Ranged", INVTYPE_RELIC = "Relic",
 }
+RG.LOC_GUIDE = LOC_GUIDE   -- (where an item goes, in the gear lists' slot names: GearSources.lua reads it too)
 -- percent of the best for your level, and that best piece (nil when the guide has nothing for the slot yet)
 function RG.PercentOfBest(link)
   local loc = link and RG.EquipLoc(link)

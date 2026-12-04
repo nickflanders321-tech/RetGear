@@ -207,7 +207,6 @@ end
 -- ---------------------------------------------------------------------------
 local SLOTS = { 1, 8, 10, 16, 17 }   -- head, feet, hands, main hand, off hand
 local POLES = {}
-local GEAR_SLOT = {}   -- fishing gear id -> slot
 for _, g in ipairs(RG.FISH_GEAR or {}) do
   if g.kind == "pole" then POLES[g.id] = g.bonus end
 end
@@ -215,7 +214,6 @@ local INVTYPE_SLOT = { INVTYPE_HEAD = 1, INVTYPE_FEET = 8, INVTYPE_HAND = 10 }
 -- (this client keeps it under C_Item only)
 local EquipItemByName = (C_Item and C_Item.EquipItemByName) or _G.EquipItemByName
 local function equipped(slot) return GetInventoryItemID and GetInventoryItemID("player", slot) end
-local function equippedLink(slot) return GetInventoryItemLink and GetInventoryItemLink("player", slot) end
 local function count(id) return RG.ItemCount(id) end
 -- the best pole you carry (bags or hands)
 local function bestPole()
@@ -343,10 +341,11 @@ end
 -- ---------------------------------------------------------------------------
 local ev = CreateFrame and CreateFrame("Frame")
 if ev then
-  for _, e in ipairs({ "PLAYER_LOGIN", "UNIT_SPELLCAST_CHANNEL_START", "UNIT_SPELLCAST_CHANNEL_STOP",
+  for _, e in ipairs({ "PLAYER_LOGIN",
     "PLAYER_EQUIPMENT_CHANGED", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "BAG_UPDATE_DELAYED", "UNIT_INVENTORY_CHANGED", "PLAYER_LOGOUT" }) do
     pcall(ev.RegisterEvent, ev, e)
   end
+  for _, e in ipairs({ "UNIT_SPELLCAST_CHANNEL_START", "UNIT_SPELLCAST_CHANNEL_STOP" }) do RG.RegisterPlayerEvent(ev, e) end   -- (your own casts only)
   ev:SetScript("OnEvent", function(_, event, a1, _, a3)
     if not RG.db or (RG.IsAlt and RG.IsAlt()) then return end
     if event == "UNIT_SPELLCAST_CHANNEL_START" or event == "UNIT_SPELLCAST_CHANNEL_STOP" then

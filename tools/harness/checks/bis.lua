@@ -82,6 +82,10 @@ return {
         end
         return r
       end
+      -- (the add-on may have read the helm's tooltip while it logged in, before this one stood in for it: the helm is
+      -- on a Warrior's own lists, and the gear status looks at it as soon as the game has it)
+      RG.ClearScoreCache(); RG.CompareReset()
+      if RG.GearStatusInvalidate then RG.GearStatusInvalidate() end
       know(T, ARMBRACES); know(T, LIONHEART)
       local plate = T.link(ARMBRACES)
       T.ok(RG.Compare(plate) ~= nil, "plate for anyone is weighed against what you wear")

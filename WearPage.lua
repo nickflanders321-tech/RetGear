@@ -199,7 +199,7 @@ local function middle(c, x, width, height, count, s, across)
   local total = max(1, s and count.of or (count.now + count.soon + count.best))
   local bw
   if across then
-    local lw = floor(width * 0.36)
+    local lw = max(floor(width * 0.36), math.ceil(of:GetStringWidth() or 0) + 12)
     big:SetPoint("TOP", m, "TOPLEFT", lw / 2, -2)
     bw = width - lw - 12
     m.barBg:SetPoint("TOPLEFT", m, "TOPLEFT", lw + 8, -12)
@@ -311,7 +311,8 @@ local function dungeonRow(n, list, sel)
     local zone = e.zone
     local tip = { GREY .. ups .. (e.lvl > lvl and ("  ·  from level " .. e.lvl) or "") .. "|r" }
     if nq > 0 then tip[#tip + 1] = GOLD .. nq .. (nq == 1 and " quest" or " quests") .. " to pick up first|r" end
-    BP.paint(b, { inv = nil, slot = ups .. (e.lvl > lvl and (" · from " .. e.lvl) or ""), name = zone, nameC = { 0.765, 0.651, 0.941 },
+    -- ("· 30+": from level 30; the words "from level 30" are in its tooltip, and didn't fit a card three to a row)
+    BP.paint(b, { inv = nil, slot = ups .. (e.lvl > lvl and (" \194\183 " .. e.lvl .. "+") or ""), name = zone, nameC = { 0.765, 0.651, 0.941 },
       look = BP.LOOK.todo, chip = gainText(e.total), chipC = GREENC, sel = sel == key,
       info = { slot = zone, name = zone, select = function() S().wearSel = key; refresh() end } }, w3, cardH)
     -- (a dungeon has no item: its own picture, and a tooltip that says what it has)

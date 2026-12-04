@@ -6,7 +6,6 @@ local _, RG = ...
 -- and places are read from the game's own quest data (RG.QDATA), so they match this client.
 
 local function done(id) return C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted and C_QuestLog.IsQuestFlaggedCompleted(id) or false end
-local function onQuest(id) return C_QuestLog and C_QuestLog.IsOnQuest and C_QuestLog.IsOnQuest(id) or false end
 local function alliance() return (RG.PLAYER_FACTION or (UnitFactionGroup and UnitFactionGroup("player"))) == "Alliance" end
 
 -- a stage: { title, where, quests = { { id, advice } }, tips }, as the attunement's

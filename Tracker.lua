@@ -535,24 +535,7 @@ function RG.DungeonQuestsDone(dq)
   end
   return anyDone   -- quests you can't take yet don't count as finished
 end
-local function nextDungeon()
-  local lvl = UnitLevel("player")
-  for _, r in ipairs(RG.ROUTE) do
-    local dq = r.kind == "dungeon" and RG.DUNGEON_QUESTS[r.zone]
-    if dq and lvl >= dq.prep and lvl <= r.to and not RG.DungeonQuestsDone(dq) then return r, dq end
-  end
-end
 
-local function nextUpgrade()
-  local lvl, best = UnitLevel("player")
-  for _, g in ipairs(RG.GUIDE) do
-    if g.id and g.lvl <= lvl + 2 and g.lvl >= lvl - 8 and not RG.OwnState(g.id) and RG.GearGettable(g) then
-      local d = RG.GuideDelta(g)
-      if d and d > 0.5 and (not best or d > best.d) then best = { g = g, d = d } end
-    end
-  end
-  return best
-end
 
 -- ---------------------------------------------------------------------------
 -- Frame
@@ -1365,15 +1348,6 @@ function RG.RefreshTracker()
     end
     y = gap(y)
     MAXQ = compact and 4 or 6 -- keep the tracker short while fishing
-  end
-  -- 0b. now: the one thing to do next (the same objective the arrow follows)
-  do
-    local okN, nl = false, nil   -- (the top line says it now)
-    if okN and nl and #nl > 0 then
-      n = n + 1; y = section(n, y, "Now", nil, nl.right)
-      for _, l in ipairs(nl) do n = n + 1; y = item(n, y, l.text, l.opts) end
-      y = gap(y)
-    end
   end
   -- 0c. in a dungeon: your upgrades from it, by boss (GearPlus.lua); only upgrades are listed
   if RG.DungeonUpgradesHere and RG.Opt("dungeonHelper") then
@@ -2537,30 +2511,6 @@ function RG.TrackerDungeonMenu(anchor)
   RG.ShowMenu(e, nil, anchor)
 end
 
--- Your professions' next steps: { { name, rank, text, place = { title, wp } }, ... }, ones short of materials first
-function RG.ProfEntries()
-  local entries = {}
-  if not (RG.ProfNow and RG.Professions) then return entries end
-  for name, k in pairs(RG.Professions() or {}) do
-    local now = RG.PROFESSIONS and RG.PROFESSIONS[name] and RG.ProfNow(name, k.rank)
-    if now and now.st and not now.done then
-      local text, short, firstShort
-      if now.craft then
-        short = 0
-        for _, e in ipairs(now.mats or {}) do
-          if not e.via and e.short > 0 then short = short + 1; firstShort = firstShort or e end
-        end
-        text = now.craft .. " x" .. (now.left or 0) .. (firstShort and (GREY .. "  ·  " .. firstShort.short .. " more " .. firstShort.name .. (short > 1 and (", +" .. (short - 1)) or "") .. "|r") or (GREEN .. "  ·  ready|r"))
-      else
-        text = (now.st.gather or now.st.skin or (now.st.fish and ("fish in " .. now.st.fish)) or "") .. GREY .. "  ·  to " .. now.st.to .. "|r"
-      end
-      local places = RG.ProfPlaces and RG.ProfPlaces(name, now) or {}
-      entries[#entries + 1] = { name = name, rank = k.rank, text = text, now = now, place = places[1], order = now.craft and (firstShort and 0 or 1) or 2 }
-    end
-  end
-  table.sort(entries, function(a, b) if a.order ~= b.order then return a.order < b.order end return a.name < b.name end)
-  return entries
-end
 -- the professions view's current step (the card under the tracker's header, StepView.lua)
 -- (the first errand of the professions you follow, ProfRoute.lua; checking prices is the tracker's own line, so it
 -- leads only when there's nothing else)

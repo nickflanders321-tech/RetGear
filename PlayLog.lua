@@ -150,7 +150,8 @@ local turnedIn = {}   -- quest id -> GetTime() of its turn-in: the QUEST_REMOVED
 local ev = CreateFrame("Frame")
 for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_LOGOUT", "PLAYER_FLAGS_CHANGED", "QUEST_ACCEPTED", "QUEST_TURNED_IN",
   "QUEST_REMOVED", "QUEST_LOG_UPDATE", "PLAYER_LEVEL_UP", "PLAYER_DEAD", "ZONE_CHANGED_NEW_AREA",
-  "UNIT_SPELLCAST_SUCCEEDED", "PLAYER_CONTROL_LOST" }) do pcall(ev.RegisterEvent, ev, e) end
+  "PLAYER_CONTROL_LOST" }) do pcall(ev.RegisterEvent, ev, e) end
+RG.RegisterPlayerEvent(ev, "UNIT_SPELLCAST_SUCCEEDED")   -- (your own casts only: the hearthstone)
 local function onEvent(_, event, a1, a2, a3)
   if event == "PLAYER_LOGIN" then
     mark = GetTime and GetTime() or 0

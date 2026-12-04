@@ -229,7 +229,14 @@ function RG.UpdateBagMarks()
   local skip = on() and RG.ProfitSkip() or {}
   pcall(eachBagButton, function(b, bag, slot) mark(b, skip[bag .. ":" .. slot]) end)
 end
-local function queueMarks() if RG.CardsOnly and RG.CardsOnly() then return end; C_Timer.After(0.05, RG.UpdateBagMarks) end
+-- (once for all that asked: the game updates each open bag in turn, and every one of those asked for its own pass
+-- over every bag button)
+local marksQueued
+local function queueMarks()
+  if marksQueued or (RG.CardsOnly and RG.CardsOnly()) then return end
+  marksQueued = true
+  C_Timer.After(0.05, function() marksQueued = nil; RG.UpdateBagMarks() end)
+end
 if hooksecurefunc then
   for _, fn in ipairs({ "ToggleBag", "OpenBag", "OpenAllBags", "ToggleAllBags", "OpenBackpack", "ToggleBackpack", "ContainerFrame_Update" }) do
     if _G[fn] then hooksecurefunc(fn, queueMarks) end

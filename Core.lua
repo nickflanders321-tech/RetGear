@@ -277,6 +277,12 @@ function RG.KnownChars()
   table.sort(out, function(a, b) return a.key < b.key end)
   return out
 end
+-- An event that is only wanted for your own character (a cast, a channel): registered for the player alone, where the
+-- game can do that, so it doesn't call the add-on for every other unit in sight just to be told "not you".
+function RG.RegisterPlayerEvent(f, event)
+  if f.RegisterUnitEvent and pcall(f.RegisterUnitEvent, f, event, "player") then return end
+  pcall(f.RegisterEvent, f, event)
+end
 -- Run fn once, `delay` seconds after the last call with this key (bursts of
 -- bag and quest events collapse into one piece of work).
 local debounced = {}
@@ -293,16 +299,20 @@ end
 --   * a quest is taken, handed in, dropped or finished (your log's quests and which are ready: RG.QuestLogSigs; a
 --     count going up doesn't change it), you level, learn a skill or a spell, a flight path, bind your hearthstone,
 --     change gear or zone, or the items of a bring-items quest in your bags change;
+--   * your standing with a faction changed (at most every 5 seconds: a kill that gives reputation opens no quest,
+--     crossing into Honored may);
 --   * anything asks for it by hand (RG.Touch: a setting, a skip, a tick, any refresh that isn't the tracker's own
 --     queue, which is how a click reaches the tracker).
 -- For the first half minute after a loading screen every quest log event counts, as before: the game is still
 -- sending what it knows.
--- RG.Epoch(): the same, and it also goes up every 2 seconds, whatever happened. What no event tells us about
--- (reputation, a holiday starting, the game's "quest done" flags arriving late) is never older than that; the answers
--- that used to be worked out in every frame that asked are kept by this one.
+-- RG.Epoch(): the same, and it also goes up every 10 seconds, whatever happened. What no event tells us about (a
+-- holiday starting, the game's "quest done" flags arriving late) is never older than that; the answers that used to
+-- be worked out in every frame that asked are kept by this one. (Working them all out afresh is the costly part of
+-- a tracker refresh, a few milliseconds by level 40: it now happens when something changed, not twice a second.)
 do
-  local gen, capGen, stamp, CAP = 1, 0, -99, 2
+  local gen, capGen, stamp, CAP = 1, 0, -99, 10
   local logMaybe, bagMaybe, logSig, bagSig, eager, fpSeen = true, true, nil, nil, 0, nil
+  local repMaybe, repAt = false, -99
   local bring   -- item id -> true: what any bring-items quest asks for (built on first use)
   local function bringSig()
     local C = C_Container
@@ -338,6 +348,7 @@ do
       if not ok or sig == nil or sig ~= bagSig then gen = gen + 1 end
       bagSig = ok and sig or nil
     end
+    if repMaybe and (now - repAt >= 5 or now < repAt) then repMaybe, repAt = false, now; gen = gen + 1 end
   end
   function RG.Touch() gen = gen + 1 end
   function RG.StateGen()
@@ -353,11 +364,12 @@ do
   local f = CreateFrame("Frame")
   for _, e in ipairs({ "QUEST_LOG_UPDATE", "UNIT_QUEST_LOG_CHANGED", "QUEST_TURNED_IN", "QUEST_ACCEPTED", "QUEST_REMOVED", "PLAYER_LEVEL_UP", "SKILL_LINES_CHANGED",
     "LEARNED_SPELL_IN_TAB", "SPELLS_CHANGED", "TAXIMAP_OPENED", "HEARTHSTONE_BOUND", "PLAYER_EQUIPMENT_CHANGED", "BAG_UPDATE_DELAYED",
-    "ZONE_CHANGED_NEW_AREA", "PLAYER_ENTERING_WORLD", "QUEST_DATA_LOAD_RESULT" }) do pcall(f.RegisterEvent, f, e) end
+    "ZONE_CHANGED_NEW_AREA", "PLAYER_ENTERING_WORLD", "QUEST_DATA_LOAD_RESULT", "UPDATE_FACTION" }) do pcall(f.RegisterEvent, f, e) end
   f:SetScript("OnEvent", function(_, event, unit)
     if event == "QUEST_LOG_UPDATE" then logMaybe = true
     elseif event == "UNIT_QUEST_LOG_CHANGED" then if unit == "player" then logMaybe = true end
     elseif event == "BAG_UPDATE_DELAYED" then bagMaybe = true
+    elseif event == "UPDATE_FACTION" then repMaybe = true
     else
       gen = gen + 1
       if event == "PLAYER_ENTERING_WORLD" then eager = (GetTime and GetTime() or 0) + 30; logMaybe = true end
@@ -710,7 +722,8 @@ function RG.SkillAllows(link)
 end
 
 local cache = {}
-function RG.ClearScoreCache() wipe(cache) end
+-- (everything read from tooltips: the stats, and whose piece it is and what it needs)
+function RG.ClearScoreCache() wipe(cache); wipe(aside) end
 function RG.GetStats(link)
   if not link then return nil end
   if cache[link] then return cache[link] end
@@ -1116,14 +1129,17 @@ local function compareRaw(link, onlySlot, parts)
   end
   return best.delta, best.slot, best.new, best.old
 end
--- Remembered until your gear, level or talents change (or 30 seconds pass): the gear lists, the Character panel,
--- tooltips and bag arrows ask about the same items over and over, and each answer costs a tooltip read the first time.
+-- Remembered until your gear, level, talents or stat weights change (or two minutes pass, as a safety net: every 30
+-- seconds was a pass over every piece on your lists, twice a minute, for nothing that had changed): the gear lists,
+-- the Character panel, tooltips and bag arrows ask about the same items over and over, and each answer costs a
+-- tooltip read the first time.
 local cmpMemo, cmpT = {}, 0
-function RG.CompareReset() cmpMemo = {} end
+local brkMemo = {}   -- (the tooltip's "+38 Crit · +12 Strength" line, kept as long as the comparisons are)
+function RG.CompareReset() cmpMemo, brkMemo = {}, {} end
 function RG.Compare(link, onlySlot)
   if type(link) ~= "string" then return compareRaw(link, onlySlot) end
   local now = GetTime and GetTime() or 0
-  if now - cmpT > 30 then cmpMemo = {}; cmpT = now end
+  if now - cmpT > 120 or now < cmpT then cmpMemo, brkMemo = {}, {}; cmpT = now end
   local key = onlySlot and (link .. "#" .. onlySlot) or link
   local m = cmpMemo[key]
   if m == nil then
@@ -1137,7 +1153,7 @@ end
 do
   local f = CreateFrame("Frame")
   for _, e in ipairs({ "PLAYER_EQUIPMENT_CHANGED", "PLAYER_LEVEL_UP", "ACTIVE_TALENT_GROUP_CHANGED", "CHARACTER_POINTS_CHANGED", "PLAYER_TALENT_UPDATE", "SKILL_LINES_CHANGED" }) do pcall(f.RegisterEvent, f, e) end
-  f:SetScript("OnEvent", function() cmpMemo = {} end)
+  f:SetScript("OnEvent", function() cmpMemo, brkMemo = {}, {} end)
 end
 
 -- "+38 Crit · +12 Strength · -20 Weapon damage": where an upgrade (or a downgrade) comes from, biggest first
@@ -1147,7 +1163,10 @@ local PART_NAME = { STR = "Strength", AGI = "Agility", STA = "Stamina", INT = "I
   SP_FROST = "Frost damage", SP_SHADOW = "Shadow damage", SP_ARCANE = "Arcane damage", HEAL = "Healing", MP5 = "Mana regen",
   ARMOR = "Armor", DEF = "Defense", DODGE = "Dodge", PARRY = "Parry", BLOCK = "Block", BLOCKVAL = "Block value",
   WEAPON = "Weapon damage", SPEED = "Weapon speed", RELIC = "Item level" }
+-- (an item's tooltip is set again several times a second while the mouse rests on it: the line is worked out once)
 function RG.ScoreBreakdown(link)
+  local kept = type(link) == "string" and brkMemo[link]
+  if kept then return kept end
   local parts = {}
   local ok, d = pcall(compareRaw, link, nil, parts)
   if not ok or not d then return nil end
@@ -1160,7 +1179,9 @@ function RG.ScoreBreakdown(link)
     local e = list[i]
     out[#out + 1] = (e.v > 0 and GREEN .. string.format("+%.0f", e.v) or RED .. string.format("%.0f", e.v)) .. "|r " .. GREY .. (PART_NAME[e.k] or e.k) .. "|r"
   end
-  return table.concat(out, GREY .. "  ·  |r")
+  local line = table.concat(out, GREY .. "  ·  |r")
+  if type(link) == "string" then brkMemo[link] = line end
+  return line
 end
 
 function RG.FormatDelta(d)
@@ -1263,8 +1284,23 @@ for wing, bosses in pairs({
 }) do for _, b in ipairs(bosses) do WING_OF[b] = wing end end
 local WHOLE = { ["Upper Blackrock Spire"] = "Blackrock Spire", ["Lower Blackrock Spire"] = "Blackrock Spire",
   ["Dire Maul East"] = "Dire Maul", ["Dire Maul West"] = "Dire Maul", ["Dire Maul North"] = "Dire Maul" }
+-- (the whole gear list is walked for a dungeon: the answer is kept for ten seconds, or until your gear, your level or
+-- the items in your bags change; the Route page asks it of every dungeon each time it draws, the tracker of the ones
+-- it recommends)
+local dropsMemo, dropsAt, dropsBag, dropsLvl = {}, -99, nil, nil
+function RG.DungeonDropsReset() dropsAt = -99 end
 function RG.DungeonDrops(routeZone, max)
+  local now = GetTime and GetTime() or 0
+  local bag, lvl = RG.BagGen and RG.BagGen() or nil, UnitLevel and UnitLevel("player") or nil
+  if now - dropsAt > 10 or now < dropsAt or bag ~= dropsBag or lvl ~= dropsLvl then dropsMemo, dropsAt, dropsBag, dropsLvl = {}, now, bag, lvl end
+  local kept = dropsMemo[routeZone]
+  if kept then
+    local res = {}
+    for i = 1, math.min(max or 3, #kept) do res[i] = kept[i] end
+    return res
+  end
   local out = {}
+  local loading = false   -- (an item the game hasn't told us about yet: the answer isn't kept)
   local whole = WHOLE[routeZone]
   for _, g in ipairs(RG.GUIDE or {}) do
     if g.id and (g.how == "Dungeon" or g.how == "Chest") and g.zone and g.zone ~= "" and not RG.OwnState(g.id) then
@@ -1276,11 +1312,17 @@ function RG.DungeonDrops(routeZone, max)
       end
       if here then
         local d = RG.GuideDelta(g)
+        if d == nil then loading = true end
         if d and d > 0.5 then out[#out + 1] = { g = g, d = d } end
       end
     end
   end
   table.sort(out, function(a, b) return a.d > b.d end)
+  if not loading then
+    local keep = {}
+    for i, e in ipairs(out) do keep[i] = e end
+    dropsMemo[routeZone] = keep
+  end
   for i = #out, (max or 3) + 1, -1 do out[i] = nil end
   return out
 end
@@ -1289,7 +1331,7 @@ local wornIds, wornAt = {}, nil   -- the item ids you're wearing, read once a fr
 do
   local f = CreateFrame("Frame")
   pcall(f.RegisterEvent, f, "PLAYER_EQUIPMENT_CHANGED"); pcall(f.RegisterEvent, f, "UNIT_INVENTORY_CHANGED")
-  f:SetScript("OnEvent", function() wornAt = nil end)
+  f:SetScript("OnEvent", function() wornAt = nil; dropsAt = -99 end)
 end
 function RG.OwnState(id)
   local now = GetTime and GetTime()
@@ -1336,7 +1378,18 @@ function RG.EnglishProf(name)
   end
   return localToEnglish[name] or name
 end
+-- (Asked hundreds of times while the gear lists are built, "do you have the skill for this piece", and each time it
+-- read every profession from the game into a new table: the answer is kept for the rest of the frame, and dropped the
+-- moment a skill changes. Callers only read it.)
+local profKept, profAt
+do
+  local f = CreateFrame("Frame")
+  for _, e in ipairs({ "SKILL_LINES_CHANGED", "CHAT_MSG_SKILL", "LEARNED_SPELL_IN_TAB", "SPELLS_CHANGED", "PLAYER_ENTERING_WORLD" }) do pcall(f.RegisterEvent, f, e) end
+  f:SetScript("OnEvent", function() profKept = nil end)
+end
 function RG.Professions()
+  local now = GetTime and GetTime()
+  if profKept and now and profAt == now then return profKept end
   local out = {}
   if GetProfessions and GetProfessionInfo then
     local p = { GetProfessions() }
@@ -1353,6 +1406,7 @@ function RG.Professions()
       if name and not header then out[RG.EnglishProf(name)] = { rank = rank or 0, max = max or 0 } end
     end
   end
+  profKept, profAt = out, now
   return out
 end
 

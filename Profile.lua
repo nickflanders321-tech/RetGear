@@ -144,7 +144,11 @@ function RG.TurnedInAt(id) local t = turnedIn[id]; return type(t) == "number" an
 if CreateFrame then   -- (the offline audit loads this file without the game's frames)
   local f = CreateFrame("Frame")
   pcall(f.RegisterEvent, f, "QUEST_TURNED_IN")
-  f:SetScript("OnEvent", function(_, _, qid) if qid then turnedIn[qid] = GetTime and GetTime() or true end end)
+  -- (and the kept answers are asked again from here on: one worked out earlier in this same event, by a handler that
+  -- ran before this one, didn't count the quest as done yet)
+  f:SetScript("OnEvent", function(_, _, qid)
+    if qid then turnedIn[qid] = GetTime and GetTime() or true; if RG.Touch then RG.Touch() end end
+  end)
 end
 -- Are a bring-items quest's items (d.bi = {{item, how many}, ...}) all in your bags?
 function RG.HasBringItems(d)
@@ -313,15 +317,19 @@ local function blocked(guide, id, d, isDone, inLog, quick, depth)
   -- branch, it needs a profession you don't have): neither can this one, until that one is in your log or done
   -- (Rescue From Jaedenar waits on A Strange Red Key, which starts from a Blood Red Key that rarely drops)
   local function gone(p)
-    if (depth or 0) >= 4 or isDone(p) or inLog(p) then return false end
+    if isDone(p) or inLog(p) then return false end
     local pd = RG.QDATA and RG.QDATA[p]
     if not pd then return false end
-    -- (asked of hundreds of quests per refresh: the answer is kept, per way of asking)
+    -- (asked of hundreds of quests per refresh: the answer is kept, per way of asking. The chain is followed to its
+    -- end: it used to stop four quests down, and the shorter answer was kept for whoever asked next, so Follow That
+    -- Kobold!, five quests after the Nibbled-On Book, showed or hid by which quest had been asked about before it)
     local memo = goneMemo[guide and 1 or 2]
     local m = memo[isDone]; if not m then m = {}; memo[isDone] = m end
     local key = inLog == onQuest and p or -p
     local v = m[key]
     if v == nil then
+      if (depth or 0) >= 40 then return false end   -- (a runaway chain: given up on, and not kept)
+      m[key] = false   -- (a chain that comes back round to this quest stops here)
       local _, never = blocked(guide, p, pd, isDone, inLog, true, (depth or 0) + 1)
       v = never and true or false
       m[key] = v
