@@ -4008,9 +4008,9 @@ end
 -- (a page with two views names the second one: the keys, the quest plan)
 RENDER.guide, RENDER.route, RENDER.settings, RENDER.spec = renderGuide, renderRoute, renderSettings, renderSpec
 RENDER.attune, RENDER.dungeons, RENDER.plan = renderAttune, renderDungeons, renderPlan
--- Gear > Best in Slot (BisPage.lua) and Gear > Tier Sets (RaidUI.lua)
+-- Gear > Best in Slot (BisPage.lua) and Gear > Tier Sets (TierPage.lua)
 function RENDER.bis() return RG.BisPage and RG.BisPage.render() or 0 end
-function RENDER.tiers() return RG.TierSetsRender and RG.TierSetsRender(0, RG.UIKit) or 0 end
+function RENDER.tiers() return RG.TierPage and RG.TierPage.render() or 0 end
 function RG.RefreshUINow()
   if not frame or not frame:IsShown() then return end
   -- (not while a card is held by the mouse: a redraw hides every row first, and that would drop it. UIParts.lua
@@ -4932,7 +4932,8 @@ SHOWCASE.prof = function() return RG.ProfPage and RG.ProfPage.panel() or nil end
 ACTIONS.prof = function() return RG.ProfPage and RG.ProfPage.actions() or nil end
 SHOWCASE.bis = function() return RG.BisPage and RG.BisPage.panel() or nil end
 ACTIONS.bis = function() return RG.BisPage and RG.BisPage.actions() or nil end
-ACTIONS.tiers = function() return RG.TierSetsActions and RG.TierSetsActions() or nil end
+SHOWCASE.tiers = function() return RG.TierPage and RG.TierPage.panel() or nil end
+ACTIONS.tiers = function() return RG.TierPage and RG.TierPage.actions() or nil end
 
 -- (Settings has no panel: what a setting does is on the line under its name, and its actions are rows in the list)
 

@@ -142,7 +142,8 @@ local function cardEnter(self)
     if not pcall(GameTooltip.SetItemByID, GameTooltip, i.id) then GameTooltip:SetText(i.name or "") end
     GameTooltip:AddLine(" ")
     if i.mine then GameTooltip:AddLine("Your pick for your " .. i.slot:lower() .. ".", TEAL_TEXT[1], TEAL_TEXT[2], TEAL_TEXT[3], true) end
-    GameTooltip:AddLine(GOLD .. "Click:|r this slot  ·  " .. GOLD .. "Right-click:|r where it comes from", 1, 1, 1, true)
+    for _, l in ipairs(i.lines or {}) do GameTooltip:AddLine(l, 0.8, 0.8, 0.8, true) end
+    GameTooltip:AddLine(GOLD .. "Click:|r " .. (i.clickTip or "this slot") .. "  ·  " .. GOLD .. "Right-click:|r where it comes from", 1, 1, 1, true)
   else
     GameTooltip:SetText(i.slot)
     GameTooltip:AddLine(i.name, 0.8, 0.8, 0.8, true)
@@ -163,6 +164,8 @@ local function cardClick(self, button)
     if RG.ShowItemSource then RG.ShowItemSource(i.g or i.id) end
     return
   end
+  -- (another page's sheet, Tier Sets: its own click)
+  if i.select then i.select() return end
   local s = S()
   s.bisSel, s.bisPick = i.inv, nil
   refresh()
@@ -187,6 +190,45 @@ local function card(c, k)
   c.items[k] = b
   return b
 end
+-- Paints a card. d = { inv, id, slot (its label), name, nameC, look (a LOOK entry), edge (over the look's), owned
+-- (the icon in colour), tick, tag (a word beside the slot's name, in tagC), chip (the word at the right: the look's
+-- by default), sel, info (what a point and a click use: { inv, id, g, slot, name, mine, lines, clickTip, select }) }.
+-- Tier Sets (TierPage.lua) paints its sheet with it too.
+local function paint(b, d, width, h)
+  local look = d.look
+  b:SetSize(width, h)
+  box(b, look[1], (d.sel and SEL) or d.edge or look[2])
+  local isz = h - 10
+  b.iconBox:SetSize(isz, isz); b.iconBox:ClearAllPoints(); b.iconBox:SetPoint("LEFT", b, "LEFT", 5, 0)
+  local qc = d.id and qColor(select(3, RG.ItemInfo(d.id)))
+  box(b.iconBox, { 0.05, 0.04, 0.03 }, qc or { 0.227, 0.165, 0.086 })
+  b.icon:SetTexture(d.id and (RG.ItemIcon and RG.ItemIcon(d.id)) or emptyIcon(d.inv))
+  if d.id then b.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93) else b.icon:SetTexCoord(0, 1, 0, 1) end
+  b.icon:SetDesaturated(not (d.id and d.owned))
+  b.icon:SetAlpha(d.id and 1 or 0.55)
+  b.tick:SetShown(d.tick and true or false)
+  local tx = 5 + isz + 8
+  RG.UIFontLabel(b.slot, sz(10)); RG.UIFont(b.tag, sz(9)); RG.UIFont(b.chip, sz(10)); RG.UIFontSemi(b.name, sz(11.5))
+  local sc = d.slotC or look[3]
+  b.slot:SetText((d.slot or ""):upper()); b.slot:SetTextColor(sc[1], sc[2], sc[3], 1)
+  b.slot:ClearAllPoints(); b.slot:SetPoint("TOPLEFT", b, "TOPLEFT", tx, -5)
+  local tc = d.tagC or TEAL_TEXT
+  b.tag:SetText(d.tag or ""); b.tag:SetTextColor(tc[1], tc[2], tc[3], 1)
+  b.tag:ClearAllPoints(); b.tag:SetPoint("LEFT", b.slot, "RIGHT", 6, 0)
+  local cc = d.chipC or look[3]
+  b.chip:SetText(d.chip or (d.id and look[4]) or ""); b.chip:SetTextColor(cc[1], cc[2], cc[3], 1)
+  b.chip:ClearAllPoints(); b.chip:SetPoint("TOPRIGHT", b, "TOPRIGHT", -7, -5)
+  -- (a narrow card: the tag wins over the word at the right, which the edge and the tick say too; narrower still, the
+  -- slot's name and edge say it alone)
+  local room = width - tx - 7
+  local slotW, tagW = b.slot:GetStringWidth() or 0, (d.tag and d.tag ~= "") and ((b.tag:GetStringWidth() or 0) + 6) or 0
+  if slotW + tagW + 10 + (b.chip:GetStringWidth() or 0) > room then b.chip:SetText("") end
+  if slotW + tagW > room then b.tag:SetText("") end
+  local nc = d.nameC or { 0.949, 0.918, 0.847 }
+  b.name:SetText(d.name or ""); b.name:SetTextColor(nc[1], nc[2], nc[3], 1)
+  b.name:ClearAllPoints(); b.name:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", tx, 6); b.name:SetWidth(max(20, width - tx - 8))
+  b.info, b.line = d.info, nil
+end
 local function fillCard(b, w, inv, info, width, h, sel)
   local t = slotOf(w, inv, info)
   local mine = t.mine and w == "pre"
@@ -204,36 +246,11 @@ local function fillCard(b, w, inv, info, width, h, sel)
     nameC = look[3]
   end
   local slot = slotName(inv, t.id)
-  b:SetSize(width, h)
-  box(b, look[1], (sel and SEL) or (mine and TEAL) or look[2])
-  local isz = h - 10
-  b.iconBox:SetSize(isz, isz); b.iconBox:ClearAllPoints(); b.iconBox:SetPoint("LEFT", b, "LEFT", 5, 0)
-  local qc = t.id and qColor(select(3, RG.ItemInfo(t.id)))
-  box(b.iconBox, { 0.05, 0.04, 0.03 }, qc or { 0.227, 0.165, 0.086 })
-  b.icon:SetTexture(t.id and (RG.ItemIcon and RG.ItemIcon(t.id)) or emptyIcon(inv))
-  if t.id then b.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93) else b.icon:SetTexCoord(0, 1, 0, 1) end
-  b.icon:SetDesaturated(not t.id or t.have == nil)
-  b.icon:SetAlpha(t.id and 1 or 0.55)
-  b.tick:SetShown(t.have == "worn")
-  local tx = 5 + isz + 8
-  RG.UIFontLabel(b.slot, sz(10)); RG.UIFont(b.tag, sz(9)); RG.UIFont(b.chip, sz(10)); RG.UIFontSemi(b.name, sz(11.5))
-  local sc = mine and TEAL_TEXT or look[3]
-  b.slot:SetText(slot:upper()); b.slot:SetTextColor(sc[1], sc[2], sc[3], 1)
-  b.slot:ClearAllPoints(); b.slot:SetPoint("TOPLEFT", b, "TOPLEFT", tx, -5)
-  b.tag:SetText(mine and "YOUR PICK" or ""); b.tag:SetTextColor(TEAL_TEXT[1], TEAL_TEXT[2], TEAL_TEXT[3], 1)
-  b.tag:ClearAllPoints(); b.tag:SetPoint("LEFT", b.slot, "RIGHT", 6, 0)
-  b.chip:SetText(t.id and look[4] or ""); b.chip:SetTextColor(look[3][1], look[3][2], look[3][3], 1)
-  b.chip:ClearAllPoints(); b.chip:SetPoint("TOPRIGHT", b, "TOPRIGHT", -7, -5)
-  -- (a narrow card: YOUR PICK wins over the word for where you stand, which the edge and the tick say too; narrower
-  -- still, the blue-green slot name and edge say it alone)
-  local room = width - tx - 7
-  local slotW, tagW = b.slot:GetStringWidth() or 0, mine and ((b.tag:GetStringWidth() or 0) + 6) or 0
-  if slotW + tagW + 10 + (b.chip:GetStringWidth() or 0) > room then b.chip:SetText("") end
-  if slotW + tagW > room then b.tag:SetText("") end
-  b.name:SetText(name); b.name:SetTextColor(nameC[1], nameC[2], nameC[3], 1)
-  b.name:ClearAllPoints(); b.name:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", tx, 6); b.name:SetWidth(max(20, width - tx - 8))
-  b.info = { inv = inv, id = t.id, g = t.g, mine = mine, slot = slot, name = name }
+  paint(b, { inv = inv, id = t.id, slot = slot, name = name, nameC = nameC, look = look, edge = mine and TEAL or nil, owned = t.have ~= nil,
+    tick = t.have == "worn", tag = mine and "YOUR PICK" or nil, slotC = mine and TEAL_TEXT or nil, sel = sel,
+    info = { inv = inv, id = t.id, g = t.g, mine = mine, slot = slot, name = name } }, width, h)
 end
+BP.card, BP.paint, BP.box, BP.LOOK, BP.qColor, BP.itemTexts, BP.emptyIcon = card, paint, box, LOOK, qColor, itemTexts, emptyIcon
 -- the middle of the sheet: how far along the set is
 local function middle(c, x, width, height, info, w)
   local m = c.mid

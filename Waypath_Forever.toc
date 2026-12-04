@@ -209,6 +209,7 @@ RaidTiers.lua
 RaidUI.lua
 GearGoals.lua
 BisPage.lua
+TierPage.lua
 Compat.lua
 GateOff3.lua
 ModeEnd.lua

@@ -1,5 +1,6 @@
--- Waypath+ raid gear: Gear > Tier Sets (RG.TierSetsRender, at the end: the tier sets view on a tab of its own, a tab a
--- tier) and the old "Raid & tier" page (RG.RaidRender, no longer on a tab). UI.lua hands over its row helpers as RG.UIKit.
+-- Waypath+ raid gear: the old "Raid & tier" page (RG.RaidRender, no longer on a tab) and the pieces Gear > Tier Sets
+-- (TierPage.lua) is built from: a set's pieces as far as you've got them, Where to go. UI.lua hands over its row
+-- helpers as RG.UIKit.
 -- Three views behind one switch row: Upgrades (your best raid upgrades, and every route to one slot), Tier sets (a grid of
 -- every set of your class: one row per tier, one icon per slot) and Raids (the bosses of each raid, with what they drop for
 -- you). The page and its tab only exist from level 58.
@@ -838,25 +839,7 @@ function RG.RaidRender(n, K)
 end
 
 -- ---------------------------------------------------------------------------
--- Gear > Tier Sets (the user's pick, 2026-12-03: a tab a tier): the tier sets view on a page of its own, and its button
--- to go for the set on the tracker (GearGoals.lua)
+-- For Gear > Tier Sets (TierPage.lua: the sets as the character sheet): a set's pieces as far as you've got them, the
+-- piece to go after next, and the Where to go list
 -- ---------------------------------------------------------------------------
-function RG.TierSetsRender(n, K)
-  if not RG.RaidShown() then return n end
-  local ok, res = pcall(viewTiers, K, n, RG.RaidScan())
-  if ok then return res end
-  if RG.RecordError then RG.RecordError("TierSetsRender: " .. tostring(res)) end
-  return n
-end
-function RG.TierSetsActions()
-  local state = RG.UIState
-  local sets = RG.TierList()
-  local set = state and type(state.tierSet) == "number" and sets[state.tierSet] or nil
-  if not set then return nil end
-  local key = "tier:" .. set.tier
-  local on = RG.GearGoalKey and RG.GearGoalKey() == key
-  return { { on and ("Going for " .. set.tier) or ("Go for " .. set.tier), function()
-    RG.SetGearGoal(key)
-    if RG.SetTrackerView then RG.SetTrackerView("gear") end
-  end, "The tracker's Gear Guide works toward " .. tostring(set.name) .. ", piece by piece.", off = on } }
-end
+RG.TierSetInfo, RG.TierNextPiece, RG.TierPlacesView = setInfo, nextPiece, viewPlaces

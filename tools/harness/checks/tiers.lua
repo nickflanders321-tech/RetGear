@@ -21,6 +21,12 @@ local function chip(T, label)
     if type(l) == "string" and l:sub(1, #label) == label and f:IsVisible() then return f end
   end
 end
+local function button(T, text)
+  for _, f in ipairs(T.W.frames()) do
+    local t = rawget(f, "t")
+    if f:IsVisible() and type(t) == "table" and t.GetText and clean(t:GetText()):upper():sub(1, #text) == text:upper() and f:GetScript("OnClick") then return f end
+  end
+end
 local function open(T, tier)
   local RG = T.RG
   RG.ShowTab("tiers")
@@ -80,32 +86,30 @@ return {
   },
   {
     name = "tier-pieces",
-    about = "piece by piece: each row says where and who; opening one shows the drop chance and guides you there; a dungeon piece opens its dungeon's page",
+    about = "the set as the character sheet: each piece's card says where and who; the next one is shown in the panel, a click shows another with its drop chance and guides you there; a dungeon piece opens its dungeon's page",
     race = "Human", class = "PALADIN", faction = "Alliance", level = 60,
     run = function(T)
       local RG = T.RG
       open(T, "Tier 1")
       local rows = lines(T, "tierpiece")
-      T.eq(#rows, 8, "a row for each Tier 1 piece")
+      T.eq(#rows, 8, "a card for each Tier 1 piece")
       local helm = line(T, "tierpiece", "Lawbringer Helm")
       T.ok(helm and helm.line.sub:find("Molten Core", 1, true) and helm.line.sub:find("Garr", 1, true) and helm.line.sub:find("17%", 1, true), "saying the raid, the boss and the chance: " .. tostring(helm and helm.line.sub))
-      T.ok(helm.line.picked and detail(T):find("Garr", 1, true), "the next one to get is open")
+      T.ok(helm.line.picked and page(T):find("Garr", 1, true), "the next one to get is in the panel")
+      T.ok(page(T):upper():find("LAWBRINGER ARMOR", 1, true) or page(T):find("Lawbringer Armor", 1, true), "the middle names the set")
       local boots = line(T, "tierpiece", "Lawbringer Boots")
       click(T, boots)
-      T.ok(detail(T):find("Lucifron", 1, true) and detail(T):find("20%", 1, true), "clicking another opens it")
+      T.ok(page(T):find("Lucifron", 1, true) and page(T):find("20%", 1, true), "clicking another shows it")
       RG.ClearWaypoint()
-      local guide = chip(T, "Guide me to Molten Core")
+      local guide = button(T, "Guide me there")
       T.ok(guide, "with a button to the raid")
-      click(T, guide); click(T, chip(T, "Guide me to Molten Core"))
+      click(T, guide); click(T, button(T, "Guide me there"))
       T.ok(RG.HasPin() and RG.Opt("arrow"), "which puts the arrow on and leaves it on")
-      click(T, line(T, "tierpiece", "Lawbringer Boots"))
-      T.eq(detail(T), "", "a second click closes it")
-      T.ok(page(T):find("Classic", 1, true) == nil or true, "")
       -- a dungeon piece
       open(T, "Tier 0")
       click(T, line(T, "tierpiece", "Lightforge Legplates"))
-      T.ok(detail(T):find("Baron Rivendare", 1, true), "a dungeon piece says its boss")
-      click(T, chip(T, "Open Stratholme"))
+      T.ok(page(T):find("Baron Rivendare", 1, true), "a dungeon piece says its boss")
+      click(T, button(T, "Open Stratholme"))
       T.ok(RG.UIState.dp and RG.UIState.dp.tab == "bosses", "and opens the dungeon's page at its bosses")
       T.eq(RG.DungeonBosses(RG.UIState.dp.name)[RG.UIState.dp.boss].n, "Baron Rivendare", "on that boss")
       T.eq(broke(T), nil, "no error")
@@ -119,15 +123,15 @@ return {
       local RG = T.RG
       open(T, "Tier 3")
       click(T, line(T, "tierpiece", "Redemption Spaulders"))
-      local d = detail(T)
+      local d = page(T)
       T.ok(d:find("Patchwerk", 1, true) and d:find("Grobbulus", 1, true) and d:find("Gluth", 1, true), "all three bosses that drop the token")
       T.ok(d:find("Eligor Dawnbringer", 1, true) and d:find("Argent Dawn", 1, true), "who takes it, and the reputation")
-      T.ok(d:find("Wartorn Plate Scrap | 0 / 12", 1, true), "what to bring, none yet")
+      T.ok(d:find("Wartorn Plate Scrap  0 / 12", 1, true), "what to bring, none yet")
       T.give(22375, 7); T.give(22361, 1); RG.RaidScanReset(); RG.RefreshUINow(); T.step(0.5)
-      d = detail(T)
-      T.ok(d:find("Wartorn Plate Scrap | 7 / 12", 1, true), "counted from your bags")
+      d = page(T)
+      T.ok(d:find("Wartorn Plate Scrap  7 / 12", 1, true), "counted from your bags")
       local row = line(T, "tierpiece", "Redemption Spaulders")
-      T.ok(row and row.line.right:find("Token in your bags", 1, true), "the row says its token is in your bags")
+      T.ok(row and row.line.right:find("Token in your bags", 1, true), "its card says its token is in your bags")
       click(T, chip(T, "Where to go"))
       T.ok(page(T):upper():find("HAND IN NOW", 1, true), "Where to go puts the hand-in first")
       T.eq(broke(T), nil, "no error")
@@ -149,7 +153,7 @@ return {
       for _, f in ipairs(lines(T, "tierplace")) do if f.line.title == "Loatheb" then loatheb = f end end
       T.ok(loatheb and loatheb.line.sub:find("Redemption Legguards", 1, true), "each boss with what it holds")
       click(T, loatheb)
-      T.ok(not RG.UIState.tierView and detail(T):find("Desecrated Legguards", 1, true), "a click opens the piece")
+      T.ok(not RG.UIState.tierView and page(T):upper():find("DESECRATED LEGGUARDS", 1, true), "a click opens the piece, with its token")
       -- (a tab a tier: no "All sets" any more, the user's pick of 2026-12-03)
       T.ok(not chip(T, "All sets"), "no All sets: a tab a tier")
       click(T, chip(T, "Tier 1  "))
@@ -160,7 +164,7 @@ return {
       local helm
       for _, f in ipairs(lines(T, "tierpiece")) do if f.line.itemID == 16854 then helm = f end end
       click(T, helm)
-      T.ok(RG.UIState.tierOpen == 16854 and detail(T):find("Garr", 1, true), "a piece opens with where it drops")
+      T.ok(RG.UIState.tierOpen == 16854 and page(T):find("Garr", 1, true), "a piece shows where it drops")
       for i = 1, #RG.TierList() do
         for _, v in ipairs({ false, "places" }) do
           RG.UIState.tierSet, RG.UIState.tierView = i, v or nil; RG.RefreshUINow(); T.step(0.2)
