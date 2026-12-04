@@ -796,8 +796,85 @@ function RG.Score(link, hitRoom, slot, w, model, parts)
 end
 
 -- Total hit % from equipped gear plus talents.
+-- Hit from your talents, read from each talent's own tooltip (the text of the rank you have), so it follows what the game says
+-- and not a list of ours: "Increases your chance to hit with melee attacks and spells by 3%", "Increases your hit chance by
+-- 3%". WoW Forever merges melee, ranged and spell hit into one stat, so a talent's hit counts once whatever it applies to.
+-- A talent that changes a debuff, a trap or one ability's hit isn't a stat and is left out. /wp talenthit N sets it by hand,
+-- /wp talenthit auto goes back to reading it.
+local TALENT_HIT_PATTERNS = { "chance to hit[^%d]-by (%d+%.?%d*)%%", "hit chance by (%d+%.?%d*)%%" }
+local TALENT_HIT_NOT = { "trap", "feign", "abilit", "reduc", "enem", "target", "opponent", "against", "when ", "while ", "after " }
+local talentHit, talentHitList, talentHitWhy
+local TALENT_TIP = "WaypathTalentScan"
+-- (also tested by tools/harness/checks/talenthit.lua)
+function RG.TalentHitFromLines(lines)
+  for _, raw in ipairs(lines) do
+    local t = tostring(raw):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):lower()
+    if t:find("^next rank") then break end   -- (what the next rank would give isn't yours yet)
+    -- (only the words up to the percent say what it is the hit of: "...hit chance by 3% and reduces the duration of..." is a hit)
+    for _, pat in ipairs(TALENT_HIT_PATTERNS) do
+      local _, e, pct = t:find(pat)
+      if pct then
+        local upto, skip = t:sub(1, e), false
+        for _, w in ipairs(TALENT_HIT_NOT) do if upto:find(w, 1, true) then skip = true end end
+        if not skip then return tonumber(pct) end
+      end
+    end
+  end
+  return 0
+end
+local talentHitAt = 0
+function RG.TalentHit()
+  -- (read again after a minute: at login the talents may not have been there yet)
+  local now = GetTime and GetTime() or 0
+  if talentHit and now - talentHitAt < 60 then return talentHit, talentHitList end
+  talentHitAt = now
+  local total, list = 0, {}
+  talentHitWhy = nil
+  local tabs = GetNumTalentTabs and select(2, pcall(GetNumTalentTabs))
+  if not (type(tabs) == "number" and tabs > 0 and GetTalentInfo and CreateFrame) then talentHitWhy = "this game doesn't list your talents the classic way"
+  else
+    local tip = _G[TALENT_TIP]
+    if not tip then local ok, f = pcall(CreateFrame, "GameTooltip", TALENT_TIP, nil, "GameTooltipTemplate"); tip = ok and f or nil end
+    if not (tip and tip.SetTalent) then talentHitWhy = "this game can't show a talent's tooltip to read"
+    else
+      for tab = 1, tabs do
+        local n = select(2, pcall(GetNumTalents, tab))
+        for i = 1, (type(n) == "number" and n or 0) do
+          local ok, name, _, _, _, rank = pcall(GetTalentInfo, tab, i)
+          if ok and type(name) == "string" and type(rank) == "number" and rank > 0 then
+            pcall(tip.SetOwner, tip, UIParent, "ANCHOR_NONE"); pcall(tip.ClearLines, tip)
+            if pcall(tip.SetTalent, tip, tab, i) then
+              local lines = {}
+              for k = 2, (tip.NumLines and tip:NumLines() or 0) do
+                local fs = _G[TALENT_TIP .. "TextLeft" .. k]
+                local txt = fs and fs.GetText and fs:GetText()
+                if type(txt) == "string" and not (RG.IsSecret and RG.IsSecret(txt)) then lines[#lines + 1] = txt end
+              end
+              local pct = RG.TalentHitFromLines(lines)
+              if pct > 0 then total = total + pct; list[#list + 1] = { name = name, rank = rank, pct = pct } end
+            end
+          end
+        end
+      end
+      pcall(tip.Hide, tip)
+    end
+  end
+  talentHit, talentHitList = total, list
+  return total, list
+end
+-- what the gear screen counts: yours set by hand, else what the talents give
+function RG.TalentHitUsed()
+  local by = tonumber(RG.db and RG.db.talentHit) or 0
+  if by > 0 then return by, "set by hand" end
+  return (RG.TalentHit()), "talents"
+end
+do
+  local f = CreateFrame("Frame")
+  for _, e in ipairs({ "PLAYER_TALENT_UPDATE", "CHARACTER_POINTS_CHANGED", "ACTIVE_TALENT_GROUP_CHANGED", "PLAYER_LEVEL_UP", "PLAYER_ENTERING_WORLD", "TRAIT_CONFIG_UPDATED" }) do pcall(f.RegisterEvent, f, e) end
+  f:SetScript("OnEvent", function() talentHit, talentHitList = nil, nil end)
+end
 function RG.CurrentHit()
-  local total = RG.db.talentHit or 0
+  local total = RG.TalentHitUsed()
   for slot = 1, 18 do
     local link = GetInventoryItemLink("player", slot)
     if link then total = total + (RG.GetStats(link).HIT or 0) end
@@ -1642,8 +1719,19 @@ SlashCmdList.WAYPATH = function(msg)
     RG.db.weightsByClass[RG.PLAYER_CLASS or "PALADIN"] = {}; InitDB(); wipe(cache); RG.Print("Weights reset to the defaults.")
   elseif cmd == "hitcap" and tonumber(rest) then
     RG.db.hitCap = tonumber(rest); RG.db.hitCapByClass[RG.PLAYER_CLASS or "PALADIN"] = RG.db.hitCap; RG.Print("Hit cap set to " .. rest .. "%.")
-  elseif cmd == "talenthit" and tonumber(rest) then
-    RG.db.talentHit = tonumber(rest); RG.Print("Hit from talents set to " .. rest .. "%.")
+  elseif cmd == "talenthit" then
+    if tonumber(rest) then
+      RG.db.talentHit = tonumber(rest); RG.Print("Hit from talents set to " .. rest .. "%.")
+      if tonumber(rest) <= 0 then RG.Print("(0 reads it from your talents again.)") end
+    elseif rest == "auto" then
+      RG.db.talentHit = 0; RG.Print("Hit from talents is read from your talents again.")
+    else
+      local v, how = RG.TalentHitUsed()
+      RG.Print("Hit from talents: " .. v .. "% (" .. how .. ").")
+      if how == "talents" and v == 0 and talentHitWhy then RG.Print("Can't read them: " .. talentHitWhy .. ". Set it by hand with /wp talenthit N.") end
+      for _, t in ipairs(select(2, RG.TalentHit()) or {}) do DEFAULT_CHAT_FRAME:AddMessage(string.format("   %s%s|r (rank %d): +%s%%", GOLD, t.name, t.rank, tostring(t.pct))) end
+      RG.Print("/wp talenthit N sets it by hand, /wp talenthit auto reads your talents.")
+    end
   elseif cmd == "tooltip" then
     RG.db.tooltip = not RG.Opt("tooltip"); RG.Print("Tooltip scores " .. (RG.db.tooltip and "on." or "off."))
   elseif cmd == "track" then

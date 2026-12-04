@@ -213,6 +213,7 @@ local function middle(c, x, width, height, count, s)
   -- hit against the cap
   local cap = RG.db and RG.db.hitCap or 0
   local hl = text(m, "hit", RG.UIFont, 11, DIM, "LEFT")
+  local hb = text(m, "hitBy", RG.UIFont, 10, MUTE, "LEFT")
   if cap > 0 and RG.CurrentHit and not s then
     local hit = RG.CurrentHit() or 0
     hl:SetText("Hit  " .. (hit >= cap and GREEN or "|cfff2ead8") .. string.format("%.0f%%", hit) .. "|r" .. GREY .. " / " .. cap .. "%|r")
@@ -222,8 +223,15 @@ local function middle(c, x, width, height, count, s)
     local hc = hit >= cap and GREENC or GOLDC
     m.hitFill:SetColorTexture(hc[1], hc[2], hc[3], 1)
     m.hitFill:ClearAllPoints(); m.hitFill:SetPoint("TOPLEFT", m.hitBg, "TOPLEFT", 0, 0); m.hitFill:SetSize(max(1, fw), 5); m.hitFill:SetShown(fw > 0)
+    -- the hit your talents give is in it, read from them or set by hand (/wp talenthit): say how much
+    local th, thBy = 0, nil
+    if RG.TalentHitUsed then th, thBy = RG.TalentHitUsed() end
+    if (th or 0) > 0 then
+      hb:SetText(string.format("%s%% from %s", tostring(floor(th * 10 + 0.5) / 10), thBy == "talents" and "talents" or "what you set"))
+      hb:ClearAllPoints(); hb:SetPoint("TOPLEFT", m.hitBg, "BOTTOMLEFT", 0, -4)
+    else hb:Hide() end
   else
-    hl:Hide(); m.hitBg:Hide(); m.hitFill:Hide()
+    hl:Hide(); hb:Hide(); m.hitBg:Hide(); m.hitFill:Hide()
   end
   m:Show()
 end

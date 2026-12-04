@@ -96,6 +96,8 @@ Artisan Blacksmithing (210-300)
 16x Thorium Belt
 255-270
 17x Imperial Plate Bracers - 340 Thorium Bar, 17 Star Ruby
+15x Thorium Boots
+15x Thorium Helm
 240-245
 5x Imperial Plate Belt - 110 Thorium Bar, 30 Rugged Leather, 5 Aquamarine
 245-270

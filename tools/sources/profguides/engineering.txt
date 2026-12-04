@@ -4,10 +4,10 @@ This WoW Forever Engineering leveling guide will show you the fastest and cheape
 1-150
 56x Rough Stone
 62x Copper Bar
-45x Linen Cloth
-51x Coarse Stone
-5x Silver Bar
-30x Light Leather and 10x Tigerseye
+37x Linen Cloth
+27x Coarse Stone
+8x Silver Bar
+3x Silver Bar , 30x Light Leather and 10x Tigerseye
 80x Bronze Bar
 25x Weak Flux (vendor)
 10x Moss Agate
@@ -41,12 +41,12 @@ Apprentice Engineering (1-56)
 Journeyman Engineering (56-150)
 56-75
 28x Rough Copper Bomb - 28 Copper Bar, 28 Handful of Copper Bolts, 56 Rough Blasting Powder, 28 Linen Cloth
-75-95
-51x Coarse Blasting Powder - 51 Coarse Stone
-95-100
-17x Coarse Dynamite - 51 Coarse Blasting Powder, 17 Linen Cloth
-100-105
-5x Silver Contact - 5 Silver Bar
+75-93
+27x Coarse Blasting Powder - 27 Coarse Stone
+93-97
+9x Coarse Dynamite - 27 Coarse Blasting Powder, 9 Linen Cloth
+97-105
+8x Silver Contact - 8 Silver Bar
 5x Flying Tiger Goggles - 30 Light Leather, 10 Tigerseye
 105-125
 25x Bronze Tube - 50 Bronze Bar, 25 Weak Flux
