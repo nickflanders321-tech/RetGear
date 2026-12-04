@@ -82,6 +82,19 @@ RG.DUNGEON_NOTES[4322] = {
 -- Seal of Ascension, the key to Upper Blackrock Spire (Keys.lua): Vaelan gives its first quest inside the Lower Spire
 RG.DUNGEON_NOTES[4742] = { where = { ["Upper Blackrock Spire"] = "starts in Lower Blackrock Spire: Vaelan, near the start, gives it" } }
 RG.DUNGEON_NOTES[4743] = { where = { ["Upper Blackrock Spire"] = "starts in Lower Blackrock Spire too: Vaelan gives it once the first Seal of Ascension is handed in" } }
+-- Arcane Refreshment (https://www.wowhead.com/classic/quest=7463), Mages: Lorekeeper Lydros gives it and takes it back
+-- in the Athenaeum, Dire Maul West's library; Hydrospawn, whose essence it asks for, is in Dire Maul East
+RG.DUNGEON_NOTES[7463] = {
+  where = {
+    ["Dire Maul East"] = "pick it up in Dire Maul West first: Lorekeeper Lydros, in the library (the Athenaeum), gives it",
+    ["Dire Maul West"] = "Lorekeeper Lydros gives it and takes it back here, in the library; Hydrospawn is in Dire Maul East",
+  },
+  how = {
+    "Dire Maul West: talk to Lorekeeper Lydros in the library (the Athenaeum) for the quest.",
+    "Dire Maul East: kill Hydrospawn and loot the Hydrospawn Essence.",
+    "Back in Dire Maul West: hand it in to Lorekeeper Lydros.",
+  },
+}
 function RG.PrepNote(id) return id and RG.DUNGEON_NOTES[id] end
 -- Quests done inside a dungeon that nothing else says so for: the quest data has no objective for them, they're handed
 -- in outside, and no dungeon's list has them (they only lead to one that is). RG.DUNGEON_INSIDE[quest id] = dungeon

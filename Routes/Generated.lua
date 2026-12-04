@@ -2005,6 +2005,7 @@ RG.GEN_DUNGEONS = {
     { id = 7481, n = "Elven Legends", g = "Sage Korolusk", at = "Feralas", w = { 1444, 74.4, 44.0, "Sage Korolusk" }, l = 60, r = 54 },
     { id = 7703, n = "Unfinished Gordok Business", g = "", at = "Captain Kromcrush, inside the dungeon", w = nil, l = 60, r = 56 },
     { id = 7631, n = "Dreadsteed of Xoroth", g = "Mor'zul Bloodbringer", at = "Burning Steppes", w = { 1428, 12.7, 31.6, "Mor'zul Bloodbringer" }, l = 60, r = 60, cl = "L" },
+    { id = 7463, n = "Arcane Refreshment", g = "", at = "Lorekeeper Lydros, inside the dungeon", w = nil, l = 60, r = 60, cl = "M" },
   },
   ["Scholomance"] = {
     { id = 5384, n = "Kirtonos the Herald", g = "Eva Sarkhoff", at = "Western Plaguelands", w = { 1422, 70.2, 73.7, "Eva Sarkhoff" }, l = 60, r = 55 },
@@ -2324,6 +2325,7 @@ RG.GEN_DUNGEONS_A = {
     { id = 7643, n = "Ancient Equine Spirit", g = "Lord Grayson Shadowbreaker", at = "Stormwind City", w = { 1453, 48.4, 50.2, "Lord Grayson Shadowbreaker" }, l = 60, r = 60, ra = "HD", cl = "P" },
     { id = 7703, n = "Unfinished Gordok Business", g = "", at = "Captain Kromcrush, inside the dungeon", w = nil, l = 60, r = 56 },
     { id = 7631, n = "Dreadsteed of Xoroth", g = "Mor'zul Bloodbringer", at = "Burning Steppes", w = { 1428, 12.7, 31.6, "Mor'zul Bloodbringer" }, l = 60, r = 60, cl = "L" },
+    { id = 7463, n = "Arcane Refreshment", g = "", at = "Lorekeeper Lydros, inside the dungeon", w = nil, l = 60, r = 60, cl = "M" },
   },
   ["Scholomance"] = {
     { id = 5384, n = "Kirtonos the Herald", g = "Eva Sarkhoff", at = "Western Plaguelands", w = { 1422, 70.2, 73.7, "Eva Sarkhoff" }, l = 60, r = 55 },
