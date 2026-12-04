@@ -305,7 +305,8 @@ local function blocked(guide, id, d, isDone, inLog, quick, depth)
   -- a world event's quest: only while the event is on (Dawnstrider the Elder isn't there outside the Lunar Festival)
   if d.ho and not inLog(id) and not isDone(id) and not eventOn(id, d) then return why(quick, "only during the " .. d.ho), false end
   if not depth then
-    local now = GetTime and GetTime() or 0
+    -- (kept while nothing a quest can wait on has changed: RG.Epoch, Core.lua)
+    local now = RG.Epoch and RG.Epoch() or (GetTime and GetTime() or 0)
     if goneAt ~= now then goneAt = now; goneMemo = { {}, {} } end
   end
   -- an earlier quest you can never take now (it starts from an item that only sometimes drops, you took the other
@@ -315,7 +316,7 @@ local function blocked(guide, id, d, isDone, inLog, quick, depth)
     if (depth or 0) >= 4 or isDone(p) or inLog(p) then return false end
     local pd = RG.QDATA and RG.QDATA[p]
     if not pd then return false end
-    -- (asked of hundreds of quests per refresh: the answer is kept for the rest of the frame, per way of asking)
+    -- (asked of hundreds of quests per refresh: the answer is kept, per way of asking)
     local memo = goneMemo[guide and 1 or 2]
     local m = memo[isDone]; if not m then m = {}; memo[isDone] = m end
     local key = inLog == onQuest and p or -p

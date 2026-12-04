@@ -1281,7 +1281,7 @@ function RG.RefreshStepView()
   if h ~= lastH then
     lastH = h
     -- the list under it moves with it
-    if not RG.stepCardFromTracker and not frozen and RG.RefreshTracker then RG.RefreshTracker() end
+    if not RG.stepCardFromTracker and not frozen and RG.RedrawTracker then RG.RedrawTracker() end
   end
 end
 RG.StepLookFor = function(obj, it) return lookFor(obj, it) end

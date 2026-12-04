@@ -286,6 +286,114 @@ function RG.Debounce(key, delay, fn)
   C_Timer.After(delay, function() local d = debounced[key]; debounced[key] = nil; if d then d.fn() end end)
 end
 
+-- RG.StateGen(): a number that goes up whenever something the guide's slow answers depend on has changed ("is this
+-- step done", "can I take this quest", "which zone next", "my class quests"). Those answers were worked out again on
+-- every tracker refresh, several times a second while you kill and loot, though a kill changes none of them. They are
+-- now kept while the number stays the same. It goes up when:
+--   * a quest is taken, handed in, dropped or finished (your log's quests and which are ready: RG.QuestLogSigs; a
+--     count going up doesn't change it), you level, learn a skill or a spell, a flight path, bind your hearthstone,
+--     change gear or zone, or the items of a bring-items quest in your bags change;
+--   * anything asks for it by hand (RG.Touch: a setting, a skip, a tick, any refresh that isn't the tracker's own
+--     queue, which is how a click reaches the tracker).
+-- For the first half minute after a loading screen every quest log event counts, as before: the game is still
+-- sending what it knows.
+-- RG.Epoch(): the same, and it also goes up every 2 seconds, whatever happened. What no event tells us about
+-- (reputation, a holiday starting, the game's "quest done" flags arriving late) is never older than that; the answers
+-- that used to be worked out in every frame that asked are kept by this one.
+do
+  local gen, capGen, stamp, CAP = 1, 0, -99, 2
+  local logMaybe, bagMaybe, logSig, bagSig, eager, fpSeen = true, true, nil, nil, 0, nil
+  local bring   -- item id -> true: what any bring-items quest asks for (built on first use)
+  local function bringSig()
+    local C = C_Container
+    local numSlots, itemID = (C and C.GetContainerNumSlots) or _G.GetContainerNumSlots, (C and C.GetContainerItemID) or _G.GetContainerItemID
+    local count = (C_Item and C_Item.GetItemCount) or _G.GetItemCount
+    if not (numSlots and itemID and count and RG.QDATA) then return nil end
+    if not bring then
+      bring = {}
+      for _, d in pairs(RG.QDATA) do if d.bi then for _, b in ipairs(d.bi) do bring[b[1]] = true end end end
+    end
+    if next(bring) == nil then return 0 end
+    local sig = 0
+    for bag = 0, 4 do
+      for slot = 1, numSlots(bag) or 0 do
+        local id = itemID(bag, slot)
+        if id and bring[id] then sig = sig + id * 7 + (count(id) or 0) end
+      end
+    end
+    return sig
+  end
+  -- (the events only note that something may have changed: what it was is looked at when somebody asks)
+  local function settle(now)
+    if RG.fpVer ~= fpSeen then fpSeen = RG.fpVer; gen = gen + 1 end   -- (a flight path learned)
+    if logMaybe then
+      logMaybe = false
+      local ok, sig = pcall(RG.QuestLogSigs or error)
+      if not ok or sig == nil or sig ~= logSig or now < eager then gen = gen + 1 end
+      logSig = ok and sig or nil
+    end
+    if bagMaybe then
+      bagMaybe = false
+      local ok, sig = pcall(bringSig)
+      if not ok or sig == nil or sig ~= bagSig then gen = gen + 1 end
+      bagSig = ok and sig or nil
+    end
+  end
+  function RG.Touch() gen = gen + 1 end
+  function RG.StateGen()
+    settle(GetTime and GetTime() or 0)
+    return gen
+  end
+  function RG.Epoch()
+    local now = GetTime and GetTime() or 0
+    if now - stamp >= CAP or now < stamp then capGen = capGen + 1; stamp = now end
+    settle(now)
+    return gen + capGen
+  end
+  local f = CreateFrame("Frame")
+  for _, e in ipairs({ "QUEST_LOG_UPDATE", "UNIT_QUEST_LOG_CHANGED", "QUEST_TURNED_IN", "QUEST_ACCEPTED", "QUEST_REMOVED", "PLAYER_LEVEL_UP", "SKILL_LINES_CHANGED",
+    "LEARNED_SPELL_IN_TAB", "SPELLS_CHANGED", "TAXIMAP_OPENED", "HEARTHSTONE_BOUND", "PLAYER_EQUIPMENT_CHANGED", "BAG_UPDATE_DELAYED",
+    "ZONE_CHANGED_NEW_AREA", "PLAYER_ENTERING_WORLD", "QUEST_DATA_LOAD_RESULT" }) do pcall(f.RegisterEvent, f, e) end
+  f:SetScript("OnEvent", function(_, event, unit)
+    if event == "QUEST_LOG_UPDATE" then logMaybe = true
+    elseif event == "UNIT_QUEST_LOG_CHANGED" then if unit == "player" then logMaybe = true end
+    elseif event == "BAG_UPDATE_DELAYED" then bagMaybe = true
+    else
+      gen = gen + 1
+      if event == "PLAYER_ENTERING_WORLD" then eager = (GetTime and GetTime() or 0) + 30; logMaybe = true end
+    end
+  end)
+end
+
+-- RG.BagGen(): a number that goes up when the items in your bags change, not how many of each (a stack growing, an
+-- arrow shot, an item moved to another slot leave it alone). The gear lists are rebuilt when it does: before, every
+-- loot rebuilt them, though only a new piece of gear can change them.
+do
+  local gen, dirty, a0, b0 = 1, true, nil, nil
+  local f = CreateFrame("Frame")
+  for _, e in ipairs({ "BAG_UPDATE_DELAYED", "PLAYER_ENTERING_WORLD" }) do pcall(f.RegisterEvent, f, e) end
+  f:SetScript("OnEvent", function() dirty = true end)
+  function RG.BagGen()
+    if not dirty then return gen end
+    dirty = false
+    local C = C_Container
+    local numSlots, itemID = (C and C.GetContainerNumSlots) or _G.GetContainerNumSlots, (C and C.GetContainerItemID) or _G.GetContainerItemID
+    if not (numSlots and itemID) then gen = gen + 1 return gen end   -- (can't tell: every bag event counts)
+    local a, b = 0, 0
+    local ok = pcall(function()
+      for bag = 0, 4 do
+        for slot = 1, numSlots(bag) or 0 do
+          local id = itemID(bag, slot)
+          if id then a = a + id; b = b + (id % 65521) * (id % 65521) end
+        end
+      end
+    end)
+    if not ok or a ~= a0 or b ~= b0 then gen = gen + 1 end
+    a0, b0 = ok and a or nil, ok and b or nil
+    return gen
+  end
+end
+
 -- Auras are "secret" to addons during combat on this client: reading them then
 -- throws a taint error. All aura reads go through here: in combat it returns
 -- nil, true ("can't tell") without touching the API, and any other refusal is

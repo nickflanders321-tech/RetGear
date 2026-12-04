@@ -1952,9 +1952,20 @@ end
 -- Standing still (at a vendor, in a fight, away from the keys) it is kept for up to 10 seconds: what it depends on
 -- besides where you are comes with an event that marks it dirty, and each rebuild made over 100 KB of garbage.
 local STILL_YD, STILL_MAX = 3, 10
+-- The game sends QUEST_LOG_UPDATE many times a minute with nothing changed (every loot, every kill near a quest mob),
+-- and each used to make the whole plan again. Now the log is looked at first (RG.QuestLogSigs, Speed.lua: its quests,
+-- which are ready, every objective's count and words): the plan is made again only when that changed. For the first
+-- half minute after a loading screen every update counts, as before: the game is still sending what it knows.
+local logMaybe, logFine, logEager = true, nil, 0
 function RG.Objective(force)
   if not (RG.db and UnitLevel) then return nil end
   local now = GetTime and GetTime() or 0
+  if logMaybe then
+    logMaybe = false
+    local ok, _, fine = pcall(RG.QuestLogSigs or error)
+    if not ok or fine == nil or fine ~= logFine or now < logEager then cache.dirty = true end
+    logFine = ok and fine or nil
+  end
   local age = now - cache.t
   local rebuild = force or cache.dirty or age > STILL_MAX
   local pc, px, py
@@ -2269,7 +2280,9 @@ ev:SetScript("OnEvent", function(_, event, a1, a2, a3, a4)
     return
   end
   if event == "QUEST_TURNED_IN" then RG.Log("turnin", a1) end
-  cache.dirty = true
+  -- (a quest log update: RG.Objective looks at whether the log changed before it makes the plan again)
+  if event == "QUEST_LOG_UPDATE" then logMaybe = true else cache.dirty = true end
+  if event == "PLAYER_ENTERING_WORLD" then logEager = (GetTime and GetTime() or 0) + 30 end
   if event == "PLAYER_ENTERING_WORLD" or event == "ZONE_CHANGED_NEW_AREA" then
     C_Timer.After(1.5, function() cache.dirty = true; if RG.db and not inCombat() then RG.SyncObjective(RG.Objective(true)) end; if RG.QueueTracker then RG.QueueTracker() end end)
   end

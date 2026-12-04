@@ -94,12 +94,23 @@ end
 
 RG.SmartWorkOf = workOf   -- (the harness's bot asks it why a zone still counts)
 -- Ranked options for right now: { { r = entry, score, why }, ... } best first.
-local rankCache, rankT
+local rankCache, rankAt, rankT, rk1, rk2, rk3, rk4, rk5, rk6
 function RG.SmartRank()
-  -- (asked twice per tracker refresh: within one frame the answer is the same; callers only read it)
+  -- (asked several times per tracker refresh, and it walks every step of every zone for your level. Within one frame
+  -- the answer is the same; from one frame to the next it is kept until something it depends on changes: RG.Epoch
+  -- (Core.lua), and here your level, the zone you're in, how you weigh travel and the zone you're working on. Callers
+  -- only read it.)
   local now = GetTime and GetTime()
-  if rankCache and now and rankT == now then return rankCache end
-  rankCache, rankT = RG.SmartRankNow(), now
+  if rankCache and now and rankAt == now then return rankCache end
+  local epoch = RG.Epoch and RG.Epoch() or nil
+  local db, T = RG.db or {}, RG.TRY or {}
+  local lvl, zone, goal, travel, keep, late = UnitLevel and UnitLevel("player"), RG.ZoneName and RG.ZoneName(), db.goal, db.travel, T.stay and db.smartKey, T.late
+  if rankCache and epoch and rankT == epoch and rk1 == lvl and rk2 == zone and rk3 == goal and rk4 == travel and rk5 == keep and rk6 == late then
+    rankAt = now
+    return rankCache
+  end
+  rankCache, rankAt, rankT = RG.SmartRankNow(), now, epoch
+  rk1, rk2, rk3, rk4, rk5, rk6 = lvl, zone, goal, travel, keep, late
   return rankCache
 end
 -- The levels each zone's own quests suit, where they're far from the route's window (each zone alone, no travel: the
@@ -170,7 +181,8 @@ end
 local nowMemo, nowT = {}, nil
 local function workNow(r)
   if not (RG.StepQuestLines and RG.STEPS) then return true end
-  local t = GetTime and GetTime()
+  -- (kept while nothing a quest can wait on has changed: RG.Epoch, Core.lua)
+  local t = RG.Epoch and RG.Epoch() or (GetTime and GetTime())
   if t ~= nowT then nowMemo, nowT = {}, t end
   local key = r.zone .. "|" .. r.from
   if nowMemo[key] ~= nil then return nowMemo[key] end

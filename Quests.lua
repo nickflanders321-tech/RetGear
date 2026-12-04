@@ -153,13 +153,13 @@ local function lower(s)
   return l
 end
 local stepMemo = setmetatable({}, { __mode = "k" })   -- entry -> { g = generation, d = text -> done, w = text -> why }
-local stepMemoAt, stepGen = nil, 0
 local stepAuto
 local function clear(t) for k in pairs(t) do t[k] = nil end end
+-- (kept until something a step can depend on changes, RG.Epoch in Core.lua: before, it was worked out again in every
+-- frame that asked, though a kill or a looted item changes no step)
 function RG.StepAuto(entry, text)
   if not (entry and text) then return stepAuto(entry, text) end
-  local now = GetTime and GetTime()
-  if now ~= stepMemoAt then stepMemoAt = now; stepGen = stepGen + 1 end
+  local stepGen = RG.Epoch()
   local m = stepMemo[entry]
   if not m then m = { g = stepGen, d = {}, w = {} }; stepMemo[entry] = m
   elseif m.g ~= stepGen then clear(m.d); clear(m.w); m.g = stepGen end
@@ -168,13 +168,6 @@ function RG.StepAuto(entry, text)
   local done, why = stepAuto(entry, text)
   m.d[text] = done and true or false; m.w[text] = why
   return done, why
-end
-do   -- (and again whenever something a step can depend on changes, even within the same frame)
-  local f = CreateFrame("Frame")
-  for _, e in ipairs({ "QUEST_LOG_UPDATE", "QUEST_TURNED_IN", "QUEST_ACCEPTED", "QUEST_REMOVED", "PLAYER_LEVEL_UP", "SKILL_LINES_CHANGED",
-    "LEARNED_SPELL_IN_TAB", "SPELLS_CHANGED", "TAXIMAP_OPENED", "HEARTHSTONE_BOUND", "PLAYER_EQUIPMENT_CHANGED", "BAG_UPDATE_DELAYED",
-    "ZONE_CHANGED_NEW_AREA", "PLAYER_XP_UPDATE" }) do pcall(f.RegisterEvent, f, e) end
-  f:SetScript("OnEvent", function() stepMemoAt = nil end)
 end
 -- A grey quest is optional, unless a quest still to do in your route needs it first (Gordo's Task opens Doom Weed):
 -- skipping it would leave that one blocked for good, so it stays on the list. A chain of grey quests leading to one
@@ -304,7 +297,7 @@ local refreshQueued
 local function queueRefresh()
   if refreshQueued then return end
   refreshQueued = true
-  C_Timer.After(0.5, function() refreshQueued = nil; logStamp = nil; if RG.RefreshUI then RG.RefreshUI() end end)
+  C_Timer.After(0.5, function() refreshQueued = nil; logStamp = nil; local draw = RG.RefreshUIQuiet or RG.RefreshUI; if draw then draw() end end)
 end
 f:SetScript("OnEvent", function(_, event, a1, a2)
   if RG.IsAlt and RG.IsAlt() then return end -- a bank alt's quests aren't your main's

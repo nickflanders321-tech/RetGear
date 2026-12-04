@@ -176,7 +176,9 @@ local function text(m, key, font, size, color, justify)
   return fs
 end
 -- (s: the 2nd spec's set is on the sheet: its score, how many slots it has, no hit line)
-local function middle(c, x, width, height, count, s)
+-- (across: on top of a narrow sheet, the score at the left and the bar, the counts and the hit beside it: BisPage.lua's
+-- BP.sheetLayout. Returns its height.)
+local function middle(c, x, width, height, count, s, across)
   local m = c.mid
   if not m then
     m = CreateFrame("Frame", nil, c)
@@ -187,18 +189,27 @@ local function middle(c, x, width, height, count, s)
     m.hitFill = m:CreateTexture(nil, "ARTWORK")
     c.mid = m
   end
-  m:ClearAllPoints(); m:SetPoint("TOPLEFT", c, "TOPLEFT", x, 0); m:SetSize(width, height)
-  local top = max(10, floor(height * 0.12))
+  m:ClearAllPoints(); m:SetPoint("TOPLEFT", c, "TOPLEFT", x, 0)
   local big = text(m, "big", RG.UIFontHead, 30, INK)
   big:SetText(string.format("%.0f", count.score))
-  big:ClearAllPoints(); big:SetPoint("TOP", m, "TOP", 0, -top)
   local of = text(m, "of", RG.UIFont, 11, MUTE)
   of:SetText(s and (s.name:lower() .. " score") or "gear score")
-  of:ClearAllPoints(); of:SetPoint("TOP", big, "BOTTOM", 0, -2)
+  big:ClearAllPoints(); of:ClearAllPoints(); m.barBg:ClearAllPoints()
   -- the bar: at their best in green, an upgrade now in gold (the 2nd set: the slots it has a piece for)
   local total = max(1, s and count.of or (count.now + count.soon + count.best))
-  local bw = width - 20
-  m.barBg:ClearAllPoints(); m.barBg:SetPoint("TOP", of, "BOTTOM", 0, -10); m.barBg:SetSize(bw, 5)
+  local bw
+  if across then
+    local lw = floor(width * 0.36)
+    big:SetPoint("TOP", m, "TOPLEFT", lw / 2, -2)
+    bw = width - lw - 12
+    m.barBg:SetPoint("TOPLEFT", m, "TOPLEFT", lw + 8, -12)
+  else
+    big:SetPoint("TOP", m, "TOP", 0, -max(10, floor(height * 0.12)))
+    bw = width - 20
+    m.barBg:SetPoint("TOP", of, "BOTTOM", 0, -10)
+  end
+  of:SetPoint("TOP", big, "BOTTOM", 0, -2)
+  m.barBg:SetSize(bw, 5)
   local fa, fb = floor(bw * (s and count.have or count.best) / total), s and 0 or floor(bw * count.now / total)
   m.barA:ClearAllPoints(); m.barA:SetPoint("TOPLEFT", m.barBg, "TOPLEFT", 0, 0); m.barA:SetSize(max(1, fa), 5); m.barA:SetShown(fa > 0)
   m.barB:ClearAllPoints(); m.barB:SetPoint("TOPLEFT", m.barBg, "TOPLEFT", fa, 0); m.barB:SetSize(max(1, fb), 5); m.barB:SetShown(fb > 0)
@@ -214,6 +225,7 @@ local function middle(c, x, width, height, count, s)
   local cap = RG.db and RG.db.hitCap or 0
   local hl = text(m, "hit", RG.UIFont, 11, DIM, "LEFT")
   local hb = text(m, "hitBy", RG.UIFont, 10, MUTE, "LEFT")
+  local used = 12 + 5 + y + #rows * sz(17)   -- (across: how far down the bar, the counts and the hit reach)
   if cap > 0 and RG.CurrentHit and not s then
     local hit = RG.CurrentHit() or 0
     hl:SetText("Hit  " .. (hit >= cap and GREEN or "|cfff2ead8") .. string.format("%.0f%%", hit) .. "|r" .. GREY .. " / " .. cap .. "%|r")
@@ -226,14 +238,19 @@ local function middle(c, x, width, height, count, s)
     -- the hit your talents give is in it, read from them or set by hand (/wp talenthit): say how much
     local th, thBy = 0, nil
     if RG.TalentHitUsed then th, thBy = RG.TalentHitUsed() end
+    used = used + 8 + sz(11) + 5 + 5
     if (th or 0) > 0 then
       hb:SetText(string.format("%s%% from %s", tostring(floor(th * 10 + 0.5) / 10), thBy == "talents" and "talents" or "what you set"))
       hb:ClearAllPoints(); hb:SetPoint("TOPLEFT", m.hitBg, "BOTTOMLEFT", 0, -4)
+      used = used + 4 + sz(10)
     else hb:Hide() end
   else
     hl:Hide(); hb:Hide(); m.hitBg:Hide(); m.hitFill:Hide()
   end
+  if across then height = max(2 + sz(30) + 2 + sz(11), used) + 6 end
+  m:SetSize(width, height)
   m:Show()
+  return height
 end
 
 -- (s, placeOne: the 2nd spec's set, its cards drawn by placeOne)
@@ -244,8 +261,7 @@ local function sheet(n, all, count, sel, s, placeOne)
   local c = RG.UICustomRow(r, "wearsheet", "custom")
   local W = k.width() - 2 * (k.padx or 0)
   local gap, vgap = 8, max(5, sz(5))
-  local midW = max(sz(118), floor(W * 0.22))
-  local colW = floor((W - midW - 2 * gap) / 2)
+  local lay = RG.BisPage.sheetLayout(W, sz(118), 0.22, gap)
   local cardH = max(42, sz(40))
   local i = 0
   local placeFn = placeOne or placeSlot
@@ -253,14 +269,17 @@ local function sheet(n, all, count, sel, s, placeOne)
     i = i + 1
     placeFn(c, i, all[inv], x, y, width, cardH, sel == inv, s)
   end
-  for j, inv in ipairs(LEFT) do place(inv, 0, (j - 1) * (cardH + vgap), colW) end
-  for j, inv in ipairs(RIGHT) do place(inv, colW + gap + midW + gap, (j - 1) * (cardH + vgap), colW) end
-  local wy = #LEFT * (cardH + vgap) + sz(8)
-  local w3 = floor((W - 2 * gap) / 3)
-  for j, inv in ipairs(WEAPONS) do place(inv, (j - 1) * (w3 + gap), wy, w3) end
-  middle(c, colW + gap, midW, #LEFT * (cardH + vgap) - vgap, count, s)
+  -- (a narrow sheet: the middle first, across the page, the slots under it)
+  local y0 = lay.narrow and (middle(c, 0, W, nil, count, s, true) + gap) or 0
+  for j, inv in ipairs(LEFT) do place(inv, 0, y0 + (j - 1) * (cardH + vgap), lay.colW) end
+  for j, inv in ipairs(RIGHT) do place(inv, lay.rightX, y0 + (j - 1) * (cardH + vgap), lay.colW) end
+  local wy = y0 + #LEFT * (cardH + vgap) + sz(8)
+  for j, inv in ipairs(WEAPONS) do
+    place(inv, ((j - 1) % lay.per) * (lay.weapW + gap), wy + floor((j - 1) / lay.per) * (cardH + vgap), lay.weapW)
+  end
+  if not lay.narrow then middle(c, lay.midX, lay.midW, #LEFT * (cardH + vgap) - vgap, count, s) end
   for j = i + 1, #c.items do c.items[j]:Hide() end
-  r.h = wy + cardH + 8
+  r.h = wy + math.ceil(#WEAPONS / lay.per) * (cardH + vgap) - vgap + 8
   r:Show()
   return n
 end
@@ -275,8 +294,11 @@ local function dungeonRow(n, list, sel)
   local c = RG.UICustomRow(r, "weardungeons", "custom")
   local W = k.width() - 2 * (k.padx or 0)
   local gap = 8
-  local w3 = floor((W - 2 * gap) / 3)
+  -- (three to a row; two on a narrow sheet, as the weapons above them)
+  local lay = BP.sheetLayout(W, sz(118), 0.22, gap)
+  local w3, per = lay.weapW, lay.per
   local cardH = max(42, sz(40))
+  local vgap = max(5, sz(5))
   local lvl = UnitLevel("player") or 1
   local shown = 0
   for j = 1, min(3, #list) do
@@ -296,10 +318,10 @@ local function dungeonRow(n, list, sel)
     b.icon:SetTexture(136058); b.icon:SetTexCoord(0, 1, 0, 1); b.icon:SetDesaturated(false); b.icon:SetAlpha(1)
     b.info.name = table.concat(tip, "\n")
     b.line = { key = "weardungeon", title = zone, right = gainText(e.total), picked = sel == key }
-    b:ClearAllPoints(); b:SetPoint("TOPLEFT", c, "TOPLEFT", (j - 1) * (w3 + gap), 0); b:Show()
+    b:ClearAllPoints(); b:SetPoint("TOPLEFT", c, "TOPLEFT", ((j - 1) % per) * (w3 + gap), -floor((j - 1) / per) * (cardH + vgap)); b:Show()
   end
   for j = shown + 1, #c.items do c.items[j]:Hide() end
-  r.h = cardH + 8
+  r.h = math.ceil(shown / per) * (cardH + vgap) - vgap + 8
   r:Show()
   return n
 end

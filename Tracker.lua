@@ -2622,15 +2622,21 @@ fade:SetScript("OnEvent", function(_, event)
   RG.trackerInCombat = event == "PLAYER_REGEN_DISABLED"
   if not tr then return end
   if event == "PLAYER_REGEN_DISABLED" and RG.Opt("trackerFade") then tr:SetAlpha(0.35) else tr:SetAlpha(1) end
-  if RG.trackerDeferred and event == "PLAYER_REGEN_ENABLED" then RG.trackerDeferred = nil; RG.RefreshTracker()
-  elseif RG.Opt("trackerCombatFold") and not RG.db.trackerCollapsed then RG.RefreshTracker() end
+  -- (RG.RedrawTracker: a fight starting or ending changes how the tracker is drawn, nothing it says)
+  if RG.trackerDeferred and event == "PLAYER_REGEN_ENABLED" then RG.trackerDeferred = nil; RG.RedrawTracker()
+  elseif RG.Opt("trackerCombatFold") and not RG.db.trackerCollapsed then RG.RedrawTracker() end
 end)
 
 -- Refresh on the things that change the tracker, at most a few times a second.
 local pending
 -- (Progress counts keep updating during a fight: the tracker only re-lays-out lines that changed, so that stays cheap.)
-local function queue() if RG.CardsOnly and RG.CardsOnly() then return end; if pending then return end; pending = true; C_Timer.After(0.4, function() pending = nil; RG.RefreshTracker() end) end
-RG.RefreshTracker = RG.PerfWrap("trackerRefresh", RG.RefreshTracker)
+-- RG.RedrawTracker draws the tracker from what is known; RG.RefreshTracker first says "something may have changed"
+-- (RG.Touch, Core.lua), so the answers kept between refreshes are worked out afresh. A click, a setting, a skip call
+-- RG.RefreshTracker, as they always have. The queue below (the game's events, several a second while you kill and
+-- loot) redraws: what an event changes, RG.StateGen has already seen.
+RG.RedrawTracker = RG.PerfWrap("trackerRefresh", RG.RefreshTracker)
+function RG.RefreshTracker() if RG.Touch then RG.Touch() end return RG.RedrawTracker() end
+local function queue() if RG.CardsOnly and RG.CardsOnly() then return end; if pending then return end; pending = true; C_Timer.After(0.4, function() pending = nil; RG.RedrawTracker() end) end
 RG.QueueTracker = queue
 local ev = CreateFrame("Frame")
 for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_XP_UPDATE", "PLAYER_LEVEL_UP", "QUEST_LOG_UPDATE", "QUEST_TURNED_IN", "TAXIMAP_OPENED", "SKILL_LINES_CHANGED", "BAG_UPDATE_DELAYED", "PLAYER_EQUIPMENT_CHANGED", "TRAINER_SHOW" }) do pcall(ev.RegisterEvent, ev, e) end

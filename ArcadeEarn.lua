@@ -144,11 +144,12 @@ local function look(unit)
   local g = eliteOf(unit)
   if g then seen[g] = true end
 end
+-- (the units it looks at, listed once: this runs on every change of target)
+local SWEEP_UNITS = { "target", "mouseover", "focus" }
+for i = 1, 40 do SWEEP_UNITS[#SWEEP_UNITS + 1] = "nameplate" .. i end
 local function sweep()
   if level() < MAX_LEVEL then return end
-  local units = { "target", "mouseover", "focus" }
-  for i = 1, 40 do units[#units + 1] = "nameplate" .. i end
-  for _, u in ipairs(units) do
+  for _, u in ipairs(SWEEP_UNITS) do
     local g = safe(UnitGUID, u)
     if type(g) == "string" and seen[g] and not credited[g] then
       local dead = safe(UnitIsDead, u)

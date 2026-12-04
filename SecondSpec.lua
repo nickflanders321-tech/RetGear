@@ -415,7 +415,8 @@ f:SetScript("OnEvent", function(_, event)
     invalidate()
     RG.Debounce("healCheck", 0.6, checkNew)
   end
-  if RG.RefreshUI then RG.RefreshUI() end
+  local draw = RG.RefreshUIQuiet or RG.RefreshUI   -- (every looted item comes through here: UI.lua)
+  if draw then draw() end
 end)
 
 local function hasDualSpec()

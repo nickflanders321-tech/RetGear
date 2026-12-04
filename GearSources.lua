@@ -134,6 +134,21 @@ end
 -- live = "bags" | "bank" | "ah" | "craft" | "altcraft", link (their own, random enchant included), price.
 local cache, cacheT, loading = nil, 0, 0
 function RG.GearSourcesChanged() cache = nil; if RG.GearStatusInvalidate then RG.GearStatusInvalidate() end end
+-- Your bags changed: the lists are made again only when an item came or went (RG.BagGen, Core.lua), not for a stack
+-- that grew or an arrow shot. Every loot used to rebuild them, on the next tracker refresh, a few times a second while
+-- you kill and loot. The gear lists, the slot status (GearPlus.lua) and the tracker's errands (GearTrack.lua) ask this
+-- before they answer from what they kept.
+local bagMaybe, bagGen = true, nil
+function RG.GearBagCheck()
+  if not bagMaybe then return end
+  bagMaybe = false
+  local g = RG.BagGen and RG.BagGen() or nil
+  if g == nil or g ~= bagGen then
+    bagGen = g
+    RG.GearSourcesChanged()
+    if RG.GearErrandsReset then RG.GearErrandsReset() end
+  end
+end
 
 local function liveEntry(link, how, src, zone, live, extra)
   local id = idOf(link)
@@ -244,6 +259,7 @@ end
 
 -- (rebuilt at most every few seconds, and whenever your bags, recipes or the Auction House scan change)
 function RG.GearCandidates()
+  RG.GearBagCheck()
   local now = GetTime and GetTime() or 0
   if cache and now - cacheT < 15 then return cache, loading end
   local ok, res = pcall(build)
@@ -434,5 +450,6 @@ ev:SetScript("OnEvent", function(_, event, id, ok)
     return
   end
   if event == "PLAYER_EQUIPMENT_CHANGED" then if RG.GearStatusInvalidate then RG.GearStatusInvalidate() end return end
+  if event == "BAG_UPDATE_DELAYED" then bagMaybe = true return end   -- (looked at when the lists are next asked for)
   RG.GearSourcesChanged()
 end)

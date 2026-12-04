@@ -3604,6 +3604,19 @@ function RG.RefreshUI()
   refreshQueued, firstReq = true, now
   C_Timer.After(0.15, refreshCheck)
 end
+-- A redraw asked for by the game's own events while you play (your bags, your XP, a skill, your quest log): with the
+-- window open, every kill and every looted item asked for one, and a page takes tens of milliseconds to draw, which
+-- is a hitch in a fight. These come at most once every second and a half. A click, a setting or anything else you
+-- do redraws at once, as before (RG.RefreshUI, RG.RefreshUINow).
+local quietPending, quietLast = nil, -99
+function RG.RefreshUIQuiet()
+  if not frame or not frame:IsShown() or quietPending then return end
+  local now = GetTime and GetTime() or 0
+  local wait = 1.5 - (now - quietLast)
+  if wait <= 0 or now < quietLast then quietLast = now; RG.RefreshUI() return end
+  quietPending = true
+  C_Timer.After(wait, function() quietPending = nil; quietLast = GetTime and GetTime() or 0; RG.RefreshUI() end)
+end
 -- (a page with two views names the second one: the keys, the quest plan)
 RENDER.guide, RENDER.route, RENDER.settings = renderGuide, renderRoute, renderSettings
 RENDER.dungeons, RENDER.plan = renderDungeons, renderPlan
@@ -4231,14 +4244,13 @@ ev:RegisterEvent("PLAYER_XP_UPDATE")
 ev:RegisterEvent("SKILL_LINES_CHANGED")
 ev:SetScript("OnEvent", function(_, event, id, ok)
   if not frame or not frame:IsShown() then return end
-  if event == "BAG_UPDATE_DELAYED" then RG.RefreshUI() return end   -- (redrawn with everything else the bags set off)
-  if event == "GET_ITEM_INFO_RECEIVED" then
-    if ok == false then return end
-    local now = GetTime and GetTime() or 0
-    if id then
-      if itemSeen[id] and now - itemSeen[id] < 120 then return end
-      itemSeen[id] = now
-    end
+  -- (your bags, XP or a skill: redrawn with everything else they set off, RG.RefreshUIQuiet)
+  if event ~= "GET_ITEM_INFO_RECEIVED" then RG.RefreshUIQuiet() return end
+  if ok == false then return end
+  local now = GetTime and GetTime() or 0
+  if id then
+    if itemSeen[id] and now - itemSeen[id] < 120 then return end
+    itemSeen[id] = now
   end
   if pendingRefresh then return end
   pendingRefresh = true

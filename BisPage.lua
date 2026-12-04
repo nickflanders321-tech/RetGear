@@ -214,6 +214,7 @@ local function paint(b, d, width, h)
   local tx = 5 + isz + 8
   RG.UIFontLabel(b.slot, sz(10)); RG.UIFont(b.tag, sz(9)); RG.UIFont(b.chip, sz(10)); RG.UIFontSemi(b.name, sz(11.5))
   local sc = d.slotC or look[3]
+  b.slot:SetWidth(0)   -- (as wide as its words, to measure them; cut to the card's room below)
   b.slot:SetText((d.slot or ""):upper()); b.slot:SetTextColor(sc[1], sc[2], sc[3], 1)
   b.slot:ClearAllPoints(); b.slot:SetPoint("TOPLEFT", b, "TOPLEFT", tx, -5)
   local tc = d.tagC or TEAL_TEXT
@@ -228,9 +229,12 @@ local function paint(b, d, width, h)
   local slotW, tagW = b.slot:GetStringWidth() or 0, (d.tag and d.tag ~= "") and ((b.tag:GetStringWidth() or 0) + 6) or 0
   if slotW + tagW + 10 + (b.chip:GetStringWidth() or 0) > room then b.chip:SetText("") end
   if slotW + tagW > room then b.tag:SetText("") end
+  -- (and a card too narrow for the slot's own name cuts it short: it never runs out of the card, the user's
+  -- screenshot of 2026-12-04, "SHOULDER" and "MAIN HAND" over the next card)
+  if slotW > room then b.slot:SetWidth(max(4, room)) end
   local nc = d.nameC or { 0.949, 0.918, 0.847 }
   b.name:SetText(d.name or ""); b.name:SetTextColor(nc[1], nc[2], nc[3], 1)
-  b.name:ClearAllPoints(); b.name:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", tx, 6); b.name:SetWidth(max(20, width - tx - 8))
+  b.name:ClearAllPoints(); b.name:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", tx, 6); b.name:SetWidth(max(4, width - tx - 8))
   b.info, b.line = d.info, nil
 end
 local function fillCard(b, w, inv, info, width, h, sel)
@@ -255,8 +259,24 @@ local function fillCard(b, w, inv, info, width, h, sel)
     info = { inv = inv, id = t.id, g = t.g, mine = mine, slot = slot, name = name } }, width, h)
 end
 BP.card, BP.paint, BP.box, BP.LOOK, BP.qColor, BP.itemTexts, BP.emptyIcon = card, paint, box, LOOK, qColor, itemTexts, emptyIcon
--- the middle of the sheet: how far along the set is
-local function middle(c, x, width, height, info, w)
+-- How a character sheet W wide is laid out (Best in Slot, What I Wear and Tier Sets share it). Wide enough: the game's
+-- three columns, the slots at the left and the right of a middle midMin wide at least (share of W when that is more).
+-- A window too small for that (its cards would be too narrow for a slot's name, let alone a piece's: the user's
+-- screenshot of 2026-12-04) puts the middle on top, across the page, and the slots under it in two columns, the
+-- weapons two to a row.
+--   { narrow, colW (a slot card), rightX (the right column), midX, midW, per (weapons to a row), weapW (a weapon's card) }
+function BP.sheetLayout(W, midMin, share, gap)
+  local midW = max(midMin, floor(W * share))
+  local colW = floor((W - midW - 2 * gap) / 2)
+  if colW >= sz(150) then
+    return { colW = colW, rightX = colW + gap + midW + gap, midX = colW + gap, midW = midW, per = 3, weapW = floor((W - 2 * gap) / 3) }
+  end
+  colW = floor((W - gap) / 2)
+  return { narrow = true, colW = colW, rightX = colW + gap, midX = 0, midW = W, per = 2, weapW = colW }
+end
+-- the middle of the sheet: how far along the set is. across: on top of a narrow sheet, the number at the left and the
+-- bar and the counts beside it. Returns its height.
+local function middle(c, x, width, height, info, w, across)
   local m = c.mid
   if not m then
     m = CreateFrame("Frame", nil, c)
@@ -275,15 +295,24 @@ local function middle(c, x, width, height, info, w)
     if t.mine and w == "pre" then picks = picks + 1 end
   end
   local total = info.total
-  m:ClearAllPoints(); m:SetPoint("TOPLEFT", c, "TOPLEFT", x, 0); m:SetSize(width, height)
+  m:ClearAllPoints(); m:SetPoint("TOPLEFT", c, "TOPLEFT", x, 0)
   RG.UIFontHead(m.big, sz(30)); RG.UIFont(m.of, sz(11))
   m.big:SetText(tostring(worn + bags)); m.big:SetTextColor(0.949, 0.918, 0.847, 1)
   m.of:SetText("of " .. total .. (w == "pre" and " slots" or " in the set")); m.of:SetTextColor(0.604, 0.541, 0.416, 1)
-  local top = max(10, floor(height * 0.16))
-  m.big:ClearAllPoints(); m.big:SetPoint("TOP", m, "TOP", 0, -top)
-  m.of:ClearAllPoints(); m.of:SetPoint("TOP", m.big, "BOTTOM", 0, -2)
-  local bw = width - 20
-  m.barBg:ClearAllPoints(); m.barBg:SetPoint("TOP", m.of, "BOTTOM", 0, -10); m.barBg:SetSize(bw, 5)
+  m.big:ClearAllPoints(); m.of:ClearAllPoints(); m.barBg:ClearAllPoints()
+  local bw
+  if across then
+    local lw = floor(width * 0.36)
+    m.big:SetPoint("TOP", m, "TOPLEFT", lw / 2, -2)
+    bw = width - lw - 12
+    m.barBg:SetPoint("TOPLEFT", m, "TOPLEFT", lw + 8, -12)
+  else
+    m.big:SetPoint("TOP", m, "TOP", 0, -max(10, floor(height * 0.16)))
+    bw = width - 20
+    m.barBg:SetPoint("TOP", m.of, "BOTTOM", 0, -10)
+  end
+  m.of:SetPoint("TOP", m.big, "BOTTOM", 0, -2)
+  m.barBg:SetSize(bw, 5)
   local fw = total > 0 and floor(bw * worn / total) or 0
   local fb = total > 0 and floor(bw * bags / total) or 0
   m.barW:ClearAllPoints(); m.barW:SetPoint("TOPLEFT", m.barBg, "TOPLEFT", 0, 0); m.barW:SetSize(max(1, fw), 5); m.barW:SetShown(fw > 0)
@@ -303,7 +332,10 @@ local function middle(c, x, width, height, info, w)
       shown = shown + 1
     else fs:Hide() end
   end
+  if across then height = max(2 + sz(30) + 2 + sz(11), 12 + 5 + y + shown * sz(17)) + 6 end
+  m:SetSize(width, height)
   m:Show()
+  return height
 end
 local function sheet(n, w, info)
   local k = K()
@@ -312,8 +344,7 @@ local function sheet(n, w, info)
   local c = RG.UICustomRow(r, "bissheet", "custom")
   local W = k.width() - 2 * (k.padx or 0)
   local gap, vgap = 8, max(5, sz(5))
-  local midW = max(sz(118), floor(W * 0.22))
-  local colW = floor((W - midW - 2 * gap) / 2)
+  local lay = BP.sheetLayout(W, sz(118), 0.22, gap)
   local cardH = max(42, sz(40))
   local sel = selected(w, info)
   local i = 0
@@ -323,13 +354,16 @@ local function sheet(n, w, info)
     fillCard(b, w, inv, info, width, cardH, inv == sel)
     b:ClearAllPoints(); b:SetPoint("TOPLEFT", c, "TOPLEFT", x, -y); b:Show()
   end
-  for j, inv in ipairs(LEFT) do place(inv, 0, (j - 1) * (cardH + vgap), colW) end
-  for j, inv in ipairs(RIGHT) do place(inv, colW + gap + midW + gap, (j - 1) * (cardH + vgap), colW) end
-  local wy = #LEFT * (cardH + vgap) + sz(8)
-  local w3 = floor((W - 2 * gap) / 3)
-  for j, inv in ipairs(WEAPONS) do place(inv, (j - 1) * (w3 + gap), wy, w3) end
-  middle(c, colW + gap, midW, #LEFT * (cardH + vgap) - vgap, info, w)
-  r.h = wy + cardH + 8
+  -- (a narrow sheet: the middle first, across the page, the slots under it)
+  local y0 = lay.narrow and (middle(c, 0, W, nil, info, w, true) + gap) or 0
+  for j, inv in ipairs(LEFT) do place(inv, 0, y0 + (j - 1) * (cardH + vgap), lay.colW) end
+  for j, inv in ipairs(RIGHT) do place(inv, lay.rightX, y0 + (j - 1) * (cardH + vgap), lay.colW) end
+  local wy = y0 + #LEFT * (cardH + vgap) + sz(8)
+  for j, inv in ipairs(WEAPONS) do
+    place(inv, ((j - 1) % lay.per) * (lay.weapW + gap), wy + floor((j - 1) / lay.per) * (cardH + vgap), lay.weapW)
+  end
+  if not lay.narrow then middle(c, lay.midX, lay.midW, #LEFT * (cardH + vgap) - vgap, info, w) end
+  r.h = wy + math.ceil(#WEAPONS / lay.per) * (cardH + vgap) - vgap + 8
   r:Show()
   return n
 end

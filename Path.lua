@@ -220,34 +220,46 @@ function RG.ShowTrailBox(mode, title, text, note)
     box:RegisterForDrag("LeftButton")
     box:SetScript("OnDragStart", box.StartMoving); box:SetScript("OnDragStop", box.StopMovingOrSizing)
     if RG.DialogBackdrop then RG.DialogBackdrop(box) end
-    box.title = RG.NewText(box, "GameFontNormal"); box.title:SetPoint("TOPLEFT", 12, -10)
+    -- (the title and the line under the text keep inside the box: the title is cut short at the close button, the
+    -- line wraps, and the text above makes room for however many lines it takes)
+    box.title = RG.NewText(box, "GameFontNormal"); box.title:SetPoint("TOPLEFT", 12, -10); box.title:SetPoint("TOPRIGHT", -34, -10)
+    box.title:SetJustifyH("LEFT"); box.title:SetWordWrap(false)
     local close = RG.ThemeClose(box)
     box.go = RG.ThemeButton(box); box.go:SetSize(110, 22); box.go:SetPoint("BOTTOMRIGHT", -12, 10); box.go:SetText("Import")
-    box.note = RG.NewText(box, "GameFontHighlightSmall"); box.note:SetPoint("BOTTOMLEFT", 12, 14)
+    box.note = RG.NewText(box, "GameFontHighlightSmall"); box.note:SetPoint("BOTTOMLEFT", 12, 12)
+    box.note:SetJustifyH("LEFT"); box.note:SetJustifyV("BOTTOM"); box.note:SetWordWrap(true)
     local sf = CreateFrame("ScrollFrame", nil, box, "UIPanelScrollFrameTemplate")
     sf:SetPoint("TOPLEFT", 12, -32); sf:SetPoint("BOTTOMRIGHT", -32, 40)
+    box.sf = sf
+    -- the line under the text: as wide as the box allows (up to the Import button when it shows), the text ending above it
+    function box.setNote(text)
+      box.note:SetWidth(560 - 24 - (box.go:IsShown() and 122 or 0))
+      box.note:SetText(text or "")
+      local h = (text and text ~= "") and (box.note:GetStringHeight() or 12) or 12
+      sf:SetPoint("BOTTOMRIGHT", -32, math.max(40, 12 + h + 10))
+    end
     local eb = CreateFrame("EditBox", nil, sf)
     eb:SetMultiLine(true); eb:SetAutoFocus(false); eb:SetFontObject(ChatFontNormal or GameFontHighlightSmall); eb:SetWidth(500); eb:SetMaxLetters(0)
     eb:SetScript("OnEscapePressed", function() box:Hide() end)
     sf:SetScrollChild(eb); box.eb = eb
     box.go:SetScript("OnClick", function()
       local n, why = RG.TrailImport(eb:GetText())
-      if n then box.note:SetText("Added " .. n .. " new points. You now have " .. #nodes .. "."); if RG.Print then RG.Print("Learned paths: added " .. n .. " new points.") end
-      else box.note:SetText("|cffff6060" .. tostring(why) .. "|r") end
+      if n then box.setNote("Added " .. n .. " new points. You now have " .. #nodes .. "."); if RG.Print then RG.Print("Learned paths: added " .. n .. " new points.") end
+      else box.setNote("|cffff6060" .. tostring(why) .. "|r") end
     end)
     if UISpecialFrames then table.insert(UISpecialFrames, "WaypathTrailBox") end
   end
   if mode == "text" then   -- any text to copy (the /wp perf report, Sim me); note: the line under it
-    box.title:SetText(title or "Copy this"); box.eb:SetText(text or ""); box.go:Hide(); box.note:SetText(note or "Ctrl+A, then Ctrl+C to copy")
+    box.title:SetText(title or "Copy this"); box.eb:SetText(text or ""); box.go:Hide(); box.setNote(note or "Ctrl+A, then Ctrl+C to copy")
     box:Show(); box.eb:SetFocus(); box.eb:HighlightText()
     return
   end
   if mode == "export" then
     box.title:SetText("Your learned paths (" .. #nodes .. " points)  ·  Ctrl+A, Ctrl+C to copy")
-    box.eb:SetText(RG.TrailExport()); box.go:Hide(); box.note:SetText("")
+    box.eb:SetText(RG.TrailExport()); box.go:Hide(); box.setNote("")
   else
     box.title:SetText("Paste learned paths here (they must start with WPT1), then press Import")
-    box.eb:SetText(""); box.go:Show(); box.note:SetText("")
+    box.eb:SetText(""); box.go:Show(); box.setNote("")
   end
   box:Show(); box.eb:SetFocus(); if mode == "export" then box.eb:HighlightText() end
 end

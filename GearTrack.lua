@@ -544,6 +544,7 @@ end
 -- The errands (one a slot, in the slots' order), the upgrades a little above your level (in the same order), and the
 -- status they come from
 function RG.GearErrands()
+  if RG.GearBagCheck then RG.GearBagCheck() end   -- (a new item in your bags: GearSources.lua)
   local now = GetTime and GetTime() or 0
   if cache and now - cacheT < 3 then return cache, soonCache, cache.st end
   local list, soon = {}, {}
@@ -1066,6 +1067,8 @@ do
   local f = CreateFrame("Frame")
   for _, ev in ipairs({ "PLAYER_EQUIPMENT_CHANGED", "BAG_UPDATE_DELAYED", "PLAYER_LEVEL_UP", "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED" }) do pcall(f.RegisterEvent, f, ev) end
   f:SetScript("OnEvent", function(_, ev)
+    -- (your bags: only a new item changes the errands, and RG.GearBagCheck tells them)
+    if ev == "BAG_UPDATE_DELAYED" then return end
     cache, townT = nil, -99
     if ev == "AUCTION_HOUSE_SHOW" or ev == "AUCTION_HOUSE_CLOSED" then
       if C_Timer then C_Timer.After(0.2, function() if RG.RefreshTracker then RG.RefreshTracker() end end) end

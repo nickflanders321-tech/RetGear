@@ -49,6 +49,7 @@ local function pickFor(slot, gs, cands, lvl, skip)
 end
 local statusKeep
 function RG.GearStatus()
+  if RG.GearBagCheck then RG.GearBagCheck() end   -- (a new item in your bags: GearSources.lua)
   local now = GetTime and GetTime() or 0
   if statusCache and statusT and now - statusT < (statusKeep or 5) then return statusCache end
   local t0 = debugprofilestop and debugprofilestop()

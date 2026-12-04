@@ -328,8 +328,7 @@ local function sheet(n, set, pieces, count)
   local c = RG.UICustomRow(r, "tiersheet", "custom")
   local W = k.width() - 2 * (k.padx or 0)
   local gap, vgap = 8, max(5, sz(5))
-  local midW = max(sz(170), floor(W * 0.34))
-  local colW = floor((W - midW - 2 * gap) / 2)
+  local lay = BP.sheetLayout(W, sz(170), 0.34, gap)
   local cardH = max(42, sz(40))
   local left, right, weap = {}, {}, {}
   for _, inv in ipairs(LEFT) do if pieces[inv] then left[#left + 1] = inv end end
@@ -363,16 +362,19 @@ local function sheet(n, set, pieces, count)
       right = (pc.state == "token" and "Token in your bags: hand it in") or st[2] }
     b:ClearAllPoints(); b:SetPoint("TOPLEFT", c, "TOPLEFT", x, -y); b:Show()
   end
-  for j, inv in ipairs(left) do place(inv, 0, (j - 1) * (cardH + vgap), colW) end
-  for j, inv in ipairs(right) do place(inv, colW + gap + midW + gap, (j - 1) * (cardH + vgap), colW) end
+  -- (a narrow sheet, BisPage.lua's BP.sheetLayout: the set's middle first, across the page, the pieces under it)
+  local y0 = lay.narrow and (middle(c, 0, W, set, pieces, count) + gap) or 0
+  for j, inv in ipairs(left) do place(inv, 0, y0 + (j - 1) * (cardH + vgap), lay.colW) end
+  for j, inv in ipairs(right) do place(inv, lay.rightX, y0 + (j - 1) * (cardH + vgap), lay.colW) end
   local rowsH = max(#left, #right) * (cardH + vgap) - vgap
-  local midH = middle(c, colW + gap, midW, set, pieces, count)
-  local h = max(rowsH, midH)
+  local h = y0 + rowsH
+  if not lay.narrow then h = max(rowsH, middle(c, lay.midX, lay.midW, set, pieces, count)) end
   if #weap > 0 then
     local wy = h + sz(8)
-    local w3 = floor((W - 2 * gap) / 3)
-    for j, inv in ipairs(weap) do place(inv, (j - 1) * (w3 + gap), wy, w3) end
-    h = wy + cardH
+    for j, inv in ipairs(weap) do
+      place(inv, ((j - 1) % lay.per) * (lay.weapW + gap), wy + floor((j - 1) / lay.per) * (cardH + vgap), lay.weapW)
+    end
+    h = wy + math.ceil(#weap / lay.per) * (cardH + vgap) - vgap
   end
   for j = i + 1, #c.items do c.items[j]:Hide() end
   r.h = h + 8

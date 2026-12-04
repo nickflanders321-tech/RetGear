@@ -159,6 +159,8 @@ do
   local f = CreateFrame("Frame")
   for _, ev in ipairs({ "SKILL_LINES_CHANGED", "BAG_UPDATE_DELAYED", "PLAYER_MONEY" }) do pcall(f.RegisterEvent, f, ev) end
   f:SetScript("OnEvent", function()
-    if RG.Debounce then RG.Debounce("profStart", 0.5, function() if RG.RefreshTracker then RG.RefreshTracker() end end) end
+    -- (the tracker's own queue: it redraws once for everything that asked, where this used to redraw it a second time
+    -- half a second after every looted item or coin)
+    if RG.QueueTracker then RG.QueueTracker() end
   end)
 end
