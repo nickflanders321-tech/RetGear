@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+- **Winter Veil packs are in the Shop.** From 15 December to 2 January the Feast of Winter Veil's packs are on sale in all three sizes (Pack, Jumbo and Super Jumbo) for coins, in the Shop's Holidays aisle, as well as earned by its quests. After 2 January they're earned only again. Every card still carries the year it was opened.
+- **Evergreen frame:** every Winter Veil card has a holly-green border with gold trim, holly and a string of lights.
+- **Candy-cane foil:** a Winter Veil card's Holo has red and white stripes round it and a pale sweep of light across it, in place of the rainbow shimmer.
+- **Frostbound:** a Winter Veil card's rare fifth print (the same odds as Gilded elsewhere): the Gilded card in ice, with frost in the corners, icicles along the top, snow falling across the picture and an ice-blue glow. It shows in the Album's prints row, the pack reveal and the Collection like any other print.
+- `/wp wvcheck` draws every Winter Veil card in every print at every size and lists anything wrong.
+
 ## v1.78.1
 - **Engineering:** 75-105 follows the guide's new counts: 27 Coarse Blasting Powder to 93, 9 Coarse Dynamite to 97, then 8 Silver Contacts to 105 (fewer Coarse Stone and Linen Cloth).
 - **Blacksmithing:** with the world-drop plans, 15 Thorium Boots or 15 Thorium Helm also take you from 255 to 270.
