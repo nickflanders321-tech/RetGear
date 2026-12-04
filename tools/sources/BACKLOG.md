@@ -172,6 +172,21 @@ cross-check warnings, or from players' bug reports). Keep entries short and conc
    top of the tunnel (Mmonster 34.9, 23.8 on the Azshara map, Warcraft Tavern 66.6, 84.4 on the Winterspring map). Check in
    game which map the game shows there before adding a second pin.
 
+- **Gear sim in the game: options (the user, 2026-12-04; waiting on the user's pick).** Built so far: the "Sim me" chip on
+  Gear > What I Wear (SimExport.lua) copies your character into wowsims/forever's Import > Addon box. The game can't run
+  the sim itself (wowsims is a Go program, compiled for the web), so the rest are estimates:
+  - A **Sim tab** on the Gear page, like wowsims' gear tab: your gear against the sim's pre-raid set, and "what if I wear
+    this?". wowsims' tests publish a real DPS for each spec's pre-raid set (`sim/<class>/.../Test<Spec>.results`, key
+    `Test<Spec>-Average-Default`: Frost Mage 854.9), so the figure could be "N% of pre-raid best in slot", with "about
+    N DPS" under it at level 60 only. The other choices were an estimated DPS first (below 60 that's a guess the sim
+    never made) or score and % only (never claims a DPS).
+  - **Items with a proc or on-use effect**, which stat weights miss (RG.UnscoredEffect): the same results files have
+    `Test<Spec>-AllItems-<Name>-<id>` (the sim's DPS with that one piece swapped into the pre-raid set, about 200 a
+    spec), and whole sets by name. Turning those into a score needs the sim's DPS per stat point, which the repo
+    doesn't publish (its EP presets are relative to one stat).
+  - **Ways to try a piece:** pick from your bags for a slot, shift-click any item link, or one click for the sim's
+    pre-raid piece in that slot.
+
 ## Open questions
 
 - Mount Hyjal raids (2026-11-30): expcarry's Hyjal guide (updated November 26) says Hyjal Summit and the Barrow Deeps open on

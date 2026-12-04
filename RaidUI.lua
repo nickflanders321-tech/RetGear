@@ -843,3 +843,6 @@ end
 -- piece to go after next, and the Where to go list
 -- ---------------------------------------------------------------------------
 RG.TierSetInfo, RG.TierNextPiece, RG.TierPlacesView = setInfo, nextPiece, viewPlaces
+-- (and for Journey > Raids, RaidsPage.lua: the old Upgrades view, your best raid piece for each slot, and every route to
+-- one slot)
+RG.RaidUpgradesView, RG.RaidRoutesView = viewUpgrades, viewRoutes

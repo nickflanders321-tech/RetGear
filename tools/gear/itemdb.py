@@ -80,6 +80,47 @@ def load(d):
                           "races": races.get(iid), "faction": fac.get(iid)}
     return items
 
+def _core(d):
+    return os.path.join(d, "Forever", "_core") if os.path.isdir(os.path.join(d, "Forever")) else d
+
+def names(d):
+    """{ id: name } for every item the client has (scrolls and reagents too, not only gear)"""
+    return _rows(os.path.join(os.path.dirname(_core(d)), "enUS", "Names.lua"))
+
+LOC_ROW = re.compile(r'^\[(\d+)\]=\{(.*)\},?\s*$')
+LOC_PAIR = re.compile(r'\{"((?:[^"\\]|\\.)*)","(\w+)"\}')
+
+def locations(d):
+    """LibItemDB's short where-to-get labels (ItemLocationsWorld.lua): { id: [(label, kind)] }, kind one of drop, quest,
+    crafted, vendor, pvp, reputation, gathered; the label a zone, a dungeon, a faction, a profession or "World Drop"."""
+    out = {}
+    path = os.path.join(_core(d), "ItemLocationsWorld.lua")
+    if not os.path.exists(path): return out
+    for line in open(path, encoding="utf-8"):
+        m = LOC_ROW.match(line.strip())
+        if m: out[int(m.group(1))] = [(_unesc(a), b) for a, b in LOC_PAIR.findall(m.group(2))]
+    return out
+
+PLACE = re.compile(r"^([dvgq])(\d+)(?::([\d.]*))?$")
+
+def places(d):
+    """Where each item comes from by LibItemDB's place data (ItemPlaces.lua from the CMaNGOS DB, QuestieDB and AllTheThings,
+    and ItemPlacesLearned.lua from what players looted): { id: [(kind, id, n)] } with kind "d" an NPC that drops it (n: its
+    chance in percent, None when unknown), "v" a vendor, "g" an object (n: chance), "q" a quest (id: its giver, n: the
+    quest's id)."""
+    core = os.path.join(d, "Forever", "_core") if os.path.isdir(os.path.join(d, "Forever")) else d
+    out = {}
+    for fname in ("ItemPlaces.lua", "ItemPlacesLearned.lua"):
+        for iid, v in _rows(os.path.join(core, fname)).items():
+            got = out.setdefault(iid, [])
+            for part in str(v).split(","):
+                m = PLACE.match(part)
+                if not m: continue
+                n = float(m.group(3)) if m.group(3) else None
+                if m.group(1) == "q": n = int(n) if n else None
+                if (m.group(1), int(m.group(2)), n) not in got: got.append((m.group(1), int(m.group(2)), n))
+    return out
+
 if __name__ == "__main__":
     import sys
     it = load(sys.argv[1])

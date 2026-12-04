@@ -230,7 +230,7 @@ local function describe(src, lvl)
       else line(how or "Bind on Pickup", GREY .. "only a " .. prof:lower() .. " can make and wear it|r") end
     elseif src.bs then local sk = RG.Skill and RG.Skill("Blacksmithing"); line("Your skill", ((sk or 0) >= src.bs and GREEN or GOLD) .. (sk and (sk .. " / " .. src.bs) or ("needs " .. src.bs)) .. "|r") end
   else
-    out.title = (how == "BoE" and "World drop (Bind on Equip)") or how or "Source"
+    out.title = (how == "BoE" and "World drop (Bind on Equip)") or how or (src.ix and "Where it comes from") or "Source"
     out.icon = 133784
     line("From", WHITE .. (src.src or "?") .. "|r" .. ((src.zone or "") ~= "" and (GREY .. "  ·  " .. src.zone .. "|r") or ""))
     if how == "BoE" then
@@ -289,7 +289,8 @@ end
 -- g = a gear list entry ({ id, slot, lvl, how, src, zone, q?, bl?, also? }) or an item ID.
 -- opts.note = an extra line under the item name (e.g. "+12 over your Worn Helm").
 function RG.ShowItemSource(g, opts)
-  if type(g) == "number" then g = RG.ItemSourceEntry(g) or { id = g } end
+  -- (a piece off the gear lists: the item index says where it comes from)
+  if type(g) == "number" then g = RG.ItemSourceEntry(g) or { id = g, src = RG.IndexWhere and RG.IndexWhere(g) or nil, ix = true } end
   if not g or not g.id then return end
   opts = opts or {}
   -- Shift-click links, Ctrl-click previews, like everywhere else

@@ -15,6 +15,7 @@ local NEEDS = {
   { "Bags (sorting, junk, upgrade arrows)", { "C_Container.GetContainerNumSlots|GetContainerNumSlots", "C_Container.GetContainerItemInfo|GetContainerItemInfo" } },
   { "Auction House prices", { "C_AuctionHouse.ReplicateItems|C_AuctionHouse.SendBrowseQuery|GetNumAuctionItems" } },
   { "Professions", { "GetProfessions|GetNumSkillLines", "GetProfessionInfo|GetSkillLineInfo" } },
+  { "Sim me: your talents for the simulator", { "C_ClassTalents.GetActiveConfigID", "C_Traits.GetConfigInfo", "C_Traits.GetTreeNodes", "C_Traits.GetNodeInfo", "C_Traits.GetEntryInfo" } },
   { "Fishing", { "UnitChannelInfo", "IsFishingLoot", "GetLootSlotInfo" } },
   { "Step view (models and icons)", { "GetItemIcon|C_Item.GetItemIconByID", "C_Map.GetMapInfo", "IsInInstance" } },
   { "Drop rates you count yourself", { "GetLootSourceInfo", "GetLootSlotLink", "UnitIsDead", "UnitIsTapDenied" } },

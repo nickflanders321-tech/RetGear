@@ -17,6 +17,7 @@
 Data.lua
 News.lua
 Classes\SimWeights.lua
+SimTalents.lua
 Classes\Paladin.lua
 Classes\PaladinGear.lua
 Classes\Warrior.lua
@@ -38,6 +39,7 @@ Classes\DruidGear.lua
 Classes\Specs.lua
 Classes\SpecGear.lua
 Classes\RaidGear.lua
+ItemIndex.lua
 Races\Undead.lua
 Races\Durotar.lua
 Races\Tauren.lua
@@ -208,8 +210,12 @@ TierData.lua
 RaidTiers.lua
 RaidUI.lua
 GearGoals.lua
+ItemFind.lua
 BisPage.lua
 TierPage.lua
+RaidsPage.lua
+WearPage.lua
+SimExport.lua
 Compat.lua
 GateOff3.lua
 ModeEnd.lua

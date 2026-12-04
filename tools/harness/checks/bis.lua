@@ -29,7 +29,7 @@ local function know(T, id) T.G.GetItemInfo(id); T.step(0.5) end
 return {
   {
     name = "bis-checklist",
-    about = "a Warrior's pre-raid checklist follows the Arms best-in-slot set, marked BiS; its pieces say (best in slot); a Hunter (no set) keeps the old checklist",
+    about = "a Warrior's pre-raid picks (Gear > Best in Slot) follow the Arms best-in-slot set; its pieces say (best in slot); a Hunter (no set) gets the best of the gear lists",
     race = "Orc", class = "WARRIOR", level = 60,
     run = function(T)
       local RG = T.RG
@@ -44,24 +44,22 @@ return {
       local ranged
       for _, g in ipairs(list or {}) do if g.slot == "Ranged" then ranged = g end end
       T.ok(ranged ~= nil, "the set's bow or gun is there too (a Warrior's ranged slot)")
-      RG.ShowTab("gear"); RG.RefreshUINow(); T.step(0.5)
+      RG.ShowBestInSlot("pre"); RG.RefreshUINow(); T.step(0.5)
       local p = page(T)
-      -- (headings are drawn in capitals)
-      T.ok(p:upper():find(("Pre-raid checklist · best in slot for Arms"):upper(), 1, true), "the pre-raid checklist follows the Arms set")
-      T.ok(p:find("BiS", 1, true), "its rows are marked BiS")
+      T.ok(p:find("wowsims/forever's Arms set", 1, true), "the pre-raid picks follow the Arms set")
       T.eq(T.RG.db.errors and T.RG.db.errors[1] and tostring(T.RG.db.errors[1].msg) or nil, nil, "no error")
     end,
   },
   {
     name = "bis-none",
-    about = "a Hunter has no best-in-slot set (wowsims has none): the checklist is the old one and nothing says best in slot",
+    about = "a Hunter has no best-in-slot set (wowsims has none): the pre-raid picks are the best of the gear lists and nothing says best in slot",
     race = "Orc", class = "HUNTER", level = 60,
     run = function(T)
       local RG = T.RG
       T.eq(RG.BisList(), nil, "no set for a Hunter")
-      RG.ShowTab("gear"); RG.RefreshUINow(); T.step(0.5)
+      RG.ShowBestInSlot("pre"); RG.RefreshUINow(); T.step(0.5)
       local p = page(T)
-      T.ok(p:upper():find(("Pre-raid checklist · the best piece for each slot"):upper(), 1, true), "the checklist is the best piece per slot")
+      T.ok(p:find("the best your class's gear lists have", 1, true), "the picks are the best of the gear lists")
       T.ok(not p:find("(best in slot)", 1, true), "and nothing says best in slot")
     end,
   },

@@ -71,13 +71,13 @@ return {
       -- the tabs, in order, every word of a name with its capital
       local wf = T.W.G.WaypathFrame
       local names, last = {}, -1
-      for i, t in ipairs({ "route", "keys", "dungeons", "raidprep", "flights", "misc" }) do
+      for i, t in ipairs({ "route", "keys", "dungeons", "raids", "flights", "misc" }) do
         local b = wf.subBtns[t]
         names[i] = b and b:IsShown() and b.text:GetText() or "?"
         T.ok(b and (b:GetLeft() or 0) > last, names[i] .. " is tab " .. i)
         last = b and b:GetLeft() or last
       end
-      T.eq(table.concat(names, ", "), "Route, Dungeon Keys, Dungeon Quests, Raid Prep, Flight Paths, Misc", "Journey's tabs")
+      T.eq(table.concat(names, ", "), "Route, Dungeon Keys, Dungeon Quests, Raids, Flight Paths, Misc", "Journey's tabs (Raids took Raid Prep's place)")
       open(T, "heal")
       T.eq(s.tab, "spec", "the 2nd spec's gear opens the 2nd spec page")
       RG.SetSecondSpec("prot"); T.step(0.5); open(T, "spec")
@@ -90,7 +90,7 @@ return {
       local n = 0
       for _, b in pairs(f.subBtns) do if b:IsShown() then n = n + 1 end end
       T.eq(n, 2, "Professions has two tabs")
-      for _, tab in ipairs({ "plan", "attune", "heal", "ah", "gold", "fish" }) do T.ok(not f.subBtns[tab], "no tab of its own for " .. tab) end
+      for _, tab in ipairs({ "plan", "attune", "heal", "ah", "gold", "fish", "raidprep" }) do T.ok(not f.subBtns[tab], "no tab of its own for " .. tab) end
       noError(T, "the merged pages")
     end,
   },

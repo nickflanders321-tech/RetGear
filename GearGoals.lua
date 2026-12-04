@@ -51,9 +51,19 @@ RG.GoalItemId = idOf
 local BY_WORD = { Head = { 1 }, Neck = { 2 }, Shoulder = { 3 }, Back = { 15 }, Chest = { 5 }, Wrist = { 9 }, Hands = { 10 }, Waist = { 6 },
   Legs = { 7 }, Feet = { 8 }, Ring = { 11, 12 }, Trinket = { 13, 14 }, ["2H"] = { 16 }, ["Main Hand"] = { 16, 17 }, ["Off Hand"] = { 17 },
   Ranged = { 18 }, Relic = { 18 } }
+--- the slots a kind of item can go in (by GetItemInfoInstant's equip location: empty, it isn't worn)
+function RG.GoalSlotsForLoc(loc)
+  if loc == "INVTYPE_WEAPON" and not DUAL[RG.PLAYER_CLASS or ""] then return { 16 } end
+  return loc and LOC[loc] or {}
+end
 --- the slots an item can go in (empty: it isn't worn)
 function RG.GoalSlotsFor(id)
   local loc = equipLoc(id)
+  -- (the item index knows every piece, for when the game doesn't say)
+  if not (loc and LOC[loc]) and id and RG.IndexEntry then
+    local e = RG.IndexEntry(id)
+    if e and e.loc then loc = e.loc end
+  end
   local s = loc and LOC[loc]
   if not s then
     local g = id and RG.ItemSourceEntry and RG.ItemSourceEntry(id)

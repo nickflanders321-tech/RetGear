@@ -48,6 +48,8 @@ IDB=""; [ -d "$T/itemdb/Forever" ] && IDB="--itemdb $T/itemdb"
 # wowsims/forever's stat weights (MIT): the WoW Forever simulator's own EP presets for every spec it covers
 rm -rf "$T/wowsims"
 GIT_LFS_SKIP_SMUDGE=1 git clone -q --depth 1 https://github.com/wowsims/forever.git "$T/wowsims" && python3 tools/sims/wowsims.py "$T/wowsims" . || echo "wowsims: kept the weights from the last update"
+# (and its talent order, for Gear > What I Wear's "Sim me" export)
+[ -d "$T/wowsims/ui/sim/talents/trees" ] && { python3 tools/sims/talents.py "$T/wowsims" . || echo "wowsims: kept the talent order from the last update"; }
 $LUA tools/gear/specs_dump.lua . "$T/specs.json"
 # (its gear presets are each spec's best in slot: the lists keep and mark those pieces, with where its item database says they come from)
 SIM=""; [ -s "$T/wowsims/assets/database/db.json" ] && SIM="--sims $T/wowsims --wowsims-bis $T/wowsims/assets/database/db.json"

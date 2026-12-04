@@ -24,7 +24,8 @@ Classes/<Class>.lua (leveling stat weights, weapon model and proficiencies, hand
 entries), Classes/<Class>Gear.lua (GENERATED leveling gear), Classes/Specs.lua (every spec of
 every class for the 2nd Spec tab: role, talent tab, stat weights, weapon model, stat priority,
 source URL; RG.SPECS_UPDATED), Classes/SpecGear.lua (GENERATED 2nd-spec
-gear, levels 30-60), SecondSpec.lua (RG.SPEC_HAND hand-written 2nd-spec gear), SourceInfo.lua,
+gear, levels 30-60), ItemIndex.lua (GENERATED every wearable piece and where it comes from, for the Best in
+Slot picker; ItemFind.lua reads it), SecondSpec.lua (RG.SPEC_HAND hand-written 2nd-spec gear), SourceInfo.lua,
 Races/<Race>.lua (route entries, travel tips, R.prefer), Routes/Horde.lua (H.route, H.steps,
 H.travel, H.dungeons), Routes/Generated.lua (GENERATED starting zones and dungeon quests),
 Professions/<Name>.lua (P.source, P.train, P.plan 1-300 steps {from, to, craft, n, mats} /

@@ -471,7 +471,10 @@ local function describe(e)
     e.how = RG.GearSourceText and RG.GearSourceText(g) or tostring(g.src or "")
     e.place = tostring(g.src or e.how)
     -- (an item you picked that the gear lists don't have)
-    if e.place == "" then e.place, e.how = "not in Waypath+'s lists", "Waypath+'s gear lists don't say where it comes from" end
+    if e.place == "" then
+      local ix = RG.IndexWhere and RG.IndexWhere(g.id)
+      e.place, e.how = ix or "not in Waypath+'s lists", ix or "Where it comes from isn't known"
+    end
   end
   e.how = e.how or e.place
   -- where it is from you, said when it tells you something

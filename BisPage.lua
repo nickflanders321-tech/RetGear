@@ -54,7 +54,9 @@ end
 local function itemTexts(id, g)
   local name, link, q = RG.ItemInfo(id)
   if not name and RG.RequestItem then RG.RequestItem(id) end
-  return name or (g and g.name) or ("Item " .. tostring(id)), link, q
+  -- (the item index knows every piece's name and quality before the game has told us)
+  local e = not (name and q) and RG.IndexEntry and RG.IndexEntry(id) or nil
+  return name or (g and g.name) or (e and e.name) or ("Item " .. tostring(id)), link, q or (e and e.q)
 end
 local function slotName(inv, id) return RG.GoalSlotName and RG.GoalSlotName(inv, id) or "" end
 -- "Cloth", "Staff"... (what the game calls the kind of item)
@@ -73,7 +75,7 @@ local function sourceText(id, g)
     end
     return tostring(g.how or "") .. (g.src and (": " .. g.src) or "")
   end
-  return "Waypath+'s gear lists don't say where it comes from"
+  return RG.IndexWhere and RG.IndexWhere(id) or "Where it comes from isn't known"
 end
 
 -- ---------------------------------------------------------------------------
@@ -463,7 +465,9 @@ function BP.candidates(w, inv, find)
   for _, g in ipairs(pool) do
     if fitsSlot(g.id, inv) then out[#out + 1] = { id = g.id, g = g } end
   end
-  -- a name: only the ones that have it (the typed ID stays)
+  -- a name: only the ones that have it (the typed ID stays), then every other piece in the game that has it, from the
+  -- item index (the highest item level first)
+  local more = 0
   if find ~= "" and not num then
     local low, keep = find:lower(), {}
     for _, e in ipairs(out) do
@@ -471,8 +475,16 @@ function BP.candidates(w, inv, find)
       if nm:lower():find(low, 1, true) then keep[#keep + 1] = e end
     end
     out = keep
+    for _, e in ipairs(RG.IndexFind and RG.IndexFind(find, inv) or {}) do
+      if not seen[e.id] then
+        seen[e.id] = true
+        local g = RG.ItemSourceEntry and RG.ItemSourceEntry(e.id) or nil
+        out[#out + 1] = { id = e.id, g = g, ix = true }
+        more = more + 1
+      end
+    end
   end
-  return out, fixed
+  return out, fixed, more
 end
 
 local findBox
@@ -498,7 +510,7 @@ local function picker(n, w, inv)
   e:SetScript("OnEditFocusLost", nil)
   -- (the page redraws as you type: the box keeps its place and the keys)
   if s.bisTyping and not e:HasFocus() then e:SetFocus(); if e.SetCursorPosition then e:SetCursorPosition(#(e:GetText() or "")) end end
-  local list, fixed = BP.candidates(w, inv, s.bisFind)
+  local list, fixed, more = BP.candidates(w, inv, s.bisFind)
   if #list == 0 then
     n = n + 1
     local r = k.getRow(n)
@@ -509,13 +521,14 @@ local function picker(n, w, inv)
   for idx, cand in ipairs(list) do
     if shown >= 40 then break end
     shown = shown + 1
-    if idx == fixed + 1 and fixed > 0 then n = n + 1; k.setHeader(k.getRow(n), "From the gear lists, best first") end
+    if idx == fixed + 1 and fixed > 0 and #list - more > fixed then n = n + 1; k.setHeader(k.getRow(n), "From the gear lists, best first") end
+    if idx == #list - more + 1 and more > 0 then n = n + 1; k.setHeader(k.getRow(n), "Every other piece with that name") end
     n = n + 1
     local r = k.getRow(n)
     local name, link, q = itemTexts(cand.id, cand.g)
     local d = cand.g and RG.GuideDelta and select(2, pcall(RG.GuideDelta, cand.g, (inv >= 11 and inv <= 14) and inv or nil))
     local gain = (type(d) == "number" and d > 0.5) and (GREEN .. string.format("+%.0f", d) .. "|r") or ""
-    local sub = cand.g and sourceText(cand.id, cand.g) or ((cand.tag == "In your bags" or cand.tag == "You wear it") and "" or "Waypath+'s gear lists don't say where it comes from")
+    local sub = (cand.g or cand.ix or not (cand.tag == "In your bags" or cand.tag == "You wear it")) and sourceText(cand.id, cand.g) or ""
     k.setItem(r, cand.id, link, name, sub, gain, cand.tag and (cand.tagColor .. cand.tag .. "|r") or "", nil, q)
     local id = cand.id
     r.onClick = function() put(w, inv, id) end

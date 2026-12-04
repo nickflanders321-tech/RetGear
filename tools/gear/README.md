@@ -49,7 +49,7 @@ priority over generated ones.
 **Best in slot (`--sims`, `--wowsims-bis`).** wowsims/forever's gear presets (`ui/specs/<class>/<spec>/gear_sets/*.gear.json`,
 MIT) are each spec's best in slot. With `--sims <checkout>` every piece of them is on the class's lists, marked
 `bis = "<spec keys>"` (`SIM_SPEC` in gen.py says which of our specs each preset is for; a preset it doesn't know is reported
-and left out until it has one). The add-on's pre-raid checklist follows your main spec's set, and every list says
+and left out until it has one). The add-on's pre-raid best in slot (Gear > Best in Slot) follows your main spec's set, and every list says
 "(best in slot)" on its pieces. A piece the lists' rules find no source for still gets one: `--wowsims-bis <db.json>` adds
 the simulator's item database's sources for these pieces only (a summoned boss's dungeon too); crafted pieces whose plans
 are a rare drop or a reputation reward, Bind on Equip pieces, a battleground's reputation rewards and drops from many
@@ -68,3 +68,21 @@ A quest giver with no faction in QuestieDB's data (Highlord Taelan Fordring, Pri
 quest's own races decide.
 
 `boss_loot.json` (read automatically): boss drops of the newest dungeons that QuestieDB and wowsims have no source for; `{dungeon: {boss: [item names]}}`. Every name must match exactly one game item.
+
+**WoW Forever's own data (`--itemdb <LibItemDB>`, `--wago <wago.tools export>`).** LibItemDB's item data (a scan of the
+game client) gives WoW Forever's stats and its own items. Its place data (`ItemPlaces.lua`) adds, for a piece neither
+QuestieDB nor wowsims has a source for, the quests that reward it (WoW Forever's new rewards for old quests: Bad Hat from
+Deadliest Catch), its vendors and, for WoW Forever's own items, the NPCs that drop it, through the same checks as
+QuestieDB's sources (a Classic item's drops stay QuestieDB's: LibItemDB counts the world-drop tables in, every Colossus in
+Silithus "dropping" a choker). The client's tables (wago) add WoW Forever's own crafts and their recipes; a recipe that
+drops from the bosses of several dungeons (the Filigreed and Frothing tailoring patterns) is named by those dungeons
+("Dungeon: bosses of Blackfathom Deeps, Razorfen Kraul and 2 more").
+
+**`ItemIndex.lua`** (with `--itemdb` and no class filter): every piece a character can wear in WoW Forever (green or
+better, level 60 or lower: the game's own item data, and every raid piece), one line an item: id, inventory type, item
+level, quality, the classes that can wear it (`Classes/<Class>.lua`'s weapons, armor types, shield and relic; empty when
+every class that wears its kind can) and where it comes from for each side: the lists' own sources, else a raid boss, a
+piece made by using an item on another (the client's spells: a Scroll of Wit on a Witchblade makes Wit's Edge), else
+LibItemDB's short label (`ItemLocationsWorld.lua`). A source only one side has is told to the other as "Horde: ..." or
+"Alliance: ...". The Best in Slot picker searches it by name (`ItemFind.lua`), and the add-on says where a piece off the
+lists comes from with it.

@@ -1,0 +1,408 @@
+-- Waypath+ Journey > Raids (the user's pick of 2026-12-04, option B of the "Raid loot in Journey" mockup: Raid Prep
+-- becomes Raids). A card a raid, as Dungeon Quests has a card a dungeon: how many upgrades it has for you and where its
+-- attunement stands. A raid's page has Bosses (boss by boss, every piece it drops for your class, its gain over what
+-- you wear, and a tick on the bosses you killed this week), Best for each slot (the raid's best piece for each of your
+-- slots; a slot opens to every route to it, raid or not) and Attunement (Raid Prep's chain, for a raid that asks for
+-- one). Over the cards, Best for each slot looks at every raid at once: the old Raid & Tier's Upgrades. Every piece
+-- can go in one of your goal sets (Add to a goal set). RaidGear.lua and RaidTiers.lua have the data, RaidUI.lua the old
+-- views; UI.lua's RENDER.raids, SHOWCASE.raids and ACTIONS.raids call these.
+local _, RG = ...
+local RP = {}
+RG.RaidsPage = RP
+local GOLD, GREEN, GREY = RG.COLORS.GOLD, RG.COLORS.GREEN, RG.COLORS.GREY
+local TEAL_T, WHITE = "|cff8fd3e3", "|cffffffff"
+local GREENC, GOLDC, MUTE = { 0.56, 0.9, 0.6 }, { 0.96, 0.84, 0.5 }, { 0.69, 0.62, 0.48 }
+
+local function K() return RG.UIKit end
+local function S() return RG.UIState end
+local function refresh() if RG.RefreshUINow then RG.RefreshUINow() end end
+local function toTop() local k = K(); if k.scrollTop then k.scrollTop() end end
+
+-- the raids whose attunement Waypath+ has the chain of (Attunement.lua)
+local CHAIN = { ["Onyxia's Lair"] = true }
+local SHORT = { ["Molten Core"] = "MC", ["Onyxia's Lair"] = "Onyxia", ["Blackwing Lair"] = "BWL", ["Zul'Gurub"] = "ZG",
+  ["Ruins of Ahn'Qiraj"] = "AQ20", ["Temple of Ahn'Qiraj"] = "AQ40", ["Naxxramas"] = "Naxx" }
+local function raids() return RG.RAID_ORDER or {} end
+local function raidOf(name) for _, r in ipairs(raids()) do if r.raid == name then return r end end end
+
+-- every boss a piece drops from (or the boss whose token buys it): its own and the "also" ones
+local function bossesOf(g)
+  local out, seen = {}, {}
+  local function add(raid, src)
+    if not raid or raid == "" then return end
+    local b = RG.RaidBossOf(src)
+    local k = raid .. "|" .. b
+    if not seen[k] then seen[k] = true; out[#out + 1] = { raid = raid, boss = b } end
+  end
+  add(g.zone, g.src)
+  for _, a in ipairs(g.also or {}) do add(a.zone, a.src) end
+  return out
+end
+-- a raid's pieces for your class, boss by boss: { [boss] = { g, ... } }
+local function byBoss(raid)
+  local out = {}
+  for _, g in ipairs(RG.RaidList and RG.RaidList() or {}) do
+    for _, b in ipairs(bossesOf(g)) do
+      if b.raid == raid then
+        local l = out[b.boss] or {}
+        out[b.boss] = l
+        l[#l + 1] = g
+      end
+    end
+  end
+  return out
+end
+-- a piece's gain over what you wear (nil: not an upgrade, or its details haven't come yet)
+local function gainOf(g)
+  local ok, d, _, _, old = pcall(RG.GuideDelta, g)
+  if not (ok and d and d > 0.5) then return nil end
+  return d, (old and old > 0) and (d / old * 100) or nil
+end
+local function gainText(d, pct)
+  if not d then return "" end
+  if pct and pct >= 1 then return GREEN .. string.format("+%d%%", math.floor(pct + 0.5)) .. "|r" end
+  return GREEN .. string.format("+%.0f", d) .. "|r"
+end
+-- which of your goal sets (and your Pre-raid picks) have a piece: "in Molten Core", "your pick"
+local function setsWith()
+  local out = {}
+  for _, set in ipairs(RG.GoalSets and RG.GoalSets() or {}) do
+    for _, id in pairs(set.items) do out[id] = out[id] or set.name end
+  end
+  for inv = 1, 18 do
+    local p = RG.BisPick and RG.BisPick(inv)
+    if p and not out[p] then out[p] = false end
+  end
+  return out
+end
+local function tagOf(map, id)
+  local v = map[id]
+  if v == nil then return nil end
+  return v == false and "your pick" or ("in " .. v)
+end
+
+-- ---------------------------------------------------------------------------
+-- Add to a goal set: the slot a piece fills there (a ring or a trinket: the first of the two that's empty)
+-- ---------------------------------------------------------------------------
+local function slotFor(where, id)
+  local slots = RG.GoalSlotsFor(id)
+  if #slots == 0 then return nil end
+  for _, inv in ipairs(slots) do
+    if not (RG.GoalSetItem and RG.GoalSetItem(where, inv)) then return inv end
+  end
+  return slots[1]
+end
+local function slotWord(inv) return (RG.GoalSlotName and RG.GoalSlotName(inv)) or "slot" end
+local function addTo(where, id, name)
+  local inv = slotFor(where, id)
+  if not inv then if RG.Print then RG.Print("That doesn't go in a gear slot.") end return end
+  local ok, why = RG.GoalPut(where, inv, id)
+  if ok then
+    local set = where ~= "pre" and RG.GoalSet(where)
+    if RG.Notify then RG.Notify(tostring(name) .. ": " .. (set and ("in " .. set.name) or "your Pre-raid pick") .. ", " .. slotWord(inv):lower()) end
+  elseif why and RG.Print then RG.Print(why) end
+  refresh()
+end
+--- the menu Add to a goal set opens (at the mouse): your sets by name, saying the slot it fills, Pre-raid as your pick,
+--- and a new set
+function RP.addMenu(id)
+  local name = (RG.ItemInfo(id)) or ("item " .. id)
+  local e = { { "Add " .. name .. " to", head = true } }
+  for _, set in ipairs(RG.GoalSets()) do
+    local sid = set.id
+    local inv = slotFor(sid, id)
+    local cur = inv and RG.GoalSetItem(sid, inv)
+    e[#e + 1] = { WHITE .. set.name .. "|r", function() addTo(sid, id, name) end,
+      right = inv and (GREY .. slotWord(inv):lower() .. (cur and (cur == id and ", in it" or ", replaces one") or ", empty") .. "|r") or nil }
+  end
+  e[#e + 1] = { WHITE .. "Pre-raid|r", function() addTo("pre", id, name) end, right = GREY .. "as your pick|r" }
+  e[#e + 1] = { GOLD .. "+ New goal set|r", function()
+    -- (a new set with the piece in it, opened on Best in Slot with its name in the box to type over)
+    local set = RG.NewGoalSet()
+    if not set then return end
+    addTo(set.id, id, name)
+    S().bisRename = true
+    if RG.ShowBestInSlot then RG.ShowBestInSlot(set.id) end
+  end }
+  if RG.ShowMenu then RG.ShowMenu(e) end
+end
+
+-- ---------------------------------------------------------------------------
+-- The page
+-- ---------------------------------------------------------------------------
+local function open(raid, sub)
+  local s = S()
+  s.raidOpen, s.raidSub, s.raidPiece, s.raidSlot = raid, sub, nil, nil
+  toTop(); refresh()
+end
+--- Open the tab on a raid's page (nil: the cards), at one of its tabs: "bosses", "best" or "attune"
+function RG.ShowRaid(raid, sub)
+  local s = S()
+  s.raidOpen, s.raidSub, s.raidPiece, s.raidSlot = raid, sub, nil, nil
+  if RG.ShowTab then RG.ShowTab("raids") end
+end
+
+local function note(n, text)
+  local k = K()
+  n = n + 1
+  local r = k.getRow(n)
+  k.setStep(r, "", text, false, nil)
+  r.iconBorder:Hide(); r.icon:Hide(); r.tip = nil
+  return n
+end
+
+-- the cards: a raid each
+local function cards(n)
+  local k, s = K(), S()
+  local shown = RG.RaidShown and RG.RaidShown()
+  local sc = shown and RG.RaidScan and RG.RaidScan() or { byBoss = {} }
+  local plan = RG.AttunementPlan and RG.AttunementPlan()
+  local list = {}
+  for _, r in ipairs(raids()) do
+    local seen, ups = {}, 0
+    for _, l in pairs(sc.byBoss[r.raid] or {}) do for _, u in ipairs(l) do if not seen[u.g.id] then seen[u.g.id] = true; ups = ups + 1 end end end
+    local att = CHAIN[r.raid] and plan
+    local name = r.raid
+    list[#list + 1] = { key = name, title = name, right = r.size .. " players", art = { RG.PlaceArt and RG.PlaceArt(name) },
+      sub2 = shown and (ups > 0 and (ups .. (ups == 1 and " upgrade" or " upgrades") .. " for you") or "Nothing beats your gear yet") or "Its loot from level 58",
+      sub2Color = (shown and ups > 0) and GREENC or MUTE,
+      sub = att and (att.complete and "Attuned" or ("Attunement: " .. att.doneN .. " of " .. att.total .. " quests")) or "",
+      subColor = att and (att.complete and GREENC or GOLDC) or MUTE,
+      fn = function() open(name, att and not att.complete and not shown and "attune" or "bosses") end,
+      tip = name .. "\nClick: its bosses and what they drop for you" .. (att and ", and its attunement" or "") .. "." }
+  end
+  n = n + 1
+  RG.UICards(k.getRow(n), list, 2, nil, 2.5)
+  return note(n, GREY .. "Drops come from the game's loot tables, and their chances are Classic's: WoW Forever may differ.|r")
+end
+
+-- a raid's Bosses tab: each boss, its pieces for you (upgrades first), the bosses killed this week ticked
+local function bosses(n, r)
+  local k, s = K(), S()
+  local per = byBoss(r.raid)
+  local tags = setsWith()
+  local order = {}
+  for _, b in ipairs(r.bosses or {}) do order[#order + 1] = b end
+  if per["Raid trash"] then order[#order + 1] = "Raid trash" end
+  local total, most = 0, {}
+  local rows = {}
+  for _, b in ipairs(order) do
+    local list = {}
+    for _, g in ipairs(per[b] or {}) do
+      local d, pct = gainOf(g)
+      list[#list + 1] = { g = g, d = d, pct = pct }
+      if d then total = total + 1 end
+    end
+    table.sort(list, function(a, c)
+      if (a.d ~= nil) ~= (c.d ~= nil) then return a.d ~= nil end
+      if a.d and c.d and a.d ~= c.d then return a.d > c.d end
+      return (a.g.score or 0) > (c.g.score or 0)
+    end)
+    local ups = 0
+    for _, e in ipairs(list) do if e.d then ups = ups + 1 end end
+    if ups > 0 then most[#most + 1] = { b = b, n = ups } end
+    rows[#rows + 1] = { boss = b, list = list }
+  end
+  table.sort(most, function(a, c) return a.n > c.n end)
+  local names = {}
+  for i = 1, math.min(3, #most) do names[i] = most[i].b end
+  n = n + 1
+  k.setItem(k.getRow(n), nil, nil, (total > 0 and GREEN or GREY) .. total .. (total == 1 and " upgrade" or " upgrades") .. " for you in " .. r.raid .. "|r",
+    GREY .. (#names > 0 and ("Most: " .. table.concat(names, ", ")) or "Nothing here beats your gear yet") .. "  \194\183  " .. r.size .. " players|r", "", "", total > 0 and "green" or nil, nil, true)
+  k.rows[n].icon:SetTexture("Interface\\Icons\\INV_Misc_Head_Dragon_01"); k.rows[n].tip = nil
+  -- (the piece the panel shows: the one you clicked, else the raid's best upgrade)
+  if not s.raidPiece then
+    local best
+    for _, e in ipairs(rows) do for _, x in ipairs(e.list) do if x.d and (not best or x.d > best.d) then best = x end end end
+    s.raidPiece = best and best.g.id or nil
+  end
+  for _, e in ipairs(rows) do
+    local cleared = e.boss ~= "Raid trash" and RG.RaidCleared and RG.RaidCleared(r.raid, e.boss)
+    n = n + 1
+    k.setHeader(k.getRow(n), (e.boss == "Raid trash" and "Its other creatures" or e.boss) .. (cleared and "  \194\183  killed this week" or ""))
+    if #e.list == 0 then n = note(n, GREY .. "Nothing for your class.|r") end
+    for _, x in ipairs(e.list) do
+      local g = x.g
+      n = n + 1
+      local row = k.getRow(n)
+      local name, link, q = k.itemName(g.id)
+      -- (the game still fetching it: its name from the raid list meanwhile)
+      if not link and g.name then name = GREY .. g.name .. "|r" end
+      local _, tok = RG.RaidBossOf(g.src)
+      local slot = (k.slotLabel and k.slotLabel[g.slot]) or g.slot or ""
+      local tag = tagOf(tags, g.id)
+      k.setItem(row, g.id, link, name .. GREY .. "   " .. slot .. (g.tier and ("  \194\183  " .. g.tier) or "") .. "|r",
+        GREY .. (tok and ("Its token, " .. tok) or (e.boss == "Raid trash" and "From any of the raid's other creatures" or "Drops from " .. e.boss)) .. "|r",
+        gainText(x.d, x.pct), tag and (TEAL_T .. tag .. "|r") or "", s.raidPiece == g.id and "gold" or nil, q, true)
+      local id = g.id
+      row.onClick = function() s.raidPiece = id; refresh() end
+      row.onRightClick = function() RP.addMenu(id) end
+      row.tip = GOLD .. "Click:|r its details in the panel  \194\183  " .. GOLD .. "Right-click:|r add it to a goal set"
+    end
+  end
+  return note(n, GREY .. "A boss killed this week: from your saved raid lockouts. A gain is over what you wear now.|r")
+end
+
+-- a Best for each slot: the old Upgrades view (every raid, or one), and every route to a slot you open
+local function best(n, raid)
+  local k, s = K(), S()
+  if not (RG.RaidShown and RG.RaidShown()) then return note(n, GREY .. "Raid gear is weighed for you from level 58.|r") end
+  -- (a slot opened: every route to it; RaidUI.lua's views set and clear state.raidSlot, as on the old page)
+  if s.raidSlot and RG.RaidRoutesView then return RG.RaidRoutesView(k, n, s.raidSlot) end
+  local sc = RG.RaidScan()
+  if raid then
+    -- this raid's pieces only: its best for each slot
+    local bySlot = {}
+    for _, u in ipairs(sc.ups) do
+      for _, b in ipairs(bossesOf(u.g)) do
+        if b.raid == raid then
+          local cur = bySlot[u.g.slot]
+          if not cur or u.d > cur.d then bySlot[u.g.slot] = u end
+        end
+      end
+    end
+    local top = {}
+    for _, u in pairs(bySlot) do top[#top + 1] = u end
+    table.sort(top, function(a, c) return a.d > c.d end)
+    sc = { top = top, loading = sc.loading }
+  end
+  if sc.loading and sc.loading > 0 then n = note(n, GREY .. sc.loading .. " items are still loading from the game. This updates itself.|r") end
+  return RG.RaidUpgradesView and RG.RaidUpgradesView(k, n, sc) or n
+end
+
+-- a raid's Attunement tab: Raid Prep's chain, the quest picked in the panel
+local function attune(n)
+  local k, s = K(), S()
+  local pl = RG.AttunementPlan and RG.AttunementPlan()
+  if not pl then return note(n, GREY .. "No attunement known for this raid.|r") end
+  if not s.raidShown then s.raidShown = true; s.attSel = nil end
+  s.attPlan = pl
+  local attuned = pl.complete or (RG.AttunementItemInBags and RG.AttunementItemInBags()) or false
+  n = n + 1
+  local r = k.getRow(n)
+  if RG.RequestItem then RG.RequestItem(16309) end
+  k.setItem(r, 16309, nil, "Drakefire Amulet", "Opens Onyxia's Lair", "", (attuned and GREEN or GREY) .. (attuned and "Attuned" or (pl.doneN .. " of " .. pl.total .. " quests")) .. "|r", attuned and "green" or nil, nil, true)
+  if k.chainRows then n = k.chainRows(n, pl) end
+  return n
+end
+
+function RP.render()
+  local k, s = K(), S()
+  local n = 0
+  local r = s.raidOpen and raidOf(s.raidOpen)
+  if not r then
+    s.raidOpen = nil
+    -- over the cards: the raids, or the best for each slot over every raid
+    local top = s.raidTop == "best" and "best" or "cards"
+    n = n + 1
+    RG.UIChips(k.getRow(n), {
+      { "Raids", on = top == "cards", fn = function() s.raidTop, s.raidSlot = nil, nil; refresh() end, tip = "A card a raid: its bosses, what they drop for you, and its attunement." },
+      { "Best for each slot", on = top == "best", fn = function() s.raidTop, s.raidSlot = "best", nil; toTop(); refresh() end,
+        tip = "Every raid at once: your best raid piece for each slot, biggest gain first. A slot opens to every route to it." } })
+    if top == "best" then return best(n, nil) end
+    return cards(n)
+  end
+  -- a raid's page: the way back, its tabs
+  local hasChain = CHAIN[r.raid]
+  local sub = s.raidSub
+  if sub ~= "best" and not (sub == "attune" and hasChain) then sub = "bosses" end
+  s.raidSub = sub
+  local plan = hasChain and RG.AttunementPlan and RG.AttunementPlan()
+  local chips = {
+    { "\226\128\185  All raids", fn = function() s.raidOpen, s.raidSub, s.raidPiece, s.raidSlot = nil, nil, nil, nil; toTop(); refresh() end, tip = "Back to every raid." },
+    { "Bosses", on = sub == "bosses", fn = function() s.raidSub, s.raidSlot = "bosses", nil; refresh() end, tip = "Boss by boss, every piece it drops for you." },
+    { "Best for each slot", on = sub == "best", fn = function() s.raidSub, s.raidSlot = "best", nil; toTop(); refresh() end, tip = "This raid's best piece for each of your slots." } }
+  if hasChain then
+    chips[#chips + 1] = { "Attunement" .. (plan and ("  " .. plan.doneN .. "/" .. plan.total) or ""), on = sub == "attune",
+      fn = function() s.raidSub = "attune"; refresh() end, tip = "The quests that open it, in order." }
+  end
+  n = n + 1; RG.UIChips(k.getRow(n), chips)
+  if sub == "attune" then return attune(n) end
+  if sub == "best" then return best(n, r.raid) end
+  return bosses(n, r)
+end
+
+-- ---------------------------------------------------------------------------
+-- The panel: the piece picked (Bosses), with where it drops and the goal sets it's in
+-- ---------------------------------------------------------------------------
+local function picked()
+  local s = S()
+  if not (s.raidOpen and s.raidPiece) or s.raidSub == "attune" then return nil end
+  for _, g in ipairs(RG.RaidList and RG.RaidList() or {}) do if g.id == s.raidPiece then return g end end
+  return nil
+end
+function RP.panel()
+  local s = S()
+  local r = s.raidOpen and raidOf(s.raidOpen)
+  local g = picked()
+  if not g then
+    if not r then
+      -- the cards: your goal sets, how far along each is, and the attunement Waypath+ knows the chain of
+      local lines = {}
+      for _, set in ipairs(RG.GoalSets and RG.GoalSets() or {}) do
+        local info = RG.GearGoalInfo("set:" .. set.id)
+        local sid = set.id
+        lines[#lines + 1] = { text = set.name .. GREY .. "  \194\183  " .. info.worn .. " of " .. info.total .. " worn|r",
+          fn = function() if RG.ShowBestInSlot then RG.ShowBestInSlot(sid) end end, tip = "Click: the set on Best in Slot." }
+      end
+      if #lines == 0 then lines[1] = { text = GREY .. "None yet: Add to a goal set, on any piece, makes one.|r" } end
+      local plan = RG.AttunementPlan and RG.AttunementPlan()
+      local l2 = plan and { { text = "Onyxia's Lair" .. GREY .. "  \194\183  " .. (plan.complete and "attuned" or (plan.doneN .. " of " .. plan.total .. " quests")) .. "|r",
+        fn = function() open("Onyxia's Lair", "attune") end, tip = "Click: its attunement." } } or nil
+      return { icon = "Interface\\Icons\\INV_Misc_Head_Dragon_01", title = "Raids", titleFont = "body", sub = "Click a raid for its bosses and what they drop for you.",
+        label = "Your goal sets", lines = lines, label2 = l2 and "Attunements" or nil, count2 = "", lines2 = l2 }
+    end
+    return { icon = "Interface\\Icons\\INV_Misc_Head_Dragon_01", title = r.raid, titleFont = "body", sub = r.size .. " players  \194\183  level 60",
+      label = "Its bosses", lines = { { text = table.concat(r.bosses or {}, ", ") } } }
+  end
+  local k = K()
+  local name, _, q = k.itemName(g.id)
+  local d, pct = gainOf(g)
+  local ok, where = pcall(RG.TierWhere, g.id, g)
+  where = ok and where or { places = {} }
+  local lines = {}
+  for _, p in ipairs(where.places) do
+    local words = p.kind == "trash" and (p.place .. "  \194\183  its other creatures") or (p.place .. "  \194\183  " .. tostring(p.who))
+    local wp, place = p.wp, p.place
+    lines[#lines + 1] = { text = words, right = RG.TierChance and RG.TierChance(p.chance) or nil,
+      fn = wp and function() if RG.Follow then RG.Follow({ wp[1], wp[2], wp[3], wp[4] or place }) end end or nil,
+      tip = wp and ("Click: the arrow to " .. tostring(wp[4] or place) .. ".") or nil }
+  end
+  local tags = setsWith()
+  local inSets = {}
+  for _, set in ipairs(RG.GoalSets and RG.GoalSets() or {}) do
+    for inv, id in pairs(set.items) do if id == g.id then inSets[#inSets + 1] = { text = set.name .. GREY .. "  \194\183  " .. slotWord(inv):lower() .. "|r" } end end
+  end
+  if tags[g.id] == false then inSets[#inSets + 1] = { text = "Pre-raid" .. GREY .. "  \194\183  your pick|r" } end
+  local slot = (k.slotLabel and k.slotLabel[g.slot]) or g.slot or ""
+  local spec = { icon = RG.ItemIcon and RG.ItemIcon(g.id) or 134400, itemID = g.id, quality = q, title = name,
+    sub = slot .. (g.tier and ("  \194\183  " .. g.tier .. " set") or ""),
+    stats = { { "Gain", d and gainText(d, pct):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") or "-", d and GREENC or nil },
+      { "Chance", (where.places[1] and RG.TierChance and RG.TierChance(where.places[1].chance)) or "-" },
+      { "Raid", SHORT[g.zone] or tostring(g.zone or "") } },
+    label = where.token and (where.token .. " drops from") or "Where it drops", lines = #lines > 0 and lines or { { text = "No source is listed for this piece yet." } },
+    fn = function() if RG.ShowItemSource then RG.ShowItemSource(g) end end }
+  if #inSets > 0 then spec.label2, spec.count2, spec.lines2 = "In your goal sets", "", inSets end
+  return spec
+end
+
+function RP.actions()
+  local g = picked()
+  if not g then return nil end
+  local id = g.id
+  local list = { { "Add to a goal set", function() RP.addMenu(id) end, "Put it in one of your goal sets (it fills the slot it goes in), or in Pre-raid as your pick." } }
+  if g.tier and RG.SetGearGoal then
+    local key = "tier:" .. g.tier
+    local on = RG.GearGoalKey and RG.GearGoalKey() == key
+    list[#list + 1] = { on and ("Going for " .. g.tier) or ("Go for " .. g.tier), function() RG.SetGearGoal(key); if RG.SetTrackerView then RG.SetTrackerView("gear") end end,
+      "The tracker's Gear Guide works toward its tier set, piece by piece.", off = on }
+  end
+  local ok, where = pcall(RG.TierWhere, id, g)
+  local p = ok and where and where.places[1]
+  if p and p.wp then
+    local wp, place = p.wp, p.place
+    list[#list + 1] = { "Guide me there", function() if RG.Follow then RG.Follow({ wp[1], wp[2], wp[3], wp[4] or place }) end end, "The arrow to " .. tostring(place) .. "." }
+  end
+  list[#list + 1] = { "Item details", function() if RG.ShowItemSource then RG.ShowItemSource(g) end end, "Where it drops, and the rest of what Waypath+ knows." }
+  return list
+end

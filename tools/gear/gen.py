@@ -297,6 +297,7 @@ if ITEMDB:
                       "RequiredReputationFaction": "0", "RequiredReputationRank": "0", "bonding": "0", "_idb": it}
         added += 1
     print("LibItemDB (WoW Forever client data): %d items, stats used for %d Classic items, %d WoW Forever items added" % (len(IDB), changed, added), file=sys.stderr)
+IDB_PLACES = itemdb.places(ITEMDB) if ITEMDB else {}   # where each item comes from by LibItemDB (see idb_extra)
 
 def _sorted_pairs(kv):
     """Dicts from the Lua dumps come in random order; sort keys (numbers first) so every run picks the same spawn."""
@@ -408,13 +409,15 @@ def read_class(path):
     armor = {int(a): int(b) for a, b in re.findall(r'\[(\d+)\]\s*=\s*(\d+)', lua_table(src, 'armor'))}
     bit = int(re.search(r'\w\.classBit = (\d+)', src).group(1))
     rel = re.search(r'\w\.relic = (\d+)', src)   # librams (7), idols (8), totems (9)
+    shield = re.search(r'\w\.shield = true', src) is not None   # (can wear a shield: for ItemIndex.lua's classes, not the lists)
     # the levelling spec's weights from wowsims/forever (tools/sims/wowsims.py) go over the class file's own
     sim = os.path.join(os.path.dirname(path), "..", "tools", "sims", "weights.json")
     if os.path.exists(sim):
         sj = json.load(open(sim))
         key = sj.get("main", {}).get(tok)
         for k, v in (sj.get("weights", {}).get(tok, {}).get(key) or {}).items(): w[k] = float(v)
-    return dict(tok=tok, name=name, spec=spec, w=w, model=model, weapons=weapons, armor=armor, bit=bit, relic=int(rel.group(1)) if rel else None)
+    return dict(tok=tok, name=name, spec=spec, w=w, model=model, weapons=weapons, armor=armor, bit=bit, relic=int(rel.group(1)) if rel else None,
+                can_shield=shield)
 
 STAT = {3: "AGI", 4: "STR", 5: "INT", 6: "SPI", 7: "STA"}
 SCHOOL = {2: "SP_HOLY", 4: "SP_FIRE", 8: "SP_NATURE", 16: "SP_FROST", 32: "SP_SHADOW", 64: "SP_ARCANE"}
@@ -631,6 +634,19 @@ def ws_extra(iid):
             if x["drop"].get("zoneId"): ex["dz"][int(x["drop"]["npcId"])] = int(x["drop"]["zoneId"])
     return ex if (ex["quests"] or ex["drops"] or ex["vendors"]) else None
 
+def idb_extra(iid):
+    """What LibItemDB's place data knows about a piece neither QuestieDB nor wowsims lists a source for (--itemdb): the
+    quests that reward it (WoW Forever's new rewards for old quests: Bad Hat from Deadliest Catch), the vendors and, for
+    WoW Forever's own items, the NPCs that drop it, through the very same checks as QuestieDB's own (see ws_extra), for
+    the NPCs and quests QuestieDB knows. (A Classic item's drops are QuestieDB's to say: LibItemDB's count the world-drop
+    tables in, every Colossus in Silithus "dropping" a choker. A drop under 1% is left out too.)"""
+    ex = {"quests": [], "drops": [], "vendors": [], "dz": {}}
+    for kind, xid, n in IDB_PLACES.get(int(iid)) or ():
+        if kind == "q" and n and str(n) in FQ: ex["quests"].append(n)
+        elif kind == "v" and str(xid) in FN: ex["vendors"].append(xid)
+        elif kind == "d" and int(iid) >= 200000 and str(xid) in FN and (n is None or n >= 1): ex["drops"].append(xid)
+    return ex if (ex["quests"] or ex["drops"] or ex["vendors"]) else None
+
 # boss_loot.json (next to this script): boss drops of WoW Forever's newest dungeons that neither QuestieDB nor wowsims
 # has a source for yet, taken from a published loot table and checked item by item against the game's own item data
 # (every name must be exactly one item). {dungeon: {boss: [item names]}}
@@ -651,6 +667,9 @@ def sources(iid, ally=False):
     # (--wowsims-bis: wowsims's sources for its own best-in-slot pieces only, the rest of the lists as QuestieDB has them)
     if not out and WS and (not WS_BIS_ONLY or int(iid) in BIS_ANY):
         ex = ws_extra(iid)
+        if ex: out = _sources(iid, ally, ex)
+    if not out and IDB_PLACES:
+        ex = idb_extra(iid)
         if ex: out = _sources(iid, ally, ex)
     if not out and int(iid) in BOSS_LOOT:
         dn, b = BOSS_LOOT[int(iid)]
@@ -792,7 +811,24 @@ def recipe_source(rid, ally, prof=None, sk=0):
             n = FN.get(str(nid))
             d = n and DUNGEON.get(n.get("zone"))
             if d and d not in RAIDS and (n.get("rank") or 0) >= 1: return "Dungeon: " + n["name"] + " (" + d + ")"
+    elif drops:
+        return dungeon_bosses(drops, ally)
     return None
+def dungeon_bosses(drops, ally):
+    """WoW Forever's own patterns (the Filigreed robes, leggings and circlets) drop from the bosses of several dungeons of
+    about the same level: named by those dungeons, lowest first. Not when any mob outside a dungeon drops it (a world drop)."""
+    far = HORDE_FAR_A if ally else HORDE_FAR
+    lvl = {}
+    for nid in drops:
+        n = FN.get(str(nid))
+        if not n or not n.get("zone"): continue
+        d = DUNGEON.get(n.get("zone"))
+        if not d or d in RAIDS or (n.get("rank") or 0) < 1: return None
+        if d in far: continue
+        lvl[d] = min(lvl.get(d, 99), n.get("maxLevel") or 99)
+    if not lvl: return None
+    ds = sorted(lvl, key=lambda d: (lvl[d], d))
+    return "Dungeon: bosses of " + (" and ".join(ds) if len(ds) <= 2 else ", ".join(ds[:2]) + " and %d more" % (len(ds) - 2))
 for rid, d in items.items():
     if int(d["class"]) != 9: continue
     sk = int(d["RequiredSkill"] or 0)
@@ -807,6 +843,7 @@ for rid, d in items.items():
     CRAFT[made].append({"prof": PROF[sk], "sk": int(d["RequiredSkillRank"] or 0), "spec": spec_name, "rid": rid})
 # WoW Forever's own crafts, from the game client's tables (--wago)
 WAGO_CRAFTS = 0
+IMBUE = {}   # item -> (the item you use, the piece you use it on)
 if WAGO:
     import csv, gzip
     def _wago(name):
@@ -842,6 +879,21 @@ if WAGO:
                 CRAFT[made].append({"prof": PROF[sk_line], "sk": int(r["MinSkillLineRank"]), "spec": None, "rec": "Trainer", "H": True, "A": True})
                 WAGO_CRAFTS += 1
     print("wago (WoW Forever client tables): %d more ways to craft gear" % WAGO_CRAFTS, file=sys.stderr)
+    # gear made by using an item on another piece (a Mage's Scroll of Wit on a Witchblade makes Wit's Edge; the Eye of
+    # Sulfuras on the Sulfuron Hammer makes Sulfuras): for ItemIndex.lua's where. (Not a recipe: those are crafts.)
+    used_by = defaultdict(list)                  # spell -> the items whose use casts it
+    for r in _wago("ItemXItemEffect"):
+        it = int(r["ItemID"])
+        if item_class.get(it) != 9: used_by[effect_spell.get(r["ItemEffectID"], 0)].append(it)
+    for r in _wago("SpellReagents"):
+        sid = int(r["SpellID"] or 0)
+        users = [u for u in used_by.get(sid, []) if not int((items.get(u) or {}).get("InventoryType") or 0)]
+        if not users: continue
+        reag = [int(r["Reagent_%d" % k] or 0) for k in range(8)]
+        reag = [x for x in reag if x in items and int(items[x].get("InventoryType") or 0)]
+        for made in makes.get(sid, ()):
+            if made in items and reag and made not in reag: IMBUE[made] = (min(users), reag[0])
+    print("wago: %d pieces made by using an item on another" % len(IMBUE), file=sys.stderr)
 def craft_source(iid, ally=False):
     """The easiest way to learn to make this item, or None."""
     best = None
@@ -1348,6 +1400,121 @@ if not ONLY:
         out.append("}")
     with open(os.path.join(addon_dir, "Classes", "RaidGear.lua"), "w", encoding="utf-8") as f: f.write("\n".join(out) + "\n")
     print("wrote Classes/RaidGear.lua", file=sys.stderr)
+
+# ---------------------------------------------------------------------------
+# ItemIndex.lua: every piece a character can wear (green or better, level 60 or lower, in the game's own item data:
+# --itemdb), for the Best in Slot picker's search and for where a piece off the gear lists comes from
+# ---------------------------------------------------------------------------
+INDEX_INV = {1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20, 21, 22, 23, 25, 26, 28}
+INDEX_JUNK = re.compile(r"^Monster - |\[PH\]|\[DNT\]|Deprecated|DEPRECATED|\(DND\)|\bTEST\b|\bOLD\b|^zz|Placeholder")
+def index_classes(d):
+    """the classes that can wear it at 60 (Classes/<Class>.lua's weapons, armor, shield and relic), as class bits"""
+    cls, sub, inv = int(d["class"]), int(d["subclass"]), int(d["InventoryType"])
+    ac = int(d.get("AllowableClass") or -1)
+    t5 = T05_CLASS.get(int(d["entry"]))
+    m = 0
+    for C in CLASSES.values():
+        if ac not in (-1, 0) and not (ac & C["bit"]): continue
+        if t5 and t5 != C["tok"]: continue
+        if cls == 2:
+            if sub not in C["weapons"]: continue
+        elif inv == 28:
+            if C.get("relic") != sub: continue
+        elif inv == 14:
+            if not C.get("can_shield"): continue
+        elif sub in (1, 2, 3, 4) and inv != 16 and sub not in C["armor"]: continue
+        m |= C["bit"]
+    return m
+def index_text(x):
+    """one source of sources() or craft_source() as a short line"""
+    how, src, zone = x["how"], x.get("src") or "", x.get("zone") or ""
+    if how == "Quest": return "Quest: " + (x.get("quest") or src) + (" · " + zone if zone else "")
+    if how == "Reputation": return "Reputation: " + src + (" · " + zone if zone else "")
+    if how == "Crafted":
+        rec = zone.split(" · ", 1)[1] if " · " in zone else ""
+        return "Crafted: " + (x.get("prof") or src) + (" %d" % x["sk"] if x.get("sk") else "") + \
+               ((" · " + ("from a trainer" if rec == "Trainer" else rec)) if rec else "")
+    if how == "BoE": return src + (" · " + zone if zone else "")
+    return how + ": " + src + (" (" + zone + ")" if zone else "")
+LOC_ORDER = {"quest": 0, "drop": 1, "vendor": 2, "reputation": 3, "crafted": 4, "pvp": 5}
+def index_loc(iid):
+    """LibItemDB's own label when nothing else knows: the most telling one"""
+    best = None
+    for label, kind in LOCS.get(iid) or ():
+        if kind not in LOC_ORDER: continue
+        k = (label in ("World Drop", "Vendor", "Crafted"), LOC_ORDER[kind], label)
+        if best is None or k < best[0]: best = (k, label, kind)
+    if not best: return ""
+    _, label, kind = best
+    if kind == "drop": return "World drop" if label == "World Drop" else "Drops in " + label
+    if kind == "quest": return "A quest in " + label
+    if kind == "vendor": return "A vendor" if label == "Vendor" else "A vendor in " + label
+    if kind == "crafted": return "Crafted" if label == "Crafted" else "Crafted: " + label
+    if kind == "pvp": return "PvP reward" if label == "PvP" else "PvP: " + label
+    return "Reputation: " + label
+def index_where(iid, ally):
+    """(where it comes from for that side, whether the side's own sources said so)"""
+    if iid in RAID_SRC or iid in RAID_TOKEN:
+        rs = raid_sources(iid)
+        if rs:
+            raid, boss, tokn, _ = rs[0]
+            return "Raid: " + ((boss + " (" + raid + ")") if boss else raid) + ((" · from " + tokn) if tokn else ""), True
+    src = list(sources(iid, ally))
+    craft = craft_source(iid, ally) if str(iid) in FI else None
+    if craft: src.append(craft)
+    if not src:
+        m = many_drops(iid, ally)
+        if m: src = [m]
+    if src: return index_text(sorted(src, key=lambda x: ORDER.get(x["how"], 9))[0]), True
+    if iid in IMBUE:
+        u, r = IMBUE[iid]
+        return "Use " + (NAMES.get(u) or "an item") + " on " + (index_name(r) or "a piece"), True
+    return index_loc(iid), False
+def index_name(iid):
+    d = items.get(iid) or {}
+    return ((d.get("_idb") or {}).get("name") or d.get("name") or "").strip()
+if not ONLY and IDB:
+    NAMES = itemdb.names(ITEMDB)
+    LOCS = itemdb.locations(ITEMDB)
+    ALL_BITS = 0
+    for C in CLASSES.values(): ALL_BITS |= C["bit"]
+    CLASS_BIT = ALL_BITS   # (a class's own quests count: the classes column says who can wear it)
+    where_ix, lines = {}, []
+    def wix(w):
+        if not w: return ""
+        if w not in where_ix: where_ix[w] = len(where_ix) + 1
+        return str(where_ix[w])
+    # (the game's item data as LibItemDB has it, and every raid piece: LibItemDB leaves out raids WoW Forever hasn't opened)
+    for iid in sorted(set(IDB) | set(RAID_SRC) | set(RAID_TOKEN)):
+        d = items.get(iid)
+        if not d or int(d["class"]) not in (2, 4) or int(d["InventoryType"]) not in INDEX_INV: continue
+        q, req, ilvl = int(d["Quality"]), int(d["RequiredLevel"] or 0), int(d["ItemLevel"] or 0)
+        name = index_name(iid)
+        if q < 2 or req > 60 or ilvl > 100 or not name or INDEX_JUNK.search(name) or "\n" in name: continue
+        m = index_classes(d)
+        if not m: continue
+        (hw, hk), (aw, ak) = index_where(iid, False), index_where(iid, True)
+        # (one side's quest or vendor only: the other side is told whose it is)
+        if hk and not ak: aw = "Horde: " + hw
+        elif ak and not hk: hw = "Alliance: " + aw
+        h, a = wix(hw), wix(aw)
+        lines.append("%d;%d;%d;%d;%s;%s;%s" % (iid, int(d["InventoryType"]), ilvl, q, "" if m == ALL_BITS else str(m),
+                                               h if h == a else h + "," + a, name))
+    body = "\n".join(lines)
+    eq = "=" * 1
+    while ("]" + eq + "]") in body: eq += "="
+    with open(os.path.join(addon_dir, "ItemIndex.lua"), "w", encoding="utf-8", newline="\n") as f:
+        f.write("-- GENERATED by tools/gear/gen.py: do not edit by hand.\n")
+        f.write("-- Every piece a character can wear in WoW Forever (green or better, level 60 or lower), for the Best in Slot picker's\n")
+        f.write("-- search and for where a piece off the gear lists comes from. One line an item: id;inventory type;item level;quality;\n")
+        f.write("-- classes (class bits; empty: every class that can wear its kind);where (an index into where: the Horde's,\n")
+        f.write("-- then the Alliance's when they differ);name. Sources: QuestieDB, cMaNGOS, LibItemDB (WoW Forever's client data).\n")
+        f.write("local _, RG = ...\n")
+        f.write("RG.ITEM_INDEX = {\n  where = {\n")
+        for w, _ in sorted(where_ix.items(), key=lambda kv: kv[1]): f.write("    " + lua_str(w) + ",\n")
+        f.write("  },\n  items = [" + eq + "[\n" + body + "\n]" + eq + "],\n}\n")
+    CLASS_BIT = 2
+    print("wrote ItemIndex.lua: %d items, %d places" % (len(lines), len(where_ix)), file=sys.stderr)
 
 # wowsims/forever's best-in-slot pieces the lists couldn't take: no source in the data, or not for this class (a report)
 if SIMS:

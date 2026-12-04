@@ -195,31 +195,7 @@ function P.flightPicked(list)
   return first or list[1]
 end
 
--- ---------------------------------------------------------------------------
--- Gear > Gear Guide > Pre-raid gear (Endgame.lua): the way back to every upgrade, slot by slot
--- ---------------------------------------------------------------------------
-
--- Gear > What I wear: every slot at a glance, with the upgrade waiting for it
-local SLOTS = { { 1, "Head" }, { 2, "Neck" }, { 3, "Shoulder" }, { 15, "Back" }, { 5, "Chest" }, { 9, "Wrist" }, { 10, "Hands" }, { 6, "Waist" },
-  { 7, "Legs" }, { 8, "Feet" }, { 11, "Ring 1" }, { 12, "Ring 2" }, { 13, "Trinket 1" }, { 14, "Trinket 2" }, { 16, "Main hand" }, { 17, "Off hand" }, { 18, "Ranged" } }
-function P.wear(n, ups)
-  local best = {}
-  for _, u in ipairs(ups or {}) do
-    if u.now and u.slot and (not best[u.slot] or u.d > best[u.slot].d) then best[u.slot] = u end
-  end
-  local out = {}
-  for _, e in ipairs(SLOTS) do
-    local slot, label = e[1], e[2]
-    local link = GetInventoryItemLink and GetInventoryItemLink("player", slot)
-    local name = link and ((GetItemInfo and GetItemInfo(link)) or link:match("%[(.-)%]")) or nil
-    local u = best[slot]
-    out[#out + 1] = { key = slot, title = label, sub = name or "empty", tag = u and string.format("+%.0f", u.d) or nil, tagColor = GREENC,
-      tint = u and { 0.09, 0.13, 0.07 } or nil,
-      tip = label .. ": " .. (name or "empty") .. (u and "\nClick: where to get the upgrade." or "\nNothing better right now."),
-      fn = u and function() if RG.ShowItemSource then RG.ShowItemSource(u.g) end end or nil }
-  end
-  return cards(n, out, 4, K().sz(48))
-end
+-- (Gear > What I Wear is WearPage.lua's)
 
 -- ---------------------------------------------------------------------------
 -- Gear > 2nd spec: specs as choice cards
