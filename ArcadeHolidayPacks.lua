@@ -148,22 +148,35 @@ local function wrappedState()
   for year, st in pairs(a.wvGift) do if st == "wrapped" then return year, now() >= presentDay(year) end end
 end
 
--- opening: the oldest year's packs first; every card in it carries that year. Holiday packs can't be bought.
+-- opening: the oldest year's packs first; every card in it carries that year. Holiday packs are earned by its quests, and
+-- while a holiday has packs on sale (the Feast of Winter Veil: ArcadeWinterVeil.lua) they can be bought for coins too
 do
   local orig = RG.ArcadeOpenPack
   if orig then
     RG.ArcadeOpenPack = function(kind, dn, ...)
-      local d = kind == "dungeon" and dn and byName[dn]
+      local d = dn and byName[dn]
       if not d then return orig(kind, dn, ...) end
       local a = store()
-      if not a or ((a.dpk and a.dpk[dn]) or 0) <= 0 then return nil, d[1] .. " packs are earned by doing its quests while it's on, not bought." end
+      local sale = RG.ArcadeHolidaySale and RG.ArcadeHolidaySale(dn)
+      local have = a and a.dpk and (a.dpk[dn] or 0) > 0
+      local buying = false
+      if kind == "dungeon" or kind == nil then
+        if not have then
+          if not sale then return nil, d[1] .. " packs are earned by doing its quests while it's on, not bought." end
+          kind, buying = "normal", true   -- (the five-card pack on the shelf)
+        end
+      else
+        if not sale then return nil, d[1] .. " packs aren't on sale now: they're earned by doing its quests while it's on." end
+        buying = true
+      end
       a.hpk = a.hpk or {}; a.hpk[d.holiday.key] = a.hpk[d.holiday.key] or {}
       local t, year = a.hpk[d.holiday.key], nil
-      for y, n in pairs(t) do if n > 0 and (not year or y < year) then year = y end end
+      if buying then year = RG.ArcadeHolidaySaleYear and RG.ArcadeHolidaySaleYear(dn)
+      else for y, n in pairs(t) do if n > 0 and (not year or y < year) then year = y end end end
       local got, free, notes, meta = orig(kind, dn, ...)
       if type(got) == "table" then
         year = year or ymd().year
-        if t[year] then t[year] = math.max(0, t[year] - 1) end
+        if not buying and t[year] then t[year] = math.max(0, t[year] - 1) end
         for _, g in ipairs(got) do stampYear(g.card.name, year) end
         if meta then meta.year = year end
       end
@@ -281,7 +294,7 @@ table.insert(RG.ArcadeTipHooks, function(cd)
   if cd.field then
     GameTooltip:AddLine("Visit " .. cd.name .. " during the Lunar Festival (turn in the Elder's quest) for this card", 0.55, 0.8, 1, true)
   else
-    GameTooltip:AddLine("From " .. h .. " packs: earned by doing its quests while it's on", 0.55, 0.8, 1, true)
+    GameTooltip:AddLine("From " .. h .. " packs: earned by doing its quests while it's on" .. ((RG.ArcadeHolidaySale and RG.ArcadeHolidaySale(h)) and ", or bought while it's on sale" or ""), 0.55, 0.8, 1, true)
   end
   local on = active(d)
   if on then GameTooltip:AddLine(h .. " is on now", 0.48, 0.88, 0.54)

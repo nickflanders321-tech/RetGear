@@ -652,10 +652,17 @@ local function openOne(a, kind, dn)
     if not byTier then buildPools() end
     if not (dn and RG.ArcadeDunPools[dn]) then return nil, "No cards for that dungeon." end
   end
-  if kind ~= "dungeon" then dn = nil end
+  -- a holiday's pack for sale (ArcadeWinterVeil.lua: the Feast of Winter Veil, 15 December to 2 January): any size, bought with coins
+  local sale = kind ~= "dungeon" and dn and RG.ArcadeHolidaySale and RG.ArcadeHolidaySale(dn) and true or false
+  if sale and not (RG.ArcadeDunPools and RG.ArcadeDunPools[dn]) then buildPools() end
+  if sale and not (RG.ArcadeDunPools and RG.ArcadeDunPools[dn]) then sale = false end
+  if kind ~= "dungeon" and not sale then dn = nil end
   local def = PACKS[kind]
   local bonus, free = false, false
-  if kind == "dungeon" then
+  if sale then
+    if (a.coins or 0) < packPrice(kind) then return nil, "A " .. dn .. " " .. def.name:lower() .. " costs " .. packPrice(kind) .. " coins." end
+    a.coins = a.coins - packPrice(kind)
+  elseif kind == "dungeon" then
     -- a dungeon pack: one you earned there, else coins once you've cleared it
     a.dpk = a.dpk or {}
     if (a.dpk[dn] or 0) > 0 then free = true; a.dpk[dn] = a.dpk[dn] - 1
@@ -735,7 +742,7 @@ local function openOne(a, kind, dn)
     local up
     if c.tier ~= 7 and f < 4 and math.random() < 0.025 and (f < 3 or math.random() < 0.04) then up = f; f = f + 1 end
     -- the Gilded print: its own roll, for any card a pack can hold but a Mythic (it replaces the print rolled above)
-    if c.tier ~= 7 and not c.mythic and not c.field and not c.bound and math.random() < RG.ARCADE_GILDED_RATE then f = 5; up = nil end
+    if c.tier ~= 7 and not c.mythic and not c.field and (not c.bound or (RG.ArcadeCanFrost and RG.ArcadeCanFrost(c))) and math.random() < RG.ARCADE_GILDED_RATE then f = 5; up = nil end   -- (a Winter Veil card's is Frostbound)
     if f >= 4 then gotFull = true end
     local isNew = owned(a, c.id) == 0
     if isNew then a.fresh = a.fresh or {}; a.fresh[c.key or c.name] = true end
@@ -3914,11 +3921,13 @@ local function showReveal(got, notes, meta)
     local glowLv = math.min(4, math.max(g.finish, (g.card.tier >= 3 and g.card.tier <= 5) and g.card.tier - 1 or 1))
     c.rare = (glowLv >= 3 or g.card.tier == 6) and true or false
     c.glowCol = g.card.tier == 6 and { 1, 0.2, 0.35 } or (glowLv == 4 and { 1, 0.7, 0.15 } or (glowLv == 3 and { 0.7, 0.35, 0.95 } or { 0.3, 0.55, 1 }))
-    if g.finish == 5 then c.glowCol = { 1, 0.82, 0.35 } end   -- (a Gilded print: gold)
+    if g.finish == 5 then c.glowCol = (RG.ArcadeCanFrost and RG.ArcadeCanFrost(g.card)) and { 0.62, 0.86, 1 } or { 1, 0.82, 0.35 } end   -- (a Gilded print: gold; a Frostbound one: ice)
     c.prismatic = g.card.tier == 7 or nil   -- a Mythic inside: the glow runs through every colour
-    c.peekCol = g.finish == 5 and { 1, 0.82, 0.35 } or g.card.tier == 6 and { 1, 0.2, 0.35 } or (g.finish == 4 and { 1, 0.75, 0.2 } or (g.finish == 3 and { 0.7, 0.35, 0.95 } or (g.finish == 2 and { 0.3, 0.55, 1 } or { 0.691, 0.617, 0.469 })))
+    c.peekCol = g.finish == 5 and ((RG.ArcadeCanFrost and RG.ArcadeCanFrost(g.card)) and { 0.62, 0.86, 1 } or { 1, 0.82, 0.35 }) or g.card.tier == 6 and { 1, 0.2, 0.35 } or (g.finish == 4 and { 1, 0.75, 0.2 } or (g.finish == 3 and { 0.7, 0.35, 0.95 } or (g.finish == 2 and { 0.3, 0.55, 1 } or { 0.691, 0.617, 0.469 })))
     if RG.CardBackName then c.tex:SetTexture(MEDIA .. RG.CardBackName()) end
     if g.finish == 5 then c.tex:SetTexture(MEDIA .. "GildedBack") end   -- (a Gilded print waits face down on its gold back)
+    if c.tex.SetDesaturated then c.tex:SetDesaturated(false); c.tex:SetVertexColor(1, 1, 1, 1) end
+    if g.finish == 5 and RG.ArcadeCanFrost and RG.ArcadeCanFrost(g.card) and c.tex.SetDesaturated then c.tex:SetDesaturated(true); c.tex:SetVertexColor(0.7, 0.88, 1, 1) end   -- (a Frostbound one: the same back, in ice)
     c.best = nil
     if glowLv >= 2 or g.card.tier >= 6 then c.glow:Show(); anim[c] = coverAnim else anim[c] = nil; c.glow:Hide() end
     RG.ArcadeFaceHide(w)
@@ -4068,7 +4077,7 @@ local function refreshDetail()
     local b = detail.prints[k]
     b:SetShown(k <= 4 or five)
     b:SetWidth(bw); b:ClearAllPoints(); b:SetPoint("BOTTOMLEFT", detail, "BOTTOMLEFT", 290 + (k - 1) * (bw + (five and 3.5 or 2)), 118)
-    if b.label then fitText(b.label, (k == 5 and RG.ArcadeFinishName and RG.ArcadeFinishName(c, 5, FNAME[5]) or FNAME[k]) .. "  " .. n, bw - 6, 10, 7.5, "head") end
+    if b.label then fitText(b.label, (k == 5 and RG.ArcadeFinishName and RG.ArcadeFinishName(c, 5, FNAME[5]) or FNAME[k]) .. "  " .. n, bw - 6, 10, 6.5, "head") end   -- (a long name like Frostbound shrinks to fit)
     b:SetEnabled(true); b:SetActive(k == f)
   end
   local cost = RG.ArcadeCraftCost(c, f)

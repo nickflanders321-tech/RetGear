@@ -66,6 +66,23 @@ local function entries(ctx, view)
         e.label = have > 0 and ("Open (" .. have .. ")") or "Earned only"
         e.enabled = have > 0
         e.order = on and 0 or 1
+        -- a holiday with packs on sale (the Feast of Winter Veil, ArcadeWinterVeil.lua): the shelf sells all three sizes for coins
+        if RG.ArcadeHolidaySale and RG.ArcadeHolidaySale(s.name) then
+          local np = ctx.price("normal")
+          e.sub = s.name .. " cards only, each stamped with the year. On sale until " .. (RG.ArcadeHolidaySaleEnds and niceDay(RG.ArcadeHolidaySaleEnds(s.name)) or "the Feast ends") .. "; earned by its quests too."
+          e.status = have > 0 and ("|cff7be08a" .. have .. " to open|r") or (np .. " coins")
+          if have > 0 then e.label = "Open (" .. have .. ")"; e.enabled = true; e.act = function() ctx.frame.buyNow("dungeon", s.name) end
+          else e.label = "Buy · " .. np; e.enabled = coins >= np; e.unlocked = true; e.act = function() ctx.frame.buyNow("normal", s.name) end end
+          e.tipKind = "normal"; e.sale = true; e.sizeRank = 1; e.order = 0; e.shown = s.name .. "  ·  " .. P.normal.name
+          for i, k in ipairs({ "jumbo", "super" }) do
+            local pr = ctx.price(k)
+            local x = { section = sec, title = s.name, shown = s.name .. "  ·  " .. P[k].name, count = 0, col = e.col, album = s.name, order = 0, sizeRank = i + 1, sale = true, unlocked = true,
+              sub = P[k].size .. " " .. s.name .. " cards, the last " .. P[k].rares .. " rare or better. Bought with coins while the Feast is on.",
+              status = pr .. " coins", label = "Buy · " .. pr, enabled = coins >= pr, tipKind = k, def = P[k] }
+            x.act = function() ctx.frame.buyNow(k, s.name) end
+            list[#list + 1] = x
+          end
+        end
       else
         local raid = sec == "raid"
         local d
@@ -156,7 +173,7 @@ local function badge(parent, u)
 end
 local function tip(self, e)
   GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-  GameTooltip:AddLine(e.title, 1, 0.93, 0.74)
+  GameTooltip:AddLine(e.shown or e.title, 1, 0.93, 0.74)
   GameTooltip:AddLine(e.sub, 0.9, 0.9, 0.9, true)
   local o = RG.ArcadePackOdds and RG.ArcadePackOdds(e.tipKind or "dungeon", e.album)
   if o then GameTooltip:AddLine(string.format("Mythic 1 in %d packs   ·   holo or full art %d%%   ·   Gilded 1 in %d", o.mythic, math.floor(o.holo * 100 + 0.5), o.gilded or 0), 1, 0.9, 0.55) end
@@ -235,12 +252,13 @@ local function paintAisle(b, key, title, list, ctx)
   b.key = key
   b.title:SetText(string.upper(title))
   b.glow:SetVertexColor(col[1], col[2], col[3]); b.glow:SetAlpha(0.4)
-  local ready, open, locked, onNow, onUntil = 0, 0, 0, nil, nil
+  local ready, open, locked, onNow, onUntil, onSale = 0, 0, 0, nil, nil, false
   for _, e in ipairs(list) do
     ready = ready + (e.count or 0)
     local unl = e.enabled or e.unlocked
     if unl and (e.count or 0) == 0 then open = open + 1 elseif not unl and (e.count or 0) == 0 then locked = locked + 1 end
     if key == "holiday" and e.order == 0 and not onNow then onNow = e.title end
+    if e.sale then onSale = true end
   end
   -- the banner's picture: a place in this aisle with a loading screen (one with packs waiting first)
   local pick
@@ -261,9 +279,9 @@ local function paintAisle(b, key, title, list, ctx)
   end
   b.badge:SetShown(ready > 0); b.badge.t:SetText(tostring(ready))
   if ready > 0 then b.line1:SetText("|cff7be08a" .. ready .. " TO OPEN|r")
-  elseif key == "holiday" then b.line1:SetText(onNow and "|cff7be08aON NOW|r" or "|cffa89bc9NONE ON NOW|r")
+  elseif key == "holiday" then b.line1:SetText(onSale and "|cff7be08aON SALE|r" or (onNow and "|cff7be08aON NOW|r" or "|cffa89bc9NONE ON NOW|r"))
   else b.line1:SetText(open > 0 and ("|cffe8c46a" .. open .. " UNLOCKED|r") or "|cffa89bc9ALL LOCKED|r") end
-  if key == "holiday" then b.line2:SetText(onNow and onNow or (#list .. " holidays\nearned while on"))
+  if key == "holiday" then b.line2:SetText(onSale and "Winter Veil packs\nin three sizes" or (onNow and onNow or (#list .. " holidays\nearned while on")))
   else b.line2:SetText(#list .. " " .. (key == "raid" and "raids" or "dungeons") .. (locked > 0 and (open > 0 and ("\n" .. locked .. " still locked") or "") or "\nall unlocked")) end
   b:Show()
 end
@@ -394,7 +412,7 @@ table.insert(RG.ArcadeViewHooks, function(view, ctx)
     end
     for i, ai in ipairs(AISLES) do
       local list = {}
-      for _, e in ipairs(all) do if e.section == ai[1] then list[#list + 1] = e end end
+      for _, e in ipairs(all) do if e.section == ai[1] and not (e.sizeRank and e.sizeRank > 1) then list[#list + 1] = e end end   -- (the extra sizes on sale are in the aisle, not on its banner)
       table.sort(list, function(x, y)
         local wx, wy = (x.count or 0) > 0, (y.count or 0) > 0
         if wx ~= wy then return wx end
@@ -426,7 +444,8 @@ table.insert(RG.ArcadeViewHooks, function(view, ctx)
     table.sort(gl, function(x, y)
       if (x.order or 0) ~= (y.order or 0) then return (x.order or 0) < (y.order or 0) end
       if (x.lo or 0) ~= (y.lo or 0) then return (x.lo or 0) < (y.lo or 0) end
-      return x.title < y.title
+      if x.title ~= y.title then return x.title < y.title end
+      return (x.sizeRank or 0) < (y.sizeRank or 0)
     end)
   end
   -- picture cards, nine to a page: the ones ready to open first, then to buy, then locked
@@ -453,7 +472,7 @@ table.insert(RG.ArcadeViewHooks, function(view, ctx)
     end
     local ready, buy = (e.count or 0) > 0, (e.enabled or e.unlocked) and (e.count or 0) == 0
     local col = e.col or COL.dungeon
-    grid[#grid + 1] = { title = e.title, art = e.title, sub = table.concat(bits, "  ·  "),
+    grid[#grid + 1] = { title = e.shown or e.title, art = e.title, sub = table.concat(bits, "  ·  "),
       tint = { col[1] * 0.16 + 0.04, col[2] * 0.16 + 0.035, col[3] * 0.16 + 0.03 },
       status = ready and (e.count .. " to open") or ((buy and e.enabled) and "" or (e.status or "")),
       color = ready and { 0.48, 0.88, 0.54 } or nil,

@@ -1,5 +1,24 @@
 # Changelog
 
+## v1.79.2
+- **Winter Veil packs go on sale from 4 December** (they were to start on 15 December). They stay on sale until the end of 2 January.
+
+## v1.79.1
+- Quest, gear, map and profession data updated from WoW Forever's latest game data.
+- Card packs updated from WoW Forever's latest game data (new bosses, loot, rares, models or pictures).
+
+## v1.79.0
+- **Winter Veil packs are in the Shop.** From 15 December to 2 January the Feast of Winter Veil's packs are on sale in all three sizes (Pack, Jumbo and Super Jumbo) for coins, in the Shop's Holidays aisle, as well as earned by its quests. After 2 January they're earned only again. Every card still carries the year it was opened.
+- **Evergreen frame:** every Winter Veil card has a holly-green border with gold trim, holly and a string of lights.
+- **Candy-cane foil:** a Winter Veil card's Holo has red and white stripes round it and a pale sweep of light across it, in place of the rainbow shimmer.
+- **Frostbound:** a Winter Veil card's rare fifth print (the same odds as Gilded elsewhere): the Gilded card in ice, with frost in the corners, icicles along the top, snow falling across the picture and an ice-blue glow. It shows in the Album's prints row, the pack reveal and the Collection like any other print.
+- `/wp wvcheck` draws every Winter Veil card in every print at every size and lists anything wrong.
+
+## v1.78.1
+- **Engineering:** 75-105 follows the guide's new counts: 27 Coarse Blasting Powder to 93, 9 Coarse Dynamite to 97, then 8 Silver Contacts to 105 (fewer Coarse Stone and Linen Cloth).
+- **Blacksmithing:** with the world-drop plans, 15 Thorium Boots or 15 Thorium Helm also take you from 255 to 270.
+- Quest, gear, map and profession data updated from WoW Forever's latest game data.
+
 ## v1.78.0
 - **WoW Forever's raids.** Journey > Raids (it was Raid Prep) has a card for each raid WoW Forever has: **The Barrow Deeps** (10 players), **Hyjal Summit** (20) and **Onyxia's Lair** (40), opening December 9, and the **Scarlet Enclave**, announced for later. A raid's page lists its bosses (ticked when you've killed them this week), its best piece for each of your slots and, for Onyxia, the attunement chain, and any piece can go in a goal set of yours. Loot shows once WoW Forever's own data has it. Molten Core, Blackwing Lair, Zul'Gurub, Ahn'Qiraj and Naxxramas, which WoW Forever doesn't have, are gone, and so are their tier sets.
 - **Gear has four tabs:** Gear Guide, What I Wear, Best in Slot and Tier Sets, the last three laid out like the character window. **What I Wear** shows where each slot stands (at its best, an upgrade now, or better in a few levels), your gear score and hit in the middle (with how much of it your talents give), and the dungeons with the most upgrades for you. **Best in Slot** shows Waypath+'s pre-raid pick for every slot; make any item your own pick (the picker finds any piece by name), or build goal sets of your own. **Tier Sets** has Tier 0 and Tier 0.5: each piece where it's worn, and in the middle how much of the set you have, where it comes from and its bonuses.
@@ -391,7 +410,7 @@
 ## v1.62.1
 - Quest, gear, map and profession data updated from WoW Forever's latest game data.
 
-## Unreleased
+## v1.79.0
 - **More micro-stutter fixes.** The quest tracker keeps each quest's nearest spot for two seconds instead of walking every known quest spot on every refresh (most of its memory garbage). The fishing HUD refreshes less often while it is closed and idle (every 1.2 s shown, every 3 s hidden; events still refresh it at once). The quest planner behind the tracker's top line keeps its grouped quest spots until the spot list changes instead of regrouping every known spot on each pass (in a test with 3,000 spots: about 12 times faster and 16 times less garbage per pass). Each quest-log update used to rebuild every spawn point of every open objective (hundreds of small tables and strings, most of the tracker's memory garbage); the database's spots are now made once and only their progress is refreshed. A quest spot's world position is worked out once instead of by asking the game on every quest-log update (about 20 times fewer game calls in a test), and the planner keeps one spot per 6-yard square of an objective. The Cards collection no longer builds and sorts a list of graded copies for every card it draws.
 - **Less hitching when the quest log changes.** /wp perf showed the tracker spending about 94 ms on each refresh, over a third of it in "do I know this flight path" lookups that the travel planner and the route ranking make hundreds of times in one pass, each one lower-casing every flight path you know. The answer is now kept until your list of flight paths changes (same results, a fraction of the time and almost no garbage).
 - **Tracker: finished quests no longer push your other quests out.** Quests ready to hand in used to count against the tracker's quest limit, so a handful of them hid the quests you were still doing behind "+N more in your quest log". They no longer count, three or more in any zone fold into one "ready to turn in" line, and the limit is much higher. The list scrolls with the mouse wheel when it is taller than the tracker.
