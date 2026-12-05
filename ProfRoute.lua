@@ -780,8 +780,14 @@ buildFor = function(name, known)
     local at = RG.ProfRankAt(P, rk[3], rk[1])
     if maxNow <= rk[5] and maxNow < 300 and k.rank >= at - 10 and T[rk[3]] then
       local pin = RG.TrainerPin and RG.TrainerPin(T[rk[3]])
+      local where = pin and pin[4]
+      -- "any Cooking trainer": the nearest of your side's trainers who teach this far
+      if not pin and tostring(T[rk[3]]):find("^any ") then
+        local w = nearest(RG.PROF_TRAINER_SPOTS and RG.PROF_TRAINER_SPOTS[name], function(s) return (s[6] or 0) >= rk[1] end)
+        if w then pin, where = wpOf(w), (tostring(w[4]):gsub(" %((.-)%)$", ", %1")) end
+      end
       local can = k.rank >= at and level() >= rk[4]
-      trains[#trains + 1] = { verb = "Train", title = rk[2] .. " " .. name, sub = (pin and pin[4] or T[rk[3]]) .. (can and "" or (GREY .. "  ·  at skill " .. at .. ", level " .. rk[4] .. "|r")),
+      trains[#trains + 1] = { verb = "Train", title = rk[2] .. " " .. name, sub = (where or T[rk[3]]) .. (can and "" or (GREY .. "  ·  at skill " .. at .. ", level " .. rk[4] .. "|r")),
         wp = pin, prof = name, kind = "train", ready = can }
       break
     end
