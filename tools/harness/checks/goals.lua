@@ -134,6 +134,29 @@ return {
     end,
   },
   {
+    name = "bis-worn-in-the-other-slot",
+    about = "a ring or trinket that is one of the pair's two best-in-slot pieces, worn in the other slot of the pair (the user's report of 2026-12-05: their first trinket's piece in the second trinket slot made the first slot Best in slot, a Carrot on a Stick in it): the slot that holds the piece is the one at its best in slot, and the other slot isn't",
+    race = "Orc", class = "MAGE", level = 60,
+    run = function(T)
+      local RG = T.RG
+      load(T, { RING })
+      -- your pick for the first ring slot, worn in the second
+      RG.GoalPut("pre", 11, RING)
+      T.Inv.equip[11], T.Inv.equip[12] = nil, RING
+      local a, b = status(T, 11), status(T, 12)
+      T.ok(b and b.bis and not b.next, "the second ring slot holds the piece: it is the one at its best in slot")
+      T.ok(a and not a.bis, "and the first, with nothing of the pair in it, isn't")
+      T.ok(not RG.GoalSlotDone(11) and RG.GoalSlotDone(12), "RG.GoalSlotDone says the same")
+      -- (the set's own view, Gear Sets' and its count: the piece is worn, whichever slot holds it)
+      T.eq(RG.GoalHave(RING, 11), "worn", "Gear Sets still counts the piece as worn")
+      -- in its own slot: that slot
+      T.Inv.equip[11], T.Inv.equip[12] = RING, nil
+      a, b = status(T, 11), status(T, 12)
+      T.ok(a and a.bis and not (b and b.bis), "worn in its own slot, that slot is the one")
+      T.eq(broke(T), nil, "no error")
+    end,
+  },
+  {
     name = "goal-sets",
     about = "your own goal sets: named (no two alike), a slot at a time; a slot you leave empty stays empty; deleting the set the tracker goes for goes back to Upgrades now",
     race = "Orc", class = "MAGE", level = 60,
@@ -295,7 +318,7 @@ return {
         T.ok(math.abs(waist:GetTop() - head:GetTop()) < 2 and under(trinket, waist), "the right side from the waist, level with the head, to the 2nd trinket")
         T.ok(waist.iconHit:GetLeft() > waist:GetLeft() + waist:GetWidth() / 2 and head.iconHit:GetLeft() < head:GetLeft() + head:GetWidth() / 2,
           "the right side's icons on the outside edge, as the left side's are")
-        local box = rawget(head:GetParent(), "model")
+        local box = RG.GearSheet.box
         T.ok(box and box:IsVisible() and box:GetLeft() >= head:GetRight() and box:GetRight() <= waist:GetLeft() and box:GetWidth() > 80,
           "your character stands between the two sides")
         T.ok(main:GetTop() < hands:GetBottom() and math.abs(off:GetTop() - main:GetTop()) < 2 and math.abs(wand:GetTop() - main:GetTop()) < 2
@@ -304,7 +327,7 @@ return {
       -- (a smaller window: no room for your character, and the two sides meet)
       resize(760, 520, 1.2)
       head, waist, main = cardOf(T, 1), cardOf(T, 6), cardOf(T, 16)
-      local box = head and rawget(head:GetParent(), "model")
+      local box = RG.GearSheet.box
       T.ok(head and waist and main and math.abs(waist:GetTop() - head:GetTop()) < 2 and waist:GetLeft() - head:GetRight() < 20 and main:GetTop() < head:GetTop() - 5,
         "in a small window the two sides meet, the weapons still under them")
       T.ok(not (box and box:IsVisible()), "with your character left out")

@@ -180,16 +180,28 @@ local function fit(self)
     if self.SetCamDistanceScale then self:SetCamDistanceScale(self.rgBack or 1) end
   end)
 end
-local turn
+-- the pieces the model wears over what you have on (the game drops a piece tried on before the model has loaded: they
+-- go on again when it says it has)
+local function wearAll(m)
+  for _, link in ipairs(m.rgWear or {}) do pcall(m.TryOn, m, link) end
+end
+local turn, watch
+-- The model's box. It belongs to the page's list, not to the sheet's own row: a redraw hides every row and shows it
+-- again, and the game loads a model anew when it has been hidden for a moment, which flashed your character on every
+-- redraw and took the set's pieces off it (the user's recording of 2026-12-05). The list stays; the box is put over
+-- the row and goes when the row does.
 local function modelBox(c)
-  local box = rawget(c, "model")
+  local row = c:GetParent()
+  local host = row and row:GetParent()
+  if not host then return nil end
+  local box = rawget(host, "rgSheetModel")
   if box ~= nil then return box or nil end
-  local ok, m = false, nil
-  box = CreateFrame("Frame", nil, c, "BackdropTemplate")
-  ok, m = pcall(CreateFrame, "DressUpModel", nil, box)
-  if not (ok and m) then box:Hide(); c.model = false; return nil end
+  box = CreateFrame("Frame", nil, host, "BackdropTemplate")
+  local ok, m = pcall(CreateFrame, "DressUpModel", nil, box)
+  if not (ok and m) then box:Hide(); host.rgSheetModel = false; return nil end
   m:SetPoint("TOPLEFT", 1, -1); m:SetPoint("BOTTOMRIGHT", -1, 1)
-  m:SetScript("OnModelLoaded", fit)
+  if m.SetKeepModelOnHide then pcall(m.SetKeepModelOnHide, m, true) end
+  m:SetScript("OnModelLoaded", function(self) fit(self); wearAll(self) end)
   -- a drag turns them, as in the game's own windows
   if GetCursorPosition and m.SetFacing then
     turn = turn or RG.PerfWrap("gearsheet-turn", function(self)
@@ -207,8 +219,18 @@ local function modelBox(c)
     m:SetScript("OnMouseUp", function(self) self:SetScript("OnUpdate", nil) end)
     m:SetScript("OnHide", function(self) self:SetScript("OnUpdate", nil) end)
   end
+  -- gone with the sheet: a redraw that draws another page leaves the sheet's row hidden
+  watch = watch or RG.PerfWrap("gearsheet-watch", function(self)
+    local o = self.rgOwner
+    if not (o and o:IsVisible()) then self:Hide() end
+  end)
+  box:SetScript("OnUpdate", watch)
+  -- (hidden, by that or with the window: it stays so until the sheet is drawn again, and is dressed again then, in
+  -- case the game let the model go)
+  box:SetScript("OnHide", function(self) self.key = nil; if self:IsShown() then self:Hide() end end)
   box.m = m
-  c.model = box
+  host.rgSheetModel = box
+  GS.box = box
   return box
 end
 -- what shows on you: when it changes, so does the model
@@ -218,29 +240,35 @@ local function wornKey()
   for i, inv in ipairs(SEEN) do t[i] = tostring(GetInventoryItemLink("player", inv) or 0):match("item:(%d+)") or "0" end
   return table.concat(t, ".")
 end
--- Dresses the model: you as you stand, then each piece of wear (item ids) over it. Only when what it shows changes (a
--- model set again starts over, which flickers). A piece the game hasn't told us about yet is tried again in a moment.
+-- Puts on the pieces the game knows by now; the rest a moment later, once it has heard of them (eight tries). And once
+-- more for a model that hadn't loaded when its pieces went on and never said when it had.
+local function putOn(box, key)
+  if box.key ~= key then return end
+  local m = box.m
+  local links, missing = {}, false
+  for _, id in ipairs(box.want or {}) do
+    local _, link = RG.ItemInfo(id)
+    if link then links[#links + 1] = link else missing = true end
+  end
+  m.rgWear = links
+  wearAll(m)
+  box.tries = (box.tries or 0) + 1
+  if #(box.want or {}) > 0 and C_Timer and C_Timer.After and ((missing and box.tries < 8) or box.tries < 2) then
+    C_Timer.After(missing and 0.8 or 0.4, function() if box:IsVisible() then putOn(box, key) end end)
+  end
+end
+-- Dresses the model: you as you stand, then each piece of wear (item ids) over it. Only when what it shows changes:
+-- a model set again starts over, which shows.
 local function dress(box, wear, w, h)
   local m = box.m
   local key = wornKey() .. "|" .. table.concat(wear or {}, ".") .. "|" .. floor(w) .. "x" .. floor(h)
   if box.key == key then return end
-  box.key = key
+  box.key, box.want, box.tries = key, wear or {}, 0
+  m.rgWear = nil
   m.rgBack = max(1, min(1.6, 0.62 * h / max(1, w)))
   if not pcall(m.SetUnit, m, "player") then return end
-  local missing = false
-  for _, id in ipairs(wear or {}) do
-    local _, link = RG.ItemInfo(id)
-    if link then pcall(m.TryOn, m, link) else missing = true end
-  end
   fit(m)
-  if missing and (box.tries or 0) < 8 and C_Timer and C_Timer.After then
-    box.tries = (box.tries or 0) + 1
-    C_Timer.After(0.8, function()
-      if not box:IsVisible() then return end
-      box.key = nil
-      if RG.RefreshUIQuiet then RG.RefreshUIQuiet() end
-    end)
-  elseif not missing then box.tries = 0 end
+  putOn(box, key)
 end
 
 -- ---------------------------------------------------------------------------
@@ -297,6 +325,8 @@ function RG.GearSheetDraw(K, c, cards, y, W, opts)
   if box then
     if L.midW then
       P().box(box, MODEL_BG, MODEL_EDGE)
+      box.rgOwner = c
+      box:SetFrameLevel(c:GetFrameLevel() + 1)
       box:SetSize(L.midW, sideH); box:ClearAllPoints(); box:SetPoint("TOPLEFT", c, "TOPLEFT", L.midX, -y)
       box:Show()
       dress(box, opts and opts.wear, L.midW, sideH)
