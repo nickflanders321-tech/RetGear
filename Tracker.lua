@@ -557,12 +557,18 @@ local function tfont(fs, size)
   end
   fs:SetFont(ARIAL, size, "")
 end
--- a font that lays text out at no width is broken here: stop using it
+-- a font that lays text out at no width is broken here: stop using it. Only when the game's font gives the same text a
+-- width: a line can measure nothing for other reasons (a loading screen, a frame not laid out yet), and blaming Inter
+-- then switched the tracker to the game font for the rest of the session.
 local function tcheck(fs, text)
   if text and text ~= "" and not RG.trInterBad and RG.Opt("trackerInter") and (fs:GetStringWidth() or 0) < 1 then
-    RG.trInterBad = true
-    local _, size = fs:GetFont()
+    local path, size, flags = fs:GetFont()
     fs:SetFont(ARIAL, size or 12, ""); fs:SetText(""); fs:SetText(text)
+    if (fs:GetStringWidth() or 0) >= 1 then
+      RG.trInterBad = true
+    elseif path then
+      fs:SetFont(path, size or 12, flags or ""); fs:SetText(""); fs:SetText(text)
+    end
   end
 end
 

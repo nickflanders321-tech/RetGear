@@ -1806,6 +1806,9 @@ local SPECIAL = {
 }
 do
   local f = choiceOf("trackerInter", { true, "Modern" }, { false, "Game font" }); for k, v in pairs(f) do SPECIAL.font[k] = v end
+  -- (picking Modern gives the font another go: the tracker's check may have given up on it this session)
+  local setFont = SPECIAL.font.set
+  SPECIAL.font.set = function(v) if v then RG.trInterBad = nil end; setFont(v) end
   local s = choiceOf("trackerRoomy", { false, "Compact" }, { true, "Roomy" }); for k, v in pairs(s) do SPECIAL.spacing[k] = v end
   local l = choiceOf("compactTracker", { true, "Short" }, { false, "Everything" }); for k, v in pairs(l) do SPECIAL.length[k] = v end
 end
