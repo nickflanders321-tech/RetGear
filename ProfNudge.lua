@@ -10,14 +10,8 @@ local function trainerPins(P, name)
   local out = {}
   local T = P.train or {}
   local text = (T.start and T.start[RG.RACE_LETTER]) or T.apprentice
-  if not (text and RG.PROF_TRAINERS) then return out end
-  local function add(nm)
-    local w = RG.PROF_TRAINERS[nm]
-    if w then out[#out + 1] = w end
-  end
-  for nm in text:gmatch("([A-Z][%a'%.]+[%a'%. ]-) %(") do add(nm) end
-  for nm in text:gmatch("([A-Z][%a']+ ?[%a']*) in ") do add(nm) end
-  return out
+  if not (text and RG.TrainerPins) then return out end
+  return RG.TrainerPins(text)
 end
 
 -- Which professions could be learned from a trainer within reach: { { name, trainer, yards }, ... }

@@ -430,18 +430,26 @@ local function pickNear(list, filter)
 end
 
 -- The trainer (with a map pin) for a rank: "Yelmak (Orgrimmar), Doctor Marsh (Undercity)"
+-- The trainers a train text names, as pins: "Name (Place)" and "Name in Place". A capture can carry words before the
+-- name ("Expert Cookbook from Wulan (Shadowprey Village...)"): its last words are tried too, longest first.
+function RG.TrainerPins(text)
+  local list = {}
+  if not (text and RG.PROF_TRAINERS) then return list end
+  local function add(nm)
+    while nm do
+      local w = RG.PROF_TRAINERS[nm]
+      if w then list[#list + 1] = w return end
+      nm = nm:match("^%S+ (.+)$")
+    end
+  end
+  for nm in text:gmatch("([A-Z][%a'%.]+[%a'%. ]-) %(") do add(nm) end
+  for nm in text:gmatch("([A-Z][%a']+ ?[%a']*) in ") do add(nm) end
+  return list
+end
+
 function RG.TrainerPin(text)
   if not (text and RG.PROF_TRAINERS) then return nil end
-  local list = {}
-  for nm in text:gmatch("([A-Z][%a'%.]+[%a'%. ]-) %(") do
-    local w = RG.PROF_TRAINERS[nm]
-    if w then list[#list + 1] = w end
-  end
-  for nm in text:gmatch("([A-Z][%a']+ ?[%a']*) in ") do
-    local w = RG.PROF_TRAINERS[nm]
-    if w then list[#list + 1] = w end
-  end
-  return pickNear(list)
+  return pickNear(RG.TrainerPins(text))
 end
 
 local function lvl() return UnitLevel("player") or 1 end

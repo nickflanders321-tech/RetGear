@@ -122,8 +122,12 @@ do
       for _, rank in ipairs({ "apprentice", "journeyman", "expert", "artisan" }) do
         local t = P.train and P.train[rank] or ""
         local pinned = false
-        for nm in t:gmatch("([A-Z][%a'%.]+[%a'%. ]-) %(") do if RG.PROF_TRAINERS[nm] then pinned = true end end
-        for nm in t:gmatch("([A-Z][%a']+ ?[%a']*) in ") do if RG.PROF_TRAINERS[nm] then pinned = true end end
+        if RG.TrainerPins then
+          pinned = #RG.TrainerPins(t) > 0
+        else
+          for nm in t:gmatch("([A-Z][%a'%.]+[%a'%. ]-) %(") do if RG.PROF_TRAINERS[nm] then pinned = true end end
+          for nm in t:gmatch("([A-Z][%a']+ ?[%a']*) in ") do if RG.PROF_TRAINERS[nm] then pinned = true end end
+        end
         local book = t:lower():find("book") or t:lower():find("quest") or t:lower():find("any ") or t:lower():find("cookbook")
         if not pinned and not book then fail("Professions", name .. ": no map pin for the " .. rank .. " trainer (" .. t:sub(1, 40) .. ")") end
       end

@@ -27,6 +27,21 @@ end
 
 return {
   {
+    name = "prof-train-cookbook-pin",
+    about = "Train Expert Cooking points at Wulan: the train text names the seller after other words (\"the Expert Cookbook from Wulan (Shadowprey Village...)\") and the card and the To do row had no arrow",
+    race = "Undead", class = "MAGE", level = 30,
+    run = function(T)
+      local RG = T.RG
+      local pin = RG.TrainerPin("the Expert Cookbook from Wulan (Shadowprey Village, Desolace; skill 125)")
+      T.ok(pin and pin[4] == "Wulan", "the Expert Cookbook's seller has a pin (" .. tostring(pin and pin[4]) .. ")")
+      local undo = setup(T, { Cooking = { rank = 129, max = 150 } })
+      local train
+      for _, e in ipairs(RG.ProfErrands("Cooking")) do if e.kind == "train" then train = e end end
+      T.ok(train and train.wp and train.wp[4] == "Wulan", "the Train Expert Cooking errand has Wulan's pin (" .. tostring(train and train.wp and train.wp[4]) .. ")")
+      undo()
+    end,
+  },
+  {
     name = "prof-plan-leaves-out",
     about = "a setup plan of Leatherworking and Skinning (with the side professions) doesn't plan Mining: the old default (Mining, Blacksmithing on) is only for plans saved before every profession was in the guide",
     race = "Orc", class = "HUNTER", level = 1,
