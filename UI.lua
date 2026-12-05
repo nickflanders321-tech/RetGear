@@ -263,6 +263,22 @@ local function getRow(i)
   r.iconBorder = r:CreateTexture(nil, "ARTWORK"); r.iconBorder:SetSize(32, 32); r.iconBorder:SetPoint("LEFT", PADX, 0)
   r.icon = r:CreateTexture(nil, "OVERLAY"); r.icon:SetPoint("TOPLEFT", r.iconBorder, 1, -1); r.icon:SetPoint("BOTTOMRIGHT", r.iconBorder, -1, 1)
   r.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+  -- the item's tooltip from its icon (on the Gear tabs the row's own hover shows none: the user's ask of 2026-12-05,
+  -- "the gear popups should only occur when you hover the item, not the entire row or card"); a click is the row's
+  r.iconHit = CreateFrame("Button", nil, r)
+  r.iconHit:SetAllPoints(r.iconBorder)
+  r.iconHit:RegisterForClicks("AnyUp")
+  r.iconHit:SetScript("OnEnter", function(self)
+    local row = self:GetParent()
+    if not (row.itemID or row.link) then return end
+    if row.LockHighlight then row:LockHighlight() end
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    if row.link then GameTooltip:SetHyperlink(row.link) else GameTooltip:SetItemByID(row.itemID) end
+    GameTooltip:Show()
+  end)
+  r.iconHit:SetScript("OnLeave", function(self) local row = self:GetParent(); if row.UnlockHighlight then row:UnlockHighlight() end; GameTooltip:Hide() end)
+  r.iconHit:SetScript("OnClick", function(self, btn) local row = self:GetParent(); local f = row:GetScript("OnClick"); if f then f(row, btn) end end)
+  r.iconHit:Hide()
 
   r.title = r:CreateFontString(nil, "OVERLAY"); font(r.title, FONT_SEMI, 12)
   r.title:SetPoint("TOPLEFT", r.iconBorder, "TOPRIGHT", 10, -2); r.title:SetJustifyH("LEFT"); r.title:SetJustifyV("TOP"); r.title:SetWordWrap(false)
@@ -292,6 +308,9 @@ local function getRow(i)
     if rawget(self, "hover") then self.hover() end
     if self.tip then GameTooltip:SetOwner(self, "ANCHOR_RIGHT"); GameTooltip:SetText(self.tip, 1, 1, 1, 1, true); GameTooltip:Show(); return end
     if not self.itemID and not self.link then return end
+    -- (on the Gear tabs only the icon shows the item: Gear Guide, What I Wear, Best in Slot, Tier Sets)
+    local tab = state.tab
+    if (tab == "guide" or tab == "gear" or tab == "bis" or tab == "tiers") and self.iconHit:IsShown() then return end
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     if self.link then GameTooltip:SetHyperlink(self.link) else GameTooltip:SetItemByID(self.itemID) end
     GameTooltip:Show()
@@ -328,7 +347,7 @@ local function hideAll(r)
   if rawget(r, "rgLine") then r.rgLine:Hide() end
   if rawget(r, "glowTex") then r.glowTex:Hide(); r.glowBar:Hide() end
   r.title:SetWordWrap(false); r.sub:SetWordWrap(false)
-  for _, k in ipairs({ "iconBorder", "icon", "title", "sub", "pill", "meta", "head", "headLine", "barBg", "barFill", "barMark", "barLabel", "barValue", "stripe", "rule" }) do r[k]:Hide() end
+  for _, k in ipairs({ "iconBorder", "icon", "iconHit", "title", "sub", "pill", "meta", "head", "headLine", "barBg", "barFill", "barMark", "barLabel", "barValue", "stripe", "rule" }) do r[k]:Hide() end
   local ctl = rawget(r, "ctl")
   if ctl then for _, c in pairs(ctl) do c:Hide() end end
 end
@@ -366,6 +385,7 @@ local function setItem(r, id, link, title, sub, right, right2, accent, quality, 
   r.iconBorder:SetSize(size, size)
   r.iconBorder:ClearAllPoints(); r.iconBorder:SetPoint("LEFT", iconX, 0)
   r.iconBorder:Show(); r.icon:Show()
+  r.iconHit:SetShown((id or link) and true or false)
   r.icon:SetTexture(id and itemIcon(id) or 134400); r.icon:SetDesaturated(false)
   r.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93); r.icon:SetVertexColor(1, 1, 1, 1)
   local qc = quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality]

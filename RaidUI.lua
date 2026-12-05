@@ -645,16 +645,22 @@ local function shortWho(who)
   if #list <= 1 then return tostring(who or "") end
   return list[1] .. " +" .. (#list - 1)
 end
--- a tile: the piece's own tooltip, then who drops it there and how often
+-- a tile's icon: the piece's own tooltip, then who drops it there and how often. (Only the icon: a tile's tooltip
+-- covered the next tiles as the mouse crossed them; the user's ask of 2026-12-05, "the gear popups should only occur
+-- when you hover the item, not the entire row or card".)
 local function tileEnter(self)
-  local d = self.d
+  local tile = self:GetParent()
+  local d = tile and tile.d
   if not d then return end
+  if tile.LockHighlight then tile:LockHighlight() end
   GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
   if d.id then GameTooltip:SetItemByID(d.id) else GameTooltip:SetText(d.name or "", 1, 1, 1) end
   GameTooltip:AddLine(" ")
   for _, s in ipairs(d.srcs) do
-    local rc = s.rightColor or PCT_C
-    GameTooltip:AddDoubleLine(s.full or s.who, s.right or "", WHO_C[1], WHO_C[2], WHO_C[3], rc[1], rc[2], rc[3])
+    if not s.noTip then
+      local rc = s.rightColor or PCT_C
+      GameTooltip:AddDoubleLine(s.full or s.who, s.right or "", WHO_C[1], WHO_C[2], WHO_C[3], rc[1], rc[2], rc[3])
+    end
   end
   if d.tier then GameTooltip:AddLine(d.tier, DIM_C[1], DIM_C[2], DIM_C[3]) end
   if d.boe then GameTooltip:AddLine("Or the Auction House", DIM_C[1], DIM_C[2], DIM_C[3]) end
@@ -674,6 +680,12 @@ local function placeTile(c, i)
   b = CreateFrame("Button", nil, c, "BackdropTemplate")
   b.edge = b:CreateTexture(nil, "ARTWORK")
   b.icon = b:CreateTexture(nil, "OVERLAY")
+  -- (the item's tooltip is its icon's; a click on the icon is the tile's)
+  b.iconHit = CreateFrame("Button", nil, b)
+  b.iconHit:SetAllPoints(b.edge)
+  b.iconHit:SetScript("OnEnter", tileEnter)
+  b.iconHit:SetScript("OnLeave", function(self) local t = self:GetParent(); if t.UnlockHighlight then t:UnlockHighlight() end; GameTooltip:Hide() end)
+  b.iconHit:SetScript("OnClick", function(self) tileClick(self:GetParent()) end)
   b.slot = b:CreateFontString(nil, "OVERLAY"); b.slot:SetJustifyH("LEFT"); b.slot:SetWordWrap(false)
   b.boe = CreateFrame("Frame", nil, b, "BackdropTemplate")
   b.boe.t = b.boe:CreateFontString(nil, "OVERLAY"); b.boe.t:SetPoint("CENTER", 0, 0)
@@ -683,7 +695,7 @@ local function placeTile(c, i)
   b.hair = b:CreateTexture(nil, "ARTWORK")
   b.who, b.pct = {}, {}
   local hl = b:CreateTexture(nil, "HIGHLIGHT"); hl:SetPoint("TOPLEFT", 1, -1); hl:SetPoint("BOTTOMRIGHT", -1, 1); hl:SetColorTexture(1, 0.92, 0.65, 0.06)
-  b:SetScript("OnClick", tileClick); b:SetScript("OnEnter", tileEnter); b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  b:SetScript("OnClick", tileClick)
   c.items[i] = b
   return b
 end
@@ -769,7 +781,8 @@ local function paintTile(K, b, d, M)
     RG.UIFont(wf, sz(10)); wf:SetWidth(ww); wf:SetText(s.who or ""); wf:SetTextColor(wc[1], wc[2], wc[3], 1)
     local h = math.max(wrapH(wf, ww), math.ceil(pf:GetStringHeight() or 0))
     wf.rgY = lh
-    lh = lh + h + (k < #d.srcs and sz(4) or 0)
+    -- (a place's name sits close over who drops it there: s.tight)
+    lh = lh + h + (k < #d.srcs and (s.tight and sz(1) or sz(4)) or 0)
     wf:Show(); pf:Show()
   end
   for k = #d.srcs + 1, #b.who do b.who[k]:Hide(); b.pct[k]:Hide() end
@@ -1148,10 +1161,9 @@ function RG.RaidRender(n, K)
 end
 
 -- ---------------------------------------------------------------------------
--- For Gear > Tier Sets (TierPage.lua: the sets as the character sheet): a set's pieces as far as you've got them, the
--- piece to go after next, and the Where to go list
+-- For Gear > Tier Sets (TierPage.lua): a set's pieces as far as you've got them, and the piece to go after next
 -- ---------------------------------------------------------------------------
-RG.TierSetInfo, RG.TierNextPiece, RG.TierPlacesView = setInfo, nextPiece, viewPlaces
+RG.TierSetInfo, RG.TierNextPiece = setInfo, nextPiece
 -- (and for Journey > Raids, RaidsPage.lua: the old Upgrades view, your best raid piece for each slot, and every route to
 -- one slot)
 RG.RaidUpgradesView, RG.RaidRoutesView = viewUpgrades, viewRoutes

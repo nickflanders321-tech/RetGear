@@ -1,12 +1,12 @@
 -- Waypath+ Gear > Tier Sets (the user's ask, 2026-12-03: "rebuild the Tier layouts to look more like the BIS layouts
 -- ... some spots will be blank, just dont show them"). A tab a tier along the top, then the set's title: its tier, its
--- name and a dot a piece (2026-12-05: the title went up from the middle of the sheet, and the middle went). Piece by
--- Piece shows its pieces as tiles in the character sheet's order, as Where to go does (2026-12-05: "the card shape
--- treatment"); slots the set has no piece for are left out. On Tier 0.5 its quest chain is under them: a bar of its
--- quests, the one you're on, and one click opens every quest with what it needs and what it gives. Click a piece and
--- the panel on the right says how to get it; Where to go lists what you still need by place. The data is RaidGear.lua's,
--- RaidTiers.lua's and GearChain.lua's, the tiles RaidUI.lua's. UI.lua's RENDER.tiers, SHOWCASE.tiers and ACTIONS.tiers
--- call these.
+-- name and a dot a piece (2026-12-05: the title went up from the middle of the sheet, and the middle went). Then its
+-- pieces as tiles in the character sheet's order (2026-12-05: "the card shape treatment"), each saying where it drops
+-- or which quest gives it; slots the set has no piece for are left out. On Tier 0.5 its quest chain is under them: a bar
+-- of its quests, the one you're on, and one click opens every quest with what it needs and what it gives. Click a piece
+-- and the panel on the right says how to get it, with the arrow there. (One view: Where to go, which grouped the pieces
+-- by place, went the same day.) The data is RaidGear.lua's, RaidTiers.lua's and GearChain.lua's, the tiles
+-- RaidUI.lua's. UI.lua's RENDER.tiers, SHOWCASE.tiers and ACTIONS.tiers call these.
 local _, RG = ...
 local TP = {}
 RG.TierPage = TP
@@ -235,11 +235,12 @@ local function titleRow(n, set, pieces, count)
 end
 
 -- ---------------------------------------------------------------------------
--- The pieces: a tile each, in the character sheet's order (head to toe, then the weapons), as on Where to go (the
--- user's ask, 2026-12-05: "The second screenshot needs to get the card shape treatment as well"; of the mockup on the
--- Gear canvas, its "Tier Sets: Piece by Piece" page, they picked A). A tile: the slot and where you stand with it
--- (Equipped, In your bags), the icon and the name, then how you get it: on Tier 0.5 the quest that gives it and its
--- number in the chain, else who drops it and how often. A piece you wear is green.
+-- The pieces: a tile each, in the character sheet's order (head to toe, then the weapons), the tiles Where to go had
+-- (the user's ask, 2026-12-05: "The second screenshot needs to get the card shape treatment as well"; of the mockup on
+-- the Gear canvas, its "Tier Sets: Piece by Piece" page, they picked A). A tile: the slot and where you stand with it
+-- (Equipped, In your bags; BoE on one the Auction House has too), the icon and the name, then how you get it: on Tier
+-- 0.5 the quest that gives it and its number in the chain, else the dungeon and, under it, who drops it there and how
+-- often. A piece you wear is green. Its icon shows the item's tooltip.
 -- ---------------------------------------------------------------------------
 local WORN_BG, WORN_EDGE, WORN_HAIR, WORN_WHO = { 0.075, 0.125, 0.059 }, { 0.184, 0.42, 0.227 }, { 0.141, 0.251, 0.122 }, { 0.561, 0.722, 0.58 }
 local function tileOf(set, inv, pc, sel)
@@ -252,7 +253,7 @@ local function tileOf(set, inv, pc, sel)
   local up = upgradedLine(pc)
   local line = up or (RG.TierLine and RG.TierLine(where)) or ""
   local whoC = worn and WORN_WHO or nil
-  local srcs, classic = {}, false
+  local srcs, classic, boe = {}, false, false
   local hand = set.chain and RG.T05HandIn and RG.T05HandIn(inv)
   if up then
     srcs[1] = { who = up, whoColor = whoC }
@@ -260,9 +261,12 @@ local function tileOf(set, inv, pc, sel)
     srcs[1] = { who = hand.name, full = hand.name .. ", quest " .. hand.at .. " of " .. hand.total, right = "Quest " .. hand.at,
       whoColor = whoC, rightColor = worn and GREENC or nil }
   else
-    -- (who drops it and how often: the likeliest two; the Auction House only when nothing else has it)
-    local list = {}
+    -- where it drops: the dungeon (or the place) on a line of its own, then who drops it there and how often under it
+    -- (the user's ask of 2026-12-05: "putting the dungeon first and then the NPC and the drop % chance on a line below
+    -- it"). The likeliest two; the Auction House only when nothing else has it, else a BoE tag says so.
+    local list, ah = {}, false
     for i, p in ipairs(where.places) do
+      if p.kind == "ah" then ah = true end
       if p.kind ~= "ah" or #where.places == 1 then list[#list + 1] = { p = p, i = i } end
     end
     table.sort(list, function(a, b)
@@ -270,16 +274,26 @@ local function tileOf(set, inv, pc, sel)
       if ca ~= cb then return ca > cb end
       return a.i < b.i
     end)
+    local groups, byPlace = {}, {}
     for j = 1, min(2, #list) do
       local p = list[j].p
-      local who = (p.kind == "ah" and "Auction House") or (p.kind == "world" and (tostring(p.place) .. ", any creature"))
-        or (p.kind == "trash" and (tostring(p.place) .. ", its other creatures"))
-        or ((p.kind == "quest" or p.kind == "vendor" or p.kind == "other") and tostring(p.who))
-        or (tostring(p.who) .. ", " .. tostring(p.place))
-      local ch = RG.TierChance and RG.TierChance(p.chance) or nil
-      if ch then classic = true end
-      srcs[#srcs + 1] = { who = who, full = who, right = ch, whoColor = whoC }
+      if p.kind == "ah" then
+        srcs[#srcs + 1] = { who = "Auction House", whoColor = whoC }
+      else
+        local place = tostring(p.place or "")
+        local g = byPlace[place]
+        if not g then g = { place = place, lines = {} }; byPlace[place] = g; groups[#groups + 1] = g end
+        local who = (p.kind == "world" and "Any creature") or (p.kind == "trash" and "Its other creatures") or tostring(p.who)
+        local ch = RG.TierChance and RG.TierChance(p.chance) or nil
+        if ch then classic = true end
+        g.lines[#g.lines + 1] = { who = who, full = (p.kind == "world" and tostring(p.who) or who) .. ", " .. place, right = ch }
+      end
     end
+    for _, g in ipairs(groups) do
+      srcs[#srcs + 1] = { who = g.place, whoColor = whoC, tight = true, noTip = true }
+      for _, l in ipairs(g.lines) do srcs[#srcs + 1] = { who = l.who, full = l.full, right = l.right, whoColor = whoC or DIM } end
+    end
+    boe = ah and #groups > 0 and pc.state == "missing"
   end
   if #srcs == 0 then srcs[1] = { who = line } end
   local tag, tagColor
@@ -288,7 +302,7 @@ local function tileOf(set, inv, pc, sel)
   local picked = (sel and sel.id == id) and true or false
   return { id = id, name = name, nameColor = BP.qColor(q), icon = RG.ItemIcon and RG.ItemIcon(id) or 134400, slot = LABEL[inv],
     slotColor = worn and GREENC or nil, tag = tag, tagColor = tagColor, bg = worn and WORN_BG or nil, edge = worn and WORN_EDGE or nil,
-    hair = worn and WORN_HAIR or nil, picked = picked, srcs = srcs, classic = classic,
+    hair = worn and WORN_HAIR or nil, picked = picked, srcs = srcs, classic = classic, boe = boe,
     pick = function() S().tierOpen, S().tierOpenAt = id, nil; refresh() end,
     -- (the checks find a piece as its line: its name, where and who, and where you stand with it)
     line = { key = "tierpiece", itemID = id, title = name, sub = line, picked = picked,
@@ -985,23 +999,11 @@ function TP.render()
       fn = function() s.tierSet, s.tierOpen, s.tierOpenAt = i, nil, nil; if k.scrollTop then k.scrollTop() end; refresh() end }
   end
   n = n + 1; RG.UIChips(k.getRow(n), chips)
-  local places = s.tierView == "places"
-  local function view(v) return function() s.tierView = v; if k.scrollTop then k.scrollTop() end; refresh() end end
-  n = n + 1
-  RG.UIChips(k.getRow(n), { { "Piece by piece", on = not places, fn = view(nil) },
-    { "Where to go", on = places, fn = view("places"), tip = "The pieces you still need, grouped by the raid or dungeon that has them." } })
-  -- the set's title over either view
+  -- the set's title, its pieces as tiles, and on Tier 0.5 its quest chain under them. (One view: Where to go and the
+  -- Piece by piece / Where to go chips went, the user's call of 2026-12-05: "There isnt really any need for 2 tabs
+  -- anymore". A tile says where its piece drops; the panel's Guide me there and Open buttons take you there.)
   local pieces, count = bySlot(set)
-  local placesView = places and RG.TierPlacesView and RG.TierSetInfo
   n = titleRow(n, set, pieces, count)
-  if placesView then
-    -- (a click on a tile shows it in the panel and stays here: it used to switch to Piece by piece. The user's pick of
-    -- 2026-12-05, from the mockup.) place: the group it was under, which the panel's chance and buttons follow
-    local function openPiece(_, id, place) s.tierOpen, s.tierOpenAt = id, place; refresh() end
-    local shown = selectedPiece(set, pieces)
-    return RG.TierPlacesView(k, n, { { RG.TierSetInfo(set), sel } }, openPiece,
-      shown and { id = shown.id, at = s.tierOpen == shown.id and s.tierOpenAt or nil } or nil)
-  end
   n = tilesRow(n, set, pieces)
   -- Tier 0.5: its quest chain under the tiles
   if set.chain then n = chainSection(n) end

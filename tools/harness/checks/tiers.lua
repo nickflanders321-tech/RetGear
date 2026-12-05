@@ -45,6 +45,15 @@ local function detail(T)
   end
   return table.concat(out, "\n")
 end
+-- a tile's lines under its rule, as "Scholomance / Ras Frostwhisper 17%"
+local function tileText(f)
+  local out = {}
+  for k = 1, f.nLines or 0 do
+    local w, p = clean(f.who[k]:GetText()), clean(f.pct[k]:GetText())
+    out[#out + 1] = w .. ((p ~= "") and (" " .. p) or "")
+  end
+  return table.concat(out, " / ")
+end
 local function line(T, key, title)
   for _, f in ipairs(lines(T, key)) do if f.line.title == title or f.line.sub:find(title, 1, true) then return f end end
 end
@@ -121,32 +130,22 @@ return {
     end,
   },
   {
-    name = "tier-places",
-    about = "Where to go groups what you still need by dungeon, most first: a Guide me button beside each place's name, a tile a piece with who drops it and how often; a tile's click shows it in the panel and stays; a tab a tier, no All sets",
+    name = "tier-one-view",
+    about = "Tier Sets is one view (the user's call of 2026-12-05: no Piece by piece / Where to go): a tile a piece with its dungeon on a line and who drops it there and how often under it; a click shows it in the panel; a tab a tier; the pop-up says where it drops once",
     race = "Human", class = "PALADIN", faction = "Alliance", level = 60,
     run = function(T)
       local RG = T.RG
       open(T, "Tier 0")
-      click(T, chip(T, "Where to go"))
-      local p = page(T)
-      T.ok(p:upper():find("STRATHOLME", 1, true) and p:find("pieces for you", 1, true), "the dungeons, with how many pieces each")
-      T.ok(not p:find("Guide me there", 1, true), "no Guide me there rows")
-      local way = lines(T, "tierway")[1]
-      RG.ClearWaypoint(); if way then click(T, way) end
-      T.ok(RG.HasPin(), "the way there is a click on the button beside the name")
-      local baron = line(T, "tierplace", "Lightforge Legplates")
-      T.ok(baron and baron.line.sub:find("Baron Rivendare 11%", 1, true), "a tile a piece, with who drops it and how often: " .. tostring(baron and baron.line.sub))
-      if baron then click(T, baron) end
-      T.eq(RG.UIState.tierView, "places", "a click on a tile stays on Where to go")
-      T.eq(RG.TierPage.panel().title, "Lightforge Legplates", "and shows the piece in the panel")
-      local again = line(T, "tierplace", "Lightforge Legplates")
+      T.eq(chip(T, "Where to go"), nil, "no Where to go")
+      T.eq(chip(T, "Piece by piece"), nil, "and no Piece by piece chip")
+      local legs = line(T, "tierpiece", "Lightforge Legplates")
+      T.eq(legs and tileText(legs), "Stratholme / Baron Rivendare 11%", "the dungeon, then who drops it and how often")
+      click(T, legs)
+      T.eq(RG.TierPage.panel().title, "Lightforge Legplates", "a click shows the piece in the panel")
+      local again = line(T, "tierpiece", "Lightforge Legplates")
       T.ok(again and again.line.picked, "its tile edged as the one picked")
       T.ok(not chip(T, "All sets"), "no All sets: a tab a tier")
-      for i = 1, #RG.TierList() do
-        for _, v in ipairs({ false, "places" }) do
-          RG.UIState.tierSet, RG.UIState.tierView = i, v or nil; RG.RefreshUINow(); T.step(0.2)
-        end
-      end
+      for i = 1, #RG.TierList() do RG.UIState.tierSet = i; RG.RefreshUINow(); T.step(0.2) end
       RG.ShowItemSource(RG.TierSource(16728)); T.step(0.5)
       local pop = clean(table.concat(T.W.visibleTexts(T.W.G.WaypathSourceFrame), "\n"))
       local _, times = pop:gsub("Drops from", "")
@@ -155,57 +154,76 @@ return {
     end,
   },
   {
-    name = "tier-places-tiles",
-    about = "a Mage's Where to go (the user's screenshot of 2026-12-05): Magister's Mantle under Scholomance though no gear list carries it; a piece two bosses drop has a line each, likeliest first; world drops after the bosses; BoE tagged; Guide me turns to Guiding; a tile picked under a place steers the panel's chance and arrow there",
+    name = "tier-tiles-sources",
+    about = "a Mage's Tier 0 tiles (the user's screenshots of 2026-12-05): Magister's Mantle under Scholomance though no gear list carries it; a piece two creatures drop has a line each under its dungeon, likeliest first; a world drop's two places, each over its chance; BoE on a piece the Auction House has too; the item's tooltip from the icon only, not the tile; a click on the icon is the tile's; the panel's Guide me there",
     race = "Orc", class = "MAGE", level = 60,
     run = function(T)
-      local RG = T.RG
+      local RG, G = T.RG, T.G
       for _, set in ipairs(RG.TierList()) do
         for _, id in ipairs(set.ids) do T.ok(RG.TierWhere(id).places[1] ~= nil, set.tier .. " " .. id .. " has a place") end
       end
       T.eq(RG.TierLine(RG.TierWhere(16689)), "Scholomance  \194\183  Ras Frostwhisper  \194\183  17%", "Magister's Mantle: its boss and chance from the tier data")
       open(T, "Tier 0")
-      click(T, chip(T, "Where to go"))
-      -- the tiles under each place, in order
-      local at = {}
-      for _, f in ipairs(lines(T, "tierplace")) do
-        local l = f.line
-        at[l.place] = at[l.place] or {}
-        table.insert(at[l.place], { f = f, title = l.title, sub = l.sub, top = f:GetTop() or 0, left = f:GetLeft() or 0 })
-      end
-      for _, list in pairs(at) do table.sort(list, function(a, b) if math.abs(a.top - b.top) > 1 then return a.top > b.top end return a.left < b.left end) end
-      local function find(place, title) for i, e in ipairs(at[place] or {}) do if e.title == title then return e, i end end end
-      local mantle = find("Scholomance", "Magister's Mantle")
-      T.ok(mantle and mantle.sub == "Ras Frostwhisper 17%", "the Mantle under Scholomance: " .. tostring(mantle and mantle.sub))
-      local gloves = find("Scholomance", "Magister's Gloves")
-      T.eq(gloves and gloves.sub, "Doctor Theolen Krastinov 14%, Scholomance Adept 5%", "the Gloves: a line for each boss, likeliest first")
-      local _, belt = find("Scholomance", "Magister's Belt")
-      T.eq(belt, #(at["Scholomance"] or {}), "a world drop after the bosses' pieces")
-      local beltS = find("Stratholme", "Magister's Belt")
-      T.ok(beltS and beltS.sub == "Crimson Battle Mage +2 3%", "a world drop's creatures, the first named: " .. tostring(beltS and beltS.sub))
-      T.ok(beltS and beltS.f.d.boe and not find("Stratholme", "Magister's Boots").f.d.boe, "BoE on a piece the Auction House has too, and only there")
-      -- Guide me: the arrow, then the button says Guiding (and only that place's)
-      RG.ClearWaypoint()
-      local ways = {}
-      for _, f in ipairs(lines(T, "tierway")) do ways[f.line.title] = f end
-      T.ok(ways["Stratholme"] and ways["Scholomance"] and ways["Blackrock Spire"], "a Guide me button beside each place")
-      T.eq(ways["Stratholme"] and ways["Stratholme"].t:GetText(), "Guide me", "saying Guide me")
-      click(T, ways["Stratholme"])
-      T.ok(RG.HasPin() and RG.ArrowTarget(RG.WAYPOINTS.dungeons["Stratholme"]), "a click puts the arrow on Stratholme")
-      T.eq(ways["Stratholme"].t:GetText(), "Guiding", "and the button says Guiding")
-      T.eq(ways["Scholomance"].t:GetText(), "Guide me", "the others still Guide me")
-      -- the Belt picked under Blackrock Spire: the panel shows it, its chance and arrow there
-      click(T, find("Blackrock Spire", "Magister's Belt").f)
-      T.eq(RG.UIState.tierView, "places", "a click stays on Where to go")
-      local spec = RG.TierPage.panel()
-      T.eq(spec.title, "Magister's Belt", "the panel shows the piece")
-      local chance
-      for _, s in ipairs(spec.stats or {}) do if s[1] == "Chance" then chance = s[2] end end
-      T.eq(chance, "2%", "with its chance in Blackrock Spire")
+      local mantle = line(T, "tierpiece", "Magister's Mantle")
+      T.eq(mantle and tileText(mantle), "Scholomance / Ras Frostwhisper 17%", "the Mantle: Scholomance, then Ras Frostwhisper and his chance")
+      local gloves = line(T, "tierpiece", "Magister's Gloves")
+      T.eq(gloves and tileText(gloves), "Scholomance / Doctor Theolen Krastinov 14% / Scholomance Adept 5%", "the Gloves: a line for each who drops them, likeliest first")
+      local belt = line(T, "tierpiece", "Magister's Belt")
+      T.eq(belt and tileText(belt), "Stratholme / Any creature 3% / Blackrock Spire / Any creature 2%", "the Belt, a world drop: each place over its chance")
+      T.ok(belt and belt.d.boe and belt.boe:IsShown(), "BoE on a piece the Auction House has too")
+      local boots = line(T, "tierpiece", "Magister's Boots")
+      T.ok(boots and not boots.d.boe, "and not on one it doesn't")
+      -- the item's tooltip: the icon's, not the tile's
+      G.GameTooltip:Hide()
+      local enter = mantle and mantle:GetScript("OnEnter")
+      if enter then enter(mantle) end
+      T.ok(not G.GameTooltip:IsShown(), "pointing at the tile shows no tooltip")
+      if mantle then mantle.iconHit:GetScript("OnEnter")(mantle.iconHit) end
+      local _, _, tid = G.GameTooltip:GetItem()
+      T.ok(G.GameTooltip:IsShown() and tid == 16689, "pointing at its icon shows the item (" .. tostring(tid) .. ")")
+      if mantle then mantle.iconHit:GetScript("OnLeave")(mantle.iconHit) end
+      click(T, belt and belt.iconHit)
+      T.eq(RG.TierPage.panel().title, "Magister's Belt", "a click on the icon shows the piece in the panel")
       RG.ClearWaypoint()
       click(T, button(T, "Guide me there"))
-      T.ok(RG.ArrowTarget(RG.WAYPOINTS.dungeons["Blackrock Spire"]), "and the panel's arrow to Blackrock Spire")
-      T.ok(button(T, "Open Lower Blackrock Spire"), "and its page there")
+      T.ok(RG.HasPin(), "Guide me there puts the arrow on")
+      T.eq(broke(T), nil, "no error")
+    end,
+  },
+  {
+    name = "gear-item-tips",
+    about = "on the Gear tabs an item's tooltip comes from its icon, not the whole row or card (the user's ask of 2026-12-05): the Gear Guide's rows, What I Wear's and Best in Slot's character sheet; a click on the icon is the row's",
+    race = "Orc", class = "MAGE", level = 60,
+    run = function(T)
+      local RG, G = T.RG, T.G
+      -- (a row with an item, or a card with one: not an empty slot's)
+      local function visible(field)
+        for _, f in ipairs(T.W.frames()) do
+          local v = rawget(f, field)
+          if f:IsVisible() and v ~= nil and (type(v) ~= "table" or v.id) and rawget(f, "iconHit") and f.iconHit:IsShown() then return f end
+        end
+      end
+      local function itemShown()
+        local _, _, id = G.GameTooltip:GetItem()
+        return G.GameTooltip:IsShown() and id or nil
+      end
+      -- (something worn, for What I Wear's sheet: Magister's Gloves)
+      T.give(16684); T.equip(16684)
+      for _, tab in ipairs({ "guide", "gear", "bis" }) do
+        RG.ShowTab(tab); RG.RefreshUINow(); T.step(0.5)
+        local f = (tab == "guide") and visible("itemID") or visible("info")
+        T.ok(f ~= nil, tab .. ": an item with its icon")
+        if f then
+          G.GameTooltip:Hide()
+          local enter = f:GetScript("OnEnter")
+          if enter then enter(f) end
+          T.ok(not itemShown(), tab .. ": pointing at the row or card shows no item")
+          G.GameTooltip:Hide()
+          f.iconHit:GetScript("OnEnter")(f.iconHit)
+          T.ok(itemShown() ~= nil, tab .. ": pointing at its icon does")
+          f.iconHit:GetScript("OnLeave")(f.iconHit)
+        end
+      end
       T.eq(broke(T), nil, "no error")
     end,
   },

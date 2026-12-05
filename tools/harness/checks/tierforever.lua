@@ -125,11 +125,8 @@ return {
       T.eq(green, 3, "three of them green, the turned-in Bindings' too")
       local p = clean(table.concat(T.W.visibleTexts(T.W.G.WaypathFrame), "\n"))
       T.ok(not p:upper():find("SET BONUS", 1, true) and not p:find("Increases damage and healing", 1, true), "no set bonuses on the page")
-      -- Where to go has the title too, and Tier 0.5's quest chain is under its title
-      RG.UIState.tierView = "places"; RG.RefreshUINow(); T.step(0.5)
-      title = lines(T, "tiertitle")[1]
-      T.eq(title and title.line.title, "Magister's Regalia", "Where to go has the title too")
-      RG.UIState.tierSet, RG.UIState.tierView = 2, nil; RG.RefreshUINow(); T.step(0.5)
+      -- Tier 0.5's title, and its quest chain (under the tiles)
+      RG.UIState.tierSet = 2; RG.RefreshUINow(); T.step(0.5)
       title = lines(T, "tiertitle")[1]
       T.eq(title and title.line.sub, "Tier 0.5", "Tier 0.5's title")
       T.ok(lines(T, "tierchain")[1] ~= nil, "with its quest chain under it")

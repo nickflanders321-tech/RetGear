@@ -176,17 +176,10 @@ return {
           pcall(function() RG.ShowTab("settings"); RG.RefreshUINow(); T.step(0.4) end)
           audit("main settings/" .. tostring(c[1]) .. " at " .. size[1] .. "x" .. size[2])
         end
-        -- Tier Sets' other view, Where to go: a place's heading with its Guide me button, a tile a piece
-        pcall(function()
-          RG.UIState.tierView = "places"
-          RG.ShowTab("tiers"); RG.RefreshUINow(); T.step(0.7)
-          audit("main tiers (where to go) at " .. size[1] .. "x" .. size[2])
-          RG.UIState.tierView = nil
-        end)
-        -- Tier 0.5's Piece by Piece: its tiles, and its quest chain under them folded and opened
+        -- Tier 0.5: its tiles, and its quest chain under them folded and opened
         pcall(function()
           for i, s in ipairs(RG.TierList and RG.TierList() or {}) do if s.chain then RG.UIState.tierSet = i end end
-          RG.UIState.tierView, RG.UIState.tierChainOpen = nil, false
+          RG.UIState.tierChainOpen = false
           RG.ShowTab("tiers"); RG.RefreshUINow(); T.step(0.7)
           audit("main tiers (tier 0.5) at " .. size[1] .. "x" .. size[2])
           RG.UIState.tierChainOpen = true; RG.RefreshUINow(); T.step(0.7)

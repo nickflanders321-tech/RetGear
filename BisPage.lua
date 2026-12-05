@@ -138,9 +138,14 @@ end
 -- ---------------------------------------------------------------------------
 -- The character sheet
 -- ---------------------------------------------------------------------------
+-- a card's icon: the item's tooltip and what the card adds (only the icon: a card's tooltip covered the next cards as
+-- the mouse crossed them; the user's ask of 2026-12-05, "the gear popups should only occur when you hover the item, not
+-- the entire row or card")
 local function cardEnter(self)
-  local i = self.info
+  local card = self:GetParent()
+  local i = card and card.info
   if not i then return end
+  if card.LockHighlight then card:LockHighlight() end
   GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
   if i.id then
     if not pcall(GameTooltip.SetItemByID, GameTooltip, i.id) then GameTooltip:SetText(i.name or "") end
@@ -188,8 +193,13 @@ local function card(c, k)
   b.chip = b:CreateFontString(nil, "OVERLAY"); b.chip:SetJustifyH("RIGHT"); b.chip:SetWordWrap(false)
   b.name = b:CreateFontString(nil, "OVERLAY"); b.name:SetJustifyH("LEFT"); b.name:SetWordWrap(false)
   b.hl = b:CreateTexture(nil, "HIGHLIGHT"); b.hl:SetPoint("TOPLEFT", 1, -1); b.hl:SetPoint("BOTTOMRIGHT", -1, 1); b.hl:SetColorTexture(1, 1, 1, 0.05)
-  b:SetScript("OnEnter", cardEnter)
-  b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  -- (the tooltip is the icon's; a click on the icon is the card's)
+  b.iconHit = CreateFrame("Button", nil, b)
+  b.iconHit:SetAllPoints(b.iconBox)
+  b.iconHit:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  b.iconHit:SetScript("OnEnter", cardEnter)
+  b.iconHit:SetScript("OnLeave", function(self) local cd = self:GetParent(); if cd.UnlockHighlight then cd:UnlockHighlight() end; GameTooltip:Hide() end)
+  b.iconHit:SetScript("OnClick", function(self, button) cardClick(self:GetParent(), button) end)
   b:SetScript("OnClick", cardClick)
   c.items[k] = b
   return b
