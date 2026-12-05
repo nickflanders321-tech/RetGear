@@ -7,6 +7,12 @@ cross-check warnings, or from players' bug reports). Keep entries short and conc
 
 ## To do
 
+- Talk-to objectives read "Kill <someone>" (found 2026-12-04, fixing the Onyxia chain). WoW Forever's data (Polestar's
+  forever.json, a creature objective with `"3": 5`, Questie's talk icon) marks 62 quests' objectives as someone to talk
+  to; Objectives.lua calls them kills (`"k"`), so `RG.ObjectiveLine` says "Kill Kharan Mighthammer", "Kill Lorax",
+  "Kill Royal Historian Archesonus". The two in the Onyxia chain (Lady Katrana Prestor, Ragged John) are in
+  `RG.OBJ_VERB` (Guide.lua) for now. The real fix is in the objectives generator (mark talk objectives, then "Talk to"),
+  and a regenerate. Waiting on the user's go-ahead.
 - Ordered Guide, what's left of the hours (2026-12-03, again 2026-12-04; what made it faster is under Done). On the bot's
   clock the guide takes eight characters to 60 in 137.0 h on average (143.2 on 2026-12-03, 178.1 before its rules).
   Anything new goes in as a switch in `RG.TRY` that is off, measured on several characters of both sides before it's a

@@ -2245,7 +2245,9 @@ function RG.RefreshTracker()
     y = gap(y)
   end
   -- 5a2. raid prep (Attunement.lua): Onyxia's Lair's attunement chain, a trip at a time. Finished trips fold into one
-  -- line; the next quest has the band. Click a quest: the arrow to where it starts (or ends, once it's in your log).
+  -- line; the next quest has the band. Click a quest: the arrow to where it starts; once it's in your log, to its next
+  -- objective (a dungeon's entrance for one inside it), then to whoever takes it. A quest in your log says how far along
+  -- it is on the right ("0/1"), or "ready" to hand in.
   if view == "raid" and RG.AttunementPlan then
     local pl = RG.AttunementPlan()
     local isFolded
@@ -2276,14 +2278,26 @@ function RG.RefreshTracker()
           for _, q in ipairs(st.steps) do
             local col = (q.state == "done" and GREY) or (q.state == "have" and GREEN) or "|cffffffff"
             local where = q.wp and RG.MapZone and RG.MapZone(q.wp[1])
+            local now = q.state == "have" and q.now or nil
+            local ready = now and now.verb == "Hand in"
             local lines = { "|cffffffff" .. q.name .. "|r" .. (q.level and (GREY .. "  (level " .. q.level .. ")|r") or ""), q.text }
-            if q.state == "have" then lines[#lines + 1] = GREEN .. "In your quest log.|r" end
+            if ready then
+              lines[#lines + 1] = GREEN .. "Ready to hand in" .. (now.where and (" to " .. tostring(now.where)) or "") .. ".|r"
+            elseif q.state == "have" then
+              lines[#lines + 1] = GREEN .. "In your quest log.|r"
+              for _, l in ipairs(now and now.lines or {}) do
+                lines[#lines + 1] = (l.done and GREEN or "|cffffffff") .. tostring(l.text) .. (l.prog and ("  " .. l.prog) or "") .. "|r"
+              end
+            end
             if q.state == "done" then lines[#lines + 1] = GREY .. "Done.|r" end
             if q.wp then lines[#lines + 1] = ""; lines[#lines + 1] = GOLD .. "Click:|r arrow to " .. tostring(q.wp[4] or "it") .. (where and (", " .. where) or "") end
+            -- (one objective: how far along it is; several: their lines are in the tooltip)
+            local prog = now and not ready and #(now.lines or {}) == 1 and now.prog or nil
             n = n + 1
             y = item(n, y, ((q.wp and isTarget(q.wp) and q.state ~= "done") and ARROW or "") .. RG.LevelTag(q.level) .. col .. q.name .. "|r",
               { single = true, indent = 2, band = q.isNext, tip = table.concat(lines, "\n"),
-                right = (q.state == "have" and (GREEN .. "in log|r")) or (q.state == "done" and (GREY .. "done|r")) or nil,
+                right = (ready and (GREEN .. "ready|r")) or (prog and ("|cffffffff" .. prog .. "|r")) or (q.state == "have" and (GREEN .. "in log|r"))
+                  or (q.state == "done" and (GREY .. "done|r")) or nil,
                 onClick = function()
                   if q.wp and RG.Follow then RG.Follow(q.wp) end
                   RG.RefreshTracker()

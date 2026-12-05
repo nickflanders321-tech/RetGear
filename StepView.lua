@@ -598,10 +598,13 @@ local function cardInfo()
     local h, n = prog:match("(%d+)/(%d+)")
     info.done = h and n and tonumber(h) >= tonumber(n)
   end
-  -- a quest with several objectives (bear organs and wolf organs): each on its own line with its own progress
+  -- a quest with several objectives (bear organs and wolf organs): each on its own line with its own progress (raid
+  -- prep's quest in your log brings its own: Warlord's Command's three bosses)
   if it and it.act == "doing" and it.id and RG.QuestObjectiveLines then
     local ls = RG.QuestObjectiveLines(it.id)
     if #ls > 1 then info.lines = ls end
+  elseif obj.lines and #obj.lines > 1 then
+    info.lines = obj.lines
   end
   -- where (the zone, and the place's name when it says more than the quest's; an objective's spot is named after the
   -- objective, which the lines above already say)

@@ -177,7 +177,9 @@ end
 
 -- Creatures a quest has you do something else to than kill, though the database counts them as kills (hand-written):
 -- the verb for them. Lazy Peons: smack the sleeping peons with the Foreman's Blackjack to wake them ("Peons Awoken").
-RG.OBJ_VERB = { ["Lazy Peon"] = "Wake" }
+-- (a "kill" objective that is someone to talk to: The True Masters' Lady Katrana Prestor and Ragged John, WoW Forever's
+-- data marks them as talk objectives; the quest data here calls every one a creature)
+RG.OBJ_VERB = { ["Lazy Peon"] = "Wake", ["Lady Katrana Prestor"] = "Talk to", ["Ragged John"] = "Talk to" }
 -- is a kill objective's label the game's own description of what you do, not a creature's name? ("Elder Pinespeaker
 -- met" in Meet the Elders: it ends in a lower-case word; "Ysida Freed" in Dead Man's Plea, "Theldren's Team Defeated":
 -- a past tense that isn't the name of any creature it counts, unlike a Swift Brown Steed)
@@ -215,7 +217,8 @@ function RG.QuestObjectiveLines(id)
         if RG.MatchObjective(objs, qd.o, k) == o then okind, label, made, mobs = d[1], d[2], RG.MadeObjective(d, o), d[3] break end
       end
       if not label then
-        okind = (o.type == "monster" and "k") or (o.type == "item" and "i") or (o.type == "object" and "o") or nil
+        -- (an event the quest data has no objective for, Jail Break!'s escort: its words and its count apart, as others)
+        okind = (o.type == "monster" and "k") or (o.type == "item" and "i") or (o.type == "object" and "o") or (o.type == "event" and "e") or nil
         label = RG.ObjKey and RG.ObjKey(o.text) or o.text
         if okind == "k" then label = label:gsub("%s+slain$", "") end
       end

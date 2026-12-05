@@ -4540,6 +4540,16 @@ SHOWCASE.attune = function()
     local wp = p
     lines[#lines + 1] = { text = GOLD .. label .. "|r  " .. dqPlace(p), fn = function() RG.PinWaypoint(wp) end, tip = "Click: show it on your map" }
   end
+  -- (in your log: what's left of it and where, as the tracker's card says: "Collect Head of Rend Blackhand 0/1 · Upper
+  -- Blackrock Spire entrance")
+  if q.state == "have" and RG.ChainStepWords then
+    local words, prog = RG.ChainStepWords(q)
+    local wp = q.wp
+    if words then
+      lines[#lines + 1] = { text = GOLD .. "Now:|r  " .. words .. (prog and ("  " .. prog) or "") .. (wp and (GREY .. "  ·  |r" .. dqPlace(wp)) or ""),
+        fn = wp and function() RG.PinWaypoint(wp) end or nil, tip = wp and "Click: show it on your map" or nil }
+    end
+  end
   place("Starts:", q.pickup); place("Hand in:", q.turnin)
   spec.label, spec.lines = "What to do", lines
   local tips = {}

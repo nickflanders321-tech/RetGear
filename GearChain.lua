@@ -109,12 +109,13 @@ local function dungeonOfMobs(names)
     if mobDun[n] then return mobDun[n] end
   end
 end
--- the dungeon a quest is done in, by the dungeon quest lists
+-- the dungeon a quest is done in, by the dungeon quest lists (your side's: an Alliance character has only
+-- RG.GEN_DUNGEONS_A, Profile.lua drops the other, so Jail Break! wasn't found in Blackrock Depths)
 local questDun
 local function dungeonOfQuest(id)
   if not questDun then
     questDun = {}
-    for dname, list in pairs(RG.GEN_DUNGEONS or {}) do
+    for dname, list in pairs((RG.PLAYER_FACTION == "Alliance" and RG.GEN_DUNGEONS_A) or RG.GEN_DUNGEONS or {}) do
       for _, q in ipairs(list) do if q.id and not questDun[q.id] then questDun[q.id] = dname end end
     end
     for dname, dq in pairs(RG.DUNGEON_QUESTS or {}) do
@@ -125,10 +126,12 @@ local function dungeonOfQuest(id)
   end
   return questDun[id]
 end
--- Tier 0.5's quest givers and takers who stand inside a dungeon, where the quest data has no place for them
+-- Quest givers and takers who stand inside a dungeon, where the quest data has no place for them. Tier 0.5's
 -- (warcraft.wiki.gg: Falrin Treeshaper is in the Athenaeum, Dire Maul West's library; Lord Valthalak is summoned in Upper
 -- Blackrock Spire and his spirit takes Mea Culpa and gives Return to Bodley; Ysida Harmon is in Stratholme, freed on the
--- Baron's timed run). s: who gives it, e: who takes it.
+-- Baron's timed run), and Marshal Windsor's in the Alliance's Onyxia attunement (WoW Forever's own data, Polestar's: he is
+-- NPC 9023, in Blackrock Depths; A Crumpled Up Note starts from an item its mobs drop). s: who gives it, e: who takes
+-- it; sw, ew: their names, when the words should say who.
 local INSIDE = {
   [8945] = { e = "Stratholme Undead" },                       -- Dead Man's Plea, to Ysida Harmon
   [8946] = { s = "Stratholme Undead" },                       -- Proof of Life, from her
@@ -138,17 +141,29 @@ local INSIDE = {
   [9015] = { s = "Dire Maul West" },                          -- The Challenge, from Falrin
   [8995] = { e = "Upper Blackrock Spire" },                   -- Mea Culpa, Lord Valthalak, to his spirit
   [8996] = { s = "Upper Blackrock Spire" },                   -- Return to Bodley, from his spirit
+  [4241] = { e = "Blackrock Depths", ew = "Marshal Windsor" },                                         -- Marshal Windsor
+  [4242] = { s = "Blackrock Depths", sw = "Marshal Windsor" },                                         -- Abandoned Hope
+  [4264] = { s = "Blackrock Depths", e = "Blackrock Depths", ew = "Marshal Windsor" },                 -- A Crumpled Up Note
+  [4282] = { s = "Blackrock Depths", e = "Blackrock Depths", sw = "Marshal Windsor", ew = "Marshal Windsor" }, -- A Shred of Hope
+  [4322] = { s = "Blackrock Depths", sw = "Marshal Windsor" },                                         -- Jail Break!
 }
 -- where a quest's giver (which = "s") or taker ("e") stands when the quest data has no place for them: inside a dungeon
--- (its entrance), else where Questie says
+-- (its entrance; the words say who, when that's known: "Marshal Windsor, Blackrock Depths"), else where Questie says.
+-- Returns wp, words, and who stands there when that's known.
 local function npcPlace(id, which)
-  local wp, k = entrance(INSIDE[id] and INSIDE[id][which])
-  if wp then return wp, k end
+  local inside = INSIDE[id]
+  local wp, k = entrance(inside and inside[which])
+  if wp then
+    local who = inside[which .. "w"]
+    return wp, who and (who .. ", " .. k) or k, who
+  end
   wp, k = entrance(dungeonOfQuest(id))
   if wp then return wp, k end
   local qw = RG.QuestieWaypoint and RG.QuestieWaypoint(id, which == "s" and "start" or "finish")
   if qw then return qw, qw[4] end
 end
+--- where a quest starts (which = "s") or ends ("e") when its data has no place: wp, words (Attunement.lua's chains)
+RG.QuestNpcPlace = npcPlace
 -- where a piece of gear comes from: { wp, words } (its dungeon's entrance, the nearest Auction House, a vendor...)
 local function gearPlace(itemId)
   local g = itemId and RG.ItemSourceEntry and RG.ItemSourceEntry(itemId)
