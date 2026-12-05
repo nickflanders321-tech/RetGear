@@ -179,7 +179,7 @@ local function scenes(T)
         end
       end)
       -- the main window, each rail tab, idle
-      for _, tab in ipairs({ "journey", "gear", "professions", "cards", "settings" }) do
+      for _, tab in ipairs({ "character", "journey", "gear", "professions", "cards", "settings" }) do
         local ok = pcall(function()
           local c0 = os.clock()
           RG.ShowTab(tab); if RG.RefreshUINow then RG.RefreshUINow() end

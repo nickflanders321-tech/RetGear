@@ -89,6 +89,8 @@ local function saveTab() if RG.db then RG.db.lastTab = state.tab end end
 
 -- Sections in the sidebar, each with its pages as tabs along the top. (The Group page is gone.)
 local SECTIONS = {
+  -- (Character, how far along you are: the user's pick of 2026-12-05, with the block over the satchel; CharPage.lua)
+  { key = "character", label = "Character", icon = "Interface\\AddOns\\Waypath\\Media\\Icons\\Character", tabs = { "character" } },
   -- (Raids took Raid Prep's place: a card a raid, its attunement one of its tabs; the user's pick, 2026-12-04)
   -- (the Dungeon Keys tab is the Dungeons page's panel: the user's pick, 2026-12-04)
   { key = "journey", label = "Journey", icon = "Interface\\AddOns\\Waypath\\Media\\Icons\\Journey", tabs = { "route", "dungeons", "raids", "flights", "misc" } },
@@ -107,7 +109,7 @@ local ALIAS = { money = "economy", spec2 = "equip", group = "journey" }
 local SUBLABEL = { route = "Questing", dungeons = "Dungeons", raidprep = "Raid Prep", raids = "Raids", flights = "Flight Paths", misc = "Misc",
   gear = "Current Gear", bis = "Gear Sets", tiers = "Tier Sets", raid = "Raid & Tier",
   prof = "Professions", camp = "Camping", gold = "Gold",
-  cards = "Cards", settings = "Settings" }
+  cards = "Cards", settings = "Settings", character = "Character" }
 local function parentOf(tab) return PARENT[tab] or tab end
 state.lastSub = {}
 -- Pages that are part of another page now, or have another name: the quest plan is Questing (My Quest Log), the 2nd
@@ -2473,6 +2475,7 @@ function RENDER.raid()
 end
 
 local TITLES = {
+  character = { "Character", "How far along this character is: level, dungeons, professions, gear and raids, and what adds the most" },
   route = { "Questing", "The ordered guide, the zones' quests and your quest log" },
   gear  = { "Current Gear", "What you wear, slot by slot: where each slot stands, and every upgrade for it with where it comes from" },
   prof  = { "Professions", "Where you are in each profession, what you still need, and where to go for it" },
@@ -2670,6 +2673,8 @@ local function updateHeader()
   -- satchel's two lines (relayout hides the whole satchel when even those don't fit)
   local cur = RG.Currencies and RG.Currencies() or {}
   local room = (frame:GetHeight() or H) - (NAV_TOP + #sd.nav * NAV_H) - NAV_H - 34 - 74
+  -- (the Character block over the satchel comes first: CharPage.lua; the currencies have what's left)
+  if RG.CharRailBlock then room = room - (RG.CharRailBlock(sd, (full and sd.satchel:IsShown()) and room or 0, state.tab == "character") or 0) end
   local shown = math.max(0, math.min(#cur, math.floor(room / 18)))
   for i = 1, math.max(shown, #sd.curRows) do
     local v = sd.curRows[i]
@@ -3267,6 +3272,8 @@ RENDER.dungeons = renderDungeons
 function RENDER.raids() return RG.RaidsPage and RG.RaidsPage.render() or 0 end
 function RENDER.bis() return RG.BisPage and RG.BisPage.render() or 0 end
 function RENDER.tiers() return RG.TierPage and RG.TierPage.render() or 0 end
+-- Character (CharPage.lua)
+function RENDER.character() return RG.CharPage and RG.CharPage.render() or 0 end
 function RG.RefreshUINow()
   if not frame or not frame:IsShown() then return end
   -- (not while a card is held by the mouse: a redraw hides every row first, and that would drop it. UIParts.lua

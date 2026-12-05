@@ -163,7 +163,7 @@ return {
       -- the main window: every page at its smallest, its usual and a large size
       RG.ShowTab("route"); T.step(1)
       main = G.WaypathFrame
-      local pages = { "route", "plan", "dungeons", "attune", "raids", "flights", "misc", "gear", "bis", "tiers", "prof", "fish", "cook", "ah", "gold", "mail", "cards", "settings" }
+      local pages = { "character", "route", "plan", "dungeons", "attune", "raids", "flights", "misc", "gear", "bis", "tiers", "prof", "fish", "cook", "ah", "gold", "mail", "cards", "settings" }
       for _, size in ipairs({ { 700, 480 }, { 980, 640 }, { 1400, 900 } }) do
         -- (the game lays the window out again as its size changes; the fake one has to be told)
         main:SetSize(size[1], size[2]); if RG.FitMainWindow then pcall(RG.FitMainWindow) end; if RG.UIRelayout then RG.UIRelayout() end; RG.RefreshUINow(); T.step(0.5)
@@ -176,6 +176,13 @@ return {
           pcall(function() RG.ShowTab("settings"); RG.RefreshUINow(); T.step(0.4) end)
           audit("main settings/" .. tostring(c[1]) .. " at " .. size[1] .. "x" .. size[2])
         end
+        -- Character with every group opened (Professions, Dungeons and Raids are folded at first)
+        pcall(function()
+          RG.db.charFold = { gear = false, gains = false, profs = false, dungeons = false, raids = false }
+          RG.ShowTab("character"); RG.RefreshUINow(); T.step(0.7)
+          audit("main character (every group open) at " .. size[1] .. "x" .. size[2])
+          RG.db.charFold = nil
+        end)
         -- Tier 0.5: its tiles, and its quest chain under them folded and opened
         pcall(function()
           for i, s in ipairs(RG.TierList and RG.TierList() or {}) do if s.chain then RG.UIState.tierSet = i end end

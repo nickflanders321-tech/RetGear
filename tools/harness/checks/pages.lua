@@ -327,12 +327,18 @@ return {
       list = { all[1], all[2], all[3], { name = "Player vs. Player", isHeader = true, isHeaderExpanded = false }, all[6], all[7] }
       RG.RefreshUINow(); T.step(0.5)
       T.ok(page(T):find("Honor Points", 1, true), "a currency under a header folded in the game's window stays")
-      -- a short window: the satchel keeps its two lines (hearth, gold) and shows the currencies there's room for
-      size(1120, 462)
+      -- a short window: the Character block over the satchel comes first (CharPage.lua), then the currencies there's
+      -- room for; shorter still, the satchel keeps its two lines (hearth, gold) and the block goes
+      size(1120, 740)
       local n = 0
       for _, v in ipairs(f.side.curRows) do if v:IsVisible() then n = n + 1 end end
-      T.ok(f.side.satchel:IsShown() and n == 2, "a short window shows the ones that fit (" .. n .. " of 3)")
+      local blk = f.side.charBlock
+      T.ok(blk and blk:IsShown(), "the Character block stands over the satchel")
+      T.ok(f.side.satchel:IsShown() and n == 2, "a short window shows the currencies that fit under it (" .. n .. " of 3)")
       T.ok((f.side.satchel:GetTop() or 0) <= (f.side.nav[#f.side.nav]:GetBottom() or 0), "and the satchel stays under the sections")
+      T.ok(blk and (blk:GetTop() or 0) <= (f.side.nav[#f.side.nav]:GetBottom() or 0), "and so does the block")
+      size(1120, 462)
+      T.ok(f.side.satchel:IsShown() and not (blk and blk:IsShown()), "shorter still: the satchel keeps its lines and the block goes")
       size(1120, 760)
       api.GetCurrencyListSize, api.GetCurrencyListInfo, api.GetCurrencyInfo = nil, nil, nil
       RG.db.currencySeen = nil
