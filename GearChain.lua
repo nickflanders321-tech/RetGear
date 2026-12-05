@@ -129,8 +129,9 @@ end
 -- Quest givers and takers who stand inside a dungeon, where the quest data has no place for them. Tier 0.5's
 -- (warcraft.wiki.gg: Falrin Treeshaper is in the Athenaeum, Dire Maul West's library; Lord Valthalak is summoned in Upper
 -- Blackrock Spire and his spirit takes Mea Culpa and gives Return to Bodley; Ysida Harmon is in Stratholme, freed on the
--- Baron's timed run), and Marshal Windsor's in the Alliance's Onyxia attunement (WoW Forever's own data, Polestar's: he is
--- NPC 9023, in Blackrock Depths; A Crumpled Up Note starts from an item its mobs drop). s: who gives it, e: who takes
+-- Baron's timed run), and Marshal Windsor's in the Alliance's Onyxia attunement (QuestieDB's WoW Forever data, as
+-- tools/harness/starters.sh dumps it: he is NPC 9023, in Blackrock Depths; A Crumpled Up Note starts from an item its
+-- mobs drop). s: who gives it, e: who takes
 -- it; sw, ew: their names, when the words should say who.
 local INSIDE = {
   [8945] = { e = "Stratholme Undead" },                       -- Dead Man's Plea, to Ysida Harmon

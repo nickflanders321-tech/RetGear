@@ -7,8 +7,8 @@ cross-check warnings, or from players' bug reports). Keep entries short and conc
 
 ## To do
 
-- Talk-to objectives read "Kill <someone>" (found 2026-12-04, fixing the Onyxia chain). WoW Forever's data (Polestar's
-  forever.json, a creature objective with `"3": 5`, Questie's talk icon) marks 62 quests' objectives as someone to talk
+- Talk-to objectives read "Kill <someone>" (found 2026-12-04, fixing the Onyxia chain). QuestieDB's WoW Forever data (the
+  harness's forever.json from starters.sh: a creature objective with `"3": 5`, Questie's talk icon) marks 62 quests' objectives as someone to talk
   to; Objectives.lua calls them kills (`"k"`), so `RG.ObjectiveLine` says "Kill Kharan Mighthammer", "Kill Lorax",
   "Kill Royal Historian Archesonus". The two in the Onyxia chain (Lady Katrana Prestor, Ragged John) are in
   `RG.OBJ_VERB` (Guide.lua) for now. The real fix is in the objectives generator (mark talk objectives, then "Talk to"),
