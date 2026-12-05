@@ -322,6 +322,22 @@ return {
         T.ok(box and box:IsVisible() and box:GetLeft() >= head:GetRight() and box:GetRight() <= waist:GetLeft() and box:GetWidth() > 80,
           "your character stands between the two sides")
         T.ok(box and box.m.rgBare, "wearing only the set: what you have on comes off first")
+        T.ok(not (box and box.tab and box.tab:IsVisible()), "no tabard box when you wear no tabard")
+        -- (a guild tabard on: its box under your character, ticked; a click takes it off the model and back)
+        T.give(5976); T.equip(5976); RG.RefreshUINow(); T.step(0.5)
+        box = RG.GearSheet.box
+        local tb = box and box.tab
+        if T.ok(tb and tb:IsVisible() and clean(tb.text:GetText()) == "Tabard", "with a tabard on, a Tabard box under your character") then
+          T.ok(tb.mark:IsShown() and box.m.rgTabard, "ticked by default, the model keeping it")
+          T.ok(tb:GetBottom() >= box:GetBottom() and box.m:GetBottom() >= tb:GetTop() - 1, "in a strip under the model, not over it")
+          local key = box.key
+          click(T, tb)
+          T.ok(not tb.mark:IsShown() and not box.m.rgTabard and box.key ~= key and RG.db.sheetNoTabard, "a click: no tabard, the model dressed again")
+          RG.RefreshUINow(); T.step(0.5)
+          T.ok(not RG.GearSheet.box.tab.mark:IsShown(), "and it stays so on a redraw")
+          click(T, tb)
+          T.ok(tb.mark:IsShown() and box.m.rgTabard and not RG.db.sheetNoTabard, "a second click puts it back")
+        end
         T.ok(main:GetTop() < hands:GetBottom() and math.abs(off:GetTop() - main:GetTop()) < 2 and math.abs(wand:GetTop() - main:GetTop()) < 2
           and off:GetLeft() > main:GetLeft() and wand:GetLeft() > off:GetLeft(), "and the three weapons in a row under them")
       end

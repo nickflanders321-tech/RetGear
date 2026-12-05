@@ -180,10 +180,26 @@ local function fit(self)
     if self.SetCamDistanceScale then self:SetCamDistanceScale(self.rgBack or 1) end
   end)
 end
+-- Your tabard on a set's model: yes unless you said no in the box under it (the user's ask, 2026-12-05; kept per
+-- character). The box shows only while you wear one.
+local function tabardOn() return not (RG.db and RG.db.sheetNoTabard) end
+local function wornTabard() return GetInventoryItemLink and GetInventoryItemLink("player", 19) or nil end
+-- what comes off for a set: every slot that shows (the tabard last, so it can stay)
+local BARE = { 1, 3, 4, 5, 6, 7, 8, 9, 10, 15, 16, 17, 18 }
 -- the pieces the model wears over what you have on, or over nothing for a set (the game drops a piece tried on before
 -- the model has loaded: they go on again when it says it has)
 local function wearAll(m)
-  if m.rgBare and m.Undress then pcall(m.Undress, m) end
+  if m.rgBare then
+    -- (keeping the tabard: everything else taken off a slot at a time, so it stays the one the game drew with your
+    -- guild's emblem; a client without that takes it all off and tries your tabard on again)
+    if m.rgTabard and m.UndressSlot then
+      for _, inv in ipairs(BARE) do pcall(m.UndressSlot, m, inv) end
+    elseif m.Undress then
+      pcall(m.Undress, m)
+      local t = m.rgTabard and wornTabard()
+      if t then pcall(m.TryOn, m, t) end
+    end
+  end
   for _, link in ipairs(m.rgWear or {}) do pcall(m.TryOn, m, link) end
 end
 local turn, watch
@@ -258,18 +274,56 @@ local function putOn(box, key)
     C_Timer.After(missing and 0.8 or 0.4, function() if box:IsVisible() then putOn(box, key) end end)
   end
 end
--- Dresses the model: you as you stand (bare: with all of it taken off), then each piece of wear (item ids) over it.
--- Only when what it shows changes: a model set again starts over, which shows.
-local function dress(box, wear, w, h, bare)
+-- Dresses the model: you as you stand (bare: with all of it taken off but your tabard, if tabard), then each piece of
+-- wear (item ids) over it. Only when what it shows changes: a model set again starts over, which shows.
+local function dress(box, wear, w, h, bare, tabard)
   local m = box.m
-  local key = wornKey() .. "|" .. (bare and "bare|" or "") .. table.concat(wear or {}, ".") .. "|" .. floor(w) .. "x" .. floor(h)
+  box.args = { wear, w, h, bare }
+  local key = wornKey() .. "|" .. (bare and (tabard and "bare+t|" or "bare|") or "") .. table.concat(wear or {}, ".")
+    .. "|" .. floor(w) .. "x" .. floor(h)
   if box.key == key then return end
   box.key, box.want, box.tries = key, wear or {}, 0
-  m.rgWear, m.rgBare = nil, bare and true or nil
+  m.rgWear, m.rgBare, m.rgTabard = nil, bare and true or nil, (bare and tabard) and true or nil
   m.rgBack = max(1, min(1.6, 0.62 * h / max(1, w)))
   if not pcall(m.SetUnit, m, "player") then return end
   fit(m)
   putOn(box, key)
+end
+-- The tabard's tick box, in a strip at the foot of the model's box (h tall); a click dresses the model again at once.
+local function tabardBox(box, sz, h)
+  local tb = box.tab
+  if not tb then
+    tb = CreateFrame("Button", nil, box)
+    tb.edge = tb:CreateTexture(nil, "ARTWORK")
+    tb.fill = tb:CreateTexture(nil, "ARTWORK", nil, 1)
+    tb.mark = tb:CreateTexture(nil, "OVERLAY"); tb.mark:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
+    tb.text = tb:CreateFontString(nil, "OVERLAY"); tb.text:SetWordWrap(false)
+    local hl = tb:CreateTexture(nil, "HIGHLIGHT"); hl:SetAllPoints(); hl:SetColorTexture(1, 0.92, 0.65, 0.06)
+    tb:SetScript("OnClick", function(self)
+      RG.db.sheetNoTabard = tabardOn() or nil
+      tabardBox(box, self.sz, self.h)
+      local a = box.args
+      if a then dress(box, a[1], a[2], a[3], a[4], tabardOn()) end
+    end)
+    box.tab = tb
+  end
+  tb.sz, tb.h = sz, h
+  local on = tabardOn()
+  local s = max(10, sz(13))
+  local parts = P()
+  tb.edge:SetSize(s, s); tb.edge:ClearAllPoints(); tb.edge:SetPoint("LEFT", tb, "LEFT", sz(4), 0)
+  tb.edge:SetColorTexture(parts.edge[1], parts.edge[2], parts.edge[3], 1)
+  tb.fill:SetPoint("TOPLEFT", tb.edge, "TOPLEFT", 1, -1); tb.fill:SetPoint("BOTTOMRIGHT", tb.edge, "BOTTOMRIGHT", -1, 1)
+  tb.fill:SetColorTexture(on and 0.16 or 0.05, on and 0.24 or 0.042, on and 0.12 or 0.025, 1)
+  tb.mark:SetSize(s + 6, s + 6); tb.mark:ClearAllPoints(); tb.mark:SetPoint("CENTER", tb.edge, "CENTER", 0, 0)
+  tb.mark:SetShown(on)
+  local c = on and parts.dim or parts.mute
+  RG.UIFontSemi(tb.text, sz(11)); tb.text:SetText("Tabard"); tb.text:SetTextColor(c[1], c[2], c[3], 1)
+  tb.text:ClearAllPoints(); tb.text:SetPoint("LEFT", tb.edge, "RIGHT", sz(6), 0)
+  tb:SetSize(sz(4) + s + sz(6) + ceil(tb.text:GetStringWidth() or 40) + sz(6), h)
+  tb:ClearAllPoints(); tb:SetPoint("BOTTOM", box, "BOTTOM", 0, 1)
+  tb:SetFrameLevel(box:GetFrameLevel() + 3)
+  tb:Show()
 end
 
 -- ---------------------------------------------------------------------------
@@ -297,7 +351,8 @@ end
 
 --- Draws the sheet in c (a custom row's container), y down it, W wide. cards: { [inventory slot] = a card };
 --- opts.wear: the item ids your character wears over what you have on (nil: as you stand); opts.bare: over nothing (a
---- set: only its pieces show, an empty slot bare). Returns where it ends.
+--- set: only its pieces show, an empty slot bare); opts.tabardBox: with bare, a tick box under your character for
+--- keeping your tabard on. Returns where it ends.
 function RG.GearSheetDraw(K, c, cards, y, W, opts)
   local sz = K.sz
   local box = modelBox(c)
@@ -331,7 +386,12 @@ function RG.GearSheetDraw(K, c, cards, y, W, opts)
       box:SetFrameLevel(c:GetFrameLevel() + 1)
       box:SetSize(L.midW, sideH); box:ClearAllPoints(); box:SetPoint("TOPLEFT", c, "TOPLEFT", L.midX, -y)
       box:Show()
-      dress(box, opts and opts.wear, L.midW, sideH, opts and opts.bare)
+      -- (a set's model: the tabard's tick box under your character, when you have one on)
+      local tab = opts and opts.bare and opts.tabardBox and wornTabard() and true or false
+      local stripH = tab and max(18, sz(24)) or 0
+      box.m:ClearAllPoints(); box.m:SetPoint("TOPLEFT", 1, -1); box.m:SetPoint("BOTTOMRIGHT", -1, 1 + stripH)
+      if tab then tabardBox(box, sz, stripH) elseif box.tab then box.tab:Hide() end
+      dress(box, opts and opts.wear, L.midW, sideH - stripH, opts and opts.bare, tab and tabardOn())
     else box:Hide() end
   end
   return wy + ceil(#GS.WEAPONS / L.per) * (h + vgap) - vgap
