@@ -3,9 +3,9 @@
 -- Seven slots down each side, each a card with its icon on the outside edge and three short lines beside it (the slot
 -- and where you stand, the piece, what's next for it or where it comes from); your character between the two columns,
 -- wearing what the page is about (what you wear now; on Gear Sets, the set); the three weapons in a row underneath.
--- On Gear Sets, a sheet too narrow for the cards' words beside your character has the slots as icons down each side
--- instead, as the game's own character window does (the user's pick, 2026-12-05); elsewhere, or with no model at all,
--- the two columns of cards meet.
+-- A sheet too narrow for the cards' words beside your character has the slots as icons down each side instead, as the
+-- game's own character window does (the user's pick, 2026-12-05, for Gear Sets, then Current Gear); with no model at
+-- all, the two columns of cards meet.
 -- A card is a tile's data (RaidUI.lua's RG.TierTileGrid: slot, tag, name, icon, picked, pick, right, srcs and tips for
 -- its icon's tooltip, line for the checks) with one more field, third = { text, color, right, rightColor, tick }: its
 -- third line. WearPage.lua and BisPage.lua make the cards; this file only draws them.
@@ -433,7 +433,7 @@ end
 --- opts.wear: the item ids your character wears over what you have on (nil: as you stand); opts.bare: over nothing (a
 --- set: only its pieces show, an empty slot bare); opts.tabardBox: with bare, a tick box under your character for
 --- keeping your tabard on; opts.icons: a sheet too narrow for the cards' words beside your character has the slots as
---- icons (Gear Sets; elsewhere the two columns of cards meet). Returns where it ends.
+--- icons (Current Gear and Gear Sets; elsewhere the two columns of cards meet). Returns where it ends.
 function RG.GearSheetDraw(K, c, cards, y, W, opts)
   local sz = K.sz
   local box = modelBox(c)

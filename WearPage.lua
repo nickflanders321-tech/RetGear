@@ -286,7 +286,8 @@ local function sheetRow(n, all, sel, key, onPick, s2)
       if p and p.id and p.where ~= "worn" and SHOWN[inv] then wear[#wear + 1] = p.id end
     end
   end
-  local h = RG.GearSheetDraw and RG.GearSheetDraw(k, c, cards, sz(2), W, { wear = wear }) or 0
+  -- (a narrow page: the slots as icons beside your character, as on Gear Sets: the user's word, 2026-12-05)
+  local h = RG.GearSheetDraw and RG.GearSheetDraw(k, c, cards, sz(2), W, { wear = wear, icons = true }) or 0
   r.h = h + sz(6)
   r:Show()
   return n

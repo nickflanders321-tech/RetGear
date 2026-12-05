@@ -69,6 +69,20 @@ return {
       known(T)
       RG.UIState.wearSel, RG.UIState.wearUp, RG.UIState.wearOff = nil, nil, nil
       RG.ShowTab("gear"); RG.RefreshUINow(); T.step(0.5)
+      -- (a narrow window, the default one: the slots as icons alone beside your character, as on Gear Sets; the
+      -- user's word, 2026-12-05)
+      local fr = T.W.G.WaypathFrame
+      local function resize(w, h, ts)
+        fr:SetSize(w, h); RG.db.textSize = ts
+        RG.FitMainWindow(); RG.UIRelayout(); RG.RefreshUINow(); T.step(0.5)
+      end
+      resize(1120, 760, 1.2)
+      local cards = slotCards(T)
+      local head = cards and cards[1]
+      T.ok(head and math.abs(head:GetWidth() - head:GetHeight()) < 1 and not head.name:IsShown(), "in the default window the slots are icons alone")
+      T.ok(RG.GearSheet.box and RG.GearSheet.box:IsVisible(), "with your character between them")
+      -- (a window the size of the user's, wide enough for the cards' words)
+      resize(1206, 777, 0.9)
       T.eq(clean(T.W.G.WaypathFrame.subBtns.gear.text:GetText()), "Current Gear", "the tab is Current Gear")
       local p = page(T)
       for _, want in ipairs({ "HEAD", "NECK", "TRINKET 2", "Gear Score" }) do
