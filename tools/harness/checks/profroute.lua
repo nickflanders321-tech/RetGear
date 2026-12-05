@@ -42,6 +42,38 @@ return {
     end,
   },
   {
+    name = "prof-artisan-quest-pin",
+    about = "Artisan Cooking is Dirge Quikcleave's quest in Gadgetzan: the Train errand points at him and names the quest, not at Zamja (the line names her for the optional breadcrumb); Artisan Fishing points at Nat Pagle",
+    race = "Orc", class = "MAGE", level = 45,
+    run = function(T)
+      local RG = T.RG
+      local undo = setup(T, { Cooking = { rank = 225, max = 225 }, Fishing = { rank = 225, max = 225 } })
+      local function train(name) for _, e in ipairs(RG.ProfErrands(name)) do if e.kind == "train" then return e end end end
+      local ck, fi = train("Cooking"), train("Fishing")
+      T.ok(ck and ck.wp and ck.wp[4] == "Dirge Quikcleave", "Train Artisan Cooking has Dirge Quikcleave's pin (" .. tostring(ck and ck.wp and ck.wp[4]) .. ")")
+      T.ok(ck and clean(ck.sub):find("Quest Clamlette Surprise", 1, true), "and says it's his quest (" .. clean(ck and ck.sub) .. ")")
+      T.ok(fi and fi.wp and fi.wp[4] == "Nat Pagle", "Train Artisan Fishing has Nat Pagle's pin (" .. tostring(fi and fi.wp and fi.wp[4]) .. ")")
+      undo()
+    end,
+  },
+  {
+    name = "prof-view-keeps-arrow",
+    about = "following professions on the tracker, walking about town: the leveling route's next stop (worked out in the background) doesn't take the arrow off the place you clicked; back on the Ordered Guide it gets the arrow again",
+    race = "Orc", class = "MAGE", level = 20,
+    run = function(T)
+      local RG = T.RG
+      RG.db.arrow, RG.db.autoArrow, RG.db.routeGuide = true, true, true
+      RG.SetTrackerView("prof"); T.step(1)
+      local mine = { 1454, 57.4, 54.0, "Zamja" }
+      RG.ArrowTo(mine); T.step(1)
+      RG.AutoPin("test:guide-stop", { 1454, 40.0, 40.0, "the guide's stop" }); T.step(1)
+      T.ok(T.near(T.arrow(), mine, 0.5), "the guide's stop didn't move the arrow")
+      RG.SetTrackerView("guide"); T.step(1)
+      RG.AutoPin("test:guide-stop", { 1454, 40.0, 40.0, "the guide's stop" }); T.step(1)
+      T.ok(T.near(T.arrow(), { 1454, 40.0, 40.0 }, 0.5), "back on the Ordered Guide, its stop gets the arrow")
+    end,
+  },
+  {
     name = "prof-plan-leaves-out",
     about = "a setup plan of Leatherworking and Skinning (with the side professions) doesn't plan Mining: the old default (Mining, Blacksmithing on) is only for plans saved before every profession was in the guide",
     race = "Orc", class = "HUNTER", level = 1,

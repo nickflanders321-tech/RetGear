@@ -9,7 +9,8 @@ F.train = {
   apprentice = "Lumak (Orgrimmar), Armand Cromwell (Undercity), Kah Mistrunner (Thunder Bluff)",
   journeyman = "any Fishing trainer (skill 50, level 10)",
   expert = "the book Expert Fishing - The Bass and You (Old Man Heming, Booty Bay; skill 125)",
-  artisan = "Nat Pagle's quests in Dustwallow Marsh (skill 225)",
+  artisan = "Nat Pagle (Tidefury Cove, Dustwallow Marsh): his quest Nat Pagle, Angler Extreme (skill 225, level 35)",
+  quest = { artisan = "Nat Pagle, Angler Extreme" },
 }
 
 -- Alliance: the same trainers, in Stormwind, Ironforge, Darnassus and the starting zones (Profile.lua uses this one for Alliance characters).
@@ -18,7 +19,8 @@ F.trainA = {
   apprentice = "Arnold Leland (Stormwind), Grimnur Stonebrand (Ironforge), Astaia (Darnassus), Harold Riggs (Wetlands)",
   journeyman = "any Fishing trainer (skill 50, level 10)",
   expert = "the book Expert Fishing - The Bass and You (Old Man Heming, Booty Bay; skill 125)",
-  artisan = "Nat Pagle's quests in Dustwallow Marsh (skill 225)",
+  artisan = "Nat Pagle (Tidefury Cove, Dustwallow Marsh): his quest Nat Pagle, Angler Extreme (skill 225, level 35)",
+  quest = { artisan = "Nat Pagle, Angler Extreme" },
 }
 F.supplies = "Fishing Pole and Shiny Baubles: Fishing supply vendors in every capital."
 F.fishTab = true

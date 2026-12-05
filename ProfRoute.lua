@@ -787,6 +787,9 @@ buildFor = function(name, known)
         if w then pin, where = wpOf(w), (tostring(w[4]):gsub(" %((.-)%)$", ", %1")) end
       end
       local can = k.rank >= at and level() >= rk[4]
+      -- (a rank that is a quest, not a trainer: Artisan Cooking is Dirge Quikcleave's Clamlette Surprise)
+      local q = T.quest and T.quest[rk[3]]
+      if q and where then where = "Quest " .. q .. "  ·  " .. (tostring(where):gsub(" %((.-)%)$", ", %1")) end
       trains[#trains + 1] = { verb = "Train", title = rk[2] .. " " .. name, sub = (where or T[rk[3]]) .. (can and "" or (GREY .. "  ·  at skill " .. at .. ", level " .. rk[4] .. "|r")),
         wp = pin, prof = name, kind = "train", ready = can }
       break

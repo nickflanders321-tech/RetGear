@@ -75,7 +75,7 @@ RG.CAMP_PLAN = {
   { lvl = 35, zone = "Dustwallow Marsh", text = "Fish Dustwallow's inland water to 225, then take Nat Pagle, Angler Extreme at Tidefury Cove (level 35) for Artisan Fishing. Its 4 fish come from Feralas, Swamp of Sorrows, Desolace and Stranglethorn, all on your route.", need = { Fishing = 225 } },
   { lvl = 36, zone = "Dustwallow Marsh", text = "Cook at Brackenwall Village or at your own fire: Catfish, then Mithril Head Trout up to Cooking 225 (the Expert Campfire needs 220).", need = { Cooking = 220 } },
   { lvl = 44, zone = "Feralas", text = "Camp Mojache: buy Baked Salmon and Nightcrawlers from Sheendra Tallgrass, and fish inland Feralas lakes to 300 (not Jademir Lake).", need = { Fishing = 300 } },
-  { lvl = 45, zone = "Tanaris", text = "Artisan Cooking: Clamlette Surprise from Dirge Quikcleave in Gadgetzan (may not be in the game yet). Then Nightfin Soup and Poached Sunscale Salmon to 300.", need = { Cooking = 300 } },
+  { lvl = 45, zone = "Tanaris", text = "Artisan Cooking: Clamlette Surprise from Dirge Quikcleave in Gadgetzan. Then Nightfin Soup and Poached Sunscale Salmon to 300.", need = { Cooking = 300 } },
 }
 
 -- Fish worth catching (prices come from your AH scans).

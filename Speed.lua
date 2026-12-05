@@ -1633,9 +1633,16 @@ do
   if C_Timer and C_Timer.NewTicker then C_Timer.NewTicker(2, function() if RG.CardsOnly and RG.CardsOnly() then return end; if corpse.active or (UnitIsGhost and UnitIsGhost("player")) then corpseSync() end end) end
 end
 -- Called by the tracker with the next unfinished step that has a waypoint.
+local autoHeld = false
 function RG.AutoPin(key, wp)
   if RG.CardsOnly and RG.CardsOnly() then return end
   if corpse.active then return end    -- the way back to your body comes first
+  -- (the tracker follows your professions or your gear: the leveling route's next stop, worked out in the background,
+  -- isn't where you're going, so it doesn't take the arrow off the place you clicked; back on the route, its stop
+  -- gets the arrow again)
+  local view = RG.TrackerView and RG.TrackerView()
+  if view == "prof" or view == "gear" then autoHeld = true return end
+  if autoHeld then autoHeld, lastAuto = false, nil end
   if not RG.Opt("routeGuide") or not RG.Opt("autoArrow") or not RG.Opt("arrow") or key == lastAuto then return end
   if IsInInstance and IsInInstance() then return end
   local cur = currentPin()

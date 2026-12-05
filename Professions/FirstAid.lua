@@ -10,6 +10,7 @@ F.train = {
   journeyman = "any First Aid trainer (skill 50)",
   expert = "the book Expert First Aid - Under Wraps from Balai Lok'Wein (Dustwallow Marsh), with the Heavy Silk and Mageweave Bandage manuals",
   artisan = "the Triage quest from Doctor Gregory Victor (Hammerfall, Arathi Highlands; skill 225, level 35)",
+  quest = { artisan = "Triage" },
 }
 
 -- Alliance: the same trainers, in Stormwind, Ironforge, Darnassus and the starting zones (Profile.lua uses this one for Alliance characters).
@@ -19,6 +20,7 @@ F.trainA = {
   journeyman = "any First Aid trainer (skill 50)",
   expert = "the book Expert First Aid - Under Wraps from Doctor Gustaf VanHowzen (Theramore Isle), with the Heavy Silk and Mageweave Bandage manuals",
   artisan = "the Triage quest from Doctor Gustaf VanHowzen (Theramore Isle; skill 225, level 35)",
+  quest = { artisan = "Triage" },
 }
 F.supplies = "Only cloth (or Peacebloom, Spider Ichor, Bruiseweed, spices and vials for the potion and poultice route)."
 F.plan = {
