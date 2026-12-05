@@ -495,6 +495,11 @@ return {
       T.ok(menu and menu:IsShown(), "a click on it opens the menu")
       local mtext = menu and clean(table.concat(T.W.visibleTexts(menu), " | ")) or ""
       T.ok(mtext:find("Fishing", 1, true) and mtext:find("Maxed", 1, true) and mtext:find("Learn", 1, true), "listing the maxed ones and Learn (" .. mtext .. ")")
+      -- the page redrawing under it (a skill point while you cook, 2026-12-05: it closed the menu every cast)
+      -- (a redraw hides each row first; the game tells the strip inside it with its OnHide, the fake client only tells
+      -- the frame hidden itself, so the strip is hidden and shown here as the redraw does it in the game)
+      strip:Hide(); RG.RefreshUINow(); strip:Show(); T.step(0.2)
+      T.ok(menu and menu:IsShown(), "the page redrawing leaves the menu open")
       local fishRow
       for _, b in ipairs(menu and menu.rows or {}) do if b:IsShown() and clean(b.name:GetText()) == "Fishing" then fishRow = b end end
       if fishRow then fishRow:GetScript("OnClick")(fishRow); T.step(0.5) end

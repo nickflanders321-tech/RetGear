@@ -152,9 +152,11 @@ local function buildMenu()
   if UISpecialFrames then table.insert(UISpecialFrames, "WaypathProfMenu") end
   menu:Hide(); catch:Hide()
 end
-local function openMenu(anchor, tabs, sel)
-  if menu and menu:IsShown() then menu:Hide() return end
+-- (refill: the page redrew under the open menu, e.g. a skill point from cooking: its rows are drawn again, it stays open)
+local function openMenu(anchor, tabs, sel, refill)
+  if not refill and menu and menu:IsShown() then menu:Hide() return end
   if not menu then buildMenu() end
+  menu.anchor = anchor
   local k = K()
   local T, sz = k.T, k.sz
   menu:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
@@ -210,7 +212,15 @@ local function stripRow(r, tabs, sel, subs, sub)
   local k = K()
   local T, sz = k.T, k.sz
   local c = RG.UICustomRow(r, "profstrip", "profstrip")
-  if not c.hooked then c:SetScript("OnHide", closeMenu); c.hooked = true end
+  -- the menu goes with the strip, but only once it's really gone: every redraw of the page hides its rows and shows them
+  -- again, and while you cooked that closed the menu with each skill point (seen in play, 2026-12-05)
+  if not c.hooked then
+    c:SetScript("OnHide", function(self)
+      if not (menu and menu:IsShown()) then return end
+      if C_Timer and C_Timer.After then C_Timer.After(0, function() if not self:IsVisible() then closeMenu() end end) else closeMenu() end
+    end)
+    c.hooked = true
+  end
   local W = k.width() - 2 * k.padx
   -- (the button on a line of its own, the tabs on the next: the user asked for them under it, not beside it, 2026-12-05)
   local th = (#subs > 0) and sz(36) or 0
@@ -262,6 +272,7 @@ local function stripRow(r, tabs, sel, subs, sub)
   b.val:ClearAllPoints(); b.val:SetPoint("TOPLEFT", b, "TOPLEFT", x, -sz(24)); b.val:SetWidth(pw - x - sz(28))
   b.tabs, b.sel = tabs, sel
   b:Show()
+  if menu and menu:IsShown() and menu.anchor == b then openMenu(b, tabs, sel, true) end
   -- the profession's own tabs: words with a gold line under the open one; a smaller size, then less room between
   -- them, when they don't fit
   c.subs = c.subs or {}
