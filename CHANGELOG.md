@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.80.2
+- **Winter Veil packs draw every card equally**, so the Epic and Legendary cards are no harder to find than the Mundane ones and a set takes far fewer coins to finish.
+- **Lighter card window:** a refresh makes about a third of the garbage and takes about half the time (the stats no longer build a throwaway table for every card, and the Owned sort is a split, not a sort). The floating motes update 20 times a second, the Set Mythic colours 24, and a card's text re-fit is scheduled once, not once per paint.
+- **Chat:** the card game no longer asks the game about the same sender on every line, or scans its 400 raiders for each new name.
+
 ## v1.80.1
 - Quest, gear, map and profession data updated from WoW Forever's latest game data.
 
