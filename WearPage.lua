@@ -276,18 +276,21 @@ local function sheetRow(n, all, sel, key, onPick, s2)
   local r = k.getRow(n)
   local c = RG.UICustomRow(r, "wearsheet", "custom")
   local W = k.width() - 2 * (k.padx or 0)
-  local cards, wear = {}, nil
+  local cards, wear, weap = {}, nil, nil
   for _, inv in ipairs(ORDER) do if all[inv] then cards[inv] = tileOf(all[inv], sel, key, onPick, s2) end end
-  -- (your 2nd spec's set: your character wears its pieces, those you have on already left as they are)
+  -- (your 2nd spec's set: your character wears its pieces, those you have on already left as they are; its weapons
+  -- go to the sheet, which puts them in hand as the arrows under your character say)
   if s2 then
-    wear = {}
+    wear, weap = {}, {}
     for _, inv in ipairs(ORDER) do
       local p = all[inv] and all[inv].p
-      if p and p.id and p.where ~= "worn" and SHOWN[inv] then wear[#wear + 1] = p.id end
+      if p and p.id and SHOWN[inv] then
+        if inv >= 16 then weap[inv] = p.id elseif p.where ~= "worn" then wear[#wear + 1] = p.id end
+      end
     end
   end
   -- (a narrow page: the slots as icons beside your character, as on Gear Sets: the user's word, 2026-12-05)
-  local h = RG.GearSheetDraw and RG.GearSheetDraw(k, c, cards, sz(2), W, { wear = wear, icons = true }) or 0
+  local h = RG.GearSheetDraw and RG.GearSheetDraw(k, c, cards, sz(2), W, { wear = wear, weapons = weap, icons = true }) or 0
   r.h = h + sz(6)
   r:Show()
   return n

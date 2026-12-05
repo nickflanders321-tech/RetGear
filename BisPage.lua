@@ -412,15 +412,18 @@ local function sheetRow(n, w, info)
   local c = RG.UICustomRow(r, "bissheet", "custom")
   local W = k.width() - 2 * (k.padx or 0)
   local sel = selected(w, info)
-  local cards, wear = {}, {}
+  local cards, wear, weap = {}, {}, {}
   for _, inv in ipairs(BP.SHEET_ORDER) do
     local d = tileOf(w, inv, info, sel)
     cards[inv] = d
     -- (your character wears the set and only the set: what you have on comes off, an empty slot shows bare, your
-    -- tabard as the box under them says)
-    if d.id and SHOWN[inv] then wear[#wear + 1] = d.id end
+    -- tabard as the box under them says, the weapons as the arrows say)
+    if d.id and SHOWN[inv] then
+      if inv >= 16 then weap[inv] = d.id else wear[#wear + 1] = d.id end
+    end
   end
-  local h = RG.GearSheetDraw and RG.GearSheetDraw(k, c, cards, sz(2), W, { wear = wear, bare = true, tabardBox = true, icons = true }) or 0
+  local h = RG.GearSheetDraw and RG.GearSheetDraw(k, c, cards, sz(2), W,
+    { wear = wear, weapons = weap, bare = true, tabardBox = true, icons = true }) or 0
   r.h = h + sz(6)
   r:Show()
   return n

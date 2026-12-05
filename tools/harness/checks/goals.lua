@@ -347,6 +347,26 @@ return {
           click(T, tb)
           T.ok(tb.mark:IsShown() and box.m.rgTabard and not RG.db.sheetNoTabard, "a second click puts it back")
         end
+        -- (the weapons' arrows beside it, the user's ask of 2026-12-05: main and off hand, the wand, put away, round
+        -- again; each straight onto the model, no new one)
+        box = RG.GearSheet.box
+        local cy = box and box.cyc
+        -- (the harness's set: a staff, no off hand)
+        local held = (box and box.weap and box.weap[17]) and "Main & off hand" or "Main hand"
+        if T.ok(cy and cy:IsVisible() and clean(cy.text:GetText()) == held, "the weapons' arrows under your character: " .. held .. " (" .. tostring(cy and cy.text:GetText()) .. ")") then
+          T.ok(cy:GetBottom() >= box:GetBottom() and box.m:GetBottom() >= cy:GetTop() - 1 and (not tb or math.abs(cy:GetBottom() - tb:GetBottom()) < 1 or cy:GetTop() <= tb:GetBottom() + 1),
+            "in the strip with the tabard's box")
+          local key, seen = box.key, {}
+          for _ = 1, 3 do click(T, cy.next); seen[#seen + 1] = clean(cy.text:GetText()) end
+          T.eq(table.concat(seen, ", "), "Wand, Sheathed, " .. held, "the arrow goes round: the wand, put away, back in hand")
+          T.ok(box.key == key, "without a new model")
+          click(T, cy.prev)
+          T.ok(clean(cy.text:GetText()) == "Sheathed" and RG.db.sheetWeapons == "sheathed", "the other arrow goes back, and it's kept")
+          RG.RefreshUINow(); T.step(0.5)
+          T.ok(clean(RG.GearSheet.box.cyc.text:GetText()) == "Sheathed", "through a redraw")
+          click(T, cy.mid)
+          T.ok(clean(cy.text:GetText()) == held and RG.db.sheetWeapons == nil, "a click on the words goes on too")
+        end
         T.ok(main:GetTop() < hands:GetBottom() and math.abs(off:GetTop() - main:GetTop()) < 2 and math.abs(wand:GetTop() - main:GetTop()) < 2
           and off:GetLeft() > main:GetLeft() and wand:GetLeft() > off:GetLeft(), "and the three weapons in a row under them")
       end
