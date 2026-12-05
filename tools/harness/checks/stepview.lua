@@ -99,7 +99,8 @@ return {
         if all:find(item, 1, true) then n = n + 1 end
       end
       T.eq(n, 3, "every objective is on the card")
-      local _, progs = all:gsub("\n%d+/%d+", "")
+      -- (a count can have what's still to get costs on the Auction House before it: "AH  1 g   0/4")
+      local _, progs = all:gsub("[\n ]%d+/%d+", "")
       T.ok(progs >= 3, "each with its own progress (" .. progs .. " counts)")
       local _, drops = all:gsub(" FROM\n", "")
       T.ok(drops >= 2, "and a table of who drops it for each item still to collect (" .. drops .. ")")
@@ -118,6 +119,73 @@ return {
         for _, r in ipairs(f.tipRows or {}) do tip[#tip + 1] = r[1] end
         T.ok(table.concat(tip, "\n"):find(d.rows[#d.rows].name, 1, true), "the card's tooltip has them all")
       end
+    end,
+  },
+  {
+    name = "step-view-ah-price",
+    about = "an objective's item that can be bought on the Auction House says AH, with what the ones still to get cost there; a quest item doesn't",
+    race = "Human", class = "MAGE", level = 12,
+    run = function(T)
+      T.RG.SetRouteMode("log", true)
+      T.Wd.state.done[36] = true
+      T.ok(T.accept(38), "Westfall Stew accepted")
+      T.go(T.Wd.objectiveSpot(38))
+      local eye
+      for _, l in ipairs(T.RG.QuestObjectiveLines(38)) do if l.label == "Murloc Eye" then eye = l end end
+      T.ok(eye and eye.item == 730, "the Murloc Eye line knows its item (" .. tostring(eye and eye.item) .. ")")
+      T.RG.QuestItemOnAH(38, 730); T.step(1)   -- (the item's info arrives a moment after it's asked for, as in the game)
+      T.ok(T.RG.QuestItemOnAH(38, 730), "Murloc Eye can be bought on the Auction House")
+      local found = false
+      for _, id in ipairs(T.RG.ScanIDs()) do if id == 730 then found = true end end
+      T.ok(found, "opening the Auction House checks its price")
+      -- no price yet: the tag alone
+      T.RG.Objective(true); T.RG.RefreshStepView(); T.step(1)
+      local f = T.W.G.WaypathStepView
+      T.ok(f and f:IsShown(), "the current step is on screen")
+      if not (f and f:IsShown()) then return end
+      local all = texts(T, f)
+      T.ok(all:find("\nAH   0/" .. tostring(eye and eye.need), 1, true), "no price yet: AH beside the count")
+      -- a price: what the ones still to get cost, the price of one in the tooltip
+      local now = T.W.G.time(); T.RG.db.prices[730] = { price = 2500, t = now, seen = now }
+      T.RG.RefreshStepView(); T.step(1)
+      all = texts(T, f)
+      local left = (eye and eye.need or 0) - (eye and eye.have or 0)
+      local cost = T.RG.MoneyShort(2500 * left):gsub("|T.-|t", "")
+      T.ok(all:find("AH  " .. cost, 1, true), "the cost of the " .. left .. " still to get (" .. cost .. ")")
+      local tip = {}
+      for _, r in ipairs(f.tipRows or {}) do tip[#tip + 1] = r[1] .. " " .. tostring(r[2] or "") end
+      tip = table.concat(tip, "\n")
+      T.ok(tip:find("On the Auction House", 1, true) and tip:find(left .. " Murloc Eye", 1, true) and tip:find("each", 1, true),
+        "the tooltip has the price of one")
+      -- a quest item (Patrolling Westfall's Gnoll Paw) never says AH
+      T.ok(T.accept(102), "Patrolling Westfall accepted")
+      for _, l in ipairs(T.RG.QuestObjectiveLines(102)) do
+        T.RG.QuestItemOnAH(102, l.item); T.step(1)
+        T.ok(l.item and not T.RG.QuestItemOnAH(102, l.item), tostring(l.label) .. " (" .. tostring(l.item) .. ") isn't on the Auction House")
+      end
+    end,
+  },
+  {
+    name = "step-view-ah-bring",
+    about = "what a quest has you bring that nothing drops (The Ectoplasmic Distiller's converter, essences and oil) says AH; its Volcanic Ash doesn't",
+    race = "Orc", class = "MAGE", level = 60,
+    run = function(T)
+      T.Wd.state.done[8922], T.Wd.state.done[8923] = true, true
+      T.ok(T.accept(8921), "The Ectoplasmic Distiller accepted")
+      -- (the fake quest log lists only the quest data's objectives, Volcanic Ash: the bring items are asked by their IDs)
+      local ITEMS = { [16006] = "Delicate Arcanite Converter", [16203] = "Greater Eternal Essence", [13423] = "Stonescale Oil", [22338] = "Volcanic Ash" }
+      for id in pairs(ITEMS) do T.RG.QuestItemOnAH(8921, id) end
+      T.step(1)   -- (the items' info arrives a moment after it's asked for)
+      local scan = {}
+      for _, id in ipairs(T.RG.ScanIDs()) do scan[id] = true end
+      for id, name in pairs(ITEMS) do
+        local want = id ~= 22338
+        T.ok(T.RG.QuestItemOnAH(8921, id) == want, name .. (want and " can" or " can't") .. " be bought on the Auction House")
+        T.ok((scan[id] or false) == want, name .. (want and " is" or " isn't") .. " checked when the Auction House opens")
+      end
+      local ash
+      for _, l in ipairs(T.RG.QuestObjectiveLines(8921)) do if l.label == "Volcanic Ash" then ash = l end end
+      T.ok(ash and ash.item == 22338, "the Volcanic Ash line knows its item")
     end,
   },
   {

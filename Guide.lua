@@ -205,7 +205,8 @@ function RG.ObjectiveLine(okind, label, have, need, mobs)
   return verb .. " " .. (many and (need .. " ") or "") .. label, (have and need and need > 0) and (have .. "/" .. need) or nil
 end
 -- Every objective of a quest in your log, in the quest log's order, each with its own progress:
--- { { text = "Collect 8 Putrescent Bear Organs", prog = "4/8", done, label, okind }, ... } (the database's name for the
+-- { { text = "Collect 8 Putrescent Bear Organs", prog = "4/8", done, label, okind, item, have, need }, ... } (item: an
+-- item objective's item ID, when the quest data knows it; the database's name for the
 -- thing when it has one; an objective of another kind, a reputation say, keeps the game's words)
 function RG.QuestObjectiveLines(id)
   local out = {}
@@ -214,21 +215,30 @@ function RG.QuestObjectiveLines(id)
   local qd = RG.QDATA and RG.QDATA[id]
   for _, o in ipairs(objs) do
     if o.text and o.text ~= "" then
-      local okind, label, made, mobs
+      local okind, label, made, mobs, item
       for k, d in ipairs((qd and qd.o) or {}) do
-        if RG.MatchObjective(objs, qd.o, k) == o then okind, label, made, mobs = d[1], d[2], RG.MadeObjective(d, o), d[3] break end
+        if RG.MatchObjective(objs, qd.o, k) == o then okind, label, made, mobs, item = d[1], d[2], RG.MadeObjective(d, o), d[3], d[1] == "i" and d[6] or nil break end
       end
       if not label then
         -- (an event the quest data has no objective for, Jail Break!'s escort: its words and its count apart, as others)
         okind = (o.type == "monster" and "k") or (o.type == "item" and "i") or (o.type == "object" and "o") or (o.type == "event" and "e") or nil
         label = RG.ObjKey and RG.ObjKey(o.text) or o.text
         if okind == "k" then label = label:gsub("%s+slain$", "") end
+        -- (something to bring that nothing drops, The Ectoplasmic Distiller's Stonescale Oil: the quest data's br, by name)
+        if okind == "i" and qd then
+          for _, b in ipairs(qd.br or {}) do
+            local name = RG.ItemInfo(b[1])
+            if name == label then item = b[1] break end
+            if not name and RG.RequestItem then RG.RequestItem(b[1]) end
+          end
+        end
       end
       local text, prog
       -- (an item made from another, Coagulated Rot: "Collect 7 Living Rot 3/7", then "Use the Mortar and Pestle...")
       if made then text, prog = RG.ObjectiveLine(made.okind, made.label, made.have, made.need)
       elseif okind then text, prog = RG.ObjectiveLine(okind, label, o.numFulfilled, o.numRequired, mobs) else text = o.text end
-      out[#out + 1] = { text = text, prog = prog, done = o.finished and true or false, label = made and made.label or label, okind = made and made.okind or okind }
+      out[#out + 1] = { text = text, prog = prog, done = o.finished and true or false, label = made and made.label or label, okind = made and made.okind or okind,
+        item = (not made) and item or nil, have = o.numFulfilled, need = o.numRequired }
     end
   end
   return out

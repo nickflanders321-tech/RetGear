@@ -49,6 +49,48 @@ local function isTracked(id)
 end
 RG.IsPriceWatched = isTracked
 
+-- Whether an item a quest has you collect can be bought on the Auction House: the quest data says to buy it there
+-- (Objectives.lua's br, "a": The Ectoplasmic Distiller's Stonescale Oil), or the game says nothing binds it (not Bind on
+-- Pickup, not a quest item, not of the Quest kind). false for one a vendor sells (the guide sends you there), nil while
+-- the game hasn't loaded the item yet.
+function RG.QuestItemOnAH(qid, id)
+  if not id then return nil end
+  local d = qid and RG.QDATA and RG.QDATA[qid]
+  local listed
+  for _, b in ipairs(d and d.br or {}) do
+    if b[1] == id then
+      if b[3] == "v" then return false end
+      listed = true
+    end
+  end
+  local name, _, _, _, _, _, _, _, _, _, _, classID, _, bind = RG.ItemInfo(id)
+  if not name then
+    if RG.RequestItem then RG.RequestItem(id) end
+    return listed or nil
+  end
+  if bind == 1 or bind == 4 then return false end
+  if classID == 12 and not listed then return false end
+  return true
+end
+-- the items quests in your log still have you collect that can be bought on the Auction House (opening it checks them)
+function RG.QuestBuyIDs()
+  local ids, seen = {}, {}
+  local function add(qid, id)
+    if id and not seen[id] then
+      seen[id] = true
+      if RG.QuestItemOnAH(qid, id) then ids[#ids + 1] = id end
+    end
+  end
+  for _, q in ipairs(RG.MyQuests and RG.MyQuests() or {}) do
+    local d = q.id and not q.complete and RG.QDATA and RG.QDATA[q.id]
+    if d then
+      for _, o in ipairs(d.o or {}) do if o[1] == "i" then add(q.id, o[6]) end end
+      for _, b in ipairs(d.br or {}) do add(q.id, b[1]) end
+    end
+  end
+  return ids
+end
+
 -- What opening the AH checks: tracked items, plus sellable things in your bags
 -- and the items from this level's gold tips.
 function RG.ScanIDs()
@@ -58,6 +100,7 @@ function RG.ScanIDs()
   if RG.BagSellIDs then for _, id in ipairs(RG.BagSellIDs()) do extra[#extra + 1] = id end end
   if RG.GoldIDs then for _, id in ipairs((RG.GoldIDs())) do extra[#extra + 1] = id end end
   if RG.MailIDs then for _, id in ipairs(RG.MailIDs()) do extra[#extra + 1] = id end end
+  for _, id in ipairs(RG.QuestBuyIDs()) do extra[#extra + 1] = id end
   for _, id in ipairs(extra) do if not seen[id] then seen[id] = true; ids[#ids + 1] = id end end
   return ids
 end

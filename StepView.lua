@@ -561,6 +561,23 @@ local function shortText(t, n)
   return (t:sub(1, n):gsub("%s+%S*$", "")) .. "..."
 end
 
+-- An objective's item that can be bought on the Auction House (RG.QuestItemOnAH): "AH" and what the ones still to get
+-- cost there, for the right of its line beside the count; with the price of one and where it's from for the card's
+-- tooltip. nil for anything else, and once the line is done. No price known yet: "AH" alone (opening the AH checks it).
+local AH_TAG = "|cffc9b88fAH|r"
+local function ahTag(qid, l)
+  if not (l and l.item and not l.done and RG.QuestItemOnAH and RG.QuestItemOnAH(qid, l.item)) then return nil end
+  local left = math.max(1, (tonumber(l.need) or 1) - (tonumber(l.have) or 0))
+  local name = RG.ItemInfo(l.item) or l.label or "?"
+  local fmt = RG.MoneyShort or RG.Money
+  local p, src, rec
+  if RG.Price and RG.db and RG.db.prices then p, src, rec = RG.Price(l.item) end
+  if not p then return { text = AH_TAG, name = (left > 1 and (left .. " ") or "") .. name, tip = "no price yet: open the Auction House" } end
+  local from = (src == "market" or src == "scan") and ((rec and rec.src) and "shared by another player" or "your scans") or tostring(src)
+  return { text = AH_TAG .. "  |cffb0a58a" .. fmt(p * left) .. "|r", name = (left > 1 and (left .. " ") or "") .. name,
+    tip = (left > 1 and (fmt(p) .. " each, " .. fmt(p * left)) or fmt(p)) .. "  (" .. from .. ")" }
+end
+
 -- What the card says, from the current objective (RG.Objective), or the profession step in the professions view.
 local function cardInfo()
   if RG.TrackerView and RG.TrackerView() == "prof" then
@@ -602,7 +619,9 @@ local function cardInfo()
   -- prep's quest in your log brings its own: Warlord's Command's three bosses)
   if it and it.act == "doing" and it.id and RG.QuestObjectiveLines then
     local ls = RG.QuestObjectiveLines(it.id)
-    if #ls > 1 then info.lines = ls end
+    if #ls > 1 then info.lines = ls
+    -- (one: the card's own line, which knows its item when it's the same objective)
+    elseif ls[1] and ls[1].item and ls[1].label and line and line:find(ls[1].label, 1, true) then info.one = ls[1] end
   elseif obj.lines and #obj.lines > 1 then
     info.lines = obj.lines
   end
@@ -1075,8 +1094,12 @@ function RG.RefreshStepView()
   local x = picShown and (8 + MODEL_W + 10) or 8
   local top = STRIP + 7
   -- the objective and its progress; a quest with several, one line each
-  local lines = info.lines or ((info.line and info.line ~= "") and { { text = info.line, prog = info.prog, done = info.done } }) or {}
+  local one = info.one
+  local lines = info.lines or ((info.line and info.line ~= "") and { { text = info.line, prog = info.prog, done = info.done,
+    item = one and one.item, have = one and one.have, need = one and one.need } }) or {}
   f.objs = f.objs or { { f.obj, f.prog } }
+  local ahRows   -- the tooltip's rows for what can be bought on the Auction House (ahTag)
+  local qid = info.it and info.it.act == "doing" and info.it.id
   local LH, BAR_H = 16, 8   -- a line; the room its bar takes under it
   local ly = top
   for k = 1, math.max(#lines, #f.objs) do
@@ -1091,7 +1114,9 @@ function RG.RefreshStepView()
       local y = -ly
       if moved(pair[2], y) then pair[2]:ClearAllPoints(); pair[2]:SetPoint("TOPRIGHT", -8, y) end
       if moved(pair[1], x, y) then pair[1]:ClearAllPoints(); pair[1]:SetPoint("TOPLEFT", x, y); pair[1]:SetPoint("RIGHT", pair[2], "LEFT", -6, 0) end
-      setText(pair[1], l and l.text); setText(pair[2], l and l.prog)
+      local tag = qid and ahTag(qid, l)
+      if tag then ahRows = ahRows or {}; ahRows[#ahRows + 1] = tag end
+      setText(pair[1], l and l.text); setText(pair[2], tag and (tag.text .. (l.prog and ("   " .. l.prog) or "")) or (l and l.prog))
       local done = (l and l.done) and true or false
       if pair[2]._svDone ~= done then
         pair[2]._svDone = done
@@ -1132,6 +1157,10 @@ function RG.RefreshStepView()
   local showBody, showLine, showSkip = false, false, false
   local tables, st = {}, { line = 0, rule = 0 }   -- who drops its items (drawTable)
   local tipRows
+  if ahRows then
+    tipRows = { { "On the Auction House" } }
+    for _, r in ipairs(ahRows) do tipRows[#tipRows + 1] = { "  " .. r.name, r.tip, true } end
+  end
   if details then
     -- beside the picture: where (parchment), who drops it (green, like the game's quest items), what else is here,
     -- how to do it (muted), the one thing people get wrong (orange)
