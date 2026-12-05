@@ -162,6 +162,7 @@ ArcadeReserve.lua
 ArcadeReserveUI.lua
 ArcadeGilded.lua
 ArcadeWinterVeil.lua
+ArcadeWinterVeilArt.lua
 ArcadeFit.lua
 ArcadeTextCheck.lua
 GateOn2.lua
