@@ -761,7 +761,7 @@ function RG.GearStripBoxes() return strip and strip:IsShown() and strip.boxes or
 -- The Gear Guide view (Tracker.lua calls this when the menu is on Gear Guide)
 -- h: Tracker.lua's own pieces { item, section, gap, isTarget, arrow }
 -- ---------------------------------------------------------------------------
-local SHOWN = 8
+-- (every piece to get is a row: the tracker's list scrolls once it is taller than its cap, TrackerExtras.lua)
 -- Going for Pre-raid, a tier set or one of your sets: its pieces still to get, then every slot as a box (done, to get,
 -- your pick, or left alone)
 local function goalView(n, y, h, list)
@@ -781,7 +781,7 @@ local function goalView(n, y, h, list)
     n = n + 1
     y = item(n, y, GREY .. text .. "|r", { onClick = page, tip = text .. "\n\n" .. GOLD .. "Click:|r " .. pageName })
   end
-  for i = 1, math.min(SHOWN, #list) do
+  for i = 1, #list do
     local e = list[i]
     local right = ((goal.kind == "pre" and e.tag) and (e.tagColor .. "your pick|r") or (GREY .. tostring(e.slotName) .. "|r")) ..
       (e.status and (GREY .. " · " .. ((e.status == "here" or e.status == "now") and GREEN or GREY) .. e.status .. "|r") or "")
@@ -789,11 +789,6 @@ local function goalView(n, y, h, list)
     y = item(n, y, (isTarget(e.wp) and ARROW or "") .. e.name .. "\n" .. e.line,
       { indent = 22, step = { n = i, state = i == 1 and "cur" or "todo" }, band = i == 1, right = right,
         wp = (not e.act) and e.wp or nil, tip = e.tip, onClick = e.act or ((not e.wp) and page) or nil, onRightClick = page })
-  end
-  if #list > SHOWN then
-    n = n + 1
-    y = item(n, y, GREY .. "+" .. (#list - SHOWN) .. " more on " .. pageName .. "|r", { single = true, indent = 22, onClick = page,
-      tip = "Every piece of " .. goal.name .. ", slot by slot.\n\n" .. GOLD .. "Click:|r " .. pageName })
   end
   y = gap(y)
   -- every slot as a box
@@ -861,7 +856,7 @@ function RG.GearTrackerView(n, y, h)
         "\nA slot you skipped comes back when you level up, change it or a better piece turns up, or when you click its box under Slots.\n\n" .. GOLD .. "Click:|r the Gear Guide page" })
   end
   -- a line a slot: the item, then what to do and where (and what it costs); its gain on the right
-  for i = 1, math.min(SHOWN, #list) do
+  for i = 1, #list do
     local e = list[i]
     -- (your own pick leads its slot even when it isn't the biggest gain: it says so instead)
     local right = (((e.gain or 0) > 0.5 or not e.tag) and (GAIN .. gainText(e.gain) .. "|r") or (e.tagColor .. "your pick|r")) ..
@@ -871,11 +866,6 @@ function RG.GearTrackerView(n, y, h)
       { indent = 22, step = { n = i, state = i == 1 and "cur" or "todo" }, band = i == 1, right = right,
         wp = (not e.act) and e.wp or nil, tip = e.tip,
         onClick = e.act or ((not e.wp) and openGear) or nil, onRightClick = openGear })
-  end
-  if #list > SHOWN then
-    n = n + 1
-    y = item(n, y, GREY .. "+" .. (#list - SHOWN) .. " more on the Gear Guide page|r", { single = true, indent = 22, onClick = openGear,
-      tip = "Every slot's best upgrade, with every source for it.\n\n" .. GOLD .. "Click:|r the Gear Guide page" })
   end
   y = gap(y)
   -- upgrades a level or three away (in the slots' order)
