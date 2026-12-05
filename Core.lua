@@ -490,13 +490,20 @@ function RG.ItemInfo(item) return GetItemInfo(item) end
 local nameSeen = {}
 function RG.ItemName(item)
   if not item then return nil end
-  local id = tonumber(item) or tonumber(tostring(item):match("item:(%d+)"))
+  local id = tonumber(item)
   local n = GetItemInfo(item)
   if n then
     if id then nameSeen[id] = n end
     return n
   end
-  if not id then return tostring(item):match("|h%[(.-)%]|h") end
+  -- (a link names itself: "of the Bear" and the like are in it, not in the item's own name)
+  if not id then
+    local s = tostring(item)
+    n = s:match("|h%[(.-)%]|h")
+    if n then return n end
+    id = tonumber(s:match("item:(%d+)"))
+    if not id then return nil end
+  end
   if nameSeen[id] then return nameSeen[id] end
   local m = RG.MAT_INFO and RG.MAT_INFO[id]
   if m and m[1] then return m[1] end

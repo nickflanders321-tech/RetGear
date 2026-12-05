@@ -636,7 +636,7 @@ function RG.QuestUpgrade(qid)
       if d2 and d2 <= 0 then d2 = nil end
       -- far above your level it isn't a reward you'd get now
       if (d and d > 0 or d2) and (g.lvl or 0) <= lvl + 6 then
-        if not best or (d or 0) > (best.d or 0) then best = { d = d and d > 0 and d or nil, d2 = d2, name = link and RG.ItemInfo(g.id) or g.name, id = g.id, link = link } end
+        if not best or (d or 0) > (best.d or 0) then best = { d = d and d > 0 and d or nil, d2 = d2, name = link and RG.ItemName(g.id) or g.name, id = g.id, link = link } end
       end
     end
   end

@@ -519,7 +519,7 @@ function BP.candidates(w, inv, find)
   if find ~= "" and not num then
     local low, keep = find:lower(), {}
     for _, e in ipairs(out) do
-      local nm = (RG.ItemInfo(e.id)) or (e.g and e.g.name) or ""
+      local nm = RG.ItemName(e.id) or (e.g and e.g.name) or ""
       if nm:lower():find(low, 1, true) then keep[#keep + 1] = e end
     end
     out = keep

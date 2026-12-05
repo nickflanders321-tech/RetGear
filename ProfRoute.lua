@@ -621,7 +621,7 @@ buildFor = function(name, known)
     local learn = st.learn or (RG.RecipeLearn and RG.RecipeLearn(nowS.craft, name))
     if learn and learn.how ~= "known" and learn.how ~= "auto" and not (nowS.known == true) then
       if learn.how == "ah" then
-        ah.items[#ah.items + 1] = { id = learn.item, n = 1, name = (RG.ItemInfo and RG.ItemInfo(learn.item)) or ("Recipe: " .. nowS.craft), recipe = true }
+        ah.items[#ah.items + 1] = { id = learn.item, n = 1, name = RG.ItemName(learn.item) or ("Recipe: " .. nowS.craft), recipe = true }
         ah.cost = ah.cost + (learn.cost or 0)
       else
         learns[#learns + 1] = { verb = "Learn", title = nowS.craft, sub = (learn.how == "trainer" and "from " or "") .. tostring(learn.who or "a " .. name .. " trainer"),

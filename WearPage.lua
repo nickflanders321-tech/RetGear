@@ -154,7 +154,7 @@ end
 local function nextLine(nx)
   if not nx then return nil end
   local g = nx.g
-  local name = (RG.ItemInfo(g.link or g.id)) or g.name or ("Item " .. tostring(g.id))
+  local name = RG.ItemName(g.link or g.id) or g.name or ("Item " .. tostring(g.id))
   return (nx.soon and GREEN or AMBER_T) .. "Next: " .. name .. (nx.d and ("  " .. gainText(nx.d)) or "") .. "|r"
     .. (nx.soon and "" or (GREY .. " at " .. laterWhat(g, true) .. "|r"))
 end
@@ -448,7 +448,7 @@ local function slots2(s)
   end
   return out, c
 end
-local function gName(g) return (RG.ItemInfo(g.link or g.id)) or g.name or ("Item " .. tostring(g.id)) end
+local function gName(g) return RG.ItemName(g.link or g.id) or g.name or ("Item " .. tostring(g.id)) end
 local function placeSetSlot(c, i, e, x, y, width, h, sel, s)
   local BP = RG.BisPage
   local b = BP.card(c, i)
@@ -641,7 +641,7 @@ function WP.panel()
     local lines = {}
     for _, it in ipairs(e.items) do
       local g = it.g
-      local name = (RG.ItemInfo(g.link or g.id)) or g.name or ("Item " .. tostring(g.id))
+      local name = RG.ItemName(g.link or g.id) or g.name or ("Item " .. tostring(g.id))
       local slot = (K().slotLabel and K().slotLabel[g.slot]) or g.slot or ""
       lines[#lines + 1] = { text = name .. "\n" .. GREY .. slot .. "  ·  " .. tostring(g.src or "") .. ((g.lvl or 0) > lvl and ("  ·  level " .. g.lvl) or "") .. "|r",
         right = gainText(it.d), fn = function() RG.ShowItemSource(g) end, tip = "Click: where it drops." }
@@ -676,7 +676,7 @@ function WP.panel()
     { "At level", nx and tostring(nx.g.lvl or "?") or "-" } }
   if nx then
     local g = nx.g
-    local name = (RG.ItemInfo(g.link or g.id)) or g.name or ("Item " .. tostring(g.id))
+    local name = RG.ItemName(g.link or g.id) or g.name or ("Item " .. tostring(g.id))
     spec.label = nx.soon and "Next upgrade" or ("Next upgrade, at " .. laterWhat(g, true))
     spec.lines = { { text = name .. "\n" .. GREY .. sourceLine(g) .. "|r", right = gainText(nx.d),
       fn = function() RG.ShowItemSource(g, { note = GREEN .. gainText(nx.d) .. "|r" .. GREY .. " over what you wear|r" }) end,
@@ -701,7 +701,7 @@ function WP.panel()
       if #l2 >= 6 then break end
       local b = by[grp]
       local g = b.g
-      local name = (RG.ItemInfo(g.link or g.id)) or g.name or ("Item " .. tostring(g.id))
+      local name = RG.ItemName(g.link or g.id) or g.name or ("Item " .. tostring(g.id))
       local right = (b.own == "equipped" and (GREEN .. "wearing it|r")) or (b.own and (AMBER_T .. "in your bags|r"))
         or (b.d > 0.5 and ((b.now and GREEN or AMBER_T) .. gainText(b.d) .. "|r")) or (GREY .. "no better|r")
       l2[#l2 + 1] = { text = GOLD .. grp .. "|r  " .. name .. "\n" .. GREY .. sourceLine(g) .. ((g.lvl or 0) > lvl and ("  ·  level " .. g.lvl) or "") .. "|r",

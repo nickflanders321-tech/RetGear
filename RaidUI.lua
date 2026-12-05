@@ -22,7 +22,7 @@ end
 local function steps(g) return table.concat(RG.RouteSteps(g), GREY .. "  ›  |r" .. WHITE) end
 local function wornName(slot)
   local link = slot and ((RG.WornLink and RG.WornLink(slot)) or GetInventoryItemLink("player", slot))
-  if link then return (RG.ItemInfo(link)) or "your item" end
+  if link then return RG.ItemName(link) or "your item" end
   return "an empty slot"
 end
 
@@ -1097,7 +1097,7 @@ local function viewRaids(K, n, sc)
     local l = per[b] or {}
     local names = {}
     for i = 1, math.min(3, #l) do
-      local nm = RG.ItemInfo(l[i].g.id) or l[i].g.name or "item"
+      local nm = RG.ItemName(l[i].g.id) or l[i].g.name or "item"
       local tok = select(2, RG.RaidBossOf(l[i].g.src))
       names[#names + 1] = (tok and (tok .. " token") or nm) .. GREEN .. " " .. pctText(l[i]) .. "|r"
     end

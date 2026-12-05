@@ -196,12 +196,8 @@ function RG.CanMake(recipe)
   if mine["Mining"] and recipe:match(" Bar$") then return true end
   return false
 end
-local function matName(id)
-  local n = RG.ItemInfo(id)
-  if n then return n end
-  local m = RG.MAT_INFO and RG.MAT_INFO[id]
-  return m and m[1] or ("item " .. id)
-end
+-- (RG.ItemName: the game's name, one seen before, or RG.MAT_INFO's)
+local function matName(id) return RG.ItemName(id) or ("item " .. id) end
 RG.MatName = matName
 local function options(st)
   local out = {}

@@ -281,7 +281,7 @@ local function onVendor()
   end
   if #items == 0 then return end
   local names = {}
-  for i = 1, math.min(3, #items) do names[i] = items[i].link or (RG.ItemInfo(items[i].id)) or "item" end
+  for i = 1, math.min(3, #items) do names[i] = items[i].link or RG.ItemName(items[i].id) or "item" end
   local more = #items > 3 and (GREY .. " and " .. (#items - 3) .. " more|r") or ""
   RG.Print(GOLD .. "Don't vendor these|r, they're worth more on the AH (about " .. RG.Money(total) .. " extra): " .. table.concat(names, ", ") .. more)
   if RG.Toast then

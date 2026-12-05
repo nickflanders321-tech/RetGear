@@ -1310,7 +1310,7 @@ function RG.RefreshTracker()
     for i = 1, math.min(6, #list) do
       local e = list[i]
       n = n + 1
-      y = item(n, y, (RG.ItemInfo(e.id) or ("item " .. e.id)) .. "  x" .. e.need .. (e.toBuy > 0 and (GREY .. "  (buy " .. e.toBuy .. ")|r") or (GREEN .. "  (in your bags)|r")) .. "\n" .. GREY .. e.quest .. "|r", { onClick = function() if RG.ShowTab then RG.ShowTab("mail") end end })
+      y = item(n, y, (RG.ItemName(e.id) or ("item " .. e.id)) .. "  x" .. e.need .. (e.toBuy > 0 and (GREY .. "  (buy " .. e.toBuy .. ")|r") or (GREEN .. "  (in your bags)|r")) .. "\n" .. GREY .. e.quest .. "|r", { onClick = function() if RG.ShowTab then RG.ShowTab("mail") end end })
     end
     if RG.TrackerItemEnd then RG.TrackerItemEnd() end
     if RG.TrackerFinish then RG.TrackerFinish(y) end
@@ -1385,7 +1385,7 @@ function RG.RefreshTracker()
         if okP and s2 and sp and #sp > 0 then
           local names, tl = {}, {}
           for i, x in ipairs(sp) do
-            local nm = RG.ItemInfo(x.g.id) or x.g.name or "item"
+            local nm = RG.ItemName(x.g.id) or x.g.name or "item"
             if i <= 3 then names[#names + 1] = nm end
             tl[#tl + 1] = (x.g.src and (GOLD .. x.g.src .. ":|r ") or "") .. nm .. GREY .. "  +" .. string.format("%.0f", x.d) .. "|r"
           end
@@ -2039,7 +2039,7 @@ function RG.RefreshTracker()
       local drops = RG.DungeonDrops and RG.DungeonDrops(dr.zone, 2) or {}
       if #drops > 0 then
         local parts = {}
-        for _, dd in ipairs(drops) do parts[#parts + 1] = (RG.ItemInfo(dd.g.id) or "item") .. " " .. GREEN .. string.format("+%.0f", dd.d) .. "|r" end
+        for _, dd in ipairs(drops) do parts[#parts + 1] = (RG.ItemName(dd.g.id) or "item") .. " " .. GREEN .. string.format("+%.0f", dd.d) .. "|r" end
         n = n + 1; y = item(n, y, GOLD .. "Drops for you:|r " .. table.concat(parts, GREY .. ", |r"), { tip = GREY .. "Upgrades from your gear guide that drop here.|r", onClick = function() if RG.ShowTab then RG.ShowTab("gear") end end })
       end
     end
@@ -2048,7 +2048,7 @@ function RG.RefreshTracker()
   -- 5. next upgrade (one line)
   local up = nil   -- upgrades: the Gear guide (and the Gear badge) in the main window
   if up then
-    local name = RG.ItemInfo(up.g.id) or "item"
+    local name = RG.ItemName(up.g.id) or "item"
     local isFolded
     n = n + 1; y, isFolded = section(n, y, "Next upgrade", "upgrade")
     if not isFolded then

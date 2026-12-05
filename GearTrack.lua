@@ -35,7 +35,7 @@ end
 local function itemText(g)
   local name, _, q = RG.ItemInfo(g.link or g.id)
   if not name and g.id then RG.RequestItem(g.id) end
-  local plain = name or g.name or ("item " .. tostring(g.id))
+  local plain = name or RG.ItemName(g.id) or g.name or ("item " .. tostring(g.id))
   -- (BiS: in wowsims/forever's best-in-slot set for your main spec)
   local bis = RG.IsBis and (RG.IsBis(g) or (g.id and RG.BisEntry and RG.BisEntry(g.id))) and (GOLD .. " BiS|r") or ""
   return qcol(q) .. plain .. "|r" .. bis, plain, q
@@ -54,7 +54,7 @@ local function money(c)
 end
 local function wornName(link)
   if not link then return nil end
-  return (RG.ItemInfo(link)) or link:match("%[(.-)%]")
+  return RG.ItemName(link) or link:match("%[(.-)%]")
 end
 local function openGear() if RG.ShowTab then RG.ShowTab("guide") end end
 -- the page of what the tracker goes for (GearGoals.lua): the Gear Guide, Best in Slot (Pre-raid or one of your sets)
@@ -318,7 +318,7 @@ function RG.GearUndoableSkip()
   local slot = RG.db and RG.db.gearSkipLast
   if not (slot and skipStands(slot)) then return nil end
   local s = skipRec(slot)
-  local name = s.id and RG.ItemInfo(s.id)
+  local name = s.id and RG.ItemName(s.id)
   return (name or "your upgrade") .. " (" .. slotFull(slot) .. ")"
 end
 function RG.GearUnskipLast()
@@ -800,7 +800,7 @@ local function goalView(n, y, h, list)
     local t = goal.targets[slot]
     local state, nm
     if t then
-      nm = (RG.ItemInfo(t.id)) or (t.g and t.g.name) or ("item " .. t.id)
+      nm = RG.ItemName(t.id) or (t.g and t.g.name) or ("item " .. t.id)
       if t.have == "worn" then state = "bis"
       elseif goalSkipHolds(slot, t.id, goal.key) then state = "skip"
       elseif t.have == "bags" then state = "now"

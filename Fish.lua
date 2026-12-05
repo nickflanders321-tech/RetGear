@@ -241,7 +241,7 @@ function RG.FishBoostChoice()
     local pick = RG.db and RG.db.fishLurePick
     if pick and LURE[pick] and countItem(pick) > 0 then bestId, best = pick, LURE[pick] end
     if bestId then
-      local name = RG.ItemInfo(bestId) or ("item:" .. bestId)
+      local name = RG.ItemName(bestId) or ("item:" .. bestId)
       out.lure = { macro = "/use item:" .. bestId .. "\n/use 16", icon = RG.ItemIcon(bestId) or "Interface\\Icons\\INV_Misc_Food_26", label = "Lure",
         title = "Apply " .. name, tip = "+" .. best.bonus .. " Fishing skill for " .. best.mins .. " minutes. You have " .. countItem(bestId) .. "." }
     end

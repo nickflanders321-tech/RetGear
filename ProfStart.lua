@@ -112,7 +112,7 @@ function RG.ProfStartLines()
       local p, d, ahead = reachable(RG.PROF_TOOL_VENDORS and RG.PROF_TOOL_VENDORS[tool] or {}, stops)
       if p then
         local who = nameOf(p)
-        local tn = (RG.ItemInfo and RG.ItemInfo(tool)) or TOOL_NAME[tool]
+        local tn = RG.ItemName(tool) or TOOL_NAME[tool]
         out[#out + 1] = { kind = "tool", prof = prof, wp = wpOf(p), d = (d or 9999) + 1,
           text = GOLD .. "Buy|r a |cffffffff" .. tn .. "|r" .. GREY .. "  ·  " .. who .. "|r", right = GREY .. distText(d, ahead) .. "|r",
           tip = GOLD .. "Buy a " .. tn .. "|r\n" .. prof .. " needs one in your bags" .. (prof == "Mining" and " (or in your hand)" or "") .. ". " .. who .. " sells it" ..

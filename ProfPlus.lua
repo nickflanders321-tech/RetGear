@@ -519,7 +519,7 @@ local function vendorNeeds()
       qty = math.max(1, qty or 1)
       local bundles = math.ceil(want[id] / qty)
       if avail and avail >= 0 then bundles = math.min(bundles, avail) end
-      if bundles > 0 and price then out[#out + 1] = { i = i, id = id, bundles = bundles, qty = qty, price = price, cost = price * bundles, name = (RG.ItemInfo and RG.ItemInfo(id)) or ("item " .. id) } end
+      if bundles > 0 and price then out[#out + 1] = { i = i, id = id, bundles = bundles, qty = qty, price = price, cost = price * bundles, name = RG.ItemName(id) or ("item " .. id) } end
     end
   end
   return out
@@ -596,7 +596,7 @@ end
 -- At the Auction House: search a material by its exact item (a click on it in the shopping list)
 -- ---------------------------------------------------------------------------
 function RG.AHSearchItem(id)
-  local name = RG.ItemInfo and RG.ItemInfo(id)
+  local name = RG.ItemName(id)
   if AuctionHouseFrame and AuctionHouseFrame:IsShown() and C_AuctionHouse and C_AuctionHouse.SearchForItemKeys and C_AuctionHouse.MakeItemKey then
     local sorts = { { sortOrder = Enum.AuctionHouseSortOrder.Price, reverseSort = false } }
     local ok = pcall(C_AuctionHouse.SearchForItemKeys, { C_AuctionHouse.MakeItemKey(id) }, sorts)
