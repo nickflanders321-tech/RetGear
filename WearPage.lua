@@ -410,9 +410,9 @@ function WP.specChips(chips)
   if not s then return chips end
   local m = RG.MainSpec and RG.MainSpec()
   local two = WP.second() ~= nil
-  chips[#chips + 1] = { m and m.name or "Main spec", on = not two, fn = function() S().gearSpec2 = nil; refresh() end,
+  chips[#chips + 1] = { m and m.name or "Main spec", on = not two, fn = function() S().gearSpec2, S().wearOff = nil, nil; refresh() end,
     tip = "Your main spec, the one you level as: what you wear and its upgrades." }
-  chips[#chips + 1] = { s.name, on = two, fn = function() S().gearSpec2 = true; refresh() end,
+  chips[#chips + 1] = { s.name, on = two, fn = function() S().gearSpec2, S().wearOff = true, nil; refresh() end,
     tip = "Your 2nd spec: the " .. s.name .. " set Waypath+ collects for dual spec, the best piece you own for each slot by " .. s.name .. "'s stat values "
       .. "(worn, in your bags or in your bank: open your bank once so Waypath+ remembers it). Its pieces are marked in your bags and never sold. "
       .. "(Pick the specs in Settings, This character.)" }
