@@ -118,9 +118,11 @@ return {
       RG.ShowTab("route"); T.step(0.5); RG.ShowTab("misc"); T.step(1)
       local all = page(T)
       T.ok(all:upper():find("DONE  \194\183  1", 1, true) and not all:upper():find("TO DO  9483", 1, true), "finished: it's under Done, and nothing is left to do")
-      -- (no grey line saying so, the user's call of 2026-12-05; the Done group stands open, as the only thing there)
-      T.ok(not all:find("You've finished every quest line here", 1, true), "with no line of words saying so")
-      T.ok(all:find("Sleeping Bag", 1, true) and all:find("This Must Be The Place", 1, true), "and the Done group stands open")
+      -- (no grey line of words, the user's call of 2026-12-05: a seal over the page says so, option 2-B, and the Done
+      -- group stands folded under it)
+      T.ok(not all:find("You've finished every quest line here", 1, true), "with no grey line of words saying so")
+      T.ok(all:find("Every quest line finished", 1, true) and all:find("1 of 1", 1, true), "a seal says every quest line is finished")
+      -- (the panel reads the line's quests whatever the list shows, so the folded group can't be told from the page's text)
     end,
   },
   {

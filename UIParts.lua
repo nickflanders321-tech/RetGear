@@ -177,6 +177,29 @@ end
 -- (for pages that draw their own: BisPage.lua's character sheet)
 RG.UICustomRow = custom
 
+--- A seal over a page whose list is all done: a ring with a tick, a title and a count line under it, centred (the Flight
+--- Paths and Misc pages, with every one learned or finished; the user's pick, 2026-12-05). Fills the row it is given.
+function RG.UISeal(r, title, sub)
+  local c = custom(r, "seal", "custom")
+  local T = kit().T
+  if not c.ring then
+    c.ring = CreateFrame("Frame", nil, c, "BackdropTemplate")
+    c.tick = c.ring:CreateTexture(nil, "OVERLAY"); c.tick:SetTexture("Interface\\RaidFrame\\ReadyCheck-Ready")
+    c.title = c:CreateFontString(nil, "OVERLAY"); c.sub = c:CreateFontString(nil, "OVERLAY")
+  end
+  local d = sz(34)
+  c.ring:SetBackdrop({ edgeFile = WHITE, edgeSize = 1 })
+  c.ring:SetBackdropBorderColor(T.gold[1], T.gold[2], T.gold[3], 1)
+  c.ring:SetSize(d, d); c.ring:ClearAllPoints(); c.ring:SetPoint("TOP", c, "TOP", 0, -sz(18)); c.ring:Show()
+  c.tick:SetSize(sz(18), sz(18)); c.tick:ClearAllPoints(); c.tick:SetPoint("CENTER", 0, 0); c.tick:Show()
+  RG.UIFontHead(c.title, sz(18)); c.title:SetTextColor(T.title[1], T.title[2], T.title[3], 1)
+  c.title:SetWordWrap(false); c.title:SetText(title); c.title:ClearAllPoints(); c.title:SetPoint("TOP", c.ring, "BOTTOM", 0, -sz(8)); c.title:Show()
+  RG.UIFont(c.sub, sz(12)); c.sub:SetTextColor(T.dim[1], T.dim[2], T.dim[3], 1)
+  c.sub:SetWordWrap(false); c.sub:SetText(sub or ""); c.sub:ClearAllPoints(); c.sub:SetPoint("TOP", c.title, "BOTTOM", 0, -sz(4)); c.sub:Show()
+  r.h = sz(18) + d + sz(8) + sz(22) + sz(4) + sz(14) + sz(10)
+  r:Show()
+end
+
 -- ---------------------------------------------------------------------------
 -- Filter chips: { { label, on = true, fn, tip }, ... }; they wrap onto more lines when they need to. Chips marked
 -- side = true are a second group (Gear Sets: the spec whose set the picks are, beside the sets): they stand at the

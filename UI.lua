@@ -383,21 +383,25 @@ local function setHeader(r, text)
 end
 
 -- accent: "gold" (the one that matters now) | "green" | nil  ·  quality: item quality for the icon's edge
+-- small == "flat": a row with nothing at its left (no picture, no indent), its name and line from the margin (a list
+-- whose rows would all show the same picture: Flight Paths)
 local function setItem(r, id, link, title, sub, right, right2, accent, quality, small)
   hideAll(r); r.itemID, r.link = id, link
-  local hero = state.hero and not small
+  local flat = small == "flat"
+  if flat then small = false end
+  local hero = state.hero and not small and not flat
   r.kind, r.h = small and "sub" or "item", small and SUB_H() or (hero and sz(70) or ROW_H())
   r:SetBackdrop(nil)
   local picked = hero or accent == "gold"
   setGlow(r, picked)
   if not picked then ruleAt(r, small and (PADX + 26) or PADX) end
   r.hl:Show()
-  local size = small and sz(22) or (hero and sz(40) or sz(30))
+  local size = flat and 0 or (small and sz(22) or (hero and sz(40) or sz(30)))
   local iconX = small and (PADX + 26) or PADX
-  r.iconBorder:SetSize(size, size)
+  r.iconBorder:SetSize(math.max(size, 1), math.max(size, 1))
   r.iconBorder:ClearAllPoints(); r.iconBorder:SetPoint("LEFT", iconX, 0)
-  r.iconBorder:Show(); r.icon:Show()
-  r.iconHit:SetShown((id or link) and true or false)
+  r.iconBorder:SetShown(not flat); r.icon:SetShown(not flat)
+  r.iconHit:SetShown(not flat and (id or link) and true or false)
   r.icon:SetTexture(id and itemIcon(id) or 134400); r.icon:SetDesaturated(false)
   r.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93); r.icon:SetVertexColor(1, 1, 1, 1)
   local qc = quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality]
@@ -445,7 +449,7 @@ local function setItem(r, id, link, title, sub, right, right2, accent, quality, 
   if stackedRight and (pillH > 0 or metaH > 0) then stackedRight = false end
   local titleAvoid = stackedRight and pillW or rightW
   local subAvoid = stackedRight and metaW or rightW
-  local leftX = iconX + size + 12
+  local leftX = flat and PADX or (iconX + size + 12)
   -- long text wraps and the row grows to fit it (nothing is cut off with "...")
   -- (the name's least width gives way in a very narrow list, so it and the word on the right still fit side by side)
   local least = math.min(120, (CW - leftX - PADX) * 0.55)
@@ -817,8 +821,7 @@ function RENDER.flights()
     local right2 = e.dist and (e.dist >= 1000 and string.format("%.1f km", e.dist / 1000) or string.format("%d yd", e.dist)) or ""
     -- (in a narrow list only the zone: the flight master and the spot are in the panel, and the line stays one line)
     local where = CW >= 430 and (e.zone .. GREY .. "  ·  " .. (e.npc or "") .. "  ·  " .. string.format("%.0f, %.0f", e.x, e.y) .. "|r") or e.zone
-    setItem(r, nil, nil, "|cffffffff" .. e.node .. "|r", where, status, right2, nil)
-    r.icon:SetTexture("Interface\\Icons\\Ability_Mount_Gryphon_01")
+    setItem(r, nil, nil, "|cffffffff" .. e.node .. "|r", where, status, right2, nil, nil, "flat")
     local wp, node = e.wp, e.node
     r.onDoubleClick = RG.ArrowFn(wp)
     r.onRightClick = function() RG.PinWaypoint(wp) end
@@ -848,8 +851,11 @@ function RENDER.flights()
       for _, e in ipairs(todo) do row(e) end
     end
   end
-  -- (every one learned: no line saying so, the Learned group and its count say it, and it stands open)
-  if #learned > 0 and group("learned", "Learned", #learned, #todo > 0) then
+  -- every one learned: a seal over the page says so (the user's pick, 2026-12-05), and the Learned group is folded under it
+  if #todo == 0 and #learned > 0 and sq == "" then
+    n = n + 1; RG.UISeal(getRow(n), "Every flight path learned", #learned .. " of " .. #learned)
+  end
+  if #learned > 0 and group("learned", "Learned", #learned, true) then
     for _, e in ipairs(learned) do row(e) end
   end
   return n
@@ -1031,15 +1037,17 @@ function RENDER.misc()
       n = chainRows(n, pl)
     end
   end
-  -- (with nothing left to do there is no line saying so: the Done group and its count say it, and it stands open, as
-  -- the only thing on the page: the user's call, 2026-12-05)
+  -- (with nothing left to do, a seal over the page says so (the user's pick, 2026-12-05) and the Done group is
+  -- folded under it)
   local open
   if #todo > 0 then
     n, open = RG.UIKit.fold(n, "miscFold", "todo", "To do  \194\183  " .. #todo, false)
     if open then lineRows(todo) end
+  elseif #done > 0 then
+    n = n + 1; RG.UISeal(getRow(n), "Every quest line finished", #done .. " of " .. #done)
   end
   if #done > 0 then
-    n, open = RG.UIKit.fold(n, "miscFold", "done", "Done  \194\183  " .. #done, #todo > 0)
+    n, open = RG.UIKit.fold(n, "miscFold", "done", "Done  \194\183  " .. #done, true)
     if open then lineRows(done) end
   end
   return n
@@ -2353,6 +2361,8 @@ for _, sec in ipairs(SECTIONS) do SECLABEL[sec.key] = sec.label end
 local SHOWCASE, ACTIONS, HERO = {}, {}, {}
 -- the ones for the view the page is on
 local function panelFn()
+  -- (an open dungeon has a pane of its own at the right: the keys' panel is the cards' only)
+  if state.tab == "dungeons" and state.dp then return nil end
   return SHOWCASE[state.tab]
 end
 local function actsFn()
