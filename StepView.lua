@@ -562,7 +562,8 @@ local function shortText(t, n)
 end
 
 -- An objective's item that can be bought on the Auction House (RG.QuestItemOnAH): "AH" and what the ones still to get
--- cost there, for the right of its line beside the count; with the price of one and where it's from for the card's
+-- cost there, for a small line of its own under the objective (beside the count, it pushed the objective's words out
+-- of a narrow tracker); with the price of one and where it's from for the card's
 -- tooltip. nil for anything else, and once the line is done. No price known yet: "AH" alone (opening the AH checks it).
 local AH_TAG = "|cffc9b88fAH|r"
 local function ahTag(qid, l)
@@ -572,9 +573,9 @@ local function ahTag(qid, l)
   local fmt = RG.MoneyShort or RG.Money
   local p, src, rec
   if RG.Price and RG.db and RG.db.prices then p, src, rec = RG.Price(l.item) end
-  if not p then return { text = AH_TAG, name = (left > 1 and (left .. " ") or "") .. name, tip = "no price yet: open the Auction House" } end
+  if not p then return { text = AH_TAG .. "  |cff9a8a6ano price yet|r", name = (left > 1 and (left .. " ") or "") .. name, tip = "no price yet: open the Auction House" } end
   local from = (src == "market" or src == "scan") and ((rec and rec.src) and "shared by another player" or "your scans") or tostring(src)
-  return { text = AH_TAG .. "  |cffb0a58a" .. fmt(p * left) .. "|r", name = (left > 1 and (left .. " ") or "") .. name,
+  return { text = AH_TAG .. "  |cffb0a58a" .. fmt(p * left) .. "|r" .. (left > 1 and ("|cff9a8a6a for " .. left .. "|r") or ""), name = (left > 1 and (left .. " ") or "") .. name,
     tip = (left > 1 and (fmt(p) .. " each, " .. fmt(p * left)) or fmt(p)) .. "  (" .. from .. ")" }
 end
 
@@ -1100,7 +1101,7 @@ function RG.RefreshStepView()
   f.objs = f.objs or { { f.obj, f.prog } }
   local ahRows   -- the tooltip's rows for what can be bought on the Auction House (ahTag)
   local qid = info.it and info.it.act == "doing" and info.it.id
-  local LH, BAR_H = 16, 8   -- a line; the room its bar takes under it
+  local LH, BAR_H, AH_H = 16, 8, 14   -- a line; the room its bar takes under it; its Auction House line
   local ly = top
   for k = 1, math.max(#lines, #f.objs) do
     local pair, l = f.objs[k], lines[k]
@@ -1114,9 +1115,20 @@ function RG.RefreshStepView()
       local y = -ly
       if moved(pair[2], y) then pair[2]:ClearAllPoints(); pair[2]:SetPoint("TOPRIGHT", -8, y) end
       if moved(pair[1], x, y) then pair[1]:ClearAllPoints(); pair[1]:SetPoint("TOPLEFT", x, y); pair[1]:SetPoint("RIGHT", pair[2], "LEFT", -6, 0) end
-      local tag = qid and ahTag(qid, l)
+      setText(pair[1], l and l.text); setText(pair[2], l and l.prog)
+      -- what it costs on the Auction House, when it can be bought there: a small line under it
+      local tag = qid and details and ahTag(qid, l)
       if tag then ahRows = ahRows or {}; ahRows[#ahRows + 1] = tag end
-      setText(pair[1], l and l.text); setText(pair[2], tag and (tag.text .. (l.prog and ("   " .. l.prog) or "")) or (l and l.prog))
+      local sub = pair[4]
+      if tag and not sub then
+        sub = newText(f, 11); sub:SetWordWrap(false); sub:SetJustifyH("LEFT"); pair[4] = sub
+      end
+      local subH = tag and AH_H or 0
+      if sub then
+        if tag and moved(sub, x, ly, W) then sub:ClearAllPoints(); sub:SetPoint("TOPLEFT", x, -(ly + LH)); sub:SetPoint("RIGHT", f, "RIGHT", -8, 0) end
+        setText(sub, tag and tag.text)
+        if sub:IsShown() ~= (tag and true or false) then sub:SetShown(tag and true or false) end
+      end
       local done = (l and l.done) and true or false
       if pair[2]._svDone ~= done then
         pair[2]._svDone = done
@@ -1135,9 +1147,9 @@ function RG.RefreshStepView()
         end
         local bw = math.max(10, W - x - 8)
         local frac = math.max(0, math.min(1, have / need))
-        if moved(bar.bg, x, ly, bw) then
-          bar.bg:ClearAllPoints(); bar.bg:SetPoint("TOPLEFT", x, -(ly + LH + 1)); bar.bg:SetWidth(bw)
-          bar.fill:ClearAllPoints(); bar.fill:SetPoint("TOPLEFT", x, -(ly + LH + 1))
+        if moved(bar.bg, x, ly + subH, bw) then
+          bar.bg:ClearAllPoints(); bar.bg:SetPoint("TOPLEFT", x, -(ly + LH + subH + 1)); bar.bg:SetWidth(bw)
+          bar.fill:ClearAllPoints(); bar.fill:SetPoint("TOPLEFT", x, -(ly + LH + subH + 1))
         end
         if moved(bar.fill, frac, bw, done) then
           bar.fill:SetWidth(math.max(1, bw * frac))
@@ -1148,7 +1160,7 @@ function RG.RefreshStepView()
         if bar.fill:IsShown() ~= (frac > 0) then bar.fill:SetShown(frac > 0) end
         ly = ly + BAR_H
       elseif bar and bar.bg:IsShown() then bar.bg:Hide(); bar.fill:Hide() end
-      if l then ly = ly + LH end
+      if l then ly = ly + LH + subH end
     end
   end
   local h = ly

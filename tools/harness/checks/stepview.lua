@@ -99,8 +99,7 @@ return {
         if all:find(item, 1, true) then n = n + 1 end
       end
       T.eq(n, 3, "every objective is on the card")
-      -- (a count can have what's still to get costs on the Auction House before it: "AH  1 g   0/4")
-      local _, progs = all:gsub("[\n ]%d+/%d+", "")
+      local _, progs = all:gsub("\n%d+/%d+", "")
       T.ok(progs >= 3, "each with its own progress (" .. progs .. " counts)")
       local _, drops = all:gsub(" FROM\n", "")
       T.ok(drops >= 2, "and a table of who drops it for each item still to collect (" .. drops .. ")")
@@ -144,14 +143,19 @@ return {
       T.ok(f and f:IsShown(), "the current step is on screen")
       if not (f and f:IsShown()) then return end
       local all = texts(T, f)
-      T.ok(all:find("\nAH   0/" .. tostring(eye and eye.need), 1, true), "no price yet: AH beside the count")
+      T.ok(all:find("\nAH  no price yet", 1, true), "no price yet: a line of its own says so")
+      T.ok(all:find("\n0/" .. tostring(eye and eye.need), 1, true), "the count stays alone on the objective's line")
       -- a price: what the ones still to get cost, the price of one in the tooltip
       local now = T.W.G.time(); T.RG.db.prices[730] = { price = 2500, t = now, seen = now }
       T.RG.RefreshStepView(); T.step(1)
       all = texts(T, f)
       local left = (eye and eye.need or 0) - (eye and eye.have or 0)
       local cost = T.RG.MoneyShort(2500 * left):gsub("|T.-|t", "")
-      T.ok(all:find("AH  " .. cost, 1, true), "the cost of the " .. left .. " still to get (" .. cost .. ")")
+      T.ok(all:find("\nAH  " .. cost .. (left > 1 and (" for " .. left) or ""), 1, true), "the cost of the " .. left .. " still to get (" .. cost .. ")")
+      -- folded: no Auction House lines
+      T.RG.db.trackerCollapsed = true; T.RG.RefreshTracker(); T.step(1)
+      T.ok(not texts(T, f):find("\nAH  ", 1, true), "folded, the card has no Auction House lines")
+      T.RG.db.trackerCollapsed = nil; T.RG.RefreshTracker(); T.step(1)
       local tip = {}
       for _, r in ipairs(f.tipRows or {}) do tip[#tip + 1] = r[1] .. " " .. tostring(r[2] or "") end
       tip = table.concat(tip, "\n")
