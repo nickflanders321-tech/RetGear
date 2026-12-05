@@ -1,8 +1,8 @@
--- Waypath+ "Sim me" (Gear > What I Wear, the user's ask, 2026-12-04): your character for the WoW Forever simulator,
+-- Waypath+ "Sim me" (Gear > Current Gear, the user's ask, 2026-12-04): your character for the WoW Forever simulator,
 -- wowsims/forever (https://www.wowsims.com/forever/). The game can't run the sim, so this writes what the sim's
 -- "Import > Addon" box reads: your class, race, level, talents, professions and the gear you wear (each piece's item,
 -- enchant and random suffix). It is the format of wowsims' own exporter add-on (github.com/wowsims/exporter, MIT);
--- the talent order is SimTalents.lua's. Your name and realm are left out: the sim doesn't need them. On What I Wear's
+-- the talent order is SimTalents.lua's. Your name and realm are left out: the sim doesn't need them. On Current Gear's
 -- 2nd spec switch it writes that spec's set instead of what you wear (the user's ask, the same day).
 local _, RG = ...
 local SE = {}
@@ -126,7 +126,7 @@ local function item(it)
 end
 
 --- what the sim's Import > Addon box reads, and the sim's page for your spec (nil without one). With spec and links:
---- another spec's set in place of your main spec and what you wear ({ [inventory slot] = item link }: What I Wear's
+--- another spec's set in place of your main spec and what you wear ({ [inventory slot] = item link }: Current Gear's
 --- 2nd spec switch); its talents only when the ones you're in now are mostly in its tree.
 function SE.build(spec, links)
   local _, cls = UnitClass("player")

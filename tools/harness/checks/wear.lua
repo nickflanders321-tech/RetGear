@@ -1,7 +1,8 @@
--- Gear > What I Wear (WearPage.lua): what you wear as the character sheet, every slot named and saying where it
--- stands (an upgrade now, an upgrade later at a level or a profession skill, at its best), the gear score in the
--- middle, and the slot picked in the panel with its next upgrade, the best from each source and its buttons (Equip now
--- for a piece in your bags). The 2nd spec's set on the same sheet says it the same way.
+-- Gear > Current Gear (WearPage.lua; it was What I Wear until the user's review of 2026-12-05): what you wear as a tile
+-- a slot under a title (your gear score, a dot a slot, how many are at their best), every tile saying what's next for
+-- its slot (the upgrade to get now and how, an upgrade later at a level or a profession skill, or that it's at its
+-- best), and the slot picked in the panel: its Gear Guide, a card an upgrade, with the buttons that act on the picked
+-- one (Equip now for a piece in your bags). The 2nd spec's set is drawn the same way.
 -- Which piece is best for a slot is RG.GearStatus's job (the 2nd spec's: RG.SpecSet and RG.SpecGuide): these checks
 -- give it a known answer.
 local BRUTE_HAMMER = 15464   -- a two-hander in your bags: the main hand's upgrade now
@@ -32,6 +33,13 @@ local function slotCards(T, key)
   end
   return out
 end
+-- a frame of the page by its line's key (the title: "weartitle"; an upgrade's card in the panel: "wearup", by item)
+local function lined(T, key, id)
+  for _, f in ipairs(T.W.frames()) do
+    local l = rawget(f, "line")
+    if type(l) == "table" and l.key == key and (id == nil or l.itemID == id) and f:IsVisible() then return f end
+  end
+end
 -- RG.GearStatus with four slots: the main hand (the hammer in your bags until you wear it), the head (a helm at 35),
 -- the chest (a craft that waits for Blacksmithing 110, its level reached) and the neck (at its best)
 local function known(T)
@@ -51,58 +59,74 @@ end
 return {
   {
     name = "wear-page",
-    about = "Gear > What I Wear: the character sheet with every slot, each saying where it stands; the panel opens on the first upgrade you can get now, Equip now puts on a piece from your bags; a click on another slot shows its upgrade for later, at a level or, for a craft whose level you have, the skill it waits for; Upgrade later in the middle only while there's one (it said Better soon  0 at 60)",
+    about = "Gear > Current Gear: a tile for every slot under the title (gear score, how many slots are at their best), each saying what's next; no column of counts in the middle; the panel opens on the first upgrade you can get now with its Gear Guide, a card an upgrade, and Equip now puts on a piece from your bags; a click on another slot shows its upgrade for later, at a level or, for a craft whose level you have, the skill it waits for",
     race = "Orc", class = "WARRIOR", level = 30,
     run = function(T)
       local RG = T.RG
       T.give(BRUTE_HAMMER); T.step(1)
       known(T)
-      RG.UIState.wearSel = nil
+      RG.UIState.wearSel, RG.UIState.wearUp, RG.UIState.wearOff = nil, nil, nil
       RG.ShowTab("gear"); RG.RefreshUINow(); T.step(0.5)
+      T.eq(clean(T.W.G.WaypathFrame.subBtns.gear.text:GetText()), "Current Gear", "the tab is Current Gear")
       local p = page(T)
-      for _, want in ipairs({ "HEAD", "NECK", "TRINKET 2", "gear score", "Upgrade now", "At their best" }) do
+      for _, want in ipairs({ "HEAD", "NECK", "TRINKET 2", "Gear Score" }) do
         T.ok(p:find(want, 1, true), "the page shows " .. want)
       end
-      -- (the user's calls of 2026-12-04: no line over the sheet, the stat weights in Settings)
-      T.ok(not p:find("What you wear", 1, true), "no What you wear line over the sheet")
+      -- (the user's calls: no line over the page and the stat weights in Settings, 2026-12-04; the column in the middle
+      -- of the sheet went for the title, 2026-12-05)
+      T.ok(not p:find("What you wear", 1, true), "no What you wear line over the tiles")
       T.ok(not p:upper():find("STAT WEIGHTS", 1, true), "no stat weights chip: they're in Settings, Gear")
+      T.ok(not p:find("Upgrade now  ", 1, true) and not p:find("At their best  ", 1, true), "no column of counts in the middle")
+      local title = lined(T, "weartitle")
+      T.ok(title and title.line.now == 1 and title.line.soon == 2 and title.line.best == 1, "the title counts one upgrade now, two later, one slot at its best")
+      T.eq(title and title.line.right, "1 of 4 at their best", "and says how many are at their best")
       local cards = slotCards(T)
       local n = 0
       for _ in pairs(cards) do n = n + 1 end
-      T.eq(n, 17, "a card for every slot")
+      T.eq(n, 17, "a tile for every slot")
       local hand, head, neck = cards[16], cards[1], cards[2]
       T.ok(hand and hand.line.state == "now" and hand.line.right == "+120 in your bags", "the main hand: +120 in your bags (" .. tostring(hand and hand.line.right) .. ")")
+      T.ok(hand and hand.line.next == clean((RG.ItemInfo(BRUTE_HAMMER))), "its tile names the hammer as what's next (" .. tostring(hand and hand.line.next) .. ")")
+      T.ok(p:find("Equip", 1, true) and p:find("in your bags", 1, true), "and how you get it, as the tracker says it: Equip, in your bags")
       T.ok(head and head.line.state == "soon" and head.line.right == "+25 at 35", "the head: +25 at 35 (" .. tostring(head and head.line.right) .. ")")
-      T.ok(neck and neck.line.state == "best" and neck.tick:IsShown() and neck.line.look == "worn", "the neck: at its best, green, with a tick")
+      T.ok(p:find("At level 35", 1, true), "its tile says what it waits for: At level 35")
+      T.ok(neck and neck.line.state == "best" and neck.line.look == "worn" and p:find("At its best", 1, true), "the neck: at its best, green")
       T.ok(hand and hand.line.look ~= "worn" and head and head.line.look ~= "worn", "an upgrade now or later isn't green")
       local chest = cards[5]
       T.ok(chest and chest.line.state == "soon" and chest.line.right == "+30 at Blacksmithing 110",
         "the chest, a craft whose level you have: +30 at Blacksmithing 110, not at 22 (" .. tostring(chest and chest.line.right) .. ")")
-      T.ok(p:find("Upgrade later  2", 1, true) and not p:find("Better soon", 1, true), "the middle counts two upgrades for later as Upgrade later")
+      T.ok(p:find("At Blacksmithing 110", 1, true), "its tile says so")
+      -- the panel: the main hand's Gear Guide
       T.ok(hand and hand.line.picked, "the panel opens on the first upgrade you can get now")
-      T.ok(page(T):upper():find("NEXT UPGRADE", 1, true), "the panel shows the slot's next upgrade")
+      T.ok(panel(T):upper():find("UPGRADES FOR YOUR MAIN HAND", 1, true), "it lists the main hand's upgrades")
+      local up = lined(T, "wearup", BRUTE_HAMMER)
+      T.ok(up and up.line.lead and up.line.picked and up.line.right == "+120", "the hammer's card first, the one its tile names, with its gain")
       click(T, button(T, "Equip now"))
       T.eq(T.Inv.equip[16], BRUTE_HAMMER, "Equip now puts the hammer on")
       RG.RefreshUINow(); T.step(0.5)
       click(T, slotCards(T)[1])
       T.eq(RG.UIState.wearSel, 1, "a click picks the head")
-      T.ok(page(T):upper():find("NEXT UPGRADE, AT LEVEL 35", 1, true), "its upgrade is for later")
+      local helm = lined(T, "wearup", IRON_HELM)
+      T.ok(helm and helm.line.lead and helm.line.now == false and panel(T):find("At level 35", 1, true), "its upgrade is for later: the helm's card says At level 35")
       T.eq(button(T, "Equip now"), nil, "nothing to equip")
       T.ok(button(T, "Where to get it") ~= nil, "but where to get it")
       T.ok(panel(T):upper():find("UPGRADE LATER", 1, true), "its badge: Upgrade later")
       click(T, slotCards(T)[5])
-      T.ok(page(T):upper():find("NEXT UPGRADE, AT BLACKSMITHING 110", 1, true), "the chest's waits for Blacksmithing 110")
-      -- nothing for later (as at the top level): no Upgrade later line
+      T.ok(panel(T):find("At Blacksmithing 110", 1, true), "the chest's waits for Blacksmithing 110")
+      -- a slot at its best: nothing to get, and the best from each kind of source to see what else there is
+      click(T, slotCards(T)[2])
+      T.ok(panel(T):find("Nothing", 1, true) and lined(T, "wearup") == nil, "the neck's panel: nothing beats it, no cards")
+      -- nothing for later (as at the top level)
       RG.GearStatus = function() return { slots = { { slot = 2, score = 0, best = true } }, atBest = 1, total = 1 } end
       RG.RefreshUINow(); T.step(0.5)
-      p = page(T)
-      T.ok(p:find("Upgrade now  0", 1, true) and not p:find("Upgrade later", 1, true), "with nothing for later, no Upgrade later line")
+      title = lined(T, "weartitle")
+      T.ok(title and title.line.now == 0 and title.line.soon == 0 and title.line.right == "1 of 1 at its best", "with nothing to get, the title says 1 of 1 at its best")
       T.eq(broke(T), nil, "no error")
     end,
   },
   {
     name = "wear-2nd-spec-sheet",
-    about = "What I Wear on the 2nd spec says where each slot stands as the main spec's sheet does (the user's report of 2026-12-04: every Frost piece worn was green and the middle said Collected 15 of 17): a piece with a better one to get now isn't green, one nothing beats is, with a tick; one for later says its level; the middle counts at their best, upgrade now and later, and the panel's badge says the same",
+    about = "Current Gear on the 2nd spec says where each slot stands as the main spec's page does (the user's report of 2026-12-04: every Frost piece worn was green and the middle said Collected 15 of 17): a piece with a better one to get now isn't green, one nothing beats is; one for later says its level; the title counts at their best, upgrade now and later, and the panel lists the set's upgrades for the slot, its badge saying the same",
     race = "Orc", class = "WARRIOR", level = 30,
     run = function(T)
       local RG = T.RG
@@ -124,18 +148,24 @@ return {
       local cards = slotCards(T, "wearslot2")
       local head, hand, chest = cards[1], cards[16], cards[5]
       local function said(c) return c and (tostring(c.line.state) .. ", " .. tostring(c.line.look) .. ", " .. tostring(c.line.right)) or "no card" end
-      T.ok(head and head.line.state == "now" and head.line.look ~= "worn" and not head.tick:IsShown() and head.line.right == "+20",
+      T.ok(head and head.line.state == "now" and head.line.look ~= "worn" and head.line.right == "+20",
         "the helm you wear, a better one to get now: an upgrade, not green (" .. said(head) .. ")")
-      T.ok(hand and hand.line.state == "best" and hand.line.look == "worn" and hand.tick:IsShown() and hand.line.right == "At its best",
-        "the hammer, nothing better: green, a tick, At its best (" .. said(hand) .. ")")
+      T.ok(hand and hand.line.state == "best" and hand.line.look == "worn" and hand.line.right == "At its best",
+        "the hammer, nothing better: green, At its best (" .. said(hand) .. ")")
       T.ok(chest and chest.line.state == "soon" and chest.line.look ~= "worn" and chest.line.right == "+25 at 34", "the chest for level 34: +25 at 34 (" .. said(chest) .. ")")
       local p = page(T)
-      T.ok(p:find("At their best  1", 1, true) and p:find("Upgrade now  1", 1, true) and p:find("Upgrade later  1", 1, true),
-        "the middle counts as the main spec's: at their best 1, upgrade now 1, upgrade later 1")
+      local title = lined(T, "weartitle")
+      T.ok(title and title.line.best == 1 and title.line.now == 1 and title.line.soon == 1 and title.line.right == "1 of 3 at their best",
+        "the title counts as the main spec's: at their best 1, upgrade now 1, upgrade later 1")
+      T.ok(p:upper():find("PROTECTION SET, YOUR 2ND SPEC", 1, true) and p:find("Protection Score 60", 1, true), "and names the set and its score")
       T.ok(not p:find("Collected", 1, true), "no Collected count")
       T.ok(head and head.line.picked and panel(T):upper():find("UPGRADE NOW", 1, true), "the panel opens on the helm, its badge Upgrade now")
+      local helmUp = lined(T, "wearup", FOREMAN_HELM)
+      T.ok(panel(T):upper():find("UPGRADES FOR YOUR PROTECTION SET", 1, true) and helmUp and helmUp.line.right == "+20" and helmUp.line.picked,
+        "the panel lists the Protection set's upgrades for the slot: the better helm's card, +20")
       click(T, chest)
-      T.ok(panel(T):upper():find("NEXT FOR YOUR PROTECTION SET, AT LEVEL 34", 1, true) and panel(T):upper():find("UPGRADE LATER", 1, true),
+      local chestUp = lined(T, "wearup", QUILLWARD)
+      T.ok(chestUp and chestUp.line.now == false and panel(T):find("At level 34", 1, true) and panel(T):upper():find("UPGRADE LATER", 1, true),
         "the chest's panel: for later, at level 34")
       s.gearSpec2, s.wearSel2 = nil, nil
       T.eq(broke(T), nil, "no error")

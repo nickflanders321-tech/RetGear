@@ -232,7 +232,7 @@ function P.flightPicked(list)
   return first or list[1]
 end
 
--- (Gear > What I Wear is WearPage.lua's)
+-- (Gear > Current Gear is WearPage.lua's)
 
 -- Professions > Fishing: the nearest pool on its zone's map
 function P.fishMap(n)

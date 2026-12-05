@@ -304,7 +304,7 @@ local function sourceOf(id)
 end
 RG.TierSource = sourceOf
 
---- the tier of a set piece ("Tier 0.5"), or nil (Best in Slot's and What I Wear's blue box)
+--- the tier of a set piece ("Tier 0.5"), or nil (Gear Sets' and Current Gear's blue box)
 function RG.TierOfItem(id)
   if not id then return nil end
   for _, s in ipairs(RG.TierList()) do

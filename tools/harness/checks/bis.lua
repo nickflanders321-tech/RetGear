@@ -29,7 +29,7 @@ local function know(T, id) T.G.GetItemInfo(id); T.step(0.5) end
 return {
   {
     name = "bis-checklist",
-    about = "a Warrior's pre-raid picks (Gear > Best in Slot) follow the Arms best-in-slot set; its pieces are marked best in slot; a Hunter (no set) gets the best of the gear lists",
+    about = "a Warrior's pre-raid picks (Gear > Gear Sets) follow the Arms best-in-slot set; its pieces are marked best in slot; a Hunter (no set) gets the best of the gear lists",
     race = "Orc", class = "WARRIOR", level = 60,
     run = function(T)
       local RG = T.RG
@@ -46,7 +46,7 @@ return {
       T.ok(ranged ~= nil, "the set's bow or gun is there too (a Warrior's ranged slot)")
       RG.ShowBestInSlot("pre"); RG.RefreshUINow(); T.step(0.5)
       local p = page(T)
-      T.ok(p:find("wowsims/forever's Arms set", 1, true), "the pre-raid picks follow the Arms set")
+      T.ok(p:upper():find("WOWSIMS/FOREVER'S ARMS SET", 1, true), "the pre-raid picks follow the Arms set (the title's label says so)")
       T.eq(T.RG.db.errors and T.RG.db.errors[1] and tostring(T.RG.db.errors[1].msg) or nil, nil, "no error")
     end,
   },
@@ -59,7 +59,7 @@ return {
       T.eq(RG.BisList(), nil, "no set for a Hunter")
       RG.ShowBestInSlot("pre"); RG.RefreshUINow(); T.step(0.5)
       local p = page(T)
-      T.ok(p:find("the best your class's gear lists have", 1, true), "the picks are the best of the gear lists")
+      T.ok(p:upper():find("THE BEST FROM LEVEL 50 TO 60, OUTSIDE RAIDS", 1, true), "the picks are the best of the gear lists (the title's label says so)")
       T.ok(not p:find("(best in slot)", 1, true), "and nothing says best in slot")
     end,
   },

@@ -9,7 +9,7 @@
 local _, RG = ...
 local GOLD, GREEN, GREY = RG.COLORS.GOLD, RG.COLORS.GREEN, RG.COLORS.GREY
 
-table.insert(RG.OPTIONS, { key = "healSet", label = "Collect a gear set for my 2nd spec (Gear, What I Wear)", default = true })
+table.insert(RG.OPTIONS, { key = "healSet", label = "Collect a gear set for my 2nd spec (Gear, Current Gear)", default = true })
 
 -- ---------------------------------------------------------------------------
 -- Which spec
@@ -104,7 +104,7 @@ function RG.SetSecondSpec(key)
   RG.db.healBank = {}   -- the bank memory was scored for the old spec; it refills next bank visit
   if invalidate then invalidate() end
   local s = RG.SecondSpec()
-  if s then RG.Print("2nd spec set to " .. GOLD .. s.name .. "|r. Its set is on Gear, What I Wear (the " .. s.name .. " switch along the top).") end
+  if s then RG.Print("2nd spec set to " .. GOLD .. s.name .. "|r. Its set is on Gear, Current Gear (the " .. s.name .. " switch along the top).") end
   if RG.RefreshUI then RG.RefreshUI() end
 end
 -- A 2nd set only makes sense for a spec other than the one you level with.
@@ -440,7 +440,7 @@ SlashCmdList.WAYPATH = function(msg)
         if s.key == rest or s.name:lower():find(rest, 1, true) == 1 then RG.SetSecondSpec(s.key); break end
       end
     end
-    -- /wp heal: the set on What I Wear; /wp spec: where the specs are picked (Settings, This character)
+    -- /wp heal: the set on Current Gear; /wp spec: where the specs are picked (Settings, This character)
     if (cmd == "heal" or cmd == "holy") and rest == "" then
       if RG.ShowSecondSet then RG.ShowSecondSet() end
     elseif RG.ShowTab then

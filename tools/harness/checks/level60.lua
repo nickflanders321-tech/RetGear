@@ -116,7 +116,7 @@ return {
   },
   {
     name = "questing-at-60",
-    about = "at 60 Journey > Questing is the three quest guides, as below 60: no keys, card game dungeon week or reminders (the user's call, 2026-12-04); the reminders are in Settings > Reminders; pre-raid gear is Gear > Best in Slot",
+    about = "at 60 Journey > Questing is the three quest guides, as below 60: no keys, card game dungeon week or reminders (the user's call, 2026-12-04); the reminders are in Settings > Reminders; pre-raid gear is Gear > Gear Sets",
     race = "Human", class = "PALADIN", faction = "Alliance", level = 60,
     run = function(T)
       local RG = T.RG
@@ -135,8 +135,8 @@ return {
       T.ok(txt:find("NOW", 1, true), "Settings > Reminders has what they say now")
       if rem[1] then T.ok(txt:find(clean(rem[1][1]), 1, true), "with the first of them (" .. clean(rem[1][1]) .. ")") end
       RG.ShowPreRaid(); T.step(2); RG.RefreshUINow()
-      T.ok(RG.UIState.tab == "bis" and RG.UIState.bisWhere == "pre", "pre-raid gear opens Gear > Best in Slot on Pre-raid")
-      T.ok(page(T):find("Pre-raid best in slot", 1, true) and page(T):find("HEAD", 1, true) and page(T):find("TRINKET 2", 1, true), "the character sheet, every slot named")
+      T.ok(RG.UIState.tab == "bis" and RG.UIState.bisWhere == "pre", "pre-raid gear opens Gear > Gear Sets on Pre-raid BiS")
+      T.ok(page(T):find("Pre-Raid Best in Slot", 1, true) and page(T):find("HEAD", 1, true) and page(T):find("TRINKET 2", 1, true), "the set under its title, every slot named")
       local slots = RG.PreRaidPicks()
       local bad = {}
       for _, s in ipairs(slots) do

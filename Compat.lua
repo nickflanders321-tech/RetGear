@@ -27,7 +27,7 @@ local NEEDS = {
   { "Quests that need a faction's standing", { "C_Reputation.GetFactionDataByIndex|GetFactionInfo", "C_Reputation.GetNumFactions|GetNumFactions" } },
   { "Currencies in the satchel", { "C_CurrencyInfo.GetCurrencyListSize", "C_CurrencyInfo.GetCurrencyListInfo" } },
   { "Putting on an upgrade from the tracker", { "EquipItemByName|C_Item.EquipItemByName", "InCombatLockdown" } },
-  { "Best in Slot: Shift-click an item into a slot", { "ChatEdit_InsertLink|ChatFrameUtil.InsertLink", "hooksecurefunc" } },
+  { "Gear Sets: Shift-click an item into a slot", { "ChatEdit_InsertLink|ChatFrameUtil.InsertLink", "hooksecurefunc" } },
   { "Working Overtime (Legacy perk) in profession routes", { "C_Traits.GetConfigIDByTreeID", "C_Traits.GetTreeNodes", "C_Traits.GetNodeInfo", "C_Traits.GetEntryInfo", "C_Traits.GetDefinitionInfo" } },
 }
 

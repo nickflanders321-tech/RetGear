@@ -1271,7 +1271,7 @@ function RG.RefreshTracker()
       click = function(self) if RG.TrackerGearMenu then RG.TrackerGearMenu(self) end end
       tip = GOLD .. "Gear Guide|r: " .. (goal.kind == "now" and "the best upgrade you can get now for each slot, weapons first and then head to toe."
         or ("going for " .. tostring(goal.name) .. ": its pieces you don't wear yet, slot by slot (" .. (goal.worn or 0) .. " of " .. (goal.total or 0) .. " worn).")) ..
-        " The first one is the card above: Skip moves on to the next slot.\n\n" .. GOLD .. "Click:|r go for something else: Pre-raid, a tier set or one of your own sets"
+        " The first one is the card above: Skip moves on to the next slot.\n\n" .. GOLD .. "Click:|r go for something else: Pre-raid BiS, a tier set or one of your own gear sets"
       drop = true
     else
       local picked = RG.ProfPicked and RG.ProfPicked()
@@ -1410,7 +1410,7 @@ function RG.RefreshTracker()
           end
           n = n + 1
           y = item(n, y, "|cfff58cbaFor " .. s2.name .. ":|r " .. table.concat(names, GREY .. ", |r") .. (#sp > 3 and (GREY .. " +" .. (#sp - 3) .. "|r") or ""),
-            { single = true, indent = 12, tip = "|cfff58cbaFor your " .. s2.name .. " set|r, from " .. dn .. ":\n" .. table.concat(tl, "\n") .. "\n\n" .. GOLD .. "Click:|r your " .. s2.name .. " set (Gear > What I Wear)",
+            { single = true, indent = 12, tip = "|cfff58cbaFor your " .. s2.name .. " set|r, from " .. dn .. ":\n" .. table.concat(tl, "\n") .. "\n\n" .. GOLD .. "Click:|r your " .. s2.name .. " set (Gear > Current Gear)",
               onClick = function() if RG.ShowSecondSet then RG.ShowSecondSet() end end })
         end
       end

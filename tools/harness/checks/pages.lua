@@ -35,14 +35,14 @@ return {
   },
   {
     name = "pages-draw-60",
-    about = "at 60 the Gear tabs draw too: Best in Slot (and a set of yours) and Tier Sets, which took Raid & Tier's place (its old name opens Tier Sets)",
+    about = "at 60 the Gear tabs draw too: Current Gear (the Gear Guide's old name opens it), Gear Sets (and a set of yours) and Tier Sets, which took Raid & Tier's place (its old name opens Tier Sets)",
     race = "Orc", class = "WARRIOR", level = 60,
     run = function(T)
       local RG = T.RG
       for _, tab in ipairs({ "guide", "gear", "bis", "tiers" }) do open(T, tab); noError(T, tab) end
-      -- (a 2nd spec: What I Wear and the Gear Guide on its set)
+      -- (a 2nd spec: Current Gear on its set)
       RG.SetSecondSpec("prot"); T.step(0.5)
-      RG.ShowSecondSet(); T.step(1); noError(T, "What I Wear on the 2nd spec")
+      RG.ShowSecondSet(); T.step(1); noError(T, "Current Gear on the 2nd spec")
       open(T, "guide"); noError(T, "the Gear Guide on the 2nd spec")
       RG.UIState.gearSpec2 = nil
       RG.NewGoalSet("Molten Core")

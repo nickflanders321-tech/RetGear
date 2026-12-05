@@ -163,7 +163,7 @@ return {
       -- the main window: every page at its smallest, its usual and a large size
       RG.ShowTab("route"); T.step(1)
       main = G.WaypathFrame
-      local pages = { "route", "plan", "dungeons", "attune", "raids", "flights", "misc", "guide", "gear", "bis", "tiers", "prof", "fish", "cook", "ah", "gold", "mail", "cards", "settings" }
+      local pages = { "route", "plan", "dungeons", "attune", "raids", "flights", "misc", "gear", "bis", "tiers", "prof", "fish", "cook", "ah", "gold", "mail", "cards", "settings" }
       for _, size in ipairs({ { 700, 480 }, { 980, 640 }, { 1400, 900 } }) do
         -- (the game lays the window out again as its size changes; the fake one has to be told)
         main:SetSize(size[1], size[2]); if RG.FitMainWindow then pcall(RG.FitMainWindow) end; if RG.UIRelayout then RG.UIRelayout() end; RG.RefreshUINow(); T.step(0.5)
@@ -194,11 +194,30 @@ return {
           end
           T.step(0.5)
           if RG.ShowSecondSet then RG.ShowSecondSet(); T.step(0.7); audit("main gear (2nd spec) at " .. size[1] .. "x" .. size[2]) end
-          RG.ShowTab("guide"); T.step(0.7); audit("main guide (2nd spec) at " .. size[1] .. "x" .. size[2])
           RG.UIState.gearSpec2 = nil
+          -- Current Gear with each kind of slot in its panel (the Gear Guide: an upgrade's cards, a slot at its best)
+          -- and a dungeon
+          for _, slot in ipairs({ 16, 1, 11, 13, 17 }) do
+            RG.UIState.wearSel = slot
+            RG.ShowTab("gear"); RG.RefreshUINow(); T.step(0.5); audit("main gear (slot " .. slot .. ") at " .. size[1] .. "x" .. size[2])
+          end
+          for _, zone in ipairs({ "Blackrock Spire", "Stratholme", "Scarlet Monastery", "Wailing Caverns" }) do
+            RG.UIState.wearSel = "d:" .. zone
+            RG.RefreshUINow(); T.step(0.5); audit("main gear (" .. zone .. ") at " .. size[1] .. "x" .. size[2])
+          end
+          RG.UIState.wearSel = nil
           if RG.NewGoalSet and RG.GoalSets and #RG.GoalSets() == 0 then RG.NewGoalSet("My raid set with a long name") end
-          if RG.ShowBestInSlot and RG.GoalSets and RG.GoalSets()[1] then RG.ShowBestInSlot(RG.GoalSets()[1].id); T.step(0.7); audit("main bis (own set) at " .. size[1] .. "x" .. size[2]) end
-          RG.UIState.bisPick = true; RG.RefreshUINow(); T.step(0.5); audit("main bis (picker) at " .. size[1] .. "x" .. size[2]); RG.UIState.bisPick = nil
+          if RG.ShowBestInSlot and RG.GoalSets and RG.GoalSets()[1] then
+            RG.ShowBestInSlot(RG.GoalSets()[1].id); T.step(0.7); audit("main bis (own set) at " .. size[1] .. "x" .. size[2])
+            RG.UIState.bisNaming = RG.GoalSets()[1].id; RG.RefreshUINow(); T.step(0.5); audit("main bis (naming a set) at " .. size[1] .. "x" .. size[2])
+            RG.UIState.bisNaming = nil
+          end
+          RG.ShowBestInSlot("pre"); T.step(0.5)
+          for _, slot in ipairs({ 16, 1 }) do
+            RG.UIState.bisPick = slot; RG.RefreshUINow(); T.step(0.5); audit("main bis (picker, slot " .. slot .. ") at " .. size[1] .. "x" .. size[2])
+          end
+          RG.UIState.bisFind = "ring"; RG.UIState.bisPick = 11; RG.RefreshUINow(); T.step(0.5); audit("main bis (picker, a search) at " .. size[1] .. "x" .. size[2])
+          RG.UIState.bisPick, RG.UIState.bisFind = nil, nil
         end)
         -- Sim me's box
         pcall(function()

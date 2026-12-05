@@ -409,7 +409,7 @@ local function build()
     -- (a step that's done with a click, not a trip: putting on a piece from your bags)
     if self.act then self.act() return end
     if self.wp and RG.Follow then RG.Follow(self.wp) return end
-    -- (the page of what the Gear Guide goes for: the Gear Guide page, Best in Slot or Tier Sets)
+    -- (the page of what the Gear Guide goes for: Current Gear, Gear Sets or Tier Sets)
     if self.gear then if RG.GearOpenGoalPage then RG.GearOpenGoalPage() elseif RG.ShowTab then RG.ShowTab("guide") end end
   end)
   f:SetScript("OnEnter", function(self)

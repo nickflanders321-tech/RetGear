@@ -178,13 +178,16 @@ end
 RG.UICustomRow = custom
 
 -- ---------------------------------------------------------------------------
--- Filter chips: { { label, on = true, fn, tip }, ... }; they wrap onto more lines when they need to
+-- Filter chips: { { label, on = true, fn, tip }, ... }; they wrap onto more lines when they need to. Chips marked
+-- side = true are a second group (Gear Sets: the spec whose set the picks are, beside the sets): they stand at the
+-- right end of the last line when the room is there, and follow the others like any chip when it isn't.
 -- ---------------------------------------------------------------------------
 function RG.UIChips(r, chips)
   local c = custom(r, "chips", "chips")
   local T, W = kit().T, roomW()
   local h = max(22, sz(21))
   local x, y = 0, 0
+  local sideFrom, sideW = nil, 0
   for i, e in ipairs(chips) do
     local b = c.items[i]
     if not b then
@@ -205,7 +208,20 @@ function RG.UIChips(r, chips)
     b.t:SetTextColor(tc[1], tc[2], tc[3], 1)
     b.fn, b.tip, b.label, b.on = e.fn, e.tip, e[1], e.on and true or false
     b:Show()
+    if e.side then
+      sideFrom = sideFrom or { i = i, x = x, y = y }
+      sideW = sideW + w + ((i > sideFrom.i) and 6 or 0)
+    end
     x = x + w + 6
+  end
+  -- (the second group, all on the line it starts on: over to the right end of that line)
+  if sideFrom and sideFrom.y == y and sideFrom.x + sideW <= W and sideFrom.x > 0 then
+    local shift = W - (sideFrom.x + sideW)
+    for i = sideFrom.i, #chips do
+      local b = c.items[i]
+      local _, _, _, bx, by = b:GetPoint(1)
+      if chips[i].side and bx then b:ClearAllPoints(); b:SetPoint("TOPLEFT", c, "TOPLEFT", bx + shift, by) end
+    end
   end
   r.h = y + h + 8
   c:ClearAllPoints(); c:SetPoint("TOPLEFT", r, "TOPLEFT", padx(), -8); c:SetPoint("BOTTOMRIGHT", r, "BOTTOMRIGHT", -padx(), 0)

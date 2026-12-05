@@ -389,7 +389,7 @@ function RG.GearGoalInfo(key)
     if have == "worn" then info.worn = info.worn + 1 end
   end
   if key == "pre" then
-    info.kind, info.name, info.line = "pre", "Pre-raid", "Pre-raid BiS"
+    info.kind, info.name, info.line = "pre", "Pre-raid BiS", "Pre-raid BiS"
     for _, inv in ipairs(ORDER) do
       local id, g, mine, why = RG.BisTarget(inv)
       if id then add(inv, id, g, mine) elseif why then info.open[inv] = why end
@@ -419,20 +419,22 @@ function RG.GearGoalInfo(key)
   return info
 end
 
---- every goal, for the tracker's menu: { key, name, right (how many of its pieces you wear), group }
+--- every goal, for the tracker's menu: { key, name, right (how many of its pieces you wear), group }. The groups are
+--- the Gear tab's: Gear sets (Pre-raid BiS, then your own) and Tier sets. (Your own were a group of their own at the
+--- end, "Your goal sets", and Pre-raid stood alone under "Best in slot": the user's review of 2026-12-05.)
 function RG.GearGoalList()
   local out = { { key = "now", name = "Upgrades now", right = nil, group = nil } }
   local pre = RG.GearGoalInfo("pre")
-  out[#out + 1] = { key = "pre", name = "Pre-raid", right = pre.worn .. "/" .. pre.total, group = "Best in slot" }
+  out[#out + 1] = { key = "pre", name = "Pre-raid BiS", right = pre.worn .. "/" .. pre.total, group = "Gear sets" }
+  for _, s in ipairs(RG.GoalSets()) do
+    local i = RG.GearGoalInfo("set:" .. s.id)
+    out[#out + 1] = { key = "set:" .. s.id, name = s.name, right = i.worn .. "/" .. i.total, group = "Gear sets" }
+  end
   if RG.RaidShown and RG.RaidShown() then
     for _, s in ipairs(RG.TierList and RG.TierList() or {}) do
       local i = RG.GearGoalInfo("tier:" .. s.tier)
       out[#out + 1] = { key = "tier:" .. s.tier, name = s.tier .. "  \194\183  " .. s.name, right = i.worn .. "/" .. i.total, group = "Tier sets" }
     end
-  end
-  for _, s in ipairs(RG.GoalSets()) do
-    local i = RG.GearGoalInfo("set:" .. s.id)
-    out[#out + 1] = { key = "set:" .. s.id, name = s.name, right = i.worn .. "/" .. i.total, group = "Your goal sets" }
   end
   return out
 end

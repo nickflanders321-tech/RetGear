@@ -1,7 +1,8 @@
--- Gear goals (GearGoals.lua, BisPage.lua, GearTrack.lua): Gear > Best in Slot's Pre-raid set (Waypath+'s pick for every
--- slot, your own picks on top, Reset), your own goal sets (a slot left empty stays empty), and what the tracker's Gear
--- Guide goes for (its "Going for:" line and list): Upgrades now, Pre-raid, a tier set or one of your sets. A slot where
--- you wear its best in slot gets no more suggestions. The user's picks of 2026-12-03.
+-- Gear goals (GearGoals.lua, BisPage.lua, GearTrack.lua): Gear > Gear Sets' Pre-raid BiS set (Waypath+'s pick for every
+-- slot, your own picks on top, Reset), your own gear sets (a slot left empty stays empty), and what the tracker's Gear
+-- Guide goes for (its "Going for:" line and list): Upgrades now, Pre-raid BiS, one of your sets or a tier set. A slot
+-- where you wear its best in slot gets no more suggestions. The user's picks of 2026-12-03; the page as tiles under a
+-- title, its new name and the list's groups are their review of 2026-12-05.
 local HEAD = 16686        -- Magister's Crown (Tier 0): a head piece that isn't Waypath+'s pick for a Mage
 local ONE_HAND = 18372    -- Blade of the New Moon: a dagger, Immol'thar in Dire Maul
 local OFF_HAND = 19311    -- a held-in-the-off-hand piece from Alterac Valley
@@ -23,19 +24,18 @@ local function button(T, text)
   end
 end
 local function click(T, f, btn) local fn = f and f:GetScript("OnClick"); if fn then fn(f, btn or "LeftButton") end; T.step(0.5) end
--- the character sheet's card for a slot
-local function cardOf(T, inv)
+-- a frame of the page by its line (a slot's tile: key "bisslot" and its slot; a piece Change item offers: "bispick"
+-- and its item; the set's title: "bistitle")
+local function lined(T, key, field, value)
   for _, f in ipairs(T.W.frames()) do
-    local i = rawget(f, "info")
-    if type(i) == "table" and i.inv == inv and f:IsVisible() then return f end
+    local l = rawget(f, "line")
+    if type(l) == "table" and l.key == key and (field == nil or l[field] == value) and f:IsVisible() then return f end
   end
 end
--- a row of the page's list showing an item
-local function itemRow(T, id)
-  for _, f in ipairs(T.W.frames()) do
-    if rawget(f, "itemID") == id and f:IsVisible() and rawget(f, "onClick") then return f end
-  end
-end
+-- a slot's tile
+local function cardOf(T, inv) return lined(T, "bisslot", "slot", inv) end
+-- a piece Change item offers
+local function itemRow(T, id) return lined(T, "bispick", "itemID", id) end
 local function status(T, inv)
   T.RG.GearStatusInvalidate()
   for _, e in ipairs(T.RG.GearStatus().slots) do if e.slot == inv then return e end end
@@ -163,7 +163,7 @@ return {
   },
   {
     name = "goal-tracker",
-    about = "the tracker's Gear Guide: the line under the header says what it goes for and opens the list of every goal (your sets and + New goal set too); going for Pre-raid lists its pieces slot by slot, Skip moves on, the off hand next to a two-hander is left alone",
+    about = "the tracker's Gear Guide: the line under the header says what it goes for and opens the list of every goal, Gear sets (Pre-raid BiS, your own sets, + New gear set) before Tier sets, with no group of their own for yours (the user's review of 2026-12-05); going for Pre-raid lists its pieces slot by slot, Skip moves on, the off hand next to a two-hander is left alone",
     race = "Orc", class = "MAGE", level = 60,
     run = function(T)
       local RG, G = T.RG, T.G
@@ -172,9 +172,14 @@ return {
       local set = RG.NewGoalSet("Molten Core")
       RG.TrackerGearMenu(G.UIParent); T.step(0.2)
       local menu = clean(table.concat(T.W.visibleTexts(G.WaypathMenu), " | "))
-      for _, want in ipairs({ "Go for which gear?", "Upgrades now", "Pre-raid", "Tier 0", "Molten Core", "+ New goal set" }) do
+      for _, want in ipairs({ "Go for which gear?", "Upgrades now", "Gear sets", "Pre-raid BiS", "Molten Core", "+ New gear set", "Tier sets", "Tier 0" }) do
         T.ok(menu:find(want, 1, true), "the list has " .. want)
       end
+      -- (your sets and a new one are under Gear sets, before the tier sets; they were a group of their own at the end)
+      local function at(text) return menu:find(text, 1, true) or 0 end
+      T.ok(at("Gear sets") < at("Pre-raid BiS") and at("Pre-raid BiS") < at("Molten Core") and at("Molten Core") < at("+ New gear set")
+        and at("+ New gear set") < at("Tier sets"), "Gear sets: Pre-raid BiS, your set, + New gear set; then Tier sets")
+      T.ok(not menu:find("Your goal sets", 1, true) and not menu:find("Best in slot", 1, true), "no Your goal sets or Best in slot heading")
       local pre
       for _, b in ipairs(rawget(G.WaypathMenu, "btns") or {}) do if b:IsShown() and clean(b.t:GetText()):find("Pre-raid", 1, true) then pre = b end end
       click(T, pre)
@@ -206,10 +211,10 @@ return {
       end
       RG.TrackerGearMenu(G.UIParent); T.step(0.2)
       local new
-      for _, b in ipairs(rawget(G.WaypathMenu, "btns") or {}) do if b:IsShown() and clean(b.t:GetText()):find("New goal set", 1, true) then new = b end end
+      for _, b in ipairs(rawget(G.WaypathMenu, "btns") or {}) do if b:IsShown() and clean(b.t:GetText()):find("New gear set", 1, true) then new = b end end
       click(T, new)
-      T.eq(#RG.GoalSets(), 2, "+ New goal set makes one")
-      T.eq(RG.UIState.tab, "bis", "and opens it on the Best in Slot tab")
+      T.eq(#RG.GoalSets(), 2, "+ New gear set makes one")
+      T.eq(RG.UIState.tab, "bis", "and opens it on the Gear Sets tab")
       T.ok(RG.GoalSet(RG.UIState.bisWhere) ~= nil and RG.UIState.bisWhere ~= set.id, "on the new set")
       T.eq(broke(T), nil, "no error")
     end,
@@ -245,19 +250,57 @@ return {
   },
   {
     name = "bis-page",
-    about = "Gear > Best in Slot: the sets as chips, the character sheet with every slot named, a click on a slot fills the panel, Change item lists what fits (an item ID finds any item) and a click makes it your pick, marked on its card; Reset; a new set gets its name in a box; Go for it",
+    about = "Gear > Gear Sets (it was Best in Slot): the sets as chips, the set's title with a dot a slot and how many you have, a tile for every slot in the character sheet's order (no column of counts between two sides), a click on a slot fills the panel, Change item offers what fits as tiles (an item ID finds any item) and a click makes it your pick, marked on its tile; Reset; a new set gets its name in a box, which goes once it's named, and Rename brings it back; Go for it",
     race = "Orc", class = "MAGE", level = 60,
     run = function(T)
       local RG = T.RG
       load(T, { HEAD })
       RG.ShowBestInSlot("pre"); T.step(1)
+      T.eq(clean(T.W.G.WaypathFrame.subBtns.bis.text:GetText()), "Gear Sets", "the tab is Gear Sets")
       local p = page(T)
-      for _, want in ipairs({ "Pre-raid best in slot", "HEAD", "NECK", "WAND", "TRINKET 2", "Equipped", "To get" }) do
+      for _, want in ipairs({ "Pre-Raid Best in Slot", "HEAD", "NECK", "WAND", "TRINKET 2" }) do
         T.ok(p:find(want, 1, true), "the page shows " .. want)
       end
-      T.ok(p:upper():find("+ NEW GOAL SET", 1, true), "and + New goal set")
+      T.ok(p:upper():find("PRE-RAID BIS", 1, true) and p:upper():find("+ NEW GEAR SET", 1, true), "its chips: Pre-Raid BiS and + New Gear Set")
+      -- (the title took the middle column's place, and the small print under the sheet went)
+      local title = lined(T, "bistitle")
+      T.ok(title and title.line.right:match("^%d+ of %d+$"), "the title counts the set's pieces you have (" .. tostring(title and title.line.right) .. ")")
+      local dots = 0
+      for _, d in ipairs(title and title.pips or {}) do if d:IsShown() then dots = dots + 1 end end
+      local slots = 0
+      for _, inv in ipairs(RG.GOAL_SLOTS) do if RG.BisTarget(inv) then slots = slots + 1 end end
+      T.eq(dots, slots, "with a dot for each of its slots")
+      T.ok(not p:find("Your picks  ", 1, true) and not p:find("of 17 slots", 1, true), "no column of counts in the middle")
+      T.ok(not p:find("Reset puts Waypath", 1, true), "and no line of small print under the tiles")
+      local tiles = 0
+      for _, inv in ipairs(RG.GOAL_SLOTS) do if cardOf(T, inv) then tiles = tiles + 1 end end
+      T.eq(tiles, 17, "a tile for every slot")
       local head = cardOf(T, 1)
-      T.ok(head ~= nil, "the head has its card")
+      T.ok(head ~= nil and head.line.right == "To get", "the head has its tile, to get")
+      -- (the sheet's order. In a window with room for five across, as the user's, a row a part: the head leads the
+      -- first row, the wrists the second, the rings the third, the weapons the last)
+      local fr = T.W.G.WaypathFrame
+      local w0, h0, ts0 = fr:GetWidth(), fr:GetHeight(), RG.db.textSize
+      local function resize(w, h, ts)
+        fr:SetSize(w, h); RG.db.textSize = ts
+        RG.FitMainWindow(); RG.UIRelayout(); RG.RefreshUINow(); T.step(0.5)
+      end
+      resize(1206, 777, 0.9)
+      local chest, wrist, ring, main = cardOf(T, 5), cardOf(T, 9), cardOf(T, 11), cardOf(T, 16)
+      head = cardOf(T, 1)
+      if T.ok(head and chest and wrist and ring and main, "the chest, the wrists, a ring and the main hand have theirs") then
+        local function starts(f, under) return f:GetTop() < under:GetTop() - 5 and math.abs(f:GetLeft() - head:GetLeft()) < 2 end
+        T.ok(math.abs(chest:GetTop() - head:GetTop()) < 2 and chest:GetLeft() > head:GetLeft(), "five across: the chest ends the head's row")
+        T.ok(starts(wrist, head), "the wrists start the row under it")
+        T.ok(starts(ring, wrist), "the rings the next")
+        T.ok(starts(main, ring), "and the weapons the last")
+      end
+      -- (a smaller window: as many across as fit, row after row)
+      resize(760, 520, 1.2)
+      head, main = cardOf(T, 1), cardOf(T, 16)
+      T.ok(head and main and main:GetTop() < head:GetTop() - 5, "in a small window the tiles still run head to weapons")
+      resize(w0, h0, ts0)
+      head = cardOf(T, 1)
       click(T, head)
       T.eq(RG.UIState.bisSel, 1, "a click picks the slot")
       click(T, button(T, "Change item"))
@@ -265,20 +308,22 @@ return {
       T.ok(page(T):upper():find("PICK YOUR HEAD", 1, true), "under its heading")
       RG.UIState.bisFind = tostring(HEAD); RG.RefreshUINow(); T.step(0.5)
       local row = itemRow(T, HEAD)
-      T.ok(row ~= nil, "an item ID finds the item")
+      T.ok(row ~= nil, "an item ID finds the item, a tile like the slots'")
       click(T, row)
       T.eq(RG.BisPick(1), HEAD, "a click makes it your pick")
-      T.eq(RG.UIState.bisPick, nil, "and goes back to the sheet")
+      T.eq(RG.UIState.bisPick, nil, "and goes back to the set")
       head = cardOf(T, 1)
-      T.ok(head and clean(head.tag:GetText()) == "YOUR PICK", "its card says YOUR PICK")
+      T.ok(head and head.line.mine and head.line.right == "Your pick", "its tile says Your pick")
       click(T, button(T, "Reset"))
       T.eq(RG.BisPick(1), nil, "Reset puts Waypath+'s pick back")
-      -- a new set: its name in a box, Enter keeps it
+      -- a new set: its name in a box, Enter keeps it and the box goes; Rename brings it back
       RG.ShowBestInSlot("new"); T.step(0.5)
       local set = RG.GoalSet(RG.UIState.bisWhere)
-      T.ok(set ~= nil, "+ New goal set opens a new set")
-      local box
-      for _, f in ipairs(T.W.frames()) do if rawget(f, "setId") == (set and set.id) and f:IsVisible() then box = f end end
+      T.ok(set ~= nil, "+ New gear set opens a new set")
+      local function nameBox()
+        for _, f in ipairs(T.W.frames()) do if rawget(f, "setId") == (set and set.id) and f:IsVisible() then return f end end
+      end
+      local box = nameBox()
       T.ok(box ~= nil, "with its name in a box")
       if box then
         box:SetText("Molten Core")
@@ -286,7 +331,15 @@ return {
         T.step(0.5)
       end
       T.eq(set and set.name, "Molten Core", "Enter keeps the new name")
+      T.eq(nameBox(), nil, "and the box goes")
+      title = lined(T, "bistitle")
+      T.ok(title and title.line.title == "Molten Core" and title.line.sub == "Your gear set", "the set's name is the page's title")
       T.ok(page(T):find("Nothing picked", 1, true), "its slots start empty")
+      click(T, button(T, "Rename"))
+      T.ok(nameBox() ~= nil, "Rename brings the box back")
+      local esc = nameBox() and nameBox():GetScript("OnEscapePressed")
+      if esc then esc(nameBox()); T.step(0.5) end
+      T.ok(nameBox() == nil and set.name == "Molten Core", "Escape leaves the name as it was")
       click(T, button(T, "Go for it"))
       T.eq(RG.GearGoalKey(), "set:" .. (set and set.id or 0), "Go for it: the tracker goes for the set")
       click(T, button(T, "Delete set"))

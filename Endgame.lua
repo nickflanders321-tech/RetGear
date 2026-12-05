@@ -2,7 +2,7 @@ local _, RG = ...
 -- Level 60 gear (the level 60 page on Journey went on 2026-12-04, the user's call: Journey > Questing is the three quest
 -- guides at 60 too, the card game's dungeon week is on the Cards page and the keys are Journey > Dungeons' panel):
 --   * RG.PreRaidPicks: for each slot, the best piece you can get from a dungeon or a quest, and where (pre-raid gear
---     itself is Gear > Best in Slot now: BisPage.lua).
+--     itself is Gear > Gear Sets now: BisPage.lua).
 -- It weighs items the way their tooltips do, against what you wear now.
 
 local max = math.max
@@ -104,7 +104,7 @@ function RG.PreRaidPicks()
   return slots, runs, best
 end
 
--- Pre-raid gear is Gear > Best in Slot's Pre-raid set now (BisPage.lua): Waypath+'s pick for every slot, yours on top
+-- Pre-raid gear is Gear > Gear Sets' Pre-raid BiS set now (BisPage.lua): Waypath+'s pick for every slot, yours on top
 function RG.ShowPreRaid()
   if RG.ShowBestInSlot then RG.ShowBestInSlot("pre") return end
   RG.ShowTab("guide")
