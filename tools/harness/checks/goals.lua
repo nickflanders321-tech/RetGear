@@ -1,8 +1,9 @@
 -- Gear goals (GearGoals.lua, BisPage.lua, GearTrack.lua): Gear > Gear Sets' Pre-raid BiS set (Waypath+'s pick for every
 -- slot, your own picks on top, Reset), your own gear sets (a slot left empty stays empty), and what the tracker's Gear
 -- Guide goes for (its "Going for:" line and list): Upgrades now, Pre-raid BiS, one of your sets or a tier set. A slot
--- where you wear its best in slot gets no more suggestions. The user's picks of 2026-12-03; the page as tiles under a
--- title, its new name and the list's groups are their review of 2026-12-05.
+-- where you wear its best in slot gets no more suggestions. The user's picks of 2026-12-03; the page under a title,
+-- its new name and the list's groups are their review of 2026-12-05, and the slots as the character sheet (a card
+-- each down two sides of your character, the weapons under them) their pick later that day.
 local HEAD = 16686        -- Magister's Crown (Tier 0): a head piece that isn't Waypath+'s pick for a Mage
 local ONE_HAND = 18372    -- Blade of the New Moon: a dagger, Immol'thar in Dire Maul
 local OFF_HAND = 19311    -- a held-in-the-off-hand piece from Alterac Valley
@@ -250,7 +251,7 @@ return {
   },
   {
     name = "bis-page",
-    about = "Gear > Gear Sets (it was Best in Slot): the sets as chips, the set's title with a dot a slot and how many you have, a tile for every slot in the character sheet's order (no column of counts between two sides), a click on a slot fills the panel, Change item offers what fits as tiles (an item ID finds any item) and a click makes it your pick, marked on its tile; Reset; a new set gets its name in a box, which goes once it's named, and Rename brings it back; Go for it",
+    about = "Gear > Gear Sets (it was Best in Slot): the sets as chips, the set's title with a dot a slot and how many you have, a card for every slot laid out as the character sheet (seven down each side of your character, the right side's icons on the outside, the weapons across the bottom; no column of counts), a piece you wear saying Best in slot with a tick in place of where it comes from, a click on a slot fills the panel, Change item offers what fits as tiles (an item ID finds any item) and a click makes it your pick, marked on its tile; Reset; a new set gets its name in a box, which goes once it's named, and Rename brings it back; Go for it",
     race = "Orc", class = "MAGE", level = 60,
     run = function(T)
       local RG = T.RG
@@ -277,8 +278,8 @@ return {
       T.eq(tiles, 17, "a tile for every slot")
       local head = cardOf(T, 1)
       T.ok(head ~= nil and head.line.right == "To get", "the head has its tile, to get")
-      -- (the sheet's order. In a window with room for five across, as the user's, a row a part: the head leads the
-      -- first row, the wrists the second, the rings the third, the weapons the last)
+      -- (the character sheet, in a window the size of the user's: the head tops the left side and the hands end it,
+      -- the waist tops the right side with your character between the two, the weapons in a row underneath)
       local fr = T.W.G.WaypathFrame
       local w0, h0, ts0 = fr:GetWidth(), fr:GetHeight(), RG.db.textSize
       local function resize(w, h, ts)
@@ -286,19 +287,27 @@ return {
         RG.FitMainWindow(); RG.UIRelayout(); RG.RefreshUINow(); T.step(0.5)
       end
       resize(1206, 777, 0.9)
-      local chest, wrist, ring, main = cardOf(T, 5), cardOf(T, 9), cardOf(T, 11), cardOf(T, 16)
+      local neck, hands, waist, trinket, main, off, wand = cardOf(T, 2), cardOf(T, 10), cardOf(T, 6), cardOf(T, 14), cardOf(T, 16), cardOf(T, 17), cardOf(T, 18)
       head = cardOf(T, 1)
-      if T.ok(head and chest and wrist and ring and main, "the chest, the wrists, a ring and the main hand have theirs") then
-        local function starts(f, under) return f:GetTop() < under:GetTop() - 5 and math.abs(f:GetLeft() - head:GetLeft()) < 2 end
-        T.ok(math.abs(chest:GetTop() - head:GetTop()) < 2 and chest:GetLeft() > head:GetLeft(), "five across: the chest ends the head's row")
-        T.ok(starts(wrist, head), "the wrists start the row under it")
-        T.ok(starts(ring, wrist), "the rings the next")
-        T.ok(starts(main, ring), "and the weapons the last")
+      if T.ok(head and neck and hands and waist and trinket and main and off and wand, "the sheet's corners and the weapons have their cards") then
+        local function under(f, top) return f:GetTop() < top:GetTop() - 5 and math.abs(f:GetLeft() - top:GetLeft()) < 2 end
+        T.ok(under(neck, head) and under(hands, neck), "the left side runs down from the head to the hands")
+        T.ok(math.abs(waist:GetTop() - head:GetTop()) < 2 and under(trinket, waist), "the right side from the waist, level with the head, to the 2nd trinket")
+        T.ok(waist.iconHit:GetLeft() > waist:GetLeft() + waist:GetWidth() / 2 and head.iconHit:GetLeft() < head:GetLeft() + head:GetWidth() / 2,
+          "the right side's icons on the outside edge, as the left side's are")
+        local box = rawget(head:GetParent(), "model")
+        T.ok(box and box:IsVisible() and box:GetLeft() >= head:GetRight() and box:GetRight() <= waist:GetLeft() and box:GetWidth() > 80,
+          "your character stands between the two sides")
+        T.ok(main:GetTop() < hands:GetBottom() and math.abs(off:GetTop() - main:GetTop()) < 2 and math.abs(wand:GetTop() - main:GetTop()) < 2
+          and off:GetLeft() > main:GetLeft() and wand:GetLeft() > off:GetLeft(), "and the three weapons in a row under them")
       end
-      -- (a smaller window: as many across as fit, row after row)
+      -- (a smaller window: no room for your character, and the two sides meet)
       resize(760, 520, 1.2)
-      head, main = cardOf(T, 1), cardOf(T, 16)
-      T.ok(head and main and main:GetTop() < head:GetTop() - 5, "in a small window the tiles still run head to weapons")
+      head, waist, main = cardOf(T, 1), cardOf(T, 6), cardOf(T, 16)
+      local box = head and rawget(head:GetParent(), "model")
+      T.ok(head and waist and main and math.abs(waist:GetTop() - head:GetTop()) < 2 and waist:GetLeft() - head:GetRight() < 20 and main:GetTop() < head:GetTop() - 5,
+        "in a small window the two sides meet, the weapons still under them")
+      T.ok(not (box and box:IsVisible()), "with your character left out")
       resize(w0, h0, ts0)
       head = cardOf(T, 1)
       click(T, head)
@@ -323,7 +332,11 @@ return {
       T.eq(T.Inv.equip[1], HEAD, "Equip now puts it on")
       RG.RefreshUINow(); T.step(0.5)
       head = cardOf(T, 1)
-      T.ok(head and head.line.have == "worn" and head.line.right == "Equipped", "and its tile is Equipped")
+      -- (worn: what Current Gear says of a slot at its best in slot, a tick and Best in slot, where the piece's source
+      -- was: the user's call on the mock-up, 2026-12-05)
+      T.ok(head and head.line.have == "worn" and head.line.right == "Best in slot", "and worn, its card says Best in slot (" .. tostring(head and head.line.right) .. ")")
+      T.ok(head and clean(head.third:GetText()) == "Best in slot" and head.tick:IsShown() and not head.tag:IsShown(),
+        "on its third line with a tick, in place of where it comes from")
       click(T, button(T, "Reset"))
       T.eq(RG.BisPick(1), nil, "Reset puts Waypath+'s pick back")
       -- a new set: its name in a box, Enter keeps it and the box goes; Rename brings it back

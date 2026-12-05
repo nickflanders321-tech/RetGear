@@ -1,0 +1,322 @@
+-- Waypath+ gear sheet: Current Gear's and Gear Sets' slots laid out as the game's character sheet (the user's pick of
+-- 2026-12-05, option B: "organized like the old What I Am Wearing tab. The two columns with 3 slots at the bottom").
+-- Seven slots down each side, each a card with its icon on the outside edge and three short lines beside it (the slot
+-- and where you stand, the piece, what's next for it or where it comes from); your character between the two columns,
+-- wearing what the page is about (what you wear now; on Gear Sets, the set); the three weapons in a row underneath.
+-- A window too narrow for the character has the two columns meet instead.
+-- A card is a tile's data (RaidUI.lua's RG.TierTileGrid: slot, tag, name, icon, picked, pick, right, srcs and tips for
+-- its icon's tooltip, line for the checks) with one more field, third = { text, color, right, rightColor, tick }: its
+-- third line. WearPage.lua and BisPage.lua make the cards; this file only draws them.
+local _, RG = ...
+local floor, ceil, max, min = math.floor, math.ceil, math.max, math.min
+
+local GS = {}
+RG.GearSheet = GS
+-- the sheet's sides, top to bottom, and the weapons (the old sheet's: seven a side)
+GS.LEFT = { 1, 2, 3, 15, 5, 9, 10 }
+GS.RIGHT = { 6, 7, 8, 11, 12, 13, 14 }
+GS.WEAPONS = { 16, 17, 18 }
+
+local CHECK = "Interface\\AddOns\\Waypath\\Media\\Check"
+local MODEL_BG, MODEL_EDGE = { 0.063, 0.043, 0.031 }, { 0.18, 0.13, 0.075 }
+local function P() return RG.TierTileParts end
+
+-- ---------------------------------------------------------------------------
+-- A card
+-- ---------------------------------------------------------------------------
+local function card(c, i)
+  local b = c.items[i]
+  if b then return b end
+  local parts = P()
+  b = CreateFrame("Button", nil, c, "BackdropTemplate")
+  b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  b.edge = b:CreateTexture(nil, "ARTWORK")
+  b.icon = b:CreateTexture(nil, "OVERLAY")
+  -- (the item's tooltip is its icon's, as on a tile; a click on the icon is the card's)
+  b.iconHit = CreateFrame("Button", nil, b)
+  b.iconHit:SetAllPoints(b.edge)
+  b.iconHit:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  b.iconHit:SetScript("OnEnter", parts.enter)
+  b.iconHit:SetScript("OnLeave", function(self) local t = self:GetParent(); if t.UnlockHighlight then t:UnlockHighlight() end; GameTooltip:Hide() end)
+  b.iconHit:SetScript("OnClick", function(self, button) parts.click(self:GetParent(), button) end)
+  b.slot = b:CreateFontString(nil, "OVERLAY"); b.slot:SetWordWrap(false)
+  b.tag = b:CreateFontString(nil, "OVERLAY"); b.tag:SetWordWrap(false)
+  b.name = b:CreateFontString(nil, "OVERLAY"); b.name:SetWordWrap(false)
+  b.third = b:CreateFontString(nil, "OVERLAY"); b.third:SetWordWrap(false)
+  b.amt = b:CreateFontString(nil, "OVERLAY"); b.amt:SetWordWrap(false)
+  b.tick = b:CreateTexture(nil, "OVERLAY"); b.tick:SetTexture(CHECK)
+  local hl = b:CreateTexture(nil, "HIGHLIGHT"); hl:SetPoint("TOPLEFT", 1, -1); hl:SetPoint("BOTTOMRIGHT", -1, 1); hl:SetColorTexture(1, 0.92, 0.65, 0.06)
+  b:SetScript("OnClick", parts.click)
+  c.items[i] = b
+  return b
+end
+
+-- Sets a card's words at the room it has and measures them: how tall its three lines are together.
+local function paint(K, b, d, width)
+  local sz = K.sz
+  local parts = P()
+  local pad, isz, gapI = max(5, sz(7)), sz(36), max(5, sz(8))
+  local textW = max(20, width - 2 * pad - (isz + 2) - gapI)
+  parts.box(b, d.bg or parts.bg, (d.picked and parts.sel) or d.edge or parts.edge)
+  -- the slot, and where you stand with it at the other end of its line
+  local sc = d.slotColor or parts.mute
+  RG.UIFontLabel(b.slot, sz(9)); b.slot:SetWidth(0); b.slot:SetText((d.slot or ""):upper()); b.slot:SetTextColor(sc[1], sc[2], sc[3], 1)
+  local tagW = 0
+  local tag = d.tag or (d.boe and "BoE") or nil
+  if tag then
+    local tc = d.tagColor or parts.dim
+    RG.UIFontSemi(b.tag, sz(9.5)); b.tag:SetText(tag); b.tag:SetTextColor(tc[1], tc[2], tc[3], 1)
+    tagW = ceil(b.tag:GetStringWidth() or 30)
+    b.tag:Show()
+  else b.tag:Hide() end
+  -- (a slot's name too long for the room beside the tag is cut short)
+  local slotRoom = textW - (tagW > 0 and (tagW + 6) or 0)
+  if (b.slot:GetStringWidth() or 0) > slotRoom then b.slot:SetWidth(max(4, slotRoom)) end
+  local slotH = max(8, ceil(b.slot:GetStringHeight() or 10))
+  -- the piece: one line, cut short where its room ends (its icon's tooltip and the panel have it whole)
+  local qc = d.nameColor or parts.who
+  RG.UIFontSemi(b.name, sz(12)); b.name:SetWidth(textW); b.name:SetText(d.name or ""); b.name:SetTextColor(qc[1], qc[2], qc[3], 1)
+  local nameH = max(10, ceil(b.name:GetStringHeight() or sz(12)))
+  b.name:SetHeight(nameH)
+  -- the third line: what's next or where it comes from (a price or a chance at its end), or a tick and "Best in slot"
+  local t = d.third
+  local thirdH, thirdW, amtW, tickW = 0, 0, 0, 0
+  if t and t.text and t.text ~= "" then
+    if t.right and t.right ~= "" then
+      local rc = t.rightColor or parts.pct
+      RG.UIFontSemi(b.amt, sz(10)); b.amt:SetText(t.right); b.amt:SetTextColor(rc[1], rc[2], rc[3], 1)
+      amtW = ceil(b.amt:GetStringWidth() or 0) + sz(5)
+      -- (a card too narrow for the words beside it, the smallest window at the biggest text: the words alone)
+      if textW - amtW < sz(48) then amtW = 0; b.amt:Hide() else b.amt:Show() end
+    else b.amt:Hide() end
+    local tc = t.color or parts.dim
+    if t.tick then
+      tickW = sz(9) + sz(4)
+      b.tick:SetSize(sz(9), sz(9)); b.tick:SetVertexColor(tc[1], tc[2], tc[3], 1); b.tick:Show()
+    else b.tick:Hide() end
+    local room = max(20, textW - amtW - tickW)
+    RG.UIFont(b.third, sz(10)); b.third:SetWidth(0); b.third:SetText(t.text); b.third:SetTextColor(tc[1], tc[2], tc[3], 1)
+    thirdW = ceil(b.third:GetStringWidth() or 0)
+    if thirdW > room then b.third:SetWidth(room); thirdW = room end
+    thirdH = max(8, ceil(b.third:GetStringHeight() or sz(10)))
+    b.third:SetHeight(thirdH)
+    b.third:Show()
+  else
+    b.third:Hide(); b.amt:Hide(); b.tick:Hide()
+  end
+  local m = b.rgM or {}
+  b.rgM = m
+  m.pad, m.isz, m.gapI, m.textW, m.slotH, m.nameH, m.thirdH, m.thirdW, m.tickW = pad, isz, gapI, textW, slotH, nameH, thirdH, thirdW, tickW
+  m.textH = slotH + sz(3) + nameH + (thirdH > 0 and (sz(2) + thirdH) or 0)
+  b.d, b.itemID, b.line = d, d.id, d.line
+  return m.textH
+end
+
+-- Puts a painted card at x, y in its container, width by h. mirror: the icon at the right and the words running in
+-- from it (the sheet's right side, as the game's character window has its slots).
+local function seat(K, b, x, y, width, h, mirror)
+  local sz = K.sz
+  local parts = P()
+  local d, m = b.d, b.rgM
+  b:SetSize(width, h); b:ClearAllPoints(); b:SetPoint("TOPLEFT", b:GetParent(), "TOPLEFT", x, -y)
+  -- the icon, edged in the piece's quality
+  local ec = d.iconEdge or d.nameColor or parts.who
+  b.edge:SetSize(m.isz + 2, m.isz + 2); b.edge:ClearAllPoints()
+  if mirror then b.edge:SetPoint("RIGHT", b, "RIGHT", -m.pad, 0) else b.edge:SetPoint("LEFT", b, "LEFT", m.pad, 0) end
+  b.edge:SetColorTexture(ec[1], ec[2], ec[3], 0.9)
+  b.icon:SetSize(m.isz, m.isz); b.icon:ClearAllPoints(); b.icon:SetPoint("CENTER", b.edge, "CENTER", 0, 0)
+  b.icon:SetTexture(d.icon)
+  -- (d.flat: the game's picture of an empty slot, whole and faint, not an item's icon with its edge cut off)
+  if d.flat then b.icon:SetTexCoord(0, 1, 0, 1) else b.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93) end
+  b.icon:SetAlpha(d.iconAlpha or 1)
+  -- the words: three lines, as a block in the middle of the card's height
+  local x0 = mirror and m.pad or (m.pad + m.isz + 2 + m.gapI)
+  local x1 = x0 + m.textW
+  local y1 = max(2, floor((h - m.textH) / 2))
+  local y2 = y1 + m.slotH + sz(3)
+  local y3 = y2 + m.nameH + sz(2)
+  b.slot:ClearAllPoints(); b.tag:ClearAllPoints(); b.name:ClearAllPoints()
+  b.name:SetJustifyH(mirror and "RIGHT" or "LEFT")
+  b.name:SetPoint("TOPLEFT", b, "TOPLEFT", x0, -y2)
+  if mirror then
+    b.slot:SetJustifyH("RIGHT"); b.slot:SetPoint("TOPRIGHT", b, "TOPLEFT", x1, -y1)
+    b.tag:SetJustifyH("LEFT"); b.tag:SetPoint("TOPLEFT", b, "TOPLEFT", x0, -(y1 - 1))
+  else
+    b.slot:SetJustifyH("LEFT"); b.slot:SetPoint("TOPLEFT", b, "TOPLEFT", x0, -y1)
+    b.tag:SetJustifyH("RIGHT"); b.tag:SetPoint("TOPRIGHT", b, "TOPLEFT", x1, -(y1 - 1))
+  end
+  if m.thirdH > 0 then
+    b.third:ClearAllPoints(); b.amt:ClearAllPoints(); b.tick:ClearAllPoints()
+    local ty = y3 + max(0, floor((m.thirdH - sz(9)) / 2))
+    if mirror then
+      b.third:SetJustifyH("RIGHT"); b.third:SetPoint("TOPRIGHT", b, "TOPLEFT", x1, -y3)
+      b.tick:SetPoint("TOPRIGHT", b, "TOPLEFT", x1 - m.thirdW - sz(4), -ty)
+      b.amt:SetJustifyH("LEFT"); b.amt:SetPoint("TOPLEFT", b, "TOPLEFT", x0, -y3)
+    else
+      b.third:SetJustifyH("LEFT"); b.third:SetPoint("TOPLEFT", b, "TOPLEFT", x0 + m.tickW, -y3)
+      b.tick:SetPoint("TOPLEFT", b, "TOPLEFT", x0, -ty)
+      b.amt:SetJustifyH("RIGHT"); b.amt:SetPoint("TOPRIGHT", b, "TOPLEFT", x1, -y3)
+    end
+  end
+  b:Show()
+end
+-- how tall a card is for its tallest words (every card of a sheet is as tall as the next)
+local function heightFor(K, textH)
+  local sz = K.sz
+  return max(sz(36) + 2 + 2 * sz(5), textH + 2 * sz(6))
+end
+
+-- ---------------------------------------------------------------------------
+-- Your character, between the columns
+-- ---------------------------------------------------------------------------
+-- (the camera stays where it was set for the size the frame had when the model loaded: StepView.lua's note. So the
+-- whole body again once it has loaded, and the model is asked for again when the box changes size.)
+local function fit(self)
+  pcall(function()
+    if self.SetPortraitZoom then self:SetPortraitZoom(0) end
+    if self.SetPosition then self:SetPosition(0, 0, 0) end
+    if self.SetFacing then self:SetFacing(self.rgFacing or 0) end
+    -- a box narrower than a body with its shoulders and a staff: the camera a little further back
+    if self.SetCamDistanceScale then self:SetCamDistanceScale(self.rgBack or 1) end
+  end)
+end
+local turn
+local function modelBox(c)
+  local box = rawget(c, "model")
+  if box ~= nil then return box or nil end
+  local ok, m = false, nil
+  box = CreateFrame("Frame", nil, c, "BackdropTemplate")
+  ok, m = pcall(CreateFrame, "DressUpModel", nil, box)
+  if not (ok and m) then box:Hide(); c.model = false; return nil end
+  m:SetPoint("TOPLEFT", 1, -1); m:SetPoint("BOTTOMRIGHT", -1, 1)
+  m:SetScript("OnModelLoaded", fit)
+  -- a drag turns them, as in the game's own windows
+  if GetCursorPosition and m.SetFacing then
+    turn = turn or RG.PerfWrap("gearsheet-turn", function(self)
+      local x = GetCursorPosition()
+      self.rgFacing = (self.rgFacing or 0) + (x - (self.rgDragX or x)) * 0.012
+      self.rgDragX = x
+      self:SetFacing(self.rgFacing)
+    end)
+    m:EnableMouse(true)
+    m:SetScript("OnMouseDown", function(self, button)
+      if button ~= "LeftButton" then return end
+      self.rgDragX = GetCursorPosition()
+      self:SetScript("OnUpdate", turn)
+    end)
+    m:SetScript("OnMouseUp", function(self) self:SetScript("OnUpdate", nil) end)
+    m:SetScript("OnHide", function(self) self:SetScript("OnUpdate", nil) end)
+  end
+  box.m = m
+  c.model = box
+  return box
+end
+-- what shows on you: when it changes, so does the model
+local SEEN = { 1, 3, 15, 5, 4, 19, 9, 10, 6, 7, 8, 16, 17, 18 }
+local function wornKey()
+  local t = {}
+  for i, inv in ipairs(SEEN) do t[i] = tostring(GetInventoryItemLink("player", inv) or 0):match("item:(%d+)") or "0" end
+  return table.concat(t, ".")
+end
+-- Dresses the model: you as you stand, then each piece of wear (item ids) over it. Only when what it shows changes (a
+-- model set again starts over, which flickers). A piece the game hasn't told us about yet is tried again in a moment.
+local function dress(box, wear, w, h)
+  local m = box.m
+  local key = wornKey() .. "|" .. table.concat(wear or {}, ".") .. "|" .. floor(w) .. "x" .. floor(h)
+  if box.key == key then return end
+  box.key = key
+  m.rgBack = max(1, min(1.6, 0.62 * h / max(1, w)))
+  if not pcall(m.SetUnit, m, "player") then return end
+  local missing = false
+  for _, id in ipairs(wear or {}) do
+    local _, link = RG.ItemInfo(id)
+    if link then pcall(m.TryOn, m, link) else missing = true end
+  end
+  fit(m)
+  if missing and (box.tries or 0) < 8 and C_Timer and C_Timer.After then
+    box.tries = (box.tries or 0) + 1
+    C_Timer.After(0.8, function()
+      if not box:IsVisible() then return end
+      box.key = nil
+      if RG.RefreshUIQuiet then RG.RefreshUIQuiet() end
+    end)
+  elseif not missing then box.tries = 0 end
+end
+
+-- ---------------------------------------------------------------------------
+-- The sheet
+-- ---------------------------------------------------------------------------
+--- How a sheet W wide is laid out: { colW, rightX, gap, midX, midW (nil: no room for the character), per, weapW }
+function GS.layout(K, W, canModel)
+  local sz = K.sz
+  local gap = max(6, sz(8))
+  local colW = floor(W * 0.35)
+  local midW = W - 2 * colW - 2 * gap
+  local L = { gap = gap }
+  if canModel and colW >= sz(200) and midW >= sz(110) then
+    L.colW, L.rightX, L.midX, L.midW = colW, W - colW, colW + gap, midW
+  else
+    L.colW = floor((W - gap) / 2)
+    L.rightX = W - L.colW
+  end
+  -- the weapons: three across, two where a third of the page is too narrow for a weapon's name
+  L.weapW = floor((W - 2 * gap) / 3)
+  L.per = 3
+  if L.weapW < sz(150) then L.per, L.weapW = 2, L.colW end
+  return L
+end
+
+--- Draws the sheet in c (a custom row's container), y down it, W wide. cards: { [inventory slot] = a card };
+--- opts.wear: the item ids your character wears over what you have on (nil: as you stand). Returns where it ends.
+function RG.GearSheetDraw(K, c, cards, y, W, opts)
+  local sz = K.sz
+  local box = modelBox(c)
+  local L = GS.layout(K, W, box ~= nil)
+  local vgap = max(5, sz(7))
+  -- paint every card at its width, and find the tallest words
+  local seats, textH, i = {}, 0, 0
+  local function add(inv, x, row, width, mirror, weapon)
+    local d = cards[inv]
+    if not d then return end
+    i = i + 1
+    local b = card(c, i)
+    textH = max(textH, paint(K, b, d, width))
+    seats[#seats + 1] = { b = b, x = x, row = row, width = width, mirror = mirror, weapon = weapon }
+  end
+  for j, inv in ipairs(GS.LEFT) do add(inv, 0, j - 1, L.colW, false) end
+  for j, inv in ipairs(GS.RIGHT) do add(inv, L.rightX, j - 1, L.colW, true) end
+  for j, inv in ipairs(GS.WEAPONS) do add(inv, ((j - 1) % L.per) * (L.weapW + L.gap), floor((j - 1) / L.per), L.weapW, false, true) end
+  for j = i + 1, #c.items do c.items[j]:Hide() end
+  local h = heightFor(K, textH)
+  local sideH = #GS.LEFT * (h + vgap) - vgap
+  local wy = y + sideH + sz(13)
+  for _, s in ipairs(seats) do
+    seat(K, s.b, s.x, (s.weapon and wy or y) + s.row * (h + vgap), s.width, h, s.mirror)
+  end
+  -- your character
+  if box then
+    if L.midW then
+      P().box(box, MODEL_BG, MODEL_EDGE)
+      box:SetSize(L.midW, sideH); box:ClearAllPoints(); box:SetPoint("TOPLEFT", c, "TOPLEFT", L.midX, -y)
+      box:Show()
+      dress(box, opts and opts.wear, L.midW, sideH)
+    else box:Hide() end
+  end
+  return wy + ceil(#GS.WEAPONS / L.per) * (h + vgap) - vgap
+end
+
+--- A row of cards across c (Current Gear's dungeons): per to a row, y down, W wide. Returns where it ends.
+function RG.GearCardRow(K, c, list, y, W, per)
+  local sz = K.sz
+  local gap, vgap = max(6, sz(8)), max(5, sz(7))
+  local width = floor((W - (per - 1) * gap) / per)
+  if width < sz(150) and per > 2 then per = 2; width = floor((W - gap) / 2) end
+  local textH = 0
+  for j, d in ipairs(list) do textH = max(textH, paint(K, card(c, j), d, width)) end
+  for j = #list + 1, #c.items do c.items[j]:Hide() end
+  local h = heightFor(K, textH)
+  for j, d in ipairs(list) do
+    seat(K, c.items[j], ((j - 1) % per) * (width + gap), y + floor((j - 1) / per) * (h + vgap), width, h, false)
+  end
+  return y + ceil(#list / per) * (h + vgap) - vgap
+end

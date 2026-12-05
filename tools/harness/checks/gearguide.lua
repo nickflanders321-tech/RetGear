@@ -1,6 +1,6 @@
 -- The Gear Guide in the main window: the panel of Gear > Current Gear (WearPage.lua). It was a tab of its own, a list of
 -- rows slot by slot, until the user's review of 2026-12-05 ("The Gear Guide could just be the right panel suggesting
--- all of the items"). Click a slot's tile and the panel lists every piece that beats what you wear there, a card each;
+-- all of the items"). Click a slot's card and the panel lists every piece that beats what you wear there, a card each;
 -- click a card and the panel's buttons act on it, with no pop-up (Where to Get It opens that). The 2nd spec's page does
 -- the same over its set. The stat weights are in Settings, Gear, not on the gear pages (their call of 2026-12-04).
 local BRUTE_HAMMER = 15464   -- a two-hander in your bags
@@ -17,7 +17,7 @@ local function button(T, text)
     if c:IsVisible() and type(t) == "table" and t.GetText and clean(t:GetText()):upper() == text:upper() and c:GetScript("OnClick") then return c end
   end
 end
--- the page's frames by their line: a slot's tile ("wearslot", "wearslot2": its slot), an upgrade's card in the panel
+-- the page's frames by their line: a slot's card ("wearslot", "wearslot2": its slot), an upgrade's card in the panel
 -- ("wearup": its item), in the order they're drawn
 local function lined(T, key)
   local out = {}
@@ -39,7 +39,7 @@ local function firstError(T) local e = T.RG.db.errors and T.RG.db.errors[1]; ret
 return {
   {
     name = "gear-guide-click",
-    about = "the Gear Guide is Current Gear's panel: its old name opens that page; the panel lists the picked slot's upgrades as cards, the biggest gain first and picked; a click on another card picks it at once with no pop-up, and Where to Get It opens where it comes from; a click on another slot's tile shows that slot's; no Tune Weights button: the stat weights are in Settings, Gear, whose Edit opens them",
+    about = "the Gear Guide is Current Gear's panel: its old name opens that page; the panel lists the picked slot's upgrades as cards, the biggest gain first and picked; a click on another card picks it at once with no pop-up, and Where to Get It opens where it comes from; a click on another slot's card shows that slot's; no Tune Weights button: the stat weights are in Settings, Gear, whose Edit opens them",
     race = "Orc", class = "WARRIOR", level = 30,
     run = function(T)
       local RG, G = T.RG, T.W.G
@@ -80,9 +80,9 @@ return {
         T.ok(G.WaypathSourceFrame and G.WaypathSourceFrame:IsShown(), "and opens where the picked piece comes from")
         if G.WaypathSourceFrame then G.WaypathSourceFrame:Hide() end
       end
-      -- another slot's tile: its upgrades
+      -- another slot's card: its upgrades
       click(T, tile(T, 1))
-      T.eq(s.wearSel, 1, "a click on the head's tile picks the head")
+      T.eq(s.wearSel, 1, "a click on the head's card picks the head")
       T.ok(panel(T):upper():find("UPGRADES FOR YOUR HEAD", 1, true) and card(T, IRON_HELM) ~= nil and card(T, BRUTE_HAMMER) == nil,
         "and the panel lists the head's upgrades: the helm")
       T.ok(button(T, "Equip now") ~= nil, "a piece in your bags has Equip now")
@@ -149,7 +149,7 @@ return {
   },
   {
     name = "gear-guide-2nd-spec",
-    about = "a Mage levelling Arcane with a Frost set: Frost scores with the class's weights (it has none of its own; every Frost piece scored 0); Current Gear's Frost switch shows the Frost set as tiles, each slot saying what's next, and the panel lists what beats the set's piece as cards, no piece the game can't load, a click picking one, with its gain over the set; the Frost switch has Sim me and no line over the tiles",
+    about = "a Mage levelling Arcane with a Frost set: Frost scores with the class's weights (it has none of its own; every Frost piece scored 0); Current Gear's Frost switch shows the Frost set on the same sheet, each slot saying what's next, and the panel lists what beats the set's piece as cards, no piece the game can't load, a click picking one, with its gain over the set; the Frost switch has Sim me and no line over the sheet",
     race = "Orc", class = "MAGE", level = 60,
     run = function(T)
       local RG = T.RG
@@ -172,12 +172,12 @@ return {
       local p = page(T)
       T.ok(not p:find("Levels %d+%-%d+") and not p:find("Show the list for every level", 1, true), "slot by slot, not level by level")
       T.ok(not p:find("Loading item", 1, true), "no piece the game can't load")
-      T.eq(#lined(T, "wearslot2"), 17, "the Frost set, a tile a slot")
+      T.eq(#lined(T, "wearslot2"), 17, "the Frost set, a card a slot")
       T.ok(p:upper():find("FROST SET, YOUR 2ND SPEC", 1, true) and p:find("Frost Score", 1, true), "under its title: the Frost set's score")
-      -- a slot with something to get: its tile names it, and the panel lists what beats the set's piece
+      -- a slot with something to get: its card names it, and the panel lists what beats the set's piece
       local picked
       for _, f in ipairs(lined(T, "wearslot2")) do if f.line.picked then picked = f end end
-      T.ok(picked and picked.line.state == "now" and picked.line.next, "the panel opens on a slot with an upgrade, named on its tile (" .. tostring(picked and picked.line.next) .. ")")
+      T.ok(picked and picked.line.state == "now" and picked.line.next, "the panel opens on a slot with an upgrade, named on its card (" .. tostring(picked and picked.line.next) .. ")")
       T.ok(panel(T):upper():find("UPGRADES FOR YOUR FROST SET", 1, true), "the panel: upgrades for your Frost set")
       local cards = lined(T, "wearup")
       T.ok(#cards > 0 and cards[1].line.picked, "a card each, the first one picked (" .. #cards .. ")")
@@ -202,7 +202,7 @@ return {
       end
       -- the Frost switch's chips
       T.ok(button(T, "Sim me") ~= nil, "Current Gear's Frost switch has Sim me")
-      T.ok(not p:find("Your Frost set", 1, true) and not p:find("never sold", 1, true), "and no line over the tiles")
+      T.ok(not p:find("Your Frost set", 1, true) and not p:find("never sold", 1, true), "and no line over the sheet")
       s.gearSpec2, s.wearSel2, s.wearUp = nil, nil, nil
       T.eq(firstError(T), nil, "no error")
     end,

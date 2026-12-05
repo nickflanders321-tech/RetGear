@@ -2,11 +2,12 @@
 -- a tab of its own with a list of rows; the user's review of 2026-12-05: "What I Wear should be renamed to Current Gear
 -- and it can probably be combined with Gear Guide. The Gear Guide could just be the right panel suggesting all of the
 -- items", and "making the gear on cards instead of rows like they still are in the gear guide".)
--- The page, drawn as Tier Sets and Gear Sets are: a title (your gear score, a dot a slot, how many slots are at their
--- best, your hit against the cap), then a tile a slot in the character sheet's order. A tile is what you wear there,
--- and under its rule what's next for the slot: the upgrade Waypath+ would go for and how you get it, in the tracker's
--- words ("Buy · Auction House"), with its gain in the corner; or, green, that nothing you can get beats it. Under the
--- tiles, the dungeons with the most upgrades for you.
+-- The page: a title (your gear score, a dot a slot, how many slots are at their best, your hit against the cap), then
+-- the character sheet (GearSheet.lua: the user's pick of 2026-12-05, after the slots had been tiles five across for a
+-- day): seven slots down each side of your character, the weapons under them. A slot's card is what you wear there,
+-- and under it what's next for the slot: the upgrade Waypath+ would go for and how you get it, in the tracker's words
+-- ("Buy · Auction House"), with its gain at the end of the slot's line; or, green with a tick, that nothing you can get
+-- beats it. Under the sheet, the dungeons with the most upgrades for you.
 -- Click a slot and the panel is its Gear Guide: every piece that beats what you wear there, from every source (the gear
 -- lists, your bags and bank, the Auction House, crafts), the one the tracker goes for first and then the biggest gain,
 -- a card each with where it comes from. Click one and the panel's buttons act on it (Equip now, Where to get it,
@@ -14,7 +15,7 @@
 -- Weapon setup and Sim me are the chips along the top (the stat weights are in Settings, Gear). With a 2nd spec picked,
 -- a switch along the top shows its set the same way (SecondSpec.lua's RG.SpecSet and RG.SpecGuide).
 -- The data is GearPlus.lua's (RG.GearStatus) and GearSources.lua's (RG.GearCandidates); the title is
--- BisPage.lua's and the tiles RaidUI.lua's. UI.lua's RENDER.gear, SHOWCASE.gear and ACTIONS.gear call these.
+-- BisPage.lua's and the sheet GearSheet.lua's. UI.lua's RENDER.gear, SHOWCASE.gear and ACTIONS.gear call these.
 local _, RG = ...
 local WP = {}
 RG.WearPage = WP
@@ -257,10 +258,12 @@ end
 function WP.howReset() howCache = {} end
 
 -- ---------------------------------------------------------------------------
--- The tiles
+-- The slots: the character sheet (GearSheet.lua), a card each
 -- ---------------------------------------------------------------------------
--- A slot's tile. s: its entry (your main spec's from slots(), your 2nd spec's from slots2()); key: what the checks find
--- it as; onPick(inv): a click.
+-- A slot's card: its three lines are the slot with the gain of what's next at the other end, the piece you wear, and
+-- what's next with how you get it (a slot with nothing to get: a tick and "Best in slot" or "At its best"). s: its
+-- entry (your main spec's from slots(), your 2nd spec's from slots2()); key: what the checks find it as; onPick(inv):
+-- a click.
 local function tileOf(s, sel, key, onPick, s2)
   local BP = RG.BisPage
   local W = BP.WORN
@@ -273,20 +276,17 @@ local function tileOf(s, sel, key, onPick, s2)
     local nm, _, q = BP.itemTexts(id)
     d.id, d.name, d.nameColor, d.icon = id, nm, BP.qColor(q) or INK, (RG.ItemIcon and RG.ItemIcon(id)) or 134400
   else
-    d.name = (st == "unused" and ((s.why == "notset" and s2) and ("Not part of a " .. s2.name .. " set") or "Not used: the two-hander takes both hands"))
-      or (s2 and "Nothing yet") or "Empty"
+    d.name = (st == "unused" and "Not used") or (s2 and "Nothing yet") or "Empty"
     d.nameColor, d.icon, d.flat, d.iconAlpha, d.iconEdge, d.tipTitle = MUTE, BP.emptyIcon(inv), true, 0.55, BP.C.ring, slot
   end
   local right, look = "", "todo"
   if nx and (st == "now" or st == "soon") then
     -- what's next for the slot: the piece, and how you get it (for later: what it waits for)
     local g = nx.g
-    local un, _, uq = BP.itemTexts(g.id, g)
     right = nx.d and gainText(nx.d) or "Next"
     d.tag, d.tagColor = right, (st == "now") and GREENC or AMBERC
     local how = (st == "soon") and { words = "At " .. laterWhat(g, true) } or howOf(g, inv, nx.d)
-    d.srcs = { { who = un, whoColor = BP.qColor(uq) or INK, tight = true, noTip = true, nowrap = true },
-      { who = how.words, right = how.cost, whoColor = DIM, noTip = true } }
+    d.third = { text = colored(g) .. "  \194\183  " .. how.words, right = how.cost }
     d.tips = { nextLine(nx) }
     d.right = function() if RG.ShowItemSource then RG.ShowItemSource(g) end end
     if st == "soon" then right = right .. " at " .. laterWhat(g)
@@ -294,38 +294,50 @@ local function tileOf(s, sel, key, onPick, s2)
   elseif st == "bis" or st == "best" then
     look = "worn"
     right = (st == "bis") and "Best in slot" or "At its best"
-    d.bg, d.edge, d.hair, d.slotColor = W.bg, W.edge, W.hair, GREENC
-    d.srcs = { { who = right, whoColor = GREENC, center = true, noTip = true } }
+    d.bg, d.edge, d.slotColor = W.bg, W.edge, GREENC
+    d.third = { text = right, color = GREENC, tick = true }
     d.tips = { (st == "bis") and "Your best in slot: nothing more is suggested for it." or "Nothing near your level beats it." }
   elseif st == "unused" then
     look = "none"
     d.bg = W.emptyBg
-    d.tips = { s.why == "notset" and d.name or "Your two-hander takes both hands." }
+    local why = (s.why == "notset" and s2) and ("Not part of a " .. s2.name .. " set") or "The two-hander takes both hands"
+    d.third = { text = why, color = MUTE }
+    d.tips = { why .. "." }
   else
     look = "empty"
-    d.srcs = { { who = "Nothing for this slot yet", whoColor = MUTE, center = true, noTip = true } }
+    d.third = { text = "Nothing for this slot yet", color = MUTE }
   end
   -- (the checks find a slot as its line)
   d.line = { key = key, slot = inv, itemID = id, title = d.name, right = right, state = st, look = look, picked = d.picked,
     next = nx and nx.g and gName(nx.g) or nil }
   return d
 end
-local function tilesRow(n, all, sel, key, onPick, s2)
+-- what shows on a character: the slots whose piece the model wears
+local SHOWN = { [1] = true, [3] = true, [15] = true, [5] = true, [9] = true, [10] = true, [6] = true, [7] = true, [8] = true,
+  [16] = true, [17] = true, [18] = true }
+local function sheetRow(n, all, sel, key, onPick, s2)
   local k = K()
   n = n + 1
   local r = k.getRow(n)
-  local c = RG.UICustomRow(r, "weartiles", "custom")
+  local c = RG.UICustomRow(r, "wearsheet", "custom")
   local W = k.width() - 2 * (k.padx or 0)
-  local tiles = {}
-  for _, inv in ipairs(ORDER) do if all[inv] then tiles[#tiles + 1] = tileOf(all[inv], sel, key, onPick, s2) end end
-  local h = RG.TierTileGrid and RG.TierTileGrid(k, c, tiles, sz(2), W, nil, RG.BisPage.TILE_OPTS) or 0
-  for j = #tiles + 1, #c.items do c.items[j]:Hide() end
+  local cards, wear = {}, nil
+  for _, inv in ipairs(ORDER) do if all[inv] then cards[inv] = tileOf(all[inv], sel, key, onPick, s2) end end
+  -- (your 2nd spec's set: your character wears its pieces, those you have on already left as they are)
+  if s2 then
+    wear = {}
+    for _, inv in ipairs(ORDER) do
+      local p = all[inv] and all[inv].p
+      if p and p.id and p.where ~= "worn" and SHOWN[inv] then wear[#wear + 1] = p.id end
+    end
+  end
+  local h = RG.GearSheetDraw and RG.GearSheetDraw(k, c, cards, sz(2), W, { wear = wear }) or 0
   r.h = h + sz(6)
   r:Show()
   return n
 end
 
--- The title over the tiles: your gear score, a dot a slot (green: at its best; amber: its upgrade is in your bags or
+-- The title over the sheet: your gear score, a dot a slot (green: at its best; amber: its upgrade is in your bags or
 -- bank; a ring: an upgrade to go and get) and how many are at their best; at the right of the label's line your hit
 -- against the cap. (What the column in the middle of the sheet said, until the sheet went: the user's review of
 -- 2026-12-05.) s2: your 2nd spec's set is on the page (its score, no hit).
@@ -360,10 +372,10 @@ local function titleRow(n, all, count, s2)
   return RG.BisPage.titleRow(n, t)
 end
 
--- The dungeons with the most upgrades for you, under the slots: a tile each, as the slots are (they were three flat
--- cards, the last thing on the Gear tab that wasn't a tile). A tile: how much its upgrades add up to in the corner, the
--- dungeon's name, and under the rule how many upgrades it has for you (from which level, when that's above yours) and
--- the quests to pick up first. A click shows its upgrades in the panel.
+-- The dungeons with the most upgrades for you, under the slots: a card each, three across as the weapons are. A card:
+-- how many upgrades it has for you with what they add up to at the other end, the dungeon's name, and under it the
+-- quests to pick up first (or the level its upgrades start at, when that's above yours). A click shows its upgrades in
+-- the panel.
 local DUNGEON_C = { 0.765, 0.651, 0.941 }
 local function dungeonRow(n, list, sel)
   local k = K()
@@ -380,17 +392,17 @@ local function dungeonRow(n, list, sel)
     local key = "d:" .. e.zone
     local nq = #questsFor(e.zone)
     local ups = #e.items .. (#e.items == 1 and " upgrade" or " upgrades")
-    local srcs = { { who = ups .. (e.lvl > lvl and (", from level " .. e.lvl) or ""), noTip = true } }
-    if nq > 0 then srcs[#srcs + 1] = { who = nq .. (nq == 1 and " quest" or " quests") .. " to pick up first", whoColor = DIM, noTip = true } end
-    tiles[#tiles + 1] = { name = e.zone, nameColor = DUNGEON_C, iconEdge = RG.BisPage.C.ring, icon = 136058, flat = true, slot = "Dungeon",
-      tag = gainText(e.total), tagColor = GREENC, srcs = srcs, picked = sel == key, tipTitle = e.zone,
+    local words = {}
+    if e.lvl > lvl then words[#words + 1] = "From level " .. e.lvl end
+    if nq > 0 then words[#words + 1] = nq .. (nq == 1 and " quest" or " quests") .. " to pick up first" end
+    tiles[#tiles + 1] = { name = e.zone, nameColor = DUNGEON_C, iconEdge = RG.BisPage.C.ring, icon = 136058, flat = true, slot = ups,
+      tag = gainText(e.total), tagColor = GREENC, srcs = {}, picked = sel == key, tipTitle = e.zone,
+      third = (#words > 0) and { text = table.concat(words, "  \194\183  ") } or nil,
       tips = { ups .. " for you" .. (e.lvl > lvl and (", from level " .. e.lvl) or "") .. (nq > 0 and (". " .. nq .. (nq == 1 and " quest" or " quests") .. " to pick up first.") or ".") },
       pick = function() local s = S(); s.wearSel = key; s.wearOff = nil; refresh() end,
       line = { key = "weardungeon", title = e.zone, right = gainText(e.total), picked = sel == key } }
   end
-  local opts = RG.BisPage.TILE_OPTS
-  local h = RG.TierTileGrid and RG.TierTileGrid(k, c, tiles, sz(2), W, nil, { maxCols = opts.maxCols, minW = opts.minW, icon = opts.icon }) or 0
-  for j = #tiles + 1, #c.items do c.items[j]:Hide() end
+  local h = RG.GearCardRow and RG.GearCardRow(k, c, tiles, sz(2), W, 3) or 0
   r.h = h + sz(6)
   r:Show()
   return n
@@ -597,7 +609,7 @@ function WP.render()
     local n = setupChips2(0, s2)
     local all, count = slots2(s2)
     n = titleRow(n, all, count, s2)
-    n = tilesRow(n, all, selected2(all), "wearslot2", pickSlot2, s2)
+    n = sheetRow(n, all, selected2(all), "wearslot2", pickSlot2, s2)
     return n
   end
   local n = setupChips(0)
@@ -605,7 +617,7 @@ function WP.render()
   local list = dungeons()
   local sel = selected(all)
   n = titleRow(n, all, count)
-  n = tilesRow(n, all, sel, "wearslot", pickSlot)
+  n = sheetRow(n, all, sel, "wearslot", pickSlot)
   n = dungeonRow(n, list, sel)
   return n
 end

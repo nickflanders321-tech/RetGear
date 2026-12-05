@@ -1,5 +1,6 @@
--- Gear > Current Gear (WearPage.lua; it was What I Wear until the user's review of 2026-12-05): what you wear as a tile
--- a slot under a title (your gear score, a dot a slot, how many are at their best), every tile saying what's next for
+-- Gear > Current Gear (WearPage.lua; it was What I Wear until the user's review of 2026-12-05): what you wear as a card
+-- a slot under a title (your gear score, a dot a slot, how many are at their best), laid out as the character sheet
+-- (GearSheet.lua: the user's pick of 2026-12-05, after a day as tiles), every card saying what's next for
 -- its slot (the upgrade to get now and how, an upgrade later at a level or a profession skill, or that it's at its
 -- best), and the slot picked in the panel: its Gear Guide, a card an upgrade, with the buttons that act on the picked
 -- one (Equip now for a piece in your bags). The 2nd spec's set is drawn the same way.
@@ -60,7 +61,7 @@ end
 return {
   {
     name = "wear-page",
-    about = "Gear > Current Gear: a tile for every slot under the title (gear score, how many slots are at their best), each saying what's next; no column of counts in the middle; the panel opens on the first upgrade you can get now with its Gear Guide, a card an upgrade, and Equip now puts on a piece from your bags; a click on another slot shows its upgrade for later, at a level or, for a craft whose level you have, the skill it waits for",
+    about = "Gear > Current Gear: a card for every slot under the title (gear score, how many slots are at their best), laid out as the character sheet (seven down each side, the weapons across the bottom), each saying what's next; no column of counts in the middle; the panel opens on the first upgrade you can get now with its Gear Guide, a card an upgrade, and Equip now puts on a piece from your bags; a click on another slot shows its upgrade for later, at a level or, for a craft whose level you have, the skill it waits for",
     race = "Orc", class = "WARRIOR", level = 30,
     run = function(T)
       local RG = T.RG
@@ -75,7 +76,7 @@ return {
       end
       -- (the user's calls: no line over the page and the stat weights in Settings, 2026-12-04; the column in the middle
       -- of the sheet went for the title, 2026-12-05)
-      T.ok(not p:find("What you wear", 1, true), "no What you wear line over the tiles")
+      T.ok(not p:find("What you wear", 1, true), "no What you wear line over the sheet")
       T.ok(not p:upper():find("STAT WEIGHTS", 1, true), "no stat weights chip: they're in Settings, Gear")
       T.ok(not p:find("Upgrade now  ", 1, true) and not p:find("At their best  ", 1, true), "no column of counts in the middle")
       local title = lined(T, "weartitle")
@@ -84,19 +85,26 @@ return {
       local cards = slotCards(T)
       local n = 0
       for _ in pairs(cards) do n = n + 1 end
-      T.eq(n, 17, "a tile for every slot")
+      T.eq(n, 17, "a card for every slot")
       local hand, head, neck = cards[16], cards[1], cards[2]
+      -- (the character sheet: the head tops the left side, the waist the right, the weapons run across under them)
+      local waist, hands, off = cards[6], cards[10], cards[17]
+      T.ok(head and waist and math.abs(waist:GetTop() - head:GetTop()) < 2 and waist:GetLeft() > head:GetRight() - 1, "the waist tops the right side, level with the head")
+      T.ok(hands and hands:GetTop() < head:GetTop() - 5 and math.abs(hands:GetLeft() - head:GetLeft()) < 2, "the hands end the left side")
+      T.ok(hand and off and hand:GetTop() < hands:GetBottom() and math.abs(off:GetTop() - hand:GetTop()) < 2 and off:GetLeft() > hand:GetLeft(),
+        "the weapons in a row under the two sides")
+      T.ok(neck and clean(neck.third:GetText()) == "At its best" and neck.tick:IsShown(), "a slot at its best says so on its third line, with a tick")
       T.ok(hand and hand.line.state == "now" and hand.line.right == "+120 in your bags", "the main hand: +120 in your bags (" .. tostring(hand and hand.line.right) .. ")")
-      T.ok(hand and hand.line.next == clean((RG.ItemInfo(BRUTE_HAMMER))), "its tile names the hammer as what's next (" .. tostring(hand and hand.line.next) .. ")")
+      T.ok(hand and hand.line.next == clean((RG.ItemInfo(BRUTE_HAMMER))), "its card names the hammer as what's next (" .. tostring(hand and hand.line.next) .. ")")
       T.ok(p:find("Equip", 1, true) and p:find("in your bags", 1, true), "and how you get it, as the tracker says it: Equip, in your bags")
       T.ok(head and head.line.state == "soon" and head.line.right == "+25 at 35", "the head: +25 at 35 (" .. tostring(head and head.line.right) .. ")")
-      T.ok(p:find("At level 35", 1, true), "its tile says what it waits for: At level 35")
+      T.ok(p:find("At level 35", 1, true), "its card says what it waits for: At level 35")
       T.ok(neck and neck.line.state == "best" and neck.line.look == "worn" and p:find("At its best", 1, true), "the neck: at its best, green")
       T.ok(hand and hand.line.look ~= "worn" and head and head.line.look ~= "worn", "an upgrade now or later isn't green")
       local chest = cards[5]
       T.ok(chest and chest.line.state == "soon" and chest.line.right == "+30 at Blacksmithing 110",
         "the chest, a craft whose level you have: +30 at Blacksmithing 110, not at 22 (" .. tostring(chest and chest.line.right) .. ")")
-      T.ok(p:find("At Blacksmithing 110", 1, true), "its tile says so")
+      T.ok(p:find("At Blacksmithing 110", 1, true), "its card says so")
       -- the panel: the main hand's Gear Guide
       T.ok(hand and hand.line.picked, "the panel opens on the first upgrade you can get now")
       T.ok(panel(T):upper():find("UPGRADES FOR YOUR MAIN HAND", 1, true), "it lists the main hand's upgrades")
@@ -126,9 +134,9 @@ return {
       T.ok(not bp:find("nothing more is suggested", 1, true) and not bp:upper():find("UPGRADES FOR YOUR", 1, true) and not bp:upper():find("FROM EACH SOURCE", 1, true),
         "and nothing under it says it again or lists other pieces")
       known(T); RG.RefreshUINow(); T.step(0.5)
-      -- the dungeons with upgrades, under the slots: tiles as well, and a click shows a dungeon's upgrades as cards
+      -- the dungeons with upgrades, under the slots: a card each, and a click shows a dungeon's upgrades as cards
       local dun = lined(T, "weardungeon")
-      if T.ok(dun ~= nil and page(T):upper():find("DUNGEONS WITH UPGRADES FOR YOU", 1, true), "under the slots, the dungeons with upgrades for you, a tile each") then
+      if T.ok(dun ~= nil and page(T):upper():find("DUNGEONS WITH UPGRADES FOR YOU", 1, true), "under the slots, the dungeons with upgrades for you, a card each") then
         local zone = dun.line.title
         click(T, dun)
         T.eq(RG.UIState.wearSel, "d:" .. tostring(zone), "a click picks the dungeon")

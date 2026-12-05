@@ -6,8 +6,8 @@
 --   lua5.1 tools/harness/run.lua --shoot tools/render/scenes/gear.lua --out DIR --play --race Orc --class MAGE --level 60 --screen 2560x1440 --ui-scale 0.64
 --   python3 tools/render/render.py DIR --scale 1.2 --crop auto
 -- Environment: WP_SHOTS="gear-gear,gear-bis" only these pictures; WP_WINDOW=1120x760 another window size; WP_TS=1.2
--- another text size; WP_STATE=fresh nothing worn; WP_LOOK=cols4 | cols6 | weapons | state | lines the same pages laid
--- out another way, for a board of options (the scene changes the pages' own tables: nothing of it is in the add-on).
+-- another text size; WP_STATE=fresh nothing worn; WP_LOOK=nomodel | lines the same pages laid out another way, for a
+-- board of options (the scene wraps the pages' own functions: nothing of it is in the add-on).
 return function(T, opts)
   local RG, G, W = T.RG, T.G, T.W
   local Wd, Inv, I = require("world"), require("inventory"), require("items")
@@ -101,32 +101,13 @@ return function(T, opts)
   if RG.Touch then RG.Touch() end
   step(2)
 
-  -- WP_LOOK: the same pages laid out another way, for the options board (nothing of this is in the add-on: the scene
-  -- changes the page's own tables and wraps its functions)
+  -- WP_LOOK: the same pages laid out another way, for an options board (nothing of this is in the add-on: the scene
+  -- wraps the page's own functions)
   local look = env("WP_LOOK")
-  local BP = RG.BisPage
-  if look == "cols4" then BP.TILE_OPTS.maxCols, BP.TILE_OPTS.rows, BP.TILE_OPTS.minW, BP.TILE_OPTS.icon = 4, nil, 132, 40
-  elseif look == "cols6" then BP.TILE_OPTS.maxCols, BP.TILE_OPTS.rows, BP.TILE_OPTS.minW, BP.TILE_OPTS.icon = 6, { 6, 6, 5 }, 96, 34
-  elseif look == "weapons" then
-    local o = { 16, 17, 18, 1, 2, 3, 15, 5, 9, 10, 6, 7, 8, 11, 12, 13, 14 }
-    for i, v in ipairs(o) do BP.SHEET_ORDER[i] = v end
-    BP.TILE_OPTS.rows = { 3, 5, 5, 4 }
-  elseif look == "state" then
-    -- Current Gear by what there is to do: upgrades to get first, then the slots at their best
-    local grid = RG.TierTileGrid
-    local RANK = { now = 1, soon = 2, none = 3, best = 4, bis = 4, unused = 5 }
-    RG.TierTileGrid = function(k, c, tiles, y, W, place, opts)
-      if tiles[1] and tiles[1].line and (tiles[1].line.key == "wearslot" or tiles[1].line.key == "wearslot2") then
-        for i, t in ipairs(tiles) do t.at = i end
-        table.sort(tiles, function(a, b)
-          local ra, rb = RANK[a.line.state] or 9, RANK[b.line.state] or 9
-          if ra ~= rb then return ra < rb end
-          return a.at < b.at
-        end)
-        opts = { maxCols = opts.maxCols, minW = opts.minW, icon = opts.icon }
-      end
-      return grid(k, c, tiles, y, W, place, opts)
-    end
+  if look == "nomodel" then
+    -- the sheet with no room for your character: the two columns meet (as in a small window)
+    local lay = RG.GearSheet.layout
+    RG.GearSheet.layout = function(K, W) return lay(K, W, false) end
   elseif look == "lines" then
     -- the Gear Guide in the panel as plain lines, as the panel's lists were
     local panel = RG.WearPage.panel

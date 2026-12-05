@@ -214,6 +214,7 @@ RaidGear.lua
 TierData.lua
 RaidTiers.lua
 RaidUI.lua
+GearSheet.lua
 GearGoals.lua
 GearChain.lua
 ItemFind.lua

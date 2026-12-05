@@ -866,6 +866,9 @@ local function tileGrid(K, c, tiles, y, W, place, opts)
 end
 -- (and Piece by Piece's tiles, TierPage.lua)
 RG.TierTileGrid = tileGrid
+-- (and the gear sheet's cards, GearSheet.lua: a tile's box, colours, click and icon tooltip)
+RG.TierTileParts = { box = tbox, enter = tileEnter, click = tileClick, bg = TILE_BG, edge = TILE_EDGE, sel = SEL_EDGE, who = WHO_C, pct = PCT_C,
+  dim = DIM_C, mute = MUTE_C }
 -- One place as a row of the list: its heading, then its tiles. g = { label, place, count, countColor, wp, tiles }
 local function placeRow(K, n, g)
   local T, sz = K.T, K.sz

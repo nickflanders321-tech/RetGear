@@ -237,14 +237,15 @@ function BP.titleRow(n, t)
 end
 
 -- ---------------------------------------------------------------------------
--- The slots: a tile each (RaidUI.lua's RG.TierTileGrid, as Tier Sets), in the character sheet's order: its left side
--- top to bottom, then its right side, then the weapons. Five to a row where they fit, which makes a row of each part
--- (head, neck, shoulders, back, chest; wrists, hands, waist, legs, feet; rings and trinkets; weapons). A tile: the slot
--- and where you stand with its piece (Equipped, green; In your bags; Your pick, blue-green), its icon and name, and
--- under the rule where it comes from. A slot with no piece is the game's picture of the empty slot.
+-- The slots: the character sheet (GearSheet.lua: the user's pick of 2026-12-05, after a day of tiles five across),
+-- seven slots down each side of your character, who wears the set, and the weapons under them. A slot's card: the slot
+-- and where you stand with its piece (In your bags; Your pick, blue-green), the piece, and under it where it comes
+-- from. A piece you wear is green and says so the way Current Gear does, a tick and "Best in slot", in place of where
+-- it comes from (the user's call on the mock-up: "It should mimic what we show in the current gear side"); in a set of
+-- your own, which needn't be anyone's best in slot, the tick says "Equipped". A slot with no piece is the game's
+-- picture of the empty slot.
 -- ---------------------------------------------------------------------------
 BP.SHEET_ORDER = { 1, 2, 3, 15, 5, 9, 10, 6, 7, 8, 11, 12, 13, 14, 16, 17, 18 }
-BP.TILE_OPTS = { maxCols = 5, minW = 118, icon = 36, rows = { 5, 5, 4, 3 } }
 local WORN_BG, WORN_EDGE, WORN_HAIR, WORN_WHO = { 0.075, 0.125, 0.059 }, { 0.184, 0.42, 0.227 }, { 0.141, 0.251, 0.122 }, { 0.561, 0.722, 0.58 }
 local EMPTY_BG = { 0.071, 0.051, 0.035 }
 BP.WORN = { bg = WORN_BG, edge = WORN_EDGE, hair = WORN_HAIR, who = WORN_WHO, emptyBg = EMPTY_BG }
@@ -336,6 +337,17 @@ local function pickSlot(inv)
   s.bisSel, s.bisPick = inv, nil
   refresh()
 end
+-- a card's third line from a tile's lines of where a piece comes from: the place and who has it there, on one line,
+-- with the chance or the price at its end
+local function thirdOf(srcs)
+  local words, right = {}, nil
+  for _, s in ipairs(srcs) do
+    if #words < 2 and s.who and s.who ~= "" then words[#words + 1] = s.who end
+    if not right and s.right and s.right ~= "" then right = s.right end
+  end
+  if #words == 0 then return nil end
+  return { text = table.concat(words, "  \194\183  "), right = right }
+end
 local function tileOf(w, inv, info, sel)
   local t = slotOf(w, inv, info)
   local mine = t.mine and w == "pre"
@@ -348,7 +360,12 @@ local function tileOf(w, inv, info, sel)
     local classic, boe
     d.srcs, classic, boe = BP.whereSrcs(t.id, t.g, inv, worn)
     d.classic = classic
-    if worn then d.bg, d.edge, d.hair, d.slotColor, d.tag, d.tagColor = WORN_BG, WORN_EDGE, WORN_HAIR, GREENC, "Equipped", GREENC
+    d.third = thirdOf(d.srcs)
+    local stand
+    if worn then
+      stand = (w == "pre") and "Best in slot" or "Equipped"
+      d.bg, d.edge, d.slotColor = WORN_BG, WORN_EDGE, GREENC
+      d.third = { text = stand, color = GREENC, tick = true }
     elseif t.have == "bags" or t.have == "bank" then d.tag, d.tagColor = (t.have == "bags") and "In your bags" or "In your bank", AMBERC
     elseif mine then d.tag, d.tagColor = "Your pick", TEAL_TEXT
     else d.boe = boe end
@@ -358,11 +375,12 @@ local function tileOf(w, inv, info, sel)
     end
     local g = t.g
     d.right = function() if RG.ShowItemSource then RG.ShowItemSource(g or t.id) end end
-    d.line = { key = "bisslot", slot = inv, itemID = t.id, title = name, right = d.tag or "To get", have = t.have, mine = mine, picked = d.picked }
+    d.line = { key = "bisslot", slot = inv, itemID = t.id, title = name, right = stand or d.tag or "To get", have = t.have, mine = mine, picked = d.picked }
   else
-    local name = (t.why == "twohand" and "Not used: the two-hander takes both hands") or (t.why == "open" and "Choose an off hand")
+    local name = (t.why == "twohand" and "Not used") or (t.why == "open" and "Choose an off hand")
       or (t.why == "empty" and "Nothing picked") or "Nothing for this slot"
     d.name, d.nameColor, d.icon, d.flat, d.iconAlpha, d.iconEdge, d.bg = name, MUTE, emptyIcon(inv), true, 0.55, RING_C, EMPTY_BG
+    if t.why == "twohand" then d.third = { text = "The two-hander takes both hands", color = MUTE } end
     d.tipTitle = slot
     d.tips = { (t.why == "twohand" and "Your main hand is a two-hander, so nothing goes here.")
       or (t.why == "open" and "Your main hand is a one-hander: click to pick an off hand to go with it.")
@@ -384,17 +402,24 @@ local function tileOf(w, inv, info, sel)
   end
   return d
 end
-local function tilesRow(n, w, info)
+-- what shows on a character: the slots whose piece the model wears
+local SHOWN = { [1] = true, [3] = true, [15] = true, [5] = true, [9] = true, [10] = true, [6] = true, [7] = true, [8] = true,
+  [16] = true, [17] = true, [18] = true }
+local function sheetRow(n, w, info)
   local k = K()
   n = n + 1
   local r = k.getRow(n)
-  local c = RG.UICustomRow(r, "bistiles", "custom")
+  local c = RG.UICustomRow(r, "bissheet", "custom")
   local W = k.width() - 2 * (k.padx or 0)
   local sel = selected(w, info)
-  local tiles = {}
-  for _, inv in ipairs(BP.SHEET_ORDER) do tiles[#tiles + 1] = tileOf(w, inv, info, sel) end
-  local h = RG.TierTileGrid and RG.TierTileGrid(k, c, tiles, sz(2), W, nil, BP.TILE_OPTS) or 0
-  for j = #tiles + 1, #c.items do c.items[j]:Hide() end
+  local cards, wear = {}, {}
+  for _, inv in ipairs(BP.SHEET_ORDER) do
+    local d = tileOf(w, inv, info, sel)
+    cards[inv] = d
+    -- (your character wears the set: its pieces you don't have on already)
+    if d.id and SHOWN[inv] and d.line.have ~= "worn" then wear[#wear + 1] = d.id end
+  end
+  local h = RG.GearSheetDraw and RG.GearSheetDraw(k, c, cards, sz(2), W, { wear = wear }) or 0
   r.h = h + sz(6)
   r:Show()
   return n
@@ -730,7 +755,7 @@ function BP.render()
   end
   title.line = { key = "bistitle", title = title.name, sub = title.label, right = title.count, extra = title.extra }
   n = BP.titleRow(n, title)
-  n = tilesRow(n, w, info)
+  n = sheetRow(n, w, info)
   -- (no line of small print under the tiles: what a pick does is the chips' tooltip and the buttons')
   return n
 end
