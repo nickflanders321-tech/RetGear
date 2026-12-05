@@ -1119,8 +1119,8 @@ local function OnPriceTooltip(tooltip, data)
   local link = tooltip.GetItem and select(2, tooltip:GetItem())
   local id = data and data.id or (link and tonumber(link:match("item:(%d+)")))
   if not id then return end
-  -- Bind on Pickup, quest and soulbound items never go on the Auction House: no line at all
-  if (RG.NeverAuctioned and RG.NeverAuctioned(id)) or (RG.TooltipBound and RG.TooltipBound(tooltip, data)) then return end
+  -- Bind on Pickup, quest, soulbound, conjured and locked items never go on the Auction House: no line at all
+  if (RG.NeverAuctioned and RG.NeverAuctioned(id)) or (RG.TooltipNoAuction and RG.TooltipNoAuction(tooltip, data)) then return end
   -- one line: "Waypath+ AH  3d ago" on the left, the price on the right (like the vendor price)
   local label = GOLD .. "Waypath+ AH|r  "
   local p, rec = tipPrice(id, link)

@@ -1194,24 +1194,27 @@ end
 -- ---------------------------------------------------------------------------
 -- Tooltip line
 -- ---------------------------------------------------------------------------
--- Is the item in this tooltip bound to you (Soulbound, Binds when picked up, a quest item, account bound)? It says so
--- in one of its first lines. Such an item can't go on the Auction House, so it gets no AH price.
-local BOUND_LINES = {}
-for _, k in ipairs({ "ITEM_SOULBOUND", "ITEM_BIND_ON_PICKUP", "ITEM_BIND_QUEST", "ITEM_ACCOUNTBOUND", "ITEM_BNETACCOUNTBOUND", "ITEM_BIND_TO_ACCOUNT", "ITEM_BIND_TO_BNETACCOUNT", "ITEM_ACCOUNTBOUND_UNTIL_EQUIP" }) do
-  if type(_G[k]) == "string" then BOUND_LINES[_G[k]] = true end
+-- Can the item in this tooltip never go on the Auction House? It says so in one of its first lines: bound to you
+-- (Soulbound, Binds when picked up, a quest item, account bound), a conjured item, or a locked box ("Locked": the
+-- user's report of 2026-12-04, a Thorium Lockbox can't be auctioned but had a Waypath+ AH line). Such an item gets no
+-- AH price.
+local NO_AUCTION_LINES = {}
+for _, k in ipairs({ "ITEM_SOULBOUND", "ITEM_BIND_ON_PICKUP", "ITEM_BIND_QUEST", "ITEM_ACCOUNTBOUND", "ITEM_BNETACCOUNTBOUND", "ITEM_BIND_TO_ACCOUNT",
+  "ITEM_BIND_TO_BNETACCOUNT", "ITEM_ACCOUNTBOUND_UNTIL_EQUIP", "ITEM_CONJURED", "LOCKED" }) do
+  if type(_G[k]) == "string" then NO_AUCTION_LINES[_G[k]] = true end
 end
-BOUND_LINES["Soulbound"], BOUND_LINES["Binds when picked up"], BOUND_LINES["Quest Item"] = true, true, true
-function RG.TooltipBound(tooltip, data)
+for _, t in ipairs({ "Soulbound", "Binds when picked up", "Quest Item", "Conjured Item", "Locked" }) do NO_AUCTION_LINES[t] = true end
+function RG.TooltipNoAuction(tooltip, data)
   for _, ln in ipairs(data and data.lines or {}) do
     local t = ln.leftText
-    if type(t) == "string" and not (RG.IsSecret and RG.IsSecret(t)) and BOUND_LINES[t] then return true end
+    if type(t) == "string" and not (RG.IsSecret and RG.IsSecret(t)) and NO_AUCTION_LINES[t] then return true end
   end
   local name = tooltip and tooltip.GetName and tooltip:GetName()
   if name then
     for i = 2, math.min(8, (tooltip.NumLines and tooltip:NumLines()) or 0) do
       local fs = _G[name .. "TextLeft" .. i]
       local ok, t = pcall(function() return fs and fs:GetText() end)
-      if ok and type(t) == "string" and not (RG.IsSecret and RG.IsSecret(t)) and BOUND_LINES[t] then return true end
+      if ok and type(t) == "string" and not (RG.IsSecret and RG.IsSecret(t)) and NO_AUCTION_LINES[t] then return true end
     end
   end
   return false
