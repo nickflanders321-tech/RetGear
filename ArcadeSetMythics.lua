@@ -108,9 +108,12 @@ local function hue(h)
   if i == 0 then return 1, t, 0 elseif i == 1 then return q, 1, 0 elseif i == 2 then return 0, 1, t
   elseif i == 3 then return 0, q, 1 elseif i == 4 then return t, 0, 1 else return 1, 0, q end
 end
-local tick = CreateFrame("Frame")
-tick:SetScript("OnUpdate", function()
+local tick, acc = CreateFrame("Frame"), 0
+tick:SetScript("OnUpdate", function(_, dt)
   if not next(live) then return end
+  acc = acc + (dt or 0)   -- (the hue turns once in about 8 seconds: 24 updates a second, like the other card effects, is smooth)
+  if acc < 1 / 24 then return end
+  acc = 0
   local t = GetTime()
   for w, card in pairs(live) do
     if w.card ~= card or not w:IsVisible() then live[w] = nil

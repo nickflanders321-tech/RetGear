@@ -619,8 +619,8 @@ function RG.ClassQuests(max)
       end
       local lvl = UnitLevel("player")
       for id, d in pairs(RG.QDATA) do
-        local from = math.max(d.r or 1, (d.l or 1) - 3)
-        if d.cq and d.s and d.n and (d.r or 1) < 58 and from <= lvl + 3 and (d.l or 1) >= lvl - 8 and not inLog[id] and not done(id) and RG.QuestForMe(d) and not routeHas(id) then
+        local from = d.cq and math.max(d.r or 1, (d.l or 1) - 3)   -- (class quests are about 1 in 30: the rest stop here)
+        if from and d.s and d.n and (d.r or 1) < 58 and from <= lvl + 3 and (d.l or 1) >= lvl - 8 and not inLog[id] and not done(id) and RG.QuestForMe(d) and not routeHas(id) then
           local ok = true
           if d.x then for _, p in ipairs(d.x) do if done(p) or inLog[p] then ok = false break end end end
           if ok and d.pg then for _, p in ipairs(d.pg) do if not (done(p) or inLog[p]) then ok = false break end end end
