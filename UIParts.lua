@@ -183,7 +183,7 @@ function RG.UISeal(r, title, sub)
   local c = custom(r, "seal", "custom")
   local T = kit().T
   if not c.ring then
-    c.ring = c:CreateTexture(nil, "ARTWORK"); c.ring:SetTexture(MEDIA .. "Ring")
+    c.ring = c:CreateTexture(nil, "ARTWORK"); c.ring:SetTexture(MEDIA .. "RingThin")
     c.tick = c:CreateTexture(nil, "OVERLAY"); c.tick:SetTexture(MEDIA .. "Check")
     c.title = c:CreateFontString(nil, "OVERLAY"); c.sub = c:CreateFontString(nil, "OVERLAY")
   end
