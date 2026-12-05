@@ -1,5 +1,19 @@
 # Changelog
 
+## v1.80.0
+- **Journey > Questing follows the tracker.** Its three buttons (Ordered Guide, Zone Quests, My Quest Log) are the guide the tracker follows, and a click switches the tracker. The page is that guide's overview: the route a line per zone with what's left, the zone cards (a click has the tracker follow that zone), or your quest log zone by zone (a click points the arrow).
+- **Professions on the tracker:** a craft step shows how many of its parts are in your bags (green when you can start) and what the rest costs. Under it, the recipe and each material get a row of their own, with where to buy it and the price; one in your bank waits in amber. A reagent you could make yourself (bolts, bars) is bought ready-made unless making it saves 20%, and a click picks either way.
+- **Tier Sets** is one view of tiles in the character sheet's order. A Tier 0 tile says its dungeon, then who drops it and how often; a Tier 0.5 tile names the quest of the chain that gives it. Tier 0.5's 29-quest chain sits under the tiles: how far along you are, the gold still to pay, and each quest with who takes it in, what it needs and what it gives, with Guide me.
+- **Gear Guide on the tracker** lists every piece to get (the list scrolls), names the quest to do now for a quest piece, and points at the Auction House for what a quest has you buy.
+- **The step card marks quest items you can buy on the Auction House**, with what the ones you still need cost, on a small line under the objective.
+- **Onyxia attunement:** the step card says what's left of each quest with its count, and the arrow goes to that objective (Blackrock Mountain's door for Rend's head) before whoever takes it in. Both sides' chains were walked through end to end. Horde: Rexxar walks the Desolace road, so the steps to him say to follow it from Feralas to the Stonetalon Mountains.
+- Someone a quest has you talk to reads "Talk to", not "Kill".
+- **Price sharing** shares more: questions take turns, answers come in rounds, an alt can say "none listed", and an older price passed on fills a blank. Visits keep to the server's clock (a computer clock a minute off never met anyone). `/wp shared` prints how the last week's sharing went.
+- **Faster:** the tracker's refresh costs about a third of what it did while you kill and loot, and the first refresh after a change a third less again. Text keeps inside its box in narrow windows.
+- **What I Wear on your 2nd spec** says where each slot stands like the main sheet; "Better soon" is now "Upgrade later". The Auction House line is left off locked boxes and conjured items.
+- On the Gear tabs an item's tooltip shows from its icon, not the whole row, so it no longer covers the next row as the mouse crosses.
+- Fixed: item names on the tracker and the main window (the shopping stop, profession materials, gear) turned into "item 12359" a while after they first showed.
+
 ## v1.79.3
 - **Winter Veil Full arts:** ten of the Feast's cards have a painting of their own as their Full art print, in place of their usual picture: Great-father Winter's hearth, Metzen under the northern lights, Smokywood Pastures (Kaymard Copperpinch), the Strange Snowman in a blizzard, the Gingerbread Cookie's house, the Pouch of Reindeer Dust over the rooftops, Deeprock Salt's crystal cave, the Wonderform Operator's toy workshop, the Stolen Treats on a roof and the Ice Cold Milk on a windowsill. The Feast's other cards keep their usual Full art.
 
