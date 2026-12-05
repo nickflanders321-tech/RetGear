@@ -419,4 +419,32 @@ return {
       T.eq(RG.TrackerFootH(), 6, "and the tracker ends under its last line")
     end,
   },
+  {
+    name = "prof-page-every-tab",
+    about = "the Professions page, each profession picked in turn and then Learn: no page error, and the route bar's texts are all font strings (a texture handed to the font call was 'UI.lua:175: attempt to call a nil value', 2026-12-05)",
+    race = "Orc", class = "MAGE", level = 60,
+    run = function(T)
+      local RG = T.RG
+      RG.db.errors = {}
+      RG.ShowTab("prof"); T.step(1)
+      local bad = {}
+      local function look(what)
+        local e = RG.db.errors and RG.db.errors[1]
+        if e then bad[#bad + 1] = what .. ": " .. tostring(e.msg or e[1] or e); RG.db.errors = {} end
+        for _, r in pairs(RG.UIKit.rows) do
+          local c = rawget(r, "ctl") and r.ctl.profbar
+          for _, f in ipairs(c and c.items or {}) do
+            -- (the fake client lets a texture take text; the game has no such method)
+            if f:GetObjectType() == "Texture" and f:IsShown() and (f:GetText() or "") ~= "" then bad[#bad + 1] = what .. ": text on a texture (" .. f:GetText() .. ")" end
+          end
+        end
+      end
+      for _, name in ipairs(RG.ProfPage.ORDER) do
+        RG.UIState.profSel, RG.UIState.profPart = name, nil
+        RG.RefreshUINow(); T.step(0.2); look(name)
+      end
+      RG.UIState.profSel = "#learn"; RG.RefreshUINow(); T.step(0.2); look("Learn")
+      T.ok(#bad == 0, "every tab draws (" .. table.concat(bad, "; ") .. ")")
+    end,
+  },
 }

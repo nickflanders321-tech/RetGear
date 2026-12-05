@@ -219,22 +219,28 @@ local function routeBar(r, rank, steps, label)
   local h = sz(36)
   local span = max(1, 300 - rank)
   local used = 0
-  local function get(i, make)
-    local o = c.items[i]
-    if not o then o = make(); c.items[i] = o end
+  -- (the textures and the texts each have their own pool: one shared list handed a texture to the font call when a
+  -- redraw put a label where a stretch had been, "UI.lua:175: attempt to call a nil value", the user's screenshot of
+  -- 2026-12-05. c.items still holds them all, so the row hides them.)
+  c.pools = c.pools or { tex = {}, fs = {} }
+  local count = { tex = 0, fs = 0 }
+  local function get(kind, make)
+    count[kind] = count[kind] + 1
+    local p, i = c.pools[kind], count[kind]
+    local o = p[i]
+    if not o then o = make(); p[i] = o; c.items[#c.items + 1] = o end
     return o
   end
-  local function tex(i) return get(i, function() return c:CreateTexture(nil, "ARTWORK") end) end
-  local function fs(i) return get(i, function() local f = c:CreateFontString(nil, "OVERLAY"); return f end) end
+  local function tex() return get("tex", function() return c:CreateTexture(nil, "ARTWORK") end) end
+  local function fs() return get("fs", function() return c:CreateFontString(nil, "OVERLAY") end) end
   local barY, labelY = -sz(19), -sz(3)
-  local idx, lastX = 0, nil
+  local lastX = nil
   -- the stretches
   local first = true
   for _, st in ipairs(steps) do
     local a, b = max(rank, st.from), min(300, st.to)
     if b > a then
-      idx = idx + 1
-      local t = tex(idx)
+      local t = tex()
       local x0, x1 = floor((a - rank) / span * W), floor((b - rank) / span * W)
       local gapL = x0 > 0 and 2 or 0
       t:ClearAllPoints(); t:SetPoint("TOPLEFT", c, "TOPLEFT", x0 + gapL, barY); t:SetSize(max(1, x1 - x0 - gapL), sz(7))
@@ -244,8 +250,7 @@ local function routeBar(r, rank, steps, label)
       t:SetColorTexture(g[1] * f, g[2] * f, g[3] * f, 1); t:Show()
       -- its start, over it (the first is your skill); one too close to the last, or to 300, is left out
       if (not lastX or x0 - lastX >= sz(34)) and W - x0 >= sz(40) then
-        idx = idx + 1
-        local l = fs(idx)
+        local l = fs()
         k.font(l, k.FONT_NUM, sz(10))
         l:SetText(first and (tostring(rank) .. (label and ("  " .. label) or "")) or tostring(a))
         local lc = first and T.title or T.mute
@@ -258,8 +263,7 @@ local function routeBar(r, rank, steps, label)
     end
   end
   -- 300 at the end
-  idx = idx + 1
-  local e = fs(idx)
+  local e = fs()
   k.font(e, k.FONT_NUM, sz(10)); e:SetText("300"); e:SetTextColor(T.mute[1], T.mute[2], T.mute[3], 1)
   e:ClearAllPoints(); e:SetPoint("TOPRIGHT", c, "TOPRIGHT", 0, labelY); e:Show()
   r.h = h
