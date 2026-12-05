@@ -2684,7 +2684,6 @@ end)
 
 -- Fade the tracker during fights so it doesn't cover the action.
 table.insert(RG.OPTIONS, { key = "trackerLocked", label = "Lock the tracker in place", default = false })
-table.insert(RG.OPTIONS, { key = "trackerProfs", label = "Show your professions' next step and missing materials on the tracker", default = true })
 table.insert(RG.OPTIONS, { key = "trackerFade", label = "Fade the tracker during combat", default = false })
 table.insert(RG.OPTIONS, { key = "trackerCombatFold", label = "Fold the tracker to one line during combat", default = true })
 table.insert(RG.OPTIONS, { key = "smart", label = "Smart zone order: the ordered guide picks the zone that suits your level, where you are and your quest log", default = true })

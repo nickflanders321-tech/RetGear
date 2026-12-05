@@ -100,7 +100,11 @@ return {
       s.gearSpec2 = nil
       RG.db.settingsCat = "char"; open(T, "settings")
       T.ok(page(T):upper():find("MAIN SPEC", 1, true) and page(T):upper():find("2ND SPEC", 1, true), "the specs are picked in Settings, This character")
-      click(T, chip(T, "None"))
+      -- (the 2nd spec is one choice: None or a spec)
+      local none
+      for _, fr in ipairs(frames(T)) do local t = rawget(fr, "t"); if t and type(t) == "table" and t.GetText and fr:IsVisible() and clean(t:GetText()) == "None" then none = fr end end
+      T.ok(none, "with None among the 2nd specs")
+      if none then click(T, none) end
       T.ok(RG.SecondSpecActive() == nil, "None clears the 2nd spec")
       RG.db.settingsCat = nil
       open(T, "ah")
@@ -165,9 +169,11 @@ return {
       T.ok(not txt:find("ROUTE TO 300", 1, true), "with no empty route")
       noError(T, "Fishing at 120 and 300")
       RG.Professions = saved
-      -- the switches and buttons: Settings, Professions & fishing
+      -- the switches and buttons: Settings, Professions & fishing, in its Fishing group (folded at first)
       RG.db.settingsCat = "prof"
       open(T, "settings")
+      T.ok(page(T):upper():find("FISHING", 1, true) and not page(T):find("Immersive fishing", 1, true), "the Fishing group starts folded")
+      RG.db.settingsFold = { fishing = false }; RG.RefreshUINow(); T.step(0.5)
       txt = page(T)
       for _, name in ipairs({ "One-key fishing", "Fishing outfit", "Fishing HUD", "HUD when not fishing", "Immersive fishing", "Interface missing?", "Loud bobber splash",
         "Bobber gone alert", "Auto-loot while fishing", "Double-right-click to cast", "Weapons back in a fight", "Fishing Rack reminder" }) do
@@ -187,6 +193,7 @@ return {
       T.eq(RG.SettingHome("fishHud"), "prof", "the search finds a fishing switch in Professions & fishing")
       T.eq(RG.SettingHome("fishImmersive"), "prof", "every one of them")
       T.eq(RG.SettingHome("levelBanner"), "remind", "and a merged switch to the category of its control")
+      RG.db.settingsFold = nil
       noError(T, "fish")
     end,
   },
