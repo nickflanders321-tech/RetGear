@@ -324,7 +324,7 @@ local function build()
   f.title = f:CreateFontString(nil, "OVERLAY"); f.title:SetJustifyH("LEFT"); f.title:SetJustifyV("MIDDLE")
   if RG.TDisplayFont then RG.TDisplayFont(f.title, 14) else RG.Font(f.title, "semibold", 13) end
   f.title:SetPoint("LEFT", f.chipF, "RIGHT", 8, 0); f.title:SetPoint("RIGHT", f.dist, "LEFT", -6, 0)
-  f.title:SetWordWrap(false); f.title:SetTextColor(P.gold[1], P.gold[2], P.gold[3]); f.title:SetShadowColor(0, 0, 0, 0.9); f.title:SetShadowOffset(1, -1)
+  f.title:SetWordWrap(false); f.title:SetTextColor(P.ink[1], P.ink[2], P.ink[3]); f.title:SetShadowColor(0, 0, 0, 0.9); f.title:SetShadowOffset(1, -1)
   -- the objective and its progress (more lines are added beside it for a quest with several)
   f.prog = newText(f, 12, "semibold"); f.prog:SetJustifyH("RIGHT")
   f.obj = newText(f, 12); f.obj:SetWordWrap(false)
