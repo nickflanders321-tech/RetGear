@@ -354,44 +354,38 @@ local function titleRow(n, all, count, s2)
   return RG.BisPage.titleRow(n, t)
 end
 
--- the dungeons, three cards in a row (two in a narrow window)
+-- The dungeons with the most upgrades for you, under the slots: a tile each, as the slots are (they were three flat
+-- cards, the last thing on the Gear tab that wasn't a tile). A tile: how much its upgrades add up to in the corner, the
+-- dungeon's name, and under the rule how many upgrades it has for you (from which level, when that's above yours) and
+-- the quests to pick up first. A click shows its upgrades in the panel.
+local DUNGEON_C = { 0.765, 0.651, 0.941 }
 local function dungeonRow(n, list, sel)
-  local k, BP = K(), RG.BisPage
+  local k = K()
   if #list == 0 then return n end
   n = n + 1; k.setHeader(k.getRow(n), "Dungeons with upgrades for you")
   n = n + 1
   local r = k.getRow(n)
   local c = RG.UICustomRow(r, "weardungeons", "custom")
   local W = k.width() - 2 * (k.padx or 0)
-  local gap = 8
-  local per = (floor((W - 2 * gap) / 3) >= sz(150)) and 3 or 2
-  local w3 = floor((W - (per - 1) * gap) / per)
-  local cardH = max(42, sz(40))
-  local vgap = max(5, sz(5))
   local lvl = UnitLevel("player") or 1
-  local shown = 0
+  local tiles = {}
   for j = 1, min(3, #list) do
     local e = list[j]
-    shown = j
-    local b = BP.card(c, j)
     local key = "d:" .. e.zone
     local nq = #questsFor(e.zone)
     local ups = #e.items .. (#e.items == 1 and " upgrade" or " upgrades")
-    local zone = e.zone
-    local tip = { GREY .. ups .. (e.lvl > lvl and ("  ·  from level " .. e.lvl) or "") .. "|r" }
-    if nq > 0 then tip[#tip + 1] = GOLD .. nq .. (nq == 1 and " quest" or " quests") .. " to pick up first|r" end
-    -- ("· 30+": from level 30; the words "from level 30" are in its tooltip, and didn't fit a card three to a row)
-    BP.paint(b, { inv = nil, slot = ups .. (e.lvl > lvl and (" \194\183 " .. e.lvl .. "+") or ""), name = zone, nameC = { 0.765, 0.651, 0.941 },
-      look = BP.LOOK.todo, chip = gainText(e.total), chipC = GREENC, sel = sel == key,
-      info = { slot = zone, name = zone, select = function() S().wearSel = key; refresh() end } }, w3, cardH)
-    -- (a dungeon has no item: its own picture, and a tooltip that says what it has)
-    b.icon:SetTexture(136058); b.icon:SetTexCoord(0, 1, 0, 1); b.icon:SetDesaturated(false); b.icon:SetAlpha(1)
-    b.info.name = table.concat(tip, "\n")
-    b.line = { key = "weardungeon", title = zone, right = gainText(e.total), picked = sel == key }
-    b:ClearAllPoints(); b:SetPoint("TOPLEFT", c, "TOPLEFT", ((j - 1) % per) * (w3 + gap), -floor((j - 1) / per) * (cardH + vgap)); b:Show()
+    local srcs = { { who = ups .. (e.lvl > lvl and (", from level " .. e.lvl) or ""), noTip = true } }
+    if nq > 0 then srcs[#srcs + 1] = { who = nq .. (nq == 1 and " quest" or " quests") .. " to pick up first", whoColor = DIM, noTip = true } end
+    tiles[#tiles + 1] = { name = e.zone, nameColor = DUNGEON_C, iconEdge = RG.BisPage.C.ring, icon = 136058, flat = true, slot = "Dungeon",
+      tag = gainText(e.total), tagColor = GREENC, srcs = srcs, picked = sel == key, tipTitle = e.zone,
+      tips = { ups .. " for you" .. (e.lvl > lvl and (", from level " .. e.lvl) or "") .. (nq > 0 and (". " .. nq .. (nq == 1 and " quest" or " quests") .. " to pick up first.") or ".") },
+      pick = function() local s = S(); s.wearSel = key; s.wearOff = nil; refresh() end,
+      line = { key = "weardungeon", title = e.zone, right = gainText(e.total), picked = sel == key } }
   end
-  for j = shown + 1, #c.items do c.items[j]:Hide() end
-  r.h = math.ceil(shown / per) * (cardH + vgap) - vgap + 8
+  local opts = RG.BisPage.TILE_OPTS
+  local h = RG.TierTileGrid and RG.TierTileGrid(k, c, tiles, sz(2), W, nil, { maxCols = opts.maxCols, minW = opts.minW, icon = opts.icon }) or 0
+  for j = #tiles + 1, #c.items do c.items[j]:Hide() end
+  r.h = h + sz(6)
   r:Show()
   return n
 end

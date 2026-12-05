@@ -22,26 +22,12 @@ local function S() return RG.UIState end
 local function sz(n) return K().sz(n) end
 local function refresh() if RG.RefreshUINow then RG.RefreshUINow() end end
 
--- the character sheet: its left column, its right column, the weapons under them
-local LEFT = { 1, 2, 3, 15, 5, 9, 10 }
-local RIGHT = { 6, 7, 8, 11, 12, 13, 14 }
-local WEAPONS = { 16, 17, 18 }
 -- the game's own picture of an empty slot
 local EMPTY = { [1] = "Head", [2] = "Neck", [3] = "Shoulder", [15] = "Chest", [5] = "Chest", [9] = "Wrists", [10] = "Hands", [6] = "Waist",
   [7] = "Legs", [8] = "Feet", [11] = "Finger", [12] = "Finger", [13] = "Trinket", [14] = "Trinket", [16] = "MainHand", [17] = "SecondaryHand", [18] = "Ranged" }
 local function emptyIcon(inv) return "Interface\\PaperDoll\\UI-PaperDoll-Slot-" .. (EMPTY[inv] or "Chest") end
 
--- a slot's card: fill, edge, the colour of its words, and the word for where you stand with it (the mockup's)
-local LOOK = {
-  worn = { { 0.067, 0.106, 0.055 }, { 0.184, 0.42, 0.227 }, { 0.49, 0.788, 0.541 }, "Equipped" },
-  bags = { { 0.114, 0.082, 0.043 }, { 0.42, 0.32, 0.149 }, { 0.878, 0.659, 0.306 }, "In your bags" },
-  bank = { { 0.114, 0.082, 0.043 }, { 0.42, 0.32, 0.149 }, { 0.878, 0.659, 0.306 }, "In your bank" },
-  todo = { { 0.082, 0.055, 0.035 }, { 0.227, 0.165, 0.086 }, { 0.69, 0.62, 0.48 }, "To get" },
-  open = { { 0.071, 0.051, 0.035 }, { 0.42, 0.32, 0.149 }, { 0.878, 0.659, 0.306 }, "To pick" },
-  empty = { { 0.059, 0.043, 0.027 }, { 0.2, 0.15, 0.08 }, { 0.604, 0.541, 0.416 }, "" },
-  none = { { 0.047, 0.035, 0.024 }, { 0.15, 0.115, 0.07 }, { 0.48, 0.42, 0.31 }, "" },
-}
-local TEAL, TEAL_TEXT, SEL = { 0.247, 0.498, 0.569 }, { 0.561, 0.827, 0.89 }, { 0.847, 0.71, 0.416 }
+local TEAL, TEAL_TEXT = { 0.247, 0.498, 0.569 }, { 0.561, 0.827, 0.89 }
 
 local function box(f, bg, edge)
   if not f.rgBoxed then
@@ -143,119 +129,7 @@ local function put(w, inv, id)
   return ok
 end
 
--- ---------------------------------------------------------------------------
--- The character sheet
--- ---------------------------------------------------------------------------
--- a card's icon: the item's tooltip and what the card adds (only the icon: a card's tooltip covered the next cards as
--- the mouse crossed them; the user's ask of 2026-12-05, "the gear popups should only occur when you hover the item, not
--- the entire row or card")
-local function cardEnter(self)
-  local card = self:GetParent()
-  local i = card and card.info
-  if not i then return end
-  if card.LockHighlight then card:LockHighlight() end
-  GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-  if i.id then
-    if not pcall(GameTooltip.SetItemByID, GameTooltip, i.id) then GameTooltip:SetText(i.name or "") end
-    GameTooltip:AddLine(" ")
-    if i.mine then GameTooltip:AddLine("Your pick for your " .. i.slot:lower() .. ".", TEAL_TEXT[1], TEAL_TEXT[2], TEAL_TEXT[3], true) end
-    for _, l in ipairs(i.lines or {}) do GameTooltip:AddLine(l, 0.8, 0.8, 0.8, true) end
-    GameTooltip:AddLine(GOLD .. "Click:|r " .. (i.clickTip or "this slot") .. "  ·  " .. GOLD .. "Right-click:|r where it comes from", 1, 1, 1, true)
-  else
-    GameTooltip:SetText(i.slot)
-    GameTooltip:AddLine(i.name, 0.8, 0.8, 0.8, true)
-    GameTooltip:AddLine(GOLD .. "Click:|r this slot", 1, 1, 1, true)
-  end
-  GameTooltip:Show()
-end
-local function cardClick(self, button)
-  local i = self.info
-  if not i then return end
-  if i.id and button == "LeftButton" and IsModifiedClick then
-    local _, link = RG.ItemInfo(i.id)
-    local insert = ChatEdit_InsertLink or (ChatFrameUtil and ChatFrameUtil.InsertLink)
-    if link and IsModifiedClick("CHATLINK") and insert then insert(link) return end
-    if link and IsModifiedClick("DRESSUP") and DressUpItemLink then DressUpItemLink(link) return end
-  end
-  if button == "RightButton" and i.id then
-    if RG.ShowItemSource then RG.ShowItemSource(i.g or i.id) end
-    return
-  end
-  -- (another page's sheet, Tier Sets: its own click)
-  if i.select then i.select() return end
-  local s = S()
-  s.bisSel, s.bisPick = i.inv, nil
-  refresh()
-end
-local function card(c, k)
-  local b = c.items[k]
-  if b then return b end
-  b = CreateFrame("Button", nil, c, "BackdropTemplate")
-  b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-  b.iconBox = CreateFrame("Frame", nil, b, "BackdropTemplate")
-  b.icon = b.iconBox:CreateTexture(nil, "ARTWORK"); b.icon:SetPoint("TOPLEFT", 1, -1); b.icon:SetPoint("BOTTOMRIGHT", -1, 1)
-  b.tick = b.iconBox:CreateTexture(nil, "OVERLAY"); b.tick:SetSize(12, 12); b.tick:SetPoint("TOPRIGHT", 4, 4)
-  b.tick:SetTexture("Interface\\AddOns\\Waypath\\Media\\Check"); b.tick:SetVertexColor(0.49, 0.788, 0.541, 1)
-  b.slot = b:CreateFontString(nil, "OVERLAY"); b.slot:SetJustifyH("LEFT"); b.slot:SetWordWrap(false)
-  b.tag = b:CreateFontString(nil, "OVERLAY"); b.tag:SetJustifyH("LEFT"); b.tag:SetWordWrap(false)
-  b.chip = b:CreateFontString(nil, "OVERLAY"); b.chip:SetJustifyH("RIGHT"); b.chip:SetWordWrap(false)
-  b.name = b:CreateFontString(nil, "OVERLAY"); b.name:SetJustifyH("LEFT"); b.name:SetWordWrap(false)
-  b.hl = b:CreateTexture(nil, "HIGHLIGHT"); b.hl:SetPoint("TOPLEFT", 1, -1); b.hl:SetPoint("BOTTOMRIGHT", -1, 1); b.hl:SetColorTexture(1, 1, 1, 0.05)
-  -- (the tooltip is the icon's; a click on the icon is the card's)
-  b.iconHit = CreateFrame("Button", nil, b)
-  b.iconHit:SetAllPoints(b.iconBox)
-  b.iconHit:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-  b.iconHit:SetScript("OnEnter", cardEnter)
-  b.iconHit:SetScript("OnLeave", function(self) local cd = self:GetParent(); if cd.UnlockHighlight then cd:UnlockHighlight() end; GameTooltip:Hide() end)
-  b.iconHit:SetScript("OnClick", function(self, button) cardClick(self:GetParent(), button) end)
-  b:SetScript("OnClick", cardClick)
-  c.items[k] = b
-  return b
-end
--- Paints a card. d = { inv, id, slot (its label), name, nameC, look (a LOOK entry), edge (over the look's), owned
--- (the icon in colour), tick, tag (a word beside the slot's name, in tagC), chip (the word at the right: the look's
--- by default), sel, info (what a point and a click use: { inv, id, g, slot, name, mine, lines, clickTip, select }) }.
--- Tier Sets (TierPage.lua) paints its sheet with it too.
-local function paint(b, d, width, h)
-  local look = d.look
-  b:SetSize(width, h)
-  box(b, look[1], (d.sel and SEL) or d.edge or look[2])
-  local isz = h - 10
-  b.iconBox:SetSize(isz, isz); b.iconBox:ClearAllPoints(); b.iconBox:SetPoint("LEFT", b, "LEFT", 5, 0)
-  local qc = d.id and qColor(select(3, RG.ItemInfo(d.id)))
-  box(b.iconBox, { 0.05, 0.04, 0.03 }, qc or { 0.227, 0.165, 0.086 })
-  b.icon:SetTexture(d.id and (RG.ItemIcon and RG.ItemIcon(d.id)) or emptyIcon(d.inv))
-  if d.id then b.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93) else b.icon:SetTexCoord(0, 1, 0, 1) end
-  b.icon:SetDesaturated(not (d.id and d.owned))
-  b.icon:SetAlpha(d.id and 1 or 0.55)
-  b.tick:SetShown(d.tick and true or false)
-  local tx = 5 + isz + 8
-  RG.UIFontLabel(b.slot, sz(10)); RG.UIFont(b.tag, sz(9)); RG.UIFont(b.chip, sz(10)); RG.UIFontSemi(b.name, sz(11.5))
-  local sc = d.slotC or look[3]
-  b.slot:SetWidth(0)   -- (as wide as its words, to measure them; cut to the card's room below)
-  b.slot:SetText((d.slot or ""):upper()); b.slot:SetTextColor(sc[1], sc[2], sc[3], 1)
-  b.slot:ClearAllPoints(); b.slot:SetPoint("TOPLEFT", b, "TOPLEFT", tx, -5)
-  local tc = d.tagC or TEAL_TEXT
-  b.tag:SetText(d.tag or ""); b.tag:SetTextColor(tc[1], tc[2], tc[3], 1)
-  b.tag:ClearAllPoints(); b.tag:SetPoint("LEFT", b.slot, "RIGHT", 6, 0)
-  local cc = d.chipC or look[3]
-  b.chip:SetText(d.chip or (d.id and look[4]) or ""); b.chip:SetTextColor(cc[1], cc[2], cc[3], 1)
-  b.chip:ClearAllPoints(); b.chip:SetPoint("TOPRIGHT", b, "TOPRIGHT", -7, -5)
-  -- (a narrow card: the tag wins over the word at the right, which the edge and the tick say too; narrower still, the
-  -- slot's name and edge say it alone)
-  local room = width - tx - 7
-  local slotW, tagW = b.slot:GetStringWidth() or 0, (d.tag and d.tag ~= "") and ((b.tag:GetStringWidth() or 0) + 6) or 0
-  if slotW + tagW + 10 + (b.chip:GetStringWidth() or 0) > room then b.chip:SetText("") end
-  if slotW + tagW > room then b.tag:SetText("") end
-  -- (and a card too narrow for the slot's own name cuts it short: it never runs out of the card, the user's
-  -- screenshot of 2026-12-04, "SHOULDER" and "MAIN HAND" over the next card)
-  if slotW > room then b.slot:SetWidth(max(4, room)) end
-  local nc = d.nameC or { 0.949, 0.918, 0.847 }
-  b.name:SetText(d.name or ""); b.name:SetTextColor(nc[1], nc[2], nc[3], 1)
-  b.name:ClearAllPoints(); b.name:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", tx, 6); b.name:SetWidth(max(4, width - tx - 8))
-  b.info, b.line = d.info, nil
-end
-BP.card, BP.paint, BP.box, BP.LOOK, BP.qColor, BP.itemTexts, BP.emptyIcon = card, paint, box, LOOK, qColor, itemTexts, emptyIcon
+BP.qColor, BP.itemTexts, BP.emptyIcon = qColor, itemTexts, emptyIcon
 
 -- ---------------------------------------------------------------------------
 -- The title over a page's tiles, as Tier Sets has it: a small label, the name, a dot a slot and a count at the right, a
@@ -488,16 +362,6 @@ local function tileOf(w, inv, info, sel)
     d.line = { key = "bisslot", slot = inv, title = name, right = d.tag or "", why = t.why, picked = d.picked }
   end
   return d
-end
--- (a narrow window: fewer to a row, as Tier Sets)
-function BP.sheetLayout(W, midMin, share, gap)
-  local midW = max(midMin, floor(W * share))
-  local colW = floor((W - midW - 2 * gap) / 2)
-  if colW >= sz(125) then
-    return { colW = colW, rightX = colW + gap + midW + gap, midX = colW + gap, midW = midW, per = 3, weapW = floor((W - 2 * gap) / 3) }
-  end
-  colW = floor((W - gap) / 2)
-  return { narrow = true, colW = colW, rightX = colW + gap, midX = 0, midW = W, per = 2, weapW = colW }
 end
 local function tilesRow(n, w, info)
   local k = K()
@@ -920,6 +784,11 @@ function BP.actions()
   local t = slotOf(w, inv, info)
   local slot = slotName(inv, t.id)
   local list = {}
+  -- (the set's piece is in your bags: put it on from here, as Current Gear does)
+  if t.id and t.have == "bags" and RG.GearEquip then
+    local id = t.id
+    list[#list + 1] = { "Equip now", function() RG.GearEquip({ id = id, link = select(2, RG.ItemInfo(id)) }, inv); refresh() end, "Put it on (out of combat)." }
+  end
   list[#list + 1] = { "Change item", function() s.bisPick, s.bisFind, s.bisTyping = inv, nil, true; if K().scrollTop then K().scrollTop() end; refresh() end,
     "Put any item in your " .. slot:lower() .. ".", off = t.why == "twohand" }
   if w == "pre" then

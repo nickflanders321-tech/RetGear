@@ -116,6 +116,15 @@ return {
       -- a slot at its best: nothing to get, and the best from each kind of source to see what else there is
       click(T, slotCards(T)[2])
       T.ok(panel(T):find("Nothing", 1, true) and lined(T, "wearup") == nil, "the neck's panel: nothing beats it, no cards")
+      -- the dungeons with upgrades, under the slots: tiles as well, and a click shows a dungeon's upgrades as cards
+      local dun = lined(T, "weardungeon")
+      if T.ok(dun ~= nil and page(T):upper():find("DUNGEONS WITH UPGRADES FOR YOU", 1, true), "under the slots, the dungeons with upgrades for you, a tile each") then
+        local zone = dun.line.title
+        click(T, dun)
+        T.eq(RG.UIState.wearSel, "d:" .. tostring(zone), "a click picks the dungeon")
+        T.ok(panel(T):upper():find("ITS UPGRADES FOR YOU", 1, true) and lined(T, "wearup") == nil, "and the panel lists its upgrades")
+        RG.UIState.wearSel = 2; RG.RefreshUINow(); T.step(0.5)
+      end
       -- nothing for later (as at the top level)
       RG.GearStatus = function() return { slots = { { slot = 2, score = 0, best = true } }, atBest = 1, total = 1 } end
       RG.RefreshUINow(); T.step(0.5)
