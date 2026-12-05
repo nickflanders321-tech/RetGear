@@ -353,13 +353,20 @@ local function defaultChannelsReady()
   local ok, first = pcall(GetChannelList)
   return ok and first ~= nil
 end
+local COMBAT_TRIES = 5   -- a visit that would begin in a fight waits for it to end: this many times, 5 seconds apart
 local function startSession(atOnce)
   if not (env.on() or pricesOn()) or sessionEnd > GetTime() then return end
   sessionEnd = GetTime() + 85
-  env.after(atOnce and 0 or math.random(0, 15), function()
-    if InCombatLockdown and InCombatLockdown() then sessionEnd = 0 return end
+  local function begin(waited)
+    -- (in a fight when the visit begins: it used to be given up, and the next was 15 minutes on. While questing you're
+    -- in a fight half the time, so half the visits were missed)
+    if InCombatLockdown and InCombatLockdown() then
+      if waited < COMBAT_TRIES * 5 then env.after(5, function() begin(waited + 5) end) else sessionEnd = 0 end
+      return
+    end
     if IsInInstance then local inst, kind = IsInInstance(); if inst and kind ~= "none" then sessionEnd = 0 return end end
     if not defaultChannelsReady() then sessionEnd = 0 return end
+    sessionEnd = GetTime() + 85
     local s = share()
     s.heard = {}
     joinCh()
@@ -370,9 +377,13 @@ local function startSession(atOnce)
     end
     -- Auction House prices: ask for the ones this character is missing (the answers come over the next half minute).
     -- Not before 25 seconds in: players arrive up to 20 seconds apart, and one who isn't in yet can't hear the question.
-    if pricesOn() and RG.PriceShareVisit then env.after(25, RG.PriceShareVisit) end
-    env.after(70, function() leaveCh() end)
-  end)
+    -- (One who came late after a fight asks sooner: the others are in by then, and leave 80 seconds after they came.)
+    if pricesOn() and RG.PriceShareVisit then env.after(math.max(5, 25 - waited), RG.PriceShareVisit) end
+    -- (80 seconds in the channel, not 70: the price answers come in turns now, the last of them 20 seconds after
+    -- a question)
+    env.after(80, function() leaveCh() end)
+  end
+  env.after(atOnce and 0 or math.random(0, 15), function() begin(0) end)
 end
 
 local f = CreateFrame("Frame")

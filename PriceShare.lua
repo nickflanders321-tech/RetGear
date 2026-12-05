@@ -1,31 +1,51 @@
 local _, RG = ...
 -- Waypath+ Auction House prices, shared between players. On each visit to the hidden channel (PlayShare.lua: 85
 -- seconds every 15 minutes, everyone at the same time) a copy asks for the prices it's missing, and the copies that
--- scanned the Auction House lately answer. Nothing shows in chat. The option "Share Auction House prices" stops it.
+-- know answer. Nothing shows in chat. The option "Share Auction House prices" stops it.
 --
 -- Messages (prefix WPAH, 254 bytes at most):
 --   Q|id,id,...                          "who has a price for these items?" (what this character watches and carries,
---                                        with no price or one older than STALE)
+--                                        with no price or one older than FRESH). Answered with prices up to FRESH old.
+--   O|id,id,...                          "...and for these an older one will do": the ones of the Q list it has
+--                                        nothing at all for. Answered with a price up to OLD old when there's no
+--                                        fresher one. (A copy from before this message doesn't know it and answers Q.)
 --   A|id:price:value:age:n;...           answers: the cheapest listing and the value of the listings (copper, value 0
---                                        when not known), how many minutes ago it was seen, how many were listed
+--                                        when not known), how many minutes ago it was seen, how many were listed.
+--                                        id:0:0:age:0 is "none listed, as of age minutes ago" (a copy from before it
+--                                        reads a price of nothing and leaves it).
+-- Who answers, and when (so the best answer there is gets given, once):
+--   * at once (after a few seconds, each copy its own), a copy whose own scan saw the price within FRESH, or saw that
+--     none is listed: its own search that found none, or a full scan of its own that read every auction and not this;
+--   * after RELAY_WAIT seconds with no such answer, a copy that was told the price by another player within FRESH. It
+--     passes on the time the price was seen, never the time it heard it, so a price can't grow younger on the way;
+--   * after OLD_WAIT seconds, for an O question, a copy whose own scan saw the price within OLD;
+--   * and once more, a copy whose own scan knows the item from well after the answer it just heard.
 -- Rules that keep it honest and quiet:
---   * only prices from your own scans are passed on (never one that was shared with you), and only fresh ones;
---   * a shared price never replaces one that's as new, and one far off a price of your own (FAR times) is left alone;
+--   * a shared price never replaces one that's as new (nor a look of your own that found none listed since), and one
+--     far off a price of your own (FAR times) is left alone;
 --   * a shared price is marked (rec.src = "s": the tooltip says "shared"), isn't added to the item's days of history,
 --     and your own next scan checks the item as if it had no price;
---   * an item somebody already answered this visit isn't answered again; a sender is only heard so often.
+--   * an item somebody already answered this visit isn't answered again; a sender is only heard so often; a copy
+--     gives ANSWER_MAX prices at a time and VISIT_MAX in a visit, the ones most players asked for first, and keeps
+--     the rest of the questions for its next go (it used to forget them, lowest item numbers answered first);
+--   * what was asked for and not answered goes to the back of the next visit's questions, so a list longer than
+--     ASK_MAX is all asked in turn (it used to ask the same first ASK_MAX every visit).
 -- Players don't arrive at the same second. A question heard before your own visit's turn to ask is still answered
 -- (it used to be forgotten the moment you asked: a player who came a few seconds after the asker gave nothing).
 local PREFIX = "WPAH"
-local STALE = 6 * 3600        -- a price older than this is asked for, and isn't offered
+local FRESH = 6 * 3600        -- a price older than this is asked for again, and isn't passed on to a Q question
+local OLD = 24 * 3600         -- ...a price of your own scan up to this old still fills a blank (an O question)
 local ASK_MAX = 80            -- items asked for in a visit
-local ANSWER_MAX = 60         -- prices answered in a visit
+local ANSWER_MAX = 60         -- prices answered at a time
+local VISIT_MAX = 180         -- ...and in a visit
 local MSG = 240               -- characters of a message's list
 local GAP = 0.8               -- seconds between two messages it sends
 local SENDER_MAX = 60         -- messages accepted from one sender in 10 minutes
 local FAR = 5                 -- a shared price this many times off a price of your own is left alone
 local DAY = 86400
-local ANSWERED = 120          -- seconds an answered item stays answered (a visit lasts 70)
+local ANSWERED = 120          -- seconds an answered item stays answered, and a question stays asked (a visit lasts 80)
+local RELAY_WAIT = 8          -- seconds a question waits for somebody's own scan before a shared price answers it
+local OLD_WAIT = 14           -- ...and for any fresh price before an older one answers it
 
 -- lists of text packed into messages of MSG characters at most: head .. item .. sep .. item ...
 local function pack(head, items, sep)
@@ -40,13 +60,19 @@ end
 
 -- env: prices() the price records, wants() the item ids this character wants prices for (most wanted first),
 --   ok(id) whether an item can be on the Auction House at all, now(), me(), on(), after(seconds, fn), send(text),
---   rand(a, b), changed() (prices came in)
+--   rand(a, b), changed() (prices came in); and, when the copy has them: scanned() when a full scan of its own last
+--   read every auction, open() whether the channel is there to send on
 local function newPriceShare(env)
-  local S = { got = 0, gave = 0, askedFor = 0, heard = 0 }
+  -- got: prices taken from other players; none: "none listed" taken; gave: answers given; relayed: of those, ones it
+  -- was told itself; heard: items others asked for; capped: questions it could have answered past VISIT_MAX;
+  -- tooOld: questions it only had a price too old for
+  local S = { got = 0, none = 0, gave = 0, relayed = 0, askedFor = 0, heard = 0, capped = 0, tooOld = 0 }
   local queue, sending = {}, false
   local answered = {}           -- item -> when somebody answered it (this visit: for ANSWERED seconds)
-  local asked = {}              -- item -> true: somebody asked for it, and it hasn't been answered
+  local asked = {}              -- item -> { t = when first asked, n = how many asked, old = an older price will do }
   local answering = false
+  local given, givenAt = 0, -1e9   -- answers given this visit
+  local turn, askedTurn = 0, {}    -- the visit's number; item -> the visit it was last asked on with no answer since
   local fromCount, fromReset = {}, 0
   local function done(id, now) local t = answered[id]; return t ~= nil and now - t < ANSWERED end
 
@@ -63,10 +89,29 @@ local function newPriceShare(env)
   end
   S.queued = function() return #queue end
 
-  -- a price of your own that's worth passing on
-  local function mine(rec, now)
-    return type(rec) == "table" and not rec.src and not rec.none and type(rec.price) == "number" and rec.price >= 1
-      and now - (rec.seen or rec.t or 0) <= STALE
+  -- when this copy last looked at an item (a search or scan of its own, or the look a shared price came from)
+  local function lookOf(rec) return math.max(rec.t or 0, rec.seen or 0) end
+
+  -- What this copy can say about an item: "p" a price or "n" none listed, when that was seen, and how long the
+  -- question waits for a better answer first (0: its own scan, fresh; RELAY_WAIT: told by another player; OLD_WAIT:
+  -- its own scan, older than FRESH). nil: nothing; false: only a price too old to pass on.
+  local function holds(rec, now, old, fullAt)
+    if type(rec) ~= "table" then rec = nil end
+    -- none listed: its own look that found none (or one it was told of), or a full scan of its own that read every
+    -- auction after its last look at this item and didn't meet it
+    local tn, told
+    if rec and rec.none then tn, told = rec.t or 0, rec.src ~= nil end
+    if fullAt and (not rec or (rec.t or 0) < fullAt - 60) and (not tn or fullAt > tn) then tn, told = fullAt, false end
+    if tn and now - tn <= FRESH and now >= tn then return "n", tn, told and RELAY_WAIT or 0 end
+    if rec and not rec.none and type(rec.price) == "number" and rec.price >= 1 then
+      local t = rec.seen or rec.t or 0
+      if now - t <= FRESH then return "p", t, rec.src and RELAY_WAIT or 0 end
+      if not rec.src and now - t <= OLD then
+        if old then return "p", t, OLD_WAIT end
+        return false
+      end
+    end
+    return nil
   end
 
   -- A visit begins: ask for what's missing.
@@ -75,48 +120,84 @@ local function newPriceShare(env)
     local now = env.now()
     for id, t in pairs(answered) do if now - t >= ANSWERED then answered[id] = nil end end
     if not env.on() then return end
-    local P, ids, seen = env.prices(), {}, {}
+    turn = turn + 1
+    local P, list, seen = env.prices(), {}, {}
     for _, id in ipairs(env.wants()) do
       local rec = P[id]
-      if #ids < ASK_MAX and not seen[id] and env.ok(id) and (type(rec) ~= "table" or now - (rec.t or 0) > STALE) then
-        seen[id] = true; ids[#ids + 1] = tostring(id)
+      if not seen[id] and env.ok(id) and (type(rec) ~= "table" or now - (rec.t or 0) > FRESH) then
+        seen[id] = true
+        list[#list + 1] = { id = id, k = #list, last = askedTurn[id] or 0, old = type(rec) ~= "table" or now - lookOf(rec) > OLD }
       end
     end
+    -- the ones never asked first, then the ones asked longest ago; most wanted first among those
+    table.sort(list, function(a, b) if a.last ~= b.last then return a.last < b.last end return a.k < b.k end)
+    local ids, olds = {}, {}
+    for i = 1, math.min(ASK_MAX, #list) do
+      local e = list[i]
+      askedTurn[e.id] = turn
+      ids[#ids + 1] = tostring(e.id)
+      if e.old then olds[#olds + 1] = tostring(e.id) end
+    end
     S.askedFor = #ids
+    for _, m in ipairs(pack("O|", olds, ",")) do send(m) end
     for _, m in ipairs(pack("Q|", ids, ",")) do send(m) end
   end
 
   local function answer()
     answering = false
-    if not env.on() then return end
-    local P, now, out = env.prices(), env.now(), {}
-    local ids = {}
-    for id in pairs(asked) do ids[#ids + 1] = id end
-    table.sort(ids)
-    for _, id in ipairs(ids) do
-      local rec = P[id]
-      if #out < ANSWER_MAX and not done(id, now) and mine(rec, now) then
-        answered[id] = now
-        local v = (rec.v and rec.vt and now - rec.vt <= STALE) and rec.v or 0
-        out[#out + 1] = table.concat({ id, math.floor(rec.price), math.floor(v),
-          math.max(0, math.floor((now - (rec.seen or rec.t)) / 60)), math.max(0, math.min(tonumber(rec.n) or 0, 99999)) }, ":")
+    if not env.on() or (env.open and not env.open()) then asked = {} return end
+    local P, now = env.prices(), env.now()
+    if now - givenAt > 300 then given, givenAt = 0, now end
+    local fullAt = env.scanned and env.scanned() or nil
+    local list, later = {}, false
+    for id, q in pairs(asked) do
+      if done(id, now) or now - q.t >= ANSWERED or not env.ok(id) then asked[id] = nil
+      else
+        local rec = P[id]
+        local kind, when, wait = holds(rec, now, q.old, fullAt)
+        if not kind then
+          if kind == false then S.tooOld = S.tooOld + 1 end
+          asked[id] = nil
+        elseif now - q.t < wait then later = true   -- (somebody with a better answer may still give it)
+        else list[#list + 1] = { id = id, n = q.n, kind = kind, when = when, rec = rec, told = wait == RELAY_WAIT } end
       end
     end
-    asked = {}
+    -- what the most players asked for first
+    table.sort(list, function(a, b) if a.n ~= b.n then return a.n > b.n end return a.id < b.id end)
+    local out = {}
+    for _, e in ipairs(list) do
+      if given >= VISIT_MAX then S.capped = S.capped + 1; asked[e.id] = nil
+      elseif #out >= ANSWER_MAX then later = true
+      else
+        local id, rec = e.id, e.rec
+        answered[id] = now; asked[id] = nil
+        given = given + 1
+        if e.told then S.relayed = S.relayed + 1 end
+        local age = math.max(0, math.floor((now - e.when) / 60))
+        if e.kind == "n" then out[#out + 1] = id .. ":0:0:" .. age .. ":0"
+        else
+          local v = (rec.v and rec.vt and rec.vt >= e.when - 60) and rec.v or 0
+          out[#out + 1] = table.concat({ id, math.floor(rec.price), math.floor(v), age, math.max(0, math.min(tonumber(rec.n) or 0, 99999)) }, ":")
+        end
+      end
+    end
     S.gave = S.gave + #out
     for _, m in ipairs(pack("A|", out, ";")) do send(m) end
+    if later and next(asked) and not answering then answering = true; env.after(env.rand(2, 9), answer) end
   end
 
-  -- one answered price: kept unless yours is as new, or it's far off a price of your own
+  -- one answered price: kept unless you've looked as lately yourself, or it's far off a price of your own
   local function accept(id, price, value, age, n)
-    if not env.ok(id) or price < 1 or price > 2e9 or age * 60 > STALE then return false end
+    if not env.ok(id) or price < 1 or price > 2e9 or age * 60 > OLD then return false end
     local P, now = env.prices(), env.now()
     local when = now - age * 60
     local rec = P[id]
     if type(rec) ~= "table" then rec = nil end
     if rec then
+      -- (your last look, not the last time a price was seen: a search of yours that found none listed an hour ago
+      -- is newer than somebody's price of two hours ago)
+      if lookOf(rec) >= when - 1800 then return false end
       local t0 = rec.seen or rec.t or 0
-      if t0 >= when - 1800 then return false end
       local p0 = rec.price or rec.last
       if not rec.src and p0 and p0 > 0 and now - t0 < 7 * DAY and (price > p0 * FAR or price * FAR < p0) then return false end
     end
@@ -124,6 +205,19 @@ local function newPriceShare(env)
     if value < price or value > price * FAR then value = nil end
     P[id] = { price = price, last = price, t = when, seen = when, n = n, v = value, vt = value and when or nil,
       src = "s", d = rec and rec.d or nil }
+    return true
+  end
+  -- "none listed": the last price you knew stays, marked as not listed now
+  local function acceptNone(id, age)
+    if not env.ok(id) or age * 60 > FRESH then return false end
+    local P, now = env.prices(), env.now()
+    local when = now - age * 60
+    local rec = P[id]
+    if type(rec) ~= "table" then rec = nil end
+    if rec and lookOf(rec) >= when - 1800 then return false end
+    local last = rec and (rec.price or rec.last) or nil
+    P[id] = { price = last, last = last, t = when, seen = rec and (rec.seen or (rec.price and not rec.none and rec.t)) or nil,
+      n = 0, none = true, v = rec and rec.v or nil, vt = rec and rec.vt or nil, src = "s", d = rec and rec.d or nil }
     return true
   end
 
@@ -135,27 +229,43 @@ local function newPriceShare(env)
     fromCount[sender] = (fromCount[sender] or 0) + 1
     if fromCount[sender] > SENDER_MAX then return end
     local kind, body = text:match("^(%u)|(.*)$")
-    if kind == "Q" then
+    if kind == "Q" or kind == "O" then
       local any, k = false, 0
       for id in body:gmatch("%d+") do
         id, k = tonumber(id), k + 1
         if k > 60 then break end
-        if id then S.heard = S.heard + 1 end
-        if id and not done(id, now) then asked[id] = true; any = true end
+        if id and kind == "Q" then S.heard = S.heard + 1 end
+        if id and not done(id, now) then
+          local q = asked[id]
+          if not q then q = { t = now, n = 0 }; asked[id] = q end
+          if kind == "Q" then q.n = q.n + 1 else q.old = true end
+          any = true
+        end
       end
       -- (after a moment, so that of several copies with the price one answers and the others hear it)
       if any and not answering then answering = true; env.after(env.rand(2, 9), answer) end
     elseif kind == "A" then
-      local took = 0
+      local took, mine = 0, false
+      local fullAt = env.scanned and env.scanned() or nil
       for part in body:gmatch("[^;]+") do
         local id, price, value, age, n = part:match("^(%d+):(%d+):(%d+):(%d+):(%d+)$")
         id, price, value, age, n = tonumber(id), tonumber(price), tonumber(value), tonumber(age), tonumber(n)
         if id then
-          answered[id] = now; asked[id] = nil
-          if accept(id, price, value, age, n) then took = took + 1 end
+          askedTurn[id] = nil
+          -- An answer settles the question, unless your own scan knows the item from well after what was answered
+          -- (somebody's "none listed" of two hours ago, and you saw it listed ten minutes ago): yours follows then.
+          local q = asked[id]
+          local kind, when, wait
+          if q then kind, when, wait = holds(env.prices()[id], now, q.old, fullAt) end
+          if kind and wait == 0 and when > now - age * 60 + 1800 then mine = true
+          else answered[id] = now; asked[id] = nil end
+          if price == 0 and n == 0 then
+            if acceptNone(id, age) then S.none = S.none + 1; took = took + 1 end
+          elseif accept(id, price, value, age, n) then S.got = S.got + 1; took = took + 1 end
         end
       end
-      if took > 0 then S.got = S.got + took; env.changed() end
+      if took > 0 then env.changed() end
+      if mine and not answering then answering = true; env.after(env.rand(2, 9), answer) end
     end
   end
   return S
@@ -176,6 +286,9 @@ function env.on()
   return RG.db ~= nil and RG.db.prices ~= nil and RG.Opt("sharePrices") ~= false
 end
 function env.ok(id) return not (RG.NeverAuctioned and RG.NeverAuctioned(id)) end
+-- when a full scan of this character's last read every auction (Auction.lua), or nil
+function env.scanned() local t = RG.db and RG.db.ahFullAt; return type(t) == "number" and t or nil end
+function env.open() return (RG.ShareChannelId and RG.ShareChannelId() or 0) > 0 end
 function env.after(s, fn) if C_Timer and C_Timer.After then C_Timer.After(s, fn) else fn() end end
 function env.rand(a, b) return math.random(a, b) end
 function env.changed()
@@ -225,8 +338,9 @@ SlashCmdList.WAYPATH = function(msg)
     local s = share()
     local n = 0
     for _, rec in pairs(RG.db.prices or {}) do if type(rec) == "table" and rec.src then n = n + 1 end end
-    RG.Print(string.format("Auction House price sharing is %s. This session: %d prices from other players, %d given (other players asked you for %d), %d asked for on the last visit. %d of your prices are shared ones now.",
-      env.on() and "on" or "off", s.got, s.gave, s.heard, s.askedFor, n))
+    RG.Print(string.format("Auction House price sharing is %s. This session: %d prices from other players and %d \"none listed\", %d given (%d of them passed on from another player; other players asked you for %d). %d asked for on the last visit. %d of your prices are shared ones now.",
+      env.on() and "on" or "off", s.got, s.none, s.gave, s.relayed, s.heard, s.askedFor, n))
+    RG.Print(string.format("Questions you couldn't answer: %d you only had a price too old for, %d past the %d a visit.", s.tooOld, s.capped, VISIT_MAX))
     return
   end
   return base(msg)

@@ -1,6 +1,8 @@
 -- Auction House price sharing (PriceShare.lua): copies of the sharing code on a simulated hidden channel. A player
 -- with no prices asks; the ones who scanned lately answer, once between them; a shared price is marked, never
--- replaces a newer one of your own, isn't passed on again, and a number far off your own is left alone.
+-- replaces a newer look of your own, and a number far off your own is left alone. A price a copy was told is passed
+-- on only when nobody's own scan answers, with the time it was seen; an older price of your own fills a blank; a
+-- full scan that read everything says "none listed"; a long list of questions is asked in turn and answered in turn.
 local FEL, STONE, FEATHER, LIBRAM = 14256, 7912, 17056, 18333
 
 -- a little network: copies, a clock, timers and a channel everybody is in
@@ -19,6 +21,7 @@ local function network(newPriceShare)
     function env.after(s, fn) at(s, fn) end
     function env.rand() return wait or 3 end
     function env.changed() c.changed = c.changed + 1 end
+    function env.scanned() return c.fullAt end   -- (when a full scan of this copy's read every auction)
     function env.send(msg)
       N.sent[#N.sent + 1] = { from = name, msg = msg }
       for other, o in pairs(N.copies) do
@@ -133,35 +136,138 @@ return {
     end,
   },
   {
-    name = "priceshare-not-passed-on",
-    about = "a price that was shared with you isn't passed on as if you'd seen it, old prices aren't offered, and with the option off nothing is said or taken",
+    name = "priceshare-passed-on",
+    about = "a price you were told is passed on when nobody's own scan answers, with the time it was seen and not the time you heard it; somebody's own scan answers first; a told price over six hours old isn't passed on; with the option off nothing is said or taken",
     run = function(T)
       local N = network(T.RG.__newPriceShare)
       local now = N.t
       local a = N.copy("Asker", {}, { FEL, STONE })
       local b = N.copy("Relay", {
-        [FEL] = { price = 12500, t = now - 600, seen = now - 600, n = 307, last = 12500, src = "s" },   -- shared with them
-        [STONE] = { price = 166, t = now - 9 * 3600, seen = now - 9 * 3600, n = 5000, last = 166 },     -- nine hours old
+        [FEL] = { price = 12500, t = now - 600, seen = now - 600, n = 307, last = 12500, src = "s" },       -- told ten minutes ago
+        [STONE] = { price = 166, t = now - 7 * 3600, seen = now - 7 * 3600, n = 5000, last = 166, src = "s" },   -- told, seven hours old
       }, {})
-      a.S.visit(); N.run(30)
-      T.eq(N.count("A"), 0, "nothing to answer with")
-      T.ok(a.prices[FEL] == nil and a.prices[STONE] == nil, "so nothing arrives")
+      a.S.visit(); N.run(4)
+      T.eq(N.count("A"), 0, "a told price isn't given at once: somebody's own scan may answer")
+      N.run(40)
+      T.eq(N.count("A"), 1, "nobody did: it's passed on")
+      local rec = a.prices[FEL]
+      T.ok(rec and rec.price == 12500 and rec.src == "s", "the price arrives, marked as shared")
+      T.ok(rec and math.abs(rec.t - (now - 600)) <= 60, "with the time it was seen, not the time it was passed on (" .. tostring(rec and rec.t - now) .. ")")
+      T.ok(a.prices[STONE] == nil, "a told price seven hours old isn't passed on")
+      T.eq(b.S.relayed, 1, "the copy counts it as passed on")
+      -- with somebody's own scan there, that one answers
+      N.run(900)
+      a.prices[FEL] = nil
+      local c = N.copy("Scanner", { [FEL] = { price = 12000, t = N.t - 300, seen = N.t - 300, n = 300, last = 12000 } }, {}, 5)
+      a.S.visit(); N.run(60)
+      T.eq(a.prices[FEL] and a.prices[FEL].price, 12000, "with a scanner there, the scanner's own price is the answer")
+      T.eq(c.S.gave, 1, "given by the scanner")
+      T.eq(b.S.relayed, 1, "and not passed on a second time")
       -- the option off
-      b.prices[STONE] = { price = 166, t = now, seen = now, n = 5000, last = 166 }
-      b.off = true
-      a.S.visit(); N.run(30)
-      T.eq(N.count("A"), 0, "with the option off a copy doesn't answer")
-      b.off, a.off = nil, true
-      local before = N.count("Q")
-      a.S.visit(); N.run(30)
+      N.run(900)
+      a.prices[FEL] = nil
+      b.off, c.off = true, true
+      local before = N.count("A")
+      a.S.visit(); N.run(60)
+      T.eq(N.count("A"), before, "with the option off a copy doesn't answer")
+      b.off, c.off, a.off = nil, nil, true
+      before = N.count("Q")
+      a.S.visit(); N.run(60)
       T.eq(N.count("Q"), before, "or ask")
       a.S.onMessage("A|" .. STONE .. ":166:0:1:5000", "Relay")
       T.ok(a.prices[STONE] == nil, "or take a price")
     end,
   },
   {
+    name = "priceshare-older-fills-a-blank",
+    about = "a price of your own scan between six hours and a day old is given to a player who has nothing for the item, not to one who has something; and a fresh one from anybody is given first",
+    run = function(T)
+      local N = network(T.RG.__newPriceShare)
+      local now = N.t
+      local nine = function() return { [STONE] = { price = 166, t = now - 9 * 3600, seen = now - 9 * 3600, n = 5000, last = 166 },
+        [FEL] = { price = 12500, t = now - 30 * 3600, seen = now - 30 * 3600, n = 300, last = 12500 } } end
+      local a = N.copy("Asker", {}, { STONE, FEL })
+      local b = N.copy("Yesterday", nine(), {})
+      a.S.visit(); N.run(60)
+      local rec = a.prices[STONE]
+      T.ok(rec and rec.price == 166 and rec.src == "s", "with nothing for it, a price nine hours old is welcome")
+      T.ok(rec and math.abs(rec.t - (now - 9 * 3600)) <= 60, "and says how old it is")
+      T.ok(a.prices[FEL] == nil, "one thirty hours old isn't given")
+      -- the next visit: the asker has the nine-hour price now, and asks only for a fresh one
+      N.run(900)
+      local before = N.count("A")
+      a.S.visit(); N.run(60)
+      T.eq(N.count("O"), 2, "it isn't asked for as a blank again (" .. N.count("O") .. " O messages in all: the first visit's, and Felcloth's again)")
+      T.eq(N.count("A"), before, "and the same nine-hour price isn't sent again")
+      T.ok(b.S.tooOld >= 1, "the copy counts a question it only had too old a price for (" .. b.S.tooOld .. ")")
+      -- a fresh price beats the older one, whoever is quicker
+      local N2 = network(T.RG.__newPriceShare)
+      local a2 = N2.copy("Asker", {}, { STONE })
+      N2.copy("Yesterday", { [STONE] = { price = 166, t = N2.t - 9 * 3600, seen = N2.t - 9 * 3600, n = 5000, last = 166 } }, {}, 2)
+      N2.copy("Today", { [STONE] = { price = 171, t = N2.t - 600, seen = N2.t - 600, n = 4000, last = 171 } }, {}, 9)
+      a2.S.visit(); N2.run(60)
+      T.eq(a2.prices[STONE] and a2.prices[STONE].price, 171, "the fresh price is the one given, though the older copy was quicker")
+      T.eq(N2.count("A"), 1, "once")
+    end,
+  },
+  {
+    name = "priceshare-none-listed",
+    about = "a player whose full scan read every auction tells one who asks that an item isn't listed; the asker shows it and stops asking; a newer look of your own that found none isn't overwritten by an older shared price",
+    run = function(T)
+      local N = network(T.RG.__newPriceShare)
+      local now = N.t
+      local a = N.copy("Asker", { [STONE] = { price = 160, t = now - 3 * 86400, seen = now - 3 * 86400, n = 10, last = 160 } }, { FEATHER, STONE, FEL })
+      local b = N.copy("Scanner", {
+        [FEL] = { price = 12500, t = now - 590, seen = now - 590, n = 307, last = 12500 },        -- met by the scan
+        [STONE] = { price = 150, t = now - 5 * 86400, seen = now - 5 * 86400, n = 3, last = 150 },   -- not met: an old price
+      }, {})
+      b.fullAt = now - 600
+      a.S.visit(); N.run(30)
+      local rec = a.prices[FEATHER]
+      T.ok(rec and rec.none and rec.src == "s" and rec.price == nil, "Light Feather: none listed, as told")
+      T.ok(rec and math.abs(rec.t - (now - 600)) <= 60, "as of the scan (" .. tostring(rec and rec.t - now) .. ")")
+      rec = a.prices[STONE]
+      T.ok(rec and rec.none and rec.price == 160 and rec.src == "s", "Solid Stone: none listed now, and the last price you knew stays")
+      T.eq(a.prices[FEL] and a.prices[FEL].price, 12500, "what the scan met has its price")
+      T.eq(a.S.none, 2, "two \"none listed\" counted")
+      -- the next visit doesn't ask for them
+      N.run(900)
+      local before = N.count("Q")
+      a.S.visit(); N.run(30)
+      T.eq(N.count("Q"), before, "the next visit has nothing to ask")
+      -- a scan that didn't read everything says nothing
+      local N2 = network(T.RG.__newPriceShare)
+      local a2 = N2.copy("Asker", {}, { FEATHER })
+      N2.copy("Scanner", {}, {})
+      a2.S.visit(); N2.run(30)
+      T.eq(N2.count("A"), 0, "without a full scan that read everything, nothing is said about an item it has no record of")
+      -- your own look, newer than a shared price
+      local t = N2.t
+      a2.prices[FEL] = { price = 9000, last = 9000, t = t - 3600, seen = t - 2 * 86400, n = 0, none = true }
+      a2.S.onMessage("A|" .. FEL .. ":12500:0:120:300", "Scanner")
+      T.ok(a2.prices[FEL].none and a2.prices[FEL].src == nil, "you found none listed an hour ago: a price somebody saw two hours ago doesn't replace that")
+      a2.S.onMessage("A|" .. FEL .. ":12500:0:5:300", "Scanner")
+      T.eq(a2.prices[FEL].price, 12500, "one seen five minutes ago does")
+      a2.S.onMessage("A|" .. FEL .. ":0:0:120:0", "Scanner")
+      T.ok(not a2.prices[FEL].none, "and \"none listed\" as of two hours ago doesn't replace that")
+      -- two who know: a full scan of two hours ago that didn't meet the item, and a search of ten minutes ago that did.
+      -- Whoever is quicker, the newer look is what the asker ends up with
+      for _, quick in ipairs({ "Scan", "Search" }) do
+        local N3 = network(T.RG.__newPriceShare)
+        local a3 = N3.copy("Asker", {}, { FEL })
+        local full = N3.copy("Scan", {}, {}, quick == "Scan" and 2 or 9)
+        full.fullAt = N3.t - 7200
+        N3.copy("Search", { [FEL] = { price = 12500, t = N3.t - 600, seen = N3.t - 600, n = 3, last = 12500 } }, {}, quick == "Search" and 2 or 9)
+        a3.S.visit(); N3.run(60)
+        local r = a3.prices[FEL]
+        T.ok(r and r.price == 12500 and not r.none, quick .. " answers first: the asker ends up with the price seen ten minutes ago")
+        T.ok(N3.count("A") <= 2, "in two answers at most (" .. N3.count("A") .. ")")
+      end
+    end,
+  },
+  {
     name = "priceshare-many-items",
-    about = "a long list is asked for in several messages, each short enough for the game, and answered the same way",
+    about = "a long list is asked for in several messages, each short enough for the game, and answered the same way, sixty at a time; what nobody answered is asked last on the next visit; a copy gives 180 prices a visit at most, the ones the most players asked for first",
     run = function(T)
       local N = network(T.RG.__newPriceShare)
       local now = N.t
@@ -179,7 +285,47 @@ return {
       T.eq(long, 0, "no message is longer than the game allows")
       T.eq(a.S.askedFor, 80, "80 items are asked for in a visit, the first of the list")
       T.ok(N.count("Q") >= 2, "in several messages (" .. N.count("Q") .. ")")
-      T.eq(got, 60, "and 60 are answered in a visit")
+      T.eq(got, 80, "and all 80 are answered, sixty at a time (it used to stop at 60 and forget the rest)")
+      -- nobody answers: the questions take turns
+      local N2 = network(T.RG.__newPriceShare)
+      local b = N2.copy("Asker", {}, wants)
+      local function askedIds(from)
+        local set, n = {}, 0
+        for k = from, #N2.sent do
+          local m = N2.sent[k].msg
+          if m:sub(1, 2) == "Q|" then for id in m:gmatch("%d+") do set[tonumber(id)] = true; n = n + 1 end end
+        end
+        return set, n
+      end
+      b.S.visit(); N2.run(60)
+      local first = askedIds(1)
+      T.ok(first[250001] and first[250080] and not first[250081], "the first visit asks for the first 80")
+      local at = #N2.sent + 1
+      N2.run(900); b.S.visit(); N2.run(60)
+      local second = askedIds(at)
+      T.ok(second[250081] and second[250160] and not second[250001], "the second for the next 80, not the same ones again")
+      at = #N2.sent + 1
+      N2.run(900); b.S.visit(); N2.run(60)
+      local third, n3 = askedIds(at)
+      T.ok(third[250161] and third[250200] and third[250001] and not third[250081], "the third for the last 40, then the first ones again")
+      T.eq(n3, 80, "80 again")
+      -- three players ask for 240 different items, and all three for one more: 180 are given, that one among them
+      local N3 = network(T.RG.__newPriceShare)
+      local big = {}
+      for i = 1, 241 do big[300000 + i] = { price = 500 + i, t = N3.t - 60, seen = N3.t - 60, n = 5, last = 500 + i } end
+      local askers = {}
+      for k = 1, 3 do
+        local w = { 300241 }
+        for i = 1, 79 do w[#w + 1] = 300000 + (k - 1) * 80 + i end
+        w[#w + 1] = 300000 + k * 80   -- (80 of its own after the shared one makes 81: the last waits for the next visit)
+        askers[k] = N3.copy("Asker" .. k, {}, w)
+      end
+      local sc = N3.copy("Scanner", big, {})
+      for k = 1, 3 do askers[k].S.visit() end
+      N3.run(120)
+      T.eq(sc.S.gave, 180, "a copy gives 180 prices in a visit (" .. sc.S.gave .. ")")
+      T.ok(sc.S.capped > 0, "and counts the questions past that (" .. sc.S.capped .. ")")
+      T.ok(askers[1].prices[300241] and askers[2].prices[300241] and askers[3].prices[300241], "the item all three asked for is among them")
     end,
   },
   {

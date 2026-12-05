@@ -285,8 +285,14 @@ end
 local function remember(id, price, count, variant, value)
   local db = RG.db
   local prev = db.prices[id]
-  if prev and prev.d and not variant then return end   -- (a watched item: its full record is kept by record())
-  if variant and prev and prev.d then prev.price, prev.t, prev.seen, prev.n, prev.last, prev.none = price, time(), time(), count, price, nil return end
+  -- An item with days of history (one you watch, or watched once): the history stays, the price is this one. (For an
+  -- item no longer watched this used to do nothing, so a full scan left its price as old as the day you stopped
+  -- watching it, and a price another player shared for it was never replaced by your own scan.)
+  if prev and prev.d then
+    prev.price, prev.t, prev.seen, prev.n, prev.last, prev.none, prev.src = price, time(), time(), count, price, nil, nil
+    if value then prev.v, prev.vt = value, time() end
+    return
+  end
   -- a search that only saw the cheapest one keeps the last full scan's value for a few days
   if not value and prev and prev.v and time() - (prev.vt or 0) < 3 * DAY then value = prev.v end
   db.prices[id] = { price = price, t = time(), seen = time(), n = count, last = price, v = value,
@@ -523,6 +529,9 @@ local function readFull(total, getInfo, isModern, getLink)
       mode = nil; prog.fullTotal = 0
       -- (what the last scan did: saved, for looking into a price that didn't come)
       RG.db.ahLast = { kind = "full", t = time(), auctions = total, unknown = unknown, complete = complete or nil, updated = n, others = others }
+      -- (when a full scan last read every auction: an item it didn't meet wasn't listed then, which PriceShare.lua
+      -- tells a player who asks about it)
+      if complete then RG.db.ahFullAt = time() end
       finished("Auction House scan finished: " .. n .. " price" .. (n == 1 and "" or "s") .. " updated from a full scan (" .. total .. " auctions)" .. (others > 0 and (", and the last price of " .. others .. " other items remembered") or "") .. ".",
         "Scan finished: " .. n .. " price" .. (n == 1 and "" or "s") .. " updated" .. (others > 0 and (", " .. others .. " more remembered") or ""))
       if RG.RefreshUI then RG.RefreshUI() end
@@ -1128,7 +1137,7 @@ local function OnPriceTooltip(tooltip, data)
     -- (looked for and not found isn't "not scanned": the scan saw none of it listed)
     local r0 = RG.db.prices[RG.PriceKey(id, link)]
     local none = type(r0) == "table" and r0.none and r0.t
-    tooltip:AddDoubleLine(label .. GREY .. (none and ("none listed · " .. ageText(none)) or "not scanned yet") .. "|r", GREY .. "N/A|r")
+    tooltip:AddDoubleLine(label .. GREY .. (none and ("none listed · " .. ageText(none) .. (r0.src and " · shared" or "")) or "not scanned yet") .. "|r", GREY .. "N/A|r")
   else
     local when = ageText(rec.t or rec.seen or time())
     -- (a price another player's scan shared, PriceShare.lua, says so)
