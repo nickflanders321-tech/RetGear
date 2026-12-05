@@ -23,7 +23,7 @@ function RG.WaylaidOptions(crateId)
     local have = RG.ItemCount(m[1], true)
     local need = math.max(0, m[2] - have)
     local each = unitPrice(m[1])
-    out[#out + 1] = { id = m[1], count = m[2], name = (RG.ItemInfo and RG.ItemInfo(m[1])) or m[3], have = have, need = need, each = each,
+    out[#out + 1] = { id = m[1], count = m[2], name = RG.ItemName(m[1]) or m[3], have = have, need = need, each = each,
       cost = need == 0 and 0 or (each and need * each) or nil }
   end
   table.sort(out, function(a, b)

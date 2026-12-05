@@ -522,7 +522,7 @@ local function buildTasks(narrow)
         for _, b in ipairs(d.br) do
           local miss = b[2] - (count(b[1]) or 0)
           if miss > 0 and not done[b[1]] then
-            local name = (GetItemInfo and GetItemInfo(b[1])) or "the item"
+            local name = RG.ItemName(b[1]) or "the item"
             local what = (miss > 1 and (miss .. " ") or "") .. name
             local pts = {}
             if b[3] == "v" and fac ~= "" and tostring(b[8] or "AH"):find(fac, 1, true) then
@@ -1557,7 +1557,7 @@ function RG.BringList(r)
   end
   for _, e in ipairs(order) do
     e.need = e.want - (count(e.item) or 0)
-    if e.need > 0 then e.name = GetItemInfo and GetItemInfo(e.item) or nil; list[#list + 1] = e end
+    if e.need > 0 then e.name = RG.ItemName(e.item); list[#list + 1] = e end
   end
   return list
 end

@@ -174,7 +174,7 @@ function PP.render()
       local alts = altsOf(e.id)
       local unit, src = RG.MatUnitCost(e.id)
       local gatherer = RG.GatheredBy and RG.GatheredBy(e.id)
-      local name = (RG.ItemInfo(e.id)) or e.name or ("item " .. e.id)
+      local name = RG.ItemName(e.id) or e.name or ("item " .. e.id)
       local short = e.short or 0
       local buy = short == 0 and (GREEN .. "-|r") or (gatherer and (GREEN .. "gather|r") or (src == "make" and (GREY .. "make " .. short .. "|r") or (AMBER .. short .. "|r")))
       local cost = (short > 0 and unit and not gatherer) and (money(unit * short) .. GREY .. " " .. (SRC_WORD[src] or "") .. "|r") or (short > 0 and not unit and not gatherer and (GREY .. "no price|r") or "")
@@ -270,7 +270,7 @@ function PP.render()
       local bags = bagsOnly(e.id)
       local bank = max(0, (e.have or 0) - bags)
       local alts = altsOf(e.id)
-      local name = (RG.ItemInfo(e.id)) or e.name
+      local name = RG.ItemName(e.id) or e.name
       local cost = e.gather and (GREEN .. "you gather it|r") or ((e.short > 0 and e.unit) and (money(e.unit * e.short) .. GREY .. " " .. (SRC_WORD[e.src] or "") .. "|r") or "")
       if not e.gather and e.short > 0 and e.unit then sum = sum + e.unit * e.short end
       local icon = (C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(e.id)) or (GetItemIcon and GetItemIcon(e.id)) or 134400

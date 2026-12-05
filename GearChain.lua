@@ -453,7 +453,7 @@ local function itemName(id)
   local g = RG.ItemSourceEntry and RG.ItemSourceEntry(id)
   -- (a piece no gear list carries, Magister's Mantle: the item index has its name)
   local ix = (not g) and RG.IndexEntry and RG.IndexEntry(id) or nil
-  return (RG.ItemInfo and RG.ItemInfo(id)) or (g and g.name) or (ix and ix.name) or ("item " .. tostring(id))
+  return RG.ItemName(id) or (g and g.name) or (ix and ix.name) or ("item " .. tostring(id))
 end
 local function have(id) return RG.OwnState and RG.OwnState(id) ~= nil end
 -- the Tier 0 pieces a hand-in takes that you don't have (worn, in your bags or bank), by name
@@ -703,7 +703,7 @@ local function tier0Ids()
   end
   return out
 end
-local function nameOf(id) return (id and RG.ItemInfo and RG.ItemInfo(id)) or (id and NAMES[id]) or nil end
+local function nameOf(id) return (id and RG.ItemName(id)) or (id and NAMES[id]) or nil end
 
 --- Tier 0.5's hand-in for a slot: { name, at (its number in the chain), id, total }, or nil
 function RG.T05HandIn(slot)

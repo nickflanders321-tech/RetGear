@@ -162,7 +162,7 @@ function SOURCES.item(add)
   end
   -- everything else in your class's gear lists
   for _, g in ipairs(RG.GUIDE or {}) do
-    local name = g.id and not g.tip and (g.name or (GetItemInfo and GetItemInfo(g.id)))
+    local name = g.id and not g.tip and (g.name or RG.ItemName(g.id))
     if name and not seen[g.id] then
       seen[g.id] = true
       local entry = g

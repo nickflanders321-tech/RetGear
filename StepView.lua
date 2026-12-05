@@ -569,7 +569,7 @@ local AH_TAG = "|cffc9b88fAH|r"
 local function ahTag(qid, l)
   if not (l and l.item and not l.done and RG.QuestItemOnAH and RG.QuestItemOnAH(qid, l.item)) then return nil end
   local left = math.max(1, (tonumber(l.need) or 1) - (tonumber(l.have) or 0))
-  local name = RG.ItemInfo(l.item) or l.label or "?"
+  local name = RG.ItemName(l.item) or l.label or "?"
   local fmt = RG.MoneyShort or RG.Money
   local p, src, rec
   if RG.Price and RG.db and RG.db.prices then p, src, rec = RG.Price(l.item) end

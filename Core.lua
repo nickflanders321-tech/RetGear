@@ -483,6 +483,26 @@ local GetItemInfoInstant = (C_Item and C_Item.GetItemInfoInstant) or _G.GetItemI
 local GetItemStats = (C_Item and C_Item.GetItemStats) or _G.GetItemStats
 
 function RG.ItemInfo(item) return GetItemInfo(item) end
+-- An item's name for a line of text, or nil. The game drops item data it hasn't needed for a while, so GetItemInfo
+-- gives nil again for an item it named a minute ago (the shopping stop's "2 Thorium Bar" became "2 item 12359" on a
+-- redraw, the user's recording of 2026-12-05): a name once seen is kept for the session, and before the game has sent
+-- one, the names Waypath+ carries (crafting materials, gear) stand in.
+local nameSeen = {}
+function RG.ItemName(item)
+  if not item then return nil end
+  local id = tonumber(item) or tonumber(tostring(item):match("item:(%d+)"))
+  local n = GetItemInfo(item)
+  if n then
+    if id then nameSeen[id] = n end
+    return n
+  end
+  if not id then return tostring(item):match("|h%[(.-)%]|h") end
+  if nameSeen[id] then return nameSeen[id] end
+  local m = RG.MAT_INFO and RG.MAT_INFO[id]
+  if m and m[1] then return m[1] end
+  local e = RG.IndexEntry and RG.IndexEntry(id)
+  return e and e.name or nil
+end
 -- how many you carry (bank too with bank = true); this client has the count under C_Item only
 function RG.ItemCount(item, bank)
   local f = (C_Item and C_Item.GetItemCount) or _G.GetItemCount

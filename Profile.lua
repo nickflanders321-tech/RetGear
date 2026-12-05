@@ -365,7 +365,7 @@ local function blockedNow(guide, id, d, isDone, inLog, quick, depth)
     if quick then return true, true end
     local need = {}
     for _, b in ipairs(d.bi) do
-      local name = GetItemInfo and GetItemInfo(b[1])
+      local name = RG.ItemName(b[1])
       need[#need + 1] = (b[2] > 1 and (b[2] .. " ") or "") .. (name or "its items")
     end
     return "bring " .. table.concat(need, ", ") .. " first", true
