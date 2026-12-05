@@ -136,7 +136,15 @@ return {
       if rem[1] then T.ok(txt:find(clean(rem[1][1]), 1, true), "with the first of them (" .. clean(rem[1][1]) .. ")") end
       RG.ShowPreRaid(); T.step(2); RG.RefreshUINow()
       T.ok(RG.UIState.tab == "bis" and RG.UIState.bisWhere == "pre", "pre-raid gear opens Gear > Gear Sets on Pre-raid BiS")
-      T.ok(page(T):find("Pre-Raid Best in Slot", 1, true) and page(T):find("HEAD", 1, true) and page(T):find("TRINKET 2", 1, true), "the set under its title, every slot named")
+      -- (a card for every slot: in this window, the slots as icons alone)
+      local cards = {}
+      for _, f in ipairs(T.W.frames()) do
+        local l = rawget(f, "line")
+        if type(l) == "table" and l.key == "bisslot" and f:IsVisible() then cards[l.slot] = true end
+      end
+      local all = true
+      for _, inv in ipairs(RG.GOAL_SLOTS) do all = all and cards[inv] end
+      T.ok(page(T):find("Pre-Raid Best in Slot", 1, true) and all, "the set under its title, a card for every slot")
       local slots = RG.PreRaidPicks()
       local bad = {}
       for _, s in ipairs(slots) do

@@ -107,7 +107,7 @@ return function(T, opts)
   if look == "nomodel" then
     -- the sheet with no room for your character: the two columns meet (as in a small window)
     local lay = RG.GearSheet.layout
-    RG.GearSheet.layout = function(K, W) return lay(K, W, false) end
+    RG.GearSheet.layout = function(K, W) return lay(K, W, false, false) end
   elseif look == "lines" then
     -- the Gear Guide in the panel as plain lines, as the panel's lists were
     local panel = RG.WearPage.panel

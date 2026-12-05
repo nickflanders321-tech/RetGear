@@ -420,7 +420,7 @@ local function sheetRow(n, w, info)
     -- tabard as the box under them says)
     if d.id and SHOWN[inv] then wear[#wear + 1] = d.id end
   end
-  local h = RG.GearSheetDraw and RG.GearSheetDraw(k, c, cards, sz(2), W, { wear = wear, bare = true, tabardBox = true }) or 0
+  local h = RG.GearSheetDraw and RG.GearSheetDraw(k, c, cards, sz(2), W, { wear = wear, bare = true, tabardBox = true, icons = true }) or 0
   r.h = h + sz(6)
   r:Show()
   return n

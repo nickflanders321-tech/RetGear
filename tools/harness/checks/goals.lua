@@ -280,6 +280,13 @@ return {
       local RG = T.RG
       load(T, { HEAD })
       RG.ShowBestInSlot("pre"); T.step(1)
+      -- (a window the size of the user's, wide enough for the cards' words: a narrow one has the slots as icons alone)
+      local fr = T.W.G.WaypathFrame
+      local function resize(w, h, ts)
+        fr:SetSize(w, h); RG.db.textSize = ts
+        RG.FitMainWindow(); RG.UIRelayout(); RG.RefreshUINow(); T.step(0.5)
+      end
+      resize(1206, 777, 0.9)
       T.eq(clean(T.W.G.WaypathFrame.subBtns.bis.text:GetText()), "Gear Sets", "the tab is Gear Sets")
       local p = page(T)
       for _, want in ipairs({ "Pre-Raid Best in Slot", "HEAD", "NECK", "WAND", "TRINKET 2" }) do
@@ -303,13 +310,6 @@ return {
       T.ok(head ~= nil and head.line.right == "To get", "the head has its tile, to get")
       -- (the character sheet, in a window the size of the user's: the head tops the left side and the hands end it,
       -- the waist tops the right side with your character between the two, the weapons in a row underneath)
-      local fr = T.W.G.WaypathFrame
-      local w0, h0, ts0 = fr:GetWidth(), fr:GetHeight(), RG.db.textSize
-      local function resize(w, h, ts)
-        fr:SetSize(w, h); RG.db.textSize = ts
-        RG.FitMainWindow(); RG.UIRelayout(); RG.RefreshUINow(); T.step(0.5)
-      end
-      resize(1206, 777, 0.9)
       local neck, hands, waist, trinket, main, off, wand = cardOf(T, 2), cardOf(T, 10), cardOf(T, 6), cardOf(T, 14), cardOf(T, 16), cardOf(T, 17), cardOf(T, 18)
       head = cardOf(T, 1)
       if T.ok(head and neck and hands and waist and trinket and main and off and wand, "the sheet's corners and the weapons have their cards") then
@@ -322,11 +322,20 @@ return {
         T.ok(box and box:IsVisible() and box:GetLeft() >= head:GetRight() and box:GetRight() <= waist:GetLeft() and box:GetWidth() > 80,
           "your character stands between the two sides")
         T.ok(box and box.m.rgBare, "wearing only the set: what you have on comes off first")
-        T.ok(not (box and box.tab and box.tab:IsVisible()), "no tabard box when you wear no tabard")
-        -- (a guild tabard on: its box under your character, ticked; a click takes it off the model and back)
-        T.give(5976); T.equip(5976); RG.RefreshUINow(); T.step(0.5)
-        box = RG.GearSheet.box
+        -- (the tabard's box is always under your character on a set: No tabard when you have none)
         local tb = box and box.tab
+        T.ok(tb and tb:IsVisible() and clean(tb.text:GetText()) == "No tabard" and not tb.mark:IsShown() and not box.m.rgTabard,
+          "with no tabard anywhere, the box under your character says No tabard")
+        click(T, tb)
+        T.ok(not RG.db.sheetNoTabard, "and a click on it does nothing")
+        -- (a guild tabard in your bags: the model tries it on)
+        T.give(5976); RG.RefreshUINow(); T.step(0.5)
+        box = RG.GearSheet.box; tb = box and box.tab
+        T.ok(tb and clean(tb.text:GetText()) == "Tabard" and tb.mark:IsShown() and tostring(box.m.rgTabard):find("item:5976", 1, true),
+          "a tabard in your bags: Tabard, ticked, your character wearing it")
+        -- (one you wear: ticked by default; a click takes it off the model and back)
+        T.equip(5976); RG.RefreshUINow(); T.step(0.5)
+        box = RG.GearSheet.box; tb = box and box.tab
         if T.ok(tb and tb:IsVisible() and clean(tb.text:GetText()) == "Tabard", "with a tabard on, a Tabard box under your character") then
           T.ok(tb.mark:IsShown() and box.m.rgTabard, "ticked by default, the model keeping it")
           T.ok(tb:GetBottom() >= box:GetBottom() and box.m:GetBottom() >= tb:GetTop() - 1, "in a strip under the model, not over it")
@@ -341,14 +350,25 @@ return {
         T.ok(main:GetTop() < hands:GetBottom() and math.abs(off:GetTop() - main:GetTop()) < 2 and math.abs(wand:GetTop() - main:GetTop()) < 2
           and off:GetLeft() > main:GetLeft() and wand:GetLeft() > off:GetLeft(), "and the three weapons in a row under them")
       end
-      -- (a smaller window: no room for your character, and the two sides meet)
+      -- (a smaller window, the user's of 2026-12-05: the slots as icons down each side, your character still between
+      -- them, the weapons as three icons under your character)
       resize(760, 520, 1.2)
-      head, waist, main = cardOf(T, 1), cardOf(T, 6), cardOf(T, 16)
+      head, waist, hands = cardOf(T, 1), cardOf(T, 6), cardOf(T, 10)
+      main, off, wand = cardOf(T, 16), cardOf(T, 17), cardOf(T, 18)
       local box = RG.GearSheet.box
-      T.ok(head and waist and main and math.abs(waist:GetTop() - head:GetTop()) < 2 and waist:GetLeft() - head:GetRight() < 20 and main:GetTop() < head:GetTop() - 5,
-        "in a small window the two sides meet, the weapons still under them")
-      T.ok(not (box and box:IsVisible()), "with your character left out")
-      resize(w0, h0, ts0)
+      if T.ok(head and waist and hands and main and off and wand and box, "the small sheet has its cards and your character") then
+        T.ok(math.abs(head:GetWidth() - head:GetHeight()) < 1 and math.abs(waist:GetWidth() - waist:GetHeight()) < 1 and not head.name:IsShown(),
+          "in a small window the slots are icons alone (square, no words)")
+        T.ok(math.abs(waist:GetTop() - head:GetTop()) < 2 and hands:GetTop() < head:GetTop() - 5 and math.abs(hands:GetLeft() - head:GetLeft()) < 2,
+          "the left side down from the head, the right from the waist")
+        T.ok(box:IsVisible() and box:GetLeft() >= head:GetRight() and box:GetRight() <= waist:GetLeft() and box:GetWidth() > 80,
+          "with your character between them")
+        T.ok(main:GetTop() < hands:GetBottom() and math.abs(off:GetTop() - main:GetTop()) < 2 and math.abs(wand:GetTop() - main:GetTop()) < 2
+          and main:GetLeft() >= box:GetLeft() - 1 and wand:GetRight() <= box:GetRight() + 1, "the weapons in a row under your character")
+        local wrist = cardOf(T, 9)
+        T.ok(wrist and wrist.iconHit:GetLeft() >= wrist:GetLeft() and wrist.iconHit:GetRight() <= wrist:GetRight(), "each icon still shows its tooltip")
+      end
+      resize(1206, 777, 0.9)
       head = cardOf(T, 1)
       click(T, head)
       T.eq(RG.UIState.bisSel, 1, "a click picks the slot")
