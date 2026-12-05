@@ -168,7 +168,7 @@ function RG.QuestRequirements(id)
     end
   elseif d.o then
     for _, o in ipairs(d.o) do
-      local verb = (o[1] == "k" and "Kill ") or (o[1] == "i" and "Collect ") or "Find "
+      local verb = (o[1] == "k" and "Kill ") or (o[1] == "t" and "Talk to ") or (o[1] == "i" and "Collect ") or "Find "
       out[#out + 1] = { text = verb .. (o[2] or "?"), ok = nil, kind = "obj" }
     end
   end
@@ -177,9 +177,9 @@ end
 
 -- Creatures a quest has you do something else to than kill, though the database counts them as kills (hand-written):
 -- the verb for them. Lazy Peons: smack the sleeping peons with the Foreman's Blackjack to wake them ("Peons Awoken").
--- (a "kill" objective that is someone to talk to: The True Masters' Lady Katrana Prestor and Ragged John, WoW Forever's
--- data marks them as talk objectives; the quest data here calls every one a creature)
-RG.OBJ_VERB = { ["Lazy Peon"] = "Wake", ["Lady Katrana Prestor"] = "Talk to", ["Ragged John"] = "Talk to" }
+-- (Someone to talk to is a kind of its own, "t": tools/objectives marks them from QuestieDB's talk icon. They read "Kill
+-- Kharan Mighthammer", "Kill Lady Katrana Prestor" before, 108 of them.)
+RG.OBJ_VERB = { ["Lazy Peon"] = "Wake" }
 -- is a kill objective's label the game's own description of what you do, not a creature's name? ("Elder Pinespeaker
 -- met" in Meet the Elders: it ends in a lower-case word; "Ysida Freed" in Dead Man's Plea, "Theldren's Team Defeated":
 -- a past tense that isn't the name of any creature it counts, unlike a Swift Brown Steed)
@@ -195,6 +195,8 @@ function RG.ObjectiveLine(okind, label, have, need, mobs)
   -- (an event or a place: the label already says what to do, "Release Winna's kitten at the corrupted moonwell")
   if okind == "e" then return tostring(label or "?"), (have and need and need > 0) and (have .. "/" .. need) or nil end
   label = tostring(label or "?")
+  -- (someone to talk to: "Talk to Kharan Mighthammer", whatever the count)
+  if okind == "t" then return "Talk to " .. label, (have and need and need > 0) and (have .. "/" .. need) or nil end
   local verb = (okind == "k" and RG.OBJ_VERB[label]) or ({ k = "Kill", i = "Collect", o = "Use" })[okind or ""] or "Get"
   -- (the game counts meeting or freeing someone as a creature: its own description is shown as it is)
   if okind == "k" and described(label, mobs) then return label, (have and need and need > 0) and (have .. "/" .. need) or nil end
@@ -1976,7 +1978,7 @@ function RG.ObjectiveArea(map, x, y)
   if not (o and o.act == "doing" and o.wp and o.wp[1] == map) then return nil end
   if math.abs((o.wp[2] or 0) - x) > 0.6 or math.abs((o.wp[3] or 0) - y) > 0.6 then return nil end
   local it = o.stop and o.stop.items and o.stop.items[1]
-  if it and (it.okind == "o" or it.okind == "e") then return 15 end   -- an object to use, a place to be: closer
+  if it and (it.okind == "o" or it.okind == "e" or it.okind == "t") then return 15 end   -- an object to use, a place to be, someone to talk to: closer
   return 45
 end
 function RG.GuidePlan() RG.Objective(); return cache.plan end

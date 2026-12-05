@@ -216,9 +216,11 @@ return {
       local pl = RG.AttunementPlan()
       T.eq(pl.next and pl.next.id, 6501, "next: The Dragon's Eye (" .. tostring(pl.next and pl.next.name) .. ")")
       T.eq(pl.doneN, 14, "The Great Masquerade counts as done")
-      -- (a talk objective: The True Masters' Ragged John)
-      T.eq((RG.ObjectiveLine("k", "Ragged John", 0, 1)), "Talk to Ragged John", "Ragged John is someone to talk to")
-      T.eq((RG.ObjectiveLine("k", "Lady Katrana Prestor", 0, 1)), "Talk to Lady Katrana Prestor", "and Lady Katrana Prestor")
+      -- (a talk objective: The True Masters' Ragged John and Lady Katrana Prestor, the data's kind t)
+      for _, q in ipairs({ { 4224, "Ragged John" }, { 4185, "Lady Katrana Prestor" } }) do
+        local o = RG.QDATA[q[1]].o[1]
+        T.eq((RG.ObjectiveLine(o[1], o[2], 0, 1)), "Talk to " .. q[2], q[2] .. " is someone to talk to")
+      end
       T.eq(broke(T), nil, "no error")
     end,
   },

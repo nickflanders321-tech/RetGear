@@ -266,9 +266,11 @@ local function factsFor(id, d)
     if byKind[kind] then table.insert(byKind[kind], fo) end
   end
   local nth, ours = { k = 0, i = 0, o = 0 }, { k = 0, i = 0, o = 0 }
-  for _, o in ipairs(d.o or {}) do if ours[o[1]] then ours[o[1]] = ours[o[1]] + 1 end end
+  -- (someone to talk to, the add-on's "t", is a creature to the facts as to the game)
+  local function kindOf(o) return o[1] == "t" and "k" or o[1] end
+  for _, o in ipairs(d.o or {}) do local kd = kindOf(o); if ours[kd] then ours[kd] = ours[kd] + 1 end end
   for j, o in ipairs(d.o or {}) do
-    local kind = o[1]
+    local kind = kindOf(o)
     if byKind[kind] then
       nth[kind] = nth[kind] + 1
       local hit
@@ -304,8 +306,9 @@ local function addToLog(id)
         need = (f and f.talk or #(o[3] or {}) == 1 and ((spawns or 9) <= 1 or rank >= 2)) and 1 or 8
       else need = kind == "i" and 6 or 1 end
     end
+    -- (the add-on's "t": someone to talk to, as the facts' own talk)
     e.objs[#e.objs + 1] = { kind = kind, label = o[2] or "?", mobs = o[3] or {}, ids = o[5] or {}, spots = o[4] or {}, chances = o[7],
-      each = o[9], thing = o[6], need = need, have = 0, talk = f and f.talk or nil }
+      each = o[9], thing = o[6], need = need, have = 0, talk = (kind == "t" or (f and f.talk)) or nil }
   end
   S.log[#S.log + 1] = e
   S.stats.accepted = S.stats.accepted + 1
@@ -713,7 +716,8 @@ function Wd.install(w)
     for _, o in ipairs(e.objs) do
       local t = o.kind == "k" and (o.label .. " slain") or o.label
       local have = math.floor(o.have + EPS)   -- (a drop's share of an item isn't an item yet)
-      out[#out + 1] = { text = string.format("%s: %d/%d", t, have, o.need), type = o.kind == "k" and "monster" or o.kind == "i" and "item" or o.kind == "e" and "event" or "object",
+      -- (someone to talk to, "t", is a creature to the game)
+      out[#out + 1] = { text = string.format("%s: %d/%d", t, have, o.need), type = (o.kind == "k" or o.kind == "t") and "monster" or o.kind == "i" and "item" or o.kind == "e" and "event" or "object",
         finished = o.have >= o.need, numFulfilled = have, numRequired = o.need }
     end
     return out
@@ -763,7 +767,7 @@ function Wd.install(w)
     local e = S.log[i or 0]
     local o = e and e.objs[j]
     if not o then return nil end
-    return string.format("%s: %d/%d", o.label, math.floor(o.have + EPS), o.need), o.kind == "k" and "monster" or o.kind == "i" and "item" or o.kind == "e" and "event" or "object", o.have >= o.need
+    return string.format("%s: %d/%d", o.label, math.floor(o.have + EPS), o.need), (o.kind == "k" or o.kind == "t") and "monster" or o.kind == "i" and "item" or o.kind == "e" and "event" or "object", o.have >= o.need
   end
   -- the quest window (talking to a giver or finisher)
   G.GetQuestID = function() return S.dialog and S.dialog.id or 0 end

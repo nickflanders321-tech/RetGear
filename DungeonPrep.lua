@@ -909,7 +909,7 @@ end
 function RG.PrepStepText(it, keep)
   if it.act == "turnin" then return "Hand in " .. tostring(it.title) end
   if it.act == "pickup" then return "Pick up " .. tostring(it.title) .. (keep and keep[it.id] and (GREY .. "  · keep|r") or "") end
-  local verb = ({ k = "Kill", i = "Collect", o = "Use" })[it.okind or ""] or "Do"
+  local verb = ({ k = "Kill", t = "Talk to", i = "Collect", o = "Use" })[it.okind or ""] or "Do"
   if it.okind == "e" then verb = nil end   -- (an event or a place: its words already say what to do)
   local label = tostring(it.label or it.title)
   -- (the game counts a ritual done or someone met as a creature, "Warding Ritual performed": a name ends in a

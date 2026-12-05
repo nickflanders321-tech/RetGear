@@ -280,7 +280,9 @@ if FIXES and os.path.exists(os.path.join(FIXES, 'corrections', 'quests.json')):
             # (talking to someone or an event has no spot to show: those fixes keep the objectives the map can show)
             if have or not objs:
                 old = qlist(q[6]) if q[6] else [None] * 24
-                kills = [[o['id'], o.get('text')] for o in objs if o.get('type') == 'kill']
+                # (someone to talk to among them keeps its place, with Questie's talk icon, 5, as QuestieDB marks its own:
+                # it was dropped, Aamelia Windfield's in 92693 among five)
+                kills = [[o['id'], o.get('text')] + ([5] if o.get('type') == 'talk' else []) for o in objs if o.get('type') in ('kill', 'talk')]
                 obs = [[o['id'], o.get('text')] for o in objs if o.get('type') == 'object']
                 its = [[o['id'], o.get('text')] for o in objs if o.get('type') == 'item']
                 put(7, [kills or None, obs or None, its or None, old[3], None])
@@ -384,7 +386,10 @@ if GUIDES and os.path.isdir(GUIDES):
     # (WoW Forever's own zones, which QuestieDB's area table doesn't name: their uiMapIDs in the client's UiMap table)
     zname.update({'Mount Hyjal': 2482, 'Zephras Isle': 2521, 'Riverglades': 2548, "Shen'dralas": 2652, 'Darkspear Islands': 2524})
     nozone = set()
-    for root, _, files in os.walk(GUIDES):
+    # (the folders in name order too: os.walk lists them as the disk has them, and two machines put Pamela's Doll's spots
+    # from two guides in a different order)
+    for root, dirs, files in os.walk(GUIDES):
+        dirs.sort()
         for fn in sorted(files):
             if not fn.endswith('.guide') or fn.startswith('dungeon-set') or 'collectibles' in root: continue   # (armour sets, mounts and pets)
             path = os.path.join(root, fn)
@@ -513,8 +518,10 @@ for qid, q in sorted(D['quests'].items(), key=lambda kv: int(kv[0])):
         if pts or mobs:
             each = item and (RATES.get(int(item)) or {}).get('each')
             objs.append((kind, label, mobs, pts[:8], ids, thing, chances if item and any(chances) else None, made, each))
-    for o in map(L, at(objectives, 1) or []):          # kill
-        n, _ = spawns_of('npc', o[0]); add('kill', (o[1] if len(o) > 1 and o[1] else n) or '?', [('npc', o[0])])
+    for o in map(L, at(objectives, 1) or []):          # kill, or someone to talk to
+        # (QuestieDB's creature objective with its talk icon, 5: Lady Katrana Prestor, Kharan Mighthammer. The quest log
+        # counts them as creatures; the add-on said "Kill" them)
+        n, _ = spawns_of('npc', o[0]); add('talk' if o[2] == 5 else 'kill', (o[1] if len(o) > 1 and o[1] else n) or '?', [('npc', o[0])])
     for o in map(L, at(objectives, 2) or []):          # use / interact with an object
         n, _ = spawns_of('obj', o[0]); add('object', (o[1] if len(o) > 1 and o[1] else n) or '?', [('obj', o[0])], thing=o[0])
     for o in map(L, at(objectives, 3) or []):          # loot an item
@@ -803,6 +810,7 @@ head = ['-- Waypath+ quest objectives: where to finish each quest and where its 
         '--   ho = a quest of a world event (only while the event is on: Lunar Festival, Darkmoon Faire...),',
         '--   (e and s: a 5th value is the NPC\'s ID), eo = the object you hand it in at (its ID),',
         '--   o = { {kind k/o/i, label, {mob names}, {{uiMapID, x, y, mob#}, ...}, {mob NPC IDs}, item or object ID, {drop % per mob}}, ... },',
+        '--     (kind t: someone to talk to, as k: the quest log counts them as a creature)',
         '--     (kind e: an event or a place to reach, its label says what to do there; done in the order listed)',
         '--     (kind i, an 8th value: the item is made from another, {item looted, how many, item used to make it, their names}:',
         '--     the item ID and drop rates are the looted one\'s. tools/objectives/made.json)',
