@@ -126,4 +126,52 @@ return {
       host:Hide()
     end,
   },
+  {
+    name = "winter-veil-full-art",
+    about = "ten Winter Veil cards have a painting of their own as their Full art print; no other card or print shows one",
+    race = "Human", class = "PALADIN", faction = "Alliance", level = 30,
+    run = function(T)
+      local RG, G = T.RG, T.G
+      local U = RG.ArcadeUI
+      T.slash("/wp arcade"); T.step(1)
+      if G.WaypathSetup then G.WaypathSetup:Hide() end
+      local host = G.CreateFrame("Frame", nil, G.UIParent); host:SetSize(300, 420); host:SetPoint("CENTER"); host:Show()
+      local w = U.makeCard(host, 230); w:SetPoint("TOPLEFT", host, "TOPLEFT", 0, 0)
+      local n, painted = 0, 0
+      for _ in pairs(RG.ARCADE_WV_FULL) do n = n + 1 end
+      T.eq(n, 10, "ten paintings")
+      local cells = {}
+      for name, cell in pairs(RG.ARCADE_WV_FULL) do
+        T.ok(not cells[cell], name .. ": its own cell"); cells[cell] = true
+        local c = U.byKey[name]
+        T.ok(c and c.dun == "Feast of Winter Veil", name .. " is a Winter Veil card")
+        if c then
+          U.paint(w, c, 4, 1)
+          local bg = rawget(w, "wvArt")
+          T.ok(bg and bg:IsShown(), name .. ": the Full art shows its painting")
+          if bg and bg:IsShown() then painted = painted + 1 end
+          T.ok(not w.art:IsShown(), name .. ": no card icon over it")
+          for f = 1, 5 do
+            if f ~= 4 then
+              U.paint(w, c, f, 1)
+              T.ok(not (rawget(w, "wvArt") and rawget(w, "wvArt"):IsShown()), name .. ": print " .. f .. " has no painting")
+            end
+          end
+        end
+      end
+      T.eq(painted, 10, "all ten painted")
+      -- a Winter Veil card with no painting, and a card of another set, keep their usual Full art
+      local plain, other
+      for _, x in ipairs(U.CARDS) do
+        if x.dun == "Feast of Winter Veil" and not x.mythic and not x.field and not RG.ARCADE_WV_FULL[x.name] then plain = plain or x end
+        if x.dun and x.dun ~= "Feast of Winter Veil" and not x.mythic and not x.field and x.tier < 6 then other = other or x end
+      end
+      T.ok(plain, "a Winter Veil card without a painting exists")
+      U.paint(w, plain, 4, 1)
+      T.ok(not (rawget(w, "wvArt") and rawget(w, "wvArt"):IsShown()), "the rest keep their usual Full art")
+      U.paint(w, other, 4, 1)
+      T.ok(not (rawget(w, "wvArt") and rawget(w, "wvArt"):IsShown()), "another set's Full art has no Winter Veil painting")
+      host:Hide()
+    end,
+  },
 }

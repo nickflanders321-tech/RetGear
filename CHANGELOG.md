@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.79.3
+- **Winter Veil Full arts:** ten of the Feast's cards have a painting of their own as their Full art print, in place of their usual picture: Great-father Winter's hearth, Metzen under the northern lights, Smokywood Pastures (Kaymard Copperpinch), the Strange Snowman in a blizzard, the Gingerbread Cookie's house, the Pouch of Reindeer Dust over the rooftops, Deeprock Salt's crystal cave, the Wonderform Operator's toy workshop, the Stolen Treats on a roof and the Ice Cold Milk on a windowsill. The Feast's other cards keep their usual Full art.
+
 ## v1.79.2
 - **Winter Veil packs go on sale from 4 December** (they were to start on 15 December). They stay on sale until the end of 2 January.
 
