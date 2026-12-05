@@ -1,6 +1,6 @@
 -- Journey > Raids (RaidsPage.lua): Raid Prep became Raids (the user's pick of 2026-12-04): a card a raid; a raid's page
 -- with its Bosses (every piece for your class, boss by boss) and, for Onyxia's Lair, Attunement
--- (Raid Prep's chain, which its old name still opens); every piece can go in one of your goal sets. The raids are WoW
+-- (Raid Prep's chain, which its old name still opens); every piece can go in one of your gear sets. The raids are WoW
 -- Forever's: The Barrow Deeps, Hyjal Summit, Onyxia's Lair, and the Scarlet Enclave to come (the user's pick, 2026-12-04).
 -- (WoW Forever's data has no raid loot yet: its raids open on December 9, 2026. A check that needs some gives The Barrow
 -- Deeps' first boss a piece of it, as the data will once it's known.)
@@ -75,7 +75,7 @@ return {
   },
   {
     name = "raids-bosses",
-    about = "a raid's Bosses tab: with no loot known, its bosses from the game's own data and that its loot isn't known yet; with loot, every piece for your class under its boss, a click fills the panel, and Add to a goal set puts it in the slot it fills",
+    about = "a raid's Bosses tab: with no loot known, its bosses from the game's own data and that its loot isn't known yet; with loot, every piece for your class under its boss, a click fills the panel, and Add to a gear set puts it in the slot it fills",
     race = "Orc", class = "MAGE", level = 60,
     run = function(T)
       local RG = T.RG
@@ -101,10 +101,10 @@ return {
       click(T, row)
       T.eq(RG.UIState.raidPiece, SAMPLE, "a click picks it")
       T.ok(page(T):find("Sonya Darkhallow", 1, true), "the panel says who drops it")
-      T.ok(button(T, "Add to a goal set") ~= nil, "with Add to a goal set")
+      T.ok(button(T, "Add to a gear set") ~= nil, "with Add to a gear set")
       RG.RaidsPage.addMenu(SAMPLE); T.step(0.3)
       local menu = clean(table.concat(T.W.visibleTexts(T.G.WaypathMenu), " | "))
-      T.ok(menu:find("Barrow Deeps", 1, true) and menu:find("Pre-raid", 1, true) and menu:find("New goal set", 1, true), "the menu: your sets, Pre-raid and a new set")
+      T.ok(menu:find("Barrow Deeps", 1, true) and menu:find("Pre-raid BiS", 1, true) and menu:find("New gear set", 1, true), "the menu: your sets, Pre-raid BiS and a new set")
       click(T, menuButton(T, "Barrow Deeps"))
       T.eq(RG.GoalSetItem(set.id, 1), SAMPLE, "it goes in the set's head slot")
       RG.RefreshUINow(); T.step(0.5)
@@ -128,9 +128,9 @@ return {
       withLoot(T)
       RG.ShowRaid("The Barrow Deeps", "bosses"); T.step(1)
       click(T, itemRow(T, SAMPLE))
-      T.ok(button(T, "Add to a goal set") ~= nil, "a piece picked: its own buttons")
+      T.ok(button(T, "Add to a gear set") ~= nil, "a piece picked: its own buttons")
       RG.ShowRaid("Hyjal Summit", "bosses"); T.step(0.5)
-      T.eq(button(T, "Add to a goal set"), nil, "and none on a raid with no piece to pick")
+      T.eq(button(T, "Add to a gear set"), nil, "and none on a raid with no piece to pick")
       T.eq(broke(T), nil, "no error")
     end,
   },

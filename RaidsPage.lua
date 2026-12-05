@@ -3,7 +3,7 @@
 -- attunement stands. A raid's page has Bosses (boss by boss, every piece it drops for your class, its gain over what
 -- you wear, and a tick on the bosses you killed this week) and Attunement (Raid Prep's chain, for a raid that asks for
 -- one). (Best for each slot was a third tab, and a view over the cards: gone, the user's call of 2026-12-05.) Every
--- piece can go in one of your goal sets (Add to a goal set). RaidGear.lua and RaidTiers.lua have the data;
+-- piece can go in one of your gear sets (Add to a gear set). RaidGear.lua and RaidTiers.lua have the data;
 -- UI.lua's RENDER.raids, SHOWCASE.raids and ACTIONS.raids call these.
 -- The raids are WoW Forever's (Classes/RaidGear.lua: The Barrow Deeps, Hyjal Summit and Onyxia's Lair, opening December 9,
 -- 2026, and the Scarlet Enclave announced for later; the user's pick of 2026-12-04): their bosses from the game's own data,
@@ -82,7 +82,7 @@ local function gainText(d, pct)
   if pct and pct >= 1 then return GREEN .. string.format("+%d%%", math.floor(pct + 0.5)) .. "|r" end
   return GREEN .. string.format("+%.0f", d) .. "|r"
 end
--- which of your goal sets (and your Pre-raid picks) have a piece: "in Molten Core", "your pick"
+-- which of your gear sets (and your Pre-raid BiS picks) have a piece: "in Molten Core", "your pick"
 local function setsWith()
   local out = {}
   for _, set in ipairs(RG.GoalSets and RG.GoalSets() or {}) do
@@ -101,7 +101,7 @@ local function tagOf(map, id)
 end
 
 -- ---------------------------------------------------------------------------
--- Add to a goal set: the slot a piece fills there (a ring or a trinket: the first of the two that's empty)
+-- Add to a gear set: the slot a piece fills there (a ring or a trinket: the first of the two that's empty)
 -- ---------------------------------------------------------------------------
 local function slotFor(where, id)
   local slots = RG.GoalSlotsFor(id)
@@ -118,11 +118,11 @@ local function addTo(where, id, name)
   local ok, why = RG.GoalPut(where, inv, id)
   if ok then
     local set = where ~= "pre" and RG.GoalSet(where)
-    if RG.Notify then RG.Notify(tostring(name) .. ": " .. (set and ("in " .. set.name) or "your Pre-raid pick") .. ", " .. slotWord(inv):lower()) end
+    if RG.Notify then RG.Notify(tostring(name) .. ": " .. (set and ("in " .. set.name) or "your Pre-raid BiS pick") .. ", " .. slotWord(inv):lower()) end
   elseif why and RG.Print then RG.Print(why) end
   refresh()
 end
---- the menu Add to a goal set opens (at the mouse): your sets by name, saying the slot it fills, Pre-raid as your pick,
+--- the menu Add to a gear set opens (at the mouse): your sets by name, saying the slot it fills, Pre-raid BiS as your pick,
 --- and a new set
 function RP.addMenu(id)
   local name = RG.ItemName(id) or ("item " .. id)
@@ -134,9 +134,9 @@ function RP.addMenu(id)
     e[#e + 1] = { WHITE .. set.name .. "|r", function() addTo(sid, id, name) end,
       right = inv and (GREY .. slotWord(inv):lower() .. (cur and (cur == id and ", in it" or ", replaces one") or ", empty") .. "|r") or nil }
   end
-  e[#e + 1] = { WHITE .. "Pre-raid|r", function() addTo("pre", id, name) end, right = GREY .. "as your pick|r" }
-  e[#e + 1] = { GOLD .. "+ New goal set|r", function()
-    -- (a new set with the piece in it, opened on Best in Slot with its name in the box to type over)
+  e[#e + 1] = { WHITE .. "Pre-raid BiS|r", function() addTo("pre", id, name) end, right = GREY .. "as your pick|r" }
+  e[#e + 1] = { GOLD .. "+ New gear set|r", function()
+    -- (a new set with the piece in it, opened on Gear Sets with its name in the box to type over)
     local set = RG.NewGoalSet()
     if not set then return end
     addTo(set.id, id, name)
@@ -287,7 +287,7 @@ local function bosses(n, r)
       local _, tok = RG.RaidBossOf(g.src)
       local slot = (k.slotLabel and k.slotLabel[g.slot]) or g.slot or ""
       local tag = tagOf(tags, g.id)
-      -- (the goal set it's in goes on its second line: a row this small has room for one word at the right, its gain)
+      -- (the gear set it's in goes on its second line: a row this small has room for one word at the right, its gain)
       k.setItem(row, g.id, link, name .. GREY .. "   " .. slot .. (g.tier and ("  \194\183  " .. g.tier) or "") .. "|r",
         GREY .. (tok and ("Its token, " .. tok) or (e.boss == "Raid trash" and "From any of the raid's other creatures" or "Drops from " .. e.boss))
           .. (tag and ("  \194\183  |r" .. TEAL_T .. tag) or "") .. "|r",
@@ -295,7 +295,7 @@ local function bosses(n, r)
       local id = g.id
       row.onClick = function() s.raidPiece = id; refresh() end
       row.onRightClick = function() RP.addMenu(id) end
-      row.tip = GOLD .. "Click:|r its details in the panel  \194\183  " .. GOLD .. "Right-click:|r add it to a goal set"
+      row.tip = GOLD .. "Click:|r its details in the panel  \194\183  " .. GOLD .. "Right-click:|r add it to a gear set"
     end
   end
   return n
@@ -346,7 +346,7 @@ function RP.render()
 end
 
 -- ---------------------------------------------------------------------------
--- The panel: the piece picked (Bosses), with where it drops and the goal sets it's in
+-- The panel: the piece picked (Bosses), with where it drops and the gear sets it's in
 -- ---------------------------------------------------------------------------
 local function picked()
   local s = S()
@@ -360,20 +360,20 @@ function RP.panel()
   local g = picked()
   if not g then
     if not r then
-      -- the cards: your goal sets, how far along each is, and the attunement Waypath+ knows the chain of
+      -- the cards: your gear sets, how far along each is, and the attunement Waypath+ knows the chain of
       local lines = {}
       for _, set in ipairs(RG.GoalSets and RG.GoalSets() or {}) do
         local info = RG.GearGoalInfo("set:" .. set.id)
         local sid = set.id
         lines[#lines + 1] = { text = set.name .. GREY .. "  \194\183  " .. info.worn .. " of " .. info.total .. " worn|r",
-          fn = function() if RG.ShowBestInSlot then RG.ShowBestInSlot(sid) end end, tip = "Click: the set on Best in Slot." }
+          fn = function() if RG.ShowBestInSlot then RG.ShowBestInSlot(sid) end end, tip = "Click: the set on Gear Sets." }
       end
-      if #lines == 0 then lines[1] = { text = GREY .. "None yet: Add to a goal set, on any piece, makes one.|r" } end
+      if #lines == 0 then lines[1] = { text = GREY .. "None yet: Add to a gear set, on any piece, makes one.|r" } end
       local plan = RG.AttunementPlan and RG.AttunementPlan()
       local l2 = plan and { { text = "Onyxia's Lair" .. GREY .. "  \194\183  " .. (plan.complete and "attuned" or (plan.doneN .. " of " .. plan.total .. " quests")) .. "|r",
         fn = function() open("Onyxia's Lair", "attune") end, tip = "Click: its attunement." } } or nil
       return { icon = "Interface\\Icons\\INV_Misc_Head_Dragon_01", title = "Raids", titleFont = "body", sub = "Click a raid for its bosses and what they drop for you.",
-        label = "Your goal sets", lines = lines, label2 = l2 and "Attunements" or nil, count2 = "", lines2 = l2 }
+        label = "Your gear sets", lines = lines, label2 = l2 and "Attunements" or nil, count2 = "", lines2 = l2 }
     end
     local soon = opensText(r)
     return { icon = "Interface\\Icons\\INV_Misc_Head_Dragon_01", title = r.raid, titleFont = "body", sub = r.size .. " players  \194\183  level 60"
@@ -400,7 +400,7 @@ function RP.panel()
   for _, set in ipairs(RG.GoalSets and RG.GoalSets() or {}) do
     for inv, id in pairs(set.items) do if id == g.id then inSets[#inSets + 1] = { text = set.name .. GREY .. "  \194\183  " .. slotWord(inv):lower() .. "|r" } end end
   end
-  if tags[g.id] == false then inSets[#inSets + 1] = { text = "Pre-raid" .. GREY .. "  \194\183  your pick|r" } end
+  if tags[g.id] == false then inSets[#inSets + 1] = { text = "Pre-raid BiS" .. GREY .. "  \194\183  your pick|r" } end
   local slot = (k.slotLabel and k.slotLabel[g.slot]) or g.slot or ""
   local spec = { icon = RG.ItemIcon and RG.ItemIcon(g.id) or 134400, itemID = g.id, quality = q, title = name,
     sub = slot .. (g.tier and ("  \194\183  " .. g.tier .. " set") or ""),
@@ -409,7 +409,7 @@ function RP.panel()
       { "Raid", SHORT[g.zone] or tostring(g.zone or "") } },
     label = where.token and (where.token .. " drops from") or "Where it drops", lines = #lines > 0 and lines or { { text = "No source is listed for this piece yet." } },
     fn = function() if RG.ShowItemSource then RG.ShowItemSource(g) end end }
-  if #inSets > 0 then spec.label2, spec.count2, spec.lines2 = "In your goal sets", "", inSets end
+  if #inSets > 0 then spec.label2, spec.count2, spec.lines2 = "In your gear sets", "", inSets end
   return spec
 end
 
@@ -417,7 +417,7 @@ function RP.actions()
   local g = picked()
   if not g then return nil end
   local id = g.id
-  local list = { { "Add to a goal set", function() RP.addMenu(id) end, "Put it in one of your goal sets (it fills the slot it goes in), or in Pre-raid as your pick." } }
+  local list = { { "Add to a gear set", function() RP.addMenu(id) end, "Put it in one of your gear sets (it fills the slot it goes in), or in Pre-raid BiS as your pick." } }
   if g.tier and RG.SetGearGoal then
     local key = "tier:" .. g.tier
     local on = RG.GearGoalKey and RG.GearGoalKey() == key

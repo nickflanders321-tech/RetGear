@@ -27,8 +27,9 @@ local function S() return RG.UIState end
 local function sz(n) return K().sz(n) end
 local function refresh() if RG.RefreshUINow then RG.RefreshUINow() end end
 
--- the game's character window, read as a page: its left side top to bottom, its right side, the weapons (as Gear Sets)
-local ORDER = { 1, 2, 3, 15, 5, 9, 10, 6, 7, 8, 11, 12, 13, 14, 16, 17, 18 }
+-- the game's character window, read as a page: its left side top to bottom, its right side, the weapons (Gear Sets'
+-- own order: one list for both pages)
+local ORDER = (RG.BisPage and RG.BisPage.SHEET_ORDER) or { 1, 2, 3, 15, 5, 9, 10, 6, 7, 8, 11, 12, 13, 14, 16, 17, 18 }
 local GREENC, AMBERC, GOLDC, DIM, MUTE, INK = { 0.49, 0.788, 0.541 }, { 0.878, 0.659, 0.306 }, { 0.847, 0.71, 0.416 },
   { 0.69, 0.62, 0.48 }, { 0.604, 0.541, 0.416 }, { 0.949, 0.918, 0.847 }
 
