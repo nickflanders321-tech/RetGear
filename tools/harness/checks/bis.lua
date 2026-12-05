@@ -121,9 +121,10 @@ return {
       local row = lines(T, "tierchain")[1]
       T.ok(row and row.line.title == "Quest chain: 8 of 29 done", "the set's page says how far along you are: " .. tostring(row and row.line.title))
       T.ok(row and row.line.sub:find("In Search of Anthion", 1, true), "and the next quest: " .. tostring(row and row.line.sub))
+      -- (the chain is under the tiles now: the quest you're on has Guide me, a click on the chain opens the list)
       RG.ClearWaypoint()
-      click(T, row)
-      T.ok(RG.HasPin(), "a click puts the arrow on whoever gives it")
+      click(T, lines(T, "tierguide")[1])
+      T.ok(RG.HasPin(), "Guide me on the quest you're on puts the arrow on whoever gives it")
       T.ok(#lines(T, "tierpiece") >= 8, "every piece of the set has its row")
       T.ok(not page(T):find("This page hit an error", 1, true), "no error")
     end,

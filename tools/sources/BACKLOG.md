@@ -7,6 +7,15 @@ cross-check warnings, or from players' bug reports). Keep entries short and conc
 
 ## To do
 
+- Objectives.lua leaves out some of Tier 0.5's chain objectives that QuestieDB's WoW Forever data and Wowhead's WoW
+  Forever pages have (found 2026-12-05, building the chain's list on Tier Sets): Anthion's Parting Words (84189 and
+  its class versions) has Magister's Boots and Leggings but not the Mantle (16689); Final Preparations (8994) has no
+  Flask of Supreme Power (13512); Three Kings of Flame (8961) no Hallowed Brazier (22014, the Argent Dawn sells it at
+  Honored); A Shifty Merchant (8928) no Fel Elemental Rod (21939, an imp in Darkwhisper Gorge sells it). GearChain.lua
+  fills them in by hand for the Tier Sets chain (EXTRA, and a hand-in's Tier 0 pieces from HAND_IN), and its COUNT
+  table has the objectives' counts, which no data file has for a quest not in your log. To fix at the root: the
+  objectives generator's `br` and `o` filters, then drop EXTRA; counts could come from Polestar's forever-db (the
+  bot's facts).
 - Random enchants ("of the Bear") aren't read on this client (found 2026-12-05, from a player's saved data). An item
   link here is the retail kind, `item:15250::::::::29:1482:::1:12718::::::`: the suffix field (the 8th) is always empty
   and the random enchant is a bonus number near the end. `suffixOf` (Auction.lua) reads the 8th field and

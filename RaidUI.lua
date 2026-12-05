@@ -677,6 +677,8 @@ local function placeTile(c, i)
   b.slot = b:CreateFontString(nil, "OVERLAY"); b.slot:SetJustifyH("LEFT"); b.slot:SetWordWrap(false)
   b.boe = CreateFrame("Frame", nil, b, "BackdropTemplate")
   b.boe.t = b.boe:CreateFontString(nil, "OVERLAY"); b.boe.t:SetPoint("CENTER", 0, 0)
+  -- (where you stand with a piece, on Piece by Piece: "Equipped", "In your bags")
+  b.tag = b:CreateFontString(nil, "OVERLAY"); b.tag:SetJustifyH("RIGHT"); b.tag:SetWordWrap(false)
   b.name = b:CreateFontString(nil, "OVERLAY"); b.name:SetJustifyH("CENTER"); b.name:SetJustifyV("TOP"); b.name:SetWordWrap(true)
   b.hair = b:CreateTexture(nil, "ARTWORK")
   b.who, b.pct = {}, {}
@@ -720,8 +722,9 @@ end
 local function paintTile(K, b, d, M)
   local sz = K.sz
   local pad, inner = M.pad, M.inner
-  tbox(b, TILE_BG, (d.picked and SEL_EDGE) or d.edge or TILE_EDGE)
-  RG.UIFontLabel(b.slot, sz(9)); b.slot:SetWidth(0); b.slot:SetText((d.slot or ""):upper()); b.slot:SetTextColor(MUTE_C[1], MUTE_C[2], MUTE_C[3], 1)
+  tbox(b, d.bg or TILE_BG, (d.picked and SEL_EDGE) or d.edge or TILE_EDGE)
+  local slotC = d.slotColor or MUTE_C
+  RG.UIFontLabel(b.slot, sz(9)); b.slot:SetWidth(0); b.slot:SetText((d.slot or ""):upper()); b.slot:SetTextColor(slotC[1], slotC[2], slotC[3], 1)
   local slotH = math.max(8, math.ceil(b.slot:GetStringHeight() or 10))
   local tagW = 0
   if d.boe then
@@ -730,6 +733,12 @@ local function paintTile(K, b, d, M)
     b.boe:SetSize(tagW, math.max(11, slotH + 3)); tbox(b.boe, CLEAR, BOE_EDGE)
     b.boe:ClearAllPoints(); b.boe:SetPoint("TOPRIGHT", b, "TOPRIGHT", -pad, -(pad - 2)); b.boe:Show()
   else b.boe:Hide() end
+  if d.tag and not d.boe then
+    local tc = d.tagColor or DIM_C
+    RG.UIFontSemi(b.tag, sz(9.5)); b.tag:SetText(d.tag); b.tag:SetTextColor(tc[1], tc[2], tc[3], 1)
+    tagW = math.ceil(b.tag:GetStringWidth() or 30)
+    b.tag:ClearAllPoints(); b.tag:SetPoint("TOPRIGHT", b, "TOPRIGHT", -pad, -(pad - 1)); b.tag:Show()
+  else b.tag:Hide() end
   -- (a slot's name too long for the room beside the tag is cut short, never runs out of the tile)
   local slotRoom = inner - (tagW > 0 and (tagW + 6) or 0)
   if (b.slot:GetStringWidth() or 0) > slotRoom then b.slot:SetWidth(math.max(4, slotRoom)) end
@@ -756,7 +765,8 @@ local function paintTile(K, b, d, M)
     local rc = s.rightColor or PCT_C; pf:SetTextColor(rc[1], rc[2], rc[3], 1)
     local pw = (s.right and s.right ~= "") and (math.ceil(pf:GetStringWidth() or 0) + sz(5)) or 0
     local ww = math.max(20, inner - pw)
-    RG.UIFont(wf, sz(10)); wf:SetWidth(ww); wf:SetText(s.who or ""); wf:SetTextColor(WHO_C[1], WHO_C[2], WHO_C[3], 1)
+    local wc = s.whoColor or WHO_C
+    RG.UIFont(wf, sz(10)); wf:SetWidth(ww); wf:SetText(s.who or ""); wf:SetTextColor(wc[1], wc[2], wc[3], 1)
     local h = math.max(wrapH(wf, ww), math.ceil(pf:GetStringHeight() or 0))
     wf.rgY = lh
     lh = lh + h + (k < #d.srcs and sz(4) or 0)
@@ -767,9 +777,47 @@ local function paintTile(K, b, d, M)
   b.d, b.itemID = d, d.id
   return y + nameH, lh
 end
--- One place as a row of the list: its heading, then its tiles a grid row at a time (their rules and the lines under them
--- line up across a grid row). g = { label, place, count, countColor, wp, tiles = { { id, name, nameColor, icon, slot,
--- boe, edge, picked, pick, classic, tier, srcs = { { who, full, right, rightColor } } } } }
+-- Tiles a grid row at a time, y down c, W wide (their rules and the lines under them line up across a grid row); returns
+-- where they end. A tile: { id, name, nameColor, icon, slot, slotColor, boe, tag, tagColor, bg, edge, hair, picked, pick,
+-- classic, tier, line, srcs = { { who, whoColor, full, right, rightColor } } }. place: the place they're under, for
+-- the checks (a tile's own line, when it has one, is theirs instead: Piece by Piece's, TierPage.lua)
+local function tileGrid(K, c, tiles, y, W, place)
+  local sz = K.sz
+  local M = tileMetrics(K, W)
+  local tops, bots = {}, {}
+  for i, d in ipairs(tiles) do tops[i], bots[i] = paintTile(K, placeTile(c, i), d, M) end
+  local rows = math.ceil(#tiles / M.cols)
+  for row = 1, rows do
+    local first, last = (row - 1) * M.cols + 1, math.min(#tiles, row * M.cols)
+    local topMax, botMax = 0, 0
+    for i = first, last do topMax = math.max(topMax, tops[i]); botMax = math.max(botMax, bots[i]) end
+    local hairY = topMax + sz(7)
+    local linesY = hairY + 1 + sz(6)
+    local th = linesY + botMax + M.pad
+    for i = first, last do
+      local b = c.items[i]
+      b:SetSize(M.tw, th); b:ClearAllPoints(); b:SetPoint("TOPLEFT", c, "TOPLEFT", (i - first) * (M.tw + M.gap), -y)
+      local hc = b.d.hair or HAIR
+      b.hair:ClearAllPoints(); b.hair:SetPoint("TOPLEFT", b, "TOPLEFT", M.pad, -hairY); b.hair:SetSize(M.inner, 1)
+      b.hair:SetColorTexture(hc[1], hc[2], hc[3], 1)
+      for k = 1, b.nLines do
+        local wf = b.who[k]
+        wf:ClearAllPoints(); wf:SetPoint("TOPLEFT", b, "TOPLEFT", M.pad, -(linesY + wf.rgY))
+        b.pct[k]:ClearAllPoints(); b.pct[k]:SetPoint("TOPRIGHT", b, "TOPRIGHT", -M.pad, -(linesY + wf.rgY))
+      end
+      -- (the checks find a piece as its line: its name, and who drops it there and how often)
+      local d, words = b.d, {}
+      for _, s in ipairs(d.srcs) do words[#words + 1] = tostring(s.who) .. ((s.right and s.right ~= "") and (" " .. s.right) or "") end
+      b.line = d.line or { key = "tierplace", itemID = d.id, title = d.name, sub = table.concat(words, ", "), place = place, picked = d.picked }
+      b:Show()
+    end
+    y = y + th + (row < rows and M.gap or 0)
+  end
+  return y
+end
+-- (and Piece by Piece's tiles, TierPage.lua)
+RG.TierTileGrid = tileGrid
+-- One place as a row of the list: its heading, then its tiles. g = { label, place, count, countColor, wp, tiles }
 local function placeRow(K, n, g)
   local T, sz = K.T, K.sz
   n = n + 1
@@ -826,36 +874,7 @@ local function placeRow(K, n, g)
   c.rule:SetColorTexture(0.42, 0.34, 0.19, 1); c.rule:ClearAllPoints(); c.rule:SetPoint("TOPLEFT", c, "TOPLEFT", 0, -y); c.rule:SetSize(W, 1); c.rule:Show()
   y = y + 1 + sz(10)
   -- the tiles
-  local M = tileMetrics(K, W)
-  local tiles = g.tiles or {}
-  local tops, bots = {}, {}
-  for i, d in ipairs(tiles) do tops[i], bots[i] = paintTile(K, placeTile(c, i), d, M) end
-  local rows = math.ceil(#tiles / M.cols)
-  for row = 1, rows do
-    local first, last = (row - 1) * M.cols + 1, math.min(#tiles, row * M.cols)
-    local topMax, botMax = 0, 0
-    for i = first, last do topMax = math.max(topMax, tops[i]); botMax = math.max(botMax, bots[i]) end
-    local hairY = topMax + sz(7)
-    local linesY = hairY + 1 + sz(6)
-    local th = linesY + botMax + M.pad
-    for i = first, last do
-      local b = c.items[i]
-      b:SetSize(M.tw, th); b:ClearAllPoints(); b:SetPoint("TOPLEFT", c, "TOPLEFT", (i - first) * (M.tw + M.gap), -y)
-      b.hair:ClearAllPoints(); b.hair:SetPoint("TOPLEFT", b, "TOPLEFT", M.pad, -hairY); b.hair:SetSize(M.inner, 1)
-      b.hair:SetColorTexture(HAIR[1], HAIR[2], HAIR[3], 1)
-      for k = 1, b.nLines do
-        local wf = b.who[k]
-        wf:ClearAllPoints(); wf:SetPoint("TOPLEFT", b, "TOPLEFT", M.pad, -(linesY + wf.rgY))
-        b.pct[k]:ClearAllPoints(); b.pct[k]:SetPoint("TOPRIGHT", b, "TOPRIGHT", -M.pad, -(linesY + wf.rgY))
-      end
-      -- (the checks find a piece as its line: its name, and who drops it there and how often)
-      local d, words = b.d, {}
-      for _, s in ipairs(d.srcs) do words[#words + 1] = tostring(s.who) .. ((s.right and s.right ~= "") and (" " .. s.right) or "") end
-      b.line = { key = "tierplace", itemID = d.id, title = d.name, sub = table.concat(words, ", "), place = g.place, picked = d.picked }
-      b:Show()
-    end
-    y = y + th + (row < rows and M.gap or 0)
-  end
+  y = tileGrid(K, c, g.tiles or {}, y, W, g.place)
   c.line = { key = "tiergroup", title = g.place or g.label, right = g.count }
   r.h = y + sz(2)
   r:Show()

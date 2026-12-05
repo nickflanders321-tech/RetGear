@@ -34,8 +34,10 @@ local function wpOf(p, label)
   if not (p and p[1]) then return nil end
   return { p[1], p[2], p[3], (p[4] and p[4] ~= "") and p[4] or label }
 end
+-- (not a continent's name: Bodley's spot is on the Eastern Kingdoms' map, "Hand in to Bodley, Eastern Kingdoms")
 local function zoneOf(wp)
   local info = wp and C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(wp[1])
+  if info and info.mapType and info.mapType <= 2 then return nil end
   return info and info.name or nil
 end
 
@@ -136,15 +138,17 @@ end
 -- tools/harness/starters.sh dumps it: he is NPC 9023, in Blackrock Depths; A Crumpled Up Note starts from an item its
 -- mobs drop). s: who gives it, e: who takes
 -- it; sw, ew: their names, when the words should say who.
+-- (the names of Tier 0.5's: QuestieDB's WoW Forever data, Ysida Harmon 16031, Falrin Treeshaper 16032, Spirit of Lord
+-- Valthalak 16073)
 local INSIDE = {
-  [8945] = { e = "Stratholme Undead" },                       -- Dead Man's Plea, to Ysida Harmon
-  [8946] = { s = "Stratholme Undead" },                       -- Proof of Life, from her
-  [8948] = { e = "Dire Maul West" },                          -- Anthion's Old Friend, to Falrin Treeshaper
-  [8949] = { s = "Dire Maul West", e = "Dire Maul West" },    -- Falrin's Vendetta
-  [8950] = { s = "Dire Maul West", e = "Dire Maul West" },    -- The Instigator's Enchantment
-  [9015] = { s = "Dire Maul West" },                          -- The Challenge, from Falrin
-  [8995] = { e = "Upper Blackrock Spire" },                   -- Mea Culpa, Lord Valthalak, to his spirit
-  [8996] = { s = "Upper Blackrock Spire" },                   -- Return to Bodley, from his spirit
+  [8945] = { e = "Stratholme Undead", ew = "Ysida Harmon" },                                   -- Dead Man's Plea
+  [8946] = { s = "Stratholme Undead", sw = "Ysida Harmon" },                                   -- Proof of Life
+  [8948] = { e = "Dire Maul West", ew = "Falrin Treeshaper" },                                 -- Anthion's Old Friend
+  [8949] = { s = "Dire Maul West", e = "Dire Maul West", sw = "Falrin Treeshaper", ew = "Falrin Treeshaper" }, -- Falrin's Vendetta
+  [8950] = { s = "Dire Maul West", e = "Dire Maul West", sw = "Falrin Treeshaper", ew = "Falrin Treeshaper" }, -- The Instigator's Enchantment
+  [9015] = { s = "Dire Maul West", sw = "Falrin Treeshaper" },                                 -- The Challenge
+  [8995] = { e = "Upper Blackrock Spire", ew = "Spirit of Lord Valthalak" },                   -- Mea Culpa, Lord Valthalak
+  [8996] = { s = "Upper Blackrock Spire", sw = "Spirit of Lord Valthalak" },                   -- Return to Bodley
   [4241] = { e = "Blackrock Depths", ew = "Marshal Windsor" },                                         -- Marshal Windsor
   [4242] = { s = "Blackrock Depths", sw = "Marshal Windsor" },                                         -- Abandoned Hope
   [4264] = { s = "Blackrock Depths", e = "Blackrock Depths", ew = "Marshal Windsor" },                 -- A Crumpled Up Note
@@ -447,7 +451,9 @@ local function tier0For(slot)
 end
 local function itemName(id)
   local g = RG.ItemSourceEntry and RG.ItemSourceEntry(id)
-  return (RG.ItemInfo and RG.ItemInfo(id)) or (g and g.name) or ("item " .. tostring(id))
+  -- (a piece no gear list carries, Magister's Mantle: the item index has its name)
+  local ix = (not g) and RG.IndexEntry and RG.IndexEntry(id) or nil
+  return (RG.ItemInfo and RG.ItemInfo(id)) or (g and g.name) or (ix and ix.name) or ("item " .. tostring(id))
 end
 local function have(id) return RG.OwnState and RG.OwnState(id) ~= nil end
 -- the Tier 0 pieces a hand-in takes that you don't have (worn, in your bags or bank), by name
@@ -630,4 +636,255 @@ function RG.GearChainArrange(list, goal)
       if RG.GearErrandFinish then RG.GearErrandFinish(e) end
     end
   end
+end
+
+-- ---------------------------------------------------------------------------
+-- Tier 0.5's whole chain, quest by quest, for Gear > Tier Sets (TierPage.lua). The user's pick of 2026-12-05, from the
+-- mockup on the Gear canvas (its "Tier Sets: Piece by Piece" page, A): the chain under the set's tiles, folded into a
+-- bar of its quests with each hand-in's pieces over the quest that gives them, and one click opens the whole line in
+-- four stages, each quest with who to see, what it needs (items, your Tier 0 pieces, gold) and what it gives.
+-- ---------------------------------------------------------------------------
+-- What the quest data doesn't say, from Wowhead's WoW Forever quest pages (read 2026-12-05). How many of an item an
+-- objective wants (the data has the item; only a quest in your log says how many):
+local COUNT = { [22381] = 15, [21928] = 15, [22338] = 25, [21937] = 12, [21936] = 12, [21935] = 12, [21982] = 25,
+  [20520] = 4, [22094] = 20, [22138] = 40 }
+-- the gold a quest takes when you hand it in ("Required money": An Earnest Proposition, both sides' versions; The
+-- Ectoplasmic Distiller), and gold it has you spend on the way (A Shifty Merchant's own words: the imp in Darkwhisper
+-- Gorge charges forty gold for the Fel Elemental Rod). No other quest of the chain asks for gold.
+local GOLD = { ["An Earnest Proposition"] = 20, ["The Ectoplasmic Distiller"] = 40 }
+local SPEND = { ["A Shifty Merchant"] = { 40, "What the imp in the cave at Darkwhisper Gorge, Winterspring, charges for the Fel Elemental Rod" } }
+-- what a quest wants that the quest data leaves out
+local EXTRA = {
+  ["A Shifty Merchant"] = { { 21939, 1, "Fel Elemental Rod", "An imp in the cave at Darkwhisper Gorge, Winterspring, sells it" } },
+  ["Final Preparations"] = { { 13512, 1, "Flask of Supreme Power", "At the Auction House: alchemists make it" } },
+  ["Three Kings of Flame"] = { { 22014, 1, "Hallowed Brazier", "The Argent Dawn sells it to you at Honored" } },
+}
+-- what a quest gives besides the set's pieces (a choice of one where it says so). Return to Mokvar (Deliana) hands you
+-- the Extra-Dimensional Ghost Revealer as you take it: later quests need it to see Anthion and Bodley.
+local REWARD = {
+  ["The Ectoplasmic Distiller"] = { 22320 },
+  ["Return to Mokvar"] = { 22115 }, ["Return to Deliana"] = { 22115 },
+  ["Falrin's Vendetta"] = { 22150, 22149, choice = true },
+  ["Return to Bodley"] = { 22057 },
+}
+-- (names for when the game hasn't loaded an item yet)
+local NAMES = { [22320] = "Mux's Quality Goods", [22150] = "Beads of Ogre Might", [22149] = "Beads of Ogre Mojo",
+  [22057] = "Brazier of Invocation", [22115] = "Extra-Dimensional Ghost Revealer", [21939] = "Fel Elemental Rod",
+  [16006] = "Delicate Arcanite Converter", [16203] = "Greater Eternal Essence", [13423] = "Stonescale Oil",
+  [11371] = "Dark Iron Bar", [12810] = "Enchanted Leather", [14342] = "Mooncloth", [15407] = "Cured Rugged Hide",
+  [14344] = "Large Brilliant Shard", [13512] = "Flask of Supreme Power", [22014] = "Hallowed Brazier" }
+-- where someone stands when the map only says the continent: Bodley at Blackrock Mountain (QuestieDB's WoW Forever data
+-- puts his quests there)
+local PLACE_OF = { [16033] = "Blackrock Mountain" }
+-- the dungeons a quest takes you into that neither its people nor its objectives say: The Challenge's Ring of Law is in
+-- Blackrock Depths; Three Kings of Flame's Lord Incendius is in Blackrock Depths, Pyroguard Emberseer in Upper
+-- Blackrock Spire
+local TAGS = {
+  ["The Challenge"] = { "Blackrock Depths" },
+  ["Three Kings of Flame"] = { "Blackrock Depths", "Upper Blackrock Spire" },
+}
+-- the character sheet's order, head to toe, and the slots' words for a stage's name ("Hands and waist")
+local SHEET_ORDER = { 1, 3, 5, 9, 10, 6, 7, 8 }
+local SLOT_WORD = { [1] = "head", [3] = "shoulders", [5] = "chest", [9] = "wrists", [10] = "hands", [6] = "waist", [7] = "legs", [8] = "feet" }
+
+local function chainSet()
+  for _, s in ipairs(RG.TierList and RG.TierList() or {}) do if s.chain then return s end end
+end
+-- the chain set's own piece for a slot (its first: the others are the vendors' spec versions)
+local function chainPiece(set, slot)
+  for _, id in ipairs(set and set.ids or {}) do
+    if (RG.GoalSlotsFor and RG.GoalSlotsFor(id) or {})[1] == slot then return id end
+  end
+end
+local function tier0Ids()
+  local out = {}
+  for _, s in ipairs(RG.TierList and RG.TierList() or {}) do
+    if s.tier == "Tier 0" then for _, id in ipairs(s.ids or {}) do out[id] = true end end
+  end
+  return out
+end
+local function nameOf(id) return (id and RG.ItemInfo and RG.ItemInfo(id)) or (id and NAMES[id]) or nil end
+
+--- Tier 0.5's hand-in for a slot: { name, at (its number in the chain), id, total }, or nil
+function RG.T05HandIn(slot)
+  local name = HAND_IN[slot]
+  local ch = name and RG.T05Chain and RG.T05Chain()
+  if not ch then return nil end
+  local at, id = chainIndexNamed(ch, name)
+  if not at then return nil end
+  return { name = name, at = at, id = id, total = ch.total }
+end
+
+-- who and where: a quest's giver ("s") or taker ("e"), as a name and a place
+local function personOf(id, d, which)
+  local p, inside = d[which], INSIDE[id]
+  if inside and inside[which .. "w"] then return inside[which .. "w"], inside[which] end
+  if p and p[4] then return p[4], (p[5] and PLACE_OF[p[5]]) or zoneOf(p) end
+  if inside and inside[which] then return nil, inside[which] end
+end
+-- "Mux Manascrambler, Tanaris"; "to Mokvar, Orgrimmar" when someone else gives it
+local function whereWords(id, d)
+  local who, place = personOf(id, d, "e")
+  local giver = personOf(id, d, "s")
+  local words = (who and place) and (who .. ", " .. place) or who or place or ""
+  if who and giver and giver ~= who then words = "to " .. words end
+  return words, who, place
+end
+-- the dungeons a quest takes you into: where its people stand, where its creatures are, and the ones above (not where
+-- the Tier 0 pieces a hand-in takes drop: you bring those). "Dire Maul" goes in "Dire Maul West".
+local function tagsOf(id, d, t0)
+  local out, seen = {}, {}
+  local function add(dn) if dn and dn ~= "" and not seen[dn] then seen[dn] = true; out[#out + 1] = dn end end
+  local inside = INSIDE[id]
+  if inside then add(inside.s); add(inside.e) end
+  for _, o in ipairs(d.o or {}) do
+    if o[1] == "k" or o[1] == "t" then add(SUMMONED[o[2]] or dungeonOfMobs(o[3]) or dungeonOfMobs({ o[2] }))
+    elseif o[1] == "i" and #(o[4] or {}) == 0 and not (o[6] and t0[o[6]]) and not tier0Named(tostring(o[2])) then
+      add(SUMMONED[o[2]] or dungeonOfMobs(o[3]))
+    end
+  end
+  for _, t in ipairs(TAGS[d.n] or {}) do add(t) end
+  local kept = {}
+  for _, t in ipairs(out) do
+    local within = false
+    for _, u in ipairs(out) do if u ~= t and u:find(t, 1, true) == 1 then within = true end end
+    if not within then kept[#kept + 1] = t end
+  end
+  return kept
+end
+-- What a quest needs, a chip each: { kind = "piece" | "item" | "task" | "gold", text, id, icon, have, prog, done, tip,
+-- gold }. Your Tier 0 pieces first, then what you bring, then what to do, then gold. lines: its objectives in your log
+-- (each with how far along you are), when it's there
+local function needsOf(d, lines, t0)
+  local byLabel = {}
+  for _, l in ipairs(lines or {}) do if l.label then byLabel[l.label] = l end end
+  -- (in your log: the game's count, "Volcanic Ash 3/25", in place of ours)
+  local function counted(c, label, n)
+    local l = label and byLabel[label]
+    if l then c.text, c.prog, c.done = label, l.prog, l.done
+    else c.text = ((n and n > 1) and (n .. " ") or "") .. label end
+    return c
+  end
+  local pieces, bring, items, tasks = {}, {}, {}, {}
+  -- a hand-in's Tier 0 pieces, one for each slot it gives (the quest data leaves Magister's Mantle out of Anthion's
+  -- Parting Words: its objectives aren't counted for them)
+  for _, slot in ipairs(SHEET_ORDER) do
+    if HAND_IN[slot] == d.n then
+      local tid = tier0For(slot)
+      if tid then
+        local got = have(tid)
+        pieces[#pieces + 1] = { kind = "piece", id = tid, text = itemName(tid), icon = RG.ItemIcon and RG.ItemIcon(tid) or nil, have = got,
+          tip = got and "You have it" or "You don't have it yet" }
+      end
+    end
+  end
+  for _, o in ipairs(d.o or {}) do
+    local kind, label, item = o[1], tostring(o[2] or "?"), o[6]
+    if kind == "i" then
+      if not ((item and t0[item]) or ((not item) and tier0Named(label))) then
+        items[#items + 1] = counted({ kind = "item", id = item }, label, item and COUNT[item])
+      end
+    else
+      local c = { kind = "task" }
+      local l = byLabel[label]
+      c.text = (l and l.text) or (RG.ObjectiveLine and RG.ObjectiveLine(kind, label, nil, nil, o[3])) or label
+      if l then c.prog, c.done = l.prog, l.done end
+      tasks[#tasks + 1] = c
+    end
+  end
+  local seen = {}
+  for _, b in ipairs(d.br or {}) do
+    if not seen[b[1]] then
+      seen[b[1]] = true
+      local name = nameOf(b[1]) or ("item " .. b[1])
+      bring[#bring + 1] = counted({ kind = "item", id = b[1], tip = (b[3] == "v" and b[7]) and ("Sold by " .. b[7]) or "At the Auction House" }, name, b[2])
+    end
+  end
+  for _, x in ipairs(EXTRA[d.n] or {}) do
+    bring[#bring + 1] = counted({ kind = "item", id = x[1], tip = x[4] }, nameOf(x[1]) or x[3], x[2])
+  end
+  local out = {}
+  for _, l in ipairs({ pieces, bring, items, tasks }) do for _, c in ipairs(l) do out[#out + 1] = c end end
+  local g = GOLD[d.n]
+  if g then out[#out + 1] = { kind = "gold", gold = g, text = g .. "g", tip = g .. " gold, when you hand it in" } end
+  local sp = SPEND[d.n]
+  if sp then out[#out + 1] = { kind = "gold", gold = sp[1], text = sp[1] .. "g", tip = sp[2] } end
+  return out
+end
+-- what a quest gives: the set's pieces (a hand-in's slots, your class's piece for each), then anything else
+local function givesOf(d)
+  local out, set = {}, chainSet()
+  for _, slot in ipairs(SHEET_ORDER) do
+    if HAND_IN[slot] == d.n then
+      local pid = chainPiece(set, slot)
+      if pid then out[#out + 1] = { kind = "piece", id = pid, slot = slot, name = itemName(pid), icon = RG.ItemIcon and RG.ItemIcon(pid) or nil } end
+    end
+  end
+  local r = REWARD[d.n]
+  for _, rid in ipairs(r or {}) do out[#out + 1] = { kind = "item", id = rid, name = nameOf(rid) or ("item " .. rid), choice = r.choice } end
+  return out
+end
+-- a stage's name from its slots, in the sheet's order: "Hands and waist"
+local function stageName(slots)
+  local words = {}
+  for _, slot in ipairs(SHEET_ORDER) do
+    for _, s in ipairs(slots) do if s == slot then words[#words + 1] = SLOT_WORD[slot] end end
+  end
+  local txt = joinNames(words)
+  return txt:sub(1, 1):upper() .. txt:sub(2)
+end
+
+--- Tier 0.5's chain as the Tier Sets page shows it: { total, done, rows = { { i, id, name, state ("done", "now", "todo"),
+--- where, who, place, tags, needs, gives, stage, inLog } }, stages = { { from, to, name, slots, quest, done, count } },
+--- now (RG.QuestNow of the quest you're on), goldLeft, goldParts }, or nil when the quest data has no chain for you
+function RG.T05ChainView()
+  local ch = RG.T05Chain and RG.T05Chain()
+  if not (ch and ch.ids) then return nil end
+  local out = { total = ch.total, done = ch.done, rows = {}, stages = {} }
+  local cur = ch.next and (ch.done + 1) or nil
+  -- the stages: a hand-in each, with the quests that lead to it
+  local ends = {}
+  for slot, name in pairs(HAND_IN) do
+    local at = chainIndexNamed(ch, name)
+    if at then
+      ends[at] = ends[at] or { at = at, quest = name, slots = {} }
+      table.insert(ends[at].slots, slot)
+    end
+  end
+  local order = {}
+  for _, e in pairs(ends) do order[#order + 1] = e end
+  table.sort(order, function(a, b) return a.at < b.at end)
+  local from = 1
+  for _, e in ipairs(order) do
+    out.stages[#out.stages + 1] = { from = from, to = e.at, name = stageName(e.slots), slots = e.slots, quest = e.quest }
+    from = e.at + 1
+  end
+  if #out.stages == 0 then out.stages[1] = { from = 1, to = ch.total, name = "The chain", slots = {} }
+  elseif from <= ch.total then out.stages[#out.stages].to = ch.total end
+  local goldLeft, goldParts = 0, {}
+  local t0 = tier0Ids()
+  for i, id in ipairs(ch.ids) do
+    local d = Q()[id] or {}
+    local state = (i <= ch.done) and "done" or ((cur and i == cur) and "now" or "todo")
+    local inLog = state == "now" and ch.next and ch.next.inLog or false
+    local lines = inLog and RG.QuestObjectiveLines and RG.QuestObjectiveLines(id) or nil
+    local where, who, place = whereWords(id, d)
+    local row = { i = i, id = id, name = d.n or "?", state = state, where = where, who = who, place = place, tags = tagsOf(id, d, t0),
+      needs = needsOf(d, lines, t0), gives = givesOf(d), inLog = inLog }
+    for _, c in ipairs(row.needs) do
+      if c.kind == "gold" and state ~= "done" then goldLeft = goldLeft + c.gold; goldParts[#goldParts + 1] = row.name .. ": " .. c.gold .. "g" end
+    end
+    out.rows[i] = row
+  end
+  for si, s in ipairs(out.stages) do
+    local n = 0
+    for i = s.from, s.to do
+      if i <= ch.done then n = n + 1 end
+      if out.rows[i] then out.rows[i].stage = si end
+    end
+    s.done, s.count = n, s.to - s.from + 1
+  end
+  if cur then out.now = RG.QuestNow(ch.ids[cur]) end
+  out.goldLeft, out.goldParts = goldLeft, goldParts
+  return out
 end

@@ -183,6 +183,16 @@ return {
           audit("main tiers (where to go) at " .. size[1] .. "x" .. size[2])
           RG.UIState.tierView = nil
         end)
+        -- Tier 0.5's Piece by Piece: its tiles, and its quest chain under them folded and opened
+        pcall(function()
+          for i, s in ipairs(RG.TierList and RG.TierList() or {}) do if s.chain then RG.UIState.tierSet = i end end
+          RG.UIState.tierView, RG.UIState.tierChainOpen = nil, false
+          RG.ShowTab("tiers"); RG.RefreshUINow(); T.step(0.7)
+          audit("main tiers (tier 0.5) at " .. size[1] .. "x" .. size[2])
+          RG.UIState.tierChainOpen = true; RG.RefreshUINow(); T.step(0.7)
+          audit("main tiers (tier 0.5, its chain opened) at " .. size[1] .. "x" .. size[2])
+          RG.UIState.tierChainOpen, RG.UIState.tierSet = nil, nil
+        end)
         -- the gear pages on a 2nd spec, a goal set of your own, a slot picked
         pcall(function()
           local specs = RG.SpecList and RG.SpecList() or nil
