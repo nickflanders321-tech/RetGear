@@ -663,7 +663,7 @@ return {
       -- (the game files a quest under its zone in the quest log; the stand-in log has no zones, so they share one label)
       T.ok(rowOf("head", "head", "\194\183  2"), "under a label for their zone, with how many")
       T.ok(not txt:upper():find("YOUR TRIP", 1, true) and not txt:upper():find("THIS STOP NEEDS", 1, true) and not txt:upper():find("NEW QUESTS NEAR YOU", 1, true), "with no trip of stops, stop's needs or quests near you")
-      local row = rowOf("item", "title", "A Husband's Last Battle")   -- (a flat row: nothing at its left, its level in a box after the name)
+      local row = rowOf("sub", "title", "A Husband's Last Battle")
       if T.ok(row, "a quest has a line") then
         T.ok(clean(row.sub:GetText() or "") ~= "", "with what's still to do under its name (" .. clean(row.sub:GetText() or "") .. ")")
         -- (its level in a box where the game's "?" was, and not in brackets before its name: the user's ask, 2026-12-05)

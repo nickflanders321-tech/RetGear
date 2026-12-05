@@ -383,25 +383,21 @@ local function setHeader(r, text)
 end
 
 -- accent: "gold" (the one that matters now) | "green" | nil  ·  quality: item quality for the icon's edge
--- small == "flat": a row with nothing at its left (no picture, no indent), its name and line from the margin, as the
--- quest log's; `after` is the room to keep clear after the name, for a small box the caller puts there
-local function setItem(r, id, link, title, sub, right, right2, accent, quality, small, after)
+local function setItem(r, id, link, title, sub, right, right2, accent, quality, small)
   hideAll(r); r.itemID, r.link = id, link
-  local flat = small == "flat"
-  if flat then small = false end
-  local hero = state.hero and not small and not flat
+  local hero = state.hero and not small
   r.kind, r.h = small and "sub" or "item", small and SUB_H() or (hero and sz(70) or ROW_H())
   r:SetBackdrop(nil)
   local picked = hero or accent == "gold"
   setGlow(r, picked)
   if not picked then ruleAt(r, small and (PADX + 26) or PADX) end
   r.hl:Show()
-  local size = flat and 0 or (small and sz(22) or (hero and sz(40) or sz(30)))
+  local size = small and sz(22) or (hero and sz(40) or sz(30))
   local iconX = small and (PADX + 26) or PADX
-  r.iconBorder:SetSize(math.max(size, 1), math.max(size, 1))
+  r.iconBorder:SetSize(size, size)
   r.iconBorder:ClearAllPoints(); r.iconBorder:SetPoint("LEFT", iconX, 0)
-  r.iconBorder:SetShown(not flat); r.icon:SetShown(not flat)
-  r.iconHit:SetShown(not flat and (id or link) and true or false)
+  r.iconBorder:Show(); r.icon:Show()
+  r.iconHit:SetShown((id or link) and true or false)
   r.icon:SetTexture(id and itemIcon(id) or 134400); r.icon:SetDesaturated(false)
   r.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93); r.icon:SetVertexColor(1, 1, 1, 1)
   local qc = quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality]
@@ -449,11 +445,11 @@ local function setItem(r, id, link, title, sub, right, right2, accent, quality, 
   if stackedRight and (pillH > 0 or metaH > 0) then stackedRight = false end
   local titleAvoid = stackedRight and pillW or rightW
   local subAvoid = stackedRight and metaW or rightW
-  local leftX = flat and PADX or (iconX + size + 12)
+  local leftX = iconX + size + 12
   -- long text wraps and the row grows to fit it (nothing is cut off with "...")
   -- (the name's least width gives way in a very narrow list, so it and the word on the right still fit side by side)
   local least = math.min(120, (CW - leftX - PADX) * 0.55)
-  local th = fitText(r.title, math.max(least, CW - leftX - PADX - titleAvoid - (titleAvoid > 0 and 22 or 0) - (after or 0)))
+  local th = fitText(r.title, math.max(least, CW - leftX - PADX - titleAvoid - (titleAvoid > 0 and 22 or 0)))
   local hasSub = sub and sub ~= ""
   local shh = fitText(r.sub, math.max(least, CW - leftX - PADX - subAvoid - (subAvoid > 0 and 22 or 0)))
   if not hasSub then shh = 0 end
