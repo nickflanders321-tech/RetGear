@@ -161,8 +161,8 @@ return {
       local text = page(T)
       T.ok(not text:find("This page hit an error", 1, true), "the page draws")
       T.ok(text:find("Heavy Silk Bandage", 1, true) ~= nil, "the step's recipe")
-      T.ok(text:upper():find("TO GET", 1, true) and text:upper():find("WHERE", 1, true), "its parts in one table (To get, Where)")
-      T.ok(text:find("Now", 1, true) and text:find("Shopping list", 1, true) and text:find("Route to 300", 1, true), "its tabs: Now, Shopping list, Route to 300")
+      T.ok(text:upper():find("THIS STEP", 1, true) and text:find("To buy", 1, true), "the step and its parts are in the panel")
+      T.ok(text:find("Shopping list", 1, true) and text:find("Route to 300", 1, true), "its tabs: Route to 300, Shopping list")
       T.ok(not text:find("Tailoring", 1, true), "the unlearned ones aren't listed")
       -- the Learn tab lists them
       RG.UIState.profSel = "#learn"; RG.RefreshUINow(); T.step(1)
@@ -455,7 +455,7 @@ return {
   },
   {
     name = "prof-page-tabs",
-    about = "the Professions page's strip: the profession is a button that opens a menu of them all (Learn last); its own tabs sit beside it (Now, Shopping list, Route to 300; at 300 Worth making / Upgrades / Camp, Cooking's Fish to cook, Fishing's Gear and Catches); a step clicked in Route to 300 shows why that recipe in the panel",
+    about = "the Professions page's strip: the profession is a button that opens a menu of them all (Learn last); its own tabs on the line under it (a crafting one: Route to 300, Shopping list, its step in the panel; at 300 Worth making / Upgrades / Camp, Cooking's Fish to cook, Fishing's Gear and Catches); a step clicked in Route to 300 shows why that recipe in the panel",
     race = "Orc", class = "WARRIOR", level = 36,
     run = function(T)
       local RG = T.RG
@@ -469,8 +469,9 @@ return {
       local function subBtn(label)
         for _, b in ipairs(strip and strip.subs or {}) do if b:IsShown() and clean(b.t:GetText()) == label then return b end end
       end
-      T.ok(subBtn("Now") and subBtn("Shopping list") and subBtn("Route to 300"), "and First Aid's tabs beside it")
-      T.ok(page(T):find("Heavy Silk Bandage", 1, true), "Now shows the step")
+      T.ok(subBtn("Route to 300") and subBtn("Shopping list") and not subBtn("Now"), "First Aid's tabs under it, with no Now")
+      T.ok(subBtn("Route to 300"):GetBottom() < strip.pick:GetBottom(), "on a line of their own, under the button")
+      T.ok(page(T):find("Heavy Silk Bandage", 1, true) and page(T):upper():find("THIS STEP", 1, true), "the panel shows the step")
       -- the menu
       strip.pick:GetScript("OnClick")(strip.pick); T.step(0.2)
       local menu = T.W.G.WaypathProfMenu
@@ -500,7 +501,7 @@ return {
       if stepRow then stepRow:GetScript("OnClick")(stepRow, "LeftButton"); T.step(0.5) end
       local panel = clean(table.concat(T.W.visibleTexts(T.W.G.WaypathFrame), " | "))
       T.ok(s.profStep and panel:find("Back to First Aid", 1, true) and panel:find("Sells back", 1, true), "the panel shows the step, with a way back")
-      subBtn("Now"):GetScript("OnClick")(subBtn("Now")); T.step(0.5)
+      subBtn("Shopping list"):GetScript("OnClick")(subBtn("Shopping list")); T.step(0.5)
       T.ok(not s.profStep, "another tab puts the step away")
       T.ok(not page(T):find("This page hit an error", 1, true), "every tab draws")
       s.profSub = {}
