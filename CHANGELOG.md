@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.80.1
+- Quest, gear, map and profession data updated from WoW Forever's latest game data.
+
 ## v1.80.0
 - **Journey > Questing follows the tracker.** Its three buttons (Ordered Guide, Zone Quests, My Quest Log) are the guide the tracker follows, and a click switches the tracker. The page is that guide's overview: the route a line per zone with what's left, the zone cards (a click has the tracker follow that zone), or your quest log zone by zone (a click points the arrow).
 - **Professions on the tracker:** a craft step shows how many of its parts are in your bags (green when you can start) and what the rest costs. Under it, the recipe and each material get a row of their own, with where to buy it and the price; one in your bank waits in amber. A reagent you could make yourself (bolts, bars) is bought ready-made unless making it saves 20%, and a click picks either way.
