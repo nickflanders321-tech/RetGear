@@ -92,7 +92,7 @@ local SECTIONS = {
   { key = "journey", label = "Journey", icon = "Interface\\AddOns\\Waypath\\Media\\Icons\\Journey", tabs = { "route", "dungeons", "raids", "flights", "misc" } },
   -- (Best in Slot and Tier Sets took Raid & Tier's place: the user's pick, 2026-12-03)
   { key = "equip",   label = "Gear",    icon = "Interface\\AddOns\\Waypath\\Media\\Icons\\Gear", tabs = { "guide", "gear", "bis", "tiers" } },
-  { key = "economy", label = "Professions", icon = "Interface\\AddOns\\Waypath\\Media\\Icons\\Economy", tabs = { "prof", "mail" } },
+  { key = "economy", label = "Professions", icon = "Interface\\AddOns\\Waypath\\Media\\Icons\\Economy", tabs = { "prof" } },
   { key = "cards",   label = "Cards",   icon = "Interface\\AddOns\\Waypath\\Media\\Icons\\Cards", tabs = { "cards" } },
 }
 local GROUPS, PARENT = {}, {}
@@ -102,7 +102,7 @@ local ALIAS = { money = "economy", spec2 = "equip", group = "journey" }
 -- (a tab's name: every word with its capital)
 local SUBLABEL = { route = "Questing", dungeons = "Dungeons", raidprep = "Raid Prep", raids = "Raids", flights = "Flight Paths", misc = "Misc",
   guide = "Gear Guide", gear = "What I Wear", bis = "Best in Slot", tiers = "Tier Sets", raid = "Raid & Tier",
-  prof = "Professions", camp = "Camping", gold = "Gold", mail = "Bank Alt",
+  prof = "Professions", camp = "Camping", gold = "Gold",
   cards = "Cards", settings = "Settings" }
 local function parentOf(tab) return PARENT[tab] or tab end
 state.lastSub = {}
@@ -111,7 +111,7 @@ state.lastSub = {}
 -- share the Gold page, and the keys ("attune", "keys") are the Dungeons page's panel. Fishing & cooking is Fishing and
 -- Cooking on the Professions page. Their old names still open them (/wp plan, /wp fish, links from the tracker and the
 -- fishing HUD, a saved last page).
-local MOVED = { plan = "route", attune = "dungeons", keys = "dungeons", heal = "gear", spec = "gear", ah = "prof", gold = "prof", fish = "prof", cook = "prof", raid = "tiers", raidprep = "raids" }
+local MOVED = { plan = "route", attune = "dungeons", keys = "dungeons", heal = "gear", spec = "gear", ah = "prof", gold = "prof", fish = "prof", cook = "prof", mail = "prof", raid = "tiers", raidprep = "raids" }
 local function landOn(tab)
   if tab == "spec" or tab == "heal" then state.gearSpec2 = true end
   -- (Raid Prep is Onyxia's Lair's Attunement tab on Raids now)
@@ -889,86 +889,8 @@ local function ago(t)
   return math.floor(m / 1440) .. "d ago"
 end
 
-function RENDER.mail()
-  local n = 0
-  local alt = RG.IsAlt()
-  local main = RG.MainName() or "your main"
-  n = n + 1
-  setItem(getRow(n), nil, nil, alt and ("|cffffffffBank alt for " .. main .. "|r") or "|cffffffffYour bank alt|r",
-    alt and "Buy what's below on the AH (click an item to search for it), then open a mailbox and press the Waypath+ button to attach it all."
-      or "These quests use items you can buy. Have your bank alt buy them and mail them here. Log in on the alt to see the same list.",
-    alt and (GOLD .. "Main: " .. main .. "|r") or (GREY .. "Main: " .. (RG.db.main and main or "not set") .. "|r"), "", "gold")
-  rows[n].icon:SetTexture("Interface\\Icons\\INV_Letter_15")
-  -- secret bank-alt guide: open on an alt still setting up, folded on your main (/wp bankalt opens it)
-  if RG.ALT_STEPS then
-    local open = state.altGuide
-    if open == nil then open = RG.altGuideOpen or (alt and RG.AltGuideActive and RG.AltGuideActive()) or false end
-    n = n + 1
-    local done, total = 0, #RG.ALT_STEPS
-    if alt and RG.AltGuideProgress then done = RG.AltGuideProgress() end
-    setItem(getRow(n), nil, nil, GOLD .. "Secret: a bank alt in ten minutes|r", open and GREY .. RG.ALT_INTRO .. "|r" or (GREY .. "Make a new " .. ((RG.PLAYER_FACTION == "Alliance") and "Human" or "Undead") .. " and Waypath+ walks it to the " .. ((RG.ALT_HUB and RG.ALT_HUB.ah) or "Auction House") .. " with the arrow. Click to see the steps.|r"),
-      alt and (done >= total and (GREEN .. "Done|r") or (GOLD .. done .. "/" .. total .. "|r")) or (GREY .. (open and "hide" or "show") .. "|r"), "", "gold", nil, not open)
-    rows[n].icon:SetTexture("Interface\\Icons\\INV_Misc_Key_03")
-    rows[n].onClick = function() state.altGuide = not open; RG.altGuideOpen = nil; RG.RefreshUI() end
-    if open then
-      for i, s in ipairs(RG.ALT_STEPS) do
-        n = n + 1
-        local isDone = alt and RG.AltStepDone and RG.AltStepDone(i) or false
-        local wp = s.wp
-        setStep(getRow(n), i, (wp and RG.PIN or "") .. GOLD .. s.title .. ":|r " .. s.text, isDone, function() if wp then RG.PinWaypoint(wp) end end, isDone and "done on this character" or nil)
-        if wp then rows[n].tip = "Click to point the arrow at " .. wp[4] .. "." end
-      end
-      for _, line in ipairs(RG.ALT_LEVELING) do
-        n = n + 1; setStep(getRow(n), "", GREY .. line .. "|r", false, nil)
-        rows[n].iconBorder:Hide(); rows[n].icon:Hide(); rows[n].tip = nil
-      end
-      if not alt then
-        n = n + 1; setStep(getRow(n), "", GREY .. "On your main, everything is already linked: once the alt logs in, Waypath+ treats it as your bank alt and shows the shopping list there.|r", false, nil)
-        rows[n].iconBorder:Hide(); rows[n].icon:Hide(); rows[n].tip = nil
-      end
-    end
-  end
-  -- shopping list
-  local list = RG.ShoppingList()
-  local total, unknown = 0, 0
-  n = n + 1; setHeader(getRow(n), #list > 0 and "Shopping list  ·  next few levels for " .. main or "Nothing to buy for the next few levels")
-  local cols = { { w = 46 }, { w = 23 }, { w = 8, right = true }, { w = 12, right = true }, { w = 11, right = true } }
-  if #list > 0 then n = n + 1; RG.UITable(getRow(n), cols, { "Item", "Quest", "Level", "Count", "Price" }, { head = true }) end
-  for _, e in ipairs(list) do
-    n = n + 1
-    local name, link = itemName(e.id)
-    local price = RG.Price(e.id)
-    if price then total = total + price * e.toBuy elseif e.toBuy > 0 then unknown = unknown + 1 end
-    local status = e.toBuy == 0 and (GREEN .. "in the alt's bags|r") or (GOLD .. "buy " .. e.toBuy .. "|r")
-    if not alt then status = GOLD .. "need " .. e.need .. "|r" end
-    RG.UITable(getRow(n), cols, { name, e.quest, tostring(e.lvl or ""), status, price and RG.Money(price) or (GREY .. "-|r") },
-      { itemID = e.id, link = link, icon = itemIcon(e.id), fn = function() RG.SearchAH(e.id) end })
-  end
-  if #list > 0 then
-    n = n + 1
-    local tl = total > 0 and ("About " .. RG.Money(total) .. " to buy everything" .. (unknown > 0 and (GREY .. "  ·  " .. unknown .. " without a price yet|r") or ""))
-      or (GREY .. "Open the Auction House once to see what it all costs.|r")
-    setStep(getRow(n), "", tl, false, nil); rows[n].iconBorder:Hide(); rows[n].icon:Hide(); rows[n].tip = nil
-  end
-  -- every quest
-  n = n + 1; setHeader(getRow(n), "Quests you can skip the farming for")
-  for _, m in ipairs(RG.MailQuests(nil, true)) do
-    n = n + 1
-    local pill
-    if m.done then pill = GREEN .. "Done|r"
-    elseif m.missing == 0 then pill = GREEN .. (m.q.any and "All pages|r" or "Have it|r")
-    elseif m.selfMade then pill = GREEN .. "Make it yourself|r"
-    elseif m.q.bs then pill = GOLD .. "Blacksmithing " .. m.q.bs .. "|r"
-    else pill = GOLD .. "Mail it|r" end
-    local what = m.q.any and (#m.items - m.missing .. " of " .. #m.items .. " pages") or (m.items[1].count .. "x " .. m.items[1].name)
-    setItem(getRow(n), (not m.q.any) and m.items[1].id or nil, nil, (m.done and GREY or "|cffffd100") .. m.q.quest .. "|r" .. GREY .. "   " .. m.q.zone .. "  ·  level " .. m.q.lvl .. "|r",
-      what .. GREY .. "  ·  " .. m.q.giver .. "  ·  " .. m.q.why .. "|r", pill, "", m.done and "green" or nil)
-    if m.q.any then rows[n].icon:SetTexture("Interface\\Icons\\INV_Misc_Note_02") end
-    local mw = RG.WaypointForText and RG.WaypointForText(m.q.giver)
-    if mw then rows[n].onClick = function() RG.PinWaypoint(mw) end; rows[n].tip = "Click to show " .. mw[4] .. " on the map." end
-  end
-  return n
-end
+-- (the Bank Alt tab is gone: a bank alt's shopping list is on its tracker, and the quest items your main can buy show
+-- on the step card with their price; the user's ask, 2026-12-05)
 
 function RENDER.camp()
   local n = 0
@@ -2566,7 +2488,6 @@ local TITLES = {
   raidprep = { "Raid Prep", "What a raid asks of you before you can enter it, quest by quest" },
   raids = { "Raids", "Each raid: what its bosses drop for you, its best for each of your slots, and the attunement it asks for" },
   misc = { "Misc", "Quest lines off the route that are worth knowing about, and what each gives you" },
-  mail  = { "Bank Alt", "Quest items to buy and mail instead of farming" },
   cards = { "Cards", "Collect cards from the world and duel with them in Waypath Arena" },
   group = { "Group Play", "How grouping is going, your class duties, shared quests and finding a group" },
   raid  = { "Raid & Tier", "Your best raid upgrades, every tier set and the way to each piece" },

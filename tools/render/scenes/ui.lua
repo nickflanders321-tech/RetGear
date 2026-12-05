@@ -61,7 +61,7 @@ return function(T, opts)
   if RG.db then RG.db.seenTips = RG.db.seenTips or {}; RG.db.seenTips.search, RG.db.seenTips.cards = true, true end
   -- ("plan" is the Route's quest log view and "attune" the Dungeon quests' keys view)
   for _, page in ipairs({ "route", "plan", "dungeons", "attune", "raidprep", "flights", "guide", "gear", "raid", "spec",
-                          "prof", "fish", "gold", "mail", "cards", "settings" }) do
+                          "prof", "fish", "gold", "cards", "settings" }) do
     if RG.ShowTab then
       RG.ShowTab(page)
       T.step(1)

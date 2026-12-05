@@ -290,28 +290,34 @@ end
 
 -- the candidates at a profession: { name, l, y, g, learn (cost), how, per (net copper per craft), cost, back,
 -- mats = { { price each, count a craft, owned }, ... }, owns (you have some of its materials) }
+-- Recipes with a cooldown of days (Mooncloth's 4 days, the transmutes' 1 to 2): one craft a few days apart can't level
+-- a profession, so the route never picks them (a route of 122 Mooncloth turned up on 2026-12-05)
+local function onCooldown(nm) return nm == "Mooncloth" or nm:find("^Transmute") ~= nil end
+RG.ProfCooldownRecipe = onCooldown
 local function candidates(prof)
   local out = {}
   local lvl = level()
   for _, nm in ipairs(recipesOf(prof)) do
-    local g = RG.RECIPES[nm]
-    local y, gr = RG.RecipeThreshold and RG.RecipeThreshold(nm, "medium"), RG.RecipeThreshold and RG.RecipeThreshold(nm, "trivial")
-    y, gr = y or g.c[1], gr or g.c[2]
-    local l = g.l or 1
-    if gr and gr > l and (not g.tl or g.tl <= lvl + 60) then
-      local learn = RG.RecipeLearn(nm, prof)
-      if learn then
-        local cost, back = craftCost(nm)
-        if cost then
-          -- (a craft that pays for itself counts as nearly free, not as a reason to make more of them)
-          local per = max(0, cost - back)
-          local mats, owns = {}, false
-          for _, r in ipairs(RG.Recipe(nm).r) do
-            local u, have = stockOf(r[1])
-            mats[#mats + 1] = { u or 0, r[2], have or 0 }
-            if (have or 0) > 0 then owns = true end
+    local g = not onCooldown(nm) and RG.RECIPES[nm]
+    if g then
+      local y, gr = RG.RecipeThreshold and RG.RecipeThreshold(nm, "medium"), RG.RecipeThreshold and RG.RecipeThreshold(nm, "trivial")
+      y, gr = y or g.c[1], gr or g.c[2]
+      local l = g.l or 1
+      if gr and gr > l and (not g.tl or g.tl <= lvl + 60) then
+        local learn = RG.RecipeLearn(nm, prof)
+        if learn then
+          local cost, back = craftCost(nm)
+          if cost then
+            -- (a craft that pays for itself counts as nearly free, not as a reason to make more of them)
+            local per = max(0, cost - back)
+            local mats, owns = {}, false
+            for _, r in ipairs(RG.Recipe(nm).r) do
+              local u, have = stockOf(r[1])
+              mats[#mats + 1] = { u or 0, r[2], have or 0 }
+              if (have or 0) > 0 then owns = true end
+            end
+            out[#out + 1] = { name = nm, l = l, y = y, g = gr, learn = learn.cost or 0, how = learn, per = per, cost = cost, back = back, mats = mats, owns = owns }
           end
-          out[#out + 1] = { name = nm, l = l, y = y, g = gr, learn = learn.cost or 0, how = learn, per = per, cost = cost, back = back, mats = mats, owns = owns }
         end
       end
     end

@@ -144,7 +144,7 @@ return {
   },
   {
     name = "prof-page-and-tracker",
-    about = "the Professions page shows the open profession's errands and step, finished and unlearned professions are folded at the bottom, and the tracker's Professions view lists the errands",
+    about = "the Professions page has a tab a profession (maxed ones too, the unlearned ones under Learn), shows the open one's step with its parts in one table, a click on a part shows it in the panel, and the tracker's Professions view lists the errands",
     race = "Orc", class = "WARRIOR", level = 36,
     run = function(T)
       local RG = T.RG
@@ -152,18 +152,25 @@ return {
       RG.ShowProf("First Aid"); T.step(1)
       local text = page(T)
       T.ok(not text:find("This page hit an error", 1, true), "the page draws")
-      T.ok(text:upper():find("NOW", 1, true) ~= nil and not text:upper():find("TO DO, IN ORDER", 1, true), "the open profession lists what to do under Now (one list with the step)")
-      T.ok(text:find("Heavy Silk Bandage", 1, true) ~= nil, "and the step's recipe")
-      T.ok(text:upper():find("FINISHED", 1, true) ~= nil, "Fishing (300) is under Finished")
-      T.ok(text:upper():find("NOT LEARNED", 1, true) ~= nil, "the others are under Not learned")
-      T.ok(not text:find("Tailoring", 1, true), "folded: an unlearned profession isn't listed")
-      -- folds open
-      RG.db.profFold = RG.db.profFold or {}
-      RG.db.profFold["#notLearned"] = false; RG.db.profFold["First Aid#route"] = false; RG.db.profFold["First Aid#shop"] = false
-      RG.RefreshUINow(); T.step(1)
+      T.ok(text:find("Heavy Silk Bandage", 1, true) ~= nil, "the step's recipe")
+      T.ok(text:upper():find("TO GET", 1, true) and text:upper():find("WHERE", 1, true), "its parts in one table (To get, Where)")
+      T.ok(text:find("Fishing", 1, true) and text:find("Maxed", 1, true), "Fishing (300) has its tab, maxed")
+      T.ok(text:find("Learn", 1, true) and not text:find("Tailoring", 1, true), "the unlearned ones are under Learn, not listed")
+      -- the Learn tab lists them
+      RG.UIState.profSel = "#learn"; RG.RefreshUINow(); T.step(1)
       text = page(T)
-      T.ok(not text:find("This page hit an error", 1, true), "the page draws with everything open")
-      T.ok(text:find("Tailoring", 1, true) ~= nil, "opened: the unlearned ones are listed")
+      T.ok(not text:find("This page hit an error", 1, true), "the Learn tab draws")
+      T.ok(text:find("Tailoring", 1, true) ~= nil and text:upper():find("NOT LEARNED", 1, true), "the Learn tab lists the unlearned ones")
+      -- folds open, and a part clicked: the panel shows it
+      RG.ShowProf("First Aid"); T.step(1)
+      RG.db.profFold = RG.db.profFold or {}
+      RG.db.profFold["First Aid#route"] = false; RG.db.profFold["First Aid#shop"] = false
+      RG.UIState.profPart = tostring(SILK); RG.RefreshUINow(); T.step(1)
+      text = page(T)
+      T.ok(not text:find("This page hit an error", 1, true), "the page draws with everything open and a part clicked")
+      local panel = clean(table.concat(T.W.visibleTexts(T.W.G.WaypathFrame), " | "))
+      T.ok(panel:find("Back to First Aid", 1, true) ~= nil, "the panel shows the part, with a way back")
+      RG.UIState.profPart = nil
       -- the tracker
       RG.ProfPick("First Aid"); RG.SetTrackerView("prof"); RG.RefreshTracker(); T.step(1)
       T.ok(T.trackerFind("Heavy Silk Bandage") ~= nil, "the tracker lists the errands")

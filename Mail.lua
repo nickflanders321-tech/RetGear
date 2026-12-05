@@ -227,7 +227,9 @@ function RG.Reminders()
   for _, m in ipairs(RG.MailQuests(2)) do
     if m.missing > 0 and m.q.req <= lvl + 2 and not m.done then
       local what = m.selfMade and ("make " .. (m.items[1].name)) or ("have your bank alt mail " .. (m.q.any and (m.missing .. " missing pages") or m.items[1].name))
-      out[#out + 1] = { "|TInterface\\Icons\\INV_Letter_15:14:14|t " .. GOLD .. m.q.quest .. "|r" .. GREY .. ": " .. what .. "|r", function() if RG.ShowTab then RG.ShowTab("mail") end end, 6 }
+      -- (a click searches the Auction House for a single item; for pages it says why they're worth it)
+      local one = not m.q.any and m.items[1] and m.items[1].id
+      out[#out + 1] = { "|TInterface\\Icons\\INV_Letter_15:14:14|t " .. GOLD .. m.q.quest .. "|r" .. GREY .. ": " .. what .. "|r", function() if one then RG.SearchAH(one) else RG.Print(m.q.quest .. ": " .. m.q.why) end end, 6 }
       break
     end
   end
@@ -238,7 +240,17 @@ local base = SlashCmdList.WAYPATH
 SlashCmdList.WAYPATH = function(msg)
   local cmd = (msg or ""):match("^%s*(%S+)")
   cmd = cmd and cmd:lower()
-  if cmd == "mail" or cmd == "alt" or cmd == "bank" then if RG.ShowTab then RG.ShowTab("mail") end return end
+  -- (the Bank Alt tab is gone, 2026-12-05: a bank alt's tracker has the shopping list, and on your main the step card
+  -- says when a quest's item can be bought, with its price)
+  if cmd == "mail" or cmd == "alt" or cmd == "bank" then
+    if RG.IsAlt() then
+      if RG.RefreshTracker then RG.RefreshTracker() end
+      RG.Print("The shopping list for " .. GOLD .. (RG.MainName() or "your main") .. "|r is on your tracker. At a mailbox, the Waypath+ button attaches it all.")
+    else
+      RG.Print("Quest items you can buy show on the tracker's step card with their Auction House price. On a bank alt (/wp char alt there), its tracker lists them to buy and mail to you.")
+    end
+    return
+  end
   if cmd == "news" or cmd == "new" or cmd == "changes" then
     local N = RG.NEWS
     if not N then RG.Print("No release notes in this copy (" .. tostring(RG.VERSION) .. "). See CHANGELOG.md."); return end

@@ -1329,7 +1329,7 @@ function RG.RefreshTracker()
     for i = 1, math.min(6, #list) do
       local e = list[i]
       n = n + 1
-      y = item(n, y, (RG.ItemName(e.id) or ("item " .. e.id)) .. "  x" .. e.need .. (e.toBuy > 0 and (GREY .. "  (buy " .. e.toBuy .. ")|r") or (GREEN .. "  (in your bags)|r")) .. "\n" .. GREY .. e.quest .. "|r", { onClick = function() if RG.ShowTab then RG.ShowTab("mail") end end })
+      y = item(n, y, (RG.ItemName(e.id) or ("item " .. e.id)) .. "  x" .. e.need .. (e.toBuy > 0 and (GREY .. "  (buy " .. e.toBuy .. ")|r") or (GREEN .. "  (in your bags)|r")) .. "\n" .. GREY .. e.quest .. "|r", { onClick = function() RG.SearchAH(e.id) end, tip = "At the Auction House, click to search for it." })
     end
     if RG.TrackerItemEnd then RG.TrackerItemEnd() end
     if RG.TrackerFinish then RG.TrackerFinish(y) end
