@@ -1057,13 +1057,17 @@ end
 -- everything fishing brings up) and the fish that level Cooking, under the profession's own Now and Route to 300.
 -- ProfPage.lua calls it for the open profession. Each part folds, remembered with the Professions page's other folds.
 -- (The fishing switches and buttons are in Settings, Professions & fishing.)
-local function fishBody(n, which)
+-- only: draw just these parts ({ gear = true, ... }; the Professions page's tabs each show some), bare: with no folding
+-- label over them (a tab that is one part)
+local function fishBody(n, which, only)
   local p = RG.Professions()
   local fsk = (p.Fishing and p.Fishing.rank) or 0
   local csk = (p.Cooking and p.Cooking.rank) or 0
   local ORANGE = "|cffff8040"
   local fishing = which == "Fishing"
   local function part(key, label, foldedAtFirst)
+    if only and not only[key] then return false end
+    if only and only.bare then return true end
     local open
     n, open = RG.UIKit.fold(n, "profFold", which .. "#" .. key, label, foldedAtFirst)
     return open
@@ -1151,10 +1155,10 @@ local function fishBody(n, which)
     end
     if ct then
       n = n + 1
-      setItem(getRow(n), nil, nil, "|cffffffffYour " .. ct.name .. "|r", "Set it down where you fish: " .. ct.what .. ". Needs " .. ct.mats .. ".", GREY .. "Camp, below|r", "", nil, nil, true)
+      setItem(getRow(n), nil, nil, "|cffffffffYour " .. ct.name .. "|r", "Set it down where you fish: " .. ct.what .. ". Needs " .. ct.mats .. ".", GREY .. "Camp tab|r", "", nil, nil, true)
       rows[n].icon:SetTexture("Interface\\Icons\\INV_Misc_Fish_24")
-      rows[n].onClick = function() RG.db.profFold = RG.db.profFold or {}; RG.db.profFold["Fishing#camp"] = false; RG.RefreshUI() end
-      rows[n].tip = "Click to open Camp, further down: Fishing's camp objects and what each needs."
+      rows[n].onClick = function() state.profSub = state.profSub or {}; state.profSub.Fishing = "camp"; RG.RefreshUI() end
+      rows[n].tip = "Click to open Fishing's Camp tab: its camp objects and what each needs."
     end
   end
   -- milestones: ranks, camp objects, fish caught

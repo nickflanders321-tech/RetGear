@@ -127,30 +127,41 @@ return {
       -- the guide: under Fishing on the Professions page (/wp fish), the cooking parts under Cooking (/wp cook)
       open(T, "fish")
       T.ok(s.tab == "prof" and s.profSel == "Fishing", "/wp fish opens Professions with Fishing open")
+      -- (Fishing's tabs: Now has the guide's Right now, Gear its poles and lures; Cooking's Fish to cook the fish)
+      local function sub(prof, key) s.profSub = s.profSub or {}; s.profSub[prof] = key; T.RG.RefreshUINow(); T.step(0.5) end
+      sub("Fishing", "now")
       local txt = page(T):upper()
-      T.ok(txt:find("RIGHT NOW", 1, true) and txt:find("POLES, LURES AND FISHING GEAR", 1, true), "with the fishing guide under it")
+      T.ok(txt:find("RIGHT NOW", 1, true) and txt:find("GEAR", 1, true) and txt:find("CATCHES", 1, true), "with the fishing guide's Right now, and tabs for Gear and Catches")
       T.ok(not txt:find("IMMERSIVE FISHING", 1, true), "and no switches there")
       T.ok(not txt:find("FISH TO CATCH AND COOK", 1, true), "the cooking parts aren't under Fishing")
+      sub("Fishing", "gear")
+      T.ok(page(T):find("Strong Fishing Pole", 1, true), "Gear lists the poles")
+      sub("Fishing", "now")
       open(T, "cook")
       T.ok(s.tab == "prof" and s.profSel == "Cooking", "/wp cook opens Cooking")
-      T.ok(page(T):upper():find("FISH TO CATCH AND COOK", 1, true), "with the fish that level Cooking under it")
+      T.ok(page(T):find("Fish to cook", 1, true), "Cooking has a Fish to cook tab")
+      sub("Cooking", "fish")
+      T.ok(page(T):find("Cook into", 1, true) or page(T):find("->", 1, true), "with the fish that level Cooking on it")
+      sub("Cooking", nil)
       noError(T, "Fishing and Cooking")
       -- a fisher: the step says how to fish there, and Route to 300 is the old "where to fish" list (with its levels)
       local saved = RG.Professions
       local skill = 120
       RG.Professions = function() return { Fishing = { rank = skill, max = 150 }, Cooking = { rank = 100, max = 150 } } end
-      RG.db.profFold = RG.db.profFold or {}; RG.db.profFold["Fishing#route"] = false
       open(T, "fish")
       txt = page(T)
       T.ok(txt:find("No lure needed now", 1, true), "Fishing 120: the step says how to fish there")
+      sub("Fishing", "route")
+      txt = page(T)
       T.ok(txt:find("level 30+", 1, true) and txt:find("level 42+", 1, true), "and the route to 300 has each stretch's level")
+      sub("Fishing", "now")
       T.ok(not txt:upper():find("WHERE TO FISH FOR YOUR SKILL", 1, true), "no second list of where to fish")
       -- at 300 it's a tab like the others ("Maxed"), and still opens with the guide
       skill = 300
       RG.Professions = function() return { Fishing = { rank = 300, max = 300 } } end
       open(T, "fish")
       txt = page(T):upper()
-      T.ok(txt:find("MAXED", 1, true) and txt:find("RIGHT NOW", 1, true), "Fishing 300: /wp fish opens it, maxed, guide and all")
+      T.ok(txt:find("MAXED", 1, true) and txt:find("RIGHT NOW", 1, true), "Fishing 300: /wp fish opens it, maxed, with the guide's Right now")
       T.ok(not txt:find("ROUTE TO 300", 1, true), "with no empty route")
       noError(T, "Fishing at 120 and 300")
       RG.Professions = saved
@@ -193,7 +204,7 @@ return {
           for key, b in pairs(f.subBtns) do
             if b:IsShown() then n = n + 1; if (b:GetRight() or 0) > f:GetRight() - 10 then over = key end end
           end
-          -- (Professions has one tab now: the Bank Alt tab went on 2026-12-05, and the page's own strip isn't hidden)
+          -- (Professions has no tabs up here: the Bank Alt tab went on 2026-12-05; its own strip is on the page)
           T.ok(n >= (tab == "prof" and 0 or 3) and not over, tab .. " at " .. size[1] .. ": " .. n .. " tabs inside the window" .. (over and (", not " .. over) or ""))
         end
       end

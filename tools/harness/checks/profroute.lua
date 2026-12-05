@@ -57,9 +57,17 @@ return {
       local _, where = RG.ProfLearnSpot("Skinning")
       T.ok(tostring(where):find("Kagil", 1, true) ~= nil, "Skinning is learned from Kagil nearby (" .. tostring(where) .. ")")
       RG.ShowTab("prof"); T.step(1)
-      local text = page(T)
+      -- (the professions are in the menu under the page's profession button)
+      for _, r in pairs(RG.UIKit.rows) do
+        local c = r:IsShown() and rawget(r, "ctl") and r.ctl.profstrip
+        if c and c:IsShown() and c.pick then c.pick:GetScript("OnClick")(c.pick) end
+      end
+      T.step(0.2)
+      local menu = T.W.G.WaypathProfMenu
+      local text = page(T) .. "\n" .. (menu and menu:IsShown() and clean(table.concat(T.W.visibleTexts(menu), "\n")) or "")
       T.ok(not text:find("Mining", 1, true), "the Professions page doesn't offer Mining")
       T.ok(text:find("Leatherworking", 1, true) ~= nil, "it offers Leatherworking to learn")
+      if menu then menu:Hide() end
     end,
   },
   {
@@ -154,17 +162,15 @@ return {
       T.ok(not text:find("This page hit an error", 1, true), "the page draws")
       T.ok(text:find("Heavy Silk Bandage", 1, true) ~= nil, "the step's recipe")
       T.ok(text:upper():find("TO GET", 1, true) and text:upper():find("WHERE", 1, true), "its parts in one table (To get, Where)")
-      T.ok(text:find("Fishing", 1, true) and text:find("Maxed", 1, true), "Fishing (300) has its tab, maxed")
-      T.ok(text:find("Learn", 1, true) and not text:find("Tailoring", 1, true), "the unlearned ones are under Learn, not listed")
+      T.ok(text:find("Now", 1, true) and text:find("Shopping list", 1, true) and text:find("Route to 300", 1, true), "its tabs: Now, Shopping list, Route to 300")
+      T.ok(not text:find("Tailoring", 1, true), "the unlearned ones aren't listed")
       -- the Learn tab lists them
       RG.UIState.profSel = "#learn"; RG.RefreshUINow(); T.step(1)
       text = page(T)
       T.ok(not text:find("This page hit an error", 1, true), "the Learn tab draws")
       T.ok(text:find("Tailoring", 1, true) ~= nil and text:upper():find("NOT LEARNED", 1, true), "the Learn tab lists the unlearned ones")
-      -- folds open, and a part clicked: the panel shows it
+      -- a part clicked: the panel shows it
       RG.ShowProf("First Aid"); T.step(1)
-      RG.db.profFold = RG.db.profFold or {}
-      RG.db.profFold["First Aid#route"] = false; RG.db.profFold["First Aid#shop"] = false
       RG.UIState.profPart = tostring(SILK); RG.RefreshUINow(); T.step(1)
       text = page(T)
       T.ok(not text:find("This page hit an error", 1, true), "the page draws with everything open and a part clicked")
@@ -445,6 +451,60 @@ return {
       end
       RG.UIState.profSel = "#learn"; RG.RefreshUINow(); T.step(0.2); look("Learn")
       T.ok(#bad == 0, "every tab draws (" .. table.concat(bad, "; ") .. ")")
+    end,
+  },
+  {
+    name = "prof-page-tabs",
+    about = "the Professions page's strip: the profession is a button that opens a menu of them all (Learn last); its own tabs sit beside it (Now, Shopping list, Route to 300; at 300 Worth making / Upgrades / Camp, Cooking's Fish to cook, Fishing's Gear and Catches); a step clicked in Route to 300 shows why that recipe in the panel",
+    race = "Orc", class = "WARRIOR", level = 36,
+    run = function(T)
+      local RG = T.RG
+      local undo = setup(T, { Fishing = { rank = 300, max = 300 }, Cooking = { rank = 300, max = 300 } })
+      local s = RG.UIState
+      s.profSub = {}
+      RG.ShowProf("First Aid"); T.step(1)
+      local strip
+      for _, r in pairs(RG.UIKit.rows) do local c = r:IsShown() and rawget(r, "ctl") and r.ctl.profstrip; if c and c:IsShown() then strip = c end end
+      T.ok(strip and strip.pick and strip.pick:IsShown(), "the strip has the profession's button")
+      local function subBtn(label)
+        for _, b in ipairs(strip and strip.subs or {}) do if b:IsShown() and clean(b.t:GetText()) == label then return b end end
+      end
+      T.ok(subBtn("Now") and subBtn("Shopping list") and subBtn("Route to 300"), "and First Aid's tabs beside it")
+      T.ok(page(T):find("Heavy Silk Bandage", 1, true), "Now shows the step")
+      -- the menu
+      strip.pick:GetScript("OnClick")(strip.pick); T.step(0.2)
+      local menu = T.W.G.WaypathProfMenu
+      T.ok(menu and menu:IsShown(), "a click on it opens the menu")
+      local mtext = menu and clean(table.concat(T.W.visibleTexts(menu), " | ")) or ""
+      T.ok(mtext:find("Fishing", 1, true) and mtext:find("Maxed", 1, true) and mtext:find("Learn", 1, true), "listing the maxed ones and Learn (" .. mtext .. ")")
+      local fishRow
+      for _, b in ipairs(menu and menu.rows or {}) do if b:IsShown() and clean(b.name:GetText()) == "Fishing" then fishRow = b end end
+      if fishRow then fishRow:GetScript("OnClick")(fishRow); T.step(0.5) end
+      T.ok(s.profSel == "Fishing" and not menu:IsShown(), "a row picks that profession and closes the menu")
+      T.ok(subBtn("Gear") and subBtn("Catches") and not subBtn("Route to 300"), "maxed Fishing: Now, Gear, Catches, no route")
+      RG.ShowProf("Cooking"); T.step(0.5)
+      T.ok(subBtn("Fish to cook") and subBtn("Camp") and not subBtn("Now"), "maxed Cooking: Fish to cook and Camp")
+      subBtn("Camp"):GetScript("OnClick")(subBtn("Camp")); T.step(0.5)
+      T.ok(s.profSub.Cooking == "camp" and page(T):find("Camp buffs", 1, true), "its Camp tab shows the camp")
+      -- Route to 300, and a step clicked
+      RG.ShowProf("First Aid"); T.step(0.5)
+      subBtn("Route to 300"):GetScript("OnClick")(subBtn("Route to 300")); T.step(0.5)
+      T.ok(page(T):upper():find("SELLS BACK", 1, true), "Route to 300 shows the route's table")
+      local stepRow
+      for _, r in pairs(RG.UIKit.rows) do
+        local c = r:IsShown() and rawget(r, "ctl") and r.ctl.table
+        local b = c and c:IsShown() and c.items[1]
+        if b and b.fn and clean(table.concat(T.W.visibleTexts(r), " ")):find("Heavy Silk Bandage", 1, true) then stepRow = b end
+      end
+      T.ok(stepRow, "the step's row takes a click")
+      if stepRow then stepRow:GetScript("OnClick")(stepRow, "LeftButton"); T.step(0.5) end
+      local panel = clean(table.concat(T.W.visibleTexts(T.W.G.WaypathFrame), " | "))
+      T.ok(s.profStep and panel:find("Back to First Aid", 1, true) and panel:find("Sells back", 1, true), "the panel shows the step, with a way back")
+      subBtn("Now"):GetScript("OnClick")(subBtn("Now")); T.step(0.5)
+      T.ok(not s.profStep, "another tab puts the step away")
+      T.ok(not page(T):find("This page hit an error", 1, true), "every tab draws")
+      s.profSub = {}
+      undo()
     end,
   },
 }
