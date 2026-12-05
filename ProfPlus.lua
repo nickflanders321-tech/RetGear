@@ -34,12 +34,57 @@ function RG.MatUnitCost(id, depth)
       end
       if sum then
         sum = sum / math.max(1, rec.y or 1)
-        if not ah or sum < ah then return sum, "make" end
+        -- (bought ready-made unless making it saves enough, or you said which: RG.ReagentPlan below)
+        local pick = RG.db and RG.db.reagentWay and RG.db.reagentWay[id]
+        if not ah or pick == "make" or (pick ~= "buy" and sum <= ah * (1 - RG.MAKE_SAVES)) then return sum, "make" end
       end
     end
   end
   if ah then return ah, src or "ah" end
   return nil
+end
+
+-- A reagent you could make yourself (bolts from cloth, bars from ore): buy it ready-made, or make it? Buying saves
+-- the time, so making is the plan only when its materials cost at least 20% less than `short` of it do on the Auction
+-- House (what you own and what you gather yourself are free), or when it isn't for sale. The player can say which
+-- (RG.ReagentPick: the tracker lists both ways).
+-- Returns the way ("make" | "buy"), the way Waypath+ would pick, what making costs, what buying costs (nil: not for
+-- sale), its materials { { id, need, have }, ... } and the crafts; nil when it isn't something you can make.
+RG.MAKE_SAVES = 0.20
+function RG.ReagentPlan(id, short, name)
+  local info = RG.MAT_INFO and RG.MAT_INFO[id]
+  if info and info[2] ~= "crafted" then return nil end
+  name = name or (info and info[1])
+  local rec = name and RG.CanMake and RG.CanMake(name) and RG.Recipe and RG.Recipe(name)
+  if not (rec and rec.r and #rec.r > 0) then return nil end
+  local count = RG.MatCount or function() return 0 end
+  local runs = math.ceil(math.max(0, short) / math.max(1, rec.y or 1))
+  local subs, makeCost = {}, 0
+  for _, r in ipairs(rec.r) do
+    local need, have = r[2] * runs, count(r[1])
+    subs[#subs + 1] = { id = r[1], need = need, have = have }
+    if need > have and makeCost and not RG.GatheredBy(r[1]) then
+      local u = RG.MatUnitCost(r[1], 1)
+      makeCost = u and (makeCost + u * (need - have)) or nil
+    end
+  end
+  local unit
+  if RG.MatBuy then unit = RG.MatBuy(id) else unit = RG.Price and RG.Price(id) end
+  local buyCost = unit and unit > 0 and unit * short or nil
+  local best = (not buyCost and "make") or (not makeCost and "buy") or (makeCost <= buyCost * (1 - RG.MAKE_SAVES) and "make") or "buy"
+  local pick = RG.db and RG.db.reagentWay and RG.db.reagentWay[id]
+  local way = (pick == "make" or (pick == "buy" and buyCost)) and pick or best
+  return way, best, makeCost and math.floor(makeCost + 0.5), buyCost and math.floor(buyCost + 0.5), subs, runs
+end
+--- The player's own choice for a reagent: "make" or "buy" (the way Waypath+ would pick anyway: no choice kept, so it
+--- follows the prices again)
+function RG.ReagentPick(id, way, best)
+  if not (RG.db and id) then return end
+  RG.db.reagentWay = RG.db.reagentWay or {}
+  RG.db.reagentWay[id] = (way ~= best) and way or nil
+  if RG.ProfRouteReset then RG.ProfRouteReset() end
+  if RG.RefreshTracker then RG.RefreshTracker() end
+  if RG.RefreshUI then RG.RefreshUI() end
 end
 
 -- A material you gather yourself costs you nothing but time: the gathering profession that brings it, if you have it.
@@ -462,7 +507,8 @@ function RG.ProfShopping(name, scope)
     local rec = info and info[2] == "crafted" and RG.CanMake and RG.CanMake(info[1]) and RG.Recipe(info[1])
     if rec and rec.r and #rec.r > 0 then
       local short = need[id] - count(id)
-      if short > 0 then
+      -- (one that's bought ready-made stays on the list as it is: RG.ReagentPlan)
+      if short > 0 and RG.ReagentPlan(id, short) == "make" then
         local runs = math.ceil(short / math.max(1, rec.y or 1))
         for _, r in ipairs(rec.r) do add(r[1], r[2] * runs) end
         need[id] = math.max(0, need[id] - runs * math.max(1, rec.y or 1))   -- (you make these instead of buying them)

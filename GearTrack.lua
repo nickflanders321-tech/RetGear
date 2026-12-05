@@ -358,11 +358,6 @@ end
 -- and has them made again)
 local function finish(e)
   e.how = e.how or e.place
-  -- where it is from you, said when it tells you something
-  if not e.status and e.wp then
-    local d = yardsTo(e.wp)
-    if d and d < 400 then e.status = "here" end
-  end
   -- the line under the item, short: what to do and where, and what it costs
   e.line = GREY .. e.verb .. "  ·  " .. e.place .. "|r" .. (e.cost and (GREY .. "  ·  |r" .. COST .. e.cost .. "|r") or "")
   -- (a quest's line names the quest to do now; the card says what to do for it: GearChain.lua's e.step. An event's own
@@ -785,7 +780,7 @@ local function goalView(n, y, h, list)
   for i = 1, #list do
     local e = list[i]
     local right = ((goal.kind == "pre" and e.tag) and (e.tagColor .. "your pick|r") or (GREY .. tostring(e.slotName) .. "|r")) ..
-      (e.status and (GREY .. " · " .. ((e.status == "here" or e.status == "now") and GREEN or GREY) .. e.status .. "|r") or "")
+      (e.status and (GREY .. " · " .. (e.status == "now" and GREEN or GREY) .. e.status .. "|r") or "")
     n = n + 1
     y = item(n, y, (isTarget(e.wp) and ARROW or "") .. e.name .. "\n" .. e.line,
       { indent = 22, step = { n = i, state = i == 1 and "cur" or "todo" }, band = i == 1, right = right,
@@ -861,7 +856,7 @@ function RG.GearTrackerView(n, y, h)
     local e = list[i]
     -- (your own pick leads its slot even when it isn't the biggest gain: it says so instead)
     local right = (((e.gain or 0) > 0.5 or not e.tag) and (GAIN .. gainText(e.gain) .. "|r") or (e.tagColor .. "your pick|r")) ..
-      (e.status and (GREY .. " · " .. ((e.status == "here" or e.status == "now") and GREEN or GREY) .. e.status .. "|r") or "")
+      (e.status and (GREY .. " · " .. (e.status == "now" and GREEN or GREY) .. e.status .. "|r") or "")
     n = n + 1
     y = item(n, y, (isTarget(e.wp) and ARROW or "") .. e.name .. "\n" .. e.line,
       { indent = 22, step = { n = i, state = i == 1 and "cur" or "todo" }, band = i == 1, right = right,

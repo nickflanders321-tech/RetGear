@@ -19,6 +19,7 @@ local P = {
   strip = { 0.133, 0.094, 0.055 }, line = { 0.227, 0.165, 0.086 }, chip = { 0.18, 0.125, 0.063 }, dark = { 0.043, 0.031, 0.02 },
   bar = { 0.165, 0.102, 0.055 }, green = { 0.118, 1, 0 }, doneEdge = { 0.184, 0.478, 0.184 }, foot = { 0.086, 0.059, 0.035 },
   xp = { 0.54, 0.247, 0.82 }, pick = { 0.165, 0.114, 0.063 }, mute = { 0.604, 0.541, 0.416 },
+  amber = { 0.88, 0.66, 0.31 }, ringTodo = { 0.494, 0.368, 0.175 },
 }
 RG.TPAL = P
 -- the header (what it follows, and the boxed line under it) and the level bar along the bottom
@@ -1007,7 +1008,7 @@ local function item(n, y, text, opts)
   local sig = tostring(text) .. "\1" .. tostring(opts.right) .. "\1" .. indent .. "\1" .. W .. "\1" .. fontSize(13) .. "\1" ..
     (opts.single and "s" or "") .. tostring(opts.box) .. (RG.trInterBad and "a" or "") .. (RG.Opt("trackerInter") and "i" or "") ..
     "\1" .. tostring(opts.progress and math.floor(opts.progress * 40)) .. (RG.Opt("trackerRoomy") and "r" or "") ..
-    "\1" .. tostring(opts.rpad) .. tostring(opts.tickAt) .. "\1" .. (opts.step and (opts.step.n .. opts.step.state) or "") .. (opts.band and "b" or "")
+    "\1" .. tostring(opts.rpad) .. tostring(opts.tickAt) .. tostring(opts.tickState) .. "\1" .. (opts.step and (opts.step.n .. opts.step.state) or "") .. (opts.band and "b" or "")
   local spacing = RG.Opt("trackerRoomy") and 8 or 4
   b._q, b._top = opts.quest, y
   b._live, b._timer, b._rbase, b.tipFn = opts.live, opts.timer, opts.rbase, opts.tipFn
@@ -1026,6 +1027,15 @@ local function item(n, y, text, opts)
   b.text:SetWidth(avail)
   b.text:SetShadowColor(0, 0, 0, 0.9); b.text:SetShadowOffset(1, -1)
   local multi = not opts.single and tostring(text):find("\n", 1, true)   -- text with its own line breaks lays itself out
+  -- opts.alt: the right-hand text belongs to the first line only (a part's price beside its name), so the lines under
+  -- it run the row's full width; a first line too long to share its row takes `alt` instead: the same row with what
+  -- was on the right in its own text
+  if multi and opts.right and opts.alt then
+    b.text:SetWordWrap(false); b.text:SetWidth(0); b.text:SetText((tostring(text):match("^[^\n]*")))
+    if (b.text:GetStringWidth() or 0) + rw > avail + rw then text = opts.alt; b.right:SetText(""); b.right:Hide() end
+    avail = avail + rw
+    b.text:SetWidth(avail)
+  end
   -- a line that needs more than one row wraps to two at most, and its height comes from its width (the font's own
   -- height reading can lag a frame behind and let the next row print over it)
   b.text:SetWordWrap(false); if b.text.SetMaxLines then b.text:SetMaxLines(1) end
@@ -1067,9 +1077,18 @@ local function item(n, y, text, opts)
   elseif opts.tickAt then
     -- a small green tick (a finished objective)
     b._tick = true
-    b.box:Show(); b.box:SetTexture("Interface\\AddOns\\Waypath\\Media\\Disc"); b.box:SetVertexColor(0.35, 0.85, 0.45, 1)
-    b.box:SetSize(10, 10); b.box:ClearAllPoints(); b.box:SetPoint("TOPLEFT", opts.tickAt, -2)
-    b.check:SetSize(10, 10); b.check:Show()
+    b.box:Show(); b.box:SetSize(10, 10); b.box:ClearAllPoints(); b.box:SetPoint("TOPLEFT", opts.tickAt, -2)
+    b.check:SetSize(10, 10)
+    if opts.tickState then
+      -- not done yet (a part of a profession step): a ring, gold for the one to get now, amber for one in the bank
+      -- ("on": the picked one of two ways, a filled dot)
+      local c = ((opts.tickState == "cur" or opts.tickState == "on") and P.gold) or (opts.tickState == "bank" and P.amber) or P.ringTodo
+      b.box:SetTexture("Interface\\AddOns\\Waypath\\Media\\" .. (opts.tickState == "on" and "Disc" or "Ring")); b.box:SetVertexColor(c[1], c[2], c[3], 1)
+      b.check:Hide()
+    else
+      b.box:SetTexture("Interface\\AddOns\\Waypath\\Media\\Disc"); b.box:SetVertexColor(0.35, 0.85, 0.45, 1)
+      b.check:Show()
+    end
   elseif opts.box ~= nil then
     b.box:Show(); b.box:SetTexture("Interface\\AddOns\\Waypath\\Media\\" .. (opts.box and "Disc" or "Ring"))
     if opts.box then b.box:SetVertexColor(GOLDC[1], GOLDC[2], GOLDC[3], 1) else b.box:SetVertexColor(0.42, 0.42, 0.42, 1) end
@@ -2334,8 +2353,9 @@ function RG.RefreshTracker()
       n = n + 1; y = item(n, y, GREY .. "No profession to level right now. Learn one at a trainer, or open the Professions page for plans.|r", { onClick = function() if RG.ShowTab then RG.ShowTab("prof") end end })
     else
       -- (checking prices is the line above: not a step of its own)
+      -- (and what a craft step needs is listed under the step, a row a part: not the errands that fetch them)
       local rows = {}
-      for _, e in ipairs(RG.ProfErrands(picked)) do if not (e.kind == "ah" and e.verb == "Scan") then rows[#rows + 1] = e end end
+      for _, e in ipairs(RG.ProfErrands(picked)) do if not (e.kind == "ah" and e.verb == "Scan") and not e.part then rows[#rows + 1] = e end end
       n = n + 1; y = section(n, y, "To do", nil, GREY .. #rows .. "|r")
       if #rows == 0 then
         local done = pk and (pk.rank or 0) >= 300
@@ -2346,14 +2366,60 @@ function RG.RefreshTracker()
         local e = rows[i]
         local first, second = RG.ErrandText(e)
         local searches = e.kind == "ah" and ahOpen
+        -- a craft step: how many of its parts are in your bags (green at all of them: you can start), and what the
+        -- rest costs to buy
+        -- (a name too long to share its line with the count: the count goes on the line under it)
+        local right, altText
+        local head = (isTarget(e.wp) and ARROW or "") .. first
+        if e.parts and #e.parts > 0 then
+          local got = 0
+          for _, p in ipairs(e.parts) do if p.state == "have" then got = got + 1 end end
+          right = (got == #e.parts and GREEN or GREY) .. got .. " / " .. #e.parts .. "|r"
+          if got == #e.parts then second = second .. GREY .. "  ·  |r" .. GREEN .. "ready to make|r"
+          elseif (e.toBuy or 0) > 0 then second = second .. GREY .. "  ·  |r" .. RG.MoneyShort(e.toBuy) end
+          altText = head .. "\n" .. GREY .. second .. "|r" .. (got < #e.parts and (GREY .. "  ·  |r" .. right) or "")
+        end
         n = n + 1
-        y = item(n, y, (isTarget(e.wp) and ARROW or "") .. first .. (second ~= "" and ("\n" .. GREY .. second .. "|r") or ""),
-          { indent = 22, step = { n = i, state = i == 1 and "cur" or "todo" }, band = i == 1, wp = (not searches) and e.wp or nil,
+        y = item(n, y, head .. (second ~= "" and ("\n" .. GREY .. second .. "|r") or ""),
+          { indent = 22, step = { n = i, state = i == 1 and "cur" or "todo" }, band = i == 1, wp = (not searches) and e.wp or nil, right = right, alt = altText,
             tip = first .. (second ~= "" and ("\n" .. second) or "") .. (e.tip and ("\n" .. GREY .. e.tip .. "|r") or "") .. "\n\n" ..
               (searches and (GOLD .. "Click:|r search the Auction House for it\n") or (e.wp and (GOLD .. "Click:|r arrow on / off\n") or "")) ..
               GOLD .. "Right-click:|r the " .. picked .. " page",
             onClick = (searches or not e.wp) and function() if searches then RG.ErrandGo(e) else page(picked) end end or nil,
             onRightClick = function() page(picked) end })
+        -- its parts: the recipe and each material, with what you have of what it takes on the right, and under each
+        -- what to do about it (RG.PartRows: buy so many and where, with the price; for a reagent you could make
+        -- yourself both ways, a click picks one). One in your bags is a green line; one in the bank waits in amber.
+        local cur = e.todo and e.todo[1]
+        for _, p in ipairs(e.parts or {}) do
+          local about = {}
+          if not p.recipe and p.state ~= "have" and (p.have or 0) > 0 then
+            local inBank = p.have - (p.bags or 0)
+            about[#about + 1] = "You have " .. p.have .. " of the " .. p.need .. (inBank > 0 and (": " .. inBank .. " in your bank") or "") .. "."
+          end
+          if p.state == "bank" then about[#about + 1] = "It turns green once it's all in your bags." end
+          if p.unsure then about[#about + 1] = "If you know this recipe already, open your " .. picked .. " window once: Waypath+ reads your recipes there." end
+          if p.tip then about[#about + 1] = p.tip end
+          for _, r in ipairs(RG.PartRows(p, p == cur)) do
+            local search = r.ah and ahOpen and not r.pick
+            local wp = (not search and not r.pick) and r.wp or nil
+            local text = (isTarget(wp) and ARROW or "") .. r.text
+            local head, rest = text:match("^([^\n]*)\n(.*)$")
+            local two = r.level == 2
+            n = n + 1
+            y = item(n, y, text,
+              { indent = two and 50 or 36, tickAt = r.mark and (two and 36 or 22) or nil,
+                tickState = (r.mark and r.mark ~= "tick") and (r.mark == "off" and "todo" or r.mark) or nil,
+                single = r.small, right = r.right, wp = wp,
+                alt = (head and r.right) and (head .. "\n" .. r.right .. GREY .. "  ·  |r" .. rest) or nil,
+                tip = (not r.small) and ("|cffffffff" .. tostring(p.name) .. "|r" .. (r.level > 0 and ("\n" .. r.text .. (r.right and ("  " .. r.right) or "")) or "") ..
+                  (#about > 0 and ("\n" .. GREY .. table.concat(about, "\n") .. "|r") or "") .. (r.why and ("\n" .. GREY .. r.why .. "|r") or "") .. "\n\n" ..
+                  (r.pick and (GOLD .. "Click:|r do it this way\n") or (search and (GOLD .. "Click:|r search the Auction House for it\n") or (wp and (GOLD .. "Click:|r arrow on / off\n") or ""))) ..
+                  GOLD .. "Right-click:|r the " .. picked .. " page") or nil,
+                onClick = (r.pick and function() RG.ReagentPick(p.id, r.pick, p.best) end) or (search and function() RG.AHSearchItem(r.ah) end) or nil,
+                onRightClick = (not r.small) and function() page(picked) end or nil })
+          end
+        end
       end
       if #rows > 8 then
         n = n + 1
@@ -2536,12 +2602,30 @@ end
 function RG.ProfFocus()
   local all = RG.ProfErrands and RG.ProfErrands() or {}
   local list = {}
-  for _, x in ipairs(all) do if not (x.kind == "ah" and x.verb == "Scan") then list[#list + 1] = x end end
+  for _, x in ipairs(all) do if not (x.kind == "ah" and x.verb == "Scan") and not x.part then list[#list + 1] = x end end
   if #list == 0 then list = all end
   local e = list[1]
   if not e then return nil end
   local second = list[2]
   local k = e.prof and RG.Professions()[e.prof]
+  -- a craft step with something still to get: the card is the part to get now, and after it the next part (or the
+  -- crafting itself)
+  -- (a reagent you make yourself: the material of it to get now)
+  local p = e.todo and e.todo[1]
+  p = p and (p.focus or p)
+  if p then
+    local bits = {}
+    if p.state == "bank" then bits[#bits + 1] = p.recipe and "In your bank" or (p.bank .. " in your bank")
+    elseif p.where and p.where ~= "" then bits[#bits + 1] = p.where end
+    if p.state == "get" and p.cost and p.cost > 0 and p.kind ~= "make" then bits[#bits + 1] = "|cffffffff" .. RG.MoneyShort(p.cost) .. "|r" end
+    local after = e.todo[2]
+    after = after and (after.focus or after)
+    local function short(x) return (x.state == "bank" and "Bank" or x.verb or "Get") .. " " .. (x.recipe and "" or (((x.state == "get" and x.n) or x.need) .. " ")) .. tostring(x.name) end
+    return { verb = (p.state == "bank" and "Bank") or p.verb or "Get", title = (short(p):gsub("^%S+ ", "", 1)), line = #bits > 0 and table.concat(bits, GREY .. "  ·  |r") or nil,
+      wp = p.state == "get" and p.wp or nil, where = (p.state == "get" and p.wp) and tostring(p.wp[4]) or nil,
+      why = tostring(e.prof) .. ": for " .. tostring(e.title) .. ".",
+      next = after and short(after) or (e.verb .. " " .. tostring(e.title)) }
+  end
   local _, sub = RG.ErrandText(e)
   return { verb = e.verb, title = tostring(e.title), line = sub ~= "" and sub or nil, wp = e.wp,
     where = e.wp and tostring(e.wp[4]) or nil,
