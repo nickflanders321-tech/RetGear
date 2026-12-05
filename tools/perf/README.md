@@ -21,6 +21,9 @@ handler, a timer, a frame's `OnUpdate`), its own milliseconds, calls and kilobyt
 - standing still, and walking, with the tracker up;
 - a fight (auras, health, cooldowns, target changes, XP: ten of each a second);
 - killing and looting (quest log, bag, loot and money events twice a second);
+- a cold refresh: something changed (`RG.Touch`) and the tracker is drawn again, once a second, so the scene's
+  ms/s is what one refresh costs when nothing kept is of use to it (a quest taken or handed in, a level, and every
+  ten seconds whatever happened);
 - chat and add-on traffic, and item data arriving;
 - the main window open on each of its five sections, idle, and drawn again twice a second.
 
@@ -41,13 +44,15 @@ Options, as environment variables:
 
 | | |
 |---|---|
-| `PERF_SAMPLE=1` | also a sampling profile of each scene: the functions the time goes to (their own time, and with what they call), as `File.lua:line` of the function's first line |
+| `PERF_SAMPLE=1` | also a sampling profile of each scene: the functions the time goes to (their own time, and with what they call), as `File.lua:line` of the function's first line. Its first line says how much of the scene is the fake game's own Lua (every global the add-on reads goes through it, and its quest log and bags are searched, not looked up): the game doesn't have that part |
+| `PERF_SAMPLE=2` | the same, with the fake game's functions named instead of counted to the add-on function that called them: what a number would be without the harness |
 | `PERF_CALLS=1` | every function on `RG` counted and timed per scene (slower: the times include the counting) |
 | `PERF_ONLY=looting` | only the scenes with this in their name |
 | `PERF_RACE`, `PERF_CLASS` | another character (default Orc Mage) |
 
 Measure before and after a change with nothing else running, and with the same options: sampling and counting each
-slow the run down.
+slow the run down. A sample is taken every 1000 instructions, and a scene that repeats can fall in step with that:
+a function's share moves by a point or two from one run to the next, so read the big rows, not the small ones.
 
 ## load: each file's cost at login
 

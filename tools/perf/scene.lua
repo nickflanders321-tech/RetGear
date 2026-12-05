@@ -36,7 +36,7 @@ local function install(W)
   -- PERF_SAMPLE=1: a sampling profile as well (every 1000 VM instructions: which add-on function is running, and
   -- every add-on function above it on the stack), to see inside a slow handler
   local SAMPLE = os.getenv("PERF_SAMPLE"); if SAMPLE == "" then SAMPLE = nil end
-  local self, incl, samples = {}, {}, 0
+  local self, incl, samples, fake = {}, {}, 0, 0
   local getinfo = debug.getinfo
   local function hook()
     samples = samples + 1
@@ -45,7 +45,11 @@ local function install(W)
       local i = getinfo(lv, "S")
       if not i then break end
       local src = i.short_src
-      if i.what ~= "C" and not src:find("tools/harness", 1, true) and not src:find("tools/perf", 1, true) then
+      -- (how much of the time is the fake game's own Lua, whoever called it: the game doesn't have it)
+      if lv == 2 and i.what ~= "C" and src:find("tools/harness", 1, true) then fake = fake + 1 end
+      -- (PERF_SAMPLE=2: the fake game's own functions are named too, not counted to the add-on function that called
+      -- them: how much of a number is the harness's, which the game doesn't have)
+      if i.what ~= "C" and (SAMPLE == "2" or not src:find("tools/harness", 1, true)) and not src:find("tools/perf", 1, true) then
         local k = src:gsub("^.*/", "") .. ":" .. i.linedefined
         if first then self[k] = (self[k] or 0) + 1; first = false end
         if not seen[k] then seen[k] = true; incl[k] = (incl[k] or 0) + 1 end
@@ -54,7 +58,7 @@ local function install(W)
     if first then self["(harness / C)"] = (self["(harness / C)"] or 0) + 1 end
   end
   function prof.start() prof.rows = {}; prof.on = true; mem("collect"); mem("stop"); prof.t0 = clock()
-    if SAMPLE then self, incl, samples = {}, {}, 0; debug.sethook(hook, "", 1000) end
+    if SAMPLE then self, incl, samples, fake = {}, {}, 0, 0; debug.sethook(hook, "", 1000) end
   end
   function prof.samples(fh)
     if not SAMPLE then return end
@@ -66,6 +70,7 @@ local function install(W)
       fh:write("   -- " .. title .. " (share of " .. samples .. " samples)" .. string.char(10))
       for i = 1, math.min(n, #rows) do fh:write(string.format("     %5.1f%%  %s" .. string.char(10), rows[i][2] / math.max(1, samples) * 100, rows[i][1])) end
     end
+    fh:write(string.format("   -- %d samples (1000 instructions each), %.1f%% of them in the fake game's own Lua" .. string.char(10), samples, fake / math.max(1, samples) * 100))
     top(self, "own time by function", 30); top(incl, "time including what it calls", 45)
   end
   function prof.stop(title, gameSeconds, fh)
@@ -161,6 +166,11 @@ local function scenes(T)
           W.fire("LOOT_OPENED"); W.fire("BAG_UPDATE", 0); W.fire("BAG_UPDATE_DELAYED"); W.fire("QUEST_LOG_UPDATE"); W.fire("UNIT_QUEST_LOG_CHANGED", "player"); W.fire("LOOT_CLOSED")
           W.fire("CHAT_MSG_LOOT", "You receive loot: [Linen Cloth].", "", "", "", "Tester"); W.fire("PLAYER_MONEY"); W.fire("UNIT_INVENTORY_CHANGED", "player")
         end
+      end)
+      -- the first refresh after something changed (a quest taken or handed in, a level, a zone line crossed): nothing
+      -- kept is of use to it. Once a second here, so the scene's ms/s is one cold refresh's milliseconds.
+      scene("cold refresh: something changed (RG.Touch), the tracker drawn again, 1/s", 20, function(i)
+        if i % 60 == 0 then W.call("the scene: a cold tracker refresh", RG.RefreshTracker) end
       end)
       scene("chat/addon traffic: CHAT_MSG_ADDON 20/s on other add-ons' prefixes, GET_ITEM_INFO_RECEIVED 20/s", 10, function(i)
         if i % 3 == 0 then

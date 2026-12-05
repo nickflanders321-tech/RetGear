@@ -72,10 +72,15 @@ RG.TFramed = framed
 local ARROW = "|TInterface\\Minimap\\MinimapArrow:12:12|t"
 local function isTarget(wp) return RG.ArrowTarget and RG.ArrowTarget(wp) end
 
+-- (the names a step is ticked under, made once per entry: this is asked of every step of every zone for your level)
+local tickKeys = setmetatable({}, { __mode = "k" })   -- entry -> { key = "Zone|from", [i] = "Zone|from#i" }
 function RG.StepIsDone(entry, i)
-  local key = entry.zone .. "|" .. entry.from
+  local keys = tickKeys[entry]
+  if not keys then keys = { key = entry.zone .. "|" .. entry.from }; tickKeys[entry] = keys end
+  local key, tick = keys.key, keys[i]
+  if not tick then tick = key .. "#" .. i; keys[i] = tick end
   RG.db.stepsDone = RG.db.stepsDone or {}
-  if RG.db.stepsDone[key .. "#" .. i] then return true, "ticked" end
+  if RG.db.stepsDone[tick] then return true, "ticked" end
   local steps = RG.STEPS[key]
   if steps and RG.StepAuto then
     local ok, why = RG.StepAuto(entry, steps[i])

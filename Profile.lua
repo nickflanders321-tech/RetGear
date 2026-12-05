@@ -300,42 +300,35 @@ function RG.TryChanged()
 end
 -- Why you can't take a quest now (nil: you can), and whether that's for good on this character. guide: asked as the
 -- Ordered Guide asks, with its own rules on top (RG.QuestHeld below).
-local goneAt, goneMemo = nil, { {}, {} }
-local function blocked(guide, id, d, isDone, inLog, quick, depth)
-  d = d or (RG.QDATA and RG.QDATA[id])
-  if not d then return nil end
-  isDone = isDone or RG.QuestDone or alwaysNo
-  inLog = inLog or onQuest
+local goneAt, goneMemo, heldMemo = nil, { {}, {} }, { {}, {} }
+local blocked
+-- An earlier quest you can never take now (it starts from an item that only sometimes drops, you took the other
+-- branch, it needs a profession you don't have): neither can the one that asks, until that one is in your log or done
+-- (Rescue From Jaedenar waits on A Strange Red Key, which starts from a Blood Red Key that rarely drops)
+local function gone(guide, p, isDone, inLog, depth)
+  -- (asked only about a quest that isn't done: both places below have just looked)
+  if inLog(p) then return false end
+  local pd = RG.QDATA and RG.QDATA[p]
+  if not pd then return false end
+  -- (asked of hundreds of quests per refresh: the answer is kept, per way of asking. The chain is followed to its
+  -- end: it used to stop four quests down, and the shorter answer was kept for whoever asked next, so Follow That
+  -- Kobold!, five quests after the Nibbled-On Book, showed or hid by which quest had been asked about before it)
+  local memo = goneMemo[guide and 1 or 2]
+  local m = memo[isDone]; if not m then m = {}; memo[isDone] = m end
+  local key = inLog == onQuest and p or -p
+  local v = m[key]
+  if v == nil then
+    if (depth or 0) >= 40 then return false end   -- (a runaway chain: given up on, and not kept)
+    m[key] = false   -- (a chain that comes back round to this quest stops here)
+    local _, never = blocked(guide, p, pd, isDone, inLog, true, (depth or 0) + 1)
+    v = never and true or false
+    m[key] = v
+  end
+  return v
+end
+local function blockedNow(guide, id, d, isDone, inLog, quick, depth)
   -- a world event's quest: only while the event is on (Dawnstrider the Elder isn't there outside the Lunar Festival)
   if d.ho and not inLog(id) and not isDone(id) and not eventOn(id, d) then return why(quick, "only during the " .. d.ho), false end
-  if not depth then
-    -- (kept while nothing a quest can wait on has changed: RG.Epoch, Core.lua)
-    local now = RG.Epoch and RG.Epoch() or (GetTime and GetTime() or 0)
-    if goneAt ~= now then goneAt = now; goneMemo = { {}, {} } end
-  end
-  -- an earlier quest you can never take now (it starts from an item that only sometimes drops, you took the other
-  -- branch, it needs a profession you don't have): neither can this one, until that one is in your log or done
-  -- (Rescue From Jaedenar waits on A Strange Red Key, which starts from a Blood Red Key that rarely drops)
-  local function gone(p)
-    if isDone(p) or inLog(p) then return false end
-    local pd = RG.QDATA and RG.QDATA[p]
-    if not pd then return false end
-    -- (asked of hundreds of quests per refresh: the answer is kept, per way of asking. The chain is followed to its
-    -- end: it used to stop four quests down, and the shorter answer was kept for whoever asked next, so Follow That
-    -- Kobold!, five quests after the Nibbled-On Book, showed or hid by which quest had been asked about before it)
-    local memo = goneMemo[guide and 1 or 2]
-    local m = memo[isDone]; if not m then m = {}; memo[isDone] = m end
-    local key = inLog == onQuest and p or -p
-    local v = m[key]
-    if v == nil then
-      if (depth or 0) >= 40 then return false end   -- (a runaway chain: given up on, and not kept)
-      m[key] = false   -- (a chain that comes back round to this quest stops here)
-      local _, never = blocked(guide, p, pd, isDone, inLog, true, (depth or 0) + 1)
-      v = never and true or false
-      m[key] = v
-    end
-    return v
-  end
   local lvl = UnitLevel("player") or 1
   -- never again
   if d.x then for _, p in ipairs(d.x) do if takenBy(p, isDone, inLog) then return why(quick, "you took the other branch"), true end end end
@@ -381,7 +374,7 @@ local function blocked(guide, id, d, isDone, inLog, quick, depth)
   if d.pg then
     for _, p in ipairs(d.pg) do
       if not isDone(p) then
-        if gone(p) then return why(quick, "after ", qname(p) .. ", which you can't take now"), true end
+        if gone(guide, p, isDone, inLog, depth) then return why(quick, "after ", qname(p) .. ", which you can't take now"), true end
         return why(quick, "after ", qname(p))
       end
     end
@@ -390,7 +383,7 @@ local function blocked(guide, id, d, isDone, inLog, quick, depth)
     local any, open = false, nil
     for _, p in ipairs(d.ps) do
       if isDone(p) then any = true break end
-      if not open and not gone(p) then open = p end
+      if not open and not gone(guide, p, isDone, inLog, depth) then open = p end
     end
     if not any then
       if not open then return why(quick, "after ", qname(d.ps[1]) .. ", which you can't take now"), true end
@@ -414,6 +407,31 @@ local function blocked(guide, id, d, isDone, inLog, quick, depth)
   local no = RG.db and RG.db.notOffered and RG.db.notOffered[id]
   if no and no == lvl then return why(quick, "not offered yet (you checked)") end
   return nil
+end
+-- (the way the route's steps and the zone order ask, of every quest of every zone for your level: only whether it is
+-- held, by the game's own done flags and quest log. Each asks about the same quests, so the answer is kept until
+-- something a quest can wait on changes: RG.Epoch, Core.lua. Any other way of asking is worked out as asked.)
+blocked = function(guide, id, d, isDone, inLog, quick, depth)
+  d = d or (RG.QDATA and RG.QDATA[id])
+  if not d then return nil end
+  isDone = isDone or RG.QuestDone or alwaysNo
+  inLog = inLog or onQuest
+  if not depth then
+    local now = RG.Epoch and RG.Epoch() or (GetTime and GetTime() or 0)
+    if goneAt ~= now then goneAt = now; goneMemo = { {}, {} }; heldMemo = { {}, {} } end
+    if quick and inLog == onQuest and isDone == RG.QuestDone and RG.QDATA and d == RG.QDATA[id] then
+      local m = heldMemo[guide and 1 or 2]
+      local v = m[id]
+      if v == nil then
+        local held, never = blockedNow(guide, id, d, isDone, inLog, true)
+        v = (not held and 0) or (never and 2) or 1
+        m[id] = v
+      end
+      if v == 0 then return nil end
+      return true, v == 2
+    end
+  end
+  return blockedNow(guide, id, d, isDone, inLog, quick, depth)
 end
 -- The game's own rules, whoever asks: a tooltip, a dungeon's list, a key's page, what a quest still needs.
 function RG.QuestBlocked(id, d, isDone, inLog, quick, depth) return blocked(false, id, d, isDone, inLog, quick, depth) end

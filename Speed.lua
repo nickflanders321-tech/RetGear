@@ -601,6 +601,7 @@ end
 -- near your level (no more than 3 above you), even if the giver would hand it out sooner: Brutal Armor (level 30)
 -- can be taken at 20, but it's no use until the late 20s.
 local classCache, classDirty, classGen = nil, true, nil
+local classOf, classOfData   -- quest id -> its data, for the class quests in the quest data (classOfData: the table they were read from)
 local inRoute   -- quest id -> true for every quest in this character's route steps
 local function routeHas(id)
   if not inRoute then
@@ -622,7 +623,13 @@ function RG.ClassQuests(max)
         if info and info.questID then inLog[info.questID] = true end
       end
       local lvl = UnitLevel("player")
-      for id, d in pairs(RG.QDATA) do
+      -- (the class quests are picked out of the quest data once: it doesn't change after login, and reading through
+      -- all of it, thousands of quests for a few dozen, was a good part of the first refresh after any change)
+      if not classOf or classOfData ~= RG.QDATA then
+        classOf, classOfData = {}, RG.QDATA
+        for id, d in pairs(RG.QDATA) do if d.cq then classOf[id] = d end end
+      end
+      for id, d in pairs(classOf) do
         local from = math.max(d.r or 1, (d.l or 1) - 3)
         if d.cq and d.s and d.n and (d.r or 1) < 58 and from <= lvl + 3 and (d.l or 1) >= lvl - 8 and not inLog[id] and not done(id) and RG.QuestForMe(d) and not routeHas(id) then
           local ok = true
@@ -740,9 +747,13 @@ function RG.QuestColor(level)
   return "|cff808080"
 end
 -- A quest so far below you it gives almost no XP: optional on the route (it never holds a step open).
+-- (RG.QuestColor's own sums, without the color: this is asked of every quest of every zone for your level)
 function RG.QuestIsGrey(level)
   if not level or level <= 0 then return false end
-  return RG.QuestColor(level) == "|cff808080"
+  local lvl = UnitLevel("player") or 1
+  if level - lvl >= -2 then return false end
+  local grey = lvl <= 5 and 0 or (lvl <= 39 and (lvl - 5 - math.floor(lvl / 10)) or (lvl - 1 - math.floor(lvl / 5)))
+  return level <= grey
 end
 -- Is a quest grey, and the rest of its chain too? (Wenikee Boltbucket, level 14, isn't worth leaving out: it opens Rilli
 -- Greasygob and the Samophlange Manual further on)

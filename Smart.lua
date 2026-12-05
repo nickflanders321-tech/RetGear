@@ -73,7 +73,9 @@ local function workOf(r, logIds)
   local key = r.zone .. "|" .. r.from
   local steps = RG.STEPS[key] or {}
   local sq = (RG.STEP_QUESTS or {})[key] or {}
-  local isDone = C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted or function() return false end
+  -- (done and in your log as the step check asks them, Quests.lua: the two ask about the same quests one after the
+  -- other, and asked the same way the second gets the first's answer, RG.QuestHeld)
+  local isDone = RG.QuestDone or (C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted) or function() return false end
   local open, inLog = 0, 0
   for i = 1, #steps do
     if not RG.StepIsDone(r, i) then
@@ -83,7 +85,7 @@ local function workOf(r, logIds)
         if logIds[id] then inLog = inLog + 1; doable = true
         elseif not doable and not isDone(id) then
           local d = RG.QDATA and RG.QDATA[id]
-          if d and not d.rep and (not RG.QuestForMe or RG.QuestForMe(d)) and not (RG.HideProfQuest and RG.HideProfQuest(id)) and not (RG.QuestIsGrey and RG.QuestIsGrey(d.l) and not (RG.GreyButNeeded and RG.GreyButNeeded(id, isDone))) and not (RG.QuestHeld and RG.QuestHeld(id, d, isDone, function(q) return logIds[q] or false end, true)) then doable = true end
+          if d and not d.rep and (not RG.QuestForMe or RG.QuestForMe(d)) and not (RG.HideProfQuest and RG.HideProfQuest(id)) and not (RG.QuestIsGrey and RG.QuestIsGrey(d.l) and not (RG.GreyButNeeded and RG.GreyButNeeded(id, isDone))) and not (RG.QuestHeld and RG.QuestHeld(id, d, isDone, nil, true)) then doable = true end
         end
       end
       if doable then open = open + 1 end
