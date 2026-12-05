@@ -92,8 +92,14 @@ RG.ArcadeCardHooks = RG.ArcadeCardHooks or {}
 table.insert(RG.ArcadeCardHooks, function(w, card, finish)
   if not card or not finish then return end
   fitCard(w, card)
-  if C_Timer and C_Timer.After then
-    C_Timer.After(0, function() if w.card == card and w:IsVisible() then fitCard(w, card) end end)
+  -- (one re-fit waiting per card, however many times it is painted before the next frame: a refresh paints a page of cards, often twice)
+  if C_Timer and C_Timer.After and not rawget(w, "fitPending") then
+    w.fitPending = true
+    C_Timer.After(0, function()
+      w.fitPending = nil
+      local c = w.card
+      if c and w:IsVisible() then fitCard(w, c) end
+    end)
   end
 end)
 

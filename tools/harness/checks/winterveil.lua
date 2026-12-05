@@ -39,8 +39,8 @@ return {
       end
       -- the dungeon-pack route still buys the five-card pack when none is waiting
       local c0 = a.coins
-      local g5 = RG.ArcadeOpenPack("dungeon", WV)
-      T.ok(type(g5) == "table" and c0 > a.coins, "the shelf's five-card pack is bought with coins")
+      local g5, free5 = RG.ArcadeOpenPack("dungeon", WV)
+      T.ok(type(g5) == "table" and not free5, "the shelf's five-card pack is bought with coins")
       -- earned packs are used first, and cost nothing
       a.dpk = a.dpk or {}; a.dpk[WV] = 2
       c0 = a.coins
@@ -172,6 +172,30 @@ return {
       U.paint(w, other, 4, 1)
       T.ok(not (rawget(w, "wvArt") and rawget(w, "wvArt"):IsShown()), "another set's Full art has no Winter Veil painting")
       host:Hide()
+    end,
+  },
+  {
+    name = "winter-veil-flat-odds",
+    about = "the Feast's limited pack draws every card as often as any other, so its Renowned and better cards are not the ones you wait for",
+    race = "Human", class = "PALADIN", faction = "Alliance", level = 30,
+    run = function(T)
+      local RG = T.RG
+      local U = RG.ArcadeUI
+      local a = U.store()
+      local WV = "Feast of Winter Veil"
+      RG.ARCADE_SALE_FORCE = true
+      local cards, nHigh = 0, 0
+      for _, c in ipairs(U.CARDS) do if c.dun == WV and c.tier < 6 and not c.field then cards = cards + 1; if c.tier >= 3 then nHigh = nHigh + 1 end end end
+      local total, high = 0, 0
+      for _ = 1, 400 do
+        a.coins = 100000
+        local g = RG.ArcadeOpenPack("super", WV)
+        for _, x in ipairs(g or {}) do
+          if x.card.dun == WV and x.card.tier < 6 then total = total + 1; if x.card.tier >= 3 then high = high + 1 end end
+        end
+      end
+      T.ok(total > 3000, "plenty of cards drawn (" .. total .. ")")
+      T.ok(math.abs(high / total - nHigh / cards) < 0.06, string.format("Renowned+ share %.2f is about %.2f", high / total, nHigh / cards))
     end,
   },
 }

@@ -288,6 +288,7 @@ local function meet(name, class, race, sex)
   addRaider(name, class, race, sex)
   if RG.ArcadeQuestEvent then pcall(RG.ArcadeQuestEvent, "raider", 1) end
 end
+ev.chatSeen, ev.chatSeenN = {}, 0   -- (on the frame: this file is at the limit of local variables)
 ev:SetScript("OnEvent", function(_, event, text, author, _, _, _, _, _, _, _, _, _, guid)
   if event == "PLAYER_LEVEL_UP" then
     local lvl = tonumber(text) or (UnitLevel and UnitLevel("player")) or 1
@@ -303,7 +304,10 @@ ev:SetScript("OnEvent", function(_, event, text, author, _, _, _, _, _, _, _, _,
     return
   end
   if event:find("^CHAT_MSG_") then
-    if author and guid and GetPlayerInfoByGUID and not (RG.IsSecret and (RG.IsSecret(author) or RG.IsSecret(guid))) then
+    -- every line of every channel comes through here: a sender already looked up (or that the 400-raider limit has no room for) isn't asked about again
+    if author and guid and GetPlayerInfoByGUID and not (RG.IsSecret and (RG.IsSecret(author) or RG.IsSecret(guid))) and not ev.chatSeen[guid] then
+      ev.chatSeen[guid] = true; ev.chatSeenN = ev.chatSeenN + 1
+      if ev.chatSeenN > 3000 then ev.chatSeen, ev.chatSeenN = {}, 0 end   -- (a busy city's worth; then start over)
       local ok, _, class, _, race, sex, name = pcall(GetPlayerInfoByGUID, guid)
       if ok and class and name then meet(name, class, race, sex) end
     end
@@ -355,7 +359,7 @@ local function buildPools()   -- (the Raiders pool only counts once there is one
   -- dungeon packs: { [dungeon] = { list, byTier, weight } } from ArcadeDungeons.lua (cards found by name)
   RG.ArcadeDunPools = {}
   for _, d in ipairs(RG.ARCADE_DUNGEONS or {}) do
-    local p = { list = {}, byTier = {}, weight = 0, name = d[1], iid = d[2], lo = d[3], hi = d[4] }
+    local p = { list = {}, byTier = {}, weight = 0, name = d[1], iid = d[2], lo = d[3], hi = d[4], flat = d[1] == "Feast of Winter Veil" or nil }
     for _, n in ipairs(d[5]) do
       local c = byKey[n]
       if c and c.tier < 6 and not c.field then p.list[#p.list + 1] = c; p.byTier[c.tier] = p.byTier[c.tier] or {}; table.insert(p.byTier[c.tier], c) end
@@ -374,6 +378,8 @@ local function rollCard(a, dn)
       for _, c in ipairs(dp.list) do if owned(a, c.id) == 0 then missing[#missing + 1] = c end end
       if #missing > 0 then return missing[math.random(#missing)] end
     end
+    -- the Feast of Winter Veil's limited pack: every card as likely as any other, so the rarer ones aren't the ones you wait for
+    if dp.flat then return dp.list[math.random(#dp.list)] end
     local x, tier = math.random() * dp.weight, nil
     for t = 1, 5 do if dp.byTier[t] then x = x - (TIER[t].dw or 0); if x <= 0 then tier = t; break end end end
     local pool = dp.byTier[tier] or dp.list
@@ -1134,9 +1140,14 @@ end
 function RG.ArcadeStats()
   local a = store() or { coins = 0, cards = {} }
   local own, prints = 0, 0
+  local held = a.cards
   for _, c in ipairs(CARDS) do
-    if bestFinish(a, c.id) then own = own + 1 end
-    for k = 1, 5 do if ((a.cards[c.key or c.name] or {})[k] or 0) > 0 then prints = prints + 1 end end
+    local s = held[c.key or c.name]   -- (one lookup and no throwaway table: this runs for every card on every refresh)
+    if s then
+      local any
+      for k = 1, 5 do if (s[k] or 0) > 0 then prints = prints + 1; any = true end end
+      if any then own = own + 1 end
+    end
   end
   return a, own, #CARDS, prints
 end
@@ -2630,9 +2641,11 @@ local function collectionList(a)
     if ok then list[#list + 1] = c end
   end
   if view.sort == 1 then
-    local have = {}
-    for _, c in ipairs(list) do have[c] = owned(a, c.id) > 0 end
-    table.sort(list, function(x, y) if have[x] ~= have[y] then return have[x] end return (x.id or 0) < (y.id or 0) end)
+    -- the cards you have first, then the rest, each in id order (the list is built in id order, so this is a stable split, not a sort)
+    local mine, other = {}, {}
+    for _, c in ipairs(list) do if owned(a, c.id) > 0 then mine[#mine + 1] = c else other[#other + 1] = c end end
+    for _, c in ipairs(other) do mine[#mine + 1] = c end
+    list = mine
   elseif view.sort == 3 then table.sort(list, function(x, y) if x.tier ~= y.tier then return x.tier > y.tier end return x.name < y.name end)
   elseif view.sort == 4 then table.sort(list, function(x, y) return x.name < y.name end)
   elseif view.sort == 5 then table.sort(list, function(x, y) return power(x, bestFinish(a, x.id) or 1) > power(y, bestFinish(a, y.id) or 1) end) end
@@ -4227,6 +4240,10 @@ local function build()
   frame:SetScript("OnUpdate", function(self, dt)
     local t = GetTime and GetTime() or 0
     if self.open and self.open < 1 then self.open = math.min(1, self.open + dt / 0.35); self:SetAlpha(self.open) end
+    -- (the circle and the motes drift a fraction of a pixel a frame: 20 times a second looks the same and re-lays-out a third as often)
+    self.driftAcc = (self.driftAcc or 0) + dt
+    if self.driftAcc < 0.05 then return end
+    dt, self.driftAcc = self.driftAcc, 0
     if self.circle.SetRotation then self.circle:SetRotation((t * 0.025) % 6.2832) end
     for _, m in ipairs(self.motes) do
       m.py = m.py + m.sp * dt; if m.py > 1 then m.py = 0; m.px = math.random() end
