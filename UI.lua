@@ -59,9 +59,11 @@ local FDIR = "Interface\\AddOns\\Waypath\\Media\\Fonts\\"
 local FONT_TITLE = FDIR .. "Cinzel-SemiBold.ttf"    -- the section's name
 local FONT_HEAD  = FDIR .. "Cinzel-SemiBold.ttf"    -- small labels over a group of rows
 local FONT_DISP  = FDIR .. "Marcellus-Regular.ttf"  -- titles, tabs, the rail, buttons
-local FONT_SEMI  = FDIR .. "Inter-Medium.ttf"       -- a row's name
-local FONT_BODY  = FDIR .. "Inter-Regular.ttf"
-local FONT_NUM   = FDIR .. "Inter-Regular.ttf"
+-- (a step heavier than the design's weights: the game draws a font thinner than a browser does, so Medium here looks
+-- as Regular does in the mockups, and light text on this dark ground wants the weight)
+local FONT_SEMI  = FDIR .. "Inter-SemiBold.ttf"     -- a row's name
+local FONT_BODY  = FDIR .. "Inter-Medium.ttf"
+local FONT_NUM   = FDIR .. "Inter-Medium.ttf"
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 local W, H = 1120, 760
 local CW = W - 56   -- the width of the list (follows the window as you resize it)
@@ -367,28 +369,39 @@ local function setHeader(r, text)
   -- a header too long for one line wraps instead of running off the edge
   local maxW = CW - 2 * PADX
   r.head:SetWidth(0); r.head:SetHeight(0); r.head:SetWordWrap(false)
+  local wrapped = false
   if (r.head:GetStringWidth() or 0) > maxW then
+    wrapped = true
     r.h = math.max(r.h, math.ceil(fitText(r.head, maxW) + 20))
   end
+  -- a line runs on from the label to the right edge, in the accent (a group that folds ends it short of its + / -: fold())
+  r.headLine:ClearAllPoints()
+  r.headLine:SetPoint("LEFT", r.head, "RIGHT", 10, 0); r.headLine:SetPoint("RIGHT", r, "RIGHT", -PADX, 0)
+  r.headLine:SetColorTexture(T.gold[1], T.gold[2], T.gold[3], 0.4)
+  r.headLine:SetShown(not wrapped)
   r:Show()
 end
 
 -- accent: "gold" (the one that matters now) | "green" | nil  ·  quality: item quality for the icon's edge
-local function setItem(r, id, link, title, sub, right, right2, accent, quality, small)
+-- small == "flat": a row with nothing at its left (no picture, no indent), its name and line from the margin, as the
+-- quest log's; `after` is the room to keep clear after the name, for a small box the caller puts there
+local function setItem(r, id, link, title, sub, right, right2, accent, quality, small, after)
   hideAll(r); r.itemID, r.link = id, link
-  local hero = state.hero and not small
+  local flat = small == "flat"
+  if flat then small = false end
+  local hero = state.hero and not small and not flat
   r.kind, r.h = small and "sub" or "item", small and SUB_H() or (hero and sz(70) or ROW_H())
   r:SetBackdrop(nil)
   local picked = hero or accent == "gold"
   setGlow(r, picked)
   if not picked then ruleAt(r, small and (PADX + 26) or PADX) end
   r.hl:Show()
-  local size = small and sz(22) or (hero and sz(40) or sz(30))
+  local size = flat and 0 or (small and sz(22) or (hero and sz(40) or sz(30)))
   local iconX = small and (PADX + 26) or PADX
-  r.iconBorder:SetSize(size, size)
+  r.iconBorder:SetSize(math.max(size, 1), math.max(size, 1))
   r.iconBorder:ClearAllPoints(); r.iconBorder:SetPoint("LEFT", iconX, 0)
-  r.iconBorder:Show(); r.icon:Show()
-  r.iconHit:SetShown((id or link) and true or false)
+  r.iconBorder:SetShown(not flat); r.icon:SetShown(not flat)
+  r.iconHit:SetShown(not flat and (id or link) and true or false)
   r.icon:SetTexture(id and itemIcon(id) or 134400); r.icon:SetDesaturated(false)
   r.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93); r.icon:SetVertexColor(1, 1, 1, 1)
   local qc = quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality]
@@ -436,11 +449,11 @@ local function setItem(r, id, link, title, sub, right, right2, accent, quality, 
   if stackedRight and (pillH > 0 or metaH > 0) then stackedRight = false end
   local titleAvoid = stackedRight and pillW or rightW
   local subAvoid = stackedRight and metaW or rightW
-  local leftX = iconX + size + 12
+  local leftX = flat and PADX or (iconX + size + 12)
   -- long text wraps and the row grows to fit it (nothing is cut off with "...")
   -- (the name's least width gives way in a very narrow list, so it and the word on the right still fit side by side)
   local least = math.min(120, (CW - leftX - PADX) * 0.55)
-  local th = fitText(r.title, math.max(least, CW - leftX - PADX - titleAvoid - (titleAvoid > 0 and 22 or 0)))
+  local th = fitText(r.title, math.max(least, CW - leftX - PADX - titleAvoid - (titleAvoid > 0 and 22 or 0) - (after or 0)))
   local hasSub = sub and sub ~= ""
   local shh = fitText(r.sub, math.max(least, CW - leftX - PADX - subAvoid - (subAvoid > 0 and 22 or 0)))
   if not hasSub then shh = 0 end
@@ -589,6 +602,7 @@ RG.UIKit.fold = function(n, store, key, label, foldedAtFirst, open)
     font(r.meta, FONT_NUM, sz(14)); r.meta:SetTextColor(T.gold[1], T.gold[2], T.gold[3], 1)
     r.meta:SetWidth(0); r.meta:SetHeight(0); r.meta:SetWordWrap(false)
     r.meta:SetText(folded and "+" or "-"); r.meta:ClearAllPoints(); r.meta:SetPoint("BOTTOMRIGHT", r, "BOTTOMRIGHT", -PADX, 6); r.meta:Show()
+    r.headLine:SetPoint("RIGHT", r, "RIGHT", -(PADX + sz(16)), 0)   -- (the line stops short of the + / -)
     r.hl:Show()
     r.onClick = function() RG.db[store] = RG.db[store] or {}; RG.db[store][key] = not folded; RG.RefreshUINow() end
     r.tip = folded and "Click to show these." or "Click to fold these away."

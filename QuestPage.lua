@@ -68,6 +68,17 @@ local function rowBadge(r, text, col, o)
   b:ClearAllPoints(); b:SetPoint("RIGHT", r.iconBorder, "RIGHT", 0, 0)
   return b
 end
+-- a small box straight after a flat row's name (setItem's "flat": nothing at the row's left). A name that wrapped keeps
+-- it at the end of its box, where setItem kept the room for it.
+local function titleBadge(r, text, col, o)
+  r.ctl = rawget(r, "ctl") or {}
+  local b = QP.badge(r, r.ctl, text, col, o)
+  local line = K().sz(13.5)
+  local w = r.title:GetStringWidth() or 0
+  if (r.title:GetHeight() or 0) > line * 1.7 then w = r.title:GetWidth() or w end
+  b:ClearAllPoints(); b:SetPoint("LEFT", r.title, "TOPLEFT", w + 8, -line * 0.56)
+  return b
+end
 --- a quest's level and its colour, for a box ("-" and gold for one the game gives no level)
 function QP.levelOf(level, ready)
   local has = level and level > 0
@@ -421,10 +432,10 @@ local function questRow(n, q, sel)
   local status = q.complete and (GREEN .. "Ready to hand in|r") or (q.failed and (RED .. "Failed|r")) or ""
   local away = (status == "" and q.dist) and RG.FormatYards(floor(q.dist)) or ""
   k.setItem(r, nil, nil, (q.complete and GREEN or WHITE) .. q.title .. "|r" .. (q.group and (GREY .. "  (group)|r") or ""),
-    sub, status, away, (sel and sel.id == q.id) and "gold" or nil, nil, true)
-  -- (its level in a box, in the game's colour for it; one ready to hand in: the box filled gold)
-  local text, col = QP.levelOf(q.level, q.complete)
-  rowBadge(r, text, col, { filled = q.complete })
+    sub, status, away, (sel and sel.id == q.id) and "gold" or nil, nil, "flat", k.sz(38))
+  -- (its level in a small outlined box after the name, in the game's colour for that level)
+  local text, col = QP.levelOf(q.level)
+  titleBadge(r, text, col, { w = k.sz(26), h = k.sz(18), size = 10.5 })
   local wp = q.wp
   r.onClick = function()
     S().questSel = q.id
