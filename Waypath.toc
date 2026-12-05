@@ -196,6 +196,7 @@ UI.lua
 UISearch.lua
 UIParts.lua
 UIPages.lua
+QuestPage.lua
 ProfPage.lua
 DungeonPage.lua
 DungeonData.lua

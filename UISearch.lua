@@ -95,7 +95,7 @@ function SOURCES.zone(add)
     if r.kind ~= "dungeon" and r.zone and not seen[r.zone] then
       seen[r.zone] = true
       local zone = r.zone
-      add(zone, "Route  ·  levels " .. tostring(r.from) .. "-" .. tostring(r.to), function()
+      add(zone, "Zone Quests  ·  levels " .. tostring(r.from) .. "-" .. tostring(r.to), function()
         if RG.ShowRouteZone then RG.ShowRouteZone(zone) else RG.ShowTab("route") end
       end)
     end

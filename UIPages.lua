@@ -106,12 +106,14 @@ function P.dungeons(n, cur)
 end
 
 -- ---------------------------------------------------------------------------
--- Journey > Route > Zone Quests: every zone of the route as a picture card, by level band; a click shows its steps
+-- Journey > Questing > Zone Quests: every zone of the route as a picture card, by level band; a click makes the
+-- tracker follow that zone (the lit card is the one it follows)
 -- ---------------------------------------------------------------------------
 --- entries: the route's entries as UI.lua worked them out ({ r, steps, doneN, done, pending }); pick(zone): a card's click
 function P.zones(n, entries, pick)
   local lvl = level()
   local here = RG.ZoneName and RG.ZoneName()
+  local follow = RG.FollowZone and RG.FollowZone()
   local byZone, list = {}, {}
   for _, e in ipairs(entries or {}) do
     local r = e.r
@@ -139,14 +141,26 @@ function P.zones(n, entries, pick)
     if z.left > 0 or isHere then band.left = band.left + 1 end
   end
   -- the bands are a row of chips, one band's cards at a time (a folded row a band left the page mostly empty lines: the
-  -- user's pick, 2026-12-04). It opens on your level's band: the last one that starts at or under your level.
+  -- user's pick, 2026-12-04). It opens on the band of the zone the tracker follows, so the lit card is in sight; with
+  -- none of the route's zones followed (you're in a city), on your level's band: the last one that starts at or under
+  -- your level. A zone the search found (s.zoneShow) brings its band.
   local s = S()
+  local show = s.zoneShow
+  s.zoneShow = nil
+  if show then
+    for _, band in ipairs(bands) do
+      for _, z in ipairs(band.zones) do if z.zone == show then s.zoneBand = band.at end end
+    end
+  end
   local want = s.zoneBand
   local ok = false
   for _, band in ipairs(bands) do if band.at == want then ok = true end end
   if not ok then
     want = bands[1].at
     for _, band in ipairs(bands) do if band.at <= lvl then want = band.at end end
+    for _, band in ipairs(bands) do
+      for _, z in ipairs(band.zones) do if z.zone == follow then want = band.at end end
+    end
   end
   local list2 = {}
   for _, band in ipairs(bands) do
@@ -161,34 +175,18 @@ function P.zones(n, entries, pick)
       local out = {}
       for _, z in ipairs(band.zones) do
         local finished = z.left == 0
-        local sub = z.here and "You are here" or (finished and "Done") or (z.total > 0 and (z.done .. " of " .. z.total .. " steps done"))
+        local sub = z.here and "You are here" or (finished and "Done") or (z.total > 0 and (z.done .. "/" .. z.total .. " steps"))
           or (z.pending and "Steps coming") or (z.from <= lvl and "For your level" or ("From level " .. z.from))
         local zone = z.zone
         out[#out + 1] = { key = zone, title = zone, right = z.from .. "-" .. z.to, art = { RG.PlaceArt(zone) }, sub = sub,
-          subColor = (z.here and GREENC) or (finished and { 0.62, 0.6, 0.55 }) or nil, picked = z.here, dim = finished and not z.here,
+          subColor = (z.here and GREENC) or (finished and { 0.62, 0.6, 0.55 }) or nil, picked = zone == follow, dim = finished and not z.here and zone ~= follow,
           fn = function() pick(zone) end,
-          tip = zone .. "  \194\183  levels " .. z.from .. "-" .. z.to .. "\nClick: its steps." }
+          tip = zone .. "  \194\183  levels " .. z.from .. "-" .. z.to .. "\nClick: the tracker follows this zone." }
       end
       n = cards(n, out, 3, nil, 120 / 84)
     end
   end
   return n
-end
-
--- ---------------------------------------------------------------------------
--- Journey > Route > My Quest Log: the stop you pick in the panel
--- ---------------------------------------------------------------------------
-function P.planPicked()
-  local plan = RG.GuidePlan and RG.GuidePlan()
-  local stops = (plan and plan.stops) or {}
-  local obj = RG.Objective and RG.Objective()
-  local i = S().planSel
-  if not (i and stops[i]) then
-    i = nil
-    for k, st in ipairs(stops) do if obj and obj.stop == st then i = k end end
-    i = i or (stops[1] and 1)
-  end
-  return i and stops[i], i, stops
 end
 
 -- ---------------------------------------------------------------------------

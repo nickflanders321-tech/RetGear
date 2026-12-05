@@ -202,7 +202,7 @@ function RG.UIChips(r, chips)
     box(b, e.on and T.pick or NONE, e.on and T.pick or T.line)
     local tc = e.on and T.title or T.dim
     b.t:SetTextColor(tc[1], tc[2], tc[3], 1)
-    b.fn, b.tip, b.label = e.fn, e.tip, e[1]
+    b.fn, b.tip, b.label, b.on = e.fn, e.tip, e[1], e.on and true or false
     b:Show()
     x = x + w + 6
   end

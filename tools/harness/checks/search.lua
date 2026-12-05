@@ -17,7 +17,7 @@ return {
       T.ok(#T.RG.SearchAll("the") <= 8, "the list is kept short")
       local z = first(T, "barrens", "zone")
       T.ok(z, "a zone is found")
-      if z then z.go(); T.step(1); T.ok(T.RG.UIState.tab == "route" and T.RG.UIState.routeView == "zone" and T.RG.UIState.zoneSel == z.name, "it opens that zone's steps (Route > Zone Quests)") end
+      if z then z.go(); T.step(1); T.ok(T.RG.UIState.tab == "route" and T.RG.TrackerView() == "zone" and T.RG.FollowZone() == z.name, "it opens Questing with Zone Quests on that zone") end
       local d = first(T, "deadmines", "dungeon")
       T.ok(d, "a dungeon is found")
       if d then d.go(); T.step(1); T.ok(T.RG.UIState.tab == "dungeons" and T.RG.db.prepDungeon == d.name, "it opens that dungeon's quests") end

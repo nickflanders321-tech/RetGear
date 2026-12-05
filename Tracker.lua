@@ -1692,7 +1692,7 @@ function RG.RefreshTracker()
                 onRightClick = l.wp and function() RG.Follow(l.wp) end or nil })
           end
         end
-        if #qlines > shownL then n = n + 1; y = item(n, y, GREY .. "+" .. (#qlines - shownL) .. " more on the Route tab|r", { single = true, indent = 26, band = true, noArrow = true, onClick = function() if RG.ShowTab then RG.ShowTab("route") end end }) end
+        if #qlines > shownL then n = n + 1; y = item(n, y, GREY .. "+" .. (#qlines - shownL) .. " more|r", { single = true, indent = 26, band = true, noArrow = true }) end
       else
         -- a hand-written step: what it says, in full
         if wp and RG.AutoPin then RG.AutoPin(sk, wp) end
@@ -1714,7 +1714,7 @@ function RG.RefreshTracker()
         n = n + 1
         y = item(n, y, GREY .. (RG.trackerAllSteps and "Show fewer steps" or ("+" .. more .. " more step" .. (more == 1 and "" or "s"))) .. "|r",
           { single = true, indent = 22, noArrow = true,
-            tip = (RG.trackerAllSteps and "Fold the list back to the next 4 steps." or "Show every step left in this zone (until you log out).") .. "\n" .. GREY .. "The Route tab has every zone's steps.|r",
+            tip = (RG.trackerAllSteps and "Fold the list back to the next 4 steps." or "Show every step left in this zone (until you log out)."),
             onClick = function() RG.trackerAllSteps = not RG.trackerAllSteps; RG.RefreshTracker() end })
       end
       afterSteps()
