@@ -151,21 +151,36 @@ local function recipeTotal(prof)
   end
   return recTotalOf[prof] or 0
 end
+-- (a recipe's profession is the data's: what the window was read under isn't always there, as WoW Forever's client gives
+-- the reader no profession name, and an entry kept from before then has none either)
 local function recipesKnown(prof)
   local seen = RG.db and RG.db.recipeCol
-  local n, read = 0, false
-  for name, e in pairs(seen or {}) do
-    if e.p == prof then
-      read = true
-      local r = RG.RECIPES and RG.RECIPES[name]
-      if r and r.p == prof then n = n + 1 end
-    end
+  local n = 0
+  for name in pairs(seen or {}) do
+    local r = RG.RECIPES and RG.RECIPES[name]
+    if r and r.p == prof then n = n + 1 end
   end
-  return n, read
+  return n, n > 0
 end
 local function known(name, prof)
   local e = RG.db and RG.db.recipeCol and RG.db.recipeCol[name]
-  return e ~= nil and e.p == prof
+  local r = RG.RECIPES and RG.RECIPES[name]
+  return e ~= nil and r ~= nil and r.p == prof
+end
+-- A profession window read (ProfGuide.lua reads it half a second after it opens or changes) changes the recipes you
+-- know: the whole is counted again, and the main window drawn again if it's open
+local recipeGen = 0
+do
+  local f = CreateFrame("Frame")
+  for _, e in ipairs({ "TRADE_SKILL_SHOW", "TRADE_SKILL_UPDATE", "TRADE_SKILL_LIST_UPDATE", "CRAFT_SHOW", "CRAFT_UPDATE", "NEW_RECIPE_LEARNED" }) do pcall(f.RegisterEvent, f, e) end
+  local function after()
+    recipeGen = recipeGen + 1
+    if RG.RefreshUIQuiet then RG.RefreshUIQuiet() end
+  end
+  f:SetScript("OnEvent", function()
+    if RG.CardsOnly and RG.CardsOnly() then return end
+    if RG.Debounce then RG.Debounce("completionRecipes", 1, after) else after() end
+  end)
 end
 -- the trainer's recipes (none of them sold or dropped) you can learn now and don't know yet
 local function atTrainer(prof, skill)
@@ -296,7 +311,7 @@ end
 -- ---------------------------------------------------------------------------
 local kept, keptKey
 function RG.Completion()
-  local key = tostring(RG.StateGen and RG.StateGen() or 0) .. ":" .. tostring(RG.BagGen and RG.BagGen() or 0) .. ":" .. today()
+  local key = tostring(RG.StateGen and RG.StateGen() or 0) .. ":" .. tostring(RG.BagGen and RG.BagGen() or 0) .. ":" .. today() .. ":" .. recipeGen
   if kept and keptKey == key then return kept end
   local parts = {}
   local builders = { level = levelPart, dungeons = dungeonsPart, profs = profsPart, gear = gearPart, raids = raidsPart }

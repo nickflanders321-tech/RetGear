@@ -66,13 +66,22 @@ return {
       for name, r in pairs(RG.RECIPES) do if r.p == "Cooking" and #cook < 2 then cook[#cook + 1] = name end end
       local other
       for name, r in pairs(RG.RECIPES) do if r.p == "Engineering" then other = name break end end
-      RG.db.recipeCol = { [cook[1]] = { c = "easy", at = 1, p = "Cooking" }, [cook[2]] = { c = "easy", at = 1, p = "Cooking" }, [other] = { c = "easy", at = 1, p = "Engineering" } }
+      -- (one kept with the profession it was read under, one without: WoW Forever's client gives the reader no profession
+      -- name, and its entries have only the colour; the user's saved variables, 2026-12-05)
+      RG.db.recipeCol = { [cook[1]] = { c = "easy", at = 1, p = "Cooking" }, [cook[2]] = { c = "trivial" }, [other] = { c = "easy" } }
       fresh(T)
       p = RG.Completion().parts.profs
       local ck
       for _, e in ipairs(p.list) do if e.name == "Cooking" then ck = e end end
-      T.ok(ck and ck.rec == 2 and ck.read, "Cooking: the two recipes known count")
+      T.ok(ck and ck.rec == 2 and ck.read, "Cooking: the two recipes known count, with or without the profession kept")
       T.eq(p.rec, 2, "and nothing else does")
+      -- a profession window read: the count follows without anything else changing
+      local cached = RG.Completion()
+      local more
+      for name, r in pairs(RG.RECIPES) do if r.p == "Cooking" and name ~= cook[1] and name ~= cook[2] then more = name break end end
+      RG.db.recipeCol[more] = { c = "easy" }
+      T.W.fire("TRADE_SKILL_SHOW"); T.step(2)
+      T.ok(RG.Completion() ~= cached and RG.Completion().parts.profs.rec == 3, "opening a profession window counts again (" .. RG.Completion().parts.profs.rec .. ")")
       RG.db.recipeCol = nil; fresh(T)
     end,
   },
