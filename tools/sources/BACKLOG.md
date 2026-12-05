@@ -52,14 +52,6 @@ cross-check warnings, or from players' bug reports). Keep entries short and conc
   the same way (RG.QuestObjectiveWords). Free Knot!, A Shred of Hope and Jail Break! are in since 2026-12-04. Add more as
   they turn up: Dire Maul's other tribute-run quests (The Gordok Taste Test, 5528, has nothing in the quest data to go
   by: needs a source). The Scholomance key's chain is outside any dungeon: Keys.lua has it.
-- Player request #10 (feature, waiting on the owner's decision): a WeakAuras-style reminder for missing buffs and
-  consumables, and working as a companion to the OpenXP leveling add-on. Don't build either without the owner's go-ahead.
-- Tracker, a view per gear set (2026-12-03, the user's to-do): more choices in the tracker's view menu, below Gear Guide,
-  that follow one set at a time. Tier 0 and Tier 0.5 first, then the raid sets. Each shows the set's missing pieces
-  in trip order (where each drops and how often, the dungeon's quests and key), the Tier 0.5 quest chain's steps, and
-  tokens to hand in. What's there to build on: the gear lists mark Tier 0 and 0.5 pieces (`tier` in
-  Classes/<Class>Gear.lua, from tools/gear/gen.py); RaidUI.lua has every raid set, its pieces and where they drop
-  (RG.TierList, RG.TierWhere, TierData.lua). Tier 0.5 isn't in RG.TIER_SETS yet.
 
 1. **Mount Hyjal still has no quests (Riverglades done in v1.31.0, Shen'dralas in v1.32.0):** QuestieDB's Forever data has only one
    Alliance quest there and no guide lists Horde hubs yet. Known so far: Steamwheedle ship
@@ -239,6 +231,14 @@ cross-check warnings, or from players' bug reports). Keep entries short and conc
 
 ## Done
 
+- 2026-12-05 (the user's calls; nothing built):
+  - Tracker, a view per gear set: closed. The tracker's "Going for:" picker (v1.78.0) already follows Pre-raid, Tier 0,
+    the Tier 0.5 chain and your own sets. Trip order (pieces grouped by dungeon, with drop chances and the dungeon's
+    quests and key) was offered and turned down for now. WoW Forever's raid sets join the picker when their data
+    appears (Open questions, "Mount Hyjal raids").
+  - Player request #10 (a WeakAuras-style buff and consumable reminder; working as a companion to OpenXP): cancelled,
+    both parts. Don't build either. (The reminder's code from v1.41.0 is commit 34452fa, Buffs.lua, should it ever be
+    wanted again.) The GitHub issue is still open.
 - 2026-12-05 (on brad/dev): someone a quest has you talk to reads "Talk to Kharan Mighthammer", not "Kill". The
   objectives generator marks QuestieDB's creature objectives with its talk icon (5) as a kind of their own, `t`
   (108 objectives in 93 quests: the Camping 101 cooks, Lady Katrana Prestor, Ragged John), and keeps Polestar's
