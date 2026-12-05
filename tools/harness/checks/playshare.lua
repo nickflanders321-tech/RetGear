@@ -149,6 +149,10 @@ return {
       local sent = {}
       local api = T.W.apis.C_ChatInfo
       local was, wasCh, wasList, wasCombat = api.SendAddonMessage, G.GetChannelName, G.GetChannelList, W.combat
+      -- (the server's clock stands still: a quarter of an hour that came round while this ran began a visit of its
+      -- own, and the last count was 1 on one run in twenty)
+      local wasClock = G.GetServerTime
+      G.GetServerTime = function() return 1000000 end
       G.GetChannelList = function() return 1, "General", false end
       api.SendAddonMessage = function(prefix, msg, kind) if prefix == "WPPL" then sent[#sent + 1] = kind .. " " .. msg end return true end
       G.GetChannelName = function(name) if name == "WaypathPL" then return 5, name end return 0, nil end
@@ -166,6 +170,7 @@ return {
       T.step(60)
       T.eq(#sent, 0, "a fight that lasts over half a minute: this visit is given up, the others have left by then")
       api.SendAddonMessage, G.GetChannelName, G.GetChannelList, W.combat = was, wasCh, wasList, wasCombat
+      G.GetServerTime = wasClock
     end,
   },
 }
