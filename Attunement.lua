@@ -57,6 +57,9 @@ local ALLIANCE = {
              "The amulet is what gets you into Onyxia's Lair." } },
 }
 
+-- Rexxar has no fixed spot: he walks the road through Desolace from end to end (the quest's own words: "Search the
+-- paths of Desolace, between the Stonetalon Mountains and Feralas"), and the arrow can only point at one place on it
+local REXXAR = " He walks the road through Desolace, from Feralas in the south to the Stonetalon Mountains in the north: follow the road until you find him."
 local HORDE = {
   { title = "Kargath: Blood and Thunder", where = "Kargath, Badlands", from = 55,
     quests = { { 98325, "Warlord Goretooth in Kargath starts the chain." } },
@@ -72,7 +75,7 @@ local HORDE = {
     tips = { "You need the Seal of Ascension to enter. Hand in at Thrall, who also gives What the Wind Carries." } },
   { title = "Orgrimmar to Desolace: Thrall and Rexxar", where = "Orgrimmar, then Rexxar in Desolace", from = 55,
     quests = { { 6566, "Thrall tells his story. What the Wind Carries is a short talk with him." },
-               { 6567, "The Champion of the Horde: take it to Rexxar in Desolace." } },
+               { 6567, "The Champion of the Horde: take it to Rexxar in Desolace." .. REXXAR } },
     tips = { "The next quest starts with Rexxar, so continue straight on." } },
   { title = "Desolace to the Plaguelands: The Testament of Rexxar", where = "Rexxar in Desolace, then Myranda the Hag in the Western Plaguelands", from = 55,
     quests = { { 6568, "The Testament of Rexxar: take it to Myranda the Hag in the Western Plaguelands." } },
@@ -93,10 +96,10 @@ local HORDE = {
     tips = { "These are elite dragons: bring a group.",
              "Do Chronalis, Scryer and Somnus first and hand all three in on one visit to Emberstrife, then go for Axtroz and hand that in last." } },
   { title = "Desolace: Ascension...", where = "Emberstrife, then Rexxar in Desolace", from = 55,
-    quests = { { 6601, "Ascension...: take it to Rexxar in Desolace." } },
+    quests = { { 6601, "Ascension...: take it to Rexxar in Desolace." .. REXXAR } },
     tips = { "Rexxar gives the final quest here." } },
   { title = "Upper Blackrock Spire: General Drakkisath", where = "Upper Blackrock Spire", from = 55,
-    quests = { { 6602, "Kill General Drakkisath, loot the Blood of the Black Dragon Champion, and take it to Rexxar in Desolace." } },
+    quests = { { 6602, "Kill General Drakkisath, loot the Blood of the Black Dragon Champion, and take it to Rexxar in Desolace." .. REXXAR } },
     tips = { "The amulet is what gets you into Onyxia's Lair." } },
 }
 
