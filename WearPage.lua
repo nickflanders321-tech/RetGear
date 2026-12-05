@@ -192,6 +192,10 @@ function WP.upgrades(inv, s)
   -- rings would else list the piece the other ring is going for, the two slots of a pair never being sent after the
   -- same piece.)
   if not s or s.st == "bis" or s.st == "best" or s.st == "unused" then return {} end
+  -- (the panel and its buttons both ask in one redraw: once is enough)
+  local now = GetTime and GetTime() or 0
+  local k = WP.upKeep
+  if k and k.inv == inv and k.t == now and k.next == s.next and k.st == s.st and k.twin == s.twin then return k.list end
   local lvl = UnitLevel("player") or 1
   local words = wordsFor(inv)
   local bs = RG.Skill and RG.Skill("Blacksmithing") or 0
@@ -226,7 +230,9 @@ function WP.upgrades(inv, s)
     cur.g, cur.d, cur.now = nx.g, nx.d or cur.d or 0, nx.soon and true or false
     cur.lead, cur.mine = true, nx.pick and true or false
   end
-  return order(out)
+  local list = order(out)
+  WP.upKeep = { inv = inv, t = now, next = s.next, st = s.st, twin = s.twin, list = list }
+  return list
 end
 
 -- what getting a piece takes, as the tracker says it (GearTrack.lua's RG.GearDescribe): its words ("Buy · Auction
