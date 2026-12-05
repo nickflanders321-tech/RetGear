@@ -304,7 +304,17 @@ function BP.whereSrcs(id, g, inv, worn)
       for _, l in ipairs(grp.lines) do srcs[#srcs + 1] = { who = l.who, full = l.full, right = l.right, whoColor = dim } end
     end
     if #srcs == 0 then
-      srcs[1] = { who = (not g and RG.IndexWhere and RG.IndexWhere(id)) or "Where it comes from isn't known", whoColor = dim }
+      -- a piece on no gear list (one you put in a set yourself): the item index's line, in the tile's two lines where
+      -- it has that shape ("Dungeon: Darkmaster Gandling (Scholomance)": the place, then who; "Quest: Sweet Amber ·
+      -- Westfall": Quest, then its name), else as it is ("Use Scroll of Wit on Witchblade")
+      local ix = not g and RG.IndexWhere and RG.IndexWhere(id) or nil
+      local body = ix and (ix:match("^Horde: (.+)$") or ix:match("^Alliance: (.+)$") or ix)
+      local kind, rest = (body or ""):match("^(%a[%a ]-): (.+)$")
+      local who, place = (rest or ""):match("^(.-) %((.-)%)$")
+      if (kind == "Dungeon" or kind == "Chest" or kind == "Rare mob") and who then two(place, who, nil, ix)
+      elseif kind == "Vendor" and who then two("Vendor", who, nil, ix)
+      elseif kind == "Quest" or kind == "Crafted" or kind == "Reputation" then two(kind, (rest:gsub("%s*\194\183.*$", "")), nil, ix)
+      else srcs[1] = { who = ix or "Where it comes from isn't known", whoColor = dim } end
     end
     return srcs, classic, ah and #groups > 0
   end
@@ -355,10 +365,21 @@ local function tileOf(w, inv, info, sel)
     d.name, d.nameColor, d.icon, d.flat, d.iconAlpha, d.iconEdge, d.bg = name, MUTE, emptyIcon(inv), true, 0.55, RING_C, EMPTY_BG
     d.tipTitle = slot
     d.tips = { (t.why == "twohand" and "Your main hand is a two-hander, so nothing goes here.")
-      or (t.why == "open" and "Your main hand is a one-hander: pick an off hand to go with it.")
-      or (t.why == "empty" and "Nothing picked: the Gear Guide leaves this slot alone. Change item puts a piece here.")
-      or "Waypath+ has nothing for this slot: Change item puts a piece here." }
+      or (t.why == "open" and "Your main hand is a one-hander: click to pick an off hand to go with it.")
+      or (t.why == "empty" and "Nothing picked: the Gear Guide leaves this slot alone. Click to put a piece here.")
+      or "Waypath+ has nothing for this slot: click to put a piece here." }
     if t.why == "open" then d.tag, d.tagColor, d.edge = "To pick", AMBERC, { 0.42, 0.32, 0.149 } end
+    -- (an empty slot has nothing to show in the panel: a click goes straight to what can go in it, one click a slot
+    -- when you fill a set of your own. Not the off hand beside a two-hander, which takes nothing.)
+    if t.why ~= "twohand" then
+      d.pick = function()
+        local s = S()
+        if s.bisNaming and BP.endNaming then BP.endNaming(true) end
+        s.bisSel, s.bisPick, s.bisFind, s.bisTyping = inv, inv, nil, true
+        if K().scrollTop then K().scrollTop() end
+        refresh()
+      end
+    end
     d.line = { key = "bisslot", slot = inv, title = name, right = d.tag or "", why = t.why, picked = d.picked }
   end
   return d
