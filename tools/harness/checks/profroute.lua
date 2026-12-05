@@ -57,6 +57,30 @@ return {
     end,
   },
   {
+    name = "prof-route-not-slow",
+    about = "Cooking 225 with Rockscale Cod known and its fish nearly free: the route doesn't make ~77 Rockscale Cod (green to grey) for 5 points when Filet of Redgill is orange there; past 3 crafts a point a recipe counts only when nothing gives the point faster",
+    race = "Orc", class = "MAGE", level = 45,
+    run = function(T)
+      local RG, G = T.RG, T.W.G
+      local undo = setup(T, { Cooking = { rank = 225, max = 300 } })
+      local now = G.time()
+      local function price(id, p) RG.db.prices[id] = { price = p, t = now, seen = now, n = 20 } end
+      price(6362, 5); price(13758, 200); price(4603, 300)   -- Raw Rockscale Cod, Raw Redgill, Raw Spotted Yellowtail
+      RG.db.recipeBook["Cooking"] = { ["Rockscale Cod"] = { i = 4594, r = {} } }
+      RG.ProfRouteReset()
+      local r = RG.ProfRoute("Cooking")
+      local first, cod
+      for _, st in ipairs(r and r.steps or {}) do
+        if st.craft and not first then first = st end
+        if st.craft == "Rockscale Cod" then cod = st end
+      end
+      T.ok(first and first.from == 225 and (first.craft == "Filet of Redgill" or first.craft == "Spotted Yellowtail"),
+        "from 225 the route makes an orange recipe (" .. tostring(first and first.craft) .. " x" .. tostring(first and first.n) .. ")")
+      T.ok(not cod, "and no Rockscale Cod (" .. tostring(cod and cod.n) .. ")")
+      undo()
+    end,
+  },
+  {
     name = "prof-view-keeps-arrow",
     about = "following professions on the tracker, walking about town: the leveling route's next stop (worked out in the background) doesn't take the arrow off the place you clicked; back on the Ordered Guide it gets the arrow again",
     race = "Orc", class = "MAGE", level = 20,

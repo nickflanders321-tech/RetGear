@@ -330,6 +330,8 @@ end
 -- each recipe (each one sees all of it: the route that comes out is priced again with what's really left)
 -- picks: the player's own recipe for a stretch ({ { a, b, craft }, ... }, RG.ProfRecipePick): where one covers a skill
 -- and still gives points there, it's the only recipe tried
+local SLOW = 3   -- crafts a point: past this a recipe is too slow while another gives the point in fewer (the user's rule)
+RG.PROF_SLOW_CRAFTS = SLOW
 local function solve(cands, from, to, useOwned, picks)
   local best = { [from] = 0 }
   local backR, backA = {}, {}
@@ -350,11 +352,23 @@ local function solve(cands, from, to, useOwned, picks)
         end
       end
     end
+    -- time counts, not only gold: a point that takes more than SLOW crafts is left out while another recipe gives it in
+    -- fewer (77 Rockscale Cod, green to grey for 5 points, beat 5 orange Filet of Redgill by a few coppers, 2026-12-05);
+    -- where every recipe is that slow, only the fastest
+    local fastest = huge
     for i = 1, #cands do
       local c = cands[i]
       if s >= c.l and s < c.g and (not only or c.name == only) then
         local p = chance(c.y, c.g, s)
-        if p > 0 then
+        if p > 0 and 1 / p < fastest then fastest = 1 / p end
+      end
+    end
+    local limit = max(SLOW, fastest) + 1e-9
+    for i = 1, #cands do
+      local c = cands[i]
+      if s >= c.l and s < c.g and (not only or c.name == only) then
+        local p = chance(c.y, c.g, s)
+        if p > 0 and 1 / p <= limit then
           -- one point here: the expected crafts (1 / chance) at their net cost, what you own used first
           local d = 1 / p
           local x0 = on[i] or 0
