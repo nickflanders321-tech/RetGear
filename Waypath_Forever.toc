@@ -205,6 +205,7 @@ DungeonLoot.lua
 Endgame.lua
 DungeonMapData.lua
 DungeonMap.lua
+DungeonDone.lua
 GearPlus.lua
 GearSources.lua
 GearTrack.lua

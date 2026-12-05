@@ -744,7 +744,7 @@ RG.GearHowPill = gearHowPill
 RG.UIKit = { getRow = getRow, rows = rows, setItem = setItem, setHeader = setHeader, setBar = setBar, setStep = setStep, itemName = itemName,
   slotLabel = GUIDE_SLOT_LABEL, state = state, T = T, sz = sz, font = font, FONT_BODY = FONT_BODY, FONT_NUM = FONT_NUM, FONT_SEMI = FONT_SEMI, backdrop = backdrop }
 -- (and what UIParts.lua's custom rows need)
-RG.UIKit.hideAll, RG.UIKit.glow = hideAll, setGlow
+RG.UIKit.hideAll, RG.UIKit.glow, RG.UIKit.fitText = hideAll, setGlow, fitText
 RG.UIKit.width = function() return CW end
 RG.UIKit.padx = PADX   -- the margin a row keeps at each side (UIParts.lua's chips, cards, maps and tables keep it too)
 RG.UIKit.scrollTop = function() if scroll then scroll:SetVerticalScroll(0) end end
@@ -816,8 +816,6 @@ local function renderRoute()
   state.scZone = nil
   -- My Quest Log (and the leveling route switched off, an old setting): your quests, zone by zone
   if mode == "log" then return QP.renderLog(n) end
-  local KIND = { zone = GREY .. "Questing|r", dungeon = "|cffA58BD8Dungeon|r", pala = GOLD .. "Paladin|r", travel = "|cff6FA8DCTravel|r" }
-  local ICON = { zone = 134269, dungeon = 136058, pala = 135920, travel = "Interface\\Icons\\Ability_Mount_Wyvern_01" }
   RG.db.stepsDone = RG.db.stepsDone or {}
   local list = {}
   for i, r in ipairs(RG.ROUTE) do list[i] = r end
@@ -864,73 +862,6 @@ local function renderRoute()
     entries[#entries + 1] = e
   end
 
-  -- One route entry: a line, with how much of it is left. A click shows it in the panel, with its next few steps.
-  -- (It used to open into every step, each step's quests, a dungeon's quests and drops, camp steps and bank-alt items:
-  -- what you do now is the tracker's, and the rest have pages of their own.)
-  local function card(e)
-    local r = e.r
-    local now = e.where == "now"
-    n = n + 1
-    local row = getRow(n)
-    local col = e.done and GREY or (now and GOLD or "|cffffffff")
-    local gather = not e.done and RG.GatherHere and RG.GatherHere(r.zone)
-    -- The line under the name is a few words at most (a travel tip is nothing but its sentence). What used to be a
-    -- paragraph here (the zone's notes, what to gather, the flight paths, dungeon advice) is in the row's tooltip.
-    local sub = r.kind == "travel" and (r.notes or "") or ""
-    local about = {}
-    if r.kind ~= "travel" and r.notes and r.notes ~= "" then about[#about + 1] = r.notes end
-    if gather then about[#about + 1] = gather end
-    local range = r.from == r.to and ("Level " .. r.from) or ("Levels " .. r.from .. "-" .. r.to)
-    -- "You are here" only where you are; the entry the tracker follows says "Now", the others at your level just their range
-    local hereZone = RG.ZoneName() == r.zone
-    local status = e.done and (GREEN .. "Done|r") or (now and ((hereZone and (GREEN .. "You are here|r")) or (e.focus and (GOLD .. "Now|r")) or (GREY .. range .. "|r")) or (GREY .. range .. "|r"))
-    if r.fp and not e.done then
-      local k = RG.KnowsFP(r.fp)
-      if k == false and lvl >= r.from - 1 then status = GOLD .. "Grab the " .. r.fp .. " flight path|r" end
-    elseif r.kind == "zone" and not e.done and RG.ZoneFlights and lvl >= r.from - 1 then
-      -- no flight path written on the entry: name the zone's own flight paths you don't have yet
-      local missing = {}
-      for _, node in ipairs(RG.ZoneFlights(r.zone)) do if RG.KnowsFP(node) == false then missing[#missing + 1] = node end end
-      if #missing == 1 then status = GOLD .. "Grab the " .. missing[1] .. " flight path|r"
-      elseif #missing > 1 then status = GOLD .. "Grab " .. #missing .. " flight paths|r"; about[#about + 1] = "Flight paths here: " .. table.concat(missing, ", ") end
-    end
-    if e.dq then
-      if e.dqDone then status = GREEN .. "Quests done|r"
-      elseif lvl >= e.dq.prep and lvl < e.dq.go then status = GOLD .. "Collect quests now|r"
-      elseif lvl >= e.dq.go and lvl <= r.to then status = GREEN .. "Go now|r" end
-      sub = "Head over at level " .. e.dq.go
-      if e.dq.note and e.dq.note ~= "" then about[1] = e.dq.note end
-    end
-    if r.kind == "dungeon" and not e.done and (now or e.where == "next") and RG.DUNGEON_XP_TIP then about[#about + 1] = RG.DUNGEON_XP_TIP end
-    local titleText = r.kind == "travel" and ("|cff6FA8DC" .. "Travel" .. "|r" .. GREY .. "   level " .. r.from .. "|r") or (col .. r.zone .. "|r" .. GREY .. (r.kind == "pala" and "" or ("   " .. r.hub)) .. "|r")
-    local left = e.steps and (#e.steps - e.doneN) or 0
-    local meta = (KIND[r.kind] or "") .. (e.steps and (GREY .. "   ·   " .. (e.done and ("all " .. #e.steps .. " done") or (left .. " to do")) .. "|r") or "")
-    if e.pending and not e.done then
-      meta = (KIND[r.kind] or "") .. GOLD .. "   ·   steps coming|r"
-      if now then about[#about + 1] = "Until the steps arrive, take the quests you find here: the tracker follows them." end
-    end
-    -- (the lit row is the one in the panel)
-    setItem(row, nil, nil, titleText, e.done and "" or sub, status, meta, state.scZone == e and "gold" or nil, nil, e.done)
-    if r.kind ~= "travel" then row.onClick = function() state.routeSel = e.key; RG.RefreshUINow() end end
-    local ew = RG.WAYPOINTS and (RG.WAYPOINTS.dungeons[r.zone] or (RG.StepWaypoint and RG.StepWaypoint(r, 1)))
-    if ew then row.onRightClick = function() RG.PinWaypoint(ew) end; row.tip = "Right-click: show " .. ew[4] .. " on the map." end
-    if #about > 0 and not e.done then
-      row.tip = "|cffffffff" .. (r.kind == "travel" and "Travel" or r.zone) .. "|r\n" .. GREY .. table.concat(about, "\n\n") .. "|r" .. (type(row.tip) == "string" and ("\n\n" .. GOLD .. row.tip .. "|r") or "")
-    end
-    row.icon:SetTexture(ICON[r.kind] or 134269)
-  end
-
-  -- a foldable section header
-  local function section(label, key, count, defaultOpen)
-    n = n + 1
-    local r = getRow(n)
-    local isOpen = state[key]
-    if isOpen == nil then isOpen = defaultOpen end
-    setHeader(r, label .. (count and (GREY .. "   " .. count .. "|r") or ""))
-    r.onClick = function() state[key] = not isOpen; RG.RefreshUI() end
-    r.tip = isOpen and "Click to fold this section." or "Click to show this section."
-    return isOpen
-  end
   local function count(where) local c = 0; for _, e in ipairs(entries) do if e.where == where then c = c + 1 end end; return c end
 
   -- nothing at your exact level (a new character that ticked its starting zone, say): the next zone is "Now"
@@ -948,77 +879,8 @@ local function renderRoute()
     return RG.Pages and RG.Pages.zones(n, entries, function(zone) QP.followZone(zone) end) or n
   end
 
-  -- The Ordered Guide: the route, a line a zone. The panel shows the entry you clicked; until then the one the tracker
-  -- follows, which comes first under Now.
-  local cur = RG.CurrentRouteEntry and RG.CurrentRouteEntry()
-  local focus
-  for _, e in ipairs(entries) do if e.where == "now" and cur and e.r == cur then focus = e end end
-  if not focus then for _, e in ipairs(entries) do if e.where == "now" and not e.pending and e.r.kind ~= "travel" then focus = e; break end end end
-  state.scZone = focus
-  for _, e in ipairs(entries) do if state.routeSel and e.key == state.routeSel and e.r.kind ~= "travel" then state.scZone = e end end
-  local upNext = false
-  for _, e in ipairs(entries) do if e.upNext then upNext = true end end
-  if section((upNext and "Up next" or "Now") .. "  ·  level " .. lvl, "secNow", nil, true) then
-    local any = false
-    if focus then focus.focus = true; card(focus); any = true end
-    for _, e in ipairs(entries) do if e.where == "now" and e ~= focus then card(e); any = true end end
-    if not any then
-      n = n + 1; setItem(getRow(n), nil, nil, GREEN .. "Everything for your level is done.|r", "Your next zones are under Coming up.", "", "", "green", nil, true)
-    end
-  end
-  -- leveling pace: one line (click for splits)
-  if RG.Pace and not (RG.IsAlt and RG.IsAlt()) then
-    local cur, last, avg = RG.Pace()
-    local eta
-    if RG.XPRate then eta = select(2, RG.XPRate()) end
-    n = n + 1
-    local pr = getRow(n)
-    setItem(pr, nil, nil, "|cffffffffLevel " .. lvl .. "|r" .. GREY .. "   " .. RG.FormatDuration(cur) .. " so far" .. (eta and ("  ·  next level in about " .. (RG.FormatETA(eta) or "?")) or "") .. "|r",
-      last and (GREY .. "Last level " .. RG.FormatDuration(last) .. "  ·  average of last 5: " .. RG.FormatDuration(avg) .. "|r") or (GREY .. "Times for earlier levels appear after your next level-up|r"),
-      state.pace and (GREY .. "hide splits|r") or (GREY .. "show splits|r"), "", nil, nil, true)
-    pr.icon:SetTexture("Interface\\Icons\\INV_Misc_PocketWatch_01")
-    pr.onClick = function() state.pace = not state.pace; RG.RefreshUI() end
-    if state.pace then
-      local t = RG.db.levelTime or {}
-      local maxT = 1
-      for l = math.max(1, lvl - 12), lvl do if t[l] and t[l] > maxT then maxT = t[l] end end
-      for l = lvl, math.max(1, lvl - 12), -1 do
-        if t[l] then
-          n = n + 1
-          setBar(getRow(n), "Level " .. l .. (l == lvl and "  (now)" or ""), t[l], maxT, l == lvl and T.gold or T.goldDim, RG.FormatDuration(t[l]))
-        end
-      end
-    end
-  end
-
-  -- Coming up: the next 5 levels
-  local nNext = count("next")
-  if nNext > 0 and section("Coming up  ·  next 5 levels", "secNext", nNext .. " to do", true) then
-    for _, e in ipairs(entries) do if e.where == "next" then card(e) end end
-  end
-  -- Later: the rest of the route, by level bracket
-  local nLater = count("later")
-  if nLater > 0 and lvl > 10 and section("Later", "secLater", nLater .. " to do", false) then
-    local lastBracket
-    for _, e in ipairs(entries) do
-      if e.where == "later" then
-        local r = e.r
-        local bracket = r.from >= 60 and "Level 60" or ("Levels " .. (math.floor(r.from / 10) * 10) .. "-" .. (math.floor(r.from / 10) * 10 + 9))
-        if bracket ~= lastBracket then
-          n = n + 1; setStep(getRow(n), "", GOLD .. bracket .. "|r", false, nil)
-          rows[n].iconBorder:Hide(); rows[n].icon:Hide(); rows[n].tip = nil
-          lastBracket = bracket
-        end
-        card(e)
-      end
-    end
-  end
-  -- Done: hidden unless you open it
-  local nDone = count("done")
-  if nDone > 0 and section("Done", "secDone", nDone .. " finished", false) then
-    for i = #entries, 1, -1 do local e = entries[i]; if e.where == "done" then card(e) end end
-  end
-  return n
+  -- The Ordered Guide: the route, a line a zone (QuestPage.lua draws it)
+  return QP.renderGuide(n, entries, lvl)
 end
 
 local function ago(t)
@@ -1195,7 +1057,8 @@ function RENDER.flights()
   local function row(e)
     n = n + 1
     local r = getRow(n)
-    local status = e.known == true and (GREEN .. "Learned|r") or (e.known == false and (GOLD .. "Not learned|r") or "")
+    -- (no "Learned" / "Not learned" on every line: its group's label says it. One Waypath+ hasn't been told about yet says so)
+    local status = (e.known == nil and #learned > 0) and (GREY .. "Not checked yet|r") or ""
     local right2 = e.dist and (e.dist >= 1000 and string.format("%.1f km", e.dist / 1000) or string.format("%d yd", e.dist)) or ""
     -- (in a narrow list only the zone: the flight master and the spot are in the panel, and the line stays one line)
     local where = CW >= 430 and (e.zone .. GREY .. "  ·  " .. (e.npc or "") .. "  ·  " .. string.format("%.0f, %.0f", e.x, e.y) .. "|r") or e.zone
@@ -1229,10 +1092,9 @@ function RENDER.flights()
       if unknown then note("Talk to any flight master once and Waypath+ learns which of these you already have.") end
       for _, e in ipairs(todo) do row(e) end
     end
-  elseif sq == "" then
-    note("You have learned every flight path.")
   end
-  if #learned > 0 and group("learned", "Learned", #learned, true) then
+  -- (every one learned: no line saying so, the Learned group and its count say it, and it stands open)
+  if #learned > 0 and group("learned", "Learned", #learned, #todo > 0) then
     for _, e in ipairs(learned) do row(e) end
   end
   return n
@@ -1298,12 +1160,18 @@ local function chainRows(n, pl)
       num = num + 1
       n = n + 1
       local r = getRow(n)
-      local lvl = s.level and RG.LevelTag and RG.LevelTag(s.level) or ""
       local col = s.state == "done" and GREY or (s.state == "have" and "|cffffd100" or "|cffffffff")
       local tag = s.state == "have" and ("  " .. GREEN .. "\194\183 in your log|r") or (s.isNext and ("  " .. GOLD .. "\194\183 next|r") or "")
       local to = named[s.name] > 1 and s.turnin and s.turnin[4]
       local label = s.name .. ((to and to ~= s.name) and ("|r" .. GREY .. "  to " .. to) or "")
-      setStep(r, tostring(num), lvl .. col .. label .. "|r" .. tag, s.state == "done", nil, s.state == "done" and s.name or nil)
+      setStep(r, tostring(num), col .. label .. "|r" .. tag, s.state == "done", nil, s.state == "done" and s.name or nil)
+      -- (its level in a small box at the right, in the game's colour for it: it stood in brackets before the name)
+      if s.level and s.level > 0 and RG.QuestPage and RG.QuestPage.badge then
+        r.ctl = rawget(r, "ctl") or {}
+        local text, c = RG.QuestPage.levelOf(s.level)
+        local b = RG.QuestPage.badge(r, r.ctl, text, c, { dim = s.state == "done", h = sz(17), size = 10.5 })
+        b:ClearAllPoints(); b:SetPoint("TOPRIGHT", r, "TOPRIGHT", -PADX, -sz(5))
+      end
       local p, sid = s.wp, s.id
       -- a click reads the quest in the panel
       r.onClick = function() state.attSel = sid; RG.RefreshUINow() end
@@ -1402,20 +1270,21 @@ function RENDER.misc()
       setItem(row, nil, nil, m.name, m.what, "",
         (pl.complete and GREEN or GREY) .. (pl.complete and "Done" or (pl.doneN .. " of " .. pl.total .. " quests")) .. "|r", pl.complete and "green" or nil, nil, true)
       row.icon:SetTexture(m.icon)
-      row.tip = nil
-      for _, g in ipairs(m.gives or {}) do n = plainNote(n, GREY .. g .. "|r") end
+      -- (what it gives, in full: the row's tooltip. It was two grey paragraphs under the line; the line under its name
+      -- says it in a few words)
+      row.tip = #(m.gives or {}) > 0 and ("|cffffffff" .. m.name .. "|r\n" .. GREY .. table.concat(m.gives, "\n\n") .. "|r") or nil
       n = chainRows(n, pl)
     end
   end
+  -- (with nothing left to do there is no line saying so: the Done group and its count say it, and it stands open, as
+  -- the only thing on the page: the user's call, 2026-12-05)
   local open
   if #todo > 0 then
     n, open = RG.UIKit.fold(n, "miscFold", "todo", "To do  \194\183  " .. #todo, false)
     if open then lineRows(todo) end
-  else
-    n = plainNote(n, GREY .. "You've finished every quest line here.|r")
   end
   if #done > 0 then
-    n, open = RG.UIKit.fold(n, "miscFold", "done", "Done  \194\183  " .. #done, true)
+    n, open = RG.UIKit.fold(n, "miscFold", "done", "Done  \194\183  " .. #done, #todo > 0)
     if open then lineRows(done) end
   end
   return n
@@ -3084,6 +2953,21 @@ local function fillShowcase(spec, acts)
   if spec.iconColor then s.icon:SetVertexColor(unpack(spec.iconColor)) else s.icon:SetVertexColor(1, 1, 1, 1) end
   local qc = spec.quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[spec.quality]
   tile(s.iconBox, { 0.05, 0.043, 0.031, 1 }, qc and { qc.r, qc.g, qc.b, 1 } or T.edge)
+  -- (spec.iconText: a number in the box in place of a picture, a quest's level or a zone's levels, in spec.iconTextColor;
+  -- spec.iconFilled: the colour fills the box and the number is dark, a quest ready to hand in)
+  if not s.iconNum then s.iconNum = newFS(s.iconBox, FONT_SEMI, 15, T.ink, "CENTER"); s.iconNum:SetPoint("CENTER", 0, 0) end
+  if spec.iconText then
+    local c = spec.iconTextColor or T.title
+    local size = sz(15)
+    font(s.iconNum, FONT_SEMI, size); s.iconNum:SetText(spec.iconText)
+    while size > 8 and (s.iconNum:GetStringWidth() or 0) > 34 do size = size - 1; font(s.iconNum, FONT_SEMI, size) end
+    if spec.iconFilled then
+      tile(s.iconBox, { c[1], c[2], c[3], 1 }, { c[1], c[2], c[3], 1 }); s.iconNum:SetTextColor(0.102, 0.078, 0.031, 1)
+    else
+      tile(s.iconBox, { c[1] * 0.12 + 0.03, c[2] * 0.12 + 0.03, c[3] * 0.12 + 0.02, 1 }, { c[1], c[2], c[3], 0.6 }); s.iconNum:SetTextColor(c[1], c[2], c[3], 1)
+    end
+    s.icon:Hide(); s.iconNum:Show()
+  else s.icon:Show(); s.iconNum:Hide() end
   s.iconBox.fn, s.iconBox.tip, s.iconBox.itemID = spec.fn, spec.tip, spec.itemID
   s.iconBox:ClearAllPoints(); s.iconBox:SetPoint("TOPLEFT", s, "TOPLEFT", SPAD, -y)
   local tx, tw = SPAD + 40 + 12, w - 52
@@ -3993,7 +3877,9 @@ SHOWCASE.route = function()
     return spec
   end
   local r = e.r
-  spec.icon = ROUTE_ICON[r.kind] or ROUTE_ICON.zone
+  -- (its levels in the box, as on its line of the route: the same map or key on every one said nothing)
+  if RG.QuestPage and RG.QuestPage.rangeOf then spec.iconText, spec.iconTextColor = RG.QuestPage.rangeOf(e)
+  else spec.icon = ROUTE_ICON[r.kind] or ROUTE_ICON.zone end
   spec.title = r.zone or ""
   local range = r.from == r.to and ("level " .. r.from) or ("levels " .. r.from .. "-" .. r.to)
   spec.sub = ((r.hub and r.hub ~= "") and (r.hub .. "  \194\183  ") or "") .. range

@@ -77,6 +77,7 @@ local ART_AS = {
   ["Dire Maul East"] = "Dire Maul", ["Dire Maul North"] = "Dire Maul", ["Dire Maul West"] = "Dire Maul",
   ["Lower Blackrock Spire"] = "Blackrock Spire", ["Upper Blackrock Spire"] = "Blackrock Spire",
   ["Stratholme Living"] = "Stratholme", ["Stratholme Undead"] = "Stratholme",
+  ["Scarlet Enclave"] = "Tyr's Hand",   -- (the raid announced for later: the Scarlet town it stands by, until it has a picture)
   ["Mount Hyjal"] = "Hyjal Summit", ["Alterac Valley"] = "Alterac Mountains", ["Riverglades"] = "Redridge Mountains", ["Shen'dralas"] = "Feralas", ["Zephras Isle"] = "Teldrassil",
   -- the card game's other sets
   ["Beast bosses"] = "Wailing Caverns", ["Beast rares"] = "Razorfen Kraul", ["Demon bosses"] = "Ragefire Chasm", ["Demon rares"] = "Dire Maul",

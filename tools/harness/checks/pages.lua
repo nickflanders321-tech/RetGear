@@ -110,7 +110,9 @@ return {
       local f = T.W.G.WaypathFrame
       local n = 0
       for _, b in pairs(f.subBtns) do if b:IsShown() then n = n + 1 end end
-      T.eq(n, 2, "Professions has two tabs")
+      T.eq(n, 0, "Professions has no tab strip (one page: the Bank Alt tab went on 2026-12-05)")
+      open(T, "mail")
+      T.eq(s.tab, "prof", "and the old Bank Alt page opens Professions")
       for _, tab in ipairs({ "plan", "attune", "heal", "spec", "ah", "gold", "fish", "raidprep" }) do T.ok(not f.subBtns[tab], "no tab of its own for " .. tab) end
       noError(T, "the merged pages")
     end,
@@ -143,13 +145,12 @@ return {
       T.ok(txt:find("No lure needed now", 1, true), "Fishing 120: the step says how to fish there")
       T.ok(txt:find("level 30+", 1, true) and txt:find("level 42+", 1, true), "and the route to 300 has each stretch's level")
       T.ok(not txt:upper():find("WHERE TO FISH FOR YOUR SKILL", 1, true), "no second list of where to fish")
-      -- at 300 it's under Finished, and still opens with the guide
+      -- at 300 it's a tab like the others ("Maxed"), and still opens with the guide
       skill = 300
       RG.Professions = function() return { Fishing = { rank = 300, max = 300 } } end
-      RG.db.profFold["#finished"] = true
       open(T, "fish")
       txt = page(T):upper()
-      T.ok(txt:find("FINISHED", 1, true) and txt:find("RIGHT NOW", 1, true), "Fishing 300: /wp fish opens it under Finished, guide and all")
+      T.ok(txt:find("MAXED", 1, true) and txt:find("RIGHT NOW", 1, true), "Fishing 300: /wp fish opens it, maxed, guide and all")
       T.ok(not txt:find("ROUTE TO 300", 1, true), "with no empty route")
       noError(T, "Fishing at 120 and 300")
       RG.Professions = saved
@@ -192,7 +193,8 @@ return {
           for key, b in pairs(f.subBtns) do
             if b:IsShown() then n = n + 1; if (b:GetRight() or 0) > f:GetRight() - 10 then over = key end end
           end
-          T.ok(n >= (tab == "prof" and 2 or 3) and not over, tab .. " at " .. size[1] .. ": " .. n .. " tabs inside the window" .. (over and (", not " .. over) or ""))
+          -- (Professions has one tab now: the Bank Alt tab went on 2026-12-05, and the page's own strip isn't hidden)
+          T.ok(n >= (tab == "prof" and 0 or 3) and not over, tab .. " at " .. size[1] .. ": " .. n .. " tabs inside the window" .. (over and (", not " .. over) or ""))
         end
       end
     end,
@@ -330,7 +332,7 @@ return {
       open(T, "dungeons")
       local list = cards(T)
       T.eq(#list, #RG.PrepDungeons(true), "a card for every dungeon, whatever your level")
-      T.ok(not chip(T, "My level range") and chip(T, "Hide finished") and chip(T, "Edit cards") and not chip(T, "Keys"), "no level filter: Hide finished and Edit cards")
+      T.ok(not chip(T, "My level range") and chip(T, "Hide completed") and chip(T, "Edit cards") and not chip(T, "Keys"), "no level filter: Hide completed and Edit cards")
       local f = T.W.G.WaypathFrame
       T.ok(f.show:IsShown() and clean(table.concat(T.W.visibleTexts(f.show), "\n")):find("Dungeon Keys", 1, true), "beside the cards, the keys' panel")
       local other
@@ -603,16 +605,30 @@ return {
       T.ok(not f.hero:IsShown(), "no strip saying where you're heading")
       T.ok(not f.search:IsShown(), "no search box of the route's steps")
       local txt = page(T)
-      T.ok(txt:upper():find("NOW", 1, true) and txt:find("to do", 1, true), "the Ordered Guide is the route, a line a zone with what's left")
+      T.ok(txt:upper():find("NOW", 1, true) and txt:find(" / ", 1, true), "the Ordered Guide is the route, a line a zone with how far it is")
+      -- (a line has its levels in a box, not a map or a key before it; the dungeons for your level are a group of their own:
+      -- the user's ask of 2026-12-05)
+      local lines, boxed, dungeonFirst = 0, 0, false
+      for _, r in ipairs(T.W.frames()) do
+        local e = rawget(r, "entry")
+        if r:IsVisible() and rawget(r, "kind") == "route" and e then
+          lines = lines + 1
+          local b = r.ctl and r.ctl.route and rawget(r.ctl.route, "badge")
+          if b and b:IsShown() and clean(b.t:GetText() or ""):find("%d") and not r.icon:IsShown() then boxed = boxed + 1 end
+        end
+      end
+      T.ok(lines > 0 and boxed == lines, "every line has its levels in a box and no picture (" .. boxed .. " of " .. lines .. ")")
+      T.ok(txt:upper():find("DUNGEONS FOR YOUR LEVEL", 1, true), "the dungeons for your level are a group of their own")
+      T.ok(not txt:find("Go now", 1, true) and not txt:find("Head over at level", 1, true), "and none says Go now or Head over at level")
       T.ok(not txt:find("Pick up ", 1, true) and not txt:find("quests done", 1, true) and not txt:find("Show one step at a time", 1, true), "with no steps or quests under a zone")
       T.ok(not txt:find("Skip Step", 1, true) and not txt:find("Report Step", 1, true) and not txt:find("Follow the Arrow", 1, true), "and no buttons for the step you're on")
       T.ok(f.show:IsShown() and panel() ~= "", "the panel shows the zone the tracker follows")
       -- a click on another zone's line shows it in the panel
       local other
       for _, r in ipairs(T.W.frames()) do
-        local title = rawget(r, "title")
-        if not other and r:IsVisible() and rawget(r, "kind") == "item" and rawget(r, "onClick") and title and title:IsShown() then
-          local name = clean(title:GetText() or ""):match("^(.-)%s%s%s") or clean(title:GetText() or "")
+        local e = rawget(r, "entry")
+        if not other and r:IsVisible() and rawget(r, "kind") == "route" and rawget(r, "onClick") and e then
+          local name = e.r.zone
           if name ~= "" and not panel():find(name, 1, true) then other = { row = r, name = name } end
         end
       end
@@ -650,6 +666,10 @@ return {
       local row = rowOf("sub", "title", "A Husband's Last Battle")
       if T.ok(row, "a quest has a line") then
         T.ok(clean(row.sub:GetText() or "") ~= "", "with what's still to do under its name (" .. clean(row.sub:GetText() or "") .. ")")
+        -- (its level in a box where the game's "?" was, and not in brackets before its name: the user's ask, 2026-12-05)
+        local b = row.ctl and row.ctl.badge
+        T.ok(b and b:IsShown() and clean(b.t:GetText() or ""):find("^%d+$") and not row.icon:IsShown(), "its level is in a box, with no picture")
+        T.ok(not clean(row.title:GetText() or ""):find("[", 1, true), "and not in brackets before its name (" .. clean(row.title:GetText() or "") .. ")")
         T.Wd.state.waypoint = nil
         row.onClick(); T.step(0.5)
         T.ok(panel():find("A Husband's Last Battle", 1, true) and panel():upper():find("OBJECTIVES", 1, true), "a click shows the quest in the panel, with its objectives")

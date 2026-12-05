@@ -8,7 +8,8 @@ RG.Pages = P
 
 local GOLD, GREEN, GREY = "|cffd8b56a", "|cff40c040", "|cffa0a0a0"
 local floor, max, min = math.floor, math.max, math.min
-local GREENC, BLUEC, GOLDC = { 0.56, 0.9, 0.6 }, { 0.62, 0.82, 1 }, { 0.96, 0.84, 0.5 }
+local GREENC, BLUEC, GOLDC, MUTEC = { 0.56, 0.9, 0.6 }, { 0.62, 0.82, 1 }, { 0.96, 0.84, 0.5 }, { 0.69, 0.62, 0.48 }
+local DOT = "  \194\183  "
 
 local function K() return RG.UIKit end
 local function S() return RG.UIState end
@@ -36,7 +37,12 @@ end
 -- ---------------------------------------------------------------------------
 -- Journey > Dungeon quests: every dungeon as a picture card. Edit cards is where you hide the ones you don't want
 -- here (a click) and put them in your own order (drag one onto another)
+-- A card says how far its quests are ("5/8 quests completed", and what you can do about the rest) and the best thing
+-- there for you. A dungeon with nothing left for you is marked Completed and its picture goes dim: you've run it at
+-- least once, you have its key if it asks for one, every quest is done and nothing there beats what you wear
+-- (DungeonDone.lua: the user's rule, 2026-12-05). The card's tooltip says which of the four are still open.
 -- ---------------------------------------------------------------------------
+local CHECK = "|TInterface\\AddOns\\Waypath\\Media\\Check:0:0:0:0:32:32:0:32:0:32:143:230:153|t "
 -- a dungeon card's shape: between the two kinds of loading screen, so each shows nearly whole
 local DUNGEON_SHAPE = 2.5
 function P.dungeons(n, cur)
@@ -46,12 +52,18 @@ function P.dungeons(n, cur)
   local all = {}
   for _, d in ipairs(RG.PrepDungeons(true)) do all[#all + 1] = d end
   local list, summary = {}, {}
+  -- (a dungeon's plan, the best things there for you and where it stands: worked out once a card)
   local function planOf(name)
-    if not summary[name] then local pl = RG.PrepPlan(name); summary[name] = { total = pl.total, can = pl.can, obtained = pl.obtained, ready = pl.ready } end
+    if not summary[name] then
+      local pl = RG.PrepPlan(name)
+      local best = RG.DungeonPage and RG.DungeonPage.bestForYou(name) or {}
+      summary[name] = { total = pl.total, can = pl.can, obtained = pl.obtained, ready = pl.ready, best = best,
+        st = RG.DungeonStanding and RG.DungeonStanding(name, pl, best) or { done = 0, total = pl.total, left = pl.total, checks = {} } }
+    end
     return summary[name]
   end
   for _, d in ipairs(all) do
-    local keep = editing or d.name == cur or not s.dqHideDone or planOf(d.name).total > 0
+    local keep = editing or d.name == cur or not s.dqHideDone or not planOf(d.name).st.complete
     if keep then list[#list + 1] = { key = d.name, d = d } end
   end
   local shown = RG.ArrangeCards("dungeon", list, editing)
@@ -63,7 +75,8 @@ function P.dungeons(n, cur)
     }
   else
     bar = {
-      { "Hide finished", on = s.dqHideDone, fn = function() s.dqHideDone = not s.dqHideDone; refresh() end, tip = "Leave out dungeons with nothing left to collect." },
+      { "Hide completed", on = s.dqHideDone, fn = function() s.dqHideDone = not s.dqHideDone; refresh() end,
+        tip = "Leave out the dungeons marked Completed: run at least once, with no key, quest or upgrade left for you there." },
       { "Edit cards", fn = function() s.edit = "dungeon"; refresh() end, tip = "Hide the dungeons you don't want here (click a card) and put the rest in your own order (drag a card onto another)." },
     }
   end
@@ -74,20 +87,30 @@ function P.dungeons(n, cur)
     local sum = planOf(name)
     local style = RG.ARCADE_DUNGEON_STYLE and RG.ARCADE_DUNGEON_STYLE[name]
     local tint = style and { style[2][1] * 0.18 + 0.04, style[2][2] * 0.18 + 0.04, style[2][3] * 0.18 + 0.04 }
-    -- what's waiting there: quests still to collect, and the best thing for you
-    local best = RG.DungeonPage and RG.DungeonPage.bestForYou(name) or {}
+    -- what's waiting there: how far its quests are, and the best thing for you
+    local best, st = sum.best, sum.st
     local ready = sum.ready and sum.can > 0
-    local quests = (sum.total == 0 and "No quests left to collect") or (sum.can == 0 and "Nothing to pick up first")
-      or (sum.ready and("Ready: " .. sum.obtained .. (sum.obtained == 1 and " quest" or " quests") .. " in your log"))
-      or (sum.can - sum.obtained == 1 and "1 quest to collect") or ((sum.can - sum.obtained) .. " quests to collect")
+    local count = st.done .. "/" .. st.total .. " quests completed"
+    -- (after the count, what you can do about the rest now: collect them, or go, with them in your log)
+    local quests = (st.total == 0 and "No quests here for you") or (st.left == 0 and count)
+      or (ready and (count .. DOT .. sum.obtained .. " in your log")) or (st.toCollect > 0 and (count .. DOT .. st.toCollect .. " to collect")) or count
     local card = { key = name, editKind = "dungeon", title = name, right = "Lv " .. d.from .. "-" .. d.to,
       art = { RG.PlaceArt(name) }, tint = tint, picked = name == cur,
-      sub2 = quests, sub2Color = ready and GREENC or GOLDC,
-      sub = best[1] and string.format("Best for you: %s  +%.0f", best[1].name, best[1].plus) or "Nothing here beats what you wear",
-      subColor = best[1] and GREENC or nil,
+      sub2 = quests, sub2Color = (st.total == 0 and MUTEC) or ((st.left == 0 or ready) and GREENC) or GOLDC,
+      sub = best[1] and string.format("Best for you: %s  +%.0f", best[1].name, best[1].plus) or (st.ran and "Nothing here beats what you wear" or "Not run yet"),
+      subColor = best[1] and GREENC or MUTEC,
       tag = nil, tagColor = GREENC }
     local slots = #best > 0 and RG.DungeonPage.slotsToImprove(name, best) or 0
     if slots > 0 then card.tag = slots .. (slots == 1 and " slot to improve" or " slots to improve") end
+    -- nothing left for you there: one line says so, and the picture steps back
+    if st.complete and not editing then
+      card.dim, card.done = true, true
+      card.sub2, card.sub, card.subColor = nil, CHECK .. "Completed", GREENC
+      card.tag, card.tagColor = st.total > 0 and (st.done .. "/" .. st.total .. " quests") or nil, MUTEC
+    end
+    -- (the four things Completed asks for, ticked or not)
+    local checks = {}
+    for _, c in ipairs(st.checks) do checks[#checks + 1] = (c.ok and GREEN or GREY) .. (c.ok and "+  " or "-  ") .. c.text .. "|r" end
     if editing then
       card.edit = "hide"
       card.fn = function() RG.ToggleHiddenCard("dungeon", name); refresh() end
@@ -95,12 +118,13 @@ function P.dungeons(n, cur)
       card.tip = "Click: " .. (RG.IsHiddenCard("dungeon", name) and "show " or "hide ") .. name .. ".\nDrag it onto another card to move it there."
     else
       card.fn = function() RG.ShowDungeon(name) end
-      card.tip = "Open " .. name .. "." .. (name == cur and "\nThe tracker is preparing for this one." or "")
+      card.tip = "|cffffffff" .. name .. "|r" .. (st.complete and (GREEN .. "  \194\183  completed|r") or "") .. "\n" .. table.concat(checks, "\n")
+        .. "\n\n" .. GOLD .. "Click:|r open it" .. (name == cur and "\nThe tracker is preparing for this one." or "")
     end
     out[#out + 1] = card
   end
   if #out > 0 then n = cards(n, out, 2, nil, DUNGEON_SHAPE)
-  else n = header(n, s.dqHideDone and "Every dungeon here is finished or hidden" or "Every dungeon is hidden: Edit cards brings them back") end
+  else n = header(n, s.dqHideDone and "Every dungeon here is completed or hidden" or "Every dungeon is hidden: Edit cards brings them back") end
   if RG.PrepForget then RG.PrepForget() end
   return n
 end

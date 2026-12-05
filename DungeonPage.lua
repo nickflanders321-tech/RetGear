@@ -1042,6 +1042,13 @@ local function rewardRows(n, name)
   return rewardLine(n, DW, "Interface\\Icons\\INV_Misc_Ticket_Tarot_Stack_01", "Mastery and final boss", DW.lineFor(name))
 end
 
+-- "8/8 quests completed", as the dungeon's card says it (DungeonDone.lua); a dungeon with no quests for you says that
+local function questCount(name, plan)
+  local st = RG.DungeonStanding and RG.DungeonStanding(name, plan)
+  if not st or st.total == 0 then return "No quests here for you", st end
+  return st.done .. "/" .. st.total .. " quests completed", st
+end
+
 local function renderOverview(n)
   local d = DP.state()
   local plan = RG.PrepPlan(d.name)
@@ -1077,7 +1084,9 @@ local function renderOverview(n)
     end
   end
   if plan.total == 0 then
-    n = DP.words(n, "No quests left to collect for " .. d.name .. "." .. (locked and "" or " You're ready to run it."), T().text)
+    -- (the count, as on its card: it said "No quests left to collect"; the user's ask of 2026-12-05)
+    local words, st = questCount(d.name, plan)
+    n = DP.words(n, words .. "." .. ((st and st.complete) and " Nothing is left for you here." or (locked and "" or " You're ready to run it.")), T().text)
   elseif #stops == 0 then
     n = DP.words(n, "Nothing to pick up or hand in right now.", T().text)
   end
@@ -1119,7 +1128,7 @@ local function renderQuests(n)
     d.quest = picked and picked.id
   end
   -- (every quest skipped, or only gotten once inside: "ready, 0 quests in your log" would read as a mistake)
-  n = DP.header(n, (plan.total > 0 and plan.can == 0) and "Nothing to pick up first" or RG.PrepSummary(plan))
+  n = DP.header(n, (plan.total == 0 or plan.can == 0) and (questCount(d.name, plan)) or RG.PrepSummary(plan))
   for _, t in ipairs(plan.quests) do
     local tid = t.id
     n = DP.line(n, { icon = QICON[t.state] or "Interface\\GossipFrame\\AvailableQuestIcon",
@@ -1130,7 +1139,6 @@ local function renderQuests(n)
       rightFn = function() RG.PrepSkipMenu(t) end,
       tip = t.name .. "\n" .. stateWords(t) .. ".\n\n" .. GOLD .. "Click:|r read it  \194\183  " .. GOLD .. "Right-click:|r " .. (t.state == "skipped" and "bring it back" or "skip it and its chain") })
   end
-  if plan.total == 0 then n = DP.words(n, "Nothing left to collect for " .. d.name .. ".", T().text) end
   return n
 end
 

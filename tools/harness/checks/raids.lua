@@ -1,5 +1,5 @@
 -- Journey > Raids (RaidsPage.lua): Raid Prep became Raids (the user's pick of 2026-12-04): a card a raid; a raid's page
--- with its Bosses (every piece for your class, boss by boss), Best for each slot and, for Onyxia's Lair, Attunement
+-- with its Bosses (every piece for your class, boss by boss) and, for Onyxia's Lair, Attunement
 -- (Raid Prep's chain, which its old name still opens); every piece can go in one of your goal sets. The raids are WoW
 -- Forever's: The Barrow Deeps, Hyjal Summit, Onyxia's Lair, and the Scarlet Enclave to come (the user's pick, 2026-12-04).
 -- (WoW Forever's data has no raid loot yet: its raids open on December 9, 2026. A check that needs some gives The Barrow
@@ -58,7 +58,9 @@ return {
       for _, r in ipairs({ "The Barrow Deeps", "Hyjal Summit", "Onyxia's Lair", "Scarlet Enclave" }) do T.ok(p:find(r, 1, true), "a card for " .. r) end
       for _, r in ipairs({ "Molten Core", "Blackwing Lair", "Zul'Gurub", "Ahn'Qiraj", "Naxxramas" }) do T.ok(not p:find(r, 1, true), "none for " .. r) end
       T.ok(p:find("Coming later", 1, true), "the Scarlet Enclave's says it's to come")
-      T.ok(p:find("None of their loot is known yet", 1, true), "and the page that none of their loot is known yet")
+      -- (each card says when its raid opens; no grey line under them about loot that isn't known: the user's call, 2026-12-05)
+      T.ok(p:find("Opens December 9", 1, true) or not p:find("Opens ", 1, true), "a card says when its raid opens")
+      T.ok(not p:find("None of their loot is known yet", 1, true), "and no line under the cards says their loot isn't known")
       T.ok(p:find("Attunement: 0 of", 1, true), "Onyxia's Lair's card says where its attunement stands")
       T.ok(not p:find("Raid Prep", 1, true), "no Raid Prep tab")
       RG.ShowTab("raidprep"); T.step(1)
@@ -133,25 +135,33 @@ return {
     end,
   },
   {
-    name = "raids-best",
-    about = "Best for each slot over every raid (the old Upgrades), and a raid's own, draw without an error and say when no loot is known yet",
+    name = "raids-no-best-tab",
+    about = "Best for each slot has no tab of its own, over the cards or on a raid's page (the Dungeons page has none: the user's call, 2026-12-05); a raid's card shows its picture, not the sheet it's cut from",
     race = "Orc", class = "MAGE", level = 60,
     run = function(T)
       local RG = T.RG
       RG.ShowRaid(nil); T.step(0.5)
-      click(T, chip(T, "Best for Each Slot") or chip(T, "Best for each slot"))
-      T.eq(RG.UIState.raidTop, "best", "the chip over the cards")
-      T.ok(page(T):find("No raid loot is known yet", 1, true), "no raid loot known yet: it says so")
-      T.eq(broke(T), nil, "every raid's best draws")
+      T.ok(not chip(T, "Best for") and not chip(T, "Raids"), "no tabs over the cards")
+      T.ok(not page(T):find("None of their loot is known yet", 1, true), "and no line under them about loot that isn't known")
+      -- (written `{ RG.PlaceArt and RG.PlaceArt(name) }`, a card kept only the file and drew the whole sheet)
+      local n = 0
+      for _, f in ipairs(T.W.frames()) do
+        local c = rawget(f, "card")
+        if type(c) == "table" and c.key and f:IsVisible() and c.art and c.art[1] then
+          n = n + 1
+          T.ok(c.art[2] and c.art[3] and c.art[4] and c.art[5] and c.art[6], c.key .. ": its picture is cut from its file (" .. #c.art .. " values)")
+        end
+      end
+      T.ok(n >= 3, "the raids have pictures (" .. n .. ")")
       RG.ShowRaid("Hyjal Summit", "best"); T.step(0.5)
-      T.eq(RG.UIState.raidSub, "best", "a raid's own Best for each slot")
+      T.eq(RG.UIState.raidSub, "bosses", "a raid's page has Bosses, and the old Best for each slot lands there")
+      T.ok(not chip(T, "Best for"), "with no Best for each slot tab")
       T.eq(broke(T), nil, "and draws")
       RG.ShowRaid("Hyjal Summit", "attune"); T.step(0.5)
       T.eq(RG.UIState.raidSub, "bosses", "a raid without an attunement chain opens on its bosses")
       withLoot(T)
-      RG.ShowRaid(nil); RG.UIState.raidTop = "best"; RG.RefreshUINow(); T.step(0.5)
-      T.ok(not page(T):find("No raid loot is known yet", 1, true), "with loot known, the best for each slot")
-      T.eq(broke(T), nil, "draws")
+      RG.ShowRaid("The Barrow Deeps", "bosses"); T.step(0.5)
+      T.eq(broke(T), nil, "with loot known, its bosses draw")
     end,
   },
 }
