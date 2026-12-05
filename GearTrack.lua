@@ -365,10 +365,14 @@ local function finish(e)
   end
   -- the line under the item, short: what to do and where, and what it costs
   e.line = GREY .. e.verb .. "  ·  " .. e.place .. "|r" .. (e.cost and (GREY .. "  ·  |r" .. COST .. e.cost .. "|r") or "")
+  -- (a quest's line names the quest to do now; the card says what to do for it: GearChain.lua's e.step. An event's own
+  -- words say what to do: "Ysida Freed")
+  local s = e.step
+  e.cardLine = s and (GREY .. ((s.verb == "Do") and "" or (s.verb .. "  ·  ")) .. tostring(s.what) .. "|r") or nil
   -- the tooltip: the piece, its slot and what it replaces, what to do in full, and what a click does
   e.tip = e.name .. (((e.gain or 0) > 0.5) and ("  " .. GAIN .. gainText(e.gain) .. "|r") or "") .. (e.tag and ("  " .. e.tagColor .. e.tag .. "|r") or "") .. "\n" ..
     GREY .. e.slotName .. ", " .. e.replaces .. "|r\n" ..
-    GOLD .. e.verb .. "|r  " .. e.how .. (e.cost and (GREY .. "  ·  |r" .. e.cost .. (e.extra == "materials" and (GREY .. " (materials)|r") or "")) or "") ..
+    GOLD .. (e.tipVerb or e.verb) .. "|r  " .. e.how .. (e.cost and (GREY .. "  ·  |r" .. e.cost .. (e.extra == "materials" and (GREY .. " (materials)|r") or "")) or "") ..
     ((e.extra and e.extra ~= "materials") and (GREY .. "  ·  " .. e.extra .. "|r") or "") ..
     (e.more and ("\n" .. e.more) or "") .. "\n\n" ..
     (e.act and (GOLD .. "Click:|r " .. (e.actTip or "do it") .. "\n") or (e.wp and (GOLD .. "Click:|r arrow on / off\n") or (GOLD .. "Click:|r " .. e.page .. "\n"))) ..
@@ -409,7 +413,7 @@ local function describe(e)
   e.id = g.id
   e.link = g.link or (g.id and select(2, RG.ItemInfo(g.id))) or nil
   e.icon = itemIcon(g.id)
-  e.status, e.cost, e.extra, e.more = nil, nil, nil, nil
+  e.status, e.cost, e.extra, e.more, e.step, e.tipVerb = nil, nil, nil, nil, nil, nil
   local k = e.kind
   local zone = (g.zone and g.zone ~= "") and g.zone or nil
   if k == "equip" then
@@ -448,23 +452,20 @@ local function describe(e)
     if RG.InLog then local ok, r = pcall(RG.InLog, title, qid); inLog = ok and r or false end
     e.inLog = inLog
     e.place = title
+    local open = inLog or not qid or not RG.QuestPrereqsMet or RG.QuestPrereqsMet(qid)
     if inLog then
       e.verb, e.how = "Quest", title .. ", in your log"
       e.wp = questPlace(qid, true)
-      -- (its next objective, else its turn-in, and the arrow there)
-      if RG.GearQuestInLog then pcall(RG.GearQuestInLog, e, qid) end
     else
-      local open = not qid or not RG.QuestPrereqsMet or RG.QuestPrereqsMet(qid)
       e.wp = open and questPlace(qid, false) or nil
       local giver = e.wp and e.wp[4] or (g.src or ""):match("%((.-)%)")
       e.verb = open and "Pick up" or "Chain"
       e.how = title .. ((open and giver) and (", " .. tostring(giver)) or "")
-      if not open then
-        e.extra = "after an earlier quest"
-        -- (the quests before it, in order: the one to do now, and the arrow to it)
-        if RG.GearChainStep then pcall(RG.GearChainStep, e, qid) end
-      end
+      if not open then e.extra = "after an earlier quest" end
     end
+    -- (the line names the quest to do now: this one, or the one before it you can take; Tier 0.5's chain numbered. What
+    -- to do for it is the card's line and the tooltip's, and the arrow goes there: GearChain.lua)
+    if RG.GearQuestStep then pcall(RG.GearQuestStep, e, qid, inLog, open) end
   elseif k == "dungeon" then
     e.verb, e.place, e.status = "Run", tostring(g.zone), "group"
     e.how = tostring(g.zone) .. ((g.src and g.src ~= "" and g.src ~= g.zone) and (", " .. g.src) or "")
@@ -596,10 +597,10 @@ function RG.GearFocus()
   local list = RG.GearErrands()
   local e = list[1]
   if not e then return nil end
-  -- (a quest chain's piece: the card's label is where you are in the chain, its line under the item what the chain's
-  -- hand-in wants or which quest gives the piece, GearChain.lua)
+  -- (a quest chain's piece: the card's label is where you are in the chain, its line what to do for the quest the
+  -- errand's line names, under it what the chain's hand-in wants or which quest gives the piece, GearChain.lua)
   return { verb = e.chip or e.verb, slot = e.slotName, slotID = e.slot, name = e.name, plainName = e.plainName, quality = e.quality, icon = e.icon,
-    link = e.link, id = e.id, how = e.how, line = e.line, cost = e.cost, extra = e.extra, more = e.more, replaces = e.replaces, note = e.note,
+    link = e.link, id = e.id, how = e.how, line = e.cardLine or e.line, cost = e.cost, extra = e.extra, more = e.more, replaces = e.replaces, note = e.note,
     gain = ((e.gain or 0) > 0.5) and gainText(e.gain) or nil, tag = e.tag, tagColor = e.tagColor, page = e.page,
     status = e.status, wp = e.wp, where = e.wp and e.wp[4] and tostring(e.wp[4]) or nil, act = e.act, actTip = e.actTip, actLabel = e.actLabel,
     kind = e.kind }

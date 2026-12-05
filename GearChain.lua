@@ -8,14 +8,17 @@
 --     found by the quest's name, the one you can take.
 --   * RG.QuestNow(id): what to do now for one quest. Not in your log: pick it up (its giver). In your log: the first
 --     objective left (its nearest spot; inside a dungeon, the dungeon's entrance; a piece of gear it wants, a Tier 0
---     piece say, where that comes from), then hand it in (whoever takes it).
+--     piece say, where that comes from; something it has you bring that nothing drops, the Auction House or the vendor
+--     that sells it), then hand it in (whoever takes it).
 --   * RG.QuestFirst(id): the quest to do now on the way to one you can't take yet: the quests it needs, walked back to
 --     the first you can take.
---   * RG.GearQuestInLog(e, qid), RG.GearChainStep(e, qid): a gear errand (GearTrack.lua) whose quest is in your log says
---     its next objective; one whose quest you can't take yet says the quest to do first. The arrow goes there.
+--   * RG.GearQuestStep(e, qid, inLog, open): a gear errand (GearTrack.lua) whose piece a quest gives names the quest to
+--     do now on its line ("Quest 3 of 29 · The Ectoplasmic Distiller" on Tier 0.5's chain, "Chain · Disharmony of Flame"
+--     before one you can't take yet, "Quest · <its title>" in your log); what to do for it is the card's line and the
+--     tooltip's, and the arrow goes there.
 --   * RG.GearChainArrange(list, goal): going for Tier 0.5, the tracker's pieces in the order its 29-quest chain hands
---     them out. The first says what to do now; the others which quest of the chain gives them. A click on any of them
---     is the arrow to the chain's next step.
+--     them out. The first names the chain's quest to do now (the card above it says what to do for it); the others
+--     which quest of the chain gives them. A click on any of them is the arrow to the chain's next step.
 local _, RG = ...
 local GOLD, GREY = RG.COLORS.GOLD, RG.COLORS.GREY
 
@@ -237,9 +240,42 @@ local function spotFor(title, label)
   end
   return best or any
 end
+-- What a quest has you bring that nothing drops (Objectives.lua's br: The Ectoplasmic Distiller's Delicate Arcanite
+-- Converter, 4 Greater Eternal Essence and 10 Stonescale Oil). The game lists each as an objective of its own, with no
+-- spot in the quest data: the arrow went to whoever takes the quest in (Mux in Gadgetzan, seen 2026-12-05). The entry
+-- for an objective's item, by its name; while names are still loading, the first of those you don't have enough of.
+local function bringFor(d, label)
+  local guess
+  for _, b in ipairs(d and d.br or {}) do
+    local name = RG.ItemInfo and RG.ItemInfo(b[1])
+    if name == label then return b end
+    if not name then
+      if RG.RequestItem then RG.RequestItem(b[1]) end
+      if not guess and (RG.ItemCount and RG.ItemCount(b[1]) or 0) < (b[2] or 1) then guess = b end
+    end
+  end
+  return guess
+end
+-- where to buy it: the nearest vendor that sells it to your side, else the nearest Auction House (the guide's own trip
+-- planner does the same: Guide.lua). Returns wp, words, and whether it's a vendor.
+local function buyPlace(d, item)
+  local fac = ((UnitFactionGroup and UnitFactionGroup("player")) or ""):sub(1, 1)
+  local best, bestD
+  for _, b in ipairs(d.br or {}) do
+    if b[1] == item and b[3] == "v" and b[4] and (fac == "" or tostring(b[8] or "AH"):find(fac, 1, true)) then
+      local wp = { b[4], b[5], b[6], b[7] }
+      local dd = RG.YardsTo and RG.YardsTo(wp)
+      if not best or (dd and (not bestD or dd < bestD)) then best, bestD = wp, dd end
+    end
+  end
+  if best then return best, best[4], true end
+  local ah = RG.GearNearestAH and RG.GearNearestAH()
+  if ah then return ah, "the Auction House", false end
+end
 --- { id, name, verb ("Pick up", "Hand in", an objective's own: "Collect", "Kill"...; "Get" for a piece of gear it
---- wants), what (the words after the verb), prog, wp, where (who or where, for the tooltips), inLog, lines (its
---- objectives, in your log), level (the level you can take it at, when that's above yours) }, or nil
+--- wants; "Buy" for something it has you bring that nothing drops), what (the words after the verb), prog, wp, where
+--- (who or where, for the tooltips), buy ("ah" or "vendor", with Buy), inLog, lines (its objectives, in your log),
+--- level (the level you can take it at, when that's above yours) }, or nil
 function RG.QuestNow(id)
   local d = Q()[id]
   if not d then return nil end
@@ -294,6 +330,16 @@ function RG.QuestNow(id)
       return out
     end
   end
+  -- something it has you bring that nothing drops: where to buy it
+  if not data and left.okind == "i" then
+    local b = bringFor(d, left.label)
+    local wp, words, vendor
+    if b then wp, words, vendor = buyPlace(d, b[1]) end
+    if wp then
+      out.verb, out.wp, out.where, out.buy = "Buy", wp, words, vendor and "vendor" or "ah"
+      return out
+    end
+  end
   -- its nearest spot
   local wp = spotFor(out.name, left.label)
   if not wp and data and data[4] and data[4][1] then wp = wpOf(data[4][1], left.label) end
@@ -310,15 +356,19 @@ function RG.QuestNow(id)
   else out.wp, out.where = npcPlace(id, "e") end
   return out
 end
--- the words for it: "Pick up The Ectoplasmic Distiller from Mux Manascrambler, Tanaris"
+-- the words for it: "Pick up The Ectoplasmic Distiller from Mux Manascrambler, Tanaris", "Buy Delicate Arcanite
+-- Converter  0/1 at the Auction House, Tanaris" (an event's own words say what to do: "Ysida Freed", not "Do Ysida Freed")
 local function nowWords(now)
   if not now then return "" end
   local where = now.where and tostring(now.where) or nil
   local zone = now.wp and zoneOf(now.wp)
   local at = ""
-  if where then at = ((now.verb == "Pick up" and " from ") or (now.verb == "Hand in" and " to ") or ", ") .. where end
+  if where then
+    at = ((now.verb == "Pick up" and " from ") or (now.verb == "Hand in" and " to ") or (now.buy == "vendor" and " from ") or
+      (now.buy and " at ") or ", ") .. where
+  end
   if zone and zone ~= where then at = at .. ", " .. zone end
-  return now.verb .. " " .. tostring(now.what) .. (now.prog and ("  " .. now.prog) or "") .. at ..
+  return (now.verb == "Do" and "" or (now.verb .. " ")) .. tostring(now.what) .. (now.prog and ("  " .. now.prog) or "") .. at ..
     (now.level and (" (at level " .. now.level .. ")") or "")
 end
 RG.QuestNowWords = nowWords
@@ -367,66 +417,8 @@ function RG.QuestFirst(id)
   return walk(id, 0)
 end
 
-
 -- ---------------------------------------------------------------------------
--- A gear errand's quest (GearTrack.lua's errands)
--- ---------------------------------------------------------------------------
-local function joinNames(l)
-  if #l <= 1 then return l[1] or "" end
-  return table.concat(l, ", ", 1, #l - 1) .. " and " .. l[#l]
-end
-local function whatOf(now) return tostring(now.what) .. (now.prog and ("  " .. now.prog) or "") end
--- the quest's objectives in your log, each with how far along you are (for a tooltip)
-local function objectiveLines(now, out)
-  for _, l in ipairs(now and now.lines or {}) do
-    out[#out + 1] = (l.done and "|cff7dc98a" or "|cffd9ccb3") .. tostring(l.text) .. (l.prog and ("  " .. l.prog) or "") .. "|r"
-  end
-  return out
-end
-
---- a quest errand whose quest is in your log: its next objective (or its turn-in), and the arrow there
-function RG.GearQuestInLog(e, qid)
-  local now = e and qid and RG.QuestNow(qid)
-  if not (now and now.inLog) then return end
-  e.verb, e.place, e.how, e.wp = now.verb, whatOf(now), nowWords(now), now.wp
-  e.more = (#(now.lines or {}) > 1) and table.concat(objectiveLines(now, {}), "\n") or nil
-end
-
---- a quest errand whose quest you can't take yet: the quest to do first, and the arrow to it. Sets e.verb, e.place,
---- e.how, e.wp, e.chip (the card's label), e.note (the card's line under the item) and e.more (the tooltip's).
-function RG.GearChainStep(e, qid)
-  if not (e and qid) then return end
-  local title = ((e.items and e.items[1] and e.items[1].g and e.items[1].g.src) or ""):gsub("%s*%(.-%)$", "")
-  if title == "" then title = Q()[qid] and Q()[qid].n or "?" end
-  -- Tier 0.5's chain: numbered as the Tier Sets page numbers it
-  local ch = RG.T05Chain and RG.T05Chain()
-  local at
-  for i, id in ipairs(ch and ch.ids or {}) do if id == qid then at = i end end
-  local first, n
-  if at and ch.next then first = ch.next.id
-  else first, n = RG.QuestFirst(qid) end
-  if not first or first == qid then return end
-  local now = RG.QuestNow(first)
-  if not now then return end
-  e.verb, e.place, e.how, e.wp, e.extra = now.verb, whatOf(now), nowWords(now), now.wp, nil
-  local more
-  if at then
-    local cur = ch.done + 1
-    e.chip = "Quest " .. cur .. " of " .. ch.total
-    e.note = "Then " .. title .. ", quest " .. at .. " of " .. ch.total
-    more = { GOLD .. "Tier 0.5 chain:|r quest " .. cur .. " of " .. ch.total .. " now, " .. now.name .. ".",
-      GREY .. title .. " (quest " .. at .. ") gives this piece.|r" }
-  else
-    e.chip = "Chain"
-    local rest = (n or 1) - 1
-    e.note = "Then " .. (rest > 0 and (rest .. (rest == 1 and " more quest" or " more quests") .. " to ") or "") .. title
-    more = { GREY .. "First " .. now.name .. ", then " .. (rest > 0 and (rest .. (rest == 1 and " more quest" or " more quests") .. " before ") or "") .. title .. ", which gives this piece.|r" }
-  end
-  e.more = table.concat(objectiveLines(now, more), "\n")
-end
-
--- ---------------------------------------------------------------------------
--- Going for Tier 0.5
+-- Tier 0.5's hand-ins
 -- ---------------------------------------------------------------------------
 -- the four hand-ins, by the slots of the pieces each gives (WoW Forever's own quest texts: "bring them along with a set of
 -- Magister's Bindings", "Bring a Magister's Belt and a set of Magister's Gloves", "Return ... with a set of Magister's
@@ -470,9 +462,110 @@ local function tier0Missing(name)
   return out
 end
 
+-- ---------------------------------------------------------------------------
+-- A gear errand's quest (GearTrack.lua's errands)
+-- ---------------------------------------------------------------------------
+-- Its line names the quest to do now; the card above says what to do for it. (The user's pick, 2026-12-05: going for
+-- Pre-raid, five Tier 0.5 pieces all read "Collect · Delicate Arcanite Converter 0/1", the first objective of the
+-- chain's quest 3, without saying which quest, and a click pointed at whoever takes it in. Of the options shown they
+-- picked the quest to do now on every line, which quest gives the piece in the tooltip, the card keeping the step.)
+local function joinNames(l)
+  if #l <= 1 then return l[1] or "" end
+  return table.concat(l, ", ", 1, #l - 1) .. " and " .. l[#l]
+end
+local function whatOf(now) return tostring(now.what) .. (now.prog and ("  " .. now.prog) or "") end
+-- the quest's objectives in your log, each with how far along you are (for a tooltip)
+local function objectiveLines(now, out)
+  for _, l in ipairs(now and now.lines or {}) do
+    out[#out + 1] = (l.done and "|cff7dc98a" or "|cffd9ccb3") .. tostring(l.text) .. (l.prog and ("  " .. l.prog) or "") .. "|r"
+  end
+  return out
+end
+-- the errand names the quest to do now (label: "Quest", "Quest 3 of 29", "Chain"); what to do for it is the card's line
+-- (e.step) and the tooltip's ("Now: ..."), and the arrow goes there
+local function doNow(e, label, now)
+  e.verb, e.place = label, tostring(now.name)
+  e.step = { verb = now.verb, what = whatOf(now) }
+  e.how, e.tipVerb, e.wp, e.extra = nowWords(now), "Now:", now.wp, nil
+end
+-- a piece of the chain whose quest you handed in already, and the piece isn't yours (sold, say): whoever starts the
+-- chain, Mokvar or Deliana, sells each spec's version
+local function handedIn(e, ch, hname)
+  local vd = ch.ids and Q()[ch.ids[1]]
+  local who = vd and vd.s and vd.s[4] or "Mokvar or Deliana"
+  e.chip, e.note, e.extra, e.status, e.more, e.step, e.tipVerb = nil, nil, nil, nil, nil, nil, nil
+  e.verb, e.place = "Handed in", hname
+  e.how = "you handed in " .. hname .. " already: " .. who .. " sells each spec's version of the set's pieces"
+  e.wp = vd and wpOf(vd.s, who) or nil
+end
+-- the tooltip's words on the chain: its quest now and that quest's objectives, then which quest gives the piece (and
+-- the Tier 0 piece it takes for it)
+local function chainMore(ch, now, hname, at, slot)
+  local more = { GOLD .. "Tier 0.5 chain, quest " .. (ch.done + 1) .. " of " .. ch.total .. ":|r " .. tostring(now.name) }
+  if #(now.lines or {}) > 1 then objectiveLines(now, more) end
+  local t0 = slot and tier0For(slot)
+  more[#more + 1] = GREY .. hname .. " (quest " .. at .. ") gives this piece" .. (t0 and (" for your " .. itemName(t0) ..
+    (have(t0) and "" or ", which you don't have yet")) or "") .. ".|r"
+  return table.concat(more, "\n")
+end
+
+--- a quest errand (GearTrack.lua's describe has said "Quest" for one in your log, "Pick up" for one you can take, or
+--- "Chain" for one you can't yet): the quest to do now, numbered on Tier 0.5's chain. Sets e.verb and e.place (its
+--- line), e.step (the card's line), e.how and e.tipVerb (the tooltip's), e.wp; on a chain also e.chip (the card's
+--- label), e.note (the card's line under the item) and e.more (the tooltip's).
+function RG.GearQuestStep(e, qid, inLog, open)
+  if not (e and qid) then return end
+  local title = ((e.items and e.items[1] and e.items[1].g and e.items[1].g.src) or ""):gsub("%s*%(.-%)$", "")
+  if title == "" then title = Q()[qid] and Q()[qid].n or "?" end
+  -- Tier 0.5's chain: numbered as the Tier Sets page numbers it, whichever of its quests gives the piece
+  local ch = RG.T05Chain and RG.T05Chain()
+  local at = ch and chainIndex(ch, qid)
+  if at then
+    local hname = Q()[qid] and Q()[qid].n or title
+    local cur = ch.done + 1
+    if at < cur or not ch.next then handedIn(e, ch, hname) return end
+    local now = RG.QuestNow(ch.next.id)
+    if not now then return end
+    doNow(e, "Quest " .. cur .. " of " .. ch.total, now)
+    e.chip = e.verb
+    if at == cur then
+      local miss = tier0Missing(hname)
+      e.note = #miss > 0 and ("Bring " .. joinNames(miss)) or nil
+    else
+      e.note = "Then " .. hname .. ", quest " .. at .. " of " .. ch.total
+    end
+    e.more = chainMore(ch, now, hname, at, e.slot)
+    return
+  end
+  if inLog then
+    local now = RG.QuestNow(qid)
+    if not (now and now.inLog) then return end
+    doNow(e, "Quest", now)
+    e.more = (#(now.lines or {}) > 1) and table.concat(objectiveLines(now, {}), "\n") or nil
+    return
+  end
+  if open then return end
+  -- one you can't take yet: the first quest before it you can
+  local first, n = RG.QuestFirst(qid)
+  if not first or first == qid then return end
+  local now = RG.QuestNow(first)
+  if not now then return end
+  doNow(e, "Chain", now)
+  e.chip = "Chain"
+  local rest = (n or 1) - 1
+  local left = rest > 0 and (rest .. (rest == 1 and " more quest" or " more quests")) or nil
+  e.note = "Then " .. (left and (left .. " to ") or "") .. title
+  local tip = { GREY .. "First " .. tostring(now.name) .. ", then " .. (left and (left .. " before ") or "") .. title .. ", which gives this piece.|r" }
+  if #(now.lines or {}) > 1 then objectiveLines(now, tip) end
+  e.more = table.concat(tip, "\n")
+end
+
+-- ---------------------------------------------------------------------------
+-- Going for Tier 0.5
+-- ---------------------------------------------------------------------------
 --- going for Tier 0.5 (GearTrack.lua's errands, already described): the pieces in the order the chain hands them out
---- (any you can put on now first), each saying what to do now or which quest gives it, all pointing at the chain's
---- next step
+--- (any you can put on now first), the first naming the chain's quest to do now, the others which quest gives them,
+--- all pointing at the chain's next step
 function RG.GearChainArrange(list, goal)
   local set = goal and goal.set
   if not (set and set.chain and list) then return end
@@ -506,26 +599,21 @@ function RG.GearChainArrange(list, goal)
     if ra ~= rb then return ra < rb end
     return pos[a] < pos[b]
   end)
-  -- (the set's vendors: whoever starts the chain, Mokvar or Deliana)
-  local vd = ch.ids and Q()[ch.ids[1]]
   local first = true
   for _, e in ipairs(list) do
     if e.chainAt then
       local hd = Q()[e.chainQuest]
       local hname = (hd and hd.n) or HAND_IN[e.slot] or "?"
-      e.chip, e.note, e.extra, e.status, e.more = nil, nil, nil, nil, nil
+      e.chip, e.note, e.extra, e.status, e.more, e.step, e.tipVerb = nil, nil, nil, nil, nil, nil, nil
       if e.chainAt < cur or not now then
-        -- (handed in already, and the piece isn't yours: sold, say)
-        local who = vd and vd.s and vd.s[4] or "Mokvar or Deliana"
-        e.verb, e.place = "Handed in", hname
-        e.how = "you handed in " .. hname .. " already: " .. who .. " sells each spec's version of the set's pieces"
-        e.wp = vd and wpOf(vd.s, who) or nil
+        handedIn(e, ch, hname)
       else
-        e.chip = "Quest " .. cur .. " of " .. ch.total
-        e.wp = now.wp
+        local label = "Quest " .. cur .. " of " .. ch.total
+        e.chip = label
         if first then
+          -- (the chain's quest to do now; the card above says what to do for it)
           first = false
-          e.verb, e.place = now.verb, whatOf(now)
+          doNow(e, label, now)
           if e.chainAt == cur then
             local miss = tier0Missing(hname)
             e.note = #miss > 0 and ("Bring " .. joinNames(miss)) or nil
@@ -533,14 +621,11 @@ function RG.GearChainArrange(list, goal)
             e.note = "Then " .. hname .. ", quest " .. e.chainAt .. " of " .. ch.total
           end
         else
-          e.verb, e.place = "Quest " .. e.chainAt .. " of " .. ch.total, hname
+          -- (which quest of the chain gives it; a click is still the arrow to the chain's next step)
+          doNow(e, "Quest " .. e.chainAt .. " of " .. ch.total, now)
+          e.place = hname
         end
-        e.how = nowWords(now)
-        local t0 = tier0For(e.slot)
-        local more = { GOLD .. "Tier 0.5 chain:|r quest " .. cur .. " of " .. ch.total .. " now, " .. now.name .. ".",
-          GREY .. hname .. " (quest " .. e.chainAt .. ") gives this piece" .. (t0 and (" for your " .. itemName(t0) ..
-            (have(t0) and "" or ", which you don't have yet")) or "") .. ".|r" }
-        e.more = table.concat(objectiveLines(now, more), "\n")
+        e.more = chainMore(ch, now, hname, e.chainAt, e.slot)
       end
       if RG.GearErrandFinish then RG.GearErrandFinish(e) end
     end

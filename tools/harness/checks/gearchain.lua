@@ -4,13 +4,21 @@
 -- arrow there; a right click opens the Tier Sets tab. The user's report, 2026-12-04: "Why are both clicks opening the
 -- set tab. The left click should be leading you to the quest. If these quests have to be completed in certain orders
 -- then this should be guiding you through it appropriately" (then, of the options: the chain's order, every objective).
+-- And 2026-12-05, going for Pre-raid: five Tier 0.5 pieces all read "Collect · Delicate Arcanite Converter 0/1" and a
+-- click went to Mux, who takes the quest in. Of the options: each piece's line names the quest to do now ("Quest 3 of
+-- 29 · The Ectoplasmic Distiller"), the card above says what to do for it, and something a quest has you buy points at
+-- the Auction House (or the vendor that sells it).
 local MOKVAR = { 1454, 35.0, 38.3 }          -- WoW Forever's Mokvar, Orgrimmar
 local MUX = { 1446, 52.5, 27.2 }             -- Mux Manascrambler, Gadgetzan
 local STRATHOLME = { 1423, 26.5, 10.4 }      -- Stratholme's entrance (the Baron's side)
+local THUNDERHEART = { 1418, 3.3, 48.3 }     -- Thunderheart, Kargath (Badlands)
 local EARNEST = 84157       -- An Earnest Proposition, a Horde Mage's (WoW Forever's own)
 local DEVICE = 8923         -- A Supernatural Device
 local DISTILLER = 8921      -- The Ectoplasmic Distiller
 local SAVING = 84205        -- Saving the Best for Last, a Horde Mage's
+local DISHARMONY = 3906     -- Disharmony of Flame, the first quest on the Horde's way to The Princess Saved?
+local PRINCESS = 4004       -- The Princess Saved? (Eye of Orgrimmar)
+local CONVERTER, ESSENCE, OIL = 16006, 16203, 13423   -- what The Ectoplasmic Distiller has you bring
 
 local function clean(s) return (tostring(s or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", "")) end
 -- the tracker's line whose text matches, as the button it is
@@ -21,9 +29,9 @@ local function line(T, pat)
   end
 end
 local function click(T, b, btn) local fn = b and b:GetScript("OnClick"); if fn then fn(b, btn or "LeftButton") end; T.step(0.5) end
-local function gearView(T)
+local function gearView(T, goal)
   local RG = T.RG
-  RG.SetGearGoal("tier:Tier 0.5")
+  RG.SetGearGoal(goal or "tier:Tier 0.5")
   RG.SetTrackerView("gear")
   RG.GearErrandsReset(); RG.RefreshTracker(); T.step(1)
 end
@@ -55,26 +63,74 @@ local function equipRewards(T)
     if not T.equip(e.id) then return end
   end
 end
--- the whole chain, quest by quest: before you take each one the tracker's first piece says to pick it up, in your log
--- it says what to do for it, done it says to hand it in, and every time the arrow has somewhere to go
+-- what an errand's card says to do: "Buy · Delicate Arcanite Converter  0/1"
+local function step(e) return e and e.step and (tostring(e.step.verb) .. " · " .. tostring(e.step.what)) or "no step" end
+local function where(wp) return wp and (tostring(wp[1]) .. " " .. tostring(wp[2]) .. "," .. tostring(wp[3])) or "no arrow" end
+
+-- The game's quest log lists what a quest has you bring (Objectives.lua's br) as objectives of their own, before the
+-- rest, counted from your bags, and the quest isn't complete without them: as the user's log showed The Ectoplasmic
+-- Distiller ("0/1 Delicate Arcanite Converter, 0/4 Greater Eternal Essence, 0/10 Stonescale Oil, 0/25 Volcanic Ash").
+-- The simulated world has only the rest.
+local function realLog(T)
+  local RG = T.RG
+  local QL = T.W.apis.C_QuestLog
+  local get, isComplete = QL.GetQuestObjectives, QL.IsComplete
+  local function brought(id)
+    local out, seen = {}, {}
+    for _, b in ipairs((RG.QDATA[id] or {}).br or {}) do
+      if not seen[b[1]] then
+        seen[b[1]] = true
+        local have = math.min(b[2], RG.ItemCount(b[1]))
+        out[#out + 1] = { text = string.format("%s: %d/%d", RG.ItemInfo(b[1]) or ("item " .. b[1]), have, b[2]), type = "item",
+          finished = have >= b[2], numFulfilled = have, numRequired = b[2] }
+      end
+    end
+    return out
+  end
+  QL.GetQuestObjectives = function(id)
+    local rest = get(id) or {}
+    if not QL.IsOnQuest(id) then return rest end
+    local out = brought(id)
+    for _, o in ipairs(rest) do out[#out + 1] = o end
+    return out
+  end
+  QL.IsComplete = function(id)
+    if not isComplete(id) then return false end
+    for _, o in ipairs(brought(id)) do if not o.finished then return false end end
+    return true
+  end
+end
+
+-- the whole chain, quest by quest: before you take each one the tracker's first piece names it and says to pick it up,
+-- in your log it says what to do for it (what it has you buy: the Auction House or a vendor), done it says to hand it
+-- in, and every time the arrow has somewhere to go
 local function walkChain(T)
   local RG = T.RG
+  realLog(T)
   gearView(T)
   local ch = RG.T05Chain()
   T.ok(ch and ch.total == 29 and ch.done == 0, "the chain is 29 quests, none done (" .. tostring(ch and ch.total) .. ")")
   local miss = {}
-  local function say(i, what, e) miss[#miss + 1] = i .. " " .. what .. ": " .. tostring(e and e.chip) .. " | " .. tostring(e and e.verb) .. " · " .. tostring(e and e.place) .. ((e and e.wp) and "" or " (no arrow)") end
+  local function say(i, what, e) miss[#miss + 1] = i .. " " .. what .. ": " .. tostring(e and e.chip) .. " | " .. tostring(e and e.verb) .. " · " .. tostring(e and e.place) .. " | " .. step(e) .. ((e and e.wp) and "" or " (no arrow)") end
   for i, id in ipairs(ch and ch.ids or {}) do
-    local name = RG.QDATA[id].n
+    local d = RG.QDATA[id]
+    local name = d.n
+    local label = "Quest " .. i .. " of 29"
+    local function names(e) return e and e.chip == label and e.verb == label and e.place == name end
     local e = errands(T)[1]
-    if not (e and e.chip == ("Quest " .. i .. " of 29") and e.verb == "Pick up" and e.place == name and e.wp) then say(i, "pick up " .. name, e) end
+    if not (names(e) and e.step and e.step.verb == "Pick up" and e.step.what == name and e.wp) then say(i, "pick up " .. name, e) end
     local ok, why = T.accept(id)
     if not ok then miss[#miss + 1] = i .. " couldn't take " .. name .. ": " .. tostring(why); break end
     e = errands(T)[1]
-    if not (e and e.verb ~= "Pick up" and e.wp) then say(i, "in the log, " .. name, e) end
+    if not (names(e) and e.step and e.step.verb ~= "Pick up" and e.wp) then say(i, "in the log, " .. name, e) end
+    -- (what it has you bring that nothing drops: bought, as you would)
+    if d.br then
+      if not (e and e.step and e.step.verb == "Buy") then say(i, "buy what " .. name .. " wants", e) end
+      for _, b in ipairs(d.br) do if RG.ItemCount(b[1]) < b[2] then T.give(b[1], b[2] - RG.ItemCount(b[1])) end end
+    end
     T.work(id)
     e = errands(T)[1]
-    if not (e and e.verb == "Hand in" and e.place == name and e.wp) then say(i, "hand in " .. name, e) end
+    if not (names(e) and e.step and e.step.verb == "Hand in" and e.step.what == name and e.wp) then say(i, "hand in " .. name, e) end
     local ok2, why2 = T.handIn(id)
     if not ok2 then miss[#miss + 1] = i .. " couldn't hand in " .. name .. ": " .. tostring(why2); break end
     equipRewards(T)
@@ -87,10 +143,15 @@ local function walkChain(T)
   T.eq(broke(T), nil, "no error")
 end
 
+-- the first piece on the tracker's list that the chain's quest 3 is for
+local function distillerPiece(T)
+  for _, e in ipairs(errands(T)) do if e.chip == "Quest 3 of 29" then return e end end
+end
+
 return {
   {
     name = "gearchain-order",
-    about = "going for Tier 0.5: its eight pieces in the chain's order (wrist; hands, waist; shoulder, legs, feet; head, chest); the first says to pick up An Earnest Proposition from Mokvar and what it wants, the rest which quest of the chain gives them; a left click on any of them is the arrow to Mokvar, a right click the Tier Sets tab",
+    about = "going for Tier 0.5: its eight pieces in the chain's order (wrist; hands, waist; shoulder, legs, feet; head, chest); the first names the chain's quest to do now (the card says to pick up An Earnest Proposition from Mokvar, and what it wants), the rest which quest of the chain gives them; a left click on any of them is the arrow to Mokvar, a right click the Tier Sets tab",
     race = "Orc", class = "MAGE", level = 60,
     run = function(T)
       local RG = T.RG
@@ -98,8 +159,9 @@ return {
       local list = errands(T)
       T.eq(slots(list), "9 10 6 3 7 8 1 5", "the pieces in the order the chain hands them out")
       local e1, e2 = list[1], list[2]
-      T.eq(e1 and e1.verb, "Pick up", "the first: pick up")
+      T.eq(e1 and e1.verb, "Quest 1 of 29", "the first: the chain's quest to do now")
       T.eq(e1 and e1.place, "An Earnest Proposition", "the chain's first quest")
+      T.eq(step(e1), "Pick up · An Earnest Proposition", "what to do for it: pick it up")
       T.eq(e1 and e1.chip, "Quest 1 of 29", "the card's label: where you are in the chain")
       T.ok(e1 and T.near(e1.wp, MOKVAR), "the arrow goes to Mokvar")
       T.eq(e1 and e1.note, "Bring Magister's Bindings", "and the card says what the hand-in wants")
@@ -112,7 +174,8 @@ return {
       local f = RG.GearFocus()
       T.eq(f and f.verb, "Quest 1 of 29", "the card's label")
       T.eq(f and f.note, "Bring Magister's Bindings", "and its line under the item")
-      T.ok(f and f.line and clean(f.line):find("Pick up", 1, true) and clean(f.line):find("An Earnest Proposition", 1, true), "its line: " .. clean(f and f.line))
+      T.eq(clean(f and f.line), "Pick up  ·  An Earnest Proposition", "its line: what to do now")
+      T.ok(e1 and clean(e1.tip):find("Now:  Pick up An Earnest Proposition from Mokvar", 1, true), "the tooltip says what to do now: " .. clean(e1 and e1.tip))
       T.ok(e1 and clean(e1.tip):find("Click: arrow on / off", 1, true), "the tooltip says a click is the arrow")
       T.ok(e1 and clean(e1.tip):find("Right-click: the Tier Sets tab", 1, true), "and a right click the Tier Sets tab")
       -- the tracker itself
@@ -129,10 +192,11 @@ return {
   },
   {
     name = "gearchain-progress",
-    about = "two quests of the chain handed in and the wrist worn: the gloves lead, saying to pick up The Ectoplasmic Distiller from Mux in Gadgetzan (quest 3 of 29); in your log, the arrow goes to its Volcanic Ash, then back to Mux to hand it in",
+    about = "two quests of the chain handed in and the wrist worn: the gloves lead, naming The Ectoplasmic Distiller (quest 3 of 29) to pick up from Mux in Gadgetzan; in your log, with the game's objectives: the Auction House for the three things it has you buy, one after another, then its Volcanic Ash, then back to Mux to hand it in; the line names the quest all along and the card says each step",
     race = "Orc", class = "MAGE", level = 60,
     run = function(T)
       local RG = T.RG
+      realLog(T)
       local wrist = pieceFor(T, 9)
       RG.RequestItem(wrist); T.step(1)
       T.Wd.state.done[EARNEST], T.Wd.state.done[DEVICE] = true, true
@@ -143,22 +207,119 @@ return {
       T.eq(slots(list), "10 6 3 7 8 1 5", "seven pieces left, the hands and waist first")
       local e1 = list[1]
       T.eq(e1 and e1.chip, "Quest 3 of 29", "quest 3 of 29")
-      T.eq(e1 and e1.verb, "Pick up", "pick up")
+      T.eq(e1 and e1.verb, "Quest 3 of 29", "the line: quest 3 of 29")
       T.eq(e1 and e1.place, "The Ectoplasmic Distiller", "The Ectoplasmic Distiller")
+      T.eq(step(e1), "Pick up · The Ectoplasmic Distiller", "the card: pick it up")
       T.ok(e1 and T.near(e1.wp, MUX), "from Mux Manascrambler")
       T.eq(e1 and e1.note, "Then Just Compensation, quest 8 of 29", "the card says which quest gives the gloves")
-      -- in your log: its objective, then its turn-in
+      -- in your log: what it has you buy, at the Auction House
       T.accept(DISTILLER)
       T.ok(logEntry(T, DISTILLER) ~= nil, "The Ectoplasmic Distiller is in the log")
+      local ah = RG.GearNearestAH()
       e1 = errands(T)[1]
-      T.eq(e1 and e1.verb, "Collect", "in your log: collect")
-      T.ok(e1 and tostring(e1.place):find("Volcanic Ash", 1, true), "its Volcanic Ash: " .. tostring(e1 and e1.place))
+      T.eq(e1 and e1.verb, "Quest 3 of 29", "in your log, the line still names the quest")
+      T.eq(e1 and e1.place, "The Ectoplasmic Distiller", "The Ectoplasmic Distiller")
+      T.eq(step(e1), "Buy · Delicate Arcanite Converter  0/1", "the card: buy the Delicate Arcanite Converter")
+      T.ok(ah and e1 and T.near(e1.wp, ah), "the arrow goes to the nearest Auction House (" .. where(e1 and e1.wp) .. ")")
+      T.ok(e1 and clean(e1.tip):find("Now:  Buy Delicate Arcanite Converter  0/1 at the Auction House, Tanaris", 1, true), "the tooltip: " .. clean(e1 and e1.tip))
+      local f = RG.GearFocus()
+      T.eq(clean(f and f.line), "Buy  ·  Delicate Arcanite Converter  0/1", "the card's line")
+      T.eq(f and f.verb, "Quest 3 of 29", "the card's label")
+      T.give(CONVERTER)
+      e1 = errands(T)[1]
+      T.eq(step(e1), "Buy · 4 Greater Eternal Essence  0/4", "bought: the next thing to buy")
+      T.ok(ah and e1 and T.near(e1.wp, ah), "at the same Auction House")
+      T.give(ESSENCE, 4); T.give(OIL, 10)
+      e1 = errands(T)[1]
+      T.ok(e1 and e1.step and e1.step.verb == "Collect" and tostring(e1.step.what):find("Volcanic Ash", 1, true), "all three bought: its Volcanic Ash (" .. step(e1) .. ")")
       local ash = RG.QDATA[DISTILLER].o[1][4][1]
-      T.ok(e1 and e1.wp and e1.wp[1] == ash[1], "the arrow goes where it is (" .. tostring(e1 and e1.wp and e1.wp[1]) .. ")")
+      T.ok(e1 and e1.wp and e1.wp[1] == ash[1], "the arrow goes where it is (" .. where(e1 and e1.wp) .. ")")
       T.work(DISTILLER)
       e1 = errands(T)[1]
-      T.eq(e1 and e1.verb, "Hand in", "done: hand it in")
+      T.eq(step(e1), "Hand in · The Ectoplasmic Distiller", "done: hand it in")
       T.ok(e1 and T.near(e1.wp, MUX), "to Mux")
+      T.eq(e1 and e1.place, "The Ectoplasmic Distiller", "the line names the quest")
+      T.eq(broke(T), nil, "no error")
+    end,
+  },
+  {
+    name = "gearchain-preraid",
+    about = "going for Pre-raid with the chain's quest 3, The Ectoplasmic Distiller, in your log (the user's report, 2026-12-05): every Tier 0.5 piece's line on the tracker names it, \"Quest 3 of 29 · The Ectoplasmic Distiller\", not its first objective; a click is the arrow to the Auction House, where the Delicate Arcanite Converter is bought, not to Mux; the tooltip says what to do now and which quest gives the piece; the wrist, whose quest is handed in, says so",
+    race = "Orc", class = "MAGE", level = 60,
+    run = function(T)
+      local RG = T.RG
+      realLog(T)
+      T.Wd.state.done[EARNEST], T.Wd.state.done[DEVICE] = true, true
+      gearView(T, "pre")
+      T.accept(DISTILLER)
+      RG.GearErrandsReset(); RG.RefreshTracker(); T.step(1)
+      local ah = RG.GearNearestAH()
+      local chain, bad, wrist = {}, {}, nil
+      for _, e in ipairs(errands(T)) do
+        if e.chip == "Quest 3 of 29" then
+          chain[#chain + 1] = e
+          if not (e.verb == "Quest 3 of 29" and e.place == "The Ectoplasmic Distiller" and ah and T.near(e.wp, ah)) then
+            bad[#bad + 1] = tostring(e.plainName) .. ": " .. clean(e.line) .. " (" .. where(e.wp) .. ")"
+          end
+        elseif e.slot == 9 then wrist = e end
+      end
+      T.ok(#chain >= 4, "the Tier 0.5 pieces to get are the chain's (" .. #chain .. ")")
+      T.eq(table.concat(bad, "; "), "", "each names the quest to do now, the arrow at the Auction House")
+      -- on the tracker
+      local e = chain[1]
+      local b = e and line(T, tostring(e.plainName))
+      local text = b and clean(b.text:GetText()) or ""
+      T.ok(text:find("Quest 3 of 29", 1, true) and text:find("The Ectoplasmic Distiller", 1, true) and not text:find("Arcanite", 1, true),
+        "its line on the tracker names the quest: " .. text:gsub("\n", " / "))
+      RG.ClearWaypoint()
+      click(T, b, "LeftButton")
+      T.ok(ah and T.near(T.arrow(), ah), "a click puts the arrow on the Auction House (" .. where(T.arrow()) .. ")")
+      local tip = clean(e and e.tip)
+      T.ok(tip:find("Now:  Buy Delicate Arcanite Converter  0/1 at the Auction House", 1, true), "the tooltip says what to do now")
+      T.ok(tip:find("Tier 0.5 chain, quest 3 of 29: The Ectoplasmic Distiller", 1, true), "and the chain's quest")
+      T.ok(tip:find("%(quest %d+%) gives this piece") ~= nil, "and which quest gives the piece: " .. tip)
+      -- (the wrist's quest, An Earnest Proposition, is handed in, its piece not yours: Mokvar sells each spec's version)
+      T.eq(wrist and wrist.verb, "Handed in", "the wrist: its quest handed in")
+      T.ok(wrist and T.near(wrist.wp, MOKVAR), "the arrow to Mokvar, who sells it")
+      -- bought and gathered: hand it in
+      T.give(CONVERTER); T.give(ESSENCE, 4); T.give(OIL, 10)
+      T.work(DISTILLER)
+      e = distillerPiece(T)
+      T.eq(e and e.place, "The Ectoplasmic Distiller", "the line names the quest all along")
+      T.eq(step(e), "Hand in · The Ectoplasmic Distiller", "done: hand it in")
+      T.ok(e and T.near(e.wp, MUX), "to Mux (" .. where(e and e.wp) .. ")")
+      T.eq(broke(T), nil, "no error")
+    end,
+  },
+  {
+    name = "gearchain-quest-lines",
+    about = "a piece another chain gives (the Eye of Orgrimmar, from The Princess Saved?) names the first quest of it you can take: \"Chain · Disharmony of Flame\"; taken, the card says its objective and the arrow goes there; a piece whose own quest is in your log names that quest, \"Quest · Disharmony of Flame\"",
+    race = "Orc", class = "MAGE", level = 60,
+    run = function(T)
+      local RG = T.RG
+      local e = { items = { { g = { id = 12545, how = "Quest", src = "The Princess Saved? (Princess Moira Bronzebeard)", q = PRINCESS } } } }
+      T.eq(RG.QuestFirst(PRINCESS), DISHARMONY, "Disharmony of Flame comes first")
+      RG.GearQuestStep(e, PRINCESS, false, false)
+      T.eq(e.verb, "Chain", "behind a chain")
+      T.eq(e.place, "Disharmony of Flame", "its first quest you can take")
+      T.eq(step(e), "Pick up · Disharmony of Flame", "the card: pick it up")
+      T.ok(T.near(e.wp, THUNDERHEART), "from Thunderheart (" .. where(e.wp) .. ")")
+      T.ok(tostring(e.note):find("The Princess Saved?", 1, true) ~= nil, "the card's next line: the quest that gives it (" .. tostring(e.note) .. ")")
+      T.accept(DISHARMONY)
+      e = { items = e.items }
+      RG.GearQuestStep(e, PRINCESS, false, false)
+      T.eq(e.place, "Disharmony of Flame", "taken: the line still names it")
+      -- (how many the simulated log counts depends on its facts cache: the words, not the count)
+      local function killsPyron(x) return x and x.step and x.step.verb == "Kill" and tostring(x.step.what):find("Overmaster Pyron", 1, true) ~= nil end
+      T.ok(killsPyron(e), "the card: its objective (" .. step(e) .. ")")
+      local pyron = RG.QDATA[DISHARMONY].o[1][4][1]
+      T.ok(T.near(e.wp, pyron), "the arrow where Overmaster Pyron is (" .. where(e.wp) .. ")")
+      T.ok(clean(e.how):find("^Kill [%d ]*Overmaster Pyron") ~= nil, "the tooltip's words: " .. clean(e.how))
+      local own = { items = { { g = { id = 12545, how = "Quest", src = "Disharmony of Flame (Thunderheart)", q = DISHARMONY } } } }
+      RG.GearQuestStep(own, DISHARMONY, true, true)
+      T.eq(own.verb, "Quest", "its own quest in your log")
+      T.eq(own.place, "Disharmony of Flame", "named")
+      T.ok(killsPyron(own), "the card: its objective (" .. step(own) .. ")")
       T.eq(broke(T), nil, "no error")
     end,
   },
@@ -175,8 +336,8 @@ return {
       for _, o in ipairs(entry and entry.objs or {}) do if o.label ~= "Magister's Bindings" then o.have = o.need end end
       local e1 = errands(T)[1]
       T.eq(e1 and e1.slot, 9, "the wrist leads")
-      T.eq(e1 and e1.verb, "Get", "get")
-      T.eq(e1 and e1.place, "Magister's Bindings", "the Tier 0 piece it wants")
+      T.eq(e1 and e1.place, "An Earnest Proposition", "its line names the quest")
+      T.eq(step(e1), "Get · Magister's Bindings", "the card: the Tier 0 piece it wants")
       local ah = RG.GearNearestAH()
       T.ok(ah and e1 and T.near(e1.wp, ah), "at the nearest Auction House")
       T.eq(broke(T), nil, "no error")
@@ -184,7 +345,7 @@ return {
   },
   {
     name = "gearchain-walk-horde",
-    about = "an Orc Mage walks Tier 0.5's whole chain, Mokvar's: at every one of its 29 quests the tracker says to pick it up, then what to do for it, then to hand it in, each time with an arrow",
+    about = "an Orc Mage walks Tier 0.5's whole chain, Mokvar's: at every one of its 29 quests the tracker names it and says to pick it up, then what to do for it (what it has you buy first), then to hand it in, each time with an arrow",
     race = "Orc", class = "MAGE", level = 60,
     run = function(T)
       -- (QuestieDB's data lists only the Alliance's Anthion's Parting Words before Bodley's Unfortunate Fate, which WoW
@@ -202,16 +363,17 @@ return {
   },
   {
     name = "gearchain-quests",
-    about = "the quest the gear lists name for a Tier 0.5 piece is WoW Forever's own (Saving the Best for Last: 84205 for a Horde Mage, not Classic's 9014); one you can't take yet points at the chain's first quest; the chain's quests whose people stand inside a dungeon point at its entrance; any quest's chain is walked back to the first you can take",
+    about = "the quest the gear lists name for a Tier 0.5 piece is WoW Forever's own (Saving the Best for Last: 84205 for a Horde Mage, not Classic's 9014); one you can't take yet names the chain's first quest; the chain's quests whose people stand inside a dungeon point at its entrance; any quest's chain is walked back to the first you can take",
     race = "Orc", class = "MAGE", level = 60,
     run = function(T)
       local RG = T.RG
       local g = { id = 22065, how = "Quest", src = "Saving the Best for Last (Mokvar)", q = 9014, slot = "Head" }
       T.eq(RG.GearQuestId(g), SAVING, "Classic's quest ID gives way to WoW Forever's")
       local e = { items = { { g = g } } }
-      RG.GearChainStep(e, SAVING)
-      T.eq(e.verb, "Pick up", "a piece behind the chain: pick up")
+      RG.GearQuestStep(e, SAVING, false, false)
+      T.eq(e.verb, "Quest 1 of 29", "a piece behind the chain: the chain's quest to do now")
       T.eq(e.place, "An Earnest Proposition", "its first quest")
+      T.eq(step(e), "Pick up · An Earnest Proposition", "pick it up")
       T.eq(e.chip, "Quest 1 of 29", "numbered as the chain")
       T.ok(T.near(e.wp, MOKVAR), "the arrow to Mokvar")
       local first, n = RG.QuestFirst(8930)
