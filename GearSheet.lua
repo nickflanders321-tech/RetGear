@@ -392,7 +392,11 @@ local function dress(box, wear, weap, w, h, bare, tabard)
   if box.key == key then return end
   box.key, box.want, box.weap, box.tries = key, wear or {}, weap, 0
   m.rgWear, m.rgWeap, m.rgBare, m.rgTabard = nil, nil, bare and true or nil, tabard
-  m.rgBack = max(1, min(1.6, 0.62 * h / max(1, w)))
+  -- (the camera: your character stands about 0.6 of the box's diagonal tall and 0.5 wide at the shoulders, whatever
+  -- the box's shape, read off the user's recording of 2026-12-05; so back far enough that they're no more than 86% of
+  -- its height and 92% of its width. A wide, short box, the icons' sheet, had the top of their head cut off.)
+  local diag = math.sqrt(w * w + h * h)
+  m.rgBack = max(1, min(2, max(0.70 * diag / max(1, h), 0.55 * diag / max(1, w))))
   if not pcall(m.SetUnit, m, "player") then return end
   fit(m)
   putOn(box, key)
@@ -517,7 +521,9 @@ end
 function GS.layout(K, W, canModel, canIcons)
   local sz = K.sz
   local gap = max(6, sz(8))
-  local colW = floor(W * 0.35)
+  -- (a card is no wider than its words need, so a wide window gives the room to your character: the user's ask,
+  -- 2026-12-05)
+  local colW = min(floor(W * 0.35), sz(280))
   local midW = W - 2 * colW - 2 * gap
   local L = { gap = gap, weapX = 0 }
   local isq = sz(44)
