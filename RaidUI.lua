@@ -395,8 +395,20 @@ local function setInfo(set)
   end
   return out
 end
-local function nameOf(pc) return (RG.ItemInfo(pc.id)) or (pc.g and pc.g.name) or ("Item " .. pc.id) end
-local function qualityOf(pc) return QUALITY[select(3, RG.ItemInfo(pc.id)) or 4] or QUALITY[4] end
+-- (before the game has told us about a piece, the item index knows its name and quality, WoW Forever's own, as Best in
+-- Slot's do: a piece no gear list carries, Magister's Mantle, read "Item 16689" in raid purple)
+local function indexed(id) return RG.IndexEntry and RG.IndexEntry(id) or nil end
+local function nameOf(pc)
+  local name = RG.ItemInfo(pc.id)
+  if name then return name end
+  local e = indexed(pc.id)
+  return (e and e.name) or (pc.g and pc.g.name) or ("Item " .. pc.id)
+end
+local function qualityOf(pc)
+  local q = select(3, RG.ItemInfo(pc.id))
+  if not q then local e = indexed(pc.id); q = e and e.q end
+  return QUALITY[q or 4] or QUALITY[4]
+end
 -- the piece to go after next: one whose token you hold, else the biggest upgrade, else the first you lack
 local function nextPiece(info)
   local best
@@ -603,12 +615,254 @@ local function viewPieces(K, n, info)
 end
 
 -- ---------------------------------------------------------------------------
--- Where to go: the pieces you still need, by the place that has them
+-- Where to go: the pieces you still need, by the place that has them. A place a group: its name, a Guide me button
+-- beside it (the arrow to its entrance; it says Guiding while the arrow points there) and how many pieces it has for
+-- you. Under them a tile a piece: its slot, its icon and name, then who drops it there and how often, a line each when
+-- more than one does. (The user's ask of 2026-12-05: remove the "Guide me there" rows, a button next to the place's
+-- name, "for each item ... the boss that drops them and the drop rate", "squares or tiles". They picked the square
+-- tiles and the Guide me button of the mockup on the Gear canvas, its "Tier Sets: Where to go" page.)
 -- ---------------------------------------------------------------------------
 local function raidSize(place)
   for _, r in ipairs(RG.RAID_ORDER or {}) do if r.raid == place then return r.size, r.bosses end end
 end
-local function viewPlaces(K, n, infos, openPiece)
+local ARROW = "Interface\\AddOns\\Waypath\\Media\\Icons\\Arrow"
+local WHITE8 = "Interface\\Buttons\\WHITE8X8"
+local TILE_BG, TILE_EDGE, SEL_EDGE = { 0.102, 0.071, 0.043 }, { 0.227, 0.165, 0.086 }, { 0.847, 0.71, 0.416 }
+local WHO_C, PCT_C, DIM_C, MUTE_C = { 0.89, 0.84, 0.74 }, { 0.96, 0.82, 0.45 }, { 0.69, 0.62, 0.48 }, { 0.604, 0.541, 0.416 }
+local CLEAR, BOE_EDGE, HAIR = { 0, 0, 0, 0 }, { 0.29, 0.22, 0.11 }, { 0.18, 0.13, 0.075 }
+local function tbox(f, bg, edge)
+  if not f.rgBoxed then
+    f:SetBackdrop({ bgFile = WHITE8, edgeFile = WHITE8, edgeSize = 1, insets = { left = 1, right = 1, top = 1, bottom = 1 } })
+    f.rgBoxed = true
+  end
+  f:SetBackdropColor(bg[1], bg[2], bg[3], bg[4] or 1); f:SetBackdropBorderColor(edge[1], edge[2], edge[3], edge[4] or 1)
+end
+local function trim(s) return (s:gsub("^%s+", ""):gsub("%s+$", "")) end
+-- a world drop's creatures, the first named: "Crimson Battle Mage +2" (the tooltip names them all)
+local function shortWho(who)
+  local list = {}
+  for part in tostring(who or ""):gmatch("[^,]+") do list[#list + 1] = trim(part) end
+  if #list <= 1 then return tostring(who or "") end
+  return list[1] .. " +" .. (#list - 1)
+end
+-- a tile: the piece's own tooltip, then who drops it there and how often
+local function tileEnter(self)
+  local d = self.d
+  if not d then return end
+  GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+  if d.id then GameTooltip:SetItemByID(d.id) else GameTooltip:SetText(d.name or "", 1, 1, 1) end
+  GameTooltip:AddLine(" ")
+  for _, s in ipairs(d.srcs) do
+    local rc = s.rightColor or PCT_C
+    GameTooltip:AddDoubleLine(s.full or s.who, s.right or "", WHO_C[1], WHO_C[2], WHO_C[3], rc[1], rc[2], rc[3])
+  end
+  if d.tier then GameTooltip:AddLine(d.tier, DIM_C[1], DIM_C[2], DIM_C[3]) end
+  if d.boe then GameTooltip:AddLine("Or the Auction House", DIM_C[1], DIM_C[2], DIM_C[3]) end
+  -- (the line that closed the old list)
+  if d.classic then GameTooltip:AddLine("Drop chances are Classic's; WoW Forever may differ.", DIM_C[1], DIM_C[2], DIM_C[3], true) end
+  GameTooltip:Show()
+end
+local function tileClick(self)
+  local d = self.d
+  if not d then return end
+  if d.id and linkOrTry(d.id) then return end
+  if d.pick then d.pick() end
+end
+local function placeTile(c, i)
+  local b = c.items[i]
+  if b then return b end
+  b = CreateFrame("Button", nil, c, "BackdropTemplate")
+  b.edge = b:CreateTexture(nil, "ARTWORK")
+  b.icon = b:CreateTexture(nil, "OVERLAY")
+  b.slot = b:CreateFontString(nil, "OVERLAY"); b.slot:SetJustifyH("LEFT"); b.slot:SetWordWrap(false)
+  b.boe = CreateFrame("Frame", nil, b, "BackdropTemplate")
+  b.boe.t = b.boe:CreateFontString(nil, "OVERLAY"); b.boe.t:SetPoint("CENTER", 0, 0)
+  b.name = b:CreateFontString(nil, "OVERLAY"); b.name:SetJustifyH("CENTER"); b.name:SetJustifyV("TOP"); b.name:SetWordWrap(true)
+  b.hair = b:CreateTexture(nil, "ARTWORK")
+  b.who, b.pct = {}, {}
+  local hl = b:CreateTexture(nil, "HIGHLIGHT"); hl:SetPoint("TOPLEFT", 1, -1); hl:SetPoint("BOTTOMRIGHT", -1, 1); hl:SetColorTexture(1, 0.92, 0.65, 0.06)
+  b:SetScript("OnClick", tileClick); b:SetScript("OnEnter", tileEnter); b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  c.items[i] = b
+  return b
+end
+local function guideButton(c)
+  local g = c.guide
+  if g then return g end
+  g = CreateFrame("Button", nil, c, "BackdropTemplate")
+  g.icon = g:CreateTexture(nil, "ARTWORK"); g.icon:SetTexture(ARROW)
+  g.t = g:CreateFontString(nil, "OVERLAY")
+  local hl = g:CreateTexture(nil, "HIGHLIGHT"); hl:SetPoint("TOPLEFT", 1, -1); hl:SetPoint("BOTTOMRIGHT", -1, 1); hl:SetColorTexture(1, 0.92, 0.65, 0.1)
+  g:SetScript("OnClick", function(self) if self.fn then self.fn() end end)
+  g:SetScript("OnEnter", function(self) if self.tip then GameTooltip:SetOwner(self, "ANCHOR_RIGHT"); GameTooltip:SetText(self.tip, 1, 1, 1, 1, true); GameTooltip:Show() end end)
+  g:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  c.guide = g
+  return g
+end
+-- how tall wrapped words are, wrapped word by word as the game does (TierPage.lua's measure: the quicker guess put a
+-- boss's name that fits on one line in a box two lines tall, below its chance), and the text's box made that tall
+local function wrapH(fs, width)
+  local f = RG.TierPage and RG.TierPage.wrapHeight
+  local h = math.max(1, math.ceil(f and f(fs, width) or RG.DungeonPage.textHeight(fs, width)))
+  fs:SetHeight(h)
+  return h
+end
+-- the room a tile's text has, and its look at the text size: four to a row where they fit (the mockup's, in a window
+-- the size of the user's), fewer in a small window
+local function tileMetrics(K, W)
+  local sz = K.sz
+  local gap = math.max(6, sz(8))
+  local cols = math.max(1, math.min(4, math.floor((W + gap) / (sz(132) + gap))))
+  local tw = math.floor((W - (cols - 1) * gap) / cols)
+  local pad = math.max(5, sz(7))
+  return { cols = cols, tw = tw, gap = gap, pad = pad, inner = tw - 2 * pad, isz = sz(40) }
+end
+-- Paints a tile's parts and measures them: how tall it is down to the end of its name, and its lines under the rule
+local function paintTile(K, b, d, M)
+  local sz = K.sz
+  local pad, inner = M.pad, M.inner
+  tbox(b, TILE_BG, (d.picked and SEL_EDGE) or d.edge or TILE_EDGE)
+  RG.UIFontLabel(b.slot, sz(9)); b.slot:SetWidth(0); b.slot:SetText((d.slot or ""):upper()); b.slot:SetTextColor(MUTE_C[1], MUTE_C[2], MUTE_C[3], 1)
+  local slotH = math.max(8, math.ceil(b.slot:GetStringHeight() or 10))
+  local tagW = 0
+  if d.boe then
+    RG.UIFontSemi(b.boe.t, sz(8.5)); b.boe.t:SetText("BoE"); b.boe.t:SetTextColor(DIM_C[1], DIM_C[2], DIM_C[3], 1)
+    tagW = math.ceil(b.boe.t:GetStringWidth() or 14) + 8
+    b.boe:SetSize(tagW, math.max(11, slotH + 3)); tbox(b.boe, CLEAR, BOE_EDGE)
+    b.boe:ClearAllPoints(); b.boe:SetPoint("TOPRIGHT", b, "TOPRIGHT", -pad, -(pad - 2)); b.boe:Show()
+  else b.boe:Hide() end
+  -- (a slot's name too long for the room beside the tag is cut short, never runs out of the tile)
+  local slotRoom = inner - (tagW > 0 and (tagW + 6) or 0)
+  if (b.slot:GetStringWidth() or 0) > slotRoom then b.slot:SetWidth(math.max(4, slotRoom)) end
+  b.slot:ClearAllPoints(); b.slot:SetPoint("TOPLEFT", b, "TOPLEFT", pad, -pad)
+  local y = pad + slotH + sz(6)
+  -- the icon, edged in the piece's quality (in colour: everything here is still to get)
+  local qc = d.nameColor or WHO_C
+  local isz = M.isz
+  b.edge:SetSize(isz + 2, isz + 2); b.edge:ClearAllPoints(); b.edge:SetPoint("TOP", b, "TOP", 0, -y); b.edge:SetColorTexture(qc[1], qc[2], qc[3], 0.9)
+  b.icon:SetSize(isz, isz); b.icon:ClearAllPoints(); b.icon:SetPoint("CENTER", b.edge, "CENTER", 0, 0)
+  b.icon:SetTexture(d.icon); b.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+  y = y + isz + 2 + sz(7)
+  RG.UIFontSemi(b.name, sz(12)); b.name:SetWidth(inner); b.name:SetText(d.name or ""); b.name:SetTextColor(qc[1], qc[2], qc[3], 1)
+  local nameH = wrapH(b.name, inner)
+  b.name:ClearAllPoints(); b.name:SetPoint("TOP", b, "TOP", 0, -y)
+  -- who drops it, and the chance at the right: a line each
+  local lh = 0
+  for k, s in ipairs(d.srcs) do
+    local wf, pf = b.who[k], b.pct[k]
+    if not wf then wf = b:CreateFontString(nil, "OVERLAY"); wf:SetJustifyH("LEFT"); wf:SetJustifyV("TOP"); wf:SetWordWrap(true); b.who[k] = wf end
+    if not pf then pf = b:CreateFontString(nil, "OVERLAY"); pf:SetJustifyH("RIGHT"); pf:SetWordWrap(false); b.pct[k] = pf end
+    -- (a size under the name's: most bosses' names fit on one line beside their chance, as in the mockup)
+    RG.UIFontSemi(pf, sz(10)); pf:SetText(s.right or "")
+    local rc = s.rightColor or PCT_C; pf:SetTextColor(rc[1], rc[2], rc[3], 1)
+    local pw = (s.right and s.right ~= "") and (math.ceil(pf:GetStringWidth() or 0) + sz(5)) or 0
+    local ww = math.max(20, inner - pw)
+    RG.UIFont(wf, sz(10)); wf:SetWidth(ww); wf:SetText(s.who or ""); wf:SetTextColor(WHO_C[1], WHO_C[2], WHO_C[3], 1)
+    local h = math.max(wrapH(wf, ww), math.ceil(pf:GetStringHeight() or 0))
+    wf.rgY = lh
+    lh = lh + h + (k < #d.srcs and sz(4) or 0)
+    wf:Show(); pf:Show()
+  end
+  for k = #d.srcs + 1, #b.who do b.who[k]:Hide(); b.pct[k]:Hide() end
+  b.nLines = #d.srcs
+  b.d, b.itemID = d, d.id
+  return y + nameH, lh
+end
+-- One place as a row of the list: its heading, then its tiles a grid row at a time (their rules and the lines under them
+-- line up across a grid row). g = { label, place, count, countColor, wp, tiles = { { id, name, nameColor, icon, slot,
+-- boe, edge, picked, pick, classic, tier, srcs = { { who, full, right, rightColor } } } } }
+local function placeRow(K, n, g)
+  local T, sz = K.T, K.sz
+  n = n + 1
+  local r = K.getRow(n)
+  local c = RG.UICustomRow(r, "tierplaces", "custom")
+  local W = K.width() - 2 * (K.padx or 0)
+  -- the heading: the place, Guide me, how many pieces, a rule under them
+  c.label = c.label or c:CreateFontString(nil, "OVERLAY")
+  c.count = c.count or c:CreateFontString(nil, "OVERLAY")
+  c.rule = c.rule or c:CreateTexture(nil, "ARTWORK")
+  local lab, cnt = c.label, c.count
+  RG.UIFont(cnt, sz(11)); cnt:SetWordWrap(false); cnt:SetText(g.count or "")
+  local cc = g.countColor or T.dim; cnt:SetTextColor(cc[1], cc[2], cc[3], 1)
+  local cw = math.ceil(cnt:GetStringWidth() or 0)
+  local bh = math.max(18, sz(20))
+  local gb, bw = nil, 0
+  if g.wp then
+    gb = guideButton(c)
+    local wp, place = g.wp, g.place
+    local lit = RG.ArrowTarget and RG.ArrowTarget(wp) and RG.Opt("arrow") and true or false
+    if lit then
+      tbox(gb, SEL_EDGE, { 0.94, 0.816, 0.541 }); gb.icon:SetVertexColor(0.23, 0.165, 0.07, 1)
+    else
+      tbox(gb, CLEAR, T.edge); gb.icon:SetVertexColor(T.title[1], T.title[2], T.title[3], 1)
+    end
+    RG.UIFontHead(gb.t, sz(11.5)); gb.t:SetText(lit and "Guiding" or "Guide me")
+    if lit then gb.t:SetTextColor(0.165, 0.114, 0.063, 1) else gb.t:SetTextColor(T.subT[1], T.subT[2], T.subT[3], 1) end
+    local isz = math.max(9, sz(10))
+    gb.icon:SetSize(isz, isz); gb.icon:ClearAllPoints(); gb.icon:SetPoint("LEFT", gb, "LEFT", sz(7), 0)
+    gb.t:ClearAllPoints(); gb.t:SetPoint("LEFT", gb.icon, "RIGHT", sz(5), 0)
+    bw = sz(7) + isz + sz(5) + math.ceil(gb.t:GetStringWidth() or 0) + sz(9)
+    gb:SetSize(bw, bh)
+    gb.fn = function() follow(wp, place); RG.RefreshUINow() end
+    gb.tip = "The arrow to " .. tostring(wp[4] or place) .. "."
+    -- (the checks find it as the place's way there)
+    gb.line = { key = "tierway", title = place, sub = gb.t:GetText() }
+  elseif c.guide then c.guide:Hide() end
+  RG.UIFontHead(lab, sz(12)); lab:SetWordWrap(false); lab:SetWidth(0); lab:SetText((g.label or ""):upper())
+  lab:SetTextColor(T.title[1], T.title[2], T.title[3], 1)
+  -- (a narrow window: the count goes before the place's name is cut short, and the name before Guide me)
+  local labW = math.ceil(lab:GetStringWidth() or 0)
+  local bRoom = gb and (bw + sz(10)) or 0
+  local showCount = labW + bRoom + cw + sz(16) <= W
+  cnt:SetShown(showCount)
+  local room = W - bRoom - (showCount and (cw + sz(16)) or 0)
+  if labW > room then lab:SetWidth(math.max(40, room)) end
+  local top = sz(8)
+  local hh = math.max(bh, math.ceil(lab:GetStringHeight() or 12))
+  local mid = top + math.floor(hh / 2)
+  lab:ClearAllPoints(); lab:SetPoint("LEFT", c, "TOPLEFT", 0, -mid)
+  if gb then gb:ClearAllPoints(); gb:SetPoint("LEFT", lab, "RIGHT", sz(10), 0); gb:Show() end
+  cnt:ClearAllPoints(); cnt:SetPoint("RIGHT", c, "TOPRIGHT", 0, -mid)
+  local y = top + hh + sz(6)
+  c.rule:SetColorTexture(0.42, 0.34, 0.19, 1); c.rule:ClearAllPoints(); c.rule:SetPoint("TOPLEFT", c, "TOPLEFT", 0, -y); c.rule:SetSize(W, 1); c.rule:Show()
+  y = y + 1 + sz(10)
+  -- the tiles
+  local M = tileMetrics(K, W)
+  local tiles = g.tiles or {}
+  local tops, bots = {}, {}
+  for i, d in ipairs(tiles) do tops[i], bots[i] = paintTile(K, placeTile(c, i), d, M) end
+  local rows = math.ceil(#tiles / M.cols)
+  for row = 1, rows do
+    local first, last = (row - 1) * M.cols + 1, math.min(#tiles, row * M.cols)
+    local topMax, botMax = 0, 0
+    for i = first, last do topMax = math.max(topMax, tops[i]); botMax = math.max(botMax, bots[i]) end
+    local hairY = topMax + sz(7)
+    local linesY = hairY + 1 + sz(6)
+    local th = linesY + botMax + M.pad
+    for i = first, last do
+      local b = c.items[i]
+      b:SetSize(M.tw, th); b:ClearAllPoints(); b:SetPoint("TOPLEFT", c, "TOPLEFT", (i - first) * (M.tw + M.gap), -y)
+      b.hair:ClearAllPoints(); b.hair:SetPoint("TOPLEFT", b, "TOPLEFT", M.pad, -hairY); b.hair:SetSize(M.inner, 1)
+      b.hair:SetColorTexture(HAIR[1], HAIR[2], HAIR[3], 1)
+      for k = 1, b.nLines do
+        local wf = b.who[k]
+        wf:ClearAllPoints(); wf:SetPoint("TOPLEFT", b, "TOPLEFT", M.pad, -(linesY + wf.rgY))
+        b.pct[k]:ClearAllPoints(); b.pct[k]:SetPoint("TOPRIGHT", b, "TOPRIGHT", -M.pad, -(linesY + wf.rgY))
+      end
+      -- (the checks find a piece as its line: its name, and who drops it there and how often)
+      local d, words = b.d, {}
+      for _, s in ipairs(d.srcs) do words[#words + 1] = tostring(s.who) .. ((s.right and s.right ~= "") and (" " .. s.right) or "") end
+      b.line = { key = "tierplace", itemID = d.id, title = d.name, sub = table.concat(words, ", "), place = g.place, picked = d.picked }
+      b:Show()
+    end
+    y = y + th + (row < rows and M.gap or 0)
+  end
+  c.line = { key = "tiergroup", title = g.place or g.label, right = g.count }
+  r.h = y + sz(2)
+  r:Show()
+  return n
+end
+-- sel: the piece the panel shows, { id, at = the place you picked it under }: its tile is edged in gold
+local function viewPlaces(K, n, infos, openPiece, sel)
   local DP = RG.DungeonPage
   local groups, order, hand = {}, {}, {}
   local many = #infos > 1
@@ -619,37 +873,52 @@ local function viewPlaces(K, n, infos, openPiece)
       if not have(pc) and not info.done[info.col[pc.id]] and not seenPiece[pc.id] then
         seenPiece[pc.id] = true
         local where = RG.TierWhere(pc.id, pc.g)
-        if pc.state == "token" then hand[#hand + 1] = { pc = pc, set = index, where = where }
+        if pc.state == "token" then hand[#hand + 1] = { pc = pc, set = index, where = where, col = info.col[pc.id] }
         else
-          local onlyAH = true
-          for _, p in ipairs(where.places) do if p.kind ~= "ah" then onlyAH = false end end
+          -- (a piece the Auction House has too, a BoE one: its tile says so; the Auction House is a place of its own
+          -- only for a piece that comes from nowhere else)
+          local onlyAH, ah = true, false
+          for _, p in ipairs(where.places) do if p.kind == "ah" then ah = true else onlyAH = false end end
           local mine = {}
           for _, p in ipairs(where.places) do
             if p.kind ~= "ah" or onlyAH then
               local g = groups[p.place]
               if not g then g = { place = p.place, list = {}, kind = p.kind }; groups[p.place] = g; order[#order + 1] = g end
               g.wp = g.wp or p.wp
-              g.dungeon = g.dungeon or p.dungeon
               local e = mine[p.place]
-              if not e then e = { pc = pc, set = index, tier = info.set.tier, whos = {}, kind = p.kind, chance = p.chance }; mine[p.place] = e; g.list[#g.list + 1] = e end
-              local who = p.kind == "trash" and "Trash" or (p.kind == "world" and "Any creature there") or p.who
-              e.whos[#e.whos + 1] = who
-              if p.chance and (not e.chance or p.chance > e.chance) then e.chance = p.chance end
+              if not e then
+                e = { pc = pc, set = index, tier = info.set.tier, col = info.col[pc.id], where = where, srcs = {}, boe = ah and not onlyAH }
+                mine[p.place] = e; g.list[#g.list + 1] = e
+              end
+              e.srcs[#e.srcs + 1] = p
             end
           end
         end
       end
     end
   end
+  if #order == 0 and #hand == 0 then return DP.words(n, "Nothing left to get here: you have every piece.", { 0.56, 0.9, 0.6 }) end
+  -- the panel's piece: its tile (the one under the place you picked it from, else its first)
+  local selDone = false
+  local function picked(id, place)
+    if not sel or sel.id ~= id or selDone then return false end
+    if sel.at and sel.at ~= place then return false end
+    selDone = true
+    return true
+  end
+  local function slotOfCol(col) return COL_NAME[COLS[col or 0] or ""] or "" end
   if #hand > 0 then
-    n = DP.group(n, "Hand in now", #hand .. (#hand == 1 and " token" or " tokens") .. " in your bags", K.T.gold)
+    local tiles = {}
     for _, e in ipairs(hand) do
-      local t = e.where.turnin
-      n = DP.line(n, { icon = iconOf(e.pc.id), iconSize = 30, iconEdge = BORDER.token, itemID = e.pc.id, title = nameOf(e.pc), titleColor = qualityOf(e.pc),
-        sub = t and (t.npc .. (t.where ~= "" and ("  \194\183  " .. t.where) or "")) or "Hand its token in",
-        right = t and (RG.TierReady(t) and "Ready" or "Needs more") or "", rightColor = t and RG.TierReady(t) and { 0.56, 0.9, 0.6 } or K.T.dim,
-        key = "tierplace", fn = function() openPiece(e.set, e.pc.id) end })
+      local t, id = e.where.turnin, e.pc.id
+      local ready = t and RG.TierReady(t)
+      tiles[#tiles + 1] = { id = id, name = nameOf(e.pc), nameColor = qualityOf(e.pc), icon = iconOf(id), slot = slotOfCol(e.col), edge = BORDER.token,
+        srcs = { { who = t and (tostring(t.npc) .. ((t.where and t.where ~= "") and (", " .. t.where) or "")) or "Hand its token in",
+          full = t and ("Quest: " .. tostring(t.title)) or nil, right = t and (ready and "Ready" or "Needs more") or nil,
+          rightColor = ready and { 0.56, 0.9, 0.6 } or DIM_C } },
+        picked = picked(id, nil), pick = function() openPiece(e.set, id, nil) end }
     end
+    n = placeRow(K, n, { label = "Hand in now", place = "Hand in now", count = #hand .. (#hand == 1 and " token" or " tokens") .. " in your bags", countColor = K.T.gold, tiles = tiles })
   end
   local RANK = { raid = 1, token = 1, trash = 1, dungeon = 1, world = 1, quest = 2, vendor = 2, other = 3, ah = 4 }
   table.sort(order, function(a, b)
@@ -658,31 +927,51 @@ local function viewPlaces(K, n, infos, openPiece)
     if #a.list ~= #b.list then return #a.list > #b.list end
     return a.place < b.place
   end)
-  if #order == 0 and #hand == 0 then return DP.words(n, "Nothing left to get here: you have every piece.", { 0.56, 0.9, 0.6 }) end
+  -- a place's pieces in the order its page lists their bosses (a raid's in its own order), trash and world drops last
+  local pageAt = {}
+  for i, d in ipairs(RG.PrepDungeons and RG.PrepDungeons(true) or {}) do pageAt[d.name] = i end
   for _, g in ipairs(order) do
     local size, bosses = raidSize(g.place)
-    n = DP.group(n, g.place .. (size and ("  \194\183  " .. size .. " players") or ""), #g.list .. (#g.list == 1 and " piece for you" or " pieces for you"))
-    if g.wp then
-      local wp, place = g.wp, g.place
-      n = DP.line(n, { icon = "Interface\\Icons\\INV_Misc_Map_01", title = "Guide me there", sub = wp[4] or place, key = "tierway",
-        right = "arrow", rightColor = K.T.title, fn = function() follow(wp, place) end })
-    end
     local at = {}
     for i, b in ipairs(bosses or {}) do at[b] = i end
+    for _, e in ipairs(g.list) do
+      local key = 1e7
+      for _, p in ipairs(e.srcs) do
+        local k = 1e6
+        if p.kind == "dungeon" and p.boss then k = (pageAt[p.dungeon] or 50) * 100 + p.boss
+        elseif (p.kind == "raid" or p.kind == "token") and at[p.who] then k = at[p.who] end
+        if k < key then key = k end
+      end
+      e.key = key
+    end
     table.sort(g.list, function(a, b)
-      local x, y = at[a.whos[1]] or 99, at[b.whos[1]] or 99
-      if x ~= y then return x < y end
+      if a.key ~= b.key then return a.key < b.key end
       return a.pc.id < b.pc.id
     end)
+    local tiles = {}
     for _, e in ipairs(g.list) do
-      local pc = e.pc
-      local who = table.concat(e.whos, ", ", 1, math.min(3, #e.whos))
-      n = DP.line(n, { icon = iconOf(pc.id), iconSize = 30, iconDim = true, iconEdge = BORDER.missing, itemID = pc.id, title = who,
-        sub = nameOf(pc) .. (e.kind == "token" and "  (its token)" or "") .. (many and ("  \194\183  " .. e.tier) or ""), subColor = qualityOf(pc),
-        right = RG.TierChance(e.chance) or "", key = "tierplace", fn = function() openPiece(e.set, pc.id) end })
+      local pc, id, place = e.pc, e.pc.id, g.place
+      local srcs, classic = {}, false
+      for i, p in ipairs(e.srcs) do
+        local ch = RG.TierChance(p.chance)
+        if ch then classic = true end
+        local who, full
+        if p.kind == "trash" then who, full = "Trash", "Its other creatures" .. (p.note and (", such as " .. p.note) or "")
+        elseif p.kind == "world" then who, full = shortWho(p.who), tostring(p.who)
+        elseif p.kind == "token" then who, full = tostring(p.who), tostring(p.who) .. (e.where.token and (" (its token, " .. e.where.token .. ")") or " (its token)")
+        else who, full = tostring(p.who), tostring(p.who) end
+        srcs[#srcs + 1] = { who = who, full = full, right = ch, chance = p.chance or -1, i = i }
+      end
+      -- (the likeliest first)
+      table.sort(srcs, function(a, b) if a.chance ~= b.chance then return a.chance > b.chance end return a.i < b.i end)
+      tiles[#tiles + 1] = { id = id, name = nameOf(pc), nameColor = qualityOf(pc), icon = iconOf(id), slot = slotOfCol(e.col), boe = e.boe,
+        srcs = srcs, classic = classic, tier = many and e.tier or nil,
+        picked = picked(id, place), pick = function() openPiece(e.set, id, place) end }
     end
+    n = placeRow(K, n, { label = g.place .. (size and ("  \194\183  " .. size .. " players") or ""), place = g.place,
+      count = #g.list .. (#g.list == 1 and " piece for you" or " pieces for you"), wp = g.wp, tiles = tiles })
   end
-  return DP.words(n, "Drop chances are Classic's; WoW Forever may differ.")
+  return n
 end
 
 -- ---------------------------------------------------------------------------

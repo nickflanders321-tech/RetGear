@@ -176,6 +176,13 @@ return {
           pcall(function() RG.ShowTab("settings"); RG.RefreshUINow(); T.step(0.4) end)
           audit("main settings/" .. tostring(c[1]) .. " at " .. size[1] .. "x" .. size[2])
         end
+        -- Tier Sets' other view, Where to go: a place's heading with its Guide me button, a tile a piece
+        pcall(function()
+          RG.UIState.tierView = "places"
+          RG.ShowTab("tiers"); RG.RefreshUINow(); T.step(0.7)
+          audit("main tiers (where to go) at " .. size[1] .. "x" .. size[2])
+          RG.UIState.tierView = nil
+        end)
         -- the gear pages on a 2nd spec, a goal set of your own, a slot picked
         pcall(function()
           local specs = RG.SpecList and RG.SpecList() or nil

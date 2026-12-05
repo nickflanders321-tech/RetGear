@@ -86,6 +86,8 @@ local function selectedPiece(set, pieces)
   local s = S()
   local want = s.tierOpen
   for _, pc in pairs(pieces) do if pc.id == want then return pc end end
+  -- (a tile on Where to go that isn't the sheet's piece for its slot: Tier 0.5's other versions)
+  if want then for _, pc in ipairs(RG.TierProgress(set).pieces) do if pc.id == want then return pc end end end
   local info = RG.TierSetInfo and RG.TierSetInfo(set)
   local nx = info and RG.TierNextPiece and RG.TierNextPiece(info)
   if nx then for _, pc in pairs(pieces) do if pc.id == nx.id then return pc, true end end end
@@ -141,6 +143,8 @@ local function wrapHeight(fs, width)
   if lineH < 4 then local _, size = fs:GetFont(); lineH = (size or 12) * 1.15 end
   return lines * lineH
 end
+-- (and for Where to go's tiles, RaidUI.lua)
+TP.wrapHeight = wrapHeight
 local MEDIA = "Interface\\AddOns\\Waypath\\Media\\"
 local BOXBG, BOXEDGE = { 0.082, 0.059, 0.039 }, { 0.29, 0.22, 0.11 }
 local RULE = { 0.42, 0.34, 0.19 }   -- (the rule under DungeonPage.lua's group headings)
@@ -317,7 +321,7 @@ local function sheet(n, set, pieces)
       owned = haveIt(pc), tick = pc.state == "equipped" or pc.state == "upgraded",
       tag = isNext and pc.state == "missing" and "NEXT" or nil, tagC = TITLE, chip = st[2], sel = sel and sel.id == id,
       info = { inv = inv, id = id, g = pc.g, slot = LABEL[inv], name = name, lines = line and { line } or nil, clickTip = "how to get it",
-        select = function() S().tierOpen = id; refresh() end } }, width, cardH)
+        select = function() S().tierOpen, S().tierOpenAt = id, nil; refresh() end } }, width, cardH)
     -- (the checks find a piece as its line: its name, where and who, and where you stand with it)
     b.line = { key = "tierpiece", itemID = id, title = name, sub = line or "", picked = sel and sel.id == id,
       right = (pc.state == "token" and "Token in your bags: hand it in") or st[2] }
@@ -359,7 +363,7 @@ function TP.render()
   for i, st in ipairs(list) do
     local _, cnt = bySlot(st)
     chips[#chips + 1] = { st.tier .. "  " .. cnt.have .. "/" .. cnt.slots, on = i == sel, tip = st.half and "Class quest set" or st.name,
-      fn = function() s.tierSet, s.tierOpen = i, nil; if k.scrollTop then k.scrollTop() end; refresh() end }
+      fn = function() s.tierSet, s.tierOpen, s.tierOpenAt = i, nil, nil; if k.scrollTop then k.scrollTop() end; refresh() end }
   end
   n = n + 1; RG.UIChips(k.getRow(n), chips)
   local places = s.tierView == "places"
@@ -372,20 +376,44 @@ function TP.render()
   local placesView = places and RG.TierPlacesView and RG.TierSetInfo
   n = titleRow(n, set, pieces, count, not placesView)
   if placesView then
-    local function openPiece(_, id) s.tierView, s.tierOpen = nil, id; refresh() end
-    return RG.TierPlacesView(k, n, { { RG.TierSetInfo(set), sel } }, openPiece)
+    -- (a click on a tile shows it in the panel and stays here: it used to switch to Piece by piece. The user's pick of
+    -- 2026-12-05, from the mockup.) place: the group it was under, which the panel's chance and buttons follow
+    local function openPiece(_, id, place) s.tierOpen, s.tierOpenAt = id, place; refresh() end
+    local shown = selectedPiece(set, pieces)
+    return RG.TierPlacesView(k, n, { { RG.TierSetInfo(set), sel } }, openPiece,
+      shown and { id = shown.id, at = s.tierOpen == shown.id and s.tierOpenAt or nil } or nil)
   end
   n = sheet(n, set, pieces)
   -- (no colour key under the sheet: the user's call, 2026-12-04)
   return n
 end
 
--- the arrow to a place: the first place of a piece that has one
-local function wayTo(where)
+-- the place a piece was picked under on Where to go (its tile's group), while it's the piece the panel shows
+local function pickedAt(pc)
+  local s = S()
+  return pc and s.tierOpen == pc.id and s.tierOpenAt or nil
+end
+-- the arrow to a place: the one it was picked under, else the first place of a piece that has one
+local function wayTo(where, at)
+  local first
   for _, p in ipairs(where and where.places or {}) do
-    if p.wp then return p.wp, ((p.kind == "quest" or p.kind == "vendor") and p.wp[4]) or p.place end
+    if p.wp then
+      local name = ((p.kind == "quest" or p.kind == "vendor") and p.wp[4]) or p.place
+      if at and p.place == at then return p.wp, name end
+      first = first or { p.wp, name }
+    end
   end
+  if first then return first[1], first[2] end
   return nil
+end
+-- its best chance there (a piece two bosses drop: the likelier, as its tile's first line), else anywhere
+local function bestChance(where, at)
+  local best
+  for _, p in ipairs(where and where.places or {}) do
+    if (not at or p.place == at) and p.chance and (not best or p.chance > best) then best = p.chance end
+  end
+  if not best and at then return bestChance(where, nil) end
+  return best
 end
 function TP.panel()
   local _, set = picked()
@@ -417,7 +445,7 @@ function TP.panel()
     sub = (LABEL[inv or 0] or "") .. "  \194\183  " .. set.tier .. " " .. (set.half and "class quest set" or set.name),
     badge = { text = st[2], color = ((pc.state == "equipped" or pc.state == "upgraded") and GREENC) or ((pc.state == "owned" or pc.state == "token") and AMBERC) or DIM },
     stats = { { "Set", count.have .. " / " .. count.slots, count.have > 0 and GREENC or nil }, { "Level", tostring(select(5, RG.ItemInfo(pc.id)) or 60) },
-      { "Chance", (where.places[1] and RG.TierChance and RG.TierChance(where.places[1].chance)) or "-" } },
+      { "Chance", (RG.TierChance and RG.TierChance(bestChance(where, pickedAt(pc)))) or "-" } },
     label = (where.token and (where.token .. " drops from")) or ((where.places[1] and (where.places[1].kind == "quest" or where.places[1].kind == "vendor")) and "How to get it") or "Where it drops",
     lines = lines, fn = function() if RG.ShowItemSource then RG.ShowItemSource(pc.g or pc.id) end end }
   -- a token piece: who takes the token, and what else the hand-in wants
@@ -452,10 +480,12 @@ function TP.actions()
   local pc = selectedPiece(set, pieces)
   if pc then
     local ok, where = pcall(RG.TierWhere, pc.id, pc.g)
-    local wp, wpName = wayTo(ok and where or nil)
+    local at = pickedAt(pc)
+    local wp, wpName = wayTo(ok and where or nil, at)
     if wp then list[#list + 1] = { "Guide me there", function() if RG.Follow then RG.Follow({ wp[1], wp[2], wp[3], wp[4] or wpName }) end end, "The arrow to " .. tostring(wpName) .. "." } end
-    -- a dungeon piece: its dungeon's page, at the boss
+    -- a dungeon piece: its dungeon's page, at the boss (the place it was picked under first)
     local dun
+    for _, p in ipairs(ok and where and where.places or {}) do if not dun and p.dungeon and at and p.place == at then dun = p end end
     for _, p in ipairs(ok and where and where.places or {}) do if not dun and p.dungeon then dun = p end end
     if dun and RG.ShowDungeon then
       list[#list + 1] = { "Open " .. dun.dungeon, function() RG.ShowDungeon(dun.dungeon, dun.boss and "bosses" or "over", dun.boss and { boss = dun.boss } or nil) end,

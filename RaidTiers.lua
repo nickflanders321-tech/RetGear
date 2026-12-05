@@ -65,7 +65,23 @@ function RG.TierWhere(id, g)
       if raid then out.turnin.wp = entrance(raid) end
     end
   end
-  if not g then return out end
+  if not g then
+    -- (a piece no gear list carries, Magister's Mantle say: the gear generator leaves out a drop from a boss QuestieDB
+    -- gives rank 0, Ras Frostwhisper. The tier data still says where it drops, from whom and how often, so Where to go
+    -- and the panel don't say "Source not listed": the user's screenshot of 2026-12-05, Scholomance "1 piece for you")
+    for _, w in ipairs(info and info.world or {}) do
+      local dun, i = RG.TierDungeon(w[1], w[3])
+      local b = dun and i and RG.DungeonBosses and RG.DungeonBosses(dun)[i]
+      if b then
+        local chance = w[2]
+        for _, it in ipairs(b.loot or {}) do if it[1] == id and it[4] then chance = it[4] end end
+        add({ place = w[1], who = w[3], kind = "dungeon", chance = chance, dungeon = dun, boss = i, display = RG.DungeonBossDisplay and RG.DungeonBossDisplay(b) or nil })
+      else
+        add({ place = w[1], who = w[3], kind = "world", chance = w[2], dungeon = dun })
+      end
+    end
+    return out
+  end
   local how = g.how
   if how == "Raid" then
     local boss, tok = RG.RaidBossOf(g.src)

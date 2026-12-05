@@ -179,6 +179,15 @@ cross-check warnings, or from players' bug reports). Keep entries short and conc
   - **Ways to try a piece:** pick from your bags for a slot, shift-click any item link, or one click for the sim's
     pre-raid piece in that slot.
 
+- **Gear lists leave out drops from bosses QuestieDB gives rank 0 (found 2026-12-05).** Magister's Mantle (16689, Ras
+  Frostwhisper in Scholomance, 17% in cMaNGOS) is in no Mage gear list: `tools/gear/gen.py` `_sources` skips a dungeon
+  NPC of rank 0 unless wowsims names it for the item, so the Mantle got no source and `pick()` dropped it (ItemIndex.lua
+  only knows "Drops in Scholomance"). It is the only Tier 0 piece of any class with this gap. Tier Sets now falls back
+  to TierData.lua's boss and chance for a piece no list carries (`RG.TierWhere`), but the Gear Guide, Best in Slot and
+  the tracker still don't know the Mantle's boss. Fix in the generator (count a rank-0 NPC that DungeonData.lua or the
+  client's DungeonEncounter table lists as the dungeon's boss), then regenerate the gear lists the way UPDATE.md says and
+  diff them: other classes' lists may gain pieces too.
+
 ## Open questions
 
 - Mount Hyjal raids (2026-11-30): expcarry's Hyjal guide (updated November 26) says Hyjal Summit and the Barrow Deeps open on
