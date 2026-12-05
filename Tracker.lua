@@ -1009,7 +1009,8 @@ local function item(n, y, text, opts)
     (opts.single and "s" or "") .. tostring(opts.box) .. (RG.trInterBad and "a" or "") .. (RG.Opt("trackerInter") and "i" or "") ..
     "\1" .. tostring(opts.progress and math.floor(opts.progress * 40)) .. (RG.Opt("trackerRoomy") and "r" or "") ..
     "\1" .. tostring(opts.rpad) .. tostring(opts.tickAt) .. tostring(opts.tickState) .. "\1" .. (opts.step and (opts.step.n .. opts.step.state) or "") .. (opts.band and "b" or "")
-  local spacing = RG.Opt("trackerRoomy") and 8 or 4
+  -- (opts.tight: the next line belongs with this one, a profession part's name and what to do about it: no space)
+  local spacing = opts.tight and 1 or (RG.Opt("trackerRoomy") and 8 or 4)
   b._q, b._top = opts.quest, y
   b._live, b._timer, b._rbase, b.tipFn = opts.live, opts.timer, opts.rbase, opts.tipFn
   if b._sig == sig and b._h then
@@ -2400,7 +2401,8 @@ function RG.RefreshTracker()
           if p.state == "bank" then about[#about + 1] = "It turns green once it's all in your bags." end
           if p.unsure then about[#about + 1] = "If you know this recipe already, open your " .. picked .. " window once: Waypath+ reads your recipes there." end
           if p.tip then about[#about + 1] = p.tip end
-          for _, r in ipairs(RG.PartRows(p, p == cur)) do
+          local prs = RG.PartRows(p, p == cur)
+          for ri, r in ipairs(prs) do
             local search = r.ah and ahOpen and not r.pick
             local wp = (not search and not r.pick) and r.wp or nil
             local text = (isTarget(wp) and ARROW or "") .. r.text
@@ -2410,7 +2412,7 @@ function RG.RefreshTracker()
             y = item(n, y, text,
               { indent = two and 50 or 36, tickAt = r.mark and (two and 36 or 22) or nil,
                 tickState = (r.mark and r.mark ~= "tick") and (r.mark == "off" and "todo" or r.mark) or nil,
-                single = r.small, right = r.right, wp = wp,
+                single = r.small, right = r.right, wp = wp, tight = ri < #prs,
                 alt = (head and r.right) and (head .. "\n" .. r.right .. GREY .. "  ·  |r" .. rest) or nil,
                 tip = (not r.small) and ("|cffffffff" .. tostring(p.name) .. "|r" .. (r.level > 0 and ("\n" .. r.text .. (r.right and ("  " .. r.right) or "")) or "") ..
                   (#about > 0 and ("\n" .. GREY .. table.concat(about, "\n") .. "|r") or "") .. (r.why and ("\n" .. GREY .. r.why .. "|r") or "") .. "\n\n" ..

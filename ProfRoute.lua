@@ -512,7 +512,7 @@ function RG.ProfStepAlternatives(name, st)
   return out
 end
 
---- The player's own recipe for a route step's stretch (a click under "Why this recipe"): the route is worked out again
+--- The player's own recipe for a route step's stretch (a click under "Alternative recipes"): the route is worked out again
 --- with it there. Picking the one the route would choose anyway keeps no choice, so it follows the prices again.
 --- Returns the new route's step that covers the stretch's start.
 function RG.ProfRecipePick(name, st, craft)

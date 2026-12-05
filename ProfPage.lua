@@ -582,7 +582,7 @@ function PP.render()
           if (st.owned or 0) > 0 then tip = tip .. "\n\nYou have " .. money(st.owned) .. " of its materials in your bags and bank: they're free, not in Buy." end
           local netText = net and ((net > 0 and WHITE .. money(net) .. "|r") or (GREEN .. "+" .. money(-net) .. "|r")) or ""
           body[#body + 1] = { cells = { skill, what, cost and money(cost) or "", (st.back and st.back > 0) and (GREEN .. money(st.back) .. "|r") or "", netText },
-            o = { picked = picked, tip = tip .. "\n\nCosts you: what you buy less what a vendor pays back for what you make (green: a profit).\n\nClick: why this recipe, in the panel.",
+            o = { picked = picked, tip = tip .. "\n\nCosts you: what you buy less what a vendor pays back for what you make (green: a profit).\n\nClick: this step and its alternative recipes, in the panel.",
               fn = function() local s2 = S(); s2.profStep = (s2.profStep ~= key) and key or nil; RG.RefreshUINow() end } }
           if cost then sumCost, sumBack, any = sumCost + cost, sumBack + (st.back or 0), true end
         else
@@ -920,7 +920,7 @@ local function stepPanel(sel, st)
             or "\n\nClick: use it for this stretch (the route is worked out again around it).") }
     end
   end
-  if #lines > 1 then spec.label, spec.lines = "Why this recipe", lines end
+  if #lines > 1 then spec.label, spec.lines = "Alternative recipes", lines end
   if st.mats then spec.label2, spec.lines2 = "Each craft takes", { { text = GREY .. st.mats .. "|r", dot = "ring", dotDim = true } } end
   return spec
 end
