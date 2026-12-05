@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.79.2
+- **Winter Veil packs go on sale from 4 December** (they were to start on 15 December). They stay on sale until the end of 2 January.
+
 ## v1.79.1
 - Quest, gear, map and profession data updated from WoW Forever's latest game data.
 - Card packs updated from WoW Forever's latest game data (new bosses, loot, rares, models or pictures).

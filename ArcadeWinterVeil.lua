@@ -1,6 +1,6 @@
 local _, RG = ...
 -- Waypath+ cards: the Feast of Winter Veil's cards (the Winter Veil update).
---   * On sale: from 15 December to 2 January the Feast's packs are in the Shop in all three sizes (Pack, Jumbo, Super Jumbo)
+--   * On sale: from 4 December to 2 January the Feast's packs are in the Shop in all three sizes (Pack, Jumbo, Super Jumbo)
 --     for coins, as well as earned by its quests. Outside those days they are earned only. (Arcade.lua openOne and
 --     ArcadeHolidayPacks.lua do the buying; ArcadeShop.lua lists it.) The cards still carry the year they were opened.
 --   * Evergreen frame: every Winter Veil card in every print but Holo and Frostbound has a holly-green border with gold
@@ -24,12 +24,12 @@ function RG.ArcadeCanFrost(c) return isWV(c) end
 function RG.ArcadeIsFrost(c, f) return f == 5 and isWV(c) end
 
 -- ---------------------------------------------------------------------------
--- When the packs are on sale (by the dates: the Feast opens 15 December 06:00 and lasts 18 days)
+-- When the packs are on sale (by the dates: from 4 December 00:00 to the end of 2 January, 30 days)
 -- ---------------------------------------------------------------------------
 local function window(year)
   if not time then return nil end
-  local s = time({ year = year, month = 12, day = 15, hour = 6, min = 0, sec = 0 })
-  return s, s + 18 * 24 * 3600
+  local s = time({ year = year, month = 12, day = 4, hour = 0, min = 0, sec = 0 })
+  return s, s + 30 * 24 * 3600
 end
 local function saleWindow()
   if RG.ARCADE_SALE_FORCE ~= nil then return RG.ARCADE_SALE_FORCE and (time and time() or 0) or nil, nil, (date and date("*t").year or 2026) end
