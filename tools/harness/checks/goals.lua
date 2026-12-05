@@ -389,6 +389,20 @@ return {
         T.ok(wrist and wrist.iconHit:GetLeft() >= wrist:GetLeft() and wrist.iconHit:GetRight() <= wrist:GetRight(), "each icon still shows its tooltip")
       end
       resize(1206, 777, 0.9)
+      -- (dragging the window's size: your character stays through the steps, and comes again for the last size once
+      -- it has held a moment)
+      do
+        local box = RG.GearSheet.box
+        local key0 = box and box.key
+        for i = 1, 4 do
+          fr:SetSize(1206 + 12 * i, 777 + 6 * i); RG.FitMainWindow(); RG.UIRelayout(); RG.RefreshUINow(); T.step(0.1)
+        end
+        T.ok(box and box:IsVisible() and box.key == key0, "dragging the window's size, your character isn't loaded anew at every step")
+        T.step(0.6)
+        T.ok(box and box.key ~= key0 and tostring(box.key):find(math.floor(box:GetWidth()) .. "x", 1, true),
+          "and is loaded for the new size once it holds (" .. tostring(box and box.key):match("|(%d+x%d+)$") .. ")")
+        resize(1206, 777, 0.9)
+      end
       head = cardOf(T, 1)
       click(T, head)
       T.eq(RG.UIState.bisSel, 1, "a click picks the slot")

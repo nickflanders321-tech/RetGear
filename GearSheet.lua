@@ -381,16 +381,28 @@ end
 -- Dresses the model: you as you stand (bare: with all of it taken off but tabard, a tabard's link), then each piece of
 -- wear (item ids) over it, and weap ({ [16|17|18] = item id }) as the arrows say. Only when what it shows changes: a
 -- model set again starts over, which shows.
-local function dress(box, wear, weap, w, h, bare, tabard)
+local function dress(box, wear, weap, w, h, bare, tabard, now)
   local m = box.m
   box.args = { wear, weap, w, h, bare }
   tabard = bare and tabard or nil
   local tid = tabard and tostring(tabard):match("item:(%d+)") or ""
-  local key = wornKey() .. "|" .. (bare and ("bare" .. tid .. "|") or "") .. table.concat(wear or {}, ".")
+  local look = wornKey() .. "|" .. (bare and ("bare" .. tid .. "|") or "") .. table.concat(wear or {}, ".")
     .. "|w" .. tostring(weap[16] or 0) .. "." .. tostring(weap[17] or 0) .. "." .. tostring(weap[18] or 0)
-    .. "|" .. floor(w) .. "x" .. floor(h)
-  if box.key == key then return end
-  box.key, box.want, box.weap, box.tries = key, wear or {}, weap, 0
+  local key = look .. "|" .. floor(w) .. "x" .. floor(h)
+  if box.key == key then box.pending = nil; return end
+  -- (only the size changed, as at every step of dragging the window bigger or smaller: your character stays as they
+  -- are until the size has held for a moment, then comes again for it; anew at every step, they were gone for the
+  -- whole drag: the user's recording of 2026-12-05)
+  if not now and box.key and box.look == look and C_Timer and C_Timer.After then
+    if box.pending ~= key then
+      box.pending = key
+      C_Timer.After(0.4, function()
+        if box.pending == key and box:IsVisible() then dress(box, wear, weap, w, h, bare, tabard, true) end
+      end)
+    end
+    return
+  end
+  box.key, box.look, box.pending, box.want, box.weap, box.tries = key, look, nil, wear or {}, weap, 0
   m.rgWear, m.rgWeap, m.rgBare, m.rgTabard = nil, nil, bare and true or nil, tabard
   -- (the camera: your character stands about 0.6 of the box's diagonal tall and 0.5 wide at the shoulders, whatever
   -- the box's shape, read off the user's recording of 2026-12-05; so back far enough that they're no more than 86% of
