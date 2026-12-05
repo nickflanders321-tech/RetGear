@@ -368,28 +368,14 @@ local function gearRow(n, g)
     bisPieces[#bisPieces + 1] = { id = b.id, have = b.have, mark = b.where, fn = function() openBis(b.inv) end, note = b.have and WHERE[b.where] or "Still to get" }
   end
   y = group(0, "Pre-Raid BiS", (g.bisHave or 0) .. " / " .. #bisPieces, bisPieces, W) + sz(10)
-  -- the tier sets: two to a line when they fit
-  local setW = labelW + 8 * (size + gap)
-  local perLine = (W >= 2 * setW + sz(30)) and 2 or 1
-  local sets = g.sets or {}
-  local i = 1
-  while i <= #sets do
-    local bottom = y
-    for j = 0, perLine - 1 do
-      local s = sets[i + j]
-      if s then
-        local pieces = {}
-        for _, sl in ipairs(s.slots) do
-          local mark = sl.state == "equipped" and "equipped" or (sl.state == "upgraded" and "upgraded") or (sl.state == "owned" and "owned") or nil
-          pieces[#pieces + 1] = { id = sl.id, have = sl.have, mark = mark, fn = function() openTier(s.tier) end, note = TSTATE[sl.state] }
-        end
-        local x0 = j * floor(W / perLine)
-        local b = group(x0, s.tier, s.name .. "  \194\183  " .. s.have .. " / " .. s.total, pieces, perLine == 2 and floor(W / 2) - sz(10) or W)
-        bottom = max(bottom, b)
-      end
+  -- the tier sets: each on its own line, however wide the window
+  for _, s in ipairs(g.sets or {}) do
+    local pieces = {}
+    for _, sl in ipairs(s.slots) do
+      local mark = sl.state == "equipped" and "equipped" or (sl.state == "upgraded" and "upgraded") or (sl.state == "owned" and "owned") or nil
+      pieces[#pieces + 1] = { id = sl.id, have = sl.have, mark = mark, fn = function() openTier(s.tier) end, note = TSTATE[sl.state] }
     end
-    y = bottom + sz(10)
-    i = i + perLine
+    y = group(0, s.tier, s.name .. "  \194\183  " .. s.have .. " / " .. s.total, pieces, W) + sz(10)
   end
   for j = li + 1, #c.labels do c.labels[j]:Hide() end
   hidePool(c, "pieces", pi + 1)
