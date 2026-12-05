@@ -88,7 +88,7 @@ return {
       local sp = line(T, "tierpiece", "Lightforge Spaulders")
       T.ok(sp and sp.line.sub:find("Blackrock Spire", 1, true) and sp.line.sub:find("The Beast", 1, true) and sp.line.sub:find("20%", 1, true),
         "saying the dungeon, the boss and the chance: " .. tostring(sp and sp.line.sub))
-      T.ok(page(T):upper():find("LIGHTFORGE ARMOR", 1, true), "the middle names the set")
+      T.ok(page(T):upper():find("LIGHTFORGE ARMOR", 1, true), "the title names the set")
       local next
       for _, f in ipairs(rows) do if f.line.picked then next = f end end
       T.ok(next and page(T):find(next.line.title, 1, true), "the next one to get is in the panel")

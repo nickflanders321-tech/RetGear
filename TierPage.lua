@@ -1,11 +1,10 @@
 -- Waypath+ Gear > Tier Sets as the character sheet (the user's ask, 2026-12-03: "rebuild the Tier layouts to look more
--- like the BIS layouts and have the set info displayed in the center ... some spots will be blank, just dont show
--- them"). A tab a tier along the top. The set's pieces stand where the game's character window has their slots (Hands
--- tops the right column, as in the game); slots the set has no piece for are left out. In the middle, the set itself:
--- its name, how much of it you have, where it comes from, the Tier 0.5 quest chain and the set bonuses. Click a piece
--- and the panel on the right says how to get it; Where to go lists what you still need by place. The data is
--- RaidGear.lua's and RaidTiers.lua's, the cards are BisPage.lua's. UI.lua's RENDER.tiers, SHOWCASE.tiers and
--- ACTIONS.tiers call these.
+-- like the BIS layouts ... some spots will be blank, just dont show them"). A tab a tier along the top. The set's
+-- pieces stand in the game's character window's two columns (Hands tops the right one, as in the game); slots the set
+-- has no piece for are left out. Over them, the set's title: its tier, its name and a dot a piece, and on Tier 0.5 its
+-- quest chain (2026-12-05: the title went up from the middle of the sheet, and the middle went). Click a piece and the
+-- panel on the right says how to get it; Where to go lists what you still need by place. The data is RaidGear.lua's
+-- and RaidTiers.lua's, the cards are BisPage.lua's. UI.lua's RENDER.tiers, SHOWCASE.tiers and ACTIONS.tiers call these.
 local _, RG = ...
 local TP = {}
 RG.TierPage = TP
@@ -93,35 +92,15 @@ local function selectedPiece(set, pieces)
   for _, inv in ipairs(RG.GOAL_SLOTS) do if pieces[inv] then return pieces[inv] end end
   return nil
 end
--- where a set comes from, in a line: its places, the first few
-local function placesOf(set, pieces)
-  local seen, list = {}, {}
-  for _, inv in ipairs(RG.GOAL_SLOTS) do
-    local pc = pieces[inv]
-    if pc then
-      local ok, where = pcall(RG.TierWhere, pc.id, pc.g)
-      for _, p in ipairs(ok and where and where.places or {}) do
-        local place = p.kind == "ah" and "the Auction House" or p.place
-        if place and not seen[place] then seen[place] = true; list[#list + 1] = place end
-      end
-    end
-  end
-  if #list == 0 then return nil end
-  if #list > 3 then return table.concat(list, ", ", 1, 3) .. " and " .. (#list - 3) .. " more" end
-  if #list == 1 then return list[1] end
-  return table.concat(list, ", ", 1, #list - 1) .. " and " .. list[#list]
-end
 
 -- ---------------------------------------------------------------------------
--- The middle of the sheet: the set
+-- Over the sheet: the set's title (the user's ask, 2026-12-05: "move the tier 0 and set name up as a title and just
+-- make it look a little better"). The tier and the set's name at the left, a dot a piece and how many you have at the
+-- right, a rule under them; on Tier 0.5 its quest chain in a box under that. The middle of the sheet went: its set
+-- bonuses lit at "3 of 8" though one of the three was a Tier 0 piece turned in for its Tier 0.5 one, which doesn't
+-- count toward Tier 0's bonuses ("Honestly I don't think we really need this info"), and its "From ..." line and the
+-- note on the vendors' other versions went with them (the cards' tooltips and the panel say where a piece is from).
 -- ---------------------------------------------------------------------------
-local function text(m, key, font, size, color, width)
-  local fs = m[key]
-  if not fs then fs = m:CreateFontString(nil, "OVERLAY"); fs:SetJustifyH("CENTER"); fs:SetWordWrap(true); m[key] = fs end
-  font(fs, sz(size)); fs:SetTextColor(color[1], color[2], color[3], 1)
-  fs:SetWidth(width)
-  return fs
-end
 -- how tall wrapped text is: the game can report one line for text laid out before it could wrap, so each line's own
 -- width backs it up (as UI.lua's fitText does)
 local function measure(fs, width)
@@ -140,8 +119,8 @@ local function measure(fs, width)
   end
   return h
 end
--- how tall wrapped text is, wrapped word by word as the game does (measure()'s guess left a line's gap under the long
--- set bonuses; the game's own height can be one line before it has wrapped)
+-- how tall wrapped text is, wrapped word by word as the game does (measure()'s guess left a line's gap under long
+-- text; the game's own height can be one line before it has wrapped)
 local function wrapHeight(fs, width)
   local txt = fs:GetText() or ""
   if not fs.GetUnboundedStringWidth or width <= 20 then return measure(fs, width) end
@@ -162,24 +141,26 @@ local function wrapHeight(fs, width)
   if lineH < 4 then local _, size = fs:GetFont(); lineH = (size or 12) * 1.15 end
   return lines * lineH
 end
-local function stack(m, fs, y, gapAbove)
-  y = y + (gapAbove or 0)
-  fs:ClearAllPoints(); fs:SetPoint("TOP", m, "TOP", 0, -y); fs:Show()
-  return y + max(1, measure(fs, fs:GetWidth() or 100))
-end
--- The middle as a bonus track (the user's pick, 2026-12-04): the set's name, a pip a piece (green: worn, amber: in
--- your bags or bank, or its token is; dim: to get), the Tier 0.5 quest chain in a box of its own with its bar and the
--- next quest, then the set bonuses down the left, each behind a round badge with the pieces it takes (lit once you
--- have that many). Text is left-aligned under the centred title.
 local MEDIA = "Interface\\AddOns\\Waypath\\Media\\"
 local BOXBG, BOXEDGE = { 0.082, 0.059, 0.039 }, { 0.29, 0.22, 0.11 }
-local PIP_RANK = { equipped = 1, owned = 2, token = 2, missing = 3 }
-local function middle(c, x, width, set, pieces, count)
-  local m = c.mid
-  if not m then
-    m = CreateFrame("Frame", nil, c)
-    m.pips, m.badges = {}, {}
-    local ch = CreateFrame("Button", nil, m, "BackdropTemplate")
+local RULE = { 0.42, 0.34, 0.19 }   -- (the rule under DungeonPage.lua's group headings)
+-- a dot a piece: worn first (green), then in your bags or bank, or its token is (amber), then to get (a dim ring). A
+-- Tier 0 piece turned in for its Tier 0.5 one is done and green like a worn one: its card says Upgraded (its dot was
+-- brown, among the ones to get: the user's screenshot of 2026-12-05)
+local PIP_RANK = { equipped = 1, upgraded = 1, owned = 2, token = 2, missing = 3 }
+local PIP_COLOR = { GREENC, AMBERC, BOXEDGE }
+local function fontString(c, key)
+  local fs = c[key]
+  if not fs then fs = c:CreateFontString(nil, "OVERLAY"); fs:SetJustifyH("LEFT"); c[key] = fs end
+  fs:Show()
+  return fs
+end
+-- Tier 0.5's quest chain in a box W wide, y down c (a click: the arrow to whoever gives or takes the next quest).
+-- Returns its height.
+local function chainBox(c, y, W, chn)
+  local ch = c.chain
+  if not ch then
+    ch = CreateFrame("Button", nil, c, "BackdropTemplate")
     ch.label = ch:CreateFontString(nil, "OVERLAY"); ch.label:SetJustifyH("LEFT")
     ch.count = ch:CreateFontString(nil, "OVERLAY"); ch.count:SetJustifyH("RIGHT")
     ch.barBg = ch:CreateTexture(nil, "ARTWORK"); ch.barBg:SetColorTexture(0.165, 0.114, 0.063, 1)
@@ -189,152 +170,132 @@ local function middle(c, x, width, set, pieces, count)
     ch:SetScript("OnClick", function(self) if self.fn then self.fn() end end)
     ch:SetScript("OnEnter", function(self) if self.tip then GameTooltip:SetOwner(self, "ANCHOR_RIGHT"); GameTooltip:SetText(self.tip, 1, 1, 1, 1, true); GameTooltip:Show() end end)
     ch:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    m.chain = ch
-    c.mid = m
+    c.chain = ch
   end
-  local L = 8                       -- (the left and right margin inside the middle)
-  local w = width - 2 * L
-  local y = 2
-  -- the title, centred
-  local tier = text(m, "tier", RG.UIFontLabel, 10.5, TITLE, w)
+  local nx = chn.next
+  local title = nx and ("Quest chain: " .. chn.done .. " of " .. chn.total .. " done") or ("Quest chain: all " .. chn.total .. " done")
+  local sub = nx and ((nx.inLog and "In your log: " or "Next: ") .. nx.name .. (nx.who and ("  \194\183  " .. (nx.inLog and "hand in to " or "from ") .. nx.who) or ""))
+    or "Done: the set's vendors sell each spec's version of its pieces now"
+  RG.BisPage.box(ch, BOXBG, BOXEDGE)
+  RG.UIFontLabel(ch.label, sz(10)); ch.label:SetTextColor(TITLE[1], TITLE[2], TITLE[3], 1); ch.label:SetText("QUEST CHAIN")
+  ch.label:ClearAllPoints(); ch.label:SetPoint("TOPLEFT", ch, "TOPLEFT", 8, -7)
+  RG.UIFont(ch.count, sz(10.5)); ch.count:SetTextColor(DIM[1], DIM[2], DIM[3], 1); ch.count:SetText(chn.done .. " / " .. chn.total)
+  ch.count:ClearAllPoints(); ch.count:SetPoint("TOPRIGHT", ch, "TOPRIGHT", -8, -7)
+  local lh = max(10, ch.label:GetStringHeight() or 10)
+  local bw = W - 16
+  ch.barBg:ClearAllPoints(); ch.barBg:SetPoint("TOPLEFT", ch, "TOPLEFT", 8, -(7 + lh + 5)); ch.barBg:SetSize(bw, 4)
+  local fw = chn.total > 0 and floor(bw * chn.done / chn.total) or 0
+  ch.bar:ClearAllPoints(); ch.bar:SetPoint("TOPLEFT", ch.barBg, "TOPLEFT", 0, 0); ch.bar:SetSize(max(1, fw), 4); ch.bar:SetShown(fw > 0)
+  local wp = nx and nx.wp
+  RG.UIFont(ch.t, sz(11)); ch.t:SetWidth(bw); ch.t:SetTextColor(INK[1], INK[2], INK[3], 1)
+  local first = nx and (((nx.inLog and "In your log: " or "Next: ")) .. nx.name) or "All done"
+  local second = nx and nx.who and ((nx.inLog and "Hand in to " or "From ") .. nx.who) or (not nx and "The vendors sell each spec's version of its pieces now") or nil
+  ch.t:SetText(((wp and RG.PIN) or "") .. first .. (second and ("\n|cffb09e7a" .. second .. "|r") or ""))
+  ch.t:ClearAllPoints(); ch.t:SetPoint("TOPLEFT", ch.barBg, "BOTTOMLEFT", 0, -7)
+  local th = max(12, wrapHeight(ch.t, bw))
+  local h = 7 + lh + 5 + 4 + 7 + th + 8
+  ch:SetSize(W, h); ch:ClearAllPoints(); ch:SetPoint("TOPLEFT", c, "TOPLEFT", 0, -y)
+  ch.fn = wp and function() if RG.Follow then RG.Follow({ wp[1], wp[2], wp[3], wp[4] or nx.who }) end end or nil
+  ch.tip = wp and ("Click: the arrow to " .. tostring(nx.who or wp[4]) .. ".") or nil
+  -- (the checks find it as the chain's line)
+  ch.line = { key = "tierchain", title = title, sub = sub }
+  ch:Show()
+  return h
+end
+-- The title, a row of its own over the sheet (and over Where to go). chain: Tier 0.5's quest chain under it.
+local function titleRow(n, set, pieces, count, chain)
+  local k = K()
+  n = n + 1
+  local r = k.getRow(n)
+  local c = RG.UICustomRow(r, "tiertitle", "custom")
+  local W = k.width() - 2 * (k.padx or 0)
+  c.pips = c.pips or {}
+  local y = sz(4)
+  local tier = fontString(c, "tier")
+  RG.UIFontLabel(tier, sz(10.5)); tier:SetTextColor(TITLE[1], TITLE[2], TITLE[3], 1); tier:SetWordWrap(false)
   tier:SetText(set.tier:upper())
-  y = stack(m, tier, y)
-  m.name = text(m, "name", RG.UIFontHead, 17, INK, w); m.name:SetText(set.half and "Class quest set" or set.name)
-  y = stack(m, m.name, y, 2)
-  -- a pip a piece: worn, then had, then to get
-  local states = {}
-  for _, pc in pairs(pieces) do states[#states + 1] = pc.state end
-  table.sort(states, function(a, b) return (PIP_RANK[a] or 3) < (PIP_RANK[b] or 3) end)
-  local ps, pg = max(9, sz(9)), max(5, sz(5))
-  local px = floor((width - (#states * ps + (#states - 1) * pg)) / 2)
-  y = y + 10
-  for i, st in ipairs(states) do
-    local p = m.pips[i]
-    if not p then p = m:CreateTexture(nil, "ARTWORK"); m.pips[i] = p end
-    local col = (st == "equipped" and GREENC) or ((st == "owned" or st == "token") and AMBERC) or BOXEDGE
-    p:SetTexture(MEDIA .. ((st == "missing") and "Ring" or "Disc")); p:SetVertexColor(col[1], col[2], col[3], 1)
-    p:SetSize(ps, ps); p:ClearAllPoints(); p:SetPoint("TOPLEFT", m, "TOPLEFT", px + (i - 1) * (ps + pg), -y); p:Show()
-  end
-  for i = #states + 1, #m.pips do m.pips[i]:Hide() end
-  y = y + ps
-  local cnt = text(m, "count", RG.UIFont, 11.5, count.have > 0 and GREENC or DIM, w)
-  cnt:SetText(count.have >= count.slots and count.slots > 0 and "You have the whole set" or (count.have .. " of " .. count.slots .. " yours"))
-  y = stack(m, cnt, y, 5)
-  -- Tier 0.5: its quest chain in a box (a click: the arrow to whoever gives or takes the next quest); other sets: where
-  -- they come from
-  local where = text(m, "where", RG.UIFont, 11, MUTE, w)
-  local chn = set.chain and RG.T05Chain and RG.T05Chain()
-  local ch = m.chain
-  if chn then
-    where:Hide()
-    local nx = chn.next
-    local title = nx and ("Quest chain: " .. chn.done .. " of " .. chn.total .. " done") or ("Quest chain: all " .. chn.total .. " done")
-    local sub = nx and ((nx.inLog and "In your log: " or "Next: ") .. nx.name .. (nx.who and ("  \194\183  " .. (nx.inLog and "hand in to " or "from ") .. nx.who) or ""))
-      or "Done: the set's vendors sell each spec's version of its pieces now"
-    RG.BisPage.box(ch, BOXBG, BOXEDGE)
-    RG.UIFontLabel(ch.label, sz(10)); ch.label:SetTextColor(TITLE[1], TITLE[2], TITLE[3], 1); ch.label:SetText("QUEST CHAIN")
-    ch.label:ClearAllPoints(); ch.label:SetPoint("TOPLEFT", ch, "TOPLEFT", 8, -7)
-    RG.UIFont(ch.count, sz(10.5)); ch.count:SetTextColor(DIM[1], DIM[2], DIM[3], 1); ch.count:SetText(chn.done .. " / " .. chn.total)
-    ch.count:ClearAllPoints(); ch.count:SetPoint("TOPRIGHT", ch, "TOPRIGHT", -8, -7)
-    local lh = max(10, ch.label:GetStringHeight() or 10)
-    local bw = w - 16
-    ch.barBg:ClearAllPoints(); ch.barBg:SetPoint("TOPLEFT", ch, "TOPLEFT", 8, -(7 + lh + 5)); ch.barBg:SetSize(bw, 4)
-    local fw = chn.total > 0 and floor(bw * chn.done / chn.total) or 0
-    ch.bar:ClearAllPoints(); ch.bar:SetPoint("TOPLEFT", ch.barBg, "TOPLEFT", 0, 0); ch.bar:SetSize(max(1, fw), 4); ch.bar:SetShown(fw > 0)
-    local wp = nx and nx.wp
-    RG.UIFont(ch.t, sz(11)); ch.t:SetWidth(bw); ch.t:SetTextColor(INK[1], INK[2], INK[3], 1)
-    local first = nx and (((nx.inLog and "In your log: " or "Next: ")) .. nx.name) or "All done"
-    local second = nx and nx.who and ((nx.inLog and "Hand in to " or "From ") .. nx.who) or (not nx and "The vendors sell each spec's version of its pieces now") or nil
-    ch.t:SetText(((wp and RG.PIN) or "") .. first .. (second and ("\n|cffb09e7a" .. second .. "|r") or ""))
-    ch.t:ClearAllPoints(); ch.t:SetPoint("TOPLEFT", ch.barBg, "BOTTOMLEFT", 0, -7)
-    local th = max(12, wrapHeight(ch.t, bw))
-    local h = 7 + lh + 5 + 4 + 7 + th + 8
-    ch:SetSize(w, h); ch:ClearAllPoints(); ch:SetPoint("TOPLEFT", m, "TOPLEFT", L, -(y + 10))
-    ch.fn = wp and function() if RG.Follow then RG.Follow({ wp[1], wp[2], wp[3], wp[4] or nx.who }) end end or nil
-    ch.tip = wp and ("Click: the arrow to " .. tostring(nx.who or wp[4]) .. ".") or nil
-    -- (the checks find it as the chain's line)
-    ch.line = { key = "tierchain", title = title, sub = sub }
-    ch:Show()
-    y = y + 10 + h
-  else
-    ch:Hide()
-    local pl = placesOf(set, pieces)
-    where:SetText(pl and ("From " .. pl) or "")
-    if pl then y = stack(m, where, y, 6) else where:Hide() end
-  end
-  -- the set bonuses, down the left: a badge with the pieces each takes, lit once you have them
-  local bonuses = RG.SetBonuses and RG.SetBonuses(set)
-  local hd = text(m, "bonusHead", RG.UIFontLabel, 10, TITLE, w)
-  local bi = 0
-  local bs = max(17, sz(17))
-  if bonuses or set.half then
-    hd:SetText(bonuses and "SET BONUSES" or "SET BONUS"); hd:SetJustifyH("LEFT")
-    hd:ClearAllPoints(); hd:SetPoint("TOPLEFT", m, "TOPLEFT", L, -(y + 14)); hd:Show()
-    y = y + 14 + max(10, hd:GetStringHeight() or 10)
-  else hd:Hide() end
-  for _, b in ipairs(bonuses or {}) do
-    bi = bi + 1
-    local on = count.have >= b.n
-    local bd = m.badges[bi]
-    if not bd then
-      bd = CreateFrame("Frame", nil, m)
-      bd.disc = bd:CreateTexture(nil, "ARTWORK"); bd.disc:SetAllPoints()
-      bd.n = bd:CreateFontString(nil, "OVERLAY"); bd.n:SetPoint("CENTER", 0, 0)
-      m.badges[bi] = bd
+  tier:ClearAllPoints(); tier:SetPoint("TOPLEFT", c, "TOPLEFT", 0, -y)
+  y = y + max(10, math.ceil(tier:GetStringHeight() or 10)) + sz(3)
+  -- a dot a piece: by kind (worn, had, to get), in the sheet's order within each
+  local ranks = {}
+  for rank = 1, 3 do
+    for _, col in ipairs({ LEFT, RIGHT, WEAPONS }) do
+      for _, inv in ipairs(col) do
+        local pc = pieces[inv]
+        if pc and (PIP_RANK[pc.state] or 3) == rank then ranks[#ranks + 1] = rank end
+      end
     end
-    bd:SetSize(bs, bs)
-    bd.disc:SetTexture(MEDIA .. (on and "Disc" or "Ring"))
-    local dc = on and GREENC or DIM
-    bd.disc:SetVertexColor(dc[1], dc[2], dc[3], 1)
-    RG.UIFontSemi(bd.n, sz(10)); bd.n:SetText(tostring(b.n))
-    local nc = on and { 0.06, 0.1, 0.06 } or DIM
-    bd.n:SetTextColor(nc[1], nc[2], nc[3], 1)
-    bd:ClearAllPoints(); bd:SetPoint("TOPLEFT", m, "TOPLEFT", L, -(y + 8)); bd:Show()
-    local tw = w - bs - 8
-    local fs = text(m, "bonus" .. bi, RG.UIFont, 11, on and GREENC or DIM, tw)
-    fs:SetJustifyH("LEFT"); fs:SetText(b.text)
-    fs:ClearAllPoints(); fs:SetPoint("TOPLEFT", bd, "TOPRIGHT", 8, -1); fs:Show()
-    y = y + 8 + max(bs, wrapHeight(fs, tw) + 1)
   end
-  if not bonuses and set.half then
-    bi = 1
-    local fs = text(m, "bonus1", RG.UIFont, 11, DIM, w)
-    fs:SetJustifyH("LEFT"); fs:SetText("None: pick the pieces that suit your spec.")
-    fs:ClearAllPoints(); fs:SetPoint("TOPLEFT", m, "TOPLEFT", L, -(y + 6)); fs:Show()
-    y = y + 6 + max(1, wrapHeight(fs, w))
+  local ps, pg = max(9, sz(9)), max(5, sz(5))
+  local dotsW = #ranks * ps + max(0, #ranks - 1) * pg
+  local cnt = fontString(c, "count")
+  RG.UIFont(cnt, sz(11.5)); cnt:SetWordWrap(false)
+  local cc = count.have > 0 and GREENC or DIM
+  cnt:SetTextColor(cc[1], cc[2], cc[3], 1); cnt:SetText(count.have .. " of " .. count.slots)
+  local sideW = dotsW + sz(10) + math.ceil(cnt:GetStringWidth() or 30)
+  -- the set's name, with the dots and the count at the right of its line when there's room, else under it
+  local name = fontString(c, "setName")
+  RG.UIFontHead(name, sz(20)); name:SetTextColor(INK[1], INK[2], INK[3], 1)
+  name:SetWordWrap(false); name:SetWidth(0)   -- (as wide as its words, to measure them)
+  name:SetText(set.half and "Class quest set" or set.name)
+  local beside = math.ceil(name:GetStringWidth() or 0) + sz(24) + sideW <= W
+  local nameW = beside and (W - sideW - sz(24)) or W
+  name:SetWordWrap(not beside); name:SetWidth(nameW)
+  name:ClearAllPoints(); name:SetPoint("TOPLEFT", c, "TOPLEFT", 0, -y)
+  local nh = max(sz(18), wrapHeight(name, nameW))
+  local dy, px   -- (the dots' middle, down c, and where they start)
+  if beside then
+    dy, px = y + floor(nh / 2), W - sideW
+    y = y + nh
+  else
+    y = y + nh + sz(6)
+    dy, px = y + floor(ps / 2), 0
+    y = y + max(ps, math.ceil(cnt:GetStringHeight() or 12))
   end
-  for j = bi + 1, 12 do local fs = m["bonus" .. j]; if fs then fs:Hide() end end
-  for j = (bonuses and #bonuses or 0) + 1, #m.badges do m.badges[j]:Hide() end
-  -- other choices (Tier 0.5's vendor versions; no "the tracker goes for this set": the user's call, 2026-12-04)
-  local note = text(m, "note", RG.UIFont, 10.5, MUTE, w)
-  note:SetJustifyH("LEFT")
-  note:SetText(count.extra > 0 and ("The vendors also sell " .. count.extra .. " other " .. (count.extra == 1 and "version" or "versions") .. ", one for each spec.") or "")
-  if note:GetText() ~= "" then
-    note:ClearAllPoints(); note:SetPoint("TOPLEFT", m, "TOPLEFT", L, -(y + 14)); note:Show()
-    y = y + 14 + max(1, wrapHeight(note, w))
-  else note:Hide() end
-  m:ClearAllPoints(); m:SetPoint("TOPLEFT", c, "TOPLEFT", x, 0); m:SetSize(width, y + 4)
-  m:Show()
-  return y + 4
+  for i, rank in ipairs(ranks) do
+    local p = c.pips[i]
+    if not p then p = c:CreateTexture(nil, "ARTWORK"); c.pips[i] = p end
+    local col = PIP_COLOR[rank] or BOXEDGE
+    p:SetTexture(MEDIA .. (rank == 3 and "Ring" or "Disc")); p:SetVertexColor(col[1], col[2], col[3], 1)
+    p:SetSize(ps, ps); p:ClearAllPoints(); p:SetPoint("LEFT", c, "TOPLEFT", px + (i - 1) * (ps + pg), -dy); p:Show()
+  end
+  for i = #ranks + 1, #c.pips do c.pips[i]:Hide() end
+  cnt:ClearAllPoints(); cnt:SetPoint("LEFT", c, "TOPLEFT", px + dotsW + sz(10), -dy)
+  -- the rule under it
+  y = y + sz(9)
+  local rule = c.rule
+  if not rule then rule = c:CreateTexture(nil, "ARTWORK"); c.rule = rule end
+  rule:SetColorTexture(RULE[1], RULE[2], RULE[3], 1)
+  rule:ClearAllPoints(); rule:SetPoint("TOPLEFT", c, "TOPLEFT", 0, -y); rule:SetSize(W, 1); rule:Show()
+  y = y + 1
+  -- Tier 0.5: its quest chain
+  local chn = chain and set.chain and RG.T05Chain and RG.T05Chain()
+  if chn then y = y + sz(10) + chainBox(c, y + sz(10), W, chn)
+  elseif c.chain then c.chain:Hide() end
+  -- (the checks find the title as its line, and its dots in c.pips)
+  c.line = { key = "tiertitle", title = name:GetText(), sub = set.tier, right = cnt:GetText() }
+  r.h = y + sz(10)
+  r:Show()
+  return n
 end
 
 -- ---------------------------------------------------------------------------
--- The sheet
+-- The sheet: the game's two columns side by side, as wide as the page (the title is over them, and no middle)
 -- ---------------------------------------------------------------------------
-local function sheet(n, set, pieces, count)
+local function sheet(n, set, pieces)
   local k, BP = K(), RG.BisPage
   n = n + 1
   local r = k.getRow(n)
   local c = RG.UICustomRow(r, "tiersheet", "custom")
   local W = k.width() - 2 * (k.padx or 0)
   local gap, vgap = 8, max(5, sz(5))
-  local lay = BP.sheetLayout(W, sz(170), 0.34, gap)
+  local colW = floor((W - gap) / 2)
   local cardH = max(42, sz(40))
   local left, right, weap = {}, {}, {}
   for _, inv in ipairs(LEFT) do if pieces[inv] then left[#left + 1] = inv end end
   for _, inv in ipairs(RIGHT) do if pieces[inv] then right[#right + 1] = inv end end
   for _, inv in ipairs(WEAPONS) do if pieces[inv] then weap[#weap + 1] = inv end end
-  local sel, nextOne = selectedPiece(set, pieces)
+  local sel = selectedPiece(set, pieces)
   local info = RG.TierSetInfo and RG.TierSetInfo(set)
   local nx = info and RG.TierNextPiece and RG.TierNextPiece(info)
   local i = 0
@@ -362,19 +323,15 @@ local function sheet(n, set, pieces, count)
       right = (pc.state == "token" and "Token in your bags: hand it in") or st[2] }
     b:ClearAllPoints(); b:SetPoint("TOPLEFT", c, "TOPLEFT", x, -y); b:Show()
   end
-  -- (a narrow sheet, BisPage.lua's BP.sheetLayout: the set's middle first, across the page, the pieces under it)
-  local y0 = lay.narrow and (middle(c, 0, W, set, pieces, count) + gap) or 0
-  for j, inv in ipairs(left) do place(inv, 0, y0 + (j - 1) * (cardH + vgap), lay.colW) end
-  for j, inv in ipairs(right) do place(inv, lay.rightX, y0 + (j - 1) * (cardH + vgap), lay.colW) end
-  local rowsH = max(#left, #right) * (cardH + vgap) - vgap
-  local h = y0 + rowsH
-  if not lay.narrow then h = max(rowsH, middle(c, lay.midX, lay.midW, set, pieces, count)) end
+  for j, inv in ipairs(left) do place(inv, 0, (j - 1) * (cardH + vgap), colW) end
+  for j, inv in ipairs(right) do place(inv, colW + gap, (j - 1) * (cardH + vgap), colW) end
+  local h = max(0, max(#left, #right) * (cardH + vgap) - vgap)
   if #weap > 0 then
     local wy = h + sz(8)
     for j, inv in ipairs(weap) do
-      place(inv, ((j - 1) % lay.per) * (lay.weapW + gap), wy + floor((j - 1) / lay.per) * (cardH + vgap), lay.weapW)
+      place(inv, ((j - 1) % 2) * (colW + gap), wy + floor((j - 1) / 2) * (cardH + vgap), colW)
     end
-    h = wy + math.ceil(#weap / lay.per) * (cardH + vgap) - vgap
+    h = wy + math.ceil(#weap / 2) * (cardH + vgap) - vgap
   end
   for j = i + 1, #c.items do c.items[j]:Hide() end
   r.h = h + 8
@@ -410,12 +367,15 @@ function TP.render()
   n = n + 1
   RG.UIChips(k.getRow(n), { { "Piece by piece", on = not places, fn = view(nil) },
     { "Where to go", on = places, fn = view("places"), tip = "The pieces you still need, grouped by the raid or dungeon that has them." } })
-  if places and RG.TierPlacesView and RG.TierSetInfo then
+  -- the set's title over either view (its quest chain only over the pieces)
+  local pieces, count = bySlot(set)
+  local placesView = places and RG.TierPlacesView and RG.TierSetInfo
+  n = titleRow(n, set, pieces, count, not placesView)
+  if placesView then
     local function openPiece(_, id) s.tierView, s.tierOpen = nil, id; refresh() end
     return RG.TierPlacesView(k, n, { { RG.TierSetInfo(set), sel } }, openPiece)
   end
-  local pieces, count = bySlot(set)
-  n = sheet(n, set, pieces, count)
+  n = sheet(n, set, pieces)
   -- (no colour key under the sheet: the user's call, 2026-12-04)
   return n
 end
