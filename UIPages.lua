@@ -63,7 +63,8 @@ function P.dungeons(n, cur)
     return summary[name]
   end
   for _, d in ipairs(all) do
-    local keep = editing or d.name == cur or not s.dqHideDone or not planOf(d.name).st.complete
+    -- (Hide completed hides every completed dungeon, the picked one too: it was kept before, and a click did nothing)
+    local keep = editing or not s.dqHideDone or not planOf(d.name).st.complete
     if keep then list[#list + 1] = { key = d.name, d = d } end
   end
   local shown = RG.ArrangeCards("dungeon", list, editing)

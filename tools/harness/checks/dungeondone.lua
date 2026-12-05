@@ -108,6 +108,13 @@ return {
         T.ok(not card(T, name), "Hide completed leaves it out")
         T.ok(card(T, "Wailing Caverns"), "and keeps the ones with something left")
         RG.UIState.dqHideDone = nil
+        -- (the one picked, the dungeon the tracker follows, is hidden too: it was kept, and the click seemed to do nothing)
+        RG.db.prepDungeon = name; RG.PrepForget(); RG.RefreshUINow(); T.step(1)
+        T.ok(card(T, name), "the picked dungeon has its card again")
+        hide = chip(T, "Hide completed")
+        hide:GetScript("OnClick")(hide); T.step(1)
+        T.ok(not card(T, name), "Hide completed leaves the picked completed dungeon out too")
+        RG.UIState.dqHideDone = nil; RG.db.prepDungeon = nil
       end
       RG.DungeonPage.bestForYou = real
     end,
