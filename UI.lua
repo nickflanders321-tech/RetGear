@@ -2604,12 +2604,18 @@ end
 -- one doesn't fit, none after it shows (the page brings the rest: fillShowcase's footer).
 local function fillLines(box, list, y, width, room)
   local shown, full = 0, false
+  -- The dot follows the text size. A fixed 10 unit dot hung 3 below the line's top sat low beside small text and high
+  -- beside big text (the user's screenshot, 2026-12-05). It is centred on the first line (a little over half a font size
+  -- down from the top, as the tracker's bullets are) and is 10 across at the default text size, as it was.
+  local fsz = sz(11.5)
+  local dsz = math.max(8, math.floor(fsz * 0.72 + 0.5))
+  local dotTop = math.floor(fsz * 0.53 - dsz / 2 + 0.5)
   for i, e in ipairs(list or {}) do
     local l = showLine(box, i)
-    font(l.t, FONT_BODY, sz(11.5)); font(l.r, FONT_BODY, sz(11.5))
+    font(l.t, FONT_BODY, fsz); font(l.r, FONT_BODY, fsz)
     l.r:SetText(e.right or "")
     local rw = (e.right and e.right ~= "") and (l.r:GetStringWidth() + 10) or 0
-    local indent = e.dot and 17 or 0
+    local indent = e.dot and (dsz + 7) or 0
     l.itemID, l.rightFn, l.line = e.card and e.itemID or nil, e.rightFn, e.line
     if e.card then
       cardParts(l)
@@ -2646,6 +2652,7 @@ local function fillLines(box, list, y, width, room)
     local th = math.ceil(fitText(l.t, width - indent - rw))
     if e.dot == "bell" then l.dot:SetTexture(MEDIA .. "Icons\\Bell"); l.dot:SetVertexColor(T.gold[1], T.gold[2], T.gold[3], 1)
     elseif e.dot then l.dot:SetTexture(MEDIA .. (e.dot == "disc" and "Disc" or "Ring")); l.dot:SetVertexColor(e.dotDim and T.edge[1] or T.gold[1], e.dotDim and T.edge[2] or T.gold[2], e.dotDim and T.edge[3] or T.gold[3], 1) end
+    l.dot:SetSize(dsz, dsz); l.dot:ClearAllPoints(); l.dot:SetPoint("TOPLEFT", l, "TOPLEFT", 0, -dotTop)
     l.dot:SetShown(e.dot and true or false)
     if room and y + th > room then l:Hide()
     else

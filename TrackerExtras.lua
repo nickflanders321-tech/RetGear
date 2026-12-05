@@ -6,7 +6,7 @@ local _, RG = ...
 -- Quest-item buttons are secure buttons, which the game won't let an add-on move or hide during a fight. So while one is on
 -- the tracker, the tracker holds still in combat (nothing is laid out again, it can't be dragged or scrolled) and catches
 -- up the moment the fight ends.
-local GOLDC = { 1, 0.82, 0 }   -- (the tracker's gold: Tracker.lua's RG.TPAL)
+local GOLDC = { 0.80, 0.60, 0.28 }   -- (the tracker's gold: Tracker.lua's RG.TPAL)
 local function tr() return _G.WaypathTracker end
 local function fighting() return InCombatLockdown and InCombatLockdown() end
 -- (a quest-item button makes the whole tracker protected for the game, shown or not: once one exists, it holds still in a fight)
@@ -190,7 +190,7 @@ local function refreshOne(b)
   local usable = true
   if IsUsableItem then local ok, u = pcall(IsUsableItem, id); if ok and u == false then usable = false end end
   b.icon:SetDesaturated(not usable); b.icon:SetVertexColor(usable and 1 or 0.55, usable and 1 or 0.55, usable and 1 or 0.55)
-  if usable and not cooling then b.bg:SetColorTexture(1, 0.82, 0, 0.95) else b.bg:SetColorTexture(0.42, 0.36, 0.13, 0.9) end
+  if usable and not cooling then b.bg:SetColorTexture(0.80, 0.60, 0.28, 0.95) else b.bg:SetColorTexture(0.42, 0.36, 0.13, 0.9) end
 end
 local function makeButton(parent)
   local t = tr()
@@ -356,7 +356,7 @@ function RG.TrackerTimerText(id)
   local ok, total, elapsed = pcall(C_QuestLog.GetTimeAllowed, id)
   if not ok or not total or total <= 0 then return "" end
   local left = math.max(0, total - (elapsed or 0))
-  return string.format("%s%d:%02d|r  ", left < 60 and "|cffff5a4d" or "|cffffd100", math.floor(left / 60), math.floor(left % 60))
+  return string.format("%s%d:%02d|r  ", left < 60 and "|cffff5a4d" or "|cffcc9947", math.floor(left / 60), math.floor(left % 60))
 end
 if C_Timer and C_Timer.NewTicker then
   C_Timer.NewTicker(1, RG.PerfWrap("trackerTimers", function()

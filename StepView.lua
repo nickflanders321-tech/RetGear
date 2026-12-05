@@ -8,7 +8,7 @@ local _, RG = ...
 --     why it's next and what comes after.
 -- Models are only asked for out in the world: never inside an instance (as the card game does, see v1.60.2).
 local GOLD, GREY, GREEN = RG.COLORS.GOLD, RG.COLORS.GREY, RG.COLORS.GREEN
-local GOLDC = { 1, 0.82, 0 }   -- the tracker's gold (the restyle's fixed colours, Tracker.lua's RG.TPAL)
+local GOLDC = { 0.80, 0.60, 0.28 }   -- the tracker's gold (the restyle's fixed colours, Tracker.lua's RG.TPAL)
 
 
 -- ---------------------------------------------------------------------------------------------------------------------
@@ -345,7 +345,7 @@ local function build()
   f.skip = CreateFrame("Button", nil, f); f.skip:SetSize(40, 17); f.skip:SetPoint("TOPRIGHT", -5, -5); f.skip:Hide()   -- (shown by the layout, which moves the distance over)
   f.skip:RegisterForClicks("LeftButtonUp", "RightButtonUp")
   if RG.TFramed then RG.TFramed(f.skip, P.red, P.redEdge) end
-  local sbg = f.skip:CreateTexture(nil, "ARTWORK"); sbg:SetPoint("TOPLEFT", 1, -1); sbg:SetPoint("BOTTOMRIGHT", -1, 1); sbg:SetColorTexture(1, 0.82, 0, 0);
+  local sbg = f.skip:CreateTexture(nil, "ARTWORK"); sbg:SetPoint("TOPLEFT", 1, -1); sbg:SetPoint("BOTTOMRIGHT", -1, 1); sbg:SetColorTexture(0.80, 0.60, 0.28, 0);
   f.skip.label = newText(f.skip, 10.5, "semibold"); f.skip.label:SetPoint("CENTER", 0, 0); f.skip.label:SetJustifyH("CENTER"); f.skip.label:SetText("Skip")
   f.skip.label:SetTextColor(P.gold[1], P.gold[2], P.gold[3])
   f.skip:SetScript("OnClick", function(_, button)
@@ -354,7 +354,7 @@ local function build()
     if button == "RightButton" then skipMenu() else skipNow() end
   end)
   f.skip:SetScript("OnEnter", function(self)
-    sbg:SetColorTexture(1, 0.82, 0, 0.14)
+    sbg:SetColorTexture(0.80, 0.60, 0.28, 0.14)
     GameTooltip:SetOwner(self, "ANCHOR_TOP")
     if f.gear then
       GameTooltip:AddLine("Skip this upgrade", 1, 0.93, 0.74)
@@ -369,11 +369,11 @@ local function build()
     GameTooltip:AddLine("Skipped something by mistake? /wp undo brings back the last skip.", 0.8, 0.8, 0.8, true)
     GameTooltip:Show()
   end)
-  f.skip:SetScript("OnLeave", function() sbg:SetColorTexture(1, 0.82, 0, 0); GameTooltip:Hide() end)
+  f.skip:SetScript("OnLeave", function() sbg:SetColorTexture(0.80, 0.60, 0.28, 0); GameTooltip:Hide() end)
   -- Unskip, beside Skip (brass, not red): only while there's a skip to take back (what /wp undo does)
   f.unskip = CreateFrame("Button", nil, f); f.unskip:SetSize(52, 17); f.unskip:Hide()
   if RG.TFramed then RG.TFramed(f.unskip, P.chip, P.ring) end
-  local ubg = f.unskip:CreateTexture(nil, "ARTWORK"); ubg:SetPoint("TOPLEFT", 1, -1); ubg:SetPoint("BOTTOMRIGHT", -1, 1); ubg:SetColorTexture(1, 0.82, 0, 0)
+  local ubg = f.unskip:CreateTexture(nil, "ARTWORK"); ubg:SetPoint("TOPLEFT", 1, -1); ubg:SetPoint("BOTTOMRIGHT", -1, 1); ubg:SetColorTexture(0.80, 0.60, 0.28, 0)
   f.unskip.label = newText(f.unskip, 10.5, "semibold"); f.unskip.label:SetPoint("CENTER", 0, 0); f.unskip.label:SetJustifyH("CENTER"); f.unskip.label:SetText("Unskip")
   f.unskip.label:SetTextColor(P.light[1], P.light[2], P.light[3])
   f.unskip:SetScript("OnClick", function()
@@ -385,7 +385,7 @@ local function build()
     if RG.RefreshTracker then RG.RefreshTracker() end
   end)
   f.unskip:SetScript("OnEnter", function(self)
-    ubg:SetColorTexture(1, 0.82, 0, 0.14)
+    ubg:SetColorTexture(0.80, 0.60, 0.28, 0.14)
     GameTooltip:SetOwner(self, "ANCHOR_TOP")
     GameTooltip:AddLine("Unskip", 1, 0.93, 0.74)
     if f.gear then
@@ -396,7 +396,7 @@ local function build()
     end
     GameTooltip:Show()
   end)
-  f.unskip:SetScript("OnLeave", function() ubg:SetColorTexture(1, 0.82, 0, 0); GameTooltip:Hide() end)
+  f.unskip:SetScript("OnLeave", function() ubg:SetColorTexture(0.80, 0.60, 0.28, 0); GameTooltip:Hide() end)
   f.foot = newText(f, 11); f.foot:SetPoint("BOTTOMLEFT", 8, 8); f.foot:SetPoint("RIGHT", -8, 0); f.foot:SetWordWrap(false)
   f.foot:SetTextColor(P.muted[1], P.muted[2], P.muted[3])
   -- click: the arrow to it; right-click: skip, and more
@@ -419,7 +419,7 @@ local function build()
     -- who drops its items: every mob, with your kills and the rate (green: the data's; gold: counted by you)
     for _, r in ipairs(self.tipRows or {}) do
       if r[2] then GameTooltip:AddDoubleLine(r[1], r[2], 0.9, 0.9, 0.9, r[3] and 0.94 or 0.12, r[3] and 0.78 or 1, r[3] and 0.37 or 0)
-      else GameTooltip:AddLine(r[1], 1, 0.82, 0) end
+      else GameTooltip:AddLine(r[1], 0.80, 0.60, 0.28) end
     end
     GameTooltip:AddLine("Click: " .. (self.actTip or "the arrow to it") .. (self.prof and "" or "  ·  Right-click: skip it"), 1, 1, 1, true)
     if self.gear then
@@ -513,7 +513,7 @@ local function showModel(npc, icon, file)
   return icon ~= nil
 end
 
-local VERB = { turnin = { "Hand in", { 0.55, 0.88, 0.64 } }, pickup = { "Pick up", { 1, 0.82, 0 } }, doing = { "Do", { 0.62, 0.83, 1 } } }
+local VERB = { turnin = { "Hand in", { 0.55, 0.88, 0.64 } }, pickup = { "Pick up", { 0.80, 0.60, 0.28 } }, doing = { "Do", { 0.62, 0.83, 1 } } }
 local function zoneName(map)
   if RG.MapZone and RG.MapZone(map) then return RG.MapZone(map) end
   local i = map and C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(map)
@@ -600,9 +600,9 @@ local function cardInfo()
   local obj = RG.Objective and RG.Objective()
   if not obj then return nil end
   local it = obj.stop and obj.stop.items and obj.stop.items[1]
-  local v = (it and VERB[it.act]) or (obj.kind == "route" and obj.act and VERB[obj.act]) or ((obj.kind == "route" or obj.kind == "pick") and { "Go", { 1, 0.82, 0 } }) or (obj.kind == "dungeon" and { "In", { 0.62, 0.83, 1 } })
-    or (obj.kind == "goal" and { "Goal", { 1, 0.82, 0 } }) or (obj.kind == "prep" and { "Prep", { 0.74, 0.68, 1 } }) or (obj.kind == "raid" and { "Raid", { 0.74, 0.68, 1 } })
-    or (obj.kind == "shop" and { "Buy", { 1, 0.82, 0 } }) or { "Next", { 1, 0.82, 0 } }
+  local v = (it and VERB[it.act]) or (obj.kind == "route" and obj.act and VERB[obj.act]) or ((obj.kind == "route" or obj.kind == "pick") and { "Go", { 0.80, 0.60, 0.28 } }) or (obj.kind == "dungeon" and { "In", { 0.62, 0.83, 1 } })
+    or (obj.kind == "goal" and { "Goal", { 0.80, 0.60, 0.28 } }) or (obj.kind == "prep" and { "Prep", { 0.74, 0.68, 1 } }) or (obj.kind == "raid" and { "Raid", { 0.74, 0.68, 1 } })
+    or (obj.kind == "shop" and { "Buy", { 0.80, 0.60, 0.28 } }) or { "Next", { 0.80, 0.60, 0.28 } }
   local info = { verb = v[1], col = v[2], obj = obj, it = it, wp = obj.wp, dist = obj.dist }
   info.title = obj.qtitle or plain(obj.text)
   local line, prog = obj.qline, nil
@@ -978,7 +978,7 @@ local function gearBits()
   -- the one thing to do at once (put it on), as a button
   local a = CreateFrame("Button", nil, f); a:SetSize(80, 19)
   if RG.TFramed then RG.TFramed(a, P.chip, P.ring) end
-  a.hl = a:CreateTexture(nil, "HIGHLIGHT"); a.hl:SetPoint("TOPLEFT", 1, -1); a.hl:SetPoint("BOTTOMRIGHT", -1, 1); a.hl:SetColorTexture(1, 0.82, 0, 0.14)
+  a.hl = a:CreateTexture(nil, "HIGHLIGHT"); a.hl:SetPoint("TOPLEFT", 1, -1); a.hl:SetPoint("BOTTOMRIGHT", -1, 1); a.hl:SetColorTexture(0.80, 0.60, 0.28, 0.14)
   a.label = newText(a, 11, "semibold"); a.label:SetPoint("CENTER", 0, 0); a.label:SetJustifyH("CENTER"); a.label:SetTextColor(P.light[1], P.light[2], P.light[3])
   a:SetScript("OnClick", function() if f.act then f.act() end end)
   f.gAct = a
@@ -1230,7 +1230,7 @@ function RG.RefreshStepView()
       local loc
       if instant then local ok, _, _, _, l = pcall(instant, itm.link or itm.id or nm); if ok then loc = l end end
       local wear = type(loc) == "string" and loc ~= "" and loc ~= "INVTYPE_NON_EQUIP_IGNORE" and loc ~= "INVTYPE_BAG"
-      picName = "|cffffd100" .. (wear and "Equip:" or "Use:") .. "|r " .. nm
+      picName = "|cffcc9947" .. (wear and "Equip:" or "Use:") .. "|r " .. nm
     elseif picShown then picName = look.name or "" end
     setText(f.picName, picName)
     local by = h + (#lines > 0 and 3 or 0)
@@ -1272,7 +1272,7 @@ function RG.RefreshStepView()
     if info.next then
       if moved(f.line, h) then f.line:ClearAllPoints(); f.line:SetPoint("TOPLEFT", 1, -h); f.line:SetPoint("TOPRIGHT", -1, -h) end
       showLine = true
-      footText = "|cffffd100Next|r  " .. info.next
+      footText = "|cffcc9947Next|r  " .. info.next
       h = h + 28
     end
   else

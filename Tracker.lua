@@ -4,7 +4,10 @@
 local _, RG = ...
 local GOLD, GREEN, GREY = RG.COLORS.GOLD, RG.COLORS.GREEN, RG.COLORS.GREY
 local WHITE = "Interface\\Buttons\\WHITE8X8"
-local GOLDC = { 1, 0.82, 0 }   -- the tracker's gold (fixed: the restyle doesn't follow the accent setting)
+-- the tracker's gold: a bronze, not the game's pure yellow (#FFD100) it was until 2026-12-05 (the user: "where does all
+-- the yellow come from... shouldn't it be more of a bronze?"). Fixed: the restyle doesn't follow the accent setting.
+-- (P.light is its lighter bronze, for titles; StepView.lua and TrackerExtras.lua have their own copy of GOLDC.)
+local GOLDC = { 0.80, 0.60, 0.28 }
 local W = 300
 local tr, lines, collapsed
 -- The tracker's look: a WoW quest-log panel, dark leather and brass. One panel with a brass edge and a lighter header;
@@ -13,7 +16,7 @@ local tr, lines, collapsed
 -- TrackerExtras.lua use them too (RG.TPAL).
 local P = {
   panel = { 0.071, 0.051, 0.035 }, border = { 0.42, 0.32, 0.15 }, inner = { 0.165, 0.122, 0.075 }, head = { 0.122, 0.086, 0.051 },
-  gold = { 1, 0.82, 0 }, brass = { 0.79, 0.65, 0.29 }, light = { 0.94, 0.78, 0.37 }, ring = { 0.54, 0.416, 0.18 },
+  gold = { 0.80, 0.60, 0.28 }, brass = { 0.79, 0.65, 0.29 }, light = { 0.88, 0.72, 0.45 }, ring = { 0.54, 0.416, 0.18 },
   btn = { 0.165, 0.114, 0.063 }, btnEdge = { 0.353, 0.263, 0.125 }, red = { 0.431, 0.043, 0.043 }, redEdge = { 0.69, 0.54, 0.227 },
   box = { 0.102, 0.071, 0.043 }, ink = { 0.949, 0.918, 0.847 }, muted = { 0.604, 0.541, 0.416 }, where = { 0.788, 0.722, 0.561 },
   strip = { 0.133, 0.094, 0.055 }, line = { 0.227, 0.165, 0.086 }, chip = { 0.18, 0.125, 0.063 }, dark = { 0.043, 0.031, 0.02 },
@@ -387,7 +390,7 @@ local ACT_ORDER = { turnin = 1, pickup = 2, doing = 3, later = 4 }
 -- a sentence for its tooltip. nil when there is nothing to say.
 local QTAG = { e = { "|cffff9f43Elite|r", "Elite or group quest: bring friends, or skip it and keep going." },
   s = { "|cff9fd4ffEscort|r", "Escort: if the NPC isn't there, someone else is escorting it. Wait a moment for it to come back." },
-  t = { "|cffffd36bTimed|r", "Timed quest: the clock starts when you accept it, so be ready before you do." } }
+  t = { "|cffe0b873Timed|r", "Timed quest: the clock starts when you accept it, so be ready before you do." } }
 local noteMemo = { [true] = {}, [false] = {} }   -- the notes never change: worked out once per quest
 local questNote
 function RG.QuestNote(id, skipElite)
@@ -593,7 +596,7 @@ function RG.ShowMenu(entries, title, anchor)
       b.n = b:CreateFontString(nil, "OVERLAY"); b.n:SetPoint("TOPLEFT", 27, -19); b.n:SetJustifyH("LEFT")
       b.m = b:CreateFontString(nil, "OVERLAY"); b.m:SetJustifyH("RIGHT")
       -- (a light gold wash: the highlight is drawn over the words, so a solid colour hides the line under the mouse)
-      b.hl = b:CreateTexture(nil, "HIGHLIGHT"); b.hl:SetAllPoints(); b.hl:SetColorTexture(1, 0.82, 0, 0.12)
+      b.hl = b:CreateTexture(nil, "HIGHLIGHT"); b.hl:SetAllPoints(); b.hl:SetColorTexture(0.80, 0.60, 0.28, 0.12)
       b.t:SetTextColor(P.ink[1], P.ink[2], P.ink[3]); b.r:SetTextColor(P.muted[1], P.muted[2], P.muted[3])
       b:RegisterForClicks("LeftButtonUp")
       b:SetScript("OnClick", function(self) menuFrame:Hide(); if self.fn then pcall(self.fn) end end)
@@ -855,7 +858,7 @@ local function build()
     local b = CreateFrame("Button", nil, tr); b:SetSize(22, 22); b:SetPoint("TOPRIGHT", x, -6)
     b.t = b:CreateFontString(nil, "OVERLAY"); b.t:SetFont("Fonts\\ARIALN.TTF", 16, ""); b.t:SetPoint("CENTER", 0, 1); b.t:SetText(label)
     b.t:SetTextColor(P.brass[1], P.brass[2], P.brass[3])
-    b.hl = b:CreateTexture(nil, "HIGHLIGHT"); b.hl:SetPoint("TOPLEFT", 1, -1); b.hl:SetPoint("BOTTOMRIGHT", -1, 1); b.hl:SetColorTexture(1, 0.82, 0, 0.12)
+    b.hl = b:CreateTexture(nil, "HIGHLIGHT"); b.hl:SetPoint("TOPLEFT", 1, -1); b.hl:SetPoint("BOTTOMRIGHT", -1, 1); b.hl:SetColorTexture(0.80, 0.60, 0.28, 0.12)
     b:SetScript("OnClick", fn)
     b:SetScript("OnEnter", function(self) GameTooltip:SetOwner(self, "ANCHOR_LEFT"); GameTooltip:SetText(tip); GameTooltip:Show() end)
     b:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -872,7 +875,7 @@ local function build()
   local gi = g:CreateTexture(nil, "OVERLAY"); gi:SetSize(13, 13); gi:SetPoint("CENTER"); gi:SetTexture("Interface\\AddOns\\Waypath\\Media\\Icons\\Journey"); gi:SetVertexColor(P.brass[1], P.brass[2], P.brass[3])
   -- arrow on/off switch
   local ab = CreateFrame("Button", nil, tr); ab:SetSize(22, 22); ab:SetPoint("TOPRIGHT", -58, -6)
-  ab.hl = ab:CreateTexture(nil, "HIGHLIGHT"); ab.hl:SetPoint("TOPLEFT", 1, -1); ab.hl:SetPoint("BOTTOMRIGHT", -1, 1); ab.hl:SetColorTexture(1, 0.82, 0, 0.12)
+  ab.hl = ab:CreateTexture(nil, "HIGHLIGHT"); ab.hl:SetPoint("TOPLEFT", 1, -1); ab.hl:SetPoint("BOTTOMRIGHT", -1, 1); ab.hl:SetColorTexture(0.80, 0.60, 0.28, 0.12)
   ab.icon = ab:CreateTexture(nil, "OVERLAY"); ab.icon:SetSize(12, 12); ab.icon:SetPoint("CENTER"); ab.icon:SetTexture("Interface\\AddOns\\Waypath\\Media\\Icons\\Arrow")
   ab:SetScript("OnClick", function(self)
     RG.db.arrow = not RG.Opt("arrow")
@@ -1060,26 +1063,39 @@ local function item(n, y, text, opts)
   end
   b.num:Hide()
   b.band:SetShown(opts.band and true or false)
+  -- A bullet is centred on the row's first line. The text follows the text size (fontSize) and the bullet used to be a
+  -- fixed 10 to 14 across, 7 down from the row's top: right at the default size and low at a smaller one (the user's
+  -- screenshots, 2026-12-05). The centre is a little over half the text size down (7 at the default 13, so nothing
+  -- moves there); the bullet gets smaller with small text, and stays as it was with big text (the text's indent is
+  -- fixed: a bigger bullet would touch it).
+  local fs13 = fontSize(13)
+  local midY = fs13 * 0.53
+  local function bullet(size, x)
+    size = math.max(8, math.min(size, math.floor(size * fs13 / 13 + 0.5)))
+    b.box:SetSize(size, size); b.box:ClearAllPoints(); b.box:SetPoint("TOPLEFT", x, -math.floor(midY - size / 2 + 0.5))
+    return size
+  end
   if opts.step then
     -- a route step: a ring with its number (a tick once it's done; a filled disc for the step you're on)
     local st = opts.step
     b._step = true
-    b.box:Show(); b.box:SetSize(14, 14); b.box:ClearAllPoints(); b.box:SetPoint("TOPLEFT", 2, 0)
+    b.box:Show(); local bs = bullet(14, 2)
     b.box:SetTexture("Interface\\AddOns\\Waypath\\Media\\" .. (st.state == "cur" and "Disc" or "Ring"))
     if st.state == "done" then
       b.box:SetVertexColor(P.doneEdge[1], P.doneEdge[2], P.doneEdge[3], 1)
-      b.check:SetSize(10, 10); b.check:SetVertexColor(P.green[1], P.green[2], P.green[3], 1); b.check:Show()
+      b.check:SetSize(bs - 4, bs - 4); b.check:SetVertexColor(P.green[1], P.green[2], P.green[3], 1); b.check:Show()
     else
       b.check:Hide()
       if st.state == "cur" then b.box:SetVertexColor(P.gold[1], P.gold[2], P.gold[3], 1); b.num:SetTextColor(0.1, 0.07, 0.02)
       else b.box:SetVertexColor(P.btnEdge[1] * 1.4, P.btnEdge[2] * 1.4, P.btnEdge[3] * 1.4, 1); b.num:SetTextColor(P.muted[1], P.muted[2], P.muted[3]) end
+      b.num:SetFont("Fonts\\ARIALN.TTF", math.max(7, math.floor(9 * fs13 / 13 + 0.5)), "")   -- (the number fits the disc)
       b.num:SetText(tostring(st.n)); b.num:Show()
     end
   elseif opts.tickAt then
     -- a small green tick (a finished objective)
     b._tick = true
-    b.box:Show(); b.box:SetSize(10, 10); b.box:ClearAllPoints(); b.box:SetPoint("TOPLEFT", opts.tickAt, -2)
-    b.check:SetSize(10, 10)
+    b.box:Show(); local bs = bullet(10, opts.tickAt)
+    b.check:SetSize(bs, bs)
     if opts.tickState then
       -- not done yet (a part of a profession step): a ring, gold for the one to get now, amber for one in the bank
       -- ("on": the picked one of two ways, a filled dot)
@@ -1091,7 +1107,8 @@ local function item(n, y, text, opts)
       b.check:Show()
     end
   elseif opts.box ~= nil then
-    b.box:Show(); b.box:SetTexture("Interface\\AddOns\\Waypath\\Media\\" .. (opts.box and "Disc" or "Ring"))
+    b.box:Show(); local bs = bullet(12, 0); b.check:SetSize(bs, bs)
+    b.box:SetTexture("Interface\\AddOns\\Waypath\\Media\\" .. (opts.box and "Disc" or "Ring"))
     if opts.box then b.box:SetVertexColor(GOLDC[1], GOLDC[2], GOLDC[3], 1) else b.box:SetVertexColor(0.42, 0.42, 0.42, 1) end
     b.check:SetShown(opts.box and true or false)
   else b.box:Hide(); b.check:Hide() end
@@ -1846,7 +1863,7 @@ function RG.RefreshTracker()
                 local rbase = objOn and ((q.failed and status or "") .. where) or (status .. where)
                 local tm = RG.TrackerTimerText and RG.TrackerTimerText(q.id) or ""   -- a timed quest: the time left, ticking
                 -- the title in its level's colour (grey, green, yellow, orange, red), green once it's ready to hand in
-                local tcol = q.complete and "|cff1eff00" or ((q.level and RG.QuestColor and RG.QuestColor(q.level)) or "|cffffd100")
+                local tcol = q.complete and "|cff1eff00" or ((q.level and RG.QuestColor and RG.QuestColor(q.level)) or "|cffcc9947")
                 y = item(n, y, (isTarget(q.wp) and ARROW or "") .. RG.LevelTag(q.level) .. upFront(q.id) .. tcol .. q.title .. "|r" .. (q.group and (GREY .. " (group)|r") or "") .. ((qn and qn.tag) and ("  " .. qn.tag) or ""),
                   { single = true, indent = 12, quest = true, rpad = rpad, right = tm .. rbase, timer = tm ~= "" and q.id or nil, rbase = rbase,
                     tip = questTip(q), wp = q.wp,
@@ -2019,7 +2036,7 @@ function RG.RefreshTracker()
         for _, q in ipairs(cq) do
           local wp = q.wp
           n = n + 1
-          y = item(n, y, (isTarget(wp) and ARROW or "") .. RG.LevelTag(q.lvl) .. (q.now and "|cffffd100" or GREY) .. q.name .. "|r", { single = true, wp = wp,
+          y = item(n, y, (isTarget(wp) and ARROW or "") .. RG.LevelTag(q.lvl) .. (q.now and "|cffcc9947" or GREY) .. q.name .. "|r", { single = true, wp = wp,
             right = q.now and (GREY .. "from " .. (q.giver or "?") .. "|r") or (GREY .. "at level " .. q.req .. "|r"),
             tip = "|cffffffff" .. q.name .. "|r\n" .. GREY .. "From " .. (q.giver or "?") .. (q.now and "" or (" at level " .. q.req)) .. "|r\n\n" .. GOLD .. "Click:|r show the quest giver on the map\n" .. GOLD .. "Click:|r arrow on / off",
             onClick = function() RG.PinWaypoint(wp) end })
@@ -2049,7 +2066,7 @@ function RG.RefreshTracker()
           local q = missing[i]
           local gw = q.wp or (RG.WAYPOINTS and RG.WAYPOINTS.givers[q[2]])
           n = n + 1
-          y = item(n, y, (isTarget(gw) and ARROW or "") .. RG.LevelTag(RG.QuestLevel(q[1])) .. "|cffffd100" .. q[1] .. "|r", { single = true, right = GREY .. "pick up|r", wp = gw,
+          y = item(n, y, (isTarget(gw) and ARROW or "") .. RG.LevelTag(RG.QuestLevel(q[1])) .. "|cffcc9947" .. q[1] .. "|r", { single = true, right = GREY .. "pick up|r", wp = gw,
             tip = "|cffffffff" .. q[1] .. "|r\n" .. GREY .. q[2] .. ", " .. q[3] .. "|r" .. (gw and ("\n\n" .. GOLD .. "Click:|r show " .. q[2] .. " on the map\n" .. GOLD .. "Click:|r arrow on / off") or ""),
             onClick = gw and function() RG.PinWaypoint(gw) end or nil, onRightClick = gw and function() RG.Follow(gw) end or nil })
         end
@@ -2437,7 +2454,7 @@ function RG.RefreshTracker()
         local k = known[name] or { rank = 0, max = 0 }   -- (one you plan to level, not learned yet)
         local cap = math.max(k.max or 0, k.rank or 0, 1)
         n = n + 1
-        y = item(n, y, (name == picked and "|cfff5d173" or "|cffffffff") .. name .. "|r", { single = true, right = (k.rank or 0) .. " / " .. cap, progress = math.min(1, (k.rank or 0) / cap),
+        y = item(n, y, (name == picked and "|cffe0b873" or "|cffffffff") .. name .. "|r", { single = true, right = (k.rank or 0) .. " / " .. cap, progress = math.min(1, (k.rank or 0) / cap),
           tip = name .. " " .. (k.rank or 0) .. " / " .. cap .. "\n\n" .. GOLD .. "Click:|r its page", onClick = function() page(name) end })
       end
       y = gap(y)
