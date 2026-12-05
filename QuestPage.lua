@@ -290,6 +290,19 @@ function QP.renderGuide(n, entries, lvl)
     return open
   end
   local function lines(list) for _, e in ipairs(list) do n = routeRow(n, e, lvl, focus) end end
+  -- (in the order of the levels their boxes say: a dungeon's box starts at the level you head over, which can be past
+  -- the first level of its line in the route, and "56-60" stood over "55-60")
+  local function shownFrom(e) return (e.dq and e.dq.go and e.dq.go <= e.r.to and e.dq.go) or e.r.from end
+  local function byLevels(list)
+    local at = {}
+    for i, e in ipairs(list) do at[e] = i end
+    table.sort(list, function(a, b)
+      local fa, fb = shownFrom(a), shownFrom(b)
+      if fa ~= fb then return fa < fb end
+      return at[a] < at[b]
+    end)
+    return list
+  end
 
   -- Now: the one the tracker follows, then the other zones (and travel tips) for your level
   local zones, dungeons = {}, {}
@@ -308,10 +321,10 @@ function QP.renderGuide(n, entries, lvl)
     end
   end
   -- the dungeons for your level, apart from the zones
-  if #dungeons > 0 and group("dungeons", (maxed and "Dungeons" or "Dungeons for your level") .. DOT .. #dungeons, false) then lines(dungeons) end
+  if #dungeons > 0 and group("dungeons", (maxed and "Dungeons" or "Dungeons for your level") .. DOT .. #dungeons, false) then lines(byLevels(dungeons)) end
   -- Coming up: the next 5 levels; Later: the rest of the route; Done: folded until you ask
-  if #byWhere.next > 0 and group("next", "Coming up" .. DOT .. "next 5 levels" .. DOT .. #byWhere.next, false) then lines(byWhere.next) end
-  if #byWhere.later > 0 and lvl > 10 and group("later", "Later" .. DOT .. #byWhere.later, true) then lines(byWhere.later) end
+  if #byWhere.next > 0 and group("next", "Coming up" .. DOT .. "next 5 levels" .. DOT .. #byWhere.next, false) then lines(byLevels(byWhere.next)) end
+  if #byWhere.later > 0 and lvl > 10 and group("later", "Later" .. DOT .. #byWhere.later, true) then lines(byLevels(byWhere.later)) end
   if #byWhere.done > 0 and group("done", "Done" .. DOT .. #byWhere.done, true) then
     for i = #byWhere.done, 1, -1 do n = routeRow(n, byWhere.done[i], lvl, focus) end
   end
