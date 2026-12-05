@@ -180,9 +180,10 @@ local function fit(self)
     if self.SetCamDistanceScale then self:SetCamDistanceScale(self.rgBack or 1) end
   end)
 end
--- the pieces the model wears over what you have on (the game drops a piece tried on before the model has loaded: they
--- go on again when it says it has)
+-- the pieces the model wears over what you have on, or over nothing for a set (the game drops a piece tried on before
+-- the model has loaded: they go on again when it says it has)
 local function wearAll(m)
+  if m.rgBare and m.Undress then pcall(m.Undress, m) end
   for _, link in ipairs(m.rgWear or {}) do pcall(m.TryOn, m, link) end
 end
 local turn, watch
@@ -253,18 +254,18 @@ local function putOn(box, key)
   m.rgWear = links
   wearAll(m)
   box.tries = (box.tries or 0) + 1
-  if #(box.want or {}) > 0 and C_Timer and C_Timer.After and ((missing and box.tries < 8) or box.tries < 2) then
+  if (#(box.want or {}) > 0 or m.rgBare) and C_Timer and C_Timer.After and ((missing and box.tries < 8) or box.tries < 2) then
     C_Timer.After(missing and 0.8 or 0.4, function() if box:IsVisible() then putOn(box, key) end end)
   end
 end
--- Dresses the model: you as you stand, then each piece of wear (item ids) over it. Only when what it shows changes:
--- a model set again starts over, which shows.
-local function dress(box, wear, w, h)
+-- Dresses the model: you as you stand (bare: with all of it taken off), then each piece of wear (item ids) over it.
+-- Only when what it shows changes: a model set again starts over, which shows.
+local function dress(box, wear, w, h, bare)
   local m = box.m
-  local key = wornKey() .. "|" .. table.concat(wear or {}, ".") .. "|" .. floor(w) .. "x" .. floor(h)
+  local key = wornKey() .. "|" .. (bare and "bare|" or "") .. table.concat(wear or {}, ".") .. "|" .. floor(w) .. "x" .. floor(h)
   if box.key == key then return end
   box.key, box.want, box.tries = key, wear or {}, 0
-  m.rgWear = nil
+  m.rgWear, m.rgBare = nil, bare and true or nil
   m.rgBack = max(1, min(1.6, 0.62 * h / max(1, w)))
   if not pcall(m.SetUnit, m, "player") then return end
   fit(m)
@@ -295,7 +296,8 @@ function GS.layout(K, W, canModel)
 end
 
 --- Draws the sheet in c (a custom row's container), y down it, W wide. cards: { [inventory slot] = a card };
---- opts.wear: the item ids your character wears over what you have on (nil: as you stand). Returns where it ends.
+--- opts.wear: the item ids your character wears over what you have on (nil: as you stand); opts.bare: over nothing (a
+--- set: only its pieces show, an empty slot bare). Returns where it ends.
 function RG.GearSheetDraw(K, c, cards, y, W, opts)
   local sz = K.sz
   local box = modelBox(c)
@@ -329,7 +331,7 @@ function RG.GearSheetDraw(K, c, cards, y, W, opts)
       box:SetFrameLevel(c:GetFrameLevel() + 1)
       box:SetSize(L.midW, sideH); box:ClearAllPoints(); box:SetPoint("TOPLEFT", c, "TOPLEFT", L.midX, -y)
       box:Show()
-      dress(box, opts and opts.wear, L.midW, sideH)
+      dress(box, opts and opts.wear, L.midW, sideH, opts and opts.bare)
     else box:Hide() end
   end
   return wy + ceil(#GS.WEAPONS / L.per) * (h + vgap) - vgap

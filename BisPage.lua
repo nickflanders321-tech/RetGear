@@ -416,10 +416,10 @@ local function sheetRow(n, w, info)
   for _, inv in ipairs(BP.SHEET_ORDER) do
     local d = tileOf(w, inv, info, sel)
     cards[inv] = d
-    -- (your character wears the set: its pieces you don't have on already)
-    if d.id and SHOWN[inv] and d.line.have ~= "worn" then wear[#wear + 1] = d.id end
+    -- (your character wears the set and only the set: what you have on comes off, an empty slot shows bare)
+    if d.id and SHOWN[inv] then wear[#wear + 1] = d.id end
   end
-  local h = RG.GearSheetDraw and RG.GearSheetDraw(k, c, cards, sz(2), W, { wear = wear }) or 0
+  local h = RG.GearSheetDraw and RG.GearSheetDraw(k, c, cards, sz(2), W, { wear = wear, bare = true }) or 0
   r.h = h + sz(6)
   r:Show()
   return n

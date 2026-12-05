@@ -321,6 +321,7 @@ return {
         local box = RG.GearSheet.box
         T.ok(box and box:IsVisible() and box:GetLeft() >= head:GetRight() and box:GetRight() <= waist:GetLeft() and box:GetWidth() > 80,
           "your character stands between the two sides")
+        T.ok(box and box.m.rgBare, "wearing only the set: what you have on comes off first")
         T.ok(main:GetTop() < hands:GetBottom() and math.abs(off:GetTop() - main:GetTop()) < 2 and math.abs(wand:GetTop() - main:GetTop()) < 2
           and off:GetLeft() > main:GetLeft() and wand:GetLeft() > off:GetLeft(), "and the three weapons in a row under them")
       end
