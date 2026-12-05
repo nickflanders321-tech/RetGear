@@ -41,8 +41,9 @@ local function lined(T, key, id)
   end
 end
 -- RG.GearStatus with four slots: the main hand (the hammer in your bags until you wear it), the head (a helm at 35),
--- the chest (a craft that waits for Blacksmithing 110, its level reached) and the neck (at its best)
-local function known(T)
+-- the chest (a craft that waits for Blacksmithing 110, its level reached) and the neck (at its best; bis: at its best
+-- in slot)
+local function known(T, bis)
   T.RG.GearStatus = function()
     local hand = { slot = 16, link = T.Inv.equip[16] and T.link(T.Inv.equip[16]) or nil, score = 0 }
     if T.Inv.equip[16] ~= BRUTE_HAMMER then
@@ -51,7 +52,7 @@ local function known(T)
     local head = { slot = 1, score = 0, next = { g = { id = IRON_HELM, slot = "Head", lvl = 35, how = "Quest", src = "A quest", zone = "" }, d = 25, soon = false } }
     local chest = { slot = 5, score = 0, next = { g = { id = CHAIN_SHIRT, slot = "Chest", lvl = 22, how = "Crafted", src = "Blacksmithing", zone = "",
       prof = "Blacksmithing", sk = 110 }, d = 30, soon = false } }
-    local neck = { slot = 2, score = 0, best = true }
+    local neck = { slot = 2, score = 0, best = true, bis = bis or nil }
     return { slots = { hand, head, chest, neck }, atBest = 1, total = 4 }
   end
 end
@@ -113,9 +114,18 @@ return {
       T.ok(panel(T):upper():find("UPGRADE LATER", 1, true), "its badge: Upgrade later")
       click(T, slotCards(T)[5])
       T.ok(panel(T):find("At Blacksmithing 110", 1, true), "the chest's waits for Blacksmithing 110")
-      -- a slot at its best: nothing to get, and the best from each kind of source to see what else there is
+      -- a slot at its best: nothing to get, and nothing else listed (the best piece from each kind of source stood under
+      -- it, with gains that read as upgrades: the user's call, 2026-12-05)
       click(T, slotCards(T)[2])
       T.ok(panel(T):find("Nothing", 1, true) and lined(T, "wearup") == nil, "the neck's panel: nothing beats it, no cards")
+      T.ok(not panel(T):upper():find("FROM EACH SOURCE", 1, true), "and no list of the best from each source under it")
+      -- at its best in slot: the badge says so, once
+      known(T, true); RG.RefreshUINow(); T.step(0.5)
+      local bp = panel(T)
+      T.ok(bp:upper():find("BEST IN SLOT", 1, true) ~= nil, "best in slot: the panel's badge says so")
+      T.ok(not bp:find("nothing more is suggested", 1, true) and not bp:upper():find("UPGRADES FOR YOUR", 1, true) and not bp:upper():find("FROM EACH SOURCE", 1, true),
+        "and nothing under it says it again or lists other pieces")
+      known(T); RG.RefreshUINow(); T.step(0.5)
       -- the dungeons with upgrades, under the slots: tiles as well, and a click shows a dungeon's upgrades as cards
       local dun = lined(T, "weardungeon")
       if T.ok(dun ~= nil and page(T):upper():find("DUNGEONS WITH UPGRADES FOR YOU", 1, true), "under the slots, the dungeons with upgrades for you, a tile each") then

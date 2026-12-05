@@ -13,7 +13,7 @@
 -- Preview). Click a dungeon for its upgrades and the quests to bring.
 -- Weapon setup and Sim me are the chips along the top (the stat weights are in Settings, Gear). With a 2nd spec picked,
 -- a switch along the top shows its set the same way (SecondSpec.lua's RG.SpecSet and RG.SpecGuide).
--- The data is GearPlus.lua's (RG.GearStatus, RG.GearBySource) and GearSources.lua's (RG.GearCandidates); the title is
+-- The data is GearPlus.lua's (RG.GearStatus) and GearSources.lua's (RG.GearCandidates); the title is
 -- BisPage.lua's and the tiles RaidUI.lua's. UI.lua's RENDER.gear, SHOWCASE.gear and ACTIONS.gear call these.
 local _, RG = ...
 local WP = {}
@@ -778,7 +778,8 @@ function WP.panel()
   if s.id then
     local name, _, q = BP.itemTexts(s.id)
     spec = { icon = RG.ItemIcon and RG.ItemIcon(s.id) or 134400, itemID = s.id, quality = q, title = name, titleColor = BP.qColor(q),
-      sub = slot .. "  ·  equipped", bis = RG.BisEntry and RG.BisEntry(s.id) ~= nil, tier = RG.TierOfItem and RG.TierOfItem(s.id) or nil }
+      -- (a slot at its best in slot: the badge says Best in slot, so no BiS box beside it saying it again)
+      sub = slot .. "  ·  equipped", bis = s.st ~= "bis" and RG.BisEntry and RG.BisEntry(s.id) ~= nil, tier = RG.TierOfItem and RG.TierOfItem(s.id) or nil }
   else
     spec = { icon = BP.emptyIcon(sel), flat = true, title = slot, sub = s.st == "unused" and "Your two-hander takes both hands." or "Nothing in this slot" }
   end
@@ -791,34 +792,13 @@ function WP.panel()
   local list = WP.upgrades(sel, s)
   if #list > 0 then
     guideLines(spec, list, sel, "Upgrades for your " .. slot:lower())
-  else
+  elseif s.st ~= "bis" then
+    -- (best in slot: the badge has said it, and nothing more is suggested. A slot with nothing to get lists nothing
+    -- else either: the best piece from each kind of source stood here, with gains by your stat weights that read as
+    -- upgrades under "Best in slot": the user's report, 2026-12-05)
     spec.label = "Upgrades for your " .. slot:lower()
-    spec.lines = { { text = (s.st == "unused" and "Nothing goes here with a two-hander.") or (s.st == "bis" and "You wear its best in slot: nothing more is suggested for it.")
+    spec.lines = { { text = (s.st == "unused" and "Nothing goes here with a two-hander.")
       or (s.link and "Nothing near your level beats it." or "Nothing for this slot near your level yet.") } }
-  end
-  -- a slot with nothing to get: the best piece from each kind of source for it, to see what else there is (with
-  -- upgrades, the cards above are every one of them, from every source)
-  local gs = RG.GuideSlotFor and RG.GuideSlotFor(sel)
-  if gs and RG.GearBySource and s.st ~= "unused" and #list == 0 then
-    local by = RG.GearBySource(gs, sel)
-    local groups = {}
-    for _, grp in ipairs(RG.SOURCE_GROUPS or {}) do if by[grp] then groups[#groups + 1] = grp end end
-    table.sort(groups, function(a, b)
-      local x, y = by[a], by[b]
-      if (x.now or false) ~= (y.now or false) then return x.now or false end
-      return x.d > y.d
-    end)
-    local l2 = {}
-    for _, grp in ipairs(groups) do
-      if #l2 >= 6 then break end
-      local b = by[grp]
-      local g = b.g
-      local right = (b.own == "equipped" and (GREEN .. "wearing it|r")) or (b.own and (AMBER_T .. "in your bags|r"))
-        or (b.d > 0.5 and ((b.now and GREEN or AMBER_T) .. gainText(b.d) .. "|r")) or (GREY .. "no better|r")
-      l2[#l2 + 1] = { text = GOLD .. grp .. "|r  " .. gName(g) .. "\n" .. GREY .. sourceLine(g) .. ((g.lvl or 0) > lvl and ("  ·  level " .. g.lvl) or "") .. "|r",
-        right = right, fn = function() RG.ShowItemSource(g) end, tip = "Click: where it drops, who gives it or how to make it." }
-    end
-    if #l2 > 0 then spec.label2, spec.count2, spec.lines2 = "The best from each source", "", l2 end
   end
   return spec
 end
