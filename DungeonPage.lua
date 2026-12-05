@@ -17,7 +17,7 @@ function DP.bannerHeight(frameHeight)
   local low = (frameHeight or 760) < 620
   local s = RG.UIKit.sz
   -- (the way back, the name with its arrows, the levels, the tabs, and the space between them)
-  local need = 8 + s(17) + (low and 0 or 3) + s(25) + (low and 0 or s(15) + 1) + 4 + s(22) + 8
+  local need = 8 + s(23) + (low and 0 or 3) + s(25) + (low and 0 or s(15) + 1) + 4 + s(22) + 8
   return math.max(low and 100 or DP.BANNER, need), low
 end
 local WHITE = "Interface\\Buttons\\WHITE8X8"
@@ -799,10 +799,13 @@ local function drawHeader(frame)
     h.art:SetTexture(file); h.art:SetTexCoord(l, r, t, b); h.art:Show()
   else h.art:Hide() end
   box(h, { 0.07, 0.058, 0.035, 1 }, { 0.42, 0.33, 0.17, 1 })
-  face(h.back.t, sz(11.5)); h.back.t:SetText("<  All dungeons"); h.back.t:SetTextColor(th.title[1], th.title[2], th.title[3], 1)
-  h.back:SetSize(h.back.t:GetStringWidth() + 14, sz(17)); box(h.back, { 0, 0, 0, 0.35 }, { 0, 0, 0, 0 })
+  -- (the way back is a button, boxed as the tabs are and in brighter words: a bare small link wasn't found, the user's
+  -- review, 2026-12-05)
+  face(h.back.t, sz(12.5), true); h.back.t:SetText("<   ALL DUNGEONS"); h.back.t:SetTextColor(1, 0.92, 0.66, 1)
+  h.back:SetSize(h.back.t:GetStringWidth() + 22, sz(22)); box(h.back, { 0.08, 0.067, 0.04, 0.92 }, BRASS)
+  h.back.tip = "Back to the list of every dungeon"
   face(h.title, sz(21), true); h.title:SetText(d.name); h.title:SetTextColor(1, 0.92, 0.66, 1)
-  local top = 8 + sz(17) + (low and 0 or 3)
+  local top = 8 + sz(23) + (low and 0 or 3)
   local row, side = sz(25), sz(21)
   local list, at = DP.switchList(d.name)
   for k, b in ipairs({ h.prev, h.next }) do

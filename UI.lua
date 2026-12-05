@@ -57,7 +57,7 @@ do
 end
 local FDIR = "Interface\\AddOns\\Waypath\\Media\\Fonts\\"
 local FONT_TITLE = FDIR .. "Cinzel-SemiBold.ttf"    -- the section's name
-local FONT_HEAD  = FDIR .. "Cinzel-SemiBold.ttf"    -- small labels over a group of rows
+local FONT_HEAD  = FDIR .. "Cinzel-ExtraBold.ttf"   -- small labels over a group of rows (a step heavier: SemiBold was thin and hard to read at this size)
 local FONT_DISP  = FDIR .. "Marcellus-Regular.ttf"  -- titles, tabs, the rail, buttons
 -- (a step heavier than the design's weights: the game draws a font thinner than a browser does, so Medium here looks
 -- as Regular does in the mockups, and light text on this dark ground wants the weight)
@@ -377,7 +377,7 @@ local function setHeader(r, text)
   -- a line runs on from the label to the right edge, in the accent (a group that folds ends it short of its + / -: fold())
   r.headLine:ClearAllPoints()
   r.headLine:SetPoint("LEFT", r.head, "RIGHT", 10, 0); r.headLine:SetPoint("RIGHT", r, "RIGHT", -PADX, 0)
-  r.headLine:SetColorTexture(T.gold[1], T.gold[2], T.gold[3], 0.4)
+  r.headLine:SetColorTexture(T.gold[1], T.gold[2], T.gold[3], 0.55)
   r.headLine:SetShown(not wrapped)
   r:Show()
 end
