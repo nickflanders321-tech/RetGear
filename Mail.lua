@@ -218,23 +218,9 @@ f:SetScript("OnEvent", function(_, event)
   if RG.RefreshUI then RG.RefreshUI() end
 end)
 
--- On your main: remind you when a mail-able quest is in reach and you're missing the item.
-local baseReminders = RG.Reminders
-function RG.Reminders()
-  local out = baseReminders and baseReminders() or {}
-  if RG.IsAlt() then return out end
-  local lvl = UnitLevel("player")
-  for _, m in ipairs(RG.MailQuests(2)) do
-    if m.missing > 0 and m.q.req <= lvl + 2 and not m.done then
-      local what = m.selfMade and ("make " .. (m.items[1].name)) or ("have your bank alt mail " .. (m.q.any and (m.missing .. " missing pages") or m.items[1].name))
-      -- (a click searches the Auction House for a single item; for pages it says why they're worth it)
-      local one = not m.q.any and m.items[1] and m.items[1].id
-      out[#out + 1] = { "|TInterface\\Icons\\INV_Letter_15:14:14|t " .. GOLD .. m.q.quest .. "|r" .. GREY .. ": " .. what .. "|r", function() if one then RG.SearchAH(one) else RG.Print(m.q.quest .. ": " .. m.q.why) end end, 6 }
-      break
-    end
-  end
-  return out
-end
+-- (On your main there's no reminder to have your bank alt mail a quest's item any more ("Stone Is Better than Cloth:
+-- have your bank alt mail Patterned Bronze Bracers"): the user called it dumb, 2026-12-05. The step card still gives a
+-- quest item's Auction House price, and a bank alt's tracker still lists what to buy and mail.)
 
 local base = SlashCmdList.WAYPATH
 SlashCmdList.WAYPATH = function(msg)
