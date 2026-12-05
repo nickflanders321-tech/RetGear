@@ -116,6 +116,8 @@ end
 --- Open the tab on a set ("pre", a set's ID, or "new" for a new set of your own) and a slot
 function RG.ShowBestInSlot(w, slot)
   local s = S()
+  -- (a name being typed for a set is kept when you go on to another set)
+  if s.bisNaming and BP.endNaming then BP.endNaming(true) end
   s.bisNaming, s.bisNameText, s.bisNameFresh = nil, nil, nil
   if w == "new" then
     local set = RG.NewGoalSet and RG.NewGoalSet()
