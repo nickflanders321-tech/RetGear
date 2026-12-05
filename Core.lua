@@ -146,6 +146,8 @@ local SHARED = {
   trackerPos = true, trackerScale = true, trackerWidth = true, trackerMaxH = true, windowPos = true, arrowPos = true, arrowScale = true,
   speedBarPos = true, mmAngle = true, textSize = true, seenVersion = true, matStock = true,
   drops = true,   -- drop rates you counted yourself (DropRecord.lua)
+  ahFullAt = true,   -- when a full scan last read every auction: it says which of the account's prices are "none listed"
+  shareLog = true,   -- how the price sharing went, a line a day (PriceShare.lua)
 }
 RG.SHARED_KEYS = SHARED
 local function charKey() return (UnitName("player") or "?") .. "-" .. ((GetRealmName and GetRealmName()) or "") end
@@ -167,6 +169,15 @@ local function setupProfiles(root)
   local key = charKey()
   root.profiles[key] = root.profiles[key] or {}
   local prof = root.profiles[key]
+  -- When a full scan last read every auction was kept by the character that scanned, while the prices are the
+  -- account's: your other characters couldn't tell a player who asked that an item isn't listed. The newest one moves
+  -- to the account.
+  for _, p in pairs(root.profiles) do
+    if type(p) == "table" and p.ahFullAt ~= nil then
+      if type(p.ahFullAt) == "number" and p.ahFullAt > (tonumber(root.ahFullAt) or 0) then root.ahFullAt = p.ahFullAt end
+      p.ahFullAt = nil
+    end
+  end
   RG.root, RG.profile = root, prof
   -- RG.db: one table for the rest of the add-on; shared keys go to the account
   return setmetatable({}, {

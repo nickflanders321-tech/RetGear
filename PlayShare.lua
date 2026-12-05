@@ -403,11 +403,14 @@ local function onEvent(_, ev, prefix, text, channel, sender)
 end
 f:SetScript("OnEvent", (RG.PerfWrap and RG.PerfWrap("play log sharing", onEvent)) or onEvent)
 local acc, lastSlot = 0, -1
+-- The visits are on the server's clock, the same for everybody. They were on the computer's: a player whose clock is
+-- a minute or two off came when the others had left, and never met anyone.
+local function clock() return (GetServerTime and GetServerTime()) or time() end
 local function onUpdate(_, dt)
   acc = acc + (dt or 0)
   if acc < 5 then return end
   acc = 0
-  local slot = math.floor((time() - 450) / 900)
+  local slot = math.floor((clock() - 450) / 900)
   if lastSlot < 0 then lastSlot = slot end
   if slot ~= lastSlot then lastSlot = slot; startSession() end
 end

@@ -19,10 +19,13 @@ local _, RG = ...
 --   * after RELAY_WAIT seconds with no such answer, a copy that was told the price by another player within FRESH. It
 --     passes on the time the price was seen, never the time it heard it, so a price can't grow younger on the way;
 --   * after OLD_WAIT seconds, for an O question, a copy whose own scan saw the price within OLD;
+--   * after TOLD_OLD_WAIT seconds, for an O question, a copy that was told a price seen within OLD (with few players
+--     on, the one who scanned last night isn't there in the morning, and everybody he told used to stay silent);
 --   * and once more, a copy whose own scan knows the item from well after the answer it just heard.
 -- Rules that keep it honest and quiet:
 --   * a shared price never replaces one that's as new (nor a look of your own that found none listed since), and one
---     far off a price of your own (FAR times) is left alone;
+--     far off a price of your own (FAR times) is left alone; so is one under what a vendor pays for the item (with
+--     no price of your own there was nothing to hold a wrong one against);
 --   * a shared price is marked (rec.src = "s": the tooltip says "shared"), isn't added to the item's days of history,
 --     and your own next scan checks the item as if it had no price;
 --   * an item somebody already answered this visit isn't answered again; a sender is only heard so often; a copy
@@ -46,6 +49,7 @@ local DAY = 86400
 local ANSWERED = 120          -- seconds an answered item stays answered, and a question stays asked (a visit lasts 80)
 local RELAY_WAIT = 8          -- seconds a question waits for somebody's own scan before a shared price answers it
 local OLD_WAIT = 14           -- ...and for any fresh price before an older one answers it
+local TOLD_OLD_WAIT = 20      -- ...and for an older one of somebody's own scan before an older one it was told
 
 -- lists of text packed into messages of MSG characters at most: head .. item .. sep .. item ...
 local function pack(head, items, sep)
@@ -61,12 +65,14 @@ end
 -- env: prices() the price records, wants() the item ids this character wants prices for (most wanted first),
 --   ok(id) whether an item can be on the Auction House at all, now(), me(), on(), after(seconds, fn), send(text),
 --   rand(a, b), changed() (prices came in); and, when the copy has them: scanned() when a full scan of its own last
---   read every auction, open() whether the channel is there to send on
+--   read every auction, open() whether the channel is there to send on, vendor(id) what a vendor pays for an item
 local function newPriceShare(env)
   -- got: prices taken from other players; none: "none listed" taken; gave: answers given; relayed: of those, ones it
   -- was told itself; heard: items others asked for; capped: questions it could have answered past VISIT_MAX;
-  -- tooOld: questions it only had a price too old for
-  local S = { got = 0, none = 0, gave = 0, relayed = 0, askedFor = 0, heard = 0, capped = 0, tooOld = 0 }
+  -- tooOld: questions it only had a price too old for; refused: prices under the vendor's; visits and asked: its own
+  -- visits and what it asked for in all of them; peers: the players heard from since the log last counted them
+  local S = { got = 0, none = 0, gave = 0, relayed = 0, askedFor = 0, heard = 0, capped = 0, tooOld = 0, refused = 0,
+    visits = 0, asked = 0, peers = {} }
   local queue, sending = {}, false
   local answered = {}           -- item -> when somebody answered it (this visit: for ANSWERED seconds)
   local asked = {}              -- item -> { t = when first asked, n = how many asked, old = an older price will do }
@@ -94,7 +100,8 @@ local function newPriceShare(env)
 
   -- What this copy can say about an item: "p" a price or "n" none listed, when that was seen, and how long the
   -- question waits for a better answer first (0: its own scan, fresh; RELAY_WAIT: told by another player; OLD_WAIT:
-  -- its own scan, older than FRESH). nil: nothing; false: only a price too old to pass on.
+  -- its own scan, older than FRESH; TOLD_OLD_WAIT: told, and older than FRESH). nil: nothing; false: only a price too
+  -- old to pass on.
   local function holds(rec, now, old, fullAt)
     if type(rec) ~= "table" then rec = nil end
     -- none listed: its own look that found none (or one it was told of), or a full scan of its own that read every
@@ -106,8 +113,8 @@ local function newPriceShare(env)
     if rec and not rec.none and type(rec.price) == "number" and rec.price >= 1 then
       local t = rec.seen or rec.t or 0
       if now - t <= FRESH then return "p", t, rec.src and RELAY_WAIT or 0 end
-      if not rec.src and now - t <= OLD then
-        if old then return "p", t, OLD_WAIT end
+      if now - t <= OLD then
+        if old then return "p", t, rec.src and TOLD_OLD_WAIT or OLD_WAIT end
         return false
       end
     end
@@ -139,6 +146,7 @@ local function newPriceShare(env)
       if e.old then olds[#olds + 1] = tostring(e.id) end
     end
     S.askedFor = #ids
+    S.visits, S.asked = S.visits + 1, S.asked + #ids
     for _, m in ipairs(pack("O|", olds, ",")) do send(m) end
     for _, m in ipairs(pack("Q|", ids, ",")) do send(m) end
   end
@@ -159,7 +167,7 @@ local function newPriceShare(env)
           if kind == false then S.tooOld = S.tooOld + 1 end
           asked[id] = nil
         elseif now - q.t < wait then later = true   -- (somebody with a better answer may still give it)
-        else list[#list + 1] = { id = id, n = q.n, kind = kind, when = when, rec = rec, told = wait == RELAY_WAIT } end
+        else list[#list + 1] = { id = id, n = q.n, kind = kind, when = when, rec = rec, told = wait == RELAY_WAIT or wait == TOLD_OLD_WAIT } end
       end
     end
     -- what the most players asked for first
@@ -189,6 +197,14 @@ local function newPriceShare(env)
   -- one answered price: kept unless you've looked as lately yourself, or it's far off a price of your own
   local function accept(id, price, value, age, n)
     if not env.ok(id) or price < 1 or price > 2e9 or age * 60 > OLD then return false end
+    -- Under what a vendor pays: a mistake, a bait listing or a lie, and not what the item is worth. (It goes to the
+    -- back of the questions, or it'd be asked for first again on every visit.)
+    local floor = env.vendor and env.vendor(id)
+    if type(floor) == "number" and floor > 0 and price < floor then
+      S.refused = S.refused + 1
+      askedTurn[id] = turn
+      return false
+    end
     local P, now = env.prices(), env.now()
     local when = now - age * 60
     local rec = P[id]
@@ -225,6 +241,7 @@ local function newPriceShare(env)
     if not env.on() or type(text) ~= "string" or type(sender) ~= "string" or sender == "" then return end
     if sender == env.me() or sender:match("^[^-]+") == tostring(env.me()):match("^[^-]+") then return end
     local now = env.now()
+    S.peers[sender] = true
     if now - fromReset > 600 then fromCount, fromReset = {}, now end
     fromCount[sender] = (fromCount[sender] or 0) + 1
     if fromCount[sender] > SENDER_MAX then return end
@@ -286,6 +303,12 @@ function env.on()
   return RG.db ~= nil and RG.db.prices ~= nil and RG.Opt("sharePrices") ~= false
 end
 function env.ok(id) return not (RG.NeverAuctioned and RG.NeverAuctioned(id)) end
+-- what a vendor pays for it (nil while the game hasn't loaded the item)
+function env.vendor(id)
+  if not RG.ItemInfo then return nil end
+  local ok, v = pcall(function() return (select(11, RG.ItemInfo(id))) end)
+  return ok and type(v) == "number" and v or nil
+end
 -- when a full scan of this character's last read every auction (Auction.lua), or nil
 function env.scanned() local t = RG.db and RG.db.ahFullAt; return type(t) == "number" and t or nil end
 function env.open() return (RG.ShareChannelId and RG.ShareChannelId() or 0) > 0 end
@@ -318,13 +341,52 @@ end
 local S
 local function share() if not S then S = newPriceShare(env); RG.PriceSharing = S end return S end
 RG.PriceShareOn = env.on
--- (PlayShare.lua calls this a few seconds into each visit to the channel)
-function RG.PriceShareVisit() pcall(share().visit) end
+
+-- How the sharing went, a line a day, kept with the account for LOG_DAYS days (RG.db.shareLog["2026-12-05"]): the
+-- counts of /wp shared used to be gone with the session, so nothing could say whether a player who never scans gets
+-- his prices. visits: this copy's visits; asked: items asked for; got / none: prices and "none listed" taken; gave /
+-- relayed: answers given, and those of them it was told itself; heard: items others asked for; capped / tooOld /
+-- refused: as above; peers: the most players heard from in one visit; gearAsked / gearGot / gearGave: GearShare.lua's
+-- lists asked for, pieces taken and lists given.
+local LOG_DAYS = 30
+local snap = {}
+local function flush()
+  if not (S and RG.db) then return end
+  local log = RG.db.shareLog
+  if type(log) ~= "table" then log = {}; RG.db.shareLog = log end
+  local day = date("%Y-%m-%d")
+  local row = log[day]
+  if type(row) ~= "table" then row = {}; log[day] = row end
+  local function add(key, from, k)
+    local v = tonumber(from[k]) or 0
+    local d = v - (snap[key] or 0)
+    snap[key] = v
+    if d > 0 then row[key] = (row[key] or 0) + d end
+  end
+  for _, k in ipairs({ "visits", "asked", "got", "none", "gave", "relayed", "heard", "capped", "tooOld", "refused" }) do add(k, S, k) end
+  local G = RG.GearSharing
+  if G then add("gearAsked", G, "asked"); add("gearGot", G, "got"); add("gearGave", G, "gave") end
+  local peers = 0
+  for _ in pairs(S.peers) do peers = peers + 1 end
+  S.peers = {}
+  if peers > (row.peers or 0) then row.peers = peers end
+  if next(row) == nil then log[day] = nil end
+  local cutoff = date("%Y-%m-%d", time() - LOG_DAYS * DAY)
+  for k in pairs(log) do if type(k) ~= "string" or k < cutoff then log[k] = nil end end
+end
+RG.PriceShareFlush = function() pcall(flush) end
+-- (PlayShare.lua calls this a few seconds into each visit to the channel; the log is written near the visit's end)
+function RG.PriceShareVisit()
+  pcall(share().visit)
+  env.after(50, RG.PriceShareFlush)
+end
 
 if C_ChatInfo.RegisterAddonMessagePrefix then pcall(C_ChatInfo.RegisterAddonMessagePrefix, PREFIX) end
 local f = CreateFrame("Frame")
 f:RegisterEvent("CHAT_MSG_ADDON")
-local function onEvent(_, _, prefix, text, _, sender)
+f:RegisterEvent("PLAYER_LOGOUT")
+local function onEvent(_, event, prefix, text, _, sender)
+  if event == "PLAYER_LOGOUT" then pcall(flush) return end
   if prefix ~= PREFIX then return end
   pcall(share().onMessage, text, sender)
 end
@@ -340,7 +402,18 @@ SlashCmdList.WAYPATH = function(msg)
     for _, rec in pairs(RG.db.prices or {}) do if type(rec) == "table" and rec.src then n = n + 1 end end
     RG.Print(string.format("Auction House price sharing is %s. This session: %d prices from other players and %d \"none listed\", %d given (%d of them passed on from another player; other players asked you for %d). %d asked for on the last visit. %d of your prices are shared ones now.",
       env.on() and "on" or "off", s.got, s.none, s.gave, s.relayed, s.heard, s.askedFor, n))
-    RG.Print(string.format("Questions you couldn't answer: %d you only had a price too old for, %d past the %d a visit.", s.tooOld, s.capped, VISIT_MAX))
+    RG.Print(string.format("Questions you couldn't answer: %d you only had a price too old for, %d past the %d a visit. Prices left alone for being under the vendor's: %d.", s.tooOld, s.capped, VISIT_MAX, s.refused))
+    -- the last days, from the saved log
+    pcall(flush)
+    local days = {}
+    for day, row in pairs(RG.db.shareLog or {}) do if type(day) == "string" and type(row) == "table" then days[#days + 1] = day end end
+    table.sort(days, function(a, b) return a > b end)
+    for i = 1, math.min(7, #days) do
+      local r = RG.db.shareLog[days[i]]
+      RG.Print(string.format("  %s: %d visits, asked for %d, got %d and %d \"none listed\", gave %d, %d players heard at most%s", days[i]:sub(6),
+        r.visits or 0, r.asked or 0, r.got or 0, r.none or 0, r.gave or 0, r.peers or 0,
+        ((r.gearGot or 0) + (r.gearGave or 0) > 0) and string.format("; gear: %d pieces taken, %d lists given", r.gearGot or 0, r.gearGave or 0) or ""))
+    end
     return
   end
   return base(msg)

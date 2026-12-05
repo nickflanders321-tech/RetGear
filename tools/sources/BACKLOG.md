@@ -7,6 +7,21 @@ cross-check warnings, or from players' bug reports). Keep entries short and conc
 
 ## To do
 
+- Random enchants ("of the Bear") aren't read on this client (found 2026-12-05, from a player's saved data). An item
+  link here is the retail kind, `item:15250::::::::29:1482:::1:12718::::::`: the suffix field (the 8th) is always empty
+  and the random enchant is a bonus number near the end. `suffixOf` (Auction.lua) reads the 8th field and
+  `RG.GearItemString` (GearSources.lua) keeps the first 8, so:
+  - a full scan records no variant price. The 960 variant prices on that account all came from Browse results
+    (`itemKey.itemSuffix`, 14299 to 14473), the newest on 2026-11-26, and none is ever read back: no link gives that
+    number;
+  - every random-enchant piece on the Auction House goes into `RG.db.ahGear` as its plain item (1,144 pieces after a
+    scan of 327,605 auctions, none with a variant): judged without its random stats, priced as the cheapest of any
+    variant;
+  - `RG.SellPrice(id, link)` prices a variant in your bags as the plain item.
+  To fix: read the bonus numbers from the link (after the item context field: a count, then the numbers), key variants
+  by them and keep them in the gear item string. It needs one look in game first: what
+  `C_AuctionHouse.GetReplicateItemLink` gives for such a piece, and how `itemKey.itemSuffix` maps to the link's bonus
+  number. Then the sharing can carry variants (PriceShare.lua and GearShare.lua send item ids only).
 - Ordered Guide, what's left of the hours (2026-12-03, again 2026-12-04; what made it faster is under Done). On the bot's
   clock the guide takes eight characters to 60 in 137.0 h on average (143.2 on 2026-12-03, 178.1 before its rules).
   Anything new goes in as a switch in `RG.TRY` that is off, measured on several characters of both sides before it's a

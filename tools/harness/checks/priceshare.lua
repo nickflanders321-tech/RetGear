@@ -22,6 +22,7 @@ local function network(newPriceShare)
     function env.rand() return wait or 3 end
     function env.changed() c.changed = c.changed + 1 end
     function env.scanned() return c.fullAt end   -- (when a full scan of this copy's read every auction)
+    function env.vendor(id) return N.vendor and N.vendor[id] end   -- (what a vendor pays for an item)
     function env.send(msg)
       N.sent[#N.sent + 1] = { from = name, msg = msg }
       for other, o in pairs(N.copies) do
@@ -137,24 +138,30 @@ return {
   },
   {
     name = "priceshare-passed-on",
-    about = "a price you were told is passed on when nobody's own scan answers, with the time it was seen and not the time you heard it; somebody's own scan answers first; a told price over six hours old isn't passed on; with the option off nothing is said or taken",
+    about = "a price you were told is passed on when nobody's own scan answers, with the time it was seen and not the time you heard it; somebody's own scan answers first; a told price over six hours old fills a blank, last of all, and one over a day old isn't passed on; with the option off nothing is said or taken",
     run = function(T)
       local N = network(T.RG.__newPriceShare)
       local now = N.t
-      local a = N.copy("Asker", {}, { FEL, STONE })
+      local a = N.copy("Asker", {}, { FEL, STONE, LIBRAM })
       local b = N.copy("Relay", {
         [FEL] = { price = 12500, t = now - 600, seen = now - 600, n = 307, last = 12500, src = "s" },       -- told ten minutes ago
         [STONE] = { price = 166, t = now - 7 * 3600, seen = now - 7 * 3600, n = 5000, last = 166, src = "s" },   -- told, seven hours old
+        [LIBRAM] = { price = 912, t = now - 25 * 3600, seen = now - 25 * 3600, n = 6, last = 912, src = "s" },   -- told, over a day old
       }, {})
       a.S.visit(); N.run(4)
       T.eq(N.count("A"), 0, "a told price isn't given at once: somebody's own scan may answer")
-      N.run(40)
+      N.run(14)
       T.eq(N.count("A"), 1, "nobody did: it's passed on")
       local rec = a.prices[FEL]
       T.ok(rec and rec.price == 12500 and rec.src == "s", "the price arrives, marked as shared")
       T.ok(rec and math.abs(rec.t - (now - 600)) <= 60, "with the time it was seen, not the time it was passed on (" .. tostring(rec and rec.t - now) .. ")")
-      T.ok(a.prices[STONE] == nil, "a told price seven hours old isn't passed on")
-      T.eq(b.S.relayed, 1, "the copy counts it as passed on")
+      T.ok(a.prices[STONE] == nil, "a told price seven hours old waits longer: an older price of somebody's own scan may come")
+      N.run(30)
+      rec = a.prices[STONE]
+      T.ok(rec and rec.price == 166 and rec.src == "s", "nobody had one: with nothing for the item, the told price of seven hours ago is passed on")
+      T.ok(rec and math.abs(rec.t - (now - 7 * 3600)) <= 60, "and says how old it is (" .. tostring(rec and rec.t - now) .. ")")
+      T.ok(a.prices[LIBRAM] == nil, "a told price over a day old isn't passed on")
+      T.eq(b.S.relayed, 2, "the copy counts both as passed on")
       -- with somebody's own scan there, that one answers
       N.run(900)
       a.prices[FEL] = nil
@@ -162,7 +169,7 @@ return {
       a.S.visit(); N.run(60)
       T.eq(a.prices[FEL] and a.prices[FEL].price, 12000, "with a scanner there, the scanner's own price is the answer")
       T.eq(c.S.gave, 1, "given by the scanner")
-      T.eq(b.S.relayed, 1, "and not passed on a second time")
+      T.eq(b.S.relayed, 2, "and not passed on a second time")
       -- the option off
       N.run(900)
       a.prices[FEL] = nil
@@ -174,8 +181,30 @@ return {
       before = N.count("Q")
       a.S.visit(); N.run(60)
       T.eq(N.count("Q"), before, "or ask")
-      a.S.onMessage("A|" .. STONE .. ":166:0:1:5000", "Relay")
-      T.ok(a.prices[STONE] == nil, "or take a price")
+      a.S.onMessage("A|" .. LIBRAM .. ":912:0:1:6", "Relay")
+      T.ok(a.prices[LIBRAM] == nil, "or take a price")
+    end,
+  },
+  {
+    name = "priceshare-under-the-vendor",
+    about = "a shared price under what a vendor pays for the item is left alone and counted; one at or over it is taken, and so is one for an item whose vendor price the game hasn't loaded",
+    run = function(T)
+      local N = network(T.RG.__newPriceShare)
+      local now = N.t
+      N.vendor = { [STONE] = 200, [FEL] = 2500 }
+      local a = N.copy("Asker", {}, { STONE, FEL, FEATHER })
+      N.copy("Scanner", {
+        [STONE] = { price = 5, t = now - 600, seen = now - 600, n = 1, last = 5 },            -- 5c: a vendor pays 2s
+        [FEL] = { price = 12500, t = now - 600, seen = now - 600, n = 307, last = 12500 },
+        [FEATHER] = { price = 49, t = now - 600, seen = now - 600, n = 300, last = 49 },      -- (no vendor price known)
+      }, {})
+      a.S.visit(); N.run(30)
+      T.ok(a.prices[STONE] == nil, "5c for an item a vendor pays 2s for isn't taken")
+      T.eq(a.S.refused, 1, "and is counted")
+      T.eq(a.prices[FEL] and a.prices[FEL].price, 12500, "a price over the vendor's is")
+      T.eq(a.prices[FEATHER] and a.prices[FEATHER].price, 49, "and one for an item with no vendor price known")
+      a.S.onMessage("A|" .. STONE .. ":200:0:5:10", "Scanner")
+      T.eq(a.prices[STONE] and a.prices[STONE].price, 200, "the vendor's price itself is fine")
     end,
   },
   {
@@ -342,6 +371,17 @@ return {
       local rec = RG.db.prices[FEATHER]
       T.ok(rec and rec.price == 49 and rec.src == "s", "an answer heard on the channel is taken as a shared price")
       T.eq(RG.__tipPrice(FEATHER), 52, "the tooltip's price is the value of its listings")
+      -- how it went is kept, a line a day, with the account
+      RG.PriceShareFlush()
+      local today = G.date("%Y-%m-%d")
+      local row = RG.root.shareLog and RG.root.shareLog[today]
+      T.ok(type(row) == "table" and row.got == 1 and row.peers == 1, "the day's line in the saved log counts the price taken and the player heard (" .. tostring(row and row.got) .. ", " .. tostring(row and row.peers) .. ")")
+      RG.PriceShareFlush()
+      T.eq(RG.root.shareLog[today].got, 1, "and counts it once")
+      -- when a full scan last read every auction is the account's, like the prices
+      RG.db.ahFullAt = 12345
+      T.eq(RG.root.ahFullAt, 12345, "the time of the last complete full scan is kept with the account, not the character")
+      RG.db.ahFullAt = nil
       -- your own look at its listings takes over again
       local ids = RG.PriceWantedIDs()
       T.ok(type(ids) == "table", "the scan's list of wanted items is there for asking")

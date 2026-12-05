@@ -207,7 +207,7 @@ local function describe(src, lvl)
     if src.price then line("Cheapest", WHITE .. money(src.price) .. "|r" .. ((src.zone or "") ~= "" and (GREY .. "  ·  " .. src.zone .. "|r") or "")) end
     if src.seenAt then
       local h = math.floor((time() - src.seenAt) / 3600)
-      line("Seen", GREY .. (h < 1 and "in the last hour" or (h .. " hour" .. (h > 1 and "s" or "") .. " ago")) .. " (the last full scan); it may have sold since|r")
+      line("Seen", GREY .. (h < 1 and "in the last hour" or (h .. " hour" .. (h > 1 and "s" or "") .. " ago")) .. (src.shared and " (another player's scan); it may have sold since|r" or " (the last full scan); it may have sold since|r"))
     end
   elseif how == "Craft" then
     out.title = src.live == "altcraft" and ((src.crafter or "Your other character") .. " can make it") or "You can make it"

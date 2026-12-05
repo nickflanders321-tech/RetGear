@@ -92,6 +92,7 @@ end
 -- The Auction House: gear seen in the last full scan (Auction.lua hands every gear auction to RG.NoteAHGear)
 -- ---------------------------------------------------------------------------
 -- RG.db.ahGear[key] = { l = item string, p = cheapest buyout, n = how many listed, t = when }   (shared by the account)
+-- (s = 1: a listing another player's scan saw, GearShare.lua; a full scan of your own replaces them all)
 function RG.NoteAHGear(list, complete)
   if not RG.db or type(list) ~= "table" then return end
   local now = time()
@@ -239,7 +240,7 @@ local function build()
     table.sort(t, function(x, y) if x.ilvl ~= y.ilvl then return x.ilvl > y.ilvl end return (x.a.p or 0) < (y.a.p or 0) end)
     for k = 1, math.min(12, #t) do
       local a = t[k].a
-      local e = liveEntry(a.l, "AH", "Auction House", (a.n and a.n > 1) and (a.n .. " listed") or "1 listed", "ah", { price = a.p, seenAt = a.t })
+      local e = liveEntry(a.l, "AH", "Auction House", (a.n and a.n > 1) and (a.n .. " listed") or "1 listed", "ah", { price = a.p, seenAt = a.t, shared = a.s and true or nil })
       if e then out[#out + 1] = e end
     end
   end
