@@ -116,7 +116,24 @@ return {
       T.eq(first and first.learn and first.learn.cost, 2200, "for 22s, counted in the route")
       T.ok(r and r.reached == 300, "the route reaches 300 (got " .. tostring(r and r.reached) .. ")")
       local alts = RG.ProfStepAlternatives("First Aid", first)
-      T.ok(alts[1] and alts[1].picked and alts[1].name == "Heavy Silk Bandage", "why this recipe: it is listed first, picked")
+      local pickedAlt, other
+      for _, a in ipairs(alts) do
+        if a.picked then pickedAlt = a elseif not other and not a.greyAt then other = a end
+      end
+      T.ok(pickedAlt and pickedAlt.name == "Heavy Silk Bandage", "why this recipe: it is listed, picked")
+      -- a click on another one makes it the route's for that stretch; a click on the cheapest again forgets the choice
+      if other then
+        local now = RG.ProfRecipePick("First Aid", first, other.name)
+        T.eq(now and now.craft, other.name, "a picked recipe becomes the route's step there")
+        T.ok(RG.ProfRecipePicked("First Aid", now), "and is the player's own choice")
+        local back = RG.ProfRecipePick("First Aid", now, "Heavy Silk Bandage")
+        T.eq(back and back.craft, "Heavy Silk Bandage", "picking the cheapest again puts it back")
+        T.ok(not (RG.db.profRecipe and RG.db.profRecipe["First Aid"]), "with no choice kept")
+      else
+        T.ok(false, "another recipe to pick at 182 (alternatives: " .. #alts .. ")")
+      end
+      local r0 = RG.ProfRoute("First Aid")
+      for _, st in ipairs(r0 and r0.steps or {}) do if st.craft then first = st; break end end
       -- the errands
       local errands = RG.ProfErrands("First Aid")
       local learn, buy, make

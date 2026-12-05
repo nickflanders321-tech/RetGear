@@ -903,12 +903,22 @@ local function stepPanel(sel, st)
       net >= 0 and { "Costs you", money(net) } or { "Costs you", "+" .. money(-net), K().T.green } }
   end
   local lines = {}
-  for _, a in ipairs(RG.ProfStepAlternatives and RG.ProfStepAlternatives(sel, st) or {}) do
-    if #lines >= 5 then break end
-    lines[#lines + 1] = { text = (a.picked and WHITE or GREY) .. a.name .. "|r" .. (a.picked and (GREEN .. "  ·  your route|r") or "") .. (a.greyAt and (AMBER .. "  ·  greys at " .. a.greyAt .. "|r") or ""),
-      right = (a.picked and TOTAL or GREY) .. money(a.cost) .. "|r", dot = a.picked and "disc" or "ring", dotDim = not a.picked,
-      tip = "What it would cost to go from " .. st.from .. " to " .. (a.greyAt or st.to) .. " with " .. a.name .. " alone: learning it, the materials, less what it sells back for." ..
-        (a.picked and "\n\nYour route's pick: the cheapest over the whole way to 300, counting the steps after this one." or "") }
+  -- (the five cheapest, and the route's own one if it isn't among them; a click makes that one the route's for this
+  -- stretch, and the route is worked out again around it)
+  local mine = RG.ProfRecipePicked and RG.ProfRecipePicked(sel, st)
+  for i, a in ipairs(RG.ProfStepAlternatives and RG.ProfStepAlternatives(sel, st) or {}) do
+    if i <= 5 or a.picked then
+      lines[#lines + 1] = { text = (a.picked and WHITE or GREY) .. a.name .. "|r" .. (a.greyAt and (AMBER .. "  ·  greys at " .. a.greyAt .. "|r") or ""),
+        right = (a.picked and TOTAL or GREY) .. money(a.cost) .. "|r", dot = a.picked and "disc" or "ring", dotDim = not a.picked,
+        fn = (not a.picked and RG.ProfRecipePick) and function()
+          local now = RG.ProfRecipePick(sel, st, a.name)
+          S().profStep = now and stepKey(now) or nil
+          RG.RefreshUINow()
+        end or nil,
+        tip = "What it would cost to go from " .. st.from .. " to " .. (a.greyAt or st.to) .. " with " .. a.name .. " alone: learning it, the materials, less what it sells back for." ..
+          (a.picked and (mine and "\n\nYour pick for this stretch. Click another to use that one instead." or "\n\nThe route's pick: the cheapest over the whole way to 300, counting the steps after this one.")
+            or "\n\nClick: use it for this stretch (the route is worked out again around it).") }
+    end
   end
   if #lines > 1 then spec.label, spec.lines = "Why this recipe", lines end
   if st.mats then spec.label2, spec.lines2 = "Each craft takes", { { text = GREY .. st.mats .. "|r", dot = "ring", dotDim = true } } end
