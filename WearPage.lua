@@ -7,11 +7,12 @@
 -- day): seven slots down each side of your character, the weapons under them. A slot's card is what you wear there,
 -- and under it what's next for the slot: the upgrade Waypath+ would go for and how you get it, in the tracker's words
 -- ("Buy · Auction House"), with its gain at the end of the slot's line; or, green with a tick, that nothing you can get
--- beats it. Under the sheet, the dungeons with the most upgrades for you.
+-- beats it. (The dungeons with the most upgrades for you stood under the sheet until the user's call of 2026-12-05:
+-- "That is handled in the dungeon section".)
 -- Click a slot and the panel is its Gear Guide: every piece that beats what you wear there, from every source (the gear
 -- lists, your bags and bank, the Auction House, crafts), the one the tracker goes for first and then the biggest gain,
 -- a card each with where it comes from. Click one and the panel's buttons act on it (Equip now, Where to get it,
--- Preview). Click a dungeon for its upgrades and the quests to bring.
+-- Preview).
 -- Weapon setup and Sim me are the chips along the top (the stat weights are in Settings, Gear). With a 2nd spec picked,
 -- a switch along the top shows its set the same way (SecondSpec.lua's RG.SpecSet and RG.SpecGuide).
 -- The data is GearPlus.lua's (RG.GearStatus) and GearSources.lua's (RG.GearCandidates); the title is
@@ -21,7 +22,7 @@ local WP = {}
 RG.WearPage = WP
 local GOLD, GREEN, GREY = RG.COLORS.GOLD, RG.COLORS.GREEN, RG.COLORS.GREY
 local AMBER_T, TEAL_T = "|cffe0a84e", "|cff8fd3e3"
-local floor, max, min = math.floor, math.max, math.min
+local floor, max = math.floor, math.max
 
 local function K() return RG.UIKit end
 local function S() return RG.UIState end
@@ -84,57 +85,11 @@ local function slots()
   return out, c
 end
 
--- the dungeons with upgrades for you (gear you can wear within 8 levels), the biggest total gain first:
--- { { zone, total, lvl, items = { { g, d } } } }
-local dunCache, dunT
-local function dungeons()
-  -- (the page, its panel and its buttons all ask in one redraw: once is enough)
-  local now = GetTime and GetTime() or 0
-  if dunCache and dunT and now - dunT < 1 then return dunCache end
-  local lvl = UnitLevel("player") or 1
-  local cands = {}
-  if RG.GearCandidates then cands = RG.GearCandidates() or {} end
-  local by, seen = {}, {}
-  for _, g in ipairs(cands) do
-    if g.id and (g.how == "Dungeon" or g.how == "Chest") and g.zone and g.zone ~= "" and (g.lvl or 0) <= lvl + 8 and (g.lvl or 0) >= lvl - 15
-      and not RG.OwnState(g.id) and not seen[g.id] then
-      local d = RG.GuideDelta(g)
-      if d and d > 0.5 then
-        seen[g.id] = true
-        local e = by[g.zone] or { zone = g.zone, total = 0, lvl = 99, items = {} }
-        by[g.zone] = e
-        e.lvl = min(e.lvl, g.lvl or 99)
-        e.items[#e.items + 1] = { g = g, d = d }
-      end
-    end
-  end
-  local list = {}
-  for _, e in pairs(by) do
-    table.sort(e.items, function(a, b) return a.d > b.d end)
-    -- the gain: the best piece for each slot (two rings, two trinkets), not three two-handers added up
-    local used = {}
-    for _, it in ipairs(e.items) do
-      local gs = it.g.slot or "?"
-      local room = (gs == "Ring" or gs == "Trinket") and 2 or 1
-      if (used[gs] or 0) < room then used[gs] = (used[gs] or 0) + 1; e.total = e.total + it.d end
-    end
-    list[#list + 1] = e
-  end
-  table.sort(list, function(a, b) if a.total ~= b.total then return a.total > b.total end return a.zone < b.zone end)
-  dunCache, dunT = list, now
-  return list
-end
-local function questsFor(zone)
-  local dq = RG.DUNGEON_QUESTS and RG.DUNGEON_QUESTS[zone]
-  return dq and dq.quests or {}
-end
-
--- the slot or dungeon picked: the one clicked, else the first upgrade you can get now, else your main hand
+-- the slot picked: the one clicked, else the first upgrade you can get now, else your main hand
 local function selected(all)
   local s = S()
   local w = s.wearSel
   if type(w) == "number" and all[w] then return w end
-  if type(w) == "string" and w:match("^d:") then return w end
   for _, inv in ipairs(RG.GEAR_SLOT_ORDER or RG.SLOT_ORDER) do if all[inv] and all[inv].st == "now" then return inv end end
   return 16
 end
@@ -372,42 +327,6 @@ local function titleRow(n, all, count, s2)
   return RG.BisPage.titleRow(n, t)
 end
 
--- The dungeons with the most upgrades for you, under the slots: a card each, three across as the weapons are. A card:
--- how many upgrades it has for you with what they add up to at the other end, the dungeon's name, and under it the
--- quests to pick up first (or the level its upgrades start at, when that's above yours). A click shows its upgrades in
--- the panel.
-local DUNGEON_C = { 0.765, 0.651, 0.941 }
-local function dungeonRow(n, list, sel)
-  local k = K()
-  if #list == 0 then return n end
-  n = n + 1; k.setHeader(k.getRow(n), "Dungeons with upgrades for you")
-  n = n + 1
-  local r = k.getRow(n)
-  local c = RG.UICustomRow(r, "weardungeons", "custom")
-  local W = k.width() - 2 * (k.padx or 0)
-  local lvl = UnitLevel("player") or 1
-  local tiles = {}
-  for j = 1, min(3, #list) do
-    local e = list[j]
-    local key = "d:" .. e.zone
-    local nq = #questsFor(e.zone)
-    local ups = #e.items .. (#e.items == 1 and " upgrade" or " upgrades")
-    local words = {}
-    if e.lvl > lvl then words[#words + 1] = "From level " .. e.lvl end
-    if nq > 0 then words[#words + 1] = nq .. (nq == 1 and " quest" or " quests") .. " to pick up first" end
-    tiles[#tiles + 1] = { name = e.zone, nameColor = DUNGEON_C, iconEdge = RG.BisPage.C.ring, icon = 136058, flat = true, slot = ups,
-      tag = gainText(e.total), tagColor = GREENC, srcs = {}, picked = sel == key, tipTitle = e.zone,
-      third = (#words > 0) and { text = table.concat(words, "  \194\183  ") } or nil,
-      tips = { ups .. " for you" .. (e.lvl > lvl and (", from level " .. e.lvl) or "") .. (nq > 0 and (". " .. nq .. (nq == 1 and " quest" or " quests") .. " to pick up first.") or ".") },
-      pick = function() local s = S(); s.wearSel = key; s.wearOff = nil; refresh() end,
-      line = { key = "weardungeon", title = e.zone, right = gainText(e.total), picked = sel == key } }
-  end
-  local h = RG.GearCardRow and RG.GearCardRow(k, c, tiles, sz(2), W, 3) or 0
-  r.h = h + sz(6)
-  r:Show()
-  return n
-end
-
 -- ---------------------------------------------------------------------------
 -- Your 2nd spec's set (SecondSpec.lua) on the same page: the best piece you own for each slot, and the next one on
 -- its list. A switch along the top shows it (the user's pick, 2026-12-04: the 2nd Spec tab is gone, the specs are
@@ -614,23 +533,14 @@ function WP.render()
   end
   local n = setupChips(0)
   local all, count = slots()
-  local list = dungeons()
-  local sel = selected(all)
   n = titleRow(n, all, count)
-  n = sheetRow(n, all, sel, "wearslot", pickSlot)
-  n = dungeonRow(n, list, sel)
+  n = sheetRow(n, all, selected(all), "wearslot", pickSlot)
   return n
 end
 
 -- ---------------------------------------------------------------------------
 -- The panel and its buttons
 -- ---------------------------------------------------------------------------
-local function pickedDungeon(sel)
-  if type(sel) ~= "string" then return nil end
-  local zone = sel:sub(3)
-  for _, e in ipairs(dungeons()) do if e.zone == zone then return e end end
-  return nil
-end
 -- the upgrade of a slot's list the panel's buttons act on: the one you clicked, else the first (the one its tile names)
 local function pickedUpgrade(list, key)
   local want = S().wearUp and S().wearUp[key]
@@ -758,31 +668,6 @@ function WP.panel()
   if s2 then return panel2(s2) end
   local all = slots()
   local sel = selected(all)
-  local lvl = UnitLevel("player") or 1
-  if type(sel) == "string" then
-    local e = pickedDungeon(sel)
-    if not e then S().wearSel = nil; return { icon = 136058, flat = true, title = sel:sub(3), sub = "No upgrades for you here any more." } end
-    local lines = {}
-    for _, it in ipairs(e.items) do
-      local g = it.g
-      local slot = (K().slotLabel and K().slotLabel[g.slot]) or g.slot or ""
-      local cname, q = colored(g)
-      lines[#lines + 1] = { card = true, itemID = g.id, icon = (RG.ItemIcon and RG.ItemIcon(g.id)) or 134400, quality = q,
-        text = cname .. "\n" .. GREY .. slot .. "  ·  " .. tostring(g.src or "") .. ((g.lvl or 0) > lvl and ("  ·  level " .. g.lvl) or "") .. "|r",
-        right = gainText(it.d), fn = function() RG.ShowItemSource(g) end, tip = "Click: where it drops." }
-    end
-    local spec = { icon = 136058, flat = true, title = e.zone, sub = #e.items .. (#e.items == 1 and " upgrade" or " upgrades") .. " for you" .. (e.lvl > lvl and ("  ·  from level " .. e.lvl) or ""),
-      stats = { { "Upgrades", tostring(#e.items) }, { "Gain", gainText(e.total), GREENC }, { "From", "level " .. tostring(e.lvl) } },
-      label = "Its upgrades for you", lines = lines }
-    local qs = {}
-    for _, q in ipairs(questsFor(e.zone)) do
-      local wp = q.wp
-      qs[#qs + 1] = { text = tostring(q[1]) .. ((q[2] and q[2] ~= "") and ("\n" .. GREY .. q[2] .. "|r") or ""),
-        fn = wp and function() RG.Follow(wp) end or nil, tip = wp and "Click: the arrow to the quest giver." or nil }
-    end
-    if #qs > 0 then spec.label2, spec.count2, spec.lines2 = "Quests to pick up first", "", qs end
-    return spec
-  end
   local s = all[sel]
   local BP = RG.BisPage
   local slot = slotName(sel, s.id)
@@ -820,18 +705,6 @@ function WP.actions()
   if s2 then return actions2(s2) end
   local all = slots()
   local sel = selected(all)
-  if type(sel) == "string" then
-    local e = pickedDungeon(sel)
-    if not e then return nil end
-    local zone = e.zone
-    local ew = RG.WAYPOINTS and RG.WAYPOINTS.dungeons and RG.WAYPOINTS.dungeons[zone]
-    local list = {}
-    if RG.ShowDungeon and RG.DungeonPage and RG.DungeonPage.entry and RG.DungeonPage.entry(zone) then
-      list[#list + 1] = { "Open its dungeon page", function() RG.ShowDungeon(zone) end, "Its bosses, loot and quests." }
-    end
-    list[#list + 1] = { "Show the entrance", function() if ew then RG.PinWaypoint(ew) end end, "Pin the entrance on your map.", off = not ew }
-    return list
-  end
   local s = all[sel]
   -- the upgrade picked in the panel's list: the first (the one the slot's tile names) until you click another
   local up = s and pickedUpgrade(WP.upgrades(sel, s), sel) or nil

@@ -1,4 +1,4 @@
--- The Gear tabs of the main window, one picture a page: Current Gear (a slot with upgrades, one at its best, a dungeon,
+-- The Gear tabs of the main window, one picture a page: Current Gear (a slot with upgrades, one at its best,
 -- the 2nd spec), Gear Sets (Pre-raid BiS, a set of your own, naming it, Change item), Tier Sets, and the tracker's
 -- Gear Guide with its Going for list. A level 60 Orc Mage with a few pieces worn, in a window and at a text size like
 -- the user's (2560 x 1440, UI scale 0.64, window 1206 x 777, text 0.9), with the items' real icons when
@@ -160,7 +160,6 @@ return function(T, opts)
   S.bisPick = nil
   page("gear", "gear-gear-other", function() reset(); S.wearSel = 5 end)
   page("gear", "gear-gear-best", function() reset(); S.wearSel = 9 end)
-  page("gear", "gear-gear-dungeon", function() reset(); S.wearSel = "d:Blackrock Spire" end)
   page("gear", "gear-gear-2nd", function() reset(); S.gearSpec2 = true end)
   if old then page("guide", "gear-guide-2nd", function() reset(); S.gearSpec2 = true end) end
   reset()

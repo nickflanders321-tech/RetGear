@@ -334,19 +334,3 @@ function RG.GearSheetDraw(K, c, cards, y, W, opts)
   end
   return wy + ceil(#GS.WEAPONS / L.per) * (h + vgap) - vgap
 end
-
---- A row of cards across c (Current Gear's dungeons): per to a row, y down, W wide. Returns where it ends.
-function RG.GearCardRow(K, c, list, y, W, per)
-  local sz = K.sz
-  local gap, vgap = max(6, sz(8)), max(5, sz(7))
-  local width = floor((W - (per - 1) * gap) / per)
-  if width < sz(150) and per > 2 then per = 2; width = floor((W - gap) / 2) end
-  local textH = 0
-  for j, d in ipairs(list) do textH = max(textH, paint(K, card(c, j), d, width)) end
-  for j = #list + 1, #c.items do c.items[j]:Hide() end
-  local h = heightFor(K, textH)
-  for j, d in ipairs(list) do
-    seat(K, c.items[j], ((j - 1) % per) * (width + gap), y + floor((j - 1) / per) * (h + vgap), width, h, false)
-  end
-  return y + ceil(#list / per) * (h + vgap) - vgap
-end

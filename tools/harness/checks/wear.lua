@@ -134,15 +134,9 @@ return {
       T.ok(not bp:find("nothing more is suggested", 1, true) and not bp:upper():find("UPGRADES FOR YOUR", 1, true) and not bp:upper():find("FROM EACH SOURCE", 1, true),
         "and nothing under it says it again or lists other pieces")
       known(T); RG.RefreshUINow(); T.step(0.5)
-      -- the dungeons with upgrades, under the slots: a card each, and a click shows a dungeon's upgrades as cards
-      local dun = lined(T, "weardungeon")
-      if T.ok(dun ~= nil and page(T):upper():find("DUNGEONS WITH UPGRADES FOR YOU", 1, true), "under the slots, the dungeons with upgrades for you, a card each") then
-        local zone = dun.line.title
-        click(T, dun)
-        T.eq(RG.UIState.wearSel, "d:" .. tostring(zone), "a click picks the dungeon")
-        T.ok(panel(T):upper():find("ITS UPGRADES FOR YOU", 1, true) and lined(T, "wearup") == nil, "and the panel lists its upgrades")
-        RG.UIState.wearSel = 2; RG.RefreshUINow(); T.step(0.5)
-      end
+      -- (the dungeons with upgrades for you stood under the slots: gone, the user's call of 2026-12-05, "That is handled
+      -- in the dungeon section")
+      T.ok(not page(T):upper():find("DUNGEONS WITH UPGRADES", 1, true) and lined(T, "weardungeon") == nil, "no list of dungeons under the slots")
       -- nothing for later (as at the top level)
       RG.GearStatus = function() return { slots = { { slot = 2, score = 0, best = true } }, atBest = 1, total = 1 } end
       RG.RefreshUINow(); T.step(0.5)

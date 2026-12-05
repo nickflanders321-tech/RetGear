@@ -196,14 +196,9 @@ return {
           if RG.ShowSecondSet then RG.ShowSecondSet(); T.step(0.7); audit("main gear (2nd spec) at " .. size[1] .. "x" .. size[2]) end
           RG.UIState.gearSpec2 = nil
           -- Current Gear with each kind of slot in its panel (the Gear Guide: an upgrade's cards, a slot at its best)
-          -- and a dungeon
           for _, slot in ipairs({ 16, 1, 11, 13, 17 }) do
             RG.UIState.wearSel = slot
             RG.ShowTab("gear"); RG.RefreshUINow(); T.step(0.5); audit("main gear (slot " .. slot .. ") at " .. size[1] .. "x" .. size[2])
-          end
-          for _, zone in ipairs({ "Blackrock Spire", "Stratholme", "Scarlet Monastery", "Wailing Caverns" }) do
-            RG.UIState.wearSel = "d:" .. zone
-            RG.RefreshUINow(); T.step(0.5); audit("main gear (" .. zone .. ") at " .. size[1] .. "x" .. size[2])
           end
           RG.UIState.wearSel = nil
           if RG.NewGoalSet and RG.GoalSets and #RG.GoalSets() == 0 then RG.NewGoalSet("My raid set with a long name") end
