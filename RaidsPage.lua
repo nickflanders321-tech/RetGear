@@ -126,7 +126,7 @@ end
 --- the menu Add to a goal set opens (at the mouse): your sets by name, saying the slot it fills, Pre-raid as your pick,
 --- and a new set
 function RP.addMenu(id)
-  local name = (RG.ItemInfo(id)) or ("item " .. id)
+  local name = RG.ItemName(id) or ("item " .. id)
   local e = { { "Add " .. name .. " to", head = true } }
   for _, set in ipairs(RG.GoalSets()) do
     local sid = set.id

@@ -603,7 +603,7 @@ local f = CreateFrame("Frame")
 for _, e in ipairs({ "PLAYER_LOGIN", "BAG_UPDATE_DELAYED", "PLAYER_LEVEL_UP", "MERCHANT_SHOW", "PLAYER_TARGET_CHANGED", "PLAYER_REGEN_ENABLED", "MINIMAP_UPDATE_TRACKING", "ZONE_CHANGED_NEW_AREA" }) do pcall(f.RegisterEvent, f, e) end
 -- (your own auras only: every nameplate in sight fires UNIT_AURA too)
 if f.RegisterUnitEvent then pcall(f.RegisterUnitEvent, f, "UNIT_AURA", "player") else pcall(f.RegisterEvent, f, "UNIT_AURA") end
-local bagTimer
+local bagTimer, upGen
 f:SetScript("OnEvent", function(_, event, a1)
   if RG.IsAlt and RG.IsAlt() and event ~= "MERCHANT_SHOW" then
     -- bank alt: only the vendor helper and minimap button
@@ -620,7 +620,15 @@ f:SetScript("OnEvent", function(_, event, a1)
   elseif event == "BAG_UPDATE_DELAYED" then
     if bagTimer then return end
     bagTimer = true
-    C_Timer.After(0.4, function() bagTimer = nil; checkUpgrades() end)
+    C_Timer.After(0.4, function()
+      bagTimer = nil
+      -- (only when an item came into your bags, RG.BagGen in Core.lua: a stack that grew or a coin looted is no
+      -- upgrade, and this read every bag slot's link each time)
+      local gen = RG.BagGen and RG.BagGen() or nil
+      if gen ~= nil and gen == upGen then return end
+      upGen = gen
+      checkUpgrades()
+    end)
   elseif event == "PLAYER_LEVEL_UP" then
     if a1 and a1 % 2 == 0 then RG.db.trainerDue = true end
     C_Timer.After(1, function() levelBanner(a1) end)

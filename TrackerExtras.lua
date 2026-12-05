@@ -172,7 +172,7 @@ function RG.QuestItemFor(q)
   if q.complete and not showWhenComplete then return nil end
   local id = tonumber(tostring(link):match("item:(%d+)"))
   if not id then return nil end
-  local name = GetItemInfo and GetItemInfo(link) or nil
+  local name = RG.ItemName(link)
   return { link = link, tex = tex or (GetItemIcon and GetItemIcon(id)), id = id, charges = charges, name = name }
 end
 

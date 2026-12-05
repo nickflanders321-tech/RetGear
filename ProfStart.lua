@@ -17,20 +17,8 @@ local AHEAD = 250    -- yards from one of the route's next stops
 
 local function myFaction() return ((UnitFactionGroup and UnitFactionGroup("player")) or ""):sub(1, 1) end
 local function forMe(f) local me = myFaction(); return me == "" or tostring(f or ""):find(me, 1, true) ~= nil end
-local function yardsTo(p)
-  if not (p and RG.PlayerWorld and RG.ToWorld) then return nil end
-  local c, px, py = RG.PlayerWorld()
-  local c2, x, y = RG.ToWorld(p[1], p[2], p[3])
-  if not (c and c2 and c == c2 and px and x) then return nil end
-  return math.sqrt((px - x) ^ 2 + (py - y) ^ 2)
-end
-local function yardsBetween(a, b)
-  if not (a and b and RG.ToWorld) then return nil end
-  local c1, x1, y1 = RG.ToWorld(a[1], a[2], a[3])
-  local c2, x2, y2 = RG.ToWorld(b[1], b[2], b[3])
-  if not (c1 and c2 and c1 == c2 and x1 and x2) then return nil end
-  return math.sqrt((x1 - x2) ^ 2 + (y1 - y2) ^ 2)
-end
+-- (yards from you to a point, and between two points: GearTrack.lua's)
+local yardsTo, yardsBetween = RG.YardsTo, RG.YardsBetween
 -- the route's next few stops (the ordered guide's plan)
 local function nextStops()
   local out = {}
@@ -124,7 +112,7 @@ function RG.ProfStartLines()
       local p, d, ahead = reachable(RG.PROF_TOOL_VENDORS and RG.PROF_TOOL_VENDORS[tool] or {}, stops)
       if p then
         local who = nameOf(p)
-        local tn = (RG.ItemInfo and RG.ItemInfo(tool)) or TOOL_NAME[tool]
+        local tn = RG.ItemName(tool) or TOOL_NAME[tool]
         out[#out + 1] = { kind = "tool", prof = prof, wp = wpOf(p), d = (d or 9999) + 1,
           text = GOLD .. "Buy|r a |cffffffff" .. tn .. "|r" .. GREY .. "  ·  " .. who .. "|r", right = GREY .. distText(d, ahead) .. "|r",
           tip = GOLD .. "Buy a " .. tn .. "|r\n" .. prof .. " needs one in your bags" .. (prof == "Mining" and " (or in your hand)" or "") .. ". " .. who .. " sells it" ..
@@ -159,6 +147,8 @@ do
   local f = CreateFrame("Frame")
   for _, ev in ipairs({ "SKILL_LINES_CHANGED", "BAG_UPDATE_DELAYED", "PLAYER_MONEY" }) do pcall(f.RegisterEvent, f, ev) end
   f:SetScript("OnEvent", function()
-    if RG.Debounce then RG.Debounce("profStart", 0.5, function() if RG.RefreshTracker then RG.RefreshTracker() end end) end
+    -- (the tracker's own queue: it redraws once for everything that asked, where this used to redraw it a second time
+    -- half a second after every looted item or coin)
+    if RG.QueueTracker then RG.QueueTracker() end
   end)
 end

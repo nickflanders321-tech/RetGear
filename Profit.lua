@@ -229,7 +229,14 @@ function RG.UpdateBagMarks()
   local skip = on() and RG.ProfitSkip() or {}
   pcall(eachBagButton, function(b, bag, slot) mark(b, skip[bag .. ":" .. slot]) end)
 end
-local function queueMarks() if RG.CardsOnly and RG.CardsOnly() then return end; C_Timer.After(0.05, RG.UpdateBagMarks) end
+-- (once for all that asked: the game updates each open bag in turn, and every one of those asked for its own pass
+-- over every bag button)
+local marksQueued
+local function queueMarks()
+  if marksQueued or (RG.CardsOnly and RG.CardsOnly()) then return end
+  marksQueued = true
+  C_Timer.After(0.05, function() marksQueued = nil; RG.UpdateBagMarks() end)
+end
 if hooksecurefunc then
   for _, fn in ipairs({ "ToggleBag", "OpenBag", "OpenAllBags", "ToggleAllBags", "OpenBackpack", "ToggleBackpack", "ContainerFrame_Update" }) do
     if _G[fn] then hooksecurefunc(fn, queueMarks) end
@@ -274,7 +281,7 @@ local function onVendor()
   end
   if #items == 0 then return end
   local names = {}
-  for i = 1, math.min(3, #items) do names[i] = items[i].link or (RG.ItemInfo(items[i].id)) or "item" end
+  for i = 1, math.min(3, #items) do names[i] = items[i].link or RG.ItemName(items[i].id) or "item" end
   local more = #items > 3 and (GREY .. " and " .. (#items - 3) .. " more|r") or ""
   RG.Print(GOLD .. "Don't vendor these|r, they're worth more on the AH (about " .. RG.Money(total) .. " extra): " .. table.concat(names, ", ") .. more)
   if RG.Toast then

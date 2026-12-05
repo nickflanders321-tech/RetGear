@@ -53,21 +53,22 @@ return {
   },
   {
     name = "merged-pages",
-    about = "the quest plan is a view of the Route, the keys are the Dungeons page's panel, the 2nd spec's set is What I Wear's 2nd spec switch (the specs are picked in Settings, This character), prices and tips share Gold; their old names still open them",
+    about = "the quest plan is Questing (My Quest Log is one of its three guides), the keys are the Dungeons page's panel, the 2nd spec's set is What I Wear's 2nd spec switch (the specs are picked in Settings, This character), prices and tips share Gold; their old names still open them",
     race = "Orc", class = "WARRIOR", level = 30,
     run = function(T)
       local RG = T.RG
       local s = RG.UIState
       open(T, "plan")
-      T.ok(s.tab == "route" and s.routeView == "log", "the quest plan opens the Route's quest log view")
-      T.ok(chip(T, "Ordered Guide") and chip(T, "Zone Quests") and chip(T, "My Quest Log"), "with a chip for each of the three views")
-      T.eq(chip(T, "My Quest Log").label, "My Quest Log", "and no count of stops on the chip")
+      T.eq(s.tab, "route", "the quest plan's old name opens Questing")
+      T.ok(chip(T, "Ordered Guide") and chip(T, "Zone Quests") and chip(T, "My Quest Log"), "with a button for each of the three guides")
+      T.eq(chip(T, "My Quest Log").label, "My Quest Log", "and no count of stops on the button")
+      click(T, chip(T, "My Quest Log"))
       T.ok(not page(T):find("Add a goal", 1, true) and not page(T):upper():find("YOUR OWN GOALS", 1, true), "no goals section while you have none")
       RG.db.goals = { { 1411, 45.2, 60.8, "Camp" } }; RG.RefreshUINow(); T.step(0.5)
       T.ok(page(T):upper():find("YOUR OWN GOALS", 1, true) and page(T):find("Camp", 1, true) and not page(T):find("Add a goal", 1, true), "a goal of yours is listed, with no line on how to add one")
       RG.db.goals = nil; RG.RefreshUINow(); T.step(0.5)
       click(T, chip(T, "Ordered Guide"))
-      T.ok(s.tab == "route" and not s.routeView and page(T):upper():find("COMING UP", 1, true), "Ordered Guide goes back to the route's steps")
+      T.ok(s.tab == "route" and RG.RouteMode() == "guide" and page(T):upper():find("COMING UP", 1, true), "Ordered Guide goes back to the route, zone by zone")
       open(T, "attune")
       T.eq(s.tab, "dungeons", "the keys' old names open Dungeons")
       T.ok(clean(table.concat(T.W.visibleTexts(T.W.G.WaypathFrame.show), "\n")):upper():find("UNOBTAINED KEYS", 1, true), "its panel lists your keys")
@@ -236,7 +237,7 @@ return {
         T.ok(f.show:IsShown() and f.show:GetWidth() == 300, tab .. " keeps its panel in the smallest window")
       end
       open(T, "route")
-      T.ok(f.hero:IsShown(), "and the Route keeps the strip over it")
+      T.ok(not f.hero:IsShown(), "Questing has no strip over it (where you're heading is the tracker's)")
       open(T, "settings")
       T.ok(f.cats:IsShown(), "and Settings its list of categories")
       f:SetSize(1120, 760); RG.db.windowSize = nil; RG.UIRelayout(); RG.RefreshUINow(); T.step(0.5)
@@ -414,7 +415,7 @@ return {
   },
   {
     name = "route-flights-gear",
-    about = "Zone Quests has a card for every zone and a click shows its steps; flight paths in two groups that fold, with the panel; the gear guide's source filters",
+    about = "Zone Quests has a card for every zone and a click makes the tracker follow that zone; flight paths in two groups that fold, with the panel; the gear guide's source filters",
     race = "Orc", class = "WARRIOR", level = 20,
     run = function(T)
       local RG = T.RG
@@ -424,7 +425,15 @@ return {
       local zones, seen = 0, {}
       for _, r in ipairs(RG.ROUTE) do if r.kind == "zone" and not seen[r.zone] then seen[r.zone] = true; zones = zones + 1 end end
       -- (the level bands are chips, one band's cards at a time, opening on your level's: the user's pick, 2026-12-04)
-      T.ok(chip(T, "10-20") and chip(T, "20-30") and card(T, "Ashenvale"), "the bands are chips, on your level's (20-30)")
+      -- (... and on the band of the zone the tracker follows, so the lit card is in sight; in a place off the route, your level's)
+      local fz = RG.FollowZone()
+      local onRoute = false
+      for _, r in ipairs(RG.ROUTE) do if r.kind == "zone" and r.zone == fz then onRoute = true end end
+      T.ok(chip(T, "10-20") and chip(T, "20-30"), "the bands are chips")
+      if onRoute then T.ok(card(T, fz) and card(T, fz).card.picked, "open on the band of the zone the tracker follows (" .. tostring(fz) .. "), its card lit")
+      else T.ok(card(T, "Ashenvale"), "open on your level's band (20-30)") end
+      click(T, chip(T, "20-30"))
+      T.ok(card(T, "Ashenvale"), "a band's chip shows that band")
       local all, before = 0, #cards(T)
       for b = 0, 60, 10 do
         local c = chip(T, b >= 60 and "60" or (b .. "-" .. (b + 10)))
@@ -433,13 +442,16 @@ return {
       T.eq(all, zones, "Zone Quests: a card for every zone of the route, band by band")
       click(T, chip(T, "20-30"))
       T.ok(#cards(T) == before and #cards(T) < zones and card(T, "Ashenvale"), "a band's chip shows only its zones")
-      local z = cards(T)[1]
+      local z
+      for _, c in ipairs(cards(T)) do if not c.card.picked then z = z or c end end
       if z then
         local zone = z.card.key
         click(T, z)
-        T.ok(RG.UIState.zoneSel == zone and #cards(T) == 0 and page(T):find(zone, 1, true), "a zone card shows that zone's steps")
-        click(T, chip(T, "All Zones"))
-        T.ok(not RG.UIState.zoneSel and #cards(T) == before, "All Zones goes back to the cards")
+        T.ok(RG.FollowZone() == zone and RG.TrackerView() == "zone", "a zone card makes the tracker follow that zone")
+        T.ok(#cards(T) == before and card(T, zone) and card(T, zone).card.picked, "the cards stay, with that one lit")
+        T.ok(not chip(T, "All Zones"), "and there is no page of the zone's steps to come back from")
+        T.ok(clean(table.concat(T.W.visibleTexts(T.W.G.WaypathFrame.show), "\n")):find(zone, 1, true), "the panel shows the zone it follows")
+        RG.SetZonePick(nil); T.step(0.5)
       end
       click(T, chip(T, "Ordered Guide"))
       -- a zone's line says where it is in a few words: its notes are in the tooltip, not a paragraph on the page
@@ -558,6 +570,103 @@ return {
       end
       local shop = card(T, "shop")
       T.ok(shop and shop.packs and shop.packs[3]:IsShown(), "the pack shop card shows packs")
+    end,
+  },
+  {
+    name = "questing-page",
+    about = "Journey > Questing's three buttons are what the tracker follows (the lit one is the tracker's, whichever side changed it; a click switches the tracker and brings it back on screen), with no strip, stop browser or list of steps of its own; the Ordered Guide is the route a line a zone, a click fills the panel; My Quest Log is your quests zone by zone, a click points the arrow and fills the panel (the user's call, 2026-12-05)",
+    race = "Orc", class = "WARRIOR", level = 53,
+    run = function(T)
+      local RG = T.RG
+      local f
+      local function panel() return clean(table.concat(T.W.visibleTexts(f.show), "\n")) end
+      -- the lit buttons, as the page drew them
+      local function lit()
+        local out = {}
+        for _, name in ipairs({ "Ordered Guide", "Zone Quests", "My Quest Log" }) do
+          local c = chip(T, name)
+          if c and c.on then out[#out + 1] = name end
+        end
+        return table.concat(out, ", ")
+      end
+      -- a visible row of the list by what its name says
+      local function rowOf(kind, field, words)
+        for _, r in ipairs(T.W.frames()) do
+          local fs = rawget(r, field)
+          if r:IsVisible() and rawget(r, "kind") == kind and fs and fs:IsShown() and clean(fs:GetText() or ""):upper():find(words:upper(), 1, true) then return r end
+        end
+      end
+      RG.SetRouteMode("guide", true); T.step(0.5)
+      open(T, "route")
+      f = T.W.G.WaypathFrame
+      T.eq(lit(), "Ordered Guide", "the lit button is the guide the tracker follows")
+      T.ok(not f.hero:IsShown(), "no strip saying where you're heading")
+      T.ok(not f.search:IsShown(), "no search box of the route's steps")
+      local txt = page(T)
+      T.ok(txt:upper():find("NOW", 1, true) and txt:find("to do", 1, true), "the Ordered Guide is the route, a line a zone with what's left")
+      T.ok(not txt:find("Pick up ", 1, true) and not txt:find("quests done", 1, true) and not txt:find("Show one step at a time", 1, true), "with no steps or quests under a zone")
+      T.ok(not txt:find("Skip Step", 1, true) and not txt:find("Report Step", 1, true) and not txt:find("Follow the Arrow", 1, true), "and no buttons for the step you're on")
+      T.ok(f.show:IsShown() and panel() ~= "", "the panel shows the zone the tracker follows")
+      -- a click on another zone's line shows it in the panel
+      local other
+      for _, r in ipairs(T.W.frames()) do
+        local title = rawget(r, "title")
+        if not other and r:IsVisible() and rawget(r, "kind") == "item" and rawget(r, "onClick") and title and title:IsShown() then
+          local name = clean(title:GetText() or ""):match("^(.-)%s%s%s") or clean(title:GetText() or "")
+          if name ~= "" and not panel():find(name, 1, true) then other = { row = r, name = name } end
+        end
+      end
+      if T.ok(other, "another zone of the route has a line") then
+        other.row.onClick(); T.step(0.5)
+        T.ok(panel():find(other.name, 1, true), "a click on a zone's line shows it in the panel (" .. other.name .. ")")
+      end
+      -- the tracker's own menu changes the page too: one choice, not two (the user's recording, 2026-12-05)
+      RG.SetTrackerView("log"); T.step(1)
+      T.eq(lit(), "My Quest Log", "My Quest Log picked on the tracker: its button is the lit one here")
+      T.ok(not page(T):upper():find("COMING UP", 1, true), "and the page is the quest log, not the route")
+      RG.SetTrackerView("gear"); T.step(1)
+      T.eq(lit(), "", "the tracker on the Gear Guide: none of the three is lit")
+      -- a click switches the tracker, and brings it back when it was hidden or folded
+      RG.db.tracker = false; RG.db.trackerCollapsed = true; RG.RefreshTracker(); T.step(0.5)
+      click(T, chip(T, "Zone Quests"))
+      T.eq(RG.TrackerView(), "zone", "a click on Zone Quests switches the tracker")
+      T.eq(lit(), "Zone Quests", "and lights its button")
+      T.ok(RG.Opt("tracker") and not RG.db.trackerCollapsed and T.W.G.WaypathTracker:IsShown(), "and brings the hidden tracker back, open")
+      T.ok(#cards(T) > 0, "Zone Quests is the zones' cards")
+      -- My Quest Log: your quests by zone
+      click(T, chip(T, "My Quest Log"))
+      T.eq(RG.TrackerView(), "log", "a click on My Quest Log switches the tracker")
+      T.ok(page(T):find("No quests in your log", 1, true), "an empty log says so")
+      T.Wd.state.done[5155] = nil
+      local ok1 = T.accept(5155)   -- Forces of Jaedenar (Felwood)
+      local ok2 = T.accept(6162)   -- A Husband's Last Battle (Felwood)
+      T.ok(ok1 and ok2, "two Felwood quests accepted")
+      RG.RefreshUINow(); T.step(0.5)
+      txt = page(T)
+      T.ok(txt:find("Forces of Jaedenar", 1, true) and txt:find("A Husband's Last Battle", 1, true), "your quests are listed")
+      -- (the game files a quest under its zone in the quest log; the stand-in log has no zones, so they share one label)
+      T.ok(rowOf("head", "head", "\194\183  2"), "under a label for their zone, with how many")
+      T.ok(not txt:upper():find("YOUR TRIP", 1, true) and not txt:upper():find("THIS STOP NEEDS", 1, true) and not txt:upper():find("NEW QUESTS NEAR YOU", 1, true), "with no trip of stops, stop's needs or quests near you")
+      local row = rowOf("sub", "title", "A Husband's Last Battle")
+      if T.ok(row, "a quest has a line") then
+        T.ok(clean(row.sub:GetText() or "") ~= "", "with what's still to do under its name (" .. clean(row.sub:GetText() or "") .. ")")
+        T.Wd.state.waypoint = nil
+        row.onClick(); T.step(0.5)
+        T.ok(panel():find("A Husband's Last Battle", 1, true) and panel():upper():find("OBJECTIVES", 1, true), "a click shows the quest in the panel, with its objectives")
+        local q
+        for _, e in ipairs(RG.MyQuests()) do if e.id == 6162 then q = e end end
+        T.ok(q and q.wp and T.near(T.arrow(), q.wp, 1), "and points the arrow at it")
+        T.ok(page(T):find("Follow the Arrow", 1, true) and page(T):find("Open in Quest Log", 1, true), "the panel has its two buttons")
+      end
+      -- a zone's quests fold under its label
+      local head = rowOf("head", "head", "\194\183  2")
+      if T.ok(head and rawget(head, "onClick"), "a zone's label folds") then
+        head.onClick(); T.step(0.5)
+        T.ok(not page(T):find("Forces of Jaedenar", 1, true), "a click folds its quests away")
+        RG.db.questFold = nil; RG.RefreshUINow(); T.step(0.5)
+      end
+      noError(T, "Questing")
+      RG.SetRouteMode("guide", true)
     end,
   },
   {

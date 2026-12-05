@@ -501,14 +501,17 @@ do   -- the learning itself
 end
 -- Quests you can pick up: high enough level, not done, not in your log, prerequisites met.
 -- Rebuilt when you level, turn in or accept quests (it checks a couple of thousand quests).
-local availCache, availDirty = nil, true
+-- (and when your quest log itself changes, RG.StateGen in Core.lua: the game's QUEST_LOG_UPDATE comes many times a
+-- minute with nothing changed, and used to throw this list away every time)
+local availCache, availDirty, availGen = nil, true, nil
 function RG.MarkQuestsDirty() availDirty = true end
 local function done(id) return C_QuestLog.IsQuestFlaggedCompleted and C_QuestLog.IsQuestFlaggedCompleted(id) end
 local byLevel, byLevelOf   -- quest ids by quest level, built on first use
 local entryOf = {}         -- id -> the list entry for that quest (reused)
 local function availableQuests()
-  if not availDirty and availCache then return availCache end
-  availDirty = false
+  local gen = RG.StateGen and RG.StateGen() or nil
+  if not availDirty and availCache and availGen == gen then return availCache end
+  availDirty, availGen = false, gen
   local list, inLog = {}, {}
   local function logged(q) return inLog[q] or false end
   if not (RG.QDATA and C_QuestLog) then availCache = list; return list end
@@ -597,7 +600,8 @@ end
 -- 3 levels ahead), lowest level first. Raid tier-set turn-ins are left out. A quest counts as "now" once it is
 -- near your level (no more than 3 above you), even if the giver would hand it out sooner: Brutal Armor (level 30)
 -- can be taken at 20, but it's no use until the late 20s.
-local classCache, classDirty = nil, true
+local classCache, classDirty, classGen = nil, true, nil
+local classOf, classOfData   -- quest id -> its data, for the class quests in the quest data (classOfData: the table they were read from)
 local inRoute   -- quest id -> true for every quest in this character's route steps
 local function routeHas(id)
   if not inRoute then
@@ -609,8 +613,9 @@ local function routeHas(id)
   return inRoute[id]
 end
 function RG.ClassQuests(max)
-  if classDirty or not classCache then
-    classDirty = false
+  local gen = RG.StateGen and RG.StateGen() or nil
+  if classDirty or not classCache or classGen ~= gen then
+    classDirty, classGen = false, gen
     local list, inLog = {}, {}
     if RG.QDATA and C_QuestLog then
       for i = 1, (C_QuestLog.GetNumQuestLogEntries and C_QuestLog.GetNumQuestLogEntries() or 0) do
@@ -618,9 +623,15 @@ function RG.ClassQuests(max)
         if info and info.questID then inLog[info.questID] = true end
       end
       local lvl = UnitLevel("player")
-      for id, d in pairs(RG.QDATA) do
-        local from = d.cq and math.max(d.r or 1, (d.l or 1) - 3)   -- (class quests are about 1 in 30: the rest stop here)
-        if from and d.s and d.n and (d.r or 1) < 58 and from <= lvl + 3 and (d.l or 1) >= lvl - 8 and not inLog[id] and not done(id) and RG.QuestForMe(d) and not routeHas(id) then
+      -- (the class quests are picked out of the quest data once: it doesn't change after login, and reading through
+      -- all of it, thousands of quests for a few dozen, was a good part of the first refresh after any change)
+      if not classOf or classOfData ~= RG.QDATA then
+        classOf, classOfData = {}, RG.QDATA
+        for id, d in pairs(RG.QDATA) do if d.cq then classOf[id] = d end end
+      end
+      for id, d in pairs(classOf) do
+        local from = math.max(d.r or 1, (d.l or 1) - 3)
+        if d.cq and d.s and d.n and (d.r or 1) < 58 and from <= lvl + 3 and (d.l or 1) >= lvl - 8 and not inLog[id] and not done(id) and RG.QuestForMe(d) and not routeHas(id) then
           local ok = true
           if d.x then for _, p in ipairs(d.x) do if done(p) or inLog[p] then ok = false break end end end
           if ok and d.pg then for _, p in ipairs(d.pg) do if not (done(p) or inLog[p]) then ok = false break end end end
@@ -645,7 +656,7 @@ function RG.ClassQuests(max)
   return out
 end
 local markBase = RG.MarkQuestsDirty
-function RG.MarkQuestsDirty() classDirty = true; if RG.ForgetMyQuests then RG.ForgetMyQuests() end; markBase() end
+function RG.MarkQuestsDirty() classDirty = true; if RG.ForgetMyQuests then RG.ForgetMyQuests() end; markBase(); if RG.Touch then RG.Touch() end end
 function RG.IgnoreQuest(id) if id and RG.db then RG.db.ignoredQuests = RG.db.ignoredQuests or {}; RG.db.ignoredQuests[id] = true; RG.MarkQuestsDirty(); RG.Print("Won't suggest that quest again. " .. "/wp unhide brings them all back.") end end
 -- Nearest few quest givers with something for you, on your continent.
 function RG.NearbyNewQuests(max, valued)
@@ -736,9 +747,13 @@ function RG.QuestColor(level)
   return "|cff808080"
 end
 -- A quest so far below you it gives almost no XP: optional on the route (it never holds a step open).
+-- (RG.QuestColor's own sums, without the color: this is asked of every quest of every zone for your level)
 function RG.QuestIsGrey(level)
   if not level or level <= 0 then return false end
-  return RG.QuestColor(level) == "|cff808080"
+  local lvl = UnitLevel("player") or 1
+  if level - lvl >= -2 then return false end
+  local grey = lvl <= 5 and 0 or (lvl <= 39 and (lvl - 5 - math.floor(lvl / 10)) or (lvl - 1 - math.floor(lvl / 5)))
+  return level <= grey
 end
 -- Is a quest grey, and the rest of its chain too? (Wenikee Boltbucket, level 14, isn't worth leaving out: it opens Rilli
 -- Greasygob and the Samophlange Manual further on)
@@ -811,6 +826,27 @@ function RG.MyQuests()
   return out
 end
 function RG.ForgetMyQuests() myqCache = nil end
+-- Your quest log as two numbers, to tell whether it changed (the game sends QUEST_LOG_UPDATE many times for nothing):
+-- the first follows which quests you have and which are ready or failed (RG.Epoch), the second every objective's
+-- count and words too (the plan, Guide.lua). The same whatever order the list is in.
+local sigOf, sigCoarse, sigFine
+function RG.QuestLogSigs()
+  local list = RG.MyQuests()
+  if list == sigOf then return sigCoarse, sigFine end
+  local a, b = #list, #list
+  for _, q in ipairs(list) do
+    local id = q.id or 0
+    local h = (id % 1000003) * (q.complete and 3 or 1) + (q.failed and 5 or 0)
+    a = a + h
+    local o = 0
+    for i, ob in ipairs(q.objs or {}) do
+      o = o + i * 131 + (tonumber(ob.numFulfilled) or 0) * 17 + (tonumber(ob.numRequired) or 0) * 3 + (ob.finished and 7 or 0) + (type(ob.text) == "string" and #ob.text or 0)
+    end
+    b = b + h + o * (id % 8191 + 1)
+  end
+  sigOf, sigCoarse, sigFine = list, a, b
+  return a, b
+end
 buildMyQuests = function()
   local out = {}
   if not (C_QuestLog and C_QuestLog.GetNumQuestLogEntries and C_QuestLog.GetInfo) then return out end
@@ -1104,13 +1140,22 @@ local function buildArrow()
     end
     return qid or nil
   end
+  -- (where the leg is doesn't change from one moment to the next: asked of the game twice a second, per pin)
+  local legKey, legAt, legC, legX, legY = nil, -99, nil, nil, nil
   local function gameLeg(wp, key, cont, px, py, d, tx, ty)
     if not (C_QuestLog and C_QuestLog.GetNextWaypoint) then return end
-    local qid = questOf(wp, key)
-    if not qid then return end
-    local ok, m, x, y = pcall(C_QuestLog.GetNextWaypoint, qid)
-    if not (ok and m and x and y) or (RG.IsSecret and (RG.IsSecret(x) or RG.IsSecret(m))) then return end
-    local c, lx, ly = worldPos(m, CreateVector2D and CreateVector2D(x, y) or { x = x, y = y })
+    local now = GetTime and GetTime() or 0
+    if legKey ~= key or now - legAt >= 0.5 or now < legAt then
+      legKey, legAt, legC, legX, legY = key, now, nil, nil, nil
+      local qid = questOf(wp, key)
+      if qid then
+        local ok, m, x, y = pcall(C_QuestLog.GetNextWaypoint, qid)
+        if ok and m and x and y and not (RG.IsSecret and (RG.IsSecret(x) or RG.IsSecret(m))) then
+          legC, legX, legY = worldPos(m, CreateVector2D and CreateVector2D(x, y) or { x = x, y = y })
+        end
+      end
+    end
+    local c, lx, ly = legC, legX, legY
     if not (c and c == cont) then return end
     local dl = math.sqrt((lx - px) ^ 2 + (ly - py) ^ 2)
     if dl < 12 or dl > d + 150 then return end
@@ -1131,6 +1176,10 @@ local function buildArrow()
     local n = qid and RG.QNOTE and RG.QNOTE[qid]
     return n and n.w
   end
+  -- what the slower pass keeps from one pin to the next, and the words it last made
+  local pinMap, pinC, pinX, pinY
+  local distYd, distSecs, distText = nil, nil, ""
+  local function setText(fs, text) if fs:GetText() ~= text then fs:SetText(text) end end
   local FR, COLS3, CELL3, SHEET3 = 64, 8, 256, 2048
   local function uv(idx)
     local col = idx % COLS3; local row = (idx - col) / COLS3
@@ -1191,7 +1240,9 @@ local function buildArrow()
         self.tex:SetRotation(shown); self.rot = shown
       end
     end
-    acc = acc + dt; if acc < 0.05 then return end
+    -- (ten times a second: where you are, how far it is, what to say. Nothing is handed to the game that hasn't
+    -- changed, and nothing is built to be thrown away: this made a string and three tables twenty times a second)
+    acc = acc + dt; if acc < 0.1 then return end
     local step = acc; acc = 0
     local wp = C_Map.GetUserWaypoint and C_Map.GetUserWaypoint()
     local mapID = C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
@@ -1218,13 +1269,21 @@ local function buildArrow()
     -- no heading for a moment (mounted turns, cutscenes): keep the last one rather than losing the arrow
     if facing then self.lastFacing = facing else facing = self.lastFacing end
     if not (wp and ppos and facing) then self.wang = nil; self:Hide(); return end
-    local key = wp.uiMapID .. ":" .. math.floor(wp.position.x * 1000) .. ":" .. math.floor(wp.position.y * 1000)
-    if key ~= lastKey then lastKey = key; self.pulse = 1 end
-    local label = lastPlaced and samePin({ map = wp.uiMapID, x = wp.position.x * 100, y = wp.position.y * 100 }, lastPlaced) and lastLabel or nil
-    if not label and C_Map.GetMapInfo then local info = C_Map.GetMapInfo(wp.uiMapID); label = info and info.name end
-    self.label:SetText(label or "")
+    local wm, wx, wy = wp.uiMapID, wp.position.x, wp.position.y
+    -- (the pin as a number: its map and its place to a thousandth of the map)
+    local key = wm * 1e8 + math.floor(wx * 1000) * 1e4 + math.floor(wy * 1000)
+    if key ~= lastKey then lastKey = key; self.pulse = 1; pinMap, pinC = nil, nil end
+    local label = lastPlaced and wm == lastPlaced.map and math.abs(wx * 100 - lastPlaced.x) < 0.2 and math.abs(wy * 100 - lastPlaced.y) < 0.2 and lastLabel or nil
+    if not label and C_Map.GetMapInfo then
+      -- (the map's name, asked once per pin)
+      if pinMap == nil then local info = C_Map.GetMapInfo(wm); pinMap = info and info.name or false end
+      label = pinMap or nil
+    end
+    setText(self.label, label or "")
     local c1, px, py = worldPos(mapID, ppos)
-    local c2, tx, ty = worldPos(wp.uiMapID, wp.position)
+    -- (where the pin is in the world, worked out once per pin)
+    if not pinC then pinC, pinX, pinY = worldPos(wm, wp.position) end
+    local c2, tx, ty = pinC, pinX, pinY
     local entHint
     if not (c1 and c2 and c1 == c2) and RG.DungeonEntrance then
       -- the target is inside a dungeon: lead to its door on the outside map
@@ -1237,10 +1296,10 @@ local function buildArrow()
     if not (c1 and c2 and c1 == c2) then
       self.wang = nil
       -- another continent: point the way with travel steps instead
-      self.tex:SetVertexColor(0.6, 0.6, 0.6); self.dist:SetText(GREY .. "another continent|r")
-      local info = C_Map.GetMapInfo and C_Map.GetMapInfo(wp.uiMapID)
-      local legs = info and RG.TravelPlan and RG.TravelPlan(info.name)
-      self.hint:SetText(legs and legs[1] and ("Next: " .. legs[1].text) or "")
+      self.tex:SetVertexColor(0.6, 0.6, 0.6); setText(self.dist, GREY .. "another continent|r")
+      if pinMap == nil then local info = C_Map.GetMapInfo and C_Map.GetMapInfo(wm); pinMap = info and info.name or false end
+      local legs = pinMap and RG.TravelPlan and RG.TravelPlan(pinMap)
+      setText(self.hint, legs and legs[1] and ("Next: " .. legs[1].text) or "")
       return
     end
     local dx, dy = tx - px, ty - py -- x = north, y = west
@@ -1250,7 +1309,7 @@ local function buildArrow()
     local area = RG.ObjectiveArea and RG.ObjectiveArea(wp.uiMapID, wp.position.x * 100, wp.position.y * 100)
     if area and d < area then
       self.tex:Hide(); self.check:Show(); self.wang = nil
-      self.dist:SetText(GREEN .. "In the area|r"); self.hint:SetText(GREY .. (label or "") .. "|r")
+      setText(self.dist, GREEN .. "In the area|r"); setText(self.hint, GREY .. (label or "") .. "|r")
       return
     elseif not arrivedAt then self.check:Hide(); self.tex:Show() end
     if doneKey and (doneKey ~= key or d > 25) then doneKey = nil end
@@ -1258,7 +1317,7 @@ local function buildArrow()
       -- still at the pin you reached (the guide put it back because the hand-in or pickup isn't done yet):
       -- a steady check, no new "arrive", no sound, no clearing and re-placing the pin every few seconds
       self.wang = nil; self.tex:Hide(); self.check:Show()
-      self.dist:SetText(GREEN .. "You're here|r"); self.hint:SetText(GREY .. (label or "") .. "|r")
+      setText(self.dist, GREEN .. "You're here|r"); setText(self.hint, GREY .. (label or "") .. "|r")
       return
     end
     if d < 10 then
@@ -1299,19 +1358,26 @@ local function buildArrow()
     -- distance and time to arrive at your current speed
     local speed = GetUnitSpeed and GetUnitSpeed("player") or 0
     if RG.IsSecret and RG.IsSecret(speed) then speed = 0 end
-    local eta = speed > 0.5 and fmtTime(d / speed) or nil
-    self.dist:SetText(string.format("%d yd", d) .. (eta and (GREY .. "  ·  " .. eta .. "|r") or ""))
+    -- (the words are made again only when the yards or the seconds they show have changed)
+    local yd, secs = math.floor(d), speed > 0.5 and math.floor(d / speed) or -1
+    if secs > 5999 then secs = -1 end
+    if yd ~= distYd or secs ~= distSecs then
+      distYd, distSecs = yd, secs
+      local eta = secs >= 0 and fmtTime(math.max(secs, 0.5)) or nil
+      distText = string.format("%d yd", yd) .. (eta and (GREY .. "  ·  " .. eta .. "|r") or "")
+    end
+    setText(self.dist, distText)
     -- in another zone: the first travel step
     local hint = ""
-    if wp.uiMapID ~= mapID and d > 600 and RG.TravelPlan and C_Map.GetMapInfo then
-      local info = C_Map.GetMapInfo(wp.uiMapID)
-      local legs = info and RG.TravelPlan(info.name)
+    if wm ~= mapID and d > 600 and RG.TravelPlan and C_Map.GetMapInfo then
+      if pinMap == nil then local info = C_Map.GetMapInfo(wm); pinMap = info and info.name or false end
+      local legs = pinMap and RG.TravelPlan(pinMap)
       if legs and legs[1] and legs[1].how ~= "walk" then hint = "Fastest: " .. legs[1].text end
     end
     if pathHint then hint = pathHint end
     if entHint and hint == "" then hint = entHint end
     if hint == "" and math.abs(rel) > 2.6 then hint = "It's behind you" end
-    self.hint:SetText(hint)
+    setText(self.hint, hint)
   end)
   -- Edit Mode / /wp move shows it with the other pop-ups (it keeps its own saved place)
   if RG.RegisterMover then
@@ -1671,7 +1737,8 @@ f:SetScript("OnEvent", function(_, event, a1, a2)
     RG.MarkQuestsDirty(); queueBar()
   else
     if paused and (event == "QUEST_REMOVED" or event == "BAG_UPDATE_DELAYED") and freeSlots() > 0 then paused = false end
-    if event ~= "BAG_UPDATE_DELAYED" then RG.MarkQuestsDirty() end
+    -- (a quest log update with nothing new in it marks nothing: RG.StateGen tells the lists when the log changed)
+    if event ~= "BAG_UPDATE_DELAYED" and event ~= "QUEST_LOG_UPDATE" then RG.MarkQuestsDirty() end
     queueBar()
   end
 end)

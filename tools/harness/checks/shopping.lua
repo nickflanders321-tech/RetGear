@@ -47,6 +47,24 @@ return {
     end,
   },
   {
+    name = "shopping-stop-names-kept",
+    about = "the shopping stop keeps naming what to buy after the game drops the item's data (it read \"1 item 3829\" on a redraw)",
+    race = "Orc", class = "WARRIOR", level = 1,
+    run = function(T)
+      local RG = T.RG
+      if not T.ok(setup(T), "the route has the Badlands") then return end
+      -- (the name arrives a moment after it's first asked for)
+      RG.Objective(true); T.step(1)
+      local obj = RG.Objective(true); T.step(1)
+      T.ok(obj and obj.kind == "shop" and tostring(obj.qline):find("Frost Oil", 1, true), "it names the Frost Oil: " .. tostring(obj and obj.qline))
+      if not T.Inv then return end
+      T.Inv.forget(FROST_OIL)
+      T.ok(not RG.ItemInfo(FROST_OIL), "the game has dropped the Frost Oil's data")
+      obj = RG.Objective(true)
+      T.ok(obj and obj.kind == "shop" and tostring(obj.qline):find("Frost Oil", 1, true), "redrawn, it still names it: " .. tostring(obj and obj.qline))
+    end,
+  },
+  {
     name = "shopping-stop-skip",
     about = "the shopping stop can be skipped, and doesn't come back for that zone; once you're in the zone it's gone too",
     race = "Orc", class = "WARRIOR", level = 1,

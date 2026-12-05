@@ -140,4 +140,37 @@ return {
       api.SendAddonMessage, G.GetChannelName, G.GetChannelList = was, wasCh, wasList
     end,
   },
+  {
+    name = "playshare-waits-out-a-fight",
+    about = "a visit that would begin in a fight waits for the fight to end instead of being given up for 15 minutes; a fight that goes on for half a minute does give it up",
+    race = "Orc", class = "MAGE", level = 10,
+    run = function(T)
+      local G, W = T.W.G, T.W
+      local sent = {}
+      local api = T.W.apis.C_ChatInfo
+      local was, wasCh, wasList, wasCombat = api.SendAddonMessage, G.GetChannelName, G.GetChannelList, W.combat
+      -- (the server's clock stands still: a quarter of an hour that came round while this ran began a visit of its
+      -- own, and the last count was 1 on one run in twenty)
+      local wasClock = G.GetServerTime
+      G.GetServerTime = function() return 1000000 end
+      G.GetChannelList = function() return 1, "General", false end
+      api.SendAddonMessage = function(prefix, msg, kind) if prefix == "WPPL" then sent[#sent + 1] = kind .. " " .. msg end return true end
+      G.GetChannelName = function(name) if name == "WaypathPL" then return 5, name end return 0, nil end
+      W.combat = true
+      T.slash("/wp learn visit"); T.step(8)
+      T.eq(#sent, 0, "in a fight: nothing is sent yet")
+      W.combat = false
+      T.step(20)
+      T.ok(sent[1] and sent[1]:find("^CHANNEL H|p|"), "the fight over a few seconds later: the visit goes ahead (" .. tostring(sent[1]) .. ")")
+      T.step(100)
+      sent = {}
+      W.combat = true
+      T.slash("/wp learn visit"); T.step(40)
+      W.combat = false
+      T.step(60)
+      T.eq(#sent, 0, "a fight that lasts over half a minute: this visit is given up, the others have left by then")
+      api.SendAddonMessage, G.GetChannelName, G.GetChannelList, W.combat = was, wasCh, wasList, wasCombat
+      G.GetServerTime = wasClock
+    end,
+  },
 }

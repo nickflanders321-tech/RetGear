@@ -13,14 +13,8 @@ local GetItemInfoInstant = (C_Item and C_Item.GetItemInfoInstant) or _G.GetItemI
 local DAY = 86400
 local AH_FRESH = 3 * DAY   -- listings older than this are forgotten (they've sold or expired by now)
 
--- where an item goes, in the gear lists' slot names
-local LOC_GUIDE = {
-  INVTYPE_HEAD = "Head", INVTYPE_NECK = "Neck", INVTYPE_SHOULDER = "Shoulder", INVTYPE_CLOAK = "Back", INVTYPE_CHEST = "Chest", INVTYPE_ROBE = "Chest",
-  INVTYPE_WRIST = "Wrist", INVTYPE_HAND = "Hands", INVTYPE_WAIST = "Waist", INVTYPE_LEGS = "Legs", INVTYPE_FEET = "Feet", INVTYPE_FINGER = "Ring",
-  INVTYPE_TRINKET = "Trinket", INVTYPE_2HWEAPON = "2H", INVTYPE_WEAPON = "Main Hand", INVTYPE_WEAPONMAINHAND = "Main Hand",
-  INVTYPE_WEAPONOFFHAND = "Off Hand", INVTYPE_SHIELD = "Off Hand", INVTYPE_HOLDABLE = "Off Hand", INVTYPE_RANGED = "Ranged",
-  INVTYPE_RANGEDRIGHT = "Ranged", INVTYPE_THROWN = "Ranged", INVTYPE_RELIC = "Relic",
-}
+-- where an item goes, in the gear lists' slot names (GearPlus.lua's table)
+local LOC_GUIDE = RG.LOC_GUIDE
 function RG.GuideSlotOfLink(link)
   local _, _, _, loc = GetItemInfoInstant(link)
   local gs = loc and LOC_GUIDE[loc]
@@ -46,10 +40,6 @@ local function reqLevel(link, id)
   local name, _, _, _, minLevel = GetItemInfo(link)
   if not name then RG.RequestItem(id); return nil end
   return minLevel or 1
-end
-local function quality(link)
-  local q = select(3, GetItemInfo(link))
-  return q
 end
 
 -- ---------------------------------------------------------------------------
@@ -102,7 +92,7 @@ end
 -- The Auction House: gear seen in the last full scan (Auction.lua hands every gear auction to RG.NoteAHGear)
 -- ---------------------------------------------------------------------------
 -- RG.db.ahGear[key] = { l = item string, p = cheapest buyout, n = how many listed, t = when }   (shared by the account)
-local pendingAH
+-- (s = 1: a listing another player's scan saw, GearShare.lua; a full scan of your own replaces them all)
 function RG.NoteAHGear(list, complete)
   if not RG.db or type(list) ~= "table" then return end
   local now = time()
@@ -134,6 +124,21 @@ end
 -- live = "bags" | "bank" | "ah" | "craft" | "altcraft", link (their own, random enchant included), price.
 local cache, cacheT, loading = nil, 0, 0
 function RG.GearSourcesChanged() cache = nil; if RG.GearStatusInvalidate then RG.GearStatusInvalidate() end end
+-- Your bags changed: the lists are made again only when an item came or went (RG.BagGen, Core.lua), not for a stack
+-- that grew or an arrow shot. Every loot used to rebuild them, on the next tracker refresh, a few times a second while
+-- you kill and loot. The gear lists, the slot status (GearPlus.lua) and the tracker's errands (GearTrack.lua) ask this
+-- before they answer from what they kept.
+local bagMaybe, bagGen = true, nil
+function RG.GearBagCheck()
+  if not bagMaybe then return end
+  bagMaybe = false
+  local g = RG.BagGen and RG.BagGen() or nil
+  if g == nil or g ~= bagGen then
+    bagGen = g
+    RG.GearSourcesChanged()
+    if RG.GearErrandsReset then RG.GearErrandsReset() end
+  end
+end
 
 local function liveEntry(link, how, src, zone, live, extra)
   local id = idOf(link)
@@ -235,7 +240,7 @@ local function build()
     table.sort(t, function(x, y) if x.ilvl ~= y.ilvl then return x.ilvl > y.ilvl end return (x.a.p or 0) < (y.a.p or 0) end)
     for k = 1, math.min(12, #t) do
       local a = t[k].a
-      local e = liveEntry(a.l, "AH", "Auction House", (a.n and a.n > 1) and (a.n .. " listed") or "1 listed", "ah", { price = a.p, seenAt = a.t })
+      local e = liveEntry(a.l, "AH", "Auction House", (a.n and a.n > 1) and (a.n .. " listed") or "1 listed", "ah", { price = a.p, seenAt = a.t, shared = a.s and true or nil })
       if e then out[#out + 1] = e end
     end
   end
@@ -244,6 +249,7 @@ end
 
 -- (rebuilt at most every few seconds, and whenever your bags, recipes or the Auction House scan change)
 function RG.GearCandidates()
+  RG.GearBagCheck()
   local now = GetTime and GetTime() or 0
   if cache and now - cacheT < 15 then return cache, loading end
   local ok, res = pcall(build)
@@ -434,5 +440,6 @@ ev:SetScript("OnEvent", function(_, event, id, ok)
     return
   end
   if event == "PLAYER_EQUIPMENT_CHANGED" then if RG.GearStatusInvalidate then RG.GearStatusInvalidate() end return end
+  if event == "BAG_UPDATE_DELAYED" then bagMaybe = true return end   -- (looked at when the lists are next asked for)
   RG.GearSourcesChanged()
 end)

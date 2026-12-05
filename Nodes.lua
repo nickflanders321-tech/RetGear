@@ -204,10 +204,8 @@ RG.NodeGathered = markGathered
 
 if CreateFrame then
   local f = CreateFrame("Frame")
-  f:RegisterEvent("UNIT_SPELLCAST_SENT")
-  f:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED")
-  f:RegisterEvent("UNIT_SPELLCAST_FAILED")
-  f:RegisterEvent("UNIT_SPELLCAST_INTERRUPTED")
+  -- (your own casts only: RG.RegisterPlayerEvent, Core.lua)
+  for _, e in ipairs({ "UNIT_SPELLCAST_SENT", "UNIT_SPELLCAST_SUCCEEDED", "UNIT_SPELLCAST_FAILED", "UNIT_SPELLCAST_INTERRUPTED" }) do RG.RegisterPlayerEvent(f, e) end
   f:SetScript("OnEvent", function(_, ev, unit, a, b)
     if unit ~= "player" then return end
     if ev == "UNIT_SPELLCAST_SENT" then

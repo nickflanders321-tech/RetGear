@@ -144,6 +144,37 @@ return {
     end,
   },
   {
+    name = "ah-full-scan-updates-once-watched",
+    about = "a full scan gives today's price to an item with days of history that this character no longer watches (it used to keep the price of the day it was last watched), takes over from a price another player shared, and notes when it read every auction",
+    run = function(T)
+      local RG, G = T.RG, T.W.G
+      local ITEM = 987654   -- (an item nothing watches)
+      local CA = T.W.apis.C_AuctionHouse
+      rawset(G, "AuctionHouseFrame", { IsShown = function() return true end })
+      CA.ReplicateItems = function() end
+      CA.GetNumReplicateItems = function() return 0 end
+      RG.db.lastFullScan, RG.db.ahFullAt = nil, nil
+      T.ok(not RG.IsPriceWatched(ITEM) and not RG.PriceWantedIDs()[ITEM], "the item is on none of this character's lists")
+      RG.db.prices[ITEM] = { price = 5, last = 5, t = 1000, seen = 1000, n = 1, src = "s", d = { [1] = { 5, 1, true } } }
+      RG.ScanAH(true)
+      local rows = {}
+      for j = 0, 59 do rows[#rows + 1] = { ITEM, 20, 20 * (649 + (j % 7)) } end
+      CA.GetNumReplicateItems = function() return #rows end
+      CA.GetReplicateItemInfo = function(i)
+        local r = rows[i + 1]
+        return nil, nil, r[2], nil, nil, nil, nil, nil, nil, r[3], nil, nil, nil, nil, nil, nil, r[1]
+      end
+      CA.GetReplicateItemLink = function() return nil end
+      T.W.fire("REPLICATE_ITEM_LIST_UPDATE"); T.step(30)
+      local rec = RG.db.prices[ITEM]
+      T.eq(rec and rec.price, 649, "its price is the scan's")
+      T.ok(rec and rec.t > 1000 and rec.src == nil, "seen now, and your own again, not a shared one")
+      T.ok(rec and rec.d ~= nil, "its days of history stay")
+      T.ok(type(RG.db.ahFullAt) == "number", "and the scan notes that it read every auction")
+      rawset(G, "AuctionHouseFrame", nil)
+    end,
+  },
+  {
     name = "ah-old-prices-let-go",
     about = "prices worked out before the fixes are let go once: records with a history go, the others keep their cheapest price",
     run = function(T)

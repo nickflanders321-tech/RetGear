@@ -37,7 +37,7 @@ local function itemIcon(id)
   if GetItemIcon then local ic = GetItemIcon(id); if ic then return ic end end
   return RG.ItemInfo and select(10, RG.ItemInfo(id)) or nil
 end
-local function itemName(id) return (RG.ItemInfo and RG.ItemInfo(id)) or ("item " .. tostring(id)) end
+local function itemName(id) return RG.ItemName(id) or ("item " .. tostring(id)) end
 -- a spell you know, by name: its icon and its name (nil when you don't know it)
 local function known(name)
   local ok, ic, n = pcall(function()

@@ -561,6 +561,24 @@ local function shortText(t, n)
   return (t:sub(1, n):gsub("%s+%S*$", "")) .. "..."
 end
 
+-- An objective's item that can be bought on the Auction House (RG.QuestItemOnAH): "AH" and what the ones still to get
+-- cost there, for a small line of its own under the objective (beside the count, it pushed the objective's words out
+-- of a narrow tracker); with the price of one and where it's from for the card's
+-- tooltip. nil for anything else, and once the line is done. No price known yet: "AH" alone (opening the AH checks it).
+local AH_TAG = "|cffc9b88fAH|r"
+local function ahTag(qid, l)
+  if not (l and l.item and not l.done and RG.QuestItemOnAH and RG.QuestItemOnAH(qid, l.item)) then return nil end
+  local left = math.max(1, (tonumber(l.need) or 1) - (tonumber(l.have) or 0))
+  local name = RG.ItemName(l.item) or l.label or "?"
+  local fmt = RG.MoneyShort or RG.Money
+  local p, src, rec
+  if RG.Price and RG.db and RG.db.prices then p, src, rec = RG.Price(l.item) end
+  if not p then return { text = AH_TAG .. "  |cff9a8a6ano price yet|r", name = (left > 1 and (left .. " ") or "") .. name, tip = "no price yet: open the Auction House" } end
+  local from = (src == "market" or src == "scan") and ((rec and rec.src) and "shared by another player" or "your scans") or tostring(src)
+  return { text = AH_TAG .. "  |cffb0a58a" .. fmt(p * left) .. "|r" .. (left > 1 and ("|cff9a8a6a for " .. left .. "|r") or ""), name = (left > 1 and (left .. " ") or "") .. name,
+    tip = (left > 1 and (fmt(p) .. " each, " .. fmt(p * left)) or fmt(p)) .. "  (" .. from .. ")" }
+end
+
 -- What the card says, from the current objective (RG.Objective), or the profession step in the professions view.
 local function cardInfo()
   if RG.TrackerView and RG.TrackerView() == "prof" then
@@ -598,10 +616,15 @@ local function cardInfo()
     local h, n = prog:match("(%d+)/(%d+)")
     info.done = h and n and tonumber(h) >= tonumber(n)
   end
-  -- a quest with several objectives (bear organs and wolf organs): each on its own line with its own progress
+  -- a quest with several objectives (bear organs and wolf organs): each on its own line with its own progress (raid
+  -- prep's quest in your log brings its own: Warlord's Command's three bosses)
   if it and it.act == "doing" and it.id and RG.QuestObjectiveLines then
     local ls = RG.QuestObjectiveLines(it.id)
-    if #ls > 1 then info.lines = ls end
+    if #ls > 1 then info.lines = ls
+    -- (one: the card's own line, which knows its item when it's the same objective)
+    elseif ls[1] and ls[1].item and ls[1].label and line and line:find(ls[1].label, 1, true) then info.one = ls[1] end
+  elseif obj.lines and #obj.lines > 1 then
+    info.lines = obj.lines
   end
   -- where (the zone, and the place's name when it says more than the quest's; an objective's spot is named after the
   -- objective, which the lines above already say)
@@ -1072,9 +1095,13 @@ function RG.RefreshStepView()
   local x = picShown and (8 + MODEL_W + 10) or 8
   local top = STRIP + 7
   -- the objective and its progress; a quest with several, one line each
-  local lines = info.lines or ((info.line and info.line ~= "") and { { text = info.line, prog = info.prog, done = info.done } }) or {}
+  local one = info.one
+  local lines = info.lines or ((info.line and info.line ~= "") and { { text = info.line, prog = info.prog, done = info.done,
+    item = one and one.item, have = one and one.have, need = one and one.need } }) or {}
   f.objs = f.objs or { { f.obj, f.prog } }
-  local LH, BAR_H = 16, 8   -- a line; the room its bar takes under it
+  local ahRows   -- the tooltip's rows for what can be bought on the Auction House (ahTag)
+  local qid = info.it and info.it.act == "doing" and info.it.id
+  local LH, BAR_H, AH_H = 16, 8, 14   -- a line; the room its bar takes under it; its Auction House line
   local ly = top
   for k = 1, math.max(#lines, #f.objs) do
     local pair, l = f.objs[k], lines[k]
@@ -1089,6 +1116,19 @@ function RG.RefreshStepView()
       if moved(pair[2], y) then pair[2]:ClearAllPoints(); pair[2]:SetPoint("TOPRIGHT", -8, y) end
       if moved(pair[1], x, y) then pair[1]:ClearAllPoints(); pair[1]:SetPoint("TOPLEFT", x, y); pair[1]:SetPoint("RIGHT", pair[2], "LEFT", -6, 0) end
       setText(pair[1], l and l.text); setText(pair[2], l and l.prog)
+      -- what it costs on the Auction House, when it can be bought there: a small line under it
+      local tag = qid and details and ahTag(qid, l)
+      if tag then ahRows = ahRows or {}; ahRows[#ahRows + 1] = tag end
+      local sub = pair[4]
+      if tag and not sub then
+        sub = newText(f, 11); sub:SetWordWrap(false); sub:SetJustifyH("LEFT"); pair[4] = sub
+      end
+      local subH = tag and AH_H or 0
+      if sub then
+        if tag and moved(sub, x, ly, W) then sub:ClearAllPoints(); sub:SetPoint("TOPLEFT", x, -(ly + LH)); sub:SetPoint("RIGHT", f, "RIGHT", -8, 0) end
+        setText(sub, tag and tag.text)
+        if sub:IsShown() ~= (tag and true or false) then sub:SetShown(tag and true or false) end
+      end
       local done = (l and l.done) and true or false
       if pair[2]._svDone ~= done then
         pair[2]._svDone = done
@@ -1107,9 +1147,9 @@ function RG.RefreshStepView()
         end
         local bw = math.max(10, W - x - 8)
         local frac = math.max(0, math.min(1, have / need))
-        if moved(bar.bg, x, ly, bw) then
-          bar.bg:ClearAllPoints(); bar.bg:SetPoint("TOPLEFT", x, -(ly + LH + 1)); bar.bg:SetWidth(bw)
-          bar.fill:ClearAllPoints(); bar.fill:SetPoint("TOPLEFT", x, -(ly + LH + 1))
+        if moved(bar.bg, x, ly + subH, bw) then
+          bar.bg:ClearAllPoints(); bar.bg:SetPoint("TOPLEFT", x, -(ly + LH + subH + 1)); bar.bg:SetWidth(bw)
+          bar.fill:ClearAllPoints(); bar.fill:SetPoint("TOPLEFT", x, -(ly + LH + subH + 1))
         end
         if moved(bar.fill, frac, bw, done) then
           bar.fill:SetWidth(math.max(1, bw * frac))
@@ -1120,7 +1160,7 @@ function RG.RefreshStepView()
         if bar.fill:IsShown() ~= (frac > 0) then bar.fill:SetShown(frac > 0) end
         ly = ly + BAR_H
       elseif bar and bar.bg:IsShown() then bar.bg:Hide(); bar.fill:Hide() end
-      if l then ly = ly + LH end
+      if l then ly = ly + LH + subH end
     end
   end
   local h = ly
@@ -1129,6 +1169,10 @@ function RG.RefreshStepView()
   local showBody, showLine, showSkip = false, false, false
   local tables, st = {}, { line = 0, rule = 0 }   -- who drops its items (drawTable)
   local tipRows
+  if ahRows then
+    tipRows = { { "On the Auction House" } }
+    for _, r in ipairs(ahRows) do tipRows[#tipRows + 1] = { "  " .. r.name, r.tip, true } end
+  end
   if details then
     -- beside the picture: where (parchment), who drops it (green, like the game's quest items), what else is here,
     -- how to do it (muted), the one thing people get wrong (orange)
@@ -1281,7 +1325,7 @@ function RG.RefreshStepView()
   if h ~= lastH then
     lastH = h
     -- the list under it moves with it
-    if not RG.stepCardFromTracker and not frozen and RG.RefreshTracker then RG.RefreshTracker() end
+    if not RG.stepCardFromTracker and not frozen and RG.RedrawTracker then RG.RedrawTracker() end
   end
 end
 RG.StepLookFor = function(obj, it) return lookFor(obj, it) end

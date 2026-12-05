@@ -41,6 +41,8 @@ local function request(id)
   end)
 end
 local function known(id) return cached[id] == true end
+-- the game drops item data it hasn't needed for a while: GetItemInfo gives nil again (and asks the server) until it's back
+function Inv.forget(id) cached[id] = nil end
 
 local function itemInfo(x)
   local id = I.id(x)

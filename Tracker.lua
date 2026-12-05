@@ -19,6 +19,7 @@ local P = {
   strip = { 0.133, 0.094, 0.055 }, line = { 0.227, 0.165, 0.086 }, chip = { 0.18, 0.125, 0.063 }, dark = { 0.043, 0.031, 0.02 },
   bar = { 0.165, 0.102, 0.055 }, green = { 0.118, 1, 0 }, doneEdge = { 0.184, 0.478, 0.184 }, foot = { 0.086, 0.059, 0.035 },
   xp = { 0.54, 0.247, 0.82 }, pick = { 0.165, 0.114, 0.063 }, mute = { 0.604, 0.541, 0.416 },
+  amber = { 0.88, 0.66, 0.31 }, ringTodo = { 0.494, 0.368, 0.175 },
 }
 RG.TPAL = P
 -- the header (what it follows, and the boxed line under it) and the level bar along the bottom
@@ -72,10 +73,15 @@ RG.TFramed = framed
 local ARROW = "|TInterface\\Minimap\\MinimapArrow:12:12|t"
 local function isTarget(wp) return RG.ArrowTarget and RG.ArrowTarget(wp) end
 
+-- (the names a step is ticked under, made once per entry: this is asked of every step of every zone for your level)
+local tickKeys = setmetatable({}, { __mode = "k" })   -- entry -> { key = "Zone|from", [i] = "Zone|from#i" }
 function RG.StepIsDone(entry, i)
-  local key = entry.zone .. "|" .. entry.from
+  local keys = tickKeys[entry]
+  if not keys then keys = { key = entry.zone .. "|" .. entry.from }; tickKeys[entry] = keys end
+  local key, tick = keys.key, keys[i]
+  if not tick then tick = key .. "#" .. i; keys[i] = tick end
   RG.db.stepsDone = RG.db.stepsDone or {}
-  if RG.db.stepsDone[key .. "#" .. i] then return true, "ticked" end
+  if RG.db.stepsDone[tick] then return true, "ticked" end
   local steps = RG.STEPS[key]
   if steps and RG.StepAuto then
     local ok, why = RG.StepAuto(entry, steps[i])
@@ -535,24 +541,7 @@ function RG.DungeonQuestsDone(dq)
   end
   return anyDone   -- quests you can't take yet don't count as finished
 end
-local function nextDungeon()
-  local lvl = UnitLevel("player")
-  for _, r in ipairs(RG.ROUTE) do
-    local dq = r.kind == "dungeon" and RG.DUNGEON_QUESTS[r.zone]
-    if dq and lvl >= dq.prep and lvl <= r.to and not RG.DungeonQuestsDone(dq) then return r, dq end
-  end
-end
 
-local function nextUpgrade()
-  local lvl, best = UnitLevel("player")
-  for _, g in ipairs(RG.GUIDE) do
-    if g.id and g.lvl <= lvl + 2 and g.lvl >= lvl - 8 and not RG.OwnState(g.id) and RG.GearGettable(g) then
-      local d = RG.GuideDelta(g)
-      if d and d > 0.5 and (not best or d > best.d) then best = { g = g, d = d } end
-    end
-  end
-  return best
-end
 
 -- ---------------------------------------------------------------------------
 -- Frame
@@ -1019,7 +1008,7 @@ local function item(n, y, text, opts)
   local sig = tostring(text) .. "\1" .. tostring(opts.right) .. "\1" .. indent .. "\1" .. W .. "\1" .. fontSize(13) .. "\1" ..
     (opts.single and "s" or "") .. tostring(opts.box) .. (RG.trInterBad and "a" or "") .. (RG.Opt("trackerInter") and "i" or "") ..
     "\1" .. tostring(opts.progress and math.floor(opts.progress * 40)) .. (RG.Opt("trackerRoomy") and "r" or "") ..
-    "\1" .. tostring(opts.rpad) .. tostring(opts.tickAt) .. "\1" .. (opts.step and (opts.step.n .. opts.step.state) or "") .. (opts.band and "b" or "")
+    "\1" .. tostring(opts.rpad) .. tostring(opts.tickAt) .. tostring(opts.tickState) .. "\1" .. (opts.step and (opts.step.n .. opts.step.state) or "") .. (opts.band and "b" or "")
   local spacing = RG.Opt("trackerRoomy") and 8 or 4
   b._q, b._top = opts.quest, y
   b._live, b._timer, b._rbase, b.tipFn = opts.live, opts.timer, opts.rbase, opts.tipFn
@@ -1038,6 +1027,15 @@ local function item(n, y, text, opts)
   b.text:SetWidth(avail)
   b.text:SetShadowColor(0, 0, 0, 0.9); b.text:SetShadowOffset(1, -1)
   local multi = not opts.single and tostring(text):find("\n", 1, true)   -- text with its own line breaks lays itself out
+  -- opts.alt: the right-hand text belongs to the first line only (a part's price beside its name), so the lines under
+  -- it run the row's full width; a first line too long to share its row takes `alt` instead: the same row with what
+  -- was on the right in its own text
+  if multi and opts.right and opts.alt then
+    b.text:SetWordWrap(false); b.text:SetWidth(0); b.text:SetText((tostring(text):match("^[^\n]*")))
+    if (b.text:GetStringWidth() or 0) + rw > avail + rw then text = opts.alt; b.right:SetText(""); b.right:Hide() end
+    avail = avail + rw
+    b.text:SetWidth(avail)
+  end
   -- a line that needs more than one row wraps to two at most, and its height comes from its width (the font's own
   -- height reading can lag a frame behind and let the next row print over it)
   b.text:SetWordWrap(false); if b.text.SetMaxLines then b.text:SetMaxLines(1) end
@@ -1079,9 +1077,18 @@ local function item(n, y, text, opts)
   elseif opts.tickAt then
     -- a small green tick (a finished objective)
     b._tick = true
-    b.box:Show(); b.box:SetTexture("Interface\\AddOns\\Waypath\\Media\\Disc"); b.box:SetVertexColor(0.35, 0.85, 0.45, 1)
-    b.box:SetSize(10, 10); b.box:ClearAllPoints(); b.box:SetPoint("TOPLEFT", opts.tickAt, -2)
-    b.check:SetSize(10, 10); b.check:Show()
+    b.box:Show(); b.box:SetSize(10, 10); b.box:ClearAllPoints(); b.box:SetPoint("TOPLEFT", opts.tickAt, -2)
+    b.check:SetSize(10, 10)
+    if opts.tickState then
+      -- not done yet (a part of a profession step): a ring, gold for the one to get now, amber for one in the bank
+      -- ("on": the picked one of two ways, a filled dot)
+      local c = ((opts.tickState == "cur" or opts.tickState == "on") and P.gold) or (opts.tickState == "bank" and P.amber) or P.ringTodo
+      b.box:SetTexture("Interface\\AddOns\\Waypath\\Media\\" .. (opts.tickState == "on" and "Disc" or "Ring")); b.box:SetVertexColor(c[1], c[2], c[3], 1)
+      b.check:Hide()
+    else
+      b.box:SetTexture("Interface\\AddOns\\Waypath\\Media\\Disc"); b.box:SetVertexColor(0.35, 0.85, 0.45, 1)
+      b.check:Show()
+    end
   elseif opts.box ~= nil then
     b.box:Show(); b.box:SetTexture("Interface\\AddOns\\Waypath\\Media\\" .. (opts.box and "Disc" or "Ring"))
     if opts.box then b.box:SetVertexColor(GOLDC[1], GOLDC[2], GOLDC[3], 1) else b.box:SetVertexColor(0.42, 0.42, 0.42, 1) end
@@ -1322,7 +1329,7 @@ function RG.RefreshTracker()
     for i = 1, math.min(6, #list) do
       local e = list[i]
       n = n + 1
-      y = item(n, y, (RG.ItemInfo(e.id) or ("item " .. e.id)) .. "  x" .. e.need .. (e.toBuy > 0 and (GREY .. "  (buy " .. e.toBuy .. ")|r") or (GREEN .. "  (in your bags)|r")) .. "\n" .. GREY .. e.quest .. "|r", { onClick = function() if RG.ShowTab then RG.ShowTab("mail") end end })
+      y = item(n, y, (RG.ItemName(e.id) or ("item " .. e.id)) .. "  x" .. e.need .. (e.toBuy > 0 and (GREY .. "  (buy " .. e.toBuy .. ")|r") or (GREEN .. "  (in your bags)|r")) .. "\n" .. GREY .. e.quest .. "|r", { onClick = function() if RG.ShowTab then RG.ShowTab("mail") end end })
     end
     if RG.TrackerItemEnd then RG.TrackerItemEnd() end
     if RG.TrackerFinish then RG.TrackerFinish(y) end
@@ -1366,15 +1373,6 @@ function RG.RefreshTracker()
     y = gap(y)
     MAXQ = compact and 4 or 6 -- keep the tracker short while fishing
   end
-  -- 0b. now: the one thing to do next (the same objective the arrow follows)
-  do
-    local okN, nl = false, nil   -- (the top line says it now)
-    if okN and nl and #nl > 0 then
-      n = n + 1; y = section(n, y, "Now", nil, nl.right)
-      for _, l in ipairs(nl) do n = n + 1; y = item(n, y, l.text, l.opts) end
-      y = gap(y)
-    end
-  end
   -- 0c. in a dungeon: your upgrades from it, by boss (GearPlus.lua); only upgrades are listed
   if RG.DungeonUpgradesHere and RG.Opt("dungeonHelper") then
     local okD, dn, ups = pcall(RG.DungeonUpgradesHere)
@@ -1406,7 +1404,7 @@ function RG.RefreshTracker()
         if okP and s2 and sp and #sp > 0 then
           local names, tl = {}, {}
           for i, x in ipairs(sp) do
-            local nm = RG.ItemInfo(x.g.id) or x.g.name or "item"
+            local nm = RG.ItemName(x.g.id) or x.g.name or "item"
             if i <= 3 then names[#names + 1] = nm end
             tl[#tl + 1] = (x.g.src and (GOLD .. x.g.src .. ":|r ") or "") .. nm .. GREY .. "  +" .. string.format("%.0f", x.d) .. "|r"
           end
@@ -1713,7 +1711,7 @@ function RG.RefreshTracker()
                 onRightClick = l.wp and function() RG.Follow(l.wp) end or nil })
           end
         end
-        if #qlines > shownL then n = n + 1; y = item(n, y, GREY .. "+" .. (#qlines - shownL) .. " more on the Route tab|r", { single = true, indent = 26, band = true, noArrow = true, onClick = function() if RG.ShowTab then RG.ShowTab("route") end end }) end
+        if #qlines > shownL then n = n + 1; y = item(n, y, GREY .. "+" .. (#qlines - shownL) .. " more|r", { single = true, indent = 26, band = true, noArrow = true }) end
       else
         -- a hand-written step: what it says, in full
         if wp and RG.AutoPin then RG.AutoPin(sk, wp) end
@@ -1735,7 +1733,7 @@ function RG.RefreshTracker()
         n = n + 1
         y = item(n, y, GREY .. (RG.trackerAllSteps and "Show fewer steps" or ("+" .. more .. " more step" .. (more == 1 and "" or "s"))) .. "|r",
           { single = true, indent = 22, noArrow = true,
-            tip = (RG.trackerAllSteps and "Fold the list back to the next 4 steps." or "Show every step left in this zone (until you log out).") .. "\n" .. GREY .. "The Route tab has every zone's steps.|r",
+            tip = (RG.trackerAllSteps and "Fold the list back to the next 4 steps." or "Show every step left in this zone (until you log out)."),
             onClick = function() RG.trackerAllSteps = not RG.trackerAllSteps; RG.RefreshTracker() end })
       end
       afterSteps()
@@ -2060,7 +2058,7 @@ function RG.RefreshTracker()
       local drops = RG.DungeonDrops and RG.DungeonDrops(dr.zone, 2) or {}
       if #drops > 0 then
         local parts = {}
-        for _, dd in ipairs(drops) do parts[#parts + 1] = (RG.ItemInfo(dd.g.id) or "item") .. " " .. GREEN .. string.format("+%.0f", dd.d) .. "|r" end
+        for _, dd in ipairs(drops) do parts[#parts + 1] = (RG.ItemName(dd.g.id) or "item") .. " " .. GREEN .. string.format("+%.0f", dd.d) .. "|r" end
         n = n + 1; y = item(n, y, GOLD .. "Drops for you:|r " .. table.concat(parts, GREY .. ", |r"), { tip = GREY .. "Upgrades from your gear guide that drop here.|r", onClick = function() if RG.ShowTab then RG.ShowTab("gear") end end })
       end
     end
@@ -2069,7 +2067,7 @@ function RG.RefreshTracker()
   -- 5. next upgrade (one line)
   local up = nil   -- upgrades: the Gear guide (and the Gear badge) in the main window
   if up then
-    local name = RG.ItemInfo(up.g.id) or "item"
+    local name = RG.ItemName(up.g.id) or "item"
     local isFolded
     n = n + 1; y, isFolded = section(n, y, "Next upgrade", "upgrade")
     if not isFolded then
@@ -2266,7 +2264,9 @@ function RG.RefreshTracker()
     y = gap(y)
   end
   -- 5a2. raid prep (Attunement.lua): Onyxia's Lair's attunement chain, a trip at a time. Finished trips fold into one
-  -- line; the next quest has the band. Click a quest: the arrow to where it starts (or ends, once it's in your log).
+  -- line; the next quest has the band. Click a quest: the arrow to where it starts; once it's in your log, to its next
+  -- objective (a dungeon's entrance for one inside it), then to whoever takes it. A quest in your log says how far along
+  -- it is on the right ("0/1"), or "ready" to hand in.
   if view == "raid" and RG.AttunementPlan then
     local pl = RG.AttunementPlan()
     local isFolded
@@ -2297,14 +2297,26 @@ function RG.RefreshTracker()
           for _, q in ipairs(st.steps) do
             local col = (q.state == "done" and GREY) or (q.state == "have" and GREEN) or "|cffffffff"
             local where = q.wp and RG.MapZone and RG.MapZone(q.wp[1])
+            local now = q.state == "have" and q.now or nil
+            local ready = now and now.verb == "Hand in"
             local lines = { "|cffffffff" .. q.name .. "|r" .. (q.level and (GREY .. "  (level " .. q.level .. ")|r") or ""), q.text }
-            if q.state == "have" then lines[#lines + 1] = GREEN .. "In your quest log.|r" end
+            if ready then
+              lines[#lines + 1] = GREEN .. "Ready to hand in" .. (now.where and (" to " .. tostring(now.where)) or "") .. ".|r"
+            elseif q.state == "have" then
+              lines[#lines + 1] = GREEN .. "In your quest log.|r"
+              for _, l in ipairs(now and now.lines or {}) do
+                lines[#lines + 1] = (l.done and GREEN or "|cffffffff") .. tostring(l.text) .. (l.prog and ("  " .. l.prog) or "") .. "|r"
+              end
+            end
             if q.state == "done" then lines[#lines + 1] = GREY .. "Done.|r" end
             if q.wp then lines[#lines + 1] = ""; lines[#lines + 1] = GOLD .. "Click:|r arrow to " .. tostring(q.wp[4] or "it") .. (where and (", " .. where) or "") end
+            -- (one objective: how far along it is; several: their lines are in the tooltip)
+            local prog = now and not ready and #(now.lines or {}) == 1 and now.prog or nil
             n = n + 1
             y = item(n, y, ((q.wp and isTarget(q.wp) and q.state ~= "done") and ARROW or "") .. RG.LevelTag(q.level) .. col .. q.name .. "|r",
               { single = true, indent = 2, band = q.isNext, tip = table.concat(lines, "\n"),
-                right = (q.state == "have" and (GREEN .. "in log|r")) or (q.state == "done" and (GREY .. "done|r")) or nil,
+                right = (ready and (GREEN .. "ready|r")) or (prog and ("|cffffffff" .. prog .. "|r")) or (q.state == "have" and (GREEN .. "in log|r"))
+                  or (q.state == "done" and (GREY .. "done|r")) or nil,
                 onClick = function()
                   if q.wp and RG.Follow then RG.Follow(q.wp) end
                   RG.RefreshTracker()
@@ -2341,8 +2353,9 @@ function RG.RefreshTracker()
       n = n + 1; y = item(n, y, GREY .. "No profession to level right now. Learn one at a trainer, or open the Professions page for plans.|r", { onClick = function() if RG.ShowTab then RG.ShowTab("prof") end end })
     else
       -- (checking prices is the line above: not a step of its own)
+      -- (and what a craft step needs is listed under the step, a row a part: not the errands that fetch them)
       local rows = {}
-      for _, e in ipairs(RG.ProfErrands(picked)) do if not (e.kind == "ah" and e.verb == "Scan") then rows[#rows + 1] = e end end
+      for _, e in ipairs(RG.ProfErrands(picked)) do if not (e.kind == "ah" and e.verb == "Scan") and not e.part then rows[#rows + 1] = e end end
       n = n + 1; y = section(n, y, "To do", nil, GREY .. #rows .. "|r")
       if #rows == 0 then
         local done = pk and (pk.rank or 0) >= 300
@@ -2353,14 +2366,60 @@ function RG.RefreshTracker()
         local e = rows[i]
         local first, second = RG.ErrandText(e)
         local searches = e.kind == "ah" and ahOpen
+        -- a craft step: how many of its parts are in your bags (green at all of them: you can start), and what the
+        -- rest costs to buy
+        -- (a name too long to share its line with the count: the count goes on the line under it)
+        local right, altText
+        local head = (isTarget(e.wp) and ARROW or "") .. first
+        if e.parts and #e.parts > 0 then
+          local got = 0
+          for _, p in ipairs(e.parts) do if p.state == "have" then got = got + 1 end end
+          right = (got == #e.parts and GREEN or GREY) .. got .. " / " .. #e.parts .. "|r"
+          if got == #e.parts then second = second .. GREY .. "  ·  |r" .. GREEN .. "ready to make|r"
+          elseif (e.toBuy or 0) > 0 then second = second .. GREY .. "  ·  |r" .. RG.MoneyShort(e.toBuy) end
+          altText = head .. "\n" .. GREY .. second .. "|r" .. (got < #e.parts and (GREY .. "  ·  |r" .. right) or "")
+        end
         n = n + 1
-        y = item(n, y, (isTarget(e.wp) and ARROW or "") .. first .. (second ~= "" and ("\n" .. GREY .. second .. "|r") or ""),
-          { indent = 22, step = { n = i, state = i == 1 and "cur" or "todo" }, band = i == 1, wp = (not searches) and e.wp or nil,
+        y = item(n, y, head .. (second ~= "" and ("\n" .. GREY .. second .. "|r") or ""),
+          { indent = 22, step = { n = i, state = i == 1 and "cur" or "todo" }, band = i == 1, wp = (not searches) and e.wp or nil, right = right, alt = altText,
             tip = first .. (second ~= "" and ("\n" .. second) or "") .. (e.tip and ("\n" .. GREY .. e.tip .. "|r") or "") .. "\n\n" ..
               (searches and (GOLD .. "Click:|r search the Auction House for it\n") or (e.wp and (GOLD .. "Click:|r arrow on / off\n") or "")) ..
               GOLD .. "Right-click:|r the " .. picked .. " page",
             onClick = (searches or not e.wp) and function() if searches then RG.ErrandGo(e) else page(picked) end end or nil,
             onRightClick = function() page(picked) end })
+        -- its parts: the recipe and each material, with what you have of what it takes on the right, and under each
+        -- what to do about it (RG.PartRows: buy so many and where, with the price; for a reagent you could make
+        -- yourself both ways, a click picks one). One in your bags is a green line; one in the bank waits in amber.
+        local cur = e.todo and e.todo[1]
+        for _, p in ipairs(e.parts or {}) do
+          local about = {}
+          if not p.recipe and p.state ~= "have" and (p.have or 0) > 0 then
+            local inBank = p.have - (p.bags or 0)
+            about[#about + 1] = "You have " .. p.have .. " of the " .. p.need .. (inBank > 0 and (": " .. inBank .. " in your bank") or "") .. "."
+          end
+          if p.state == "bank" then about[#about + 1] = "It turns green once it's all in your bags." end
+          if p.unsure then about[#about + 1] = "If you know this recipe already, open your " .. picked .. " window once: Waypath+ reads your recipes there." end
+          if p.tip then about[#about + 1] = p.tip end
+          for _, r in ipairs(RG.PartRows(p, p == cur)) do
+            local search = r.ah and ahOpen and not r.pick
+            local wp = (not search and not r.pick) and r.wp or nil
+            local text = (isTarget(wp) and ARROW or "") .. r.text
+            local head, rest = text:match("^([^\n]*)\n(.*)$")
+            local two = r.level == 2
+            n = n + 1
+            y = item(n, y, text,
+              { indent = two and 50 or 36, tickAt = r.mark and (two and 36 or 22) or nil,
+                tickState = (r.mark and r.mark ~= "tick") and (r.mark == "off" and "todo" or r.mark) or nil,
+                single = r.small, right = r.right, wp = wp,
+                alt = (head and r.right) and (head .. "\n" .. r.right .. GREY .. "  ·  |r" .. rest) or nil,
+                tip = (not r.small) and ("|cffffffff" .. tostring(p.name) .. "|r" .. (r.level > 0 and ("\n" .. r.text .. (r.right and ("  " .. r.right) or "")) or "") ..
+                  (#about > 0 and ("\n" .. GREY .. table.concat(about, "\n") .. "|r") or "") .. (r.why and ("\n" .. GREY .. r.why .. "|r") or "") .. "\n\n" ..
+                  (r.pick and (GOLD .. "Click:|r do it this way\n") or (search and (GOLD .. "Click:|r search the Auction House for it\n") or (wp and (GOLD .. "Click:|r arrow on / off\n") or ""))) ..
+                  GOLD .. "Right-click:|r the " .. picked .. " page") or nil,
+                onClick = (r.pick and function() RG.ReagentPick(p.id, r.pick, p.best) end) or (search and function() RG.AHSearchItem(r.ah) end) or nil,
+                onRightClick = (not r.small) and function() page(picked) end or nil })
+          end
+        end
       end
       if #rows > 8 then
         n = n + 1
@@ -2537,42 +2596,36 @@ function RG.TrackerDungeonMenu(anchor)
   RG.ShowMenu(e, nil, anchor)
 end
 
--- Your professions' next steps: { { name, rank, text, place = { title, wp } }, ... }, ones short of materials first
-function RG.ProfEntries()
-  local entries = {}
-  if not (RG.ProfNow and RG.Professions) then return entries end
-  for name, k in pairs(RG.Professions() or {}) do
-    local now = RG.PROFESSIONS and RG.PROFESSIONS[name] and RG.ProfNow(name, k.rank)
-    if now and now.st and not now.done then
-      local text, short, firstShort
-      if now.craft then
-        short = 0
-        for _, e in ipairs(now.mats or {}) do
-          if not e.via and e.short > 0 then short = short + 1; firstShort = firstShort or e end
-        end
-        text = now.craft .. " x" .. (now.left or 0) .. (firstShort and (GREY .. "  ·  " .. firstShort.short .. " more " .. firstShort.name .. (short > 1 and (", +" .. (short - 1)) or "") .. "|r") or (GREEN .. "  ·  ready|r"))
-      else
-        text = (now.st.gather or now.st.skin or (now.st.fish and ("fish in " .. now.st.fish)) or "") .. GREY .. "  ·  to " .. now.st.to .. "|r"
-      end
-      local places = RG.ProfPlaces and RG.ProfPlaces(name, now) or {}
-      entries[#entries + 1] = { name = name, rank = k.rank, text = text, now = now, place = places[1], order = now.craft and (firstShort and 0 or 1) or 2 }
-    end
-  end
-  table.sort(entries, function(a, b) if a.order ~= b.order then return a.order < b.order end return a.name < b.name end)
-  return entries
-end
 -- the professions view's current step (the card under the tracker's header, StepView.lua)
 -- (the first errand of the professions you follow, ProfRoute.lua; checking prices is the tracker's own line, so it
 -- leads only when there's nothing else)
 function RG.ProfFocus()
   local all = RG.ProfErrands and RG.ProfErrands() or {}
   local list = {}
-  for _, x in ipairs(all) do if not (x.kind == "ah" and x.verb == "Scan") then list[#list + 1] = x end end
+  for _, x in ipairs(all) do if not (x.kind == "ah" and x.verb == "Scan") and not x.part then list[#list + 1] = x end end
   if #list == 0 then list = all end
   local e = list[1]
   if not e then return nil end
   local second = list[2]
   local k = e.prof and RG.Professions()[e.prof]
+  -- a craft step with something still to get: the card is the part to get now, and after it the next part (or the
+  -- crafting itself)
+  -- (a reagent you make yourself: the material of it to get now)
+  local p = e.todo and e.todo[1]
+  p = p and (p.focus or p)
+  if p then
+    local bits = {}
+    if p.state == "bank" then bits[#bits + 1] = p.recipe and "In your bank" or (p.bank .. " in your bank")
+    elseif p.where and p.where ~= "" then bits[#bits + 1] = p.where end
+    if p.state == "get" and p.cost and p.cost > 0 and p.kind ~= "make" then bits[#bits + 1] = "|cffffffff" .. RG.MoneyShort(p.cost) .. "|r" end
+    local after = e.todo[2]
+    after = after and (after.focus or after)
+    local function short(x) return (x.state == "bank" and "Bank" or x.verb or "Get") .. " " .. (x.recipe and "" or (((x.state == "get" and x.n) or x.need) .. " ")) .. tostring(x.name) end
+    return { verb = (p.state == "bank" and "Bank") or p.verb or "Get", title = (short(p):gsub("^%S+ ", "", 1)), line = #bits > 0 and table.concat(bits, GREY .. "  ·  |r") or nil,
+      wp = p.state == "get" and p.wp or nil, where = (p.state == "get" and p.wp) and tostring(p.wp[4]) or nil,
+      why = tostring(e.prof) .. ": for " .. tostring(e.title) .. ".",
+      next = after and short(after) or (e.verb .. " " .. tostring(e.title)) }
+  end
   local _, sub = RG.ErrandText(e)
   return { verb = e.verb, title = tostring(e.title), line = sub ~= "" and sub or nil, wp = e.wp,
     where = e.wp and tostring(e.wp[4]) or nil,
@@ -2622,15 +2675,21 @@ fade:SetScript("OnEvent", function(_, event)
   RG.trackerInCombat = event == "PLAYER_REGEN_DISABLED"
   if not tr then return end
   if event == "PLAYER_REGEN_DISABLED" and RG.Opt("trackerFade") then tr:SetAlpha(0.35) else tr:SetAlpha(1) end
-  if RG.trackerDeferred and event == "PLAYER_REGEN_ENABLED" then RG.trackerDeferred = nil; RG.RefreshTracker()
-  elseif RG.Opt("trackerCombatFold") and not RG.db.trackerCollapsed then RG.RefreshTracker() end
+  -- (RG.RedrawTracker: a fight starting or ending changes how the tracker is drawn, nothing it says)
+  if RG.trackerDeferred and event == "PLAYER_REGEN_ENABLED" then RG.trackerDeferred = nil; RG.RedrawTracker()
+  elseif RG.Opt("trackerCombatFold") and not RG.db.trackerCollapsed then RG.RedrawTracker() end
 end)
 
 -- Refresh on the things that change the tracker, at most a few times a second.
 local pending
 -- (Progress counts keep updating during a fight: the tracker only re-lays-out lines that changed, so that stays cheap.)
-local function queue() if RG.CardsOnly and RG.CardsOnly() then return end; if pending then return end; pending = true; C_Timer.After(0.4, function() pending = nil; RG.RefreshTracker() end) end
-RG.RefreshTracker = RG.PerfWrap("trackerRefresh", RG.RefreshTracker)
+-- RG.RedrawTracker draws the tracker from what is known; RG.RefreshTracker first says "something may have changed"
+-- (RG.Touch, Core.lua), so the answers kept between refreshes are worked out afresh. A click, a setting, a skip call
+-- RG.RefreshTracker, as they always have. The queue below (the game's events, several a second while you kill and
+-- loot) redraws: what an event changes, RG.StateGen has already seen.
+RG.RedrawTracker = RG.PerfWrap("trackerRefresh", RG.RefreshTracker)
+function RG.RefreshTracker() if RG.Touch then RG.Touch() end return RG.RedrawTracker() end
+local function queue() if RG.CardsOnly and RG.CardsOnly() then return end; if pending then return end; pending = true; C_Timer.After(0.4, function() pending = nil; RG.RedrawTracker() end) end
 RG.QueueTracker = queue
 local ev = CreateFrame("Frame")
 for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_XP_UPDATE", "PLAYER_LEVEL_UP", "QUEST_LOG_UPDATE", "QUEST_TURNED_IN", "TAXIMAP_OPENED", "SKILL_LINES_CHANGED", "BAG_UPDATE_DELAYED", "PLAYER_EQUIPMENT_CHANGED", "TRAINER_SHOW" }) do pcall(ev.RegisterEvent, ev, e) end

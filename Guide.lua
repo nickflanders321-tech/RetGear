@@ -10,18 +10,31 @@ local CHAIN_MAX = 24     -- tasks a quest chain's next quests may add to a plan 
 local SAME_MOB_YD = 1500 -- yards: an objective waits for a quest to pick up that wants the same mob, when its giver is this close to the mob
 local chainNear, chainWps, inChain   -- (defined further down, used by buildTasks and the planner)
 local RUN = 7            -- yards per second on foot
-local ARROWTAG = "|TInterface\\Minimap\\MinimapArrow:12:12|t "
-local VERB_ICON = {
-  turnin = "|TInterface\\GossipFrame\\ActiveQuestIcon:13:13:0:-1|t ",
-  pickup = "|TInterface\\GossipFrame\\AvailableQuestIcon:13:13:0:-1|t ",
-  doing = "|TInterface\\Icons\\INV_Sword_27:13:13:0:-1:64:64:5:59:5:59|t ",
-  goal = "|TInterface\\Icons\\INV_Misc_Map_01:13:13:0:-1:64:64:5:59:5:59|t ",
-}
 local ACT_RANK = { turnin = 1, pickup = 2, doing = 3 }
 
 local function opt(k) return RG.Opt and RG.Opt(k) end
 local function dist(ax, ay, bx, by) local dx, dy = ax - bx, ay - by; return math.sqrt(dx * dx + dy * dy) end
 local function isDone(id) return C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted and C_QuestLog.IsQuestFlaggedCompleted(id) end
+-- Is a point within 40 yards of one of the plan's spots? The spots are filed in 40-yard cells, so a point is only
+-- compared with the spots in its own cell and the ones around it. Returns the question as a function of a point.
+local function nearPlanOf(tasks)
+  local cells = {}
+  for _, t in ipairs(tasks) do
+    for _, u in ipairs(t.pts) do
+      local k = math.floor(u.x / 40) * 65536 + math.floor(u.y / 40)
+      local c = cells[k]; if not c then c = {}; cells[k] = c end
+      c[#c + 1] = u
+    end
+  end
+  return function(p)
+    local cx, cy = math.floor(p.x / 40), math.floor(p.y / 40)
+    for dx = -1, 1 do
+      for dy = -1, 1 do
+        for _, u in ipairs(cells[(cx + dx) * 65536 + (cy + dy)] or {}) do if dist(p.x, p.y, u.x, u.y) <= 40 then return true end end
+      end
+    end
+  end
+end
 local function inCombat() return InCombatLockdown and InCombatLockdown() end
 
 -- ===========================================================================
@@ -155,7 +168,7 @@ function RG.QuestRequirements(id)
     end
   elseif d.o then
     for _, o in ipairs(d.o) do
-      local verb = (o[1] == "k" and "Kill ") or (o[1] == "i" and "Collect ") or "Find "
+      local verb = (o[1] == "k" and "Kill ") or (o[1] == "t" and "Talk to ") or (o[1] == "i" and "Collect ") or "Find "
       out[#out + 1] = { text = verb .. (o[2] or "?"), ok = nil, kind = "obj" }
     end
   end
@@ -164,6 +177,8 @@ end
 
 -- Creatures a quest has you do something else to than kill, though the database counts them as kills (hand-written):
 -- the verb for them. Lazy Peons: smack the sleeping peons with the Foreman's Blackjack to wake them ("Peons Awoken").
+-- (Someone to talk to is a kind of its own, "t": tools/objectives marks them from QuestieDB's talk icon. They read "Kill
+-- Kharan Mighthammer", "Kill Lady Katrana Prestor" before, 108 of them.)
 RG.OBJ_VERB = { ["Lazy Peon"] = "Wake" }
 -- is a kill objective's label the game's own description of what you do, not a creature's name? ("Elder Pinespeaker
 -- met" in Meet the Elders: it ends in a lower-case word; "Ysida Freed" in Dead Man's Plea, "Theldren's Team Defeated":
@@ -180,6 +195,8 @@ function RG.ObjectiveLine(okind, label, have, need, mobs)
   -- (an event or a place: the label already says what to do, "Release Winna's kitten at the corrupted moonwell")
   if okind == "e" then return tostring(label or "?"), (have and need and need > 0) and (have .. "/" .. need) or nil end
   label = tostring(label or "?")
+  -- (someone to talk to: "Talk to Kharan Mighthammer", whatever the count)
+  if okind == "t" then return "Talk to " .. label, (have and need and need > 0) and (have .. "/" .. need) or nil end
   local verb = (okind == "k" and RG.OBJ_VERB[label]) or ({ k = "Kill", i = "Collect", o = "Use" })[okind or ""] or "Get"
   -- (the game counts meeting or freeing someone as a creature: its own description is shown as it is)
   if okind == "k" and described(label, mobs) then return label, (have and need and need > 0) and (have .. "/" .. need) or nil end
@@ -188,7 +205,8 @@ function RG.ObjectiveLine(okind, label, have, need, mobs)
   return verb .. " " .. (many and (need .. " ") or "") .. label, (have and need and need > 0) and (have .. "/" .. need) or nil
 end
 -- Every objective of a quest in your log, in the quest log's order, each with its own progress:
--- { { text = "Collect 8 Putrescent Bear Organs", prog = "4/8", done, label, okind }, ... } (the database's name for the
+-- { { text = "Collect 8 Putrescent Bear Organs", prog = "4/8", done, label, okind, item, have, need }, ... } (item: an
+-- item objective's item ID, when the quest data knows it; the database's name for the
 -- thing when it has one; an objective of another kind, a reputation say, keeps the game's words)
 function RG.QuestObjectiveLines(id)
   local out = {}
@@ -197,20 +215,30 @@ function RG.QuestObjectiveLines(id)
   local qd = RG.QDATA and RG.QDATA[id]
   for _, o in ipairs(objs) do
     if o.text and o.text ~= "" then
-      local okind, label, made, mobs
+      local okind, label, made, mobs, item
       for k, d in ipairs((qd and qd.o) or {}) do
-        if RG.MatchObjective(objs, qd.o, k) == o then okind, label, made, mobs = d[1], d[2], RG.MadeObjective(d, o), d[3] break end
+        if RG.MatchObjective(objs, qd.o, k) == o then okind, label, made, mobs, item = d[1], d[2], RG.MadeObjective(d, o), d[3], d[1] == "i" and d[6] or nil break end
       end
       if not label then
-        okind = (o.type == "monster" and "k") or (o.type == "item" and "i") or (o.type == "object" and "o") or nil
+        -- (an event the quest data has no objective for, Jail Break!'s escort: its words and its count apart, as others)
+        okind = (o.type == "monster" and "k") or (o.type == "item" and "i") or (o.type == "object" and "o") or (o.type == "event" and "e") or nil
         label = RG.ObjKey and RG.ObjKey(o.text) or o.text
         if okind == "k" then label = label:gsub("%s+slain$", "") end
+        -- (something to bring that nothing drops, The Ectoplasmic Distiller's Stonescale Oil: the quest data's br, by name)
+        if okind == "i" and qd then
+          for _, b in ipairs(qd.br or {}) do
+            local name = RG.ItemInfo(b[1])
+            if name == label then item = b[1] break end
+            if not name and RG.RequestItem then RG.RequestItem(b[1]) end
+          end
+        end
       end
       local text, prog
       -- (an item made from another, Coagulated Rot: "Collect 7 Living Rot 3/7", then "Use the Mortar and Pestle...")
       if made then text, prog = RG.ObjectiveLine(made.okind, made.label, made.have, made.need)
       elseif okind then text, prog = RG.ObjectiveLine(okind, label, o.numFulfilled, o.numRequired, mobs) else text = o.text end
-      out[#out + 1] = { text = text, prog = prog, done = o.finished and true or false, label = made and made.label or label, okind = made and made.okind or okind }
+      out[#out + 1] = { text = text, prog = prog, done = o.finished and true or false, label = made and made.label or label, okind = made and made.okind or okind,
+        item = (not made) and item or nil, have = o.numFulfilled, need = o.numRequired }
     end
   end
   return out
@@ -494,7 +522,7 @@ local function buildTasks(narrow)
         for _, b in ipairs(d.br) do
           local miss = b[2] - (count(b[1]) or 0)
           if miss > 0 and not done[b[1]] then
-            local name = (GetItemInfo and GetItemInfo(b[1])) or "the item"
+            local name = RG.ItemName(b[1]) or "the item"
             local what = (miss > 1 and (miss .. " ") or "") .. name
             local pts = {}
             if b[3] == "v" and fac ~= "" and tostring(b[8] or "AH"):find(fac, 1, true) then
@@ -574,22 +602,7 @@ local function buildTasks(narrow)
   if early and cur and zoneLike then
     local lvl = UnitLevel and UnitLevel("player") or 1
     local isDone = RG.QuestDone or function() return false end
-    local cells = {}
-    for _, t in ipairs(tasks) do
-      for _, u in ipairs(t.pts) do
-        local k = math.floor(u.x / 40) * 65536 + math.floor(u.y / 40)
-        local c = cells[k]; if not c then c = {}; cells[k] = c end
-        c[#c + 1] = u
-      end
-    end
-    local function nearPlan(p)
-      local cx, cy = math.floor(p.x / 40), math.floor(p.y / 40)
-      for dx = -1, 1 do
-        for dy = -1, 1 do
-          for _, u in ipairs(cells[(cx + dx) * 65536 + (cy + dy)] or {}) do if dist(p.x, p.y, u.x, u.y) <= 40 then return true end end
-        end
-      end
-    end
+    local nearPlan = nearPlanOf(tasks)
     local have = {}
     for _, t in ipairs(tasks) do if t.id then have[t.id] = true end end
     for i = 1, #(RG.STEPS[r.zone .. "|" .. r.from] or {}) do
@@ -670,23 +683,7 @@ local function buildTasks(narrow)
       if t.act == "turnin" and t.id then turnins[t.id] = t end
       if t.id then have[t.id] = true end
     end
-    -- (the plan's spots filed in 40-yard cells: a giver is near the plan when a spot in its cell or the ones around is)
-    local cells = {}
-    for _, t in ipairs(tasks) do
-      for _, u in ipairs(t.pts) do
-        local k = math.floor(u.x / 40) * 65536 + math.floor(u.y / 40)
-        local c = cells[k]; if not c then c = {}; cells[k] = c end
-        c[#c + 1] = u
-      end
-    end
-    local function nearPlan(p)
-      local cx, cy = math.floor(p.x / 40), math.floor(p.y / 40)
-      for dx = -1, 1 do
-        for dy = -1, 1 do
-          for _, u in ipairs(cells[(cx + dx) * 65536 + (cy + dy)] or {}) do if dist(p.x, p.y, u.x, u.y) <= 40 then return true end end
-        end
-      end
-    end
+    local nearPlan = nearPlanOf(tasks)
     local isDone = RG.QuestDone or function() return false end
     for i = cur, #(RG.STEPS[key] or {}) do
       if i == cur or not RG.StepIsDone(r, i) then
@@ -1560,7 +1557,7 @@ function RG.BringList(r)
   end
   for _, e in ipairs(order) do
     e.need = e.want - (count(e.item) or 0)
-    if e.need > 0 then e.name = GetItemInfo and GetItemInfo(e.item) or nil; list[#list + 1] = e end
+    if e.need > 0 then e.name = RG.ItemName(e.item); list[#list + 1] = e end
   end
   return list
 end
@@ -1952,9 +1949,20 @@ end
 -- Standing still (at a vendor, in a fight, away from the keys) it is kept for up to 10 seconds: what it depends on
 -- besides where you are comes with an event that marks it dirty, and each rebuild made over 100 KB of garbage.
 local STILL_YD, STILL_MAX = 3, 10
+-- The game sends QUEST_LOG_UPDATE many times a minute with nothing changed (every loot, every kill near a quest mob),
+-- and each used to make the whole plan again. Now the log is looked at first (RG.QuestLogSigs, Speed.lua: its quests,
+-- which are ready, every objective's count and words): the plan is made again only when that changed. For the first
+-- half minute after a loading screen every update counts, as before: the game is still sending what it knows.
+local logMaybe, logFine, logEager = true, nil, 0
 function RG.Objective(force)
   if not (RG.db and UnitLevel) then return nil end
   local now = GetTime and GetTime() or 0
+  if logMaybe then
+    logMaybe = false
+    local ok, _, fine = pcall(RG.QuestLogSigs or error)
+    if not ok or fine == nil or fine ~= logFine or now < logEager then cache.dirty = true end
+    logFine = ok and fine or nil
+  end
   local age = now - cache.t
   local rebuild = force or cache.dirty or age > STILL_MAX
   local pc, px, py
@@ -1980,7 +1988,7 @@ function RG.ObjectiveArea(map, x, y)
   if not (o and o.act == "doing" and o.wp and o.wp[1] == map) then return nil end
   if math.abs((o.wp[2] or 0) - x) > 0.6 or math.abs((o.wp[3] or 0) - y) > 0.6 then return nil end
   local it = o.stop and o.stop.items and o.stop.items[1]
-  if it and (it.okind == "o" or it.okind == "e") then return 15 end   -- an object to use, a place to be: closer
+  if it and (it.okind == "o" or it.okind == "e" or it.okind == "t") then return 15 end   -- an object to use, a place to be, someone to talk to: closer
   return 45
 end
 function RG.GuidePlan() RG.Objective(); return cache.plan end
@@ -2169,71 +2177,6 @@ function RG.SetMinimal(on)
 end
 
 -- ===========================================================================
--- Tracker block
--- ===========================================================================
-local function dtext(d) return d and (GREY .. RG.FormatYards(math.floor(d)) .. "|r") or nil end
-function RG.NowLines()
-  local obj = RG.Objective()
-  local out = {}
-  if obj then
-    local act = obj.kind == "goal" and "goal" or (obj.act or obj.kind)
-    local head = (RG.ArrowTarget and obj.wp and RG.ArrowTarget(obj.wp) and ARROWTAG or "") .. (VERB_ICON[act] or "") .. "|cffffffff" .. obj.text .. "|r"
-    local tip = "|cffffffff" .. obj.text .. "|r"
-    if obj.why then tip = tip .. "\n" .. GREY .. obj.why .. "|r" end
-    if obj.tag then tip = tip .. "\n\n" .. obj.tagColor .. obj.tag .. "|r: " .. (obj.tagNote or "") end
-    local lines = {}
-    for _, rq in ipairs(obj.reqs or {}) do
-      if rq.ok ~= nil or rq.kind == "obj" then lines[#lines + 1] = (rq.ok and GREEN .. "[x] |r" or (rq.ok == false and "[ ] " or "[?] ")) .. rq.text end
-    end
-    if #lines > 0 then tip = tip .. "\n\n" .. GOLD .. "Needs:|r\n" .. table.concat(lines, "\n", 1, math.min(#lines, 8)) end
-    if obj.wp then
-      tip = tip .. "\n\n" .. GOLD .. "Click:|r arrow to it\n" .. GOLD .. "Right-click:|r skip to the next stop\n" .. GOLD .. "Double-click:|r arrow on / off\n" .. GOLD .. "Key:|r bind \"Next objective\" in Key Bindings, or /wp next"
-    end
-    out[#out + 1] = { text = head, opts = { indent = 2, right = dtext(obj.dist), tip = tip, wp = obj.wp,
-      menu = function()
-        local e = {}
-        if obj.wp then e[#e + 1] = { "Arrow to it", function() RG.Follow(obj.wp) end } end
-        if obj.stop and obj.count and obj.count > 1 then e[#e + 1] = { "Skip this stop", function() RG.SkipStop(obj.stop); RG.SyncObjective(RG.Objective(true)); RG.RefreshTracker() end } end
-        e[#e + 1] = { "Open the quest plan", function() if RG.ShowTab then RG.ShowTab("plan") end end }
-        return e, "Now"
-      end,
-      onClick = function() if obj.wp then RG.Follow(obj.wp) end end,
-      onRightClick = (obj.stop and obj.count and obj.count > 1) and function() RG.SkipStop(obj.stop); RG.SyncObjective(RG.Objective(true)); RG.RefreshTracker() end
-        or (obj.kind == "goal" and function() RG.RemoveGoal(1) end) or nil } }
-    -- how good it is, in a line of its own so the objective can use the full width
-    if obj.tag and not (opt("compactTracker") and (obj.tag == "Great" or obj.tag == "Okay")) then   -- compact: say it only when it is a warning
-      out[#out + 1] = { text = obj.tagColor .. obj.tag .. "|r" .. GREY .. " · " .. ((obj.tagNote or ""):match("^[^;]*")) .. "|r", opts = { indent = 14, tip = tip, wp = obj.wp,
-        onClick = function() if obj.wp then RG.Follow(obj.wp) end end } }
-    end
-    -- the one thing in the way, or the live objective list
-    local shown = 0
-    for _, rq in ipairs(obj.reqs or {}) do
-      if shown < (opt("compactTracker") and 2 or 3) and ((obj.act == "doing" and rq.kind == "obj") or (obj.act == "pickup" and rq.kind == "req" and rq.ok == false)) then
-        shown = shown + 1
-        out[#out + 1] = { text = (rq.ok and GREY or "|cffffffff") .. rq.text .. "|r", opts = { single = true, indent = 14, box = rq.ok and true or false } }
-      end
-    end
-    if obj.nextText then
-      out[#out + 1] = { text = GREY .. "Then: " .. obj.nextText .. "|r", opts = { indent = 2, wp = obj.nextWp,
-        right = (obj.count and obj.count > 1) and (GREY .. (obj.index or 1) .. "/" .. obj.count .. "|r") or nil,
-        tip = "Your next stop.\n\n" .. GOLD .. "Double-click:|r arrow to it", onClick = function() if RG.ShowTab then RG.ShowTab("plan") end end } }
-    end
-    out.right = obj.count and obj.count > 1 and (GREY .. obj.count .. " stops" .. (cache.plan and cache.plan.eta and cache.plan.eta >= 60 and (" · ~" .. math.floor(cache.plan.eta / 60 + 0.5) .. " min") or "") .. "|r") or nil
-  end
-  -- friends' goals
-  if opt("shareObjective") then
-    local now = GetTime and GetTime() or 0
-    for who, p in pairs(RG.PartyGoals or {}) do
-      if now - p.t < 900 then
-        out[#out + 1] = { text = GREY .. who .. ": |r|cffffffff" .. p.text .. "|r", opts = { single = true, indent = 2, wp = p.wp,
-          tip = who .. "'s current objective.\n\n" .. GOLD .. "Click:|r arrow to it", onClick = function() RG.Follow(p.wp) end } }
-      end
-    end
-  end
-  return out
-end
-
--- ===========================================================================
 -- Events
 -- ===========================================================================
 RG.PartyGoals = {}
@@ -2269,7 +2212,9 @@ ev:SetScript("OnEvent", function(_, event, a1, a2, a3, a4)
     return
   end
   if event == "QUEST_TURNED_IN" then RG.Log("turnin", a1) end
-  cache.dirty = true
+  -- (a quest log update: RG.Objective looks at whether the log changed before it makes the plan again)
+  if event == "QUEST_LOG_UPDATE" then logMaybe = true else cache.dirty = true end
+  if event == "PLAYER_ENTERING_WORLD" then logEager = (GetTime and GetTime() or 0) + 30 end
   if event == "PLAYER_ENTERING_WORLD" or event == "ZONE_CHANGED_NEW_AREA" then
     C_Timer.After(1.5, function() cache.dirty = true; if RG.db and not inCombat() then RG.SyncObjective(RG.Objective(true)) end; if RG.QueueTracker then RG.QueueTracker() end end)
   end

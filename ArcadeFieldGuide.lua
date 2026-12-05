@@ -108,10 +108,11 @@ local function look(unit)
   if nid and FIELD[nid] then sighted(nid, guid) end
 end
 -- after a fight: a field creature you saw, dead, and yours (not tapped by someone else) is a kill
+-- (the units it looks at, listed once: this runs on every change of target, and built the list of 48 names each time)
+local SWEEP_UNITS = { "target", "mouseover", "focus", "boss1", "boss2", "boss3", "boss4", "boss5" }
+for i = 1, 40 do SWEEP_UNITS[#SWEEP_UNITS + 1] = "nameplate" .. i end
 local function sweep()
-  local units = { "target", "mouseover", "focus", "boss1", "boss2", "boss3", "boss4", "boss5" }
-  for i = 1, 40 do units[#units + 1] = "nameplate" .. i end
-  for _, u in ipairs(units) do
+  for _, u in ipairs(SWEEP_UNITS) do
     local nid, guid = npcOf(u)
     if nid and FIELD[nid] and guid and not credited[guid] then
       local dead = UnitIsDead and safe(UnitIsDead, u)

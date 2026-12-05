@@ -47,9 +47,10 @@ function M.install(W, root)
       for i, mid in ipairs(ids) do
         local e = spawn(npcs, mid, mobs[i])
         for _, p in ipairs(pts) do if p[4] == i then spawn(npcs, mid, mobs[i], p[1], p[2], p[3]) end end
-        if not next(e.spawns) and kind == "k" then for _, p in ipairs(pts) do spawn(npcs, mid, mobs[i], p[1], p[2], p[3]) end end
+        if not next(e.spawns) and (kind == "k" or kind == "t") then for _, p in ipairs(pts) do spawn(npcs, mid, mobs[i], p[1], p[2], p[3]) end end
       end
-      if kind == "k" and ids[1] then
+      -- (someone to talk to, "t", is a creature objective to Questie too)
+      if (kind == "k" or kind == "t") and ids[1] then
         q.ObjectiveData[#q.ObjectiveData + 1] = { Type = "monster", Id = ids[1], Text = label }
       elseif kind == "i" and thing then
         local it = items[thing] or { id = thing, name = label, npcDrops = {}, objectDrops = {} }

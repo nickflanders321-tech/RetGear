@@ -6,7 +6,6 @@ local _, RG = ...
 -- The quests and where they start and end come from the game's own quest data (RG.QDATA, from QuestieDB's WoW Forever
 -- data, which calls this one the sleeping-bag chain). What the bag does is from play (the user, 2026-12-03).
 
-local function done(id) return C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted and C_QuestLog.IsQuestFlaggedCompleted(id) or false end
 local function alliance() return (RG.PLAYER_FACTION or (UnitFactionGroup and UnitFactionGroup("player"))) == "Alliance" end
 
 -- The two notes: each side reads the one on its own continent and is sent to the other's.

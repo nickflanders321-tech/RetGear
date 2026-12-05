@@ -341,3 +341,9 @@ lua5.1 tools/harness/run.lua --toc tools/harness/selftest/SelfTest.toc
 
 It must fail with 3 Lua errors and 5 taint writes, each at the line marked in `Bad.lua`. Run it after changing
 `wow.lua` or `drive.lua`.
+
+## Measuring: time, garbage and text that leaves its box
+
+`tools/perf` builds on the harness: who costs time and garbage scene by scene (killing and looting, walking, a fight,
+each page of the main window), each file's cost at login, and every piece of text that reaches outside its box on
+every page at several window and text sizes. See `tools/perf/README.md`.

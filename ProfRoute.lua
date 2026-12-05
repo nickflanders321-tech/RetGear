@@ -582,6 +582,121 @@ function RG.ProfPick(name)
 end
 local resetRoutes = RG.ProfRouteReset
 function RG.ProfRouteReset() resetRoutes(); errMemo = nil end
+
+-- The parts of a craft step, for the tracker (it lists them under the step): the recipe when you still have to get it,
+-- then every material in the recipe's order. A part stays on the list once you have it.
+-- { name, id, need, have (bags and bank), bags, recipe,
+--   state = "have" (all of it in your bags: green) | "bank" (enough, with `bank` of them still in the bank) |
+--           "use" (the recipe is in your bags, not learned yet) | "get" (n more to buy, gather, learn or make),
+--   verb, kind = "ah" | "vendor" | "learn" | "gather" | "make", where, wp, cost, unpriced, unsure, tip }
+-- A reagent you could make yourself (bolts, bars) lists its ways under it: ways = { { key = "buy" | "make", cost,
+-- where, wp, subs (what making it takes: parts of their own) } }, way (the one that's on: RG.ReagentPlan), best (the
+-- one Waypath+ picks), focus (making it: the material to get now, when one is missing).
+local function bagCount(id) return (RG.ItemCount and RG.ItemCount(id)) or 0 end
+local function placeName(s) return (plainName(s):gsub(" %((.-)%)$", ", %1")) end
+local function ahWhere() return "Auction House" end   -- (the town goes without saying: the arrow points at the nearest)
+local GATHER_VERB = { Mining = "Mine", Herbalism = "Pick", Fishing = "Fish", Skinning = "Skin" }
+local wasUnlearned = {}   -- recipes this session listed as still to learn: once learned they stay on the list, green
+-- a material: how much of it you have and where, and where to get the rest
+local function matPart(id, name, need, haveAll)
+  local bags = bagCount(id)
+  local have = math.max(haveAll or 0, bags)
+  local p = { id = id, name = name, need = need, have = have, bags = bags }
+  if bags >= need then p.state = "have"
+  elseif have >= need then p.state, p.bank = "bank", need - bags
+  else
+    p.state, p.n = "get", need - have
+    local gatherer = RG.GatheredBy and RG.GatheredBy(id)
+    if gatherer then
+      local pl = RG.MatPlaces and RG.MatPlaces(id, 1)[1]
+      p.verb, p.kind, p.wp, p.where = GATHER_VERB[gatherer] or "Gather", "gather", pl and pl.wp, pl and pl.sub
+    else
+      local unit, src, spot = RG.MatBuy(id)
+      if src == "vendor" and spot then
+        p.verb, p.kind, p.wp, p.where = "Buy", "vendor", wpOf(spot), placeName(spot[4])
+      else
+        p.verb, p.kind, p.wp, p.unpriced = "Buy", "ah", RG.NearestAH(), not unit
+        p.where = ahWhere(p.wp)
+      end
+      p.cost = unit and unit * p.n or nil
+    end
+  end
+  return p
+end
+local function stepParts(name, nowS, learn)
+  local parts = {}
+  local craft = nowS.craft
+  local key = name .. "|" .. tostring(craft)
+  if learn and learn.how ~= "known" and learn.how ~= "auto" and nowS.known ~= true then
+    wasUnlearned[key] = true
+    local p = { recipe = true, id = learn.item, need = 1, unsure = learn.unsure,
+      name = (learn.item and RG.ItemName(learn.item)) or (learn.how == "trainer" and craft or ("Recipe: " .. craft)) }
+    local bags = learn.item and bagCount(learn.item) or 0
+    if bags > 0 then p.state, p.verb, p.where = "use", "Use", "It's in your bags"
+    elseif learn.item and own(learn.item) > 0 then p.state, p.bank = "bank", 1
+    else
+      p.state, p.cost = "get", learn.cost
+      if learn.how == "ah" then
+        p.verb, p.kind, p.wp = "Buy", "ah", RG.NearestAH()
+        p.where = ahWhere(p.wp)
+      elseif learn.how == "vendor" then
+        p.verb, p.kind, p.wp, p.where = "Buy", "vendor", learn.wp, learn.who and placeName(learn.who) or "a vendor"
+        if learn.lim then p.tip = "Limited stock: it may be sold out." end
+      else
+        p.verb, p.kind, p.wp, p.where = "Learn", "learn", learn.wp, learn.who and placeName(learn.who) or ("a " .. name .. " trainer")
+      end
+    end
+    parts[#parts + 1] = p
+  elseif wasUnlearned[key] then
+    parts[#parts + 1] = { recipe = true, name = craft, need = 1, state = "have", done = "Learned" }
+  end
+  -- what to get first: the recipe in your bags, the Auction House when you're standing in its town, then the Auction
+  -- House, a trainer, the vendors, what you gather, the bank, and last what you make from the rest
+  local here = ahHere()
+  local function rank(p)
+    if p.state == "have" then return nil end
+    if p.state == "use" then return 1 end
+    if p.state == "bank" then return 7 end
+    if p.kind == "ah" then return here and 2 or 3 end
+    return (p.kind == "learn" and 4) or (p.kind == "vendor" and 5) or (p.kind == "gather" and 6) or 8
+  end
+  for _, e in ipairs(nowS.mats or {}) do
+    -- (what a reagent you make is made from is listed with the reagent, not as a part of its own)
+    if not e.via then
+      local p = matPart(e.id, e.name, e.need, e.have)
+      if p.state == "get" and e.way and e.subs then
+        local make = { key = "make", cost = e.makeCost, subs = {} }
+        for _, s in ipairs(e.subs) do
+          local sp = matPart(s.id, (RG.MatName and RG.MatName(s.id)) or ("item " .. s.id), s.need, s.have)
+          sp.rank = rank(sp)
+          make.subs[#make.subs + 1] = sp
+          -- the one to get now
+          if sp.rank and (not make.focus or sp.rank < make.focus.rank) then make.focus = sp end
+        end
+        p.ways = {}
+        if e.buyCost then p.ways[1] = { key = "buy", cost = e.buyCost, where = p.where, wp = p.wp, kind = p.kind } end
+        p.ways[#p.ways + 1] = make
+        p.way, p.best = e.way, e.best
+        if e.way == "make" then
+          p.focus, p.cost, p.unpriced = make.focus, e.makeCost, nil
+          if not make.focus then p.verb, p.kind, p.wp, p.where = "Make", "make", nil, nil end
+        else
+          p.cost = e.buyCost
+        end
+      end
+      parts[#parts + 1] = p
+    end
+  end
+  local todo, toBuy = {}, 0
+  for i, p in ipairs(parts) do
+    p.i, p.rank = i, rank(p.focus or p)
+    if p.rank then todo[#todo + 1] = p end
+    if p.state == "get" and p.cost then toBuy = toBuy + p.cost end
+  end
+  table.sort(todo, function(a, b) if a.rank ~= b.rank then return a.rank < b.rank end return a.i < b.i end)
+  return parts, todo, toBuy
+end
+
 buildFor = function(name, known)
   local out = {}
   local k = known[name]
@@ -621,11 +736,11 @@ buildFor = function(name, known)
     local learn = st.learn or (RG.RecipeLearn and RG.RecipeLearn(nowS.craft, name))
     if learn and learn.how ~= "known" and learn.how ~= "auto" and not (nowS.known == true) then
       if learn.how == "ah" then
-        ah.items[#ah.items + 1] = { id = learn.item, n = 1, name = (RG.ItemInfo and RG.ItemInfo(learn.item)) or ("Recipe: " .. nowS.craft), recipe = true }
+        ah.items[#ah.items + 1] = { id = learn.item, n = 1, name = RG.ItemName(learn.item) or ("Recipe: " .. nowS.craft), recipe = true }
         ah.cost = ah.cost + (learn.cost or 0)
       else
         learns[#learns + 1] = { verb = "Learn", title = nowS.craft, sub = (learn.how == "trainer" and "from " or "") .. tostring(learn.who or "a " .. name .. " trainer"),
-          cost = learn.cost, wp = learn.wp, prof = name, kind = "learn", unsure = learn.unsure,
+          cost = learn.cost, wp = learn.wp, prof = name, kind = "learn", unsure = learn.unsure, part = true,
           tip = learn.how == "vendor" and ("The recipe is sold by " .. tostring(learn.who) .. (learn.lim and " (limited stock: it may be sold out)" or "") .. ".") or nil }
       end
     end
@@ -641,10 +756,10 @@ buildFor = function(name, known)
         if gatherer then
           local pl = RG.MatPlaces and RG.MatPlaces(e.id, 1)[1]
           gathers[#gathers + 1] = { verb = gatherer == "Mining" and "Mine" or (gatherer == "Herbalism" and "Pick" or (gatherer == "Fishing" and "Fish" or "Skin")),
-            title = e.short .. " " .. e.name, sub = pl and pl.sub or ("for " .. name), wp = pl and pl.wp, prof = name, kind = "gather" }
+            title = e.short .. " " .. e.name, sub = pl and pl.sub or ("for " .. name), wp = pl and pl.wp, prof = name, kind = "gather", part = true }
         elseif src == "vendor" and spot then
           local key = spot[4]
-          if not vendors[key] then vendors[key] = { verb = "Buy", items = {}, cost = 0, wp = wpOf(spot), who = spot[4], kind = "vendor", prof = name }; vendorOrder[#vendorOrder + 1] = key end
+          if not vendors[key] then vendors[key] = { verb = "Buy", items = {}, cost = 0, wp = wpOf(spot), who = spot[4], kind = "vendor", prof = name, part = true }; vendorOrder[#vendorOrder + 1] = key end
           local v = vendors[key]
           v.items[#v.items + 1] = { id = e.id, n = e.short, name = e.name }
           v.cost = v.cost + (unit or 0) * e.short
@@ -655,6 +770,8 @@ buildFor = function(name, known)
       end
     end
     local mk = { verb = "Make", title = (nowS.leftWithMisses or nowS.left or 0) .. " " .. nowS.craft, sub = name .. " " .. k.rank .. " → " .. st.to, prof = name, kind = "make", step = true }
+    -- (the tracker lists the step's parts under it, in place of the errands above that get them: `part`)
+    mk.parts, mk.todo, mk.toBuy = stepParts(name, nowS, learn)
     if short == 0 and (nowS.known == true or not learn or learn.how == "known" or learn.how == "auto") then ready[#ready + 1] = mk else makes[#makes + 1] = mk end
   elseif nowS and nowS.st and not nowS.done then
     local st = nowS.st
@@ -676,7 +793,7 @@ buildFor = function(name, known)
     local wp = RG.NearestAH()
     local e = { verb = #ah.items > 0 and "Buy" or "Scan", title = ("Auction House" .. (wp and (", " .. ((RG.MapZone and RG.MapZone(wp[1])) or "")) or "")):gsub(", $", ""),
       sub = #names > 0 and table.concat(names, ", ") or "Check prices: Waypath+ picks the cheapest recipes with them",
-      cost = ah.cost > 0 and ah.cost or nil, wp = wp, kind = "ah", items = ah.items, stale = stale, prof = name }
+      cost = ah.cost > 0 and ah.cost or nil, wp = wp, kind = "ah", items = ah.items, stale = stale, prof = name, part = #ah.items > 0 }
     if stale and #ah.items > 0 then e.sub = e.sub .. GREY .. "  ·  and check prices (" .. RG.PricesAgeText():lower() .. ")|r" end
     e.here = ahHere()
     out[#out + 1] = e
@@ -709,7 +826,7 @@ function RG.ErrandFor(e, prof)
   if e.profs and e.profs[prof] then return true end
   return e.kind == "ah" and not e.profs
 end
-local VERB_COLOUR = { Learn = "|cffe0a84e", Train = "|cffe0a84e", Make = "|cff7dc98a", Scan = "|cffe0a84e" }
+local VERB_COLOUR = { Learn = "|cffe0a84e", Train = "|cffe0a84e", Make = "|cff7dc98a", Scan = "|cffe0a84e", Use = "|cffe0a84e" }
 --- An errand in words: its first line ("Learn  Heavy Silk Bandage") and the line under it (where, what it costs)
 function RG.ErrandText(e)
   local verb = (VERB_COLOUR[e.verb] or GOLD) .. e.verb .. "|r"
@@ -718,6 +835,80 @@ function RG.ErrandText(e)
   if e.sub and e.sub ~= "" then bits[#bits + 1] = e.sub end
   if e.cost and e.cost > 0 and RG.Money then bits[#bits + 1] = (e.unsure and "if you don't have it: " or "") .. RG.MoneyShort(e.cost) end
   return first, table.concat(bits, GREY .. "  ·  |r")
+end
+--- A part of a step as the tracker's rows: its name with what you have of what it takes on the right ("57 / 156"),
+--- and under it what to do about it: "Buy 19 · Auction House" with the price, or for a reagent you could make
+--- yourself both ways with OR between them (buy it; or buy what it's made from and make it), the one that's on marked.
+--- Each row: { text, right, mark ("tick" | "cur" | "todo" | "bank" | "on" | "off" | nil), level (0 the part, 1 what
+--- to do, 2 one of two ways), wp, ah (the item a click searches the Auction House for), pick (a click takes this
+--- way), why }. `cur`: this part is the one to get now.
+local AMBER, WHITE = "|cffe0a84e", "|cffffffff"
+local function verbText(verb, on) return ((on == false) and GREY or (VERB_COLOUR[verb] or GOLD)) .. tostring(verb) .. "|r" end
+local function priceText(c, on) return (c and c > 0) and (((on == false) and GREY or WHITE) .. RG.MoneyShort(c) .. "|r") or nil end
+function RG.PartRows(p, cur)
+  local rows = {}
+  local name = tostring(p.name)
+  local count = (not p.recipe) and ((p.have or 0) .. " / " .. p.need) or nil
+  if p.state == "have" then
+    rows[1] = { text = GREEN .. name .. "|r", right = GREEN .. (p.done or count or "Acquired") .. "|r", mark = "tick", level = 0 }
+    return rows
+  end
+  local mark = (p.state == "bank" and "bank") or (cur and "cur") or "todo"
+  if p.state == "bank" then
+    rows[1] = { text = WHITE .. name .. "|r", right = count and (AMBER .. count .. "|r") or nil, mark = mark, level = 0 }
+    rows[2] = { text = AMBER .. "Take " .. (p.recipe and "it" or p.bank) .. " out of the bank|r", level = 1 }
+    return rows
+  end
+  rows[1] = { text = WHITE .. name .. "|r", right = count and (GREY .. count .. "|r") or nil, mark = mark, level = 0 }
+  if p.state == "use" then
+    rows[2] = { text = verbText("Use") .. "  " .. WHITE .. "it: it's in your bags|r", level = 1 }
+    return rows
+  end
+  if not p.ways then
+    rows[2] = { text = verbText(p.verb) .. (p.recipe and "" or ("  " .. WHITE .. p.n .. "|r")) .. ((p.where and p.where ~= "") and (GREY .. "  ·  " .. p.where .. "|r") or ""),
+      right = priceText(p.cost) or (p.unpriced and (GREY .. "no price|r")) or nil, level = 1, wp = p.wp, ah = p.kind == "ah" and p.id or nil }
+    return rows
+  end
+  local two = #p.ways > 1
+  for i, w in ipairs(p.ways) do
+    local on = w.key == p.way
+    if i > 1 then rows[#rows + 1] = { text = GREY .. "OR|r", level = 2, small = true } end
+    local ink = on and WHITE or GREY
+    local row = { level = two and 2 or 1, mark = two and (on and "on" or "off") or nil, pick = (two and not on) and w.key or nil }
+    if w.key == "buy" then
+      row.text = verbText("Buy", on) .. "  " .. ink .. p.n .. " " .. name .. "|r" .. ((on and w.where) and ("\n" .. GREY .. w.where .. "|r") or "")
+      row.right = priceText(w.cost, on)
+      if on then row.wp, row.ah = w.wp, p.id end
+    else
+      -- what it's made from, a line each (what's still to get; what waits in the bank), then the making
+      local lines, missing = {}, false
+      for _, s in ipairs(w.subs or {}) do
+        if s.state == "get" then
+          missing = true
+          lines[#lines + 1] = verbText(s.verb, on) .. "  " .. ink .. s.n .. " " .. tostring(s.name) .. "|r"
+        elseif s.state == "bank" then
+          missing = true
+          lines[#lines + 1] = (on and AMBER or GREY) .. "Take " .. s.bank .. " " .. tostring(s.name) .. " out of the bank|r"
+        end
+      end
+      local f = on and w.focus
+      if f and f.state == "get" and f.where and f.where ~= "" then lines[#lines + 1] = GREY .. f.where .. "|r" end
+      lines[#lines + 1] = verbText("Make", on) .. "  " .. ink .. p.n .. " " .. name .. "|r"
+      row.text = table.concat(lines, "\n")
+      row.right = priceText(w.cost, on) or ((not missing) and ((on and GREEN or GREY) .. "Ready|r")) or nil
+      if f and f.state == "get" then row.wp, row.ah = f.wp, f.kind == "ah" and f.id or nil end
+    end
+    if two then
+      local pct = math.floor((RG.MAKE_SAVES or 0.2) * 100 + 0.5)
+      if w.key == p.best then
+        row.why = "Waypath+'s pick: " .. (w.key == "make" and ("making them is at least " .. pct .. "% cheaper.") or ("making them isn't " .. pct .. "% cheaper, and buying saves the time."))
+      else
+        row.why = w.key == "buy" and "Quicker (no crafting), but it costs more." or "You craft them yourself."
+      end
+    end
+    rows[#rows + 1] = row
+  end
+  return rows
 end
 --- Do it: at the Auction House a click searches for the first thing to buy; otherwise the arrow points the way.
 function RG.ErrandGo(e)

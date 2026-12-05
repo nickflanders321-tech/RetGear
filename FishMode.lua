@@ -156,8 +156,9 @@ end
 -- Events
 -- ---------------------------------------------------------------------------
 local ev = CreateFrame("Frame")
-for _, e in ipairs({ "UNIT_SPELLCAST_CHANNEL_START", "UNIT_SPELLCAST_CHANNEL_STOP", "LOOT_OPENED", "LOOT_CLOSED", "PLAYER_STARTED_MOVING",
+for _, e in ipairs({ "LOOT_OPENED", "LOOT_CLOSED", "PLAYER_STARTED_MOVING",
   "PLAYER_REGEN_DISABLED", "PLAYER_ENTERING_WORLD", "PLAYER_LOGOUT", "CHAT_MSG_WHISPER", "CHAT_MSG_BN_WHISPER", "PLAYER_DEAD" }) do pcall(ev.RegisterEvent, ev, e) end
+for _, e in ipairs({ "UNIT_SPELLCAST_CHANNEL_START", "UNIT_SPELLCAST_CHANNEL_STOP" }) do RG.RegisterPlayerEvent(ev, e) end   -- (your own casts only)
 ev:SetScript("OnEvent", function(_, event, a1, a2, a3)
   if event == "UNIT_SPELLCAST_CHANNEL_START" then
     if a1 ~= "player" or not isFishing(a3) then return end

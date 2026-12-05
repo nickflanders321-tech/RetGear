@@ -23,7 +23,7 @@ function RG.WaylaidOptions(crateId)
     local have = RG.ItemCount(m[1], true)
     local need = math.max(0, m[2] - have)
     local each = unitPrice(m[1])
-    out[#out + 1] = { id = m[1], count = m[2], name = (RG.ItemInfo and RG.ItemInfo(m[1])) or m[3], have = have, need = need, each = each,
+    out[#out + 1] = { id = m[1], count = m[2], name = RG.ItemName(m[1]) or m[3], have = have, need = need, each = each,
       cost = need == 0 and 0 or (each and need * each) or nil }
   end
   table.sort(out, function(a, b)
@@ -78,4 +78,16 @@ end
 function RG.WaylaidMatWatched(id) return watch[id] or false end
 local ev = CreateFrame("Frame")
 ev:RegisterEvent("PLAYER_LOGIN"); ev:RegisterEvent("BAG_UPDATE_DELAYED")
-ev:SetScript("OnEvent", function() if RG.db then pcall(rescan) end end)
+-- (looked at again only when an item came into or left your bags, RG.BagGen in Core.lua: every looted coin and
+-- stack used to count every crate again)
+local seenGen
+ev:SetScript("OnEvent", function(_, event)
+  if not RG.db then return end
+  if event == "PLAYER_LOGIN" or not (RG.Debounce and RG.BagGen) then pcall(rescan) return end
+  RG.Debounce("waylaidWatch", 0.2, function()
+    local g = RG.BagGen()
+    if g == seenGen then return end
+    seenGen = g
+    pcall(rescan)
+  end)
+end)

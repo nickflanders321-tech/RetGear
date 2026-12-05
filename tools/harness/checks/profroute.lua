@@ -252,6 +252,124 @@ return {
     end,
   },
   {
+    name = "prof-step-parts",
+    about = "the tracker lists a craft step's parts under it, a row each (the pattern, each material) with its price, where to get it and what you have of it; a part in your bags stays, green and Acquired; one in the bank says so and isn't green; bolts are bought ready-made unless making them is 20% cheaper, both ways are listed and a click picks one; the card is the part to get now",
+    race = "Orc", class = "WARRIOR", level = 60,
+    run = function(T)
+      local RG, G = T.RG, T.W.G
+      local undo = setup(T, { Tailoring = { rank = 232, max = 300 } })
+      local PATTERN, DUST, THREAD, BOLT = 14485, 11176, 14341, 14048
+      RG.db.reagentWay = nil
+      local now = G.time()
+      for id, p in pairs({ [PATTERN] = 32000, [DUST] = 6500, [RUNECLOTH] = 900 }) do RG.db.prices[id] = { price = p, t = now, seen = now, n = 20 } end
+      -- the step: 26 Wizardweave Leggings (6 Bolt of Runecloth, 1 Dream Dust, 1 Rune Thread each), its pattern on the Auction House
+      local savedNow, savedCan = RG.ProfNow, RG.CanMake
+      RG.CanMake = function(r) return r == "Bolt of Runecloth" or savedCan(r) end
+      RG.ProfNow = function(name, skill)
+        if name ~= "Tailoring" then return savedNow(name, skill) end
+        return { st = { from = 232, to = 257, route = true, learn = { how = "ah", item = PATTERN, cost = 32000 } }, craft = "Wizardweave Leggings",
+          left = 26, leftWithMisses = 26, mats = RG.MatsFor("Wizardweave Leggings", 26), skill = 232, P = RG.PROFESSIONS.Tailoring }
+      end
+      -- a bank: the game counts it when asked to
+      local bank = {}
+      local savedCount = G.C_Item.GetItemCount
+      local function counted(x, withBank) return savedCount(x) + ((withBank and bank[x]) or 0) end
+      local rawA, rawB = rawget(G.C_Item, "GetItemCount"), rawget(G, "GetItemCount")
+      rawset(G.C_Item, "GetItemCount", counted); rawset(G, "GetItemCount", counted)
+      local function redraw() RG.ProfRouteReset(); RG.RefreshTracker(); T.step(1) end
+      local function make() for _, e in ipairs(RG.ProfErrands("Tailoring")) do if e.kind == "make" then return e end end end
+      local function part(id) for _, p in ipairs(make().parts) do if p.id == id then return p end end end
+      RG.ProfPick("Tailoring"); RG.SetTrackerView("prof"); redraw()
+      local mk = make()
+      T.ok(mk and mk.parts, "the Make step has its parts")
+      T.eq(mk and #mk.parts, 4, "four of them: the pattern, the bolts, the dust, the thread")
+      T.eq(mk.parts[1].recipe, true, "the pattern first")
+      -- bolts aren't for sale: made from cloth, the only way
+      local bolt = part(BOLT)
+      T.eq(bolt.n, 156, "156 Bolt of Runecloth to get")
+      T.ok(bolt.ways and #bolt.ways == 1 and bolt.way == "make", "not on the Auction House: the one way is to make them")
+      T.ok(bolt.focus and bolt.focus.id == RUNECLOTH and bolt.focus.n == 780, "which takes 780 Runecloth, to buy")
+      T.eq(part(THREAD).kind, "vendor", "the thread comes from a vendor")
+      T.ok(tostring(part(THREAD).where):find("Borya, Orgrimmar", 1, true), "Borya in Orgrimmar (" .. tostring(part(THREAD).where) .. ")")
+      T.eq(part(THREAD).cost, 26 * 5000, "26 of them at 50s")
+      -- on the tracker: one numbered step, a row a part
+      T.ok(T.trackerFind("Make  26 Wizardweave Leggings"), "the step: Make 26 Wizardweave Leggings")
+      T.ok(T.trackerFind("^%a+: Wizardweave Leggings"), "a row for the pattern")
+      T.ok(T.trackerFind("^Buy  ·  Auction House$"), "and under it: buy it at the Auction House (no town)")
+      T.ok(T.trackerFind("^Dream Dust$") and T.trackerFind("^0 / 26$"), "a row for the dust: its name, and 0 / 26 on the right")
+      T.ok(T.trackerFind("^Buy  26  ·  Auction House$"), "and under it: buy 26")
+      T.ok(T.trackerFind("^Rune Thread$") and T.trackerFind("^Buy  26  ·  Borya, Orgrimmar$"), "a row for the thread, bought from Borya")
+      T.ok(T.trackerFind("^Bolt of Runecloth$") and T.trackerFind("^0 / 156$"), "a row for the bolts: 0 / 156")
+      T.ok(T.trackerFind("Buy  780 Runecloth") and T.trackerFind("Make  156 Bolt of Runecloth"), "and under it how: buy 780 Runecloth, make 156 bolts")
+      T.ok(not T.trackerFind("^OR$") and not T.trackerFind("Buy  156 Bolt"), "no buying the bolts: they aren't for sale")
+      T.ok(T.trackerFind("0 / 4"), "none of the four yet")
+      T.ok(not T.trackerFind("%+%d+ more"), "nothing is hidden behind '+1 more'")
+      local card = RG.ProfFocus()
+      T.ok(card and card.verb == "Buy" and tostring(card.title):find(": Wizardweave Leggings", 1, true), "the card is the first part to get: the pattern (" .. tostring(card and card.title) .. ")")
+      T.ok(card and tostring(card.why):find("Tailoring", 1, true), "for Tailoring")
+      -- the dust arrives: its row stays, green
+      T.give(DUST, 26); redraw()
+      T.eq(part(DUST).state, "have", "26 Dream Dust in the bags: that part is done")
+      T.ok(T.trackerFind("^Dream Dust$") and T.trackerFind("^26 / 26$"), "its row stays: Dream Dust, 26 / 26")
+      T.ok(not T.trackerFind("^Buy  26  ·  Auction House$"), "with nothing to buy under it")
+      T.ok(T.trackerFind("1 / 4"), "one of four")
+      -- some thread in the bags, the rest in the bank: enough, but not green
+      T.give(THREAD, 10); bank[THREAD] = 16; redraw()
+      T.eq(part(THREAD).state, "bank", "10 Rune Thread in the bags and 16 in the bank: nothing to buy, not done either")
+      T.ok(T.trackerFind("Take 16 out of the bank"), "under it: take 16 out of the bank")
+      T.ok(T.trackerFind("1 / 4"), "still one of four")
+      bank[THREAD] = nil; T.give(THREAD, 16); redraw()
+      T.eq(part(THREAD).state, "have", "all 26 in the bags: done")
+      -- 57 bolts in the bank: 99 to get, and the row says what you have
+      bank[BOLT] = 57; redraw()
+      bolt = part(BOLT)
+      T.eq(bolt.n, 99, "57 of the 156 bolts in the bank: 99 to get")
+      T.ok(T.trackerFind("^57 / 156$"), "the row says what you have: 57 / 156")
+      T.eq(bolt.focus and bolt.focus.n, 495, "495 Runecloth for them")
+      -- bolts on the Auction House at 50s, the cloth for one 45s: making them isn't 20% cheaper, so buy them
+      RG.db.prices[BOLT] = { price = 5000, t = now, seen = now, n = 20 }; redraw()
+      bolt = part(BOLT)
+      T.ok(#bolt.ways == 2, "two ways now: buy them, or make them")
+      T.eq(bolt.best, "buy", "10% cheaper to make: Waypath+ says buy them")
+      T.eq(bolt.way, "buy", "and that's the way that's on")
+      T.eq(bolt.cost, 99 * 5000, "99 bolts at 50s")
+      T.ok(T.trackerFind("^Buy  99 Bolt of Runecloth"), "the tracker lists buying the 99 bolts")
+      T.ok(T.trackerFind("^OR$"), "OR")
+      T.ok(T.trackerFind("^Buy  495 Runecloth%s+Make  99 Bolt of Runecloth$"), "buying 495 Runecloth and making the 99")
+      local mats = RG.MatsFor("Wizardweave Leggings", 26)
+      local viaCloth = false
+      for _, m in ipairs(mats) do if m.via then viaCloth = true end end
+      T.ok(not viaCloth, "the materials list buys the bolts: no cloth on it")
+      -- the player says make them anyway
+      RG.ReagentPick(BOLT, "make", bolt.best); redraw()
+      bolt = part(BOLT)
+      T.eq(bolt.way, "make", "picked: make them")
+      T.eq(bolt.best, "buy", "Waypath+'s own pick is still to buy")
+      T.eq(bolt.cost, 495 * 900, "the cloth for them")
+      RG.ReagentPick(BOLT, "buy", bolt.best); redraw()
+      T.eq(RG.db.reagentWay[BOLT], nil, "picking Waypath+'s own way keeps no choice")
+      -- bolts at 60s: the cloth is 25% cheaper, so make them
+      RG.db.prices[BOLT] = { price = 6000, t = now, seen = now, n = 20 }; redraw()
+      bolt = part(BOLT)
+      T.eq(bolt.best, "make", "25% cheaper to make: make them")
+      T.eq(bolt.way, "make", "and that's the way that's on")
+      -- some of the cloth in the bags: buy the rest
+      T.give(RUNECLOTH, 400); redraw()
+      T.eq(part(BOLT).focus.n, 95, "400 of 495 Runecloth: 95 to buy")
+      T.ok(T.trackerFind("Buy  95 Runecloth"), "and the row says so")
+      bank[BOLT] = nil; RG.db.prices[BOLT] = nil
+      -- the pattern bought: use it
+      T.give(PATTERN, 1); redraw()
+      T.eq(part(PATTERN).state, "use", "the pattern in the bags: use it")
+      card = RG.ProfFocus()
+      T.eq(card and card.verb, "Use", "the card says so")
+      RG.ProfNow, RG.CanMake = savedNow, savedCan
+      rawset(G.C_Item, "GetItemCount", rawA); rawset(G, "GetItemCount", rawB)
+      RG.db.profPick = nil
+      undo()
+    end,
+  },
+  {
     name = "prof-working-overtime",
     about = "Working Overtime (the Legacy perk, 4% a rank, multiplied) is read from the Legacy tree: at 5/5 a yellow or green craft gives a point 1.2 times as often, so the route takes fewer crafts",
     race = "Orc", class = "WARRIOR", level = 36,

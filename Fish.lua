@@ -241,7 +241,7 @@ function RG.FishBoostChoice()
     local pick = RG.db and RG.db.fishLurePick
     if pick and LURE[pick] and countItem(pick) > 0 then bestId, best = pick, LURE[pick] end
     if bestId then
-      local name = RG.ItemInfo(bestId) or ("item:" .. bestId)
+      local name = RG.ItemName(bestId) or ("item:" .. bestId)
       out.lure = { macro = "/use item:" .. bestId .. "\n/use 16", icon = RG.ItemIcon(bestId) or "Interface\\Icons\\INV_Misc_Food_26", label = "Lure",
         title = "Apply " .. name, tip = "+" .. best.bonus .. " Fishing skill for " .. best.mins .. " minutes. You have " .. countItem(bestId) .. "." }
     end
@@ -856,7 +856,8 @@ local function recastAlert()
 end
 
 local sev = CreateFrame("Frame")
-for _, e in ipairs({ "UNIT_SPELLCAST_CHANNEL_START", "UNIT_SPELLCAST_CHANNEL_STOP", "LOOT_OPENED", "PLAYER_LOGOUT", "PLAYER_REGEN_DISABLED" }) do pcall(sev.RegisterEvent, sev, e) end
+for _, e in ipairs({ "LOOT_OPENED", "PLAYER_LOGOUT", "PLAYER_REGEN_DISABLED" }) do pcall(sev.RegisterEvent, sev, e) end
+for _, e in ipairs({ "UNIT_SPELLCAST_CHANNEL_START", "UNIT_SPELLCAST_CHANNEL_STOP" }) do RG.RegisterPlayerEvent(sev, e) end   -- (your own casts only)
 sev:SetScript("OnEvent", function(_, event, unit, _, spellID)
   if event == "PLAYER_LOGOUT" then soundOff() return end
   if event == "PLAYER_REGEN_DISABLED" then soundOff() return end -- in a fight: back to normal sound

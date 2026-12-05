@@ -196,12 +196,8 @@ function RG.CanMake(recipe)
   if mine["Mining"] and recipe:match(" Bar$") then return true end
   return false
 end
-local function matName(id)
-  local n = RG.ItemInfo(id)
-  if n then return n end
-  local m = RG.MAT_INFO and RG.MAT_INFO[id]
-  return m and m[1] or ("item " .. id)
-end
+-- (RG.ItemName: the game's name, one seen before, or RG.MAT_INFO's)
+local function matName(id) return RG.ItemName(id) or ("item " .. id) end
 RG.MatName = matName
 local function options(st)
   local out = {}
@@ -241,15 +237,18 @@ function RG.MatsFor(recipeName, crafts)
   for _, r in ipairs(rec.r) do add(r[1], r[2] * runs) end
   -- one level down: make the reagents you're short of (bolts, bars, elixirs:
   -- things you craft, not leather you'd rather skin)
+  -- (when making them is the plan, or your choice: RG.ReagentPlan, ProfPlus.lua. Either way the entry says which way
+  -- it goes, which Waypath+ would pick, what each costs and what making it takes: way, best, makeCost, buyCost, subs)
   for i = 1, #out do
     local e = out[i]
-    local sub = RG.Recipe(e.name)
-    local info = RG.MAT_INFO and RG.MAT_INFO[e.id]
-    if sub and sub.r and #sub.r > 0 and (not info or info[2] == "crafted") and RG.CanMake(e.name) then
-      local short = e.need - count(e.id)
-      if short > 0 then
-        local subRuns = math.ceil(short / math.max(1, sub.y or 1))
-        for _, r in ipairs(sub.r) do add(r[1], r[2] * subRuns, e.name) end
+    local short = e.need - count(e.id)
+    if short > 0 and RG.ReagentPlan then
+      local way, best, makeCost, buyCost, subs = RG.ReagentPlan(e.id, short, e.name)
+      if way then
+        e.way, e.best, e.makeCost, e.buyCost, e.subs = way, best, makeCost, buyCost, subs
+        if way == "make" then
+          for _, s in ipairs(subs) do add(s.id, s.need, e.name) end
+        end
       end
     end
   end

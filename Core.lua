@@ -146,6 +146,8 @@ local SHARED = {
   trackerPos = true, trackerScale = true, trackerWidth = true, trackerMaxH = true, windowPos = true, arrowPos = true, arrowScale = true,
   speedBarPos = true, mmAngle = true, textSize = true, seenVersion = true, matStock = true,
   drops = true,   -- drop rates you counted yourself (DropRecord.lua)
+  ahFullAt = true,   -- when a full scan last read every auction: it says which of the account's prices are "none listed"
+  shareLog = true,   -- how the price sharing went, a line a day (PriceShare.lua)
 }
 RG.SHARED_KEYS = SHARED
 local function charKey() return (UnitName("player") or "?") .. "-" .. ((GetRealmName and GetRealmName()) or "") end
@@ -167,6 +169,15 @@ local function setupProfiles(root)
   local key = charKey()
   root.profiles[key] = root.profiles[key] or {}
   local prof = root.profiles[key]
+  -- When a full scan last read every auction was kept by the character that scanned, while the prices are the
+  -- account's: your other characters couldn't tell a player who asked that an item isn't listed. The newest one moves
+  -- to the account.
+  for _, p in pairs(root.profiles) do
+    if type(p) == "table" and p.ahFullAt ~= nil then
+      if type(p.ahFullAt) == "number" and p.ahFullAt > (tonumber(root.ahFullAt) or 0) then root.ahFullAt = p.ahFullAt end
+      p.ahFullAt = nil
+    end
+  end
   RG.root, RG.profile = root, prof
   -- RG.db: one table for the rest of the add-on; shared keys go to the account
   return setmetatable({}, {
@@ -277,6 +288,12 @@ function RG.KnownChars()
   table.sort(out, function(a, b) return a.key < b.key end)
   return out
 end
+-- An event that is only wanted for your own character (a cast, a channel): registered for the player alone, where the
+-- game can do that, so it doesn't call the add-on for every other unit in sight just to be told "not you".
+function RG.RegisterPlayerEvent(f, event)
+  if f.RegisterUnitEvent and pcall(f.RegisterUnitEvent, f, event, "player") then return end
+  pcall(f.RegisterEvent, f, event)
+end
 -- Run fn once, `delay` seconds after the last call with this key (bursts of
 -- bag and quest events collapse into one piece of work).
 local debounced = {}
@@ -284,6 +301,120 @@ function RG.Debounce(key, delay, fn)
   if debounced[key] then debounced[key].fn = fn; return end
   debounced[key] = { fn = fn }
   C_Timer.After(delay, function() local d = debounced[key]; debounced[key] = nil; if d then d.fn() end end)
+end
+
+-- RG.StateGen(): a number that goes up whenever something the guide's slow answers depend on has changed ("is this
+-- step done", "can I take this quest", "which zone next", "my class quests"). Those answers were worked out again on
+-- every tracker refresh, several times a second while you kill and loot, though a kill changes none of them. They are
+-- now kept while the number stays the same. It goes up when:
+--   * a quest is taken, handed in, dropped or finished (your log's quests and which are ready: RG.QuestLogSigs; a
+--     count going up doesn't change it), you level, learn a skill or a spell, a flight path, bind your hearthstone,
+--     change gear or zone, or the items of a bring-items quest in your bags change;
+--   * your standing with a faction changed (at most every 5 seconds: a kill that gives reputation opens no quest,
+--     crossing into Honored may);
+--   * anything asks for it by hand (RG.Touch: a setting, a skip, a tick, any refresh that isn't the tracker's own
+--     queue, which is how a click reaches the tracker).
+-- For the first half minute after a loading screen every quest log event counts, as before: the game is still
+-- sending what it knows.
+-- RG.Epoch(): the same, and it also goes up every 10 seconds, whatever happened. What no event tells us about (a
+-- holiday starting, the game's "quest done" flags arriving late) is never older than that; the answers that used to
+-- be worked out in every frame that asked are kept by this one. (Working them all out afresh is the costly part of
+-- a tracker refresh, a few milliseconds by level 40: it now happens when something changed, not twice a second.)
+do
+  local gen, capGen, stamp, CAP = 1, 0, -99, 10
+  local logMaybe, bagMaybe, logSig, bagSig, eager, fpSeen = true, true, nil, nil, 0, nil
+  local repMaybe, repAt = false, -99
+  local bring   -- item id -> true: what any bring-items quest asks for (built on first use)
+  local function bringSig()
+    local C = C_Container
+    local numSlots, itemID = (C and C.GetContainerNumSlots) or _G.GetContainerNumSlots, (C and C.GetContainerItemID) or _G.GetContainerItemID
+    local count = (C_Item and C_Item.GetItemCount) or _G.GetItemCount
+    if not (numSlots and itemID and count and RG.QDATA) then return nil end
+    if not bring then
+      bring = {}
+      for _, d in pairs(RG.QDATA) do if d.bi then for _, b in ipairs(d.bi) do bring[b[1]] = true end end end
+    end
+    if next(bring) == nil then return 0 end
+    local sig = 0
+    for bag = 0, 4 do
+      for slot = 1, numSlots(bag) or 0 do
+        local id = itemID(bag, slot)
+        if id and bring[id] then sig = sig + id * 7 + (count(id) or 0) end
+      end
+    end
+    return sig
+  end
+  -- (the events only note that something may have changed: what it was is looked at when somebody asks)
+  local function settle(now)
+    if RG.fpVer ~= fpSeen then fpSeen = RG.fpVer; gen = gen + 1 end   -- (a flight path learned)
+    if logMaybe then
+      logMaybe = false
+      local ok, sig = pcall(RG.QuestLogSigs or error)
+      if not ok or sig == nil or sig ~= logSig or now < eager then gen = gen + 1 end
+      logSig = ok and sig or nil
+    end
+    if bagMaybe then
+      bagMaybe = false
+      local ok, sig = pcall(bringSig)
+      if not ok or sig == nil or sig ~= bagSig then gen = gen + 1 end
+      bagSig = ok and sig or nil
+    end
+    if repMaybe and (now - repAt >= 5 or now < repAt) then repMaybe, repAt = false, now; gen = gen + 1 end
+  end
+  function RG.Touch() gen = gen + 1 end
+  function RG.StateGen()
+    settle(GetTime and GetTime() or 0)
+    return gen
+  end
+  function RG.Epoch()
+    local now = GetTime and GetTime() or 0
+    if now - stamp >= CAP or now < stamp then capGen = capGen + 1; stamp = now end
+    settle(now)
+    return gen + capGen
+  end
+  local f = CreateFrame("Frame")
+  for _, e in ipairs({ "QUEST_LOG_UPDATE", "UNIT_QUEST_LOG_CHANGED", "QUEST_TURNED_IN", "QUEST_ACCEPTED", "QUEST_REMOVED", "PLAYER_LEVEL_UP", "SKILL_LINES_CHANGED",
+    "LEARNED_SPELL_IN_TAB", "SPELLS_CHANGED", "TAXIMAP_OPENED", "HEARTHSTONE_BOUND", "PLAYER_EQUIPMENT_CHANGED", "BAG_UPDATE_DELAYED",
+    "ZONE_CHANGED_NEW_AREA", "PLAYER_ENTERING_WORLD", "QUEST_DATA_LOAD_RESULT", "UPDATE_FACTION" }) do pcall(f.RegisterEvent, f, e) end
+  f:SetScript("OnEvent", function(_, event, unit)
+    if event == "QUEST_LOG_UPDATE" then logMaybe = true
+    elseif event == "UNIT_QUEST_LOG_CHANGED" then if unit == "player" then logMaybe = true end
+    elseif event == "BAG_UPDATE_DELAYED" then bagMaybe = true
+    elseif event == "UPDATE_FACTION" then repMaybe = true
+    else
+      gen = gen + 1
+      if event == "PLAYER_ENTERING_WORLD" then eager = (GetTime and GetTime() or 0) + 30; logMaybe = true end
+    end
+  end)
+end
+
+-- RG.BagGen(): a number that goes up when the items in your bags change, not how many of each (a stack growing, an
+-- arrow shot, an item moved to another slot leave it alone). The gear lists are rebuilt when it does: before, every
+-- loot rebuilt them, though only a new piece of gear can change them.
+do
+  local gen, dirty, a0, b0 = 1, true, nil, nil
+  local f = CreateFrame("Frame")
+  for _, e in ipairs({ "BAG_UPDATE_DELAYED", "PLAYER_ENTERING_WORLD" }) do pcall(f.RegisterEvent, f, e) end
+  f:SetScript("OnEvent", function() dirty = true end)
+  function RG.BagGen()
+    if not dirty then return gen end
+    dirty = false
+    local C = C_Container
+    local numSlots, itemID = (C and C.GetContainerNumSlots) or _G.GetContainerNumSlots, (C and C.GetContainerItemID) or _G.GetContainerItemID
+    if not (numSlots and itemID) then gen = gen + 1 return gen end   -- (can't tell: every bag event counts)
+    local a, b = 0, 0
+    local ok = pcall(function()
+      for bag = 0, 4 do
+        for slot = 1, numSlots(bag) or 0 do
+          local id = itemID(bag, slot)
+          if id then a = a + id; b = b + (id % 65521) * (id % 65521) end
+        end
+      end
+    end)
+    if not ok or a ~= a0 or b ~= b0 then gen = gen + 1 end
+    a0, b0 = ok and a or nil, ok and b or nil
+    return gen
+  end
 end
 
 -- Auras are "secret" to addons during combat on this client: reading them then
@@ -352,6 +483,33 @@ local GetItemInfoInstant = (C_Item and C_Item.GetItemInfoInstant) or _G.GetItemI
 local GetItemStats = (C_Item and C_Item.GetItemStats) or _G.GetItemStats
 
 function RG.ItemInfo(item) return GetItemInfo(item) end
+-- An item's name for a line of text, or nil. The game drops item data it hasn't needed for a while, so GetItemInfo
+-- gives nil again for an item it named a minute ago (the shopping stop's "2 Thorium Bar" became "2 item 12359" on a
+-- redraw, the user's recording of 2026-12-05): a name once seen is kept for the session, and before the game has sent
+-- one, the names Waypath+ carries (crafting materials, gear) stand in.
+local nameSeen = {}
+function RG.ItemName(item)
+  if not item then return nil end
+  local id = tonumber(item)
+  local n = GetItemInfo(item)
+  if n then
+    if id then nameSeen[id] = n end
+    return n
+  end
+  -- (a link names itself: "of the Bear" and the like are in it, not in the item's own name)
+  if not id then
+    local s = tostring(item)
+    n = s:match("|h%[(.-)%]|h")
+    if n then return n end
+    id = tonumber(s:match("item:(%d+)"))
+    if not id then return nil end
+  end
+  if nameSeen[id] then return nameSeen[id] end
+  local m = RG.MAT_INFO and RG.MAT_INFO[id]
+  if m and m[1] then return m[1] end
+  local e = RG.IndexEntry and RG.IndexEntry(id)
+  return e and e.name or nil
+end
 -- how many you carry (bank too with bank = true); this client has the count under C_Item only
 function RG.ItemCount(item, bank)
   local f = (C_Item and C_Item.GetItemCount) or _G.GetItemCount
@@ -602,7 +760,8 @@ function RG.SkillAllows(link)
 end
 
 local cache = {}
-function RG.ClearScoreCache() wipe(cache) end
+-- (everything read from tooltips: the stats, and whose piece it is and what it needs)
+function RG.ClearScoreCache() wipe(cache); wipe(aside) end
 function RG.GetStats(link)
   if not link then return nil end
   if cache[link] then return cache[link] end
@@ -1008,14 +1167,17 @@ local function compareRaw(link, onlySlot, parts)
   end
   return best.delta, best.slot, best.new, best.old
 end
--- Remembered until your gear, level or talents change (or 30 seconds pass): the gear lists, the Character panel,
--- tooltips and bag arrows ask about the same items over and over, and each answer costs a tooltip read the first time.
+-- Remembered until your gear, level, talents or stat weights change (or two minutes pass, as a safety net: every 30
+-- seconds was a pass over every piece on your lists, twice a minute, for nothing that had changed): the gear lists,
+-- the Character panel, tooltips and bag arrows ask about the same items over and over, and each answer costs a
+-- tooltip read the first time.
 local cmpMemo, cmpT = {}, 0
-function RG.CompareReset() cmpMemo = {} end
+local brkMemo = {}   -- (the tooltip's "+38 Crit · +12 Strength" line, kept as long as the comparisons are)
+function RG.CompareReset() cmpMemo, brkMemo = {}, {} end
 function RG.Compare(link, onlySlot)
   if type(link) ~= "string" then return compareRaw(link, onlySlot) end
   local now = GetTime and GetTime() or 0
-  if now - cmpT > 30 then cmpMemo = {}; cmpT = now end
+  if now - cmpT > 120 or now < cmpT then cmpMemo, brkMemo = {}, {}; cmpT = now end
   local key = onlySlot and (link .. "#" .. onlySlot) or link
   local m = cmpMemo[key]
   if m == nil then
@@ -1029,7 +1191,7 @@ end
 do
   local f = CreateFrame("Frame")
   for _, e in ipairs({ "PLAYER_EQUIPMENT_CHANGED", "PLAYER_LEVEL_UP", "ACTIVE_TALENT_GROUP_CHANGED", "CHARACTER_POINTS_CHANGED", "PLAYER_TALENT_UPDATE", "SKILL_LINES_CHANGED" }) do pcall(f.RegisterEvent, f, e) end
-  f:SetScript("OnEvent", function() cmpMemo = {} end)
+  f:SetScript("OnEvent", function() cmpMemo, brkMemo = {}, {} end)
 end
 
 -- "+38 Crit · +12 Strength · -20 Weapon damage": where an upgrade (or a downgrade) comes from, biggest first
@@ -1039,7 +1201,10 @@ local PART_NAME = { STR = "Strength", AGI = "Agility", STA = "Stamina", INT = "I
   SP_FROST = "Frost damage", SP_SHADOW = "Shadow damage", SP_ARCANE = "Arcane damage", HEAL = "Healing", MP5 = "Mana regen",
   ARMOR = "Armor", DEF = "Defense", DODGE = "Dodge", PARRY = "Parry", BLOCK = "Block", BLOCKVAL = "Block value",
   WEAPON = "Weapon damage", SPEED = "Weapon speed", RELIC = "Item level" }
+-- (an item's tooltip is set again several times a second while the mouse rests on it: the line is worked out once)
 function RG.ScoreBreakdown(link)
+  local kept = type(link) == "string" and brkMemo[link]
+  if kept then return kept end
   local parts = {}
   local ok, d = pcall(compareRaw, link, nil, parts)
   if not ok or not d then return nil end
@@ -1052,7 +1217,9 @@ function RG.ScoreBreakdown(link)
     local e = list[i]
     out[#out + 1] = (e.v > 0 and GREEN .. string.format("+%.0f", e.v) or RED .. string.format("%.0f", e.v)) .. "|r " .. GREY .. (PART_NAME[e.k] or e.k) .. "|r"
   end
-  return table.concat(out, GREY .. "  ·  |r")
+  local line = table.concat(out, GREY .. "  ·  |r")
+  if type(link) == "string" then brkMemo[link] = line end
+  return line
 end
 
 function RG.FormatDelta(d)
@@ -1065,24 +1232,27 @@ end
 -- ---------------------------------------------------------------------------
 -- Tooltip line
 -- ---------------------------------------------------------------------------
--- Is the item in this tooltip bound to you (Soulbound, Binds when picked up, a quest item, account bound)? It says so
--- in one of its first lines. Such an item can't go on the Auction House, so it gets no AH price.
-local BOUND_LINES = {}
-for _, k in ipairs({ "ITEM_SOULBOUND", "ITEM_BIND_ON_PICKUP", "ITEM_BIND_QUEST", "ITEM_ACCOUNTBOUND", "ITEM_BNETACCOUNTBOUND", "ITEM_BIND_TO_ACCOUNT", "ITEM_BIND_TO_BNETACCOUNT", "ITEM_ACCOUNTBOUND_UNTIL_EQUIP" }) do
-  if type(_G[k]) == "string" then BOUND_LINES[_G[k]] = true end
+-- Can the item in this tooltip never go on the Auction House? It says so in one of its first lines: bound to you
+-- (Soulbound, Binds when picked up, a quest item, account bound), a conjured item, or a locked box ("Locked": the
+-- user's report of 2026-12-04, a Thorium Lockbox can't be auctioned but had a Waypath+ AH line). Such an item gets no
+-- AH price.
+local NO_AUCTION_LINES = {}
+for _, k in ipairs({ "ITEM_SOULBOUND", "ITEM_BIND_ON_PICKUP", "ITEM_BIND_QUEST", "ITEM_ACCOUNTBOUND", "ITEM_BNETACCOUNTBOUND", "ITEM_BIND_TO_ACCOUNT",
+  "ITEM_BIND_TO_BNETACCOUNT", "ITEM_ACCOUNTBOUND_UNTIL_EQUIP", "ITEM_CONJURED", "LOCKED" }) do
+  if type(_G[k]) == "string" then NO_AUCTION_LINES[_G[k]] = true end
 end
-BOUND_LINES["Soulbound"], BOUND_LINES["Binds when picked up"], BOUND_LINES["Quest Item"] = true, true, true
-function RG.TooltipBound(tooltip, data)
+for _, t in ipairs({ "Soulbound", "Binds when picked up", "Quest Item", "Conjured Item", "Locked" }) do NO_AUCTION_LINES[t] = true end
+function RG.TooltipNoAuction(tooltip, data)
   for _, ln in ipairs(data and data.lines or {}) do
     local t = ln.leftText
-    if type(t) == "string" and not (RG.IsSecret and RG.IsSecret(t)) and BOUND_LINES[t] then return true end
+    if type(t) == "string" and not (RG.IsSecret and RG.IsSecret(t)) and NO_AUCTION_LINES[t] then return true end
   end
   local name = tooltip and tooltip.GetName and tooltip:GetName()
   if name then
     for i = 2, math.min(8, (tooltip.NumLines and tooltip:NumLines()) or 0) do
       local fs = _G[name .. "TextLeft" .. i]
       local ok, t = pcall(function() return fs and fs:GetText() end)
-      if ok and type(t) == "string" and not (RG.IsSecret and RG.IsSecret(t)) and BOUND_LINES[t] then return true end
+      if ok and type(t) == "string" and not (RG.IsSecret and RG.IsSecret(t)) and NO_AUCTION_LINES[t] then return true end
     end
   end
   return false
@@ -1155,8 +1325,23 @@ for wing, bosses in pairs({
 }) do for _, b in ipairs(bosses) do WING_OF[b] = wing end end
 local WHOLE = { ["Upper Blackrock Spire"] = "Blackrock Spire", ["Lower Blackrock Spire"] = "Blackrock Spire",
   ["Dire Maul East"] = "Dire Maul", ["Dire Maul West"] = "Dire Maul", ["Dire Maul North"] = "Dire Maul" }
+-- (the whole gear list is walked for a dungeon: the answer is kept for ten seconds, or until your gear, your level or
+-- the items in your bags change; the Route page asks it of every dungeon each time it draws, the tracker of the ones
+-- it recommends)
+local dropsMemo, dropsAt, dropsBag, dropsLvl = {}, -99, nil, nil
+function RG.DungeonDropsReset() dropsAt = -99 end
 function RG.DungeonDrops(routeZone, max)
+  local now = GetTime and GetTime() or 0
+  local bag, lvl = RG.BagGen and RG.BagGen() or nil, UnitLevel and UnitLevel("player") or nil
+  if now - dropsAt > 10 or now < dropsAt or bag ~= dropsBag or lvl ~= dropsLvl then dropsMemo, dropsAt, dropsBag, dropsLvl = {}, now, bag, lvl end
+  local kept = dropsMemo[routeZone]
+  if kept then
+    local res = {}
+    for i = 1, math.min(max or 3, #kept) do res[i] = kept[i] end
+    return res
+  end
   local out = {}
+  local loading = false   -- (an item the game hasn't told us about yet: the answer isn't kept)
   local whole = WHOLE[routeZone]
   for _, g in ipairs(RG.GUIDE or {}) do
     if g.id and (g.how == "Dungeon" or g.how == "Chest") and g.zone and g.zone ~= "" and not RG.OwnState(g.id) then
@@ -1168,11 +1353,17 @@ function RG.DungeonDrops(routeZone, max)
       end
       if here then
         local d = RG.GuideDelta(g)
+        if d == nil then loading = true end
         if d and d > 0.5 then out[#out + 1] = { g = g, d = d } end
       end
     end
   end
   table.sort(out, function(a, b) return a.d > b.d end)
+  if not loading then
+    local keep = {}
+    for i, e in ipairs(out) do keep[i] = e end
+    dropsMemo[routeZone] = keep
+  end
   for i = #out, (max or 3) + 1, -1 do out[i] = nil end
   return out
 end
@@ -1181,7 +1372,7 @@ local wornIds, wornAt = {}, nil   -- the item ids you're wearing, read once a fr
 do
   local f = CreateFrame("Frame")
   pcall(f.RegisterEvent, f, "PLAYER_EQUIPMENT_CHANGED"); pcall(f.RegisterEvent, f, "UNIT_INVENTORY_CHANGED")
-  f:SetScript("OnEvent", function() wornAt = nil end)
+  f:SetScript("OnEvent", function() wornAt = nil; dropsAt = -99 end)
 end
 function RG.OwnState(id)
   local now = GetTime and GetTime()
@@ -1228,7 +1419,18 @@ function RG.EnglishProf(name)
   end
   return localToEnglish[name] or name
 end
+-- (Asked hundreds of times while the gear lists are built, "do you have the skill for this piece", and each time it
+-- read every profession from the game into a new table: the answer is kept for the rest of the frame, and dropped the
+-- moment a skill changes. Callers only read it.)
+local profKept, profAt
+do
+  local f = CreateFrame("Frame")
+  for _, e in ipairs({ "SKILL_LINES_CHANGED", "CHAT_MSG_SKILL", "LEARNED_SPELL_IN_TAB", "SPELLS_CHANGED", "PLAYER_ENTERING_WORLD" }) do pcall(f.RegisterEvent, f, e) end
+  f:SetScript("OnEvent", function() profKept = nil end)
+end
 function RG.Professions()
+  local now = GetTime and GetTime()
+  if profKept and now and profAt == now then return profKept end
   local out = {}
   if GetProfessions and GetProfessionInfo then
     local p = { GetProfessions() }
@@ -1245,6 +1447,7 @@ function RG.Professions()
       if name and not header then out[RG.EnglishProf(name)] = { rank = rank or 0, max = max or 0 } end
     end
   end
+  profKept, profAt = out, now
   return out
 end
 

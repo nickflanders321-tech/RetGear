@@ -238,7 +238,13 @@ function RG.UpdateBagArrows()
     end
   end)
 end
-local function queueArrows() if RG.CardsOnly and RG.CardsOnly() then return end; if C_Timer then C_Timer.After(0.1, function() pcall(RG.UpdateBagArrows) end) end end
+-- (once for all that asked: the game updates each open bag in turn, and every one of those asked for its own pass)
+local arrowsQueued
+local function queueArrows()
+  if arrowsQueued or (RG.CardsOnly and RG.CardsOnly()) or not C_Timer then return end
+  arrowsQueued = true
+  C_Timer.After(0.1, function() arrowsQueued = nil; pcall(RG.UpdateBagArrows) end)
+end
 if hooksecurefunc then
   for _, fn in ipairs({ "ToggleBag", "OpenBag", "OpenAllBags", "ToggleAllBags", "OpenBackpack", "ToggleBackpack", "ContainerFrame_Update" }) do
     if _G[fn] then hooksecurefunc(fn, queueArrows) end

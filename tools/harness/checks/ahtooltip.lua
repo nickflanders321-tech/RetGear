@@ -1,6 +1,7 @@
 -- The Waypath+ AH line on item tooltips: our own scan's price (never another add-on's) on every item that can go on
--- the Auction House, with how old it is; "N/A" when it hasn't been scanned.
+-- the Auction House, with how old it is; "N/A" when it hasn't been scanned. None on an item that can't go there.
 local FROST_OIL, LINEN = 3829, 2589
+local LOCKBOX, CONJURED_WATER = 5759, 5350   -- Thorium Lockbox (the user's screenshot, 2026-12-04), Conjured Water
 
 local function lineOf(T, id)
   local _G = T.G
@@ -71,6 +72,35 @@ return {
       RG.db.tooltipAH = false
       T.ok(not lineOf(T, FROST_OIL), "the option turns it off")
       RG.db.tooltipAH = nil
+    end,
+  },
+  {
+    name = "ah-tooltip-not-auctionable",
+    about = "no Waypath+ AH line on an item that can't go on the Auction House: a locked box (the user's Thorium Lockbox showed 'none listed · N/A', 2026-12-04) and a conjured item, as on bound and quest items; an item that can keeps its line",
+    race = "Orc", class = "MAGE", level = 50,
+    run = function(T)
+      local W, G = T.W, T.G
+      -- (the game's tooltip says so under the name; the simulated world's items know no locks or conjuring)
+      local SAYS = { [LOCKBOX] = "Locked", [CONJURED_WATER] = "Conjured Item" }
+      local base = W.itemTooltip
+      W.itemTooltip = function(link)
+        local name, full, id, lines = base(link)
+        if name and SAYS[id] then
+          local copy = { lines[1], { leftText = SAYS[id] } }
+          for i = 2, #lines do copy[#copy + 1] = lines[i] end
+          lines = copy
+        end
+        return name, full, id, lines
+      end
+      for _, id in ipairs({ LOCKBOX, CONJURED_WATER }) do
+        T.RG.db.prices[id] = { t = G.time() - 20 * 3600, n = 0, none = true }   -- (as the user's scan had the lockbox: none listed)
+        local left = lineOf(T, id)
+        local second = G.GameTooltipTextLeft2 and G.GameTooltipTextLeft2:GetText()
+        T.ok(second == SAYS[id], "the tooltip of item " .. id .. " says " .. SAYS[id] .. " (" .. tostring(second) .. ")")
+        T.ok(not left, "and has no Waypath+ AH line (" .. tostring(left) .. ")")
+      end
+      T.ok(lineOf(T, FROST_OIL) ~= nil, "an item that can go on the AH keeps its line")
+      W.itemTooltip = base
     end,
   },
 }

@@ -280,13 +280,29 @@ end
 -- Events
 -- ---------------------------------------------------------------------------
 local f = CreateFrame("Frame")
-for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_XP_UPDATE", "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA", "GROUP_ROSTER_UPDATE", "UNIT_AURA", "UNIT_HEALTH", "CHAT_MSG_COMBAT_XP_GAIN", "CHAT_MSG_LOOT", "PLAYER_DEAD" }) do pcall(f.RegisterEvent, f, e) end
+for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_XP_UPDATE", "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA", "GROUP_ROSTER_UPDATE", "CHAT_MSG_COMBAT_XP_GAIN", "CHAT_MSG_LOOT", "PLAYER_DEAD" }) do pcall(f.RegisterEvent, f, e) end
+-- Your party's auras and health: listened for only while you're in a group. The game sends these two for every unit
+-- in sight (every nameplate, every raid member), many times a second in a busy place, and each was a call into the
+-- add-on that, alone, had nothing to do.
+local PARTY_UNIT = { party1 = true, party2 = true, party3 = true, party4 = true }
+local partyOn = false
+local function partyEvents()
+  local on = true
+  if IsInGroup then on = IsInGroup() and true or false
+  elseif GetNumGroupMembers then on = (GetNumGroupMembers() or 0) > 0 end
+  if on == partyOn then return end
+  partyOn = on
+  for _, e in ipairs({ "UNIT_AURA", "UNIT_HEALTH" }) do
+    if on then pcall(f.RegisterEvent, f, e) else pcall(f.UnregisterEvent, f, e) end
+  end
+end
 -- (no combat log: add-ons may no longer listen to it, the game blocks that. Kills are counted from the
 -- "... dies, you gain experience" lines, party deaths from their health.)
 local deadNow = {}
 local myGUID
 f:SetScript("OnEvent", function(_, event, a1, ...)
   if RG.IsAlt and RG.IsAlt() then return end
+  if event == "PLAYER_LOGIN" or event == "PLAYER_ENTERING_WORLD" or event == "GROUP_ROSTER_UPDATE" then partyEvents() end
   if event == "PLAYER_LOGIN" then
     myGUID = UnitGUID("player"); lastXP, lastMax = UnitXP("player"), UnitXPMax("player")
     C_Timer.NewTicker(30, timeTick)
@@ -304,9 +320,9 @@ f:SetScript("OnEvent", function(_, event, a1, ...)
   elseif event == "GROUP_ROSTER_UPDATE" then
     if RG.QueueTracker then RG.QueueTracker() end
   elseif event == "UNIT_AURA" then
-    if a1 and a1:find("^party%d") then checkDispel(a1); if not inCombat() and RG.QueueTracker then RG.QueueTracker() end end
+    if PARTY_UNIT[a1] then checkDispel(a1); if not inCombat() and RG.QueueTracker then RG.QueueTracker() end end
   elseif event == "UNIT_HEALTH" then
-    if a1 and a1:find("^party%d") then
+    if PARTY_UNIT[a1] then
       pcall(checkHealth, a1)
       if run and UnitIsDeadOrGhost then
         local ok, dead = pcall(UnitIsDeadOrGhost, a1)

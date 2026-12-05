@@ -49,6 +49,48 @@ local function isTracked(id)
 end
 RG.IsPriceWatched = isTracked
 
+-- Whether an item a quest has you collect can be bought on the Auction House: the quest data says to buy it there
+-- (Objectives.lua's br, "a": The Ectoplasmic Distiller's Stonescale Oil), or the game says nothing binds it (not Bind on
+-- Pickup, not a quest item, not of the Quest kind). false for one a vendor sells (the guide sends you there), nil while
+-- the game hasn't loaded the item yet.
+function RG.QuestItemOnAH(qid, id)
+  if not id then return nil end
+  local d = qid and RG.QDATA and RG.QDATA[qid]
+  local listed
+  for _, b in ipairs(d and d.br or {}) do
+    if b[1] == id then
+      if b[3] == "v" then return false end
+      listed = true
+    end
+  end
+  local name, _, _, _, _, _, _, _, _, _, _, classID, _, bind = RG.ItemInfo(id)
+  if not name then
+    if RG.RequestItem then RG.RequestItem(id) end
+    return listed or nil
+  end
+  if bind == 1 or bind == 4 then return false end
+  if classID == 12 and not listed then return false end
+  return true
+end
+-- the items quests in your log still have you collect that can be bought on the Auction House (opening it checks them)
+function RG.QuestBuyIDs()
+  local ids, seen = {}, {}
+  local function add(qid, id)
+    if id and not seen[id] then
+      seen[id] = true
+      if RG.QuestItemOnAH(qid, id) then ids[#ids + 1] = id end
+    end
+  end
+  for _, q in ipairs(RG.MyQuests and RG.MyQuests() or {}) do
+    local d = q.id and not q.complete and RG.QDATA and RG.QDATA[q.id]
+    if d then
+      for _, o in ipairs(d.o or {}) do if o[1] == "i" then add(q.id, o[6]) end end
+      for _, b in ipairs(d.br or {}) do add(q.id, b[1]) end
+    end
+  end
+  return ids
+end
+
 -- What opening the AH checks: tracked items, plus sellable things in your bags
 -- and the items from this level's gold tips.
 function RG.ScanIDs()
@@ -58,6 +100,7 @@ function RG.ScanIDs()
   if RG.BagSellIDs then for _, id in ipairs(RG.BagSellIDs()) do extra[#extra + 1] = id end end
   if RG.GoldIDs then for _, id in ipairs((RG.GoldIDs())) do extra[#extra + 1] = id end end
   if RG.MailIDs then for _, id in ipairs(RG.MailIDs()) do extra[#extra + 1] = id end end
+  for _, id in ipairs(RG.QuestBuyIDs()) do extra[#extra + 1] = id end
   for _, id in ipairs(extra) do if not seen[id] then seen[id] = true; ids[#ids + 1] = id end end
   return ids
 end
@@ -285,8 +328,14 @@ end
 local function remember(id, price, count, variant, value)
   local db = RG.db
   local prev = db.prices[id]
-  if prev and prev.d and not variant then return end   -- (a watched item: its full record is kept by record())
-  if variant and prev and prev.d then prev.price, prev.t, prev.seen, prev.n, prev.last, prev.none = price, time(), time(), count, price, nil return end
+  -- An item with days of history (one you watch, or watched once): the history stays, the price is this one. (For an
+  -- item no longer watched this used to do nothing, so a full scan left its price as old as the day you stopped
+  -- watching it, and a price another player shared for it was never replaced by your own scan.)
+  if prev and prev.d then
+    prev.price, prev.t, prev.seen, prev.n, prev.last, prev.none, prev.src = price, time(), time(), count, price, nil, nil
+    if value then prev.v, prev.vt = value, time() end
+    return
+  end
   -- a search that only saw the cheapest one keeps the last full scan's value for a few days
   if not value and prev and prev.v and time() - (prev.vt or 0) < 3 * DAY then value = prev.v end
   db.prices[id] = { price = price, t = time(), seen = time(), n = count, last = price, v = value,
@@ -523,6 +572,9 @@ local function readFull(total, getInfo, isModern, getLink)
       mode = nil; prog.fullTotal = 0
       -- (what the last scan did: saved, for looking into a price that didn't come)
       RG.db.ahLast = { kind = "full", t = time(), auctions = total, unknown = unknown, complete = complete or nil, updated = n, others = others }
+      -- (when a full scan last read every auction: an item it didn't meet wasn't listed then, which PriceShare.lua
+      -- tells a player who asks about it)
+      if complete then RG.db.ahFullAt = time() end
       finished("Auction House scan finished: " .. n .. " price" .. (n == 1 and "" or "s") .. " updated from a full scan (" .. total .. " auctions)" .. (others > 0 and (", and the last price of " .. others .. " other items remembered") or "") .. ".",
         "Scan finished: " .. n .. " price" .. (n == 1 and "" or "s") .. " updated" .. (others > 0 and (", " .. others .. " more remembered") or ""))
       if RG.RefreshUI then RG.RefreshUI() end
@@ -1119,8 +1171,8 @@ local function OnPriceTooltip(tooltip, data)
   local link = tooltip.GetItem and select(2, tooltip:GetItem())
   local id = data and data.id or (link and tonumber(link:match("item:(%d+)")))
   if not id then return end
-  -- Bind on Pickup, quest and soulbound items never go on the Auction House: no line at all
-  if (RG.NeverAuctioned and RG.NeverAuctioned(id)) or (RG.TooltipBound and RG.TooltipBound(tooltip, data)) then return end
+  -- Bind on Pickup, quest, soulbound, conjured and locked items never go on the Auction House: no line at all
+  if (RG.NeverAuctioned and RG.NeverAuctioned(id)) or (RG.TooltipNoAuction and RG.TooltipNoAuction(tooltip, data)) then return end
   -- one line: "Waypath+ AH  3d ago" on the left, the price on the right (like the vendor price)
   local label = GOLD .. "Waypath+ AH|r  "
   local p, rec = tipPrice(id, link)
@@ -1128,7 +1180,7 @@ local function OnPriceTooltip(tooltip, data)
     -- (looked for and not found isn't "not scanned": the scan saw none of it listed)
     local r0 = RG.db.prices[RG.PriceKey(id, link)]
     local none = type(r0) == "table" and r0.none and r0.t
-    tooltip:AddDoubleLine(label .. GREY .. (none and ("none listed · " .. ageText(none)) or "not scanned yet") .. "|r", GREY .. "N/A|r")
+    tooltip:AddDoubleLine(label .. GREY .. (none and ("none listed · " .. ageText(none) .. (r0.src and " · shared" or "")) or "not scanned yet") .. "|r", GREY .. "N/A|r")
   else
     local when = ageText(rec.t or rec.seen or time())
     -- (a price another player's scan shared, PriceShare.lua, says so)

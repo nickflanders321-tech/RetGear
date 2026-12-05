@@ -7,6 +7,30 @@ cross-check warnings, or from players' bug reports). Keep entries short and conc
 
 ## To do
 
+- Objectives.lua leaves out some of Tier 0.5's chain objectives that QuestieDB's WoW Forever data and Wowhead's WoW
+  Forever pages have (found 2026-12-05, building the chain's list on Tier Sets): Anthion's Parting Words (84189 and
+  its class versions) has Magister's Boots and Leggings but not the Mantle (16689); Final Preparations (8994) has no
+  Flask of Supreme Power (13512); Three Kings of Flame (8961) no Hallowed Brazier (22014, the Argent Dawn sells it at
+  Honored); A Shifty Merchant (8928) no Fel Elemental Rod (21939, an imp in Darkwhisper Gorge sells it). GearChain.lua
+  fills them in by hand for the Tier Sets chain (EXTRA, and a hand-in's Tier 0 pieces from HAND_IN), and its COUNT
+  table has the objectives' counts, which no data file has for a quest not in your log. To fix at the root: the
+  objectives generator's `br` and `o` filters, then drop EXTRA; counts could come from Polestar's forever-db (the
+  bot's facts).
+- Random enchants ("of the Bear") aren't read on this client (found 2026-12-05, from a player's saved data). An item
+  link here is the retail kind, `item:15250::::::::29:1482:::1:12718::::::`: the suffix field (the 8th) is always empty
+  and the random enchant is a bonus number near the end. `suffixOf` (Auction.lua) reads the 8th field and
+  `RG.GearItemString` (GearSources.lua) keeps the first 8, so:
+  - a full scan records no variant price. The 960 variant prices on that account all came from Browse results
+    (`itemKey.itemSuffix`, 14299 to 14473), the newest on 2026-11-26, and none is ever read back: no link gives that
+    number;
+  - every random-enchant piece on the Auction House goes into `RG.db.ahGear` as its plain item (1,144 pieces after a
+    scan of 327,605 auctions, none with a variant): judged without its random stats, priced as the cheapest of any
+    variant;
+  - `RG.SellPrice(id, link)` prices a variant in your bags as the plain item.
+  To fix: read the bonus numbers from the link (after the item context field: a count, then the numbers), key variants
+  by them and keep them in the gear item string. It needs one look in game first: what
+  `C_AuctionHouse.GetReplicateItemLink` gives for such a piece, and how `itemKey.itemSuffix` maps to the link's bonus
+  number. Then the sharing can carry variants (PriceShare.lua and GearShare.lua send item ids only).
 - Ordered Guide, what's left of the hours (2026-12-03, again 2026-12-04; what made it faster is under Done). On the bot's
   clock the guide takes eight characters to 60 in 137.0 h on average (143.2 on 2026-12-03, 178.1 before its rules).
   Anything new goes in as a switch in `RG.TRY` that is off, measured on several characters of both sides before it's a
@@ -52,14 +76,6 @@ cross-check warnings, or from players' bug reports). Keep entries short and conc
   the same way (RG.QuestObjectiveWords). Free Knot!, A Shred of Hope and Jail Break! are in since 2026-12-04. Add more as
   they turn up: Dire Maul's other tribute-run quests (The Gordok Taste Test, 5528, has nothing in the quest data to go
   by: needs a source). The Scholomance key's chain is outside any dungeon: Keys.lua has it.
-- Player request #10 (feature, waiting on the owner's decision): a WeakAuras-style reminder for missing buffs and
-  consumables, and working as a companion to the OpenXP leveling add-on. Don't build either without the owner's go-ahead.
-- Tracker, a view per gear set (2026-12-03, the user's to-do): more choices in the tracker's view menu, below Gear Guide,
-  that follow one set at a time. Tier 0 and Tier 0.5 first, then the raid sets. Each shows the set's missing pieces
-  in trip order (where each drops and how often, the dungeon's quests and key), the Tier 0.5 quest chain's steps, and
-  tokens to hand in. What's there to build on: the gear lists mark Tier 0 and 0.5 pieces (`tier` in
-  Classes/<Class>Gear.lua, from tools/gear/gen.py); RaidUI.lua has every raid set, its pieces and where they drop
-  (RG.TierList, RG.TierWhere, TierData.lua). Tier 0.5 isn't in RG.TIER_SETS yet.
 
 1. **Mount Hyjal still has no quests (Riverglades done in v1.31.0, Shen'dralas in v1.32.0):** QuestieDB's Forever data has only one
    Alliance quest there and no guide lists Horde hubs yet. Known so far: Steamwheedle ship
@@ -187,6 +203,15 @@ cross-check warnings, or from players' bug reports). Keep entries short and conc
   - **Ways to try a piece:** pick from your bags for a slot, shift-click any item link, or one click for the sim's
     pre-raid piece in that slot.
 
+- **Gear lists leave out drops from bosses QuestieDB gives rank 0 (found 2026-12-05).** Magister's Mantle (16689, Ras
+  Frostwhisper in Scholomance, 17% in cMaNGOS) is in no Mage gear list: `tools/gear/gen.py` `_sources` skips a dungeon
+  NPC of rank 0 unless wowsims names it for the item, so the Mantle got no source and `pick()` dropped it (ItemIndex.lua
+  only knows "Drops in Scholomance"). It is the only Tier 0 piece of any class with this gap. Tier Sets now falls back
+  to TierData.lua's boss and chance for a piece no list carries (`RG.TierWhere`), but the Gear Guide, Best in Slot and
+  the tracker still don't know the Mantle's boss. Fix in the generator (count a rank-0 NPC that DungeonData.lua or the
+  client's DungeonEncounter table lists as the dungeon's boss), then regenerate the gear lists the way UPDATE.md says and
+  diff them: other classes' lists may gain pieces too.
+
 ## Open questions
 
 - Mount Hyjal raids (2026-11-30): expcarry's Hyjal guide (updated November 26) says Hyjal Summit and the Barrow Deeps open on
@@ -239,6 +264,19 @@ cross-check warnings, or from players' bug reports). Keep entries short and conc
 
 ## Done
 
+- 2026-12-05 (the user's calls; nothing built):
+  - Tracker, a view per gear set: closed. The tracker's "Going for:" picker (v1.78.0) already follows Pre-raid, Tier 0,
+    the Tier 0.5 chain and your own sets. Trip order (pieces grouped by dungeon, with drop chances and the dungeon's
+    quests and key) was offered and turned down for now. WoW Forever's raid sets join the picker when their data
+    appears (Open questions, "Mount Hyjal raids").
+  - Player request #10 (a WeakAuras-style buff and consumable reminder; working as a companion to OpenXP): cancelled,
+    both parts. Don't build either. (The reminder's code from v1.41.0 is commit 34452fa, Buffs.lua, should it ever be
+    wanted again.) The GitHub issue is still open.
+- 2026-12-05 (on brad/dev): someone a quest has you talk to reads "Talk to Kharan Mighthammer", not "Kill". The
+  objectives generator marks QuestieDB's creature objectives with its talk icon (5) as a kind of their own, `t`
+  (108 objectives in 93 quests: the Camping 101 cooks, Lady Katrana Prestor, Ragged John), and keeps Polestar's
+  talk fixes that were dropped beside a kill or an item (5 quests on Zephras Isle). Its guide folders are read in
+  name order (Pamela's Doll's spots came out in a different order on CI and in WSL). Checks `obj-talk-to`.
 - 2026-12-04 (on brad/dev, overnight from the user's list; not pushed, VERSION not bumped):
   - The step card at a hand-in says what the quest took (the user's request): kills, XP, time from the first kill until
     the objectives were done, items a kill (XP an hour for kills alone), coin looted and what the rest of the loot

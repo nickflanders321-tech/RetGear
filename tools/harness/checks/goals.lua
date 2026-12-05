@@ -183,6 +183,11 @@ return {
       T.ok(T.trackerFind("Going for: Pre%-raid BiS") ~= nil, "the line says so")
       local list = RG.GearErrands()
       T.ok(#list > 0, "its pieces to get are listed (" .. #list .. ")")
+      -- every piece is a row (the tracker's list scrolls): none left behind a "+N more" line
+      local lastName, onTracker = clean(list[#list].name), false
+      for _, t in ipairs(T.tracker()) do if clean(t):find(lastName, 1, true) then onTracker = true end end
+      T.ok(onTracker, "the last piece to get (" .. #list .. ": " .. lastName .. ") has its row")
+      T.ok(not T.trackerFind("more on "), "no \"+N more\" line")
       local f = RG.GearFocus()
       T.ok(f and f.slotID == list[1].slot, "the card is the first of them")
       local first = list[1].slot

@@ -135,9 +135,10 @@ function RG.IsProfQuestName(name)
   return r
 end
 function RG.HideProfQuest(id, name)
-  if RG.Opt and RG.Opt("profQuests") then return false end
+  -- (the name first: nearly every quest asked about isn't one of these, and the setting needn't be read for it)
   name = name or (id and RG.QDATA and RG.QDATA[id] and RG.QDATA[id].n)
   if not RG.IsProfQuestName(name) then return false end
+  if RG.Opt and RG.Opt("profQuests") then return false end
   if id and C_QuestLog and C_QuestLog.GetLogIndexForQuestID and C_QuestLog.GetLogIndexForQuestID(id) then return false end   -- you picked it up yourself
   return true
 end
@@ -153,13 +154,13 @@ local function lower(s)
   return l
 end
 local stepMemo = setmetatable({}, { __mode = "k" })   -- entry -> { g = generation, d = text -> done, w = text -> why }
-local stepMemoAt, stepGen = nil, 0
 local stepAuto
 local function clear(t) for k in pairs(t) do t[k] = nil end end
+-- (kept until something a step can depend on changes, RG.Epoch in Core.lua: before, it was worked out again in every
+-- frame that asked, though a kill or a looted item changes no step)
 function RG.StepAuto(entry, text)
   if not (entry and text) then return stepAuto(entry, text) end
-  local now = GetTime and GetTime()
-  if now ~= stepMemoAt then stepMemoAt = now; stepGen = stepGen + 1 end
+  local stepGen = RG.Epoch()
   local m = stepMemo[entry]
   if not m then m = { g = stepGen, d = {}, w = {} }; stepMemo[entry] = m
   elseif m.g ~= stepGen then clear(m.d); clear(m.w); m.g = stepGen end
@@ -168,13 +169,6 @@ function RG.StepAuto(entry, text)
   local done, why = stepAuto(entry, text)
   m.d[text] = done and true or false; m.w[text] = why
   return done, why
-end
-do   -- (and again whenever something a step can depend on changes, even within the same frame)
-  local f = CreateFrame("Frame")
-  for _, e in ipairs({ "QUEST_LOG_UPDATE", "QUEST_TURNED_IN", "QUEST_ACCEPTED", "QUEST_REMOVED", "PLAYER_LEVEL_UP", "SKILL_LINES_CHANGED",
-    "LEARNED_SPELL_IN_TAB", "SPELLS_CHANGED", "TAXIMAP_OPENED", "HEARTHSTONE_BOUND", "PLAYER_EQUIPMENT_CHANGED", "BAG_UPDATE_DELAYED",
-    "ZONE_CHANGED_NEW_AREA", "PLAYER_XP_UPDATE" }) do pcall(f.RegisterEvent, f, e) end
-  f:SetScript("OnEvent", function() stepMemoAt = nil end)
 end
 -- A grey quest is optional, unless a quest still to do in your route needs it first (Gordo's Task opens Doom Weed):
 -- skipping it would leave that one blocked for good, so it stays on the list. A chain of grey quests leading to one
@@ -216,7 +210,7 @@ function RG.GreyButNeeded(id, isDone, seen)
         for _, p in ipairs(d.ps or {}) do if p ~= id and isDone(p) then needed = false end end
       end
       if needed then
-        local _, never = RG.QuestHeld(dep, d, isDone)   -- (one you can never take doesn't keep anything open)
+        local _, never = RG.QuestHeld(dep, d, isDone, nil, true)   -- (one you can never take doesn't keep anything open)
         if not never and (not (RG.QuestIsGrey and RG.QuestIsGrey(d.l)) or RG.GreyButNeeded(dep, isDone, seen)) then return true end
       end
     end
@@ -224,73 +218,112 @@ function RG.GreyButNeeded(id, isDone, seen)
   return false
 end
 
+-- Which of an entry's steps a text is: the first with that text, among the steps that have quests. Made once per
+-- entry (the steps never change after login): before, every check of a step read down the entry's steps to find it.
+local stepIndex = setmetatable({}, { __mode = "k" })   -- an entry's steps -> { sq = its quest lists, at = text -> index }
+local function indexOf(steps, sq, text)
+  local m = stepIndex[steps]
+  if not m or m.sq ~= sq then
+    m = { sq = sq, at = {} }
+    for i, t in ipairs(steps) do if sq[i] and m.at[t] == nil then m.at[t] = i end end
+    stepIndex[steps] = m
+  end
+  return m.at[text]
+end
+-- What a step's text says, for a step that isn't a list of quests (a flight path, a hearthstone, a quest by name):
+-- which of the checks below it is for, the flight masters' places and the quests it names. Read out of the text once:
+-- before, every check of such a step searched its text for every flight master's place and every quest name the
+-- route knows, hundreds of searches a step, and the zone order asks every step of every zone for your level.
+local said = {}   -- step text -> { flight, grab, hearth, profs, seal, places = { ... }, quests = { ... } }
+local function saysOf(text, t)
+  local names, flights = questNames(), RG.FLIGHTS
+  local s = said[text]
+  if s and s.names == names and s.flights == flights then return s end
+  s = { names = names, flights = flights, places = {}, quests = {} }
+  s.flight = t:find("flight path", 1, true) and true or false
+  if s.flight then
+    for _, f in ipairs(flights or {}) do
+      local place = f[1]
+      if place and t:find(lower(place), 1, true) then s.places[#s.places + 1] = place end
+    end
+    s.grab = t:find("grab the flight path", 1, true) and true or false
+  end
+  s.hearth = (t:find("make it your home", 1, true) or t:find("hearthstone", 1, true)) and true or false
+  s.profs = (t:find("learn your professions", 1, true) or t:find("train mining and blacksmithing", 1, true)) and true or false
+  s.seal = t:find("seal of command", 1, true) and true or false
+  for _, n in ipairs(names) do
+    if t:find(lower(n), 1, true) then s.quests[#s.quests + 1] = n end
+  end
+  said[text] = s
+  return s
+end
 function stepAuto(entry, text)
   local key = entry and (entry.zone .. "|" .. entry.from)
   local sq = key and RG.STEP_QUESTS and RG.STEP_QUESTS[key]
-  if sq and text then
-    for i, t in ipairs(RG.STEPS[key] or {}) do
-      if t == text and sq[i] then
-        local left, skipped = 0, 0
-        local isDone = RG.QuestDone or (C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted)
-        for _, id in ipairs(sq[i]) do
-          -- repeatable quests are never marked done by the game: they don't hold a step open
-          local rq = RG.QDATA and RG.QDATA[id]
-          -- nor do another class's quests (steps carry every class's; each character sees only its own, and the
-          -- others are dropped from the quest data at login: RG.PruneQuests)
-          local ok = (rq and rq.rep) or (isDone and isDone(id)) or RG.HideProfQuest(id) or (RG.QDATA and not rq)
-            or (rq and RG.QuestForMe and not RG.QuestForMe(rq))
-          -- nor do grey quests (too far below you to be worth the time): optional
-          -- (one you already took still counts until you hand it in or drop it)
-          local onIt = C_QuestLog.IsOnQuest and C_QuestLog.IsOnQuest(id)
-          if not ok and rq and RG.QuestIsGrey and RG.QuestIsGrey(rq.l) and not onIt and not RG.GreyButNeeded(id, isDone) then ok = true; skipped = skipped + 1 end
-          -- nor does one you can never take now (the other branch, a breadcrumb whose quest you already have...):
-          -- the tracker leaves those out, so the step mustn't wait for them
-          if not ok and rq and not onIt and RG.QuestHeld then
-            local _, never = RG.QuestHeld(id, rq, isDone)
-            if never then ok = true end
-          end
-          -- nor does a dungeon quest, or one of a Misc line: the guide and zone quests leave them out (Smart.lua,
-          -- RG.QuestHiddenFromRoute)
-          if not ok and RG.QuestHiddenFromRoute and RG.QuestHiddenFromRoute(id) then ok = true end
-          -- one of a pair of either/or quests counts for both
-          local d = not ok and RG.QDATA and RG.QDATA[id]
-          if d and d.x and isDone then for _, x in ipairs(d.x) do if isDone(x) then ok = true break end end end
-          if not ok then left = left + 1 end
+  local steps = sq and text and RG.STEPS[key]
+  local i = steps and indexOf(steps, sq, text)
+  if i then
+    local skipped = 0
+    local isDone = RG.QuestDone or (C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted)
+    for _, id in ipairs(sq[i]) do
+      -- repeatable quests are never marked done by the game: they don't hold a step open
+      local rq = RG.QDATA and RG.QDATA[id]
+      -- nor do another class's quests (steps carry every class's; each character sees only its own, and the
+      -- others are dropped from the quest data at login: RG.PruneQuests)
+      local ok = (rq and rq.rep) or (isDone and isDone(id)) or RG.HideProfQuest(id) or (RG.QDATA and not rq)
+        or (rq and RG.QuestForMe and not RG.QuestForMe(rq))
+      if not ok then
+        -- nor do grey quests (too far below you to be worth the time): optional
+        -- (one you already took still counts until you hand it in or drop it)
+        local onIt = C_QuestLog.IsOnQuest and C_QuestLog.IsOnQuest(id)
+        if rq and RG.QuestIsGrey and RG.QuestIsGrey(rq.l) and not onIt and not RG.GreyButNeeded(id, isDone) then ok = true; skipped = skipped + 1 end
+        -- nor does one you can never take now (the other branch, a breadcrumb whose quest you already have...):
+        -- the tracker leaves those out, so the step mustn't wait for them
+        -- (asked the quick way: only whether it's for good matters here, not the words for why)
+        if not ok and rq and not onIt and RG.QuestHeld then
+          local _, never = RG.QuestHeld(id, rq, isDone, nil, true)
+          if never then ok = true end
         end
-        if left == 0 then return true, skipped > 0 and "Done (what's left is grey: too low to be worth it)" or "All its quests are turned in" end
-        return false
+        -- nor does a dungeon quest, or one of a Misc line: the guide and zone quests leave them out (Smart.lua,
+        -- RG.QuestHiddenFromRoute)
+        if not ok and RG.QuestHiddenFromRoute and RG.QuestHiddenFromRoute(id) then ok = true end
+        -- one of a pair of either/or quests counts for both
+        local d = not ok and RG.QDATA and RG.QDATA[id]
+        if d and d.x and isDone then for _, x in ipairs(d.x) do if isDone(x) then ok = true break end end end
+        -- (one quest still to do keeps the step open: the rest of its quests needn't be asked about. In a zone you
+        -- haven't started that is nearly every step, and the zone order asks every step of every zone for your level)
+        if not ok then return false end
       end
     end
+    return true, skipped > 0 and "Done (what's left is grey: too low to be worth it)" or "All its quests are turned in"
   end
   local t = lower(text)
+  local says = saysOf(text, t)
   -- flight paths
-  if t:find("flight path", 1, true) then
+  if says.flight then
     -- every flight master in the game (both factions), so Alliance steps tick off too
     if entry.fp and t:find(lower(entry.fp), 1, true) and RG.KnowsFP(entry.fp) then return true, "You know the " .. entry.fp .. " flight path" end
-    for _, f in ipairs(RG.FLIGHTS or {}) do
-      local place = f[1]
-      if place and t:find(lower(place), 1, true) and RG.KnowsFP(place) then return true, "You know the " .. place .. " flight path" end
+    for _, place in ipairs(says.places) do
+      if RG.KnowsFP(place) then return true, "You know the " .. place .. " flight path" end
     end
-    if entry.fp and t:find("grab the flight path", 1, true) and RG.KnowsFP(entry.fp) then return true, "You know this flight path" end
+    if entry.fp and says.grab and RG.KnowsFP(entry.fp) then return true, "You know this flight path" end
   end
   -- hearthstone
-  if (t:find("make it your home", 1, true) or t:find("hearthstone", 1, true)) and GetBindLocation then
+  if says.hearth and GetBindLocation then
     local bind = (GetBindLocation() or ""):lower()
     if bind ~= "" and (t:find(bind, 1, true) or (entry.hub and entry.hub:lower():find(bind, 1, true))) then return true, "Your hearthstone is set to " .. GetBindLocation() end
   end
   -- professions
-  if t:find("learn your professions", 1, true) or t:find("train mining and blacksmithing", 1, true) then
+  if says.profs then
     local p, n = RG.Professions(), 0
     for _, name in ipairs({ "Mining", "Blacksmithing", "Herbalism", "Alchemy", "Skinning", "Leatherworking", "Tailoring", "Enchanting", "Engineering" }) do if p[name] then n = n + 1 end end
     if n >= 2 then return true, "You know two professions" end
   end
   -- spells
-  if t:find("seal of command", 1, true) and knowsSpell("Seal of Command") then return true, "You know Seal of Command" end
+  if says.seal and knowsSpell("Seal of Command") then return true, "You know Seal of Command" end
   -- named quests
-  for _, n in ipairs(questNames()) do
-    if t:find(lower(n), 1, true) then
-      if RG.QuestState(n) == "done" then return true, "Quest turned in: " .. n end
-    end
+  for _, n in ipairs(says.quests) do
+    if RG.QuestState(n) == "done" then return true, "Quest turned in: " .. n end
   end
   return false
 end
@@ -304,7 +337,7 @@ local refreshQueued
 local function queueRefresh()
   if refreshQueued then return end
   refreshQueued = true
-  C_Timer.After(0.5, function() refreshQueued = nil; logStamp = nil; if RG.RefreshUI then RG.RefreshUI() end end)
+  C_Timer.After(0.5, function() refreshQueued = nil; logStamp = nil; local draw = RG.RefreshUIQuiet or RG.RefreshUI; if draw then draw() end end)
 end
 f:SetScript("OnEvent", function(_, event, a1, a2)
   if RG.IsAlt and RG.IsAlt() then return end -- a bank alt's quests aren't your main's

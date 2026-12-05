@@ -95,6 +95,7 @@ Extras.lua
 Movers.lua
 Auction.lua
 PriceShare.lua
+GearShare.lua
 Profit.lua
 Waylaid.lua
 WaylaidCrates.lua
@@ -196,6 +197,7 @@ UI.lua
 UISearch.lua
 UIParts.lua
 UIPages.lua
+QuestPage.lua
 ProfPage.lua
 DungeonPage.lua
 DungeonData.lua
