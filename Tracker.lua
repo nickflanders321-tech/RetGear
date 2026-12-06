@@ -1782,6 +1782,19 @@ function RG.RefreshTracker()
     if view == "guide" then recommendedDungeons(); comingUp(r) end
   end
   if view == "guide" or view == "zone" then routeSection() end
+  -- 2b. at 60, Pix Xizzix's weekly quest until you've picked it up this week (Weekly.lua; the user's pick, 2026-12-06):
+  -- under the route's steps, over every other view's list
+  local pix = RG.PixReminder and RG.PixReminder()
+  if pix then
+    local isFolded
+    n = n + 1; y, isFolded = section(n, y, "Weekly quest", "pixweekly", GREY .. RG.PixLeft(pix.left) .. " left|r")
+    if not isFolded then
+      n = n + 1
+      y = item(n, y, "Pick up " .. (pix.q and ("|cffffffff" .. pix.q.name .. "|r") or "this week's In Demand quest") .. " from Pix Xizzix, Booty Bay",
+        { wp = RG.PIX_WP, tip = "|cffffffffPix Xizzix|r, Booty Bay\nOne In Demand quest a week: an item from each of three dungeons.\n\n" .. GOLD .. "Click:|r arrow on / off" })
+    end
+    y = gap(y)
+  end
   if view == "log" and #quests > 0 then
     local ready = 0
     for _, q in ipairs(quests) do if q.complete then ready = ready + 1 end end

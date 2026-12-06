@@ -24,6 +24,8 @@ local NEEDS = {
   { "Auction House price and gear sharing", { "C_ChatInfo.SendAddonMessage", "C_ChatInfo.RegisterAddonMessagePrefix", "GetChannelName" } },
   { "Play log sharing", { "C_ChatInfo.SendAddonMessage", "C_ChatInfo.RegisterAddonMessagePrefix", "JoinChannelByName", "GetChannelName", "GetServerTime|time" } },
   { "Character leaderboards", { "C_ChatInfo.SendAddonMessage", "C_ChatInfo.RegisterAddonMessagePrefix", "IsInGuild", "GetGuildInfo", "ChatFrame_SendTell|ChatFrame_OpenChat" } },
+  { "Pix Xizzix's weekly quest", { "C_GossipInfo.GetAvailableQuests|GetAvailableTitle", "C_GossipInfo.GetActiveQuests|GetActiveTitle", "GetQuestID",
+    "C_DateAndTime.GetSecondsUntilWeeklyReset|GetServerTime", "C_ChatInfo.SendAddonMessage", "IsInGuild" } },
   { "Quest target macro", { "CreateMacro", "EditMacro", "GetMacroIndexByName" } },
   { "Quests that need a faction's standing", { "C_Reputation.GetFactionDataByIndex|GetFactionInfo", "C_Reputation.GetNumFactions|GetNumFactions" } },
   { "Currencies in the satchel", { "C_CurrencyInfo.GetCurrencyListSize", "C_CurrencyInfo.GetCurrencyListInfo" } },
