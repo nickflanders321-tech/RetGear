@@ -66,9 +66,7 @@ Artisan Alchemy (225-300)
 15x Elixir of Greater Intellect - 15 Blindweed, 15 Khadgar's Whisker, 15 Crystal Vial
 250-260
 47x Stonescale Oil - 47 Stonescale Eel, 47 Leaded Vial
-If Stonescale Eel is expensive, skip this step and make around 21 more Elixirs of Greater Intellect until 265. After that, make the Superior Mana Potions from the 265-300 step.
 260-265
 12x Elixir of Greater Intellect - 12 Blindweed, 12 Khadgar's Whisker, 12 Crystal Vial
 265-300
 44x Elixir of Greater Defense - 88 Stonescale Oil, 44 Sungrass, 44 Crystal Vial
-55x Superior Mana Potion - 110 Sungrass, 110 Blindweed, 55 Crystal Vial

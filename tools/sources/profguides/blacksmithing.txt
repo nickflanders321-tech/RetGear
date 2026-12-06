@@ -51,7 +51,6 @@ Journeyman Blacksmithing (75-140)
 11x Patterned Bronze Bracers - 55 Bronze Bar, 22 Coarse Grinding Stone
 126-136
 10x Silvered Bronze Boots - 60 Bronze Bar, 10 Silver Bar, 20 Coarse Grinding Stone
-14x Bronze Warhammer - 112 Bronze Bar, 14 Strong Flux, 14 Medium Leather
 136-140
 4x Silvered Bronze Gauntlets - 32 Bronze Bar, 4 Silver Bar, 8 Coarse Grinding Stone
 Expert Blacksmithing (140-210)
@@ -104,10 +103,6 @@ Artisan Blacksmithing (210-300)
 27x Imperial Plate Bracers - 540 Thorium Bar, 27 Star Ruby
 The Officer's Gloves are usually cheaper than the bracers, but only from 250 to 255. The Plans: Officer's Gloves bind when picked up and drop in dungeons, so make them only if you already have the plans.
 270-300
-270-290
-22x Radiant Boots
-290-300
-10x Radiant Leggings
 270-275
 8-11x Imperial Plate Bracers
 160-220 Thorium Bar, 8-11 Star Ruby
@@ -115,6 +110,10 @@ The Officer's Gloves are usually cheaper than the bracers, but only from 250 to 
 8-11 Star Ruby
 275-300
 27x Thorium Leggings
+270-290
+22x Radiant Boots
+290-300
+10x Radiant Leggings
 270-290
 20x Imperial Plate Boots
 290-300

@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.83.3
+- Quest, gear, map and profession data updated from WoW Forever's latest game data.
+
 ## v1.83.2
 - **Gear Guide: a piece you have is done.** Going for a set (Tier 0.5, Pre-raid BiS or your own), a piece in your bags or bank counts as got, the same as one you wear: putting it on is no longer a step, and the list moves on to the next piece. The count beside "Going for" and in its menu counts pieces you have; the slot's box shows it done, and a click on the box still puts it on. On Upgrades now, an upgrade in your bags leaves the To do list too (the Equip line on the other views stays).
 - **Tier Sets: what the chain costs.** On the Tier 0.5 quest chain, each item you can buy on the Auction House shows its price, each quest shows what it costs beside its name (its items and its gold), and the heading says what's left to pay of the whole chain. "~" means the figure includes Auction House prices; "+" means an item has no price yet (scan the Auction House).
