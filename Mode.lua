@@ -138,11 +138,6 @@ function RG.PerfSample()
       local r = rows[i]
       out[#out + 1] = string.format("%-16s %.3f ms/s  ·  %.1f calls/s  ·  %.1f KB/s of garbage", r[1], r[2], r[3], r[4])
     end
-    -- the slow ones since the game started (30 ms or more, newest last): what a hitch in a report was
-    if RG.SlowLog and #RG.SlowLog > 0 then
-      out[#out + 1] = "Slow work (30 ms or more):"
-      for _, e in ipairs(RG.SlowLog) do out[#out + 1] = string.format("  %s  %-16s %.0f ms  ·  %.0f KB of garbage", e.at, e.name, e.ms, e.kb) end
-    end
     local fn1, fr1 = snapshot()
     local prof = {}
     for k, ms in pairs(fn1) do local d = (ms - (fn0[k] or 0)) / 10; if d > 0.01 then prof[#prof + 1] = { "RG." .. k, d } end end
@@ -173,6 +168,26 @@ function RG.PerfSample()
       local t = {}
       for i = 1, math.min(5, #qs) do t[#t + 1] = qs[i][1] .. " " .. qs[i][2] end
       out[#out + 1] = "tracker refreshes asked by (10 s): " .. table.concat(t, ", ")
+    end
+    -- the game's add-on profiler (always on): Waypath+'s time per frame since login, and its frames that were hitches
+    local P, M = C_AddOnProfiler, Enum and Enum.AddOnProfilerMetric
+    if P and P.GetAddOnMetric and M then
+      local function get(m) local ok, v = pcall(P.GetAddOnMetric, "Waypath", m); return ok and type(v) == "number" and v or nil end
+      local avg, peak = M.SessionAverageTime and get(M.SessionAverageTime), M.PeakTime and get(M.PeakTime)
+      local o50, o100, o500 = M.CountTimeOver50Ms and get(M.CountTimeOver50Ms), M.CountTimeOver100Ms and get(M.CountTimeOver100Ms), M.CountTimeOver500Ms and get(M.CountTimeOver500Ms)
+      if avg then
+        out[#out + 1] = string.format("since login: %.2f ms a frame on average, longest %s; frames over 50 ms: %d, over 100 ms: %d, over 500 ms: %d",
+          avg, peak and string.format("%.0f ms", peak) or "?", o50 or 0, o100 or 0, o500 or 0)
+      end
+    end
+    -- the last of Waypath+'s own calls that took RG.PERF_SLOW_MS or more (Core.lua), newest first
+    local slow = WaypathDB and WaypathDB.perfSlow
+    if type(slow) == "table" and #slow > 0 then
+      out[#out + 1] = string.format("calls that took %d ms or more (newest first):", RG.PERF_SLOW_MS)
+      for i = #slow, math.max(1, #slow - 9), -1 do
+        local s = slow[i]
+        out[#out + 1] = string.format("  %s  %-24s %.0f ms", date and date("%m-%d %H:%M:%S", s.t or 0) or tostring(s.t), tostring(s.n), s.ms or 0)
+      end
     end
     for _, l in ipairs(out) do RG.Print(l) end
     if RG.ShowTrailBox then pcall(RG.ShowTrailBox, "text", "Waypath+ performance report", table.concat(out, "\n")) end

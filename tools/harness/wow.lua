@@ -1077,6 +1077,8 @@ G.Enum = {
   BagIndex = { Backpack = 0, Bag_1 = 1, Bag_2 = 2, Bag_3 = 3, Bag_4 = 4, Bank = -1 },
   UIMapType = { Cosmic = 0, World = 1, Continent = 2, Zone = 3, Dungeon = 4, Micro = 5, Orphan = 6 },
   QuestTag = setmetatable({}, { __index = function() return 0 end }),
+  AddOnProfilerMetric = { SessionAverageTime = 0, RecentAverageTime = 1, EncounterAverageTime = 2, LastTime = 3, PeakTime = 4,
+    CountTimeOver1Ms = 5, CountTimeOver5Ms = 6, CountTimeOver10Ms = 7, CountTimeOver50Ms = 8, CountTimeOver100Ms = 9, CountTimeOver500Ms = 10, CountTimeOver1000Ms = 11 },
 }
 
 -- the maps' pictures, when tools/harness/maps.sh has built them (without them no map has a picture, as on a client
@@ -1125,6 +1127,7 @@ G.C_AddOns = apiTable("C_AddOns", { IsAddOnLoaded = G.IsAddOnLoaded, GetAddOnMet
   GetAddOnEnableState = function(n) return n == "Waypath" and 2 or 0 end, DisableAddOn = function() end, EnableAddOn = function() end })
 local prefixes = {}
 function W.prefixes() local t = {}; for p in pairs(prefixes) do t[#t + 1] = p end table.sort(t) return t end
+G.C_AddOnProfiler = apiTable("C_AddOnProfiler", { GetAddOnMetric = function() return 0 end, GetOverallMetric = function() return 0 end })
 G.C_ChatInfo = apiTable("C_ChatInfo", { RegisterAddonMessagePrefix = function(p) prefixes[p] = true; return true end,
   IsAddonMessagePrefixRegistered = function(p) return prefixes[p] or false end,
   SendAddonMessage = function() return true end, GetChannelRosterInfo = function() return nil end })
