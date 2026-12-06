@@ -121,8 +121,9 @@ return {
       gearView(T)
       local list = RG.GearErrands()
       local head
-      for _, x in ipairs(list) do if x.slot == 1 then head = x end end
-      T.ok(head and head.kind == "equip" and head.tag == "YOUR PICK", "the tracker says to put it on, as your pick")
+      for _, x in ipairs(list.equip or {}) do if x.slot == 1 then head = x end end
+      T.ok(head and head.kind == "equip" and head.tag == "YOUR PICK", "the tracker has it to put on, as your pick")
+      for _, x in ipairs(list) do T.ok(x.slot ~= 1, "but putting it on is no errand") end
       T.equip(HEAD); RG.GearErrandsReset()
       e = status(T, 1)
       T.ok(e and e.bis and not e.next, "worn: the slot is at its best in slot, nothing more for it")

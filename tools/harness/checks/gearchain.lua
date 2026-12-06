@@ -55,13 +55,13 @@ local function pieceFor(T, slot)
     if (T.RG.GoalSlotsFor(id) or {})[1] == slot then return id end
   end
 end
--- put on what the tracker says to (a hand-in's reward, as you would)
+-- put on the set's pieces in your bags (a hand-in's reward, as you would: the tracker counts a piece you have as done)
 local function equipRewards(T)
-  for _ = 1, 8 do
-    local e = errands(T)[1]
-    if not (e and e.kind == "equip" and e.id) then return end
-    if not T.equip(e.id) then return end
+  local goal = T.RG.GearGoalInfo()
+  for _, t in pairs(goal and goal.targets or {}) do
+    if t.have == "bags" then T.equip(t.id) end
   end
+  T.RG.GearErrandsReset()
 end
 -- what an errand's card says to do: "Buy · Delicate Arcanite Converter  0/1"
 local function step(e) return e and e.step and (tostring(e.step.verb) .. " · " .. tostring(e.step.what)) or "no step" end
@@ -384,6 +384,30 @@ return {
       now = RG.QuestNow(8949)
       local dm = RG.WAYPOINTS.dungeons["Dire Maul West"]
       T.ok(now and dm and T.near(now.wp, dm), "Falrin's Vendetta: Dire Maul West")
+      T.eq(broke(T), nil, "no error")
+    end,
+  },
+  {
+    name = "gearchain-have-it-moves-on",
+    about = "going for Tier 0.5, a piece you have in your bags or bank is done like one you wear: putting it on is no step, the list moves on to the next piece and the count says you have it (the user's ask, 2026-12-06: Sorcerer's Bindings in the bags were the first step, Equip now)",
+    race = "Orc", class = "MAGE", level = 60,
+    run = function(T)
+      local RG = T.RG
+      local wrist = pieceFor(T, 9)
+      T.ok(wrist, "the set has a wrist piece")
+      if not wrist then return end
+      T.give(wrist)
+      gearView(T)
+      local list = errands(T)
+      for _, e in ipairs(list) do T.ok(e.slot ~= 9 and e.kind ~= "equip", "no step for the wrist in your bags") end
+      T.eq(#list, 7, "seven pieces left")
+      T.eq(list[1] and list[1].slot, 10, "the hands are first now")
+      T.eq(RG.GearGoalInfo().have, 1, "the count has it")
+      local box
+      for _, b in ipairs(RG.GearStripBoxes()) do if b:IsShown() and b.info and b.info.slot == 9 then box = b end end
+      T.ok(box and box.info.state == "bis", "its box is done")
+      if box then click(T, box) end
+      T.eq(T.Inv.equip[9], wrist, "a click on its box puts it on")
       T.eq(broke(T), nil, "no error")
     end,
   },

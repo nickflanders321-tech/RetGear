@@ -28,8 +28,8 @@ local function knownPick(T)
   end
 end
 
--- ...and with a second slot: a helm in your bags for the head (RG.GearStatus lists the head first, the tracker the
--- weapon first)
+-- ...and with a second slot: a helm for the head (RG.GearStatus lists the head first, the tracker the weapon first).
+-- Both from a vendor: an upgrade in your bags isn't an errand (putting it on is no step, the user's ask 2026-12-06)
 local IRON_HELM = 7915
 local function twoPicks(T)
   local RG = T.RG
@@ -37,11 +37,11 @@ local function twoPicks(T)
     local slots = {}
     local head = { slot = 1, link = nil, score = 0 }
     if T.Inv.equip[1] ~= IRON_HELM then
-      head.next = { g = { id = IRON_HELM, link = T.link(IRON_HELM), slot = "Head", lvl = 30, how = "Bags", src = "In your bags", zone = "", live = "bags" }, d = 25, soon = true }
+      head.next = { g = { id = IRON_HELM, link = T.link(IRON_HELM), slot = "Head", lvl = 30, how = "Vendor", src = "Gharash", zone = "" }, d = 25, soon = true }
     end
     local hand = { slot = 16, link = T.Inv.equip[16] and T.link(T.Inv.equip[16]) or nil, score = 0 }
     if T.Inv.equip[16] ~= BRUTE_HAMMER then
-      hand.next = { g = { id = BRUTE_HAMMER, link = T.link(BRUTE_HAMMER), slot = "2H", lvl = 30, how = "Bags", src = "In your bags", zone = "", live = "bags" }, d = 120, soon = true }
+      hand.next = { g = { id = BRUTE_HAMMER, link = T.link(BRUTE_HAMMER), slot = "2H", lvl = 30, how = "Vendor", src = "Gharash", zone = "" }, d = 120, soon = true }
     end
     slots[1], slots[2] = head, hand
     local best = (head.next and 0 or 1) + (hand.next and 0 or 1)
@@ -99,14 +99,13 @@ return {
     race = "Orc", class = "WARRIOR", level = 30,
     run = function(T)
       local RG = T.RG
-      T.give(BRUTE_HAMMER); T.give(IRON_HELM)
       twoPicks(T)
       RG.SetTrackerView("gear"); T.step(1)
       refresh(T)
       local list = RG.GearErrands()
       T.eq(#list, 2, "two slots with an upgrade")
       T.ok(list[1] and list[1].slot == 16 and list[2] and list[2].slot == 1, "the weapon first, then the head (" .. tostring(list[1] and list[1].slot) .. ", " .. tostring(list[2] and list[2].slot) .. ")")
-      T.ok(T.trackerFind("Equip  ·  in your bags"), "a line says what to do and where")
+      T.ok(T.trackerFind("Buy  ·  Gharash"), "a line says what to do and where")
       -- the card: the hammer, with its icon, and Skip
       local sv = card(T)
       T.ok(sv and sv:IsShown() and sv.gIcon and sv.gIcon:IsShown(), "the card shows the item's icon")
@@ -118,7 +117,7 @@ return {
         sv.gIcon:GetScript("OnEnter")(sv.gIcon); T.step(0.1)
         local tip = tipText(T)
         T.ok(T.G.GameTooltip:IsShown() and tip:find("Brute Hammer", 1, true), "pointing at the icon shows the item")
-        T.ok(tip:find("Gain", 1, true) and tip:find("+120", 1, true) and tip:find("in your bags", 1, true), "then its gain and where it is (" .. tip:gsub("\n", " | ") .. ")")
+        T.ok(tip:find("Gain", 1, true) and tip:find("+120", 1, true) and tip:find("Gharash", 1, true), "then its gain and where it is (" .. tip:gsub("\n", " | ") .. ")")
         sv.gIcon:GetScript("OnLeave")(sv.gIcon)
       end
       -- the boxes: one a slot, labelled
@@ -161,7 +160,7 @@ return {
   },
   {
     name = "gear-guide-view",
-    about = "the tracker's menu ends with Professions, then Gear Guide; the Gear Guide view lists an upgrade in your bags as its first errand, the card says Equip, and a click on it puts it on",
+    about = "the tracker's menu ends with Professions, then Gear Guide; an upgrade in your bags is no errand on the Gear Guide view (putting it on is no step, the user's ask 2026-12-06): its slot's box is green and a click on it puts it on",
     race = "Orc", class = "WARRIOR", level = 30,
     run = function(T)
       local RG = T.RG
@@ -186,16 +185,18 @@ return {
       T.eq(RG.ModeName(), "Gear Guide", "and says so")
       refresh(T)
       local list = RG.GearErrands()
-      T.ok(#list > 0 and list[1].kind == "equip", "the first errand puts on what's in your bags (" .. tostring(list[1] and list[1].kind) .. ")")
+      T.eq(#list, 0, "no errand to put on what's in your bags")
+      T.ok(list.equip and list.equip[1] and list.equip[1].id == BRUTE_HAMMER, "it waits for the other views' line")
+      T.eq(RG.GearFocus(), nil, "and no card for it")
       T.ok(T.trackerFind("To do"), "the To do section is on the tracker")
-      T.ok(T.trackerFind("Brute Hammer"), "with the hammer")
       T.ok(T.trackerFind("Slots"), "and your slots at a glance")
-      local p = RG.GearFocus()
-      T.ok(p and p.verb == "Equip" and p.act, "the card is the hammer, to equip (" .. tostring(p and p.verb) .. ")")
       T.ok(not T.trackerFind("Class quests"), "no class quests in the Gear Guide view")
-      -- the card's click puts it on
-      if p and p.act then p.act(); T.step(1) end
-      T.eq(T.Inv.equip[16], BRUTE_HAMMER, "a click on the card put the hammer on")
+      local box
+      for _, b in ipairs(RG.GearStripBoxes()) do if b:IsShown() and b.label:GetText() == "2H" then box = b end end
+      T.ok(box and box.info and box.info.state == "now", "the weapon's box is green")
+      -- the box's click puts it on
+      if box then box:GetScript("OnClick")(box, "LeftButton"); T.step(1) end
+      T.eq(T.Inv.equip[16], BRUTE_HAMMER, "a click on its box put the hammer on")
       refresh(T)
       T.ok(T.trackerFind("Nothing to get right now"), "then nothing is left to get")
       -- the menu goes back to the route

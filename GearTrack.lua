@@ -529,15 +529,15 @@ local function copyEntry(g)
   for k, v in pairs(g or {}) do c[k] = v end
   return c
 end
+-- (a piece you have, worn, in your bags or in your bank, is done: putting it on isn't a step, the user's ask 2026-12-06)
 local function goalErrands(goal)
   local list = {}
   for _, slot in ipairs(SLOT_ORDER) do
     local t = goal.targets[slot]
-    if t and t.have ~= "worn" then
+    if t and not t.have then
       local g = copyEntry(t.g)
       g.id, g.link = t.id, nil
       g.slot = g.slot or (RG.GoalListSlot and RG.GoalListSlot(slot))
-      if t.have == "bags" then g.live = "bags" elseif t.have == "bank" then g.live = "bank" end
       local ok, d = pcall(RG.GuideDelta, g, (slot >= 11 and slot <= 14) and slot or nil)
       d = (ok and d) or 0
       local u = { g = g, d = d, slot = slot, worn = GetInventoryItemLink("player", slot) }
@@ -595,6 +595,15 @@ function RG.GearErrands()
     local ok, err = pcall(RG.GearChainArrange, list, goal)
     if not ok and RG.RecordError then RG.RecordError("GearChainArrange: " .. tostring(err)) end
   end
+  -- (an upgrade in your bags isn't a step: putting it on is no errand, the user's ask 2026-12-06. It waits in list.equip
+  -- for the line on the other views that puts it on with a click, and its slot's box)
+  local keep, equip = {}, {}
+  for _, x in ipairs(list) do if x.kind == "equip" then equip[#equip + 1] = x else keep[#keep + 1] = x end end
+  if #equip > 0 then
+    for i = #list, 1, -1 do list[i] = nil end
+    for i, x in ipairs(keep) do list[i] = x end
+  end
+  list.equip = equip
   list.st = st
   cache, cacheT, soonCache = list, now, soon
   return list, soon, st
@@ -625,7 +634,7 @@ end
 -- ---------------------------------------------------------------------------
 -- (fill, edge, label colours; green: an upgrade you can get now, amber: one at a later level, dark: at its best, dim
 -- brass: skipped, faint: empty, with nothing for it yet)
--- Going for something (GearGoals.lua): solid green with a green tick, you wear its piece (bis is also a slot at its best in slot on
+-- Going for something (GearGoals.lua): solid green with a green tick, you have its piece (worn, bags or bank) (bis is also a slot at its best in slot on
 -- Upgrades now); brown, to get; blue-green, your own pick to get; amber, a slot still to pick; faint and unlabelled,
 -- a slot the goal leaves alone.
 local BOX = {
@@ -662,14 +671,15 @@ local function boxEnter(self)
   GameTooltip:AddLine("Wearing: " .. (i.worn or "nothing"), 0.8, 0.8, 0.8, true)
   if i.goal then
     -- (going for Pre-raid, a tier set or one of your sets)
-    if i.state == "bis" then GameTooltip:AddLine("Done: you wear " .. (i.next or "its piece") .. ".", 1, 1, 1, true)
+    if i.state == "bis" then
+      GameTooltip:AddLine("Done: " .. ((i.have == "bags" and "it's in your bags: ") or (i.have == "bank" and "it's in your bank: ") or "you wear ") .. (i.next or "its piece") .. ".", 1, 1, 1, true)
     elseif i.state == "off" then GameTooltip:AddLine(i.goal .. " leaves this slot alone: nothing is suggested for it.", 0.8, 0.8, 0.8, true)
     elseif i.state == "open" then GameTooltip:AddLine("Your main hand pick is one-handed: pick an off hand to go with it on the Gear Sets tab.", 1, 1, 1, true)
     elseif i.state == "skip" then
       GameTooltip:AddLine("Skipped: " .. (i.next or "its piece"), 1, 1, 1, true)
       GameTooltip:AddLine("It comes back when you level up or put on something else here.", 0.8, 0.8, 0.8, true)
     else
-      GameTooltip:AddLine((i.state == "mine" and "Your pick: " or (i.state == "now" and "In your bags: " or "To get: ")) .. (i.next or "?"), 1, 1, 1, true)
+      GameTooltip:AddLine((i.state == "mine" and "Your pick: " or "To get: ") .. (i.next or "?"), 1, 1, 1, true)
       if i.line then GameTooltip:AddLine(i.line, 0.8, 0.8, 0.8, true) end
     end
     GameTooltip:AddLine(" ")
@@ -783,11 +793,11 @@ local function goalView(n, y, h, list)
   n = n + 1; y = section(n, y, "To do", nil, GREY .. #list .. "|r")
   if #list == 0 then
     local skipped = 0
-    for slot, t in pairs(goal.targets) do if t.have ~= "worn" and goalSkipHolds(slot, t.id, goal.key) then skipped = skipped + 1 end end
+    for slot, t in pairs(goal.targets) do if not t.have and goalSkipHolds(slot, t.id, goal.key) then skipped = skipped + 1 end end
     local text
     if goal.total == 0 then text = (goal.kind == "set") and ("Nothing in " .. goal.name .. " yet: pick its pieces on the Gear Sets tab.") or "Nothing to go for here yet."
     elseif skipped > 0 then text = "Nothing else to get: you skipped " .. skipped .. (skipped == 1 and " slot." or " slots.")
-    else text = "Done: you wear every piece of " .. goal.name .. "." end
+    else text = "Done: you have every piece of " .. goal.name .. "." end
     n = n + 1
     y = item(n, y, GREY .. text .. "|r", { onClick = page, tip = text .. "\n\n" .. GOLD .. "Click:|r " .. pageName })
   end
@@ -810,9 +820,8 @@ local function goalView(n, y, h, list)
     local state, nm
     if t then
       nm = RG.ItemName(t.id) or (t.g and t.g.name) or ("item " .. t.id)
-      if t.have == "worn" then state = "bis"
+      if t.have then state = "bis"
       elseif goalSkipHolds(slot, t.id, goal.key) then state = "skip"
-      elseif t.have == "bags" then state = "now"
       elseif t.mine and goal.kind == "pre" then state = "mine"
       else state = "todo" end
     elseif goal.open and goal.open[slot] == "open" then state = "open"
@@ -822,8 +831,14 @@ local function goalView(n, y, h, list)
     local abbr = slotAbbr(slot)
     if slot == 16 and t then abbr = (RG.GoalIsTwoHand and RG.GoalIsTwoHand(t.id)) and "2H" or "MH" end
     local worn = GetInventoryItemLink("player", slot)
-    cells[#cells + 1] = { slot = slot, state = state, abbr = abbr, name = slotFull(slot), worn = worn and wornName(worn) or nil, next = nm,
-      line = er and er.line or nil, act = er and er.act or nil, actTip = er and er.actTip or nil, wp = er and er.wp or nil, goal = goal.name, page = pageName }
+    -- (a piece in your bags is done: a click on its box still puts it on)
+    local act, actTip = er and er.act or nil, er and er.actTip or nil
+    if t and t.have == "bags" then
+      local id = t.id
+      act, actTip = function() RG.GearEquip({ id = id, link = select(2, RG.ItemInfo(id)) }, slot) end, "put it on"
+    end
+    cells[#cells + 1] = { slot = slot, state = state, abbr = abbr, name = slotFull(slot), worn = worn and wornName(worn) or nil, next = nm, have = t and t.have or nil,
+      line = er and er.line or nil, act = act, actTip = actTip, wp = er and er.wp or nil, goal = goal.name, page = pageName }
   end
   local parts = { GREEN .. count.bis .. " done|r" }
   if count.rest > 0 then parts[#parts + 1] = GREY .. count.rest .. " to get|r" end
@@ -902,6 +917,7 @@ function RG.GearTrackerView(n, y, h)
     local by, errOf = {}, {}
     for _, e in ipairs(st.slots) do by[e.slot] = e end
     for _, e in ipairs(list) do errOf[e.slot] = e end
+    for _, e in ipairs(list.equip or {}) do errOf[e.slot] = e end
     local cells, count = {}, { now = 0, soon = 0, best = 0, skip = 0, empty = 0, bis = 0 }
     for _, slot in ipairs(SLOT_ORDER) do
       local e = by[slot]
@@ -988,7 +1004,7 @@ function RG.GearTrackerTop(n, y, view, h)
   local drew = false
   -- 1. an upgrade in your bags: a click puts it on, a right-click says not now
   local shown = 0
-  for _, e in ipairs(list) do
+  for _, e in ipairs(list.equip or {}) do
     if e.kind == "equip" and shown < 2 then
       local u = e.items[1]
       if not dismissed(u.g, u.slot) then
