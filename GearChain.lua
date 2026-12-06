@@ -489,9 +489,11 @@ local function objectiveLines(now, out)
 end
 -- the errand names the quest to do now (label: "Quest", "Quest 3 of 29", "Chain"); what to do for it is the card's line
 -- (e.step) and the tooltip's ("Now: ..."), and the arrow goes there
-local function doNow(e, label, now)
+-- (gives: this quest hands out the piece itself. The step keeps the quest, for the card: StepView.lua draws it as the
+-- quest's own card, its objectives with their progress, and the piece under it)
+local function doNow(e, label, now, gives)
   e.verb, e.place = label, tostring(now.name)
-  e.step = { verb = now.verb, what = whatOf(now) }
+  e.step = { verb = now.verb, what = whatOf(now), now = now, gives = gives and true or nil }
   e.how, e.tipVerb, e.wp, e.extra = nowWords(now), "Now:", now.wp, nil
 end
 -- a piece of the chain whose quest you handed in already, and the piece isn't yours (sold, say): whoever starts the
@@ -532,7 +534,7 @@ function RG.GearQuestStep(e, qid, inLog, open)
     if at < cur or not ch.next then handedIn(e, ch, hname) return end
     local now = RG.QuestNow(ch.next.id)
     if not now then return end
-    doNow(e, "Quest " .. cur .. " of " .. ch.total, now)
+    doNow(e, "Quest " .. cur .. " of " .. ch.total, now, at == cur)
     e.chip = e.verb
     if at == cur then
       local miss = tier0Missing(hname)
@@ -546,7 +548,7 @@ function RG.GearQuestStep(e, qid, inLog, open)
   if inLog then
     local now = RG.QuestNow(qid)
     if not (now and now.inLog) then return end
-    doNow(e, "Quest", now)
+    doNow(e, "Quest", now, true)
     e.more = (#(now.lines or {}) > 1) and table.concat(objectiveLines(now, {}), "\n") or nil
     return
   end
@@ -619,7 +621,7 @@ function RG.GearChainArrange(list, goal)
         if first then
           -- (the chain's quest to do now; the card above says what to do for it)
           first = false
-          doNow(e, label, now)
+          doNow(e, label, now, e.chainAt == cur)
           if e.chainAt == cur then
             local miss = tier0Missing(hname)
             e.note = #miss > 0 and ("Bring " .. joinNames(miss)) or nil
