@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.82.1
+- **Fewer hitches:** Stutter Alert caught Waypath+ hitching of 70 to 230 ms in cities with no event on the frame. The timed safety-net refreshes that caused them now run far less often (the route plan every 5 minutes, not 10 seconds; gear candidates and best-in-slot every 10 minutes; the tracker's distance redraw every 5 minutes when you stand still). Real changes (quests, bags, gear, level, auction scans) still update at once. Item ownership and wearability answers are remembered, and the Flights first look is spread over several checks.
+
 ## v1.82.0
 - **Character: how complete is this character?** A new section at the top of the rail, and a block over the satchel that shows it at a glance: your rank (Initiate, Adventurer at 20%, Veteran at 40%, Champion at 70%, Legend at 100%) and a line each for five parts that each weigh a fifth: **Level**, **Dungeons** (the ones marked Completed on the Dungeons page), **Professions** (your two main ones and Cooking, Fishing and First Aid: every skill point to 300 and every recipe you know counts), **Gear** (each Pre-Raid BiS piece you own and each piece of your tier sets; a piece in both counts twice) and **Raids** (each raid cleared once, counted from the day it opens). Hover a line for its breakdown; a click opens the page.
 - **The Character page:** your rank over a painting of the next place to go, the five parts side by side (a click opens each one's page), your Pre-Raid BiS and tier set pieces as icons lit when you have them, what adds the most to your total, and Professions (skill and recipes), Dungeons and Raids in groups that fold. Recipes are counted once you've opened that profession's window.

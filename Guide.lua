@@ -1951,7 +1951,9 @@ end
 -- The current objective (recomputed at most every couple of seconds, or at once after a change).
 -- Standing still (at a vendor, in a fight, away from the keys) it is kept for up to 10 seconds: what it depends on
 -- besides where you are comes with an event that marks it dirty, and each rebuild made over 100 KB of garbage.
-local STILL_YD, STILL_MAX = 3, 10
+-- (5 minutes, not 10 seconds: the plan is the biggest thing the add-on builds, a frame of 40 to 80 ms in a busy city, and standing still every
+-- change to what it reads comes with an event; Stutter Alert caught the 10 second one as a hitch every 10 seconds in Undercity)
+local STILL_YD, STILL_MAX = 3, 300
 -- The game sends QUEST_LOG_UPDATE many times a minute with nothing changed (every loot, every kill near a quest mob),
 -- and each used to make the whole plan again. Now the log is looked at first (RG.QuestLogSigs, Speed.lua: its quests,
 -- which are ready, every objective's count and words): the plan is made again only when that changed. For the first

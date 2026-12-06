@@ -50,7 +50,7 @@ local function pickFor(slot, gs, cands, lvl, skip)
   return nowBest, nextUp
 end
 -- Kept until something it depends on changes: your gear and the items in your bags and bank (GearSources.lua says so
--- through RG.GearStatusInvalidate), your level, skills and quests (RG.StateGen, Core.lua), and for 15 seconds at most.
+-- through RG.GearStatusInvalidate), your level, skills and quests (RG.StateGen, Core.lua), and for 90 seconds at most (15 until 1.80.2: a full pass over every piece on your lists was a hitch every 15 seconds).
 -- It was worked out again every 5 seconds whatever happened, on the next tracker refresh, and it compares every piece
 -- on your lists with what you wear.
 local statusKeep, statusGen
@@ -59,7 +59,7 @@ function RG.GearStatus()
   if RG.GearBagCheck then RG.GearBagCheck() end   -- (a new item in your bags: GearSources.lua)
   local now = GetTime and GetTime() or 0
   local gen = RG.StateGen and RG.StateGen() or nil
-  if statusCache and statusT and statusGen == gen and now - statusT < (statusKeep or 15) and now >= statusT then return statusCache end
+  if statusCache and statusT and statusGen == gen and now - statusT < (statusKeep or 90) and now >= statusT then return statusCache end
   local t0 = debugprofilestop and debugprofilestop()
   local lvl = UnitLevel("player") or 1
   local cands = RG.GearCandidates and RG.GearCandidates() or {}
@@ -103,7 +103,7 @@ function RG.GearStatus()
   statusCache, statusT, statusGen = { slots = out, atBest = atBest, total = counted }, now, gen
   -- a slow pass (a big guide, many addons) is not repeated for a while: opening the window must never freeze the game
   -- (while item data is still arriving, as after a login, it's asked again after 5 seconds, as it always was)
-  statusKeep = (t0 and debugprofilestop() - t0 > 300) and 30 or (statusLoading and 5 or 15)
+  statusKeep = (t0 and debugprofilestop() - t0 > 300) and 30 or (statusLoading and 5 or 90)
   return statusCache
 end
 function RG.GearStatusInvalidate() statusCache = nil end

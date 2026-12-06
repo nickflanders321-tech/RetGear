@@ -25,10 +25,15 @@ end
 
 -- a flight master's place in world coordinates (they never move: worked out once, not every few seconds)
 local worldOf = {}
+local budget   -- (when set, how many places distTo may still work out this time: the first look at every flight master is a hundred calls to the game in one frame; the reminder spreads them over its next few looks)
 local function distTo(f, pc, px, py)
   if not pc then return nil end
   local w = worldOf[f]
-  if not w then local c, x, y = world(f[3], f[4], f[5]); w = c and x and { c, x, y } or nil; worldOf[f] = w end
+  if w == nil then
+    if budget then if budget <= 0 then return nil end; budget = budget - 1 end
+    local c, x, y = world(f[3], f[4], f[5]); w = c and x and { c, x, y } or nil; worldOf[f] = w   -- (one the game couldn't place is tried again next time, as before)
+    if not w then return nil end
+  end
   if w and w[1] == pc then return math.sqrt((w[2] - px) ^ 2 + (w[3] - py) ^ 2) end
 end
 local function entryOf(f, dist)
@@ -113,12 +118,14 @@ function RG.NearbyFlight()
   local pc, px, py = me()
   if not pc then return nil end
   local best, bestD
+  budget = 12
   for _, f in ipairs(RG.FLIGHTS or {}) do
     if not fac or f[6] == "N" or f[6] == fac then
       local d = distTo(f, pc, px, py)
       if d and d <= NEAR_YARDS and (not bestD or d < bestD) and RG.KnowsFP(f[1]) ~= true then best, bestD = f, d end
     end
   end
+  budget = nil
   near = best and entryOf(best, bestD) or nil
   return near
 end
