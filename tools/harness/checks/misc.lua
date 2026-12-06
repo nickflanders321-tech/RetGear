@@ -1,10 +1,32 @@
--- Journey > Misc (Misc.lua, UI.lua): quest lines off the route, each with what it gives and its quests in order. The
--- Sleeping Bag is the first: six quests from a note in the Barrens (Horde) or Westfall (Alliance) to a satchel in the
--- Arathi Highlands. The Ordered Guide and Zone Quests leave its quests out; the page is where the line is followed.
+-- Journey > Misc (Misc.lua, UI.lua): quest lines worth doing for what they give, each with a bar of its quests and the
+-- one you're on. The Sleeping Bag is the first: six quests from a note in the Barrens (Horde) or Westfall (Alliance) to
+-- a satchel in the Arathi Highlands; the Ordered Guide and Zone Quests leave its quests out. Then the four lines that
+-- give a 14- or 16-slot bag, whose quests the guides keep.
 local function clean(s) return (tostring(s or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", "")) end
 local function page(T) return clean(table.concat(T.W.visibleTexts(T.W.G.WaypathFrame), "\n")) end
 local function panel(T) return clean(table.concat(T.W.visibleTexts(T.W.G.WaypathFrame.show), "\n")) end
 local LINE = { 79192, 79980, 79974, 79975, 79976 }   -- (after the note: Stepping Stones ... This Must Be The Place)
+-- the page's bars (a line's quests) by the line's name, and their segments
+local function bars(T)
+  local out = {}
+  for _, f in ipairs(T.W.frames()) do
+    local l = rawget(f, "line")
+    if type(l) == "table" and l.key == "miscbar" and f:IsVisible() then out[l.title] = f end
+  end
+  return out
+end
+local function segs(bar)
+  local out = {}
+  for _, s in ipairs(bar and bar.segs or {}) do if s:IsShown() then out[#out + 1] = s end end
+  return out
+end
+-- every quest of every line done
+local function finishAll(T)
+  for _, m in ipairs(T.RG.MISC) do
+    local pl = T.RG.MiscPlan(m.id)
+    for _, st in ipairs(pl and pl.stages or {}) do for _, s in ipairs(st.steps) do T.Wd.state.done[s.id] = true end end
+  end
+end
 
 local function inSteps(RG, id)
   for key, steps in pairs(RG.STEP_QUESTS or {}) do
@@ -15,7 +37,7 @@ end
 return {
   {
     name = "misc-tab-sleeping-bag",
-    about = "Journey has a Misc tab after Flight Paths: the Sleeping Bag, what it gives, and its six quests in order; the panel reads your next one and its arrows step through the line",
+    about = "Journey has a Misc tab after Flight Paths: the Sleeping Bag and the four bags, what each gives, a bar of its quests and the one you're on (no list of every quest); the panel reads your next one, its arrows and the bar's segments step through the line",
     race = "Orc", class = "WARRIOR", level = 20,
     run = function(T)
       local RG = T.RG
@@ -27,7 +49,11 @@ return {
       T.eq(mi and mi.text:GetText(), "Misc", "and is called Misc")
       local all = page(T)
       T.ok(not all:find("This page hit an error", 1, true), "it draws without an error")
-      T.ok(all:upper():find("TO DO  \194\183  1", 1, true) and all:find("Sleeping Bag", 1, true), "the Sleeping Bag stands under To do")
+      T.ok(all:upper():find("TO DO  \194\183  5", 1, true), "five lines stand under To do: " .. all:gsub("\n", " | "):sub(1, 200))
+      for _, name in ipairs({ "Sleeping Bag", "Explorer's Knapsack", "Thawpelt Sack", "Demon Hide Sack", "Red Bag" }) do
+        T.ok(all:find(name, 1, true), name .. " is one")
+      end
+      T.ok(all:find("14-slot bag", 1, true) and all:find("16-slot bag", 1, true), "each bag says how big it is")
       T.ok(all:find("3%% more XP for 2 hours"), "with what it gives")
       -- (how it works is the line's tooltip, not two grey paragraphs under it: the user's call, 2026-12-05)
       T.ok(not all:find("3 minutes", 1, true), "how it works isn't a paragraph on the page")
@@ -41,10 +67,16 @@ return {
       -- (a quest's level is in a box at the right of its line, not in brackets before its name)
       T.ok(not all:find("[22]", 1, true) and all:find("22", 1, true), "a quest's level isn't in brackets before its name")
       T.ok(all:find("0 of 6 quests", 1, true), "six quests, none done")
-      for _, name in ipairs({ "... and that note you found", "Stepping Stones", "Scramble", "Wet Job", "Eagle's Fist", "This Must Be The Place" }) do
-        T.ok(all:find(name, 1, true), name .. " is on the list")
+      -- (the line's quests are a bar and the one you're on, not a list of all six: the user's ask, 2026-12-06)
+      for _, name in ipairs({ "Stepping Stones", "Scramble", "Wet Job", "Eagle's Fist", "This Must Be The Place" }) do
+        T.ok(not all:find(name, 1, true), name .. " isn't listed on the page")
       end
-      T.ok(all:find("6.", 1, true), "numbered to six")
+      T.ok(all:find("1.  ... and that note you found", 1, true), "the quest you're on is, with its number")
+      local bar = bars(T)["Sleeping Bag"]
+      local sg = segs(bar)
+      T.eq(#sg, 6, "the line's bar has a segment a quest")
+      T.ok(bar and bar.line.now == 1, "the first is the one you're on")
+      T.ok(sg[4] and tostring(sg[4].tipText):find("Wet Job", 1, true), "a segment's tooltip names its quest")
       -- the panel: your next quest, where it starts and ends
       T.ok(f.show:IsShown(), "the panel shows")
       local p = panel(T)
@@ -67,6 +99,80 @@ return {
         point:GetScript("OnClick")(point); T.step(1)
         T.ok(T.near(T.arrow(), { 1436, 37.4, 50.7 }, 1), "and it points at the remains in Westfall")
       end
+      -- a segment's click reads its quest in the panel
+      sg = segs(bars(T)["Sleeping Bag"])
+      if sg[4] then
+        sg[4]:GetScript("OnClick")(sg[4]); T.step(1)
+        p = panel(T)
+        T.ok(p:find("4 of 6", 1, true) and p:find("Wet Job", 1, true), "a click on the fourth segment reads Wet Job: " .. p:gsub("\n", " | "):sub(1, 160))
+      end
+    end,
+  },
+  {
+    name = "misc-bag-lines",
+    about = "the four bag lines on Journey > Misc: each side's quests, the guides keep them (the Sleeping Bag's they don't), a bar a quest, and the quest you're on moves on as you do them",
+    race = "Orc", class = "MAGE", level = 60,
+    run = function(T)
+      local RG = T.RG
+      local function ids(id)
+        local out = {}
+        for _, st in ipairs(RG.MiscPlan(id).stages) do for _, s in ipairs(st.steps) do out[#out + 1] = s.id end end
+        return out
+      end
+      T.eq(table.concat(ids("knapsack"), ","), "624,625,626", "Explorer's Knapsack: Cortello's Riddle's three quests")
+      T.eq(table.concat(ids("thawpelt"), ","), "2278,2280,2440", "Thawpelt Sack: the Horde's Platinum Discs, to Thunder Bluff")
+      T.eq(table.concat(ids("redbag"), ","), "84135,84137,84138,84146", "Red Bag: the mech to the poachers' camp")
+      local dh = ids("demonhide")
+      T.eq(#dh, 22, "Demon Hide Sack: the Horde's 22 quests")
+      T.ok(dh[1] == 2784 and dh[#dh] == 3628, "from Fall From Grace to You Are Rakh'likh, Demon")
+      for _, mode in ipairs({ "guide", "zone" }) do
+        RG.SetRouteMode(mode, true); T.step(1)
+        T.ok(not RG.QuestHiddenFromRoute(624) and not RG.QuestHiddenFromRoute(84135) and not RG.QuestHiddenFromRoute(2801),
+          mode .. ": the bags' quests stay in the guide")
+        T.ok(RG.QuestHiddenFromRoute(79192), mode .. ": the Sleeping Bag's are still left out")
+      end
+      RG.ShowTab("misc"); T.step(1)
+      local bar = bars(T)["Demon Hide Sack"]
+      T.eq(#segs(bar), 22, "its bar has 22 segments")
+      T.ok(page(T):find("1.  Fall From Grace", 1, true), "the quest you're on: Fall From Grace")
+      T.Wd.state.done[2784], T.Wd.state.done[2621] = true, true
+      RG.ShowTab("route"); T.step(0.5); RG.ShowTab("misc"); T.step(1)
+      local all = page(T)
+      T.ok(all:find("2 of 22 quests", 1, true) and all:find("3.  The Missing Orders", 1, true), "two done: the third, The Missing Orders, is the one you're on")
+      T.eq(bars(T)["Demon Hide Sack"].line.now, 3, "and its segment is ringed")
+      -- a click on the line reads its next quest in the panel
+      local row
+      for _, r in ipairs(T.W.frames()) do
+        local title = rawget(r, "title")
+        if r:IsVisible() and rawget(r, "kind") == "sub" and title and title:IsShown() and clean(title:GetText() or "") == "Demon Hide Sack" then row = r end
+      end
+      T.ok(row and row.onClick, "the line's row can be clicked")
+      if row and row.onClick then
+        row.onClick(row); T.step(1)
+        local p = panel(T)
+        T.ok(p:find("The Missing Orders", 1, true) and p:find("3 of 22", 1, true) and p:upper():find("DEMON HIDE SACK QUEST", 1, true), "it reads The Missing Orders, 3 of 22: " .. p:gsub("\n", " | "):sub(1, 200))
+      end
+    end,
+  },
+  {
+    name = "misc-bag-lines-alliance",
+    about = "the Alliance's bag lines: The Platinum Discs to Ironforge, the Fallen Hero's chain from Nethergarde Keep",
+    race = "Human", class = "MAGE", level = 60,
+    run = function(T)
+      local RG = T.RG
+      local function ids(id)
+        local out = {}
+        for _, st in ipairs(RG.MiscPlan(id).stages) do for _, s in ipairs(st.steps) do out[#out + 1] = s.id end end
+        return out
+      end
+      T.eq(table.concat(ids("thawpelt"), ","), "2278,2279,2439", "Thawpelt Sack: the Alliance's Platinum Discs")
+      local last = RG.MiscPlan("thawpelt").stages[2].steps[1]
+      T.ok(last and last.turnin and last.turnin[1] == 1455, "handed in in Ironforge")
+      local dh = ids("demonhide")
+      T.eq(#dh, 19, "Demon Hide Sack: the Alliance's 19 quests")
+      T.eq(dh[1], 2783, "from Petty Squabbles at Nethergarde Keep")
+      T.Wd.state.done[2439] = true
+      T.ok(RG.MiscPlan("thawpelt").complete, "the voucher handed in: the line is done")
     end,
   },
   {
@@ -117,11 +223,16 @@ return {
       for _, id in ipairs(LINE) do T.Wd.state.done[id] = true end
       RG.ShowTab("route"); T.step(0.5); RG.ShowTab("misc"); T.step(1)
       local all = page(T)
-      T.ok(all:upper():find("DONE  \194\183  1", 1, true) and not all:upper():find("TO DO  9483", 1, true), "finished: it's under Done, and nothing is left to do")
+      T.ok(all:upper():find("DONE  \194\183  1", 1, true) and all:upper():find("TO DO  \194\183  4", 1, true), "finished: it's under Done, the four bags still to do")
+      T.ok(not all:find("Every quest line finished", 1, true), "no seal while a line is left")
+      -- every line done: a seal
+      finishAll(T)
+      RG.ShowTab("route"); T.step(0.5); RG.ShowTab("misc"); T.step(1)
+      all = page(T)
       -- (no grey line of words, the user's call of 2026-12-05: a seal over the page says so, option 2-B, and the Done
       -- group stands folded under it)
       T.ok(not all:find("You've finished every quest line here", 1, true), "with no grey line of words saying so")
-      T.ok(all:find("Every quest line finished", 1, true) and all:find("1 of 1", 1, true), "a seal says every quest line is finished")
+      T.ok(all:find("Every quest line finished", 1, true) and all:find("5 of 5", 1, true), "a seal says every quest line is finished")
       -- (the panel reads the line's quests whatever the list shows, so the folded group can't be told from the page's text)
     end,
   },

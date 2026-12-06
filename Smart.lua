@@ -387,11 +387,13 @@ function RG.DungeonQuestHidden(id, zone)
   local view = RG.TrackerView and RG.TrackerView() or "guide"
   return view == "guide" or view == "zone"   -- (not your quest log, nor a dungeon's own prep view)
 end
--- Quests with a place of their own outside the route: a dungeon's (the dungeon views) and a Misc line's (Journey > Misc:
--- the sleeping bag, Misc.lua). The ordered guide and zone quests leave both out; a step doesn't wait for them.
+-- Quests with a place of their own outside the route: a dungeon's (the dungeon views) and an off-route Misc line's
+-- (Journey > Misc: the sleeping bag, Misc.lua; the bags' lines there stay in the guides). The ordered guide and zone
+-- quests leave both out; a step doesn't wait for them.
 function RG.QuestHiddenFromRoute(id, zone)
   if RG.DungeonQuestHidden(id, zone) then return true end
-  if id and RG.MiscQuest and RG.MiscQuest(id) then
+  local line = id and RG.MiscQuest and RG.MiscQuest(id)
+  if line and line.offRoute then
     local view = RG.TrackerView and RG.TrackerView() or "guide"
     return view == "guide" or view == "zone"
   end

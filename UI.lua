@@ -999,9 +999,119 @@ function RENDER.raidprep()
   return n
 end
 
--- Journey > Misc: quest lines that aren't the route's (Misc.lua): what each gives, and its quests in order under its
--- line, as a raid's on Raid Prep. The ones still to do stand over the ones you've finished, and both groups fold. A
--- click on a quest reads it in the panel; the guides leave these quests out, so this page is where they're followed.
+-- A Misc line's quests as a bar under its name (the user's ask, 2026-12-06: where you are in the line, not a list of
+-- every quest): a segment a quest, a wider gap between trips, the done ones gold, the one you're on ringed, the one the
+-- panel reads raised (and lighter, when it's one still to come). It starts under the line's icon and ends where the row
+-- does (the bag itself is the line's icon: not again at the bar's end). A segment's tooltip names its quest, a click
+-- reads it in the panel. (Tier 0.5's chain bar, TierPage.lua, is the model.)
+local MISC_SEG = { done = { 0.847, 0.71, 0.416 }, now = { 0.96, 0.82, 0.45 }, todo = { 0.18, 0.129, 0.075 }, pick = { 0.42, 0.32, 0.15 },
+  ring = { 0.847, 0.71, 0.416 } }
+local function miscBar(n, m, pl)
+  n = n + 1
+  local r = getRow(n)
+  local c = RG.UICustomRow(r, "miscbar", "custom")
+  local left = 26   -- (the line's icon stands PADX + 26 in, as a small row's does)
+  local barW = CW - 2 * PADX - left
+  local picked = state.attSel
+  local steps, stageOf = {}, {}
+  for si, st in ipairs(pl.stages) do
+    for _, s in ipairs(st.steps) do steps[#steps + 1] = s; stageOf[#steps] = si end
+  end
+  local total = #steps
+  local gap, stageGap = math.max(2, sz(3)), math.max(5, sz(9))
+  local gaps = 0
+  for i = 2, total do gaps = gaps + ((stageOf[i] ~= stageOf[i - 1]) and stageGap or gap) end
+  local segW = (barW - gaps) / math.max(1, total)
+  local segH, upH = math.max(5, sz(6)), math.max(9, sz(11))
+  local hitH = upH + sz(8)
+  local mid = math.floor(hitH / 2) + sz(2)
+  c.segs = c.segs or {}
+  local x = 0
+  local nowI
+  for i, s in ipairs(steps) do
+    if i > 1 then x = x + ((stageOf[i] ~= stageOf[i - 1]) and stageGap or gap) end
+    local sb = c.segs[i]
+    if not sb then
+      sb = CreateFrame("Button", nil, c)
+      sb.t = sb:CreateTexture(nil, "ARTWORK")
+      sb:SetScript("OnEnter", function(self)
+        if not self.tipText then return end
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT"); GameTooltip:SetText(self.tipText, 1, 1, 1, 1, true); GameTooltip:Show()
+      end)
+      sb:SetScript("OnLeave", function() GameTooltip:Hide() end)
+      c.segs[i] = sb
+    end
+    local x0, x1 = math.floor(x + 0.5), math.floor(x + segW + 0.5)
+    local w = math.max(2, x1 - x0)
+    if s.isNext then nowI = i end
+    local col = (s.state == "done" and MISC_SEG.done) or ((s.state == "have" or s.isNext) and MISC_SEG.now) or
+      ((s.id == picked) and MISC_SEG.pick) or MISC_SEG.todo
+    local h = (s.id == picked) and upH or segH
+    sb:SetSize(w, hitH); sb:ClearAllPoints(); sb:SetPoint("LEFT", c, "TOPLEFT", left + x0, -mid)
+    sb.t:ClearAllPoints(); sb.t:SetPoint("LEFT", sb, "LEFT", 0, 0); sb.t:SetSize(w, h); sb.t:SetColorTexture(col[1], col[2], col[3], 1)
+    local st = pl.stages[stageOf[i]]
+    local word = (s.state == "done" and "Done") or (s.state == "have" and "In your log") or (s.isNext and "Next") or nil
+    sb.tipText = "Quest " .. i .. " of " .. total .. ": " .. s.name .. (word and ("\n" .. GREY .. word .. "|r") or "") ..
+      (st and st.where and ("\n" .. GREY .. st.where .. "|r") or "") .. "\n\n" .. GOLD .. "Click:|r read it"
+    local sid = s.id
+    sb:SetScript("OnClick", function() state.attSel = sid; RG.RefreshUINow() end)
+    sb.line = { key = "miscseg", n = i, title = s.name, state = s.state }
+    sb:Show()
+    x = x + segW
+  end
+  for i = total + 1, #c.segs do c.segs[i]:Hide() end
+  -- (the quest you're on: a ring around its segment)
+  local ring = c.ring
+  if not ring then ring = CreateFrame("Frame", nil, c, "BackdropTemplate"); c.ring = ring end
+  local ns = nowI and c.segs[nowI]
+  if ns then
+    if not ring.rgBoxed then ring:SetBackdrop({ edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 }); ring.rgBoxed = true end
+    ring:SetBackdropBorderColor(MISC_SEG.ring[1], MISC_SEG.ring[2], MISC_SEG.ring[3], 1)
+    local h = (steps[nowI].id == picked) and upH or segH
+    ring:SetSize(ns:GetWidth() + 4, h + 4); ring:ClearAllPoints(); ring:SetPoint("CENTER", ns.t, "CENTER", 0, 0)
+    ring:Show()
+  else ring:Hide() end
+  c.line = { key = "miscbar", title = m.name, segs = total, now = nowI }
+  r.h = mid + math.floor(hitH / 2) + sz(2)
+  r:Show()
+  return n
+end
+-- the quest you're on in a line: its number, its name, where it takes you, its level in a box; a click reads it in the
+-- panel, a right-click points the arrow at it
+local function miscNow(n, pl)
+  local s = pl.next
+  if not s then return n end
+  local at, stage = 0, nil
+  for _, st in ipairs(pl.stages) do
+    for _, x in ipairs(st.steps) do at = at + 1; if x == s then stage = st break end end
+    if stage then break end
+  end
+  n = n + 1
+  local r = getRow(n)
+  local col = s.state == "have" and "|cffffd100" or "|cffffffff"
+  local tag = s.state == "have" and (GREEN .. "  \194\183 in your log|r") or ""
+  setStep(r, tostring(at), col .. s.name .. "|r" .. (stage and stage.where and (GREY .. "  \194\183  " .. stage.where .. "|r") or "") .. tag, false, nil)
+  if s.level and s.level > 0 and RG.QuestPage and RG.QuestPage.badge then
+    r.ctl = rawget(r, "ctl") or {}
+    local text, c = RG.QuestPage.levelOf(s.level)
+    local b = RG.QuestPage.badge(r, r.ctl, text, c, { h = sz(17), size = 10.5 })
+    b:ClearAllPoints(); b:SetPoint("TOPRIGHT", r, "TOPRIGHT", -PADX, -sz(5))
+    -- (the words stop short of the box: where the line goes makes them long enough to run under it)
+    local th = fitText(r.title, CW - (PADX + 26) - sz(14) - 10 - PADX - math.ceil(b:GetWidth() or 0) - sz(8))
+    r.h = math.max(sz(28), (th or sz(14)) + sz(13))
+  end
+  local p, sid = s.wp, s.id
+  r.onClick = function() state.attSel = sid; RG.RefreshUINow() end
+  r.onRightClick = p and function() RG.PinWaypoint(p) end or nil
+  r.tip = "|cffffffff" .. s.name .. "|r\n" .. GOLD .. "Click:|r read it" .. (p and ("  \194\183  " .. GOLD .. "Right-click:|r point the arrow at " .. tostring(p[4])) or "")
+  if sid == (state.attSel or (state.attPlan and state.attPlan.next and state.attPlan.next.id)) then setGlow(r, true) end
+  return n
+end
+
+-- Journey > Misc: quest lines worth knowing about for what they give (Misc.lua): each line's name and what it gives,
+-- a bar of its quests and the one you're on (not a list of every quest: the user's ask, 2026-12-06). The ones still to
+-- do stand over the ones you've finished, and both groups fold. A click on a line, a segment or the quest you're on
+-- reads it in the panel, whose arrows step through the line.
 function RENDER.misc()
   local n = 0
   if not (RG.MISC and RG.MiscPlan) then return n end
@@ -1034,11 +1144,16 @@ function RENDER.misc()
       local row = getRow(n)
       setItem(row, nil, nil, m.name, m.what, "",
         (pl.complete and GREEN or GREY) .. (pl.complete and "Done" or (pl.doneN .. " of " .. pl.total .. " quests")) .. "|r", pl.complete and "green" or nil, nil, true)
-      row.icon:SetTexture(m.icon)
+      row.icon:SetTexture(m.icon or (m.item and itemIcon(m.item)) or 134400)
       -- (what it gives, in full: the row's tooltip. It was two grey paragraphs under the line; the line under its name
       -- says it in a few words)
       row.tip = #(m.gives or {}) > 0 and ("|cffffffff" .. m.name .. "|r\n" .. GREY .. table.concat(m.gives, "\n\n") .. "|r") or nil
-      n = chainRows(n, pl)
+      -- (a click reads the line's next quest in the panel, or its last once it's done)
+      local first = pl.next or (pl.stages[#pl.stages] and pl.stages[#pl.stages].steps[#pl.stages[#pl.stages].steps])
+      local fid = first and first.id
+      row.onClick = fid and function() state.attSel = fid; RG.RefreshUINow() end or nil
+      n = miscBar(n, m, pl)
+      if not pl.complete then n = miscNow(n, pl) end
     end
   end
   -- (with nothing left to do, a seal over the page says so (the user's pick, 2026-12-05) and the Done group is
@@ -2493,7 +2608,7 @@ local TITLES = {
   flights = { "Flight Paths", "Every flight master for your faction: click one and Waypath+ guides you there" },
   raidprep = { "Raid Prep", "What a raid asks of you before you can enter it, quest by quest" },
   raids = { "Raids", "Each raid: what its bosses drop for you, its best for each of your slots, and the attunement it asks for" },
-  misc = { "Misc", "Quest lines off the route that are worth knowing about, and what each gives you" },
+  misc = { "Misc", "Quest lines worth doing for what they give you: the Sleeping Bag and the bigger bags" },
   cards = { "Cards", "Collect cards from the world and duel with them in Waypath Arena" },
   group = { "Group Play", "How grouping is going, your class duties, shared quests and finding a group" },
   raid  = { "Raid & Tier", "Your best raid upgrades, every tier set and the way to each piece" },
