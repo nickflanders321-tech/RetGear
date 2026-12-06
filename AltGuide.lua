@@ -172,9 +172,7 @@ SlashCmdList.WAYPATH = function(msg)
       autoPin(); if RG.RefreshTracker then RG.RefreshTracker() end
       RG.Print("Bank-alt guide is on your tracker. Follow the arrow.")
     else
-      RG.altGuideOpen = true
-      if RG.ShowTab then RG.ShowTab("mail") end
-      RG.Print(GOLD .. "Secret bank-alt guide:|r make a new " .. (ALLY and "Human" or "Undead") .. " on this realm and log in: Waypath+ walks it to the " .. HUB.ah .. " with the arrow. The steps are on the Bank alt tab.")
+      RG.Print(GOLD .. "Secret bank-alt guide:|r make a new " .. (ALLY and "Human" or "Undead") .. " on this realm and log in: Waypath+ walks it to the " .. HUB.ah .. " with the arrow, step by step on its tracker.")
     end
     return
   end

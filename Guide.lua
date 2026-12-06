@@ -1928,7 +1928,10 @@ function RG.SyncObjective(obj)
   end
   -- nowhere known to go (a quest in your log with no spot): the guide's own pin from the step before is taken down, so
   -- the arrow doesn't keep pointing at a town you've been to (a pin you placed yourself stays)
-  if obj.clearArrow and not obj.wp and RG.PinIsOurs and RG.PinIsOurs() and RG.ClearWaypoint then RG.ClearWaypoint() end
+  -- (not while the tracker follows your professions or your gear: the pin is theirs, RG.AutoPin)
+  local view = RG.TrackerView and RG.TrackerView()
+  local ownView = view == "prof" or view == "gear"
+  if obj.clearArrow and not obj.wp and not ownView and RG.PinIsOurs and RG.PinIsOurs() and RG.ClearWaypoint then RG.ClearWaypoint() end
   if not obj.wp or (IsInInstance and IsInInstance()) then return end
   if not (opt("arrow") and (opt("autoArrow") or obj.kind == "goal")) then return end
   if obj.kind == "goal" then

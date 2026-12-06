@@ -10,7 +10,7 @@ return function(T)
   if only then sizes = {}; for w, h in only:gmatch("(%d+)x(%d+)") do sizes[#sizes + 1] = { tonumber(w), tonumber(h) } end end
   for _, sz in ipairs(sizes) do
     f:SetSize(sz[1], sz[2]); pcall(RG.FitMainWindow); if f.GetScript and f:GetScript("OnSizeChanged") then pcall(f:GetScript("OnSizeChanged"), f, sz[1], sz[2]) end; pcall(RG.UIRelayout); T.step(0.3)
-    for _, tab in ipairs({ "route", "dungeons", "plan", "flights", "attune", "raidprep", "guide", "gear", "raid", "spec", "heal", "prof", "fish", "ah", "gold", "mail", "cards", "settings" }) do
+    for _, tab in ipairs({ "route", "dungeons", "plan", "flights", "attune", "raidprep", "guide", "gear", "raid", "spec", "heal", "prof", "fish", "ah", "gold", "cards", "settings" }) do
       RG.UIState.tab = tab
       pcall(RG.RefreshUINow or RG.RefreshUI); T.step(0.3)
       T.shoot(("w%d-%s"):format(sz[1], tab))

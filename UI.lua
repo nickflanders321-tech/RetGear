@@ -57,11 +57,13 @@ do
 end
 local FDIR = "Interface\\AddOns\\Waypath\\Media\\Fonts\\"
 local FONT_TITLE = FDIR .. "Cinzel-SemiBold.ttf"    -- the section's name
-local FONT_HEAD  = FDIR .. "Cinzel-SemiBold.ttf"    -- small labels over a group of rows
+local FONT_HEAD  = FDIR .. "Cinzel-ExtraBold.ttf"   -- small labels over a group of rows (a step heavier: SemiBold was thin and hard to read at this size)
 local FONT_DISP  = FDIR .. "Marcellus-Regular.ttf"  -- titles, tabs, the rail, buttons
-local FONT_SEMI  = FDIR .. "Inter-Medium.ttf"       -- a row's name
-local FONT_BODY  = FDIR .. "Inter-Regular.ttf"
-local FONT_NUM   = FDIR .. "Inter-Regular.ttf"
+-- (a step heavier than the design's weights: the game draws a font thinner than a browser does, so Medium here looks
+-- as Regular does in the mockups, and light text on this dark ground wants the weight)
+local FONT_SEMI  = FDIR .. "Inter-SemiBold.ttf"     -- a row's name
+local FONT_BODY  = FDIR .. "Inter-Medium.ttf"
+local FONT_NUM   = FDIR .. "Inter-Medium.ttf"
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 local W, H = 1120, 760
 local CW = W - 56   -- the width of the list (follows the window as you resize it)
@@ -87,12 +89,16 @@ local function saveTab() if RG.db then RG.db.lastTab = state.tab end end
 
 -- Sections in the sidebar, each with its pages as tabs along the top. (The Group page is gone.)
 local SECTIONS = {
+  -- (Character, how far along you are: the user's pick of 2026-12-05, with the block over the satchel; CharPage.lua)
+  { key = "character", label = "Character", icon = "Interface\\AddOns\\Waypath\\Media\\Icons\\Character", tabs = { "character" } },
   -- (Raids took Raid Prep's place: a card a raid, its attunement one of its tabs; the user's pick, 2026-12-04)
   -- (the Dungeon Keys tab is the Dungeons page's panel: the user's pick, 2026-12-04)
   { key = "journey", label = "Journey", icon = "Interface\\AddOns\\Waypath\\Media\\Icons\\Journey", tabs = { "route", "dungeons", "raids", "flights", "misc" } },
-  -- (Best in Slot and Tier Sets took Raid & Tier's place: the user's pick, 2026-12-03)
-  { key = "equip",   label = "Gear",    icon = "Interface\\AddOns\\Waypath\\Media\\Icons\\Gear", tabs = { "guide", "gear", "bis", "tiers" } },
-  { key = "economy", label = "Professions", icon = "Interface\\AddOns\\Waypath\\Media\\Icons\\Economy", tabs = { "prof", "mail" } },
+  -- (Best in Slot and Tier Sets took Raid & Tier's place: the user's pick, 2026-12-03. Then, their review of
+  -- 2026-12-05: What I Wear is Current Gear, with the Gear Guide in its panel and no tab of its own, and Best in Slot
+  -- is Gear Sets.)
+  { key = "equip",   label = "Gear",    icon = "Interface\\AddOns\\Waypath\\Media\\Icons\\Gear", tabs = { "gear", "bis", "tiers" } },
+  { key = "economy", label = "Professions", icon = "Interface\\AddOns\\Waypath\\Media\\Icons\\Economy", tabs = { "prof" } },
   { key = "cards",   label = "Cards",   icon = "Interface\\AddOns\\Waypath\\Media\\Icons\\Cards", tabs = { "cards" } },
 }
 local GROUPS, PARENT = {}, {}
@@ -101,17 +107,18 @@ for _, sec in ipairs(SECTIONS) do GROUPS[sec.key] = sec.tabs; for _, t in ipairs
 local ALIAS = { money = "economy", spec2 = "equip", group = "journey" }
 -- (a tab's name: every word with its capital)
 local SUBLABEL = { route = "Questing", dungeons = "Dungeons", raidprep = "Raid Prep", raids = "Raids", flights = "Flight Paths", misc = "Misc",
-  guide = "Gear Guide", gear = "What I Wear", bis = "Best in Slot", tiers = "Tier Sets", raid = "Raid & Tier",
-  prof = "Professions", camp = "Camping", gold = "Gold", mail = "Bank Alt",
-  cards = "Cards", settings = "Settings" }
+  gear = "Current Gear", bis = "Gear Sets", tiers = "Tier Sets", raid = "Raid & Tier",
+  prof = "Professions", camp = "Camping", gold = "Gold",
+  cards = "Cards", settings = "Settings", character = "Character" }
 local function parentOf(tab) return PARENT[tab] or tab end
 state.lastSub = {}
 -- Pages that are part of another page now, or have another name: the quest plan is Questing (My Quest Log), the 2nd
--- spec's set is What I Wear's 2nd spec switch (the specs are picked in Settings, This character), prices and gold tips
+-- spec's set is Current Gear's 2nd spec switch (the specs are picked in Settings, This character), the Gear Guide is
+-- Current Gear's panel (a slot's upgrades, best first: the user's call of 2026-12-05), prices and gold tips
 -- share the Gold page, and the keys ("attune", "keys") are the Dungeons page's panel. Fishing & cooking is Fishing and
 -- Cooking on the Professions page. Their old names still open them (/wp plan, /wp fish, links from the tracker and the
 -- fishing HUD, a saved last page).
-local MOVED = { plan = "route", attune = "dungeons", keys = "dungeons", heal = "gear", spec = "gear", ah = "prof", gold = "prof", fish = "prof", cook = "prof", raid = "tiers", raidprep = "raids" }
+local MOVED = { plan = "route", attune = "dungeons", keys = "dungeons", heal = "gear", spec = "gear", guide = "gear", ah = "prof", gold = "prof", fish = "prof", cook = "prof", mail = "prof", raid = "tiers", raidprep = "raids" }
 local function landOn(tab)
   if tab == "spec" or tab == "heal" then state.gearSpec2 = true end
   -- (Raid Prep is Onyxia's Lair's Attunement tab on Raids now)
@@ -308,7 +315,7 @@ local function getRow(i)
     if rawget(self, "hover") then self.hover() end
     if self.tip then GameTooltip:SetOwner(self, "ANCHOR_RIGHT"); GameTooltip:SetText(self.tip, 1, 1, 1, 1, true); GameTooltip:Show(); return end
     if not self.itemID and not self.link then return end
-    -- (on the Gear tabs only the icon shows the item: Gear Guide, What I Wear, Best in Slot, Tier Sets)
+    -- (on the Gear tabs only the icon shows the item: Current Gear, Gear Sets, Tier Sets)
     local tab = state.tab
     if (tab == "guide" or tab == "gear" or tab == "bis" or tab == "tiers") and self.iconHit:IsShown() then return end
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -364,28 +371,39 @@ local function setHeader(r, text)
   -- a header too long for one line wraps instead of running off the edge
   local maxW = CW - 2 * PADX
   r.head:SetWidth(0); r.head:SetHeight(0); r.head:SetWordWrap(false)
+  local wrapped = false
   if (r.head:GetStringWidth() or 0) > maxW then
+    wrapped = true
     r.h = math.max(r.h, math.ceil(fitText(r.head, maxW) + 20))
   end
+  -- a line runs on from the label to the right edge, in the accent (a group that folds ends it short of its + / -: fold())
+  r.headLine:ClearAllPoints()
+  r.headLine:SetPoint("LEFT", r.head, "RIGHT", 10, 0); r.headLine:SetPoint("RIGHT", r, "RIGHT", -PADX, 0)
+  r.headLine:SetColorTexture(T.gold[1], T.gold[2], T.gold[3], 0.55)
+  r.headLine:SetShown(not wrapped)
   r:Show()
 end
 
 -- accent: "gold" (the one that matters now) | "green" | nil  ·  quality: item quality for the icon's edge
+-- small == "flat": a row with nothing at its left (no picture, no indent), its name and line from the margin (a list
+-- whose rows would all show the same picture: Flight Paths)
 local function setItem(r, id, link, title, sub, right, right2, accent, quality, small)
   hideAll(r); r.itemID, r.link = id, link
-  local hero = state.hero and not small
+  local flat = small == "flat"
+  if flat then small = false end
+  local hero = state.hero and not small and not flat
   r.kind, r.h = small and "sub" or "item", small and SUB_H() or (hero and sz(70) or ROW_H())
   r:SetBackdrop(nil)
   local picked = hero or accent == "gold"
   setGlow(r, picked)
   if not picked then ruleAt(r, small and (PADX + 26) or PADX) end
   r.hl:Show()
-  local size = small and sz(22) or (hero and sz(40) or sz(30))
+  local size = flat and 0 or (small and sz(22) or (hero and sz(40) or sz(30)))
   local iconX = small and (PADX + 26) or PADX
-  r.iconBorder:SetSize(size, size)
+  r.iconBorder:SetSize(math.max(size, 1), math.max(size, 1))
   r.iconBorder:ClearAllPoints(); r.iconBorder:SetPoint("LEFT", iconX, 0)
-  r.iconBorder:Show(); r.icon:Show()
-  r.iconHit:SetShown((id or link) and true or false)
+  r.iconBorder:SetShown(not flat); r.icon:SetShown(not flat)
+  r.iconHit:SetShown(not flat and (id or link) and true or false)
   r.icon:SetTexture(id and itemIcon(id) or 134400); r.icon:SetDesaturated(false)
   r.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93); r.icon:SetVertexColor(1, 1, 1, 1)
   local qc = quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality]
@@ -433,7 +451,7 @@ local function setItem(r, id, link, title, sub, right, right2, accent, quality, 
   if stackedRight and (pillH > 0 or metaH > 0) then stackedRight = false end
   local titleAvoid = stackedRight and pillW or rightW
   local subAvoid = stackedRight and metaW or rightW
-  local leftX = iconX + size + 12
+  local leftX = flat and PADX or (iconX + size + 12)
   -- long text wraps and the row grows to fit it (nothing is cut off with "...")
   -- (the name's least width gives way in a very narrow list, so it and the word on the right still fit side by side)
   local least = math.min(120, (CW - leftX - PADX) * 0.55)
@@ -520,190 +538,10 @@ end
 -- ---------------------------------------------------------------------------
 -- Tabs
 -- ---------------------------------------------------------------------------
--- The Gear Guide page: every upgrade you can get and wear now, slot by slot (weapons first, then head to toe: the
--- tracker's Gear Guide view and its slot boxes follow the same order). A slot with nothing better is left out, and so is
--- anything that isn't an upgrade.
-local GUIDE_SLOTS = { "2H", "Main Hand", "Off Hand", "Ranged", "Relic", "Head", "Neck", "Shoulder", "Back", "Chest", "Wrist", "Hands", "Waist", "Legs", "Feet", "Ring", "Trinket" }
+-- (The Gear Guide was a page here, a list of rows slot by slot. It's the panel of Gear > Current Gear now: a slot's
+-- upgrades, a card each. WearPage.lua, the user's review of 2026-12-05.)
+-- a gear list's slot, in words (the raid and dungeon pages name a piece's slot with it)
 local GUIDE_SLOT_LABEL = { ["2H"] = "Two-handed weapon", ["Two-Hand"] = "Two-handed weapon", ["Main Hand"] = "One-handed weapon", ["Off Hand"] = "Off hand", ["Ranged"] = "Ranged / wand", Relic = "Relic (libram, idol or totem)" }
--- where a slot of the gear guide is on your character (both rings, both trinkets)
-local GUIDE_INV = { Head = { 1 }, Neck = { 2 }, Shoulder = { 3 }, Back = { 15 }, Chest = { 5 }, Wrist = { 9 }, Hands = { 10 }, Waist = { 6 }, Legs = { 7 }, Feet = { 8 },
-  Ring = { 11, 12 }, Trinket = { 13, 14 }, ["2H"] = { 16 }, ["Main Hand"] = { 16 }, ["Off Hand"] = { 17 }, Ranged = { 18 }, Relic = { 18 } }
--- { [guide slot] = { { g, d }, ... } }: from every source (the guide, your bags and bank, the Auction House, crafts),
--- what beats what you wear and you can get at your level, best first. The piece the tracker and the Character window's
--- panel pick for a slot (RG.GearStatus) leads its slot, so they all agree.
-local function guideUpgrades(lvl)
-  local bySlot, seen = {}, {}
-  for _, g in ipairs(RG.GearCandidates and RG.GearCandidates() or RG.GUIDE) do
-    if g.id and not g.tip and g.slot and (g.lvl or 0) <= lvl and not (not g.live and RG.OwnState(g.id))
-      and not (g.bs and (RG.Skill("Blacksmithing") or 0) < g.bs) and RG.GearNow(g, lvl) then
-      local d = RG.GuideDelta(g)
-      if d and d > 0.5 then
-        -- (the same piece from two sources: the one in your bags or on the Auction House over the list's)
-        local key = g.slot .. ":" .. g.id
-        local cur = seen[key]
-        if not cur then
-          cur = { g = g, d = d }
-          seen[key] = cur
-          bySlot[g.slot] = bySlot[g.slot] or {}
-          table.insert(bySlot[g.slot], cur)
-        elseif g.live and not cur.g.live then cur.g, cur.d = g, d end
-      end
-    end
-  end
-  local picked, done, mine = {}, {}, {}
-  local ok, st = pcall(function() return RG.GearStatus and RG.GearStatus() end)
-  for _, e in ipairs(ok and st and st.slots or {}) do
-    if e.next and e.next.soon and e.next.g.id then picked[e.next.g.id] = true end
-    -- (GearGoals.lua) a slot where you wear its best in slot is left out; your own pick for a slot leads it
-    local gs = RG.GuideSlotFor and RG.GuideSlotFor(e.slot)
-    if gs then
-      done[gs] = (done[gs] == nil or done[gs]) and (e.bis and true or false)
-      if e.next and e.next.pick then mine[gs] = mine[gs] or {}; table.insert(mine[gs], { g = e.next.g, d = e.next.d, mine = true }) end
-    end
-  end
-  for _, list in pairs(bySlot) do
-    table.sort(list, function(a, b)
-      local pa, pb = picked[a.g.id] and true or false, picked[b.g.id] and true or false
-      if pa ~= pb then return pa end
-      if a.d ~= b.d then return a.d > b.d end
-      return (a.g.lvl or 0) > (b.g.lvl or 0)
-    end)
-  end
-  for gs, list in pairs(mine) do
-    local cur = bySlot[gs] or {}
-    for i = #cur, 1, -1 do for _, m in ipairs(list) do if cur[i] and cur[i].g.id == m.g.id then table.remove(cur, i) end end end
-    for i = #list, 1, -1 do table.insert(cur, 1, list[i]) end
-    bySlot[gs] = cur
-  end
-  for gs, isDone in pairs(done) do if isDone then bySlot[gs] = nil end end
-  return bySlot
-end
-
--- a row of the Gear Guide: e = { g, d, mine, spec2 } (spec2: your 2nd spec's list, d its gain over that spec's set)
-local function fillGuideItem(r, e, two)
-  local g, d, s2 = e.g, e.d, e.spec2
-  local name, link, quality = itemName(g.link or g.id)
-  local bisKey = s2 and s2.key or nil
-  local bis = (RG.IsBis and (RG.IsBis(g, bisKey) or (g.id and RG.BisEntry and RG.BisEntry(g.id, bisKey)))) and (GOLD .. "   BiS|r") or ""
-  -- (the one the panel shows is the lit one)
-  local accent = (state.scBest and state.scBest[1] == e) and "gold" or nil
-  -- how you get it, in a word or two (and its price)
-  local right2 = g.live and RG.GearHowPill(g, true) or (g.ah and RG.PriceText(g.id)) or (GREY .. tostring(g.how) .. "|r")
-  if g.bs and (RG.Skill("Blacksmithing") or 0) >= g.bs then right2 = GREEN .. "You can make this|r" end
-  if g.prof and RG.CraftState(g) == "make" then right2 = GREEN .. "You can make this|r" end
-  if g.prof and RG.CraftState(g) == "learn" then right2 = GOLD .. "Learn the recipe first|r" end
-  local qsrc = g.how == "Quest" and g.src and g.src:gsub("%s*%(.-%)$", "")
-  local qIn = qsrc and RG.InLog and RG.InLog(qsrc)
-  if qIn then right2 = GOLD .. "Quest in your log|r" end
-  -- a ring or a trinket: which of the two it would replace
-  local repl = ""
-  if two and link then
-    local _, slot = RG.Compare(link)
-    local worn = slot and GetInventoryItemLink("player", slot)
-    local wn = worn and GetItemInfo(worn)
-    repl = GREY .. "  ·  " .. (wn and ("replaces " .. wn) or "fills an empty slot") .. "|r"
-  end
-  local sub = tostring(g.src or "") .. ((g.zone and g.zone ~= "") and (GREY .. "  ·  " .. g.zone .. "|r") or "") .. repl
-  -- (your own pick for the slot, from the Best in Slot tab: it leads its slot, gain or not)
-  if e.mine then right2 = "|cff8fd3e3Your pick|r" end
-  setItem(r, g.id, link, name .. bis, sub, (d and d > 0.5) and (GREEN .. string.format("+%.0f", d) .. "|r") or "", right2, accent, quality)
-  -- a click shows it in the panel at once; where it comes from is the panel's Where to Get It (a click opened that
-  -- pop-up and left the panel on the first piece until the user's report of 2026-12-04)
-  local key = tostring(g.slot) .. ":" .. tostring(g.id)
-  r.onClick = function() state.guideSel = key; RG.RefreshUINow() end
-  if qIn then r.onRightClick = function() RG.OpenQuest(qsrc) end end
-end
-
--- The same page on your 2nd spec (the switch along the top, WearPage.lua), slot by slot like your main spec's: what on
--- its list you can get at your level beats the piece its set has for the slot (SecondSpec.lua: the best one you own,
--- scored with its weights), best first. (Until 2026-12-04 it was the whole list in 5-level steps; the user asked for it
--- to match.) A piece the game hasn't sent yet joins once it has: the page redraws then.
-local function guideUpgrades2(s, lvl)
-  local bySlot = {}
-  local bs = RG.Skill and RG.Skill("Blacksmithing") or 0
-  for _, g in ipairs(RG.SpecGuide(s)) do
-    if g.id and (g.lvl or 0) <= lvl and not (g.bs and bs < g.bs) and not RG.OwnState(g.id) and RG.GearNow(g, lvl) then
-      local link = select(2, RG.ItemInfo(g.id))
-      if not link then RG.RequestItem(g.id) end
-      local d = link and RG.SpecDelta(link)
-      if d and d > 0.5 then
-        local slot = g.slot == "Two-Hand" and "2H" or g.slot
-        bySlot[slot] = bySlot[slot] or {}
-        table.insert(bySlot[slot], { g = g, d = d, spec2 = s })
-      end
-    end
-  end
-  for _, list in pairs(bySlot) do
-    table.sort(list, function(a, b) if a.d ~= b.d then return a.d > b.d end return (a.g.lvl or 0) > (b.g.lvl or 0) end)
-  end
-  return bySlot
-end
-
-local function renderGuide()
-  -- (pre-raid gear is the Best in Slot tab now: BisPage.lua)
-  local s2 = RG.WearPage and RG.WearPage.second()
-  local lvl = UnitLevel("player")
-  local bySlot = s2 and guideUpgrades2(s2, lvl) or guideUpgrades(lvl)
-  local set = s2 and RG.SpecSet() or nil
-  local list, pick, first = {}, nil, nil
-  state.guideSlotAll = state.guideSlotAll or {}
-  for _, slot in ipairs(GUIDE_SLOTS) do
-    local items = bySlot[slot]
-    if items and #items > 0 then
-      -- the slot, and what you wear in it (on the 2nd spec: what its set has there)
-      local names = {}
-      if s2 then
-        for _, p in ipairs(set[slot == "2H" and "Main Hand" or slot] or {}) do
-          local wn = GetItemInfo(p.link) or p.link:match("%[(.-)%]")
-          if wn then names[#names + 1] = wn end
-        end
-      else
-        for _, inv in ipairs(GUIDE_INV[slot] or {}) do
-          local worn = GetInventoryItemLink("player", inv)
-          local wn = worn and (GetItemInfo(worn) or worn:match("%[(.-)%]"))
-          if wn then names[#names + 1] = wn end
-        end
-      end
-      list[#list + 1] = { header = (GUIDE_SLOT_LABEL[slot] or slot):upper() .. GREY .. (s2 and ("    your " .. s2.name .. " set: ") or "    wearing ")
-        .. (#names > 0 and table.concat(names, " and ") or "nothing") .. "|r" }
-      -- the best three; the rest behind a "show more" line
-      local all = state.guideSlotAll[slot]
-      local two = not s2 and (slot == "Ring" or slot == "Trinket")
-      for i = 1, (all and #items or math.min(3, #items)) do list[#list + 1] = { e = items[i], two = two } end
-      if #items > 3 then
-        list[#list + 1] = { more = function() state.guideSlotAll[slot] = not all; RG.RefreshUI() end,
-          text = all and "Show fewer" or ("Show " .. (#items - 3) .. " more") }
-      end
-      first = first or items[1]
-      -- (the piece you clicked, while it's still on the page)
-      for _, e in ipairs(items) do if not pick and state.guideSel == tostring(e.g.slot) .. ":" .. tostring(e.g.id) then pick = e end end
-    end
-  end
-  state.scBest = { pick or first }   -- (the panel on the right shows it: the one you clicked, else the first)
-  if #list == 0 then
-    list[1] = { note = s2 and ("Nothing to get right now: your " .. s2.name .. " set has the best you can get at your level.")
-      or "Nothing to get right now: every slot has the best you can get at your level." }
-  end
-  -- (with a 2nd spec: the switch between the two)
-  local chips = RG.WearPage and RG.WearPage.specChips() or {}
-  local off = 0
-  if #chips > 0 then off = 1; RG.UIChips(getRow(1), chips) end
-  for i, e in ipairs(list) do
-    local r = getRow(i + off)
-    if e.header then setHeader(r, e.header)
-    elseif e.more then
-      setStep(r, "", GREY .. e.text .. "|r", false, e.more)
-      r.iconBorder:Hide(); r.icon:Hide(); r.tip = nil
-    elseif e.note then
-      setItem(r, nil, nil, GREY .. e.note .. "|r", "", "", "", nil, nil, true)
-      r.icon:SetTexture("Interface\\Icons\\INV_Misc_QuestionMark")
-    else
-      fillGuideItem(r, e.e, e.two)
-    end
-  end
-  return #list + off
-end
-
 local SLOT_GUIDE = { [1] = "Head", [2] = "Neck", [3] = "Shoulder", [5] = "Chest", [6] = "Waist", [7] = "Legs", [8] = "Feet", [9] = "Wrist", [10] = "Hands", [11] = "Ring", [12] = "Ring", [13] = "Trinket", [14] = "Trinket", [15] = "Back", [16] = "2H", [17] = "Off Hand", [18] = "Ranged" }
 -- the gear guide's weapon list for a slot: two-handers, or one-handers for dual wielders
 -- and casters holding a one-hander
@@ -744,7 +582,7 @@ RG.GearHowPill = gearHowPill
 RG.UIKit = { getRow = getRow, rows = rows, setItem = setItem, setHeader = setHeader, setBar = setBar, setStep = setStep, itemName = itemName,
   slotLabel = GUIDE_SLOT_LABEL, state = state, T = T, sz = sz, font = font, FONT_BODY = FONT_BODY, FONT_NUM = FONT_NUM, FONT_SEMI = FONT_SEMI, backdrop = backdrop }
 -- (and what UIParts.lua's custom rows need)
-RG.UIKit.hideAll, RG.UIKit.glow = hideAll, setGlow
+RG.UIKit.hideAll, RG.UIKit.glow, RG.UIKit.fitText = hideAll, setGlow, fitText
 RG.UIKit.width = function() return CW end
 RG.UIKit.padx = PADX   -- the margin a row keeps at each side (UIParts.lua's chips, cards, maps and tables keep it too)
 RG.UIKit.scrollTop = function() if scroll then scroll:SetVerticalScroll(0) end end
@@ -766,6 +604,7 @@ RG.UIKit.fold = function(n, store, key, label, foldedAtFirst, open)
     font(r.meta, FONT_NUM, sz(14)); r.meta:SetTextColor(T.gold[1], T.gold[2], T.gold[3], 1)
     r.meta:SetWidth(0); r.meta:SetHeight(0); r.meta:SetWordWrap(false)
     r.meta:SetText(folded and "+" or "-"); r.meta:ClearAllPoints(); r.meta:SetPoint("BOTTOMRIGHT", r, "BOTTOMRIGHT", -PADX, 6); r.meta:Show()
+    r.headLine:SetPoint("RIGHT", r, "RIGHT", -(PADX + sz(16)), 0)   -- (the line stops short of the + / -)
     r.hl:Show()
     r.onClick = function() RG.db[store] = RG.db[store] or {}; RG.db[store][key] = not folded; RG.RefreshUINow() end
     r.tip = folded and "Click to show these." or "Click to fold these away."
@@ -784,7 +623,7 @@ RG.UIKit.dragScroll = function(dt)
   local range = scroll:GetVerticalScrollRange() or 0
   scroll:SetVerticalScroll(math.max(0, math.min(range, (scroll:GetVerticalScroll() or 0) + dir * 600 * dt)))
 end
--- Gear > What I Wear: WearPage.lua draws it (its panel and buttons too, at the end of this file)
+-- Gear > Current Gear: WearPage.lua draws it (its panel, the Gear Guide, and its buttons too, at the end of this file)
 function RENDER.gear() return RG.WearPage and RG.WearPage.render() or 0 end
 
 function RG.ShowProf(name)
@@ -816,8 +655,6 @@ local function renderRoute()
   state.scZone = nil
   -- My Quest Log (and the leveling route switched off, an old setting): your quests, zone by zone
   if mode == "log" then return QP.renderLog(n) end
-  local KIND = { zone = GREY .. "Questing|r", dungeon = "|cffA58BD8Dungeon|r", pala = GOLD .. "Paladin|r", travel = "|cff6FA8DCTravel|r" }
-  local ICON = { zone = 134269, dungeon = 136058, pala = 135920, travel = "Interface\\Icons\\Ability_Mount_Wyvern_01" }
   RG.db.stepsDone = RG.db.stepsDone or {}
   local list = {}
   for i, r in ipairs(RG.ROUTE) do list[i] = r end
@@ -864,73 +701,6 @@ local function renderRoute()
     entries[#entries + 1] = e
   end
 
-  -- One route entry: a line, with how much of it is left. A click shows it in the panel, with its next few steps.
-  -- (It used to open into every step, each step's quests, a dungeon's quests and drops, camp steps and bank-alt items:
-  -- what you do now is the tracker's, and the rest have pages of their own.)
-  local function card(e)
-    local r = e.r
-    local now = e.where == "now"
-    n = n + 1
-    local row = getRow(n)
-    local col = e.done and GREY or (now and GOLD or "|cffffffff")
-    local gather = not e.done and RG.GatherHere and RG.GatherHere(r.zone)
-    -- The line under the name is a few words at most (a travel tip is nothing but its sentence). What used to be a
-    -- paragraph here (the zone's notes, what to gather, the flight paths, dungeon advice) is in the row's tooltip.
-    local sub = r.kind == "travel" and (r.notes or "") or ""
-    local about = {}
-    if r.kind ~= "travel" and r.notes and r.notes ~= "" then about[#about + 1] = r.notes end
-    if gather then about[#about + 1] = gather end
-    local range = r.from == r.to and ("Level " .. r.from) or ("Levels " .. r.from .. "-" .. r.to)
-    -- "You are here" only where you are; the entry the tracker follows says "Now", the others at your level just their range
-    local hereZone = RG.ZoneName() == r.zone
-    local status = e.done and (GREEN .. "Done|r") or (now and ((hereZone and (GREEN .. "You are here|r")) or (e.focus and (GOLD .. "Now|r")) or (GREY .. range .. "|r")) or (GREY .. range .. "|r"))
-    if r.fp and not e.done then
-      local k = RG.KnowsFP(r.fp)
-      if k == false and lvl >= r.from - 1 then status = GOLD .. "Grab the " .. r.fp .. " flight path|r" end
-    elseif r.kind == "zone" and not e.done and RG.ZoneFlights and lvl >= r.from - 1 then
-      -- no flight path written on the entry: name the zone's own flight paths you don't have yet
-      local missing = {}
-      for _, node in ipairs(RG.ZoneFlights(r.zone)) do if RG.KnowsFP(node) == false then missing[#missing + 1] = node end end
-      if #missing == 1 then status = GOLD .. "Grab the " .. missing[1] .. " flight path|r"
-      elseif #missing > 1 then status = GOLD .. "Grab " .. #missing .. " flight paths|r"; about[#about + 1] = "Flight paths here: " .. table.concat(missing, ", ") end
-    end
-    if e.dq then
-      if e.dqDone then status = GREEN .. "Quests done|r"
-      elseif lvl >= e.dq.prep and lvl < e.dq.go then status = GOLD .. "Collect quests now|r"
-      elseif lvl >= e.dq.go and lvl <= r.to then status = GREEN .. "Go now|r" end
-      sub = "Head over at level " .. e.dq.go
-      if e.dq.note and e.dq.note ~= "" then about[1] = e.dq.note end
-    end
-    if r.kind == "dungeon" and not e.done and (now or e.where == "next") and RG.DUNGEON_XP_TIP then about[#about + 1] = RG.DUNGEON_XP_TIP end
-    local titleText = r.kind == "travel" and ("|cff6FA8DC" .. "Travel" .. "|r" .. GREY .. "   level " .. r.from .. "|r") or (col .. r.zone .. "|r" .. GREY .. (r.kind == "pala" and "" or ("   " .. r.hub)) .. "|r")
-    local left = e.steps and (#e.steps - e.doneN) or 0
-    local meta = (KIND[r.kind] or "") .. (e.steps and (GREY .. "   ·   " .. (e.done and ("all " .. #e.steps .. " done") or (left .. " to do")) .. "|r") or "")
-    if e.pending and not e.done then
-      meta = (KIND[r.kind] or "") .. GOLD .. "   ·   steps coming|r"
-      if now then about[#about + 1] = "Until the steps arrive, take the quests you find here: the tracker follows them." end
-    end
-    -- (the lit row is the one in the panel)
-    setItem(row, nil, nil, titleText, e.done and "" or sub, status, meta, state.scZone == e and "gold" or nil, nil, e.done)
-    if r.kind ~= "travel" then row.onClick = function() state.routeSel = e.key; RG.RefreshUINow() end end
-    local ew = RG.WAYPOINTS and (RG.WAYPOINTS.dungeons[r.zone] or (RG.StepWaypoint and RG.StepWaypoint(r, 1)))
-    if ew then row.onRightClick = function() RG.PinWaypoint(ew) end; row.tip = "Right-click: show " .. ew[4] .. " on the map." end
-    if #about > 0 and not e.done then
-      row.tip = "|cffffffff" .. (r.kind == "travel" and "Travel" or r.zone) .. "|r\n" .. GREY .. table.concat(about, "\n\n") .. "|r" .. (type(row.tip) == "string" and ("\n\n" .. GOLD .. row.tip .. "|r") or "")
-    end
-    row.icon:SetTexture(ICON[r.kind] or 134269)
-  end
-
-  -- a foldable section header
-  local function section(label, key, count, defaultOpen)
-    n = n + 1
-    local r = getRow(n)
-    local isOpen = state[key]
-    if isOpen == nil then isOpen = defaultOpen end
-    setHeader(r, label .. (count and (GREY .. "   " .. count .. "|r") or ""))
-    r.onClick = function() state[key] = not isOpen; RG.RefreshUI() end
-    r.tip = isOpen and "Click to fold this section." or "Click to show this section."
-    return isOpen
-  end
   local function count(where) local c = 0; for _, e in ipairs(entries) do if e.where == where then c = c + 1 end end; return c end
 
   -- nothing at your exact level (a new character that ticked its starting zone, say): the next zone is "Now"
@@ -948,77 +718,8 @@ local function renderRoute()
     return RG.Pages and RG.Pages.zones(n, entries, function(zone) QP.followZone(zone) end) or n
   end
 
-  -- The Ordered Guide: the route, a line a zone. The panel shows the entry you clicked; until then the one the tracker
-  -- follows, which comes first under Now.
-  local cur = RG.CurrentRouteEntry and RG.CurrentRouteEntry()
-  local focus
-  for _, e in ipairs(entries) do if e.where == "now" and cur and e.r == cur then focus = e end end
-  if not focus then for _, e in ipairs(entries) do if e.where == "now" and not e.pending and e.r.kind ~= "travel" then focus = e; break end end end
-  state.scZone = focus
-  for _, e in ipairs(entries) do if state.routeSel and e.key == state.routeSel and e.r.kind ~= "travel" then state.scZone = e end end
-  local upNext = false
-  for _, e in ipairs(entries) do if e.upNext then upNext = true end end
-  if section((upNext and "Up next" or "Now") .. "  ·  level " .. lvl, "secNow", nil, true) then
-    local any = false
-    if focus then focus.focus = true; card(focus); any = true end
-    for _, e in ipairs(entries) do if e.where == "now" and e ~= focus then card(e); any = true end end
-    if not any then
-      n = n + 1; setItem(getRow(n), nil, nil, GREEN .. "Everything for your level is done.|r", "Your next zones are under Coming up.", "", "", "green", nil, true)
-    end
-  end
-  -- leveling pace: one line (click for splits)
-  if RG.Pace and not (RG.IsAlt and RG.IsAlt()) then
-    local cur, last, avg = RG.Pace()
-    local eta
-    if RG.XPRate then eta = select(2, RG.XPRate()) end
-    n = n + 1
-    local pr = getRow(n)
-    setItem(pr, nil, nil, "|cffffffffLevel " .. lvl .. "|r" .. GREY .. "   " .. RG.FormatDuration(cur) .. " so far" .. (eta and ("  ·  next level in about " .. (RG.FormatETA(eta) or "?")) or "") .. "|r",
-      last and (GREY .. "Last level " .. RG.FormatDuration(last) .. "  ·  average of last 5: " .. RG.FormatDuration(avg) .. "|r") or (GREY .. "Times for earlier levels appear after your next level-up|r"),
-      state.pace and (GREY .. "hide splits|r") or (GREY .. "show splits|r"), "", nil, nil, true)
-    pr.icon:SetTexture("Interface\\Icons\\INV_Misc_PocketWatch_01")
-    pr.onClick = function() state.pace = not state.pace; RG.RefreshUI() end
-    if state.pace then
-      local t = RG.db.levelTime or {}
-      local maxT = 1
-      for l = math.max(1, lvl - 12), lvl do if t[l] and t[l] > maxT then maxT = t[l] end end
-      for l = lvl, math.max(1, lvl - 12), -1 do
-        if t[l] then
-          n = n + 1
-          setBar(getRow(n), "Level " .. l .. (l == lvl and "  (now)" or ""), t[l], maxT, l == lvl and T.gold or T.goldDim, RG.FormatDuration(t[l]))
-        end
-      end
-    end
-  end
-
-  -- Coming up: the next 5 levels
-  local nNext = count("next")
-  if nNext > 0 and section("Coming up  ·  next 5 levels", "secNext", nNext .. " to do", true) then
-    for _, e in ipairs(entries) do if e.where == "next" then card(e) end end
-  end
-  -- Later: the rest of the route, by level bracket
-  local nLater = count("later")
-  if nLater > 0 and lvl > 10 and section("Later", "secLater", nLater .. " to do", false) then
-    local lastBracket
-    for _, e in ipairs(entries) do
-      if e.where == "later" then
-        local r = e.r
-        local bracket = r.from >= 60 and "Level 60" or ("Levels " .. (math.floor(r.from / 10) * 10) .. "-" .. (math.floor(r.from / 10) * 10 + 9))
-        if bracket ~= lastBracket then
-          n = n + 1; setStep(getRow(n), "", GOLD .. bracket .. "|r", false, nil)
-          rows[n].iconBorder:Hide(); rows[n].icon:Hide(); rows[n].tip = nil
-          lastBracket = bracket
-        end
-        card(e)
-      end
-    end
-  end
-  -- Done: hidden unless you open it
-  local nDone = count("done")
-  if nDone > 0 and section("Done", "secDone", nDone .. " finished", false) then
-    for i = #entries, 1, -1 do local e = entries[i]; if e.where == "done" then card(e) end end
-  end
-  return n
+  -- The Ordered Guide: the route, a line a zone (QuestPage.lua draws it)
+  return QP.renderGuide(n, entries, lvl)
 end
 
 local function ago(t)
@@ -1027,86 +728,8 @@ local function ago(t)
   return math.floor(m / 1440) .. "d ago"
 end
 
-function RENDER.mail()
-  local n = 0
-  local alt = RG.IsAlt()
-  local main = RG.MainName() or "your main"
-  n = n + 1
-  setItem(getRow(n), nil, nil, alt and ("|cffffffffBank alt for " .. main .. "|r") or "|cffffffffYour bank alt|r",
-    alt and "Buy what's below on the AH (click an item to search for it), then open a mailbox and press the Waypath+ button to attach it all."
-      or "These quests use items you can buy. Have your bank alt buy them and mail them here. Log in on the alt to see the same list.",
-    alt and (GOLD .. "Main: " .. main .. "|r") or (GREY .. "Main: " .. (RG.db.main and main or "not set") .. "|r"), "", "gold")
-  rows[n].icon:SetTexture("Interface\\Icons\\INV_Letter_15")
-  -- secret bank-alt guide: open on an alt still setting up, folded on your main (/wp bankalt opens it)
-  if RG.ALT_STEPS then
-    local open = state.altGuide
-    if open == nil then open = RG.altGuideOpen or (alt and RG.AltGuideActive and RG.AltGuideActive()) or false end
-    n = n + 1
-    local done, total = 0, #RG.ALT_STEPS
-    if alt and RG.AltGuideProgress then done = RG.AltGuideProgress() end
-    setItem(getRow(n), nil, nil, GOLD .. "Secret: a bank alt in ten minutes|r", open and GREY .. RG.ALT_INTRO .. "|r" or (GREY .. "Make a new " .. ((RG.PLAYER_FACTION == "Alliance") and "Human" or "Undead") .. " and Waypath+ walks it to the " .. ((RG.ALT_HUB and RG.ALT_HUB.ah) or "Auction House") .. " with the arrow. Click to see the steps.|r"),
-      alt and (done >= total and (GREEN .. "Done|r") or (GOLD .. done .. "/" .. total .. "|r")) or (GREY .. (open and "hide" or "show") .. "|r"), "", "gold", nil, not open)
-    rows[n].icon:SetTexture("Interface\\Icons\\INV_Misc_Key_03")
-    rows[n].onClick = function() state.altGuide = not open; RG.altGuideOpen = nil; RG.RefreshUI() end
-    if open then
-      for i, s in ipairs(RG.ALT_STEPS) do
-        n = n + 1
-        local isDone = alt and RG.AltStepDone and RG.AltStepDone(i) or false
-        local wp = s.wp
-        setStep(getRow(n), i, (wp and RG.PIN or "") .. GOLD .. s.title .. ":|r " .. s.text, isDone, function() if wp then RG.PinWaypoint(wp) end end, isDone and "done on this character" or nil)
-        if wp then rows[n].tip = "Click to point the arrow at " .. wp[4] .. "." end
-      end
-      for _, line in ipairs(RG.ALT_LEVELING) do
-        n = n + 1; setStep(getRow(n), "", GREY .. line .. "|r", false, nil)
-        rows[n].iconBorder:Hide(); rows[n].icon:Hide(); rows[n].tip = nil
-      end
-      if not alt then
-        n = n + 1; setStep(getRow(n), "", GREY .. "On your main, everything is already linked: once the alt logs in, Waypath+ treats it as your bank alt and shows the shopping list there.|r", false, nil)
-        rows[n].iconBorder:Hide(); rows[n].icon:Hide(); rows[n].tip = nil
-      end
-    end
-  end
-  -- shopping list
-  local list = RG.ShoppingList()
-  local total, unknown = 0, 0
-  n = n + 1; setHeader(getRow(n), #list > 0 and "Shopping list  ·  next few levels for " .. main or "Nothing to buy for the next few levels")
-  local cols = { { w = 46 }, { w = 23 }, { w = 8, right = true }, { w = 12, right = true }, { w = 11, right = true } }
-  if #list > 0 then n = n + 1; RG.UITable(getRow(n), cols, { "Item", "Quest", "Level", "Count", "Price" }, { head = true }) end
-  for _, e in ipairs(list) do
-    n = n + 1
-    local name, link = itemName(e.id)
-    local price = RG.Price(e.id)
-    if price then total = total + price * e.toBuy elseif e.toBuy > 0 then unknown = unknown + 1 end
-    local status = e.toBuy == 0 and (GREEN .. "in the alt's bags|r") or (GOLD .. "buy " .. e.toBuy .. "|r")
-    if not alt then status = GOLD .. "need " .. e.need .. "|r" end
-    RG.UITable(getRow(n), cols, { name, e.quest, tostring(e.lvl or ""), status, price and RG.Money(price) or (GREY .. "-|r") },
-      { itemID = e.id, link = link, icon = itemIcon(e.id), fn = function() RG.SearchAH(e.id) end })
-  end
-  if #list > 0 then
-    n = n + 1
-    local tl = total > 0 and ("About " .. RG.Money(total) .. " to buy everything" .. (unknown > 0 and (GREY .. "  ·  " .. unknown .. " without a price yet|r") or ""))
-      or (GREY .. "Open the Auction House once to see what it all costs.|r")
-    setStep(getRow(n), "", tl, false, nil); rows[n].iconBorder:Hide(); rows[n].icon:Hide(); rows[n].tip = nil
-  end
-  -- every quest
-  n = n + 1; setHeader(getRow(n), "Quests you can skip the farming for")
-  for _, m in ipairs(RG.MailQuests(nil, true)) do
-    n = n + 1
-    local pill
-    if m.done then pill = GREEN .. "Done|r"
-    elseif m.missing == 0 then pill = GREEN .. (m.q.any and "All pages|r" or "Have it|r")
-    elseif m.selfMade then pill = GREEN .. "Make it yourself|r"
-    elseif m.q.bs then pill = GOLD .. "Blacksmithing " .. m.q.bs .. "|r"
-    else pill = GOLD .. "Mail it|r" end
-    local what = m.q.any and (#m.items - m.missing .. " of " .. #m.items .. " pages") or (m.items[1].count .. "x " .. m.items[1].name)
-    setItem(getRow(n), (not m.q.any) and m.items[1].id or nil, nil, (m.done and GREY or "|cffffd100") .. m.q.quest .. "|r" .. GREY .. "   " .. m.q.zone .. "  ·  level " .. m.q.lvl .. "|r",
-      what .. GREY .. "  ·  " .. m.q.giver .. "  ·  " .. m.q.why .. "|r", pill, "", m.done and "green" or nil)
-    if m.q.any then rows[n].icon:SetTexture("Interface\\Icons\\INV_Misc_Note_02") end
-    local mw = RG.WaypointForText and RG.WaypointForText(m.q.giver)
-    if mw then rows[n].onClick = function() RG.PinWaypoint(mw) end; rows[n].tip = "Click to show " .. mw[4] .. " on the map." end
-  end
-  return n
-end
+-- (the Bank Alt tab is gone: a bank alt's shopping list is on its tracker, and the quest items your main can buy show
+-- on the step card with their price; the user's ask, 2026-12-05)
 
 function RENDER.camp()
   local n = 0
@@ -1195,12 +818,12 @@ function RENDER.flights()
   local function row(e)
     n = n + 1
     local r = getRow(n)
-    local status = e.known == true and (GREEN .. "Learned|r") or (e.known == false and (GOLD .. "Not learned|r") or "")
+    -- (no "Learned" / "Not learned" on every line: its group's label says it. One Waypath+ hasn't been told about yet says so)
+    local status = (e.known == nil and #learned > 0) and (GREY .. "Not checked yet|r") or ""
     local right2 = e.dist and (e.dist >= 1000 and string.format("%.1f km", e.dist / 1000) or string.format("%d yd", e.dist)) or ""
     -- (in a narrow list only the zone: the flight master and the spot are in the panel, and the line stays one line)
     local where = CW >= 430 and (e.zone .. GREY .. "  ·  " .. (e.npc or "") .. "  ·  " .. string.format("%.0f, %.0f", e.x, e.y) .. "|r") or e.zone
-    setItem(r, nil, nil, "|cffffffff" .. e.node .. "|r", where, status, right2, nil)
-    r.icon:SetTexture("Interface\\Icons\\Ability_Mount_Gryphon_01")
+    setItem(r, nil, nil, "|cffffffff" .. e.node .. "|r", where, status, right2, nil, nil, "flat")
     local wp, node = e.wp, e.node
     r.onDoubleClick = RG.ArrowFn(wp)
     r.onRightClick = function() RG.PinWaypoint(wp) end
@@ -1229,8 +852,10 @@ function RENDER.flights()
       if unknown then note("Talk to any flight master once and Waypath+ learns which of these you already have.") end
       for _, e in ipairs(todo) do row(e) end
     end
-  elseif sq == "" then
-    note("You have learned every flight path.")
+  end
+  -- every one learned: a seal over the page says so (the user's pick, 2026-12-05), and the Learned group is folded under it
+  if #todo == 0 and #learned > 0 and sq == "" then
+    n = n + 1; RG.UISeal(getRow(n), "Every flight path learned", #learned .. " of " .. #learned)
   end
   if #learned > 0 and group("learned", "Learned", #learned, true) then
     for _, e in ipairs(learned) do row(e) end
@@ -1298,12 +923,18 @@ local function chainRows(n, pl)
       num = num + 1
       n = n + 1
       local r = getRow(n)
-      local lvl = s.level and RG.LevelTag and RG.LevelTag(s.level) or ""
       local col = s.state == "done" and GREY or (s.state == "have" and "|cffffd100" or "|cffffffff")
       local tag = s.state == "have" and ("  " .. GREEN .. "\194\183 in your log|r") or (s.isNext and ("  " .. GOLD .. "\194\183 next|r") or "")
       local to = named[s.name] > 1 and s.turnin and s.turnin[4]
       local label = s.name .. ((to and to ~= s.name) and ("|r" .. GREY .. "  to " .. to) or "")
-      setStep(r, tostring(num), lvl .. col .. label .. "|r" .. tag, s.state == "done", nil, s.state == "done" and s.name or nil)
+      setStep(r, tostring(num), col .. label .. "|r" .. tag, s.state == "done", nil, s.state == "done" and s.name or nil)
+      -- (its level in a small box at the right, in the game's colour for it: it stood in brackets before the name)
+      if s.level and s.level > 0 and RG.QuestPage and RG.QuestPage.badge then
+        r.ctl = rawget(r, "ctl") or {}
+        local text, c = RG.QuestPage.levelOf(s.level)
+        local b = RG.QuestPage.badge(r, r.ctl, text, c, { dim = s.state == "done", h = sz(17), size = 10.5 })
+        b:ClearAllPoints(); b:SetPoint("TOPRIGHT", r, "TOPRIGHT", -PADX, -sz(5))
+      end
       local p, sid = s.wp, s.id
       -- a click reads the quest in the panel
       r.onClick = function() state.attSel = sid; RG.RefreshUINow() end
@@ -1402,17 +1033,20 @@ function RENDER.misc()
       setItem(row, nil, nil, m.name, m.what, "",
         (pl.complete and GREEN or GREY) .. (pl.complete and "Done" or (pl.doneN .. " of " .. pl.total .. " quests")) .. "|r", pl.complete and "green" or nil, nil, true)
       row.icon:SetTexture(m.icon)
-      row.tip = nil
-      for _, g in ipairs(m.gives or {}) do n = plainNote(n, GREY .. g .. "|r") end
+      -- (what it gives, in full: the row's tooltip. It was two grey paragraphs under the line; the line under its name
+      -- says it in a few words)
+      row.tip = #(m.gives or {}) > 0 and ("|cffffffff" .. m.name .. "|r\n" .. GREY .. table.concat(m.gives, "\n\n") .. "|r") or nil
       n = chainRows(n, pl)
     end
   end
+  -- (with nothing left to do, a seal over the page says so (the user's pick, 2026-12-05) and the Done group is
+  -- folded under it)
   local open
   if #todo > 0 then
     n, open = RG.UIKit.fold(n, "miscFold", "todo", "To do  \194\183  " .. #todo, false)
     if open then lineRows(todo) end
-  else
-    n = plainNote(n, GREY .. "You've finished every quest line here.|r")
+  elseif #done > 0 then
+    n = n + 1; RG.UISeal(getRow(n), "Every quest line finished", #done .. " of " .. #done)
   end
   if #done > 0 then
     n, open = RG.UIKit.fold(n, "miscFold", "done", "Done  \194\183  " .. #done, true)
@@ -1425,13 +1059,17 @@ end
 -- everything fishing brings up) and the fish that level Cooking, under the profession's own Now and Route to 300.
 -- ProfPage.lua calls it for the open profession. Each part folds, remembered with the Professions page's other folds.
 -- (The fishing switches and buttons are in Settings, Professions & fishing.)
-local function fishBody(n, which)
+-- only: draw just these parts ({ gear = true, ... }; the Professions page's tabs each show some), bare: with no folding
+-- label over them (a tab that is one part)
+local function fishBody(n, which, only)
   local p = RG.Professions()
   local fsk = (p.Fishing and p.Fishing.rank) or 0
   local csk = (p.Cooking and p.Cooking.rank) or 0
   local ORANGE = "|cffff8040"
   local fishing = which == "Fishing"
   local function part(key, label, foldedAtFirst)
+    if only and not only[key] then return false end
+    if only and only.bare then return true end
     local open
     n, open = RG.UIKit.fold(n, "profFold", which .. "#" .. key, label, foldedAtFirst)
     return open
@@ -1519,10 +1157,10 @@ local function fishBody(n, which)
     end
     if ct then
       n = n + 1
-      setItem(getRow(n), nil, nil, "|cffffffffYour " .. ct.name .. "|r", "Set it down where you fish: " .. ct.what .. ". Needs " .. ct.mats .. ".", GREY .. "Camp, below|r", "", nil, nil, true)
+      setItem(getRow(n), nil, nil, "|cffffffffYour " .. ct.name .. "|r", "Set it down where you fish: " .. ct.what .. ". Needs " .. ct.mats .. ".", GREY .. "Camp tab|r", "", nil, nil, true)
       rows[n].icon:SetTexture("Interface\\Icons\\INV_Misc_Fish_24")
-      rows[n].onClick = function() RG.db.profFold = RG.db.profFold or {}; RG.db.profFold["Fishing#camp"] = false; RG.RefreshUI() end
-      rows[n].tip = "Click to open Camp, further down: Fishing's camp objects and what each needs."
+      rows[n].onClick = function() state.profSub = state.profSub or {}; state.profSub.Fishing = "camp"; RG.RefreshUI() end
+      rows[n].tip = "Click to open Fishing's Camp tab: its camp objects and what each needs."
     end
   end
   -- milestones: ranks, camp objects, fish caught
@@ -1885,41 +1523,33 @@ function RENDER.group()
 end
 
 -- ---------------------------------------------------------------------------
--- Settings: categories down the left, one control per setting (a switch, a choice, swatches, a slider)
+-- Settings: the categories down the left, a row a setting (its name and its control), and the panel at the right
+-- saying what the setting you point at does and where else it can be changed. Long groups fold (Fishing, and the
+-- leveling reminders once you're at the top level); a row that isn't for this character (another class's reminder,
+-- a profession you don't have, an add-on you don't run) is left out. The user's pick of 2026-12-05: option A with
+-- folds, and the moves, merges and removals of the "what goes where" board.
 -- ---------------------------------------------------------------------------
 local INK = "|cffe8dcc2"
-local function accentCode() return string.format("|cff%02x%02x%02x", math.floor(T.gold[1] * 255), math.floor(T.gold[2] * 255), math.floor(T.gold[3] * 255)) end
--- a short name and one line on what it does; the option's own (longer) label is the tooltip
+-- a setting's short name, what it does (the panel's line), and where else it can be changed (the panel's "Also")
 local SETTING_TEXT = {
   tracker = { "Show the tracker", "The quest tracker at the side of your screen." },
-  smart = { "Smart zone order", "The ordered guide picks the zone that suits your level, where you are and your quest log. Off: the route's own order." },
-  trackerObjectives = { "Quest objectives", "Each quest's objectives under it, coloured by progress." },
-  trackerFocus = { "Quest objectives: the quest I'm on", "Only the quest you're at, targeting or following lists its objectives." },
+  smart = { "Pick the zone for me", "The Ordered Guide picks the zone that suits your level, where you are and your quest log. Off: the route's own order.", "/wp smart" },
+  smartStepOrder = { "Start with the step I'm on", "In a zone, the step with quests you already have, or the one you're standing at, comes first. Off: the guide's order." },
   trackerItems = { "Quest item buttons", "A button beside a quest whose item you use (a horn, a vial)." },
-  trackerProfs = { "Profession steps", "Your professions' next step and the materials you're short of." },
-  fishTracker = { "Fishing panel", "Your skill, lure and catches on the tracker while you fish." },
-  dungeonHelper = { "Dungeon upgrades", "In a dungeon, the upgrades it can drop for you, by boss." },
-  trackerLocked = { "Lock in place", "So it can't be dragged by accident." },
-  routeGuide = { "Leveling route", "A step-by-step route on the Route tab and in the tracker; the arrow follows its steps." },
-  smartStepOrder = { "Steps you've started first", "In a zone, the step with quests you already have, or the one you're standing at, comes first. Off: the guide's order." },
-  profQuests = { "Profession starter quests", "Puts quests like Camping 101 and Craftsman's Writ in the route." },
-  autoQuest = { "Accept and hand in quests", "Automatically. Hold Shift at a quest giver to pause it." },
-  autoReward = { "Pick quest rewards", "When one reward is clearly the best for you." },
-  rewardPicker = { "Highlight the best reward", "Marks the reward to take when you choose it yourself." },
+  fishTracker = { "Fishing panel on the tracker", "Your skill, lure and catches on the tracker while you fish." },
+  dungeonHelper = { "Dungeon upgrades", "In a dungeon, the upgrades it can drop for you, by boss, on the tracker." },
+  trackerLocked = { "Lock in place", "So the tracker can't be dragged by accident." },
+  profQuests = { "Starter quests in my route", "Puts profession quests like Camping 101 and Craftsman's Writ in the route." },
+  autoQuest = { "Accept and hand in quests", "Automatically. Grey quests and ones that cost gold are left to you.", "Hold Shift at a quest giver to pause it." },
+  questUpgradeMarks = { "Mark upgrade rewards", "Quests whose reward is an upgrade for you, on the tracker, the route and the quest log." },
   newQuests = { "New quests nearby", "Quests you can pick up close to you, on the tracker." },
   nameplateAlert = { "Quest mobs nearby", "Tells you when a mob you need for a quest shows up." },
-  targetMacro = { "Quest target macro", "Keeps a WaypathTarget macro up to date with the quest mobs you still need. Put it on a bar from /macro and bind a key: targeting reaches farther than nameplates." },
-  questUpgradeMarks = { "Mark upgrade rewards", "Quests whose reward is an upgrade, on the tracker, the route and the quest log." },
-  shareObjective = { "Share my objective", "Tells your party what you're working on." },
-  arrow = { "Arrow to my map pin", "The arrow points at the pin you put on the map (/wp way 45 60)." },
-  autoArrow = { "Arrow follows the route", "The arrow moves on to your next route step by itself." },
+  targetMacro = { "Quest target macro", "Keeps a WaypathTarget macro up to date with the quest mobs you still need.", "Put it on a bar from /macro and bind a key: targeting reaches farther than nameplates." },
   smartPlan = { "Plan the quest trip", "The arrow picks the best next stop for the quests in your log." },
   mapClicks = { "Map clicks move the arrow", "Quests picked on the map, minimap Ctrl-click, and Questie and TomTom pins." },
-  spf = { "Walking directions", "From Shortest Path Forever, when it's installed." },
+  spf = { "Walking directions", "From Shortest Path Forever: the arrow plans a way around walls and mountains." },
   travelTips = { "Travel tips", "How to get there when the guide sends you to another zone." },
   fpNudge = { "Flight path reminders", "When you walk past a flight path you haven't learned." },
-  levelBanner = { "Level-up banner", "A banner when you level up." },
-  levelReport = { "Level-up report", "One line on how long the level took and where the XP came from (/wp levels)." },
   efficiency = { "Efficiency tips", "Quests worth no XP, turn-ins to batch, rested XP." },
   talentReminder = { "Talent points", "A reminder when you have points to spend." },
   wellFed = { "Well Fed", "A reminder to eat for Well Fed (+5% XP while leveling)." },
@@ -1929,29 +1559,21 @@ local SETTING_TEXT = {
   stoneReminder = { "Sharpen my weapon", "A reminder to use a sharpening stone or weightstone." },
   ammoReminder = { "Buy ammo", "A reminder to buy arrows or bullets while you're in town." },
   weaponTips = { "Weapon skill tips", "When a weapon's skill is far behind, and where to learn a weapon type you just got." },
-  tooltip = { "Scores on item tooltips", "How much better or worse an item is for you." },
-  tooltipBest = { "Best for my level", "Item tooltips say how close an item is to the best for your level." },
-  paperdoll = { "Scores on the character screen", "Upgrade scores on your Character window." },
-  gearPanel = { "Gear status panel", "Beside the Character window." },
-  bagArrows = { "Upgrade marks on bag icons", "Green: an upgrade for you. Light: a piece for your 2nd spec." },
+  bagArrows = { "Marks on bag icons", "Green: an upgrade for you. Light: a piece for your 2nd spec." },
   upgradeToast = { "Upgrade pop-up", "When you get a gear upgrade." },
-  healSet = { "Collect a 2nd spec set", "Keeps a gear set for your 2nd spec (pick the spec under This character; see the set on Gear, What I Wear)." },
   specSwap = { "Swap gear with my spec", "Offers to swap gear when you change to or from your 2nd spec." },
   groupDuties = { "Group helper", "In a party: buff and aura reminders, shared quests, LFG posts." },
   groupAlerts = { "Group alerts", "A party member to dispel, or one about to die." },
+  shareObjective = { "Share my objective", "Tells your party what you're working on." },
   arcadeToasts = { "Friends' cards", "Shows cards your friends pull and show off." },
   fieldGuideToasts = { "Field Guide rares", "Tells you when a rare for your Field Guide is nearby." },
   mineReminder = { "Find Minerals", "A reminder to turn it on." },
-  oreAlert = { "Ore alerts", "When you're near ore that still gives Mining skill." },
-  herbAlert = { "Herb alerts", "When you're near herbs that still give Herbalism skill." },
-  oreAlertAll = { "Alerts for every node", "Ore and herbs you can gather, even ones that no longer give skill." },
   profReminder = { "Trainers nearby", "A reminder to pick up professions when you're near their trainers." },
   profTips = { "Profession reminders", "A new ore or herb, train before the cap, gathering behind your level." },
-  profTooltip = { "Profession tooltips", "How many your next steps need, and what your other characters hold." },
+  profTooltip = { "Profession counts", "On item tooltips: how many your next profession steps need, and what your other characters hold." },
   profBuyButton = { "Buy materials button", "At a vendor, buys the materials for your next profession steps." },
-  fishHud = { "Fishing HUD", "Your fishing buttons around one button (move it in Edit Mode)." },
   fishHudIdle = { "HUD when not fishing", "Keeps the HUD's middle button on screen when you're not fishing." },
-  fishImmersive = { "Immersive fishing", "Hides the interface while you fish (move, Esc or Enter brings it back)." },
+  fishImmersive = { "Immersive fishing", "Hides the interface while you fish. Moving, Esc or Enter brings it back." },
   fishSound = { "Loud bobber splash", "Music and ambience are muted while you fish." },
   fishRecast = { "Bobber gone alert", "A ding and a screen flash when it's time to cast again." },
   fishAutoLoot = { "Auto-loot while fishing", "Your catch goes straight to your bags; your own setting comes back 30 seconds after your last cast." },
@@ -1964,59 +1586,83 @@ local SETTING_TEXT = {
   sortButton = { "Sort button", "On your bags and bank." },
   profitWatch = { "Worth more on the AH", "A warning before you vendor something that sells for more at the Auction House." },
   autoScan = { "Scan prices", "When you open the Auction House." },
-  sharePrices = { "Share prices", "With other Waypath+ players, on a hidden channel: theirs fill in where you have none." },
+  sharePrices = { "Share Auction House prices", "With other Waypath+ players, on a hidden channel: theirs fill in where you have none." },
   ahProgress = { "Scan progress", "Above the Auction House while it scans." },
   minimap = { "Minimap button", "The Waypath+ button on the minimap." },
   sounds = { "Sounds", "For pop-ups." },
-  quietErrors = { "Catch errors quietly", "See them with /wp errors." },
-  sharePrompt = { "Share reminders", "Now and then, when you have finds to /wp share." },
+  quietErrors = { "Catch errors quietly", "Waypath+ keeps its errors for you instead of showing them as they happen.", "/wp errors" },
+  sharePrompt = { "Share reminders", "Now and then, when you have finds to share.", "/wp share" },
   learnShare = { "Help improve the guide", "Shares your quest order and timing (no names) with other Waypath+ players." },
-  tooltipAH = { "Prices on item tooltips", "What an item goes for on the Auction House, from your scans." },
+  tooltipAH = { "Auction House prices", "On item tooltips: what an item goes for on the Auction House, from your scans." },
 }
 local function refreshAll() if RG.RefreshTracker then RG.RefreshTracker() end; RG.RefreshUI() end
 local function choiceOf(key, a, b) return { get = function() return RG.Opt(key) end, set = function(v) RG.db[key] = v; refreshAll() end, opts = { a, b } } end
--- the controls that aren't a plain on/off switch
+-- (what This character is for: Level with the guide, Bank alt or Cards only)
+function SET.roleNow()
+  if RG.CardsOnly and RG.CardsOnly() then return "cards" end
+  return (RG.CharMode and RG.CharMode() == "alt") and "alt" or "guide"
+end
+-- the controls that aren't a plain on/off switch (several stand for two or three switches: `keys`)
 local SPECIAL = {
   accent = { kind = "swatch", name = "Accent colour", desc = "Headings, highlights and the arrow. It changes at once; a little text keeps its old colour until /reload." },
-  arrowSize = { kind = "slider", name = "Arrow size", desc = "Also: the mouse wheel over the arrow.", min = 50, max = 300, step = 10,
+  arrowSize = { kind = "slider", name = "Arrow size", desc = "How big the arrow is.", also = "The mouse wheel over the arrow.", min = 50, max = 300, step = 10,
     get = function() return (RG.db.arrowScale or 1) * 100 end, set = function(v) if RG.SetArrowScale then RG.SetArrowScale(v / 100, true) end end },
-  trackerSize = { kind = "slider", name = "Tracker size", desc = "Also: Ctrl + mouse wheel over the tracker.", min = 60, max = 160, step = 5,
+  trackerSize = { kind = "slider", name = "Tracker size", desc = "How big the tracker is.", also = "Ctrl and the mouse wheel over the tracker.", min = 60, max = 160, step = 5,
     get = function() return (RG.db.trackerScale or 1) * 100 end, set = function(v) RG.db.trackerScale = v / 100; if RG.RefreshTracker then RG.RefreshTracker() end end },
-  trackerAlpha = { kind = "slider", name = "Tracker background", desc = "How solid it is. Also: Alt + mouse wheel over the tracker.", min = 15, max = 95, step = 5,
+  trackerAlpha = { kind = "slider", name = "Tracker background", desc = "How solid the tracker's background is.", also = "Alt and the mouse wheel over the tracker.", min = 15, max = 95, step = 5,
     get = function() return (RG.db.trackerAlpha or 0.85) * 100 end, set = function(v) RG.db.trackerAlpha = v / 100; if RG.RefreshTracker then RG.RefreshTracker() end end },
-  textSize = { kind = "slider", name = "Text size", desc = "The text in this window. Also: A- and A+ at the top.", min = 90, max = 170, step = 10, release = true,
+  textSize = { kind = "slider", name = "Text size", desc = "The text in this window.", also = "A- and A+ at the foot of this window.", min = 90, max = 170, step = 10, release = true,
     get = function() return (RG.db.textSize or 1.2) * 100 end, set = function(v) RG.db.textSize = v / 100; RG.RefreshUI() end },
   font = { kind = "choice", keys = { "trackerInter" }, name = "Tracker font", desc = "Waypath's modern font, or the game's own if the tracker's text ever looks blank." },
   spacing = { kind = "choice", keys = { "trackerRoomy" }, name = "Tracker spacing", desc = "The room between the tracker's lines." },
-  length = { kind = "choice", keys = { "compactTracker" }, name = "Length", desc = "Short: quests near you first, the rest folded into a \"+ More\" row." },
+  length = { kind = "choice", keys = { "compactTracker" }, name = "Length", desc = "Short: quests near you first, the rest folded into a '+ More' row. Everything: every quest on the list." },
   fight = { kind = "choice", keys = { "trackerFade", "trackerCombatFold" }, name = "In a fight", desc = "What the tracker does while you're in combat.",
     opts = { { "stay", "Stay" }, { "fade", "Fade" }, { "fold", "Fold up" } },
     get = function() return RG.Opt("trackerCombatFold") and "fold" or (RG.Opt("trackerFade") and "fade" or "stay") end,
     set = function(v) RG.db.trackerCombatFold = v == "fold"; RG.db.trackerFade = v == "fade"; refreshAll() end },
-  routeStyle = { kind = "cards", name = "What to follow", desc = "Ordered Guide Zone Quests My Quest Log. Also: the menu at the top of the tracker.",
+  -- (the leveling route switch is this choice: off was My Quest Log, and picking a guide turned it back on)
+  routeStyle = { kind = "cards", name = "What to follow", desc = "", also = "The menu at the top of the tracker.", keys = { "routeGuide" },
     opts = {
-      { "guide", "Ordered Guide", "The full route, zone by zone, with every step. The tracker shows the route." },
-      { "zone", "Zone Quests", "One zone's route: the zone you're in, or one you pick at the top of the tracker. The tracker shows the route." },
-      { "log", "My Quest Log", "Only the quests you have; new ones join as you pick them up. The tracker shows your quests." } },
+      { "guide", "Ordered Guide", "Every step, zone by zone", long = "The full route, zone by zone, with every step. The tracker shows the route and the arrow follows it." },
+      { "zone", "Zone Quests", "One zone at a time", long = "One zone's route: the zone you're in, or one you pick at the top of the tracker." },
+      { "log", "My Quest Log", "Only your quests", long = "Only the quests you have; new ones join as you pick them up. The tracker shows your quests." } },
     get = function() return RG.RouteMode and RG.RouteMode() or "log" end,
     set = function(v) if RG.SetRouteMode then RG.SetRouteMode(v, true) end; refreshAll() end },
-  -- one control for what used to be two or three switches (the options underneath are the same ones)
-  objectives = { kind = "choice", name = "Quest objectives", desc = "Each quest's objectives under it on the tracker, coloured by progress.", keys = { "trackerObjectives", "trackerFocus" },
-    opts = { { "none", "One line per quest" }, { "one", "The quest I'm on", "Only the quest you're at, targeting or following lists its objectives." }, { "all", "Every quest" } },
+  objectives = { kind = "choice", name = "Quest objectives", desc = "Each quest's objectives under it on the tracker, coloured by progress. The quest I'm on: only the quest you're at, targeting or following lists them.", keys = { "trackerObjectives", "trackerFocus" },
+    opts = { { "none", "One line" }, { "one", "The quest I'm on" }, { "all", "Every quest" } },
     get = function() return (not RG.Opt("trackerObjectives")) and "none" or (RG.Opt("trackerFocus") and "one" or "all") end,
     set = function(v) RG.db.trackerObjectives = v ~= "none"; if v ~= "none" then RG.db.trackerFocus = v == "one" end; refreshAll() end },
-  levelUp = { kind = "choice", name = "Level-up", desc = "A banner when you level up, and one line on how long the level took and where the XP came from (/wp levels).", keys = { "levelBanner", "levelReport" },
+  levelUp = { kind = "choice", name = "Level-up", desc = "A banner when you level up, and one line on how long the level took and where the XP came from.", also = "/wp levels", keys = { "levelBanner", "levelReport" },
     opts = { { "off", "Off" }, { "banner", "Banner" }, { "report", "Report" }, { "both", "Both" } },
     get = function() local b, r = RG.Opt("levelBanner"), RG.Opt("levelReport"); return b and (r and "both" or "banner") or (r and "report" or "off") end,
     set = function(v) RG.db.levelBanner = (v == "banner" or v == "both"); RG.db.levelReport = (v == "report" or v == "both"); refreshAll() end },
-  tipScores = { kind = "choice", name = "Scores on item tooltips", desc = "How much better or worse an item is for you, and how close it is to the best for your level.", keys = { "tooltip", "tooltipBest" },
+  tipScores = { kind = "choice", name = "Scores", desc = "On item tooltips: how much better or worse an item is for you, and how close it is to the best for your level.", keys = { "tooltip", "tooltipBest" },
     opts = { { "off", "Off" }, { "score", "Score" }, { "best", "Score and best for my level" } },
     get = function() return (not RG.Opt("tooltip")) and "off" or (RG.Opt("tooltipBest") and "best" or "score") end,
     set = function(v) RG.db.tooltip = v ~= "off"; if v ~= "off" then RG.db.tooltipBest = v == "best" end; refreshAll() end },
-  nodeAlerts = { kind = "choice", name = "Ore and herb alerts", desc = "When you're near ore or herbs you can gather.", keys = { "oreAlert", "herbAlert", "oreAlertAll" },
-    opts = { { "off", "Off" }, { "skill", "Ones that give skill" }, { "all", "Every node", "Even ones that no longer give skill." } },
+  nodeAlerts = { kind = "choice", name = "Ore and herb alerts", desc = "When you're near ore or herbs you can gather. Every node: even ones that no longer give skill.", keys = { "oreAlert", "herbAlert", "oreAlertAll" },
+    opts = { { "off", "Off" }, { "skill", "Ones that give skill" }, { "all", "Every node" } },
     get = function() return (not RG.Opt("oreAlert") and not RG.Opt("herbAlert")) and "off" or (RG.Opt("oreAlertAll") and "all" or "skill") end,
     set = function(v) RG.db.oreAlert = v ~= "off"; RG.db.herbAlert = v ~= "off"; if v ~= "off" then RG.db.oreAlertAll = v == "all" end; refreshAll() end },
+  -- (one choice where there were two switches, on the "what goes where" board the user okayed, 2026-12-05)
+  rewards = { kind = "choice", name = "Quest rewards", desc = "Pick it for me: when one reward is clearly the best for you, it's taken. Highlight it: the best one is marked and you choose.", keys = { "autoReward", "rewardPicker" },
+    opts = { { "pick", "Pick it for me" }, { "mark", "Highlight it" }, { "off", "Off" } },
+    get = function() if RG.Opt("autoReward") then return "pick" end; return RG.Opt("rewardPicker") and "mark" or "off" end,
+    set = function(v) RG.db.autoReward = v == "pick"; RG.db.rewardPicker = v ~= "off"; refreshAll() end },
+  arrowFollows = { kind = "choice", name = "Arrow follows", desc = "The route: the arrow moves on to your next step by itself. My pin only: it points at the pin you put on the map. Off: no arrow.", also = "/wp way 45 60 puts a pin; the arrow at the foot of this window turns it on and off.", keys = { "autoArrow", "arrow" },
+    opts = { { "route", "The route" }, { "pin", "My pin only" }, { "off", "Off" } },
+    get = function() if not RG.Opt("arrow") then return "off" end; return RG.Opt("autoArrow") and "route" or "pin" end,
+    set = function(v)
+      if v ~= "off" then RG.db.autoArrow = v == "route" end
+      if (v ~= "off") ~= (RG.Opt("arrow") and true or false) then
+        if RG.ToggleArrow then RG.ToggleArrow() else RG.db.arrow = v ~= "off" end
+      end
+      refreshAll()
+    end },
+  charWindow = { kind = "choice", name = "Character window", desc = "Upgrade scores on your Character window, and a panel beside it on how your gear stands.", keys = { "paperdoll", "gearPanel" },
+    opts = { { "off", "Off" }, { "scores", "Scores" }, { "both", "Scores and gear panel" } },
+    get = function() if RG.Opt("gearPanel") then return "both" end; return RG.Opt("paperdoll") and "scores" or "off" end,
+    set = function(v) RG.db.paperdoll = v ~= "off"; RG.db.gearPanel = v == "both"; refreshAll() end },
   -- things to do, beside the settings they belong to
   resetLook = { kind = "action", name = "Reset the look", desc = "Colour, sizes, font and spacing go back to how they came.", button = "Reset",
     run = function()
@@ -2025,7 +1671,7 @@ local SPECIAL = {
       if RG.SetAccent then RG.SetAccent("brass", true) end
       refreshAll()
     end },
-  moveMode = { kind = "action", name = "Move pop-ups and on-screen pieces", desc = "Closes this window and outlines every Waypath+ piece in green (the tracker, the arrow, alerts, the fishing HUD): drag each where you want it, then click Done at the top of the screen. Also: /wp move, or the game's Edit Mode.", button = "Place them",
+  moveMode = { kind = "action", name = "Place the on-screen pieces", desc = "Closes this window and outlines every Waypath+ piece in green (the tracker, the arrow, alerts, the fishing HUD): drag each where you want it, then click Done at the top of the screen.", also = "/wp move, or the game's Edit Mode.", button = "Place them",
     run = function()
       if InCombatLockdown and InCombatLockdown() then RG.Print("Not during a fight: try again once it's over.") return end
       if frame then frame:Hide() end
@@ -2033,21 +1679,19 @@ local SPECIAL = {
     end },
   showErrors = { kind = "action", name = "Show Waypath+ errors", desc = function() return (RG.db.errors and #RG.db.errors or 0) .. " caught. Opens a window you can copy from." end, button = "Show",
     run = function() if RG.ShowErrors then RG.ShowErrors() end end },
-  trackerReset = { kind = "action", name = "Move the tracker back", desc = "Puts the on-screen tracker back on the right side at its normal size.", button = "Move it back",
+  trackerReset = { kind = "action", name = "Move the tracker back", desc = "Puts the tracker back on the right side at its normal size.", button = "Move it back",
     run = function()
       RG.db.trackerPos = nil; RG.db.trackerScale = nil; RG.db.trackerWidth = nil; RG.db.trackerMaxH = nil
       if WaypathTracker then WaypathTracker:ClearAllPoints(); WaypathTracker:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -40, -260) end
       refreshAll()
     end },
-  swapGear = { kind = "action", name = "Swap to 2nd spec gear / back", desc = "Swap between your 2nd spec's set and your main gear (pick the spec in Settings, This character).", button = "Swap",
-    run = function() if RG.SwapGear then RG.SwapGear() end end },
   -- (What I Wear's chip and the Gear Guide's Tune Weights until the user moved them here, 2026-12-04)
   weights = { kind = "action", name = "Stat weights",
     desc = function()
       local pname = RG.WeightProfileName and RG.WeightProfileName()
       return "How much each stat counts in every gear score. Now: " .. (pname and ("your profile \"" .. pname .. "\"") or "Waypath+'s own for your spec")
-        .. ". Edit them, save them as a profile, or import a Pawn scale (/wp weights)."
-    end, button = "Edit",
+        .. ". Edit them, save them as a profile, or import a Pawn scale."
+    end, also = "/wp weights", button = "Edit",
     run = function() if RG.OpenWeightEditor then RG.OpenWeightEditor() end end },
   -- fishing: what you press, the HUD, and the way back from immersive fishing (the guide itself is Fishing on the
   -- Professions page). Everything waits for your own click or key press: the game doesn't let add-ons fish for you.
@@ -2067,7 +1711,7 @@ local SPECIAL = {
       if RG.FishOutfitState then st, pole = RG.FishOutfitState() end
       if st == "on" then return "Your pole is in your hands. A fight puts your weapons back too." end
       return pole and ("Puts on " .. (itemName(pole) or "your pole") .. " and any fishing gear in your bags.") or "No fishing pole in your bags yet: Fishing on the Professions page lists poles and where to buy them."
-    end,
+    end, also = "/wp gofish, /wp weapons. Right-click while wearing your fishing hat, boots or gloves to make them part of the outfit.",
     button = function() local st = RG.FishOutfitState and RG.FishOutfitState(); return st == "on" and "Weapons back" or "Go fishing" end,
     run = function()
       if not RG.FishOutfitState then return end
@@ -2075,10 +1719,9 @@ local SPECIAL = {
       if st == "on" then RG.FishGearOff() elseif pole then RG.FishGearOn() end
       if C_Timer then C_Timer.After(0.5, RG.RefreshUI) end
     end,
-    rclick = function() if RG.FishSaveOutfit then RG.FishSaveOutfit() end end,
-    tip = "Click to put your fishing outfit on, or your weapons back. Right-click while wearing your fishing hat, boots or gloves to make them part of the outfit.  /wp gofish  \194\183  /wp weapons" },
+    rclick = function() if RG.FishSaveOutfit then RG.FishSaveOutfit() end end },
   -- (the HUD's switch and its layout are one choice)
-  fishHud = { kind = "choice", keys = { "fishHud" }, name = "Fishing HUD", desc = "Cast, lure, food, your pole, camp, cooking and the fishing guide on one set of buttons. Move it in Edit Mode or with /wp move; size with /wp fishhud size 120.",
+  fishHud = { kind = "choice", keys = { "fishHud" }, name = "Fishing HUD", desc = "Cast, lure, food, your pole, camp, cooking and the fishing guide on one set of buttons.", also = "Move it in Edit Mode or with /wp move; size it with /wp fishhud size 120.",
     opts = { { "ring", "Ring" }, { "bar", "Bar" }, { "column", "Column" }, { "off", "Off" } },
     get = function() if RG.FishHUDLayout then return RG.FishHUDLayout() or "off" end; return RG.Opt("fishHud") and "ring" or "off" end,
     set = function(v)
@@ -2086,55 +1729,301 @@ local SPECIAL = {
       refreshAll()
     end },
   fishRescue = { kind = "action", name = "Interface missing?", button = "Restore interface",
-    desc = "If the interface stays hidden after fishing, this brings everything back (also /wp showui). A meter disappears while you fish? Point at it and type /wp fishkeep: it stays visible with the rest faded.",
-    run = function() if RG.FishModeRescue then RG.FishModeRescue() end; RG.RefreshUI() end,
-    tip = "Immersive fishing fades the whole interface, other add-ons' frames too.  Hover the frame, then type /wp fishkeep (or /wp fishkeep FrameName).  /wp fishkeep list shows them; /wp fishkeep clear forgets them all." },
+    desc = "If the interface stays hidden after fishing, this brings everything back. A meter that disappears while you fish: point at it and type /wp fishkeep, and it stays visible with the rest faded.",
+    also = "/wp showui. /wp fishkeep list shows the kept frames; /wp fishkeep clear forgets them.",
+    run = function() if RG.FishModeRescue then RG.FishModeRescue() end; RG.RefreshUI() end },
+  -- This character: what it's for, its specs and professions, and the things you do to it
+  role = { kind = "choice", name = "Used for",
+    desc = "Level with the guide: the route, the tracker and every helper. Bank alt: a shopping list of quest items to buy and mail to your main, and the vendor and mailbox helpers. Cards only: just the trading cards, packs and Arena. A change reloads the interface.",
+    opts = { { "guide", "Level with the guide" }, { "alt", "Bank alt" }, { "cards", "Cards only" } },
+    get = function() return SET.roleNow() end,
+    set = function(v)
+      if v == SET.roleNow() or not (StaticPopupDialogs and StaticPopup_Show) then return end
+      local name = UnitName("player") or "this character"
+      local text = (v == "alt" and ("Make " .. name .. " a bank alt? No leveling guide: a shopping list of quest items to buy and mail to " .. (RG.MainName and RG.MainName() or "your main") .. ", and the vendor and mailbox helpers."))
+        or (v == "cards" and ("Make " .. name .. " Cards only? The guide, the tracker, the arrow and every helper go; the cards, packs and Arena stay."))
+        or ("Put " .. name .. " back on the leveling guide, with its own settings and progress?")
+      StaticPopupDialogs.WAYPATH_CHAR_ROLE = { text = text .. "\n\nThe interface reloads to do it.", button1 = YES or "Yes", button2 = NO or "No",
+        OnAccept = function()
+          if v == "alt" then RG.SetCharMode("alt"); if RG.CardsOnly() then RG.SetCardsOnly(false) end
+          else RG.SetCharMode("profile"); RG.SetCardsOnly(v == "cards") end
+          if ReloadUI then ReloadUI() end
+        end, timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3 }
+      StaticPopup_Show("WAYPATH_CHAR_ROLE")
+    end },
+  makeMain = { kind = "action", name = "Make this my main", desc = "Your bank alts buy and mail for this character.", button = "Make main",
+    run = function() RG.db.main = RG.PlayerKey(); RG.Print((UnitName("player") or "") .. " is now your main."); refreshAll() end },
+  mainSpec = { kind = "choice", name = "Main spec", desc = "The one you level as. Gear scores and the Gear Guide follow it.",
+    opts = function() local t = {}; for _, s in ipairs(RG.SpecList and RG.SpecList() or {}) do t[#t + 1] = { s.key, s.name } end; return t end,
+    get = function() local m = RG.MainSpec and RG.MainSpec(); return m and m.key end,
+    set = function(v) if RG.SetMainSpec then RG.SetMainSpec(v) end; refreshAll() end },
+  -- (picking None is what the "Collect a 2nd spec set" switch did: it's gone, the user's ok of 2026-12-05)
+  spec2 = { kind = "choice", name = "2nd spec", keys = { "healSet" },
+    desc = "A gear set to collect for dual spec: Waypath+ keeps the best piece for each slot, marks them in your bags, never sells them, and offers to swap them on when you change spec. Its set is on Gear, Current Gear.",
+    opts = function()
+      local t = { { "none", "None" } }
+      for _, s in ipairs(RG.SpecList and RG.SpecList() or {}) do if not (RG.IsMainSpec and RG.IsMainSpec(s)) then t[#t + 1] = { s.key, s.name } end end
+      return t
+    end,
+    get = function()
+      if not RG.Opt("healSet") then return "none" end
+      local s = RG.SecondSpecActive and RG.SecondSpecActive()
+      return s and s.key or "none"
+    end,
+    set = function(v)
+      if v == "none" then RG.SetSecondSpec(nil); RG.db.healSet = false else RG.SetSecondSpec(v); RG.db.healSet = true end
+      refreshAll()
+    end },
+  profPlan = { kind = "chips", name = "Main professions", desc = "The two you level. The guide, the tracker's Professions view and the reminders follow them. Cooking, Fishing and First Aid are guided for everyone.",
+    list = function()
+      local t = {}
+      for _, pr in ipairs(RG.PROFESSION_LIST or {}) do
+        local P = RG.PROFESSIONS and RG.PROFESSIONS[pr]
+        if P and P.kind ~= "secondary" then
+          local on = RG.ProfPlanned and RG.ProfPlanned(pr) or false
+          t[#t + 1] = { pr, on = on, tip = pr .. ((RG.Skill and RG.Skill(pr)) and ("  ·  learned, " .. RG.Skill(pr)) or ""),
+            fn = function()
+              local ok, why = true, nil
+              if RG.SetProfPlanned then ok, why = RG.SetProfPlanned(pr, not on) end
+              if not ok and why then RG.Print(why) end
+              refreshAll()
+            end }
+        end
+      end
+      return t
+    end },
+  runSetup = { kind = "action", name = "Run setup again", desc = "Your spec, your main professions, how the guide leads you, the look and the helpers, on one screen.", also = "/wp setup", button = "Run",
+    run = function() if RG.ShowSetup then RG.ShowSetup() end end },
+  resetTicks = { kind = "action", name = "Reset ticked tasks", desc = "Unticks every route task you ticked by hand.", button = "Reset",
+    run = function() RG.db.stepsDone = {}; refreshAll(); RG.Print("Ticked tasks reset.") end },
+  abandonGrey = { kind = "action", name = "Abandon grey quests", desc = "Drops quests too low to give useful XP. It asks first.", button = "Abandon",
+    run = function() if RG.AbandonGreyQuests then RG.AbandonGreyQuests() end end },
+  startOver = { kind = "action", name = "Start this character over", desc = "A brand new, empty profile for this character: settings back to how they came, its route, quests and plans cleared. Other characters and Auction House prices aren't touched. It asks first, then reloads.", button = "Start over",
+    run = function()
+      if not (StaticPopupDialogs and StaticPopup_Show) then return end
+      StaticPopupDialogs.WAYPATH_RESET_PROFILE = { text = "Start " .. (UnitName("player") or "this character") .. " over with a brand new Waypath+ profile?\n\nIts settings, ticked steps, quests and plans are cleared. Other characters and Auction House prices aren't touched.",
+        button1 = YES or "Yes", button2 = NO or "No", OnAccept = function() RG.ResetProfile() end, timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3 }
+      StaticPopup_Show("WAYPATH_RESET_PROFILE")
+    end },
 }
 do
   local f = choiceOf("trackerInter", { true, "Modern" }, { false, "Game font" }); for k, v in pairs(f) do SPECIAL.font[k] = v end
+  -- (picking Modern gives the font another go: the tracker's check may have given up on it this session)
+  local setFont = SPECIAL.font.set
+  SPECIAL.font.set = function(v) if v then RG.trInterBad = nil end; setFont(v) end
   local s = choiceOf("trackerRoomy", { false, "Compact" }, { true, "Roomy" }); for k, v in pairs(s) do SPECIAL.spacing[k] = v end
   local l = choiceOf("compactTracker", { true, "Short" }, { false, "Everything" }); for k, v in pairs(l) do SPECIAL.length[k] = v end
 end
--- options a control above stands for (they get no switch of their own)
+-- options a control above stands for (they get no switch of their own): option key -> the control
 local COVERED = {}
-for _, sp in pairs(SPECIAL) do for _, k in ipairs(sp.keys or {}) do COVERED[k] = true end end
--- the categories, in order; "#..." is a heading, "@..." a control from SPECIAL, anything else an option's switch
+for id, sp in pairs(SPECIAL) do for _, k in ipairs(sp.keys or {}) do COVERED[k] = id end end
+-- Groups that fold (an item "+name" in a category): folded at first unless `folded` says otherwise; `hidden`: it holds
+-- the rows that are left out above it (another class's reminders), so they can still be found.
+SET.folds = {
+  trackerText = { name = "Tracker font and spacing", items = { "@font", "@spacing" },
+    desc = "The tracker's font (Waypath's own, or the game's if its text ever looks blank) and the room between its lines." },
+  leveling = { name = "Leveling", items = { "efficiency", "wellFed", "campReminder", "sleepingBag" },
+    desc = "These matter while you level, so at the top level they fold away. On a character still leveling they're open.",
+    folded = function() local m = (GetMaxPlayerLevel and GetMaxPlayerLevel()) or 60; return (UnitLevel("player") or 1) >= m end },
+  otherClass = { name = "Other classes' reminders", items = { "reminders", "stoneReminder", "ammoReminder" }, hidden = true,
+    desc = "Reminders for another class's spells, weapons or ammo. They never come up for you." },
+  fishing = { name = "Fishing", items = { "@fishKey", "@fishOutfit", "@fishHud", "fishHudIdle", "fishImmersive", "fishAutoLoot", "fishDoubleRight",
+    "fishCombatSwap", "fishCampTip", "fishSound", "fishRecast", "fishTracker", "@fishRescue" },
+    desc = "One-key fishing, your outfit, the fishing HUD and what happens while you fish. The fishing guide is Fishing on the Professions page." },
+}
+-- Rows shown only when they're for this character: another class's reminder, a profession you don't have, an add-on
+-- you don't run, a choice that only means something in one way of following the guide.
+SET.shown = {
+  smart = function() return RG.RouteMode and RG.RouteMode() == "guide" end,
+  smartStepOrder = function() return not (RG.RouteMode and RG.RouteMode() == "log") end,
+  spf = function() return RG.SPFInstalled and RG.SPFInstalled() end,
+  reminders = function() return RG.IsClass and RG.IsClass("PALADIN") end,
+  stoneReminder = function() return RG.WEAPON_MODEL ~= "caster" and RG.WEAPON_MODEL ~= "feral" end,
+  ammoReminder = function()
+    local _, c = UnitClass("player")
+    return c == "HUNTER" or c == "WARRIOR" or c == "ROGUE" or (RG.AmmoKind and RG.AmmoKind() ~= nil)
+  end,
+  mineReminder = function() return (RG.Skill and RG.Skill("Mining")) or (RG.Plans and RG.Plans("Mining")) end,
+  ["@makeMain"] = function() return not (RG.IsAlt and RG.IsAlt()) and not (RG.IsMain and RG.IsMain()) end,
+  ["@mainSpec"] = function() return not (RG.IsAlt and RG.IsAlt()) and #(RG.SpecList and RG.SpecList() or {}) > 1 end,
+  ["@spec2"] = function() return not (RG.IsAlt and RG.IsAlt()) and #(RG.SpecList and RG.SpecList() or {}) > 1 end,
+  ["@profPlan"] = function() return not (RG.IsAlt and RG.IsAlt()) end,
+}
+-- the categories, in order; "#..." is a group's label, "@..." a control from SPECIAL, "+..." a group that folds, anything
+-- else an option's switch
 local SETTING_CATS = {
-  { "look", "Look", { "#Colours", "@accent", "#Sizes and places", "@arrowSize", "@trackerSize", "@trackerAlpha", "@textSize", "@moveMode", "#Text", "@font", "@spacing", "@resetLook",
-    "#The add-on", "minimap", "sounds", "quietErrors", "@showErrors", "sharePrompt", "learnShare" } },
-  { "tracker", "Tracker", { "#What it follows", "@routeStyle", "routeGuide", "smart", "smartStepOrder", "profQuests",
-    "#What it shows", "tracker", "@objectives", "trackerItems", "trackerProfs", "fishTracker", "dungeonHelper",
+  { "look", "Look & feel", { "#Colour", "@accent", "#Size", "@textSize", "@trackerSize", "@trackerAlpha", "@arrowSize",
+    "#On screen", "@moveMode", "+trackerText", "#The add-on", "minimap", "sounds", "@resetLook" } },
+  { "guide", "Guide", { "#How the guide leads you", "@routeStyle", "smart", "smartStepOrder",
+    "#Quests", "autoQuest", "@rewards", "questUpgradeMarks", "newQuests", "nameplateAlert", "targetMacro",
+    "#Arrow", "@arrowFollows", "smartPlan", "mapClicks", "spf", "#Travel", "travelTips", "fpNudge" } },
+  { "tracker", "Tracker", { "#What it shows", "tracker", "@objectives", "trackerItems", "dungeonHelper",
     "#How it behaves", "@length", "@fight", "trackerLocked", "@trackerReset" } },
-  { "quests", "Quests & travel", { "#Questing", "autoQuest", "autoReward", "rewardPicker", "questUpgradeMarks",
-    "#Finding quests and mobs", "newQuests", "nameplateAlert", "targetMacro",
-    "#The arrow", "autoArrow", "smartPlan", "arrow", "mapClicks", "spf",
-    "#Travel", "travelTips", "fpNudge" } },
-  { "remind", "Reminders", { "#Leveling", "@levelUp", "efficiency", "talentReminder", "wellFed", "campReminder", "sleepingBag",
-    "#Your class", "reminders", "stoneReminder", "ammoReminder", "weaponTips",
-    "#In a group", "groupDuties", "groupAlerts", "shareObjective",
-    "#Cards", "arcadeToasts", "fieldGuideToasts" } },
-  { "gear", "Gear", { "#Scores", "@weights", "@tipScores", "paperdoll", "gearPanel", "bagArrows", "upgradeToast", "#2nd spec", "healSet", "specSwap", "@swapGear" } },
-  { "prof", "Professions & fishing", { "#Gathering", "mineReminder", "@nodeAlerts",
-    "#Professions", "profReminder", "profTips", "profTooltip", "profBuyButton",
-    "#Fishing", "@fishKey", "@fishOutfit", "fishAutoLoot", "fishDoubleRight", "fishCombatSwap", "fishCampTip",
-    "#The fishing HUD", "@fishHud", "fishHudIdle",
-    "#While you fish", "fishImmersive", "@fishRescue", "fishSound", "fishRecast" } },
-  { "bags", "Bags & Auction House", { "#Bags and vendors", "sellJunk", "autoRepair", "bagReminder", "sortButton", "#Auction House", "profitWatch", "tooltipAH", "autoScan", "sharePrices", "ahProgress" } },
-  { "char", "This character", {}, sep = true },
+  { "remind", "Reminders", { "#Alerts", "@levelUp", "talentReminder", "#Your class", "reminders", "stoneReminder", "ammoReminder", "weaponTips", "+otherClass",
+    "#In a group", "groupDuties", "groupAlerts", "shareObjective", "#Cards", "arcadeToasts", "fieldGuideToasts", "+leveling" } },
+  { "gear", "Gear", { "#Scores", "@weights", "@charWindow", "#Item tooltips", "@tipScores", "tooltipAH", "profTooltip",
+    "#Upgrades", "upgradeToast", "bagArrows", "#2nd spec", "specSwap" } },
+  { "prof", "Professions & fishing", { "#Professions", "profReminder", "profTips", "profBuyButton", "profQuests", "#Gathering", "@nodeAlerts", "mineReminder", "+fishing" } },
+  { "bags", "Bags & Auction House", { "#Bags and vendors", "sellJunk", "autoRepair", "bagReminder", "sortButton", "#Auction House", "profitWatch", "autoScan", "ahProgress" } },
+  { "char", "This character", { "#This character", "@role", "@makeMain", "#Your character", "@mainSpec", "@spec2", "@profPlan",
+    "#Sharing", "sharePrices", "learnShare", "sharePrompt", "#Help", "@runSetup", "quietErrors", "@showErrors",
+    "#Start over", "@resetTicks", "@abandonGrey", "@startOver" }, sep = true },
 }
 RG.SETTING_CATS = SETTING_CATS
+-- a category's items with its folds opened out (for the search, and so no option is ever left without a page)
+function SET.expand(list)
+  local out = {}
+  for _, e in ipairs(list) do
+    local f = e:sub(1, 1) == "+" and SET.folds[e:sub(2)]
+    if f then for _, k in ipairs(f.items) do out[#out + 1] = k end else out[#out + 1] = e end
+  end
+  return out
+end
 --- Where an option is set now, for the search: its category's key and name.
 function RG.SettingHome(key)
   for _, c in ipairs(SETTING_CATS) do
-    for _, e in ipairs(c[3]) do
-      if e == key then return c[1], c[2] end
+    for _, e in ipairs(SET.expand(c[3])) do
+      if e == key or e == "@" .. key then return c[1], c[2] end
       local sp = e:sub(1, 1) == "@" and SPECIAL[e:sub(2)]
-      if sp then
-        if e == "@" .. key then return c[1], c[2] end
-        for _, k in ipairs(sp.keys or {}) do if k == key then return c[1], c[2] end end
-      end
+      if sp then for _, k in ipairs(sp.keys or {}) do if k == key then return c[1], c[2] end end end
     end
   end
+end
+-- the item to show for an option key (a key a control stands for shows as that control)
+function SET.itemFor(key) return COVERED[key] and ("@" .. COVERED[key]) or key end
+-- is the row for this character?
+function SET.visible(e)
+  local f = SET.shown[e]
+  if f then return f() and true or false end
+  if e:sub(1, 1) == "@" then return SPECIAL[e:sub(2)] ~= nil end
+  return true
+end
+-- a folded group's rows: the ones for you, or (hidden) the ones left out above it
+function SET.foldItems(f)
+  local out = {}
+  for _, k in ipairs(f and f.items or {}) do
+    if f.hidden then if not SET.visible(k) then out[#out + 1] = k end
+    elseif SET.visible(k) then out[#out + 1] = k end
+  end
+  return out
+end
+-- an item's name, what it does and where else it's changed
+function SET.words(e)
+  local first = e:sub(1, 1)
+  if first == "+" then local f = SET.folds[e:sub(2)]; return f and f.name or e, f and f.desc or "", nil end
+  if first == "@" then
+    local s = SPECIAL[e:sub(2)]
+    if not s then return e, "", nil end
+    local d = s.desc
+    if type(d) == "function" then d = d() end
+    if s.kind == "cards" then local cur = s.get(); for _, o in ipairs(s.opts) do if o[1] == cur and o.long then d = o.long end end end
+    return s.name or e, d or "", s.also
+  end
+  local tx = SETTING_TEXT[e]
+  if tx then return tx[1], tx[2], tx[3] end
+  for _, o in ipairs(RG.OPTIONS or {}) do if o.key == e then return o.label, "", nil end end
+  return e, "", nil
+end
+-- the category on show (the old Quests & travel opens Guide)
+function SET.cur()
+  local key = RG.db.settingsCat or "look"
+  if key == "quests" then key = "guide"; RG.db.settingsCat = key end
+  for _, c in ipairs(SETTING_CATS) do if c[1] == key then return c end end
+  return SETTING_CATS[1]
+end
+-- the group an item is in: the label over it, or the fold it's in
+function SET.groupOf(cat, e)
+  local g
+  for _, it in ipairs(cat[3]) do
+    if it:sub(1, 1) == "#" then g = it:sub(2)
+    elseif it == e then return g
+    elseif it:sub(1, 1) == "+" then
+      local f = SET.folds[it:sub(2)]
+      for _, k in ipairs(f and f.items or {}) do if k == e then return f.name end end
+    end
+  end
+  return g
+end
+-- pointing at a row shows it in the panel
+function SET.hover(e)
+  if state.setSel == e then return end
+  state.setSel = e
+  if RG.UIPanelRefresh then RG.UIPanelRefresh() end
+end
+--- An option found by the search: its page, the group it folds in opened, and it in the panel (open Settings after).
+function RG.SettingReveal(key)
+  local cat = RG.SettingHome(key)
+  if not cat then return end
+  RG.db.settingsCat = cat
+  local item = SET.itemFor(key)
+  for id, f in pairs(SET.folds) do
+    for _, k in ipairs(f.items) do
+      if k == item then RG.db.settingsFold = RG.db.settingsFold or {}; RG.db.settingsFold[id] = false end
+    end
+  end
+  state.setSel = item
+end
+-- the panel's picture for a category: its own icon (the class's for This character)
+function SET.icon(key)
+  if key == "char" then
+    local _, file = UnitClass("player")
+    if file then return "Interface\\Icons\\ClassIcon_" .. file:sub(1, 1) .. file:sub(2):lower(), false end
+  end
+  local ICONS = { look = "Settings", guide = "Journey", tracker = "Tracker", remind = "Bell", gear = "Gear", prof = "Economy", bags = "Economy" }
+  return "Interface\\AddOns\\Waypath\\Media\\Icons\\" .. (ICONS[key] or "Settings"), true
+end
+-- The panel: the setting you point at (the page's first until you do), what it does, and where else it's changed.
+-- The box beside its name says how it's set: On or Off, a slider's value, the accent's colour, or the page's icon.
+function SET.panel()
+  local cat = SET.cur()
+  local sel, ok = state.setSel, false
+  for _, e in ipairs(cat[3]) do if e == sel then ok = true end end
+  for _, e in ipairs(SET.expand(cat[3])) do if e == sel then ok = true end end
+  if not ok then
+    sel = nil
+    for _, e in ipairs(cat[3]) do if e:sub(1, 1) ~= "#" and e:sub(1, 1) ~= "+" and SET.visible(e) then sel = e; break end end
+  end
+  if not sel then return nil end
+  local name, desc, also = SET.words(sel)
+  local first = sel:sub(1, 1)
+  -- (beside the name, where it is: the page and its group; what it does runs the panel's width under them)
+  local grp = first ~= "+" and SET.groupOf(cat, sel) or nil
+  local spec = { title = name, sub = cat[2] .. ((grp and grp ~= cat[2]) and ("  ·  " .. grp) or "") }
+  if desc and desc ~= "" then spec.label, spec.lines = first == "+" and "About" or "What it does", { { text = desc } } end
+  local sp = first == "@" and SPECIAL[sel:sub(2)]
+  if first ~= "@" and first ~= "+" then
+    local on = RG.Opt(sel)
+    spec.iconText, spec.iconTextColor = on and "On" or "Off", on and T.title or T.mute
+  elseif sp and sp.kind == "slider" then
+    spec.iconText, spec.iconTextColor = (math.floor(sp.get() / sp.step + 0.5) * sp.step) .. "%", T.title
+  elseif sp and sp.kind == "swatch" then
+    spec.icon, spec.flat, spec.iconColor = "Interface\\Buttons\\WHITE8X8", true, { T.gold[1], T.gold[2], T.gold[3], 1 }
+  else
+    local icon, flat = SET.icon(cat[1])
+    spec.icon, spec.flat = icon, flat
+    if flat then spec.iconColor = { T.gold[1], T.gold[2], T.gold[3], 1 } end
+  end
+  if first == "+" then
+    -- a group that folds: what's in it, as it's set
+    local lines = {}
+    for _, k in ipairs(SET.foldItems(SET.folds[sel:sub(2)])) do
+      local nm = SET.words(k)
+      lines[#lines + 1] = { text = nm, right = (k:sub(1, 1) ~= "@") and (RG.Opt(k) and "On" or "Off") or nil }
+    end
+    spec.label2, spec.lines2 = "In it", lines
+  elseif sel == "@role" then
+    -- your other characters, and what each is for
+    local others = {}
+    for _, c in ipairs(RG.KnownChars and RG.KnownChars() or {}) do
+      if c.key ~= RG.PlayerKey() then
+        others[#others + 1] = { text = c.key:match("^(.-)%-") or c.key, right = (RG.db.main == c.key) and "your main" or (c.mode == "alt" and "bank alt" or nil) }
+      end
+    end
+    if #others > 0 then spec.label2, spec.lines2 = "Your other characters", others end
+  elseif also then
+    spec.label2, spec.lines2 = "Also", { { text = also } }
+  end
+  return spec
 end
 
 -- the row's own controls (made once per row, hidden by hideAll)
@@ -2143,17 +2032,11 @@ local function ctlOf(r)
   if not c then c = {}; r.ctl = c end
   return c
 end
--- a setting's name and the line under it, wrapped to `width`; returns their height (placed by the caller)
-local function labelText(r, name, desc, width)
-  font(r.title, FONT_SEMI, sz(13.5)); font(r.sub, FONT_NUM, sz(12))
-  r.title:SetText(INK .. name .. "|r"); r.title:Show()
-  r.sub:SetTextColor(T.dim[1], T.dim[2], T.dim[3], 1)
-  local hasDesc = desc and desc ~= ""
-  r.sub:SetText(hasDesc and desc or ""); r.sub:SetShown(hasDesc and true or false)
-  local th = fitText(r.title, width)
-  local sh = hasDesc and fitText(r.sub, width) or 0
-  r.sub:ClearAllPoints(); r.sub:SetPoint("TOPLEFT", r.title, "BOTTOMLEFT", 0, -3)
-  return th + (hasDesc and (sh + 3) or 0)
+-- a setting's name, wrapped to `width`; returns its height (placed by the caller). What it does is in the panel.
+local function labelText(r, name, width)
+  font(r.title, FONT_SEMI, sz(13.5))
+  r.title:SetText(INK .. name .. "|r"); r.title:Show(); r.sub:Hide()
+  return fitText(r.title, width)
 end
 local function placeLabel(r, top) r.title:ClearAllPoints(); r.title:SetPoint("TOPLEFT", r, "TOPLEFT", PADX, -top) end
 local function card(r, hover)
@@ -2162,9 +2045,11 @@ local function card(r, hover)
   ruleAt(r)
   r.hl:SetShown(hover and true or false)
 end
+-- (a control's own buttons take the mouse from the row: pointing at them shows the row in the panel too)
+local function rowHover(f) local row = f and f.GetParent and f:GetParent(); while row and not rawget(row, "kind") do row = row:GetParent() end; if row and rawget(row, "hover") then row.hover() end end
 
--- on/off: the name, what it does, and a switch on the right; click anywhere on the row
-local function setToggle(r, name, desc, on, onClick, tip)
+-- on/off: the name and a switch on the right; click anywhere on the row
+local function setToggle(r, name, on, onClick)
   card(r, true); r.kind = "toggle"
   local c = ctlOf(r)
   local swW, swH, kn = sz(36), sz(20), sz(14)
@@ -2175,15 +2060,14 @@ local function setToggle(r, name, desc, on, onClick, tip)
   if on then RG.Round(c.knob, 0.102, 0.078, 0.031, 1, math.floor(kn / 2)) else RG.Round(c.knob, T.dim[1], T.dim[2], T.dim[3], 1, math.floor(kn / 2)) end
   c.knob:ClearAllPoints(); c.knob:SetPoint(on and "RIGHT" or "LEFT", c.sw, on and "RIGHT" or "LEFT", on and -3 or 3, 0); c.knob:Show()
   c.sw:ClearAllPoints(); c.sw:SetPoint("RIGHT", r, "RIGHT", -PADX, 0); c.sw:Show()
-  -- (what it does is on the line under its name, always: there's no panel to point at)
-  local h = labelText(r, name, desc, CW - 2 * PADX - swW - 24)
-  r.h = math.max(sz(44), math.ceil(h + sz(9) * 2))
+  local h = labelText(r, name, CW - 2 * PADX - swW - 24)
+  r.h = math.max(sz(34), math.ceil(h + sz(8) * 2))
   placeLabel(r, (r.h - h) / 2)
-  r.onClick = onClick; r.tip = tip
+  r.onClick = onClick
   r:Show()
 end
 
--- a row of buttons, one picked (filled with the accent); `box` is the frame they sit in
+-- a row of buttons, one picked (brown with a gold edge); `box` is the frame they sit in
 local function segButtons(box, opts, cur, onPick)
   box.btns = box.btns or {}
   local x, pad, h = 3, sz(12), sz(26)
@@ -2193,19 +2077,22 @@ local function segButtons(box, opts, cur, onPick)
       b = CreateFrame("Button", nil, box)
       b.t = b:CreateFontString(nil, "OVERLAY"); b.t:SetPoint("CENTER", 0, 0)
       local hl = b:CreateTexture(nil, "HIGHLIGHT"); hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 0.06)
+      b:SetScript("OnEnter", function(self)
+        rowHover(box)
+        if self.tipText then GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:SetText(self.tipText, 1, 1, 1, 1, true); GameTooltip:Show() end
+      end)
       b:SetScript("OnLeave", function() GameTooltip:Hide() end)
       box.btns[i] = b
     end
     local picked = o[1] == cur
-    -- the Arena's buttons: the picked one brown with a gold edge and gold text
     font(b.t, picked and FONT_SEMI or FONT_BODY, sz(12)); b.t:SetText(o[2])
     if picked then b.t:SetTextColor(unpack(T.title)) else b.t:SetTextColor(T.dim[1], T.dim[2], T.dim[3], 1) end
     local w = math.ceil(b.t:GetStringWidth() or 40) + pad * 2
     b:SetSize(w, h); b:ClearAllPoints(); b:SetPoint("LEFT", box, "LEFT", x, 0)
     if picked then tile(b, T.raised, T.gold) else tile(b, { 0, 0, 0, 0 }, { 0, 0, 0, 0 }) end
     local val = o[1]
+    b.tipText = o[3]
     b:SetScript("OnClick", function() if PlaySound and SOUNDKIT then pcall(PlaySound, SOUNDKIT.U_CHAT_SCROLL_BUTTON or 1115) end; onPick(val) end)
-    b:SetScript("OnEnter", o[3] and function(self) GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:SetText(o[3], 1, 1, 1, 1, true); GameTooltip:Show() end or nil)
     b:Show()
     x = x + w + 2
   end
@@ -2214,102 +2101,106 @@ local function segButtons(box, opts, cur, onPick)
   tile(box, T.side, T.edge)
 end
 
--- pick one of a few: the name, what it does, and a segmented control (under the text when the window is narrow)
-local function setChoice(r, name, desc, opts, cur, onPick)
+-- pick one of a few: the name and a segmented control (under the name when the window is narrow)
+local function setChoice(r, name, opts, cur, onPick)
   card(r, false); r.kind = "choice"
   local c = ctlOf(r)
   if not c.seg then c.seg = CreateFrame("Frame", nil, r) end
   segButtons(c.seg, opts, cur, onPick)
   local gw, gh = c.seg:GetWidth(), c.seg:GetHeight()
   local textW = CW - 2 * PADX - gw - 24
-  local stacked = textW < sz(200)
+  local stacked = textW < sz(110)
   if stacked then textW = CW - 2 * PADX end
-  local h = labelText(r, name, desc, textW)
-  local pad = sz(9)
+  local h = labelText(r, name, textW)
+  local pad = sz(7)
   c.seg:ClearAllPoints()
   if stacked then
-    r.h = math.ceil(pad + h + 8 + gh + pad)
-    placeLabel(r, pad); c.seg:SetPoint("TOPLEFT", r, "TOPLEFT", PADX, -(pad + h + 8))
+    r.h = math.ceil(pad + h + 6 + gh + pad)
+    placeLabel(r, pad); c.seg:SetPoint("TOPLEFT", r, "TOPLEFT", PADX, -(pad + h + 6))
   else
-    r.h = math.max(sz(46), math.ceil(math.max(h, gh) + pad * 2))
+    r.h = math.max(sz(36), math.ceil(math.max(h, gh) + pad * 2))
     placeLabel(r, (r.h - h) / 2); c.seg:SetPoint("RIGHT", r, "RIGHT", -PADX, 0)
   end
   c.seg:Show(); r:Show()
 end
 
--- something to do: the name, what it does, and a button on the right (click it, or anywhere on the row)
-local function setAction(r, name, desc, label, fn)
+-- something to do: the name and a button on the right (click it, or anywhere on the row)
+local function setAction(r, name, label, fn)
   card(r, true); r.kind = "action"
   local c = ctlOf(r)
   if not c.act then
     c.act = CreateFrame("Button", nil, r, "BackdropTemplate")
     c.act.t = c.act:CreateFontString(nil, "OVERLAY"); c.act.t:SetPoint("CENTER", 0, 0)
     local hl = c.act:CreateTexture(nil, "HIGHLIGHT"); hl:SetPoint("TOPLEFT", 1, -1); hl:SetPoint("BOTTOMRIGHT", -1, 1); hl:SetColorTexture(1, 1, 1, 0.07)
+    c.act:SetScript("OnEnter", function(self) rowHover(self) end)
   end
   local b = c.act
   font(b.t, FONT_DISP, sz(12.5)); b.t:SetText(label or "Run"); b.t:SetTextColor(T.subT[1], T.subT[2], T.subT[3], 1)
-  b:SetSize(math.ceil(b.t:GetStringWidth() or 30) + sz(24), sz(26))
+  b:SetSize(math.ceil(b.t:GetStringWidth() or 30) + sz(24), sz(24))
   tile(b, T.raised, T.edge)
   b:ClearAllPoints(); b:SetPoint("RIGHT", r, "RIGHT", -PADX, 0)
   b:SetScript("OnClick", function() if PlaySound and SOUNDKIT then pcall(PlaySound, SOUNDKIT.U_CHAT_SCROLL_BUTTON or 1115) end; if fn then fn() end end)
   b:Show()
-  local h = labelText(r, name, desc, CW - 2 * PADX - b:GetWidth() - 24)
-  r.h = math.max(sz(44), math.ceil(h + sz(9) * 2))
+  local h = labelText(r, name, CW - 2 * PADX - b:GetWidth() - 24)
+  r.h = math.max(sz(36), math.ceil(h + sz(8) * 2))
   placeLabel(r, (r.h - h) / 2)
   r.onClick = fn
   r:Show()
 end
 
--- colour swatches: click one and it's picked (a ring round it)
-local function setSwatches(r, name, desc, list, cur, onPick)
+-- colour swatches beside the name: click one and it's picked (a ring round it); its name is its tooltip
+local function setSwatches(r, name, list, cur, onPick)
   card(r, false); r.kind = "swatch"
   local c = ctlOf(r)
   if not c.swatch then c.swatch = CreateFrame("Frame", nil, r); c.swatch.btns = {} end
   local box = c.swatch
-  local pad = sz(12)
-  local h = labelText(r, name, desc, CW - 2 * PADX)
-  placeLabel(r, pad)
-  local bw, bh, disc = sz(72), sz(54), sz(24)
   local MEDIA = "Interface\\AddOns\\Waypath\\Media\\"
+  local disc, gap = sz(20), sz(10)
+  local cell = disc + gap
   for i, s in ipairs(list) do
     local b = box.btns[i]
     if not b then
       b = CreateFrame("Button", nil, box)
       b.ring = b:CreateTexture(nil, "ARTWORK"); b.ring:SetTexture(MEDIA .. "Ring")
       b.disc = b:CreateTexture(nil, "OVERLAY"); b.disc:SetTexture(MEDIA .. "Disc")
-      b.t = b:CreateFontString(nil, "OVERLAY")
-      local hl = b:CreateTexture(nil, "HIGHLIGHT"); hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 0.04)
+      b.t = b:CreateFontString(nil, "OVERLAY")   -- (its name: the tooltip says it)
+      b:SetScript("OnEnter", function(self)
+        rowHover(box)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:SetText(self.t:GetText() or "", 1, 1, 1); GameTooltip:Show()
+      end)
+      b:SetScript("OnLeave", function() GameTooltip:Hide() end)
       box.btns[i] = b
     end
-    -- (every chip as wide as the longest name needs, "High contrast": none runs over the next)
-    font(b.t, FONT_SEMI, sz(11)); b.t:SetText(s[2])
-    bw = math.max(bw, math.ceil(b.t:GetStringWidth() or 0) + 6)
-  end
-  local perRow = math.max(1, math.floor((CW - 2 * PADX) / bw))
-  for i, s in ipairs(list) do
-    local b = box.btns[i]
     local picked = s[1] == cur
-    b:SetSize(bw, bh); b:ClearAllPoints()
-    b:SetPoint("TOPLEFT", box, "TOPLEFT", ((i - 1) % perRow) * bw, -math.floor((i - 1) / perRow) * bh)
-    b.disc:SetSize(disc, disc); b.disc:ClearAllPoints(); b.disc:SetPoint("TOP", b, "TOP", 0, -sz(6)); b.disc:SetVertexColor(s[3], s[4], s[5], 1)
-    b.ring:SetSize(disc + sz(10), disc + sz(10)); b.ring:ClearAllPoints(); b.ring:SetPoint("CENTER", b.disc, "CENTER", 0, 0)
+    font(b.t, FONT_BODY, sz(11)); b.t:SetText(s[2]); b.t:Hide()
+    b:SetSize(cell, disc + sz(10)); b:ClearAllPoints(); b:SetPoint("LEFT", box, "LEFT", (i - 1) * cell, 0)
+    b.disc:SetSize(disc, disc); b.disc:ClearAllPoints(); b.disc:SetPoint("CENTER", b, "CENTER", 0, 0); b.disc:SetVertexColor(s[3], s[4], s[5], 1)
+    b.ring:SetSize(disc + sz(9), disc + sz(9)); b.ring:ClearAllPoints(); b.ring:SetPoint("CENTER", b.disc, "CENTER", 0, 0)
     b.ring:SetVertexColor(T.text[1], T.text[2], T.text[3], 1); b.ring:SetShown(picked)
-    font(b.t, picked and FONT_SEMI or FONT_BODY, sz(11)); b.t:SetText(s[2]); b.t:ClearAllPoints(); b.t:SetPoint("TOP", b.disc, "BOTTOM", 0, -sz(7))
-    b.t:SetTextColor(unpack(picked and T.text or T.dim))
     local key = s[1]
     b:SetScript("OnClick", function() onPick(key) end)
     b:Show()
   end
   for i = #list + 1, #box.btns do box.btns[i]:Hide() end
-  local lines = math.ceil(#list / perRow)
-  box:SetSize(perRow * bw, lines * bh)
-  box:ClearAllPoints(); box:SetPoint("TOPLEFT", r, "TOPLEFT", PADX - sz(24), -(pad + h + sz(6))); box:Show()
-  r.h = math.ceil(pad + h + sz(6) + lines * bh + pad - sz(4))
-  r:Show()
+  local bw, bh = #list * cell, disc + sz(10)
+  box:SetSize(bw, bh)
+  local textW = CW - 2 * PADX - bw - 16
+  local stacked = textW < sz(110)
+  local h = labelText(r, name, stacked and (CW - 2 * PADX) or textW)
+  local pad = sz(7)
+  box:ClearAllPoints()
+  if stacked then
+    r.h = math.ceil(pad + h + 6 + bh + pad)
+    placeLabel(r, pad); box:SetPoint("TOPLEFT", r, "TOPLEFT", PADX, -(pad + h + 6))
+  else
+    r.h = math.max(sz(40), math.ceil(math.max(h, bh) + pad * 2))
+    placeLabel(r, (r.h - h) / 2); box:SetPoint("RIGHT", r, "RIGHT", -PADX + gap / 2, 0)
+  end
+  box:Show(); r:Show()
 end
 
 -- a slider with its value on the right; `spec` has min, max, step, get, set (and release: apply on letting go)
-local function setSlider(r, name, desc, spec)
+local function setSlider(r, name, spec)
   card(r, false); r.kind = "slider"
   local c = ctlOf(r)
   if not c.sl then
@@ -2331,6 +2222,7 @@ local function setSlider(r, name, desc, spec)
       local sp = self.spec
       if sp and sp.release then local v = math.floor(self:GetValue() / sp.step + 0.5) * sp.step; if v ~= self.last then self.last = v; sp.set(v) end end
     end)
+    s:SetScript("OnEnter", function(self) rowHover(self) end)
     c.sl = s
   end
   local s = c.sl
@@ -2343,37 +2235,37 @@ local function setSlider(r, name, desc, spec)
   s:SetHeight(sz(20))
   s.track:SetColorTexture(T.line[1], T.line[2], T.line[3], 1); s.fill:SetColorTexture(T.gold[1], T.gold[2], T.gold[3], 1)
   s.thumb:SetSize(sz(14), sz(14)); s.thumb:SetVertexColor(T.gold[1], T.gold[2], T.gold[3], 1)
-  font(c.slVal, FONT_SEMI, sz(13)); c.slVal:SetText(v .. "%"); c.slVal:SetTextColor(unpack(T.gold)); c.slVal:SetJustifyH("RIGHT"); c.slVal:SetWidth(sz(52))
-  local labelW = sz(230)
-  local stacked = CW - 2 * PADX - labelW - sz(52) - 40 < sz(120)
-  local h = labelText(r, name, desc, stacked and (CW - 2 * PADX) or labelW)
-  local pad = sz(9)
+  font(c.slVal, FONT_SEMI, sz(13)); c.slVal:SetText(v .. "%"); c.slVal:SetTextColor(unpack(T.gold)); c.slVal:SetJustifyH("RIGHT"); c.slVal:SetWidth(sz(48))
+  local labelW = sz(170)
+  local stacked = CW - 2 * PADX - labelW - sz(48) - 36 < sz(100)
+  local h = labelText(r, name, stacked and (CW - 2 * PADX) or labelW)
+  local pad = sz(8)
   s:ClearAllPoints(); c.slVal:ClearAllPoints()
   if stacked then
     r.h = math.ceil(pad + h + 10 + sz(20) + pad)
     placeLabel(r, pad)
-    s:SetPoint("TOPLEFT", r, "TOPLEFT", PADX, -(pad + h + 10)); s:SetPoint("RIGHT", r, "RIGHT", -(PADX + sz(52) + 12), 0)
+    s:SetPoint("TOPLEFT", r, "TOPLEFT", PADX, -(pad + h + 10)); s:SetPoint("RIGHT", r, "RIGHT", -(PADX + sz(48) + 12), 0)
     c.slVal:SetPoint("RIGHT", r, "RIGHT", -PADX, 0); c.slVal:SetPoint("TOP", s, "TOP", 0, 0)
   else
-    r.h = math.max(sz(48), math.ceil(h + pad * 2))
+    r.h = math.max(sz(36), math.ceil(h + pad * 2))
     placeLabel(r, (r.h - h) / 2)
-    s:SetPoint("LEFT", r, "LEFT", PADX + labelW + 20, 0); s:SetPoint("RIGHT", r, "RIGHT", -(PADX + sz(52) + 12), 0)
+    s:SetPoint("LEFT", r, "LEFT", PADX + labelW + 16, 0); s:SetPoint("RIGHT", r, "RIGHT", -(PADX + sz(48) + 12), 0)
     c.slVal:SetPoint("RIGHT", r, "RIGHT", -PADX, 0)
   end
   s:Show(); c.slVal:Show(); r:Show()
 end
 
--- big choices with a paragraph each, side by side (stacked when the window is narrow): the route style
-local function setCards(r, list, cur, onPick, dim)
+-- big choices side by side (stacked when the window is narrow), a name and a short line each: what to follow
+local function setCards(r, list, cur, onPick)
   hideAll(r); r.itemID, r.link = nil, nil
   r.kind = "cards"; r:SetBackdrop(nil); r.hl:Hide()
   local c = ctlOf(r)
   -- (its own key: a row that held picture cards has a "cards" container of another kind)
   if not c.styleCards then c.styleCards = CreateFrame("Frame", nil, r); c.styleCards.btns = {} end
   local box = c.styleCards
-  local n, gapX = #list, -1
+  local n, gapX = #list, 6
   local full = CW - 2 * PADX
-  local across = full >= n * sz(160)
+  local across = full >= n * sz(120)
   local cw = across and math.floor((full - (n - 1) * gapX) / n) or full
   local hs = {}
   for i, o in ipairs(list) do
@@ -2381,25 +2273,21 @@ local function setCards(r, list, cur, onPick, dim)
     if not b then
       b = CreateFrame("Button", nil, box)
       b.t = b:CreateFontString(nil, "OVERLAY"); b.t:SetJustifyH("LEFT")
-      b.tag = b:CreateFontString(nil, "OVERLAY")
       b.body = b:CreateFontString(nil, "OVERLAY"); b.body:SetJustifyH("LEFT"); b.body:SetJustifyV("TOP")
-      b.stripe = b:CreateTexture(nil, "ARTWORK"); b.stripe:SetWidth(3); b.stripe:SetPoint("TOPLEFT", 6, -11); b.stripe:SetPoint("BOTTOMLEFT", 6, 11)
       local hl = b:CreateTexture(nil, "HIGHLIGHT"); hl:SetPoint("TOPLEFT", 3, -3); hl:SetPoint("BOTTOMRIGHT", -3, 3); hl:SetColorTexture(1, 1, 1, 0.05)
+      b:SetScript("OnEnter", function() rowHover(box) end)
       box.btns[i] = b
     end
     local picked = o[1] == cur
     pickTile(b, picked)   -- like the Arena's opponent picker
-    b.stripe:Hide()
-    font(b.t, FONT_DISP, sz(14.5)); b.t:SetText((picked and "|cfff5d173" or INK) .. o[2] .. "|r")
+    font(b.t, FONT_DISP, sz(14)); b.t:SetText((picked and "|cfff5d173" or INK) .. o[2] .. "|r")
     b:SetFrameLevel(box:GetFrameLevel() + (picked and 2 or 1))
-    font(b.tag, FONT_BODY, sz(10.5)); b.tag:SetText(picked and (accentCode() .. "in use|r") or ""); b.tag:ClearAllPoints(); b.tag:SetPoint("TOPRIGHT", b, "TOPRIGHT", -14, -sz(15))
-    font(b.body, FONT_NUM, sz(12)); b.body:SetText(o[3]); b.body:SetTextColor(unpack(T.dim))
-    b.t:ClearAllPoints(); b.t:SetPoint("TOPLEFT", b, "TOPLEFT", 18, -sz(13))
-    local th = fitText(b.t, cw - 36 - (picked and (b.tag:GetStringWidth() + 8) or 0))
-    local bh = fitText(b.body, cw - 36)
-    b.body:ClearAllPoints(); b.body:SetPoint("TOPLEFT", b.t, "BOTTOMLEFT", 0, -sz(6))
-    hs[i] = math.ceil(sz(13) + th + sz(6) + bh + sz(14))
-    b:SetAlpha(dim and 0.55 or 1)
+    font(b.body, FONT_NUM, sz(11.5)); b.body:SetText(o[3] or ""); b.body:SetTextColor(unpack(T.dim))
+    b.t:ClearAllPoints(); b.t:SetPoint("TOPLEFT", b, "TOPLEFT", 14, -sz(11))
+    local th = fitText(b.t, cw - 28)
+    local bh = fitText(b.body, cw - 28)
+    b.body:ClearAllPoints(); b.body:SetPoint("TOPLEFT", b.t, "BOTTOMLEFT", 0, -sz(4))
+    hs[i] = math.ceil(sz(11) + th + sz(4) + bh + sz(12))
     local val = o[1]
     b:SetScript("OnClick", function() onPick(val) end)
     b:Show()
@@ -2413,88 +2301,19 @@ local function setCards(r, list, cur, onPick, dim)
     if across then b:SetSize(cw, maxH); b:SetPoint("TOPLEFT", box, "TOPLEFT", (i - 1) * (cw + gapX), 0)
     else b:SetSize(cw, hs[i]); b:SetPoint("TOPLEFT", box, "TOPLEFT", 0, -y); y = y + hs[i] + gapX end
   end
-  r.h = across and maxH or (y - gapX)
-  box:SetSize(full, r.h); box:ClearAllPoints(); box:SetPoint("TOPLEFT", r, "TOPLEFT", PADX, 0); box:Show()
+  r.h = (across and maxH or (y - gapX)) + sz(8)
+  box:SetSize(full, r.h); box:ClearAllPoints(); box:SetPoint("TOPLEFT", r, "TOPLEFT", PADX, -sz(4)); box:Show()
   r:Show()
 end
 
 SET.toggle, SET.choice, SET.action, SET.text = setToggle, setChoice, setAction, SETTING_TEXT
-
--- every word you type must appear somewhere (any order) in the setting, its description or its category
-local function settingMatches(hay, q, any)
-  hay = hay:lower()
-  for w in q:gmatch("%S+") do
-    local hit = hay:find(w, 1, true)
-    if any and hit and #w > 2 then return true end
-    if not any and not hit then return false end
-  end
-  return not any
-end
-
-local function renderCharacter(n)
-  local function action(label, sub, fn)
-    n = n + 1
-    setAction(getRow(n), label, sub, "Run", fn)
-  end
-  -- this character's profile
-  local mode = RG.CharMode and RG.CharMode()
-  local isMain = RG.IsMain and RG.IsMain()
-  n = n + 1; setHeader(getRow(n), "This character  ·  " .. (UnitName("player") or "") .. "  ·  " .. (mode == "alt" and "bank alt" or "own profile") .. (isMain and ", your main" or ""))
-  if mode == "alt" then
-    action("Give this character its own profile", "Turns off bank alt mode: the full leveling guide with this character's own settings and progress (reloads)", function() RG.SetCharMode("profile"); ReloadUI() end)
-  else
-    action("Make this character a bank alt", "No leveling guide here: a shopping list of quest items to buy and mail to " .. (RG.MainName() or "your main") .. ", plus the vendor and mailbox helpers (reloads)", function() RG.SetCharMode("alt"); ReloadUI() end)
-    if not isMain then action("Make this my main", "Your bank alts buy and mail for this character", function() RG.db.main = RG.PlayerKey(); RG.Print(UnitName("player") .. " is now your main."); RG.RefreshUI() end) end
-  end
-  action(RG.CardsOnly() and "Turn Cards only off" or "Cards only mode", RG.CardsOnly() and "Brings the guide, tracker and helpers back (reloads)" or "Turns off the guide, tracker, arrow and every helper and pop-up: only the trading cards, packs and Arena stay (reloads)", function()
-    RG.SetCardsOnly(not RG.CardsOnly())
-    if ReloadUI then ReloadUI() end
-  end)
-  action("Start this character over", "A brand new, empty profile for this character: settings back to defaults, route, quests and plans cleared (reloads; asks first)", function()
-    if StaticPopupDialogs and StaticPopup_Show then
-      StaticPopupDialogs.WAYPATH_RESET_PROFILE = { text = "Start " .. (UnitName("player") or "this character") .. " over with a brand new Waypath+ profile?\n\nIts settings, ticked steps, quests and plans are cleared. Other characters and Auction House prices aren't touched.",
-        button1 = YES or "Yes", button2 = NO or "No", OnAccept = function() RG.ResetProfile() end, timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3 }
-      StaticPopup_Show("WAYPATH_RESET_PROFILE")
-    end
-  end)
-  -- its specs: the one it levels as, and a 2nd one to collect a set for (the 2nd Spec tab's choice until 2026-12-04)
-  local specs = RG.SpecList and RG.SpecList() or {}
-  if mode ~= "alt" and #specs > 1 then
-    local sure = RG.MainSpecChosen and RG.MainSpecChosen()
-    n = n + 1; setHeader(getRow(n), "Main spec  ·  the one you level as" .. (sure and "" or "  ·  assumed: click yours"))
-    local list = {}
-    for _, sp in ipairs(specs) do
-      local key = sp.key
-      list[#list + 1] = { sp.name, on = RG.IsMainSpec(sp) and true or false, fn = function() RG.SetMainSpec(key) end,
-        tip = sp.name .. "  ·  " .. tostring(sp.role or "") .. "\n" .. tostring(sp.stats or "") .. "\n\nGear scores and the Gear Guide follow your main spec." }
-    end
-    n = n + 1; RG.UIChips(getRow(n), list)
-    n = n + 1; setHeader(getRow(n), "2nd spec  ·  a gear set to collect for dual spec")
-    local cur = RG.SecondSpecActive and RG.SecondSpecActive()
-    list = { { "None", on = cur == nil, fn = function() RG.SetSecondSpec(nil) end, tip = "No 2nd set: Waypath+ collects nothing for another spec." } }
-    for _, sp in ipairs(specs) do
-      if not RG.IsMainSpec(sp) then
-        local key = sp.key
-        list[#list + 1] = { sp.name, on = cur ~= nil and cur.key == key, fn = function() RG.SetSecondSpec(key) end,
-          tip = sp.name .. "  ·  " .. tostring(sp.role or "") .. "\n" .. tostring(sp.stats or "") .. "\n\nWaypath+ keeps the best " .. sp.name .. " piece you own for each slot, marks them in your bags, never sells them, and offers to swap them on when you change spec. See the set on Gear, What I Wear." }
-      end
-    end
-    n = n + 1; RG.UIChips(getRow(n), list)
-  end
-  local others = {}
-  for _, c in ipairs(RG.KnownChars and RG.KnownChars() or {}) do
-    if c.key ~= RG.PlayerKey() then others[#others + 1] = c.key:match("^(.-)%-") .. (c.mode == "alt" and " (bank alt)" or "") .. ((RG.db.main == c.key) and " (main)" or "") end
-  end
-  if #others > 0 then
-    n = n + 1
-    setStep(getRow(n), "", GREY .. "Your other characters: " .. table.concat(others, ", ") .. "|r", false, nil)
-    rows[n].iconBorder:Hide(); rows[n].icon:Hide(); rows[n].tip = nil; rows[n].hl:Hide()
-  end
-  n = n + 1; setHeader(getRow(n), "Actions")
-  action("Run setup again", "Help level, professions, automation and extras, in six short pages", function() if RG.ShowSetup then RG.ShowSetup() end end)
-  action("Reset ticked tasks", "Untick every route task you ticked by hand", function() RG.db.stepsDone = {}; RG.RefreshUI(); if RG.RefreshTracker then RG.RefreshTracker() end; RG.Print("Ticked tasks reset.") end)
-  action("Abandon grey quests", "Drops quests too low to give useful XP (asks first)", function() if RG.AbandonGreyQuests then RG.AbandonGreyQuests() end end)
-  return n
+-- a row with only a name over a row of chips (Main professions)
+function SET.labelRow(r, name)
+  card(r, false); r.kind = "label"
+  local h = labelText(r, name, CW - 2 * PADX)
+  r.h = math.max(sz(28), math.ceil(h + sz(7) * 2))
+  placeLabel(r, (r.h - h) / 2)
+  r:Show()
 end
 
 -- Settings > Reminders: what they say now (bags, hearth, trainer, repairs, ammo...), over their switches. They were on
@@ -2527,123 +2346,94 @@ end
 
 local function renderSettings()
   local n = 0
-  local byKey, used = {}, {}
+  local byKey = {}
   for _, o in ipairs(RG.OPTIONS or {}) do byKey[o.key] = o end
-  for _, cat in ipairs(SETTING_CATS) do for _, k in ipairs(cat[3]) do used[k] = true end end
-  -- any option no category names yet goes at the end of Look, so nothing is ever missing
-  local extra = {}
-  for _, o in ipairs(RG.OPTIONS or {}) do if not used[o.key] and not COVERED[o.key] then extra[#extra + 1] = o.key; used[o.key] = true end end
-  local function itemsOf(cat)
-    if cat[1] ~= "look" or #extra == 0 then return cat[3] end
-    local t = {}
-    for _, k in ipairs(cat[3]) do t[#t + 1] = k end
-    t[#t + 1] = "#Other"
-    for _, k in ipairs(extra) do t[#t + 1] = k end
-    return t
-  end
-  local function nameOf(k)
-    if k:sub(1, 1) == "@" then
-      local s = SPECIAL[k:sub(2)]
-      local d = s and s.desc or ""
-      if type(d) == "function" then d = d() end
-      return s and s.name or k, d
+  local cat = SET.cur()
+  local items = cat[3]
+  -- any option no page names yet goes at the end of Look & feel, so nothing is ever missing
+  if cat[1] == "look" then
+    local used, extra = {}, {}
+    for _, c in ipairs(SETTING_CATS) do for _, k in ipairs(SET.expand(c[3])) do used[k] = true end end
+    for _, o in ipairs(RG.OPTIONS or {}) do if not used[o.key] and not COVERED[o.key] then extra[#extra + 1] = o.key; used[o.key] = true end end
+    if #extra > 0 then
+      items = {}
+      for _, k in ipairs(cat[3]) do items[#items + 1] = k end
+      items[#items + 1] = "#Other"
+      for _, k in ipairs(extra) do items[#items + 1] = k end
     end
-    local tx, o = SETTING_TEXT[k], byKey[k]
-    if tx then return tx[1], tx[2] end
-    return o and o.label or k, ""
   end
-  -- one setting's row
+  -- one setting's row: its name and its control; pointing at it shows it in the panel
   local function draw(k)
     if k:sub(1, 1) == "@" then
-      local id = k:sub(2)
-      local s = SPECIAL[id]
+      local s = SPECIAL[k:sub(2)]
       if not s then return end
-      local name, desc = nameOf(k)
+      local name = s.name or k
       if s.kind == "swatch" then
         local list, cur = {}, RG.db.accent or "brass"
         for _, key in ipairs(RG.ACCENT_ORDER or {}) do local a = RG.ACCENTS[key]; if a then list[#list + 1] = { key, a[1], a[2], a[3], a[4] } end end
-        n = n + 1; setSwatches(getRow(n), name, desc, list, cur, function(v) RG.SetAccent(v, true) end)
+        n = n + 1; setSwatches(getRow(n), name, list, cur, function(v) state.setSel = k; RG.SetAccent(v, true) end)
       elseif s.kind == "slider" then
-        n = n + 1; setSlider(getRow(n), name, desc, s)
+        n = n + 1; setSlider(getRow(n), name, s)
       elseif s.kind == "choice" then
-        n = n + 1; setChoice(getRow(n), name, desc, s.opts, s.get(), s.set)
+        local opts = s.opts
+        if type(opts) == "function" then opts = opts() end
+        n = n + 1; setChoice(getRow(n), name, opts, s.get(), function(v) state.setSel = k; s.set(v) end)
       elseif s.kind == "action" then
         local label, tip = s.button, s.tip
         if type(label) == "function" then label = label() end
         if type(tip) == "function" then tip = tip() end
-        n = n + 1; setAction(getRow(n), name, desc, label, s.run)
+        n = n + 1; setAction(getRow(n), name, label, s.run)
         rows[n].onRightClick, rows[n].tip = s.rclick, tip
       elseif s.kind == "cards" then
-        if (state.search or "") ~= "" then n = n + 1; setHeader(getRow(n), s.name) end   -- (on its own page the heading above already says it)
-        n = n + 1; setCards(getRow(n), s.opts, s.get(), s.set, false)
+        n = n + 1; setCards(getRow(n), s.opts, s.get(), function(v) state.setSel = k; s.set(v) end)
+      elseif s.kind == "chips" then
+        n = n + 1; SET.labelRow(getRow(n), name)
+        rows[n].hover = function() SET.hover(k) end
+        n = n + 1; RG.UIChips(getRow(n), s.list())
       end
+      rows[n].hover = function() SET.hover(k) end
       return
     end
     local o = byKey[k]
     if not o then return end
-    local name, desc = nameOf(k)
+    local tx = SETTING_TEXT[k]
     local on = RG.Opt(k)
     n = n + 1
-    setToggle(getRow(n), name, desc, on, function()
+    setToggle(getRow(n), tx and tx[1] or o.label, on, function()
       RG.db[k] = not on
       if k == "minimap" and RG.MinimapButton then RG.MinimapButton() end
       if k == "fishHud" or k == "fishHudIdle" then if RG.FishHUDRefresh then RG.FishHUDRefresh(true) end end
       if k == "fishDoubleRight" and RG.FishDoubleRightDisarm then RG.FishDoubleRightDisarm() end
+      state.setSel = k
       refreshAll()
-    end, (o.label ~= name and o.label ~= desc) and (INK .. name .. "|r\n" .. o.label) or nil)
+    end)
+    rows[n].hover = function() SET.hover(k) end
   end
-  local q = state.search and state.search:lower():gsub("^%s+", ""):gsub("%s+$", "") or ""
-  if q ~= "" then
-    -- a search looks through every category: what has every word, else what has any of them
-    local function collect(any)
-      local hits = {}
-      local function scan(title, keys)
-        local list = {}
-        for _, k in ipairs(keys) do
-          if k:sub(1, 1) ~= "#" then
-            local name, desc = nameOf(k)
-            local o = byKey[k]
-            local words = title .. " " .. name .. " " .. desc .. " " .. k .. " " .. (o and o.label or "")
-            local sp = k:sub(1, 1) == "@" and SPECIAL[k:sub(2)]
-            for _, opt in ipairs(sp and sp.opts or {}) do words = words .. " " .. tostring(opt[2]) end
-            for _, ok in ipairs(sp and sp.keys or {}) do words = words .. " " .. ok .. " " .. ((byKey[ok] and byKey[ok].label) or "") end
-            if settingMatches(words, q, any) then list[#list + 1] = k end
-          end
-        end
-        if #list > 0 then hits[#hits + 1] = { title, list } end
-      end
-      for _, cat in ipairs(SETTING_CATS) do scan(cat[2], itemsOf(cat)) end
-      return hits
-    end
-    local hits = collect(false)
-    if #hits == 0 then hits = collect(true) end
-    if #hits == 0 then n = n + 1; setHeader(getRow(n), "No settings match \"" .. state.search .. "\"") end
-    for _, h in ipairs(hits) do
-      n = n + 1; setHeader(getRow(n), h[1])
-      for _, k in ipairs(h[2]) do draw(k) end
-    end
-    return n
-  end
-  local catKey = RG.db.settingsCat or "look"
-  local cat
-  for _, c in ipairs(SETTING_CATS) do if c[1] == catKey then cat = c end end
-  cat = cat or SETTING_CATS[1]
-  -- (the categories are a list at the left of the page; a window too narrow for it gets them as chips)
-  if not state.catsOn then
-    local list = {}
-    for _, c in ipairs(SETTING_CATS) do
-      list[#list + 1] = { c[2], on = c == cat, fn = function()
-        RG.db.settingsCat = c[1]
-        if RG.UIKit.scrollTop then RG.UIKit.scrollTop() end
-        RG.RefreshUINow()
-      end }
-    end
-    n = n + 1; RG.UIChips(getRow(n), list)
-  end
-  if cat[1] == "char" then return renderCharacter(n) end
   if cat[1] == "remind" then n = remindersNow(n) end
-  for _, k in ipairs(itemsOf(cat)) do
-    if k:sub(1, 1) == "#" then n = n + 1; setHeader(getRow(n), k:sub(2)) else draw(k) end
+  for i, e in ipairs(items) do
+    local first = e:sub(1, 1)
+    if first == "#" then
+      -- (a group's label only when something under it shows)
+      local any = false
+      for j = i + 1, #items do
+        local f = items[j]
+        if f:sub(1, 1) == "#" then break end
+        if f:sub(1, 1) == "+" then if #SET.foldItems(SET.folds[f:sub(2)]) > 0 then any = true end
+        elseif SET.visible(f) and (f:sub(1, 1) == "@" or byKey[f]) then any = true end
+      end
+      if any then n = n + 1; setHeader(getRow(n), e:sub(2)) end
+    elseif first == "+" then
+      local f = SET.folds[e:sub(2)]
+      local list = SET.foldItems(f)
+      if #list > 0 then
+        local open
+        n, open = RG.UIKit.fold(n, "settingsFold", e:sub(2), f.name .. "  ·  " .. #list, (f.folded == nil) or (f.folded and f.folded()) or false)
+        rows[n].hover, rows[n].tip = function() SET.hover(e) end, nil
+        if open then for _, k in ipairs(list) do draw(k) end end
+      end
+    elseif SET.visible(e) then
+      draw(e)
+    end
   end
   return n
 end
@@ -2685,9 +2475,9 @@ function RENDER.raid()
 end
 
 local TITLES = {
+  character = { "Character", "How far along this character is: level, dungeons, professions, gear and raids, and what adds the most" },
   route = { "Questing", "The ordered guide, the zones' quests and your quest log" },
-  guide = { "Gear Guide", "Upgrades for your spec by level, and where they come from" },
-  gear  = { "What I Wear", "What you wear, slot by slot: where each slot stands and its next upgrade" },
+  gear  = { "Current Gear", "What you wear, slot by slot: where each slot stands, and every upgrade for it with where it comes from" },
   prof  = { "Professions", "Where you are in each profession, what you still need, and where to go for it" },
   settings = { "Settings", "How Waypath+ looks and what it does for you, by category" },
   gold  = { "Gold", "What to sell, what things cost, and up-to-date ways to make money" },
@@ -2697,11 +2487,10 @@ local TITLES = {
   raidprep = { "Raid Prep", "What a raid asks of you before you can enter it, quest by quest" },
   raids = { "Raids", "Each raid: what its bosses drop for you, its best for each of your slots, and the attunement it asks for" },
   misc = { "Misc", "Quest lines off the route that are worth knowing about, and what each gives you" },
-  mail  = { "Bank Alt", "Quest items to buy and mail instead of farming" },
   cards = { "Cards", "Collect cards from the world and duel with them in Waypath Arena" },
   group = { "Group Play", "How grouping is going, your class duties, shared quests and finding a group" },
   raid  = { "Raid & Tier", "Your best raid upgrades, every tier set and the way to each piece" },
-  bis   = { "Best in Slot", "Pre-raid best in slot and your own goal sets, slot by slot: change any slot to the item you want" },
+  bis   = { "Gear Sets", "Pre-raid best in slot and your own gear sets, slot by slot: change any slot to the item you want" },
   tiers = { "Tier Sets", "Your class's tier sets, a tab a tier: each piece, what you have and where it drops" },
 }
 -- a sub-tab's name on its button
@@ -2731,6 +2520,8 @@ for _, sec in ipairs(SECTIONS) do SECLABEL[sec.key] = sec.label end
 local SHOWCASE, ACTIONS, HERO = {}, {}, {}
 -- the ones for the view the page is on
 local function panelFn()
+  -- (an open dungeon has a pane of its own at the right: the keys' panel is the cards' only)
+  if state.tab == "dungeons" and state.dp then return nil end
   return SHOWCASE[state.tab]
 end
 local function actsFn()
@@ -2753,7 +2544,8 @@ local function placeNav()
   local subs = state.tab ~= "settings" and GROUPS[PARENT[state.tab] or ""]
   local dp = state.tab == "dungeons" and state.dp and RG.DungeonPage
   -- (a page with no tabs and no tools of its own, Cards, has no strip: its list starts under the top bar)
-  local strip = (subs and #subs > 1) or state.tab == "settings"
+  -- (Settings has none: its categories are the list at its left, and the search at the top finds settings)
+  local strip = (subs and #subs > 1)
   local bh = (dp and dp.bannerHeight(fh)) or (strip and TAB_H) or 0
   local bn = frame.banner
   bn:ClearAllPoints()
@@ -2881,6 +2673,8 @@ local function updateHeader()
   -- satchel's two lines (relayout hides the whole satchel when even those don't fit)
   local cur = RG.Currencies and RG.Currencies() or {}
   local room = (frame:GetHeight() or H) - (NAV_TOP + #sd.nav * NAV_H) - NAV_H - 34 - 74
+  -- (the Character block over the satchel comes first: CharPage.lua; the currencies have what's left)
+  if RG.CharRailBlock then room = room - (RG.CharRailBlock(sd, (full and sd.satchel:IsShown()) and room or 0, state.tab == "character") or 0) end
   local shown = math.max(0, math.min(#cur, math.floor(room / 18)))
   for i = 1, math.max(shown, #sd.curRows) do
     local v = sd.curRows[i]
@@ -2913,25 +2707,110 @@ local function showLine(box, i)
   l.r = newFS(l, FONT_BODY, 12, T.dim, "RIGHT"); l.r:SetPoint("TOPRIGHT", 0, 0)
   l.hl = l:CreateTexture(nil, "HIGHLIGHT"); l.hl:SetPoint("TOPLEFT", -4, 2); l.hl:SetPoint("BOTTOMRIGHT", 4, -2); l.hl:SetColorTexture(1, 1, 1, 0.05)
   l:RegisterForClicks("AnyUp")
-  l:SetScript("OnClick", function(self) if self.fn then self.fn() end end)
+  -- (a card's item: Shift-click links it in chat, Ctrl-click tries it on; its right-click is the line's rightFn)
+  l:SetScript("OnClick", function(self, button)
+    if button == "RightButton" and self.rightFn then self.rightFn() return end
+    if self.itemID and IsModifiedClick then
+      local _, link = itemName(self.itemID)
+      local insert = ChatEdit_InsertLink or (ChatFrameUtil and ChatFrameUtil.InsertLink)
+      if link and IsModifiedClick("CHATLINK") and insert then insert(link) return end
+      if link and IsModifiedClick("DRESSUP") and DressUpItemLink then DressUpItemLink(link) return end
+    end
+    if self.fn then self.fn() end
+  end)
   l:SetScript("OnEnter", function(self) if self.tip then GameTooltip:SetOwner(self, "ANCHOR_LEFT"); GameTooltip:SetText(self.tip, 1, 1, 1, 1, true); GameTooltip:Show() end end)
   l:SetScript("OnLeave", function() GameTooltip:Hide() end)
   box.lines[i] = l
   return l
 end
+-- A line as a card (e.card): a box with the item's icon, its words beside it and its gain at the right; the picked one
+-- edged in gold. Its icon shows the item's tooltip (only the icon, as on the Gear tabs' tiles). Made the first time a
+-- line is one.
+local CARD_BG, CARD_EDGE, CARD_SEL = { 0.102, 0.071, 0.043 }, { 0.227, 0.165, 0.086 }, { 0.847, 0.71, 0.416 }
+local function cardParts(l)
+  if l.cbg then return end
+  l.cbg = l:CreateTexture(nil, "BACKGROUND"); l.cbg:SetAllPoints(l)
+  l.cedge = {}
+  for k = 1, 4 do l.cedge[k] = l:CreateTexture(nil, "BORDER") end
+  l.cedge[1]:SetPoint("TOPLEFT"); l.cedge[1]:SetPoint("TOPRIGHT"); l.cedge[1]:SetHeight(1)
+  l.cedge[2]:SetPoint("BOTTOMLEFT"); l.cedge[2]:SetPoint("BOTTOMRIGHT"); l.cedge[2]:SetHeight(1)
+  l.cedge[3]:SetPoint("TOPLEFT"); l.cedge[3]:SetPoint("BOTTOMLEFT"); l.cedge[3]:SetWidth(1)
+  l.cedge[4]:SetPoint("TOPRIGHT"); l.cedge[4]:SetPoint("BOTTOMRIGHT"); l.cedge[4]:SetWidth(1)
+  l.icEdge = l:CreateTexture(nil, "ARTWORK")
+  l.ic = l:CreateTexture(nil, "OVERLAY"); l.ic:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+  l.iconHit = CreateFrame("Button", nil, l)
+  l.iconHit:SetAllPoints(l.icEdge)
+  l.iconHit:RegisterForClicks("AnyUp")
+  l.iconHit:SetScript("OnEnter", function(self)
+    local line = self:GetParent()
+    if line.LockHighlight then line:LockHighlight() end
+    if not line.itemID then return end
+    GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+    if not pcall(GameTooltip.SetItemByID, GameTooltip, line.itemID) then GameTooltip:SetText("Item " .. tostring(line.itemID)) end
+    GameTooltip:Show()
+  end)
+  l.iconHit:SetScript("OnLeave", function(self) local line = self:GetParent(); if line.UnlockHighlight then line:UnlockHighlight() end; GameTooltip:Hide() end)
+  l.iconHit:SetScript("OnClick", function(self, button) local line = self:GetParent(); local fn = line:GetScript("OnClick"); if fn then fn(line, button) end end)
+end
+local function cardShow(l, on)
+  if not l.cbg then return end
+  l.cbg:SetShown(on); l.icEdge:SetShown(on); l.ic:SetShown(on); l.iconHit:SetShown(on)
+  for k = 1, 4 do l.cedge[k]:SetShown(on) end
+end
 -- the lines of a box from y down; each { text, right, dot = "ring" | "disc" | "bell", fn, tip }. Returns the new y.
+-- A card (Current Gear's upgrades): { card = true, itemID, icon, quality, sel, text, right, fn, rightFn, tip, line }; once
+-- one doesn't fit, none after it shows (the page brings the rest: fillShowcase's footer).
 local function fillLines(box, list, y, width, room)
-  local shown = 0
+  local shown, full = 0, false
+  -- The dot follows the text size. A fixed 10 unit dot hung 3 below the line's top sat low beside small text and high
+  -- beside big text (the user's screenshot, 2026-12-05). It is centred on the first line (a little over half a font size
+  -- down from the top, as the tracker's bullets are) and is 10 across at the default text size, as it was.
+  local fsz = sz(11.5)
+  local dsz = math.max(8, math.floor(fsz * 0.72 + 0.5))
+  local dotTop = math.floor(fsz * 0.53 - dsz / 2 + 0.5)
   for i, e in ipairs(list or {}) do
     local l = showLine(box, i)
-    font(l.t, FONT_BODY, sz(11.5)); font(l.r, FONT_BODY, sz(11.5))
+    font(l.t, FONT_BODY, fsz); font(l.r, FONT_BODY, fsz)
     l.r:SetText(e.right or "")
     local rw = (e.right and e.right ~= "") and (l.r:GetStringWidth() + 10) or 0
-    local indent = e.dot and 17 or 0
+    local indent = e.dot and (dsz + 7) or 0
+    l.itemID, l.rightFn, l.line = e.card and e.itemID or nil, e.rightFn, e.line
+    if e.card then
+      cardParts(l)
+      local pad, isz = 6, math.max(22, sz(28))
+      local edge = e.sel and CARD_SEL or CARD_EDGE
+      l.cbg:SetColorTexture(CARD_BG[1], CARD_BG[2], CARD_BG[3], 1)
+      for k = 1, 4 do l.cedge[k]:SetColorTexture(edge[1], edge[2], edge[3], 1) end
+      local qc = e.quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[e.quality]
+      l.icEdge:SetSize(isz + 2, isz + 2); l.icEdge:ClearAllPoints(); l.icEdge:SetPoint("TOPLEFT", l, "TOPLEFT", pad, -pad)
+      if qc then l.icEdge:SetColorTexture(qc.r, qc.g, qc.b, 0.9) else l.icEdge:SetColorTexture(T.edge[1], T.edge[2], T.edge[3], 1) end
+      l.ic:SetSize(isz, isz); l.ic:ClearAllPoints(); l.ic:SetPoint("CENTER", l.icEdge, "CENTER", 0, 0); l.ic:SetTexture(e.icon or 134400)
+      cardShow(l, true)
+      local tx = pad + isz + 2 + 8
+      l.t:ClearAllPoints(); l.t:SetPoint("TOPLEFT", tx, -(pad - 1)); l.t:SetText(e.text or "")
+      l.r:ClearAllPoints(); l.r:SetPoint("TOPRIGHT", -(pad + 2), -(pad - 1))
+      local th = math.ceil(fitText(l.t, width - tx - rw - pad))
+      -- (measured word by word, as the game wraps: fitText's guess leaves room for a line more, which shows in a box)
+      local exact = RG.TierPage and RG.TierPage.wrapHeight
+      if exact then th = math.max(1, math.ceil(exact(l.t, width - tx - rw - pad))); l.t:SetHeight(th) end
+      local h = math.max(th + 2 * pad - 2, isz + 2 + 2 * pad)
+      l.dot:Hide()
+      if full or (room and y + h > room) then l:Hide(); full = true
+      else
+        l:SetSize(width, h); l:ClearAllPoints(); l:SetPoint("TOPLEFT", box, "TOPLEFT", SPAD, -y)
+        l.fn, l.tip = e.fn, e.tip
+        l:EnableMouse(true)
+        l:Show(); shown = shown + 1
+        y = y + h + 6
+      end
+    else
+    cardShow(l, false)
+    l.r:ClearAllPoints(); l.r:SetPoint("TOPRIGHT", 0, 0)
     l.t:ClearAllPoints(); l.t:SetPoint("TOPLEFT", indent, 0); l.t:SetText(e.text or "")
     local th = math.ceil(fitText(l.t, width - indent - rw))
     if e.dot == "bell" then l.dot:SetTexture(MEDIA .. "Icons\\Bell"); l.dot:SetVertexColor(T.gold[1], T.gold[2], T.gold[3], 1)
     elseif e.dot then l.dot:SetTexture(MEDIA .. (e.dot == "disc" and "Disc" or "Ring")); l.dot:SetVertexColor(e.dotDim and T.edge[1] or T.gold[1], e.dotDim and T.edge[2] or T.gold[2], e.dotDim and T.edge[3] or T.gold[3], 1) end
+    l.dot:SetSize(dsz, dsz); l.dot:ClearAllPoints(); l.dot:SetPoint("TOPLEFT", l, "TOPLEFT", 0, -dotTop)
     l.dot:SetShown(e.dot and true or false)
     if room and y + th > room then l:Hide()
     else
@@ -2940,6 +2819,7 @@ local function fillLines(box, list, y, width, room)
       l:EnableMouse((e.fn or e.tip) and true or false)
       l:Show(); shown = shown + 1
       y = y + math.max(th, 12) + 7 + (e.gap or 0)   -- (e.gap: more room under it, as between an item's sources)
+    end
     end
   end
   for i = #(list or {}) + 1, #box.lines do box.lines[i]:Hide() end
@@ -3084,6 +2964,21 @@ local function fillShowcase(spec, acts)
   if spec.iconColor then s.icon:SetVertexColor(unpack(spec.iconColor)) else s.icon:SetVertexColor(1, 1, 1, 1) end
   local qc = spec.quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[spec.quality]
   tile(s.iconBox, { 0.05, 0.043, 0.031, 1 }, qc and { qc.r, qc.g, qc.b, 1 } or T.edge)
+  -- (spec.iconText: a number in the box in place of a picture, a quest's level or a zone's levels, in spec.iconTextColor;
+  -- spec.iconFilled: the colour fills the box and the number is dark, a quest ready to hand in)
+  if not s.iconNum then s.iconNum = newFS(s.iconBox, FONT_SEMI, 15, T.ink, "CENTER"); s.iconNum:SetPoint("CENTER", 0, 0) end
+  if spec.iconText then
+    local c = spec.iconTextColor or T.title
+    local size = sz(15)
+    font(s.iconNum, FONT_SEMI, size); s.iconNum:SetText(spec.iconText)
+    while size > 8 and (s.iconNum:GetStringWidth() or 0) > 34 do size = size - 1; font(s.iconNum, FONT_SEMI, size) end
+    if spec.iconFilled then
+      tile(s.iconBox, { c[1], c[2], c[3], 1 }, { c[1], c[2], c[3], 1 }); s.iconNum:SetTextColor(0.102, 0.078, 0.031, 1)
+    else
+      tile(s.iconBox, { c[1] * 0.12 + 0.03, c[2] * 0.12 + 0.03, c[3] * 0.12 + 0.02, 1 }, { c[1], c[2], c[3], 0.6 }); s.iconNum:SetTextColor(c[1], c[2], c[3], 1)
+    end
+    s.icon:Hide(); s.iconNum:Show()
+  else s.icon:Show(); s.iconNum:Hide() end
   s.iconBox.fn, s.iconBox.tip, s.iconBox.itemID = spec.fn, spec.tip, spec.itemID
   s.iconBox:ClearAllPoints(); s.iconBox:SetPoint("TOPLEFT", s, "TOPLEFT", SPAD, -y)
   local tx, tw = SPAD + 40 + 12, w - 52
@@ -3182,9 +3077,30 @@ local function fillShowcase(spec, acts)
     font(s.label, FONT_HEAD, sz(10.5)); s.label:SetText(spec.label:upper())
     lh = math.max(12, math.ceil(fitText(s.label, w)))
   end
+  -- (spec.footer: a list longer than the panel, Current Gear's upgrades for a slot. It's told how many lines fitted
+  -- and gives the line that brings the rest: { text, fn }, or nothing)
+  if not s.foot then
+    s.foot = CreateFrame("Button", nil, s)
+    s.foot.t = newFS(s.foot, FONT_BODY, 11.5, T.subT); s.foot.t:SetPoint("LEFT", 0, 0)
+    local hl = s.foot:CreateTexture(nil, "HIGHLIGHT"); hl:SetPoint("TOPLEFT", -4, 2); hl:SetPoint("BOTTOMRIGHT", 4, -2); hl:SetColorTexture(1, 1, 1, 0.05)
+    s.foot:SetScript("OnClick", function(self) if self.fn then self.fn() end end)
+  end
+  s.foot:Hide()
+  local footH = spec.footer and (sz(14) + 8) or 0
   if lh > 0 and y + 4 + lh + 12 + sz(12) <= room then
     s.label:ClearAllPoints(); s.label:SetPoint("TOPLEFT", s, "TOPLEFT", SPAD, -(y + 4)); s.label:Show(); y = y + math.max(24, lh + 10)
-    y = fillLines(s, spec.lines, y, w, room - 10)
+    local shown
+    y, shown = fillLines(s, spec.lines, y, w, room - 10 - footH)
+    local f = spec.footer and spec.footer(shown or 0)
+    if f then
+      font(s.foot.t, FONT_BODY, sz(11.5)); s.foot.t:SetText(f.text or ""); s.foot.t:SetTextColor(T.subT[1], T.subT[2], T.subT[3], 1)
+      s.foot:SetSize(math.min(w, math.ceil(s.foot.t:GetStringWidth() or 60) + 4), sz(14) + 4)
+      s.foot:ClearAllPoints(); s.foot:SetPoint("TOPLEFT", s, "TOPLEFT", SPAD, -y)
+      s.foot.fn = f.fn
+      s.foot.line = { key = "panelmore", title = f.text }
+      s.foot:Show()
+      y = y + sz(14) + 8
+    end
   else s.label:Hide(); fillLines(s, {}, y, w) end
   s:SetHeight(math.min(room, y + 8))
   s:Show()
@@ -3236,6 +3152,7 @@ local function fillCats()
   if not state.catsOn then c:Hide(); return end
   c.btns = c.btns or {}
   local cur = RG.db.settingsCat or "look"
+  if cur == "quests" then cur = "guide" end   -- (Quests & travel is Guide now)
   local found
   for _, cat in ipairs(SETTING_CATS) do if cat[1] == cur then found = true end end
   if not found then cur = SETTING_CATS[1][1] end
@@ -3349,12 +3266,14 @@ function RG.RefreshUIQuiet()
   quietPending = true
   C_Timer.After(wait, function() quietPending = nil; quietLast = GetTime and GetTime() or 0; RG.RefreshUI() end)
 end
-RENDER.guide, RENDER.route, RENDER.settings = renderGuide, renderRoute, renderSettings
+RENDER.route, RENDER.settings = renderRoute, renderSettings
 RENDER.dungeons = renderDungeons
--- Gear > Best in Slot (BisPage.lua) and Gear > Tier Sets (TierPage.lua); Journey > Raids (RaidsPage.lua)
+-- Gear > Gear Sets (BisPage.lua) and Gear > Tier Sets (TierPage.lua); Journey > Raids (RaidsPage.lua)
 function RENDER.raids() return RG.RaidsPage and RG.RaidsPage.render() or 0 end
 function RENDER.bis() return RG.BisPage and RG.BisPage.render() or 0 end
 function RENDER.tiers() return RG.TierPage and RG.TierPage.render() or 0 end
+-- Character (CharPage.lua)
+function RENDER.character() return RG.CharPage and RG.CharPage.render() or 0 end
 function RG.RefreshUINow()
   if not frame or not frame:IsShown() then return end
   -- (not while a card is held by the mouse: a redraw hides every row first, and that would drop it. UIParts.lua
@@ -3404,8 +3323,9 @@ function RG.RefreshUINow()
     if frame.search then frame.search:SetText("") end
   end
   if frame.search then
-    frame.search:SetShown(state.tab == "settings" or state.tab == "flights")
-    frame.search.hint:SetText(state.tab == "flights" and "Search flight paths" or "Search settings")
+    -- (Flight Paths only: Settings had one too, a second search box under the one that already finds settings)
+    frame.search:SetShown(state.tab == "flights")
+    frame.search.hint:SetText("Search flight paths")
   end
   for _, b in ipairs(frame.hdr or {}) do
     local c = b.isOn() and T.gold or T.mute
@@ -3919,7 +3839,11 @@ function RG.UIPages()
     end
   end
   out.settings = { label = "Settings", section = "Waypath+", title = "Settings" }
+  -- (the Gear tabs' names until 2026-12-05 still find them)
+  if out.gear then out.gear.title = "Current Gear What I Wear" end
+  if out.bis then out.bis.title = "Gear Sets Best in Slot pre-raid BiS goal sets" end
   -- (views of another page: their old names still open them)
+  out.guide = { label = "Gear Guide", section = "Gear", title = "Current Gear upgrades" }
   out.raidprep = { label = "Raid Prep", section = "Journey", title = "Raids" }
   out.ah = { label = "Sell & prices", section = "Professions", title = "Auction House" }
   out.fish = { label = "Fishing", section = "Professions", title = "Fishing" }
@@ -3993,7 +3917,9 @@ SHOWCASE.route = function()
     return spec
   end
   local r = e.r
-  spec.icon = ROUTE_ICON[r.kind] or ROUTE_ICON.zone
+  -- (its levels in the box, as on its line of the route: the same map or key on every one said nothing)
+  if RG.QuestPage and RG.QuestPage.rangeOf then spec.iconText, spec.iconTextColor = RG.QuestPage.rangeOf(e)
+  else spec.icon = ROUTE_ICON[r.kind] or ROUTE_ICON.zone end
   spec.title = r.zone or ""
   local range = r.from == r.to and ("level " .. r.from) or ("levels " .. r.from .. "-" .. r.to)
   spec.sub = ((r.hub and r.hub ~= "") and (r.hub .. "  \194\183  ") or "") .. range
@@ -4030,50 +3956,7 @@ ACTIONS.route = function()
   return nil
 end
 
-local function bestNow() local b = state.scBest; return b and b[1] end
-local function sourceOf(g, d, s2)
-  if g.go then return g.go() end
-  local over = s2 and (" over your " .. s2.name .. " set") or " over what you wear"
-  if RG.ShowItemSource then RG.ShowItemSource(g, d and d > 0.5 and { note = GREEN .. string.format("+%.0f", d) .. "|r" .. GREY .. over .. "|r" } or nil) end
-end
-local function linkInChat(link)
-  if not link then return end
-  local insert = ChatEdit_InsertLink or (ChatFrameUtil and ChatFrameUtil.InsertLink)
-  if insert and insert(link) then return end
-  local open = ChatFrame_OpenChat or (ChatFrameUtil and ChatFrameUtil.OpenChat)
-  if open then open(link) end
-end
-SHOWCASE.guide = function()
-  local b = bestNow()
-  if not b then
-    local s2 = RG.WearPage and RG.WearPage.second()
-    return { icon = "Interface\\Icons\\INV_Misc_QuestionMark", title = "No upgrades right now",
-      sub = s2 and ("Nothing you can get at your level beats your " .. s2.name .. " set.") or "Nothing you can get at your level beats what you wear." }
-  end
-  local g, d, s2 = b.g, b.d, b.spec2
-  local name, _, quality = itemName(g.link or g.id)
-  local spec = { icon = itemIcon(g.id), itemID = g.id, quality = quality, title = name, titleFont = "body", sub = (GUIDE_SLOT_LABEL[g.slot] or g.slot) .. "  ·  level " .. (g.approx and "~" or "") .. g.lvl,
-    fn = function() sourceOf(g, d, s2) end }
-  -- (on the 2nd spec the gain is over its set, as its list says; a loss shows as one, not "+-21")
-  local gain = s2 and d or (RG.GuideDelta and RG.GuideDelta(g))
-  spec.bis = (RG.IsBis and RG.IsBis(g, s2 and s2.key)) or (g.id and RG.BisEntry and RG.BisEntry(g.id, s2 and s2.key) ~= nil) or false
-  spec.stats = { { "Slot", g.slot or "" }, { "Level", tostring(g.lvl or "") }, { "Gain", gain and string.format("%+.0f", gain) or "?", (gain or 0) > 0 and T.green or nil } }
-  local where = (g.how and (g.how .. ": ") or "") .. (g.src or "") .. ((g.zone and g.zone ~= "") and (GREY .. "  ·  " .. g.zone .. "|r") or "")
-  spec.label, spec.lines = "Where it comes from", { { text = where, fn = function() sourceOf(g, d, s2) end, tip = "Click for where it drops, who gives it or how to make it." } }
-  return spec
-end
-ACTIONS.guide = function()
-  local b = bestNow()
-  local link = b and select(2, itemName(b.g.link or b.g.id))
-  local list = {}
-  if b then
-    list[#list + 1] = { "Where to get it", function() sourceOf(b.g, b.d, b.spec2) end, "Where it drops, who gives it or how to make it, with the arrow." }
-    list[#list + 1] = { "Preview", function() if link and DressUpItemLink then DressUpItemLink(link) end end, "Try it on in the dressing room.", off = not link }
-    list[#list + 1] = { "Link in chat", function() linkInChat(link) end, nil, off = not link }
-  end
-  -- (no Tune Weights here: the stat weights are in Settings, Gear, the user's call of 2026-12-04)
-  return #list > 0 and list or nil
-end
+-- (Gear > Current Gear's panel is the Gear Guide: WearPage.lua's panel and buttons, further down)
 
 -- Journey > Dungeons: the buttons of an open dungeon page
 ACTIONS.dungeons = function() return RG.DungeonPage and RG.DungeonPage.actions() or nil end
@@ -4249,6 +4132,8 @@ ACTIONS.gear = function() return RG.WearPage and RG.WearPage.actions() or nil en
 SHOWCASE.bis = function() return RG.BisPage and RG.BisPage.panel() or nil end
 ACTIONS.bis = function() return RG.BisPage and RG.BisPage.actions() or nil end
 SHOWCASE.tiers = function() return RG.TierPage and RG.TierPage.panel() or nil end
+-- Settings: the setting you point at, what it does and where else it's changed
+SHOWCASE.settings = function() return SET.panel() end
 ACTIONS.tiers = function() return RG.TierPage and RG.TierPage.actions() or nil end
 
 -- (Settings has no panel: what a setting does is on the line under its name, and its actions are rows in the list)

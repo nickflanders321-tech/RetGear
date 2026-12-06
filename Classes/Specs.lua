@@ -1,4 +1,4 @@
--- Waypath+ specs: every talent spec of every class, for the main and 2nd spec (Settings, This character) and the 2nd set (Gear, What I Wear).
+-- Waypath+ specs: every talent spec of every class, for the main and 2nd spec (Settings, This character) and the 2nd set (Gear, Current Gear).
 -- Pick one as your second spec and Waypath+ scores gear for it, collects the
 -- best pieces you own into a second set (never sold), lists what to hunt for,
 -- and swaps the set on when you change spec (dual spec unlocks at level 40 in

@@ -654,7 +654,7 @@ local function tileEnter(self)
   if not d then return end
   if tile.LockHighlight then tile:LockHighlight() end
   GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-  if d.id then GameTooltip:SetItemByID(d.id) else GameTooltip:SetText(d.name or "", 1, 1, 1) end
+  if d.id then GameTooltip:SetItemByID(d.id) else GameTooltip:SetText(d.tipTitle or d.name or "", 1, 1, 1) end
   GameTooltip:AddLine(" ")
   for _, s in ipairs(d.srcs) do
     if not s.noTip then
@@ -662,15 +662,21 @@ local function tileEnter(self)
       GameTooltip:AddDoubleLine(s.full or s.who, s.right or "", WHO_C[1], WHO_C[2], WHO_C[3], rc[1], rc[2], rc[3])
     end
   end
+  -- (a tile's own words: Current Gear's next upgrade, Gear Sets' "Your pick")
+  for _, l in ipairs(d.tips or {}) do GameTooltip:AddLine(l, WHO_C[1], WHO_C[2], WHO_C[3], true) end
   if d.tier then GameTooltip:AddLine(d.tier, DIM_C[1], DIM_C[2], DIM_C[3]) end
   if d.boe then GameTooltip:AddLine("Or the Auction House", DIM_C[1], DIM_C[2], DIM_C[3]) end
   -- (the line that closed the old list)
   if d.classic then GameTooltip:AddLine("Drop chances are Classic's; WoW Forever may differ.", DIM_C[1], DIM_C[2], DIM_C[3], true) end
   GameTooltip:Show()
 end
-local function tileClick(self)
+local function tileClick(self, button)
   local d = self.d
   if not d then return end
+  if button == "RightButton" then
+    if d.right then d.right() end
+    return
+  end
   if d.id and linkOrTry(d.id) then return end
   if d.pick then d.pick() end
 end
@@ -678,14 +684,16 @@ local function placeTile(c, i)
   local b = c.items[i]
   if b then return b end
   b = CreateFrame("Button", nil, c, "BackdropTemplate")
+  b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
   b.edge = b:CreateTexture(nil, "ARTWORK")
   b.icon = b:CreateTexture(nil, "OVERLAY")
   -- (the item's tooltip is its icon's; a click on the icon is the tile's)
   b.iconHit = CreateFrame("Button", nil, b)
   b.iconHit:SetAllPoints(b.edge)
+  b.iconHit:RegisterForClicks("LeftButtonUp", "RightButtonUp")
   b.iconHit:SetScript("OnEnter", tileEnter)
   b.iconHit:SetScript("OnLeave", function(self) local t = self:GetParent(); if t.UnlockHighlight then t:UnlockHighlight() end; GameTooltip:Hide() end)
-  b.iconHit:SetScript("OnClick", function(self) tileClick(self:GetParent()) end)
+  b.iconHit:SetScript("OnClick", function(self, button) tileClick(self:GetParent(), button) end)
   b.slot = b:CreateFontString(nil, "OVERLAY"); b.slot:SetJustifyH("LEFT"); b.slot:SetWordWrap(false)
   b.boe = CreateFrame("Frame", nil, b, "BackdropTemplate")
   b.boe.t = b.boe:CreateFontString(nil, "OVERLAY"); b.boe.t:SetPoint("CENTER", 0, 0)
@@ -721,14 +729,16 @@ local function wrapH(fs, width)
   return h
 end
 -- the room a tile's text has, and its look at the text size: four to a row where they fit (the mockup's, in a window
--- the size of the user's), fewer in a small window
-local function tileMetrics(K, W)
+-- the size of the user's), fewer in a small window. opts (a page's own): { maxCols, minW, icon, rows }: Gear Sets and
+-- Current Gear have a tile for each of your 17 slots, five to a row where they fit, and then a row for each part of
+-- the character sheet (rows = { 5, 5, 4, 3 }: head to chest, wrists to feet, rings and trinkets, weapons).
+local function tileMetrics(K, W, opts)
   local sz = K.sz
   local gap = math.max(6, sz(8))
-  local cols = math.max(1, math.min(4, math.floor((W + gap) / (sz(132) + gap))))
+  local cols = math.max(1, math.min(opts and opts.maxCols or 4, math.floor((W + gap) / (sz(opts and opts.minW or 132) + gap))))
   local tw = math.floor((W - (cols - 1) * gap) / cols)
   local pad = math.max(5, sz(7))
-  return { cols = cols, tw = tw, gap = gap, pad = pad, inner = tw - 2 * pad, isz = sz(40) }
+  return { cols = cols, tw = tw, gap = gap, pad = pad, inner = tw - 2 * pad, isz = sz(opts and opts.icon or 40) }
 end
 -- Paints a tile's parts and measures them: how tall it is down to the end of its name, and its lines under the rule
 local function paintTile(K, b, d, M)
@@ -758,10 +768,14 @@ local function paintTile(K, b, d, M)
   local y = pad + slotH + sz(6)
   -- the icon, edged in the piece's quality (in colour: everything here is still to get)
   local qc = d.nameColor or WHO_C
+  local ec = d.iconEdge or qc
   local isz = M.isz
-  b.edge:SetSize(isz + 2, isz + 2); b.edge:ClearAllPoints(); b.edge:SetPoint("TOP", b, "TOP", 0, -y); b.edge:SetColorTexture(qc[1], qc[2], qc[3], 0.9)
+  b.edge:SetSize(isz + 2, isz + 2); b.edge:ClearAllPoints(); b.edge:SetPoint("TOP", b, "TOP", 0, -y); b.edge:SetColorTexture(ec[1], ec[2], ec[3], 0.9)
   b.icon:SetSize(isz, isz); b.icon:ClearAllPoints(); b.icon:SetPoint("CENTER", b.edge, "CENTER", 0, 0)
-  b.icon:SetTexture(d.icon); b.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+  b.icon:SetTexture(d.icon)
+  -- (d.flat: the game's picture of an empty slot, whole and faint, not an item's icon with its edge cut off)
+  if d.flat then b.icon:SetTexCoord(0, 1, 0, 1) else b.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93) end
+  b.icon:SetAlpha(d.iconAlpha or 1)
   y = y + isz + 2 + sz(7)
   RG.UIFontSemi(b.name, sz(12)); b.name:SetWidth(inner); b.name:SetText(d.name or ""); b.name:SetTextColor(qc[1], qc[2], qc[3], 1)
   local nameH = wrapH(b.name, inner)
@@ -779,7 +793,15 @@ local function paintTile(K, b, d, M)
     local ww = math.max(20, inner - pw)
     local wc = s.whoColor or WHO_C
     RG.UIFont(wf, sz(10)); wf:SetWidth(ww); wf:SetText(s.who or ""); wf:SetTextColor(wc[1], wc[2], wc[3], 1)
-    local h = math.max(wrapH(wf, ww), math.ceil(pf:GetStringHeight() or 0))
+    wf:SetJustifyH(s.center and "CENTER" or "LEFT")   -- (s.center: a tile's one word for where it stands, "Best in slot")
+    -- (s.nowrap: one line, cut short where it ends: the name of a slot's next upgrade, which its panel has in full)
+    wf:SetWordWrap(not s.nowrap)
+    local h
+    if s.nowrap then
+      h = math.max(8, math.ceil(wf:GetStringHeight() or sz(10)))
+      wf:SetHeight(h)
+    else h = wrapH(wf, ww) end
+    h = math.max(h, math.ceil(pf:GetStringHeight() or 0))
     wf.rgY = lh
     -- (a place's name sits close over who drops it there: s.tight)
     lh = lh + h + (k < #d.srcs and (s.tight and sz(1) or sz(4)) or 0)
@@ -792,27 +814,41 @@ local function paintTile(K, b, d, M)
 end
 -- Tiles a grid row at a time, y down c, W wide (their rules and the lines under them line up across a grid row); returns
 -- where they end. A tile: { id, name, nameColor, icon, slot, slotColor, boe, tag, tagColor, bg, edge, hair, picked, pick,
--- classic, tier, line, srcs = { { who, whoColor, full, right, rightColor } } }. place: the place they're under, for
--- the checks (a tile's own line, when it has one, is theirs instead: Piece by Piece's, TierPage.lua)
-local function tileGrid(K, c, tiles, y, W, place)
+-- classic, tier, line, srcs = { { who, whoColor, full, right, rightColor, tight, center, noTip } } }, and for the
+-- other Gear tabs' tiles (BisPage.lua, WearPage.lua): flat and iconAlpha (an empty slot's picture), iconEdge, right
+-- (a right-click), tips (more lines for its tooltip), tipTitle. place: the place they're under, for the checks (a
+-- tile's own line, when it has one, is theirs instead: Piece by Piece's, TierPage.lua). opts: tileMetrics'.
+local function tileGrid(K, c, tiles, y, W, place, opts)
   local sz = K.sz
-  local M = tileMetrics(K, W)
+  local M = tileMetrics(K, W, opts)
   local tops, bots = {}, {}
   for i, d in ipairs(tiles) do tops[i], bots[i] = paintTile(K, placeTile(c, i), d, M) end
-  local rows = math.ceil(#tiles / M.cols)
+  -- the rows: as many tiles as fit, row after row; or the page's own rows, where its widest fits
+  local spans = {}
+  local own = opts and opts.rows
+  local sum, widest = 0, 0
+  for _, k in ipairs(own or {}) do sum = sum + k; widest = math.max(widest, k) end
+  if own and sum == #tiles and widest <= M.cols then
+    local at = 1
+    for _, k in ipairs(own) do spans[#spans + 1] = { at, at + k - 1 }; at = at + k end
+  else
+    for row = 1, math.ceil(#tiles / M.cols) do spans[#spans + 1] = { (row - 1) * M.cols + 1, math.min(#tiles, row * M.cols) } end
+  end
+  local rows = #spans
   for row = 1, rows do
-    local first, last = (row - 1) * M.cols + 1, math.min(#tiles, row * M.cols)
+    local first, last = spans[row][1], spans[row][2]
     local topMax, botMax = 0, 0
     for i = first, last do topMax = math.max(topMax, tops[i]); botMax = math.max(botMax, bots[i]) end
     local hairY = topMax + sz(7)
     local linesY = hairY + 1 + sz(6)
-    local th = linesY + botMax + M.pad
+    -- (a row with nothing under its names, the empty slots of a set of yours: no rule, and it ends under the names)
+    local th = (botMax > 0) and (linesY + botMax + M.pad) or (topMax + M.pad)
     for i = first, last do
       local b = c.items[i]
       b:SetSize(M.tw, th); b:ClearAllPoints(); b:SetPoint("TOPLEFT", c, "TOPLEFT", (i - first) * (M.tw + M.gap), -y)
       local hc = b.d.hair or HAIR
       b.hair:ClearAllPoints(); b.hair:SetPoint("TOPLEFT", b, "TOPLEFT", M.pad, -hairY); b.hair:SetSize(M.inner, 1)
-      b.hair:SetColorTexture(hc[1], hc[2], hc[3], 1)
+      b.hair:SetColorTexture(hc[1], hc[2], hc[3], 1); b.hair:SetShown(botMax > 0)
       for k = 1, b.nLines do
         local wf = b.who[k]
         wf:ClearAllPoints(); wf:SetPoint("TOPLEFT", b, "TOPLEFT", M.pad, -(linesY + wf.rgY))
@@ -830,6 +866,9 @@ local function tileGrid(K, c, tiles, y, W, place)
 end
 -- (and Piece by Piece's tiles, TierPage.lua)
 RG.TierTileGrid = tileGrid
+-- (and the gear sheet's cards, GearSheet.lua: a tile's box, colours, click and icon tooltip)
+RG.TierTileParts = { box = tbox, enter = tileEnter, click = tileClick, bg = TILE_BG, edge = TILE_EDGE, sel = SEL_EDGE, who = WHO_C, pct = PCT_C,
+  dim = DIM_C, mute = MUTE_C }
 -- One place as a row of the list: its heading, then its tiles. g = { label, place, count, countColor, wp, tiles }
 local function placeRow(K, n, g)
   local T, sz = K.T, K.sz

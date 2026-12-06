@@ -125,9 +125,20 @@ local function measure(fs, width)
 end
 -- how tall wrapped text is, wrapped word by word as the game does (measure()'s guess left a line's gap under long
 -- text; the game's own height can be one line before it has wrapped)
+-- The answer is kept, as UI.lua's fitText keeps its heights: a page is drawn again with mostly the same words, and
+-- setting a text a word at a time to measure it was most of what a page of tiles cost to draw (Current Gear and Gear
+-- Sets have a tile for each of your 17 slots: tools/perf, 2026-12-05). Thrown away every minute, and not kept in the
+-- first seconds after a login or /reload, while our own fonts may still be loading.
+local wrapMemo, wrapCount, wrapBorn = {}, 0, 0
 local function wrapHeight(fs, width)
   local txt = fs:GetText() or ""
   if not fs.GetUnboundedStringWidth or width <= 20 then return measure(fs, width) end
+  local now = GetTime and GetTime() or 0
+  if now - wrapBorn > 60 or now < wrapBorn then wrapMemo, wrapCount, wrapBorn = {}, 0, now end
+  local path, fsize = fs:GetFont()
+  local key = tostring(path) .. "\1" .. tostring(fsize) .. "\1" .. width .. "\1" .. txt
+  local known = wrapMemo[key]
+  if known then return known end
   local lines = 0
   for para in (txt .. "\n"):gmatch("(.-)\n") do
     local line = ""
@@ -143,7 +154,12 @@ local function wrapHeight(fs, width)
   local lineH = fs:GetStringHeight() or 0
   fs:SetText(txt)
   if lineH < 4 then local _, size = fs:GetFont(); lineH = (size or 12) * 1.15 end
-  return lines * lineH
+  local h = lines * lineH
+  if h > 0 and now > (RG.loginAt or 0) + 10 then
+    if wrapCount >= 4000 then wrapMemo, wrapCount = {}, 0 end
+    wrapMemo[key] = h; wrapCount = wrapCount + 1
+  end
+  return h
 end
 -- (and for Where to go's tiles, RaidUI.lua)
 TP.wrapHeight = wrapHeight

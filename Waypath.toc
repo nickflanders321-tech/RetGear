@@ -205,6 +205,7 @@ DungeonLoot.lua
 Endgame.lua
 DungeonMapData.lua
 DungeonMap.lua
+DungeonDone.lua
 GearPlus.lua
 GearSources.lua
 GearTrack.lua
@@ -213,6 +214,7 @@ RaidGear.lua
 TierData.lua
 RaidTiers.lua
 RaidUI.lua
+GearSheet.lua
 GearGoals.lua
 GearChain.lua
 ItemFind.lua
@@ -220,6 +222,8 @@ BisPage.lua
 TierPage.lua
 RaidsPage.lua
 WearPage.lua
+Completion.lua
+CharPage.lua
 SimExport.lua
 Compat.lua
 GateOff3.lua

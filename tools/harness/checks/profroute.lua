@@ -27,6 +27,77 @@ end
 
 return {
   {
+    name = "prof-train-cookbook-pin",
+    about = "Train Expert Cooking points at Wulan: the train text names the seller after other words (\"the Expert Cookbook from Wulan (Shadowprey Village...)\") and the card and the To do row had no arrow",
+    race = "Undead", class = "MAGE", level = 30,
+    run = function(T)
+      local RG = T.RG
+      local pin = RG.TrainerPin("the Expert Cookbook from Wulan (Shadowprey Village, Desolace; skill 125)")
+      T.ok(pin and pin[4] == "Wulan", "the Expert Cookbook's seller has a pin (" .. tostring(pin and pin[4]) .. ")")
+      local undo = setup(T, { Cooking = { rank = 129, max = 150 } })
+      local train
+      for _, e in ipairs(RG.ProfErrands("Cooking")) do if e.kind == "train" then train = e end end
+      T.ok(train and train.wp and train.wp[4] == "Wulan", "the Train Expert Cooking errand has Wulan's pin (" .. tostring(train and train.wp and train.wp[4]) .. ")")
+      undo()
+    end,
+  },
+  {
+    name = "prof-artisan-quest-pin",
+    about = "Artisan Cooking is Dirge Quikcleave's quest in Gadgetzan: the Train errand points at him and names the quest, not at Zamja (the line names her for the optional breadcrumb); Artisan Fishing points at Nat Pagle",
+    race = "Orc", class = "MAGE", level = 45,
+    run = function(T)
+      local RG = T.RG
+      local undo = setup(T, { Cooking = { rank = 225, max = 225 }, Fishing = { rank = 225, max = 225 } })
+      local function train(name) for _, e in ipairs(RG.ProfErrands(name)) do if e.kind == "train" then return e end end end
+      local ck, fi = train("Cooking"), train("Fishing")
+      T.ok(ck and ck.wp and ck.wp[4] == "Dirge Quikcleave", "Train Artisan Cooking has Dirge Quikcleave's pin (" .. tostring(ck and ck.wp and ck.wp[4]) .. ")")
+      T.ok(ck and clean(ck.sub):find("Quest Clamlette Surprise", 1, true), "and says it's his quest (" .. clean(ck and ck.sub) .. ")")
+      T.ok(fi and fi.wp and fi.wp[4] == "Nat Pagle", "Train Artisan Fishing has Nat Pagle's pin (" .. tostring(fi and fi.wp and fi.wp[4]) .. ")")
+      undo()
+    end,
+  },
+  {
+    name = "prof-route-not-slow",
+    about = "Cooking 225 with Rockscale Cod known and its fish nearly free: the route doesn't make ~77 Rockscale Cod (green to grey) for 5 points when Filet of Redgill is orange there; past 3 crafts a point a recipe counts only when nothing gives the point faster",
+    race = "Orc", class = "MAGE", level = 45,
+    run = function(T)
+      local RG, G = T.RG, T.W.G
+      local undo = setup(T, { Cooking = { rank = 225, max = 300 } })
+      local now = G.time()
+      local function price(id, p) RG.db.prices[id] = { price = p, t = now, seen = now, n = 20 } end
+      price(6362, 5); price(13758, 200); price(4603, 300)   -- Raw Rockscale Cod, Raw Redgill, Raw Spotted Yellowtail
+      RG.db.recipeBook["Cooking"] = { ["Rockscale Cod"] = { i = 4594, r = {} } }
+      RG.ProfRouteReset()
+      local r = RG.ProfRoute("Cooking")
+      local first, cod
+      for _, st in ipairs(r and r.steps or {}) do
+        if st.craft and not first then first = st end
+        if st.craft == "Rockscale Cod" then cod = st end
+      end
+      T.ok(first and first.from == 225 and (first.craft == "Filet of Redgill" or first.craft == "Spotted Yellowtail"),
+        "from 225 the route makes an orange recipe (" .. tostring(first and first.craft) .. " x" .. tostring(first and first.n) .. ")")
+      T.ok(not cod, "and no Rockscale Cod (" .. tostring(cod and cod.n) .. ")")
+      undo()
+    end,
+  },
+  {
+    name = "prof-view-keeps-arrow",
+    about = "following professions on the tracker, walking about town: the leveling route's next stop (worked out in the background) doesn't take the arrow off the place you clicked; back on the Ordered Guide it gets the arrow again",
+    race = "Orc", class = "MAGE", level = 20,
+    run = function(T)
+      local RG = T.RG
+      RG.db.arrow, RG.db.autoArrow, RG.db.routeGuide = true, true, true
+      RG.SetTrackerView("prof"); T.step(1)
+      local mine = { 1454, 57.4, 54.0, "Zamja" }
+      RG.ArrowTo(mine); T.step(1)
+      RG.AutoPin("test:guide-stop", { 1454, 40.0, 40.0, "the guide's stop" }); T.step(1)
+      T.ok(T.near(T.arrow(), mine, 0.5), "the guide's stop didn't move the arrow")
+      RG.SetTrackerView("guide"); T.step(1)
+      RG.AutoPin("test:guide-stop", { 1454, 40.0, 40.0, "the guide's stop" }); T.step(1)
+      T.ok(T.near(T.arrow(), { 1454, 40.0, 40.0 }, 0.5), "back on the Ordered Guide, its stop gets the arrow")
+    end,
+  },
+  {
     name = "prof-plan-leaves-out",
     about = "a setup plan of Leatherworking and Skinning (with the side professions) doesn't plan Mining: the old default (Mining, Blacksmithing on) is only for plans saved before every profession was in the guide",
     race = "Orc", class = "HUNTER", level = 1,
@@ -57,9 +128,17 @@ return {
       local _, where = RG.ProfLearnSpot("Skinning")
       T.ok(tostring(where):find("Kagil", 1, true) ~= nil, "Skinning is learned from Kagil nearby (" .. tostring(where) .. ")")
       RG.ShowTab("prof"); T.step(1)
-      local text = page(T)
+      -- (the professions are in the menu under the page's profession button)
+      for _, r in pairs(RG.UIKit.rows) do
+        local c = r:IsShown() and rawget(r, "ctl") and r.ctl.profstrip
+        if c and c:IsShown() and c.pick then c.pick:GetScript("OnClick")(c.pick) end
+      end
+      T.step(0.2)
+      local menu = T.W.G.WaypathProfMenu
+      local text = page(T) .. "\n" .. (menu and menu:IsShown() and clean(table.concat(T.W.visibleTexts(menu), "\n")) or "")
       T.ok(not text:find("Mining", 1, true), "the Professions page doesn't offer Mining")
       T.ok(text:find("Leatherworking", 1, true) ~= nil, "it offers Leatherworking to learn")
+      if menu then menu:Hide() end
     end,
   },
   {
@@ -108,7 +187,24 @@ return {
       T.eq(first and first.learn and first.learn.cost, 2200, "for 22s, counted in the route")
       T.ok(r and r.reached == 300, "the route reaches 300 (got " .. tostring(r and r.reached) .. ")")
       local alts = RG.ProfStepAlternatives("First Aid", first)
-      T.ok(alts[1] and alts[1].picked and alts[1].name == "Heavy Silk Bandage", "why this recipe: it is listed first, picked")
+      local pickedAlt, other
+      for _, a in ipairs(alts) do
+        if a.picked then pickedAlt = a elseif not other and not a.greyAt then other = a end
+      end
+      T.ok(pickedAlt and pickedAlt.name == "Heavy Silk Bandage", "why this recipe: it is listed, picked")
+      -- a click on another one makes it the route's for that stretch; a click on the cheapest again forgets the choice
+      if other then
+        local now = RG.ProfRecipePick("First Aid", first, other.name)
+        T.eq(now and now.craft, other.name, "a picked recipe becomes the route's step there")
+        T.ok(RG.ProfRecipePicked("First Aid", now), "and is the player's own choice")
+        local back = RG.ProfRecipePick("First Aid", now, "Heavy Silk Bandage")
+        T.eq(back and back.craft, "Heavy Silk Bandage", "picking the cheapest again puts it back")
+        T.ok(not (RG.db.profRecipe and RG.db.profRecipe["First Aid"]), "with no choice kept")
+      else
+        T.ok(false, "another recipe to pick at 182 (alternatives: " .. #alts .. ")")
+      end
+      local r0 = RG.ProfRoute("First Aid")
+      for _, st in ipairs(r0 and r0.steps or {}) do if st.craft then first = st; break end end
       -- the errands
       local errands = RG.ProfErrands("First Aid")
       local learn, buy, make
@@ -144,7 +240,7 @@ return {
   },
   {
     name = "prof-page-and-tracker",
-    about = "the Professions page shows the open profession's errands and step, finished and unlearned professions are folded at the bottom, and the tracker's Professions view lists the errands",
+    about = "the Professions page has a tab a profession (maxed ones too, the unlearned ones under Learn), shows the open one's step with its parts in one table, a click on a part shows it in the panel, and the tracker's Professions view lists the errands",
     race = "Orc", class = "WARRIOR", level = 36,
     run = function(T)
       local RG = T.RG
@@ -152,18 +248,23 @@ return {
       RG.ShowProf("First Aid"); T.step(1)
       local text = page(T)
       T.ok(not text:find("This page hit an error", 1, true), "the page draws")
-      T.ok(text:upper():find("NOW", 1, true) ~= nil and not text:upper():find("TO DO, IN ORDER", 1, true), "the open profession lists what to do under Now (one list with the step)")
-      T.ok(text:find("Heavy Silk Bandage", 1, true) ~= nil, "and the step's recipe")
-      T.ok(text:upper():find("FINISHED", 1, true) ~= nil, "Fishing (300) is under Finished")
-      T.ok(text:upper():find("NOT LEARNED", 1, true) ~= nil, "the others are under Not learned")
-      T.ok(not text:find("Tailoring", 1, true), "folded: an unlearned profession isn't listed")
-      -- folds open
-      RG.db.profFold = RG.db.profFold or {}
-      RG.db.profFold["#notLearned"] = false; RG.db.profFold["First Aid#route"] = false; RG.db.profFold["First Aid#shop"] = false
-      RG.RefreshUINow(); T.step(1)
+      T.ok(text:find("Heavy Silk Bandage", 1, true) ~= nil, "the step's recipe")
+      T.ok(text:upper():find("THIS STEP", 1, true) and text:find("To buy", 1, true), "the step and its parts are in the panel")
+      T.ok(text:find("Shopping list", 1, true) and text:find("Route to 300", 1, true), "its tabs: Route to 300, Shopping list")
+      T.ok(not text:find("Tailoring", 1, true), "the unlearned ones aren't listed")
+      -- the Learn tab lists them
+      RG.UIState.profSel = "#learn"; RG.RefreshUINow(); T.step(1)
       text = page(T)
-      T.ok(not text:find("This page hit an error", 1, true), "the page draws with everything open")
-      T.ok(text:find("Tailoring", 1, true) ~= nil, "opened: the unlearned ones are listed")
+      T.ok(not text:find("This page hit an error", 1, true), "the Learn tab draws")
+      T.ok(text:find("Tailoring", 1, true) ~= nil and text:upper():find("NOT LEARNED", 1, true), "the Learn tab lists the unlearned ones")
+      -- a part clicked: the panel shows it
+      RG.ShowProf("First Aid"); T.step(1)
+      RG.UIState.profPart = tostring(SILK); RG.RefreshUINow(); T.step(1)
+      text = page(T)
+      T.ok(not text:find("This page hit an error", 1, true), "the page draws with everything open and a part clicked")
+      local panel = clean(table.concat(T.W.visibleTexts(T.W.G.WaypathFrame), " | "))
+      T.ok(panel:find("Back to First Aid", 1, true) ~= nil, "the panel shows the part, with a way back")
+      RG.UIState.profPart = nil
       -- the tracker
       RG.ProfPick("First Aid"); RG.SetTrackerView("prof"); RG.RefreshTracker(); T.step(1)
       T.ok(T.trackerFind("Heavy Silk Bandage") ~= nil, "the tracker lists the errands")
@@ -410,6 +511,94 @@ return {
       T.ok(tr and tr.lvl and not tr.lvl:IsShown(), "no Level 60 line")
       T.ok(tr and tr.xpBox and not tr.xpBox:IsShown(), "no XP bar")
       T.eq(RG.TrackerFootH(), 6, "and the tracker ends under its last line")
+    end,
+  },
+  {
+    name = "prof-page-every-tab",
+    about = "the Professions page, each profession picked in turn and then Learn: no page error, and the route bar's texts are all font strings (a texture handed to the font call was 'UI.lua:175: attempt to call a nil value', 2026-12-05)",
+    race = "Orc", class = "MAGE", level = 60,
+    run = function(T)
+      local RG = T.RG
+      RG.db.errors = {}
+      RG.ShowTab("prof"); T.step(1)
+      local bad = {}
+      local function look(what)
+        local e = RG.db.errors and RG.db.errors[1]
+        if e then bad[#bad + 1] = what .. ": " .. tostring(e.msg or e[1] or e); RG.db.errors = {} end
+        for _, r in pairs(RG.UIKit.rows) do
+          local c = rawget(r, "ctl") and r.ctl.profbar
+          for _, f in ipairs(c and c.items or {}) do
+            -- (the fake client lets a texture take text; the game has no such method)
+            if f:GetObjectType() == "Texture" and f:IsShown() and (f:GetText() or "") ~= "" then bad[#bad + 1] = what .. ": text on a texture (" .. f:GetText() .. ")" end
+          end
+        end
+      end
+      for _, name in ipairs(RG.ProfPage.ORDER) do
+        RG.UIState.profSel, RG.UIState.profPart = name, nil
+        RG.RefreshUINow(); T.step(0.2); look(name)
+      end
+      RG.UIState.profSel = "#learn"; RG.RefreshUINow(); T.step(0.2); look("Learn")
+      T.ok(#bad == 0, "every tab draws (" .. table.concat(bad, "; ") .. ")")
+    end,
+  },
+  {
+    name = "prof-page-tabs",
+    about = "the Professions page's strip: the profession is a button that opens a menu of them all (Learn last); its own tabs on the line under it (a crafting one: Route to 300, Shopping list, its step in the panel; at 300 Worth making / Upgrades / Camp, Cooking's Fish to cook, Fishing's Gear and Catches); a step clicked in Route to 300 shows why that recipe in the panel",
+    race = "Orc", class = "WARRIOR", level = 36,
+    run = function(T)
+      local RG = T.RG
+      local undo = setup(T, { Fishing = { rank = 300, max = 300 }, Cooking = { rank = 300, max = 300 } })
+      local s = RG.UIState
+      s.profSub = {}
+      RG.ShowProf("First Aid"); T.step(1)
+      local strip
+      for _, r in pairs(RG.UIKit.rows) do local c = r:IsShown() and rawget(r, "ctl") and r.ctl.profstrip; if c and c:IsShown() then strip = c end end
+      T.ok(strip and strip.pick and strip.pick:IsShown(), "the strip has the profession's button")
+      local function subBtn(label)
+        for _, b in ipairs(strip and strip.subs or {}) do if b:IsShown() and clean(b.t:GetText()) == label then return b end end
+      end
+      T.ok(subBtn("Route to 300") and subBtn("Shopping list") and not subBtn("Now"), "First Aid's tabs under it, with no Now")
+      T.ok(subBtn("Route to 300"):GetBottom() < strip.pick:GetBottom(), "on a line of their own, under the button")
+      T.ok(page(T):find("Heavy Silk Bandage", 1, true) and page(T):upper():find("THIS STEP", 1, true), "the panel shows the step")
+      -- the menu
+      strip.pick:GetScript("OnClick")(strip.pick); T.step(0.2)
+      local menu = T.W.G.WaypathProfMenu
+      T.ok(menu and menu:IsShown(), "a click on it opens the menu")
+      local mtext = menu and clean(table.concat(T.W.visibleTexts(menu), " | ")) or ""
+      T.ok(mtext:find("Fishing", 1, true) and mtext:find("Maxed", 1, true) and mtext:find("Learn", 1, true), "listing the maxed ones and Learn (" .. mtext .. ")")
+      -- the page redrawing under it (a skill point while you cook, 2026-12-05: it closed the menu every cast)
+      -- (a redraw hides each row first; the game tells the strip inside it with its OnHide, the fake client only tells
+      -- the frame hidden itself, so the strip is hidden and shown here as the redraw does it in the game)
+      strip:Hide(); RG.RefreshUINow(); strip:Show(); T.step(0.2)
+      T.ok(menu and menu:IsShown(), "the page redrawing leaves the menu open")
+      local fishRow
+      for _, b in ipairs(menu and menu.rows or {}) do if b:IsShown() and clean(b.name:GetText()) == "Fishing" then fishRow = b end end
+      if fishRow then fishRow:GetScript("OnClick")(fishRow); T.step(0.5) end
+      T.ok(s.profSel == "Fishing" and not menu:IsShown(), "a row picks that profession and closes the menu")
+      T.ok(subBtn("Gear") and subBtn("Catches") and not subBtn("Route to 300"), "maxed Fishing: Now, Gear, Catches, no route")
+      RG.ShowProf("Cooking"); T.step(0.5)
+      T.ok(subBtn("Fish to cook") and subBtn("Camp") and not subBtn("Now"), "maxed Cooking: Fish to cook and Camp")
+      subBtn("Camp"):GetScript("OnClick")(subBtn("Camp")); T.step(0.5)
+      T.ok(s.profSub.Cooking == "camp" and page(T):find("Camp buffs", 1, true), "its Camp tab shows the camp")
+      -- Route to 300, and a step clicked
+      RG.ShowProf("First Aid"); T.step(0.5)
+      subBtn("Route to 300"):GetScript("OnClick")(subBtn("Route to 300")); T.step(0.5)
+      T.ok(page(T):upper():find("SELLS BACK", 1, true), "Route to 300 shows the route's table")
+      local stepRow
+      for _, r in pairs(RG.UIKit.rows) do
+        local c = r:IsShown() and rawget(r, "ctl") and r.ctl.table
+        local b = c and c:IsShown() and c.items[1]
+        if b and b.fn and clean(table.concat(T.W.visibleTexts(r), " ")):find("Heavy Silk Bandage", 1, true) then stepRow = b end
+      end
+      T.ok(stepRow, "the step's row takes a click")
+      if stepRow then stepRow:GetScript("OnClick")(stepRow, "LeftButton"); T.step(0.5) end
+      local panel = clean(table.concat(T.W.visibleTexts(T.W.G.WaypathFrame), " | "))
+      T.ok(s.profStep and panel:find("Back to First Aid", 1, true) and panel:find("Sells back", 1, true), "the panel shows the step, with a way back")
+      subBtn("Shopping list"):GetScript("OnClick")(subBtn("Shopping list")); T.step(0.5)
+      T.ok(not s.profStep, "another tab puts the step away")
+      T.ok(not page(T):find("This page hit an error", 1, true), "every tab draws")
+      s.profSub = {}
+      undo()
     end,
   },
 }

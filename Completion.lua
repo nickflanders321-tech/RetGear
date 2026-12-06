@@ -1,0 +1,450 @@
+-- Waypath+ character completion: how far along this character is, in five parts that each weigh a fifth (the user's
+-- design of 2026-12-05, the "Waypath+ Character completion" canvas, its "Your picks" page):
+--   Level         the level you are, of the most there is
+--   Dungeons      the ones Completed as on the Dungeons page (DungeonDone.lua: run once, its key, its quests, nothing
+--                 there for you), of every dungeon open to you
+--   Professions   a point each skill point and each recipe known: your two main professions and Cooking, Fishing and
+--                 First Aid, each to 300, and every recipe of theirs in the data (Professions/Generated.lua, world drops
+--                 too). The recipes you know are the ones the profession's window has shown (ProfGuide.lua reads it)
+--   Gear          a point each Pre-Raid BiS piece you own (Gear Sets: worn, in your bags or bank) and each piece of your
+--                 class's tier sets you have (every set, more as raids add them). A piece in both counts twice
+--   Raids         each raid cleared once, every boss of it down at least once, counted from the day it opens
+-- A part with nothing in it yet (no raid open) is left out of the whole rather than counted as nothing. The whole gives a
+-- rank: Initiate, Adventurer (20%), Veteran (40%), Champion (70%), Legend (100%).
+--   RG.Completion()          { parts = { level, dungeons, profs, gear, raids }, order, frac, pct, rank, nextRank }
+--   RG.CompletionGains(n)    what adds the most to the whole, best first
+-- CharPage.lua draws them (the Character section's page and the block over the satchel).
+local _, RG = ...
+local floor, min, max = math.floor, math.min, math.max
+
+local RANKS = { { "Initiate", 0 }, { "Adventurer", 20 }, { "Veteran", 40 }, { "Champion", 70 }, { "Legend", 100 } }
+RG.COMPLETION_RANKS = RANKS
+local ORDER = { "level", "dungeons", "profs", "gear", "raids" }
+local LABEL = { level = "Level", dungeons = "Dungeons", profs = "Professions", gear = "Gear", raids = "Raids" }
+local SIDE = { "Cooking", "Fishing", "First Aid" }
+local SIDE_SET = { Cooking = true, Fishing = true, ["First Aid"] = true }
+local CAP = 300
+-- the Pre-Raid BiS slots, head to toe then the weapons (the character sheet's order)
+local BIS_SLOTS = { 1, 2, 3, 15, 5, 9, 10, 6, 7, 8, 11, 12, 13, 14, 16, 17, 18 }
+local MONTH = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" }
+
+local function today() return (date and date("%Y-%m-%d")) or "" end
+local function opensOn(r)
+  local _, m, d = (r.opens or ""):match("^(%d+)-(%d+)-(%d+)$")
+  if not m then return nil end
+  return MONTH[tonumber(m)] .. " " .. tonumber(d)
+end
+local function isOpen(r)
+  if not r.opens or r.opens == "" then return true end
+  local t = today()
+  return t ~= "" and t >= r.opens
+end
+local function thousands(n)
+  local s = tostring(floor(n))
+  while true do
+    local k
+    s, k = s:gsub("^(-?%d+)(%d%d%d)", "%1,%2")
+    if k == 0 then return s end
+  end
+end
+RG.CompletionNumber = thousands
+
+-- ---------------------------------------------------------------------------
+-- Raids: a boss down is remembered for good (the game only tells this week's lockouts), per character
+-- ---------------------------------------------------------------------------
+local function kills(raid)
+  if not RG.db then return {} end
+  RG.db.raidKills = RG.db.raidKills or {}
+  local k = RG.db.raidKills[raid]
+  if not k then k = {}; RG.db.raidKills[raid] = k end
+  return k
+end
+-- (true when it noted a boss it didn't know was down)
+local function noteLockouts()
+  if not (RG.RaidCleared and RG.db) then return false end
+  local new = false
+  for _, r in ipairs(RG.RAID_ORDER or {}) do
+    for _, boss in ipairs(r.bosses or {}) do
+      local ok, down = pcall(RG.RaidCleared, r.raid, boss)
+      if ok and down then
+        local k = kills(r.raid)
+        if not k[boss] then k[boss] = true; new = true end
+      end
+    end
+  end
+  return new
+end
+local function bossDown(encounter)
+  if type(encounter) ~= "string" or not RG.db then return end
+  if IsInInstance then
+    local inside, kind = IsInInstance()
+    if not inside or kind ~= "raid" then return end
+  end
+  local low = encounter:lower()
+  for _, r in ipairs(RG.RAID_ORDER or {}) do
+    for _, boss in ipairs(r.bosses or {}) do
+      if boss:lower() == low then
+        kills(r.raid)[boss] = true
+        if RG.Touch then RG.Touch() end
+      end
+    end
+  end
+end
+do
+  local f = CreateFrame("Frame")
+  for _, e in ipairs({ "ENCOUNTER_END", "BOSS_KILL", "UPDATE_INSTANCE_INFO" }) do pcall(f.RegisterEvent, f, e) end
+  f:SetScript("OnEvent", function(_, event, _, encounter, _, _, success)
+    if RG.CardsOnly and RG.CardsOnly() then return end
+    if event == "UPDATE_INSTANCE_INFO" then
+      local ok, new = pcall(noteLockouts)
+      if ok and new and RG.Touch then RG.Touch() end
+      return
+    end
+    if event == "ENCOUNTER_END" and success ~= 1 and success ~= true then return end
+    pcall(bossDown, encounter)
+  end)
+end
+
+-- ---------------------------------------------------------------------------
+-- The parts
+-- ---------------------------------------------------------------------------
+local function part(key, have, total)
+  local p = { key = key, label = LABEL[key], have = have, total = total }
+  p.counted = total > 0
+  p.frac = p.counted and min(1, have / total) or 0
+  p.pct = floor(p.frac * 100)
+  return p
+end
+
+local function levelPart()
+  local lvl = UnitLevel and UnitLevel("player") or 1
+  local cap = (GetMaxPlayerLevel and GetMaxPlayerLevel()) or 60
+  local p = part("level", min(lvl, cap), cap)
+  p.value = lvl .. " / " .. cap
+  p.next = lvl >= cap and "Max level" or ("Level " .. (lvl + 1) .. " next")
+  p.lines = { { "Level", lvl .. " / " .. cap } }
+  return p
+end
+
+local function dungeonsPart()
+  local list = {}
+  local have = 0
+  for _, d in ipairs(RG.PrepDungeons and RG.PrepDungeons(true) or {}) do
+    local ok, st = pcall(RG.DungeonStanding, d.name)
+    st = ok and st or { complete = false, checks = {} }
+    list[#list + 1] = { name = d.name, from = d.from, to = d.to, st = st }
+    if st.complete then have = have + 1 end
+  end
+  local p = part("dungeons", have, #list)
+  p.list = list
+  p.value = have .. " / " .. #list
+  p.lines = { { "Completed", p.value } }
+  return p
+end
+
+-- every recipe of a profession in the data, and the ones you know (the profession window shows only those)
+local recTotalOf
+local function recipeTotal(prof)
+  if not recTotalOf then
+    recTotalOf = {}
+    for _, r in pairs(RG.RECIPES or {}) do if r.p then recTotalOf[r.p] = (recTotalOf[r.p] or 0) + 1 end end
+  end
+  return recTotalOf[prof] or 0
+end
+-- (a recipe's profession is the data's: what the window was read under isn't always there, as WoW Forever's client gives
+-- the reader no profession name, and an entry kept from before then has none either)
+local function recipesKnown(prof)
+  local seen = RG.db and RG.db.recipeCol
+  local n = 0
+  for name in pairs(seen or {}) do
+    local r = RG.RECIPES and RG.RECIPES[name]
+    if r and r.p == prof then n = n + 1 end
+  end
+  return n, n > 0
+end
+local function known(name, prof)
+  local e = RG.db and RG.db.recipeCol and RG.db.recipeCol[name]
+  local r = RG.RECIPES and RG.RECIPES[name]
+  return e ~= nil and r ~= nil and r.p == prof
+end
+-- A profession window read (ProfGuide.lua reads it half a second after it opens or changes) changes the recipes you
+-- know: the whole is counted again, and the main window drawn again if it's open
+local recipeGen = 0
+do
+  local f = CreateFrame("Frame")
+  for _, e in ipairs({ "TRADE_SKILL_SHOW", "TRADE_SKILL_UPDATE", "TRADE_SKILL_LIST_UPDATE", "CRAFT_SHOW", "CRAFT_UPDATE", "NEW_RECIPE_LEARNED" }) do pcall(f.RegisterEvent, f, e) end
+  local function after()
+    recipeGen = recipeGen + 1
+    if RG.RefreshUIQuiet then RG.RefreshUIQuiet() end
+  end
+  f:SetScript("OnEvent", function()
+    if RG.CardsOnly and RG.CardsOnly() then return end
+    if RG.Debounce then RG.Debounce("completionRecipes", 1, after) else after() end
+  end)
+end
+-- the trainer's recipes (none of them sold or dropped) you can learn now and don't know yet
+local function atTrainer(prof, skill)
+  local n = 0
+  for name, r in pairs(RG.RECIPES or {}) do
+    if r.p == prof and not (RG.RECIPE_SRC and RG.RECIPE_SRC[name]) and (r.l or 0) <= skill and not known(name, prof) then n = n + 1 end
+  end
+  return n
+end
+local function mainProfessions()
+  local mains, seen = {}, {}
+  local learned = RG.Professions and RG.Professions() or {}
+  for name in pairs(learned) do
+    local P = RG.PROFESSIONS and RG.PROFESSIONS[name]
+    if P and P.kind ~= "secondary" and not SIDE_SET[name] then mains[#mains + 1] = name; seen[name] = true end
+  end
+  table.sort(mains)
+  -- (not learned yet: the ones you picked to level)
+  if #mains < 2 and RG.Plans then
+    for _, name in ipairs(RG.PROFESSION_LIST or {}) do
+      if #mains < 2 and not seen[name] and not SIDE_SET[name] then
+        local ok, yes = pcall(RG.Plans, name)
+        if ok and yes then mains[#mains + 1] = name; seen[name] = true end
+      end
+    end
+  end
+  while #mains > 2 do table.remove(mains) end
+  return mains
+end
+local function profsPart()
+  local learned = RG.Professions and RG.Professions() or {}
+  local list = {}
+  local function add(name, main)
+    local e = learned[name]
+    local skill = e and min(e.rank or 0, CAP) or 0
+    local rk, read = 0, false
+    if name then rk, read = recipesKnown(name) end
+    list[#list + 1] = { name = name, main = main, learned = e ~= nil, skill = skill, max = e and e.max or 0,
+      rec = rk, recTotal = name and recipeTotal(name) or 0, read = read }
+  end
+  local mains = mainProfessions()
+  for i = 1, 2 do add(mains[i], true) end
+  for _, name in ipairs(SIDE) do add(name, false) end
+  local skill, rec, recTotal = 0, 0, 0
+  for _, e in ipairs(list) do skill = skill + e.skill; rec = rec + e.rec; recTotal = recTotal + e.recTotal end
+  local p = part("profs", skill + rec, #list * CAP + recTotal)
+  p.list, p.skill, p.skillMax, p.rec, p.recMax = list, skill, #list * CAP, rec, recTotal
+  p.value = p.pct .. "%"
+  p.lines = { { "Skill", thousands(skill) .. " / " .. thousands(#list * CAP) }, { "Recipes known", thousands(rec) .. " / " .. thousands(recTotal) } }
+  return p
+end
+
+local function haveTier(state) return state == "equipped" or state == "owned" or state == "upgraded" end
+local function gearPart()
+  local bis, bisHave = {}, 0
+  for _, inv in ipairs(BIS_SLOTS) do
+    local ok, id, g = pcall(RG.BisTarget, inv)
+    if ok and id then
+      local where = RG.GoalHave and RG.GoalHave(id, inv) or nil
+      bis[#bis + 1] = { inv = inv, id = id, g = g, have = where ~= nil, where = where }
+      if where then bisHave = bisHave + 1 end
+    end
+  end
+  local sets, tierHave, tierTotal = {}, 0, 0
+  for _, set in ipairs(RG.TierList and RG.TierList() or {}) do
+    local okP, prog = pcall(RG.TierProgress, set)
+    local by = {}
+    for _, pc in ipairs(okP and prog.pieces or {}) do
+      local inv = RG.GoalSlotsFor and (RG.GoalSlotsFor(pc.id))[1]
+      if inv then
+        local cur = by[inv]
+        if not cur or (haveTier(pc.state) and not haveTier(cur.state)) or (pc.state == "equipped" and cur.state ~= "equipped") then by[inv] = pc end
+      end
+    end
+    local slots, h = {}, 0
+    for _, inv in ipairs(BIS_SLOTS) do
+      local pc = by[inv]
+      if pc then
+        slots[#slots + 1] = { inv = inv, id = pc.id, state = pc.state, have = haveTier(pc.state) }
+        if haveTier(pc.state) then h = h + 1 end
+      end
+    end
+    if #slots > 0 then
+      sets[#sets + 1] = { tier = set.tier, name = set.half and "Class quest set" or set.name, slots = slots, have = h, total = #slots, set = set }
+      tierHave, tierTotal = tierHave + h, tierTotal + #slots
+    end
+  end
+  local p = part("gear", bisHave + tierHave, #bis + tierTotal)
+  p.bis, p.bisHave, p.sets, p.tierHave, p.tierTotal = bis, bisHave, sets, tierHave, tierTotal
+  p.value = p.pct .. "%"
+  p.lines = { { "Pre-Raid BiS", bisHave .. " / " .. #bis } }
+  for _, s in ipairs(sets) do p.lines[#p.lines + 1] = { s.tier, s.have .. " / " .. s.total } end
+  return p
+end
+
+local function raidsPart()
+  noteLockouts()
+  local list, cleared, open = {}, 0, 0
+  local soonest
+  for _, r in ipairs(RG.RAID_ORDER or {}) do
+    local k = RG.db and RG.db.raidKills and RG.db.raidKills[r.raid] or {}
+    local down = 0
+    for _, b in ipairs(r.bosses or {}) do if k[b] then down = down + 1 end end
+    local isOpenNow = isOpen(r)
+    local done = #(r.bosses or {}) > 0 and down >= #r.bosses
+    list[#list + 1] = { raid = r.raid, bosses = r.bosses or {}, down = down, cleared = done, open = isOpenNow, opens = opensOn(r) }
+    if isOpenNow then
+      open = open + 1
+      if done then cleared = cleared + 1 end
+    elseif r.opens and (not soonest or r.opens < soonest.opens) then soonest = r end
+  end
+  for _, r in ipairs(RG.RAID_LATER or {}) do list[#list + 1] = { raid = r.raid, bosses = {}, down = 0, later = true, open = false } end
+  local p = part("raids", cleared, open)
+  p.list = list
+  if p.counted then p.value = cleared .. " / " .. open
+  else p.value = soonest and ("Opens " .. opensOn(soonest)) or "None yet" end
+  p.lines = {}
+  for _, r in ipairs(list) do
+    if r.open then p.lines[#p.lines + 1] = { r.raid, r.cleared and "Cleared" or (r.down .. " / " .. #r.bosses .. " bosses") }
+    elseif r.later then p.lines[#p.lines + 1] = { r.raid, "Later" }
+    else p.lines[#p.lines + 1] = { r.raid, "Opens " .. (r.opens or "") } end
+  end
+  return p
+end
+
+-- ---------------------------------------------------------------------------
+-- The whole, kept until something it's made of changes
+-- ---------------------------------------------------------------------------
+local kept, keptKey
+function RG.Completion()
+  local key = tostring(RG.StateGen and RG.StateGen() or 0) .. ":" .. tostring(RG.BagGen and RG.BagGen() or 0) .. ":" .. today() .. ":" .. recipeGen
+  if kept and keptKey == key then return kept end
+  local parts = {}
+  local builders = { level = levelPart, dungeons = dungeonsPart, profs = profsPart, gear = gearPart, raids = raidsPart }
+  local sum, counted = 0, 0
+  for _, k in ipairs(ORDER) do
+    local ok, p = pcall(builders[k])
+    if not ok then
+      if RG.RecordError then pcall(RG.RecordError, "Completion " .. k .. ": " .. tostring(p)) end
+      p = part(k, 0, 0); p.value = "?"; p.lines = {}
+    end
+    parts[k] = p
+    if p.counted then sum, counted = sum + p.frac, counted + 1 end
+  end
+  local frac = counted > 0 and (sum / counted) or 0
+  local pct = floor(frac * 100 + 1e-9)
+  local rank, nextRank = RANKS[1], nil
+  for i, r in ipairs(RANKS) do
+    if pct >= r[2] then rank = r; nextRank = RANKS[i + 1] end
+  end
+  kept = { parts = parts, order = ORDER, frac = frac, pct = pct, counted = counted,
+    rank = { name = rank[1], from = rank[2] }, nextRank = nextRank and { name = nextRank[1], from = nextRank[2] } or nil }
+  keptKey = key
+  return kept
+end
+function RG.CompletionForget() kept = nil end
+
+-- ---------------------------------------------------------------------------
+-- What adds the most: each thing still to do, and how much of the whole it's worth
+-- ---------------------------------------------------------------------------
+local SLOT = { [1] = "head", [2] = "neck", [3] = "shoulders", [15] = "back", [5] = "chest", [9] = "wrists", [10] = "hands", [6] = "waist",
+  [7] = "legs", [8] = "feet", [11] = "ring", [12] = "ring", [13] = "trinket", [14] = "trinket", [16] = "main hand", [17] = "off hand", [18] = "ranged" }
+local HOW = { Quest = "quest", Dungeon = "dungeon drop", Crafted = "crafted", Vendor = "vendor", Reputation = "reputation", Raid = "raid drop", World = "world drop" }
+local function itemName(id)
+  if RG.BisPage and RG.BisPage.itemTexts then return (RG.BisPage.itemTexts(id)) end
+  local n = RG.ItemInfo and RG.ItemInfo(id)
+  return n or ("Item " .. tostring(id))
+end
+--- { kind = "item" | "prof" | "recipes" | "dungeon" | "raid", name, sub, gain (points of the whole, 0-100), part, id, inv,
+--- tier, prof, place }, the most first
+function RG.CompletionGains(n)
+  local c = RG.Completion()
+  local out = {}
+  local function worth(p, points) return (p.counted and c.counted > 0) and (points / p.total / c.counted * 100) or 0 end
+  -- gear: a missing piece of Pre-Raid BiS, and of each tier set (a piece in both is worth both)
+  local g = c.parts.gear
+  if g.counted then
+    local inTier = {}
+    for _, s in ipairs(g.sets or {}) do
+      for _, sl in ipairs(s.slots) do if not sl.have then inTier[sl.id] = s.tier end end
+    end
+    local listed = {}
+    for _, b in ipairs(g.bis or {}) do
+      if not b.have then
+        local tier = inTier[b.id]
+        local how = b.g and HOW[b.g.how or ""]
+        local sub = "Gear: best in slot, " .. (SLOT[b.inv] or "slot") .. (tier and (" and " .. tier) or "") .. (how and ("  ·  " .. how) or "")
+        out[#out + 1] = { kind = "item", id = b.id, inv = b.inv, tier = tier, name = itemName(b.id), sub = sub, gain = worth(g, tier and 2 or 1), part = "gear" }
+        listed[b.id] = true
+      end
+    end
+    for _, s in ipairs(g.sets or {}) do
+      for _, sl in ipairs(s.slots) do
+        if not sl.have and not listed[sl.id] then
+          listed[sl.id] = true
+          out[#out + 1] = { kind = "item", id = sl.id, inv = sl.inv, tier = s.tier, name = itemName(sl.id), sub = "Gear: " .. s.tier .. ", " .. (SLOT[sl.inv] or "slot"), gain = worth(g, 1), part = "gear" }
+        end
+      end
+    end
+  end
+  -- professions: skill to 300, and the recipes your trainer has for you now
+  local pr = c.parts.profs
+  for _, e in ipairs(pr.list or {}) do
+    if e.name then
+      if not e.learned then
+        out[#out + 1] = { kind = "prof", prof = e.name, name = "Learn " .. e.name,
+          sub = "Professions: 300 skill" .. (e.recTotal > 0 and (" and " .. e.recTotal .. " recipes") or "") .. " to come", gain = worth(pr, CAP), part = "profs" }
+      elseif e.skill < CAP then
+        out[#out + 1] = { kind = "prof", prof = e.name, name = e.name .. " " .. e.skill .. " → " .. CAP, sub = "Professions: skill", gain = worth(pr, CAP - e.skill), part = "profs" }
+      end
+      if e.learned and e.read then
+        local t = atTrainer(e.name, e.skill)
+        if t > 0 then
+          out[#out + 1] = { kind = "recipes", prof = e.name, name = t .. (t == 1 and " recipe" or " recipes") .. " at your trainer", sub = "Professions: " .. e.name .. " recipes to learn now", gain = worth(pr, t), part = "profs" }
+        end
+      end
+    end
+  end
+  -- dungeons: the ones not completed, those for your level and nearest done first (two at most: each is worth the same)
+  local dg = c.parts.dungeons
+  if dg.counted then
+    local lvl = UnitLevel and UnitLevel("player") or 60
+    local cands = {}
+    for _, d in ipairs(dg.list or {}) do
+      if not d.st.complete and (d.from or 0) <= lvl then
+        local open = 0
+        local why
+        for _, ch in ipairs(d.st.checks or {}) do if not ch.ok then open = open + 1; why = why or ch.text end end
+        cands[#cands + 1] = { d = d, open = open, why = why }
+      end
+    end
+    table.sort(cands, function(a, b)
+      if a.open ~= b.open then return a.open < b.open end
+      return (a.d.to or 0) > (b.d.to or 0)
+    end)
+    for i = 1, min(2, #cands) do
+      local e = cands[i]
+      out[#out + 1] = { kind = "dungeon", place = e.d.name, name = e.d.name, sub = "Dungeons: " .. (e.why or "not completed"), gain = worth(dg, 1), part = "dungeons" }
+    end
+  end
+  -- raids: the open ones not cleared
+  local rd = c.parts.raids
+  if rd.counted then
+    for _, r in ipairs(rd.list or {}) do
+      if r.open and not r.cleared then
+        out[#out + 1] = { kind = "raid", place = r.raid, name = r.raid, sub = "Raids: " .. r.down .. " of " .. #r.bosses .. " bosses down", gain = worth(rd, 1), part = "raids" }
+      end
+    end
+  end
+  -- (the same worth: in the order they were found, so the dungeon nearest completed stays ahead of its neighbours)
+  for i, e in ipairs(out) do e.seq = i end
+  table.sort(out, function(a, b)
+    if math.abs(a.gain - b.gain) > 1e-6 then return a.gain > b.gain end
+    return a.seq < b.seq
+  end)
+  if n then for i = #out, n + 1, -1 do out[i] = nil end end
+  return out
+end
+
+--- the place to head for next: the first dungeon or raid of what adds the most, else the first dungeon for your level
+--- still to complete
+function RG.CompletionNextPlace()
+  for _, e in ipairs(RG.CompletionGains()) do
+    if e.place then return e end
+  end
+  return nil
+end

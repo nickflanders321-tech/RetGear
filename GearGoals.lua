@@ -389,7 +389,7 @@ function RG.GearGoalInfo(key)
     if have == "worn" then info.worn = info.worn + 1 end
   end
   if key == "pre" then
-    info.kind, info.name, info.line = "pre", "Pre-raid", "Pre-raid BiS"
+    info.kind, info.name, info.line = "pre", "Pre-raid BiS", "Pre-raid BiS"
     for _, inv in ipairs(ORDER) do
       local id, g, mine, why = RG.BisTarget(inv)
       if id then add(inv, id, g, mine) elseif why then info.open[inv] = why end
@@ -419,20 +419,22 @@ function RG.GearGoalInfo(key)
   return info
 end
 
---- every goal, for the tracker's menu: { key, name, right (how many of its pieces you wear), group }
+--- every goal, for the tracker's menu: { key, name, right (how many of its pieces you wear), group }. The groups are
+--- the Gear tab's: Gear sets (Pre-raid BiS, then your own) and Tier sets. (Your own were a group of their own at the
+--- end, "Your goal sets", and Pre-raid stood alone under "Best in slot": the user's review of 2026-12-05.)
 function RG.GearGoalList()
   local out = { { key = "now", name = "Upgrades now", right = nil, group = nil } }
   local pre = RG.GearGoalInfo("pre")
-  out[#out + 1] = { key = "pre", name = "Pre-raid", right = pre.worn .. "/" .. pre.total, group = "Best in slot" }
+  out[#out + 1] = { key = "pre", name = "Pre-raid BiS", right = pre.worn .. "/" .. pre.total, group = "Gear sets" }
+  for _, s in ipairs(RG.GoalSets()) do
+    local i = RG.GearGoalInfo("set:" .. s.id)
+    out[#out + 1] = { key = "set:" .. s.id, name = s.name, right = i.worn .. "/" .. i.total, group = "Gear sets" }
+  end
   if RG.RaidShown and RG.RaidShown() then
     for _, s in ipairs(RG.TierList and RG.TierList() or {}) do
       local i = RG.GearGoalInfo("tier:" .. s.tier)
       out[#out + 1] = { key = "tier:" .. s.tier, name = s.tier .. "  \194\183  " .. s.name, right = i.worn .. "/" .. i.total, group = "Tier sets" }
     end
-  end
-  for _, s in ipairs(RG.GoalSets()) do
-    local i = RG.GearGoalInfo("set:" .. s.id)
-    out[#out + 1] = { key = "set:" .. s.id, name = s.name, right = i.worn .. "/" .. i.total, group = "Your goal sets" }
   end
   return out
 end
@@ -446,17 +448,34 @@ local function copyOf(g)
   for k, v in pairs(g or {}) do c[k] = v end
   return c
 end
+-- Pre-raid's piece for the slot as you stand: its id, its entry, whether it's your pick, and whether the slot holds it
+-- now. A ring or a trinket can sit in either slot of its pair, so the slot that holds one of the pair's two pieces is
+-- the one that's done, and the other slot goes for the piece you don't wear yet. (The first trinket's piece worn in the
+-- second slot made the first slot "Best in slot", a Carrot on a Stick in it, and sent the slot that held the piece
+-- after another: the user's report of 2026-12-05.)
+local function slotPick(inv)
+  local id, g, mine = RG.BisTarget(inv)
+  local other = PAIR[inv]
+  local w = wornId(inv)
+  if not other then return id, g, mine, id ~= nil and w == id end
+  local oid, og, omine = RG.BisTarget(other)
+  if w and w == id then return id, g, mine, true end
+  if w and w == oid then return oid, og, omine, true end
+  -- (not one of the two: the one the other slot doesn't hold. Two of one piece: a second one.)
+  if id and oid and oid ~= id and wornId(other) == id then return oid, og, omine, false end
+  return id, g, mine, false
+end
 function RG.GoalAdjustSlot(e, lvl)
   if not (e and e.slot) then return end
   -- (below 50 Waypath+'s picks can't be worn yet: only your own picks count)
   if (lvl or 1) < 50 and not next(picks()) then return end
-  local id, g, mine = RG.BisTarget(e.slot)
+  local id, g, mine, done = slotPick(e.slot)
   if not id then return end
-  local have = RG.GoalHave(id, e.slot)
-  if have == "worn" then
+  if done then
     e.next, e.best, e.bis = nil, true, true
     return
   end
+  local have = RG.GoalHave(id, e.slot)
   if not mine then return end
   local minLevel = select(5, RG.ItemInfo(id))
   if not minLevel then if RG.RequestItem then RG.RequestItem(id) end return end
@@ -471,8 +490,8 @@ function RG.GoalAdjustSlot(e, lvl)
 end
 --- is a slot at Pre-raid's best in slot (worn)?
 function RG.GoalSlotDone(inv)
-  local id = RG.BisTarget(inv)
-  return id ~= nil and RG.GoalHave(id, inv) == "worn"
+  local _, _, _, done = slotPick(inv)
+  return done or false
 end
 
 -- the gear lists' slot of a piece, for an entry made up for an item the lists don't have

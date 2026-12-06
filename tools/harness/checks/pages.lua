@@ -35,14 +35,14 @@ return {
   },
   {
     name = "pages-draw-60",
-    about = "at 60 the Gear tabs draw too: Best in Slot (and a set of yours) and Tier Sets, which took Raid & Tier's place (its old name opens Tier Sets)",
+    about = "at 60 the Gear tabs draw too: Current Gear (the Gear Guide's old name opens it), Gear Sets (and a set of yours) and Tier Sets, which took Raid & Tier's place (its old name opens Tier Sets)",
     race = "Orc", class = "WARRIOR", level = 60,
     run = function(T)
       local RG = T.RG
       for _, tab in ipairs({ "guide", "gear", "bis", "tiers" }) do open(T, tab); noError(T, tab) end
-      -- (a 2nd spec: What I Wear and the Gear Guide on its set)
+      -- (a 2nd spec: Current Gear on its set)
       RG.SetSecondSpec("prot"); T.step(0.5)
-      RG.ShowSecondSet(); T.step(1); noError(T, "What I Wear on the 2nd spec")
+      RG.ShowSecondSet(); T.step(1); noError(T, "Current Gear on the 2nd spec")
       open(T, "guide"); noError(T, "the Gear Guide on the 2nd spec")
       RG.UIState.gearSpec2 = nil
       RG.NewGoalSet("Molten Core")
@@ -100,7 +100,11 @@ return {
       s.gearSpec2 = nil
       RG.db.settingsCat = "char"; open(T, "settings")
       T.ok(page(T):upper():find("MAIN SPEC", 1, true) and page(T):upper():find("2ND SPEC", 1, true), "the specs are picked in Settings, This character")
-      click(T, chip(T, "None"))
+      -- (the 2nd spec is one choice: None or a spec)
+      local none
+      for _, fr in ipairs(frames(T)) do local t = rawget(fr, "t"); if t and type(t) == "table" and t.GetText and fr:IsVisible() and clean(t:GetText()) == "None" then none = fr end end
+      T.ok(none, "with None among the 2nd specs")
+      if none then click(T, none) end
       T.ok(RG.SecondSpecActive() == nil, "None clears the 2nd spec")
       RG.db.settingsCat = nil
       open(T, "ah")
@@ -110,7 +114,9 @@ return {
       local f = T.W.G.WaypathFrame
       local n = 0
       for _, b in pairs(f.subBtns) do if b:IsShown() then n = n + 1 end end
-      T.eq(n, 2, "Professions has two tabs")
+      T.eq(n, 0, "Professions has no tab strip (one page: the Bank Alt tab went on 2026-12-05)")
+      open(T, "mail")
+      T.eq(s.tab, "prof", "and the old Bank Alt page opens Professions")
       for _, tab in ipairs({ "plan", "attune", "heal", "spec", "ah", "gold", "fish", "raidprep" }) do T.ok(not f.subBtns[tab], "no tab of its own for " .. tab) end
       noError(T, "the merged pages")
     end,
@@ -125,37 +131,49 @@ return {
       -- the guide: under Fishing on the Professions page (/wp fish), the cooking parts under Cooking (/wp cook)
       open(T, "fish")
       T.ok(s.tab == "prof" and s.profSel == "Fishing", "/wp fish opens Professions with Fishing open")
+      -- (Fishing's tabs: Now has the guide's Right now, Gear its poles and lures; Cooking's Fish to cook the fish)
+      local function sub(prof, key) s.profSub = s.profSub or {}; s.profSub[prof] = key; T.RG.RefreshUINow(); T.step(0.5) end
+      sub("Fishing", "now")
       local txt = page(T):upper()
-      T.ok(txt:find("RIGHT NOW", 1, true) and txt:find("POLES, LURES AND FISHING GEAR", 1, true), "with the fishing guide under it")
+      T.ok(txt:find("RIGHT NOW", 1, true) and txt:find("GEAR", 1, true) and txt:find("CATCHES", 1, true), "with the fishing guide's Right now, and tabs for Gear and Catches")
       T.ok(not txt:find("IMMERSIVE FISHING", 1, true), "and no switches there")
       T.ok(not txt:find("FISH TO CATCH AND COOK", 1, true), "the cooking parts aren't under Fishing")
+      sub("Fishing", "gear")
+      T.ok(page(T):find("Strong Fishing Pole", 1, true), "Gear lists the poles")
+      sub("Fishing", "now")
       open(T, "cook")
       T.ok(s.tab == "prof" and s.profSel == "Cooking", "/wp cook opens Cooking")
-      T.ok(page(T):upper():find("FISH TO CATCH AND COOK", 1, true), "with the fish that level Cooking under it")
+      T.ok(page(T):find("Fish to cook", 1, true), "Cooking has a Fish to cook tab")
+      sub("Cooking", "fish")
+      T.ok(page(T):find("Cook into", 1, true) or page(T):find("->", 1, true), "with the fish that level Cooking on it")
+      sub("Cooking", nil)
       noError(T, "Fishing and Cooking")
       -- a fisher: the step says how to fish there, and Route to 300 is the old "where to fish" list (with its levels)
       local saved = RG.Professions
       local skill = 120
       RG.Professions = function() return { Fishing = { rank = skill, max = 150 }, Cooking = { rank = 100, max = 150 } } end
-      RG.db.profFold = RG.db.profFold or {}; RG.db.profFold["Fishing#route"] = false
       open(T, "fish")
       txt = page(T)
       T.ok(txt:find("No lure needed now", 1, true), "Fishing 120: the step says how to fish there")
+      sub("Fishing", "route")
+      txt = page(T)
       T.ok(txt:find("level 30+", 1, true) and txt:find("level 42+", 1, true), "and the route to 300 has each stretch's level")
+      sub("Fishing", "now")
       T.ok(not txt:upper():find("WHERE TO FISH FOR YOUR SKILL", 1, true), "no second list of where to fish")
-      -- at 300 it's under Finished, and still opens with the guide
+      -- at 300 it's a tab like the others ("Maxed"), and still opens with the guide
       skill = 300
       RG.Professions = function() return { Fishing = { rank = 300, max = 300 } } end
-      RG.db.profFold["#finished"] = true
       open(T, "fish")
       txt = page(T):upper()
-      T.ok(txt:find("FINISHED", 1, true) and txt:find("RIGHT NOW", 1, true), "Fishing 300: /wp fish opens it under Finished, guide and all")
+      T.ok(txt:find("MAXED", 1, true) and txt:find("RIGHT NOW", 1, true), "Fishing 300: /wp fish opens it, maxed, with the guide's Right now")
       T.ok(not txt:find("ROUTE TO 300", 1, true), "with no empty route")
       noError(T, "Fishing at 120 and 300")
       RG.Professions = saved
-      -- the switches and buttons: Settings, Professions & fishing
+      -- the switches and buttons: Settings, Professions & fishing, in its Fishing group (folded at first)
       RG.db.settingsCat = "prof"
       open(T, "settings")
+      T.ok(page(T):upper():find("FISHING", 1, true) and not page(T):find("Immersive fishing", 1, true), "the Fishing group starts folded")
+      RG.db.settingsFold = { fishing = false }; RG.RefreshUINow(); T.step(0.5)
       txt = page(T)
       for _, name in ipairs({ "One-key fishing", "Fishing outfit", "Fishing HUD", "HUD when not fishing", "Immersive fishing", "Interface missing?", "Loud bobber splash",
         "Bobber gone alert", "Auto-loot while fishing", "Double-right-click to cast", "Weapons back in a fight", "Fishing Rack reminder" }) do
@@ -175,6 +193,7 @@ return {
       T.eq(RG.SettingHome("fishHud"), "prof", "the search finds a fishing switch in Professions & fishing")
       T.eq(RG.SettingHome("fishImmersive"), "prof", "every one of them")
       T.eq(RG.SettingHome("levelBanner"), "remind", "and a merged switch to the category of its control")
+      RG.db.settingsFold = nil
       noError(T, "fish")
     end,
   },
@@ -192,7 +211,8 @@ return {
           for key, b in pairs(f.subBtns) do
             if b:IsShown() then n = n + 1; if (b:GetRight() or 0) > f:GetRight() - 10 then over = key end end
           end
-          T.ok(n >= (tab == "prof" and 2 or 3) and not over, tab .. " at " .. size[1] .. ": " .. n .. " tabs inside the window" .. (over and (", not " .. over) or ""))
+          -- (Professions has no tabs up here: the Bank Alt tab went on 2026-12-05; its own strip is on the page)
+          T.ok(n >= (tab == "prof" and 0 or 3) and not over, tab .. " at " .. size[1] .. ": " .. n .. " tabs inside the window" .. (over and (", not " .. over) or ""))
         end
       end
     end,
@@ -307,12 +327,18 @@ return {
       list = { all[1], all[2], all[3], { name = "Player vs. Player", isHeader = true, isHeaderExpanded = false }, all[6], all[7] }
       RG.RefreshUINow(); T.step(0.5)
       T.ok(page(T):find("Honor Points", 1, true), "a currency under a header folded in the game's window stays")
-      -- a short window: the satchel keeps its two lines (hearth, gold) and shows the currencies there's room for
-      size(1120, 462)
+      -- a short window: the Character block over the satchel comes first (CharPage.lua), then the currencies there's
+      -- room for; shorter still, the satchel keeps its two lines (hearth, gold) and the block goes
+      size(1120, 740)
       local n = 0
       for _, v in ipairs(f.side.curRows) do if v:IsVisible() then n = n + 1 end end
-      T.ok(f.side.satchel:IsShown() and n == 2, "a short window shows the ones that fit (" .. n .. " of 3)")
+      local blk = f.side.charBlock
+      T.ok(blk and blk:IsShown(), "the Character block stands over the satchel")
+      T.ok(f.side.satchel:IsShown() and n == 2, "a short window shows the currencies that fit under it (" .. n .. " of 3)")
       T.ok((f.side.satchel:GetTop() or 0) <= (f.side.nav[#f.side.nav]:GetBottom() or 0), "and the satchel stays under the sections")
+      T.ok(blk and (blk:GetTop() or 0) <= (f.side.nav[#f.side.nav]:GetBottom() or 0), "and so does the block")
+      size(1120, 462)
+      T.ok(f.side.satchel:IsShown() and not (blk and blk:IsShown()), "shorter still: the satchel keeps its lines and the block goes")
       size(1120, 760)
       api.GetCurrencyListSize, api.GetCurrencyListInfo, api.GetCurrencyInfo = nil, nil, nil
       RG.db.currencySeen = nil
@@ -330,7 +356,7 @@ return {
       open(T, "dungeons")
       local list = cards(T)
       T.eq(#list, #RG.PrepDungeons(true), "a card for every dungeon, whatever your level")
-      T.ok(not chip(T, "My level range") and chip(T, "Hide finished") and chip(T, "Edit cards") and not chip(T, "Keys"), "no level filter: Hide finished and Edit cards")
+      T.ok(not chip(T, "My level range") and chip(T, "Hide completed") and chip(T, "Edit cards") and not chip(T, "Keys"), "no level filter: Hide completed and Edit cards")
       local f = T.W.G.WaypathFrame
       T.ok(f.show:IsShown() and clean(table.concat(T.W.visibleTexts(f.show), "\n")):find("Dungeon Keys", 1, true), "beside the cards, the keys' panel")
       local other
@@ -603,16 +629,30 @@ return {
       T.ok(not f.hero:IsShown(), "no strip saying where you're heading")
       T.ok(not f.search:IsShown(), "no search box of the route's steps")
       local txt = page(T)
-      T.ok(txt:upper():find("NOW", 1, true) and txt:find("to do", 1, true), "the Ordered Guide is the route, a line a zone with what's left")
+      T.ok(txt:upper():find("NOW", 1, true) and txt:find(" / ", 1, true), "the Ordered Guide is the route, a line a zone with how far it is")
+      -- (a line has its levels in a box, not a map or a key before it; the dungeons for your level are a group of their own:
+      -- the user's ask of 2026-12-05)
+      local lines, boxed, dungeonFirst = 0, 0, false
+      for _, r in ipairs(T.W.frames()) do
+        local e = rawget(r, "entry")
+        if r:IsVisible() and rawget(r, "kind") == "route" and e then
+          lines = lines + 1
+          local b = r.ctl and r.ctl.route and rawget(r.ctl.route, "badge")
+          if b and b:IsShown() and clean(b.t:GetText() or ""):find("%d") and not r.icon:IsShown() then boxed = boxed + 1 end
+        end
+      end
+      T.ok(lines > 0 and boxed == lines, "every line has its levels in a box and no picture (" .. boxed .. " of " .. lines .. ")")
+      T.ok(txt:upper():find("DUNGEONS FOR YOUR LEVEL", 1, true), "the dungeons for your level are a group of their own")
+      T.ok(not txt:find("Go now", 1, true) and not txt:find("Head over at level", 1, true), "and none says Go now or Head over at level")
       T.ok(not txt:find("Pick up ", 1, true) and not txt:find("quests done", 1, true) and not txt:find("Show one step at a time", 1, true), "with no steps or quests under a zone")
       T.ok(not txt:find("Skip Step", 1, true) and not txt:find("Report Step", 1, true) and not txt:find("Follow the Arrow", 1, true), "and no buttons for the step you're on")
       T.ok(f.show:IsShown() and panel() ~= "", "the panel shows the zone the tracker follows")
       -- a click on another zone's line shows it in the panel
       local other
       for _, r in ipairs(T.W.frames()) do
-        local title = rawget(r, "title")
-        if not other and r:IsVisible() and rawget(r, "kind") == "item" and rawget(r, "onClick") and title and title:IsShown() then
-          local name = clean(title:GetText() or ""):match("^(.-)%s%s%s") or clean(title:GetText() or "")
+        local e = rawget(r, "entry")
+        if not other and r:IsVisible() and rawget(r, "kind") == "route" and rawget(r, "onClick") and e then
+          local name = e.r.zone
           if name ~= "" and not panel():find(name, 1, true) then other = { row = r, name = name } end
         end
       end
@@ -650,6 +690,10 @@ return {
       local row = rowOf("sub", "title", "A Husband's Last Battle")
       if T.ok(row, "a quest has a line") then
         T.ok(clean(row.sub:GetText() or "") ~= "", "with what's still to do under its name (" .. clean(row.sub:GetText() or "") .. ")")
+        -- (its level in a box where the game's "?" was, and not in brackets before its name: the user's ask, 2026-12-05)
+        local b = row.ctl and row.ctl.badge
+        T.ok(b and b:IsShown() and clean(b.t:GetText() or ""):find("^%d+$") and not row.icon:IsShown(), "its level is in a box, with no picture")
+        T.ok(not clean(row.title:GetText() or ""):find("[", 1, true), "and not in brackets before its name (" .. clean(row.title:GetText() or "") .. ")")
         T.Wd.state.waypoint = nil
         row.onClick(); T.step(0.5)
         T.ok(panel():find("A Husband's Last Battle", 1, true) and panel():upper():find("OBJECTIVES", 1, true), "a click shows the quest in the panel, with its objectives")

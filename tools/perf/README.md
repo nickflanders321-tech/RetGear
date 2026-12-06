@@ -63,7 +63,8 @@ an earlier one loaded (`Profile.lua` drops the other classes' gear lists).
 ## overflow: text outside its box
 
 `overflow.lua` opens the tracker in every view at three widths, every page of the main window at its smallest, its
-usual and a large size, every settings category, the gear pages on a 2nd spec and a goal set, and the copy box, and
+usual and a large size, every settings category, the gear pages (Current Gear with each kind of slot and a dungeon in
+its panel and on a 2nd spec, Gear Sets with a set of your own, its name being typed and Change item), and the copy box, and
 lists every piece of text that:
 
 - `WINDOW`: reaches outside the window it belongs to;

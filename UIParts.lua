@@ -77,6 +77,7 @@ local ART_AS = {
   ["Dire Maul East"] = "Dire Maul", ["Dire Maul North"] = "Dire Maul", ["Dire Maul West"] = "Dire Maul",
   ["Lower Blackrock Spire"] = "Blackrock Spire", ["Upper Blackrock Spire"] = "Blackrock Spire",
   ["Stratholme Living"] = "Stratholme", ["Stratholme Undead"] = "Stratholme",
+  ["Scarlet Enclave"] = "Tyr's Hand",   -- (the raid announced for later: the Scarlet town it stands by, until it has a picture)
   ["Mount Hyjal"] = "Hyjal Summit", ["Alterac Valley"] = "Alterac Mountains", ["Riverglades"] = "Redridge Mountains", ["Shen'dralas"] = "Feralas", ["Zephras Isle"] = "Teldrassil",
   -- the card game's other sets
   ["Beast bosses"] = "Wailing Caverns", ["Beast rares"] = "Razorfen Kraul", ["Demon bosses"] = "Ragefire Chasm", ["Demon rares"] = "Dire Maul",
@@ -176,14 +177,41 @@ end
 -- (for pages that draw their own: BisPage.lua's character sheet)
 RG.UICustomRow = custom
 
+--- A seal over a page whose list is all done: a ring with a tick, a title and a count line under it, centred (the Flight
+--- Paths and Misc pages, with every one learned or finished; the user's pick, 2026-12-05). Fills the row it is given.
+function RG.UISeal(r, title, sub)
+  local c = custom(r, "seal", "custom")
+  local T = kit().T
+  if not c.ring then
+    c.ring = c:CreateTexture(nil, "ARTWORK"); c.ring:SetTexture(MEDIA .. "RingThin")
+    c.tick = c:CreateTexture(nil, "OVERLAY"); c.tick:SetTexture(MEDIA .. "Check")
+    c.title = c:CreateFontString(nil, "OVERLAY"); c.sub = c:CreateFontString(nil, "OVERLAY")
+  end
+  -- (a gold ring with a gold tick, as in the mockup: the add-on's own Ring and Check shapes, tinted)
+  local d = sz(36)
+  c.ring:SetVertexColor(T.gold[1], T.gold[2], T.gold[3], 1)
+  c.ring:SetSize(d, d); c.ring:ClearAllPoints(); c.ring:SetPoint("TOP", c, "TOP", 0, -sz(16)); c.ring:Show()
+  c.tick:SetVertexColor(T.gold[1], T.gold[2], T.gold[3], 1)
+  c.tick:SetSize(sz(22), sz(22)); c.tick:ClearAllPoints(); c.tick:SetPoint("CENTER", c.ring, "CENTER", 0, 0); c.tick:Show()
+  RG.UIFontHead(c.title, sz(18)); c.title:SetTextColor(T.title[1], T.title[2], T.title[3], 1)
+  c.title:SetWordWrap(false); c.title:SetText(title); c.title:ClearAllPoints(); c.title:SetPoint("TOP", c.ring, "BOTTOM", 0, -sz(8)); c.title:Show()
+  RG.UIFont(c.sub, sz(12)); c.sub:SetTextColor(T.dim[1], T.dim[2], T.dim[3], 1)
+  c.sub:SetWordWrap(false); c.sub:SetText(sub or ""); c.sub:ClearAllPoints(); c.sub:SetPoint("TOP", c.title, "BOTTOM", 0, -sz(4)); c.sub:Show()
+  r.h = sz(18) + d + sz(8) + sz(22) + sz(4) + sz(14) + sz(10)
+  r:Show()
+end
+
 -- ---------------------------------------------------------------------------
--- Filter chips: { { label, on = true, fn, tip }, ... }; they wrap onto more lines when they need to
+-- Filter chips: { { label, on = true, fn, tip }, ... }; they wrap onto more lines when they need to. Chips marked
+-- side = true are a second group (Gear Sets: the spec whose set the picks are, beside the sets): they stand at the
+-- right end of the last line when the room is there, and follow the others like any chip when it isn't.
 -- ---------------------------------------------------------------------------
 function RG.UIChips(r, chips)
   local c = custom(r, "chips", "chips")
   local T, W = kit().T, roomW()
   local h = max(22, sz(21))
   local x, y = 0, 0
+  local sideFrom, sideW = nil, 0
   for i, e in ipairs(chips) do
     local b = c.items[i]
     if not b then
@@ -204,7 +232,20 @@ function RG.UIChips(r, chips)
     b.t:SetTextColor(tc[1], tc[2], tc[3], 1)
     b.fn, b.tip, b.label, b.on = e.fn, e.tip, e[1], e.on and true or false
     b:Show()
+    if e.side then
+      sideFrom = sideFrom or { i = i, x = x, y = y }
+      sideW = sideW + w + ((i > sideFrom.i) and 6 or 0)
+    end
     x = x + w + 6
+  end
+  -- (the second group, all on the line it starts on: over to the right end of that line)
+  if sideFrom and sideFrom.y == y and sideFrom.x + sideW <= W and sideFrom.x > 0 then
+    local shift = W - (sideFrom.x + sideW)
+    for i = sideFrom.i, #chips do
+      local b = c.items[i]
+      local _, _, _, bx, by = b:GetPoint(1)
+      if chips[i].side and bx then b:ClearAllPoints(); b:SetPoint("TOPLEFT", c, "TOPLEFT", bx + shift, by) end
+    end
   end
   r.h = y + h + 8
   c:ClearAllPoints(); c:SetPoint("TOPLEFT", r, "TOPLEFT", padx(), -8); c:SetPoint("BOTTOMRIGHT", r, "BOTTOMRIGHT", -padx(), 0)

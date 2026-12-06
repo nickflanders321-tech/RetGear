@@ -1,11 +1,10 @@
 -- Waypath+ Journey > Raids (the user's pick of 2026-12-04, option B of the "Raid loot in Journey" mockup: Raid Prep
 -- becomes Raids). A card a raid, as Dungeon Quests has a card a dungeon: how many upgrades it has for you and where its
 -- attunement stands. A raid's page has Bosses (boss by boss, every piece it drops for your class, its gain over what
--- you wear, and a tick on the bosses you killed this week), Best for each slot (the raid's best piece for each of your
--- slots; a slot opens to every route to it, raid or not) and Attunement (Raid Prep's chain, for a raid that asks for
--- one). Over the cards, Best for each slot looks at every raid at once: the old Raid & Tier's Upgrades. Every piece
--- can go in one of your goal sets (Add to a goal set). RaidGear.lua and RaidTiers.lua have the data, RaidUI.lua the old
--- views; UI.lua's RENDER.raids, SHOWCASE.raids and ACTIONS.raids call these.
+-- you wear, and a tick on the bosses you killed this week) and Attunement (Raid Prep's chain, for a raid that asks for
+-- one). (Best for each slot was a third tab, and a view over the cards: gone, the user's call of 2026-12-05.) Every
+-- piece can go in one of your gear sets (Add to a gear set). RaidGear.lua and RaidTiers.lua have the data;
+-- UI.lua's RENDER.raids, SHOWCASE.raids and ACTIONS.raids call these.
 -- The raids are WoW Forever's (Classes/RaidGear.lua: The Barrow Deeps, Hyjal Summit and Onyxia's Lair, opening December 9,
 -- 2026, and the Scarlet Enclave announced for later; the user's pick of 2026-12-04): their bosses from the game's own data,
 -- their loot only once WoW Forever's data has it. Until then a raid says its loot isn't known yet.
@@ -83,7 +82,7 @@ local function gainText(d, pct)
   if pct and pct >= 1 then return GREEN .. string.format("+%d%%", math.floor(pct + 0.5)) .. "|r" end
   return GREEN .. string.format("+%.0f", d) .. "|r"
 end
--- which of your goal sets (and your Pre-raid picks) have a piece: "in Molten Core", "your pick"
+-- which of your gear sets (and your Pre-raid BiS picks) have a piece: "in Molten Core", "your pick"
 local function setsWith()
   local out = {}
   for _, set in ipairs(RG.GoalSets and RG.GoalSets() or {}) do
@@ -102,7 +101,7 @@ local function tagOf(map, id)
 end
 
 -- ---------------------------------------------------------------------------
--- Add to a goal set: the slot a piece fills there (a ring or a trinket: the first of the two that's empty)
+-- Add to a gear set: the slot a piece fills there (a ring or a trinket: the first of the two that's empty)
 -- ---------------------------------------------------------------------------
 local function slotFor(where, id)
   local slots = RG.GoalSlotsFor(id)
@@ -119,11 +118,11 @@ local function addTo(where, id, name)
   local ok, why = RG.GoalPut(where, inv, id)
   if ok then
     local set = where ~= "pre" and RG.GoalSet(where)
-    if RG.Notify then RG.Notify(tostring(name) .. ": " .. (set and ("in " .. set.name) or "your Pre-raid pick") .. ", " .. slotWord(inv):lower()) end
+    if RG.Notify then RG.Notify(tostring(name) .. ": " .. (set and ("in " .. set.name) or "your Pre-raid BiS pick") .. ", " .. slotWord(inv):lower()) end
   elseif why and RG.Print then RG.Print(why) end
   refresh()
 end
---- the menu Add to a goal set opens (at the mouse): your sets by name, saying the slot it fills, Pre-raid as your pick,
+--- the menu Add to a gear set opens (at the mouse): your sets by name, saying the slot it fills, Pre-raid BiS as your pick,
 --- and a new set
 function RP.addMenu(id)
   local name = RG.ItemName(id) or ("item " .. id)
@@ -135,9 +134,9 @@ function RP.addMenu(id)
     e[#e + 1] = { WHITE .. set.name .. "|r", function() addTo(sid, id, name) end,
       right = inv and (GREY .. slotWord(inv):lower() .. (cur and (cur == id and ", in it" or ", replaces one") or ", empty") .. "|r") or nil }
   end
-  e[#e + 1] = { WHITE .. "Pre-raid|r", function() addTo("pre", id, name) end, right = GREY .. "as your pick|r" }
-  e[#e + 1] = { GOLD .. "+ New goal set|r", function()
-    -- (a new set with the piece in it, opened on Best in Slot with its name in the box to type over)
+  e[#e + 1] = { WHITE .. "Pre-raid BiS|r", function() addTo("pre", id, name) end, right = GREY .. "as your pick|r" }
+  e[#e + 1] = { GOLD .. "+ New gear set|r", function()
+    -- (a new set with the piece in it, opened on Gear Sets with its name in the box to type over)
     local set = RG.NewGoalSet()
     if not set then return end
     addTo(set.id, id, name)
@@ -171,6 +170,13 @@ local function note(n, text)
   return n
 end
 
+-- a raid's picture for its card: its loading screen's, or the card game's painting of it, cut to the picture itself.
+-- (Written `{ RG.PlaceArt and RG.PlaceArt(name) }` this kept only the first of the six values, the file, so a card drew
+-- the whole sheet of paintings, or the whole loading screen with its logo: the user's screenshot of 2026-12-05.)
+local function art(name)
+  if not RG.PlaceArt then return nil end
+  return { RG.PlaceArt(name) }
+end
 -- the cards: a raid each
 local function cards(n)
   local k, s = K(), S()
@@ -178,16 +184,14 @@ local function cards(n)
   local sc = shown and RG.RaidScan and RG.RaidScan() or { byBoss = {} }
   local plan = RG.AttunementPlan and RG.AttunementPlan()
   local list = {}
-  local unknown = 0
   for _, r in ipairs(raids()) do
     local seen, ups = {}, 0
     for _, l in pairs(sc.byBoss[r.raid] or {}) do for _, u in ipairs(l) do if not seen[u.g.id] then seen[u.g.id] = true; ups = ups + 1 end end end
     local att = CHAIN[r.raid] and plan
     local name, soon, loot = r.raid, opensText(r), lootKnown(r.raid)
-    if not loot then unknown = unknown + 1 end
     local status = (not loot and (soon or "Its loot isn't known yet"))
       or (shown and (ups > 0 and (ups .. (ups == 1 and " upgrade" or " upgrades") .. " for you") or "Nothing beats your gear yet")) or "Its loot from level 58"
-    list[#list + 1] = { key = name, title = name, right = r.size .. " players", art = { RG.PlaceArt and RG.PlaceArt(name) },
+    list[#list + 1] = { key = name, title = name, right = r.size .. " players", art = art(name),
       sub2 = status, sub2Color = (loot and shown and ups > 0) and GREENC or (soon and GOLDC) or MUTE,
       sub = att and (att.complete and "Attuned" or ("Attunement: " .. att.doneN .. " of " .. att.total .. " quests")) or (r.where or ""),
       subColor = att and (att.complete and GREENC or GOLDC) or MUTE,
@@ -196,14 +200,19 @@ local function cards(n)
   end
   -- (the raids WoW Forever has announced without a date: a card that says so)
   for _, r in ipairs(RG.RAID_LATER or {}) do
-    list[#list + 1] = { key = r.raid, title = r.raid, art = { RG.PlaceArt and RG.PlaceArt(r.raid) }, dim = true,
+    list[#list + 1] = { key = r.raid, title = r.raid, art = art(r.raid), dim = true,
       sub2 = "Coming later", sub2Color = MUTE, sub = r.note or "", subColor = MUTE, tip = r.raid .. "\n" .. (r.note or "Coming later.") }
   end
+  -- (a little air over the cards, where the row of tabs was)
+  n = n + 1
+  local sp = k.getRow(n)
+  k.hideAll(sp); sp.itemID, sp.link, sp.kind, sp.h = nil, nil, "space", 8
+  sp:SetBackdrop(nil); sp.hl:Hide(); k.glow(sp, false); sp:Show()
   n = n + 1
   RG.UICards(k.getRow(n), list, 2, nil, 2.5)
-  if unknown == 0 then return n end
-  return note(n, GREY .. (unknown == #raids() and "None of their loot is known yet: it shows here, with your upgrades, once WoW Forever's own data has it."
-    or "A raid's loot shows here once WoW Forever's own data has it.") .. "|r")
+  -- (no line under the cards about loot that isn't known yet: each card says when it opens, and a raid's own page says
+  -- its loot isn't known: the user's call, 2026-12-05, "remove random bits of grey text")
+  return n
 end
 
 -- a raid's Bosses tab: each boss, its pieces for you (upgrades first), the bosses killed this week ticked
@@ -224,7 +233,7 @@ local function bosses(n, r)
       k.setStep(row, i, b, killed, nil, killed and "killed this week" or nil)
       row.tip = killed and "Killed this week: from your saved raid lockout." or nil
     end
-    return note(n, GREY .. "What each boss drops shows here once WoW Forever's own data has it.|r")
+    return n
   end
   local per = byBoss(r.raid)
   local tags = setsWith()
@@ -278,7 +287,7 @@ local function bosses(n, r)
       local _, tok = RG.RaidBossOf(g.src)
       local slot = (k.slotLabel and k.slotLabel[g.slot]) or g.slot or ""
       local tag = tagOf(tags, g.id)
-      -- (the goal set it's in goes on its second line: a row this small has room for one word at the right, its gain)
+      -- (the gear set it's in goes on its second line: a row this small has room for one word at the right, its gain)
       k.setItem(row, g.id, link, name .. GREY .. "   " .. slot .. (g.tier and ("  \194\183  " .. g.tier) or "") .. "|r",
         GREY .. (tok and ("Its token, " .. tok) or (e.boss == "Raid trash" and "From any of the raid's other creatures" or "Drops from " .. e.boss))
           .. (tag and ("  \194\183  |r" .. TEAL_T .. tag) or "") .. "|r",
@@ -286,41 +295,10 @@ local function bosses(n, r)
       local id = g.id
       row.onClick = function() s.raidPiece = id; refresh() end
       row.onRightClick = function() RP.addMenu(id) end
-      row.tip = GOLD .. "Click:|r its details in the panel  \194\183  " .. GOLD .. "Right-click:|r add it to a goal set"
+      row.tip = GOLD .. "Click:|r its details in the panel  \194\183  " .. GOLD .. "Right-click:|r add it to a gear set"
     end
   end
-  return note(n, GREY .. "A boss killed this week: from your saved raid lockouts. A gain is over what you wear now.|r")
-end
-
--- a Best for each slot: the old Upgrades view (every raid, or one), and every route to a slot you open
-local function best(n, raid)
-  local k, s = K(), S()
-  if not (RG.RaidShown and RG.RaidShown()) then return note(n, GREY .. "Raid gear is weighed for you from level 58.|r") end
-  if (raid and not lootKnown(raid)) or #(RG.RaidList and RG.RaidList() or {}) == 0 then
-    return note(n, GREY .. "No raid loot is known yet: " .. (raid or "the raids") .. "' best for each of your slots shows here once WoW Forever's own data has what "
-      .. (raid and "it drops" or "they drop") .. ".|r")
-  end
-  -- (a slot opened: every route to it; RaidUI.lua's views set and clear state.raidSlot, as on the old page)
-  if s.raidSlot and RG.RaidRoutesView then return RG.RaidRoutesView(k, n, s.raidSlot) end
-  local sc = RG.RaidScan()
-  if raid then
-    -- this raid's pieces only: its best for each slot
-    local bySlot = {}
-    for _, u in ipairs(sc.ups) do
-      for _, b in ipairs(bossesOf(u.g)) do
-        if b.raid == raid then
-          local cur = bySlot[u.g.slot]
-          if not cur or u.d > cur.d then bySlot[u.g.slot] = u end
-        end
-      end
-    end
-    local top = {}
-    for _, u in pairs(bySlot) do top[#top + 1] = u end
-    table.sort(top, function(a, c) return a.d > c.d end)
-    sc = { top = top, loading = sc.loading }
-  end
-  if sc.loading and sc.loading > 0 then n = note(n, GREY .. sc.loading .. " items are still loading from the game. This updates itself.|r") end
-  return RG.RaidUpgradesView and RG.RaidUpgradesView(k, n, sc) or n
+  return n
 end
 
 -- a raid's Attunement tab: Raid Prep's chain, the quest picked in the panel
@@ -344,39 +322,31 @@ function RP.render()
   local n = 0
   local r = s.raidOpen and raidOf(s.raidOpen)
   if not r then
-    s.raidOpen = nil
-    -- over the cards: the raids, or the best for each slot over every raid
-    local top = s.raidTop == "best" and "best" or "cards"
-    n = n + 1
-    RG.UIChips(k.getRow(n), {
-      { "Raids", on = top == "cards", fn = function() s.raidTop, s.raidSlot = nil, nil; refresh() end, tip = "A card a raid: its bosses, what they drop for you, and its attunement." },
-      { "Best for each slot", on = top == "best", fn = function() s.raidTop, s.raidSlot = "best", nil; toTop(); refresh() end,
-        tip = "Every raid at once: your best raid piece for each slot, biggest gain first. A slot opens to every route to it." } })
-    if top == "best" then return best(n, nil) end
+    -- the cards, and nothing over them (Best for each slot had a tab of its own here and on a raid's page: the Dungeons
+    -- page has none, and a boss's pieces already say their gain: the user's call, 2026-12-05)
+    s.raidOpen, s.raidTop, s.raidSlot = nil, nil, nil
     return cards(n)
   end
   -- a raid's page: the way back, its tabs
   local hasChain = CHAIN[r.raid]
   local sub = s.raidSub
-  if sub ~= "best" and not (sub == "attune" and hasChain) then sub = "bosses" end
+  if not (sub == "attune" and hasChain) then sub = "bosses" end
   s.raidSub = sub
   local plan = hasChain and RG.AttunementPlan and RG.AttunementPlan()
   local chips = {
     { "\226\128\185  All raids", fn = function() s.raidOpen, s.raidSub, s.raidPiece, s.raidSlot = nil, nil, nil, nil; toTop(); refresh() end, tip = "Back to every raid." },
-    { "Bosses", on = sub == "bosses", fn = function() s.raidSub, s.raidSlot = "bosses", nil; refresh() end, tip = "Boss by boss, every piece it drops for you." },
-    { "Best for each slot", on = sub == "best", fn = function() s.raidSub, s.raidSlot = "best", nil; toTop(); refresh() end, tip = "This raid's best piece for each of your slots." } }
+    { "Bosses", on = sub == "bosses", fn = function() s.raidSub, s.raidSlot = "bosses", nil; refresh() end, tip = "Boss by boss, every piece it drops for you." } }
   if hasChain then
     chips[#chips + 1] = { "Attunement" .. (plan and ("  " .. plan.doneN .. "/" .. plan.total) or ""), on = sub == "attune",
       fn = function() s.raidSub = "attune"; refresh() end, tip = "The quests that open it, in order." }
   end
   n = n + 1; RG.UIChips(k.getRow(n), chips)
   if sub == "attune" then return attune(n) end
-  if sub == "best" then return best(n, r.raid) end
   return bosses(n, r)
 end
 
 -- ---------------------------------------------------------------------------
--- The panel: the piece picked (Bosses), with where it drops and the goal sets it's in
+-- The panel: the piece picked (Bosses), with where it drops and the gear sets it's in
 -- ---------------------------------------------------------------------------
 local function picked()
   local s = S()
@@ -390,20 +360,20 @@ function RP.panel()
   local g = picked()
   if not g then
     if not r then
-      -- the cards: your goal sets, how far along each is, and the attunement Waypath+ knows the chain of
+      -- the cards: your gear sets, how far along each is, and the attunement Waypath+ knows the chain of
       local lines = {}
       for _, set in ipairs(RG.GoalSets and RG.GoalSets() or {}) do
         local info = RG.GearGoalInfo("set:" .. set.id)
         local sid = set.id
         lines[#lines + 1] = { text = set.name .. GREY .. "  \194\183  " .. info.worn .. " of " .. info.total .. " worn|r",
-          fn = function() if RG.ShowBestInSlot then RG.ShowBestInSlot(sid) end end, tip = "Click: the set on Best in Slot." }
+          fn = function() if RG.ShowBestInSlot then RG.ShowBestInSlot(sid) end end, tip = "Click: the set on Gear Sets." }
       end
-      if #lines == 0 then lines[1] = { text = GREY .. "None yet: Add to a goal set, on any piece, makes one.|r" } end
+      if #lines == 0 then lines[1] = { text = GREY .. "None yet: Add to a gear set, on any piece, makes one.|r" } end
       local plan = RG.AttunementPlan and RG.AttunementPlan()
       local l2 = plan and { { text = "Onyxia's Lair" .. GREY .. "  \194\183  " .. (plan.complete and "attuned" or (plan.doneN .. " of " .. plan.total .. " quests")) .. "|r",
         fn = function() open("Onyxia's Lair", "attune") end, tip = "Click: its attunement." } } or nil
       return { icon = "Interface\\Icons\\INV_Misc_Head_Dragon_01", title = "Raids", titleFont = "body", sub = "Click a raid for its bosses and what they drop for you.",
-        label = "Your goal sets", lines = lines, label2 = l2 and "Attunements" or nil, count2 = "", lines2 = l2 }
+        label = "Your gear sets", lines = lines, label2 = l2 and "Attunements" or nil, count2 = "", lines2 = l2 }
     end
     local soon = opensText(r)
     return { icon = "Interface\\Icons\\INV_Misc_Head_Dragon_01", title = r.raid, titleFont = "body", sub = r.size .. " players  \194\183  level 60"
@@ -430,7 +400,7 @@ function RP.panel()
   for _, set in ipairs(RG.GoalSets and RG.GoalSets() or {}) do
     for inv, id in pairs(set.items) do if id == g.id then inSets[#inSets + 1] = { text = set.name .. GREY .. "  \194\183  " .. slotWord(inv):lower() .. "|r" } end end
   end
-  if tags[g.id] == false then inSets[#inSets + 1] = { text = "Pre-raid" .. GREY .. "  \194\183  your pick|r" } end
+  if tags[g.id] == false then inSets[#inSets + 1] = { text = "Pre-raid BiS" .. GREY .. "  \194\183  your pick|r" } end
   local slot = (k.slotLabel and k.slotLabel[g.slot]) or g.slot or ""
   local spec = { icon = RG.ItemIcon and RG.ItemIcon(g.id) or 134400, itemID = g.id, quality = q, title = name,
     sub = slot .. (g.tier and ("  \194\183  " .. g.tier .. " set") or ""),
@@ -439,7 +409,7 @@ function RP.panel()
       { "Raid", SHORT[g.zone] or tostring(g.zone or "") } },
     label = where.token and (where.token .. " drops from") or "Where it drops", lines = #lines > 0 and lines or { { text = "No source is listed for this piece yet." } },
     fn = function() if RG.ShowItemSource then RG.ShowItemSource(g) end end }
-  if #inSets > 0 then spec.label2, spec.count2, spec.lines2 = "In your goal sets", "", inSets end
+  if #inSets > 0 then spec.label2, spec.count2, spec.lines2 = "In your gear sets", "", inSets end
   return spec
 end
 
@@ -447,7 +417,7 @@ function RP.actions()
   local g = picked()
   if not g then return nil end
   local id = g.id
-  local list = { { "Add to a goal set", function() RP.addMenu(id) end, "Put it in one of your goal sets (it fills the slot it goes in), or in Pre-raid as your pick." } }
+  local list = { { "Add to a gear set", function() RP.addMenu(id) end, "Put it in one of your gear sets (it fills the slot it goes in), or in Pre-raid BiS as your pick." } }
   if g.tier and RG.SetGearGoal then
     local key = "tier:" .. g.tier
     local on = RG.GearGoalKey and RG.GearGoalKey() == key

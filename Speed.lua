@@ -1489,16 +1489,30 @@ combatWatch:SetScript("OnEvent", function()
   if deferredPin then local d = deferredPin; deferredPin = nil; RG.PinWaypoint(d[1], d[2]) end
 end)
 local function inCombat() return InCombatLockdown and InCombatLockdown() end
+-- A place on your own map within this many yards (straight line) isn't handed to Shortest Path Forever: our own arrow
+-- points there. Where walkways stack (the Undercity's canals under its rings) SPF can't tell which one you or the place
+-- are on (the game gives no height), and sent you round the city to an NPC you were standing beside.
+local SPF_NEAR = 100
+local function nearHere(wp)
+  local here = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
+  if not here or here ~= wp[1] then return false end
+  local c, px, py = playerWorld()
+  local c2, x, y = wpWorld(wp)
+  return c ~= nil and c == c2 and px ~= nil and x ~= nil and ((x - px) ^ 2 + (y - py) ^ 2) <= SPF_NEAR * SPF_NEAR
+end
 function RG.PinWaypoint(wp, quiet)
   if not (wp and C_Map and C_Map.SetUserWaypoint and UiMapPoint) then RG.Print("This client doesn't support map pins.") return end
   if inCombat() then deferredPin = { wp, quiet }; deferredClear = nil; if not quiet then RG.Notify("Pin for " .. wp[4] .. " is set as soon as combat ends") end return end
+  local api = spfApi()
+  local near = api and nearHere(wp)
+  -- (its guide ended first: ending puts back the pin it found, which would replace ours)
+  if near and api.Cancel and spfActive() then pcall(api.Cancel, "Waypath+") end
   local ok = pcall(C_Map.SetUserWaypoint, UiMapPoint.CreateFromCoordinates(wp[1], wp[2] / 100, wp[3] / 100))
   if not ok then if not quiet then RG.Print("Can't pin " .. wp[4] .. " from here.") end return end
   lastPlaced = { map = wp[1], x = wp[2], y = wp[3] }; lastLabel = wp[4]
   if RG.db then RG.db.lastPin = { wp[1], wp[2], wp[3], wp[4] } end
   pinSerial = pinSerial + 1
-  local api = spfApi()
-  if api then pcall(api.Navigate, "Waypath+", wp[1], wp[2] / 100, wp[3] / 100, wp[4]) end
+  if api and not near then pcall(api.Navigate, "Waypath+", wp[1], wp[2] / 100, wp[3] / 100, wp[4]) end
   -- you asked for it (a click, not the route moving on by itself): if the arrow was switched off, it comes back on
   if not quiet and RG.db and not RG.Opt("arrow") then RG.db.arrow = true end
   if RG.RefreshArrow then RG.RefreshArrow() end
@@ -1619,9 +1633,16 @@ do
   if C_Timer and C_Timer.NewTicker then C_Timer.NewTicker(2, function() if RG.CardsOnly and RG.CardsOnly() then return end; if corpse.active or (UnitIsGhost and UnitIsGhost("player")) then corpseSync() end end) end
 end
 -- Called by the tracker with the next unfinished step that has a waypoint.
+local autoHeld = false
 function RG.AutoPin(key, wp)
   if RG.CardsOnly and RG.CardsOnly() then return end
   if corpse.active then return end    -- the way back to your body comes first
+  -- (the tracker follows your professions or your gear: the leveling route's next stop, worked out in the background,
+  -- isn't where you're going, so it doesn't take the arrow off the place you clicked; back on the route, its stop
+  -- gets the arrow again)
+  local view = RG.TrackerView and RG.TrackerView()
+  if view == "prof" or view == "gear" then autoHeld = true return end
+  if autoHeld then autoHeld, lastAuto = false, nil end
   if not RG.Opt("routeGuide") or not RG.Opt("autoArrow") or not RG.Opt("arrow") or key == lastAuto then return end
   if IsInInstance and IsInInstance() then return end
   local cur = currentPin()

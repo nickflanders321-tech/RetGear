@@ -10,7 +10,9 @@ K.train = {
   apprentice = "Zamja (Orgrimmar), Eunice Burch (Undercity), Aska Mistrunner (Thunder Bluff)",
   journeyman = "any Cooking trainer (skill 50)",
   expert = "the Expert Cookbook from Wulan (Shadowprey Village, Desolace; skill 125)",
-  artisan = "Clamlette Surprise for Dirge Quikcleave in Gadgetzan (skill 225, level 35): take To Gadgetzan You Go! from Zamja in Orgrimmar, and bring 12 Giant Egg, 10 Zesty Clam Meat and 20 Alterac Swiss",
+  artisan = "Dirge Quikcleave (Gadgetzan, Tanaris): his quest Clamlette Surprise (skill 225, level 35). Zamja's To Gadgetzan You Go! only sends you to him, so you can skip it. Bring 12 Giant Egg, 10 Zesty Clam Meat and 20 Alterac Swiss",
+  -- (a rank that is a quest, not a trainer: the tracker says so)
+  quest = { artisan = "Clamlette Surprise" },
 }
 
 -- Alliance: the same trainers, in Stormwind, Ironforge, Darnassus and the starting zones (Profile.lua uses this one for Alliance characters).
@@ -19,7 +21,8 @@ K.trainA = {
   apprentice = "Stephen Ryback (Stormwind), Daryl Riknussun (Ironforge), Alegorn (Darnassus), Gremlock Pilsnor (Dun Morogh)",
   journeyman = "any Cooking trainer (skill 50)",
   expert = "the Expert Cookbook (skill 125): a Cooking recipe vendor for your side; not confirmed for WoW Forever yet",
-  artisan = "Clamlette Surprise for Dirge Quikcleave in Gadgetzan (skill 225, level 35); bring 12 Giant Egg, 10 Zesty Clam Meat and 20 Alterac Swiss",
+  artisan = "Dirge Quikcleave (Gadgetzan, Tanaris): his quest Clamlette Surprise (skill 225, level 35). Daryl Riknussun's I Know A Guy... only sends you to him, so you can skip it. Bring 12 Giant Egg, 10 Zesty Clam Meat and 20 Alterac Swiss",
+  quest = { artisan = "Clamlette Surprise" },
 }
 K.suppliesA = "Simple Wood and Flint and Tinder for the campfire, spices and Refreshing Spring Water: Cooking Supply vendors in Stormwind, Ironforge and Darnassus."
 K.supplies = "Simple Wood and Flint and Tinder for the campfire, spices and Refreshing Spring Water: Cooking Supply vendors (Xen'to in Orgrimmar, Ronald Burch in Undercity, Naal Mistrunner in Thunder Bluff)."

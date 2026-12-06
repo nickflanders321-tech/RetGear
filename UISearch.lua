@@ -68,7 +68,8 @@ function SOURCES.setting(add)
     if cat and o.label then
       local label = plain(o.label)
       add(label, "Setting  ·  " .. catName, function()
-        RG.db.settingsCat = cat
+        -- (its page, the group it folds in opened, and the setting in the panel)
+        if RG.SettingReveal then RG.SettingReveal(o.key) else RG.db.settingsCat = cat end
         RG.ShowTab("settings")
       end)
     end

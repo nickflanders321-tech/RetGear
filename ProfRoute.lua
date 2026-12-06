@@ -290,28 +290,34 @@ end
 
 -- the candidates at a profession: { name, l, y, g, learn (cost), how, per (net copper per craft), cost, back,
 -- mats = { { price each, count a craft, owned }, ... }, owns (you have some of its materials) }
+-- Recipes with a cooldown of days (Mooncloth's 4 days, the transmutes' 1 to 2): one craft a few days apart can't level
+-- a profession, so the route never picks them (a route of 122 Mooncloth turned up on 2026-12-05)
+local function onCooldown(nm) return nm == "Mooncloth" or nm:find("^Transmute") ~= nil end
+RG.ProfCooldownRecipe = onCooldown
 local function candidates(prof)
   local out = {}
   local lvl = level()
   for _, nm in ipairs(recipesOf(prof)) do
-    local g = RG.RECIPES[nm]
-    local y, gr = RG.RecipeThreshold and RG.RecipeThreshold(nm, "medium"), RG.RecipeThreshold and RG.RecipeThreshold(nm, "trivial")
-    y, gr = y or g.c[1], gr or g.c[2]
-    local l = g.l or 1
-    if gr and gr > l and (not g.tl or g.tl <= lvl + 60) then
-      local learn = RG.RecipeLearn(nm, prof)
-      if learn then
-        local cost, back = craftCost(nm)
-        if cost then
-          -- (a craft that pays for itself counts as nearly free, not as a reason to make more of them)
-          local per = max(0, cost - back)
-          local mats, owns = {}, false
-          for _, r in ipairs(RG.Recipe(nm).r) do
-            local u, have = stockOf(r[1])
-            mats[#mats + 1] = { u or 0, r[2], have or 0 }
-            if (have or 0) > 0 then owns = true end
+    local g = not onCooldown(nm) and RG.RECIPES[nm]
+    if g then
+      local y, gr = RG.RecipeThreshold and RG.RecipeThreshold(nm, "medium"), RG.RecipeThreshold and RG.RecipeThreshold(nm, "trivial")
+      y, gr = y or g.c[1], gr or g.c[2]
+      local l = g.l or 1
+      if gr and gr > l and (not g.tl or g.tl <= lvl + 60) then
+        local learn = RG.RecipeLearn(nm, prof)
+        if learn then
+          local cost, back = craftCost(nm)
+          if cost then
+            -- (a craft that pays for itself counts as nearly free, not as a reason to make more of them)
+            local per = max(0, cost - back)
+            local mats, owns = {}, false
+            for _, r in ipairs(RG.Recipe(nm).r) do
+              local u, have = stockOf(r[1])
+              mats[#mats + 1] = { u or 0, r[2], have or 0 }
+              if (have or 0) > 0 then owns = true end
+            end
+            out[#out + 1] = { name = nm, l = l, y = y, g = gr, learn = learn.cost or 0, how = learn, per = per, cost = cost, back = back, mats = mats, owns = owns }
           end
-          out[#out + 1] = { name = nm, l = l, y = y, g = gr, learn = learn.cost or 0, how = learn, per = per, cost = cost, back = back, mats = mats, owns = owns }
         end
       end
     end
@@ -322,7 +328,11 @@ end
 -- the cheapest run of recipes from skill `from` to `to`: { { c = candidate, a = from, b = to, crafts }, ... }, and
 -- how far it got (a skill where nothing you can get gives points ends it early). useOwned: what you own is free to
 -- each recipe (each one sees all of it: the route that comes out is priced again with what's really left)
-local function solve(cands, from, to, useOwned)
+-- picks: the player's own recipe for a stretch ({ { a, b, craft }, ... }, RG.ProfRecipePick): where one covers a skill
+-- and still gives points there, it's the only recipe tried
+local SLOW = 3   -- crafts a point: past this a recipe is too slow while another gives the point in fewer (the user's rule)
+RG.PROF_SLOW_CRAFTS = SLOW
+local function solve(cands, from, to, useOwned, picks)
   local best = { [from] = 0 }
   local backR, backA = {}, {}
   -- per candidate: the open run's cost, where it started, the skill it reached, and the crafts given to it so far (in
@@ -333,11 +343,32 @@ local function solve(cands, from, to, useOwned)
     local b = best[s]
     if not b then break end
     local bestNext, bi
+    local only
+    for _, pk in ipairs(picks or {}) do
+      if s >= pk.a and s < pk.b then
+        for i = 1, #cands do
+          local c = cands[i]
+          if c.name == pk.craft and s >= c.l and s < c.g and chance(c.y, c.g, s) > 0 then only = pk.craft end
+        end
+      end
+    end
+    -- time counts, not only gold: a point that takes more than SLOW crafts is left out while another recipe gives it in
+    -- fewer (77 Rockscale Cod, green to grey for 5 points, beat 5 orange Filet of Redgill by a few coppers, 2026-12-05);
+    -- where every recipe is that slow, only the fastest
+    local fastest = huge
     for i = 1, #cands do
       local c = cands[i]
-      if s >= c.l and s < c.g then
+      if s >= c.l and s < c.g and (not only or c.name == only) then
         local p = chance(c.y, c.g, s)
-        if p > 0 then
+        if p > 0 and 1 / p < fastest then fastest = 1 / p end
+      end
+    end
+    local limit = max(SLOW, fastest) + 1e-9
+    for i = 1, #cands do
+      local c = cands[i]
+      if s >= c.l and s < c.g and (not only or c.name == only) then
+        local p = chance(c.y, c.g, s)
+        if p > 0 and 1 / p <= limit then
           -- one point here: the expected crafts (1 / chance) at their net cost, what you own used first
           local d = 1 / p
           local x0 = on[i] or 0
@@ -450,11 +481,12 @@ function RG.ProfRoute(name, skill)
   end
   -- the cheapest at market prices, and (when you own some of the materials) the cheapest with them free: each priced
   -- with what you really have, used up step by step, and the one that costs you less is the route
-  local r = build(solve(cands, skill, 300, false))
+  local picks = RG.db and RG.db.profRecipe and RG.db.profRecipe[name]
+  local r = build(solve(cands, skill, 300, false, picks))
   local owns = false
   for _, c in ipairs(cands) do if c.owns then owns = true; break end end
   if owns then
-    local r2 = build(solve(cands, skill, 300, true))
+    local r2 = build(solve(cands, skill, 300, true, picks))
     if r2 and (not r or r2.reached > r.reached or (r2.reached == r.reached and r2.total - r2.back < r.total - r.back)) then r = r2 end
   end
   cache[key] = { t = t, r = r }
@@ -489,8 +521,47 @@ function RG.ProfStepAlternatives(name, st)
         perPoint = cost / max(1, to - st.from), learn = c.how }
     end
   end
-  table.sort(out, function(a, b) if a.picked ~= b.picked then return a.picked end return a.perPoint < b.perPoint end)
+  -- (cheapest first, whichever is picked: a click on one doesn't move it)
+  table.sort(out, function(a, b) if a.perPoint ~= b.perPoint then return a.perPoint < b.perPoint end return a.name < b.name end)
   return out
+end
+
+--- The player's own recipe for a route step's stretch (a click under "Alternative recipes"): the route is worked out again
+--- with it there. Picking the one the route would choose anyway keeps no choice, so it follows the prices again.
+--- Returns the new route's step that covers the stretch's start.
+function RG.ProfRecipePick(name, st, craft)
+  if not (RG.db and name and st and craft) then return nil end
+  RG.db.profRecipe = RG.db.profRecipe or {}
+  local k = RG.Professions and RG.Professions()[name]
+  local rank = k and k.rank or 0
+  local keep = {}
+  for _, pk in ipairs(RG.db.profRecipe[name] or {}) do
+    if pk.b > rank and (pk.b <= st.from or pk.a >= st.to) then keep[#keep + 1] = pk end
+  end
+  local function stepAt(r)
+    for _, s2 in ipairs(r and r.steps or {}) do
+      if s2.route and s2.from <= st.from and s2.to > st.from then return s2 end
+    end
+  end
+  -- what the route picks with no choice for this stretch
+  RG.db.profRecipe[name] = #keep > 0 and keep or nil
+  RG.ProfRouteReset()
+  local auto = stepAt(RG.ProfRoute(name))
+  if not (auto and auto.craft == craft) then
+    keep[#keep + 1] = { a = st.from, b = st.to, craft = craft }
+    RG.db.profRecipe[name] = keep
+    RG.ProfRouteReset()
+  end
+  if RG.Touch then RG.Touch() end
+  if RG.RefreshTracker then RG.RefreshTracker() end
+  return stepAt(RG.ProfRoute(name))
+end
+--- Is a step's recipe the player's own choice (not the cheapest)?
+function RG.ProfRecipePicked(name, st)
+  for _, pk in ipairs(st and RG.db and RG.db.profRecipe and RG.db.profRecipe[name] or {}) do
+    if pk.craft == st.craft and pk.a < st.to and pk.b > st.from then return true end
+  end
+  return false
 end
 
 --- What it costs to take a profession you haven't learned from 1 to 300, or nil (no prices, not a crafting one).
@@ -723,8 +794,17 @@ buildFor = function(name, known)
     local at = RG.ProfRankAt(P, rk[3], rk[1])
     if maxNow <= rk[5] and maxNow < 300 and k.rank >= at - 10 and T[rk[3]] then
       local pin = RG.TrainerPin and RG.TrainerPin(T[rk[3]])
+      local where = pin and pin[4]
+      -- "any Cooking trainer": the nearest of your side's trainers who teach this far
+      if not pin and tostring(T[rk[3]]):find("^any ") then
+        local w = nearest(RG.PROF_TRAINER_SPOTS and RG.PROF_TRAINER_SPOTS[name], function(s) return (s[6] or 0) >= rk[1] end)
+        if w then pin, where = wpOf(w), (tostring(w[4]):gsub(" %((.-)%)$", ", %1")) end
+      end
       local can = k.rank >= at and level() >= rk[4]
-      trains[#trains + 1] = { verb = "Train", title = rk[2] .. " " .. name, sub = (pin and pin[4] or T[rk[3]]) .. (can and "" or (GREY .. "  ·  at skill " .. at .. ", level " .. rk[4] .. "|r")),
+      -- (a rank that is a quest, not a trainer: Artisan Cooking is Dirge Quikcleave's Clamlette Surprise)
+      local q = T.quest and T.quest[rk[3]]
+      if q and where then where = "Quest " .. q .. "  ·  " .. (tostring(where):gsub(" %((.-)%)$", ", %1")) end
+      trains[#trains + 1] = { verb = "Train", title = rk[2] .. " " .. name, sub = (where or T[rk[3]]) .. (can and "" or (GREY .. "  ·  at skill " .. at .. ", level " .. rk[4] .. "|r")),
         wp = pin, prof = name, kind = "train", ready = can }
       break
     end

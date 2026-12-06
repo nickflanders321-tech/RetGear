@@ -34,6 +34,12 @@ local function finish(T, id, fight)
   if fight then T.step(1); T.W.combat = false; T.W.fire("PLAYER_REGEN_ENABLED") end
 end
 local function at(p) return p and string.format("%.1f, %.1f", p[2] or p.x * 100, p[3] or p.y * 100) or "nowhere" end
+-- the guide's step went to Shortest Path Forever, or (a place within 100 yards of you: Speed.lua SPF_NEAR) to our own
+-- arrow, with no journey of ours left in SPF
+local function guided(T, spf, wp)
+  if spf.route then return T.near(spf.route, wp, 0.5) end
+  return T.near(T.arrow(), wp, 0.5)
+end
 
 -- Shortest Path Forever, as much of it as Waypath+ meets: its API takes a pin (not in a fight), guides it under the
 -- owner's name, and puts the game's own pin where its arrow leads next (a bend of its route, not the place asked for:
@@ -174,11 +180,11 @@ return {
       T.step(4)
       local now = RG.Objective()
       T.ok(now and now.id == PREY and now.act == "turnin", "the stags done, the current step is the hand-in (" .. tostring(now and now.text) .. ")")
-      T.ok(now and spf.route and T.near(spf.route, now.wp, 0.5), "and Shortest Path Forever is sent to Kala'th (it leads to " .. at(spf.route) .. ")")
+      T.ok(now and guided(T, spf, now.wp), "and Shortest Path Forever (or, this close, our arrow) is sent to Kala'th (it leads to " .. at(spf.route or T.arrow()) .. ")")
       T.go(KALATH); T.Wd.handIn(PREY); T.step(4)
       local nxt = RG.Objective()
       T.ok(nxt and nxt.wp and nxt.id ~= PREY, "handed in: the plan's next stop (" .. tostring(nxt and nxt.text) .. ")")
-      T.ok(nxt and nxt.wp and spf.route and T.near(spf.route, nxt.wp, 0.5), "and Shortest Path Forever is sent there (it leads to " .. at(spf.route) .. ")")
+      T.ok(nxt and nxt.wp and guided(T, spf, nxt.wp), "and Shortest Path Forever (or, this close, our arrow) is sent there (it leads to " .. at(spf.route or T.arrow()) .. ")")
       -- a place you choose in Shortest Path Forever itself is yours: the guide moves on without taking it away
       spf.route = { owner = "Shortest Path Forever", HYJAL, 60, 60, "your own" }
       T.G.C_Map.SetUserWaypoint(T.G.UiMapPoint.CreateFromCoordinates(HYJAL, 0.6, 0.6))
@@ -189,6 +195,31 @@ return {
       local after = RG.Objective()
       T.ok(after and nxt and after.key ~= nxt.key, "the guide's step has moved on meanwhile (" .. tostring(after and after.text) .. ")")
       T.eq(#spf.sent, sent, "but your own journey in Shortest Path Forever isn't replaced")
+    end,
+  },
+  {
+    name = "near-skips-shortest-path",
+    about = "a place within 100 yards on your map isn't handed to Shortest Path Forever (seen in play, Undercity, 2026-12-05: " ..
+      "standing beside Lizbeth Cromwell, SPF sent you round the rings: it can't tell the canal from the walkway above)",
+    race = "Orc", class = "MAGE", level = 58,
+    run = function(T)
+      local RG = T.RG
+      local spf = shortestPath(T)
+      -- (no zone guide: it would put its own step back on the arrow, as with the Professions tracker in play)
+      T.go(KALATH); T.step(2)
+      -- far: SPF guides it
+      local far = { HYJAL, 45.0, 60.0, "far off" }
+      RG.ArrowTo(far); T.step(2)
+      T.ok(spf.route and T.near(spf.route, far, 0.5), "a place far off goes to Shortest Path Forever (it leads to " .. at(spf.route) .. ")")
+      -- near (about 60 yards from where you stand, past arriving): our own arrow, and SPF's journey there ended
+      local _, x0 = RG.ToWorld(HYJAL, KALATH[2], KALATH[3])
+      local _, x1 = RG.ToWorld(HYJAL, KALATH[2] + 1, KALATH[3])
+      local perPct = math.abs(x1 - x0) + math.abs(select(3, RG.ToWorld(HYJAL, KALATH[2] + 1, KALATH[3])) - select(3, RG.ToWorld(HYJAL, KALATH[2], KALATH[3])))
+      local near = { HYJAL, KALATH[2] + 60 / perPct, KALATH[3], "beside you" }
+      RG.ArrowTo(near); T.step(2)
+      T.ok(spf.route == nil, "a place beside you isn't handed to Shortest Path Forever, and its old journey is ended")
+      T.ok(T.near(T.arrow(), near, 0.05), "the game's pin is on the place itself (it's at " .. at(T.arrow()) .. ")")
+      T.ok(RG.ArrowTarget(near), "and the tracker marks it as the arrow's")
     end,
   },
 }

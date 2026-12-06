@@ -441,51 +441,76 @@ function RG.ShowWelcome()
 end
 
 -- ---------------------------------------------------------------------------
--- Tour: a few short pages on what to click (/wp tour; offered from the welcome screen)
+-- Tour: three notes on the real screen, one at a time, each beside the thing it's about: the tracker, the arrow, the
+-- minimap button (once after setup; /wp tour shows it again). It was seven pages in a window that named tabs that are
+-- gone; the user picked this, 2026-12-05. A note whose thing isn't showing stands in the middle of the screen.
 -- ---------------------------------------------------------------------------
 local TOUR = {
-  { "The tracker", "The panel on the right is your to-do list: the quest you are on, what to do next, quests ready to hand in, and reminders.\n\n"
-    .. GOLD .. "Click a heading|r to fold it. " .. GOLD .. "Ctrl + scroll|r resizes it, " .. GOLD .. "Shift + scroll|r makes it wider, " .. GOLD .. "Alt + scroll|r makes it see-through." },
-  { "The arrow", "Anything with a location can point the arrow at it.\n\n"
-    .. GOLD .. "Right-click|r a line to make the arrow follow it. " .. GOLD .. "Double-click|r turns the arrow on or off for that spot. Steps tick themselves when you finish them; "
-    .. GOLD .. "Shift-click|r skips one." },
-  { "The window", "Open it from the tracker book, the minimap button or " .. GOLD .. "/wp|r.\n\n"
-    .. "Route has every zone and step (with a search box), Gear guide and My gear compare items, Professions and Gold & AH help your trades. "
-    .. "The search at the top finds anything. The small buttons at the bottom turn the arrow, tracker and sounds on and off, and report a wrong step." },
-  { "One objective", "The arrow, the tracker's " .. GOLD .. "Now|r line and the " .. GOLD .. "Quest plan|r tab all follow the same thing: the best next stop for the quests in your log, with the others nearby bundled in. "
-    .. GOLD .. "/wp next|r (or a key you bind) points the arrow at it, and skips to the next stop if it is already there. " .. GOLD .. "/wp near|r shows what is worth doing close by, " .. GOLD .. "/wp goto 45 60 Camp|r adds a goal of your own, " .. GOLD .. "/wp minimal|r keeps only the Now line." },
-  { "Professions", "The " .. GOLD .. "Professions|r tab walks each profession from 1 to 300: the step you're on, its " .. GOLD .. "shopping list|r with costs "
-    .. "(click the header for the next steps, " .. GOLD .. "< Back|r to return), where to learn recipes, and what you can make right now.\n\n"
-    .. "At a vendor, a " .. GOLD .. "Buy profession materials|r button buys only what's missing, and only when you click it." },
-  { "Your progress", GOLD .. "/wp levels|r shows how long each level took and where the XP came from; a line in chat sums up each level as you go.\n\n"
-    .. "Waypath+ also tells you when a weapon skill falls behind (" .. GOLD .. "/wp weapon|r finds the weapon master), and " .. GOLD .. "/wp share|r passes on quest spots it learned." },
-  { "And more", GOLD .. "/wp node|r points the arrow at the next ore or herb you can still gather, " .. GOLD .. "/wp fp|r at the nearest flight path you have not learned.\n"
-    .. GOLD .. "Fishing|r hides the interface and shows your lure, food and campfire, what each catch is worth and what to do with it.\n"
-    .. GOLD .. "/wp report|r copies the step you are on for a bug report. " .. GOLD .. "/wp setup|r changes your choices any time." },
+  { "Your tracker", "The step you're on, then your quests. Click a heading to fold it; Ctrl and the mouse wheel resize it.",
+    target = function() return _G.WaypathTracker end, side = "left" },
+  { "The arrow", "It points where to go. Right-click a line on the tracker to make the arrow follow it.",
+    target = function() return _G.WaypathArrow end, side = "below" },
+  { "The window", "Everything else is in the window: this button opens it, or type /wp.",
+    target = function() return _G.WaypathMinimapButton end, side = "left" },
 }
 function RG.ShowTour(page)
-  page = page or 1
+  page = math.max(1, math.min(#TOUR, page or 1))
   local f = _G.WaypathTour
   if not f then
     f = CreateFrame("Frame", "WaypathTour", UIParent, "BackdropTemplate")
-    f:SetSize(460, 300); f:SetPoint("CENTER", 0, 80); f:SetFrameStrata("DIALOG")
-    RG.DialogBackdrop(f)
-    f.step = RG.NewText(f, "GameFontNormalSmall"); f.step:SetPoint("TOPLEFT", 22, -18)
-    f.title = RG.NewText(f, "GameFontNormalLarge"); f.title:SetPoint("TOPLEFT", 22, -40)
-    f.body = RG.NewText(f, "GameFontHighlight"); f.body:SetPoint("TOPLEFT", f.title, "BOTTOMLEFT", 0, -14); f.body:SetWidth(416); f.body:SetJustifyH("LEFT"); f.body:SetSpacing(3)
-    local function btn(label, x, fn)
-      local o = RG.ThemeButton(f); o:SetSize(110, 24); o:SetPoint("BOTTOM", x, 20); o:SetText(label); o:SetScript("OnClick", fn); return o
-    end
-    f.back = btn("Back", -130, function() RG.ShowTour(f.page - 1) end)
-    f.next = btn("Next", 0, function() if f.page >= #TOUR then RG.db.tourSeen = true; f:Hide() else RG.ShowTour(f.page + 1) end end)
-    f.skip = btn("Close", 130, function() RG.db.tourSeen = true; f:Hide() end)
+    f:SetSize(300, 130); f:SetFrameStrata("DIALOG"); f:SetClampedToScreen(true)
+    f:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 })
+    f:SetBackdropColor(0.09, 0.063, 0.039, 0.98); f:SetBackdropBorderColor(GOLDC[1], GOLDC[2], GOLDC[3], 1)
+    -- the number in a gold disc, the title beside it
+    f.no = f:CreateTexture(nil, "ARTWORK"); f.no:SetSize(22, 22); f.no:SetPoint("TOPLEFT", 14, -12); f.no:SetTexture(MEDIA .. "Disc")
+    f.noT = f:CreateFontString(nil, "OVERLAY"); RG.Font(f.noT, "semibold", 12); f.noT:SetPoint("CENTER", f.no, "CENTER", 0, 0); f.noT:SetTextColor(0.1, 0.07, 0.03)
+    f.title = f:CreateFontString(nil, "OVERLAY")
+    if not f.title:SetFont(MEDIA .. "Fonts\\Marcellus-Regular.ttf", 16, "") then RG.Font(f.title, "semibold", 15) end
+    f.title:SetPoint("LEFT", f.no, "RIGHT", 10, 0)
+    f.body = RG.NewText(f, "GameFontHighlight"); f.body:SetPoint("TOPLEFT", 14, -46); f.body:SetWidth(272); f.body:SetJustifyH("LEFT"); f.body:SetSpacing(2)
+    -- Skip at the left, Next (Done on the last) at the right
+    f.skip = CreateFrame("Button", nil, f); f.skip:SetSize(110, 22); f.skip:SetPoint("BOTTOMLEFT", 12, 10)
+    f.skip.t = f.skip:CreateFontString(nil, "OVERLAY"); RG.Font(f.skip.t, "regular", 12); f.skip.t:SetPoint("LEFT", 0, 0); f.skip.t:SetText("Skip the tour"); f.skip.t:SetTextColor(0.62, 0.56, 0.44)
+    f.skip:SetScript("OnClick", function() RG.db.tourSeen = true; f:Hide() end)
+    f.next = CreateFrame("Button", nil, f, "BackdropTemplate"); f.next:SetSize(90, 26); f.next:SetPoint("BOTTOMRIGHT", -12, 10)
+    f.next:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 })
+    f.next.t = f.next:CreateFontString(nil, "OVERLAY")
+    if not f.next.t:SetFont(MEDIA .. "Fonts\\Marcellus-Regular.ttf", 14, "") then RG.Font(f.next.t, "semibold", 13) end
+    f.next.t:SetPoint("CENTER", 0, 0); f.next.t:SetTextColor(0.1, 0.07, 0.03)
+    local hl = f.next:CreateTexture(nil, "HIGHLIGHT"); hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 0.12)
+    f.next:SetScript("OnClick", function() if f.page >= #TOUR then RG.db.tourSeen = true; f:Hide() else RG.ShowTour(f.page + 1) end end)
+    -- a short gold line from the note to its thing
+    f.link = f:CreateTexture(nil, "ARTWORK")
     tinsert(UISpecialFrames, "WaypathTour")
   end
-  page = math.max(1, math.min(#TOUR, page))
   f.page = page
-  f.step:SetText("Tour  ·  " .. page .. " of " .. #TOUR)
-  f.title:SetText(TOUR[page][1]); f.body:SetText(TOUR[page][2])
-  f.back:SetShown(page > 1); f.next:SetText(page >= #TOUR and "Done" or "Next")
+  local e = TOUR[page]
+  local gold = RG.ACCENT or GOLDC
+  f:SetBackdropBorderColor(gold[1], gold[2], gold[3], 1)
+  f.no:SetVertexColor(gold[1], gold[2], gold[3], 1); f.noT:SetText(page)
+  f.title:SetText(e[1]); f.title:SetTextColor(0.96, 0.82, 0.45)
+  f.body:SetText(e[2])
+  f.next:SetBackdropColor(gold[1], gold[2], gold[3], 1); f.next:SetBackdropBorderColor(gold[1], gold[2], gold[3], 1)
+  f.next.t:SetText(page >= #TOUR and "Done" or "Next")
+  -- (room for three lines of text over the buttons: a height measured from the text can come back one line short
+  -- before the game has laid it out, and the last line then ran under Skip the tour)
+  f:SetHeight(152)
+  -- beside its thing, or in the middle of the screen when it isn't showing
+  local tgt = e.target()
+  f:ClearAllPoints(); f.link:ClearAllPoints(); f.link:SetColorTexture(gold[1], gold[2], gold[3], 1)
+  if tgt and tgt.IsVisible and tgt:IsVisible() then
+    if e.side == "below" then
+      f:SetPoint("TOP", tgt, "BOTTOM", 0, -20)
+      f.link:SetSize(2, 18); f.link:SetPoint("BOTTOM", f, "TOP", 0, 0)
+    else
+      f:SetPoint("RIGHT", tgt, "LEFT", -22, 0)
+      f.link:SetSize(20, 2); f.link:SetPoint("LEFT", f, "RIGHT", 0, 0)
+    end
+    f.link:Show()
+  else
+    f:SetPoint("CENTER", UIParent, "CENTER", 0, 120)
+    f.link:Hide()
+  end
   f:Show()
 end
 

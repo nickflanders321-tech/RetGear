@@ -29,7 +29,17 @@ return {
       T.ok(not all:find("This page hit an error", 1, true), "it draws without an error")
       T.ok(all:upper():find("TO DO  \194\183  1", 1, true) and all:find("Sleeping Bag", 1, true), "the Sleeping Bag stands under To do")
       T.ok(all:find("3%% more XP for 2 hours"), "with what it gives")
-      T.ok(all:find("3 minutes", 1, true) and all:find("1 minute", 1, true), "and how: 3 minutes asleep, 1 minute to start the 2 hours over")
+      -- (how it works is the line's tooltip, not two grey paragraphs under it: the user's call, 2026-12-05)
+      T.ok(not all:find("3 minutes", 1, true), "how it works isn't a paragraph on the page")
+      local bag
+      for _, r in ipairs(T.W.frames()) do
+        local title = rawget(r, "title")
+        if r:IsVisible() and rawget(r, "kind") == "sub" and title and title:IsShown() and clean(title:GetText() or "") == "Sleeping Bag" then bag = r end
+      end
+      local tip = clean(bag and bag.tip)
+      T.ok(tip:find("3 minutes", 1, true) and tip:find("1 minute", 1, true), "it's the line's tooltip: 3 minutes asleep, 1 minute to start the 2 hours over")
+      -- (a quest's level is in a box at the right of its line, not in brackets before its name)
+      T.ok(not all:find("[22]", 1, true) and all:find("22", 1, true), "a quest's level isn't in brackets before its name")
       T.ok(all:find("0 of 6 quests", 1, true), "six quests, none done")
       for _, name in ipairs({ "... and that note you found", "Stepping Stones", "Scramble", "Wet Job", "Eagle's Fist", "This Must Be The Place" }) do
         T.ok(all:find(name, 1, true), name .. " is on the list")
@@ -107,7 +117,12 @@ return {
       for _, id in ipairs(LINE) do T.Wd.state.done[id] = true end
       RG.ShowTab("route"); T.step(0.5); RG.ShowTab("misc"); T.step(1)
       local all = page(T)
-      T.ok(all:upper():find("DONE  \194\183  1", 1, true) and all:find("You've finished every quest line here", 1, true), "finished: it's under Done, and nothing is left to do")
+      T.ok(all:upper():find("DONE  \194\183  1", 1, true) and not all:upper():find("TO DO  9483", 1, true), "finished: it's under Done, and nothing is left to do")
+      -- (no grey line of words, the user's call of 2026-12-05: a seal over the page says so, option 2-B, and the Done
+      -- group stands folded under it)
+      T.ok(not all:find("You've finished every quest line here", 1, true), "with no grey line of words saying so")
+      T.ok(all:find("Every quest line finished", 1, true) and all:find("1 of 1", 1, true), "a seal says every quest line is finished")
+      -- (the panel reads the line's quests whatever the list shows, so the folded group can't be told from the page's text)
     end,
   },
   {

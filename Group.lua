@@ -268,11 +268,8 @@ function RG.Reminders()
     if knows("Devotion Aura") and not myAura() then
       out[#out + 1] = { "|TInterface\\Icons\\Spell_Holy_DevotionAura:14:14|t " .. GOLD .. "Turn on an Aura|r" .. GREY .. " (Retribution for damage, Devotion if the tank struggles)|r", nil, 2 }
     end
-  elseif not grouped() then
-    local n = 0
-    for _, q in ipairs(RG.GroupQuestInfo()) do if q.tag and (q.tag:find("Group") or q.tag:find("Elite")) and not q.complete then n = n + 1 end end
-    if n > 0 then out[#out + 1] = { "|TInterface\\Icons\\INV_Misc_GroupNeedMore:14:14|t " .. GOLD .. n .. " group quest" .. (n > 1 and "s" or "") .. " in your log|r" .. GREY .. ": find a group|r", function() if RG.ShowTab then RG.ShowTab("group") end end, 6 } end
   end
+  -- (no "N group quests in your log: find a group" any more: the user called it dumb, 2026-12-05)
   return out
 end
 

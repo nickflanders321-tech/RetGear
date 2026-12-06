@@ -192,38 +192,45 @@ return {
   },
   {
     name = "gear-item-tips",
-    about = "on the Gear tabs an item's tooltip comes from its icon, not the whole row or card (the user's ask of 2026-12-05): the Gear Guide's rows, What I Wear's and Best in Slot's character sheet; a click on the icon is the row's",
+    about = "on the Gear tabs an item's tooltip comes from its icon, not the whole tile (the user's ask of 2026-12-05): Current Gear's and Gear Sets' tiles, and the upgrades' cards in Current Gear's panel; a click on the icon is the tile's",
     race = "Orc", class = "MAGE", level = 60,
     run = function(T)
       local RG, G = T.RG, T.G
-      -- (a row with an item, or a card with one: not an empty slot's)
-      local function visible(field)
+      -- (a tile with an item, not an empty slot's; or a card of the panel)
+      local function visible(field, key)
         for _, f in ipairs(T.W.frames()) do
           local v = rawget(f, field)
-          if f:IsVisible() and v ~= nil and (type(v) ~= "table" or v.id) and rawget(f, "iconHit") and f.iconHit:IsShown() then return f end
+          local l = rawget(f, "line")
+          if f:IsVisible() and v ~= nil and (type(v) ~= "table" or v.id) and rawget(f, "iconHit") and f.iconHit:IsShown()
+            and (not key or (type(l) == "table" and l.key == key)) then return f end
         end
       end
       local function itemShown()
         local _, _, id = G.GameTooltip:GetItem()
         return G.GameTooltip:IsShown() and id or nil
       end
-      -- (something worn, for What I Wear's sheet: Magister's Gloves)
-      T.give(16684); T.equip(16684)
-      for _, tab in ipairs({ "guide", "gear", "bis" }) do
-        RG.ShowTab(tab); RG.RefreshUINow(); T.step(0.5)
-        local f = (tab == "guide") and visible("itemID") or visible("info")
-        T.ok(f ~= nil, tab .. ": an item with its icon")
-        if f then
-          G.GameTooltip:Hide()
-          local enter = f:GetScript("OnEnter")
-          if enter then enter(f) end
-          T.ok(not itemShown(), tab .. ": pointing at the row or card shows no item")
-          G.GameTooltip:Hide()
-          f.iconHit:GetScript("OnEnter")(f.iconHit)
-          T.ok(itemShown() ~= nil, tab .. ": pointing at its icon does")
-          f.iconHit:GetScript("OnLeave")(f.iconHit)
-        end
+      local function pointAt(f, what)
+        G.GameTooltip:Hide()
+        local enter = f:GetScript("OnEnter")
+        if enter then enter(f) end
+        T.ok(not itemShown(), what .. ": pointing at it shows no item")
+        G.GameTooltip:Hide()
+        f.iconHit:GetScript("OnEnter")(f.iconHit)
+        T.ok(itemShown() ~= nil, what .. ": pointing at its icon does")
+        f.iconHit:GetScript("OnLeave")(f.iconHit)
       end
+      -- (something worn, for Current Gear: Magister's Gloves)
+      T.give(16684); T.equip(16684)
+      for _, tab in ipairs({ "gear", "bis" }) do
+        RG.ShowTab(tab); RG.RefreshUINow(); T.step(0.5)
+        local f = visible("d")
+        if T.ok(f ~= nil, tab .. ": a tile with an item and its icon") then pointAt(f, tab .. "'s tile") end
+      end
+      -- an upgrade's card in Current Gear's panel
+      RG.UIState.wearSel = nil
+      RG.ShowTab("gear"); RG.RefreshUINow(); T.step(0.5)
+      local card = visible("itemID", "wearup")
+      if T.ok(card ~= nil, "Current Gear's panel has an upgrade's card with its icon") then pointAt(card, "the card") end
       T.eq(broke(T), nil, "no error")
     end,
   },
