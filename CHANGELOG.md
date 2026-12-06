@@ -6,6 +6,9 @@
 - **Character tabs:** the first tab is now **Overview**, and **What Adds the Most** has a tab of its own (the whole list, the most first), so Overview fits on one screen. Raids on Overview are paintings like the dungeons: lit with a tick once cleared, grey until then. Hover one for its bosses.
 - **Rail:** the Character block over the satchel is gone; the Character section at the top of the rail is the way in.
 
+## v1.82.2
+- Quest, gear, map and profession data updated from WoW Forever's latest game data.
+
 ## v1.82.1
 - **Fewer hitches:** Stutter Alert caught Waypath+ hitching of 70 to 230 ms in cities with no event on the frame. The timed safety-net refreshes that caused them now run far less often (the route plan every 5 minutes, not 10 seconds; gear candidates and best-in-slot every 10 minutes; the tracker's distance redraw every 5 minutes when you stand still). Real changes (quests, bags, gear, level, auction scans) still update at once. Item ownership and wearability answers are remembered, and the Flights first look is spread over several checks.
 
