@@ -88,13 +88,13 @@ local function slotOf(w, inv, info)
   if t then return t end
   return { why = info.open[inv] or (w == "pre" and "none" or "empty") }
 end
--- the slot picked: the one you clicked, else the first one to get
+-- the slot picked: the one you clicked, else the first one to get (one in your bags or bank you have)
 local function selected(w, info)
   local s = S()
   if s.bisSel then return s.bisSel end
   for _, inv in ipairs(RG.GOAL_SLOTS) do
     local t = info.targets[inv]
-    if t and t.have ~= "worn" then return inv end
+    if t and not t.have then return inv end
   end
   return 1
 end
@@ -356,9 +356,11 @@ local function tileOf(w, inv, info, sel)
   if t.id then
     local name, _, q = itemTexts(t.id, t.g)
     local worn = t.have == "worn"
+    -- (yours, worn or in your bags or bank: green all the same, the user's ask of 2026-12-06)
+    local own = t.have and true or false
     d.id, d.name, d.nameColor, d.icon = t.id, name, qColor(q) or INK, RG.ItemIcon and RG.ItemIcon(t.id) or 134400
     local classic, boe
-    d.srcs, classic, boe = BP.whereSrcs(t.id, t.g, inv, worn)
+    d.srcs, classic, boe = BP.whereSrcs(t.id, t.g, inv, own)
     d.classic = classic
     d.third = thirdOf(d.srcs)
     local stand
@@ -366,12 +368,14 @@ local function tileOf(w, inv, info, sel)
       stand = (w == "pre") and "Best in slot" or "Equipped"
       d.bg, d.edge, d.slotColor = WORN_BG, WORN_EDGE, GREENC
       d.third = { text = stand, color = GREENC, tick = true }
-    elseif t.have == "bags" or t.have == "bank" then d.tag, d.tagColor = (t.have == "bags") and "In your bags" or "In your bank", AMBERC
+    elseif own then
+      d.tag, d.tagColor = (t.have == "bags") and "In your bags" or "In your bank", GREENC
+      d.bg, d.edge, d.slotColor = WORN_BG, WORN_EDGE, GREENC
     elseif mine then d.tag, d.tagColor = "Your pick", TEAL_TEXT
     else d.boe = boe end
     if mine then
       d.tips = { "Your pick for your " .. slot:lower() .. "." }
-      if not worn then d.slotColor, d.edge = TEAL_TEXT, TEAL end
+      if not own then d.slotColor, d.edge = TEAL_TEXT, TEAL end
     end
     local g = t.g
     d.right = function() if RG.ShowItemSource then RG.ShowItemSource(g or t.id) end end
@@ -740,7 +744,7 @@ function BP.render()
   for _, inv in ipairs(BP.SHEET_ORDER) do
     local t = info.targets[inv]
     if t then
-      pips[#pips + 1] = (t.have == "worn" and 1) or (t.have and 2) or 3
+      pips[#pips + 1] = t.have and 1 or 3   -- (yours, worn or not: green)
       if t.have then have = have + 1 end
     end
   end
@@ -793,7 +797,7 @@ function BP.panel()
     local name, _, q = itemTexts(t.id, t.g)
     local minLevel = select(5, RG.ItemInfo(t.id))
     local kind = kindOf(t.id)
-    local have = (t.have == "worn" and { "Equipped", { 0.49, 0.788, 0.541 } }) or ((t.have == "bags" or t.have == "bank") and { t.have == "bags" and "In bags" or "In bank", { 0.878, 0.659, 0.306 } })
+    local have = (t.have == "worn" and { "Equipped", { 0.49, 0.788, 0.541 } }) or ((t.have == "bags" or t.have == "bank") and { t.have == "bags" and "In bags" or "In bank", { 0.49, 0.788, 0.541 } })
       or { "To get", { 0.69, 0.62, 0.48 } }
     spec = { icon = RG.ItemIcon and RG.ItemIcon(t.id) or 134400, itemID = t.id, quality = q, title = name, titleColor = qColor(q),
       sub = slot .. (kind and ("  ·  " .. kind) or ""),

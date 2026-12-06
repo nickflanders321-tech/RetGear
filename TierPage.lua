@@ -25,7 +25,7 @@ local WEAPONS = { 16, 17, 18 }
 local LABEL = { [1] = "Head", [2] = "Neck", [3] = "Shoulders", [15] = "Back", [5] = "Chest", [9] = "Wrists", [10] = "Hands", [6] = "Waist",
   [7] = "Legs", [8] = "Feet", [11] = "Ring", [12] = "Ring", [13] = "Trinket", [14] = "Trinket", [16] = "Main Hand", [17] = "Off Hand", [18] = "Ranged" }
 local STATE = {
-  equipped = { "worn", "Equipped" }, owned = { "bags", "In your bags" }, token = { "bags", "Token in bags" }, missing = { "todo", "To get" },
+  equipped = { "worn", "Equipped" }, owned = { "worn", "In your bags" }, token = { "bags", "Token in bags" }, missing = { "todo", "To get" },
   upgraded = { "worn", "Upgraded" },
 }
 local TITLE, INK, DIM, MUTE = { 0.96, 0.82, 0.45 }, { 0.949, 0.918, 0.847 }, { 0.69, 0.62, 0.48 }, { 0.604, 0.541, 0.416 }
@@ -166,10 +166,11 @@ TP.wrapHeight = wrapHeight
 local MEDIA = "Interface\\AddOns\\Waypath\\Media\\"
 local BOXBG, BOXEDGE = { 0.082, 0.059, 0.039 }, { 0.29, 0.22, 0.11 }
 local RULE = { 0.42, 0.34, 0.19 }   -- (the rule under DungeonPage.lua's group headings)
--- a dot a piece: worn first (green), then in your bags or bank, or its token is (amber), then to get (a dim ring). A
--- Tier 0 piece turned in for its Tier 0.5 one is done and green like a worn one: its card says Upgraded (its dot was
--- brown, among the ones to get: the user's screenshot of 2026-12-05)
-local PIP_RANK = { equipped = 1, upgraded = 1, owned = 2, token = 2, missing = 3 }
+-- a dot a piece: yours first (green: worn, or in your bags or bank), then its token is in your bags (amber), then to get
+-- (a dim ring). A Tier 0 piece turned in for its Tier 0.5 one is done and green like a worn one: its card says Upgraded
+-- (its dot was brown, among the ones to get: the user's screenshot of 2026-12-05). One in your bags was amber until the
+-- user's ask of 2026-12-06: "it should still be marked green as long as we own the item (or its upgraded variant)".
+local PIP_RANK = { equipped = 1, upgraded = 1, owned = 1, token = 2, missing = 3 }
 local PIP_COLOR = { GREENC, AMBERC, BOXEDGE }
 local function fontString(c, key)
   local fs = c[key]
@@ -256,13 +257,14 @@ end
 -- the Gear canvas, its "Tier Sets: Piece by Piece" page, they picked A). A tile: the slot and where you stand with it
 -- (Equipped, In your bags; BoE on one the Auction House has too), the icon and the name, then how you get it: on Tier
 -- 0.5 the quest that gives it and its number in the chain, else the dungeon and, under it, who drops it there and how
--- often. A piece you wear is green. Its icon shows the item's tooltip.
+-- often. A piece you have is green: worn, in your bags or bank, or turned in for its Tier 0.5 one. Its icon shows the
+-- item's tooltip.
 -- ---------------------------------------------------------------------------
 local WORN_BG, WORN_EDGE, WORN_HAIR, WORN_WHO = { 0.075, 0.125, 0.059 }, { 0.184, 0.42, 0.227 }, { 0.141, 0.251, 0.122 }, { 0.561, 0.722, 0.58 }
 local function tileOf(set, inv, pc, sel)
   local BP = RG.BisPage
   local name, _, q = BP.itemTexts(pc.id, pc.g)
-  local worn = pc.state == "equipped" or pc.state == "upgraded"
+  local worn = haveIt(pc)   -- (green: yours, worn or not)
   local st = STATE[pc.state] or STATE.missing
   local okW, where = pcall(RG.TierWhere, pc.id, pc.g)
   where = okW and where or { places = {} }
@@ -1152,7 +1154,7 @@ function TP.panel()
   if #lines == 0 then lines[1] = { text = "No source is listed for this piece yet." } end
   local spec = { icon = RG.ItemIcon and RG.ItemIcon(pc.id) or 134400, itemID = pc.id, quality = q, title = name, titleColor = RG.BisPage.qColor(q),
     sub = (LABEL[inv or 0] or "") .. "  \194\183  " .. set.tier .. " " .. (set.half and "class quest set" or set.name),
-    badge = { text = st[2], color = ((pc.state == "equipped" or pc.state == "upgraded") and GREENC) or ((pc.state == "owned" or pc.state == "token") and AMBERC) or DIM },
+    badge = { text = st[2], color = (haveIt(pc) and GREENC) or (pc.state == "token" and AMBERC) or DIM },
     stats = { { "Set", count.have .. " / " .. count.slots, count.have > 0 and GREENC or nil }, { "Level", tostring(select(5, RG.ItemInfo(pc.id)) or 60) },
       { "Chance", (RG.TierChance and RG.TierChance(bestChance(where, pickedAt(pc)))) or "-" } },
     label = (where.token and (where.token .. " drops from")) or ((where.places[1] and (where.places[1].kind == "quest" or where.places[1].kind == "vendor")) and "How to get it") or "Where it drops",

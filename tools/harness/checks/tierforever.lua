@@ -113,16 +113,30 @@ return {
       T.eq(title and title.line.title, "Magister's Regalia", "the title names the set")
       T.eq(title and title.line.sub, "Tier 0", "and its tier")
       T.eq(title and title.line.right, "3 of 8", "Gloves and Belt worn and the Bindings turned in")
-      local shown, green = 0, 0
-      for _, p in ipairs(title and title.pips or {}) do
-        if p:IsShown() then
-          shown = shown + 1
-          local r, g, b = p:GetVertexColor()
-          if math.abs(r - GREENC[1]) < 0.01 and math.abs(g - GREENC[2]) < 0.01 and math.abs(b - GREENC[3]) < 0.01 then green = green + 1 end
+      local function dots()
+        local shown, green = 0, 0
+        for _, p in ipairs(title and title.pips or {}) do
+          if p:IsShown() then
+            shown = shown + 1
+            local r, g, b = p:GetVertexColor()
+            if math.abs(r - GREENC[1]) < 0.01 and math.abs(g - GREENC[2]) < 0.01 and math.abs(b - GREENC[3]) < 0.01 then green = green + 1 end
+          end
         end
+        return shown, green
       end
+      local shown, green = dots()
       T.eq(shown, 8, "a dot a piece")
       T.eq(green, 3, "three of them green, the turned-in Bindings' too")
+      -- a piece in your bags is yours: green too (the user's ask, 2026-12-06: "it should still be marked green as long as
+      -- we own the item")
+      T.give(16687)   -- Magister's Leggings
+      RG.RefreshUINow(); T.step(0.5)
+      title = lines(T, "tiertitle")[1]
+      shown, green = dots()
+      T.eq(green, 4, "the Leggings in your bags: four green")
+      local legs
+      for _, l in ipairs(lines(T, "tierpiece")) do if l.line.itemID == 16687 then legs = l end end
+      T.eq(legs and legs.line.right, "In your bags", "its tile says In your bags")
       local p = clean(table.concat(T.W.visibleTexts(T.W.G.WaypathFrame), "\n"))
       T.ok(not p:upper():find("SET BONUS", 1, true) and not p:find("Increases damage and healing", 1, true), "no set bonuses on the page")
       -- Tier 0.5's title, and its quest chain (under the tiles)
