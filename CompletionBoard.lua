@@ -39,21 +39,23 @@ local function validName(n) return type(n) == "string" and #n >= 2 and #n <= 48 
 local function newBoard(env)
   local B = {}
   local lastFrom, lastReply, lastGuildAnswer = {}, -100, -100
+  local swept = false   -- (you looked for among the players heard of, once a session)
   local function db()
     local d = env.db()
     d.entries = d.entries or {}
     d.mine = d.mine or {}
     return d
   end
-  -- Two forms of a name are one character: WoW Forever gives your own name with its surname ("Plucky-Recks") at one
-  -- moment and without it ("Plucky") at another, and a sender's always with it. (v1.83.0 kept a character under each
-  -- form, and showed you twice: the user's screenshot, 2026-12-06.)
-  local function first(n) return n:match("^([^%-]+)") or n end
+  -- Two forms of a name are one character. WoW Forever gives your own name without its surname ("Plucky"), and a
+  -- sender's with it, after a space ("Plucky Recks"; on a realm it's "Name-Realm"). v1.83.0 took your own message
+  -- coming back for somebody else's and showed you twice (the user's screenshots and saved board, 2026-12-06).
+  local function canon(s) return (norm(s):gsub("[%- ]+", " ")) end
+  local function first(c) return c:match("^(%S+)") or c end
   local function sameName(a, b)
-    a, b = norm(a), norm(b)
+    a, b = canon(a), canon(b)
     if a == "" or b == "" then return false end
     if a == b then return true end
-    if a:find("-", 1, true) and b:find("-", 1, true) then return false end
+    if a:find(" ", 1, true) and b:find(" ", 1, true) then return false end
     return first(a) == first(b)
   end
   -- this character's key among yours: its GUID, which doesn't change; its name where there's none
@@ -75,7 +77,7 @@ local function newBoard(env)
   -- the names of your characters (this one, and the others from their last login)
   local function mineNames()
     local set = {}
-    for _, m in pairs(db().mine) do if m.name then set[norm(m.name)] = true end end
+    for _, m in pairs(db().mine) do if m.name then set[canon(m.name)] = true end end
     return set
   end
 
@@ -98,7 +100,7 @@ local function newBoard(env)
     local d = db()
     local k = norm(name)
     -- (nobody else says what my numbers are, or my other characters')
-    if B.isMe(name) or mineNames()[k] then return false end
+    if B.isMe(name) or mineNames()[canon(name)] then return false end
     local e = d.entries[k]
     if e and (e.t or 0) >= seen and not near then return false end
     if not e then e = {}; d.entries[k] = e end
@@ -137,7 +139,8 @@ local function newBoard(env)
     o.name, o.c, o.l, o.p, o.g, o.t = nm, m.c, m.l, m.p, env.guild(), now
     o.s = o.s or now
     -- (and not among the players heard of: somebody passed you on)
-    if changed or merged then
+    if changed or merged or not swept then
+      swept = true
       for k2, e in pairs(d.entries) do if e.c == m.c and sameName(e.name, nm) then d.entries[k2] = nil end end
     end
     return changed
@@ -247,7 +250,7 @@ local function newBoard(env)
     local d, now, g, mk = db(), env.now(), env.guild(), meKey()
     local out, mineSet, me = {}, mineNames(), myName()
     for k, e in pairs(d.entries) do
-      if not mineSet[k] and now - (e.t or 0) <= KEEP and (which ~= "guild" or (g and e.g == g)) and not sameName(e.name, me) then
+      if not mineSet[canon(e.name)] and now - (e.t or 0) <= KEEP and (which ~= "guild" or (g and e.g == g)) and not sameName(e.name, me) then
         out[#out + 1] = { key = k, name = e.name, c = e.c, l = e.l, p = e.p, s = e.s or LAUNCH, t = e.t, near = e.near, g = e.g }
       end
     end

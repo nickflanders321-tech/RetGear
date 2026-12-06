@@ -179,6 +179,19 @@ return {
       T.eq(b.B.list("everyone")[1].name, "Bel", "at first only its first name")
       b.B.onMessage(b.B.announceText(), "Bel-Vane", "GUILD")
       T.eq(b.B.list("everyone")[1].name, "Bel-Vane", "its own message coming back gives the surname")
+      -- the board v1.83.0 saved for the user (2026-12-06): no GUID from the game, you as "Plucky", and your own message
+      -- that came back from "Plucky Recks" (WoW Forever's names have a space, not a dash) kept as another player
+      local u = N.copy("Plucky", { c = "MAGE", l = 60, p = 469 }, "Dirty Socks")
+      u.store.mine = { plucky = { name = "Plucky", c = "MAGE", l = 60, p = 469, s = T0 - 300, t = T0 - 100, g = "Dirty Socks" } }
+      u.store.entries = { ["plucky recks"] = { name = "Plucky Recks", c = "MAGE", l = 60, p = 469, s = T0 - 300, t = T0 - 200, near = T0 - 200, g = "Dirty Socks" },
+        ["bardar tolanbjorn"] = { name = "Bardar Tolanbjorn", c = "WARRIOR", l = 45, p = 353, s = T0 - 900, t = T0 - 100, near = T0 - 100 } }
+      u.B.noteMine()
+      T.eq(names(u.B.list("guild")), "Plucky", "the user's saved board: you're on Guild once")
+      T.eq(names(u.B.list("everyone")), "Plucky,Bardar Tolanbjorn", "and on Everyone once, beside the others")
+      T.ok(not u.store.entries["plucky recks"], "the stray copy of you is gone from the players heard of")
+      T.ok(not u.B.onMessage(u.B.announceText(), "Plucky Recks", "GUILD"), "your own message coming back is you")
+      T.eq(names(u.B.list("guild")), "Plucky Recks", "and gives your surname")
+      T.ok(u.B.onMessage("B|1|1|60|500|" .. (T0 - 50), "Plucky Stone", "CHANNEL"), "Plucky Stone is somebody else")
       -- another player with the same first name and another surname is someone else
       T.ok(b.B.onMessage("B|1|1|60|500|" .. (T0 - 50), "Bel-Stone", "CHANNEL"), "Bel Stone is somebody else")
       T.eq(#b.B.list("everyone"), 2, "and has a line of their own")
