@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.83.2
+- **Gear Guide: a piece you have is done.** Going for a set (Tier 0.5, Pre-raid BiS or your own), a piece in your bags or bank counts as got, the same as one you wear: putting it on is no longer a step, and the list moves on to the next piece. The count beside "Going for" and in its menu counts pieces you have; the slot's box shows it done, and a click on the box still puts it on. On Upgrades now, an upgrade in your bags leaves the To do list too (the Equip line on the other views stays).
+- **Tier Sets: what the chain costs.** On the Tier 0.5 quest chain, each item you can buy on the Auction House shows its price, each quest shows what it costs beside its name (its items and its gold), and the heading says what's left to pay of the whole chain. "~" means the figure includes Auction House prices; "+" means an item has no price yet (scan the Auction House).
+
 ## v1.83.1
 - **Character: Quests count toward completion.** A sixth part, weighing the same as the others: every quest your race and class can do is worth a point. World-event, profession and PvP quests aren't counted; a quest you can no longer take (the other branch of a choice, one for lower levels) only counts if you did it, and a "do one of these" pair counts once. Everyone's total moves with it.
 - **Overview's parts are tabs.** Click Level, Quests, Dungeons, Professions, Gear or Raids to see only that part's content under them, instead of everything at once. Each character remembers its pick. Level shows your XP to the next level; Quests shows a painting for each zone, in the order you level through them: lit with a tick once every quest there is done, grey with a gold line for how far until then. Hover a zone for how many are left; click it for Zone Quests there. Zones with quests left also show on What Adds the Most.
