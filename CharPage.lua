@@ -333,7 +333,8 @@ local function openTier(tier)
   s.tierWant = tier
   if RG.ShowTab then RG.ShowTab("tiers") end
 end
-local MARK = { worn = GREEN, equipped = GREEN, upgraded = COL.gear, bags = AMBER, bank = AMBER, owned = AMBER }
+-- (a piece you have is green, worn or in your bags or bank: the user's ask of 2026-12-06)
+local MARK = { worn = GREEN, equipped = GREEN, upgraded = COL.gear, bags = GREEN, bank = GREEN, owned = GREEN }
 local function pieceIcon(c, i, id, have, mark, x, y, size, fn, note)
   local b = pooled(c, "pieces", i)
   b:ClearAllPoints(); b:SetPoint("TOPLEFT", c, "TOPLEFT", x, -y); b:SetSize(size, size)

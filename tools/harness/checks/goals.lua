@@ -423,6 +423,10 @@ return {
       T.give(HEAD); RG.UIState.bisSel = 1; RG.RefreshUINow(); T.step(0.5)
       head = cardOf(T, 1)
       T.ok(head and head.line.have == "bags" and head.line.right == "In your bags", "in your bags: its tile says so (" .. tostring(head and head.line.right) .. ")")
+      do   -- (in green: it's yours, worn or not; the user's ask, 2026-12-06)
+        local r, g, b = head.tag:GetTextColor()
+        T.ok(math.abs(r - 0.49) < 0.01 and math.abs(g - 0.788) < 0.01 and math.abs(b - 0.541) < 0.01, "in green, like a worn one (" .. r .. "," .. g .. "," .. b .. ")")
+      end
       click(T, button(T, "Equip now"))
       T.eq(T.Inv.equip[1], HEAD, "Equip now puts it on")
       RG.RefreshUINow(); T.step(0.5)
