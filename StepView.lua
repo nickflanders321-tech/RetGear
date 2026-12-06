@@ -579,6 +579,47 @@ local function ahTag(qid, l)
     tip = (left > 1 and (fmt(p) .. " each, " .. fmt(p * left)) or fmt(p)) .. "  (" .. from .. ")" }
 end
 
+-- The Gear Guide's card when its piece comes from a quest (GearChain.lua's quest to do now, p.quest): the quest's own
+-- card, as the quest view draws it (its objectives with their progress, where, a picture, who drops what it wants),
+-- the piece in the footer and, when a later quest gives it, that quest under the lines. (The user's pick, 2026-12-06:
+-- the card showed the piece and one line for the quest; the quest and its objectives say more.)
+local function gearQuestInfo(p)
+  local now = p.quest
+  local id = now.id
+  local zone = now.wp and zoneName(now.wp[1])
+  local place = now.where and tostring(now.where) or nil
+  local lines, it, where, why, whyFull
+  if now.inLog and now.verb ~= "Hand in" then
+    -- (read afresh: the errands are kept a few seconds, the counts change with every kill)
+    lines = RG.QuestObjectiveLines and RG.QuestObjectiveLines(id) or {}
+    local left
+    for _, l in ipairs(lines) do if not l.done then left = l break end end
+    it = { id = id, act = "doing", label = left and left.label, okind = left and left.okind }
+    where = zone and (zone .. ((place and place ~= zone) and (": " .. place) or "")) or place
+    if now.verb == "Get" or now.buy then
+      -- (a Tier 0 piece it wants, something to buy: where it comes from)
+      why = plain(RG.QuestNowWords and RG.QuestNowWords(now) or "")
+    else
+      local t = RG.QuestObjectivesText and RG.QuestObjectivesText(id)
+      if t then why, whyFull = shortText(t, 170), t end
+    end
+  else
+    -- (to pick up or hand in: who, the zone under it)
+    local hand = now.inLog and true or false
+    it = { id = id, act = hand and "turnin" or "pickup" }
+    lines = { { text = (hand and "Hand in" or "Pick up") .. (place and ((hand and " to " or " from ") .. place) or "") } }
+    where = zone
+    if now.level then why = "You can take it at level " .. now.level .. "." end
+  end
+  if p.more then whyFull = (whyFull and (whyFull .. "\n\n") or "") .. p.more end
+  -- (the quest that gives the piece comes later: which; "Bring ..." at the one that gives it is in its objectives)
+  local after = (not p.gives) and p.note and tostring(p.note):gsub("^Then ", "|cffcc9947Then|r ") or nil
+  return { verb = p.verb, col = { GOLDC[1], GOLDC[2], GOLDC[3] }, title = tostring(now.name), gear = p, questCard = true, wp = p.wp,
+    lines = #lines > 0 and lines or nil, it = it, where = where, why = why or "", whyFull = whyFull, also = after,
+    skip = true, act = p.act, actTip = p.actTip or (p.wp and "the arrow to it") or p.page or "the Gear Guide page", tipTitle = tostring(now.name),
+    next = tostring(p.name or "") .. (p.slot and ("  |cff9a8a6a" .. tostring(p.slot) .. "|r") or ""), nextLabel = p.gives and "Gives" or "For" }
+end
+
 -- What the card says, from the current objective (RG.Objective), or the profession step in the professions view.
 local function cardInfo()
   if RG.TrackerView and RG.TrackerView() == "prof" then
@@ -592,6 +633,7 @@ local function cardInfo()
   if RG.TrackerView and RG.TrackerView() == "gear" then
     local p = RG.GearFocus and RG.GearFocus()
     if not p then return nil end
+    if p.quest and p.quest.id then return gearQuestInfo(p) end
     return { verb = p.verb, col = { GOLDC[1], GOLDC[2], GOLDC[3] }, title = "|cffc9b88f" .. tostring(p.slot or "") .. "|r", gear = p, wp = p.wp,
       skip = true, act = p.act, actTip = p.actTip or (p.wp and "the arrow to it") or p.page or "the Gear Guide page", tipTitle = p.plainName,
       whyFull = tostring(p.slot) .. ": " .. tostring(p.replaces) .. "\n" .. tostring(p.verb) .. " " .. plain(p.how) ..
@@ -1070,6 +1112,7 @@ function RG.RefreshStepView()
   if info.gear then
     local gp = info.gear
     setText(f.dist, gp.gain and ("|cff7dc98a" .. tostring(gp.gain) .. "|r") or (gp.tag and ((gp.tagColor or "") .. gp.tag .. "|r")) or "")
+    if info.questCard then hideGear() end
   else
     setText(f.dist, info.dist and RG.FormatYards and RG.FormatYards(math.floor(info.dist)) or "")
     hideGear()
@@ -1088,7 +1131,7 @@ function RG.RefreshStepView()
   if details and itm then
     showModel(nil); shown = true
   elseif details then
-    look = info.obj and RG.StepLookFor and RG.StepLookFor(info.obj, info.it)
+    look = (info.obj or info.questCard) and RG.StepLookFor and RG.StepLookFor(info.obj, info.it)
     shown = look and showModel(look.npc, look.icon or (look.item and 134400) or nil, look.file)
   end
   local picShown = shown and true or false
@@ -1266,20 +1309,20 @@ function RG.RefreshStepView()
       end
     end
     -- the Gear Guide view's card: the item under the strip
-    if info.gear then h = drawGear(info.gear, STRIP + 8, true) end
+    if info.gear and not info.questCard then h = drawGear(info.gear, STRIP + 8, true) end
     -- what comes after
     showSkip = info.skip and true or false
     if info.next then
       if moved(f.line, h) then f.line:ClearAllPoints(); f.line:SetPoint("TOPLEFT", 1, -h); f.line:SetPoint("TOPRIGHT", -1, -h) end
       showLine = true
-      footText = "|cffcc9947Next|r  " .. info.next
+      footText = "|cffcc9947" .. (info.nextLabel or "Next") .. "|r  " .. info.next
       h = h + 28
     end
   else
     setText(f.picName, "")
     hideSummary()
     h = h + 4
-    if info.gear then h = drawGear(info.gear, STRIP + 6, false) end
+    if info.gear and not info.questCard then h = drawGear(info.gear, STRIP + 6, false) end
   end
   if f.body:IsShown() ~= showBody then f.body:SetShown(showBody) end
   if f.line:IsShown() ~= showLine then f.line:SetShown(showLine) end

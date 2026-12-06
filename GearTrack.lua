@@ -621,7 +621,7 @@ function RG.GearFocus()
     link = e.link, id = e.id, how = e.how, line = e.cardLine or e.line, cost = e.cost, extra = e.extra, more = e.more, replaces = e.replaces, note = e.note,
     gain = ((e.gain or 0) > 0.5) and gainText(e.gain) or nil, tag = e.tag, tagColor = e.tagColor, page = e.page,
     status = e.status, wp = e.wp, where = e.wp and e.wp[4] and tostring(e.wp[4]) or nil, act = e.act, actTip = e.actTip, actLabel = e.actLabel,
-    kind = e.kind }
+    kind = e.kind, quest = e.step and e.step.now, gives = e.step and e.step.gives }
 end
 -- what the tracker goes for, and how far along it is (Tracker.lua's line under the header)
 function RG.GearGoalNow()

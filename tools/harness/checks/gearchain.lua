@@ -411,4 +411,59 @@ return {
       T.eq(broke(T), nil, "no error")
     end,
   },
+  {
+    name = "gearchain-quest-card",
+    about = "the Gear Guide's card on a quest step is the quest's own card (the user's pick, 2026-12-06): the chain's quest in the strip, its objectives with their progress (or who to pick it up from or hand it in to), where, and the piece it leads to in the footer (\"Gives\" when this quest hands it out, \"For\" with the later quest under the lines when not); no item icon",
+    race = "Orc", class = "MAGE", level = 60,
+    run = function(T)
+      local RG = T.RG
+      realLog(T)
+      local function sv() RG.RefreshStepView(); T.step(0.2); return T.G.WaypathStepView end
+      local function texts(f)
+        local out = {}
+        for _, pr in ipairs(f.objs or {}) do
+          if pr[1]:IsShown() and (pr[1]:GetText() or "") ~= "" then out[#out + 1] = clean(pr[1]:GetText()) .. (pr[2]:GetText() and ("  " .. clean(pr[2]:GetText())) or "") end
+        end
+        return table.concat(out, " | ")
+      end
+      -- quest 1 gives the wrist: "Gives"
+      gearView(T)
+      local f = sv()
+      T.ok(f and f:IsShown(), "the card shows")
+      T.eq(clean(f.title:GetText()), "An Earnest Proposition", "the strip names the chain's quest")
+      T.eq(clean(f.verb:GetText()), "QUEST 1 OF 29", "the chip: where you are in the chain")
+      T.ok(texts(f):find("Pick up from Mokvar", 1, true), "its line: who to pick it up from (" .. texts(f) .. ")")
+      T.ok(not (f.gIcon and f.gIcon:IsShown()), "no item icon")
+      local p = RG.GearFocus()
+      T.ok(clean(f.foot:GetText()):find("Gives  " .. clean(p.name), 1, true), "the footer: the piece it gives (" .. clean(f.foot:GetText()) .. ")")
+      -- two handed in, the wrist worn: quest 3, The Ectoplasmic Distiller, for the hands (Just Compensation gives them)
+      local wrist = pieceFor(T, 9)
+      RG.RequestItem(wrist); T.step(1)
+      T.Wd.state.done[EARNEST], T.Wd.state.done[DEVICE] = true, true
+      T.give(wrist); T.equip(wrist)
+      gearView(T)
+      f = sv()
+      T.eq(clean(f.title:GetText()), "The Ectoplasmic Distiller", "quest 3 in the strip")
+      T.ok(texts(f):find("Pick up from Mux Manascrambler", 1, true), "pick it up from Mux (" .. texts(f) .. ")")
+      T.ok(clean(f.foot:GetText()):find("^For  "), "the footer: the piece it's for (" .. clean(f.foot:GetText()) .. ")")
+      T.ok(clean(f.foot:GetText()):find("Hands", 1, true), "and its slot")
+      T.ok(clean(f.body:GetText()):find("Then Just Compensation, quest 8 of 29", 1, true), "the quest that gives it, under the lines (" .. clean(f.body:GetText()) .. ")")
+      -- in your log: each objective with its progress
+      T.accept(DISTILLER)
+      RG.GearErrandsReset(); RG.RefreshTracker(); T.step(1)
+      f = sv()
+      local t = texts(f)
+      T.ok(t:find("Delicate Arcanite Converter", 1, true) and t:find("Volcanic Ash", 1, true), "every objective has its line (" .. t .. ")")
+      T.ok(t:find("0/1", 1, true) and t:find("0/4", 1, true), "with its progress")
+      T.give(CONVERTER)
+      f = sv()
+      T.ok(texts(f):find("1/1", 1, true), "progress read afresh (" .. texts(f) .. ")")
+      T.give(ESSENCE, 4); T.give(OIL, 10)
+      T.work(DISTILLER)
+      RG.GearErrandsReset(); RG.RefreshTracker(); T.step(1)
+      f = sv()
+      T.ok(texts(f):find("Hand in to Mux Manascrambler", 1, true), "done: hand it in to Mux (" .. texts(f) .. ")")
+      T.eq(broke(T), nil, "no error")
+    end,
+  },
 }
