@@ -1,11 +1,14 @@
 -- The Ordered Guide's dungeons (RG.TRY.dungeons, DungeonWeave.lua): off by default; on, a dungeon's quests are
 -- collected with a note that they're only for it, the guide sends you to run it at its level, "Not now" puts it off and
--- "Skip for good" leaves it out.
+-- "Skip for good" leaves it out. Only the dungeons the bot's runs found worth it for your side are on, and the quests
+-- whose trips can't pay aren't collected.
 local function clean(s) return (tostring(s or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", "")) end
-local function on(T)
+-- only: one dungeon by name, as the harness's --dungeon-only (Ragefire Chasm is switched off for the Horde, but it's
+-- the one a fresh level 18 can collect and run, so the checks of how a dungeon goes name it)
+local function on(T, only)
   local RG = T.RG
   RG.SetRouteMode("guide", true)
-  RG.TRY.dungeons = true
+  RG.TRY.dungeons = only and { [only] = true } or true
   RG.TryChanged(); T.step(2)
 end
 local function card(T)
@@ -34,7 +37,7 @@ return {
     race = "Orc", class = "WARRIOR", level = 18,
     run = function(T)
       local RG = T.RG
-      on(T)
+      on(T, "Ragefire Chasm")
       local w = RG.WeaveWork()
       local picks = {}
       for _, p in ipairs(w and w.pickups or {}) do if p.visit == "Ragefire Chasm" then picks[#picks + 1] = p end end
@@ -87,7 +90,7 @@ return {
     race = "Orc", class = "WARRIOR", level = 18,
     run = function(T)
       local RG = T.RG
-      on(T)
+      on(T, "Ragefire Chasm")
       local first
       for _, p in ipairs(RG.WeaveWork().pickups) do if p.visit == "Ragefire Chasm" then first = first or p end end
       T.ok(first, "a quest of Ragefire Chasm to pick up")
@@ -109,6 +112,55 @@ return {
       local still = false
       for _, q in ipairs(RG.MyQuests()) do if q.id == first.id then still = true end end
       T.ok(still, "and it's still in your log")
+    end,
+  },
+  {
+    name = "weave-lists",
+    about = "on, only the dungeons worth it for your side are woven in (no Ragefire Chasm for the Horde at 18, Wailing Caverns is), and a quest whose trips can't pay isn't collected, nor what leads to it (The Final Tablets for Lower Blackrock Spire)",
+    race = "Orc", class = "WARRIOR", level = 18,
+    run = function(T)
+      local RG = T.RG
+      on(T)
+      local names = {}
+      for _, v in ipairs(RG.WeaveVisits()) do names[RG.WeaveName(v)] = true end
+      T.ok(not names["Ragefire Chasm"], "Ragefire Chasm isn't one of the Horde's")
+      T.ok(names["Wailing Caverns"] and names["Zul'Farrak"] and names["Lower Blackrock Spire"], "Wailing Caverns, Zul'Farrak and Lower Blackrock Spire are")
+      T.eq(RG.WeaveVisit("Ragefire Chasm"), nil, "and it isn't a dungeon the guide knows as woven in")
+      local w = RG.WeaveWork()
+      local rfc, wc = 0, 0
+      for _, p in ipairs(w and w.pickups or {}) do
+        if p.visit == "Ragefire Chasm" then rfc = rfc + 1 elseif p.visit == "Wailing Caverns" then wc = wc + 1 end
+      end
+      T.eq(rfc, 0, "none of Ragefire Chasm's quests is collected")
+      T.ok(wc > 0, "Wailing Caverns' are (" .. wc .. ")")
+      T.eq(RG.WeaveDue(), nil, "and the guide doesn't send a level 18 to a dungeon")
+      -- at Lower Blackrock Spire's level: The Final Tablets (4788) is left out, with its chain (Screecher Spirits and
+      -- The Prophecy of Mosh'aru done, as after Zul'Farrak: The Ancient Egg is next)
+      T.setLevel(55)
+      for _, id in ipairs({ 3520, 3527 }) do
+        local d = RG.QDATA[id]
+        T.go(d.s); T.accept(id); T.complete(id); T.go(d.e); T.handIn(id)
+      end
+      T.step(2)
+      T.ok(T.done(3527), "The Prophecy of Mosh'aru is done")
+      -- (what the guide leaves its route to collect for it, RG.WeaveCollect: its own quests and what leads to them)
+      local function lbrs()
+        RG.WeaveForget(); if RG.Touch then RG.Touch() end
+        T.step(1)
+        local col = RG.WeaveCollect()
+        local n = 0
+        for _ in pairs(col and col.full or {}) do n = n + 1 end
+        for _ in pairs(col and col.keep or {}) do n = n + 1 end
+        return n, col
+      end
+      local n1, with = lbrs()
+      T.eq(with and with.visit, "Lower Blackrock Spire", "Lower Blackrock Spire's quests are collected at 55 (" .. n1 .. ")")
+      T.ok(with and not with.full[4787] and not with.keep[4788], "The Final Tablets isn't, nor The Ancient Egg, which leads to it")
+      local was = RG.WEAVE_LEAVE.Horde
+      RG.WEAVE_LEAVE.Horde = {}
+      local n2, without = lbrs()
+      RG.WEAVE_LEAVE.Horde = was
+      T.ok(without and without.full[4787], "without the list The Ancient Egg is (" .. n2 .. " quests against " .. n1 .. ")")
     end,
   },
 }

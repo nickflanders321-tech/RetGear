@@ -620,8 +620,12 @@ end
 -- in two wings), mins: the minutes inside, ids: { [quest id] = true } the quests of it in the log, which are all done.
 -- The kills (Wd.dungeons, dungeons.py: the mobs inside each dungeon): every boss and named mob (one spawn, or a boss's
 -- XP multiplier) and three quarters of the rest, at most 150 an hour; their XP is the original game's for a group of
--- five of your level: 140%, shared five ways. Returns the XP. (The time is the caller's: the bot waits it.)
-local GROUP_SHARE, DUNGEON_TRASH, DUNGEON_CAP = 1.4 / 5, 0.75, 150
+-- five of your level (140%, shared five ways), and a tenth more: what makes the run's XP an hour that of the runs the
+-- add-on recorded in WoW Forever (RG.db.runs: nine of them at levels 36-41 in Uldaman, Razorfen Kraul and Scarlet
+-- Monastery, 2026-12, gave 1.06 to 1.4 times this without the tenth). WoW Forever's own numbers for a kill aren't
+-- published (less a kill than the original game, 50% more since 8 November 2026, and groups kill faster than 150 an
+-- hour), so the hour is what's matched, not the kill. Returns the XP. (The time is the caller's: the bot waits it.)
+local GROUP_SHARE, DUNGEON_TRASH, DUNGEON_CAP = 1.4 / 5 * 1.1, 0.75, 150
 function Wd.runDungeon(names, mins, ids)
   local list, trash = {}, 0
   for _, n in ipairs(names) do

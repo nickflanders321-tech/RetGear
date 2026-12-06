@@ -179,11 +179,68 @@ dies, sells, trains and waits for other players' kills.
 
 **Dungeon runs** (`--dungeons`): the card's "Run" step is a run with a group (`Wd.runDungeon`): 10 minutes to find the
 group, the dungeon's minutes inside (`RG.WEAVE`: Warcraft Logs' averages for WoW Forever), the XP of its kills for a
-group of five of your level (the original game's 140%, shared five ways; every boss and three quarters of the rest, at
-most 150 an hour), and every quest of it in the log done. The mobs inside come from the cMaNGOS classic database
-(`dungeons.py` builds `.cache/dungeons.lua`; `facts.sh` runs it when `classic.sql` is there): the data keeps no spawns
-inside instances. A dungeon quest whose objective the add-on's data doesn't have (Knowledge in the Deeps' manuscript)
+group of five of your level (the original game's 140%, shared five ways, and a tenth more; every boss and three
+quarters of the rest, at most 150 an hour), and every quest of it in the log done. The tenth more makes a run's XP an
+hour that of real ones: the add-on keeps your last runs (`RG.db.runs`, Group.lua), and nine of them at levels 36-41
+(Uldaman, Razorfen Kraul, Scarlet Monastery) gave 1.06 to 1.4 times the original game's numbers at this pace. WoW
+Forever's own XP for a dungeon kill isn't published, so it's the hour that is matched, not the kill. The mobs inside
+come from the cMaNGOS classic database (`dungeons.py` builds `.cache/dungeons.lua`; `facts.sh` runs it when
+`classic.sql` is there): the data keeps no spawns inside instances. A dungeon quest whose objective the add-on's data doesn't have (Knowledge in the Deeps' manuscript)
 gets the facts' one, which only a run does. `--model "kill=15,run=6"` runs with other numbers.
+
+`--dungeons` runs the dungeons that are on for the character's side (`RG.WEAVE` in DungeonWeave.lua),
+`--dungeon-only "Zul'Farrak,Ragefire Chasm"` those by name, on or off.
+
+#### Measuring the dungeons
+
+Which dungeons are on, and which of their quests aren't collected, comes from the bot (`tools/harness/weave/`):
+
+```sh
+sh tools/harness/weave/measure.sh ~/weave "base|--no-dungeons|" "on|--dungeons|"   # 16 characters a config, ~10 min a wave
+python3 tools/harness/weave/summary.py ~/weave base on    # hours to 60, each config against the first
+python3 tools/harness/weave/ledger.py ~/weave base on     # each dungeon: what it took and what it gave
+python3 tools/harness/weave/errands.py ~/weave base on    # each dungeon quest: its trips against its XP
+python3 tools/harness/weave/levels.py ~/weave base on Orc-MAGE   # where two runs part ways, level by level
+```
+
+- **The ledger** (a `Ledger:` line a dungeon in the report): the hours everything for the dungeon took (collecting its
+  quests and what leads to them, the way to the door, the group and the run, handing in, and the trip of the first
+  thing done after it) and the XP all of that gave, as parts of a level. `ledger.py` holds it against the hours the
+  same levels take in the run without dungeons: what one dungeon saved or cost on its own. It comes out the same
+  within a few tenths of an hour for every character of a side, so it is what a dungeon is judged on.
+- **The errands** (`Errand:` lines with `--verbose`): each thing done for a dungeon, with the quest, the place, the
+  time (and how much of it was getting there) and the XP. `errands.py` shares each trip among the quests done on it and
+  gives every dungeon quest, with the quests that lead to it, its cost and its worth; the dungeon's first line is the
+  run alone (the door, the group, the run against its mobs' XP), which never pays: the quests have to.
+- **The totals** (`summary.py`) are the truth, but a rough one: a few thousand XP more or less changes which zone the
+  guide picks at some level in the 50s, and a run ends hours apart. The characters of a side share most of their
+  route, so they move together: all eight Horde runs were 2.6 h slower with four quests left out that each cost
+  slightly more than it gave, though every dungeon's ledger was better. Read the totals as "the sign is right", over
+  both classes of every race, and over more than one config when it matters.
+
+What the runs of 2026-12-06 said (sixteen characters; the base is 139.4 h for the Alliance, 134.4 h for the Horde):
+
+| what | Alliance | Horde |
+|---|---|---|
+| every dungeon of the first estimate | -0.1 h | +0.8 h |
+| only the dungeons whose ledger is ahead | -1.6 h | -3.5 h |
+| ...with the quests that can't pay left out (`RG.WEAVE_LEAVE`): **as it is now** | -1.6 h | -3.6 h |
+| ...with every quest left out that cost more than it gave | -1.6 h | -0.9 h |
+| every dungeon, without leaving the route to collect: pick-ups and hand-ins only where you happen to be (8 characters, on which every dungeon with collecting was -1.3 h and -0.2 h) | +0.2 h | -0.7 h |
+
+- A dungeon's quests are its worth: a run at the bot's pace gives about 60 to 85% of the route's XP an hour from its
+  mobs. Leaving the route to collect them for up to two levels (`RG.WEAVE_TUNE.collect`) costs 0.2 to 1 h a dungeon
+  and brings twice the quests; without it nearly every dungeon lost time.
+- Under level 30 a level takes an hour or two, and a run with its trips takes as long, so the early dungeons only pay
+  where their quests are on the route (the Horde's Wailing Caverns and Blackfathom Deeps).
+- The Temple of Atal'Hakkar, both Stratholmes, Scarlet Monastery's Armory and Cathedral and Ragefire Chasm lose most:
+  few quests that can be had before the run, or quests in every capital.
+
+`--weave "collect=1,early=5"` changes a number of `RG.WEAVE_TUNE` for a run, `--weave-leave FILE` tries a list of
+quests not to collect (an id a line; `none`: no quest left out) before it's the add-on's.
+`lua5.1 tools/harness/run.lua --check-one tools/harness/weave/chains.lua --name chains-horde --phase run 2>&1 | grep ^CHAIN`
+lists every dungeon's quests with their chains, to name the right one.
+
 Without the cache, and in the hand-written checks (whose words are written for them), counts and XP are made up as
 before: 6 kills, 4 items, XP by a formula.
 
@@ -207,7 +264,7 @@ hidden `/wp try` does for one character (`/wp try` lists them, `/wp try <name> [
 | `rare` | off | `--rare N` | a quest for an item that drops under N% of the time isn't offered |
 | `fit` | on | `--fit off`, `--fit all`, `--fit "Zone,Zone"` | the guide goes to a zone at the levels its own quests suit (Smart.lua `RG.FIT_WINDOWS`: the six zones whose fit measured faster), not its route window's |
 | `early` | off | `--early N` | a quest held for later is picked up at a giver the plan goes to anyway when it opens within N levels; doing it still waits |
-| `dungeons` | off | `--dungeons`, `--no-dungeons` | the dungeons worth running (DungeonWeave.lua `RG.WEAVE`): their quests are collected on the way, the guide sends you to run each at its level, then to hand them in (below) |
+| `dungeons` | off | `--dungeons`, `--no-dungeons`, `--dungeon-only "A,B"` | the dungeons worth running for your side (DungeonWeave.lua `RG.WEAVE`: six for the Alliance, seven for the Horde): their quests are collected on the way, the guide sends you to run each at its level, then to hand them in. 1.6 h and 3.6 h faster on the bot's clock ("Measuring the dungeons", above) |
 
 `--plain` switches every rule off (the guide step by step, as it was before them), and "off" for N switches a number
 rule off. The rules are the Ordered Guide's alone: Zone Quests and My Quest Log go for every quest, and what the game

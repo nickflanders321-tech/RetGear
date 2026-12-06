@@ -177,6 +177,28 @@ if RG.TRY then
     T.dungeons = {}
     for z in tostring(opts.dungeon_only):gmatch("[^,]+") do T.dungeons[(z:gsub("^%s+", ""):gsub("%s+$", ""))] = true end
   end
+  -- --weave "collect=0,way=1,handin=way,min=2": how the dungeons are woven in (DungeonWeave.lua's RG.WEAVE_TUNE)
+  if opts.weave then
+    for k, v in tostring(opts.weave):gmatch("([%w_]+)=([%w%.]+)") do
+      local old = RG.WEAVE_TUNE and RG.WEAVE_TUNE[k]
+      if old == nil then io.stderr:write("--weave: RG.WEAVE_TUNE has nothing called " .. k .. " (see DungeonWeave.lua)\n") os.exit(2) end
+      if type(old) == "boolean" then RG.WEAVE_TUNE[k] = (v == "1" or v == "true" or v == "on")
+      elseif type(old) == "number" then RG.WEAVE_TUNE[k] = tonumber(v) or old
+      else RG.WEAVE_TUNE[k] = v end
+    end
+  end
+  -- --weave-leave FILE: the dungeon quests in FILE (an id a line) aren't collected for a run, to try a list before
+  -- it's the add-on's (DungeonWeave.lua's RG.WEAVE_LEAVE, for this character's side; "none": no quest left out)
+  if opts.weave_leave and RG.WEAVE_LEAVE then
+    local set, n = {}, 0
+    if opts.weave_leave ~= "none" then
+      local f = assert(io.open(opts.weave_leave), "no such file: " .. tostring(opts.weave_leave))
+      for line in f:lines() do local id = tonumber(line:match("^%s*(%d+)")); if id then set[id] = true; n = n + 1 end end
+      f:close()
+    end
+    RG.WEAVE_LEAVE[W.me.faction] = set
+    io.stderr:write(n .. " dungeon quests not collected (" .. opts.weave_leave .. ")\n")
+  end
   for opt, key in pairs({ gate = "gate", solo_elite = "soloElite", stay = "stay", late = "late", rare = "rare", early = "early" }) do
     if opts[opt] ~= nil then T[key] = tonumber(opts[opt]) end   -- ("off", or anything that isn't a number: off)
   end
@@ -424,6 +446,20 @@ if played then
       local each = {}
       for _, d in ipairs(played.dungeons) do each[#each + 1] = string.format("%s at %d (%d quests, %d XP from mobs)", d.name, d.level, d.quests, d.xp) end
       out:write(string.format("Dungeons: %d run, %s finding a group and %s inside: %s.\n", #played.dungeons, h(t.group), h(t.dungeon), table.concat(each, "; ")))
+    end
+    -- (and each dungeon's ledger: the hours everything for it took, and the XP it gave as levels; weigh it against the
+    -- hours those levels take without it, from a run with --no-dungeons)
+    for _, L in ipairs(played.ledgerOrder or {}) do
+      out:write(string.format("  Ledger: %s | from %d, run at %s | %.2f h (collecting %.2f, to the door %.2f, group and run %.2f, handing in %.2f) + %.2f back | %d XP = %.3f levels\n",
+        L.name, L.from, tostring(L.ranAt or "never"), L.secs / 3600, L.collect / 3600, L.go / 3600, L.inside / 3600, L.after / 3600, L.back / 3600, L.xp, L.levels))
+    end
+    if opts.verbose then
+      for _, e in ipairs(played.errands or {}) do
+        local d = RG.QDATA and RG.QDATA[e.id]
+        local td = RG.QDATA and RG.QDATA[e.target]
+        out:write(string.format("  Errand: %s | %s | %d | %s | %s | %d s, %d getting there | %d XP | level %d | for %d %s\n", e.visit, e.act, e.id, tostring(d and d.n or "-"),
+          tostring(e.zone), e.secs, e.moved, e.xp, e.level, e.target, tostring(td and td.n or "-")))
+      end
     end
     if opts.card then
       out:write(string.format("By the step card: %d things done from the card, %d from the step's lines where the card had no stop for them.\n", played.cardActs or 0, played.lineActs or 0))

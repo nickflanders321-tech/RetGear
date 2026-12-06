@@ -88,11 +88,13 @@ function P.run(W, Wd, RG, opts, Inv, I)
   -- go to a waypoint { uiMapID, x 0-100, y 0-100 }: on foot (or the mount), by the flight paths learned so far, by
   -- zeppelin or boat (travel.lua works out which, and how long it takes)
   R.trips = { walk = 0, fly = 0, ride = 0, far = 0 }
+  local moved = 0   -- (seconds spent getting somewhere so far: the dungeons' ledger, below)
   local function walk(wp)
     if not wp or not wp[1] then return end
     leaveGivers(wp)
     local tx, ty = wp[2] / 100, wp[3] / 100
     local secs, how = Wd.tripTo(wp)
+    moved = moved + secs
     if wp[1] ~= S.map or how ~= "walk" then
       -- to another zone, or a flight within this one: there in one go
       notePlace()
@@ -397,13 +399,57 @@ function P.run(W, Wd, RG, opts, Inv, I)
   -- before its plan for a dungeon (a quest of it to fetch before the run, one to hand in after) is done as the card says.
   -- True when it did one.
   R.dungeons = {}
+  -- The dungeons' ledger: what each dungeon cost and gave, to weigh it against the route's own pace at that level.
+  -- R.ledger[visit] = { secs (everything done for it), collect / go / inside / after (seconds: its quests and what leads
+  -- to them before the run, getting to the door, the group's wait and the run, handing in), back (the trip of the first
+  -- thing done after it: getting back to the route, at most), xp, levels (the XP as parts of the level it came at),
+  -- from (the level its first thing was done at) }. An action is a dungeon's when the card's item says so (task.dungeon).
+  -- R.errands: each of those actions in turn, { visit, act, quest id, zone it was done in, seconds, of them getting
+  -- there, XP, level }: which quest's pick-up or hand-in cost a trip, and what it gave (--verbose lists them).
+  R.ledger, R.ledgerOrder, R.errands = {}, {}, {}
+  local ledTag, ledKind, ledLast, ledIt
+  local function ledgerOf(name)
+    local L = R.ledger[name]
+    if not L then
+      L = { name = name, secs = 0, collect = 0, go = 0, inside = 0, after = 0, back = 0, xp = 0, levels = 0, from = me.level }
+      R.ledger[name] = L; R.ledgerOrder[#R.ledgerOrder + 1] = L
+    end
+    return L
+  end
+  -- (the dungeon's own quest an errand is for: itself, or the one its chain leads to, as the dungeon's plan has it the
+  -- first time the quest is seen, when the chain is still whole)
+  local targetOf = {}
+  local function targetFor(name, id)
+    if not id or targetOf[id] then return targetOf[id] end
+    local v = RG.WeaveVisit and RG.WeaveVisit(name)
+    for _, dn in ipairs(v or {}) do
+      RG.PrepForget()
+      for _, t in ipairs(RG.PrepPlan(dn).quests or {}) do
+        for _, st in ipairs(t.chain or {}) do if not targetOf[st.id] then targetOf[st.id] = t.id end end
+      end
+    end
+    RG.PrepForget()
+    targetOf[id] = targetOf[id] or id
+    return targetOf[id]
+  end
+  local function ledgerMark(name, it)
+    local v = RG.WeaveVisit and RG.WeaveVisit(name)
+    ledTag, ledIt = name, it
+    if it and it.id then it.target = targetFor(name, it.id) end
+    ledKind = (v and RG.db.dungeonRan and RG.db.dungeonRan[v[1]]) and "after" or "collect"
+  end
   local function dungeonStep()
     if not (opts.card and RG.WeaveOn and RG.WeaveOn()) then return false end
     local obj = card()
     if obj and obj.kind == "run" and obj.visit then
       local v = obj.visit
       if not obj.wp then problem("dungeon", "no entrance for " .. tostring(RG.WeaveName(v)), "level " .. me.level) end
+      local m0 = moved
       walk(obj.wp)
+      ledTag, ledKind = RG.WeaveName(v), "inside"
+      local L = ledgerOf(ledTag)
+      L.go = L.go + (moved - m0); L.inside = L.inside - (moved - m0)
+      L.ranAt = me.level
       local ids, n = {}, 0
       for _, q in ipairs(RG.WeaveInLog(v).left) do ids[q.id] = true; n = n + 1 end
       local names = {}
@@ -440,6 +486,7 @@ function P.run(W, Wd, RG, opts, Inv, I)
     end
     local it = obj and obj.stop and obj.stop.items and obj.stop.items[1]
     if it and it.dungeon and it.id and (it.act == "pickup" or it.act == "turnin") then
+      ledgerMark(it.dungeon, it)
       walk(obj.wp)
       local ok, why
       if it.act == "pickup" then ok, why = Wd.accept(it.id) else ok, why = Wd.handIn(it.id) end
@@ -474,6 +521,8 @@ function P.run(W, Wd, RG, opts, Inv, I)
     R.actions = R.actions + 1
     W.phase = "playing (level " .. me.level .. ")"
     local r = RG.CurrentRouteEntry and RG.CurrentRouteEntry()
+    local led0 = { t = S.stats.seconds, xp = S.stats.questXP + S.stats.killXP, moved = moved, max = W.G.UnitXPMax("player"), level = me.level }
+    ledTag, ledKind, ledIt = nil, nil, nil
     if dungeonStep() then
       -- (a dungeon's run, or what the guide has you do for one: done above)
     elseif not r then
@@ -495,6 +544,7 @@ function P.run(W, Wd, RG, opts, Inv, I)
         -- (--card) what the card says to do comes before the step's own lines: its first thing, where it says
         local obj = opts.card and card() or nil
         local it = obj and obj.stop and obj.stop.items and obj.stop.items[1]
+        if it and it.dungeon then ledgerMark(it.dungeon, it) end
         if it and it.id then
           local line = l
           local e = Wd.entry(it.id)
@@ -683,6 +733,21 @@ function P.run(W, Wd, RG, opts, Inv, I)
         end
         event(key, i, l and l.act or "step", l and l.id)
       end
+    end
+    -- (the dungeons' ledger: what this turn took and gave, to the dungeon it was for; the trip of the first turn after
+    -- a dungeon's, to that dungeon as its way back)
+    if ledTag then
+      local L = ledgerOf(ledTag)
+      local dt, dx = S.stats.seconds - led0.t, (S.stats.questXP + S.stats.killXP) - led0.xp
+      L.secs = L.secs + dt; L[ledKind] = L[ledKind] + dt
+      L.xp = L.xp + dx; L.levels = L.levels + (led0.max > 0 and dx / led0.max or 0)
+      R.errands[#R.errands + 1] = { visit = ledTag, act = ledIt and ledIt.act or "run", id = ledIt and ledIt.id or 0, zone = Wd.mapName(S.map),
+        target = ledIt and ledIt.target or 0,
+        secs = dt, moved = moved - led0.moved, xp = dx, level = led0.level }
+      ledLast = ledTag
+    elseif ledLast then
+      ledgerOf(ledLast).back = ledgerOf(ledLast).back + (moved - led0.moved)
+      ledLast = nil
     end
   end
   R.endLevel = me.level

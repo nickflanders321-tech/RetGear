@@ -7,6 +7,26 @@ cross-check warnings, or from players' bug reports). Keep entries short and conc
 
 ## To do
 
+- Ordered Guide: the route's zones in the 50s turn on a few thousand XP (found 2026-12-06, measuring the dungeons with
+  tools/harness/weave/): a Horde character that arrives at 49 with a quest's worth of XP more or less takes another
+  order of zones from there and is 60 up to 5 hours apart, most of it travel (Undead Warlock, level 55: 170 minutes
+  against 349, 48 of travel against 145; `levels.py` shows it level by level). The eight characters of a side move
+  together, so it isn't noise: it's the zone ranking at 49 to 58 (Smart.lua) picking a far zone for a small edge. A
+  route that held its order there (a zone you've started stays ahead by more, or travel weighs more past 50) could be
+  worth more hours than the dungeons are, and would make every other measurement steadier. Start from two runs of one
+  character that differ by one quest and `--play-dump` their zone paths.
+- Ordered Guide's dungeons (RG.TRY.dungeons, off; DungeonWeave.lua), what's left to try (2026-12-06): the dungeons that
+  are switched off lose for want of quests near the route, so they come back only if the route changes; a dungeon's
+  level (`at`) was never moved; a quest handed in inside a dungeon gives the bot no XP (it hands nothing in inside), so
+  Deathstalkers in Shadowfang, In Search of Thaelrid and Legends of Maraudon are worth more than the bot says; the
+  minutes to find a group (10) are a guess: the gain (1.6 h over six runs for the Alliance, 3.6 h over seven for the
+  Horde) is gone when a group takes about 25 minutes to find for the Alliance, 40 for the Horde.
+  Tried and not kept: no leaving the route to collect (most dungeons lost half their quests), pick-ups and hand-ins
+  only where you happen to be, a minimum of quests for a run, waiting to be on the dungeon's continent, and leaving
+  out every quest that cost more than it gave (tools/harness/README.md, "Measuring the dungeons").
+- Gear scoring flip-flop (found 2026-12-06 by the route bot, Dwarf Hunter, level 14): Craftsman's Dagger (2218) is
+  equipped more than once, each time called an upgrade over what replaced it (`lua5.1 tools/harness/run.lua --play
+  --card --until-level 16 --race Dwarf --class HUNTER` reports it as its one guide problem).
 - Alliance route: Stonetalon Mountains' Retrieval for Mauren sends the bot riding Feralas -> Stormwind -> Stonetalon ->
   Stormwind -> Ashenvale at level 25 (found 2026-12-06 measuring the Ordered Guide's dungeons: a Human Mage that ran
   the Deadmines reached Stonetalon at another level and lost almost 3 hours in that one level, 5 long rides). The

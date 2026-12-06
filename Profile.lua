@@ -210,8 +210,10 @@ RG.QuestEventOn = eventOn
 --                  route window's (true: every zone there; a set of zone names: those)
 --   early = N      a quest held for later (gate, soloElite) is picked up at a giver the plan goes to anyway when it
 --                  opens within N levels; doing it still waits
---   dungeons       the dungeons worth running (DungeonWeave.lua, RG.WEAVE): their quests are collected on the way and
---                  the guide sends you to run each at its level; off until the bot's runs say it's faster
+--   dungeons       the dungeons worth running for your side (DungeonWeave.lua, RG.WEAVE): their quests are collected
+--                  on the way and the guide sends you to run each at its level. Off: with it the bot's sixteen
+--                  characters are 60 in 1.6 hours less (Alliance) and 3.6 less (Horde) of about 137, a group found
+--                  in ten minutes every time; /wp try dungeons on
 --   rare = N, late = N, early = N   tried and not worth having on (off)
 RG.TRY_DEFAULT = { wide = true, sameMob = true, stay = 3, gate = 4, soloElite = 3, leave = true, fit = true }
 RG.TRY = RG.TRY or {}

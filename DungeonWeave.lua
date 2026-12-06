@@ -1,5 +1,5 @@
 local _, RG = ...
--- Waypath+ dungeons in the Ordered Guide (RG.TRY.dungeons, Profile.lua; off until the bot's runs say it's faster).
+-- Waypath+ dungeons in the Ordered Guide (RG.TRY.dungeons, Profile.lua: off; /wp try dungeons on).
 -- The dungeons worth running on the way to 60 (RG.WEAVE): while you're near the level of one, the guide collects its
 -- quests where it goes anyway (and the quests that lead to them), each pick-up saying it's only for that dungeon; once
 -- you're the level, it sends you to fetch what's left of them and then to run it; after the run, to hand them in.
@@ -8,63 +8,83 @@ local _, RG = ...
 --     from then on, and the quests of it in your log are listed, to abandon if you like (never done for you). The
 --     tracker's dungeon menu brings it back (RG.SkipDungeon, Smart.lua).
 --   * A dungeon that needs a key to get in says so: someone in the group must have it.
--- Which dungeons and at what level: a first estimate (2026-12-06) with each dungeon's quests, the XP of a group's run
--- (cMaNGOS spawns, the original game's group XP), the average time of a run (Warcraft Logs' "Dungeon Durations" for
--- WoW Forever, 19 Nov 2026), 10 minutes to find a group, and the route's own XP an hour at that level (the bot's runs).
--- A dungeon is here when its first run saves time over questing for that side; one run each: a second never did.
--- Forever's own dungeons aren't here (nothing is known of their insides yet).
+-- Which dungeons, and at what level: the route bot's (tools/harness/README.md, "Measuring the dungeons"; 2026-12-06,
+-- sixteen characters). Each dungeon of the first estimate was run once at its level and given a ledger: the hours
+-- everything for it took (collecting its quests, the way to the door, 10 minutes to find a group, the average time of
+-- a run by Warcraft Logs' "Dungeon Durations" for WoW Forever, 19 Nov 2026, handing in, the way back) against the
+-- hours its XP takes on the route at that level. A dungeon's mobs alone never pay for the run; its quests do, when
+-- there are enough of them near the route. The ones that came out ahead for a side are on for it; the rest are kept
+-- here switched off (off = true), with the hours a run cost, for the day their quests or the route change. With these
+-- the bot is 60 in 1.6 hours less for the Alliance and 3.6 less for the Horde (of about 137; 15 of 16 characters
+-- faster). One run each: a second never paid. WoW Forever's own dungeons aren't here (nothing is known of their
+-- insides yet).
 -- RG.WEAVE[faction] = { { dungeon (the route's name), more dungeons run in the same visit..., name = the visit's name,
---   at = the level to run it, mins = minutes inside }, ... }
+--   at = the level to run it, mins = minutes inside, off = true: not run (the harness's --dungeon-only can) }, ... }
 RG.WEAVE = {
   Alliance = {
-    { "Wailing Caverns", at = 17, mins = 71 },
-    { "The Deadmines", at = 20, mins = 44 },
-    { "Blackfathom Deeps", at = 24, mins = 58 },
-    { "The Stockade", at = 27, mins = 21 },
-    { "Gnomeregan", at = 32, mins = 59 },
-    { "Scarlet Monastery Graveyard", "Scarlet Monastery Library", name = "Scarlet Monastery: Graveyard and Library", at = 32, mins = 31 },
-    { "Scarlet Monastery Armory", "Scarlet Monastery Cathedral", name = "Scarlet Monastery: Armory and Cathedral", at = 37, mins = 41 },
-    { "Razorfen Downs", at = 39, mins = 40 },
-    { "Zul'Farrak", at = 45, mins = 42 },
-    { "Maraudon", at = 46, mins = 70 },
-    { "The Temple of Atal'Hakkar", at = 52, mins = 65 },
-    { "Blackrock Depths", at = 52, mins = 89 },
-    { "Lower Blackrock Spire", at = 55, mins = 51 },
-    { "Stratholme Living", at = 58, mins = 43 },
+    { "Wailing Caverns", at = 17, mins = 71, off = true },   -- 0.9 h lost: a long way, and a level takes an hour at 17
+    { "The Deadmines", at = 20, mins = 44, off = true },   -- 0.3 h lost
+    { "Blackfathom Deeps", at = 24, mins = 58, off = true },   -- 1.2 h lost
+    { "The Stockade", at = 27, mins = 21 },   -- even
+    { "Gnomeregan", at = 32, mins = 59 },   -- 0.2 h saved
+    { "Scarlet Monastery Graveyard", "Scarlet Monastery Library", name = "Scarlet Monastery: Graveyard and Library", at = 32, mins = 31, off = true },   -- 0.1 h lost
+    { "Scarlet Monastery Armory", "Scarlet Monastery Cathedral", name = "Scarlet Monastery: Armory and Cathedral", at = 37, mins = 41, off = true },   -- 0.9 h lost
+    { "Razorfen Downs", at = 39, mins = 40, off = true },   -- 0.5 h lost
+    { "Zul'Farrak", at = 45, mins = 42 },   -- 0.9 h saved
+    { "Maraudon", at = 46, mins = 70 },   -- 0.4 h saved
+    { "The Temple of Atal'Hakkar", at = 52, mins = 65, off = true },   -- 1.0 h lost: its quests are long chains all over
+    { "Blackrock Depths", at = 52, mins = 89 },   -- 0.3 h saved
+    { "Lower Blackrock Spire", at = 55, mins = 51 },   -- 0.4 h saved
+    { "Stratholme Living", at = 58, mins = 43, off = true },   -- 0.5 h lost
   },
   Horde = {
-    { "Ragefire Chasm", at = 18, mins = 32 },
-    { "Wailing Caverns", at = 20, mins = 71 },
-    { "Shadowfang Keep", at = 20, mins = 39 },
-    { "Blackfathom Deeps", at = 24, mins = 58 },
-    { "Razorfen Kraul", at = 31, mins = 35 },
-    { "Scarlet Monastery Graveyard", "Scarlet Monastery Library", name = "Scarlet Monastery: Graveyard and Library", at = 31, mins = 31 },
-    { "Scarlet Monastery Armory", "Scarlet Monastery Cathedral", name = "Scarlet Monastery: Armory and Cathedral", at = 36, mins = 41 },
-    { "Zul'Farrak", at = 44, mins = 42 },
-    { "Maraudon", at = 46, mins = 70 },
-    { "The Temple of Atal'Hakkar", at = 51, mins = 65 },
-    { "Blackrock Depths", at = 52, mins = 89 },
-    { "Dire Maul East", at = 54, mins = 29 },
-    { "Lower Blackrock Spire", at = 55, mins = 51 },
-    { "Stratholme Living", at = 58, mins = 43 },
-    { "Stratholme Undead", at = 58, mins = 43 },
+    { "Ragefire Chasm", at = 18, mins = 32, off = true },   -- 0.9 h lost: a quest in each capital
+    { "Wailing Caverns", at = 20, mins = 71 },   -- even
+    { "Shadowfang Keep", at = 20, mins = 39, off = true },   -- even, and across the sea for three races of four
+    { "Blackfathom Deeps", at = 24, mins = 58 },   -- 0.5 h saved
+    { "Razorfen Kraul", at = 31, mins = 35 },   -- 0.2 h saved
+    { "Scarlet Monastery Graveyard", "Scarlet Monastery Library", name = "Scarlet Monastery: Graveyard and Library", at = 31, mins = 31 },   -- 0.3 h saved
+    { "Scarlet Monastery Armory", "Scarlet Monastery Cathedral", name = "Scarlet Monastery: Armory and Cathedral", at = 36, mins = 41, off = true },   -- 0.4 h lost
+    { "Zul'Farrak", at = 44, mins = 42 },   -- 0.6 h saved
+    { "Maraudon", at = 46, mins = 70 },   -- 0.6 h saved
+    { "The Temple of Atal'Hakkar", at = 51, mins = 65, off = true },   -- 1.3 h lost
+    { "Blackrock Depths", at = 52, mins = 89, off = true },   -- 0.5 h lost
+    { "Dire Maul East", at = 54, mins = 29, off = true },   -- 0.1 h lost
+    { "Lower Blackrock Spire", at = 55, mins = 51 },   -- 0.9 h saved
+    { "Stratholme Living", at = 58, mins = 43, off = true },   -- 0.2 h lost
+    { "Stratholme Undead", at = 58, mins = 43, off = true },   -- 0.9 h lost
   },
 }
-local EARLY = 8   -- levels before a dungeon's level that its quests are collected on the way
 local OUT = 5     -- levels past it that it's still recommended
 local LATER = 3   -- levels "Not now" puts it off
+-- How they're woven in: the bot's runs settled each number (tools/harness/README.md, "Measuring the dungeons"; the
+-- harness's --weave "collect=1" changes one for a run).
+--   early    levels before a dungeon's level that its quests are collected where the guide's zone has them
+--   collect  levels the guide leaves its route to collect a dungeon's quests wherever they are, once you're its level
+--            (0: never: most dungeons were then run with half their quests and lost time. One level is enough:
+--            the bot's runs with 1, 2 and 3 were the same to the minute)
+RG.WEAVE_TUNE = { early = 8, collect = 2 }
+local T = RG.WEAVE_TUNE
 RG.WEAVE_GROUP_WAIT = 10   -- minutes to find a group (the estimate's, and the bot's)
 
 local GOLD, GREY = RG.COLORS.GOLD, RG.COLORS.GREY
 local function level() return UnitLevel and UnitLevel("player") or 1 end
 local function faction() return (UnitFactionGroup and UnitFactionGroup("player")) or "Horde" end
 function RG.WeaveName(v) return v and (v.name or v[1]) end
--- (RG.TRY.dungeons true: every dungeon of the list; a set of visit names: those only, the harness's --dungeon-only)
+-- (RG.TRY.dungeons true: the dungeons of the list that are on; a set of visit names: those only, on or off, the
+-- harness's --dungeon-only)
+local visits, visitsKey
 function RG.WeaveVisits()
-  local all, only = RG.WEAVE[faction()] or {}, RG.TRY and RG.TRY.dungeons
-  if type(only) ~= "table" then return all end
+  local only = RG.TRY and RG.TRY.dungeons
+  local key = faction() .. ":" .. tostring(only)
+  if visits and visitsKey == key then return visits end
   local out = {}
-  for _, v in ipairs(all) do if only[RG.WeaveName(v)] then out[#out + 1] = v end end
+  for _, v in ipairs(RG.WEAVE[faction()] or {}) do
+    if type(only) == "table" then
+      if only[RG.WeaveName(v)] then out[#out + 1] = v end
+    elseif not v.off then out[#out + 1] = v end
+  end
+  visits, visitsKey = out, key
   return out
 end
 -- (the visit a dungeon of it belongs to)
@@ -91,7 +111,7 @@ local function laterAt(v) local l = RG.db and RG.db.weaveLater; return l and l[R
 -- collecting its quests on the way
 local function collecting(v)
   local L = level()
-  return L >= v.at - EARLY and L <= v.at + OUT and not skipped(v) and not ran(v)
+  return L >= v.at - T.early and L <= v.at + OUT and not skipped(v) and not ran(v)
 end
 
 -- What the planner may pick for the dungeons you're collecting for (Guide.lua): RG.PrepWork's sets for each of them,
@@ -111,6 +131,36 @@ local function onRoute(id)
   end
   return routeQ[id] == true and not (RG.QuestLeftOut and RG.QuestLeftOut(id))
 end
+-- A dungeon's quests the guide doesn't collect for the run: RG.WEAVE_LEAVE[faction] = { [quest id] = true } (the
+-- dungeon's own quest: what leads to it is left with it). Only the ones whose trips can't pay in that run; a quest
+-- that merely costs a little more than its XP is worth stays: without those the bot's Horde characters were all
+-- slower (tools/harness/README.md, "Measuring the dungeons"). One of them in your log is still done in the run and
+-- handed in; the dungeon's own page and Dungeon Quest Prep list every quest, as before.
+RG.WEAVE_LEAVE = {
+  Alliance = {
+    [4788] = true,    -- The Final Tablets (Lower Blackrock Spire): its chain goes through the Sunken Temple, which isn't run
+    [4263] = true,    -- Incendius! (Blackrock Depths): Overmaster Pyron first, an elite, and back to the Burning Steppes for it
+    [4322] = true,    -- Jail Break! (Blackrock Depths): opens after the run, at the end of The True Masters
+    [4362] = true,    -- The Fate of the Kingdom (Blackrock Depths): opens after the run
+    [378] = true,     -- The Fury Runs Deep (The Stockade): The Dark Iron War in the Wetlands first
+    [82084] = true,   -- A Lesson in Literacy (Zul'Farrak): a trip of its own for one quest
+  },
+  Horde = {
+    [4788] = true,    -- The Final Tablets (Lower Blackrock Spire): its chain goes through the Sunken Temple, which isn't run
+    [82084] = true,   -- A Lesson in Literacy (Zul'Farrak): a trip of its own for one quest
+  },
+}
+-- a dungeon's plan (RG.PrepPlan) without them
+local function planOf(name)
+  local plan = RG.PrepPlan(name)
+  local leave = RG.WEAVE_LEAVE[faction()]
+  if not (plan and plan.quests and leave and next(leave)) then return plan end
+  local out = {}
+  for k, v in pairs(plan) do out[k] = v end
+  out.quests = {}
+  for _, t in ipairs(plan.quests) do if not leave[t.id] then out.quests[#out.quests + 1] = t end end
+  return out
+end
 local work, workKey
 local coll, collKey   -- (RG.WeaveCollect's)
 function RG.WeaveWork()
@@ -123,7 +173,7 @@ function RG.WeaveWork()
       local vname = RG.WeaveName(v)
       w.active[#w.active + 1] = v
       for _, name in ipairs(v) do
-        local ok, pw = pcall(function() return RG.PrepWork(RG.PrepPlan(name)) end)
+        local ok, pw = pcall(function() return RG.PrepWork(planOf(name)) end)
         if ok and pw then
           for id in pairs(pw.full) do
             if not onRoute(id) then w.full[id] = true; w.visitOf[id] = w.visitOf[id] or vname end
@@ -146,17 +196,16 @@ end
 function RG.WeaveForget() work, collKey = nil, nil end
 
 -- The quests of a visit's dungeons (their lists), for the hand-ins after the run: { [id] = visit name }
-local listed
+local listed, listedFor
 local function listedOf(id)
-  if not listed then
-    listed = {}
-    for _, fac in pairs(RG.WEAVE) do
-      for _, v in ipairs(fac) do
-        for _, n in ipairs(v) do
-          local dq = RG.DUNGEON_QUESTS and RG.DUNGEON_QUESTS[n]
-          for _, list in ipairs({ dq and dq.quests or {}, dq and dq.extra or {} }) do
-            for _, q in ipairs(list) do if q.id and not listed[q.id] then listed[q.id] = RG.WeaveName(v) end end
-          end
+  local vs = RG.WeaveVisits()
+  if listedFor ~= vs then
+    listed, listedFor = {}, vs
+    for _, v in ipairs(vs) do
+      for _, n in ipairs(v) do
+        local dq = RG.DUNGEON_QUESTS and RG.DUNGEON_QUESTS[n]
+        for _, list in ipairs({ dq and dq.quests or {}, dq and dq.extra or {} }) do
+          for _, q in ipairs(list) do if q.id and not listed[q.id] then listed[q.id] = RG.WeaveName(v) end end
         end
       end
     end
@@ -197,9 +246,8 @@ local function pending(v)
   end
   return picks, leads
 end
-local LEADS_WAIT = 2   -- levels the guide spends collecting a dungeon's quests, once you're its level
 -- Where a visit stands now: "collect" (you're its level, or past "Not now"; quests of it are still to pick up or lead to
--- one of its quests: the guide collects them, anywhere, for up to LEADS_WAIT levels), "run" (quests of it are in your
+-- one of its quests: the guide collects them, anywhere, for up to T.collect levels), "run" (quests of it are in your
 -- log and nothing is left to collect, or the levels for it are up), or nil (not now: not its level, run, skipped, or
 -- nothing of it to do)
 local function phase(v)
@@ -208,7 +256,7 @@ local function phase(v)
   if L < from or L > v.at + OUT or skipped(v) or ran(v) then return nil end
   local picks, leads = pending(v)
   local left = #inLog(v).left
-  if (picks > 0 or leads > 0) and L < from + LEADS_WAIT then return "collect" end
+  if (picks > 0 or leads > 0) and L < from + T.collect then return "collect" end
   if left > 0 then return "run" end
 end
 -- The visit to run now
@@ -229,7 +277,7 @@ function RG.WeaveCollect()
       local w = { full = {}, keep = {}, pickups = {}, order = {}, visit = RG.WeaveName(v) }
       local n = 0
       for _, name in ipairs(v) do
-        local ok, plan = pcall(RG.PrepPlan, name)
+        local ok, plan = pcall(planOf, name)
         local pw = ok and plan and RG.PrepWork(plan)
         if pw then
           for id in pairs(pw.full) do w.full[id] = true end
