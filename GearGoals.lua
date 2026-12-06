@@ -156,9 +156,9 @@ local wb, wbKey, wbT, wbSpare, wbSource
 function RG.WaypathBis()
   local key = RG.BisSpecKey()
   local setup = RG.WeaponSetup and RG.WeaponSetup() or nil
-  local ck = tostring(RG.PLAYER_CLASS) .. ":" .. tostring(key) .. ":" .. tostring(setup) .. ":" .. tostring(RG.guideBuilt or 0)
+  local ck = tostring(RG.PLAYER_CLASS) .. ":" .. tostring(key) .. ":" .. tostring(setup) .. ":" .. tostring(RG.guideBuilt or 0) .. ":" .. tostring(UnitLevel and UnitLevel("player") or 0)
   local now = GetTime and GetTime() or 0
-  if wb and wbKey == ck and now - wbT < 30 then return wb, wbSpare, wbSource end
+  if wb and wbKey == ck and now - wbT < 600 then return wb, wbSpare, wbSource end
   local by = {}
   local function add(g)
     if not usable(g, setup) then return end

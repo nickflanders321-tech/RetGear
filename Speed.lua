@@ -1707,13 +1707,15 @@ f:SetScript("OnEvent", function(_, event, a1, a2)
     paceTick = RG.PerfWrap("pace", paceTick)
     C_Timer.NewTicker(30, paceTick)
     -- distances on the tracker follow you as you move; standing still there's nothing new to show (events and the
-    -- guide's heartbeat redraw it when something else changes), so then only every 30 seconds
+    -- guide's heartbeat redraw it when something else changes), so then only every 5 minutes, and while you move every 10 seconds
+    -- (a redraw is the biggest thing the tracker does, 30 to 60 ms in a busy city: at 5 and 30 seconds Stutter Alert caught it as a hitch)
     local tc, tx, ty, tAt = nil, nil, nil, 0
     C_Timer.NewTicker(5, function()
       if combat() or not RG.QueueTracker then return end
       local c, x, y = playerWorld()
       local now = GetTime and GetTime() or 0
-      if c and x and c == tc and math.abs(x - tx) < 3 and math.abs(y - ty) < 3 and now - tAt < 30 then return end
+      local still = c and x and c == tc and math.abs(x - tx) < 3 and math.abs(y - ty) < 3
+      if (still and now - tAt < 300) or (not still and now - tAt < 10) then return end
       tc, tx, ty, tAt = c, x, y, now
       RG.QueueTracker()
     end)

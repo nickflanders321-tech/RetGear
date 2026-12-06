@@ -316,12 +316,12 @@ end
 --     queue, which is how a click reaches the tracker).
 -- For the first half minute after a loading screen every quest log event counts, as before: the game is still
 -- sending what it knows.
--- RG.Epoch(): the same, and it also goes up every 10 seconds, whatever happened. What no event tells us about (a
+-- RG.Epoch(): the same, and it also goes up every 45 seconds, whatever happened. What no event tells us about (a
 -- holiday starting, the game's "quest done" flags arriving late) is never older than that; the answers that used to
 -- be worked out in every frame that asked are kept by this one. (Working them all out afresh is the costly part of
 -- a tracker refresh, a few milliseconds by level 40: it now happens when something changed, not twice a second.)
 do
-  local gen, capGen, stamp, CAP = 1, 0, -99, 10
+  local gen, capGen, stamp, CAP = 1, 0, -99, 45   -- (10 until 1.80.2: every 10 seconds the route's whole set of kept answers was worked out afresh, a frame of 40 to 80 ms that Stutter Alert caught as a hitch; the events cover what changes, this is the net under them)
   local logMaybe, bagMaybe, logSig, bagSig, eager, fpSeen = true, true, nil, nil, 0, nil
   local repMaybe, repAt = false, -99
   local bring   -- item id -> true: what any bring-items quest asks for (built on first use)
@@ -1372,23 +1372,39 @@ local wornIds, wornAt = {}, nil   -- the item ids you're wearing, read once a fr
 do
   local f = CreateFrame("Frame")
   pcall(f.RegisterEvent, f, "PLAYER_EQUIPMENT_CHANGED"); pcall(f.RegisterEvent, f, "UNIT_INVENTORY_CHANGED")
-  f:SetScript("OnEvent", function() wornAt = nil; dropsAt = -99 end)
+  f:SetScript("OnEvent", function() wornAt = nil; dropsAt = -99; RG.ownMemo = nil end)
 end
-function RG.OwnState(id)
-  local now = GetTime and GetTime()
-  if now ~= wornAt then
-    wornAt = now
-    for k in pairs(wornIds) do wornIds[k] = nil end
-    for slot = 1, 18 do
-      local l = GetInventoryItemLink("player", slot)
-      local i = l and tonumber(l:match("item:(%d+)"))
-      if i then wornIds[i] = true end
+-- (a tracker redraw asks this for every piece on the gear lists, hundreds of calls to the game: the answers are kept
+-- while your bags and gear are the same, and for 10 seconds at most; the bank and a stack that grew don't count as a change)
+do
+  local memo, memoGen, memoAt = {}, nil, -99
+  function RG.OwnState(id)
+    local now = GetTime and GetTime()
+    local bg = RG.BagGen and RG.BagGen() or now
+    if RG.ownMemo == nil or bg ~= memoGen or now - memoAt > 10 or now < memoAt then
+      RG.ownMemo = true; memoGen, memoAt = bg, now
+      for k in pairs(memo) do memo[k] = nil end
     end
+    local kept = memo[id]
+    if kept ~= nil then return kept or nil end
+    if now ~= wornAt then
+      wornAt = now
+      for k in pairs(wornIds) do wornIds[k] = nil end
+      for slot = 1, 18 do
+        local l = GetInventoryItemLink("player", slot)
+        local i = l and tonumber(l:match("item:(%d+)"))
+        if i then wornIds[i] = true end
+      end
+    end
+    local state
+    if wornIds[id] then state = "equipped"
+    else
+      local count = C_Item and C_Item.GetItemCount and C_Item.GetItemCount(id, true) or (GetItemCount and GetItemCount(id, true)) or 0
+      if count and count > 0 then state = "owned" end
+    end
+    memo[id] = state or false
+    return state
   end
-  if wornIds[id] then return "equipped" end
-  local count = C_Item and C_Item.GetItemCount and C_Item.GetItemCount(id, true) or (GetItemCount and GetItemCount(id, true)) or 0
-  if count and count > 0 then return "owned" end
-  return nil
 end
 
 -- ---------------------------------------------------------------------------

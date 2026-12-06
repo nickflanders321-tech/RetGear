@@ -27,12 +27,20 @@ RG.LOC_GUIDE = LOC_GUIDE
 local function idOf(link) return type(link) == "string" and tonumber(link:match("item:(%d+)")) or nil end
 local function secret(v) return RG.IsSecret and RG.IsSecret(v) end
 -- gear worth looking at: armour or a weapon that goes in a slot the lists know, that you can wear
+-- (kept for a link until you level or ten minutes pass: your last AH scan is thousands of listings, each asked every rebuild, and what a piece is and
+-- whether you can wear it hardly ever changes)
+local wmemo, wmemoAt, wmemoLvl = {}, -99, nil
 local function wearable(link)
   if type(link) ~= "string" or secret(link) then return nil end
+  local now, lvl = GetTime and GetTime() or 0, UnitLevel and UnitLevel("player")
+  if lvl ~= wmemoLvl or now - wmemoAt > 600 or now < wmemoAt then wmemo, wmemoAt, wmemoLvl = {}, now, lvl end
+  local m = wmemo[link]
+  if m ~= nil then if m then return m[1], m[2] end return nil end
   local id, _, _, loc, _, classID = GetItemInfoInstant(link)
-  if not id or (classID ~= 2 and classID ~= 4) or not LOC_GUIDE[loc] then return nil end
-  if RG.IsFishingPole and RG.IsFishingPole(link) then return nil end
-  if RG.CanUse and not RG.CanUse(link) then return nil end
+  if not id or (classID ~= 2 and classID ~= 4) or not LOC_GUIDE[loc] then wmemo[link] = false; return nil end
+  if RG.IsFishingPole and RG.IsFishingPole(link) then wmemo[link] = false; return nil end
+  if RG.CanUse and not RG.CanUse(link) then wmemo[link] = false; return nil end
+  wmemo[link] = { id, loc }
   return id, loc
 end
 -- the level you can wear it at (nil while the game is still loading the item)
@@ -122,7 +130,7 @@ end
 -- ---------------------------------------------------------------------------
 -- Every entry looks like a gear list entry: { id, slot, lvl, how, src, zone, ... }; the live ones also carry
 -- live = "bags" | "bank" | "ah" | "craft" | "altcraft", link (their own, random enchant included), price.
-local cache, cacheT, loading = nil, 0, 0
+local cache, cacheT, loading, cacheLvl = nil, 0, 0, nil
 function RG.GearSourcesChanged() cache = nil; if RG.GearStatusInvalidate then RG.GearStatusInvalidate() end end
 -- Your bags changed: the lists are made again only when an item came or went (RG.BagGen, Core.lua), not for a stack
 -- that grew or an arrow shot. Every loot used to rebuild them, on the next tracker refresh, a few times a second while
@@ -251,14 +259,17 @@ end
 function RG.GearCandidates()
   RG.GearBagCheck()
   local now = GetTime and GetTime() or 0
-  if cache and now - cacheT < 15 then return cache, loading end
+  -- (made again when something it reads changes: bags, bank, an AH scan, an item's data arriving all call GearSourcesChanged, a level-up is checked here.
+  -- The timer is only the safety net, and a rebuild reads every listing of your last AH scan: a 15 second one was a frame of 40 to 80 ms every 15 seconds, stood still)
+  local lvl = UnitLevel and UnitLevel("player")
+  if cache and cacheLvl == lvl and now - cacheT < (loading > 0 and 15 or 600) then return cache, loading end
   local ok, res = pcall(build)
   if not ok then
     if RG.RecordError then RG.RecordError("GearCandidates: " .. tostring(res)) end
     res = {}
     for _, list in ipairs({ RG.GUIDE or {}, RG.GUIDE_ALT or {} }) do for _, g in ipairs(list) do if g.id and not g.tip then res[#res + 1] = g end end end
   end
-  cache, cacheT = res, now
+  cache, cacheT, cacheLvl = res, now, lvl
   return cache, loading
 end
 
