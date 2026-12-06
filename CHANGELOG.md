@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.83.4
+- Quest, gear, map and profession data updated from WoW Forever's latest game data.
+
 ## v1.83.3
 - Quest, gear, map and profession data updated from WoW Forever's latest game data.
 
