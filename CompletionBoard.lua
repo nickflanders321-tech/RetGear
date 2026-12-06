@@ -33,9 +33,9 @@ local floor, min, max = math.floor, math.min, math.max
 local function norm(s) return tostring(s or ""):lower() end
 local function validName(n) return type(n) == "string" and #n >= 2 and #n <= 48 and not n:find("[%c,;|]") end
 
--- env: db() the account's store; now() server time; me() this character's full name; guild() its guild's name or nil;
--- sharing() whether its numbers go out; mine() { c = class, l = level, p = permille } or nil; send(msg, channel);
--- after(seconds, fn); random(a, b)
+-- env: db() the account's store; now() server time; me() this character's name; id() its GUID (or nil); guild() its
+-- guild's name or nil; sharing() whether its numbers go out; mine() { c = class, l = level, p = permille } or nil;
+-- send(msg, channel); after(seconds, fn); random(a, b)
 local function newBoard(env)
   local B = {}
   local lastFrom, lastReply, lastGuildAnswer = {}, -100, -100
@@ -45,15 +45,38 @@ local function newBoard(env)
     d.mine = d.mine or {}
     return d
   end
-  local function meKey() return norm(env.me()) end
+  -- Two forms of a name are one character: WoW Forever gives your own name with its surname ("Plucky-Recks") at one
+  -- moment and without it ("Plucky") at another, and a sender's always with it. (v1.83.0 kept a character under each
+  -- form, and showed you twice: the user's screenshot, 2026-12-06.)
+  local function first(n) return n:match("^([^%-]+)") or n end
+  local function sameName(a, b)
+    a, b = norm(a), norm(b)
+    if a == "" or b == "" then return false end
+    if a == b then return true end
+    if a:find("-", 1, true) and b:find("-", 1, true) then return false end
+    return first(a) == first(b)
+  end
+  -- this character's key among yours: its GUID, which doesn't change; its name where there's none
+  local function meKey()
+    local id = env.id and env.id()
+    if type(id) == "string" and id ~= "" then return "#" .. norm(id) end
+    return norm(env.me())
+  end
+  local function myRecord() return db().mine[meKey()] end
+  -- this character's name in its fullest form (the surname, once it's been seen)
+  local function myName()
+    local n, o = env.me() or "", myRecord()
+    if o and o.name and #o.name > #n and sameName(o.name, n) then return o.name end
+    return n
+  end
 
-  -- is this sender me? (a full name; on a client that gives only your first name, the first part of theirs)
-  function B.isMe(sender)
-    local me, s = meKey(), norm(sender)
-    if me == "" then return false end
-    if s == me then return true end
-    if not me:find("-", 1, true) then return (s:match("^([^%-]+)") or s) == me end
-    return false
+  -- is this sender me?
+  function B.isMe(sender) return sameName(sender, myName()) end
+  -- the names of your characters (this one, and the others from their last login)
+  local function mineNames()
+    local set = {}
+    for _, m in pairs(db().mine) do if m.name then set[norm(m.name)] = true end end
+    return set
   end
 
   -- the numbers a message gives, checked: class id, level, permille, since; nil when they can't be right
@@ -75,7 +98,7 @@ local function newBoard(env)
     local d = db()
     local k = norm(name)
     -- (nobody else says what my numbers are, or my other characters')
-    if B.isMe(name) or d.mine[k] then return false end
+    if B.isMe(name) or mineNames()[k] then return false end
     local e = d.entries[k]
     if e and (e.t or 0) >= seen and not near then return false end
     if not e then e = {}; d.entries[k] = e end
@@ -90,21 +113,38 @@ local function newBoard(env)
   function B.noteMine()
     local m = env.mine()
     local k = meKey()
-    if not (m and CLASS_ID[m.c] and k ~= "") then return false end
+    local nm = env.me() or ""
+    if not (m and CLASS_ID[m.c] and k ~= "" and nm ~= "") then return false end
     local d = db()
     local now = env.now()
     local o = d.mine[k]
-    local changed = not o or o.p ~= m.p or o.l ~= m.l or o.c ~= m.c
-    if not o then o = {}; d.mine[k] = o end
+    local merged = false
+    -- this character kept under another key (its name, or the name's other form): one record, the fullest name
+    for k2, x in pairs(d.mine) do
+      if k2 ~= k and x.c == m.c and sameName(x.name, nm) then
+        merged = true
+        if not o then o = x
+        elseif x.p == o.p and x.s and (not o.s or x.s < o.s) then o.s = x.s end   -- (it got there at the earlier)
+        if #(x.name or "") > #nm then nm = x.name end
+        d.mine[k2] = nil
+      end
+    end
+    if o and o.name and #o.name > #nm and sameName(o.name, nm) then nm = o.name end
+    local changed = not o or o.p ~= m.p or o.l ~= m.l or o.c ~= m.c or o.name ~= nm
+    if not o then o = {} end
+    d.mine[k] = o
     if o.p ~= m.p then o.s = now end
-    o.name, o.c, o.l, o.p, o.g, o.t = env.me(), m.c, m.l, m.p, env.guild(), now
+    o.name, o.c, o.l, o.p, o.g, o.t = nm, m.c, m.l, m.p, env.guild(), now
     o.s = o.s or now
-    d.entries[k] = nil
+    -- (and not among the players heard of: somebody passed you on)
+    if changed or merged then
+      for k2, e in pairs(d.entries) do if e.c == m.c and sameName(e.name, nm) then d.entries[k2] = nil end end
+    end
     return changed
   end
 
   function B.announceText()
-    local o = db().mine[meKey()]
+    local o = myRecord()
     local cid = o and CLASS_ID[o.c]
     if not cid then return nil end
     return table.concat({ "B", 1, cid, o.l, o.p, o.s or env.now() }, "|")
@@ -141,7 +181,12 @@ local function newBoard(env)
   -- a message from another copy; true when the boards changed
   function B.onMessage(text, sender, channel)
     if type(text) ~= "string" or #text > 254 or type(sender) ~= "string" or sender == "" then return false end
-    if B.isMe(sender) then return false end
+    if B.isMe(sender) then
+      -- your own message coming back (the guild's channel sends it to you too): the name it came with is your full one
+      local o = myRecord()
+      if o and o.name and #sender > #o.name and sameName(o.name, sender) and text == B.announceText() then o.name = sender end
+      return false
+    end
     local now = env.now()
     local kind = text:sub(1, 2)
     local lk = norm(sender) .. kind
@@ -200,9 +245,9 @@ local function newBoard(env)
   -- Each: { key, name, c, l, p, s, t, near, g, me = this character, mine = another of yours }
   function B.list(which)
     local d, now, g, mk = db(), env.now(), env.guild(), meKey()
-    local out = {}
+    local out, mineSet, me = {}, mineNames(), myName()
     for k, e in pairs(d.entries) do
-      if not d.mine[k] and now - (e.t or 0) <= KEEP and (which ~= "guild" or (g and e.g == g)) then
+      if not mineSet[k] and now - (e.t or 0) <= KEEP and (which ~= "guild" or (g and e.g == g)) and not sameName(e.name, me) then
         out[#out + 1] = { key = k, name = e.name, c = e.c, l = e.l, p = e.p, s = e.s or LAUNCH, t = e.t, near = e.near, g = e.g }
       end
     end
@@ -249,6 +294,7 @@ function env.db()
 end
 function env.now() return clock() end
 function env.me() return (RG.ShareMe and RG.ShareMe()) or (UnitName("player") or "") end
+function env.id() return (UnitGUID and safe(UnitGUID, "player")) or nil end
 function env.guild() return (IsInGuild and IsInGuild() and safe(GetGuildInfo, "player")) or nil end
 function env.sharing() return RG.db ~= nil and not cardsOnly() and RG.Opt("shareCompletion") ~= false end
 function env.mine()

@@ -21,7 +21,8 @@ local function network(newBoard)
     local env = {}
     function env.db() return c.store end
     function env.now() return math.floor(N.t) end
-    function env.me() return name end
+    function env.me() return c.short or name end
+    function env.id() return c.id end
     function env.guild() return c.guild end
     function env.sharing() return c.sharing end
     function env.mine() return c.me end
@@ -142,6 +143,45 @@ return {
       N.run(31 * 86400)
       B.prune()
       T.eq(#B.list("everyone"), 1, "a month later only you are left")
+    end,
+  },
+  {
+    name = "compboard-one-of-you",
+    about = "your name with its surname and without it is one character: you're on your boards once (the user's screenshot, 2026-12-06), what v1.83.0 kept twice becomes one, and your own message coming back gives your full name",
+    run = function(T)
+      local N = network(T.RG.__newCompBoard)
+      local a = N.copy("Plucky-Recks", { c = "MAGE", l = 60, p = 463 }, "Dirty Socks")
+      a.id = "Player-5-0A1B2C3D"
+      -- what v1.83.0 left: the same character under both forms of its name
+      a.store.mine = {
+        ["plucky-recks"] = { name = "Plucky-Recks", c = "MAGE", l = 60, p = 463, s = T0 - 900, t = T0 - 600, g = "Dirty Socks" },
+        ["plucky"] = { name = "Plucky", c = "MAGE", l = 60, p = 463, s = T0 - 800, t = T0 - 500, g = "Dirty Socks" },
+      }
+      a.short = "Plucky"
+      a.B.noteMine()
+      local n = 0
+      for _ in pairs(a.store.mine) do n = n + 1 end
+      T.eq(n, 1, "the two records are one")
+      local g = a.B.list("guild")
+      T.eq(#g, 1, "you're on your Guild board once")
+      T.ok(g[1] and g[1].me and g[1].name == "Plucky-Recks", "as you, with your full name: " .. tostring(g[1] and g[1].name))
+      T.eq(g[1] and g[1].s, T0 - 900, "and since the earlier of the two")
+      -- your name comes with its surname again: still one
+      a.short = nil; a.B.noteMine(); a.short = "Plucky"; a.B.noteMine()
+      T.eq(#a.B.list("everyone"), 1, "whichever form the game gives, one line")
+      -- somebody passes you on, under your full name: not a second you
+      T.ok(not a.B.onMessage("G|Plucky-Recks,7,60,463,1796400000,5", "Some-One", "CHANNEL"), "nobody else adds you")
+      T.eq(#a.B.list("everyone"), 1, "still one line")
+      -- a new character that only knows its first name learns its full one from its own message coming back
+      local b = N.copy("Bel-Vane", { c = "PRIEST", l = 30, p = 200 }, "Dirty Socks")
+      b.id, b.short = "Player-5-0B000001", "Bel"
+      b.B.noteMine()
+      T.eq(b.B.list("everyone")[1].name, "Bel", "at first only its first name")
+      b.B.onMessage(b.B.announceText(), "Bel-Vane", "GUILD")
+      T.eq(b.B.list("everyone")[1].name, "Bel-Vane", "its own message coming back gives the surname")
+      -- another player with the same first name and another surname is someone else
+      T.ok(b.B.onMessage("B|1|1|60|500|" .. (T0 - 50), "Bel-Stone", "CHANNEL"), "Bel Stone is somebody else")
+      T.eq(#b.B.list("everyone"), 2, "and has a line of their own")
     end,
   },
   {
