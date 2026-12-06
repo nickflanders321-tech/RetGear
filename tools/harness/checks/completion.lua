@@ -1,7 +1,6 @@
 -- Character completion (Completion.lua, CharPage.lua; the user's picks of 2026-12-05): five parts a fifth each (level,
 -- dungeons Completed, professions as skill and recipes a point each, gear as Pre-Raid BiS and tier pieces with a piece
--- in both counted twice, raids cleared once from the day they open), a rank from the whole, the Character section's page
--- and the block over the satchel.
+-- in both counted twice, raids cleared once from the day they open), a rank from the whole and the Character section's page.
 local function clean(s) return (tostring(s or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", "")) end
 local function page(T) return clean(table.concat(T.W.visibleTexts(T.W.G.WaypathFrame), "\n")) end
 local function open(T, tab) T.RG.ShowTab(tab); T.step(1) end
@@ -111,8 +110,8 @@ return {
     end,
   },
   {
-    name = "completion-page-and-block",
-    about = "the Character section's page draws (banner, parts, gear, what adds the most) and the block over the satchel shows your rank and opens it",
+    name = "completion-page",
+    about = "the Character section's page draws (banner, parts, gear, what adds the most)",
     race = "Orc", class = "MAGE", level = 60,
     run = function(T)
       local RG = T.RG
@@ -134,20 +133,6 @@ return {
       T.ok(txt:find("Skill", 1, true) and txt:find("Recipes", 1, true), "Professions open: skill and recipes a profession")
       T.ok(txt:find("Onyxia's Lair", 1, true), "Raids open: a tile a raid")
       noError(T, "the Character page with every group open")
-      -- the block: rank and percent, a line a part, a click opens the page
-      open(T, "route")
-      local f = T.W.G.WaypathFrame
-      f:SetSize(1206, 777); RG.UIRelayout(); RG.RefreshUINow(); T.step(0.5)
-      local blk = f.side.charBlock
-      T.ok(blk and blk:IsShown(), "the block stands over the satchel")
-      T.eq(blk and blk.head.rank:GetText(), c.rank.name, "it says your rank")
-      local rows = 0
-      for _, r in ipairs(blk and blk.rows or {}) do if r:IsShown() then rows = rows + 1 end end
-      T.eq(rows, 5, "a line for each part")
-      local fn = blk.head:GetScript("OnClick"); if fn then fn(blk.head, "LeftButton") end
-      T.step(1)
-      T.eq(RG.UIState.tab, "character", "a click on it opens the Character page")
-      T.ok(blk.head.bg:IsShown(), "where it shows as the page you're on")
     end,
   },
 }

@@ -2673,8 +2673,6 @@ local function updateHeader()
   -- satchel's two lines (relayout hides the whole satchel when even those don't fit)
   local cur = RG.Currencies and RG.Currencies() or {}
   local room = (frame:GetHeight() or H) - (NAV_TOP + #sd.nav * NAV_H) - NAV_H - 34 - 74
-  -- (the Character block over the satchel comes first: CharPage.lua; the currencies have what's left)
-  if RG.CharRailBlock then room = room - (RG.CharRailBlock(sd, (full and sd.satchel:IsShown()) and room or 0, state.tab == "character") or 0) end
   local shown = math.max(0, math.min(#cur, math.floor(room / 18)))
   for i = 1, math.max(shown, #sd.curRows) do
     local v = sd.curRows[i]
