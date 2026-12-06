@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.83.0
+- **Character leaderboards:** two new Character tabs, **Guild** and **Everyone**, rank characters by how complete they are. Guild lists your guildmates with Waypath+; Everyone lists every Waypath+ player your add-on has heard of, and fills as you play (your guild, your group, and a short check every 15 minutes with everyone online). The top three stand on a podium; Everyone shows the top nine, then the players around you (click the gap for the rest). Your other characters are on your boards too, as of their last login. Two at the same number: whoever got there first is above. Click a player to see how far ahead or behind you they are, and to whisper them.
+- **What's shared for the leaderboards:** each character's name, class, level and completion, with your guild, your group and other Waypath+ players. Nothing shows in chat. The numbers come from each player's own add-on. Settings > This character > Share my completion, or `/wp completion off`, stops yours being shared; you still see everyone else's.
+- **Character tabs:** the first tab is now **Overview**, and **What Adds the Most** has a tab of its own (the whole list, the most first), so Overview fits on one screen. Raids on Overview are paintings like the dungeons: lit with a tick once cleared, grey until then. Hover one for its bosses.
+- **Rail:** the Character block over the satchel is gone; the Character section at the top of the rail is the way in.
+
 ## v1.82.1
 - **Fewer hitches:** Stutter Alert caught Waypath+ hitching of 70 to 230 ms in cities with no event on the frame. The timed safety-net refreshes that caused them now run far less often (the route plan every 5 minutes, not 10 seconds; gear candidates and best-in-slot every 10 minutes; the tracker's distance redraw every 5 minutes when you stand still). Real changes (quests, bags, gear, level, auction scans) still update at once. Item ownership and wearability answers are remembered, and the Flights first look is spread over several checks.
 
