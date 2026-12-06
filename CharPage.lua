@@ -3,8 +3,8 @@
 -- Character section in the rail). The block over the satchel that showed the same at a glance is gone (the user, 2026-12-05:
 -- the rail had too much on it). The numbers are Completion.lua's. UI.lua's RENDER.character draws the page.
 -- The page, top to bottom: a banner (your rank over a painting of the next place to go), the five parts side by side,
--- Gear (Pre-Raid BiS and each tier set, an icon a piece), What adds the most, then Professions, Dungeons and Raids,
--- folded at first. A click on a part, a piece or a place opens its own page.
+-- Gear (Pre-Raid BiS and each tier set, an icon a piece), then Professions, Dungeons and Raids, folded at first. A click
+-- on a part, a piece or a place opens its own page. What adds the most is a tab of its own (CP.renderGains, at the end).
 local _, RG = ...
 local CP = {}
 RG.CharPage = CP
@@ -394,6 +394,15 @@ local function openGain(e)
   elseif e.kind == "prof" or e.kind == "recipes" then if RG.ShowTab then RG.ShowTab("prof") end
   else openPlace(e) end
 end
+-- (the leaderboards' panel, CharBoard.lua, shows what adds the most too)
+CP.openGain = openGain
+function CP.gainIcon(e)
+  if e.kind == "item" then return (RG.ItemIcon and RG.ItemIcon(e.id)) or 134400 end
+  if e.kind == "dungeon" then return ICON.dungeons end
+  if e.kind == "raid" then return ICON.raids end
+  return profIcon(e.prof)
+end
+CP.gainText = gainText
 local function gainsRow(n, list)
   local k = K()
   n = n + 1
@@ -528,6 +537,42 @@ end
 -- ---------------------------------------------------------------------------
 -- Dungeons: each one's painting, lit once it's Completed
 -- ---------------------------------------------------------------------------
+-- a place's painting on a tile: lit with a green tick once it's done, dark and grey until then (Dungeons and Raids)
+local function placeTile(b, name, done)
+  local t = T()
+  local e = tex(b, "edge", "BACKGROUND")
+  local ec = done and t.edge or { 0.165, 0.114, 0.063 }
+  e:SetColorTexture(ec[1], ec[2], ec[3], 1); e:ClearAllPoints(); e:SetAllPoints(b)
+  local pic = tex(b, "pic", "ARTWORK")
+  local art = RG.PlaceArt and { RG.PlaceArt(name) } or {}
+  if art[1] then
+    local l, rr, tt, bb, ratio = art[2] or 0, art[3] or 1, art[4] or 0, art[5] or 1, art[6] or 2
+    if ratio >= 2 then local keep = 2 / ratio; local mid, half = (l + rr) / 2, (rr - l) * keep / 2; l, rr = mid - half, mid + half
+    else local keep = ratio / 2; local mid, half = (tt + bb) / 2, (bb - tt) * keep / 2; tt, bb = mid - half, mid + half end
+    pic:SetTexture(art[1]); pic:SetTexCoord(l, rr, tt, bb)
+  else pic:SetColorTexture(t.panel[1], t.panel[2], t.panel[3], 1) end
+  pic:ClearAllPoints(); pic:SetPoint("TOPLEFT", b, "TOPLEFT", 1, -1); pic:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -1, 1)
+  local kk = done and 1 or 0.42
+  pic:SetVertexColor(kk, kk, kk, 1)
+  if pic.SetDesaturated then pic:SetDesaturated(not done) end
+  local disc, tick = tex(b, "disc", "OVERLAY"), tex(b, "tick", "OVERLAY")
+  if done then
+    local ds = max(11, sz(13))
+    disc:SetTexture(MEDIA .. "Disc"); disc:SetVertexColor(GREEN[1], GREEN[2], GREEN[3], 1); disc:SetSize(ds, ds)
+    disc:ClearAllPoints(); disc:SetPoint("TOPRIGHT", b, "TOPRIGHT", -3, -3)
+    tick:SetTexture(MEDIA .. "Check"); tick:SetVertexColor(0.071, 0.051, 0.035, 1); tick:SetSize(ds - 3, ds - 3)
+    tick:ClearAllPoints(); tick:SetPoint("CENTER", disc, "CENTER", 0, 0)
+    if disc.SetDrawLayer then tick:SetDrawLayer("OVERLAY", 2) end
+  else disc:Hide(); tick:Hide() end
+end
+-- the tiles' grid, as wide as the list: { columns, tile width, tile height, gap }
+local function tileGrid(W)
+  local gap = sz(6)
+  local cols = max(3, floor((W + gap) / (sz(88) + gap)))
+  local cw = floor((W - (cols - 1) * gap) / cols)
+  return cols, cw, floor(cw / 2), gap
+end
+
 local function dungeonsRow(n, p)
   local k = K()
   n = n + 1
@@ -544,29 +589,7 @@ local function dungeonsRow(n, p)
     local col, row = (i - 1) % cols, floor((i - 1) / cols)
     b:ClearAllPoints(); b:SetPoint("TOPLEFT", c, "TOPLEFT", col * (cw + gap), -row * (ch + gap)); b:SetSize(cw, ch)
     local done = d.st.complete
-    local e = tex(b, "edge", "BACKGROUND")
-    local ec = done and t.edge or { 0.165, 0.114, 0.063 }
-    e:SetColorTexture(ec[1], ec[2], ec[3], 1); e:ClearAllPoints(); e:SetAllPoints(b)
-    local pic = tex(b, "pic", "ARTWORK")
-    local art = RG.PlaceArt and { RG.PlaceArt(d.name) } or {}
-    if art[1] then
-      local l, rr, tt, bb, ratio = art[2] or 0, art[3] or 1, art[4] or 0, art[5] or 1, art[6] or 2
-      if ratio >= 2 then local keep = 2 / ratio; local mid, half = (l + rr) / 2, (rr - l) * keep / 2; l, rr = mid - half, mid + half end
-      pic:SetTexture(art[1]); pic:SetTexCoord(l, rr, tt, bb)
-    else pic:SetColorTexture(t.panel[1], t.panel[2], t.panel[3], 1) end
-    pic:ClearAllPoints(); pic:SetPoint("TOPLEFT", b, "TOPLEFT", 1, -1); pic:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -1, 1)
-    local kk = done and 1 or 0.42
-    pic:SetVertexColor(kk, kk, kk, 1)
-    if pic.SetDesaturated then pic:SetDesaturated(not done) end
-    local disc, tick = tex(b, "disc", "OVERLAY"), tex(b, "tick", "OVERLAY")
-    if done then
-      local ds = max(11, sz(13))
-      disc:SetTexture(MEDIA .. "Disc"); disc:SetVertexColor(GREEN[1], GREEN[2], GREEN[3], 1); disc:SetSize(ds, ds)
-      disc:ClearAllPoints(); disc:SetPoint("TOPRIGHT", b, "TOPRIGHT", -3, -3)
-      tick:SetTexture(MEDIA .. "Check"); tick:SetVertexColor(0.071, 0.051, 0.035, 1); tick:SetSize(ds - 3, ds - 3)
-      tick:ClearAllPoints(); tick:SetPoint("CENTER", disc, "CENTER", 0, 0)
-      if disc.SetDrawLayer then tick:SetDrawLayer("OVERLAY", 2) end
-    else disc:Hide(); tick:Hide() end
+    placeTile(b, d.name, done)
     b.fn = function() if RG.ShowDungeon then RG.ShowDungeon(d.name) end end
     b.tipFn = function(tt)
       tt:SetText(d.name, 1, 1, 1)
@@ -587,7 +610,8 @@ local function dungeonsRow(n, p)
 end
 
 -- ---------------------------------------------------------------------------
--- Raids: a tile each, a dot a boss (lit once it's down)
+-- Raids: a painting each, as the dungeons are: lit with a tick once cleared, grey until then (the user's ask of
+-- 2026-12-05: no words under the pictures). The tooltip says when it opens and which bosses are down.
 -- ---------------------------------------------------------------------------
 local function raidsRow(n, p)
   local k = K()
@@ -595,63 +619,13 @@ local function raidsRow(n, p)
   local r = k.getRow(n)
   local c = RG.UICustomRow(r, "charraids", "custom")
   local W = k.width() - 2 * (k.padx or 0)
-  local t = T()
-  local gap = sz(16)
   local list = p.list or {}
-  local cols = max(1, min(#list, floor((W + gap) / (sz(190) + gap))))
-  local cw = floor((W - (cols - 1) * gap) / cols)
-  local ph = sz(80)
-  local h = ph + sz(30)
+  local cols, cw, ch, gap = tileGrid(W)
   for i, rd in ipairs(list) do
     local b = pooled(c, "raids", i)
     local col, row = (i - 1) % cols, floor((i - 1) / cols)
-    b:ClearAllPoints(); b:SetPoint("TOPLEFT", c, "TOPLEFT", col * (cw + gap), -row * (h + sz(8))); b:SetSize(cw, h)
-    local e = tex(b, "edge", "BACKGROUND")
-    e:SetColorTexture(t.line[1], t.line[2], t.line[3], 1); e:ClearAllPoints(); e:SetPoint("TOPLEFT"); e:SetSize(cw, ph)
-    local pic = tex(b, "pic", "ARTWORK")
-    local art = RG.PlaceArt and { RG.PlaceArt(rd.raid) } or {}
-    if art[1] then
-      local l, rr, tt, bb, ratio = art[2] or 0, art[3] or 1, art[4] or 0, art[5] or 1, art[6] or 2
-      local want = cw / ph
-      if ratio >= want then local keep = want / ratio; local mid, half = (l + rr) / 2, (rr - l) * keep / 2; l, rr = mid - half, mid + half
-      else local keep = ratio / want; local mid, half = (tt + bb) / 2, (bb - tt) * keep / 2; tt, bb = mid - half, mid + half end
-      pic:SetTexture(art[1]); pic:SetTexCoord(l, rr, tt, bb)
-    else pic:SetColorTexture(t.panel[1], t.panel[2], t.panel[3], 1) end
-    pic:ClearAllPoints(); pic:SetPoint("TOPLEFT", b, "TOPLEFT", 1, -1); pic:SetSize(cw - 2, ph - 2)
-    local lit = rd.open
-    local kk = lit and 0.85 or 0.4
-    pic:SetVertexColor(kk, kk, kk, 1)
-    if pic.SetDesaturated then pic:SetDesaturated(not lit) end
-    local strip = tex(b, "strip", "OVERLAY")
-    strip:SetColorTexture(0.051, 0.035, 0.024, 0.8); strip:ClearAllPoints(); strip:SetPoint("BOTTOMLEFT", pic, "BOTTOMLEFT", 0, 0); strip:SetSize(cw - 2, sz(26))
-    local nm = fs(b, "name")
-    RG.UIFontHead(nm, sz(14)); color(nm, t.title); nm:SetText(rd.raid); nm:SetWidth(cw - sz(18))
-    nm:ClearAllPoints(); nm:SetPoint("BOTTOMLEFT", pic, "BOTTOMLEFT", sz(8), sz(6))
-    if nm.SetDrawLayer then nm:SetDrawLayer("OVERLAY", 3) end
-    local tag = fs(b, "tag")
-    RG.UIFont(tag, sz(10)); tag:SetJustifyH("RIGHT")
-    local tagText = rd.cleared and "Cleared" or (rd.later and "Later") or ((not rd.open and rd.opens) and ("Opens " .. rd.opens)) or nil
-    if tagText then
-      color(tag, rd.cleared and GREEN or t.text); tag:SetText(tagText)
-      tag:ClearAllPoints(); tag:SetPoint("TOPRIGHT", pic, "TOPRIGHT", -sz(7), -sz(6))
-    else tag:Hide() end
-    -- a dot a boss, and how many are down
-    b.pips = b.pips or {}
-    local ps, pg = max(6, sz(7)), max(2, sz(3))
-    for j, boss in ipairs(rd.bosses) do
-      local d = b.pips[j]
-      if not d then d = b:CreateTexture(nil, "ARTWORK"); b.pips[j] = d end
-      local down = RG.db and RG.db.raidKills and RG.db.raidKills[rd.raid] and RG.db.raidKills[rd.raid][boss]
-      d:SetTexture(MEDIA .. (down and "Disc" or "Ring"))
-      local dc = down and GREEN or t.edge
-      d:SetVertexColor(dc[1], dc[2], dc[3], 1); d:SetSize(ps, ps)
-      d:ClearAllPoints(); d:SetPoint("TOPLEFT", b, "TOPLEFT", (j - 1) * (ps + pg), -(ph + sz(10))); d:Show()
-    end
-    for j = #rd.bosses + 1, #b.pips do b.pips[j]:Hide() end
-    local cnt = fs(b, "count")
-    RG.UIFont(cnt, sz(10.5)); color(cnt, t.dim); cnt:SetJustifyH("RIGHT")
-    cnt:SetText(#rd.bosses > 0 and (rd.down .. " / " .. #rd.bosses .. (#rd.bosses == 1 and " boss" or " bosses")) or "Counts once it opens")
-    cnt:ClearAllPoints(); cnt:SetPoint("TOPRIGHT", b, "TOPRIGHT", 0, -(ph + sz(7)))
+    b:ClearAllPoints(); b:SetPoint("TOPLEFT", c, "TOPLEFT", col * (cw + gap), -row * (ch + gap)); b:SetSize(cw, ch)
+    placeTile(b, rd.raid, rd.cleared and true or false)
     local known = RG.RAID_ORDER and (function() for _, x in ipairs(RG.RAID_ORDER) do if x.raid == rd.raid then return true end end end)()
     b.fn = (known and RG.ShowRaid and RG.RaidShown and RG.RaidShown()) and function() RG.ShowRaid(rd.raid) end or nil
     b.hl:SetShown(b.fn ~= nil)
@@ -660,11 +634,12 @@ local function raidsRow(n, p)
       if rd.later then tt:AddLine("Announced for later. It counts once it opens.", 0.69, 0.62, 0.48, true)
       elseif not rd.open then tt:AddLine("Opens " .. (rd.opens or "") .. ". It counts from that day.", 0.69, 0.62, 0.48, true)
       else
-        tt:AddLine(rd.cleared and "Cleared" or "Clear it once: every boss down", rd.cleared and GREEN[1] or 0.85, rd.cleared and GREEN[2] or 0.8, rd.cleared and GREEN[3] or 0.7)
+        tt:AddLine(rd.cleared and "Cleared" or ("Not cleared yet: " .. (rd.down or 0) .. " of " .. #rd.bosses .. (#rd.bosses == 1 and " boss" or " bosses") .. " down"),
+          rd.cleared and GREEN[1] or 0.85, rd.cleared and GREEN[2] or 0.8, rd.cleared and GREEN[3] or 0.7)
         local k2 = RG.db and RG.db.raidKills and RG.db.raidKills[rd.raid] or {}
         for _, boss in ipairs(rd.bosses) do
           local cc = k2[boss] and GREEN or { 0.69, 0.62, 0.48 }
-          tt:AddLine(boss, cc[1], cc[2], cc[3])
+          tt:AddLine((k2[boss] and ("|T" .. MEDIA .. "Check:0|t ") or "   ") .. boss, cc[1], cc[2], cc[3])
         end
       end
     end
@@ -672,7 +647,7 @@ local function raidsRow(n, p)
   hidePool(c, "raids", #list + 1)
   local lines = ceil(#list / cols)
   c.line = { key = "charraids", title = "raids", right = p.value }
-  r.h = lines * h + max(0, lines - 1) * sz(8) + sz(6)
+  r.h = lines * ch + max(0, lines - 1) * gap + sz(8)
   r:Show()
   return n
 end
@@ -691,11 +666,7 @@ function CP.render()
   local g = c0.parts.gear
   n, open = k.fold(n, "charFold", "gear", "Gear  \194\183  " .. g.pct .. "%", false)
   if open then n = gearRow(n, g) end
-  local gains = RG.CompletionGains(6)
-  if #gains > 0 then
-    n, open = k.fold(n, "charFold", "gains", "What adds the most", false)
-    if open then n = gainsRow(n, gains) end
-  end
+  -- (What adds the most is a tab of its own: the user's ask of 2026-12-05, so this page fits on one screen)
   local p = c0.parts.profs
   n, open = k.fold(n, "charFold", "profs", "Professions  \194\183  " .. p.pct .. "%", true)
   if open then n = profsRow(n, p) end
@@ -706,4 +677,30 @@ function CP.render()
   n, open = k.fold(n, "charFold", "raids", "Raids  \194\183  " .. (rd.counted and (rd.value .. " cleared") or rd.value), true)
   if open then n = raidsRow(n, rd) end
   return n
+end
+
+-- Character > What Adds the Most: everything still to do, the most first, with how much of the whole each is worth (it
+-- was a group on the Completion page; the user's ask of 2026-12-05, so that page fits on one screen). A click opens its
+-- own page.
+local GAINS_SHOWN = 30
+function CP.renderGains()
+  local k = K()
+  if not RG.Completion then return 0 end
+  local c0 = RG.Completion()
+  local gains = RG.CompletionGains(GAINS_SHOWN)
+  local n = 1
+  k.setHeader(k.getRow(n), "What adds the most  \194\183  " .. c0.pct .. "% now")
+  if #gains == 0 then
+    n = n + 1
+    local r = k.getRow(n)
+    local c = RG.UICustomRow(r, "chargainsnone", "custom")
+    local t = T()
+    local f = fs(c, "text")
+    RG.UIFontHead(f, sz(15)); color(f, t.ink); f:SetText("Nothing left to add: every part is complete")
+    f:ClearAllPoints(); f:SetPoint("TOPLEFT", c, "TOPLEFT", 0, -sz(14))
+    c.line = { key = "chargainsnone", title = f:GetText() }
+    r.h = sz(46); r:Show()
+    return n
+  end
+  return gainsRow(n, gains)
 end

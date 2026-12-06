@@ -119,10 +119,12 @@ return {
       local txt = page(T)
       local c = RG.Completion()
       T.ok(txt:find(c.rank.name, 1, true), "the rank is on the page: " .. c.rank.name)
-      for _, w in ipairs({ "Level", "Dungeons", "Professions", "Gear", "Raids", "Pre-Raid BiS", "What adds the most" }) do
+      for _, w in ipairs({ "Level", "Dungeons", "Professions", "Gear", "Raids", "Pre-Raid BiS" }) do
         T.ok(txt:lower():find(w:lower(), 1, true), "the page has " .. w)
       end
       noError(T, "the Character page")
+      local _, said = txt:lower():gsub("what adds the most", "")
+      T.eq(said, 1, "What adds the most is on the Completion page only as its tab")
       -- the groups folded at first open and draw
       for _, key in ipairs({ "profs", "dungeons", "raids" }) do
         RG.db.charFold = RG.db.charFold or {}
@@ -131,8 +133,16 @@ return {
       RG.RefreshUINow(); T.step(0.5)
       txt = page(T)
       T.ok(txt:find("Skill", 1, true) and txt:find("Recipes", 1, true), "Professions open: skill and recipes a profession")
-      T.ok(txt:find("Onyxia's Lair", 1, true), "Raids open: a tile a raid")
+      -- (raids are pictures like the dungeons, lit or grey, with no words under them: the user's ask, 2026-12-05)
+      T.ok(not txt:find("bosses", 1, true) and not txt:find("Onyxia's Lair", 1, true), "Raids open: pictures only, no words under them")
       noError(T, "the Character page with every group open")
+      -- What adds the most is a tab of its own (the user's ask, 2026-12-05)
+      local gains = RG.CompletionGains(30)
+      open(T, "chargains")
+      txt = page(T)
+      T.ok(txt:lower():find("what adds the most", 1, true), "What Adds the Most has its own tab")
+      T.ok(gains[1] and txt:find(gains[1].name, 1, true), "with the thing that adds the most first: " .. tostring(gains[1] and gains[1].name))
+      noError(T, "the What Adds the Most tab")
     end,
   },
 }

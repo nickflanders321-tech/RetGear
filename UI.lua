@@ -90,7 +90,9 @@ local function saveTab() if RG.db then RG.db.lastTab = state.tab end end
 -- Sections in the sidebar, each with its pages as tabs along the top. (The Group page is gone.)
 local SECTIONS = {
   -- (Character, how far along you are: the user's pick of 2026-12-05, with the block over the satchel; CharPage.lua)
-  { key = "character", label = "Character", icon = "Interface\\AddOns\\Waypath\\Media\\Icons\\Character", tabs = { "character" } },
+  -- (What Adds the Most, a tab of its own so Completion fits on one screen, and two leaderboards, Guild and Everyone:
+  -- the user's picks, 2026-12-05; CharPage.lua and CharBoard.lua)
+  { key = "character", label = "Character", icon = "Interface\\AddOns\\Waypath\\Media\\Icons\\Character", tabs = { "character", "chargains", "charguild", "chareveryone" } },
   -- (Raids took Raid Prep's place: a card a raid, its attunement one of its tabs; the user's pick, 2026-12-04)
   -- (the Dungeon Keys tab is the Dungeons page's panel: the user's pick, 2026-12-04)
   { key = "journey", label = "Journey", icon = "Interface\\AddOns\\Waypath\\Media\\Icons\\Journey", tabs = { "route", "dungeons", "raids", "flights", "misc" } },
@@ -109,7 +111,7 @@ local ALIAS = { money = "economy", spec2 = "equip", group = "journey" }
 local SUBLABEL = { route = "Questing", dungeons = "Dungeons", raidprep = "Raid Prep", raids = "Raids", flights = "Flight Paths", misc = "Misc",
   gear = "Current Gear", bis = "Gear Sets", tiers = "Tier Sets", raid = "Raid & Tier",
   prof = "Professions", camp = "Camping", gold = "Gold",
-  cards = "Cards", settings = "Settings", character = "Character" }
+  cards = "Cards", settings = "Settings", character = "Completion", chargains = "What Adds the Most", charguild = "Guild", chareveryone = "Everyone" }
 local function parentOf(tab) return PARENT[tab] or tab end
 state.lastSub = {}
 -- Pages that are part of another page now, or have another name: the quest plan is Questing (My Quest Log), the 2nd
@@ -1593,6 +1595,7 @@ local SETTING_TEXT = {
   quietErrors = { "Catch errors quietly", "Waypath+ keeps its errors for you instead of showing them as they happen.", "/wp errors" },
   sharePrompt = { "Share reminders", "Now and then, when you have finds to share.", "/wp share" },
   learnShare = { "Help improve the guide", "Shares your quest order and timing (no names) with other Waypath+ players." },
+  shareCompletion = { "Share my completion", "Your level and how complete this character is, for the Character leaderboards of your guild and other Waypath+ players. Off: you still see theirs.", "/wp completion" },
   tooltipAH = { "Auction House prices", "On item tooltips: what an item goes for on the Auction House, from your scans." },
 }
 local function refreshAll() if RG.RefreshTracker then RG.RefreshTracker() end; RG.RefreshUI() end
@@ -1866,7 +1869,7 @@ local SETTING_CATS = {
   { "prof", "Professions & fishing", { "#Professions", "profReminder", "profTips", "profBuyButton", "profQuests", "#Gathering", "@nodeAlerts", "mineReminder", "+fishing" } },
   { "bags", "Bags & Auction House", { "#Bags and vendors", "sellJunk", "autoRepair", "bagReminder", "sortButton", "#Auction House", "profitWatch", "autoScan", "ahProgress" } },
   { "char", "This character", { "#This character", "@role", "@makeMain", "#Your character", "@mainSpec", "@spec2", "@profPlan",
-    "#Sharing", "sharePrices", "learnShare", "sharePrompt", "#Help", "@runSetup", "quietErrors", "@showErrors",
+    "#Sharing", "sharePrices", "learnShare", "shareCompletion", "sharePrompt", "#Help", "@runSetup", "quietErrors", "@showErrors",
     "#Start over", "@resetTicks", "@abandonGrey", "@startOver" }, sep = true },
 }
 RG.SETTING_CATS = SETTING_CATS
@@ -2476,6 +2479,9 @@ end
 
 local TITLES = {
   character = { "Character", "How far along this character is: level, dungeons, professions, gear and raids, and what adds the most" },
+  chargains = { "What Adds the Most", "Everything still to do for this character, the most first, and how much of the whole each is worth" },
+  charguild = { "Guild leaderboard", "How complete your guildmates with Waypath+ are, and your characters in the guild" },
+  chareveryone = { "Everyone leaderboard", "How complete every Waypath+ player your add-on has heard of is" },
   route = { "Questing", "The ordered guide, the zones' quests and your quest log" },
   gear  = { "Current Gear", "What you wear, slot by slot: where each slot stands, and every upgrade for it with where it comes from" },
   prof  = { "Professions", "Where you are in each profession, what you still need, and where to go for it" },
@@ -3272,6 +3278,9 @@ function RENDER.bis() return RG.BisPage and RG.BisPage.render() or 0 end
 function RENDER.tiers() return RG.TierPage and RG.TierPage.render() or 0 end
 -- Character (CharPage.lua)
 function RENDER.character() return RG.CharPage and RG.CharPage.render() or 0 end
+function RENDER.chargains() return RG.CharPage and RG.CharPage.renderGains and RG.CharPage.renderGains() or 0 end
+function RENDER.charguild() return RG.CharBoard and RG.CharBoard.render("guild") or 0 end
+function RENDER.chareveryone() return RG.CharBoard and RG.CharBoard.render("everyone") or 0 end
 function RG.RefreshUINow()
   if not frame or not frame:IsShown() then return end
   -- (not while a card is held by the mouse: a redraw hides every row first, and that would drop it. UIParts.lua
@@ -4132,6 +4141,11 @@ ACTIONS.bis = function() return RG.BisPage and RG.BisPage.actions() or nil end
 SHOWCASE.tiers = function() return RG.TierPage and RG.TierPage.panel() or nil end
 -- Settings: the setting you point at, what it does and where else it's changed
 SHOWCASE.settings = function() return SET.panel() end
+-- (Character > Guild and Everyone: the player picked, CharBoard.lua)
+SHOWCASE.charguild = function() return RG.CharBoard and RG.CharBoard.panel("guild") or nil end
+ACTIONS.charguild = function() return RG.CharBoard and RG.CharBoard.actions("guild") or nil end
+SHOWCASE.chareveryone = function() return RG.CharBoard and RG.CharBoard.panel("everyone") or nil end
+ACTIONS.chareveryone = function() return RG.CharBoard and RG.CharBoard.actions("everyone") or nil end
 ACTIONS.tiers = function() return RG.TierPage and RG.TierPage.actions() or nil end
 
 -- (Settings has no panel: what a setting does is on the line under its name, and its actions are rows in the list)
