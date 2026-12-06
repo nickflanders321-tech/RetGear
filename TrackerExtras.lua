@@ -209,7 +209,7 @@ local function makeButton(parent)
     GameTooltip:SetOwner(self, "ANCHOR_LEFT")
     if self.link then GameTooltip:SetHyperlink(self.link) end
     GameTooltip:AddLine(" ")
-    GameTooltip:AddLine("Click: use it" .. (self.questName and (" for " .. self.questName) or ""), GOLDC[1], GOLDC[2], GOLDC[3])
+    GameTooltip:AddLine(self.tip or ("Click: use it" .. (self.questName and (" for " .. self.questName) or "")), GOLDC[1], GOLDC[2], GOLDC[3])
     GameTooltip:Show()
   end)
   b:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -220,7 +220,9 @@ end
 -- The current step's quest item: one big button on the card, in the picture's panel (StepView.lua). It hangs off the tracker itself,
 -- at x, y from its top-right corner, not off the card: the game won't let anything a secure button is anchored to move
 -- in a fight, and the card is laid out again as you play. Placed and hidden only out of combat, like the list's.
+-- (itm.tip: the tooltip's line in place of "Click: use it for <quest>")
 local cardBtn
+function RG.TrackerCardButton() return cardBtn end   -- (the harness's checks look at it)
 function RG.TrackerCardItem(itm, q, x, y, point, size)
   if fighting() then
     if itm or (cardBtn and cardBtn:IsShown()) then RG.trackerDeferred = true end
@@ -234,7 +236,7 @@ function RG.TrackerCardItem(itm, q, x, y, point, size)
     cardBtn.count:SetFont("Fonts\\ARIALN.TTF", 10, "OUTLINE")
   end
   local b = cardBtn
-  b.id, b.link, b.charges, b.questName = itm.id, itm.link, itm.charges, q and q.title
+  b.id, b.link, b.charges, b.questName, b.tip = itm.id, itm.link, itm.charges, q and q.title, itm.tip
   local what = itm.name or itm.link
   if b._what ~= what then b:SetAttribute("item", what); b._what = what end
   point, size = point or "TOPRIGHT", size or 22

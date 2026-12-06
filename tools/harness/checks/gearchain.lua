@@ -466,4 +466,77 @@ return {
       T.eq(broke(T), nil, "no error")
     end,
   },
+  {
+    name = "gearchain-ghost-revealer",
+    about = "a card whose picture is Anthion Harmon (or Bodley), whom only the Extra-Dimensional Ghost Revealer shows you: the item as a small button in the model's bottom-right corner (the user's pick, 2026-12-06), the model and his name kept, its tooltip says what it's for; no button without the item in your bags",
+    race = "Orc", class = "MAGE", level = 60,
+    run = function(T)
+      local RG = T.RG
+      local PROOF, REVEALER = 8946, 22115   -- Proof of Life (hand in to Anthion Harmon); the Ghost Revealer
+      realLog(T)
+      gearView(T)
+      -- the chain up to Proof of Life's hand-in (quest 11 of 29)
+      local ch = RG.T05Chain()
+      local reached
+      for _, id in ipairs(ch and ch.ids or {}) do
+        T.accept(id)
+        for _, b in ipairs(RG.QDATA[id].br or {}) do if RG.ItemCount(b[1]) < b[2] then T.give(b[1], b[2] - RG.ItemCount(b[1])) end end
+        T.work(id)
+        if id == PROOF then reached = true break end
+        T.handIn(id); equipRewards(T)
+      end
+      T.ok(reached, "the chain gets to Proof of Life")
+      if RG.ItemCount(REVEALER) > 0 then T.Inv.remove(REVEALER, RG.ItemCount(REVEALER)) end
+      local function sv() RG.GearErrandsReset(); RG.RefreshTracker(); T.step(1); RG.RefreshStepView(); T.step(0.2); return T.G.WaypathStepView end
+      local f = sv()
+      T.eq(clean(f.title:GetText()), "Proof of Life", "the card: Proof of Life")
+      T.eq(clean(f.picName:GetText()), "Anthion Harmon", "his picture")
+      local b = RG.TrackerCardButton()
+      T.ok(not (b and b:IsShown()), "no Ghost Revealer in your bags: no button")
+      -- with it
+      T.give(REVEALER)
+      f = sv()
+      b = RG.TrackerCardButton()
+      T.ok(b and b:IsShown(), "the Ghost Revealer in your bags: its button shows")
+      if not (b and b:IsShown()) then return end
+      T.eq(b:GetAttribute("type"), "item", "a click uses an item")
+      T.eq(b:GetAttribute("item"), "Extra-Dimensional Ghost Revealer", "the Ghost Revealer")
+      T.ok(f.pic:IsShown(), "the model stays")
+      T.eq(clean(f.picName:GetText()), "Anthion Harmon", "and his name under it (not \"Use: ...\")")
+      -- in the picture's bottom-right corner: the panel is at the card's (8, -y), the card at the tracker's (8, -headH)
+      -- (the fake API keeps SetPoint's arguments as given: ("TOPLEFT", 8, -35) has no frame in it)
+      local function at(fr)
+        local p, a, r, x, y = fr:GetPoint(1)
+        if type(a) == "number" then return p, nil, a, r end
+        if type(r) == "number" then return p, a, r, x end
+        return p, a, x, y
+      end
+      local _, _, fx, fy = at(f)
+      local _, _, px, py = at(f.pic)
+      local left, top = fx + px, fy + py
+      local pw, ph = f.pic:GetWidth(), f.pic:GetHeight()
+      local point, rel, bx, by = at(b)
+      local bw, bh = b:GetWidth(), b:GetHeight()
+      T.ok(point == "TOPLEFT" and rel == T.G.WaypathTracker, "placed from the tracker's top-left (" .. tostring(point) .. ")")
+      T.ok(bw < pw / 2 and bh < ph / 2, "small: the model shows around it (" .. bw .. "x" .. bh .. ")")
+      T.ok(bx >= left and bx + bw <= left + pw and by <= top and by - bh >= top - ph,
+        "inside the picture's panel (button " .. bx .. "," .. by .. ", panel " .. left .. "," .. top .. " " .. pw .. "x" .. ph .. ")")
+      T.ok((left + pw) - (bx + bw) <= 6 and (by - bh) - (top - ph) <= 6, "in its bottom-right corner")
+      -- its tooltip says what it's for
+      b:GetScript("OnEnter")(b)
+      local tip = {}
+      for i = 1, T.G.GameTooltip:NumLines() do
+        local l = T.G["GameTooltipTextLeft" .. i]
+        tip[#tip + 1] = clean(l and l:GetText())
+      end
+      b:GetScript("OnLeave")(b)
+      T.ok(table.concat(tip, "\n"):find("Click: use it to see Anthion Harmon", 1, true), "its tooltip: use it to see Anthion (" .. table.concat(tip, " | ") .. ")")
+      -- gone from your bags: the button goes
+      T.Inv.remove(REVEALER, 1)
+      f = sv()
+      b = RG.TrackerCardButton()
+      T.ok(not b:IsShown(), "used up or banked: no button")
+      T.eq(broke(T), nil, "no error")
+    end,
+  },
 }
