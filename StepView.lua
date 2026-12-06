@@ -206,6 +206,19 @@ end
 local MODEL_W, MODEL_H = 80, 92   -- the picture's panel (the model fills it)
 local STRIP = 27   -- the strip across the card's top: what to do, the quest, how far
 local ITEM_SIZE = 46   -- the quest item's button, in the picture's panel
+-- People you can't see or talk to until you use an item: Anthion Harmon (16016) and Bodley (16033), the ghosts of the
+-- Tier 0.5 chain, need the Extra-Dimensional Ghost Revealer (22115; RestedXP's Tier 0.5 guide has you use it before
+-- every step with them). Their card keeps the model, with the item as a small button in its bottom-right corner (the
+-- user's pick, 2026-12-06), while it's in your bags.
+local SEE_WITH = { [16016] = 22115, [16033] = 22115 }
+local SEE_NAME = { [22115] = "Extra-Dimensional Ghost Revealer" }   -- (for when the game hasn't loaded the item yet)
+local SEE_SIZE, SEE_INSET = 24, 4
+local function seeItem(npc, who)
+  local id = npc and SEE_WITH[npc]
+  if not id or RG.Opt("trackerItems") == false or RG.ItemCount(id) < 1 then return nil end
+  return { id = id, link = "item:" .. id, name = RG.ItemName(id) or SEE_NAME[id], tex = RG.ItemIcon and RG.ItemIcon(id),
+    tip = "Click: use it to see " .. (who or "them") }
+end
 local f, model
 local cardH = 0
 function RG.StepCardHeight() return (f and f:IsShown()) and cardH or 0 end
@@ -1163,6 +1176,7 @@ function RG.RefreshStepView()
     shown = look and showModel(look.npc, look.icon or (look.item and 134400) or nil, look.file)
   end
   local picShown = shown and true or false
+  local see = picShown and look and seeItem(look.npc, look.name)   -- (a ghost: the item that shows them, in the picture's corner)
   local x = picShown and (8 + MODEL_W + 10) or 8
   local top = STRIP + 7
   -- the objective and its progress; a quest with several, one line each
@@ -1391,6 +1405,8 @@ function RG.RefreshStepView()
   if not frozen and RG.TrackerCardItem then
     if itm then
       RG.TrackerCardItem(itm, itmQ, 16 + (MODEL_W - ITEM_SIZE) / 2, -(headH + STRIP + 8 + (MODEL_H - ITEM_SIZE) / 2), "TOPLEFT", ITEM_SIZE)
+    elseif see then
+      RG.TrackerCardItem(see, nil, 16 + MODEL_W - SEE_SIZE - SEE_INSET, -(headH + STRIP + 8 + MODEL_H - SEE_SIZE - SEE_INSET), "TOPLEFT", SEE_SIZE)
     else RG.TrackerCardItem(nil) end
   end
   if h ~= lastH then
