@@ -101,6 +101,7 @@ function RG.ScanIDs()
   if RG.GoldIDs then for _, id in ipairs((RG.GoldIDs())) do extra[#extra + 1] = id end end
   if RG.MailIDs then for _, id in ipairs(RG.MailIDs()) do extra[#extra + 1] = id end end
   for _, id in ipairs(RG.QuestBuyIDs()) do extra[#extra + 1] = id end
+  if RG.T05BuyIDs then for _, id in ipairs(RG.T05BuyIDs()) do extra[#extra + 1] = id end end   -- (Tier 0.5's chain, GearChain.lua)
   for _, id in ipairs(extra) do if not seen[id] then seen[id] = true; ids[#ids + 1] = id end end
   return ids
 end

@@ -114,7 +114,7 @@ return {
   },
   {
     name = "tier05-chain-folded",
-    about = "under the tiles, Tier 0.5's quest chain: its heading (2 of 29 done, 80g still to pay, Show all 29 quests), a bar of its 29 quests with each hand-in's pieces over it, and the quest you're on: The Ectoplasmic Distiller with what it needs, what it gives and Guide me, which puts the arrow on the Auction House for the Delicate Arcanite Converter",
+    about = "under the tiles, Tier 0.5's quest chain: its heading (2 of 29 done, 80g+ left of 100g+ to pay, Show all 29 quests), a bar of its 29 quests with each hand-in's pieces over it, and the quest you're on: The Ectoplasmic Distiller with what it needs, what it gives and Guide me, which puts the arrow on the Auction House for the Delicate Arcanite Converter",
     race = "Orc", class = "MAGE", level = 60,
     run = function(T)
       local RG = T.RG
@@ -122,7 +122,8 @@ return {
       open05(T)
       local head = lines(T, "tierchain")[1]
       T.eq(head and head.line.title, "Quest chain: 2 of 29 done", "the heading: how far along you are")
-      T.eq(head and head.line.right, "80g still to pay", "the gold still to pay (The Ectoplasmic Distiller's 40g, the Fel Elemental Rod's 40g)")
+      T.eq(head and head.line.right, "80g+ left of 100g+",
+        "the gold still to pay (The Ectoplasmic Distiller's 40g, the Fel Elemental Rod's 40g) of the chain's (An Earnest Proposition's 20g too), and Auction House items with no price yet")
       T.eq(#lines(T, "tierseg"), 29, "the bar: a segment a quest")
       local q = quests(T)
       T.eq(count(q), 1, "folded: one quest, the one you're on")
@@ -178,6 +179,46 @@ return {
       T.eq(q[4] and q[4].state, "todo", "the rest to do")
       click(T, lines(T, "tierseg")[5])
       T.eq(count(quests(T)), 1, "a click on the bar folds it again")
+      T.eq(broke(T), nil, "no error")
+    end,
+  },
+  {
+    name = "tier05-chain-prices",
+    about = "the user's ask of 2026-12-06: every item of the chain you can buy on the Auction House shows its price (all the quest wants, whatever's in your bags), each quest its cost beside its name (its gold too), and the heading what's left to pay of the whole chain; opening the AH checks those items",
+    race = "Orc", class = "MAGE", level = 60,
+    run = function(T)
+      local RG = T.RG
+      partWay(T)
+      -- (the price of one, in copper)
+      local P = { [16006] = 50000, [16203] = 60000, [13423] = 5000, [11371] = 40000, [12810] = 3000, [14342] = 800000,
+        [15407] = 15000, [14344] = 20000, [20520] = 30000, [13512] = 250000 }
+      local scan = {}
+      RG.T05BuyIDs(); T.step(1)   -- (an item's info arrives a moment after it's asked for, as in the game)
+      for _, id in ipairs(RG.ScanIDs()) do scan[id] = true end
+      for id in pairs(P) do T.ok(scan[id], "opening the Auction House checks item " .. id) end
+      local now = T.W.G.time()
+      for id, p in pairs(P) do RG.db.prices[id] = { price = p, t = now, seen = now } end
+      T.give(14342)   -- (a Mooncloth in the bags: the quest still costs all three)
+      open05(T)
+      local head = lines(T, "tierchain")[1]
+      T.eq(head and head.line.right, "~431g left of ~451g", "the heading: what's left to pay of the whole chain (gold and Auction House prices)")
+      click(T, lines(T, "tierchainfold")[1])
+      local q = quests(T)
+      T.eq(q[1] and q[1].cost, "20g", "An Earnest Proposition: its 20 gold, nothing to buy")
+      T.eq(q[3] and q[3].cost, "~74g", "The Ectoplasmic Distiller: the converter, 4 essences, 10 oils and its 40 gold")
+      T.ok(q[3] and q[3].needs:find("Greater Eternal Essence 0/4 24g", 1, true), "an item's price on its chip: " .. tostring(q[3] and q[3].needs))
+      T.eq(q[12] and q[12].cost, "~264g", "Anthion's Strange Request: 3 Mooncloth at 80g are most of it")
+      T.ok(q[12] and q[12].needs:find("3 Mooncloth 240g", 1, true) and q[12].needs:find("20 Enchanted Leather 6g", 1, true),
+        "Mooncloth, and Lhara's Enchanted Leather, which the AH sells too: " .. tostring(q[12] and q[12].needs))
+      T.eq(q[4] and q[4].cost, nil, "Hunting for Ectoplasm: nothing to buy")
+      T.eq(q[25] and q[25].cost, "~25g", "Final Preparations: the Flask of Supreme Power")
+      RG.db.prices[14342] = nil
+      RG.RefreshUINow(); T.step(0.5)
+      q = quests(T)
+      T.eq(q[12] and q[12].cost, "~24g+", "no price for the Mooncloth yet: the rest and a +")
+      T.ok(q[12] and q[12].needs:find("3 Mooncloth AH", 1, true), "and AH on its chip: " .. tostring(q[12] and q[12].needs))
+      head = lines(T, "tierchain")[1]
+      T.eq(head and head.line.right, "~191g+ left of ~211g+", "the heading too")
       T.eq(broke(T), nil, "no error")
     end,
   },
