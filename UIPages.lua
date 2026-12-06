@@ -45,10 +45,65 @@ end
 local CHECK = "|TInterface\\AddOns\\Waypath\\Media\\Check:0:0:0:0:32:32:0:32:0:32:143:230:153|t "
 -- a dungeon card's shape: between the two kinds of loading screen, so each shows nearly whole
 local DUNGEON_SHAPE = 2.5
+local function dungeonTint(name)
+  local style = RG.ARCADE_DUNGEON_STYLE and RG.ARCADE_DUNGEON_STYLE[name]
+  return style and { style[2][1] * 0.18 + 0.04, style[2][2] * 0.18 + 0.04, style[2][3] * 0.18 + 0.04 }
+end
+
+-- Pix Xizzix's weekly quest at 60 (Weekly.lua; the user's pick, 2026-12-06): what's left of the week, a wide card when
+-- Pix is your next stop (pick it up, hand it in) or it's done, and a card for each of its three dungeons: the item, who
+-- drops it, and once it's in your log how many you have. A dungeon's card opens its page at that boss.
+local function openBoss(it)
+  local at
+  for i, b in ipairs(RG.DungeonBosses and RG.DungeonBosses(it.dungeon) or {}) do if b.n == it.bossKey then at = i end end
+  RG.ShowDungeon(it.dungeon, at and "bosses" or "over", at and { boss = at } or nil)
+end
+function P.weekly(n)
+  local ok, st = pcall(RG.PixWeek or function() end)
+  if not (ok and st and st.at60) then return n end
+  local q, left = st.q, RG.PixLeft(st.left)
+  n = header(n, (q and ("Weekly: " .. q.name) or "Weekly quest") .. "  \194\183  " .. left .. " left")
+  local wp = RG.PIX_WP
+  local function arrow() if wp and RG.ArrowTo then RG.ArrowTo(wp) end end
+  local about = "|cffffffffPix Xizzix|r, Booty Bay\n" .. GREY .. "One In Demand quest a week: an item from each of three dungeons, for an Undermine Satchel.|r"
+  if st.who then about = about .. "\n" .. GREY .. "This week's quest: heard from " .. st.who .. " in your guild.|r" end
+  -- (the header names the quest: the card says what to do about it)
+  local card
+  if st.done then
+    card = { key = "pix", title = "Done this week", sub = CHECK .. "Handed in to Pix Xizzix", subColor = GREENC, dim = true, done = true,
+      tip = about .. "\n\n" .. GREEN .. "Done this week.|r Pix has a new one after the reset, in " .. left .. "." }
+  elseif st.have and st.ready then
+    card = { key = "pix", title = "Hand it in to Pix Xizzix", sub = "Booty Bay  \194\183  you have all three items", subColor = GREENC, picked = true, fn = arrow,
+      tip = about .. "\n\n" .. GOLD .. "Click:|r arrow to Pix Xizzix" }
+  elseif not st.have then
+    card = { key = "pix", title = "Pick it up from Pix Xizzix", sub = "Booty Bay", subColor = GOLDC, picked = true, fn = arrow,
+      tip = about .. (q and "" or ("\n" .. GREY .. "Which one it is this week shows here once you, another of your characters or a guild member running Waypath+ has seen it.|r"))
+        .. "\n\n" .. GOLD .. "Click:|r arrow to Pix Xizzix" }
+  end
+  if card then
+    card.art = { RG.PlaceArt("Stranglethorn Vale") }
+    n = cards(n, { card }, 1, K().sz(62))
+  end
+  if q and not st.done then
+    local out = {}
+    for i, it in ipairs(st.items or {}) do
+      local got = st.have and it.finished
+      out[#out + 1] = { key = "pix" .. i, title = it.dungeon, art = { RG.PlaceArt(it.dungeon) }, tint = dungeonTint(it.dungeon), dim = got,
+        sub2 = it.name, sub2Color = got and GREENC or nil, sub = it.boss, subColor = MUTEC,
+        tag = st.have and ((got and CHECK or "") .. (it.have or 0) .. "/" .. (it.need or 1)) or nil, tagColor = got and GREENC or GOLDC,
+        fn = function() openBoss(it) end,
+        tip = "|cffffffff" .. it.name .. "|r\n" .. GREY .. "Drops from " .. it.boss .. " in " .. it.dungeon .. ".|r\n\n" .. GOLD .. "Click:|r open " .. it.dungeon }
+    end
+    if #out > 0 then n = cards(n, out, 3, nil, 1.9) end
+  end
+  return header(n, "Dungeons")
+end
+
 function P.dungeons(n, cur)
   if not RG.PrepDungeons then return n end
   local s = S()
   local editing = s.edit == "dungeon"
+  if not editing then n = P.weekly(n) end
   local all = {}
   for _, d in ipairs(RG.PrepDungeons(true)) do all[#all + 1] = d end
   local list, summary = {}, {}
@@ -86,8 +141,7 @@ function P.dungeons(n, cur)
   for _, e in ipairs(shown) do
     local d, name = e.d, e.key
     local sum = planOf(name)
-    local style = RG.ARCADE_DUNGEON_STYLE and RG.ARCADE_DUNGEON_STYLE[name]
-    local tint = style and { style[2][1] * 0.18 + 0.04, style[2][2] * 0.18 + 0.04, style[2][3] * 0.18 + 0.04 }
+    local tint = dungeonTint(name)
     -- what's waiting there: how far its quests are, and the best thing for you
     local best, st = sum.best, sum.st
     local ready = sum.ready and sum.can > 0
