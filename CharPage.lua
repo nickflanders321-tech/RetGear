@@ -680,7 +680,7 @@ function CP.render()
 end
 
 -- Character > What Adds the Most: everything still to do, the most first, with how much of the whole each is worth (it
--- was a group on the Completion page; the user's ask of 2026-12-05, so that page fits on one screen). A click opens its
+-- was a group on the Overview page; the user's ask of 2026-12-05, so that page fits on one screen). A click opens its
 -- own page.
 local GAINS_SHOWN = 30
 function CP.renderGains()

@@ -124,7 +124,7 @@ return {
       end
       noError(T, "the Character page")
       local _, said = txt:lower():gsub("what adds the most", "")
-      T.eq(said, 1, "What adds the most is on the Completion page only as its tab")
+      T.eq(said, 1, "What adds the most is on the Overview page only as its tab")
       -- the groups folded at first open and draw
       for _, key in ipairs({ "profs", "dungeons", "raids" }) do
         RG.db.charFold = RG.db.charFold or {}

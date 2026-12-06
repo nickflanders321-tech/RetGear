@@ -1,6 +1,6 @@
 -- Waypath+ Character > Guild and Character > Everyone: the completion leaderboards (CompletionBoard.lua keeps them).
 -- The user's picks of 2026-12-05 on the "Waypath+ Character completion" canvas, its Leaderboard page: A, two tabs beside
--- Completion; R3, the top three on a podium, then a line a player; G3, your place shown nowhere else. Everyone shows the
+-- Overview; R3, the top three on a podium, then a line a player; G3, your place shown nowhere else. Everyone shows the
 -- top nine, then the players around you (a click on the gap shows them all). The panel at the right is the player picked:
 -- you when the tab opens (your place on both boards, the one just above you, what adds the most), or another player
 -- (their number against yours, and a button to whisper them).

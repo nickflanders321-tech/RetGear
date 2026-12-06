@@ -111,7 +111,7 @@ local ALIAS = { money = "economy", spec2 = "equip", group = "journey" }
 local SUBLABEL = { route = "Questing", dungeons = "Dungeons", raidprep = "Raid Prep", raids = "Raids", flights = "Flight Paths", misc = "Misc",
   gear = "Current Gear", bis = "Gear Sets", tiers = "Tier Sets", raid = "Raid & Tier",
   prof = "Professions", camp = "Camping", gold = "Gold",
-  cards = "Cards", settings = "Settings", character = "Completion", chargains = "What Adds the Most", charguild = "Guild", chareveryone = "Everyone" }
+  cards = "Cards", settings = "Settings", character = "Overview", chargains = "What Adds the Most", charguild = "Guild", chareveryone = "Everyone" }
 local function parentOf(tab) return PARENT[tab] or tab end
 state.lastSub = {}
 -- Pages that are part of another page now, or have another name: the quest plan is Questing (My Quest Log), the 2nd
