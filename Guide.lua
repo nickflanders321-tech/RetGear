@@ -2224,6 +2224,7 @@ ev:SetScript("OnEvent", function(_, event, a1, a2, a3, a4)
     C_Timer.After(1.5, function() cache.dirty = true; if RG.db and not inCombat() then RG.SyncObjective(RG.Objective(true)) end; if RG.QueueTracker then RG.QueueTracker() end end)
   end
 end)
+do local h = ev:GetScript("OnEvent"); if h and RG.PerfWrap then ev:SetScript("OnEvent", RG.PerfWrap("guide events", h)) end end
 
 -- a slow heartbeat: re-plan as you move, reach goals, keep the arrow honest
 local beatSig   -- (what the plan looked like at the last beat: the tracker is redrawn when it changes)
@@ -2258,6 +2259,7 @@ local function beat()
   end
   C_Timer.After(3, beat)
 end
+if RG.PerfWrap then beat = RG.PerfWrap("guide heartbeat", beat) end
 C_Timer.After(6, beat)
 
 -- ===========================================================================

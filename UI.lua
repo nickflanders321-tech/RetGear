@@ -3443,6 +3443,7 @@ function RG.RefreshUINow()
     if RG.RecordError then pcall(RG.RecordError, tostring(errS)) end
   end
 end
+RG.RefreshUINow = RG.PerfWrap("main window redraw", RG.RefreshUINow)
 
 -- Lay the window out for its current size: the rail (open or folded), the top bar, the list.
 local function relayout()

@@ -81,3 +81,22 @@ The report's last line is the total: 0 when nothing leaves its box. Two things a
 hangs off another frame than the one it's made on (the tracker's count at its right edge, made on the "Selected
 Zone" box's button), and a frame drawn well above another on purpose (the tracker's "more below · scroll" bar over
 its last row).
+
+## stutter: the hitches players feel, from the game
+
+`stutter.py` reads two saved-variables files after a play session (both are written on `/reload` or logout):
+
+```sh
+python3 tools/perf/stutter.py "<WoW>/_forever_/WTF/Account/<ACCOUNT>/SavedVariables"
+```
+
+- `StutterAlert.lua`: StutterAlert, another author's add-on, saves every frame of 50 ms or more with the add-on the
+  game's profiler (`C_AddOnProfiler`) charged it to, the events on that frame and the window clicked just before.
+- `Waypath.lua`: every call through `RG.PerfWrap` (Core.lua) that took `RG.PERF_SLOW_MS` (20 ms) or more is kept in
+  `WaypathDB.perfSlow`, the last 60, at any time, not only while `/wp perf` measures.
+
+Each stutter charged to Waypath+ is shown with the Waypath+ calls of the same second. A stutter's events are only
+what the game sent on that frame: a timer is no event, so a tracker redraw 0.4 s after a quest log update shows up
+under whatever other add-on's message came in on that frame. A stutter with no Waypath+ call beside it ran in
+something `RG.PerfWrap` doesn't cover yet: wrap it. `/wp perf` in the game shows the same list, and the profiler's
+count of Waypath+ frames over 50, 100 and 500 ms since login.

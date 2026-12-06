@@ -5,7 +5,19 @@ _G.Waypath = RG
 -- /wp perf's breakdown: RG.PerfWrap("name", fn) returns fn itself that, only while /wp perf is measuring, adds up the milliseconds
 -- it took and the kilobytes it allocated (garbage the game has to collect, which is what feels like micro-stutter).
 -- Wrap the callback of every recurring timer and per-frame handler with it.
+-- At all other times it only times the call: one that takes RG.PERF_SLOW_MS or more (a felt hitch is a 50 ms frame) is
+-- kept in WaypathDB.perfSlow, the last 60 across sessions, with the time it happened. A stutter another add-on (such as
+-- StutterAlert) charges to Waypath+ is matched to the function that ran long by that time (tools/perf/stutter.py).
 RG.Perf = RG.Perf or { on = false, ms = {}, kb = {}, n = {}, q = {} }
+RG.PERF_SLOW_MS = 20
+local function keepSlow(name, ms)
+  local db = _G.WaypathDB
+  if type(db) ~= "table" then return end
+  local log = db.perfSlow
+  if type(log) ~= "table" then log = {}; db.perfSlow = log end
+  log[#log + 1] = { t = time and time() or 0, ms = math.floor(ms * 10 + 0.5) / 10, n = (name:gsub("^%s+", "")), v = RG.VERSION }
+  while #log > 60 do table.remove(log, 1) end
+end
 function RG.PerfWrap(name, fn)
   local P = RG.Perf
   local stop, mem = debugprofilestop, collectgarbage
@@ -13,10 +25,17 @@ function RG.PerfWrap(name, fn)
     local ms, k1 = stop() - t0, mem("count")
     P.ms[name] = (P.ms[name] or 0) + ms; P.n[name] = (P.n[name] or 0) + 1
     if k1 > k0 then P.kb[name] = (P.kb[name] or 0) + (k1 - k0) end
+    if ms >= RG.PERF_SLOW_MS then keepSlow(name, ms) end
+    return ...
+  end
+  local function timed(t0, ...)
+    local ms = stop() - t0
+    if ms >= RG.PERF_SLOW_MS then keepSlow(name, ms) end
     return ...
   end
   return function(...)
-    if not P.on or not stop then return fn(...) end
+    if not stop then return fn(...) end
+    if not P.on then return timed(stop(), fn(...)) end
     return fin(stop(), mem("count"), fn(...))
   end
 end
