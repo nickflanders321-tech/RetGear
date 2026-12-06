@@ -2,9 +2,11 @@
 -- Character completion" canvas: N3's rank for the whole, page 6's banner with page 3's row of Pre-Raid BiS, and a
 -- Character section in the rail). The block over the satchel that showed the same at a glance is gone (the user, 2026-12-05:
 -- the rail had too much on it). The numbers are Completion.lua's. UI.lua's RENDER.character draws the page.
--- The page, top to bottom: a banner (your rank over a painting of the next place to go), the five parts side by side,
--- Gear (Pre-Raid BiS and each tier set, an icon a piece), then Professions, Dungeons and Raids, folded at first. A click
--- on a part, a piece or a place opens its own page. What adds the most is a tab of its own (CP.renderGains, at the end).
+-- The page (Character > Overview), top to bottom: a banner (your rank over a painting of the next place to go), then the
+-- six parts side by side as tabs (the user's ask of 2026-12-06), and under them only the picked part's content: Level
+-- (your level and XP), Quests (a painting a zone), Dungeons, Professions, Gear (Pre-Raid BiS and each tier set, an icon a
+-- piece) or Raids. A click on a piece or a place opens its own page. What adds the most is a tab of its own
+-- (CP.renderGains, at the end).
 local _, RG = ...
 local CP = {}
 RG.CharPage = CP
@@ -22,7 +24,7 @@ local function refresh() if RG.RefreshUINow then RG.RefreshUINow() end end
 
 -- a colour a part: gold Level, purple Dungeons (the guide's dungeon boxes), green Professions, blue Gear, orange Raids
 local COL = {
-  level = { 0.957, 0.82, 0.447 }, dungeons = { 0.643, 0.553, 0.941 }, profs = { 0.49, 0.788, 0.541 },
+  level = { 0.957, 0.82, 0.447 }, quests = { 0.373, 0.816, 0.753 }, dungeons = { 0.643, 0.553, 0.941 }, profs = { 0.49, 0.788, 0.541 },
   gear = { 0.373, 0.639, 0.941 }, raids = { 0.925, 0.541, 0.294 },
 }
 local RECIPE_COL = { 0.31, 0.604, 0.416 }
@@ -30,19 +32,19 @@ local GREEN, AMBER = { 0.49, 0.788, 0.541 }, { 0.878, 0.659, 0.306 }
 local ICON = {
   level = "Interface\\Icons\\Achievement_Level_60", dungeons = "Interface\\Icons\\Achievement_Dungeon_GloryoftheHero",
   gear = "Interface\\Icons\\INV_Helmet_29", raids = "Interface\\Icons\\Achievement_Boss_Onyxia",
-  profs = "Interface\\Icons\\Trade_BlackSmithing",
+  profs = "Interface\\Icons\\Trade_BlackSmithing", quests = "Interface\\Icons\\INV_Scroll_03",
 }
 local PROF_ICON = { Cooking = "Interface\\Icons\\INV_Misc_Food_15", Fishing = "Interface\\Icons\\Trade_Fishing", ["First Aid"] = "Interface\\Icons\\Spell_Holy_SealOfSacrifice" }
 local function profIcon(name)
   local P = name and RG.PROFESSIONS and RG.PROFESSIONS[name]
   return (P and P.icon) or PROF_ICON[name or ""] or "Interface\\Icons\\INV_Misc_QuestionMark"
 end
--- where a click on a part goes
-local PART_TAB = { level = "route", dungeons = "dungeons", profs = "prof", gear = "bis", raids = "raids" }
-local function openPart(key)
-  local tab = PART_TAB[key]
-  if key == "raids" and not (RG.RaidShown and RG.RaidShown()) then return end
-  if tab and RG.ShowTab then RG.ShowTab(tab) end
+-- (a click on a part no longer goes to another page: the parts are tabs over their own content, the user's ask of
+-- 2026-12-06)
+-- Zone Quests for a zone (Journey > Questing, the tracker following it)
+local function openZone(zone)
+  if RG.QuestPage and RG.QuestPage.followZone then RG.QuestPage.followZone(zone) end
+  if RG.ShowTab then RG.ShowTab("route") end
 end
 local function gainText(g)
   if g >= 0.05 then return string.format("+%.1f%%", g) end
@@ -241,8 +243,19 @@ local function bannerRow(n, c0)
 end
 
 -- ---------------------------------------------------------------------------
--- The five parts side by side (on two lines when the list is narrow)
+-- The six parts side by side (on two lines when the list is narrow). They're tabs: the one picked shows its own content
+-- under them, and only that (the user's ask of 2026-12-06: no more scrolling past everything, no jumps to other pages).
 -- ---------------------------------------------------------------------------
+-- the part picked: remembered per character; at first, the first one not complete
+function CP.picked(c0)
+  local k = RG.db and RG.db.charPart
+  if k and c0.parts[k] then return k end
+  for _, key in ipairs(c0.order) do
+    local p = c0.parts[key]
+    if p.counted and p.frac < 1 then return key end
+  end
+  return c0.order[1]
+end
 local function partsRow(n, c0)
   local k = K()
   n = n + 1
@@ -251,14 +264,27 @@ local function partsRow(n, c0)
   local W = k.width() - 2 * (k.padx or 0)
   local t = T()
   local gap = sz(18)
-  local cols = W >= 5 * sz(120) + 4 * gap and 5 or 3
+  local cols = W >= #c0.order * sz(112) + (#c0.order - 1) * gap and #c0.order or 3
   local cw = floor((W - (cols - 1) * gap) / cols)
   local h = sz(82)
+  local pad = sz(7)
+  local on = CP.picked(c0)
   for i, key in ipairs(c0.order) do
     local p = c0.parts[key]
     local b = pooled(c, "parts", i)
     local col, row = (i - 1) % cols, floor((i - 1) / cols)
-    b:ClearAllPoints(); b:SetPoint("TOPLEFT", c, "TOPLEFT", col * (cw + gap), -row * (h + sz(10))); b:SetSize(cw, h)
+    b:ClearAllPoints(); b:SetPoint("TOPLEFT", c, "TOPLEFT", col * (cw + gap), -(pad + row * (h + 2 * pad + sz(8)))); b:SetSize(cw, h)
+    -- the picked one: lifted, with the accent under it (as the page's tabs)
+    local picked = key == on
+    local bg = tex(b, "tabBg", "BACKGROUND")
+    bg:SetColorTexture(t.pick[1], t.pick[2], t.pick[3], 1); bg:ClearAllPoints()
+    bg:SetPoint("TOPLEFT", b, "TOPLEFT", -pad, pad); bg:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", pad, -pad)
+    bg:SetShown(picked)
+    local ul = tex(b, "tabLine", "BORDER")
+    ul:SetColorTexture(t.gold[1], t.gold[2], t.gold[3], 1); ul:ClearAllPoints()
+    ul:SetPoint("TOPLEFT", b, "BOTTOMLEFT", -pad, -pad); ul:SetPoint("TOPRIGHT", b, "BOTTOMRIGHT", pad, -pad); ul:SetHeight(2)
+    ul:SetShown(picked)
+    b.hl:ClearAllPoints(); b.hl:SetPoint("TOPLEFT", b, "TOPLEFT", -pad, pad); b.hl:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", pad, -pad)
     local ic = key == "profs" and (p.list and p.list[1] and p.list[1].name and profIcon(p.list[1].name)) or ICON[key]
     icon(b, "ic", ic or ICON[key], 0, 2, sz(26))
     local cnt = fs(b, "count")
@@ -267,7 +293,7 @@ local function partsRow(n, c0)
     cnt:SetWidth(cw - sz(36)); cnt:ClearAllPoints(); cnt:SetPoint("LEFT", b, "TOPLEFT", sz(36), -(2 + floor(sz(26) / 2)))
     local nm = fs(b, "name")
     if RG.UIFontSemi then RG.UIFontSemi(nm, sz(12)) else RG.UIFont(nm, sz(12)) end
-    color(nm, t.title); nm:SetText(p.label); nm:SetWidth(cw)
+    color(nm, picked and t.title or t.text); nm:SetText(p.label); nm:SetWidth(cw)
     nm:ClearAllPoints(); nm:SetPoint("TOPLEFT", b, "TOPLEFT", 0, -sz(36))
     bar(b, "bar", 0, sz(55), cw, 3, p.frac, COL[key])
     local nx = fs(b, "next")
@@ -280,7 +306,7 @@ local function partsRow(n, c0)
     else words = p.next or "" end
     nx:SetText(words); nx:SetWidth(cw)
     nx:ClearAllPoints(); nx:SetPoint("TOPLEFT", b, "TOPLEFT", 0, -sz(64))
-    b.fn = function() openPart(key) end
+    b.fn = function() RG.db.charPart = key; refresh() end
     b.tipFn = function(tt)
       tt:SetText(p.label .. (p.counted and ("  " .. p.pct .. "%") or ""), 1, 1, 1)
       for _, l in ipairs(p.lines or {}) do tt:AddDoubleLine(l[1], l[2], 0.85, 0.8, 0.7, 1, 1, 1) end
@@ -289,7 +315,7 @@ local function partsRow(n, c0)
   hidePool(c, "parts", #c0.order + 1)
   local lines = ceil(#c0.order / cols)
   c.line = { key = "charparts", title = "parts", right = c0.pct .. "%" }
-  r.h = lines * h + (lines - 1) * sz(10) + sz(8)
+  r.h = lines * (h + 2 * pad) + (lines - 1) * sz(8) + sz(10)
   r:Show()
   return n
 end
@@ -389,7 +415,8 @@ end
 -- What adds the most: two columns of what's still to do and how much each is worth
 -- ---------------------------------------------------------------------------
 local function openGain(e)
-  if e.kind == "item" then
+  if e.kind == "zone" then openZone(e.zone)
+  elseif e.kind == "item" then
     if e.tier and not e.sub:find("best in slot", 1, true) then openTier(e.tier) else openBis(e.inv) end
   elseif e.kind == "prof" or e.kind == "recipes" then if RG.ShowTab then RG.ShowTab("prof") end
   else openPlace(e) end
@@ -400,6 +427,7 @@ function CP.gainIcon(e)
   if e.kind == "item" then return (RG.ItemIcon and RG.ItemIcon(e.id)) or 134400 end
   if e.kind == "dungeon" then return ICON.dungeons end
   if e.kind == "raid" then return ICON.raids end
+  if e.kind == "zone" then return ICON.quests end
   return profIcon(e.prof)
 end
 CP.gainText = gainText
@@ -418,13 +446,13 @@ local function gainsRow(n, list)
     local b = pooled(c, "gains", i)
     local col, row = (i - 1) % cols, floor((i - 1) / cols)
     b:ClearAllPoints(); b:SetPoint("TOPLEFT", c, "TOPLEFT", col * (cw + gap), -row * h); b:SetSize(cw, h)
-    local wide = e.kind == "dungeon" or e.kind == "raid"
+    local wide = e.kind == "dungeon" or e.kind == "raid" or e.kind == "zone"
     local isz = sz(32)
     local pic = tex(b, "pic", "ARTWORK")
     local ic, edge = nil, nil
     if wide then
       hideKeys(b, { "ic", "icEdge" })
-      local art = RG.PlaceArt and { RG.PlaceArt(e.place) } or {}
+      local art = RG.PlaceArt and { RG.PlaceArt(e.place or e.zone) } or {}
       local pw, ph = isz * 2, isz
       if art[1] then
         local l, rr, tt, bb, ratio = art[2] or 0, art[3] or 1, art[4] or 0, art[5] or 1, art[6] or 2
@@ -653,6 +681,94 @@ local function raidsRow(n, p)
 end
 
 -- ---------------------------------------------------------------------------
+-- Level: your level, and how far to the next
+-- ---------------------------------------------------------------------------
+local function levelRow(n, p)
+  local k = K()
+  n = n + 1
+  local r = k.getRow(n)
+  local c = RG.UICustomRow(r, "charlevel", "custom")
+  local W = k.width() - 2 * (k.padx or 0)
+  local t = T()
+  local lvl, cap = p.have or 1, p.total or 60
+  local big = fs(c, "big")
+  RG.UIFontHead(big, sz(34)); color(big, COL.level)
+  big:SetWidth(0); big:SetText(tostring(lvl))
+  big:ClearAllPoints(); big:SetPoint("TOPLEFT", c, "TOPLEFT", 0, -sz(6))
+  local x = ceil(big:GetStringWidth() or sz(40)) + sz(18)
+  local frac, words = 1, "Max level"
+  if lvl < cap then
+    local xp = tonumber(UnitXP and UnitXP("player")) or 0
+    local mx = tonumber(UnitXPMax and UnitXPMax("player")) or 0
+    local rest = tonumber(GetXPExhaustion and GetXPExhaustion())
+    frac = mx > 0 and min(1, xp / mx) or 0
+    words = RG.CompletionNumber(xp) .. " / " .. RG.CompletionNumber(mx) .. " XP to level " .. (lvl + 1)
+      .. ((rest and rest > 0) and ("  \194\183  " .. RG.CompletionNumber(rest) .. " rested") or "")
+  end
+  local line = fs(c, "xpText")   -- (not "line": c.line is the row's own record, for the harness and the search)
+  RG.UIFont(line, sz(12)); color(line, t.text)
+  line:SetText(words); line:SetWidth(max(sz(60), W - x))
+  line:ClearAllPoints(); line:SetPoint("TOPLEFT", c, "TOPLEFT", x, -sz(9))
+  bar(c, "xp", x, sz(30), max(sz(60), min(sz(360), W - x)), 4, frac, COL.level)
+  local sub = fs(c, "sub")
+  RG.UIFont(sub, sz(11)); color(sub, t.dim)
+  sub:SetText("Level " .. lvl .. " of " .. cap); sub:SetWidth(max(sz(60), W - x))
+  sub:ClearAllPoints(); sub:SetPoint("TOPLEFT", c, "TOPLEFT", x, -sz(42))
+  c.line = { key = "charlevel", title = "Level " .. lvl, sub = words }
+  r.h = sz(68)
+  r:Show()
+  return n
+end
+
+-- ---------------------------------------------------------------------------
+-- Quests: a painting a zone, in the order you level through them, lit with a tick once every quest in it is done and
+-- grey until then, with a thin gold line along its foot for how far you are (the user's pick Z2, 2026-12-06). A click
+-- is Zone Quests for that zone.
+-- ---------------------------------------------------------------------------
+local function questsRow(n, p)
+  local k = K()
+  n = n + 1
+  local r = k.getRow(n)
+  local c = RG.UICustomRow(r, "charquests", "custom")
+  local W = k.width() - 2 * (k.padx or 0)
+  local t = T()
+  local list = p.zones or {}
+  local cols, cw, ch, gap = tileGrid(W)
+  for i, z in ipairs(list) do
+    local b = pooled(c, "zones", i)
+    local col, row = (i - 1) % cols, floor((i - 1) / cols)
+    b:ClearAllPoints(); b:SetPoint("TOPLEFT", c, "TOPLEFT", col * (cw + gap), -row * (ch + gap)); b:SetSize(cw, ch)
+    local done = z.have >= z.total
+    placeTile(b, z.name, done)
+    local track, fill = tex(b, "track", "OVERLAY"), tex(b, "fill", "OVERLAY")
+    if done then track:Hide(); fill:Hide()
+    else
+      local lh = max(2, sz(3))
+      track:SetColorTexture(0.051, 0.035, 0.024, 0.85); track:ClearAllPoints()
+      track:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 1, 1); track:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -1, 1); track:SetHeight(lh)
+      local fw = floor((cw - 2) * z.have / max(1, z.total) + 0.5)
+      fill:SetColorTexture(t.gold[1], t.gold[2], t.gold[3], 1); fill:ClearAllPoints()
+      fill:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 1, 1); fill:SetSize(max(1, fw), lh); fill:SetShown(fw > 0)
+      if fill.SetDrawLayer then fill:SetDrawLayer("OVERLAY", 2) end
+    end
+    b.fn = function() openZone(z.name) end
+    b.tipFn = function(tt)
+      tt:SetText(z.name, 1, 1, 1)
+      local left = z.total - z.have
+      tt:AddLine(z.have .. " of " .. z.total .. " quests done" .. (left > 0 and ("  \194\183  " .. left .. " to go") or ""),
+        done and GREEN[1] or 0.85, done and GREEN[2] or 0.8, done and GREEN[3] or 0.7)
+      tt:AddLine("Click: Zone Quests for " .. z.name, 0.96, 0.82, 0.45)
+    end
+  end
+  hidePool(c, "zones", #list + 1)
+  local lines = max(1, ceil(#list / cols))
+  c.line = { key = "charquests", title = "quests", right = p.value }
+  r.h = lines * ch + (lines - 1) * gap + sz(8)
+  r:Show()
+  return n
+end
+
+-- ---------------------------------------------------------------------------
 -- The page
 -- ---------------------------------------------------------------------------
 function CP.render()
@@ -662,20 +778,24 @@ function CP.render()
   local c0 = RG.Completion()
   n = bannerRow(n, c0)
   n = partsRow(n, c0)
-  local open
-  local g = c0.parts.gear
-  n, open = k.fold(n, "charFold", "gear", "Gear  \194\183  " .. g.pct .. "%", false)
-  if open then n = gearRow(n, g) end
-  -- (What adds the most is a tab of its own: the user's ask of 2026-12-05, so this page fits on one screen)
-  local p = c0.parts.profs
-  n, open = k.fold(n, "charFold", "profs", "Professions  \194\183  " .. p.pct .. "%", true)
-  if open then n = profsRow(n, p) end
-  local d = c0.parts.dungeons
-  n, open = k.fold(n, "charFold", "dungeons", "Dungeons  \194\183  " .. d.value, true)
-  if open then n = dungeonsRow(n, d) end
-  local rd = c0.parts.raids
-  n, open = k.fold(n, "charFold", "raids", "Raids  \194\183  " .. (rd.counted and (rd.value .. " cleared") or rd.value), true)
-  if open then n = raidsRow(n, rd) end
+  -- the picked part's content, and only that, under a label with where it stands (What adds the most is a tab of its
+  -- own: the user's asks of 2026-12-05 and 2026-12-06, so this page fits on one screen)
+  local key = CP.picked(c0)
+  local p = c0.parts[key]
+  local D = "  \194\183  "
+  local label = (key == "level" and ("Level" .. D .. (p.value or "")))
+    or (key == "quests" and ("Quests" .. D .. RG.CompletionNumber(p.have or 0) .. " / " .. RG.CompletionNumber(p.total or 0) .. " done"))
+    or (key == "dungeons" and ("Dungeons" .. D .. (p.value or "") .. " completed"))
+    or (key == "raids" and ("Raids" .. D .. (p.counted and ((p.value or "") .. " cleared") or (p.value or ""))))
+    or ((p.label or key) .. D .. (p.pct or 0) .. "%")
+  n = n + 1
+  k.setHeader(k.getRow(n), label)
+  if key == "level" then n = levelRow(n, p)
+  elseif key == "quests" then n = questsRow(n, p)
+  elseif key == "dungeons" then n = dungeonsRow(n, p)
+  elseif key == "profs" then n = profsRow(n, p)
+  elseif key == "gear" then n = gearRow(n, p)
+  elseif key == "raids" then n = raidsRow(n, p) end
   return n
 end
 

@@ -176,12 +176,14 @@ return {
           pcall(function() RG.ShowTab("settings"); RG.RefreshUINow(); T.step(0.4) end)
           audit("main settings/" .. tostring(c[1]) .. " at " .. size[1] .. "x" .. size[2])
         end
-        -- Character with every group opened (Professions, Dungeons and Raids are folded at first)
+        -- Character > Overview with each of its six parts picked (they're tabs over their own content)
         pcall(function()
-          RG.db.charFold = { gear = false, gains = false, profs = false, dungeons = false, raids = false }
-          RG.ShowTab("character"); RG.RefreshUINow(); T.step(0.7)
-          audit("main character (every group open) at " .. size[1] .. "x" .. size[2])
-          RG.db.charFold = nil
+          for _, key in ipairs({ "level", "quests", "dungeons", "profs", "gear", "raids" }) do
+            RG.db.charPart = key
+            RG.ShowTab("character"); RG.RefreshUINow(); T.step(0.7)
+            audit("main character (" .. key .. " picked) at " .. size[1] .. "x" .. size[2])
+          end
+          RG.db.charPart = nil
         end)
         -- the Character leaderboards, full: a guild with a long name, players with the longest names, another one picked
         pcall(function()

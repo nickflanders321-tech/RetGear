@@ -11,8 +11,10 @@ local _, RG = ...
 --   your group      when it changes
 --   everyone else   on the hidden channel's visits every 15 minutes (PlayShare.lua's, with the Auction House prices)
 -- Messages (prefix WPCB, 254 bytes at most):
---   B|1|class|level|permille|since                   "here are mine": since = when it reached that number (server time)
---   G|name,class,level,permille,since,age;...        "ones I have heard of": age = minutes since that one was heard
+--   B|2|class|level|permille|since                   "here are mine": since = when it reached that number (server time)
+--   H|name,class,level,permille,since,age;...        "ones I have heard of": age = minutes since that one was heard
+-- (Version 2 counts six parts, Quests among them: 2026-12-06. Version 1's B|1 and G| counted five, and are left alone, as
+-- are the players heard of in them: a board only compares players counted the same way.)
 --   Q|                                               "send me yours" (to the guild, at login)
 -- The numbers come from each player's own add-on, so the boards are an honour system. The only checks: 0 to 100%, a
 -- level from 1 to 60, and 100% (Legend) needs level 60. Someone not heard of for 30 days drops off.
@@ -27,6 +29,7 @@ local KEEP_MINE = 90 * 86400     -- one of your characters not logged in for thi
 local MAX_ENTRIES = 1500
 local GOSSIP_MAX = 5             -- players in one "ones I have heard of"
 local PER_SENDER = 5             -- seconds between two messages of a kind taken from the same sender
+local FORMAT = 2                 -- the messages' version: what the numbers count (2: six parts, with Quests)
 local LAUNCH = 1793833200        -- WoW Forever's launch (November 4 2026): nobody got anywhere before it
 local floor, min, max = math.floor, math.min, math.max
 
@@ -104,7 +107,7 @@ local function newBoard(env)
     local e = d.entries[k]
     if e and (e.t or 0) >= seen and not near then return false end
     if not e then e = {}; d.entries[k] = e end
-    e.name, e.c, e.l, e.p, e.s = name, CLASSES[cid], l, p, s
+    e.name, e.c, e.l, e.p, e.s, e.v = name, CLASSES[cid], l, p, s, FORMAT
     e.t = max(seen, e.t or 0)
     if near then e.near = now end
     if guild then e.g = guild end
@@ -150,7 +153,7 @@ local function newBoard(env)
     local o = myRecord()
     local cid = o and CLASS_ID[o.c]
     if not cid then return nil end
-    return table.concat({ "B", 1, cid, o.l, o.p, o.s or env.now() }, "|")
+    return table.concat({ "B", FORMAT, cid, o.l, o.p, o.s or env.now() }, "|")
   end
   function B.announce(channel)
     if not env.sharing() then return false end
@@ -165,7 +168,7 @@ local function newBoard(env)
   function B.gossipText(skip)
     local now, all = env.now(), {}
     for k, e in pairs(db().entries) do
-      if k ~= skip and now - (e.t or 0) < 7 * 86400 and CLASS_ID[e.c] then all[#all + 1] = e end
+      if k ~= skip and e.v == FORMAT and now - (e.t or 0) < 7 * 86400 and CLASS_ID[e.c] then all[#all + 1] = e end
     end
     if #all == 0 then return nil end
     table.sort(all, function(a, b) if a.p ~= b.p then return a.p > b.p end return (a.s or 0) < (b.s or 0) end)
@@ -176,8 +179,8 @@ local function newBoard(env)
     for _, e in ipairs(pick) do
       parts[#parts + 1] = table.concat({ e.name, CLASS_ID[e.c], e.l, e.p, e.s or LAUNCH, floor(max(0, now - (e.t or now)) / 60) }, ",")
     end
-    local text = "G|" .. table.concat(parts, ";")
-    while #text > 240 and #parts > 1 do parts[#parts] = nil; text = "G|" .. table.concat(parts, ";") end
+    local text = "H|" .. table.concat(parts, ";")
+    while #text > 240 and #parts > 1 do parts[#parts] = nil; text = "H|" .. table.concat(parts, ";") end
     return text
   end
 
@@ -196,7 +199,7 @@ local function newBoard(env)
     if lastFrom[lk] and now - lastFrom[lk] < PER_SENDER then return false end
     lastFrom[lk] = now
     if kind == "B|" then
-      local c, l, p, s = text:match("^B|1|(%d)|(%d+)|(%d+)|(%d+)$")
+      local c, l, p, s = text:match("^B|" .. FORMAT .. "|(%d)|(%d+)|(%d+)|(%d+)$")
       if not c then return false end
       local e = db().entries[norm(sender)]
       local isNew = not (e and e.near and now - e.near < 1800)
@@ -211,7 +214,7 @@ local function newBoard(env)
         end)
       end
       return ok
-    elseif kind == "G|" then
+    elseif kind == "H|" then
       local n, any = 0, false
       for part in text:sub(3):gmatch("[^;]+") do
         n = n + 1
@@ -233,7 +236,7 @@ local function newBoard(env)
     local d, now, n = db(), env.now(), 0
     lastFrom = {}
     for k, e in pairs(d.entries) do
-      if now - (e.t or 0) > KEEP then d.entries[k] = nil else n = n + 1 end
+      if now - (e.t or 0) > KEEP or e.v ~= FORMAT then d.entries[k] = nil else n = n + 1 end
     end
     for k, m in pairs(d.mine) do if now - (m.t or 0) > KEEP_MINE then d.mine[k] = nil end end
     if n > MAX_ENTRIES then
@@ -250,7 +253,7 @@ local function newBoard(env)
     local d, now, g, mk = db(), env.now(), env.guild(), meKey()
     local out, mineSet, me = {}, mineNames(), myName()
     for k, e in pairs(d.entries) do
-      if not mineSet[canon(e.name)] and now - (e.t or 0) <= KEEP and (which ~= "guild" or (g and e.g == g)) and not sameName(e.name, me) then
+      if e.v == FORMAT and not mineSet[canon(e.name)] and now - (e.t or 0) <= KEEP and (which ~= "guild" or (g and e.g == g)) and not sameName(e.name, me) then
         out[#out + 1] = { key = k, name = e.name, c = e.c, l = e.l, p = e.p, s = e.s or LAUNCH, t = e.t, near = e.near, g = e.g }
       end
     end
@@ -378,6 +381,7 @@ end
 -- your numbers changed (a level, a dungeon, a recipe): looked at once a minute
 local function tick()
   if cardsOnly() or not RG.db then return end
+  if InCombatLockdown and InCombatLockdown() then return end   -- (counting takes a few milliseconds: not in a fight)
   local ok, moved = pcall(B.noteMine)
   if ok and moved then shareGuild(); changed() end
 end

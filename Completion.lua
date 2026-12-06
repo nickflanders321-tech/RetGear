@@ -1,6 +1,7 @@
--- Waypath+ character completion: how far along this character is, in five parts that each weigh a fifth (the user's
--- design of 2026-12-05, the "Waypath+ Character completion" canvas, its "Your picks" page):
+-- Waypath+ character completion: how far along this character is, in six parts that each weigh a sixth (the user's
+-- design of 2026-12-05, the "Waypath+ Character completion" canvas, its "Your picks" page; Quests added 2026-12-06):
 --   Level         the level you are, of the most there is
+--   Quests        every quest you could do, a point each (questsPart: what's left out and why), by zone
 --   Dungeons      the ones Completed as on the Dungeons page (DungeonDone.lua: run once, its key, its quests, nothing
 --                 there for you), of every dungeon open to you
 --   Professions   a point each skill point and each recipe known: your two main professions and Cooking, Fishing and
@@ -11,7 +12,7 @@
 --   Raids         each raid cleared once, every boss of it down at least once, counted from the day it opens
 -- A part with nothing in it yet (no raid open) is left out of the whole rather than counted as nothing. The whole gives a
 -- rank: Initiate, Adventurer (20%), Veteran (40%), Champion (70%), Legend (100%).
---   RG.Completion()          { parts = { level, dungeons, profs, gear, raids }, order, frac, pct, rank, nextRank }
+--   RG.Completion()          { parts = { level, quests, dungeons, profs, gear, raids }, order, frac, pct, rank, nextRank }
 --   RG.CompletionGains(n)    what adds the most to the whole, best first
 -- CharPage.lua draws them (the Character section's page and the block over the satchel).
 local _, RG = ...
@@ -19,8 +20,8 @@ local floor, min, max = math.floor, math.min, math.max
 
 local RANKS = { { "Initiate", 0 }, { "Adventurer", 20 }, { "Veteran", 40 }, { "Champion", 70 }, { "Legend", 100 } }
 RG.COMPLETION_RANKS = RANKS
-local ORDER = { "level", "dungeons", "profs", "gear", "raids" }
-local LABEL = { level = "Level", dungeons = "Dungeons", profs = "Professions", gear = "Gear", raids = "Raids" }
+local ORDER = { "level", "quests", "dungeons", "profs", "gear", "raids" }
+local LABEL = { level = "Level", quests = "Quests", dungeons = "Dungeons", profs = "Professions", gear = "Gear", raids = "Raids" }
 local SIDE = { "Cooking", "Fishing", "First Aid" }
 local SIDE_SET = { Cooking = true, Fishing = true, ["First Aid"] = true }
 local CAP = 300
@@ -123,6 +124,92 @@ local function levelPart()
   p.value = lvl .. " / " .. cap
   p.next = lvl >= cap and "Max level" or ("Level " .. (lvl + 1) .. " next")
   p.lines = { { "Level", lvl .. " / " .. cap } }
+  return p
+end
+
+-- Quests: every quest you could do, a point each (the user's pick of 2026-12-06: C1, a sixth part of the whole).
+-- The quest data's (Objectives.lua) for your race and class, less world events' and professions' quests and PvP ones.
+-- One you can never take now (the other branch, past its step or level, it starts from a drop) is left out unless you
+-- did it; of a "do one of these" group only one counts. By zone: the zone its giver stands in (else where it's handed in).
+local MAP_ZONE = 3          -- (Enum.UIMapType.Zone)
+local zoneOf = {}           -- uiMapID -> { name, zone = true when it's a zone } (looked up once)
+local function mapInfo(m)
+  local z = zoneOf[m]
+  if z == nil then
+    z = false
+    if C_Map and C_Map.GetMapInfo then
+      local ok, info = pcall(C_Map.GetMapInfo, m)
+      if ok and type(info) == "table" and info.name then z = { name = info.name, zone = info.mapType == MAP_ZONE } end
+    end
+    zoneOf[m] = z
+  end
+  return z or nil
+end
+local function questCounts(id, d, isDone)
+  if not (RG.QuestForMe and RG.QuestForMe(d)) or d.ho or d.sk then return false end
+  if isDone(id) then return true end
+  if d.x then
+    for _, p in ipairs(d.x) do
+      if isDone(p) then return false end
+      local o = RG.QDATA and RG.QDATA[p]
+      if p < id and o and RG.QuestForMe(o) then return false end   -- (the group counts once: as its first quest)
+    end
+  end
+  -- (only a quest with something that can shut it is asked whether it's shut for good: most have nothing, and asking
+  -- the rest is most of the time this takes)
+  if RG.QuestBlocked and (d.x or d.nx or d.bc or d.uc or d.mx or d.uk or d.si or d.sp or d.bi or d.pg or d.ps or d.rx) then
+    local ok, held, never = pcall(RG.QuestBlocked, id, d, nil, nil, true)
+    if ok and held and never then return false end
+  end
+  return true
+end
+-- Counted again when a quest is taken, handed in or dropped, or you level: not on every kill an objective counts (the
+-- count takes several milliseconds; v1.82.1 took out hitches like that)
+local questsKept, questsKey
+local questGen = 0
+if CreateFrame then
+  local qf = CreateFrame("Frame")
+  for _, e in ipairs({ "QUEST_ACCEPTED", "QUEST_TURNED_IN", "QUEST_REMOVED" }) do pcall(qf.RegisterEvent, qf, e) end
+  qf:SetScript("OnEvent", function() questGen = questGen + 1 end)
+end
+local function questsPart()
+  local key = questGen .. ":" .. (UnitLevel and UnitLevel("player") or 1)
+  if questsKept and questsKey == key then return questsKept end
+  local isDone = RG.QuestDone or function() return false end
+  local have, total = 0, 0
+  local byMap, list = {}, {}
+  for id, d in pairs(RG.QDATA or {}) do
+    if type(d) == "table" and questCounts(id, d, isDone) then
+      local done = isDone(id)
+      total = total + 1
+      if done then have = have + 1 end
+      local m = (d.s and d.s[1]) or (d.e and d.e[1])
+      if m then
+        local z = byMap[m]
+        if not z then z = { map = m, have = 0, total = 0, lv = 0 }; byMap[m] = z end
+        z.total = z.total + 1
+        if done then z.have = z.have + 1 end
+        z.lv = z.lv + (d.l or d.r or 0)
+      end
+    end
+  end
+  -- the zones with a tile: real zones with five quests or more, in the order you level through them
+  for m, z in pairs(byMap) do
+    local info = mapInfo(m)
+    if info and info.zone and z.total >= 5 then
+      z.name, z.level = info.name, z.lv / z.total
+      list[#list + 1] = z
+    end
+  end
+  table.sort(list, function(a, b) if a.level ~= b.level then return a.level < b.level end return a.name < b.name end)
+  local p = part("quests", have, total)
+  local finished = 0
+  for _, z in ipairs(list) do if z.have >= z.total then finished = finished + 1 end end
+  p.value = p.pct .. "%"
+  p.zones = list
+  p.next = thousands(have) .. " / " .. thousands(total) .. " quests"
+  p.lines = { { "Quests done", thousands(have) .. " / " .. thousands(total) }, { "Zones finished", finished .. " / " .. #list } }
+  questsKept, questsKey = p, key
   return p
 end
 
@@ -314,7 +401,7 @@ function RG.Completion()
   local key = tostring(RG.StateGen and RG.StateGen() or 0) .. ":" .. tostring(RG.BagGen and RG.BagGen() or 0) .. ":" .. today() .. ":" .. recipeGen
   if kept and keptKey == key then return kept end
   local parts = {}
-  local builders = { level = levelPart, dungeons = dungeonsPart, profs = profsPart, gear = gearPart, raids = raidsPart }
+  local builders = { level = levelPart, quests = questsPart, dungeons = dungeonsPart, profs = profsPart, gear = gearPart, raids = raidsPart }
   local sum, counted = 0, 0
   for _, k in ipairs(ORDER) do
     local ok, p = pcall(builders[k])
@@ -336,7 +423,7 @@ function RG.Completion()
   keptKey = key
   return kept
 end
-function RG.CompletionForget() kept = nil end
+function RG.CompletionForget() kept = nil; questsKept = nil end
 
 -- ---------------------------------------------------------------------------
 -- What adds the most: each thing still to do, and how much of the whole it's worth
@@ -419,6 +506,17 @@ function RG.CompletionGains(n)
     for i = 1, min(2, #cands) do
       local e = cands[i]
       out[#out + 1] = { kind = "dungeon", place = e.d.name, name = e.d.name, sub = "Dungeons: " .. (e.why or "not completed"), gain = worth(dg, 1), part = "dungeons" }
+    end
+  end
+  -- quests: a zone with quests left, at your level or below (one far above you is for later)
+  local qp = c.parts.quests
+  if qp and qp.counted then
+    local lvl = UnitLevel and UnitLevel("player") or 60
+    for _, z in ipairs(qp.zones or {}) do
+      local left = z.total - z.have
+      if left > 0 and z.level <= lvl + 2 then
+        out[#out + 1] = { kind = "zone", zone = z.name, name = z.name, sub = "Quests: " .. left .. " left of " .. z.total, gain = worth(qp, left), part = "quests" }
+      end
     end
   end
   -- raids: the open ones not cleared

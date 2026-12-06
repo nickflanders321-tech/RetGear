@@ -112,19 +112,21 @@ return {
       a.B.noteMine()
       local B, t = a.B, T0 - 50
       local function heard(msg, from) return B.onMessage(msg, from, "CHANNEL") end
-      T.ok(heard("B|1|8|60|790|" .. t, "Good-One"), "a warlock of 60 at 79% is taken")
-      T.ok(not heard("B|1|7|50|1000|" .. t, "Too-Soon"), "100% below level 60 is dropped")
-      T.ok(not heard("B|1|7|60|1001|" .. t, "Over-Full"), "more than 100% is dropped")
-      T.ok(not heard("B|1|7|61|500|" .. t, "Too-High"), "a level over 60 is dropped")
-      T.ok(not heard("B|1|0|60|500|" .. t, "No-Class"), "a class that isn't one is dropped")
-      T.ok(not heard("B|2|7|60|500|" .. t, "New-Format"), "a message of another format is left alone")
-      T.ok(not heard("B|1|7|60|500", "Short-One"), "a message cut short is dropped")
-      T.ok(not heard("B|1|7|60|500|" .. t, "Arin-Ashby"), "your own message coming back is ignored")
-      T.ok(not heard("G|Arin-Ashby,7,60,999,1796400000,5", "Good-One2"), "nobody else says what your number is")
+      T.ok(heard("B|2|8|60|790|" .. t, "Good-One"), "a warlock of 60 at 79% is taken")
+      T.ok(not heard("B|2|7|50|1000|" .. t, "Too-Soon"), "100% below level 60 is dropped")
+      T.ok(not heard("B|2|7|60|1001|" .. t, "Over-Full"), "more than 100% is dropped")
+      T.ok(not heard("B|2|7|61|500|" .. t, "Too-High"), "a level over 60 is dropped")
+      T.ok(not heard("B|2|0|60|500|" .. t, "No-Class"), "a class that isn't one is dropped")
+      T.ok(not heard("B|1|7|60|500|" .. t, "Old-Format"), "a message of the old format (five parts) is left alone")
+      T.ok(not heard("G|Old-Gossip,7,60,500,1796400000,5", "Old-Gossip2"), "and so is the old gossip")
+      T.ok(not heard("B|3|7|60|500|" .. t, "New-Format"), "and one of a format to come")
+      T.ok(not heard("B|2|7|60|500", "Short-One"), "a message cut short is dropped")
+      T.ok(not heard("B|2|7|60|500|" .. t, "Arin-Ashby"), "your own message coming back is ignored")
+      T.ok(not heard("H|Arin-Ashby,7,60,999,1796400000,5", "Good-One2"), "nobody else says what your number is")
       T.eq(B.list("everyone")[2] and B.list("everyone")[2].p, 463, "you stay at your own number")
-      T.ok(not B.onMessage("B|1|8|60|800|" .. t, "Good-One", "CHANNEL"), "the same sender again within seconds is ignored")
+      T.ok(not B.onMessage("B|2|8|60|800|" .. t, "Good-One", "CHANNEL"), "the same sender again within seconds is ignored")
       -- a since in the future is taken as now
-      T.ok(heard("B|1|5|60|200|" .. (T0 + 99999), "Late-Clock"), "a clock ahead is taken")
+      T.ok(heard("B|2|5|60|200|" .. (T0 + 99999), "Late-Clock"), "a clock ahead is taken")
       local late
       for _, e in ipairs(B.list("everyone")) do if e.name == "Late-Clock" then late = e end end
       T.ok(late and late.s <= T0, "as now, not as the future")
@@ -170,7 +172,7 @@ return {
       a.short = nil; a.B.noteMine(); a.short = "Plucky"; a.B.noteMine()
       T.eq(#a.B.list("everyone"), 1, "whichever form the game gives, one line")
       -- somebody passes you on, under your full name: not a second you
-      T.ok(not a.B.onMessage("G|Plucky-Recks,7,60,463,1796400000,5", "Some-One", "CHANNEL"), "nobody else adds you")
+      T.ok(not a.B.onMessage("H|Plucky-Recks,7,60,463,1796400000,5", "Some-One", "CHANNEL"), "nobody else adds you")
       T.eq(#a.B.list("everyone"), 1, "still one line")
       -- a new character that only knows its first name learns its full one from its own message coming back
       local b = N.copy("Bel-Vane", { c = "PRIEST", l = 30, p = 200 }, "Dirty Socks")
@@ -183,17 +185,17 @@ return {
       -- that came back from "Plucky Recks" (WoW Forever's names have a space, not a dash) kept as another player
       local u = N.copy("Plucky", { c = "MAGE", l = 60, p = 469 }, "Dirty Socks")
       u.store.mine = { plucky = { name = "Plucky", c = "MAGE", l = 60, p = 469, s = T0 - 300, t = T0 - 100, g = "Dirty Socks" } }
-      u.store.entries = { ["plucky recks"] = { name = "Plucky Recks", c = "MAGE", l = 60, p = 469, s = T0 - 300, t = T0 - 200, near = T0 - 200, g = "Dirty Socks" },
-        ["bardar tolanbjorn"] = { name = "Bardar Tolanbjorn", c = "WARRIOR", l = 45, p = 353, s = T0 - 900, t = T0 - 100, near = T0 - 100 } }
+      u.store.entries = { ["plucky recks"] = { name = "Plucky Recks", c = "MAGE", l = 60, p = 469, s = T0 - 300, t = T0 - 200, near = T0 - 200, g = "Dirty Socks", v = 2 },
+        ["bardar tolanbjorn"] = { name = "Bardar Tolanbjorn", c = "WARRIOR", l = 45, p = 353, s = T0 - 900, t = T0 - 100, near = T0 - 100, v = 2 } }
       u.B.noteMine()
       T.eq(names(u.B.list("guild")), "Plucky", "the user's saved board: you're on Guild once")
       T.eq(names(u.B.list("everyone")), "Plucky,Bardar Tolanbjorn", "and on Everyone once, beside the others")
       T.ok(not u.store.entries["plucky recks"], "the stray copy of you is gone from the players heard of")
       T.ok(not u.B.onMessage(u.B.announceText(), "Plucky Recks", "GUILD"), "your own message coming back is you")
       T.eq(names(u.B.list("guild")), "Plucky Recks", "and gives your surname")
-      T.ok(u.B.onMessage("B|1|1|60|500|" .. (T0 - 50), "Plucky Stone", "CHANNEL"), "Plucky Stone is somebody else")
+      T.ok(u.B.onMessage("B|2|1|60|500|" .. (T0 - 50), "Plucky Stone", "CHANNEL"), "Plucky Stone is somebody else")
       -- another player with the same first name and another surname is someone else
-      T.ok(b.B.onMessage("B|1|1|60|500|" .. (T0 - 50), "Bel-Stone", "CHANNEL"), "Bel Stone is somebody else")
+      T.ok(b.B.onMessage("B|2|1|60|500|" .. (T0 - 50), "Bel-Stone", "CHANNEL"), "Bel Stone is somebody else")
       T.eq(#b.B.list("everyone"), 2, "and has a line of their own")
     end,
   },
@@ -211,7 +213,7 @@ return {
       T.eq(names(ev), "Arin-Ashby,Alto-Ashby,Bank-Ashby", "Everyone: all your characters")
       T.ok(ev[1].me and ev[2].mine and not ev[2].me, "the one you're on is you, the others are yours")
       -- somebody passes on your alt: your own record stays
-      T.ok(not a.B.onMessage("G|Alto-Ashby,3,42,999,1796400000,5", "Some-One", "CHANNEL"), "nobody else says what your alt's number is")
+      T.ok(not a.B.onMessage("H|Alto-Ashby,3,42,999,1796400000,5", "Some-One", "CHANNEL"), "nobody else says what your alt's number is")
     end,
   },
   {
@@ -230,10 +232,10 @@ return {
       local B = RG.CompBoard
       local CLS = { 1, 3, 4, 5, 6, 7, 8, 9 }
       -- two guildmates, and thirty others on the hidden channel, most of them ahead of you
-      B.onMessage("B|1|5|60|740|" .. (now - 5000), "Bela-Vane", "GUILD")
-      B.onMessage("B|1|8|60|520|" .. (now - 5000), "Morwen-Ashby", "GUILD")
+      B.onMessage("B|2|5|60|740|" .. (now - 5000), "Bela-Vane", "GUILD")
+      B.onMessage("B|2|8|60|520|" .. (now - 5000), "Morwen-Ashby", "GUILD")
       for i = 1, 30 do
-        B.onMessage("B|1|" .. CLS[i % 8 + 1] .. "|60|" .. (990 - i * 10) .. "|" .. (now - 9000), "Player" .. string.char(64 + i) .. "-Test", "CHANNEL")
+        B.onMessage("B|2|" .. CLS[i % 8 + 1] .. "|60|" .. (990 - i * 10) .. "|" .. (now - 9000), "Player" .. string.char(64 + i) .. "-Test", "CHANNEL")
       end
       RG.RefreshUINow(); T.step(0.5)
       local txt = page(T)
