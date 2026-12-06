@@ -176,6 +176,7 @@ Speed.lua
 MapPins.lua
 GPS.lua
 Guide.lua
+DungeonWeave.lua
 Travel.lua
 NodeData.lua
 Nodes.lua

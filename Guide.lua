@@ -311,6 +311,7 @@ local function questMobs(id, label)
   mobsMemo[key] = any and set or false
   return any and set or nil
 end
+local weaveOrder   -- (the Ordered Guide's dungeon being collected for: each quest's place in its chains, for offStops)
 local ptCache, ptN = {}, 0   -- spot -> its point in world coordinates (a spot never moves); emptied now and then (the game's Lua can't drop entries whose value points back at the key)
 -- narrow: the ordered guide's plan for the step it's on alone (what its plan of the whole zone leaves over)
 local function buildTasks(narrow)
@@ -358,7 +359,16 @@ local function buildTasks(narrow)
   end
   -- preobtaining a dungeon's quests (DungeonPrep.lua): only its chains, and its own quests are picked up and kept
   local prep = RG.TrackerView and RG.TrackerView() == "dungeon" and RG.PrepWork and RG.PrepWork() or nil
+  -- (the Ordered Guide's dungeon you're the level for, its quests still to collect: planned the same way, wherever
+  -- they are, for a level or two: DungeonWeave.lua)
+  local weaveCollect = not prep and mode == "guide" and RG.WeaveCollect and RG.WeaveCollect() or nil
+  if weaveCollect then prep = weaveCollect end
+  weaveOrder = weaveCollect and weaveCollect.order or nil
   if prep then mode, zoneName, routeIds = "prep", nil, nil end
+  -- the Ordered Guide's dungeons (RG.TRY.dungeons, DungeonWeave.lua): the quests of the ones you're near the level of,
+  -- and the quests that lead to them, as the dungeon view has them (full: done; keep: picked up and kept for the run)
+  local weave = mode == "guide" and RG.WeaveWork and RG.WeaveWork() or nil
+  local function woven(id) return weave and id and (weave.full[id] or weave.keep[id]) and true or false end
   -- zone quests: the zone's own quests that need a trip out (Premiere Parts, from Kaylaena in Mount Hyjal, is handed in
   -- to Nami in Everlook, who gives Crate Expectations, which opens four more Hyjal quests). Their hand-ins and pick-ups
   -- outside the zone are trips, after what's in the zone (tripStops). Quest ID -> its step in the zone's route.
@@ -415,7 +425,7 @@ local function buildTasks(narrow)
     if prep then return (id and (prep.full[id] or prep.keep[id])) and true or false end
     if routeIds and not (id and routeIds[id]) then return false end
     -- a dungeon quest: the guide and zone quests leave them out (one that's finished can still be handed in)
-    if not (q and q.complete) and RG.QuestHiddenFromRoute and RG.QuestHiddenFromRoute(id, q and q.zone) then return false end
+    if not (q and q.complete) and not woven(id) and RG.QuestHiddenFromRoute and RG.QuestHiddenFromRoute(id, q and q.zone) then return false end
     -- (the Ordered Guide's own, RG.TRY: a quest in your log that's for later, well above you or an elite one alone,
     -- isn't planned yet; nor one whose items hardly ever drop)
     if mode ~= "log" and not (q and q.complete) and id and ((RG.QuestForLater and RG.QuestForLater(id, q and q.level)) or (RG.QuestRareDrop and RG.QuestRareDrop(id))) then return false end
@@ -471,7 +481,8 @@ local function buildTasks(narrow)
       pts = {}
       for _, p in ipairs(g.pts) do if inZone(p.wp) then pts[#pts + 1] = p end end
     end
-    if not wanted(q, nil, g.quest) or (prep and q and prep.keep[q.id] and not (RG.PrepObjectiveBefore and RG.PrepObjectiveBefore(q.id, g.label))) then
+    local keep = q and ((prep and prep.keep[q.id]) or (weave and weave.keep[q.id]))
+    if not wanted(q, nil, g.quest) or (keep and not (RG.PrepObjectiveBefore and RG.PrepObjectiveBefore(q.id, g.label))) then
       -- (left out on purpose: not counted as somewhere else; a dungeon's own quest waits for the run, except an
       -- objective that has nothing to do with its mobs)
     elseif #pts > 0 then
@@ -498,7 +509,7 @@ local function buildTasks(narrow)
     local ewp
     if qd and qd.e and qd.e[1] then ewp = { qd.e[1], qd.e[2], qd.e[3], (qd.e[4] and qd.e[4] ~= "") and qd.e[4] or q.title }
     elseif q.complete and q.wp then ewp = q.wp end   -- not in our data: where the game says to hand it in
-    if ewp and wanted(q) and inZone(ewp) and not (prep and q.id and prep.keep[q.id]) then
+    if ewp and wanted(q) and inZone(ewp) and not (prep and q.id and prep.keep[q.id]) and not (weave and q.id and weave.keep[q.id]) then
       local p = pt(ewp)
       if p and (q.complete or objOf[q.title]) then
         tasks[#tasks + 1] = { act = "turnin", title = q.title, id = q.id, label = ewp[4], pts = { p }, level = q.level, group = q.group,
@@ -592,6 +603,18 @@ local function buildTasks(narrow)
             end
           end
         end
+      end
+    end
+  end
+  -- the Ordered Guide's dungeons: their quests to pick up where the plan goes (the rest, for the dungeon to run now, is
+  -- fetched before the run: RG.WeaveStops in buildObjective)
+  if weave and #weave.pickups > 0 then
+    local have = {}
+    for _, t in ipairs(tasks) do if t.id and t.act == "pickup" then have[t.id] = true end end
+    for _, p in ipairs(weave.pickups) do
+      if not have[p.id] and not logged(p.id, p.name) and inZone(p.wp) then
+        local pp = pt(p.wp)
+        if pp then have[p.id] = true; tasks[#tasks + 1] = { act = "pickup", title = p.name, id = p.id, label = p.label, pts = { pp }, level = p.level } end
       end
     end
   end
@@ -835,6 +858,14 @@ local function buildTasks(narrow)
       end
     end
   end
+  -- (each task of a dungeon's quest says which: the card says it's only for that dungeon, and Skip offers to leave it out)
+  if weave then
+    for _, t in ipairs(tasks) do if t.id and weave.visitOf[t.id] then t.dungeon = weave.visitOf[t.id] end end
+    for _, t in ipairs(off) do if t.id and weave.visitOf[t.id] then t.dungeon = weave.visitOf[t.id] end end
+  elseif weaveCollect then
+    for _, t in ipairs(tasks) do if t.id then t.dungeon = weaveCollect.visit end end
+    for _, t in ipairs(off) do if t.id then t.dungeon = weaveCollect.visit end end
+  end
   return tasks, elsewhere, c, px, py, (prep or tripIds) and off or nil, tripIds ~= nil, zoneName
 end
 
@@ -844,7 +875,7 @@ end
 local OFF_ACT = { pickup = 1, doing = 2, turnin = 3 }
 local function offStops(off)
   if not off or #off == 0 then return {} end
-  local order = RG.PrepOrder and RG.PrepOrder() or {}
+  local order = weaveOrder or (RG.PrepOrder and RG.PrepOrder()) or {}
   for i, t in ipairs(off) do t._i = i end
   table.sort(off, function(a, b)
     local oa, ob = order[a.id] or 9999, order[b.id] or 9999
@@ -1632,6 +1663,33 @@ local function buildObjective()
       end
     end
   end
+  -- the Ordered Guide's dungeons (DungeonWeave.lua): a dungeon's quests to hand in after its run, and, for the dungeon to
+  -- run now, its quests still to pick up, before the rest of the plan (nearest first; one the plan has already stays
+  -- where it is; a skipped one waits its hour like any stop)
+  local weaveFirst = 0
+  local wx = RG.WeaveStops and RG.WeaveStops()
+  if wx and #wx > 0 then
+    local now = GetTime and GetTime() or 0
+    local have = {}
+    for _, s in ipairs(plan.stops) do for _, it in ipairs(s.items) do have[taskKey(it)] = true end end
+    local front = {}
+    for _, t in ipairs(wx) do
+      local k = taskKey(t)
+      if not have[k] and (skipUntil[k] or 0) <= now then
+        have[k] = true
+        local s = { items = { t }, wp = t.wp, act = t.act, key = k, off = true }
+        local c2, x2, y2 = RG.ToWorld(t.wp[1], t.wp[2], t.wp[3])
+        if c2 and c and c2 == c and px then
+          s.x, s.y, s.pd = x2, y2, dist(px, py, x2, y2)
+          t.pts = { { x = x2, y = y2, wp = t.wp } }
+        end
+        front[#front + 1] = s
+      end
+    end
+    table.sort(front, function(a, b) return (a.pd or math.huge) < (b.pd or math.huge) end)
+    for i = #front, 1, -1 do table.insert(plan.stops, 1, front[i]) end
+    weaveFirst = #front
+  end
   cache.plan = plan
   -- in a dungeon the arrow rests; the quest log carries the objectives
   if IsInInstance and select(2, IsInInstance()) and (select(2, IsInInstance()) == "party" or select(2, IsInInstance()) == "raid") then
@@ -1688,6 +1746,16 @@ local function buildObjective()
     obj.why = "Bring these to " .. shop.zone .. ": " .. table.concat(why, "; ") .. ". Buy them on the auction house before you go, or skip."
     obj.wp, obj.dist = shop.wp, shop.dist
     obj.reqs, obj.count, obj.index = {}, 1, 1
+    local s1 = plan.stops and plan.stops[1]
+    if s1 then obj.nextText, obj.nextWp = stopText(s1, true), s1.wp end
+    return obj, plan
+  end
+  -- a dungeon you're the level for, with nothing of it left to fetch first: the "Run" step (Skip: not now)
+  if weaveFirst == 0 and RG.WeaveRun and RG.WeaveRun(obj) then
+    if obj.wp then
+      local c2, x2, y2 = RG.ToWorld(obj.wp[1], obj.wp[2], obj.wp[3])
+      if c2 and c and c2 == c and px then obj.dist = dist(px, py, x2, y2) end
+    end
     local s1 = plan.stops and plan.stops[1]
     if s1 then obj.nextText, obj.nextWp = stopText(s1, true), s1.wp end
     return obj, plan
@@ -2332,6 +2400,7 @@ SlashCmdList.WAYPATH = function(msg)
       { "late", "late", "every zone stays N levels past its range", true },
       { "fit", "fit", "the guide goes to a zone at the levels its own quests suit, not its route window's" },
       { "early", "early", "a quest held for later is picked up where the plan goes anyway when it opens within N levels", true },
+      { "dungeons", "dungeons", "the guide collects the quests of the dungeons worth running and sends you to run each at its level (DungeonWeave.lua)" },
     }
     local name, val = rest:lower():match("^(%S*)%s*(%S*)")
     local DEF = RG.TRY_DEFAULT or {}

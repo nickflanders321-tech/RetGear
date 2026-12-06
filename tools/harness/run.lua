@@ -25,7 +25,7 @@ local Look = require("look")
 
 local opts = { toc = "Waypath.toc", seconds = 15 }
 local FLAGS = { chat = true, verbose = true, login_only = true, play = true, checks = true, questie = true, card = true, levels = true, wide = true, same_mob = true, leave = true,
-  plain = true, narrow = true, no_same_mob = true, no_leave = true }
+  plain = true, narrow = true, no_same_mob = true, no_leave = true, dungeons = true, no_dungeons = true }
 -- --checks [--only NAME]: every hand-written check in checks/*.lua, each in a fresh game (checks.lua)
 --   [--jobs N]: how many run at once (default: one per processor)
 --   (--check-one FILE --name NAME --phase run|reload [--world FILE] [--save-world FILE]: one of them; the runner uses it)
@@ -125,6 +125,9 @@ if opts.play then
     local ff = loadfile(HERE .. "/.cache/facts.lua")
     if ff then Wd.facts = ff() else io.stderr:write("(no facts cache: quest XP and how many kills a quest asks for are made up; sh tools/harness/facts.sh builds it)\n") end
     Wd.flightsOn = true
+    -- the mobs inside each dungeon, for a run's XP (dungeons.py; sh tools/harness/facts.sh builds it with the facts)
+    local df = loadfile(HERE .. "/.cache/dungeons.lua")
+    if df then Wd.dungeons = df() end
     -- --model "kill=40,run=6": other numbers for the clock
     for k, v in tostring(opts.model or ""):gmatch("([%w_]+)=([%d%.]+)") do
       if Wd.MODEL[k] == nil or type(Wd.MODEL[k]) ~= "number" then io.stderr:write("--model: the clock has no number called " .. k .. " (see Wd.MODEL in world.lua)\n") os.exit(2) end
@@ -161,11 +164,19 @@ if opts.play then Wd.attach(RG); if withItems then Inv.attach(RG) end end
 --   --leave-out FILE: the quests in FILE (an id a line) are left out, to try a list before it's the add-on's
 --   --fit all | "Zone,Zone": the guide goes to those zones at the levels their quests suit (Smart.lua RG.FIT_WINDOWS)
 --   --early N: a quest held for later is picked up at a giver the plan goes to anyway when it opens within N levels
+--   --dungeons / --no-dungeons: the guide collects the quests of the dungeons worth running and runs each at its level
+--   (DungeonWeave.lua); the bot runs one as world.lua's Wd.runDungeon says
 if RG.TRY then
   local T = RG.TRY
   if opts.plain then for k in pairs(T) do T[k] = nil end end
   local function flag(key, on, off) if opts[on] then T[key] = true end; if opts[off] then T[key] = nil end end
   flag("wide", "wide", "narrow"); flag("sameMob", "same_mob", "no_same_mob"); flag("leave", "leave", "no_leave")
+  flag("dungeons", "dungeons", "no_dungeons")
+  -- --dungeon-only "Zul'Farrak,The Deadmines": the rule on for those dungeons alone (DungeonWeave.lua's visit names)
+  if opts.dungeon_only then
+    T.dungeons = {}
+    for z in tostring(opts.dungeon_only):gmatch("[^,]+") do T.dungeons[(z:gsub("^%s+", ""):gsub("%s+$", ""))] = true end
+  end
   for opt, key in pairs({ gate = "gate", solo_elite = "soloElite", stay = "stay", late = "late", rare = "rare", early = "early" }) do
     if opts[opt] ~= nil then T[key] = tonumber(opts[opt]) end   -- ("off", or anything that isn't a number: off)
   end
@@ -408,6 +419,12 @@ if played then
       if a then marks[#marks + 1] = string.format("%d in %.1f h", lv, a.t / 3600) end
     end
     if #marks > 0 then out:write("Levels: " .. table.concat(marks, ", ") .. ".\n") end
+    -- (--dungeons: the dungeons it ran, and the time they took)
+    if played.dungeons and #played.dungeons > 0 then
+      local each = {}
+      for _, d in ipairs(played.dungeons) do each[#each + 1] = string.format("%s at %d (%d quests, %d XP from mobs)", d.name, d.level, d.quests, d.xp) end
+      out:write(string.format("Dungeons: %d run, %s finding a group and %s inside: %s.\n", #played.dungeons, h(t.group), h(t.dungeon), table.concat(each, "; ")))
+    end
     if opts.card then
       out:write(string.format("By the step card: %d things done from the card, %d from the step's lines where the card had no stop for them.\n", played.cardActs or 0, played.lineActs or 0))
     end

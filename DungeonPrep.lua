@@ -593,8 +593,9 @@ end
 
 -- What the planner may pick in this view (Guide.lua): { full = { [id] = true }  (do and hand in), keep = { [id] = true }
 -- (pick up and keep: only its objectives that aren't about the dungeon's mobs), pickups = { { id, name, level, wp } } }
-function RG.PrepWork()
-  local plan = RG.PrepPlan()
+-- plan: another dungeon's RG.PrepPlan (the Ordered Guide's dungeons, DungeonWeave.lua); else the one this view is on
+function RG.PrepWork(plan)
+  plan = plan or RG.PrepPlan()
   local work = { full = {}, keep = {}, pickups = {}, plan = plan }
   local picked = {}   -- (a quest several chains share is picked up once)
   for _, t in ipairs(RG.PrepTargets(plan)) do

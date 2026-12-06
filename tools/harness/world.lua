@@ -310,6 +310,17 @@ local function addToLog(id)
     e.objs[#e.objs + 1] = { kind = kind, label = o[2] or "?", mobs = o[3] or {}, ids = o[5] or {}, spots = o[4] or {}, chances = o[7],
       each = o[9], thing = o[6], need = need, have = 0, talk = (kind == "t" or (f and f.talk)) or nil }
   end
+  -- (a dungeon's quest the add-on's data has no objective for, while the facts have one: an item from inside, Knowledge
+  -- in the Deeps' Lorgalis Manuscript. Without it the quest was done the moment it was taken; only a run does it now,
+  -- Wd.runDungeon)
+  local fq = #e.objs == 0 and Wd.facts and Wd.facts.quests[id]
+  if fq and RG and RG.IsDungeonQuest and RG.IsDungeonQuest(id) then
+    for _, fo in ipairs(fq[2] or {}) do
+      if fo[1] == "i" or fo[1] == "k" then
+        e.objs[#e.objs + 1] = { kind = fo[1], label = "inside the dungeon", mobs = {}, ids = {}, spots = {}, need = math.max(1, math.min(fo[3], MAX_COUNT)), have = 0, inside = true }
+      end
+    end
+  end
   S.log[#S.log + 1] = e
   S.stats.accepted = S.stats.accepted + 1
   local idx = #S.log
@@ -534,7 +545,7 @@ function Wd.work(id)
   local gaveUp, notBefore   -- (what the player wouldn't take on here, and the level they would at)
   Wd.lastWork = {}   -- (what it came to, in words, for the bots' notes)
   for _, o in ipairs(e.objs) do
-    if o.have < o.need then
+    if o.have < o.need and not o.inside then
       local here, mobAt = #o.spots == 0, nil
       for _, sp in ipairs(o.spots) do if near(sp, NEAR_OBJ) then here, mobAt = true, sp[4] break end end
       -- (one of its mobs lives here by another objective's spots, of this quest or another in the log: The Flawless
@@ -604,6 +615,37 @@ function Wd.work(id)
   announce(touched)
   for kind, t in pairs(kinds) do if t > 0 then Wd.spend(kind, t); secs = secs + t end end
   return moved, secs, gaveUp, notBefore
+end
+-- A dungeon run with a group (the Ordered Guide's dungeons, DungeonWeave.lua). names: the dungeons run (a visit can take
+-- in two wings), mins: the minutes inside, ids: { [quest id] = true } the quests of it in the log, which are all done.
+-- The kills (Wd.dungeons, dungeons.py: the mobs inside each dungeon): every boss and named mob (one spawn, or a boss's
+-- XP multiplier) and three quarters of the rest, at most 150 an hour; their XP is the original game's for a group of
+-- five of your level: 140%, shared five ways. Returns the XP. (The time is the caller's: the bot waits it.)
+local GROUP_SHARE, DUNGEON_TRASH, DUNGEON_CAP = 1.4 / 5, 0.75, 150
+function Wd.runDungeon(names, mins, ids)
+  local list, trash = {}, 0
+  for _, n in ipairs(names) do
+    for _, m in ipairs((Wd.dungeons or {})[n] or {}) do
+      local boss = m[3] > 1 or m[2] == 3 or m[4] <= 1
+      list[#list + 1] = { lvl = m[1], rank = m[2], xpm = m[3], n = m[4], boss = boss }
+      if not boss then trash = trash + m[4] * DUNGEON_TRASH end
+    end
+  end
+  local scale = trash > 0 and math.min(1, DUNGEON_CAP * mins / 60 / trash) or 1
+  local xp = 0
+  for _, m in ipairs(list) do
+    local kills = m.boss and m.n or m.n * DUNGEON_TRASH * scale
+    local x = math.floor(killXP(math.floor(m.lvl + 0.5), me.level, m.rank) * m.xpm * GROUP_SHARE * kills + 0.5)
+    if x > 0 then xp = xp + x; Wd.giveXP(x, "kill") end
+  end
+  local touched = {}
+  for _, e in ipairs(S.log) do
+    if ids[e.id] then
+      for _, o in ipairs(e.objs) do if o.have < o.need then progress(e, o, o.need - o.have, touched) end end
+    end
+  end
+  announce(touched)
+  return xp
 end
 -- Abandon a quest (the quest log's Abandon button).
 function Wd.abandon(id)

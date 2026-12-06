@@ -222,6 +222,12 @@ local function skipNow()
   local obj = RG.Objective and RG.Objective()
   if not obj then return end
   local rk = routeKey(obj)
+  -- the Ordered Guide's "Run" step (DungeonWeave.lua): not now, it's back a few levels later
+  if obj.kind == "run" and obj.visit and RG.WeaveLater then
+    RG.WeaveLater(obj.visit)
+    afterSkip(tostring(RG.WeaveName(obj.visit)) .. " for now")
+    return
+  end
   if obj.manual and RG.PickManually then
     -- one you picked yourself: back to what the plan says. When it's one of the plan's own stops, the plan would only
     -- bring the same stop straight back, so that stop is skipped too (below)
@@ -277,7 +283,11 @@ RG.SkipCurrentStep = skipNow   -- (the main window's Route page has a Skip step 
 local function skipMenu()
   local obj = RG.Objective and RG.Objective()
   local e = {}
-  if routeKey(obj) then e[#e + 1] = { "Skip this route step (/wp undo brings it back)", skipNow }
+  if obj and obj.kind == "run" and obj.visit then
+    local name = tostring(RG.WeaveName(obj.visit))
+    e[#e + 1] = { "Not now (back in a few levels)", skipNow }
+    e[#e + 1] = { "Skip " .. name .. " for good", function() RG.WeaveSkip(obj.visit); afterSkip(name) end }
+  elseif routeKey(obj) then e[#e + 1] = { "Skip this route step (/wp undo brings it back)", skipNow }
   elseif obj and obj.stop then
     e[#e + 1] = { "Skip this stop for an hour", skipNow }
     local seen = {}
@@ -287,11 +297,21 @@ local function skipMenu()
         e[#e + 1] = { "Never suggest " .. tostring(it.title) .. " again", function() RG.IgnoreQuest(it.id); afterSkip(tostring(it.title)) end }
       end
     end
+    -- (a quest the guide collects for a dungeon: not running that dungeon leaves all of its quests out)
+    local dn = {}
+    for _, it in ipairs(obj.stop.items or {}) do
+      if it.dungeon and not dn[it.dungeon] and RG.WeaveSkip then
+        dn[it.dungeon] = true
+        local name = it.dungeon
+        e[#e + 1] = { "Not running " .. name .. ": skip it for good", function() RG.WeaveSkip(name); afterSkip(name) end }
+      end
+    end
   end
   if #e <= 1 then skipNow() return end
   if RG.ShowMenu then RG.ShowMenu(e, "Current step") end
 end
 RG.StepViewSkip = skipNow
+RG.StepViewSkipMenu = skipMenu   -- (right-click on Skip; the harness's checks open it)
 
 local function inInstance() return IsInInstance and select(1, IsInInstance()) and true or false end
 local function newText(parent, size, kind)
@@ -642,7 +662,7 @@ local function cardInfo()
   local obj = RG.Objective and RG.Objective()
   if not obj then return nil end
   local it = obj.stop and obj.stop.items and obj.stop.items[1]
-  local v = (it and VERB[it.act]) or (obj.kind == "route" and obj.act and VERB[obj.act]) or ((obj.kind == "route" or obj.kind == "pick") and { "Go", { 0.80, 0.60, 0.28 } }) or (obj.kind == "dungeon" and { "In", { 0.62, 0.83, 1 } })
+  local v = (it and VERB[it.act]) or (obj.kind == "route" and obj.act and VERB[obj.act]) or ((obj.kind == "route" or obj.kind == "pick") and { "Go", { 0.80, 0.60, 0.28 } }) or (obj.kind == "dungeon" and { "In", { 0.62, 0.83, 1 } }) or (obj.kind == "run" and { "Run", { 0.74, 0.68, 1 } })
     or (obj.kind == "goal" and { "Goal", { 0.80, 0.60, 0.28 } }) or (obj.kind == "prep" and { "Prep", { 0.74, 0.68, 1 } }) or (obj.kind == "raid" and { "Raid", { 0.74, 0.68, 1 } })
     or (obj.kind == "shop" and { "Buy", { 0.80, 0.60, 0.28 } }) or { "Next", { 0.80, 0.60, 0.28 } }
   local info = { verb = v[1], col = v[2], obj = obj, it = it, wp = obj.wp, dist = obj.dist }
@@ -691,6 +711,13 @@ local function cardInfo()
     why = why:gsub("%.+$", "")
     if why ~= "" then why = why .. "." end
   end
+  -- (a quest the Ordered Guide collects for a dungeon: only worth it if you'll run that dungeon)
+  if it and it.dungeon then
+    local v = RG.WeaveVisit and RG.WeaveVisit(it.dungeon)
+    local only = "Only if you plan to run " .. it.dungeon .. (v and (" (level " .. v.at .. ")") or "") .. ". Right-click Skip if you won't."
+    why = (why ~= "" and (only .. " " .. why)) or only
+    info.whyFull = info.whyFull and (only .. "\n\n" .. info.whyFull) or nil
+  end
   info.why = why
   -- the others at the same stop
   if obj.stop and #obj.stop.items > 1 then
@@ -703,7 +730,7 @@ local function cardInfo()
     if #names > 0 then info.also = "Also here: " .. table.concat(names, ", ") end
   end
   info.next = obj.nextText
-  info.skip = (obj.stop or obj.manual or routeKey(obj) or obj.kind == "shop") and true or false
+  info.skip = (obj.stop or obj.manual or routeKey(obj) or obj.kind == "shop" or obj.kind == "run") and true or false
   -- the quest's reward that's an upgrade (GearPlus.lua): at the hand-in, which one to pick; before, what it'll be
   if it and it.id and RG.QuestUpgrade and RG.Opt("questUpgradeMarks") then
     local okU, u = pcall(RG.QuestUpgrade, it.id)
@@ -720,6 +747,7 @@ local function cardInfo()
   end
   return info
 end
+RG.StepCardInfo = cardInfo   -- (what the card says; the harness's checks read it)
 
 local lastH
 -- The card is redrawn every second, mostly with what it already shows: text and anchors are only handed to the game

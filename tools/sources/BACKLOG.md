@@ -7,6 +7,11 @@ cross-check warnings, or from players' bug reports). Keep entries short and conc
 
 ## To do
 
+- Alliance route: Stonetalon Mountains' Retrieval for Mauren sends the bot riding Feralas -> Stormwind -> Stonetalon ->
+  Stormwind -> Ashenvale at level 25 (found 2026-12-06 measuring the Ordered Guide's dungeons: a Human Mage that ran
+  the Deadmines reached Stonetalon at another level and lost almost 3 hours in that one level, 5 long rides). The
+  pick-up is in Stormwind, the work in Stonetalon, the hand-in back in Stormwind. Look at whether the route should
+  take it on a Stormwind visit it makes anyway, or leave it out (tools/routes/worth.py).
 - Objectives.lua leaves out some of Tier 0.5's chain objectives that QuestieDB's WoW Forever data and Wowhead's WoW
   Forever pages have (found 2026-12-05, building the chain's list on Tier Sets): Anthion's Parting Words (84189 and
   its class versions) has Magister's Boots and Leggings but not the Mantle (16689); Final Preparations (8994) has no

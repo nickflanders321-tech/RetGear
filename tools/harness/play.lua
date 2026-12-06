@@ -392,6 +392,69 @@ function P.run(W, Wd, RG, opts, Inv, I)
     R.events[#R.events + 1] = { math.floor(S.stats.seconds), me.level, S.stats.questXP + S.stats.killXP, key or "", i or 0, act or "", id or 0, S.map or 0 }
   end
 
+  -- the Ordered Guide's dungeons (--dungeons, DungeonWeave.lua): the card's "Run" step is run with a group (world.lua's
+  -- Wd.runDungeon: the group's wait, the minutes inside, the kills' XP, the quests of it done), and what the guide puts
+  -- before its plan for a dungeon (a quest of it to fetch before the run, one to hand in after) is done as the card says.
+  -- True when it did one.
+  R.dungeons = {}
+  local function dungeonStep()
+    if not (opts.card and RG.WeaveOn and RG.WeaveOn()) then return false end
+    local obj = card()
+    if obj and obj.kind == "run" and obj.visit then
+      local v = obj.visit
+      if not obj.wp then problem("dungeon", "no entrance for " .. tostring(RG.WeaveName(v)), "level " .. me.level) end
+      walk(obj.wp)
+      local ids, n = {}, 0
+      for _, q in ipairs(RG.WeaveInLog(v).left) do ids[q.id] = true; n = n + 1 end
+      local names = {}
+      for _, name in ipairs(v) do names[#names + 1] = name end
+      -- (the quests that start inside, from someone there or from a drop, are taken and done in the same run, as a
+      -- group does: The Unsent Letter from VanCleef, Willix the Importer's escort. One still above you waits.)
+      local inside = 0
+      for _, name in ipairs(names) do
+        RG.PrepForget()
+        for _, t in ipairs(RG.PrepPlan(name).quests or {}) do
+          if t.state == "inside" and not ids[t.id] and Wd.accept(t.id, true) then ids[t.id] = true; n = n + 1; inside = inside + 1 end
+        end
+      end
+      local from, xp0 = me.level, S.stats.questXP + S.stats.killXP
+      wait((RG.WEAVE_GROUP_WAIT or 10) * 60, "group")
+      local xp = Wd.runDungeon(names, v.mins, ids)
+      wait(v.mins * 60, "dungeon")
+      RG.db.dungeonRan = RG.db.dungeonRan or {}
+      for _, name in ipairs(names) do RG.db.dungeonRan[name] = true end
+      if RG.Touch then RG.Touch() end
+      note(string.format("runs %s at %d: %d quests (%d taken inside), %d XP from its mobs", tostring(RG.WeaveName(v)), from, n, inside, xp))
+      -- (and the dungeon's quests it went in without, and why: what the guide could collect better)
+      for _, name in ipairs(names) do
+        RG.PrepForget()
+        for _, t in ipairs(RG.PrepPlan(name).quests or {}) do
+          if t.state ~= "have" and t.state ~= "ready" then
+            note(string.format("   without %s (%d): %s%s", tostring(t.name), t.id, tostring(t.state), t.why and (", " .. tostring(t.why)) or ""))
+          end
+        end
+      end
+      R.dungeons[#R.dungeons + 1] = { name = RG.WeaveName(v), level = from, quests = n, xp = xp, at = S.stats.seconds }
+      event(nil, nil, "dungeon")
+      return true
+    end
+    local it = obj and obj.stop and obj.stop.items and obj.stop.items[1]
+    if it and it.dungeon and it.id and (it.act == "pickup" or it.act == "turnin") then
+      walk(obj.wp)
+      local ok, why
+      if it.act == "pickup" then ok, why = Wd.accept(it.id) else ok, why = Wd.handIn(it.id) end
+      if ok then note((it.act == "pickup" and "accepts " or "hands in ") .. qname(it.id) .. " for " .. it.dungeon)
+      else
+        problem("dungeon", "the card says " .. (it.act == "pickup" and "pick up " or "hand in ") .. qname(it.id) .. " for " .. it.dungeon .. ", but the game says: " .. tostring(why), "level " .. me.level)
+        if RG.SkipStop then RG.SkipStop(obj.stop) end
+      end
+      wait(M.talk, "talk")
+      event(nil, nil, it.act, it.id)
+      return true
+    end
+    return false
+  end
+
   local lastSig, same = nil, 0
   while me.level < untilLevel and R.actions < maxActions do
     -- the tracker's class quests come first when it says "pick up now"
@@ -411,7 +474,9 @@ function P.run(W, Wd, RG, opts, Inv, I)
     R.actions = R.actions + 1
     W.phase = "playing (level " .. me.level .. ")"
     local r = RG.CurrentRouteEntry and RG.CurrentRouteEntry()
-    if not r then
+    if dungeonStep() then
+      -- (a dungeon's run, or what the guide has you do for one: done above)
+    elseif not r then
       grind("the guide has no route entry for this level")
       event(nil, nil, "grind")
     else

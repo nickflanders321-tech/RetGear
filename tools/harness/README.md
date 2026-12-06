@@ -175,7 +175,15 @@ rank and number of spawns. With it the bots' world (`world.lua`) is no longer ma
 
 The numbers are `Wd.MODEL` in `world.lua`: round figures for a player who knows the game, not measurements. They are
 for comparing one route with another; the total is about what an average player's /played is, and a real one also
-dies, sells, trains and waits for other players' kills. `--model "kill=15,run=6"` runs with other numbers.
+dies, sells, trains and waits for other players' kills.
+
+**Dungeon runs** (`--dungeons`): the card's "Run" step is a run with a group (`Wd.runDungeon`): 10 minutes to find the
+group, the dungeon's minutes inside (`RG.WEAVE`: Warcraft Logs' averages for WoW Forever), the XP of its kills for a
+group of five of your level (the original game's 140%, shared five ways; every boss and three quarters of the rest, at
+most 150 an hour), and every quest of it in the log done. The mobs inside come from the cMaNGOS classic database
+(`dungeons.py` builds `.cache/dungeons.lua`; `facts.sh` runs it when `classic.sql` is there): the data keeps no spawns
+inside instances. A dungeon quest whose objective the add-on's data doesn't have (Knowledge in the Deeps' manuscript)
+gets the facts' one, which only a run does. `--model "kill=15,run=6"` runs with other numbers.
 Without the cache, and in the hand-written checks (whose words are written for them), counts and XP are made up as
 before: 6 kills, 4 items, XP by a formula.
 
@@ -199,6 +207,7 @@ hidden `/wp try` does for one character (`/wp try` lists them, `/wp try <name> [
 | `rare` | off | `--rare N` | a quest for an item that drops under N% of the time isn't offered |
 | `fit` | on | `--fit off`, `--fit all`, `--fit "Zone,Zone"` | the guide goes to a zone at the levels its own quests suit (Smart.lua `RG.FIT_WINDOWS`: the six zones whose fit measured faster), not its route window's |
 | `early` | off | `--early N` | a quest held for later is picked up at a giver the plan goes to anyway when it opens within N levels; doing it still waits |
+| `dungeons` | off | `--dungeons`, `--no-dungeons` | the dungeons worth running (DungeonWeave.lua `RG.WEAVE`): their quests are collected on the way, the guide sends you to run each at its level, then to hand them in (below) |
 
 `--plain` switches every rule off (the guide step by step, as it was before them), and "off" for N switches a number
 rule off. The rules are the Ordered Guide's alone: Zone Quests and My Quest Log go for every quest, and what the game
@@ -284,7 +293,7 @@ gear worn at the end).
 
 What it can't judge: the clock is a model (above), so hours are for comparing routes, not a promise. Without the
 facts cache the counts and XP are made up, and without the maps cache zones are a guess and unconnected. There are
-no deaths, dungeons, other players or Auction House, and quest rewards are only the ones the gear lists know.
+no deaths, other players or Auction House, dungeons only with `--dungeons` (a run is a fixed time and XP, above), and quest rewards are only the ones the gear lists know.
 
 Note: the bot follows the leveling route (`RG.CurrentRouteEntry`, `RG.NextStep`...), which in game is the
 "Leveling route (WIP)" setting, `routeGuide`. That setting is off by default, so its problems reach the players

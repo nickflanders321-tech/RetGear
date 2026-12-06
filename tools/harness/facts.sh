@@ -15,3 +15,5 @@ fi
 S="${2:-$C/classic.sql}"
 SQL=""; [ -s "$S" ] && SQL="--sql $S"
 python3 tools/harness/facts.py "$F" "$C/facts.lua" $SQL
+# the mobs inside each dungeon, for the bot's dungeon runs (the classic database only: the data keeps none inside)
+if [ -s "$S" ]; then python3 tools/harness/dungeons.py "$S" "$C/dungeons.lua"; fi
