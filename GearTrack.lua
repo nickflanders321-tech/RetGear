@@ -962,7 +962,7 @@ function RG.GearTrackerView(n, y, h)
     local by, errOf = {}, {}
     for _, e in ipairs(st.slots) do by[e.slot] = e end
     for _, e in ipairs(list) do errOf[e.slot] = e end
-    for _, e in ipairs(list.equip or {}) do errOf[e.slot] = e end
+    for _, e in ipairs((RG.OnSecondSpec and RG.OnSecondSpec()) and {} or list.equip or {}) do errOf[e.slot] = e end
     local cells, count = {}, { now = 0, soon = 0, best = 0, skip = 0, empty = 0, bis = 0 }
     for _, slot in ipairs(SLOT_ORDER) do
       local e = by[slot]
@@ -1049,8 +1049,9 @@ function RG.GearTrackerTop(n, y, view, h)
   local drew = false
   -- 1. an upgrade in your bags: a click puts it on, a right-click says not now
   local shown = 0
+  local inSecond = RG.OnSecondSpec and RG.OnSecondSpec()   -- (your 2nd spec's talents are up: the main gear in your bags is not for now)
   for _, e in ipairs(list.equip or {}) do
-    if e.kind == "equip" and shown < 2 then
+    if e.kind == "equip" and shown < 2 and not inSecond then
       local u = e.items[1]
       if not dismissed(u.g, u.slot) then
         shown = shown + 1
