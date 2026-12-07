@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.85.0
+- **Engineering follows wow-professions.com's new WoW Forever route.** 125-170 is now Heavy Blasting Powder and Big Bronze Bombs (10 Silver Contacts at 97 make the 49 the bombs need) instead of Standard Scopes, Whirring Bronze Gizmos, Bronze Frameworks and Explosive Sheep, so no Moss Agate, Wool Cloth or Medium Leather. Gold Power Cores and Gyrochronatoms take 170-175 and replace the Iron Grenades at 194 (3 Gold Bars), 250-260 is 15 Dense Blasting Powder and 4 Mithril Gyro-Shots, and 285-300 is Thorium Shells. Every step checked against the game's own recipe ranges.
+
 ## v1.84.3
 - **Pix Xizzix's weekly quest (In Demand) at 60.** Journey > Dungeons opens on the week: the time left to the reset, a card to pick the quest up from Pix (then hand it in, then done for the week), and a card for each of its three dungeons with the item, the boss and your count. Which quest is up this week is learned from Pix's window, your quest log or a hand-in, kept for all your characters until the reset, and shared with your guild. A reminder line on the tracker tells you to pick it up; Settings > Reminders turns it off.
 - **Journey > Misc: four bag quest lines.** Explorer's Knapsack (Cortello's Riddle), Thawpelt Sack (The Platinum Discs), Demon Hide Sack (the Fallen Hero of the Horde chain) and Red Bag (the Tanaris chain) join the Sleeping Bag. Each line shows a bar of its quests (done in gold, the one you're on ringed; click one to read it) and the quest you're on. Their quests stay in the Ordered Guide and Zone Quests.

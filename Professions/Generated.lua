@@ -1781,7 +1781,6 @@ RG.MAT_FISH = {
 RG.MAT_NODES = {
   [765] = { "Silverleaf" },
   [785] = { "Mageroyal" },
-  [1206] = { "Tin Vein", "Silver Vein" },
   [1210] = { "Copper Vein", "Tin Vein", "Silver Vein" },
   [2447] = { "Peacebloom" },
   [2449] = { "Earthroot" },
