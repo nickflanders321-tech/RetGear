@@ -53,7 +53,7 @@ end
 -- through RG.GearStatusInvalidate), your level, skills and quests (RG.StateGen, Core.lua), and for 90 seconds at most (15 until 1.80.2: a full pass over every piece on your lists was a hitch every 15 seconds).
 -- It was worked out again every 5 seconds whatever happened, on the next tracker refresh, and it compares every piece
 -- on your lists with what you wear.
-local statusKeep, statusGen, statusRun, statusDirty
+local statusKeep, statusGen, statusRun, statusDirty, statusLvl
 local NONE = {}
 -- The pass over every piece on your lists took 70 to 120 ms in one frame (Stutter Alert, /wp perf). It is now done two slots a
 -- frame in the background, and the last answer is given meanwhile; only the very first one (nothing to show yet) is made at once.
@@ -111,7 +111,7 @@ local function statusAdvance(run)
   end
   if coroutine.status(run.co) ~= "dead" then return false end
   statusRun = nil
-  statusCache, statusT, statusGen = res, run.now, run.gen
+  statusCache, statusT, statusGen, statusLvl = res, run.now, run.gen, run.lvl
   -- (5 minutes, not 90 seconds, when nothing is loading: the events cover what changes; a slow pass is not repeated for a while)
   statusKeep = run.ms > 300 and 30 or (statusLoading and 5 or 300)
   return true
@@ -126,14 +126,20 @@ function RG.GearStatus()
   if RG.GearBagCheck then RG.GearBagCheck() end   -- (a new item in your bags: GearSources.lua)
   local now = GetTime and GetTime() or 0
   local gen = RG.StateGen and RG.StateGen() or nil
-  if statusCache and statusT and not statusDirty and statusGen == gen and now - statusT < (statusKeep or 90) and now >= statusT then return statusCache end
+  -- (a change the guide's state only noted, a skill point in a fight, a quest log update, bumps the gen again and again: the
+  -- answer is made again for those at most every 30 seconds. Your level, a piece put on and your bags still do it at once.
+  -- Stutter Alert, 2026-12-07: a pass every 2 seconds in combat, 160 ms each, from weapon skills going up)
+  local lvlNow = UnitLevel("player") or 1
+  if statusCache and InCombatLockdown and InCombatLockdown() then return statusCache end   -- (in a fight the last answer; nothing of it can change then that matters)
+  if statusCache and statusT and not statusDirty and statusLvl == lvlNow and now - statusT < (statusKeep or 90) and now >= statusT
+     and (statusGen == gen or now - statusT < 30) then return statusCache end
   if statusRun then
     if statusCache then return statusCache end
     while not statusAdvance(statusRun) do end
     return statusCache
   end
   statusDirty = false
-  local run = { gen = gen, now = now, ms = 0, slice = statusCache ~= nil and C_Timer ~= nil and C_Timer.After ~= nil }
+  local run = { gen = gen, lvl = lvlNow, now = now, ms = 0, slice = statusCache ~= nil and C_Timer ~= nil and C_Timer.After ~= nil }
   run.co = coroutine.create(statusBody)
   statusRun = run
   if run.slice then
