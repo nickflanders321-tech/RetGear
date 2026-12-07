@@ -12,7 +12,12 @@ end
 
 -- Where Questie says a quest is started or handed in: { uiMapID, x (0-100), y (0-100), name } or nil.
 -- Only used when our own data and the game itself have no answer.
+local wpMemo = {}
 function RG.QuestieWaypoint(questId, which)
+  -- (kept: where a quest starts and ends does not change, and each ask went through Questie's database)
+  local mk = tostring(questId) .. which
+  if wpMemo[mk] then return wpMemo[mk] end
+  if InCombatLockdown and InCombatLockdown() then return nil end
   local DB, Zone = questieModule("QuestieDB"), questieModule("ZoneDB")
   if not (DB and DB.GetQuest and Zone and Zone.GetUiMapIdByAreaId) then return nil end
   local ok, wp = pcall(function()
@@ -31,7 +36,7 @@ function RG.QuestieWaypoint(questId, which)
       end
     end
   end)
-  if ok then return wp end
+  if ok then if wp then wpMemo[mk] = wp end; return wp end
 end
 
 -- Where Questie says an objective gets done: the spawns of the mob to kill, the object to use, or whatever drops the item.
@@ -45,6 +50,9 @@ function RG.QuestieObjectiveSpots(questId, text)
   -- taken after login with nowhere to go until a /reload)
   local c = qsCache[key]
   if c ~= nil and not (type(c) == "number" and (GetTime and GetTime() or 0) - c > 30) then return type(c) == "table" and c or nil end
+  -- (not in a fight: Questie works a quest out of its database the first time it is asked, and a fight is no time to wait for it;
+  -- the answer is asked for once the fight is over)
+  if InCombatLockdown and InCombatLockdown() then return type(c) == "table" and c or nil end
   local DB, Zone = questieModule("QuestieDB"), questieModule("ZoneDB")
   if not (DB and DB.GetQuest and Zone and Zone.GetUiMapIdByAreaId) then return nil end
   local ok, res = pcall(function()

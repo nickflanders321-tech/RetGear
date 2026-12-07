@@ -127,7 +127,53 @@ local function scenario(class, race, faction)
     end,
   }
 end
+-- open world, level 38, a quest log of a dozen quests, a long fight with nameplates and kills (Dustwallow Marsh's map is 1445)
+local function openWorld()
+  return {
+    name = "hitchsim-OW", about = "hitch hunting in the open world", race = "Human", class = "MAGE", faction = "Alliance", level = 38,
+    run = function(T)
+      local W, RG, G, Wd = T.W, T.RG, T.G, T.Wd
+      local FPS = 30
+      local function phase(n) W.stutterPhase = n end
+      local function frames(sec, each) for f = 1, math.floor(sec * FPS) do if each then each(f) end; W.step(1 / FPS, FPS) end end
+      local function fire(ev, ...) W.context = ev; pcall(W.fire, ev, ...) end
+      math.randomseed(11)
+      phase("setup")
+      local ids = {}
+      for id, d in pairs(RG.QDATA) do
+        if type(d) == "table" and d.s and d.s[1] == 1445 and (d.l or 0) <= 40 then ids[#ids + 1] = id end
+      end
+      table.sort(ids)
+      local taken = 0
+      for _, id in ipairs(ids) do
+        if taken >= 14 then break end
+        local ok = T.accept(id); if ok then taken = taken + 1 end
+      end
+      T.go({ 1445, 50, 50 })
+      frames(5)
+      local units = { "player", "target", "targettarget", "pet" }
+      for round = 1, 12 do
+        phase("fight " .. round)
+        W.combat = true; fire("PLAYER_REGEN_DISABLED"); fire("PLAYER_TARGET_CHANGED")
+        frames(8, function(f)
+          local u = units[math.random(#units)]
+          fire("UNIT_HEALTH", u); fire("UNIT_POWER_FREQUENT", u, "MANA"); fire("UNIT_AURA", u)
+          if f % 20 == 0 then fire("NAME_PLATE_UNIT_ADDED", "nameplate" .. math.random(1, 4)); fire("UNIT_COMBAT", u) end
+          if f % 45 == 0 then fire("UNIT_SPELLCAST_SUCCEEDED", "player", "x", 133) end
+        end)
+        phase("kill " .. round)
+        fire("CHAT_MSG_COMBAT_XP_GAIN", "Mob dies, you gain 120 experience."); fire("PLAYER_XP_UPDATE", "player"); fire("UNIT_QUEST_LOG_CHANGED", "player"); fire("QUEST_LOG_UPDATE")
+        W.combat = false; fire("PLAYER_REGEN_ENABLED")
+        phase("walk " .. round)
+        T.go({ 1445, 40 + round * 3, 45 + round * 2 })
+        frames(4)
+      end
+      T.ok(true, "ran")
+    end,
+  }
+end
 return {
+  openWorld(),
   scenario("MAGE", "Human", "Alliance"),
   scenario("WARRIOR", "Orc", "Horde"),
   scenario("HUNTER", "Orc", "Horde"),
