@@ -69,6 +69,22 @@ def spawns_of(kind, id_):
     sp = at(e, 2) or {}
     if isinstance(sp, list): sp = {}
     return (at(e, 1), sp)
+# The Darkmoon Faire's people: there one week in four, at its grounds in Elwynn Forest or Mulgore, and Lhara sells her
+# leather a few at a time. Not a vendor to send anyone to for what a quest has you bring: that comes from the auction
+# house instead (a Horde mage in Orgrimmar was sent to Elwynn for 20 Enchanted Leather, with 2367 on the auction house:
+# the user's call, 2026-12-06). Known as the ones who stand only where Silas Darkmoon does, on both grounds (a box
+# around one ground alone takes in Goldshire's innkeeper and trade supplier).
+def _faire_people():
+    silas = spawns_of('npc', 14823)[1]
+    if not silas: return set()
+    def on_grounds(sp):
+        if not sp or set(sp) != set(silas): return False
+        for z, pts in sp.items():
+            sx, sy = silas[z][0][:2]
+            if any(not p or p[0] is None or abs(p[0] - sx) > 4 or abs(p[1] - sy) > 4 for p in pts): return False
+        return True
+    return {int(k) for k in D['npcs'] if on_grounds(spawns_of('npc', k)[1])}
+FAIRE = _faire_people()
 def rep_points(sp, prefer_zone, maxzones=3):
     """One representative point per zone: the real spawn closest to that zone's centroid."""
     out = []
@@ -759,6 +775,7 @@ for qid, q in sorted(D['quests'].items(), key=lambda kv: int(kv[0])):
             target = end[0][0] if end else ui.get(zone)
             byfac = {}
             for v in vals(at(it, 5)):
+                if int(v) in FAIRE: continue   # (the Darkmoon Faire's: the auction house instead)
                 vn, sp = spawns_of('npc', v)
                 pts = rep_points(sp, zone, 1)
                 fac = at(D['npcs'].get(str(v)) or [], 3) or 'AH'
