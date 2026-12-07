@@ -60,6 +60,7 @@ local NONE = {}
 local function statusBody(run)
   local lvl = UnitLevel("player") or 1
   local cands = RG.GearCandidates and RG.GearCandidates() or {}
+  if run.slice then coroutine.yield() end
   -- (the candidates by slot, sorted out once: each slot used to walk the whole list for its own)
   local bySlot = {}
   for _, g in ipairs(cands) do
@@ -70,7 +71,7 @@ local function statusBody(run)
   local picked = {}
   statusLoading = false
   for n, slot in ipairs(SLOTS) do
-    if run.slice and n % 2 == 0 then coroutine.yield() end
+    if run.slice then coroutine.yield() end
     local gs = guideSlot(slot)
     if gs then
       local link = GetInventoryItemLink("player", slot)
