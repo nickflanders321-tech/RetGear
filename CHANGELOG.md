@@ -1,5 +1,21 @@
 # Changelog
 
+## v1.84.3
+- **Pix Xizzix's weekly quest (In Demand) at 60.** Journey > Dungeons opens on the week: the time left to the reset, a card to pick the quest up from Pix (then hand it in, then done for the week), and a card for each of its three dungeons with the item, the boss and your count. Which quest is up this week is learned from Pix's window, your quest log or a hand-in, kept for all your characters until the reset, and shared with your guild. A reminder line on the tracker tells you to pick it up; Settings > Reminders turns it off.
+- **Journey > Misc: four bag quest lines.** Explorer's Knapsack (Cortello's Riddle), Thawpelt Sack (The Platinum Discs), Demon Hide Sack (the Fallen Hero of the Horde chain) and Red Bag (the Tanaris chain) join the Sleeping Bag. Each line shows a bar of its quests (done in gold, the one you're on ringed; click one to read it) and the quest you're on. Their quests stay in the Ordered Guide and Zone Quests.
+- **Gear Guide on a quest step:** the step card shows the quest and its objectives, with the piece it's for at the bottom.
+- **Tier 0.5: the Ghost Revealer button.** On Anthion Harmon's and Bodley's steps the step card has the Ghost Revealer as a button in the model's corner, to use without opening your bags.
+- **Gear pages: a set piece in your bags or bank is green**, the same as one you wear, on Tier Sets, Gear Sets and the Character page.
+- **Lhara at the Darkmoon Faire isn't treated as a vendor** for quest items. Her leather is bought on the Auction House instead, and the step card shows what it costs there.
+- **Guild leaderboard:** guildmates you've only heard of through other players are on it too, from the game's guild roster.
+- **Fewer hitches**, from more Stutter Alert reports:
+  - **The completion count no longer runs every minute, in dungeons or in fights.** It counts about 20 seconds after you level, hand in a quest, change gear, learn a recipe or leave an instance, at most every 2 minutes, and a few milliseconds a frame instead of up to 100 ms in one.
+  - **The Auction House full scan no longer stalls at the end.** Writing down every price it read took one frame of 400 ms or more; it's now done a few milliseconds a frame, like the reading.
+  - **The Gear view on the tracker is lighter.** Going for a set (Tier 0.5 and others), it no longer works out every errand again every 3 seconds, only when your quests, gear, bags or position change.
+  - **The Dungeons page redraws faster.** Each dungeon's quest plan and which drops are upgrades are kept until something changes, instead of being worked out again on every redraw.
+  - **`/wp perf` lists Waypath+'s calls of 20 ms or more**, kept across sessions with the time and the main window page, and now clicks on the main window and tracker too, so a hitch in a report can be named.
+- **Fewer "blocked from an action" errors with the world map.** Waypath+ no longer sets or clears the map pin while the world map is open (it waits until you close it), which had left the map's pins tainted so later fights were blocked from SetPassThroughButtons.
+
 ## v1.84.2
 - **Fewer hitches inside dungeons and when gear loads**, from more Stutter Alert reports:
   - **No map position (inside a dungeon) no longer re-plans or redraws.** The game gives no position there; it was counted as moving, so the plan was rebuilt every few seconds and the tracker redrawn every 10 seconds. It now counts as standing still.
