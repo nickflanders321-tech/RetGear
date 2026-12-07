@@ -8,6 +8,20 @@ return function(W)
   local getinfo, clock = debug.getinfo, os.clock
   local cnt, where, depth = 0, {}, 0
   local allLines = {}
+  -- a frame is everything between two W.step calls (events fired and timers run in it): its sum is what the game would hitch on
+  local frameSum, frameLabels, frameList = 0, {}, {}
+  local origStep = W.step
+  function W.step(...)
+    local r = { origStep(...) }
+    if frameSum > 0 then
+      local top = {}
+      for lb, v in pairs(frameLabels) do top[#top + 1] = { lb, v } end
+      table.sort(top, function(a, b) return a[2] > b[2] end)
+      frameList[#frameList + 1] = { k = frameSum, ph = W.stutterPhase or "", top = { top[1], top[2], top[3] } }
+    end
+    frameSum, frameLabels = 0, {}
+    return unpack(r)
+  end
   local function addon(src) return src and not src:find("harness", 1, true) and src:sub(1, 1) ~= "=" and not src:find("wow.lua", 1, true) end
   debug.sethook(function()
     cnt = cnt + 1
@@ -30,14 +44,16 @@ return function(W)
   function W.call(label, fn, ...)
     if not clocked and W.G then clocked = true; W.G.__dbg = function(...) io.stderr:write(...) end; W.G.debugprofilestop = function() return os.clock() * 1000 end end
     if burstEvery > 0 and not burstSet and W.G and W.G.C_Timer and W.phase == "login" then burstSet = true; W.G.C_Timer.NewTicker(burstEvery, function() local ok, e = pcall(burst); if not ok then io.stderr:write("burst: " .. tostring(e) .. "\n") end end) end
-    if depth > 0 then return orig(label, fn, ...) end
+    if depth > 0 or tostring(label):find("^the check") then return orig(label, fn, ...) end
     depth = 1; where = {}
     local c0, t0 = cnt, clock()
     local r = { orig(label, fn, ...) }
     local d, ms = cnt - c0, (clock() - t0) * 1000
     depth = 0
-    local lb = tostring(label):sub(1, 90)
+    frameSum = frameSum + d
+    local lb = (W.stutterPhase and ("[" .. W.stutterPhase .. "] ") or "") .. tostring(label):sub(1, 90)
     local b = byLabel[lb]; if not b then b = { n = 0, k = 0, max = 0 }; byLabel[lb] = b end
+    frameLabels[lb] = (frameLabels[lb] or 0) + d
     b.n = b.n + 1; b.k = b.k + d; if d >= THRESH then b.over = (b.over or 0) + 1 end; if d > b.max then b.max = d; b.ms = ms; b.where = where end
     return unpack(r)
   end
@@ -79,6 +95,16 @@ return function(W)
     local tot = {}
     for lb, b in pairs(byLabel) do tot[#tot + 1] = { lb, b } end
     table.sort(tot, function(a, b) return a[2].k > b[2].k end)
+    table.sort(frameList, function(a, b) return a.k > b.k end)
+    io.stderr:write(string.format("STUTTER: %d frames in all; the worst frames (k instructions, about 110 per ms):\n", #frameList))
+    for i = 1, math.min(25, #frameList) do
+      local fr = frameList[i]
+      io.stderr:write(string.format("  %7d k  [%s]\n", fr.k, fr.ph))
+      for j = 1, 3 do if fr.top[j] then io.stderr:write(string.format("           %7d  %s\n", fr.top[j][2], fr.top[j][1])) end end
+    end
+    local over = { [500] = 0, [1100] = 0, [2200] = 0 }
+    for _, fr in ipairs(frameList) do for t in pairs(over) do if fr.k >= t then over[t] = over[t] + 1 end end end
+    io.stderr:write(string.format("STUTTER: frames over 5 ms: %d, over 10 ms: %d, over 20 ms: %d\n", over[500], over[1100], over[2200]))
     local al = {}
     for k, v in pairs(allLines) do al[#al + 1] = { k, v } end
     table.sort(al, function(a, b) return a[2] > b[2] end)

@@ -2720,7 +2720,10 @@ function RG.TrackerRepaint()
 end
 local repaint = CreateFrame("Frame")
 repaint:RegisterEvent("PLAYER_ENTERING_WORLD")
-repaint:SetScript("OnEvent", function()
+repaint:SetScript("OnEvent", function(_, _, isLogin, isReload)
+  -- (a login or a /reload only, where the font is still loading: every loading screen, a dungeon door or a portal as well, made three
+  -- whole redraws, 40 ms or more each, found with tools/harness/stutterhook.lua)
+  if isLogin == false and isReload == false then return end
   if not (C_Timer and C_Timer.After) then return end
   for _, d in ipairs({ 0.5, 2, 5 }) do C_Timer.After(d, function() pcall(RG.TrackerRepaint) end) end
 end)

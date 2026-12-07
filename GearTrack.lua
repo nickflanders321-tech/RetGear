@@ -169,12 +169,19 @@ local function ahOpen()
   return (AuctionHouseFrame and AuctionHouseFrame:IsShown()) or (AuctionFrame and AuctionFrame:IsShown()) or false
 end
 -- how old the newest Auction House gear listing is (seconds), from the last full scan
+local ahNewest, ahNewestAt, ahStore
 local function ahAge()
-  local newest
-  for _, a in pairs(RG.db and RG.db.ahGear or {}) do
-    if type(a) == "table" and a.t and (not newest or a.t > newest) then newest = a.t end
+  -- (the newest time kept for 30 seconds: every tracker draw walked every listing of the scan)
+  local store = RG.db and RG.db.ahGear
+  local now = GetTime and GetTime() or 0
+  if ahStore ~= store or not ahNewestAt or now - ahNewestAt > 30 or now < ahNewestAt then
+    local newest
+    for _, a in pairs(store or {}) do
+      if type(a) == "table" and a.t and (not newest or a.t > newest) then newest = a.t end
+    end
+    ahNewest, ahNewestAt, ahStore = newest or false, now, store
   end
-  return newest and (time() - newest) or nil
+  return ahNewest and (time() - ahNewest) or nil
 end
 local function agoText(s)
   if not s then return "" end
@@ -1104,10 +1111,12 @@ end
 -- ---------------------------------------------------------------------------
 -- How many of your upgrades a dungeon drops (the ordered guide's recommended dungeons)
 -- ---------------------------------------------------------------------------
-local dunCache, dunT = {}, -99
+local dunCache, dunT, dunKey = {}, -99, nil
 function RG.GearDungeonCount(zone)
   local now = GetTime and GetTime() or 0
-  if now - dunT > 10 then dunCache, dunT = {}, now end
+  -- (kept until your gear, level or bags move, or a minute passes: it was worked out again every 10 seconds)
+  local key = tostring(RG.StateGen and RG.StateGen() or 0) .. ":" .. tostring(RG.BagGen and RG.BagGen() or 0)
+  if now - dunT > 60 or now < dunT or key ~= dunKey then dunCache, dunT, dunKey = {}, now, key end
   local c = dunCache[zone]
   if c == nil then
     local ok, drops = pcall(RG.DungeonDrops or function() return {} end, zone, 99)

@@ -730,11 +730,15 @@ local function dungeonHere()
   return RG.ZoneName and RG.ZoneName() or nil
 end
 RG.DungeonHere = dungeonHere
-local upCache, upAt, upFor = nil, 0, nil
+local upCache, upAt, upFor, upKey, upLoading = nil, 0, nil, nil, false
 function RG.DungeonUpgradesHere()
   local dn, d = dungeonHere()
   if not dn then return nil end
-  if upFor == dn and upCache and GetTime() - upAt < 5 then return dn, upCache end
+  -- (kept until what it reads moves, your gear, level, quests or bags, or 2 minutes pass; 5 seconds while an item of it was still loading.
+  -- It was made again every 5 seconds: 20 ms at the end of every fight in a dungeon, found with tools/harness/stutterhook.lua)
+  local key = tostring(RG.StateGen and RG.StateGen() or 0) .. ":" .. tostring(RG.BagGen and RG.BagGen() or 0)
+  if upFor == dn and upCache and upKey == key and GetTime() - upAt < (upLoading and 5 or 120) then return dn, upCache end
+  upLoading = false
   local lvl = UnitLevel("player") or 1
   local seen, out = {}, {}
   local function add(id, d, slot, boss, g, lvlNeed)
@@ -745,9 +749,11 @@ function RG.DungeonUpgradesHere()
   -- the gear lists
   for _, list in ipairs({ RG.GUIDE or {}, RG.GUIDE_ALT or {} }) do
     for _, g in ipairs(list) do
-      if g.id and (g.how == "Dungeon" or g.how == "Chest") and g.zone and g.zone ~= "" and not RG.OwnState(g.id)
-        and (dn:find(g.zone, 1, true) or g.zone:find(dn, 1, true) or (g.zone:find("Blackrock Spire", 1, true) and dn:find("Blackrock Spire", 1, true))) then
+      if g.id and (g.how == "Dungeon" or g.how == "Chest") and g.zone and g.zone ~= ""
+        and (dn:find(g.zone, 1, true) or g.zone:find(dn, 1, true) or (g.zone:find("Blackrock Spire", 1, true) and dn:find("Blackrock Spire", 1, true)))
+        and not RG.OwnState(g.id) then
         local delta, slot = RG.GuideDelta(g)
+        if delta == nil and not RG.ItemInfo(g.id) then upLoading = true end
         add(g.id, delta, slot, g.src, g, g.lvl)
       end
     end
@@ -759,7 +765,7 @@ function RG.DungeonUpgradesHere()
       local c = cardByName[nm]
       if c and c.kind == 1 and c.ref and c.ref > 0 and not seen[c.ref] and not RG.OwnState(c.ref) then
         local _, link, _, _, minLvl = RG.ItemInfo(c.ref)
-        if not link then RG.RequestItem(c.ref)
+        if not link then upLoading = true; RG.RequestItem(c.ref)
         elseif RG.CanUse(link) then
           local delta, slot = RG.Compare(link)
           add(c.ref, delta, slot, nil, nil, minLvl)
@@ -771,7 +777,7 @@ function RG.DungeonUpgradesHere()
     if (a.boss or "~") ~= (b.boss or "~") then return (a.boss or "~") < (b.boss or "~") end
     return a.d > b.d
   end)
-  upCache, upAt, upFor = out, GetTime(), dn
+  upCache, upAt, upFor, upKey = out, GetTime(), dn, key
   return dn, out
 end
 table.insert(RG.OPTIONS, { key = "dungeonHelper", label = "In a dungeon, list my upgrades from it on the tracker", default = true })

@@ -1427,14 +1427,14 @@ for wing, bosses in pairs({
 local WHOLE = { ["Upper Blackrock Spire"] = "Blackrock Spire", ["Lower Blackrock Spire"] = "Blackrock Spire",
   ["Dire Maul East"] = "Dire Maul", ["Dire Maul West"] = "Dire Maul", ["Dire Maul North"] = "Dire Maul" }
 -- (the whole gear list is walked for a dungeon: the answer is kept for ten seconds, or until your gear, your level or
--- the items in your bags change; the Route page asks it of every dungeon each time it draws, the tracker of the ones
+-- the items in your bags change, or a minute passes (10 seconds until 1.86.2: a pass over the whole gear list every 10 seconds, 20 ms at the end of every fight in a dungeon); the Route page asks it of every dungeon each time it draws, the tracker of the ones
 -- it recommends)
 local dropsMemo, dropsAt, dropsBag, dropsLvl = {}, -99, nil, nil
 function RG.DungeonDropsReset() dropsAt = -99 end
 function RG.DungeonDrops(routeZone, max)
   local now = GetTime and GetTime() or 0
   local bag, lvl = RG.BagGen and RG.BagGen() or nil, UnitLevel and UnitLevel("player") or nil
-  if now - dropsAt > 10 or now < dropsAt or bag ~= dropsBag or lvl ~= dropsLvl then dropsMemo, dropsAt, dropsBag, dropsLvl = {}, now, bag, lvl end
+  if now - dropsAt > 60 or now < dropsAt or bag ~= dropsBag or lvl ~= dropsLvl then dropsMemo, dropsAt, dropsBag, dropsLvl = {}, now, bag, lvl end
   local kept = dropsMemo[routeZone]
   if kept then
     local res = {}
@@ -1445,8 +1445,9 @@ function RG.DungeonDrops(routeZone, max)
   local loading = false   -- (an item the game hasn't told us about yet: the answer isn't kept)
   local whole = WHOLE[routeZone]
   for _, g in ipairs(RG.GUIDE or {}) do
-    if g.id and (g.how == "Dungeon" or g.how == "Chest") and g.zone and g.zone ~= "" and not RG.OwnState(g.id) then
-      local here = routeZone:find(g.zone, 1, true) or g.zone:find(routeZone, 1, true)
+    -- (the dungeon asked about first, what you own only for its drops: the game was asked about every dungeon's every piece)
+    local here = g.id and (g.how == "Dungeon" or g.how == "Chest") and g.zone and g.zone ~= "" and (routeZone:find(g.zone, 1, true) or g.zone:find(routeZone, 1, true))
+    if here and not RG.OwnState(g.id) then
       if here and whole and g.zone == whole then
         local wing = WING_OF[g.src or ""]
         if whole == "Blackrock Spire" then here = (wing or "Lower Blackrock Spire") == routeZone
@@ -1482,7 +1483,7 @@ do
   function RG.OwnState(id)
     local now = GetTime and GetTime()
     local bg = RG.BagGen and RG.BagGen() or now
-    if RG.ownMemo == nil or bg ~= memoGen or now - memoAt > 10 or now < memoAt then
+    if RG.ownMemo == nil or bg ~= memoGen or now - memoAt > 60 or now < memoAt then
       RG.ownMemo = true; memoGen, memoAt = bg, now
       for k in pairs(memo) do memo[k] = nil end
     end
