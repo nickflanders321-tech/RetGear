@@ -280,7 +280,12 @@ end
 --- wants; "Buy" for something it has you bring that nothing drops), what (the words after the verb), prog, wp, where
 --- (who or where, for the tooltips), buy ("ah" or "vendor", with Buy), inLog, lines (its objectives, in your log),
 --- level (the level you can take it at, when that's above yours) }, or nil
+-- (GearTrack.lua's errands keep what this said; while they're worked out, the quests it's asked about are noted, so the
+-- errands are made again when one of those quests' counts moves: RG.QuestNowWatch)
+local watched
+function RG.QuestNowWatch(t) watched = t end
 function RG.QuestNow(id)
+  if watched and id then watched[id] = true end
   local d = Q()[id]
   if not d then return nil end
   local out = { id = id, name = d.n or "?" }

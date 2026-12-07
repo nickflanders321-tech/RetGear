@@ -21,19 +21,29 @@ local function lists()
   out[#out + 1] = (RG.RAID_GEAR or {})[cls] or {}
   return out
 end
--- Hand-written entries (with notes) win over generated ones.
+-- Hand-written entries (with notes) win over generated ones: an item's first hand-written entry in the lists' order,
+-- else its first one. Looked up in an index by item ID, made again when the lists change (the guide built again, another
+-- class or 2nd spec). It used to walk every list for every call, and the Gear view asks it many times a second: a big
+-- part of the step card's 20-85 ms in the game (StutterAlert, 2026-12-06).
+local index, ixGuide, ixN, ixSpec, ixBuilt, ixClass
 function RG.ItemSourceEntry(id)
   if not id then return nil end
-  local best
-  for _, l in ipairs(lists()) do
-    for _, g in ipairs(l) do
-      if g.id == id then
-        if not g.gen then return g end
-        best = best or g
+  local guide = RG.GUIDE or {}
+  local spec = RG.SpecGuide and RG.SpecGuide() or nil
+  if not index or ixGuide ~= guide or ixN ~= #guide or ixSpec ~= spec or ixBuilt ~= RG.guideBuilt or ixClass ~= RG.PLAYER_CLASS then
+    local ix = {}
+    for _, l in ipairs(lists()) do
+      for _, g in ipairs(l) do
+        local k = g.id
+        if k ~= nil then
+          local cur = ix[k]
+          if cur == nil or (cur.gen and not g.gen) then ix[k] = g end
+        end
       end
     end
+    index, ixGuide, ixN, ixSpec, ixBuilt, ixClass = ix, guide, #guide, spec, RG.guideBuilt, RG.PLAYER_CLASS
   end
-  return best
+  return index[id]
 end
 
 -- Quests by name (for hand-written entries, which carry the quest name, not its ID)
