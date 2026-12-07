@@ -167,6 +167,19 @@ end
 -- count takes several milliseconds; v1.82.1 took out hitches like that)
 local questsKept, questsKey
 local questGen = 0
+-- A count asked for outside the warm-up (a board, the Character page) while an older one is kept gets the older one at
+-- once, and a warm-up is started a moment later (a few ms a frame): the quests and the dungeons were counted whole in the
+-- frame that asked, 60 to 100 ms (found by playing the harness with tools/harness/stutterhook.lua).
+local refreshAsked
+local function refreshLater()
+  if refreshAsked or not (C_Timer and C_Timer.After and RG.CompletionWarm) then return end
+  refreshAsked = true
+  C_Timer.After(2, function()
+    refreshAsked = nil
+    if InCombatLockdown and InCombatLockdown() then return end
+    RG.CompletionWarm(function() end, function() return not (InCombatLockdown and InCombatLockdown()) end)
+  end)
+end
 if CreateFrame then
   local qf = CreateFrame("Frame")
   for _, e in ipairs({ "QUEST_ACCEPTED", "QUEST_TURNED_IN", "QUEST_REMOVED" }) do pcall(qf.RegisterEvent, qf, e) end
@@ -176,6 +189,7 @@ end
 local function questsPart(step)
   local key = questGen .. ":" .. (UnitLevel and UnitLevel("player") or 1)
   if questsKept and questsKey == key then return questsKept end
+  if questsKept and not step then refreshLater(); return questsKept end
   local isDone = RG.QuestDone or function() return false end
   local have, total = 0, 0
   local byMap, list = {}, {}
@@ -224,6 +238,7 @@ local dungeonsKept, dungeonsKey, dungeonsUntil
 local function dungeonsPart(step)
   local key = tostring(RG.StateGen and RG.StateGen() or 0) .. ":" .. today()
   if dungeonsKept and dungeonsKey == key and (not dungeonsUntil or (GetTime and GetTime() or 0) < dungeonsUntil) then return dungeonsKept end
+  if dungeonsKept and not step then refreshLater(); return dungeonsKept end
   local DP = RG.DungeonPage
   if DP then DP.loadingSeen = false end
   local list = {}

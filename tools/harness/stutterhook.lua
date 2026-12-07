@@ -1,0 +1,93 @@
+-- Stutter hunting: STUTTER=1 lua5.1 tools/harness/run.lua --play ... (or --checks, or the drive)
+-- Every call the fake client makes into the add-on (an event, a timer, an OnUpdate, a hook) is timed in VM instructions and
+-- CPU time, and the add-on lines it spent them on are sampled. A call is one piece of a frame, so a call over STUTTER_K
+-- thousand instructions (default 150, about 10 ms in the game) is a hitch waiting to happen. At exit it prints the worst, by label.
+-- Not run unless STUTTER is set, so the checks and the drive are untouched.
+return function(W)
+  local THRESH = tonumber(os.getenv("STUTTER_K") or 150)
+  local getinfo, clock = debug.getinfo, os.clock
+  local cnt, where, depth = 0, {}, 0
+  local allLines = {}
+  local function addon(src) return src and not src:find("harness", 1, true) and src:sub(1, 1) ~= "=" and not src:find("wow.lua", 1, true) end
+  debug.sethook(function()
+    cnt = cnt + 1
+    if depth == 0 then return end
+    local parts, first = {}, nil
+    for lv = 2, 40 do
+      local i = getinfo(lv, "Sl")
+      if not i then break end
+      if addon(i.short_src) then
+        local nm = i.short_src:gsub("^.*/", "")
+        if not first then first = nm .. ":" .. (i.currentline or 0); parts[1] = first
+        elseif #parts < 4 then parts[#parts + 1] = nm .. ":" .. (i.linedefined or 0) end
+      end
+    end
+    if first then local k = table.concat(parts, " < "); where[k] = (where[k] or 0) + 1; allLines[first] = (allLines[first] or 0) + 1 end
+  end, "", 1000)
+  local orig = W.call
+  local clocked
+  local worst, byLabel = {}, {}
+  function W.call(label, fn, ...)
+    if not clocked and W.G then clocked = true; W.G.__dbg = function(...) io.stderr:write(...) end; W.G.debugprofilestop = function() return os.clock() * 1000 end end
+    if burstEvery > 0 and not burstSet and W.G and W.G.C_Timer and W.phase == "login" then burstSet = true; W.G.C_Timer.NewTicker(burstEvery, function() local ok, e = pcall(burst); if not ok then io.stderr:write("burst: " .. tostring(e) .. "\n") end end) end
+    if depth > 0 then return orig(label, fn, ...) end
+    depth = 1; where = {}
+    local c0, t0 = cnt, clock()
+    local r = { orig(label, fn, ...) }
+    local d, ms = cnt - c0, (clock() - t0) * 1000
+    depth = 0
+    local lb = tostring(label):sub(1, 90)
+    local b = byLabel[lb]; if not b then b = { n = 0, k = 0, max = 0 }; byLabel[lb] = b end
+    b.n = b.n + 1; b.k = b.k + d; if d >= THRESH then b.over = (b.over or 0) + 1 end; if d > b.max then b.max = d; b.ms = ms; b.where = where end
+    return unpack(r)
+  end
+  -- STUTTER_BURST=20: every 20 s of game time 120 items' data "arrives" in one frame (other add-ons asking for whole bags and lists:
+  -- the bursts of GET_ITEM_INFO_RECEIVED in the Stutter Alert reports), the game having dropped it first
+  burstEvery = tonumber(os.getenv("STUTTER_BURST") or 0)
+  burstSet = nil
+  function burst()
+    local I = require("items")
+    local Inv = package.loaded["inventory"]
+    local ids, tries = {}, 0
+    while #ids < 120 and tries < 4000 do
+      tries = tries + 1
+      local id = math.random(1000, 24000)
+      local ok, it = pcall(I.get, id)
+      if ok and it then ids[#ids + 1] = id end
+    end
+    for _, id in ipairs(ids) do if Inv and Inv.forget then Inv.forget(id) end end
+    W.context = "burst"
+    for _, id in ipairs(ids) do pcall(W.fire, "GET_ITEM_INFO_RECEIVED", id, true) end
+    for i = 1, 40 do pcall(W.fire, "ITEM_DATA_LOAD_RESULT", ids[i], true) end
+  end
+  local done
+  local function report()
+    if done then return end; done = true
+    local rows = {}
+    for lb, b in pairs(byLabel) do if b.max >= THRESH then rows[#rows + 1] = { lb, b } end end
+    table.sort(rows, function(a, b) return a[2].max > b[2].max end)
+    io.stderr:write(string.format("\nSTUTTER: %d labels had a single call over %d k instructions\n", #rows, THRESH))
+    for i, r in ipairs(rows) do
+      if i > 30 then break end
+      local b = r[2]
+      io.stderr:write(string.format("  %6d k  %6.1f ms  (%d calls, %d over, %d k in all)  %s\n", b.max, b.ms or 0, b.n, b.over or 0, b.k, r[1]))
+      local a = {}; for k, v in pairs(b.where or {}) do a[#a + 1] = { k, v } end
+      table.sort(a, function(x, y) return x[2] > y[2] end)
+      for j = 1, math.min(4, #a) do io.stderr:write(string.format("             %5d  %s\n", a[j][2], a[j][1])) end
+    end
+    -- also what costs the most in all, however small each call
+    local tot = {}
+    for lb, b in pairs(byLabel) do tot[#tot + 1] = { lb, b } end
+    table.sort(tot, function(a, b) return a[2].k > b[2].k end)
+    local al = {}
+    for k, v in pairs(allLines) do al[#al + 1] = { k, v } end
+    table.sort(al, function(a, b) return a[2] > b[2] end)
+    io.stderr:write("STUTTER: hottest lines in all (k instructions):\n")
+    for i = 1, math.min(25, #al) do io.stderr:write(string.format("  %7d  %s\n", al[i][2], al[i][1])) end
+    io.stderr:write("STUTTER: most instructions in all:\n")
+    for i = 1, math.min(12, #tot) do io.stderr:write(string.format("  %8d k in %6d calls  %s\n", tot[i][2].k, tot[i][2].n, tot[i][1])) end
+  end
+  local ex = os.exit
+  os.exit = function(...) report(); return ex(...) end
+  local sentinel = newproxy(true); getmetatable(sentinel).__gc = report; W._stutterSentinel = sentinel
+end

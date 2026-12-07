@@ -364,7 +364,11 @@ if C_Timer and C_Timer.NewTicker then
   C_Timer.NewTicker(1, RG.PerfWrap("trackerTimers", function()
     local t = tr(); if not (t and t.rowList and t:IsShown()) then return end
     for _, b in pairs(t.rowList) do
-      if b._timer and b:IsShown() and b.right then b.right:SetText(RG.TrackerTimerText(b._timer) .. (b._rbase or "")) end
+      if b._timer and b:IsShown() and b.right then
+        -- (set again only when the text changed: it was laid out again every second for every timer row)
+        local txt = RG.TrackerTimerText(b._timer) .. (b._rbase or "")
+        if b.right:GetText() ~= txt then b.right:SetText(txt) end
+      end
     end
   end))
 end

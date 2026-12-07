@@ -1111,19 +1111,22 @@ local function planFromTasks(tasks, px, py)
           if k then
             if not t._sk and (not nearD or d < nearD) then nearest, nearD = p, d end
             -- (kept sorted, k at most; a spot at the same place as one already kept is the same stop)
-            local same = false
+            local same, moved = false, false
             for i = 1, n do if math.abs(cand[i].x - p.x) < 1 and math.abs(cand[i].y - p.y) < 1 then same = i break end end
             if same then
-              if cost < candC[same] then cand[same], candC[same] = p, cost end
+              if cost < candC[same] then cand[same], candC[same] = p, cost; moved = true end
             elseif n < k or cost < candC[n] then
               if n < k then n = n + 1 end
-              cand[n], candC[n] = p, cost
+              cand[n], candC[n] = p, cost; moved = true
             end
-            for i = 2, n do
-              local j = i
-              while j > 1 and candC[j] < candC[j - 1] do
-                cand[j], cand[j - 1], candC[j], candC[j - 1] = cand[j - 1], cand[j], candC[j - 1], candC[j]
-                j = j - 1
+            -- (kept in order only when something changed: it was sorted again after every spot of every task)
+            if moved then
+              for i = 2, n do
+                local j = i
+                while j > 1 and candC[j] < candC[j - 1] do
+                  cand[j], cand[j - 1], candC[j], candC[j - 1] = cand[j - 1], cand[j], candC[j - 1], candC[j]
+                  j = j - 1
+                end
               end
             end
           end
