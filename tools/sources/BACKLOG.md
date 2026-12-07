@@ -13,7 +13,26 @@ cross-check warnings, or from players' bug reports). Keep entries short and conc
   else, and levels there at 8 hours a level against 2.5 to 3.4 at home. Mount Hyjal first from 57 (`RG.TRY.focus`, on)
   took 1.3 h off and steadied the end of the route; the trips are still there. Leaving the far quests out doesn't
   work (the 50s run out of quests and the bot grinds), and the zone ranking isn't the lever (a zone is left when it
-  has nothing to do now, not for a better one). What's left to try:
+  has nothing to do now, not for a better one). 2026-12-07 (the user: dungeons on, no killing for XP, the best quests
+  only): the dungeons are on, the guide reaches for a quest outside its zones' levels before it has nothing
+  (`RG.TRY.reach`), the slowest zone of each side is left out (`RG.TRY.slow`: the Alliance's Burning Steppes, the
+  Horde's Desolace), the Horde's Razorfen Kraul and Scarlet Monastery are run at 28 and 30, Riverglades is a focus
+  from 38 and Routes/NotWorth.lua was judged again: sixteen characters 7.7 h sooner at 60 (Alliance 139.4 to 128.3 h,
+  Horde 133.9 to 129.6), none grinding. The trips are still 21 to 26 hours of a run at 6 to 7.5 hours a level.
+  What's left to try:
+  - more zones to leave out, each on eight characters with the guide as it is now: the Horde's Felwood, Un'Goro Crater
+    and Winterspring were each about an hour faster left out alone (before Desolace went), but Felwood with
+    Winterspring and Felwood with Desolace were no faster than one of them, so they have to be tried again one at a
+    time on top of what is in; the Alliance's Silithus, Hinterlands and Thousand Needles made no difference.
+  - the Riverglades focus measured the same or slightly slower (0.2 to 1.0 h over four starting levels; inside the
+    noise at 38): it is on because the user knows the zone. If its hours ever matter, `--focus "Mount Hyjal=57"`
+    against no flag is the run.
+  - the guide doesn't know a full quest log (40): with seven dungeon quests left in it the bot's Mount Hyjal pick-ups
+    were refused at 57 (the bot hands in inside a dungeon now, and its log tops out at 31). A player who keeps quests
+    gets "pick up" for a quest the game can't give; the card could say the log is full and which finished quests to
+    hand in first.
+  - the Horde's levels 15 to 16 (Undead) and 27 to 30 are thin: the guide reaches for the Barrens and Thousand
+    Needles there. Any Horde quests of those levels that aren't on the route would be worth more than most.
   - a trip to a zone the guide goes to anyway waits until it's there (Felnok Steelspring from the Burning Steppes to
     Winterspring at 51, Demon Hunter's Hunter to Mount Hyjal, The Everlook Report to the Plaguelands). The first build
     lost 2 to 7 h: the step's lines still called the waiting hand-in something to do now, so the bot made the trip by
@@ -24,15 +43,18 @@ cross-check warnings, or from players' bug reports). Keep entries short and conc
     Linken's chain from The Videre Elixir on, Chasing A-Me 01, whose Mithril Casing sends the bot to the Badlands,
     Winterspring's Poacher's Den and Bookin' it Back, Binding the Dreadnaught). One chain at a time, sixteen
     characters each: `worth.py`'s lists moved whole sides by hours.
-  - the dungeons (`RG.TRY.dungeons`, off) fill the 50s with XP that needs no trip: with Mount Hyjal first they took
-    another 4.7 h off the Alliance's four characters and 2.0 h off the Horde's (eight characters, 2026-12-06).
+  - (done 2026-12-07: the dungeons are on. They fill the 50s with XP that needs no trip: with Mount Hyjal first they
+    took another 4.7 h off the Alliance's four characters and 2.0 h off the Horde's, eight characters, 2026-12-06.)
   - Smart.lua's table of neighbouring zones has no Mount Hyjal, Riverglades, Shen'dralas, capitals or "Western &
     Eastern Plaguelands": the ranking and the tracker's "Next:" lines call them "a long way from here", the zone you
     stand in included. Adding them made the Alliance 1.8 h slower on four characters without the Hyjal focus and no
     difference with it, so it waits for a measurement on sixteen.
-- Ordered Guide's dungeons (RG.TRY.dungeons, off; DungeonWeave.lua), what's left to try (2026-12-06): the dungeons that
+- Ordered Guide's dungeons (RG.TRY.dungeons, on since 2026-12-07, the user's call; DungeonWeave.lua). A player who
+  never runs dungeons skips each one for good on its Run step, or all of them with the hidden `/wp try dungeons off`:
+  a checkbox in Settings would be kinder (waiting on the owner). What's left to try (2026-12-06): the dungeons that
   are switched off lose for want of quests near the route, so they come back only if the route changes; a dungeon's
-  level (`at`) was never moved; a quest handed in inside a dungeon gives the bot no XP (it hands nothing in inside), so
+  level (`at`) was never moved but for the Horde's Razorfen Kraul (28) and Scarlet Monastery's first half (30),
+  2026-12-07; a quest handed in inside a dungeon gave the bot no XP until 2026-12-07 (it handed nothing in inside), so
   Deathstalkers in Shadowfang, In Search of Thaelrid and Legends of Maraudon are worth more than the bot says; the
   minutes to find a group (10) are a guess: the gain (1.6 h over six runs for the Alliance, 3.6 h over seven for the
   Horde) is gone when a group takes about 25 minutes to find for the Alliance, 40 for the Horde.

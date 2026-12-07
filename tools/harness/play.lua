@@ -4,7 +4,8 @@
 --   * a step with quests (RG.StepQuestLines): the first quest to hand in, else to pick up, else to work on. It walks
 --     to the waypoint the guide gives for it, and hands in / accepts / does the objectives there;
 --   * a hand-written step (no quests): walks to its waypoint, if any, and ticks it, as a player would;
---   * nothing to do at this level: grinds a level (noted: the route ran out of XP there).
+--   * nothing to do at this level: grinds a level (a guide problem: the route has more quests than a character needs,
+--     and with --verbose it lists what each zone still had).
 -- It reports where the guide went wrong: a quest it can't pick up, a waypoint where the objective isn't, a step it
 -- keeps coming back to without anything changing. Those are failures, like Lua errors.
 local P = {}
@@ -119,6 +120,48 @@ function P.run(W, Wd, RG, opts, Inv, I)
     end
   end
 
+  -- What the route still has: each zone entry's quests that aren't done, by what keeps the guide from them: the game
+  -- gives them now (the entry is outside its levels), they've gone grey, the guide holds them for a level or leaves
+  -- them out, they need a level within 3, or they wait on another quest. Lines for the log, the entries with most
+  -- to take now first; xp: with each entry's quest XP still to be had (the facts' own, at the quest's level).
+  local function routeLeft(lvl, max, xp)
+    local rows = {}
+    for _, r in ipairs(RG.ROUTE or {}) do
+      local key = r.zone .. "|" .. r.from
+      local seen, c, names, sum = {}, { now = 0, grey = 0, gate = 0, left = 0, soon = 0, after = 0, other = 0 }, {}, 0
+      for _, ids in pairs(r.kind == "zone" and (RG.STEP_QUESTS or {})[key] or {}) do
+        for _, id in ipairs(ids) do
+          local d = RG.QDATA[id]
+          if d and not seen[id] and not d.rep and not RG.QuestDone(id) and not Wd.entry(id) and (not RG.QuestForMe or RG.QuestForMe(d)) then
+            seen[id] = true
+            local game, held = RG.QuestBlocked(id), RG.QuestHeld(id)
+            local kind
+            if not game and not held then kind = (RG.QuestIsGrey and RG.QuestIsGrey(d.l)) and "grey" or "now"
+            elseif not game then kind = tostring(held):find("left out", 1, true) and "left" or "gate"
+            elseif (d.r or 1) > lvl and tostring(game):find("at level", 1, true) then kind = (d.r - lvl <= 3) and "soon" or "other"
+            elseif tostring(game):find("after", 1, true) then kind = "after"
+            else kind = "other" end
+            c[kind] = c[kind] + 1
+            if kind ~= "grey" and kind ~= "other" then sum = sum + (Wd.questXP(id, d.l, d.l) or 0) end
+            if kind == "now" or kind == "gate" or kind == "left" or kind == "soon" then
+              names[#names + 1] = string.format("%s (%d, %s%s)", tostring(d.n), d.l or 0, kind, kind == "soon" and (" " .. d.r) or "")
+            end
+          end
+        end
+      end
+      if c.now + c.gate + c.left + c.soon + (xp and c.after or 0) > 0 then
+        local a, b = RG.GuideWindow(r)
+        rows[#rows + 1] = { n = xp and sum or (c.now * 1000 + c.gate + c.left + c.soon), text = string.format(
+          "%s (the guide goes at %d-%d): %d to take now, %d held for a level, %d left out, %d need a level within 3, %d grey, %d after another quest%s",
+          key, a, b, c.now, c.gate, c.left, c.soon, c.grey, c.after,
+          xp and string.format(": %d XP", sum) or (": " .. table.concat(names, "; ", 1, math.min(#names, 8)))) }
+      end
+    end
+    table.sort(rows, function(x, y) return x.n > y.n end)
+    local out = {}
+    for k = 1, math.min(#rows, max) do out[k] = rows[k].text end
+    return out
+  end
   local function grind(why)
     local from = me.level
     -- what the zone ranking had to offer instead (none: every zone for this level waits on something)
@@ -144,8 +187,15 @@ function P.run(W, Wd, RG, opts, Inv, I)
         end
       end
     end
+    -- (--verbose) what the route still had that the guide didn't offer
+    if opts.verbose and RG.QuestBlocked then
+      for _, t in ipairs(routeLeft(from, 14)) do why = why .. "\n      had: " .. t end
+    end
     note("grinds a level: " .. why)
-    R.ground[#R.ground + 1] = { level = from, why = why }
+    -- (a guide problem: the route has more quests than a character needs, so a level of nothing but killing for XP is
+    -- the guide's zone pick gone wrong; RG.TRY.reach, Smart.lua)
+    problem("grind", "the guide had nothing to do at level " .. from .. " and the bot killed mobs for the level: " .. tostring(why:match("^[^\n]*")), "level " .. from)
+    R.ground[#R.ground + 1] = { level = from, why = why:match("^[^\n]*") }
     W.context = "grinding"
     local guard = 0
     while me.level == from and me.level < 60 and guard < 4000 do
@@ -469,10 +519,21 @@ function P.run(W, Wd, RG, opts, Inv, I)
       wait((RG.WEAVE_GROUP_WAIT or 10) * 60, "group")
       local xp = Wd.runDungeon(names, v.mins, ids)
       wait(v.mins * 60, "dungeon")
+      -- (a quest of the run that is handed in inside the dungeon, with no one outside to take it, is handed in there,
+      -- as a group does on its way through: The Sparklematic 5200!, Legends of Maraudon, The Love Potion. Left in the
+      -- log, seven of them had it full at 40 by level 57, and the guide's next pick-ups were refused)
+      local handedInside = {}
+      for id in pairs(ids) do handedInside[#handedInside + 1] = id end
+      table.sort(handedInside)
+      local insideIn = 0
+      for _, id in ipairs(handedInside) do
+        local d, e = RG.QDATA[id], Wd.entry(id)
+        if e and d and not (d.e and d.e[1]) and complete(e) and Wd.handIn(id) then insideIn = insideIn + 1 end
+      end
       RG.db.dungeonRan = RG.db.dungeonRan or {}
       for _, name in ipairs(names) do RG.db.dungeonRan[name] = true end
       if RG.Touch then RG.Touch() end
-      note(string.format("runs %s at %d: %d quests (%d taken inside), %d XP from its mobs", tostring(RG.WeaveName(v)), from, n, inside, xp))
+      note(string.format("runs %s at %d: %d quests (%d taken inside, %d handed in inside), %d XP from its mobs", tostring(RG.WeaveName(v)), from, n, inside, insideIn, xp))
       -- (and the dungeon's quests it went in without, and why: what the guide could collect better)
       for _, name in ipairs(names) do
         RG.PrepForget()
@@ -537,6 +598,8 @@ function P.run(W, Wd, RG, opts, Inv, I)
       if S.stats.handedIn - handedAtVendor >= 10 or freeSlots < 8 then handedAtVendor = S.stats.handedIn; vendor() end
     end
     R.actions = R.actions + 1
+    -- (how full the quest log gets: it holds 40, and the guide can't pick up a 41st)
+    if #S.log > (R.maxLog or 0) then R.maxLog, R.maxLogAt = #S.log, me.level end
     W.phase = "playing (level " .. me.level .. ")"
     local r = RG.CurrentRouteEntry and RG.CurrentRouteEntry()
     local led0 = { t = S.stats.seconds, xp = S.stats.questXP + S.stats.killXP, moved = moved, max = W.G.UnitXPMax("player"), level = me.level }
@@ -676,6 +739,20 @@ function P.run(W, Wd, RG, opts, Inv, I)
             atGiver(d and d.s and d.s[5], l.id, where .. ": " .. tostring(text))
           else
             problem("pickup", "the guide says pick up " .. tostring(l.name) .. " (" .. l.id .. "), but the game says: " .. tostring(why), where .. ": " .. tostring(text))
+            -- (a full quest log, the first time: what's in it, by the route entry each quest is of and the level it was
+            -- taken at; "dungeon": kept for a dungeon's run)
+            if tostring(why):find("log is full", 1, true) and not R.fullLog then
+              R.fullLog = true
+              local by, order = {}, {}
+              for _, e in ipairs(S.log) do
+                local at = questAt[e.id]
+                local k = (RG.IsDungeonQuest and RG.IsDungeonQuest(e.id) and "dungeon") or (at and at.key) or "not on the route"
+                if not by[k] then by[k] = {}; order[#order + 1] = k end
+                by[k][#by[k] + 1] = tostring(e.name or (RG.QDATA[e.id] and RG.QDATA[e.id].n)) .. " (" .. tostring(e.level or "?") .. (complete(e) and ", done" or "") .. ")"
+              end
+              table.sort(order, function(x, y) return #by[x] > #by[y] end)
+              for _, k in ipairs(order) do note("  full quest log: " .. k .. ": " .. table.concat(by[k], "; ")) end
+            end
           end
           wait(M.talk, "talk")
         elseif l.act == "doing" and l.farm then
@@ -775,6 +852,11 @@ function P.run(W, Wd, RG, opts, Inv, I)
   end
   R.endLevel = me.level
   notePlace()
+  -- (--verbose) what the route had left at the end, the entries with most quest XP unused first: how much more there
+  -- is than a character needs, and where
+  if opts.verbose and RG.QuestBlocked then
+    for _, t in ipairs(routeLeft(me.level, 40, true)) do note("left at the end: " .. t) end
+  end
   R.classSeen = {}
   for _, rec in pairs(cqSeen) do R.classSeen[#R.classSeen + 1] = rec end
   table.sort(R.classSeen, function(a, b) return (a.req or 0) < (b.req or 0) end)

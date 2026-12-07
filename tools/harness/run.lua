@@ -189,6 +189,17 @@ if RG.TRY then
       else RG.WEAVE_TUNE[k] = v end
     end
   end
+  -- --weave-at "Razorfen Kraul=28,Zul'Farrak=46": the level a dungeon is run at, in place of RG.WEAVE's (a visit's name)
+  if opts.weave_at and RG.WEAVE then
+    for z, n in tostring(opts.weave_at):gmatch("([^,=]+)=(%d+)") do
+      z = z:gsub("^%s+", ""):gsub("%s+$", "")
+      local found
+      for _, v in ipairs(RG.WEAVE[W.me.faction] or {}) do
+        if RG.WeaveName(v) == z then v.at = tonumber(n); found = true end
+      end
+      if not found then io.stderr:write("--weave-at: RG.WEAVE has no visit called " .. z .. " for this side\n") os.exit(2) end
+    end
+  end
   -- --weave-leave FILE: the dungeon quests in FILE (an id a line) aren't collected for a run, to try a list before
   -- it's the add-on's (DungeonWeave.lua's RG.WEAVE_LEAVE, for this character's side; "none": no quest left out)
   if opts.weave_leave and RG.WEAVE_LEAVE then
@@ -210,6 +221,15 @@ if RG.TRY then
     for k, v in tostring(opts.try):gmatch("([%w_]+)=([%w%.%-]+)") do
       if v == "on" or v == "true" then T[k] = true elseif v == "off" or v == "false" then T[k] = nil
       else T[k] = tonumber(v) end
+    end
+  end
+  -- --drop "Thousand Needles,The Hinterlands": the guide leaves these zones out, in place of Smart.lua's
+  -- RG.ZONES_LEFT (what is a zone worth? "none": no zone left out, as --try slow=off)
+  if opts.drop then
+    T.slow = {}
+    for z in tostring(opts.drop):gmatch("[^,]+") do
+      z = z:gsub("^%s+", ""):gsub("%s+$", "")
+      if z ~= "none" then T.slow[z] = true end
     end
   end
   -- --focus "Mount Hyjal=56,Winterspring=55": the guide makes for these zones from these levels, in place of
@@ -437,8 +457,8 @@ if played then
   local nSteps = 0; for _ in pairs(played.steps) do nSteps = nSteps + 1 end
   out:write(string.format("Played from level %d to %d in %d actions (%.1f hours of game time), through %d route steps.\n",
     played.startLevel, played.endLevel, played.actions, st.seconds / 3600, nSteps))
-  out:write(string.format("Quests: %d accepted (%d by the add-on's auto-accept), %d handed in (%d by its auto hand-in). %d kills.\n",
-    st.accepted, st.autoAccepted, st.handedIn, st.autoHandedIn, st.kills))
+  out:write(string.format("Quests: %d accepted (%d by the add-on's auto-accept), %d handed in (%d by its auto hand-in). %d kills. The quest log held at most %d of 40 (first at level %d).\n",
+    st.accepted, st.autoAccepted, st.handedIn, st.autoHandedIn, st.kills, played.maxLog or 0, played.maxLogAt or 0))
   out:write(string.format("XP: %d from quests, %d from kills (%s). Steps ticked by hand: %d hand-written, %d to get past a problem.\n",
     st.questXP, st.killXP, Wd.facts and "each quest's own XP and counts, each mob's level: facts.py" or "made-up numbers: no facts cache, see world.lua", played.ticked, played.tickedHand))
   do
@@ -549,6 +569,7 @@ if played then
     other = "blocked for another reason",
     empty = "a step that isn't done has nothing left to do",
     stuck = "the guide kept pointing at something that didn't change",
+    grind = "the guide had nothing to do, and the bot killed mobs for a level",
     pickup = "the guide said pick up a quest the game wouldn't give",
     turnin = "the guide said hand in a quest that couldn't be",
     waypoint = "a waypoint that isn't where the objective is",

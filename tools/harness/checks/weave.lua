@@ -1,4 +1,4 @@
--- The Ordered Guide's dungeons (RG.TRY.dungeons, DungeonWeave.lua): off by default; on, a dungeon's quests are
+-- The Ordered Guide's dungeons (RG.TRY.dungeons, DungeonWeave.lua): on by default (/wp try dungeons off); a dungeon's quests are
 -- collected with a note that they're only for it, the guide sends you to run it at its level, "Not now" puts it off and
 -- "Skip for good" leaves it out. Only the dungeons the bot's runs found worth it for your side are on, and the quests
 -- whose trips can't pay aren't collected.
@@ -18,13 +18,17 @@ end
 
 return {
   {
-    name = "weave-off-by-default",
-    about = "the rule is off until the bot's runs say it's faster: no dungeon's quests in the guide, no Run step",
+    name = "weave-on-by-default",
+    about = "the rule is on (the user, 2026-12-07), and /wp try dungeons off switches it off for a character: no dungeon's quests in the guide, no Run step",
     race = "Orc", class = "WARRIOR", level = 18,
     run = function(T)
       local RG = T.RG
       RG.SetRouteMode("guide", true); T.step(2)
-      T.ok(not RG.TRY.dungeons, "RG.TRY.dungeons is off")
+      T.eq(RG.TRY.dungeons, true, "RG.TRY.dungeons is on")
+      T.ok(RG.WeaveOn(), "the guide weaves the dungeons in")
+      T.ok(#RG.WeaveVisits() > 0, "the dungeons worth running for the Horde are on (" .. #RG.WeaveVisits() .. ")")
+      T.slash("/wp try dungeons off"); T.step(2)
+      T.ok(not RG.TRY.dungeons, "/wp try dungeons off switches it off")
       T.eq(RG.WeaveWork(), nil, "nothing collected for a dungeon")
       T.eq(RG.WeaveDue(), nil, "no dungeon to run")
       local obj = card(T)

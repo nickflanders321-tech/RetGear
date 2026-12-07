@@ -2409,7 +2409,9 @@ SlashCmdList.WAYPATH = function(msg)
       { "rare", "rare", "a quest for an item that drops under N% of the time isn't offered", true },
       { "late", "late", "every zone stays N levels past its range", true },
       { "fit", "fit", "the guide goes to a zone at the levels its own quests suit, not its route window's" },
-      { "focus", "focus", "the guide makes for Mount Hyjal from level 57 and stays while it has something to do there" },
+      { "focus", "focus", "the guide makes for Riverglades from level 38 and Mount Hyjal from 57, and stays while it has something to do there" },
+      { "reach", "reach", "with nothing to do in the zones of your level, the guide goes to a zone outside its levels that has quests you can take" },
+      { "slow", "slow", "the slowest zones of the route are left out (Smart.lua RG.ZONES_LEFT)" },
       { "early", "early", "a quest held for later is picked up where the plan goes anyway when it opens within N levels", true },
       { "dungeons", "dungeons", "the guide collects the quests of the dungeons worth running and sends you to run each at its level (DungeonWeave.lua)" },
     }
@@ -2432,7 +2434,7 @@ SlashCmdList.WAYPATH = function(msg)
     end
     if name == "default" or name == "fast" or name == "reset" then
       for _, t in ipairs(TRYS) do set(t[2], DEF[t[2]]) end
-      RG.TryChanged(); RG.Print("Ordered Guide: its own rules again " .. GREY .. "(whole zones, stay 3, gate 4, elite 3, same mob, quests not worth it left out, zone windows that fit, Mount Hyjal from 57)|r")
+      RG.TryChanged(); RG.Print("Ordered Guide: its own rules again " .. GREY .. "(whole zones, stay 3, gate 4, elite 3, same mob, quests not worth it and the slowest zones left out, zone windows that fit, Riverglades from 38, Mount Hyjal from 57, dungeons, always a quest to do)|r")
       return
     end
     for _, t in ipairs(TRYS) do

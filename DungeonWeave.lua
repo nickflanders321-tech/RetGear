@@ -1,5 +1,5 @@
 local _, RG = ...
--- Waypath+ dungeons in the Ordered Guide (RG.TRY.dungeons, Profile.lua: off; /wp try dungeons on).
+-- Waypath+ dungeons in the Ordered Guide (RG.TRY.dungeons, Profile.lua: on; /wp try dungeons off).
 -- The dungeons worth running on the way to 60 (RG.WEAVE): while you're near the level of one, the guide collects its
 -- quests where it goes anyway (and the quests that lead to them), each pick-up saying it's only for that dungeon; once
 -- you're the level, it sends you to fetch what's left of them and then to run it; after the run, to hand them in.
@@ -17,7 +17,7 @@ local _, RG = ...
 -- here switched off (off = true), with the hours a run cost, for the day their quests or the route change. With these
 -- the bot is 60 in 1.6 hours less for the Alliance and 3.6 less for the Horde (of about 137; 15 of 16 characters
 -- faster). One run each: a second never paid. WoW Forever's own dungeons aren't here (nothing is known of their
--- insides yet).
+-- insides yet). On by default since 2026-12-07 (the user's call).
 -- RG.WEAVE[faction] = { { dungeon (the route's name), more dungeons run in the same visit..., name = the visit's name,
 --   at = the level to run it, mins = minutes inside, off = true: not run (the harness's --dungeon-only can) }, ... }
 RG.WEAVE = {
@@ -42,8 +42,10 @@ RG.WEAVE = {
     { "Wailing Caverns", at = 20, mins = 71 },   -- even
     { "Shadowfang Keep", at = 20, mins = 39, off = true },   -- even, and across the sea for three races of four
     { "Blackfathom Deeps", at = 24, mins = 58 },   -- 0.5 h saved
-    { "Razorfen Kraul", at = 31, mins = 35 },   -- 0.2 h saved
-    { "Scarlet Monastery Graveyard", "Scarlet Monastery Library", name = "Scarlet Monastery: Graveyard and Library", at = 31, mins = 31 },   -- 0.3 h saved
+    -- (these two at 28 and 30, not 31: the Horde's route is thin from 27 to 30, and with Desolace left out of the
+    -- guide, Smart.lua RG.ZONES_LEFT, all eight characters were faster, by 2.6 hours; both at 29 was slower)
+    { "Razorfen Kraul", at = 28, mins = 35 },   -- 0.2 h saved (at 31)
+    { "Scarlet Monastery Graveyard", "Scarlet Monastery Library", name = "Scarlet Monastery: Graveyard and Library", at = 30, mins = 31 },   -- 0.3 h saved (at 31)
     { "Scarlet Monastery Armory", "Scarlet Monastery Cathedral", name = "Scarlet Monastery: Armory and Cathedral", at = 36, mins = 41, off = true },   -- 0.4 h lost
     { "Zul'Farrak", at = 44, mins = 42 },   -- 0.6 h saved
     { "Maraudon", at = 46, mins = 70 },   -- 0.6 h saved

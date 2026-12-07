@@ -166,6 +166,7 @@ return {
       RG.SetRouteMode("guide", true)
       T.ok(RG.NOT_WORTH and next(RG.NOT_WORTH), "the list is loaded")
       -- a quest of the list an Orc Mage can take now, whose chain rewards nothing in the gear guide; and one that does
+      -- (not a dungeon's quest the bot ran an errand for: those are the dungeon's own to collect or not, DungeonWeave.lua)
       local gear = {}
       for _, g in ipairs(RG.GUIDE or {}) do if g.q then gear[g.q] = true end end
       local keptRoot = {}
@@ -175,7 +176,9 @@ return {
         local d = RG.QDATA[q]
         if d and RG.QuestForMe(d) then
           if keptRoot[root] then kept = (kept and kept < q) and kept or q
-          elseif d.s and not d.pg and not d.ps and (d.r or 1) <= 28 and (d.l or 1) <= 32 and not RG.QuestBlocked(q, d) then out = (out and out < q) and out or q end
+          elseif d.s and not d.pg and not d.ps and (d.r or 1) <= 28 and (d.l or 1) <= 32 and not RG.QuestBlocked(q, d) and not (RG.IsDungeonQuest and RG.IsDungeonQuest(q)) then
+            out = (out and out < q) and out or q
+          end
         end
       end
       T.ok(out, "the list has a quest an Orc Mage could take now that rewards nothing in the gear guide (" .. tostring(out and RG.QDATA[out].n) .. ")")
@@ -208,7 +211,7 @@ return {
         for _, o in ipairs(RG.SmartRankNow()) do if o.focus then n = n + 1 end end
         return n
       end
-      T.eq(RG.FOCUS["Mount Hyjal"], 57, "Mount Hyjal is the zone the guide makes for, from 57")
+      T.eq(RG.FOCUS["Mount Hyjal"], 57, "Mount Hyjal is a zone the guide makes for, from 57")
       T.eq(focused(), 0, "at 56 the zone ranking decides alone")
       T.setLevel(57); T.step(2)
       T.eq(focused(), 1, "at 57 one zone comes before the ranking")
@@ -232,6 +235,88 @@ return {
       T.slash("/wp try focus default"); T.step(1)
       T.eq(RG.TRY.focus, true, "/wp try focus default: on again")
       T.eq(focused(), 1, "and Mount Hyjal comes first")
+    end,
+  },
+  {
+    name = "guide-makes-for-riverglades",
+    about = "from level 38 the Ordered Guide makes for Riverglades, the best zone of the middle levels, whatever zone it was on; at 37 the ranking decides",
+    race = "Human", class = "MAGE", level = 37,
+    run = function(T)
+      local RG = T.RG
+      RG.SetRouteMode("guide", true); T.step(2)
+      local function focused()
+        local z
+        for _, o in ipairs(RG.SmartRankNow()) do if o.focus then z = o.r.zone end end
+        return z
+      end
+      T.eq(RG.FOCUS["Riverglades"], 38, "Riverglades is a zone the guide makes for, from 38")
+      T.eq(focused(), nil, "at 37 the zone ranking decides alone")
+      T.setLevel(38); T.step(2)
+      T.eq(focused(), "Riverglades", "at 38 Riverglades comes before the ranking")
+      local other
+      for _, o in ipairs(RG.SmartRankNow()) do if not o.focus then other = other or o.r end end
+      if other then RG.db.smartKey = other.zone .. "|" .. other.from; if RG.Touch then RG.Touch() end; T.step(1) end
+      local r = RG.CurrentRouteEntry()
+      T.eq(r and r.zone, "Riverglades", "the guide is on Riverglades" .. (other and (", though it was working on " .. other.zone) or ""))
+    end,
+  },
+  {
+    name = "guide-leaves-slow-zones-out",
+    about = "the Ordered Guide leaves the slowest zones out of its ranking (Smart.lua RG.ZONES_LEFT: the Alliance's Burning Steppes), Zone Quests still follows them, and /wp try slow off brings them back",
+    race = "Human", class = "MAGE", level = 53,
+    run = function(T)
+      local RG = T.RG
+      RG.SetRouteMode("guide", true); T.step(2)
+      local function ranked(zone, reach)
+        for _, o in ipairs(RG.SmartRankNow(reach)) do if o.r.zone == zone then return o end end
+      end
+      T.eq(RG.ZONES_LEFT.Alliance["Burning Steppes"], true, "the Burning Steppes are left out for the Alliance")
+      T.eq(RG.TRY.slow, true, "the rule is on")
+      T.ok(not ranked("Burning Steppes"), "a level 53's zone ranking has no Burning Steppes")
+      local last = RG.SmartRankNow(true)
+      T.ok(ranked("Burning Steppes", true), "with nothing else to do the guide can still reach for them")
+      T.eq(last[#last] and last[#last].r.zone, "Burning Steppes", "after every other zone")
+      T.slash("/wp try slow off"); T.step(1)
+      T.ok(ranked("Burning Steppes"), "/wp try slow off: they're in the ranking again")
+      T.slash("/wp try slow default"); T.step(1)
+      T.ok(not ranked("Burning Steppes"), "/wp try slow default: left out again")
+      RG.SetRouteMode("zone", true)
+      RG.db.zonePick = "Burning Steppes"
+      if RG.Touch then RG.Touch() end
+      T.step(2)
+      local r = RG.CurrentRouteEntry()
+      T.eq(r and r.zone, "Burning Steppes", "Zone Quests follows the Burning Steppes when you pick them")
+    end,
+  },
+  {
+    name = "guide-always-has-a-quest",
+    about = "with nothing to do now in any zone of your level, the Ordered Guide reaches for a zone outside its levels that has a quest you can take (RG.TRY.reach), before it has nothing for you",
+    race = "Orc", class = "MAGE", level = 40,
+    run = function(T)
+      local RG = T.RG
+      RG.SetRouteMode("guide", true); T.step(2)
+      T.eq(RG.TRY.reach, true, "the rule is on")
+      -- (every zone of the level, the ones the guide leaves out too)
+      RG.TRY.slow = nil
+      RG.TryChanged(); T.step(2)
+      local list = RG.SmartRankNow()
+      T.ok(#list > 0, "a level 40 has zones of its level (" .. #list .. ")")
+      -- (every zone of the level left out, as when each of them waits on a level or an earlier quest)
+      local set = {}
+      for _, o in ipairs(list) do set[o.r.zone] = true end
+      RG.TRY.slow = set
+      RG.TryChanged(); T.step(2)
+      T.eq(#RG.SmartRankNow(), 0, "no zone of the level has anything to do")
+      local r = RG.SmartEntry()
+      T.ok(r, "the guide still has a zone (" .. tostring(r and r.zone) .. ")")
+      T.ok(r and RG.SmartWorkNow(r), "with something to do now")
+      T.ok(r and not set[r.zone], "one outside its levels, before any that is left out")
+      local obj = RG.Objective(true)
+      T.ok(obj, "and the card has something to do (" .. tostring(obj and obj.text) .. ")")
+      RG.TRY.reach = nil
+      RG.db.smartKey = nil
+      RG.TryChanged(); T.step(2)
+      T.eq(RG.SmartEntry(), nil, "without the rule the zone order has nothing")
     end,
   },
 }

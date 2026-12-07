@@ -188,15 +188,17 @@ come from the cMaNGOS classic database (`dungeons.py` builds `.cache/dungeons.lu
 `classic.sql` is there): the data keeps no spawns inside instances. A dungeon quest whose objective the add-on's data doesn't have (Knowledge in the Deeps' manuscript)
 gets the facts' one, which only a run does. `--model "kill=15,run=6"` runs with other numbers.
 
-`--dungeons` runs the dungeons that are on for the character's side (`RG.WEAVE` in DungeonWeave.lua),
-`--dungeon-only "Zul'Farrak,Ragefire Chasm"` those by name, on or off.
+The dungeons that are on for the character's side (`RG.WEAVE` in DungeonWeave.lua) are run by default, as in the game
+since 2026-12-07 (`--no-dungeons`: none); `--dungeon-only "Zul'Farrak,Ragefire Chasm"` runs those by name, on or off,
+and `--weave-at "Razorfen Kraul=28"` runs one at another level. A quest of the run that is handed in inside the
+dungeon, with no one outside to take it, is handed in there.
 
 #### Measuring the dungeons
 
 Which dungeons are on, and which of their quests aren't collected, comes from the bot (`tools/harness/weave/`):
 
 ```sh
-sh tools/harness/weave/measure.sh ~/weave "base|--no-dungeons|" "on|--dungeons|"   # 16 characters a config, ~10 min a wave
+sh tools/harness/weave/measure.sh ~/weave "base|--no-dungeons|" "on||"   # 16 characters a config, ~10 min a wave
 python3 tools/harness/weave/summary.py ~/weave base on    # hours to 60, each config against the first
 python3 tools/harness/weave/ledger.py ~/weave base on     # each dungeon: what it took and what it gave
 python3 tools/harness/weave/errands.py ~/weave base on    # each dungeon quest: its trips against its XP
@@ -302,6 +304,55 @@ was, and the Hyjal focus alone was -1.3 h):
 | a courier's errand with nothing after it left out when it ends more than 2 zones away (36 and 42 quests), with the focus | -0.2 h | +3.1 h | two Horde characters 6 h slower |
 | a trip to a zone the guide goes to later anyway waits until then, with the focus | +2.4 h | +6.7 h | as built: the guide changed zone 33 to 47 times from 48 to 60 and the trips were made anyway. The idea deserves a better build (tools/sources/BACKLOG.md) |
 
+#### No grinding, zones left out, Riverglades (2026-12-07)
+
+The user: dungeons on, no killing mobs for XP ("everything should be quest related"), and with more quests in the
+game than a character needs, the best ones; Mount Hyjal from 56 or 57 and Riverglades in the middle levels. Sixteen
+characters a config, each against the guide with the dungeons on and the reach rule (134.1 h for the Alliance,
+133.5 h for the Horde). One character's hours move by up to 4 either way between configs that ought to be the same, so
+a mean of eight is good to about an hour: what counts is how many of the eight went the same way.
+
+- **No level of killing for XP** (`RG.TRY.reach`, on). The bot ground a level whenever no zone of its level had a quest
+  to do now: the Horde at 15 to 16 and 27 to 29, both sides at 48 without the dungeons. The route still had 10 to 20
+  quests the game would give, in zones outside their levels (Thousand Needles, held to 31 by its fit; the Barrens and
+  Stonetalon from 18; the Blasted Lands and Un'Goro from 50). The guide reaches for the nearest of them now, and a
+  ground level is a guide problem in the bot's report: with `--verbose` it lists what each zone still had (`had:`).
+  The bot's grinding is too kind (a kill every 12 + level/2 seconds, no walking, no rest), and a level ground spares
+  the route's worst level of quests, not an average one: the Horde's eight were 3.7 h slower without it at first.
+  With the rest of this list the difference is 0.2 h, and the Alliance never ground with the dungeons on.
+- **Zones left out** (`RG.TRY.slow`, on; Smart.lua `RG.ZONES_LEFT`; `--drop "Zone,Zone"` for a run). At 60 a character
+  has about a million XP of quests untouched in the zones of 50 to 60 (`left at the end:` lines with `--verbose`), so
+  the slowest zones can go. Each alone for the eight characters of its side, then together:
+
+  | left out | hours | |
+  |---|---|---|
+  | Alliance: Burning Steppes (6.8 h a level) | -2.1 | all eight faster: **left out** |
+  | Alliance: Silithus, The Hinterlands, Thousand Needles | +0.1, +0.3, +0.9 | |
+  | Alliance: Burning Steppes with Felwood, the Eastern Plaguelands, Silithus | -1.7, -1.8, -2.2 | nothing on top of the Burning Steppes alone |
+  | Horde: Desolace (3.9 h a level, a third of it on the road) | -2.7 | six of eight by 2.6 h or more; the guide is in Riverglades two levels sooner: **left out**, with the dungeons below |
+  | Horde: Felwood, Un'Goro Crater, Winterspring | -1.1, -1.0, -0.8 | |
+  | Horde: Felwood with Winterspring, Felwood with Desolace | -0.5, +0.2 | they don't add up |
+- **The Horde's dungeons of 28 to 30** (DungeonWeave.lua; `--weave-at "Visit=N"` for a run). The Horde's route is thin
+  from 27 to 30, and Razorfen Kraul and Scarlet Monastery's Graveyard and Library, both of those levels, were run at
+  31. At 28 and 30: 1.8 h faster alone, and with Desolace left out 2.6 h, all eight faster (both at 29: 0.8 h slower).
+- **Focus zones.** Mount Hyjal from 56 was 0.3 h slower than from 57 with the dungeons on: 57 stays. Riverglades from
+  36, 37, 38, 39 came out 1.0, 0.9, 0.4 and 0.9 h slower (0.2 h at 38 on the second tree): the ranking already takes
+  the guide there at 38 to 39 for 3.2 to 3.5 levels at 2.6 h a level, the best of the middle levels. From 38 it gets
+  3.9 levels out of it and levels 34 to 47 take 0.2 to 0.5 h less; what is lost comes after, from the rest of the
+  route falling differently. It is on from 38: the user knows the zone, the hours are inside the noise, and with
+  Desolace left out the Horde is there at 36 by itself.
+- **The quests not worth their time, judged again** with the guide as it is now (Routes/NotWorth.lua, 104 quests for
+  124; tools/routes/README.md): 2.0 h faster, 14 of 16 characters. With the old list kept beside it, 1.7 h.
+- Not kept: the zone the guide reached for held until it has nothing left (the same hours); the Horde's Thousand
+  Needles at its route window, not its fit (the same but for one character).
+- The bot hands in inside a dungeon now (The Sparklematic 5200!, Legends of Maraudon, The Love Potion: no one
+  outside takes them). Left in the log, seven of them had it full at 40 by level 57 for one character of sixteen, and
+  Mount Hyjal's pick-ups were refused; the report's `Quests:` line says how full the log got (31 at most now).
+
+**All of it together**, the tree as committed, against the guide of the day before (no dungeons, Mount Hyjal first,
+the old list): the Alliance 128.3 h for 139.4, the Horde 129.6 h for 133.9. Fifteen of the sixteen runs pass (the Dwarf Hunter's
+is the gear flip-flop in tools/sources/BACKLOG.md), none grinds a level.
+
 ### Trying a route idea (`RG.TRY`)
 
 The Ordered Guide's own rules are switches in `RG.TRY` (Profile.lua). An idea goes in as a switch that is off, is
@@ -321,9 +372,11 @@ hidden `/wp try` does for one character (`/wp try` lists them, `/wp try <name> [
 | `late` | off | `--late N` | every zone stays in the running N levels past its range |
 | `rare` | off | `--rare N` | a quest for an item that drops under N% of the time isn't offered |
 | `fit` | on | `--fit off`, `--fit all`, `--fit "Zone,Zone"` | the guide goes to a zone at the levels its own quests suit (Smart.lua `RG.FIT_WINDOWS`: the six zones whose fit measured faster), not its route window's |
-| `focus` | on | `--try focus=off`, `--focus "Zone=N,Zone=N"` | the guide makes for Mount Hyjal from level 57 and stays while it has something to do now, whatever the zone ranking says (Smart.lua `RG.FOCUS`; "Measuring the zones", above) |
+| `focus` | on | `--try focus=off`, `--focus "Zone=N,Zone=N"` | the guide makes for Riverglades from level 38 and Mount Hyjal from 57, and stays while they have something to do now, whatever the zone ranking says (Smart.lua `RG.FOCUS`; "Measuring the zones", above) |
+| `reach` | on | `--try reach=off` | with nothing to do now in any zone of your level, the guide goes to a zone outside its levels that has quests you can take (the nearest in level; one it leaves out comes last). Off, the bot kills mobs for the level and reports it as a guide problem |
+| `slow` | on | `--try slow=off`, `--drop "Zone,Zone"` | the slowest zones are left out of the guide's zone ranking (Smart.lua `RG.ZONES_LEFT`: the Alliance's Burning Steppes, the Horde's Desolace); Zone Quests still does them |
 | `early` | off | `--early N` | a quest held for later is picked up at a giver the plan goes to anyway when it opens within N levels; doing it still waits |
-| `dungeons` | off | `--dungeons`, `--no-dungeons`, `--dungeon-only "A,B"` | the dungeons worth running for your side (DungeonWeave.lua `RG.WEAVE`: six for the Alliance, seven for the Horde): their quests are collected on the way, the guide sends you to run each at its level, then to hand them in. 1.6 h and 3.6 h faster on the bot's clock ("Measuring the dungeons", above) |
+| `dungeons` | on | `--no-dungeons`, `--dungeons`, `--dungeon-only "A,B"`, `--weave-at "Visit=N"` | the dungeons worth running for your side (DungeonWeave.lua `RG.WEAVE`: six for the Alliance, seven for the Horde): their quests are collected on the way, the guide sends you to run each at its level, then to hand them in. 1.6 h and 3.6 h faster on the bot's clock ("Measuring the dungeons", above) |
 
 `--plain` switches every rule off (the guide step by step, as it was before them), and "off" for N switches a number
 rule off. `--try "name=on|off|N,..."` sets any rule by its name, also one that has no flag of its own yet. The rules are the Ordered Guide's alone: Zone Quests and My Quest Log go for every quest, and what the game
@@ -409,7 +462,7 @@ gear worn at the end).
 
 What it can't judge: the clock is a model (above), so hours are for comparing routes, not a promise. Without the
 facts cache the counts and XP are made up, and without the maps cache zones are a guess and unconnected. There are
-no deaths, other players or Auction House, dungeons only with `--dungeons` (a run is a fixed time and XP, above), and quest rewards are only the ones the gear lists know.
+no deaths, other players or Auction House, a dungeon run is a fixed time and XP (above), and quest rewards are only the ones the gear lists know.
 
 Note: the bot follows the leveling route (`RG.CurrentRouteEntry`, `RG.NextStep`...), which in game is the
 "Leveling route (WIP)" setting, `routeGuide`. That setting is off by default, so its problems reach the players

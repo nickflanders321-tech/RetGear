@@ -96,7 +96,7 @@ end
 
 RG.SmartWorkOf = workOf   -- (the harness's bot asks it why a zone still counts)
 -- Ranked options for right now: { { r = entry, score, why }, ... } best first.
-local rankCache, rankAt, rankT, rk1, rk2, rk3, rk4, rk5, rk6, rk7
+local rankCache, rankAt, rankT, rk1, rk2, rk3, rk4, rk5, rk6, rk7, rk8
 function RG.SmartRank()
   -- (asked several times per tracker refresh, and it walks every step of every zone for your level. Within one frame
   -- the answer is the same; from one frame to the next it is kept until something it depends on changes: RG.Epoch
@@ -106,13 +106,13 @@ function RG.SmartRank()
   if rankCache and now and rankAt == now then return rankCache end
   local epoch = RG.Epoch and RG.Epoch() or nil
   local db, T = RG.db or {}, RG.TRY or {}
-  local lvl, zone, goal, travel, keep, late, focus = UnitLevel and UnitLevel("player"), RG.ZoneName and RG.ZoneName(), db.goal, db.travel, T.stay and db.smartKey, T.late, T.focus
-  if rankCache and epoch and rankT == epoch and rk1 == lvl and rk2 == zone and rk3 == goal and rk4 == travel and rk5 == keep and rk6 == late and rk7 == focus then
+  local lvl, zone, goal, travel, keep, late, focus, slow = UnitLevel and UnitLevel("player"), RG.ZoneName and RG.ZoneName(), db.goal, db.travel, T.stay and db.smartKey, T.late, T.focus, T.slow
+  if rankCache and epoch and rankT == epoch and rk1 == lvl and rk2 == zone and rk3 == goal and rk4 == travel and rk5 == keep and rk6 == late and rk7 == focus and rk8 == slow then
     rankAt = now
     return rankCache
   end
   rankCache, rankAt, rankT = RG.SmartRankNow(), now, epoch
-  rk1, rk2, rk3, rk4, rk5, rk6, rk7 = lvl, zone, goal, travel, keep, late, focus
+  rk1, rk2, rk3, rk4, rk5, rk6, rk7, rk8 = lvl, zone, goal, travel, keep, late, focus, slow
   return rankCache
 end
 -- The levels each zone's own quests suit, where they're far from the route's window (each zone alone, no travel: the
@@ -139,14 +139,50 @@ end
 -- bot run, the harness's --focus). Mount Hyjal from 57: more quests close together, and easy ones, than any other
 -- zone of the last levels (the user, 2026-12-06). By the bot's clock a level there takes about 3.6 hours with hardly a
 -- trip out, against 5.5 to 7.5 in Winterspring, Silithus and the Burning Steppes, and its quests last nearly to 60:
--- sixteen characters were 1.3 hours sooner at 60 (tools/harness/README.md, "Measuring the zones").
-RG.FOCUS = { ["Mount Hyjal"] = 57 }
+-- sixteen characters were 1.3 hours sooner at 60 (tools/harness/README.md, "Measuring the zones"). From 56 it was
+-- 0.3 hours slower again with the dungeons on (2026-12-07).
+-- Riverglades from 38: the best zone of the middle levels (the user, 2026-12-07). By the bot's clock a level there
+-- takes 2.6 hours against 3 to 5 in the other zones of 36 to 44, and with the focus the guide gets about half a level
+-- more out of it; the hours to 60 came out the same within the noise (from 36, 37 and 39 they were 0.4 to 0.6
+-- hours worse than from 38: at 36 most of its quests are still 4 levels above you).
+RG.FOCUS = { ["Riverglades"] = 38, ["Mount Hyjal"] = 57 }
 local function focusAt(r)
   local f = RG.TRY and RG.TRY.focus
   if not f or r.kind ~= "zone" then return nil end
   return (type(f) == "table" and f or RG.FOCUS)[r.zone]
 end
-function RG.SmartRankNow()
+-- The zones the Ordered Guide leaves out (RG.TRY.slow, Profile.lua: true for these; a set of zone names of its own
+-- for a bot run, the harness's --drop): the route has more quests than a character needs (a character is 60 with
+-- about a million XP of quests untouched in the zones of 50 to 60), and by the bot's clock a level in these takes
+-- far longer than in the other zones of the same levels, most of it on the road. Each zone was left out alone for the
+-- eight characters of its side, then together with the others (2026-12-07; tools/harness/README.md, "Measuring the
+-- zones"):
+--   Alliance, the Burning Steppes: 6.8 hours a level against 3.6 to 5.5 in the zones around it. Without it all eight
+--     were faster, by 2.1 hours. (Silithus, the Hinterlands and Thousand Needles made no difference or cost time;
+--     Felwood, the Eastern Plaguelands or Silithus left out on top of it added nothing.)
+--   Horde, Desolace: 3.9 hours a level, a third of it on the road, against 2.6 in Riverglades and 3.0 in
+--     Stranglethorn. Without it the guide is in Riverglades two levels sooner and gets half a level more out of it; with
+--     the two dungeons of 28 to 30 run at those levels (DungeonWeave.lua) all eight were faster, by 2.6 hours. (Felwood,
+--     Un'Goro Crater and Winterspring were each about an hour faster left out alone, and no faster on top of it.)
+-- The guide's own choice only: Zone Quests still does them, their quests in your log are still yours, a dungeon's
+-- quests there are still collected for its run, and with nothing else left to do the guide goes there after all
+-- (reach, below).
+RG.ZONES_LEFT = {
+  Alliance = { ["Burning Steppes"] = true },
+  Horde = { ["Desolace"] = true },
+}
+local function leftOut(r)
+  local s = RG.TRY and RG.TRY.slow
+  if not s then return false end
+  if type(s) == "table" then return s[r.zone] == true end
+  local t = RG.ZONES_LEFT[(UnitFactionGroup and UnitFactionGroup("player")) or "Horde"]
+  return (t and t[r.zone]) == true
+end
+RG.ZoneLeftOut = leftOut
+-- reach: every questing zone of the route, whatever its levels (RG.TRY.reach, RG.SmartEntry below: asked only when
+-- no zone of your level has anything to do now). A zone outside its levels ranks by how near its levels are, and
+-- one the guide leaves out comes after every other.
+function RG.SmartRankNow(reach)
   local lvl = UnitLevel and UnitLevel("player") or 1
   local p, here = profile(), hereZone()
   local logIds = {}
@@ -164,21 +200,26 @@ function RG.SmartRankNow()
     if fa and fa < from then from = fa end
     local to = rto + (T.late or 0)
     local kept = keep and lvl > to and lvl <= to + T.stay and keep == r.zone .. "|" .. r.from
-    if r.kind == "zone" and lvl >= from - 1 and (lvl <= to or kept) then
+    local inside = lvl >= from - 1 and (lvl <= to or kept)
+    local slow = r.kind == "zone" and leftOut(r)
+    if r.kind == "zone" and (reach or (inside and not slow)) then
       local open, total, inLog = workOf(r, logIds)
       if open > 0 and (not kept or inLog > 0) then
         local mid = (from + rto) / 2
         local fit = 1 - math.min(1, math.abs(lvl - mid) / math.max(4, (rto - from)))
         if lvl < from then fit = fit - 0.3 end
+        if not inside then fit = -0.15 * ((lvl < from and (from - lvl)) or (lvl - to)) end
         local work = total > 0 and (open / total) or 0.5
         local d = hops(here, r.zone)
         if RG.db and RG.db.travel ~= "walk" and r.fp and RG.KnowsFP and RG.KnowsFP(r.fp) then d = math.min(d, 1) end
         local score = p.work * work + p.fit * fit + p.log * math.min(1, inLog / 3) - p.travel * d * 0.35
+        if slow then score = score - 100 end
         local why = {}
         if inLog > 0 then why[#why + 1] = inLog .. " quest" .. (inLog > 1 and "s" or "") .. " already in your log" end
         if d == 0 then why[#why + 1] = "you're here" elseif d <= 1 then why[#why + 1] = "next door" elseif d >= 6 then why[#why + 1] = "a long way from here" else why[#why + 1] = d .. " zones away" end
         why[#why + 1] = open .. " step" .. (open == 1 and "" or "s") .. " you can do now"
-        out[#out + 1] = { r = r, score = score, why = table.concat(why, ", "), hops = d, focus = (fa and lvl >= fa) or nil }
+        if not inside or slow then why[#why + 1] = "the zones of your level have nothing to do now" end
+        out[#out + 1] = { r = r, score = score, why = table.concat(why, ", "), hops = d, focus = (fa and lvl >= fa) or nil, slow = slow or nil }
       end
     end
   end
@@ -217,6 +258,15 @@ local function workNow(r)
 end
 RG.SmartWorkNow = workNow
 
+-- (RG.TRY.reach) The same of every zone of the route, for when no zone of your level has anything to do now: kept
+-- as the ranking is, while nothing a quest can wait on changes and you're the same level in the same zone.
+local reachCache, reachKey
+local function reachRank()
+  local key = tostring(RG.Epoch and RG.Epoch() or (GetTime and GetTime())) .. ":" .. tostring(UnitLevel and UnitLevel("player")) .. ":" .. tostring(RG.ZoneName and RG.ZoneName()) ..
+    ":" .. tostring(RG.TRY and RG.TRY.slow)
+  if not reachCache or reachKey ~= key then reachCache, reachKey = RG.SmartRankNow(true), key end
+  return reachCache
+end
 -- The pick for the tracker; nil when the smart zone order is off or nothing fits (the route's order then decides).
 local STAY = 1.5   -- how much better another zone must score before you're sent away from the one you're working on
 function RG.SmartEntry()
@@ -243,6 +293,16 @@ function RG.SmartEntry()
   for k, o in ipairs(list) do
     if k > few then break end
     if workNow(o.r) then best = o break end
+  end
+  -- (RG.TRY.reach) no zone of your level has anything to do now, but the route has more quests than a character
+  -- needs: the guide reaches for a zone outside its levels with quests you can take (the one it reached for last
+  -- while it has something; else the nearest in level), before it leaves you with nothing but killing for XP. The
+  -- quests are still held to the guide's other rules: none too far above you, none gone grey, none left out.
+  if RG.TRY and RG.TRY.reach and not (best and workNow(best.r)) then
+    local rl, pick = reachRank(), nil
+    for _, o in ipairs(rl) do if keep and not o.slow and o.r.zone .. "|" .. o.r.from == keep and workNow(o.r) then pick = o break end end
+    if not pick then for _, o in ipairs(rl) do if workNow(o.r) then pick = o break end end end
+    best = pick or best
   end
   best = best or list[1]
   if not best then RG.db.smartKey = nil return nil end
