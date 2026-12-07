@@ -39,6 +39,7 @@ return function(W)
     end
     if first then local k = table.concat(parts, " < "); where[k] = (where[k] or 0) + 1; allLines[first] = (allLines[first] or 0) + 1; if only and curLabel and curLabel:find(only, 1, true) then local k2 = table.concat(parts, " < ", 1, math.min(#parts, 3)); onlyLines[k2] = (onlyLines[k2] or 0) + 1 end end
   end, "", 1000)
+  local GARB = os.getenv("STUTTER_GARBAGE")
   local orig = W.call
   local clocked
   local worst, byLabel = {}, {}
@@ -48,13 +49,18 @@ return function(W)
     if depth > 0 or tostring(label):find("^the check") then return orig(label, fn, ...) end
     depth = 1; where = {}; curLabel = tostring(label)
     local c0, t0 = cnt, clock()
+    local g0
+    if GARB then if collectgarbage("count") > 200000 then collectgarbage("collect") end; collectgarbage("stop"); g0 = collectgarbage("count") end
     local r = { orig(label, fn, ...) }
+    local gd = 0
+    if GARB then gd = collectgarbage("count") - g0; collectgarbage("restart") end
     local d, ms = cnt - c0, (clock() - t0) * 1000
     depth = 0
     frameSum = frameSum + d
     local lb = (W.stutterPhase and ("[" .. W.stutterPhase .. "] ") or "") .. tostring(label):sub(1, 90)
     local b = byLabel[lb]; if not b then b = { n = 0, k = 0, max = 0 }; byLabel[lb] = b end
     frameLabels[lb] = (frameLabels[lb] or 0) + d
+    b.g = (b.g or 0) + gd; if gd > (b.gmax or 0) then b.gmax = gd end
     b.n = b.n + 1; b.k = b.k + d; if d >= THRESH then b.over = (b.over or 0) + 1 end; if d > b.max then b.max = d; b.ms = ms; b.where = where end
     return unpack(r)
   end
@@ -117,6 +123,11 @@ return function(W)
       table.sort(ol, function(a, b) return a[2] > b[2] end)
       io.stderr:write("STUTTER: hottest lines of the calls matching " .. only .. ":" .. string.char(10))
       for i = 1, math.min(40, #ol) do io.stderr:write(string.format("  %7d  %s", ol[i][2], ol[i][1]) .. string.char(10)) end
+    end
+    if GARB then
+      table.sort(tot, function(a, b) return (a[2].g or 0) > (b[2].g or 0) end)
+      io.stderr:write("STUTTER: most garbage in all (KB):\n")
+      for i = 1, math.min(25, #tot) do io.stderr:write(string.format("  %9.0f KB in %6d calls (%.2f KB a call, worst %.1f KB)  %s\n", tot[i][2].g or 0, tot[i][2].n, (tot[i][2].g or 0) / tot[i][2].n, tot[i][2].gmax or 0, tot[i][1])) end
     end
     io.stderr:write("STUTTER: most instructions in all:\n")
     for i = 1, math.min(12, #tot) do io.stderr:write(string.format("  %8d k in %6d calls  %s\n", tot[i][2].k, tot[i][2].n, tot[i][1])) end

@@ -659,11 +659,16 @@ f:SetScript("OnEvent", function(_, event, a1)
     C_Timer.After(1, function() levelBanner(a1) end)
   elseif event == "MERCHANT_SHOW" then
     atMerchant()
+  elseif event == "PLAYER_TARGET_CHANGED" and InCombatLockdown and InCombatLockdown() then
+    -- (a target picked in a fight, again and again: the tracker's own target line follows it, TrackerExtras.lua; a whole
+    -- redraw for each, up to 30 ms, was found with tools/harness/checks/combatsim.lua)
+    return
   elseif event == "UNIT_AURA" and (a1 ~= "player" or (InCombatLockdown and InCombatLockdown())) then
     -- (auras can't be read in a fight: nothing on the tracker can change from one, and the fight's end refreshes it)
     return
   end
-  if RG.QueueTracker then RG.QueueTracker() end
+  -- (your own auras change all the time out of a fight, eating, drinking, a buff running out: the draw waits 3 seconds and takes them together)
+  if RG.QueueTracker then RG.QueueTracker(event == "UNIT_AURA" and 3 or nil) end
 end)
 
 -- More slash commands: /wp tracker, /wp welcome, /wp settings

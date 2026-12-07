@@ -140,7 +140,9 @@ local function looted()
 end
 
 local ev = CreateFrame("Frame")
-for _, e in ipairs({ "PLAYER_TARGET_CHANGED", "UPDATE_MOUSEOVER_UNIT", "NAME_PLATE_UNIT_ADDED", "PLAYER_REGEN_ENABLED", "LOOT_OPENED", "LOOT_READY", "UNIT_FLAGS" }) do pcall(ev.RegisterEvent, ev, e) end
+for _, e in ipairs({ "PLAYER_TARGET_CHANGED", "UPDATE_MOUSEOVER_UNIT", "NAME_PLATE_UNIT_ADDED", "PLAYER_REGEN_ENABLED", "LOOT_OPENED", "LOOT_READY" }) do pcall(ev.RegisterEvent, ev, e) end
+-- (your target's flags only: every mob in a fight raises this)
+if ev.RegisterUnitEvent then pcall(ev.RegisterUnitEvent, ev, "UNIT_FLAGS", "target") else pcall(ev.RegisterEvent, ev, "UNIT_FLAGS") end
 ev:SetScript("OnEvent", function(_, event, unit)
   if event == "PLAYER_TARGET_CHANGED" then pcall(look, "target"); pcall(sweep)
   elseif event == "UPDATE_MOUSEOVER_UNIT" then pcall(look, "mouseover")

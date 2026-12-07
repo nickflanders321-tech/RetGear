@@ -1988,6 +1988,10 @@ function RG.Objective(force)
       rebuild = (far >= 40 and age > 3) or (far >= STILL_YD and age > 8)
     end
   end
+  -- (in a fight the last plan stands, however old or far you ran: made again it was 10 to 25 ms, found with
+  -- tools/harness/checks/combatsim.lua; the fight's end asks for it afresh above. A quest log change, or a call that
+  -- forces it, still makes it)
+  if rebuild and not force and not cache.dirty and cache.obj and inCombat() then rebuild = false end
   if rebuild then
     if not pc and RG.PlayerWorld then pc, px, py = RG.PlayerWorld() end
     cache.pc, cache.px, cache.py = pc, px, py

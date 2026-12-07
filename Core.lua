@@ -1473,7 +1473,7 @@ end
 local wornIds, wornAt = {}, nil   -- the item ids you're wearing, read once a frame (and again when gear changes)
 do
   local f = CreateFrame("Frame")
-  pcall(f.RegisterEvent, f, "PLAYER_EQUIPMENT_CHANGED"); pcall(f.RegisterEvent, f, "UNIT_INVENTORY_CHANGED")
+  pcall(f.RegisterEvent, f, "PLAYER_EQUIPMENT_CHANGED"); RG.RegisterPlayerEvent(f, "UNIT_INVENTORY_CHANGED")   -- (yours only: a party member's gear changing is not a change of yours)
   f:SetScript("OnEvent", function() wornAt = nil; dropsAt = -99; RG.ownMemo = nil end)
 end
 -- (a tracker redraw asks this for every piece on the gear lists, hundreds of calls to the game: the answers are kept

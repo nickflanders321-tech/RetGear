@@ -771,7 +771,8 @@ end
 local lureCounts = {}
 local function snapshotLures() for id in pairs(LURE) do lureCounts[id] = countItem(id) end end
 local ev = CreateFrame("Frame")
-for _, e in ipairs({ "PLAYER_LOGIN", "LOOT_OPENED", "TRADE_SKILL_SHOW", "TRADE_SKILL_UPDATE", "BAG_UPDATE_DELAYED", "UNIT_INVENTORY_CHANGED", "SKILL_LINES_CHANGED" }) do pcall(ev.RegisterEvent, ev, e) end
+for _, e in ipairs({ "PLAYER_LOGIN", "LOOT_OPENED", "TRADE_SKILL_SHOW", "TRADE_SKILL_UPDATE", "BAG_UPDATE_DELAYED", "SKILL_LINES_CHANGED" }) do pcall(ev.RegisterEvent, ev, e) end
+RG.RegisterPlayerEvent(ev, "UNIT_INVENTORY_CHANGED")
 ev:SetScript("OnEvent", function(_, event, a1)
   if RG.IsAlt and RG.IsAlt() then return end
   if event == "PLAYER_LOGIN" then snapshotLures()
