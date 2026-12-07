@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.86.3
+- **Fewer hitches, from the next /wp perf report:**
+  - **The gear status's background pass is cut finer.** Its first slice built the whole candidate list and two slots in one 50 ms frame, and later slices ran 20 to 27 ms. It now stops after the candidate list and after every single slot.
+  - **The idle fishing HUD costs less.** It was 3.5 ms a second and 78 KB of garbage a second with the HUD shown and nothing happening; it now looks again every 3 seconds (6 seconds when hidden). Opening it, a cast and events still update it at once.
+  - **The travel plan to another zone is kept 20 seconds** (until you change zone or the guide's state moves), not 3.
+
 ## v1.86.2
 - **Fewer hitches, found by playing the add-on in the simulator** (dungeons, fights, loot, item-data bursts, windows, loading screens) and from Stutter Alert reports:
   - **Fights no longer make the gear status again every 2 seconds.** A weapon skill going up in combat marked it out of date and it was made in full again, 160 ms each time. The guide's state alone now remakes it at most every 30 seconds, and in a fight the last answer is used. Your level, a piece put on and your bags still count at once.
