@@ -2748,7 +2748,13 @@ local pending
 -- (RG.Touch, Core.lua), so the answers kept between refreshes are worked out afresh. A click, a setting, a skip call
 -- RG.RefreshTracker, as they always have. The queue below (the game's events, several a second while you kill and
 -- loot) redraws: what an event changes, RG.StateGen has already seen.
-RG.RedrawTracker = RG.PerfWrap("trackerRefresh", RG.RefreshTracker)
+do
+  local draw = RG.PerfWrap("trackerRefresh", RG.RefreshTracker)
+  RG.RedrawTracker = function(...)
+    if RG.TimeClicksSoon then RG.TimeClicksSoon(true) end   -- (its clicks timed too: Core.lua)
+    return draw(...)
+  end
+end
 function RG.RefreshTracker() if RG.Touch then RG.Touch() end return RG.RedrawTracker() end
 -- (a draw that took long waits longer before the next: 30 times what it cost, between 0.4 and 4 seconds; so a busy minute
 -- of events cannot make one slow frame after another)

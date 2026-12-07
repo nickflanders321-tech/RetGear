@@ -291,7 +291,9 @@ function Methods:SetScript(script, fn)
 end
 function Methods:GetScript(script) return S[self].scripts[script] end
 function Methods:HookScript(script, fn) local h = S[self].hooks; h[script] = h[script] or {}; table.insert(h[script], fn) end
-function Methods:HasScript() return true end
+-- (the click scripts only buttons have: a plain frame says no, as the game does)
+local CLICK_SCRIPT, BUTTON_TYPE = { OnClick = true, PreClick = true, PostClick = true, OnDoubleClick = true }, { Button = true, CheckButton = true, ItemButton = true }
+function Methods:HasScript(script) if CLICK_SCRIPT[script] then return BUTTON_TYPE[S[self].type] == true end return true end
 -- events
 function Methods:RegisterEvent(ev)
   if type(ev) ~= "string" then error("Usage: RegisterEvent(\"EVENT\")", 2) end

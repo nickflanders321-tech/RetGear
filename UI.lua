@@ -176,7 +176,14 @@ local function pickTile(f, on)
   if on then tile(f, T.pick, { T.gold[1], T.gold[2], T.gold[3], 1 }) else tile(f, NONE, T.line) end
   if rawget(f, "glowTex") then f.glowTex:Hide(); f.glowBar:Hide() end
 end
-local function font(fs, path, size, flags) if not fs:SetFont(path, size, flags or "") then fs:SetFont("Fonts\\ARIALN.TTF", size, flags or "") end end
+-- (not set again when it already is: a redraw sets every text's font, and a font set makes the game lay its text out
+-- anew)
+local function font(fs, path, size, flags)
+  flags = flags or ""
+  local p, s, f = fs:GetFont()
+  if p == path and s == size and (f or "") == flags then return end
+  if not fs:SetFont(path, size, flags) then fs:SetFont("Fonts\\ARIALN.TTF", size, flags) end
+end
 -- Wraps a font string to `width` and gives it room for every line. Re-setting the
 -- text makes the client lay it out again at the final width, and the line count
 -- from the text's one-line width backs up GetStringHeight (which can report a
@@ -3558,7 +3565,13 @@ function RG.RefreshUINow()
     if RG.RecordError then pcall(RG.RecordError, tostring(errS)) end
   end
 end
-RG.RefreshUINow = RG.PerfWrap("main window redraw", RG.RefreshUINow)
+do
+  local draw = RG.PerfWrap("main window redraw", RG.RefreshUINow, function() return state.tab end)
+  RG.RefreshUINow = function(...)
+    if RG.TimeClicksSoon then RG.TimeClicksSoon() end   -- (its clicks timed too: Core.lua)
+    return draw(...)
+  end
+end
 
 -- Lay the window out for its current size: the rail (open or folded), the top bar, the list.
 local function relayout()

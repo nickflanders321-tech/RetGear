@@ -388,11 +388,20 @@ end
 --   target.waitsFor = the other dungeon a quest of its chain is done inside; plan.otherRuns = those dungeons' names
 -- state: "have" (in your log), "ready" (in your log, done: hand it in), "pickup", "wait" (an earlier quest first),
 --   "level", "after" (comes after the run), "inside" (picked up in the dungeon, or from an item that drops), "skipped"
-local memo, memoT, memoName
+-- (each dungeon's plan kept until the guide's state moves or 45 seconds pass, RG.Epoch: the Dungeons page asks for
+-- every dungeon's on every redraw, the tracker for one several times a second)
+local plans, plansAt = {}, nil
 function RG.PrepPlan(name)
   name = name or RG.PrepDungeon()
-  local now = GetTime and GetTime() or 0
-  if memo and memoName == name and memoT == now then return memo end
+  local now = (RG.Epoch and RG.Epoch()) or (GetTime and GetTime() or 0)
+  if plansAt ~= now then plans, plansAt = {}, now end
+  local kept = name and plans[name]
+  if kept then return kept end
+  local plan = RG.PrepPlanNow(name)
+  if name then plans[name] = plan end
+  return plan
+end
+function RG.PrepPlanNow(name)
   local plan = { name = name, quests = {}, obtained = 0, total = 0, skipped = 0, after = 0, inside = 0, waiting = 0, can = 0, otherRuns = {} }
   local dq = name and RG.DUNGEON_QUESTS and RG.DUNGEON_QUESTS[name]
   if not dq then return plan end
@@ -558,7 +567,6 @@ function RG.PrepPlan(name)
   end)
   plan.can = plan.total - plan.skipped - plan.after - plan.inside
   plan.ready = plan.total > 0 and plan.obtained == plan.can
-  memo, memoT, memoName = plan, now, name
   return plan
 end
 
@@ -574,7 +582,7 @@ function RG.PrepOrder(plan)
   end
   return out
 end
-function RG.PrepForget() memo = nil end
+function RG.PrepForget() plans, plansAt = {}, nil end
 -- everything the plan walks you through: the dungeon's quests, then the quests of a key it asks for
 function RG.PrepTargets(plan)
   plan = plan or RG.PrepPlan()

@@ -186,11 +186,19 @@ local function scenes(T)
         end
       end)
       -- the main window, each rail tab, idle
-      for _, tab in ipairs({ "character", "journey", "gear", "professions", "cards", "settings" }) do
+      -- (a click on a page's tab is what the player feels: its first opening, what it builds once, and a later one)
+      for _, tab in ipairs({ "character", "chargains", "charguild", "chareveryone", "route", "dungeons", "raids", "flights", "misc",
+          "gear", "bis", "tiers", "prof", "cards", "settings" }) do
         local ok = pcall(function()
           local c0 = os.clock()
           RG.ShowTab(tab); if RG.RefreshUINow then RG.RefreshUINow() end
-          fh:write(string.format("\nopening %s: %.1f ms\n", tab, (os.clock() - c0) * 1000))
+          local c1 = os.clock()
+          RG.ShowTab(tab == "settings" and "cards" or "settings")
+          local c2 = os.clock()
+          RG.ShowTab(tab)
+          local c3 = os.clock()
+          RG.RefreshUINow()
+          fh:write(string.format("\nopening %s: %.1f ms the first time, %.1f ms again, the same page drawn again %.1f ms\n", tab, (c1 - c0) * 1000, (c3 - c2) * 1000, (os.clock() - c3) * 1000))
         end)
         if ok then scene("main window open on " .. tab .. ", idle", 10) end
         if ok then scene("redraw: main window on " .. tab .. ", drawn twice a second", 10, function(i)
