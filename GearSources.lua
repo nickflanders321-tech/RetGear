@@ -159,6 +159,7 @@ local function liveEntry(link, how, src, zone, live, extra)
   return e
 end
 
+local ahMemo
 local function build()
   local out, seen = {}, {}
   loading = 0
@@ -217,40 +218,52 @@ local function build()
   -- 4. the Auction House: listings from the last full scan. A full scan holds thousands of pieces, and comparing each
   -- one with your gear costs a tooltip read, so only the likely ones are kept: wearable, for your level (not more than
   -- 5 levels ahead, not far below it), and per slot the 12 with the highest item level (the cheaper one on a tie).
+  -- (the walk over every listing, with an item read for each, was a frame of 40 to 100 ms and several MB of garbage, made again
+  -- each time anything about your gear changed or an item's data arrived: the likely ones are kept for a while and worked out
+  -- again only when the scan, your level or the time says so; with pieces still loading, once a minute at most)
   local now = time()
-  local perSlot, asked = {}, 0
-  for key, a in pairs(RG.db and RG.db.ahGear or {}) do
-    if type(a) == "table" and a.l and now - (a.t or 0) <= AH_FRESH then
-      local id = idOf(a.l)
-      local plain = id and not (RG.ItemSuffix and RG.ItemSuffix(a.l))
-      -- (a plain piece already on the lists: the list entry shows the price; random-enchant ones are their own item)
-      if id and not (plain and seen[id]) and wearable(a.l) then
-        local name, _, _, ilvl, minLevel = GetItemInfo(a.l)
-        if not name then
-          -- not loaded yet: ask for a few at a time, not thousands at once
-          -- (not counted as "loading": the list doesn't redraw for them, the next rebuild picks them up)
-          if asked < 60 then asked = asked + 1; RG.RequestItem(id) end
-        else
-          minLevel, ilvl = minLevel or 1, ilvl or 0
-          if minLevel <= lvl + 5 and (minLevel >= lvl - 10 or ilvl >= lvl) then
-            local gs = RG.GuideSlotOfLink(a.l)
-            if gs then
-              local t = perSlot[gs] or {}
-              perSlot[gs] = t
-              t[#t + 1] = { a = a, ilvl = ilvl }
+  local store = RG.db and RG.db.ahGear or {}
+  local cnt, newest = 0, 0
+  for _, a in pairs(store) do cnt = cnt + 1; if type(a) == "table" and (a.t or 0) > newest then newest = a.t end end
+  local m = ahMemo
+  if not (m and m.store == store and m.lvl == lvl and m.cnt == cnt and m.newest == newest and now >= m.at and now - m.at < (m.pending and 60 or 900)) then
+    local perSlot, asked = {}, 0
+    for key, a in pairs(store) do
+      if type(a) == "table" and a.l and now - (a.t or 0) <= AH_FRESH then
+        local id = idOf(a.l)
+        local plain = id and not (RG.ItemSuffix and RG.ItemSuffix(a.l))
+        -- (a plain piece already on the lists: the list entry shows the price; random-enchant ones are their own item)
+        if id and not (plain and seen[id]) and wearable(a.l) then
+          local name, _, _, ilvl, minLevel = GetItemInfo(a.l)
+          if not name then
+            -- not loaded yet: ask for a few at a time, not thousands at once
+            -- (not counted as "loading": the list doesn't redraw for them, the next rebuild picks them up)
+            if asked < 60 then asked = asked + 1; RG.RequestItem(id) end
+          else
+            minLevel, ilvl = minLevel or 1, ilvl or 0
+            if minLevel <= lvl + 5 and (minLevel >= lvl - 10 or ilvl >= lvl) then
+              local gs = RG.GuideSlotOfLink(a.l)
+              if gs then
+                local t = perSlot[gs] or {}
+                perSlot[gs] = t
+                t[#t + 1] = { a = a, ilvl = ilvl }
+              end
             end
           end
         end
       end
     end
-  end
-  for _, t in pairs(perSlot) do
-    table.sort(t, function(x, y) if x.ilvl ~= y.ilvl then return x.ilvl > y.ilvl end return (x.a.p or 0) < (y.a.p or 0) end)
-    for k = 1, math.min(12, #t) do
-      local a = t[k].a
-      local e = liveEntry(a.l, "AH", "Auction House", (a.n and a.n > 1) and (a.n .. " listed") or "1 listed", "ah", { price = a.p, seenAt = a.t, shared = a.s and true or nil })
-      if e then out[#out + 1] = e end
+    local picks = {}
+    for _, t in pairs(perSlot) do
+      table.sort(t, function(x, y) if x.ilvl ~= y.ilvl then return x.ilvl > y.ilvl end return (x.a.p or 0) < (y.a.p or 0) end)
+      for k = 1, math.min(12, #t) do picks[#picks + 1] = t[k].a end
     end
+    m = { store = store, lvl = lvl, cnt = cnt, newest = newest, at = now, pending = asked > 0, picks = picks }
+    ahMemo = m
+  end
+  for _, a in ipairs(m.picks) do
+    local e = liveEntry(a.l, "AH", "Auction House", (a.n and a.n > 1) and (a.n .. " listed") or "1 listed", "ah", { price = a.p, seenAt = a.t, shared = a.s and true or nil })
+    if e then out[#out + 1] = e end
   end
   return out
 end
@@ -272,6 +285,8 @@ function RG.GearCandidates()
   cache, cacheT, cacheLvl = res, now, lvl
   return cache, loading
 end
+
+RG.GearCandidates = RG.PerfWrap("gearCandidates", RG.GearCandidates)
 
 -- is this entry something you have, or can go and get, now? (level, profession skill, a quest you can take)
 function RG.GearNow(g, lvl)
