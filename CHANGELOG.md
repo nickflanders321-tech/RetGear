@@ -1,5 +1,16 @@
 # Changelog
 
+## v1.86.2
+- **Fewer hitches, found by playing the add-on in the simulator** (dungeons, fights, loot, item-data bursts, windows, loading screens) and from Stutter Alert reports:
+  - **Fights no longer make the gear status again every 2 seconds.** A weapon skill going up in combat marked it out of date and it was made in full again, 160 ms each time. The guide's state alone now remakes it at most every 30 seconds, and in a fight the last answer is used. Your level, a piece put on and your bags still count at once.
+  - **Loading screens no longer repaint the tracker three times** (40 ms or more each): a dungeon door, a portal or a zone change. That repaint is for a login or /reload only.
+  - **The end of every fight in a dungeon is lighter.** What a dungeon drops and what you own of it were worked out again every 5 to 10 seconds; they are kept until your gear, bags or level change, or a minute passes.
+  - **The gear source index was rebuilt on every lookup** for a character with no 2nd spec, a 30 ms redraw: fixed.
+  - **Item data arriving no longer re-reads the whole Auction House scan.** The likely picks are kept and made again only when the scan, your level or the clock says so.
+  - **The completion count** asked outside its warm-up (a board, the Character page) gets the last count and a warm-up refreshes it a few milliseconds a frame, where it counted every quest and dungeon in one frame.
+  - **Smaller:** no Questie lookups in a fight, and where a quest starts or ends is kept; the Auction House scan's age is kept 30 seconds; the achievements walk the cards once a frame, not six times; timer rows set their text only when it changes.
+  - `tools/harness/stutterhook.lua` (STUTTER=1) and `checks/hitchsim.lua` time every call into the add-on in the simulator, for the next round of this.
+
 ## v1.86.1
 - **Fewer hitches: the gear status is made in the background.** From a /wp perf report: the pass over every gear slot took 70 to 120 ms in one frame, every 10 to 20 seconds (any quest event or bag change started it), and the tracker and step card waited for it. It is now made two slots a frame and the last answer is shown meanwhile; putting a piece on or taking it off still recounts at once.
 
