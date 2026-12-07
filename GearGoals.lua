@@ -419,21 +419,21 @@ function RG.GearGoalInfo(key)
   return info
 end
 
---- every goal, for the tracker's menu: { key, name, right (how many of its pieces you wear), group }. The groups are
+--- every goal, for the tracker's menu: { key, name, right (how many of its pieces you have: worn, bags or bank), group }. The groups are
 --- the Gear tab's: Gear sets (Pre-raid BiS, then your own) and Tier sets. (Your own were a group of their own at the
 --- end, "Your goal sets", and Pre-raid stood alone under "Best in slot": the user's review of 2026-12-05.)
 function RG.GearGoalList()
   local out = { { key = "now", name = "Upgrades now", right = nil, group = nil } }
   local pre = RG.GearGoalInfo("pre")
-  out[#out + 1] = { key = "pre", name = "Pre-raid BiS", right = pre.worn .. "/" .. pre.total, group = "Gear sets" }
+  out[#out + 1] = { key = "pre", name = "Pre-raid BiS", right = pre.have .. "/" .. pre.total, group = "Gear sets" }
   for _, s in ipairs(RG.GoalSets()) do
     local i = RG.GearGoalInfo("set:" .. s.id)
-    out[#out + 1] = { key = "set:" .. s.id, name = s.name, right = i.worn .. "/" .. i.total, group = "Gear sets" }
+    out[#out + 1] = { key = "set:" .. s.id, name = s.name, right = i.have .. "/" .. i.total, group = "Gear sets" }
   end
   if RG.RaidShown and RG.RaidShown() then
     for _, s in ipairs(RG.TierList and RG.TierList() or {}) do
       local i = RG.GearGoalInfo("tier:" .. s.tier)
-      out[#out + 1] = { key = "tier:" .. s.tier, name = s.tier .. "  \194\183  " .. s.name, right = i.worn .. "/" .. i.total, group = "Tier sets" }
+      out[#out + 1] = { key = "tier:" .. s.tier, name = s.tier .. "  \194\183  " .. s.name, right = i.have .. "/" .. i.total, group = "Tier sets" }
     end
   end
   return out

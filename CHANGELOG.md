@@ -1,5 +1,30 @@
 # Changelog
 
+## v1.83.4
+- Quest, gear, map and profession data updated from WoW Forever's latest game data.
+
+## v1.83.3
+- Quest, gear, map and profession data updated from WoW Forever's latest game data.
+
+## v1.83.2
+- **Gear Guide: a piece you have is done.** Going for a set (Tier 0.5, Pre-raid BiS or your own), a piece in your bags or bank counts as got, the same as one you wear: putting it on is no longer a step, and the list moves on to the next piece. The count beside "Going for" and in its menu counts pieces you have; the slot's box shows it done, and a click on the box still puts it on. On Upgrades now, an upgrade in your bags leaves the To do list too (the Equip line on the other views stays).
+- **Tier Sets: what the chain costs.** On the Tier 0.5 quest chain, each item you can buy on the Auction House shows its price, each quest shows what it costs beside its name (its items and its gold), and the heading says what's left to pay of the whole chain. "~" means the figure includes Auction House prices; "+" means an item has no price yet (scan the Auction House).
+
+## v1.83.1
+- **Character: Quests count toward completion.** A sixth part, weighing the same as the others: every quest your race and class can do is worth a point. World-event, profession and PvP quests aren't counted; a quest you can no longer take (the other branch of a choice, one for lower levels) only counts if you did it, and a "do one of these" pair counts once. Everyone's total moves with it.
+- **Overview's parts are tabs.** Click Level, Quests, Dungeons, Professions, Gear or Raids to see only that part's content under them, instead of everything at once. Each character remembers its pick. Level shows your XP to the next level; Quests shows a painting for each zone, in the order you level through them: lit with a tick once every quest there is done, grey with a gold line for how far until then. Hover a zone for how many are left; click it for Zone Quests there. Zones with quests left also show on What Adds the Most.
+- **Leaderboards: you show once.** WoW Forever gives your own name without your surname, and your own message came back with it, so you were listed twice. Old duplicates are cleared the next time the board updates.
+- **Leaderboards compare like with like.** With the new Quests part the numbers count differently, so the boards only list players on this version; others come back once they update.
+
+## v1.83.0
+- **Character leaderboards:** two new Character tabs, **Guild** and **Everyone**, rank characters by how complete they are. Guild lists your guildmates with Waypath+; Everyone lists every Waypath+ player your add-on has heard of, and fills as you play (your guild, your group, and a short check every 15 minutes with everyone online). The top three stand on a podium; Everyone shows the top nine, then the players around you (click the gap for the rest). Your other characters are on your boards too, as of their last login. Two at the same number: whoever got there first is above. Click a player to see how far ahead or behind you they are, and to whisper them.
+- **What's shared for the leaderboards:** each character's name, class, level and completion, with your guild, your group and other Waypath+ players. Nothing shows in chat. The numbers come from each player's own add-on. Settings > This character > Share my completion, or `/wp completion off`, stops yours being shared; you still see everyone else's.
+- **Character tabs:** the first tab is now **Overview**, and **What Adds the Most** has a tab of its own (the whole list, the most first), so Overview fits on one screen. Raids on Overview are paintings like the dungeons: lit with a tick once cleared, grey until then. Hover one for its bosses.
+- **Rail:** the Character block over the satchel is gone; the Character section at the top of the rail is the way in.
+
+## v1.82.2
+- Quest, gear, map and profession data updated from WoW Forever's latest game data.
+
 ## v1.82.1
 - **Fewer hitches:** Stutter Alert caught Waypath+ hitching of 70 to 230 ms in cities with no event on the frame. The timed safety-net refreshes that caused them now run far less often (the route plan every 5 minutes, not 10 seconds; gear candidates and best-in-slot every 10 minutes; the tracker's distance redraw every 5 minutes when you stand still). Real changes (quests, bags, gear, level, auction scans) still update at once. Item ownership and wearability answers are remembered, and the Flights first look is spread over several checks.
 

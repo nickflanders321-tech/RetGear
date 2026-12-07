@@ -653,10 +653,10 @@ local COUNT = { [22381] = 15, [21928] = 15, [22338] = 25, [21937] = 12, [21936] 
 -- Gorge charges forty gold for the Fel Elemental Rod). No other quest of the chain asks for gold.
 local GOLD = { ["An Earnest Proposition"] = 20, ["The Ectoplasmic Distiller"] = 40 }
 local SPEND = { ["A Shifty Merchant"] = { 40, "What the imp in the cave at Darkwhisper Gorge, Winterspring, charges for the Fel Elemental Rod" } }
--- what a quest wants that the quest data leaves out
+-- what a quest wants that the quest data leaves out ("a": bought at the Auction House, priced on the chain)
 local EXTRA = {
   ["A Shifty Merchant"] = { { 21939, 1, "Fel Elemental Rod", "An imp in the cave at Darkwhisper Gorge, Winterspring, sells it" } },
-  ["Final Preparations"] = { { 13512, 1, "Flask of Supreme Power", "At the Auction House: alchemists make it" } },
+  ["Final Preparations"] = { { 13512, 1, "Flask of Supreme Power", "At the Auction House: alchemists make it", "a" } },
   ["Three Kings of Flame"] = { { 22014, 1, "Hallowed Brazier", "The Argent Dawn sells it to you at Honored" } },
 }
 -- what a quest gives besides the set's pieces (a choice of one where it says so). Return to Mokvar (Deliana) hands you
@@ -752,10 +752,39 @@ local function tagsOf(id, d, t0)
   end
   return kept
 end
+-- Money for the chain's chips and totals: "1,150g", "12g 50s", "45s" (the user's ask of 2026-12-06: the price of every
+-- item of the chain you can buy, each quest's cost and the whole chain's)
+local function goldShort(c)
+  c = math.floor((c or 0) + 0.5)
+  local g = math.floor(c / 10000)
+  if g >= 10 then
+    local s = tostring(math.floor(c / 10000 + 0.5))
+    while true do local k; s, k = s:gsub("^(%d+)(%d%d%d)", "%1,%2"); if k == 0 then break end end
+    return s .. "g"
+  end
+  local s = math.floor((c % 10000) / 100)
+  if g >= 1 then return g .. "g" .. (s > 0 and (" " .. s .. "s") or "") end
+  if s >= 1 then return s .. "s" end
+  return (c % 100) .. "c"
+end
+RG.T05Gold = goldShort
+-- an item chip of a quest that can be bought on the Auction House (RG.QuestItemOnAH, or ah given): ah, need (how many
+-- the quest wants, always all of them: the user's pick, nothing taken off for what's in your bags), each and cost (in
+-- copper; nil while there's no price yet: opening the AH checks them)
+local function priced(c, qid, ah)
+  if not c.id then return c end
+  if ah == nil then ah = RG.QuestItemOnAH and RG.QuestItemOnAH(qid, c.id) or false end
+  if not ah then return c end
+  c.ah, c.need = true, c.need or 1
+  local p
+  if RG.Price and RG.db and RG.db.prices then p = RG.Price(c.id) end
+  if p then c.each, c.cost = p, p * c.need end
+  return c
+end
 -- What a quest needs, a chip each: { kind = "piece" | "item" | "task" | "gold", text, id, icon, have, prog, done, tip,
--- gold }. Your Tier 0 pieces first, then what you bring, then what to do, then gold. lines: its objectives in your log
--- (each with how far along you are), when it's there
-local function needsOf(d, lines, t0)
+-- gold, ah, need, each, cost }. Your Tier 0 pieces first, then what you bring, then what to do, then gold. lines: its
+-- objectives in your log (each with how far along you are), when it's there
+local function needsOf(qid, d, lines, t0)
   local byLabel = {}
   for _, l in ipairs(lines or {}) do if l.label then byLabel[l.label] = l end end
   -- (in your log: the game's count, "Volcanic Ash 3/25", in place of ours)
@@ -763,6 +792,7 @@ local function needsOf(d, lines, t0)
     local l = label and byLabel[label]
     if l then c.text, c.prog, c.done = label, l.prog, l.done
     else c.text = ((n and n > 1) and (n .. " ") or "") .. label end
+    c.need = (l and tonumber(l.need)) or n or 1
     return c
   end
   local pieces, bring, items, tasks = {}, {}, {}, {}
@@ -782,7 +812,7 @@ local function needsOf(d, lines, t0)
     local kind, label, item = o[1], tostring(o[2] or "?"), o[6]
     if kind == "i" then
       if not ((item and t0[item]) or ((not item) and tier0Named(label))) then
-        items[#items + 1] = counted({ kind = "item", id = item }, label, item and COUNT[item])
+        items[#items + 1] = priced(counted({ kind = "item", id = item }, label, item and COUNT[item]), qid)
       end
     else
       local c = { kind = "task" }
@@ -797,11 +827,13 @@ local function needsOf(d, lines, t0)
     if not seen[b[1]] then
       seen[b[1]] = true
       local name = nameOf(b[1]) or ("item " .. b[1])
-      bring[#bring + 1] = counted({ kind = "item", id = b[1], tip = (b[3] == "v" and b[7]) and ("Sold by " .. b[7]) or "At the Auction House" }, name, b[2])
+      -- (one a vendor sells that's on the Auction House too, Lhara's Enchanted Leather: priced as well)
+      bring[#bring + 1] = priced(counted({ kind = "item", id = b[1], tip = (b[3] == "v" and b[7]) and ("Sold by " .. b[7] .. (b[8] == "AH" and ", and on the Auction House" or "")) or "At the Auction House" }, name, b[2]), qid,
+        (b[3] == "v" and b[8] == "AH") or nil)
     end
   end
   for _, x in ipairs(EXTRA[d.n] or {}) do
-    bring[#bring + 1] = counted({ kind = "item", id = x[1], tip = x[4] }, nameOf(x[1]) or x[3], x[2])
+    bring[#bring + 1] = priced(counted({ kind = "item", id = x[1], tip = x[4] }, nameOf(x[1]) or x[3], x[2]), qid, x[5] == "a")
   end
   local out = {}
   for _, l in ipairs({ pieces, bring, items, tasks }) do for _, c in ipairs(l) do out[#out + 1] = c end end
@@ -835,8 +867,10 @@ local function stageName(slots)
 end
 
 --- Tier 0.5's chain as the Tier Sets page shows it: { total, done, rows = { { i, id, name, state ("done", "now", "todo"),
---- where, who, place, tags, needs, gives, stage, inLog } }, stages = { { from, to, name, slots, quest, done, count } },
---- now (RG.QuestNow of the quest you're on), goldLeft, goldParts }, or nil when the quest data has no chain for you
+--- where, who, place, tags, needs, gives, stage, inLog, cost, unpriced, est, costBits } }, stages = { { from, to, name,
+--- slots, quest, done, count } }, now (RG.QuestNow of the quest you're on), goldLeft, goldParts, costAll, costLeft (in
+--- copper: gold and Auction House prices), unpricedAll, unpricedLeft, est, estLeft, costParts }, or nil when the quest
+--- data has no chain for you
 function RG.T05ChainView()
   local ch = RG.T05Chain and RG.T05Chain()
   if not (ch and ch.ids) then return nil end
@@ -870,12 +904,36 @@ function RG.T05ChainView()
     local lines = inLog and RG.QuestObjectiveLines and RG.QuestObjectiveLines(id) or nil
     local where, who, place = whereWords(id, d)
     local row = { i = i, id = id, name = d.n or "?", state = state, where = where, who = who, place = place, tags = tagsOf(id, d, t0),
-      needs = needsOf(d, lines, t0), gives = givesOf(d), inLog = inLog }
+      needs = needsOf(id, d, lines, t0), gives = givesOf(d), inLog = inLog }
+    -- what the quest costs, in copper: the gold it takes and the Auction House's price of everything it wants from
+    -- there (all of it, whatever's in your bags); unpriced: how many of those have no price yet; est: one has
+    local cost, unpriced, est, bits = 0, 0, false, {}
     for _, c in ipairs(row.needs) do
-      if c.kind == "gold" and state ~= "done" then goldLeft = goldLeft + c.gold; goldParts[#goldParts + 1] = row.name .. ": " .. c.gold .. "g" end
+      if c.kind == "gold" then
+        cost = cost + c.gold * 10000; bits[#bits + 1] = c.gold .. "g"
+        if state ~= "done" then goldLeft = goldLeft + c.gold; goldParts[#goldParts + 1] = row.name .. ": " .. c.gold .. "g" end
+      elseif c.ah then
+        local nm = ((c.need or 1) > 1 and (c.need .. " ") or "") .. (nameOf(c.id) or tostring(c.text))
+        if c.cost then cost, est = cost + c.cost, true; bits[#bits + 1] = nm .. " " .. goldShort(c.cost)
+        else unpriced = unpriced + 1; bits[#bits + 1] = nm .. " (no price yet)" end
+      end
+    end
+    row.cost, row.unpriced, row.est, row.costBits = cost, unpriced, est, bits
+    out.costAll, out.unpricedAll = (out.costAll or 0) + cost, (out.unpricedAll or 0) + unpriced
+    out.est = out.est or est
+    if state ~= "done" then
+      out.costLeft, out.unpricedLeft = (out.costLeft or 0) + cost, (out.unpricedLeft or 0) + unpriced
+      out.estLeft = out.estLeft or est
+      if cost > 0 or unpriced > 0 then
+        out.costParts = out.costParts or {}
+        out.costParts[#out.costParts + 1] = { name = row.name, i = i, cost = cost, est = est, unpriced = unpriced }
+      end
     end
     out.rows[i] = row
   end
+  out.costAll, out.costLeft = out.costAll or 0, out.costLeft or 0
+  out.unpricedAll, out.unpricedLeft = out.unpricedAll or 0, out.unpricedLeft or 0
+  out.costParts = out.costParts or {}
   for si, s in ipairs(out.stages) do
     local n = 0
     for i = s.from, s.to do
@@ -887,4 +945,20 @@ function RG.T05ChainView()
   if cur then out.now = RG.QuestNow(ch.ids[cur]) end
   out.goldLeft, out.goldParts = goldLeft, goldParts
   return out
+end
+
+--- the items the chain's quests still to do want from the Auction House (opening it checks their prices), from level 58
+function RG.T05BuyIDs()
+  local ids = {}
+  if (UnitLevel("player") or 0) < 58 then return ids end
+  local ch = RG.T05Chain and RG.T05Chain()
+  if not (ch and ch.ids) or ch.done >= ch.total then return ids end
+  local seen, t0 = {}, tier0Ids()
+  for i = ch.done + 1, ch.total do
+    local id = ch.ids[i]
+    for _, c in ipairs(needsOf(id, Q()[id] or {}, nil, t0)) do
+      if c.ah and c.id and not seen[c.id] then seen[c.id] = true; ids[#ids + 1] = c.id end
+    end
+  end
+  return ids
 end

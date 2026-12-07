@@ -1290,11 +1290,11 @@ function RG.RefreshTracker()
         for _, e in ipairs(list or {}) do gain = gain + (e.gain or 0) end
         right = gain > 0.5 and (GREEN .. string.format("+%.0f", gain) .. " to get|r") or nil
       else
-        right = (goal.worn or 0) .. "/" .. (goal.total or 0)
+        right = (goal.have or 0) .. "/" .. (goal.total or 0)
       end
       click = function(self) if RG.TrackerGearMenu then RG.TrackerGearMenu(self) end end
       tip = GOLD .. "Gear Guide|r: " .. (goal.kind == "now" and "the best upgrade you can get now for each slot, weapons first and then head to toe."
-        or ("going for " .. tostring(goal.name) .. ": its pieces you don't wear yet, slot by slot (" .. (goal.worn or 0) .. " of " .. (goal.total or 0) .. " worn).")) ..
+        or ("going for " .. tostring(goal.name) .. ": its pieces you don't have yet, slot by slot (" .. (goal.have or 0) .. " of " .. (goal.total or 0) .. " got).")) ..
         " The first one is the card above: Skip moves on to the next slot.\n\n" .. GOLD .. "Click:|r go for something else: Pre-raid BiS, a tier set or one of your own gear sets"
       drop = true
     else

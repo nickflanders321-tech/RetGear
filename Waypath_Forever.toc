@@ -224,6 +224,8 @@ RaidsPage.lua
 WearPage.lua
 Completion.lua
 CharPage.lua
+CompletionBoard.lua
+CharBoard.lua
 SimExport.lua
 Compat.lua
 GateOff3.lua

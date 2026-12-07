@@ -1,0 +1,269 @@
+-- Character leaderboards (CompletionBoard.lua, CharBoard.lua; the user's picks of 2026-12-05): copies of the board on a
+-- simulated guild channel and hidden channel share their completion and pass on what they've heard; a tie goes to
+-- whoever got there first; your other characters are on your boards, marked as yours; numbers that can't be right are
+-- dropped; with sharing off nothing is sent. Then the two tabs in the game: the podium, the lines, the gap on Everyone,
+-- the panel for you and for another player.
+local function clean(s) return (tostring(s or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", "")) end
+local function page(T) return clean(table.concat(T.W.visibleTexts(T.W.G.WaypathFrame), "\n")) end
+local function open(T, tab) T.RG.ShowTab(tab); T.step(1) end
+local function noError(T, what) T.ok(not page(T):find("This page hit an error", 1, true), what .. " draws without an error") end
+
+local T0 = 1796500000   -- (December 2026: after the launch, as the board wants)
+
+-- a little network: copies, a clock, timers; GUILD reaches the copies of the same guild, the rest reach everybody
+local function network(newBoard)
+  local N = { t = T0, timers = {}, copies = {}, sent = {} }
+  local seq = 0
+  local function at(s, fn) seq = seq + 1; N.timers[#N.timers + 1] = { N.t + s, seq, fn } end
+  -- me: { c = class, l = level, p = permille }; guild: its name or nil
+  function N.copy(name, me, guild)
+    local c = { name = name, me = me, guild = guild, store = {}, sharing = true }
+    local env = {}
+    function env.db() return c.store end
+    function env.now() return math.floor(N.t) end
+    function env.me() return c.short or name end
+    function env.id() return c.id end
+    function env.guild() return c.guild end
+    function env.sharing() return c.sharing end
+    function env.mine() return c.me end
+    function env.after(s, fn) at(s, fn) end
+    function env.random(a) return a end
+    function env.send(msg, channel)
+      N.sent[#N.sent + 1] = { from = name, msg = msg, channel = channel }
+      for other, o in pairs(N.copies) do
+        local reach = channel == "GUILD" and (o.guild and o.guild == c.guild) or (channel ~= "GUILD" and not o.away)
+        if other ~= name and reach then
+          at(0.1, function() o.B.onMessage(msg, name, channel) end)
+        end
+      end
+    end
+    c.B, c.env = newBoard(env), env
+    N.copies[name] = c
+    return c
+  end
+  function N.run(seconds)
+    local stop = N.t + seconds
+    while true do
+      table.sort(N.timers, function(a, b) if a[1] ~= b[1] then return a[1] < b[1] end return a[2] < b[2] end)
+      local tm = N.timers[1]
+      if not tm or tm[1] > stop then break end
+      table.remove(N.timers, 1)
+      N.t = tm[1]
+      tm[3]()
+    end
+    N.t = stop
+  end
+  function N.count(kind, from)
+    local n = 0
+    for _, m in ipairs(N.sent) do if m.msg:sub(1, 1) == kind and (not from or m.from == from) then n = n + 1 end end
+    return n
+  end
+  return N
+end
+local function names(list) local out = {} for _, e in ipairs(list) do out[#out + 1] = e.name end return table.concat(out, ",") end
+
+return {
+  {
+    name = "compboard-share",
+    about = "the guild hears each other at login, the hidden channel spreads numbers to everybody, a tie goes to whoever got there first, and what a copy has heard reaches players who never met",
+    run = function(T)
+      local N = network(T.RG.__newCompBoard)
+      local a = N.copy("Arin-Ashby", { c = "MAGE", l = 60, p = 463 }, "Iron Lantern")
+      local b = N.copy("Bela-Vane", { c = "PRIEST", l = 60, p = 740 }, "Iron Lantern")
+      local c = N.copy("Cosk-Hale", { c = "WARRIOR", l = 55, p = 300 })
+      a.B.noteMine(); b.B.noteMine(); c.B.noteMine()
+      N.run(100)
+      local d = N.copy("Dree-Marr", { c = "DRUID", l = 60, p = 463 }, "Other Guild")
+      d.B.noteMine()
+      -- b stays off the hidden channel (in a dungeon, say)
+      b.away = true
+      -- a logs in: it asks the guild and says its own; b answers
+      a.env.send("Q|", "GUILD"); a.B.announce("GUILD")
+      N.run(10)
+      T.eq(N.count("B", "Bela-Vane"), 1, "b answered the question once")
+      T.eq(names(a.B.list("guild")), "Bela-Vane,Arin-Ashby", "a's guild board: b, then a")
+      T.eq(names(b.B.list("guild")), "Bela-Vane,Arin-Ashby", "b's guild board has a too")
+      T.ok(not c.B.list("everyone")[2], "c, in no guild, has heard nobody yet")
+      -- a visit to the hidden channel: everybody's number to everybody
+      a.B.announce("CHANNEL"); c.B.announce("CHANNEL"); d.B.announce("CHANNEL")
+      N.run(30)
+      local ev = a.B.list("everyone")
+      T.eq(names(ev), "Bela-Vane,Arin-Ashby,Dree-Marr,Cosk-Hale", "a's Everyone board, best first")
+      T.ok(ev[2].me and ev[3].p == ev[2].p, "a and d at the same number: a got there first, so a is above")
+      T.eq(names(a.B.list("guild")), "Bela-Vane,Arin-Ashby", "the guild board keeps to the guild")
+      -- b never came to the channel; c learns of b from what a passes on
+      T.ok(names(c.B.list("everyone")):find("Bela-Vane", 1, true), "c heard of b through a: " .. names(c.B.list("everyone")))
+      local long = 0
+      for _, m in ipairs(N.sent) do if #m.msg > 254 then long = long + 1 end end
+      T.eq(long, 0, "no message is longer than the game allows")
+      -- a new number: since moves
+      local before = a.store.mine["arin-ashby"].s
+      N.run(60); a.me.p = 470
+      T.ok(a.B.noteMine(), "a new number is a change")
+      T.ok(a.store.mine["arin-ashby"].s > before, "and it was reached now")
+    end,
+  },
+  {
+    name = "compboard-honest",
+    about = "numbers that can't be right are dropped, nobody else says what yours are, your own messages coming back are ignored, and with sharing off nothing goes out",
+    run = function(T)
+      local N = network(T.RG.__newCompBoard)
+      local a = N.copy("Arin-Ashby", { c = "MAGE", l = 60, p = 463 })
+      a.B.noteMine()
+      local B, t = a.B, T0 - 50
+      local function heard(msg, from) return B.onMessage(msg, from, "CHANNEL") end
+      T.ok(heard("B|2|8|60|790|" .. t, "Good-One"), "a warlock of 60 at 79% is taken")
+      T.ok(not heard("B|2|7|50|1000|" .. t, "Too-Soon"), "100% below level 60 is dropped")
+      T.ok(not heard("B|2|7|60|1001|" .. t, "Over-Full"), "more than 100% is dropped")
+      T.ok(not heard("B|2|7|61|500|" .. t, "Too-High"), "a level over 60 is dropped")
+      T.ok(not heard("B|2|0|60|500|" .. t, "No-Class"), "a class that isn't one is dropped")
+      T.ok(not heard("B|1|7|60|500|" .. t, "Old-Format"), "a message of the old format (five parts) is left alone")
+      T.ok(not heard("G|Old-Gossip,7,60,500,1796400000,5", "Old-Gossip2"), "and so is the old gossip")
+      T.ok(not heard("B|3|7|60|500|" .. t, "New-Format"), "and one of a format to come")
+      T.ok(not heard("B|2|7|60|500", "Short-One"), "a message cut short is dropped")
+      T.ok(not heard("B|2|7|60|500|" .. t, "Arin-Ashby"), "your own message coming back is ignored")
+      T.ok(not heard("H|Arin-Ashby,7,60,999,1796400000,5", "Good-One2"), "nobody else says what your number is")
+      T.eq(B.list("everyone")[2] and B.list("everyone")[2].p, 463, "you stay at your own number")
+      T.ok(not B.onMessage("B|2|8|60|800|" .. t, "Good-One", "CHANNEL"), "the same sender again within seconds is ignored")
+      -- a since in the future is taken as now
+      T.ok(heard("B|2|5|60|200|" .. (T0 + 99999), "Late-Clock"), "a clock ahead is taken")
+      local late
+      for _, e in ipairs(B.list("everyone")) do if e.name == "Late-Clock" then late = e end end
+      T.ok(late and late.s <= T0, "as now, not as the future")
+      -- sharing off
+      local x = N.copy("Xan-Quiet", { c = "ROGUE", l = 40, p = 200 }, "Iron Lantern")
+      x.sharing = false
+      local y = N.copy("Yel-Loud", { c = "ROGUE", l = 40, p = 200 }, "Iron Lantern")
+      N.run(5)   -- (a's replies to the players above go out first)
+      local sent = #N.sent
+      T.ok(not x.B.announce("GUILD"), "with sharing off nothing is announced")
+      x.B.onMessage("Q|", "Yel-Loud", "GUILD"); N.run(10)
+      T.eq(#N.sent, sent, "nor is a guildmate's question answered")
+      y.B.announce("GUILD"); N.run(1)
+      T.ok(names(x.B.list("guild")):find("Yel-Loud", 1, true), "but the others still show on its board")
+      -- not heard of for a month: off the board
+      N.run(31 * 86400)
+      B.prune()
+      T.eq(#B.list("everyone"), 1, "a month later only you are left")
+    end,
+  },
+  {
+    name = "compboard-one-of-you",
+    about = "your name with its surname and without it is one character: you're on your boards once (the user's screenshot, 2026-12-06), what v1.83.0 kept twice becomes one, and your own message coming back gives your full name",
+    run = function(T)
+      local N = network(T.RG.__newCompBoard)
+      local a = N.copy("Plucky-Recks", { c = "MAGE", l = 60, p = 463 }, "Dirty Socks")
+      a.id = "Player-5-0A1B2C3D"
+      -- what v1.83.0 left: the same character under both forms of its name
+      a.store.mine = {
+        ["plucky-recks"] = { name = "Plucky-Recks", c = "MAGE", l = 60, p = 463, s = T0 - 900, t = T0 - 600, g = "Dirty Socks" },
+        ["plucky"] = { name = "Plucky", c = "MAGE", l = 60, p = 463, s = T0 - 800, t = T0 - 500, g = "Dirty Socks" },
+      }
+      a.short = "Plucky"
+      a.B.noteMine()
+      local n = 0
+      for _ in pairs(a.store.mine) do n = n + 1 end
+      T.eq(n, 1, "the two records are one")
+      local g = a.B.list("guild")
+      T.eq(#g, 1, "you're on your Guild board once")
+      T.ok(g[1] and g[1].me and g[1].name == "Plucky-Recks", "as you, with your full name: " .. tostring(g[1] and g[1].name))
+      T.eq(g[1] and g[1].s, T0 - 900, "and since the earlier of the two")
+      -- your name comes with its surname again: still one
+      a.short = nil; a.B.noteMine(); a.short = "Plucky"; a.B.noteMine()
+      T.eq(#a.B.list("everyone"), 1, "whichever form the game gives, one line")
+      -- somebody passes you on, under your full name: not a second you
+      T.ok(not a.B.onMessage("H|Plucky-Recks,7,60,463,1796400000,5", "Some-One", "CHANNEL"), "nobody else adds you")
+      T.eq(#a.B.list("everyone"), 1, "still one line")
+      -- a new character that only knows its first name learns its full one from its own message coming back
+      local b = N.copy("Bel-Vane", { c = "PRIEST", l = 30, p = 200 }, "Dirty Socks")
+      b.id, b.short = "Player-5-0B000001", "Bel"
+      b.B.noteMine()
+      T.eq(b.B.list("everyone")[1].name, "Bel", "at first only its first name")
+      b.B.onMessage(b.B.announceText(), "Bel-Vane", "GUILD")
+      T.eq(b.B.list("everyone")[1].name, "Bel-Vane", "its own message coming back gives the surname")
+      -- the board v1.83.0 saved for the user (2026-12-06): no GUID from the game, you as "Plucky", and your own message
+      -- that came back from "Plucky Recks" (WoW Forever's names have a space, not a dash) kept as another player
+      local u = N.copy("Plucky", { c = "MAGE", l = 60, p = 469 }, "Dirty Socks")
+      u.store.mine = { plucky = { name = "Plucky", c = "MAGE", l = 60, p = 469, s = T0 - 300, t = T0 - 100, g = "Dirty Socks" } }
+      u.store.entries = { ["plucky recks"] = { name = "Plucky Recks", c = "MAGE", l = 60, p = 469, s = T0 - 300, t = T0 - 200, near = T0 - 200, g = "Dirty Socks", v = 2 },
+        ["bardar tolanbjorn"] = { name = "Bardar Tolanbjorn", c = "WARRIOR", l = 45, p = 353, s = T0 - 900, t = T0 - 100, near = T0 - 100, v = 2 } }
+      u.B.noteMine()
+      T.eq(names(u.B.list("guild")), "Plucky", "the user's saved board: you're on Guild once")
+      T.eq(names(u.B.list("everyone")), "Plucky,Bardar Tolanbjorn", "and on Everyone once, beside the others")
+      T.ok(not u.store.entries["plucky recks"], "the stray copy of you is gone from the players heard of")
+      T.ok(not u.B.onMessage(u.B.announceText(), "Plucky Recks", "GUILD"), "your own message coming back is you")
+      T.eq(names(u.B.list("guild")), "Plucky Recks", "and gives your surname")
+      T.ok(u.B.onMessage("B|2|1|60|500|" .. (T0 - 50), "Plucky Stone", "CHANNEL"), "Plucky Stone is somebody else")
+      -- another player with the same first name and another surname is someone else
+      T.ok(b.B.onMessage("B|2|1|60|500|" .. (T0 - 50), "Bel-Stone", "CHANNEL"), "Bel Stone is somebody else")
+      T.eq(#b.B.list("everyone"), 2, "and has a line of their own")
+    end,
+  },
+  {
+    name = "compboard-alts",
+    about = "your other characters are on your boards from their last login, marked as yours; on Guild only the ones in this guild",
+    run = function(T)
+      local N = network(T.RG.__newCompBoard)
+      local a = N.copy("Arin-Ashby", { c = "MAGE", l = 60, p = 463 }, "Iron Lantern")
+      a.B.noteMine()
+      a.store.mine["alto-ashby"] = { name = "Alto-Ashby", c = "HUNTER", l = 42, p = 250, s = T0 - 900, t = T0 - 600, g = "Iron Lantern" }
+      a.store.mine["bank-ashby"] = { name = "Bank-Ashby", c = "PRIEST", l = 5, p = 30, s = T0 - 900, t = T0 - 600 }
+      local g, ev = a.B.list("guild"), a.B.list("everyone")
+      T.eq(names(g), "Arin-Ashby,Alto-Ashby", "Guild: you and the alt in this guild")
+      T.eq(names(ev), "Arin-Ashby,Alto-Ashby,Bank-Ashby", "Everyone: all your characters")
+      T.ok(ev[1].me and ev[2].mine and not ev[2].me, "the one you're on is you, the others are yours")
+      -- somebody passes on your alt: your own record stays
+      T.ok(not a.B.onMessage("H|Alto-Ashby,3,42,999,1796400000,5", "Some-One", "CHANNEL"), "nobody else says what your alt's number is")
+    end,
+  },
+  {
+    name = "compboard-page",
+    about = "Character > Guild and Everyone: a podium for the top three, a line a player, the gap on Everyone, and the panel for you and for another player",
+    race = "Orc", class = "MAGE", level = 60,
+    run = function(T)
+      local RG, G = T.RG, T.G
+      local realGuild, realInfo = rawget(G, "IsInGuild"), rawget(G, "GetGuildInfo")
+      open(T, "charguild")
+      T.ok(page(T):find("Not in a guild", 1, true), "out of a guild, the Guild tab says so")
+      noError(T, "the Guild tab out of a guild")
+      rawset(G, "IsInGuild", function() return true end)
+      rawset(G, "GetGuildInfo", function() return "Iron Lantern" end)
+      local now = RG.CompBoardNow()
+      local B = RG.CompBoard
+      local CLS = { 1, 3, 4, 5, 6, 7, 8, 9 }
+      -- two guildmates, and thirty others on the hidden channel, most of them ahead of you
+      B.onMessage("B|2|5|60|740|" .. (now - 5000), "Bela-Vane", "GUILD")
+      B.onMessage("B|2|8|60|520|" .. (now - 5000), "Morwen-Ashby", "GUILD")
+      for i = 1, 30 do
+        B.onMessage("B|2|" .. CLS[i % 8 + 1] .. "|60|" .. (990 - i * 10) .. "|" .. (now - 9000), "Player" .. string.char(64 + i) .. "-Test", "CHANNEL")
+      end
+      RG.RefreshUINow(); T.step(0.5)
+      local txt = page(T)
+      T.ok(txt:lower():find("iron lantern", 1, true), "the Guild tab names the guild")
+      T.ok(txt:find("Bela", 1, true) and txt:find("Morwen", 1, true), "with the guildmates")
+      T.ok(not txt:find("PlayerA", 1, true), "and nobody from outside it")
+      T.ok(txt:find("1st", 1, true) and txt:find("2nd", 1, true) and txt:find("3rd", 1, true), "the top three stand on the podium")
+      T.ok(txt:lower():find("next above you", 1, true), "your panel: the one just above you")
+      noError(T, "the Guild tab")
+      open(T, "chareveryone")
+      txt = page(T)
+      T.ok(txt:find("PlayerA", 1, true), "Everyone has the players heard on the channel")
+      T.ok(txt:find("more", 1, true), "and folds the middle of a long board into one line")
+      T.ok(not txt:find("PlayerT", 1, true), "(whose players aren't drawn)")
+      noError(T, "the Everyone tab")
+      RG.UIState.cbAll = true; RG.RefreshUINow(); T.step(0.5)
+      T.ok(page(T):find("PlayerT", 1, true), "a click on the gap shows them all")
+      -- another player picked: the panel is theirs, with a button to whisper them
+      local key
+      for _, e in ipairs(B.list("everyone")) do if not e.me and not e.mine then key = e.key; break end end
+      RG.UIState.cbPick = { everyone = key }; RG.RefreshUINow(); T.step(0.5)
+      txt = page(T)
+      T.ok(txt:find("Whisper", 1, true), "another player picked: a button to whisper them")
+      T.ok(txt:lower():find("ahead of you", 1, true), "and how far ahead of you they are")
+      noError(T, "the Everyone tab with a player picked")
+      RG.UIState.cbPick, RG.UIState.cbAll = nil, nil
+      rawset(G, "IsInGuild", realGuild); rawset(G, "GetGuildInfo", realInfo)
+      if G.WaypathDB then G.WaypathDB.compBoard = nil end
+    end,
+  },
+}

@@ -1,7 +1,6 @@
 -- Character completion (Completion.lua, CharPage.lua; the user's picks of 2026-12-05): five parts a fifth each (level,
 -- dungeons Completed, professions as skill and recipes a point each, gear as Pre-Raid BiS and tier pieces with a piece
--- in both counted twice, raids cleared once from the day they open), a rank from the whole, the Character section's page
--- and the block over the satchel.
+-- in both counted twice, raids cleared once from the day they open), a rank from the whole and the Character section's page.
 local function clean(s) return (tostring(s or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", "")) end
 local function page(T) return clean(table.concat(T.W.visibleTexts(T.W.G.WaypathFrame), "\n")) end
 local function open(T, tab) T.RG.ShowTab(tab); T.step(1) end
@@ -12,28 +11,28 @@ local function onDate(T, d) rawset(T.G, "date", function() return d end); fresh(
 return {
   {
     name = "completion-parts",
-    about = "five parts that each weigh a fifth: level, dungeons, professions (skill and recipes), gear (BiS and tier) and raids once one is open",
+    about = "six parts that each weigh a sixth: level, quests, dungeons, professions (skill and recipes), gear (BiS and tier) and raids once one is open",
     race = "Orc", class = "MAGE", level = 60,
     run = function(T)
       local RG = T.RG
       local realDate = rawget(T.G, "date")
       onDate(T, "2026-12-01")
       local c = RG.Completion()
-      for _, k in ipairs({ "level", "dungeons", "profs", "gear", "raids" }) do T.ok(c.parts[k], "a part for " .. k) end
+      for _, k in ipairs({ "level", "quests", "dungeons", "profs", "gear", "raids" }) do T.ok(c.parts[k], "a part for " .. k) end
       T.eq(c.parts.level.have, 60, "level 60 of 60")
       T.ok(c.parts.level.frac == 1, "the level part is full at 60")
       T.eq(c.parts.dungeons.total, #RG.PrepDungeons(true), "every dungeon open to you counts")
       T.ok(not c.parts.raids.counted, "before the raids open, Raids is left out of the whole")
       T.ok((c.parts.raids.value or ""):find("Opens", 1, true), "and says when they open: " .. tostring(c.parts.raids.value))
-      T.eq(c.counted, 4, "four parts make the whole before Dec 9")
+      T.eq(c.counted, 5, "five parts make the whole before Dec 9")
       local sum = 0
-      for _, k in ipairs({ "level", "dungeons", "profs", "gear" }) do sum = sum + c.parts[k].frac end
-      T.ok(math.abs(c.frac - sum / 4) < 1e-9, "the whole is the four parts' mean")
+      for _, k in ipairs({ "level", "quests", "dungeons", "profs", "gear" }) do sum = sum + c.parts[k].frac end
+      T.ok(math.abs(c.frac - sum / 5) < 1e-9, "the whole is the five parts' mean")
       -- the raids open: three of them, none cleared
       onDate(T, "2026-12-10")
       c = RG.Completion()
       T.ok(c.parts.raids.counted and c.parts.raids.total == 3 and c.parts.raids.have == 0, "from Dec 9 the three raids count, none cleared")
-      T.eq(c.counted, 5, "five parts make the whole")
+      T.eq(c.counted, 6, "six parts make the whole")
       -- Onyxia down once: her lair is cleared (it has one boss), the others aren't
       RG.db.raidKills = { ["Onyxia's Lair"] = { Onyxia = true } }
       fresh(T)
@@ -111,43 +110,102 @@ return {
     end,
   },
   {
-    name = "completion-page-and-block",
-    about = "the Character section's page draws (banner, parts, gear, what adds the most) and the block over the satchel shows your rank and opens it",
+    name = "completion-page",
+    about = "Character > Overview: the banner, the six parts as tabs, and under them only the picked part's content (the user's ask of 2026-12-06); What adds the most on a tab of its own",
     race = "Orc", class = "MAGE", level = 60,
     run = function(T)
       local RG = T.RG
+      RG.db.charPart = nil
       open(T, "character")
       local txt = page(T)
       local c = RG.Completion()
       T.ok(txt:find(c.rank.name, 1, true), "the rank is on the page: " .. c.rank.name)
-      for _, w in ipairs({ "Level", "Dungeons", "Professions", "Gear", "Raids", "Pre-Raid BiS", "What adds the most" }) do
+      for _, w in ipairs({ "Level", "Quests", "Dungeons", "Professions", "Gear", "Raids" }) do
         T.ok(txt:lower():find(w:lower(), 1, true), "the page has " .. w)
       end
+      local _, said = txt:lower():gsub("what adds the most", "")
+      T.eq(said, 1, "What adds the most is on the Overview page only as its tab")
       noError(T, "the Character page")
-      -- the groups folded at first open and draw
-      for _, key in ipairs({ "profs", "dungeons", "raids" }) do
-        RG.db.charFold = RG.db.charFold or {}
-        RG.db.charFold[key] = false
+      -- at first the first part that isn't complete is picked (not Level: it's full at 60)
+      local first = RG.CharPage.picked(c)
+      T.ok(first ~= "level", "at first a part with something left to do is picked: " .. tostring(first))
+      -- each part: its own content, and none of the others'
+      local want = {
+        level = { "Level 60 of 60", "Max level" },
+        quests = { "done" },
+        dungeons = { "completed" },
+        profs = { "Skill", "Recipes" },
+        gear = { "Pre-Raid BiS" },
+        raids = { "Raids" },
+      }
+      for _, key in ipairs({ "level", "quests", "dungeons", "profs", "gear", "raids" }) do
+        RG.db.charPart = key
+        -- (drawn twice: a row's second drawing reuses what its first made, and the Level tab's broke on that once)
+        RG.RefreshUINow(); T.step(0.5); RG.RefreshUINow(); T.step(0.5)
+        txt = page(T)
+        for _, w in ipairs(want[key]) do T.ok(txt:lower():find(w:lower(), 1, true), key .. " picked: the page has " .. w) end
+        if key ~= "gear" then T.ok(not txt:find("Pre-Raid BiS", 1, true), key .. " picked: no gear under it") end
+        if key ~= "profs" then T.ok(not txt:find("Recipes", 1, true), key .. " picked: no professions under it") end
+        noError(T, "the Character page with " .. key .. " picked")
       end
-      RG.RefreshUINow(); T.step(0.5)
+      -- (raids are pictures like the dungeons, lit or grey, with no words under them: the user's ask, 2026-12-05)
+      RG.db.charPart = "raids"; RG.RefreshUINow(); T.step(0.5)
       txt = page(T)
-      T.ok(txt:find("Skill", 1, true) and txt:find("Recipes", 1, true), "Professions open: skill and recipes a profession")
-      T.ok(txt:find("Onyxia's Lair", 1, true), "Raids open: a tile a raid")
-      noError(T, "the Character page with every group open")
-      -- the block: rank and percent, a line a part, a click opens the page
-      open(T, "route")
-      local f = T.W.G.WaypathFrame
-      f:SetSize(1206, 777); RG.UIRelayout(); RG.RefreshUINow(); T.step(0.5)
-      local blk = f.side.charBlock
-      T.ok(blk and blk:IsShown(), "the block stands over the satchel")
-      T.eq(blk and blk.head.rank:GetText(), c.rank.name, "it says your rank")
-      local rows = 0
-      for _, r in ipairs(blk and blk.rows or {}) do if r:IsShown() then rows = rows + 1 end end
-      T.eq(rows, 5, "a line for each part")
-      local fn = blk.head:GetScript("OnClick"); if fn then fn(blk.head, "LeftButton") end
-      T.step(1)
-      T.eq(RG.UIState.tab, "character", "a click on it opens the Character page")
-      T.ok(blk.head.bg:IsShown(), "where it shows as the page you're on")
+      T.ok(not txt:find("bosses", 1, true) and not txt:find("Onyxia's Lair", 1, true), "Raids: pictures only, no words under them")
+      -- the pick is the character's own, and stays
+      T.eq(RG.db.charPart, "raids", "the part picked is remembered")
+      RG.db.charPart = nil
+      -- What adds the most is a tab of its own (the user's ask, 2026-12-05)
+      local gains = RG.CompletionGains(30)
+      open(T, "chargains")
+      txt = page(T)
+      T.ok(txt:lower():find("what adds the most", 1, true), "What Adds the Most has its own tab")
+      T.ok(gains[1] and txt:find(gains[1].name, 1, true), "with the thing that adds the most first: " .. tostring(gains[1] and gains[1].name))
+      noError(T, "the What Adds the Most tab")
+    end,
+  },
+  {
+    name = "completion-quests",
+    about = "Quests: every quest you could do, a point each, by zone; handing one in counts it; a zone with quests left is on What adds the most",
+    race = "Orc", class = "MAGE", level = 60,
+    run = function(T)
+      local RG = T.RG
+      fresh(T)
+      local q = RG.Completion().parts.quests
+      T.ok(q.counted and q.total > 1500, "an Orc Mage has well over a thousand quests to count: " .. tostring(q.total))
+      T.ok(q.zones and #q.zones >= 20, "in twenty zones or more: " .. tostring(q.zones and #q.zones))
+      local sum = 0
+      for _, z in ipairs(q.zones) do sum = sum + z.total end
+      T.ok(sum <= q.total, "the zones' quests are among the whole's")
+      local inOrder = true
+      for i = 2, #q.zones do if q.zones[i].level < q.zones[i - 1].level then inOrder = false end end
+      T.ok(inOrder, "the zones are in the order you level through them")
+      -- a quest handed in counts
+      local zone = q.zones[1]
+      local pick
+      for id, d in pairs(RG.QDATA) do
+        local m = (d.s and d.s[1]) or (d.e and d.e[1])
+        if m == zone.map and d.s and not (d.ho or d.sk or d.x or d.pg or d.ps or d.si or d.bi or d.nx or d.mx or d.pa or d.sw) and RG.QuestForMe(d)
+          and not RG.QuestDone(id) and not RG.QuestBlocked(id, d, nil, nil, true) then pick = id; break end
+      end
+      T.ok(pick, "a quest of " .. zone.name .. " to hand in")
+      local before, zb = q.have, zone.have
+      if pick then T.ok(T.complete(pick) ~= false, "handed in"); T.step(1) end
+      fresh(T)
+      q = RG.Completion().parts.quests
+      T.eq(q.have, before + 1, "handing it in counts it")
+      local z2
+      for _, z in ipairs(q.zones) do if z.map == zone.map then z2 = z end end
+      T.eq(z2 and z2.have, zb + 1, "in its zone too")
+      -- What adds the most has zones with quests left
+      local found
+      for _, g in ipairs(RG.CompletionGains()) do if g.kind == "zone" then found = g break end end
+      T.ok(found and found.sub:find("left of", 1, true), "a zone with quests left is on What adds the most: " .. tostring(found and found.name))
+      -- the Quests tab draws its zones, and a click on one is Zone Quests there
+      RG.db.charPart = "quests"
+      open(T, "character")
+      noError(T, "the Quests part")
+      RG.db.charPart = nil
     end,
   },
 }

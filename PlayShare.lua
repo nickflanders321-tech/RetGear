@@ -354,8 +354,10 @@ local function defaultChannelsReady()
   return ok and first ~= nil
 end
 local COMBAT_TRIES = 5   -- a visit that would begin in a fight waits for it to end: this many times, 5 seconds apart
+-- (the Character leaderboards, CompletionBoard.lua, talk on the same visits)
+local function boardOn() return RG.CompBoardOn and RG.CompBoardOn() or false end
 local function startSession(atOnce)
-  if not (env.on() or pricesOn()) or sessionEnd > GetTime() then return end
+  if not (env.on() or pricesOn() or boardOn()) or sessionEnd > GetTime() then return end
   sessionEnd = GetTime() + 85
   local function begin(waited)
     -- (in a fight when the visit begins: it used to be given up, and the next was 15 minutes on. While questing you're
@@ -379,6 +381,8 @@ local function startSession(atOnce)
     -- Not before 25 seconds in: players arrive up to 20 seconds apart, and one who isn't in yet can't hear the question.
     -- (One who came late after a fight asks sooner: the others are in by then, and leave 80 seconds after they came.)
     if pricesOn() and RG.PriceShareVisit then env.after(math.max(5, 25 - waited), RG.PriceShareVisit) end
+    -- the leaderboards: your completion and a few you've heard of, once everybody's in
+    if boardOn() and RG.CompBoardVisit then env.after(math.max(5, 22 - waited), RG.CompBoardVisit) end
     -- (80 seconds in the channel, not 70: the price answers come in turns now, the last of them 20 seconds after
     -- a question)
     env.after(80, function() leaveCh() end)

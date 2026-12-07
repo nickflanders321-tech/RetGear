@@ -163,7 +163,7 @@ return {
       -- the main window: every page at its smallest, its usual and a large size
       RG.ShowTab("route"); T.step(1)
       main = G.WaypathFrame
-      local pages = { "character", "route", "plan", "dungeons", "attune", "raids", "flights", "misc", "gear", "bis", "tiers", "prof", "fish", "cook", "ah", "gold", "mail", "cards", "settings" }
+      local pages = { "character", "chargains", "charguild", "chareveryone", "route", "plan", "dungeons", "attune", "raids", "flights", "misc", "gear", "bis", "tiers", "prof", "fish", "cook", "ah", "gold", "mail", "cards", "settings" }
       for _, size in ipairs({ { 700, 480 }, { 980, 640 }, { 1400, 900 } }) do
         -- (the game lays the window out again as its size changes; the fake one has to be told)
         main:SetSize(size[1], size[2]); if RG.FitMainWindow then pcall(RG.FitMainWindow) end; if RG.UIRelayout then RG.UIRelayout() end; RG.RefreshUINow(); T.step(0.5)
@@ -176,12 +176,38 @@ return {
           pcall(function() RG.ShowTab("settings"); RG.RefreshUINow(); T.step(0.4) end)
           audit("main settings/" .. tostring(c[1]) .. " at " .. size[1] .. "x" .. size[2])
         end
-        -- Character with every group opened (Professions, Dungeons and Raids are folded at first)
+        -- Character > Overview with each of its six parts picked (they're tabs over their own content)
         pcall(function()
-          RG.db.charFold = { gear = false, gains = false, profs = false, dungeons = false, raids = false }
-          RG.ShowTab("character"); RG.RefreshUINow(); T.step(0.7)
-          audit("main character (every group open) at " .. size[1] .. "x" .. size[2])
-          RG.db.charFold = nil
+          for _, key in ipairs({ "level", "quests", "dungeons", "profs", "gear", "raids" }) do
+            RG.db.charPart = key
+            RG.ShowTab("character"); RG.RefreshUINow(); T.step(0.7)
+            audit("main character (" .. key .. " picked) at " .. size[1] .. "x" .. size[2])
+          end
+          RG.db.charPart = nil
+        end)
+        -- the Character leaderboards, full: a guild with a long name, players with the longest names, another one picked
+        pcall(function()
+          local B = RG.CompBoard
+          if not B then return end
+          local inGuild, info = rawget(G, "IsInGuild"), rawget(G, "GetGuildInfo")
+          rawset(G, "IsInGuild", function() return true end)
+          rawset(G, "GetGuildInfo", function() return "The Order of the Long Name" end)
+          local now = RG.CompBoardNow()
+          for i = 1, 24 do
+            B.onMessage("B|1|" .. (i % 9 + 1) .. "|60|" .. (999 - i * 30) .. "|" .. (now - 3000),
+              "Bartholomew" .. string.char(96 + i) .. "-Featherstone", i % 2 == 0 and "GUILD" or "CHANNEL")
+          end
+          for _, tab in ipairs({ "charguild", "chareveryone" }) do
+            RG.ShowTab(tab); RG.RefreshUINow(); T.step(0.7)
+            audit("main " .. tab .. " (full) at " .. size[1] .. "x" .. size[2])
+            local key
+            for _, e in ipairs(B.list(tab == "charguild" and "guild" or "everyone")) do if not e.me then key = e.key; break end end
+            RG.UIState.cbPick = { guild = key, everyone = key }; RG.RefreshUINow(); T.step(0.7)
+            audit("main " .. tab .. " (a player picked) at " .. size[1] .. "x" .. size[2])
+            RG.UIState.cbPick = nil
+          end
+          rawset(G, "IsInGuild", inGuild); rawset(G, "GetGuildInfo", info)
+          if G.WaypathDB then G.WaypathDB.compBoard = nil end
         end)
         -- Tier 0.5: its tiles, and its quest chain under them folded and opened
         pcall(function()

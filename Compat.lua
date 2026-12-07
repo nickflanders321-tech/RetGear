@@ -23,6 +23,7 @@ local NEEDS = {
   { "Play log (/wp learn)", { "UnitIsAFK", "UnitOnTaxi", "UnitXP", "UnitXPMax", "UnitGUID" } },
   { "Auction House price and gear sharing", { "C_ChatInfo.SendAddonMessage", "C_ChatInfo.RegisterAddonMessagePrefix", "GetChannelName" } },
   { "Play log sharing", { "C_ChatInfo.SendAddonMessage", "C_ChatInfo.RegisterAddonMessagePrefix", "JoinChannelByName", "GetChannelName", "GetServerTime|time" } },
+  { "Character leaderboards", { "C_ChatInfo.SendAddonMessage", "C_ChatInfo.RegisterAddonMessagePrefix", "IsInGuild", "GetGuildInfo", "ChatFrame_SendTell|ChatFrame_OpenChat" } },
   { "Quest target macro", { "CreateMacro", "EditMacro", "GetMacroIndexByName" } },
   { "Quests that need a faction's standing", { "C_Reputation.GetFactionDataByIndex|GetFactionInfo", "C_Reputation.GetNumFactions|GetNumFactions" } },
   { "Currencies in the satchel", { "C_CurrencyInfo.GetCurrencyListSize", "C_CurrencyInfo.GetCurrencyListInfo" } },

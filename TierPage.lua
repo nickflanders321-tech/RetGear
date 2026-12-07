@@ -474,7 +474,19 @@ local function chainHead(n, view)
     c.gold = gold
   end
   local lw, cw = textW(lab), textW(cnt)
-  local goldText = (view.goldLeft or 0) > 0 and (view.goldLeft .. "g still to pay") or nil
+  -- what's left to pay of the whole chain's cost (the gold it takes and the Auction House's prices: the user's pick of
+  -- 2026-12-06), "~" for a figure with a price in it, "+" when something has no price yet
+  local G = RG.T05Gold
+  local function fig(cost, est, unpriced)
+    if (cost or 0) <= 0 then return (unpriced or 0) > 0 and "?" or nil end
+    return (est and "~" or "") .. G(cost) .. ((unpriced or 0) > 0 and "+" or "")
+  end
+  local leftFig = fig(view.costLeft, view.estLeft, view.unpricedLeft)
+  local allFig = fig(view.costAll, view.est, view.unpricedAll)
+  local goldText
+  if leftFig and allFig and (view.costLeft ~= view.costAll or view.unpricedLeft ~= view.unpricedAll) then goldText = leftFig .. " left of " .. allFig
+  elseif leftFig then goldText = leftFig .. " to pay"
+  elseif allFig then goldText = allFig .. " in all" end
   local gw = 0
   if goldText then
     RG.UIFont(gold.t, sz(11)); gold.t:SetText(goldText); gold.t:SetTextColor(CC.goldT[1], CC.goldT[2], CC.goldT[3], 1)
@@ -489,12 +501,19 @@ local function chainHead(n, view)
     gold.coin:ClearAllPoints(); gold.coin:SetPoint("LEFT", gold, "LEFT", sz(7), 0)
     gold.t:ClearAllPoints(); gold.t:SetPoint("LEFT", gold.coin, "RIGHT", sz(5), 0)
     gold:SetSize(gw, max(16, sz(19)))
-    local parts = view.goldParts or {}
+    local parts = view.costParts or {}
     local brazier = false
     for _, row in ipairs(view.rows) do if row.name == "Three Kings of Flame" and row.state ~= "done" then brazier = true end end
     gold.tipFn = function(tt)
       tt:SetText(goldText, CC.goldT[1], CC.goldT[2], CC.goldT[3])
-      for _, p in ipairs(parts) do tt:AddLine(p, 1, 1, 1) end
+      tt:AddLine("The gold the quests take, and the Auction House's price of everything they want from there", DIM[1], DIM[2], DIM[3], true)
+      if #parts > 0 then tt:AddLine(" ") end
+      for _, p in ipairs(parts) do tt:AddDoubleLine(p.i .. ". " .. p.name, fig(p.cost, p.est, p.unpriced) or "", 1, 1, 1, CC.goldT[1], CC.goldT[2], CC.goldT[3]) end
+      if allFig and leftFig ~= allFig then tt:AddLine(" "); tt:AddDoubleLine("The whole chain", allFig, DIM[1], DIM[2], DIM[3], CC.goldT[1], CC.goldT[2], CC.goldT[3]) end
+      if (view.unpricedLeft or 0) > 0 then
+        tt:AddLine(" ")
+        tt:AddLine(view.unpricedLeft .. (view.unpricedLeft == 1 and " item has" or " items have") .. " no price yet: open the Auction House and Waypath+ checks them.", DIM[1], DIM[2], DIM[3], true)
+      end
       if brazier then tt:AddLine("And Three Kings of Flame's Hallowed Brazier, which the Argent Dawn sells you at Honored.", DIM[1], DIM[2], DIM[3], true) end
     end
     gold:Show()
@@ -704,6 +723,7 @@ local function chipFrame(c, i)
     f.coin = f:CreateTexture(nil, "ARTWORK"); f.coin:SetTexture(MEDIA .. "Disc")
     f.t = f:CreateFontString(nil, "OVERLAY"); f.t:SetWordWrap(false)
     f.prog = f:CreateFontString(nil, "OVERLAY"); f.prog:SetWordWrap(false)
+    f.price = f:CreateFontString(nil, "OVERLAY"); f.price:SetWordWrap(false)
     f.tick = f:CreateTexture(nil, "OVERLAY"); f.tick:SetTexture(MEDIA .. "Check")
     c.chips[i] = f
   end
@@ -723,7 +743,7 @@ local function paintChip(f, ch, state, first, maxW)
   if first and state == "now" and not ch.done and ch.kind == "item" then edge = CC.nextEdge end
   boxed(f, bg, edge)
   local x = sz(8)
-  f.icon:Hide(); f.iconEdge:Hide(); f.coin:Hide(); f.tick:Hide(); f.prog:Hide()
+  f.icon:Hide(); f.iconEdge:Hide(); f.coin:Hide(); f.tick:Hide(); f.prog:Hide(); f.price:Hide()
   if ch.kind == "piece" and ch.id then
     local isz = max(12, sz(15))
     f.iconEdge:SetSize(isz + 2, isz + 2); f.iconEdge:SetColorTexture(0.173, 0.412, 0.69, 1)
@@ -746,6 +766,13 @@ local function paintChip(f, ch, state, first, maxW)
     f.prog:ClearAllPoints(); f.prog:SetPoint("LEFT", f.t, "RIGHT", sz(6), 0); f.prog:Show()
     w = w + sz(6) + textW(f.prog)
   end
+  -- an item you can buy on the Auction House: what all the quest wants of it costs there, or "AH" with no price yet
+  if ch.ah then
+    local pc = ch.cost and (done and CC.doneT or CC.goldT) or MUTE
+    RG.UIFont(f.price, sz(10.5)); f.price:SetText(ch.cost and RG.T05Gold(ch.cost) or "AH"); f.price:SetTextColor(pc[1], pc[2], pc[3], 1)
+    f.price:ClearAllPoints(); f.price:SetPoint("LEFT", f, "LEFT", w + sz(7), 0); f.price:Show()
+    w = w + sz(7) + textW(f.price)
+  end
   if (ch.kind == "piece" and ch.have and not done) or ch.done then
     local tsz = max(9, sz(10))
     f.tick:SetSize(tsz, tsz); f.tick:SetVertexColor(GREENC[1], GREENC[2], GREENC[3], 1)
@@ -760,7 +787,19 @@ local function paintChip(f, ch, state, first, maxW)
   end
   f:SetSize(w, h)
   local tip = ch.tip
-  f.tipFn = tip and function(tt) tt:SetText(ch.text or "", 1, 1, 1); tt:AddLine(tip, DIM[1], DIM[2], DIM[3], true) end or nil
+  local priceTip
+  if ch.ah then
+    local G = RG.T05Gold
+    if not ch.cost then priceTip = "Auction House: no price yet. Open the Auction House and Waypath+ checks it."
+    elseif (ch.need or 1) > 1 then priceTip = "Auction House: " .. G(ch.each) .. " each, " .. G(ch.cost) .. " for " .. ch.need
+    else priceTip = "Auction House: " .. G(ch.cost) end
+    if tip == "At the Auction House" then tip = nil end
+  end
+  f.tipFn = (tip or priceTip) and function(tt)
+    tt:SetText(ch.text or "", 1, 1, 1)
+    if tip then tt:AddLine(tip, DIM[1], DIM[2], DIM[3], true) end
+    if priceTip then tt:AddLine(priceTip, CC.goldT[1], CC.goldT[2], CC.goldT[3], true) end
+  end or nil
   return w, h
 end
 
@@ -869,6 +908,35 @@ local function questRow(n, view, row)
     boxes[#boxes + 1] = { w = w, h = h, put = function(x, y) fs:ClearAllPoints(); fs:SetPoint("TOPLEFT", c, "TOPLEFT", x, -y) end }
   end
   textBox(nm)
+  -- what the quest costs, beside its name (the user's pick of 2026-12-06): its gold and the Auction House's prices,
+  -- "~" for a figure with a price in it, "+" when something has no price yet; its tooltip says what's in it
+  local ct = c.costTag
+  if not ct then
+    ct = withTip(CreateFrame("Frame", nil, c))
+    ct.coin = ct:CreateTexture(nil, "ARTWORK"); ct.coin:SetTexture(MEDIA .. "Disc")
+    ct.t = ct:CreateFontString(nil, "OVERLAY"); ct.t:SetWordWrap(false)
+    c.costTag = ct
+  end
+  local costFig
+  if (row.cost or 0) > 0 then costFig = (row.est and "~" or "") .. RG.T05Gold(row.cost) .. ((row.unpriced or 0) > 0 and "+" or "")
+  elseif (row.unpriced or 0) > 0 then costFig = "AH" end
+  if costFig then
+    local csz = max(7, sz(9))
+    local tc = (done and CC.doneT) or ((row.cost or 0) > 0 and CC.goldT) or MUTE
+    ct.coin:SetSize(csz, csz); ct.coin:SetVertexColor(CC.coin[1], CC.coin[2], CC.coin[3], done and 0.5 or 1)
+    ct.coin:ClearAllPoints(); ct.coin:SetPoint("LEFT", ct, "LEFT", 0, 0)
+    RG.UIFont(ct.t, sz(11)); ct.t:SetText(costFig); ct.t:SetTextColor(tc[1], tc[2], tc[3], 1)
+    ct.t:ClearAllPoints(); ct.t:SetPoint("LEFT", ct.coin, "RIGHT", sz(4), 0)
+    local cw, chh = csz + sz(4) + textW(ct.t), max(12, sz(15))
+    ct:SetSize(cw, chh); ct:Show()
+    local bits = row.costBits or {}
+    ct.tipFn = function(tt)
+      tt:SetText(row.name .. ": " .. costFig, 1, 1, 1)
+      for _, b in ipairs(bits) do tt:AddLine(b, DIM[1], DIM[2], DIM[3], true) end
+      if (row.unpriced or 0) > 0 then tt:AddLine("Open the Auction House and Waypath+ checks the prices it hasn't got.", MUTE[1], MUTE[2], MUTE[3], true) end
+    end
+    boxes[#boxes + 1] = { w = cw, h = chh, put = function(x, y) ct:ClearAllPoints(); ct:SetPoint("TOPLEFT", c, "TOPLEFT", x, -y) end }
+  else ct:Hide() end
   if (row.where or "") ~= "" then textBox(wh) else wh:Hide() end
   c.tags = c.tags or {}
   for ti, t in ipairs(row.tags or {}) do
@@ -961,9 +1029,11 @@ local function questRow(n, view, row)
   hair:SetColorTexture(CC.hair[1], CC.hair[2], CC.hair[3], 1); hair:ClearAllPoints(); hair:SetPoint("TOPLEFT", c, "TOPLEFT", 0, -(h - 1)); hair:SetSize(W, 1)
   -- (the checks find a quest as its line: its name, who to see, what it needs and what it gives)
   local needs, gives = {}, {}
-  for _, ch in ipairs(row.needs or {}) do needs[#needs + 1] = tostring(ch.text) .. (ch.prog and (" " .. ch.prog) or "") end
+  for _, ch in ipairs(row.needs or {}) do
+    needs[#needs + 1] = tostring(ch.text) .. (ch.prog and (" " .. ch.prog) or "") .. (ch.ah and (" " .. (ch.cost and RG.T05Gold(ch.cost) or "AH")) or "")
+  end
   for _, g in ipairs(row.gives or {}) do gives[#gives + 1] = g.name end
-  c.line = { key = "tierquest", n = row.i, title = row.name, sub = row.where, state = st, needs = table.concat(needs, "; "),
+  c.line = { key = "tierquest", n = row.i, title = row.name, sub = row.where, state = st, needs = table.concat(needs, "; "), cost = costFig,
     gives = table.concat(gives, "; "), tags = table.concat(row.tags or {}, ", ") }
   r.h = h
   r:Show()
