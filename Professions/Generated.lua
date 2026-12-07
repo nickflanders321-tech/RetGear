@@ -1808,7 +1808,6 @@ RG.MAT_NODES = {
   [7911] = { "Truesilver Deposit" },
   [7912] = { "Mithril Deposit" },
   [8831] = { "Purple Lotus" },
-  [8838] = { "Sungrass" },
   [8839] = { "Blindweed" },
   [9262] = { "Mithril Deposit", "Small Thorium Vein", "Dark Iron Deposit" },
   [10620] = { "Small Thorium Vein", "Rich Thorium Vein" },

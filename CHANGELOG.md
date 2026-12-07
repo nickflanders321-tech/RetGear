@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.84.0
+- **Professions follow wow-professions.com's updated WoW Forever guides.** Alchemy 250-300 is Stonescale Oil then Elixirs of Greater Defense (the skip-the-eels and Superior Mana Potion alternatives are gone from the guide). Blacksmithing 126-136 no longer offers Bronze Warhammers. Enchanting 295-299 reminds you where the Enchant Shield - Greater Stamina formula is sold if you skipped it at 270.
+- Quest, gear, map and profession data updated from WoW Forever's latest game data.
+
 ## v1.83.4
 - Quest, gear, map and profession data updated from WoW Forever's latest game data.
 
