@@ -6,30 +6,26 @@ This WoW Forever Engineering leveling guide will show you the fastest and cheape
 62x Copper Bar
 37x Linen Cloth
 27x Coarse Stone
-8x Silver Bar
-3x Silver Bar , 30x Light Leather and 10x Tigerseye
-80x Bronze Bar
-25x Weak Flux (vendor)
-10x Moss Agate
-40x Heavy Stone
-15x Wool Cloth
+10x Silver Bar
+75x Bronze Bar
+27x Weak Flux (vendor)
+98x Heavy Stone
 150-225
-30x Bronze Bar
-45x Wool Cloth
-15x Medium Leather
+126x Bronze Bar
+9x Iron Bar
+3x Gold Bar
 4x Steel Bar
-122x Solid Stone
+138x Solid Stone
 75x Mithril Bar
 21x Mageweave Cloth
-3x Iron Bar
-3x Silk Cloth
 225-300
-84x Mithril Bar
-88x Dense Stone
-174x Thorium Bar
-28x Runecloth
+92x Mithril Bar
+30x Dense Stone
+111x Thorium Bar
+27x Runecloth
 Schematic: Thorium Widget (260)
 Schematic: Thorium Grenade (260)
+Schematic: Thorium Shells (285)
 Schematic: Thorium Tube (275) - (Binds when picked up)
 Apprentice Engineering (1-56)
 1-35
@@ -46,25 +42,24 @@ Journeyman Engineering (56-150)
 93-97
 9x Coarse Dynamite - 27 Coarse Blasting Powder, 9 Linen Cloth
 97-105
-8x Silver Contact - 8 Silver Bar
-5x Flying Tiger Goggles - 30 Light Leather, 10 Tigerseye
+10x Silver Contact - 10 Silver Bar
 105-125
-25x Bronze Tube - 50 Bronze Bar, 25 Weak Flux
-125-135
-10x Standard Scope - 10 Bronze Tube, 10 Moss Agate
-135-150
-40x Heavy Blasting Powder - 40 Heavy Stone
-15x Whirring Bronze Gizmo - 30 Bronze Bar, 15 Wool Cloth
+27x Bronze Tube - 54 Bronze Bar, 27 Weak Flux
+125-145
+98x Heavy Blasting Powder - 98 Heavy Stone
+145-150
+7x Big Bronze Bomb - 14 Heavy Blasting Powder, 21 Bronze Bar, 7 Silver Contact
 Expert Engineering (150-200)
-150-160
-15x Bronze Framework - 30 Bronze Bar, 15 Medium Leather, 15 Wool Cloth
-160-175
-15x Explosive Sheep - 30 Heavy Blasting Powder, 15 Whirring Bronze Gizmo, 15 Bronze Framework, 30 Wool Cloth
+150-170
+42x Big Bronze Bomb - 84 Heavy Blasting Powder, 126 Bronze Bar, 42 Silver Contact
+170-175
+3x Gold Power Core - 3 Gold Bar
+5x Gyrochronatom - 5 Iron Bar, 5 Gold Power Core
 175-193
-61x Solid Blasting Powder - 122 Solid Stone
+69x Solid Blasting Powder - 138 Solid Stone
 193-195
 1x Gyromatic Micro-Adjustor - 4 Steel Bar
-3x Iron Grenade - 3 Iron Bar, 3 Heavy Blasting Powder, 3 Silk Cloth
+4x Gyrochronatom - 4 Iron Bar, 4 Gold Power Core
 195-200
 6x Mithril Tube - 18 Mithril Bar
 Artisan Engineering (200-300)
@@ -75,13 +70,14 @@ Artisan Engineering (200-300)
 238-250
 20x Hi-Explosive Bomb - 40 Mithril Casing, 20 Unstable Trigger, 40 Solid Blasting Powder
 250-260
-44x Dense Blasting Powder - 88 Dense Stone
+15x Dense Blasting Powder - 30 Dense Stone
+4x Mithril Gyro-Shot - 8 Mithril Bar, 8 Solid Blasting Powder
 260-280
 20x Thorium Widget - 60 Thorium Bar, 20 Runecloth
 10x Thorium Widget - 30 Thorium Bar, 10 Runecloth
 10x Thorium Grenade - 10 Thorium Widget, 30 Thorium Bar, 30 Dense Blasting Powder, 30 Runecloth
-280-286
-8x Thorium Widget - 24 Thorium Bar, 8 Runecloth
-286-300
-15x Thorium Tube - 90 Thorium Bar
-14x Thorium Shells - 28 Thorium Bar, 14 Dense Blasting Powder
+280-285
+7x Thorium Widget - 21 Thorium Bar, 7 Runecloth
+285-300
+15x Thorium Shells - 30 Thorium Bar, 15 Dense Blasting Powder
+16x Thorium Tube - 96 Thorium Bar
