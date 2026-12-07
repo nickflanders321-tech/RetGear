@@ -303,18 +303,24 @@ function env.me() return (RG.ShareMe and RG.ShareMe()) or (UnitName("player") or
 function env.id() return (UnitGUID and safe(UnitGUID, "player")) or nil end
 function env.guild() return (IsInGuild and IsInGuild() and safe(GetGuildInfo, "player")) or nil end
 function env.sharing() return RG.db ~= nil and not cardsOnly() and RG.Opt("shareCompletion") ~= false end
+-- (not counted in a fight or inside an instance: counting weighs every dungeon's loot against your gear, tens of
+-- milliseconds, and in a dungeon the bags and quest log change all the time. The last count is what's shared there.)
+local function busy()
+  if InCombatLockdown and InCombatLockdown() then return true end
+  local inInst = IsInInstance and IsInInstance()
+  return inInst and true or false
+end
+-- The last numbers counted, used again by every announce (a group, the guild, a visit to the hidden channel) until
+-- something that can move them has happened (stale: the events below).
+local mineKept, stale = nil, true
 function env.mine()
-  if not (RG.Completion and RG.db) then return nil end
-  -- (the last count, however old, up to a quarter of an hour; a new one is made a part at a time in the background. Counting
-  -- everything is a frame of 200 to 400 ms, and the board asks once a minute while your bags change all the time)
-  local c, age = RG.CompletionPeek and RG.CompletionPeek()
-  if not c or (age or 0) > 900 then
-    if RG.CompletionAsync then pcall(RG.CompletionAsync) end
-  end
-  if not c then return nil end
-  if type(c) ~= "table" then return nil end
+  if not (RG.Completion and RG.db) or busy() then return nil end
+  if mineKept and not stale then return mineKept end
+  local ok, c = pcall(RG.Completion)
+  if not ok or type(c) ~= "table" then return nil end
   local _, cls = UnitClass("player")
-  return { c = cls, l = UnitLevel("player") or 1, p = floor((c.frac or 0) * 1000 + 1e-9) }
+  mineKept, stale = { c = cls, l = UnitLevel("player") or 1, p = floor((c.frac or 0) * 1000 + 1e-9) }, false
+  return mineKept
 end
 function env.send(msg, channel)
   if not msg or (RG.WorldLoading and RG.WorldLoading()) then return end
@@ -384,22 +390,48 @@ function RG.CompBoardVisit()
   end)
 end
 
--- your numbers changed (a level, a dungeon, a recipe): looked at once a minute
-local function tick()
-  if cardsOnly() or not RG.db then return end
-  if InCombatLockdown and InCombatLockdown() then return end   -- (counting takes a few milliseconds: not in a fight)
+-- Your numbers may have changed (a level, a quest handed in, gear, a recipe, back out of a dungeon): counted once,
+-- 20 seconds after the first of them, at most every 2 minutes, never in a fight or inside an instance (then once
+-- the fight is over or you're back out). Nothing is counted on a clock or on a loot.
+local dirty, waiting, lastCount = false, false, -1000
+local GAP, SETTLE = 120, 20
+local function count()
+  waiting = false
+  if not dirty or cardsOnly() or not RG.db then return end
+  if busy() then return end   -- (PLAYER_REGEN_ENABLED / PLAYER_ENTERING_WORLD bring it back)
+  dirty = false
+  lastCount = clock()
   local ok, moved = pcall(B.noteMine)
   if ok and moved then shareGuild(); changed() end
 end
+count = (RG.PerfWrap and RG.PerfWrap("completion boards", count)) or count
+local function soon()
+  if not dirty or waiting or busy() then return end
+  waiting = true
+  env.after(max(SETTLE, GAP - (clock() - lastCount)), count)
+end
+local function mayHaveMoved() dirty, stale = true, true; soon() end
 
 if C_ChatInfo.RegisterAddonMessagePrefix then pcall(C_ChatInfo.RegisterAddonMessagePrefix, PREFIX) end
 local f = CreateFrame("Frame")
 f:RegisterEvent("PLAYER_LOGIN")
 f:RegisterEvent("CHAT_MSG_ADDON")
 f:RegisterEvent("GROUP_ROSTER_UPDATE")
+local MOVES = { PLAYER_LEVEL_UP = true, QUEST_TURNED_IN = true, PLAYER_EQUIPMENT_CHANGED = true, NEW_RECIPE_LEARNED = true, SKILL_LINES_CHANGED = true }
+for e in pairs(MOVES) do pcall(f.RegisterEvent, f, e) end
+f:RegisterEvent("PLAYER_ENTERING_WORLD")
+f:RegisterEvent("PLAYER_REGEN_ENABLED")
 local groupWait = false
 local function onEvent(_, ev, prefix, text, channel, sender)
-  if ev == "CHAT_MSG_ADDON" then
+  if MOVES[ev] then
+    mayHaveMoved()
+  elseif ev == "PLAYER_ENTERING_WORLD" then
+    -- out of a dungeon or raid: its runs, bosses and loot are counted now
+    local inInst = IsInInstance and IsInInstance()
+    if not inInst and prefix == false and text == false then mayHaveMoved() else soon() end
+  elseif ev == "PLAYER_REGEN_ENABLED" then
+    soon()
+  elseif ev == "CHAT_MSG_ADDON" then
     if prefix ~= PREFIX or cardsOnly() then return end
     if RG.IsSecret and (RG.IsSecret(text) or RG.IsSecret(sender)) then return end
     local ok, moved = pcall(B.onMessage, text, sender, channel)
@@ -415,9 +447,6 @@ local function onEvent(_, ev, prefix, text, channel, sender)
       end
       shareGroup()
     end)
-    if C_Timer and C_Timer.NewTicker then
-      C_Timer.NewTicker(60, (RG.PerfWrap and RG.PerfWrap("completion boards", tick)) or tick)
-    end
   elseif ev == "GROUP_ROSTER_UPDATE" then
     if groupWait then return end
     groupWait = true

@@ -213,7 +213,15 @@ local function questsPart()
   return p
 end
 
+-- Kept until the guide's state moves (the quest log, level, gear, zone: RG.StateGen) or the day changes, not on every
+-- loot: it weighs every dungeon's drops and rewards against what you wear, the slowest part of the whole by far
+-- (StutterAlert caught it in dungeons, 2026-12-06). Not kept while an item it weighed was still loading.
+local dungeonsKept, dungeonsKey
 local function dungeonsPart()
+  local key = tostring(RG.StateGen and RG.StateGen() or 0) .. ":" .. today()
+  if dungeonsKept and dungeonsKey == key then return dungeonsKept end
+  local DP = RG.DungeonPage
+  if DP then DP.loadingSeen = false end
   local list = {}
   local have = 0
   for _, d in ipairs(RG.PrepDungeons and RG.PrepDungeons(true) or {}) do
@@ -226,6 +234,7 @@ local function dungeonsPart()
   p.list = list
   p.value = have .. " / " .. #list
   p.lines = { { "Completed", p.value } }
+  if DP and DP.loadingSeen then dungeonsKept, dungeonsKey = nil, nil else dungeonsKept, dungeonsKey = p, key end
   return p
 end
 
@@ -431,32 +440,7 @@ function RG.Completion()
   keptKey, keptAt = key, GetTime and GetTime() or 0
   return kept
 end
--- The last count however old (and how old, in seconds), or nil before there is one: for what only wants the number, such
--- as the board's minute tick, which used to count everything again whenever a bag slot had changed (a frame of 200 to
--- 400 ms, Stutter Alert 2026-12-06).
-function RG.CompletionPeek()
-  if not kept then return nil end
-  return kept, (GetTime and GetTime() or 0) - (keptAt or 0)
-end
--- The same count one part at a time, a short wait between them, so no frame carries the whole of it.
-local building
-function RG.CompletionAsync()
-  if building or not (C_Timer and C_Timer.After) then return end
-  local key = keyNow()
-  if kept and keptKey == key then return end
-  building = true
-  local parts, i = {}, 0
-  local function step()
-    i = i + 1
-    local k = ORDER[i]
-    if k then parts[k] = buildPart(k); C_Timer.After(0.1, step); return end
-    building = false
-    kept = assemble(parts)
-    keptKey, keptAt = key, GetTime and GetTime() or 0
-  end
-  C_Timer.After(0, step)
-end
-function RG.CompletionForget() kept = nil; questsKept = nil end
+function RG.CompletionForget() kept = nil; questsKept = nil; dungeonsKept = nil end
 
 -- ---------------------------------------------------------------------------
 -- What adds the most: each thing still to do, and how much of the whole it's worth

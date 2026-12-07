@@ -18,7 +18,7 @@ local function install(W)
     if not prof.on then return raw(label, fn, ...) end
     local k = key(label)
     local r = prof.rows[k]
-    if not r then r = { ms = 0, own = 0, kb = 0, n = 0 }; prof.rows[k] = r end
+    if not r then r = { ms = 0, own = 0, kb = 0, n = 0, max = 0 }; prof.rows[k] = r end
     local st = prof.stack
     local frame = { child = 0, childKb = 0 }
     st[#st + 1] = frame
@@ -27,6 +27,7 @@ local function install(W)
     local dt, dk = (clock() - t0) * 1000, mem("count") - k0
     st[#st] = nil
     r.ms = r.ms + dt; r.own = r.own + (dt - frame.child); r.n = r.n + 1
+    if dt - frame.child > r.max then r.max = dt - frame.child end
     local ownKb = dk - frame.childKb
     if ownKb > 0 then r.kb = r.kb + ownKb end
     local up = st[#st]
@@ -76,13 +77,19 @@ local function install(W)
   function prof.stop(title, gameSeconds, fh)
     prof.on = false; mem("restart"); local sampleOut = prof.samples
     local rows, totMs, totKb, totN = {}, 0, 0, 0
-    for k, r in pairs(prof.rows) do rows[#rows + 1] = { k, r.own, r.n, r.kb, r.ms }; totMs = totMs + r.own; totKb = totKb + r.kb; totN = totN + r.n end
+    for k, r in pairs(prof.rows) do rows[#rows + 1] = { k, r.own, r.n, r.kb, r.ms, r.max }; totMs = totMs + r.own; totKb = totKb + r.kb; totN = totN + r.n end
     table.sort(rows, function(a, b) return a[2] > b[2] end)
     fh:write(string.format("\n== %s (%d s of game time): %.1f ms/s, %.1f KB/s, %.0f calls/s\n", title, gameSeconds, totMs / gameSeconds, totKb / gameSeconds, totN / gameSeconds))
-    fh:write("   own ms/s   calls/s     KB/s   (incl ms/s)  what\n")
+    fh:write("   own ms/s   calls/s     KB/s   (incl ms/s)  max ms   what\n")
     for i = 1, math.min(28, #rows) do
       local r = rows[i]
-      fh:write(string.format("  %9.3f %9.1f %8.2f  %9.3f   %s\n", r[2] / gameSeconds, r[3] / gameSeconds, r[4] / gameSeconds, r[5] / gameSeconds, r[1]))
+      fh:write(string.format("  %9.3f %9.1f %8.2f  %9.3f  %6.1f   %s\n", r[2] / gameSeconds, r[3] / gameSeconds, r[4] / gameSeconds, r[5] / gameSeconds, r[6], r[1]))
+    end
+    -- the longest single calls: a stutter is one slow frame, not a high average
+    table.sort(rows, function(a, b) return a[6] > b[6] end)
+    fh:write("   -- by longest single call (own ms):\n")
+    for i = 1, math.min(8, #rows) do
+      if rows[i][6] >= 1 then fh:write(string.format("  %6.1f ms  x%d  %s\n", rows[i][6], rows[i][3], rows[i][1])) end
     end
     table.sort(rows, function(a, b) return a[4] > b[4] end)
     fh:write("   -- by garbage:\n")
@@ -193,6 +200,46 @@ local function scenes(T)
       end
       if W.G.WaypathFrame then W.G.WaypathFrame:Hide() end
       scene("standing still again, window closed", 20)
+      -- in a 5-player dungeon with a group: the party's auras and health come many times a second, and StutterAlert
+      -- caught Waypath+ frames of 40-140 ms there (2026-12-06), with the tracker on its Gear view going for Tier 0.5
+      local G = W.G
+      local saved = { G.IsInInstance, G.GetInstanceInfo, G.IsInGroup, G.GetNumGroupMembers, G.UnitExists }
+      local function dungeon(on)
+        if on then
+          G.IsInInstance = function() return true, "party" end
+          G.GetInstanceInfo = function() return "Stratholme", "party", 1, "Normal", 5, 0, false, 329, 5, nil end
+          G.IsInGroup = function() return true end
+          G.GetNumGroupMembers = function() return 5 end
+          local ue = saved[5]
+          G.UnitExists = function(u) if type(u) == "string" and u:match("^party[1-4]$") then return true end return ue and ue(u) end
+        else
+          G.IsInInstance, G.GetInstanceInfo, G.IsInGroup, G.GetNumGroupMembers, G.UnitExists = saved[1], saved[2], saved[3], saved[4], saved[5]
+        end
+        W.fire("GROUP_ROSTER_UPDATE"); W.fire("PLAYER_ENTERING_WORLD", false, false); W.fire("ZONE_CHANGED_NEW_AREA")
+        W.step(3, 10)
+      end
+      local function partyTraffic(i, combat)
+        if i % 6 == 0 then
+          for p = 1, 4 do W.fire("UNIT_AURA", "party" .. p); W.fire("UNIT_HEALTH", "party" .. p) end
+          W.fire("UNIT_POWER_FREQUENT", "player", "MANA"); W.fire("SPELL_UPDATE_USABLE")
+          if combat then W.fire("UNIT_AURA", "player"); W.fire("UNIT_THREAT_LIST_UPDATE", "target"); W.fire("PLAYER_TARGET_CHANGED") end
+        end
+      end
+      local views = {
+        { "tracker on the route", function() end },
+        { "tracker on Gear, going for Tier 0.5", function() RG.db.trackerView = "gear"; RG.db.gearGoal = "tier:Tier 0.5" end },
+      }
+      for _, v in ipairs(views) do
+        v[2](); if RG.Touch then RG.Touch() end; if RG.RefreshTracker then RG.RefreshTracker() end
+        dungeon(true)
+        scene("dungeon, group of 5, " .. v[1] .. ": party auras and health 10/s, out of combat", 30, function(i) partyTraffic(i, false) end)
+        scene("dungeon, group of 5, " .. v[1] .. ": a fight", 30, function(i)
+          if i == 1 then W.combat = true; W.fire("PLAYER_REGEN_DISABLED") end
+          partyTraffic(i, true)
+          if i == 30 * FPS - 5 then W.combat = false; W.fire("PLAYER_REGEN_ENABLED") end
+        end)
+        dungeon(false)
+      end
       fh:close()
       T.ok(true, "profiled")
 end

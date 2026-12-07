@@ -1221,7 +1221,7 @@ local function buildArrow()
         arrivedAt = nil; self.check:Hide(); self.tex:Show(); self:SetAlpha(1)
         -- (a pin placed since you arrived is the next step's: it stays, and so does the arrow)
         if arrivedSerial == pinSerial then
-          if not (InCombatLockdown and InCombatLockdown()) and C_Map.ClearUserWaypoint then C_Map.ClearUserWaypoint() end
+          if not (InCombatLockdown and InCombatLockdown()) and not (RG.MapOpen and RG.MapOpen()) and C_Map.ClearUserWaypoint then C_Map.ClearUserWaypoint() end
           self:Hide()
           -- (and the guide may put it back: while that step isn't done it's still where to go, a steady "You're
           -- here" while you stand there)
@@ -1478,17 +1478,45 @@ local function headed()
 end
 -- The game's map code reacts to a new pin by running protected calls; if that is triggered from our
 -- (insecure) code in combat it gets blocked. So pins and clears wait until combat ends.
+-- And until the world map (or the zone map) is closed: while it's open, its pin code listens for the pin changing
+-- (USER_WAYPOINT_UPDATED, WaypointLocationDataProvider) and runs at once inside our call. The pins it takes from its
+-- pools then carry our taint, and from then on every fight that opens or redraws the map is blocked from
+-- SetPassThroughButtons, blamed on Waypath+ ("/wp errors": hundreds a session, 2026-12-06). With the map closed nothing
+-- of the map's runs.
 -- We never "super-track" the pin: the game answers that at once by rebuilding its objective tracker, and doing that
 -- from add-on code taints the tracker (the "Waypath has been blocked from an action only available to the Blizzard
 -- UI" pop-up at login, and "Auras cannot be accessed when secret" errors). Our own arrow doesn't need it.
 local deferredPin, deferredClear
+local function inCombat() return InCombatLockdown and InCombatLockdown() end
+local function mapOpen()
+  for _, m in ipairs({ WorldMapFrame, BattlefieldMapFrame }) do
+    if m and m.IsShown and m:IsShown() then return true end
+  end
+  return false
+end
+RG.MapOpen = mapOpen
 local combatWatch = CreateFrame("Frame")
 combatWatch:RegisterEvent("PLAYER_REGEN_ENABLED")
-combatWatch:SetScript("OnEvent", function()
+local watchMap
+local function applyDeferred()
+  if inCombat() then return end   -- (PLAYER_REGEN_ENABLED comes back here)
+  if mapOpen() then if deferredPin or deferredClear then watchMap() end return end
+  combatWatch:SetScript("OnUpdate", nil)
   if deferredClear then deferredClear = nil; deferredPin = nil; RG.ClearWaypoint() end
   if deferredPin then local d = deferredPin; deferredPin = nil; RG.PinWaypoint(d[1], d[2]) end
-end)
-local function inCombat() return InCombatLockdown and InCombatLockdown() end
+end
+combatWatch:SetScript("OnEvent", applyDeferred)
+-- (the map closing has no event: looked at four times a second, only while something waits for it)
+function watchMap()
+  local acc = 0
+  combatWatch:SetScript("OnUpdate", function(_, dt)
+    acc = acc + (dt or 0)
+    if acc < 0.25 then return end
+    acc = 0
+    if not deferredPin and not deferredClear then combatWatch:SetScript("OnUpdate", nil) return end
+    applyDeferred()
+  end)
+end
 -- A place on your own map within this many yards (straight line) isn't handed to Shortest Path Forever: our own arrow
 -- points there. Where walkways stack (the Undercity's canals under its rings) SPF can't tell which one you or the place
 -- are on (the game gives no height), and sent you round the city to an NPC you were standing beside.
@@ -1503,6 +1531,11 @@ end
 function RG.PinWaypoint(wp, quiet)
   if not (wp and C_Map and C_Map.SetUserWaypoint and UiMapPoint) then RG.Print("This client doesn't support map pins.") return end
   if inCombat() then deferredPin = { wp, quiet }; deferredClear = nil; if not quiet then RG.Notify("Pin for " .. wp[4] .. " is set as soon as combat ends") end return end
+  if mapOpen() then
+    deferredPin = { wp, quiet }; deferredClear = nil; watchMap()
+    if not quiet then RG.Notify("Pin for " .. wp[4] .. " is set when you close the map") end
+    return
+  end
   local api = spfApi()
   local near = api and nearHere(wp)
   -- (its guide ended first: ending puts back the pin it found, which would replace ours)
@@ -1520,6 +1553,7 @@ function RG.PinWaypoint(wp, quiet)
 end
 function RG.ClearWaypoint()
   if inCombat() then deferredClear = true; return end
+  if mapOpen() then deferredClear = true; watchMap(); return end
   local api = spfApi()
   if api and api.Cancel then pcall(api.Cancel, "Waypath+") end
   if C_Map and C_Map.ClearUserWaypoint then pcall(C_Map.ClearUserWaypoint) end
@@ -1654,6 +1688,7 @@ end
 function RG.SetWaypoint(x, y)
   if not (C_Map and C_Map.SetUserWaypoint and UiMapPoint) then RG.Print("This client doesn't support map pins.") return end
   if inCombat() then RG.Print("Can't place a pin during combat.") return end
+  if mapOpen() then RG.Print("Close the map first, then place the pin.") return end
   local mapID = C_Map.GetBestMapForUnit("player")
   if not mapID or (C_Map.CanSetUserWaypointOnMap and not C_Map.CanSetUserWaypointOnMap(mapID)) then RG.Print("Can't place a pin here.") return end
   C_Map.SetUserWaypoint(UiMapPoint.CreateFromCoordinates(mapID, x / 100, y / 100))
