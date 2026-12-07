@@ -1962,6 +1962,7 @@ local STILL_YD, STILL_MAX = 3, 300
 -- which are ready, every objective's count and words): the plan is made again only when that changed. For the first
 -- half minute after a loading screen every update counts, as before: the game is still sending what it knows.
 local logMaybe, logFine, logEager = true, nil, 0
+local logCombatAt
 function RG.Objective(force)
   if not (RG.db and UnitLevel) then return nil end
   local now = GetTime and GetTime() or 0
@@ -1991,7 +1992,9 @@ function RG.Objective(force)
   -- (in a fight the last plan stands, however old or far you ran: made again it was 10 to 25 ms, found with
   -- tools/harness/checks/combatsim.lua; the fight's end asks for it afresh above. A quest log change, or a call that
   -- forces it, still makes it)
-  if rebuild and not force and not cache.dirty and cache.obj and inCombat() then rebuild = false end
+  -- (and for 3 seconds after it: the fight's end already draws the tracker and opens loot)
+  if inCombat() then logCombatAt = now end
+  if rebuild and not force and not cache.dirty and cache.obj and (logCombatAt and now - logCombatAt < 3 and now >= logCombatAt) then rebuild = false end
   if rebuild then
     if not pc and RG.PlayerWorld then pc, px, py = RG.PlayerWorld() end
     cache.pc, cache.px, cache.py = pc, px, py
