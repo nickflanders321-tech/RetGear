@@ -245,6 +245,7 @@ end
 -- ---------------------------------------------------------------------------
 local cache, cacheT = nil, -99
 local soonCache
+local cacheKey, cacheKeep, cacheQuests = nil, 3, nil
 local function skipRec(slot) return RG.db and RG.db.gearSkip and RG.db.gearSkip[slot] end
 -- does the skip still hold? (cleared once you've levelled or changed that slot)
 local function skipStands(slot)
@@ -552,12 +553,38 @@ local function goalErrands(goal)
   return list
 end
 
+-- What the errands were made from, besides what resets them outright (a new item in your bags, a goal or a pick:
+-- RG.GearErrandsReset): the guide's state (the quest log, level, gear, zone, a skip: RG.StateGen), the slots' status,
+-- how far along the quests they show are (RG.QuestNow noted which: a count moving doesn't move RG.StateGen) and where you
+-- are, to 200 yards (the nearest of a quest's spots, the nearest auction house).
+local function errandsKey(st)
+  local parts = { tostring(RG.StateGen and RG.StateGen() or 0), tostring(st) }
+  local c, x, y
+  if RG.PlayerWorld then c, x, y = RG.PlayerWorld() end
+  parts[#parts + 1] = (c and x and y) and (tostring(c) .. "/" .. math.floor(x / 200) .. "/" .. math.floor(y / 200)) or "-"
+  local QL = C_QuestLog
+  if cacheQuests and QL and QL.GetQuestObjectives then
+    for _, id in ipairs(cacheQuests) do
+      local n = QL.IsComplete and QL.IsComplete(id) and "c" or ""
+      for _, o in ipairs(QL.GetQuestObjectives(id) or {}) do n = n .. "." .. tostring(o.numFulfilled or (o.finished and 1 or 0)) end
+      parts[#parts + 1] = n
+    end
+  end
+  return table.concat(parts, ":")
+end
 -- The errands (one a slot, in the slots' order), the upgrades a little above your level (in the same order), and the
--- status they come from
+-- status they come from. Kept until what they were made from changes (errandsKey), and a minute at most (3 seconds
+-- while an item's data is still on its way). They were made again every 3 seconds whatever happened: going for Tier 0.5,
+-- that's the whole chain planned again, 20-85 ms in the game every 3 seconds (StutterAlert, 2026-12-06).
 function RG.GearErrands()
   if RG.GearBagCheck then RG.GearBagCheck() end   -- (a new item in your bags: GearSources.lua)
   local now = GetTime and GetTime() or 0
-  if cache and now - cacheT < 3 then return cache, soonCache, cache.st end
+  if cache and now - cacheT < cacheKeep and now >= cacheT then
+    local okS, st = pcall(RG.GearStatus)
+    if okS and st == cache.st and errandsKey(st) == cacheKey then return cache, soonCache, cache.st end
+  end
+  local asked = {}
+  if RG.QuestNowWatch then RG.QuestNowWatch(asked) end
   local list, soon = {}, {}
   local okG, goal = pcall(RG.GearGoalInfo or function() return nil end)
   goal = (okG and goal) or { key = "now", kind = "now", name = "Upgrades now", line = "Upgrades now" }
@@ -605,7 +632,18 @@ function RG.GearErrands()
   end
   list.equip = equip
   list.st = st
+  if RG.QuestNowWatch then RG.QuestNowWatch(nil) end
+  -- (the quests whose counts it showed, in a steady order; an item whose data hadn't come yet: asked again soon)
+  cacheQuests = {}
+  for id in pairs(asked) do cacheQuests[#cacheQuests + 1] = id end
+  table.sort(cacheQuests)
+  local loading = false
+  for _, x in ipairs(list) do
+    local g = x.items and x.items[1] and x.items[1].g
+    if g and g.id and not x.link then loading = true break end
+  end
   cache, cacheT, soonCache = list, now, soon
+  cacheKey, cacheKeep = errandsKey(st), loading and 3 or 60
   return list, soon, st
 end
 function RG.GearErrandsReset() cache = nil end

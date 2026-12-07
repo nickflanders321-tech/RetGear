@@ -195,15 +195,22 @@ local function raidEntry(id)
   return byId[id]
 end
 function RG.RaidEntry(id) return raidEntry(id) end
+local halfIds, halfG, halfA, halfGN, halfAN, halfBuilt   -- (tierHalf's, below)
 --- the raid data changed (a check giving a raid loot WoW Forever's data doesn't have yet): forget what was worked out from it
 function RG.RaidDataReset()
   listKey, listCache, scan, byId = nil, nil, nil, nil
+  halfIds = nil
   RG.raidDataVer = (RG.raidDataVer or 0) + 1
 end
 
 -- Tier 0.5 has no item set of its own: its pieces are the class-quest and Pix Xizzix ones the gear lists mark
+-- (kept until the gear lists change: RG.TierList asks it many times a refresh, and walking both lists each time was the
+-- biggest single cost of the Gear view's step card, StutterAlert 2026-12-06)
 local function tierHalf()
+  local G, A = RG.GUIDE or {}, RG.GUIDE_ALT or {}
+  if halfIds and halfG == G and halfA == A and halfGN == #G and halfAN == #A and halfBuilt == RG.guideBuilt then return halfIds end
   local ids, seen = {}, {}
+  halfIds, halfG, halfA, halfGN, halfAN, halfBuilt = ids, G, A, #G, #A, RG.guideBuilt
   for _, list in ipairs({ RG.GUIDE or {}, RG.GUIDE_ALT or {} }) do
     for _, g in ipairs(list) do
       if g.id and g.tier == "Tier 0.5" and not seen[g.id] and not g.ws then seen[g.id] = true; ids[#ids + 1] = g.id end
