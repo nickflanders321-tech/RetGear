@@ -172,13 +172,16 @@ if CreateFrame then
   for _, e in ipairs({ "QUEST_ACCEPTED", "QUEST_TURNED_IN", "QUEST_REMOVED" }) do pcall(qf.RegisterEvent, qf, e) end
   qf:SetScript("OnEvent", function() questGen = questGen + 1 end)
 end
-local function questsPart()
+-- (step: RG.CompletionWarm's, called between quests to spread the count over frames)
+local function questsPart(step)
   local key = questGen .. ":" .. (UnitLevel and UnitLevel("player") or 1)
   if questsKept and questsKey == key then return questsKept end
   local isDone = RG.QuestDone or function() return false end
   local have, total = 0, 0
   local byMap, list = {}, {}
+  local n = 0
   for id, d in pairs(RG.QDATA or {}) do
+    if step then n = n + 1; if n % 25 == 0 then step() end end
     if type(d) == "table" and questCounts(id, d, isDone) then
       local done = isDone(id)
       total = total + 1
@@ -215,16 +218,18 @@ end
 
 -- Kept until the guide's state moves (the quest log, level, gear, zone: RG.StateGen) or the day changes, not on every
 -- loot: it weighs every dungeon's drops and rewards against what you wear, the slowest part of the whole by far
--- (StutterAlert caught it in dungeons, 2026-12-06). Not kept while an item it weighed was still loading.
-local dungeonsKept, dungeonsKey
-local function dungeonsPart()
+-- (StutterAlert caught it in dungeons, 2026-12-06). Kept 10 seconds only while an item it weighed was still loading
+-- (not counted again at once: RG.CompletionWarm's count is then used by the whole right after it).
+local dungeonsKept, dungeonsKey, dungeonsUntil
+local function dungeonsPart(step)
   local key = tostring(RG.StateGen and RG.StateGen() or 0) .. ":" .. today()
-  if dungeonsKept and dungeonsKey == key then return dungeonsKept end
+  if dungeonsKept and dungeonsKey == key and (not dungeonsUntil or (GetTime and GetTime() or 0) < dungeonsUntil) then return dungeonsKept end
   local DP = RG.DungeonPage
   if DP then DP.loadingSeen = false end
   local list = {}
   local have = 0
   for _, d in ipairs(RG.PrepDungeons and RG.PrepDungeons(true) or {}) do
+    if step then step() end
     local ok, st = pcall(RG.DungeonStanding, d.name)
     st = ok and st or { complete = false, checks = {} }
     list[#list + 1] = { name = d.name, from = d.from, to = d.to, st = st }
@@ -234,7 +239,8 @@ local function dungeonsPart()
   p.list = list
   p.value = have .. " / " .. #list
   p.lines = { { "Completed", p.value } }
-  if DP and DP.loadingSeen then dungeonsKept, dungeonsKey = nil, nil else dungeonsKept, dungeonsKey = p, key end
+  dungeonsKept, dungeonsKey = p, key
+  dungeonsUntil = DP and DP.loadingSeen and ((GetTime and GetTime() or 0) + 10) or nil
   return p
 end
 
@@ -433,6 +439,39 @@ function RG.Completion()
   return kept
 end
 function RG.CompletionForget() kept = nil; questsKept = nil; dungeonsKept = nil end
+
+-- The slow parts (the quests: every quest in the data, and the dungeons) counted a few milliseconds a frame, then
+-- done(true): RG.Completion is quick after it. The guild and everyone boards count this way after a level or a quest
+-- handed in: at once it was a 100 ms frame in the game (StutterAlert, 2026-12-07). goOn() is asked before every slice:
+-- false (a fight, a dungeon) stops it, done(false). A newer warm-up replaces one still going.
+local warming
+function RG.CompletionWarm(done, goOn)
+  local stop = debugprofilestop or function() return 0 end
+  local t0 = 0
+  local co = coroutine.create(function()
+    local function step() if stop() - t0 > 4 then coroutine.yield() end end
+    questsPart(step)
+    dungeonsPart(step)
+  end)
+  warming = co
+  local resume
+  resume = function()
+    if warming ~= co then return end
+    if goOn and not goOn() then warming = nil; return done(false) end
+    t0 = stop()
+    local ok, err = coroutine.resume(co)
+    if ok and coroutine.status(co) ~= "dead" then
+      if C_Timer and C_Timer.After then C_Timer.After(0, resume); return end
+      while coroutine.status(co) ~= "dead" do ok, err = coroutine.resume(co); if not ok then break end end
+    end
+    warming = nil
+    -- (a slow part that failed is counted and reported again by RG.Completion itself)
+    if not ok and RG.RecordError then pcall(RG.RecordError, "Completion warm-up: " .. tostring(err)) end
+    return done(true)
+  end
+  if RG.PerfWrap then resume = RG.PerfWrap("completion count", resume) end
+  resume()
+end
 
 -- ---------------------------------------------------------------------------
 -- What adds the most: each thing still to do, and how much of the whole it's worth

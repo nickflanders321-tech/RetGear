@@ -363,4 +363,35 @@ return {
       RG.Completion = real
     end,
   },
+  {
+    name = "completion-warm",
+    about = "the boards' count does its slow parts (every quest, every dungeon) a few milliseconds a frame: at once it was a 100 ms frame in the game (StutterAlert, 2026-12-07); the answer is the same as counted at once; a fight starting stops it",
+    race = "Orc", class = "MAGE", level = 30,
+    run = function(T)
+      local RG, W = T.RG, T.W
+      T.step(40)
+      RG.CompletionForget()
+      local got
+      RG.CompletionWarm(function(whole) got = whole end)
+      T.eq(got, nil, "not counted in one go")
+      T.step(3)
+      T.eq(got, true, "done a few frames later")
+      local spread = RG.Completion()
+      RG.CompletionForget()
+      local once = RG.Completion()
+      T.eq(spread.pct, once.pct, "the same whole as counted at once")
+      for _, k in ipairs({ "quests", "dungeons" }) do
+        local a, b = spread.parts[k], once.parts[k]
+        T.ok(a and b and a.have == b.have and a.total == b.total, k .. ": the same " .. tostring(a and a.have) .. " / " .. tostring(a and a.total)
+          .. " as at once (" .. tostring(b and b.have) .. " / " .. tostring(b and b.total) .. ")")
+      end
+      RG.CompletionForget()
+      got = nil
+      RG.CompletionWarm(function(whole) got = whole end, function() return not W.combat end)
+      W.combat = true; W.fire("PLAYER_REGEN_DISABLED")
+      T.step(3)
+      T.eq(got, false, "a fight starting stops it")
+      W.combat = false; W.fire("PLAYER_REGEN_ENABLED")
+    end,
+  },
 }
