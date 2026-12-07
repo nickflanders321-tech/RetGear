@@ -131,7 +131,7 @@ end
 -- Every entry looks like a gear list entry: { id, slot, lvl, how, src, zone, ... }; the live ones also carry
 -- live = "bags" | "bank" | "ah" | "craft" | "altcraft", link (their own, random enchant included), price.
 local cache, cacheT, loading, cacheLvl = nil, 0, 0, nil
-function RG.GearSourcesChanged() cache = nil; if RG.GearStatusInvalidate then RG.GearStatusInvalidate() end end
+function RG.GearSourcesChanged() cache = nil; if RG.GearStatusStale then RG.GearStatusStale() end end
 -- Your bags changed: the lists are made again only when an item came or went (RG.BagGen, Core.lua), not for a stack
 -- that grew or an arrow shot. Every loot used to rebuild them, on the next tracker refresh, a few times a second while
 -- you kill and loot. The gear lists, the slot status (GearPlus.lua) and the tracker's errands (GearTrack.lua) ask this

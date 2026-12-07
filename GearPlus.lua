@@ -53,14 +53,11 @@ end
 -- through RG.GearStatusInvalidate), your level, skills and quests (RG.StateGen, Core.lua), and for 90 seconds at most (15 until 1.80.2: a full pass over every piece on your lists was a hitch every 15 seconds).
 -- It was worked out again every 5 seconds whatever happened, on the next tracker refresh, and it compares every piece
 -- on your lists with what you wear.
-local statusKeep, statusGen
+local statusKeep, statusGen, statusRun, statusDirty
 local NONE = {}
-function RG.GearStatus()
-  if RG.GearBagCheck then RG.GearBagCheck() end   -- (a new item in your bags: GearSources.lua)
-  local now = GetTime and GetTime() or 0
-  local gen = RG.StateGen and RG.StateGen() or nil
-  if statusCache and statusT and statusGen == gen and now - statusT < (statusKeep or 90) and now >= statusT then return statusCache end
-  local t0 = debugprofilestop and debugprofilestop()
+-- The pass over every piece on your lists took 70 to 120 ms in one frame (Stutter Alert, /wp perf). It is now done two slots a
+-- frame in the background, and the last answer is given meanwhile; only the very first one (nothing to show yet) is made at once.
+local function statusBody(run)
   local lvl = UnitLevel("player") or 1
   local cands = RG.GearCandidates and RG.GearCandidates() or {}
   -- (the candidates by slot, sorted out once: each slot used to walk the whole list for its own)
@@ -72,7 +69,8 @@ function RG.GearStatus()
   local out, atBest, counted = {}, 0, 0
   local picked = {}
   statusLoading = false
-  for _, slot in ipairs(SLOTS) do
+  for n, slot in ipairs(SLOTS) do
+    if run.slice and n % 2 == 0 then coroutine.yield() end
     local gs = guideSlot(slot)
     if gs then
       local link = GetInventoryItemLink("player", slot)
@@ -100,16 +98,55 @@ function RG.GearStatus()
       if e.best then atBest = atBest + 1 end
     end
   end
-  statusCache, statusT, statusGen = { slots = out, atBest = atBest, total = counted }, now, gen
-  -- a slow pass (a big guide, many addons) is not repeated for a while: opening the window must never freeze the game
-  -- (while item data is still arriving, as after a login, it's asked again after 5 seconds, as it always was)
-  -- (5 minutes, not 90 seconds, when nothing is loading: the events above cover what changes, and Stutter Alert caught the
-  -- pass as a hitch every 90 seconds)
-  statusKeep = (t0 and debugprofilestop() - t0 > 300) and 30 or (statusLoading and 5 or 300)
+  return { slots = out, atBest = atBest, total = counted }
+end
+local function statusAdvance(run)
+  local t = debugprofilestop and debugprofilestop() or 0
+  local ok, res = coroutine.resume(run.co, run)
+  run.ms = run.ms + ((debugprofilestop and debugprofilestop() or 0) - t)
+  if not ok then
+    statusRun = nil
+    if RG.RecordError then RG.RecordError("GearStatus: " .. tostring(res)) end
+    return true
+  end
+  if coroutine.status(run.co) ~= "dead" then return false end
+  statusRun = nil
+  statusCache, statusT, statusGen = res, run.now, run.gen
+  -- (5 minutes, not 90 seconds, when nothing is loading: the events cover what changes; a slow pass is not repeated for a while)
+  statusKeep = run.ms > 300 and 30 or (statusLoading and 5 or 300)
+  return true
+end
+local statusTick
+statusTick = RG.PerfWrap and RG.PerfWrap("gearSlice", function(run)
+  if statusRun ~= run then return end
+  if not statusAdvance(run) then C_Timer.After(0, function() statusTick(run) end)
+  elseif RG.UpdateGearPanel then pcall(RG.UpdateGearPanel) end
+end) or function() end
+function RG.GearStatus()
+  if RG.GearBagCheck then RG.GearBagCheck() end   -- (a new item in your bags: GearSources.lua)
+  local now = GetTime and GetTime() or 0
+  local gen = RG.StateGen and RG.StateGen() or nil
+  if statusCache and statusT and not statusDirty and statusGen == gen and now - statusT < (statusKeep or 90) and now >= statusT then return statusCache end
+  if statusRun then
+    if statusCache then return statusCache end
+    while not statusAdvance(statusRun) do end
+    return statusCache
+  end
+  statusDirty = false
+  local run = { gen = gen, now = now, ms = 0, slice = statusCache ~= nil and C_Timer ~= nil and C_Timer.After ~= nil }
+  run.co = coroutine.create(statusBody)
+  statusRun = run
+  if run.slice then
+    statusTick(run)
+    return statusCache
+  end
+  while not statusAdvance(run) do end
   return statusCache
 end
 RG.GearStatus = RG.PerfWrap("gearStatus", RG.GearStatus)
-function RG.GearStatusInvalidate() statusCache = nil end
+-- (a change you made, a piece put on: the answer is made again at once. Bags and sources changing, which is often, only mark it old)
+function RG.GearStatusInvalidate() statusCache, statusRun = nil, nil end
+function RG.GearStatusStale() statusDirty = true end
 
 -- ---------------------------------------------------------------------------
 -- How close an item comes to the best for your level (tooltips)
