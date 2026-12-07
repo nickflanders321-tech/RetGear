@@ -30,6 +30,8 @@ function RG.ItemSourceEntry(id)
   if not id then return nil end
   local guide = RG.GUIDE or {}
   local spec = RG.SpecGuide and RG.SpecGuide() or nil
+  -- (no 2nd spec gives a new empty list every call: it was never the same one, so the index was built again on every call)
+  if spec and next(spec) == nil then spec = false end
   if not index or ixGuide ~= guide or ixN ~= #guide or ixSpec ~= spec or ixBuilt ~= RG.guideBuilt or ixClass ~= RG.PLAYER_CLASS then
     local ix = {}
     for _, l in ipairs(lists()) do
