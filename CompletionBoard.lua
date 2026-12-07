@@ -305,8 +305,14 @@ function env.guild() return (IsInGuild and IsInGuild() and safe(GetGuildInfo, "p
 function env.sharing() return RG.db ~= nil and not cardsOnly() and RG.Opt("shareCompletion") ~= false end
 function env.mine()
   if not (RG.Completion and RG.db) then return nil end
-  local ok, c = pcall(RG.Completion)
-  if not ok or type(c) ~= "table" then return nil end
+  -- (the last count, however old, up to a quarter of an hour; a new one is made a part at a time in the background. Counting
+  -- everything is a frame of 200 to 400 ms, and the board asks once a minute while your bags change all the time)
+  local c, age = RG.CompletionPeek and RG.CompletionPeek()
+  if not c or (age or 0) > 900 then
+    if RG.CompletionAsync then pcall(RG.CompletionAsync) end
+  end
+  if not c then return nil end
+  if type(c) ~= "table" then return nil end
   local _, cls = UnitClass("player")
   return { c = cls, l = UnitLevel("player") or 1, p = floor((c.frac or 0) * 1000 + 1e-9) }
 end

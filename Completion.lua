@@ -396,20 +396,21 @@ end
 -- ---------------------------------------------------------------------------
 -- The whole, kept until something it's made of changes
 -- ---------------------------------------------------------------------------
-local kept, keptKey
-function RG.Completion()
-  local key = tostring(RG.StateGen and RG.StateGen() or 0) .. ":" .. tostring(RG.BagGen and RG.BagGen() or 0) .. ":" .. today() .. ":" .. recipeGen
-  if kept and keptKey == key then return kept end
-  local parts = {}
+local kept, keptKey, keptAt
+local function keyNow() return tostring(RG.StateGen and RG.StateGen() or 0) .. ":" .. tostring(RG.BagGen and RG.BagGen() or 0) .. ":" .. today() .. ":" .. recipeGen end
+local function buildPart(k)
   local builders = { level = levelPart, quests = questsPart, dungeons = dungeonsPart, profs = profsPart, gear = gearPart, raids = raidsPart }
+  local ok, p = pcall(builders[k])
+  if not ok then
+    if RG.RecordError then pcall(RG.RecordError, "Completion " .. k .. ": " .. tostring(p)) end
+    p = part(k, 0, 0); p.value = "?"; p.lines = {}
+  end
+  return p
+end
+local function assemble(parts)
   local sum, counted = 0, 0
   for _, k in ipairs(ORDER) do
-    local ok, p = pcall(builders[k])
-    if not ok then
-      if RG.RecordError then pcall(RG.RecordError, "Completion " .. k .. ": " .. tostring(p)) end
-      p = part(k, 0, 0); p.value = "?"; p.lines = {}
-    end
-    parts[k] = p
+    local p = parts[k]
     if p.counted then sum, counted = sum + p.frac, counted + 1 end
   end
   local frac = counted > 0 and (sum / counted) or 0
@@ -418,10 +419,42 @@ function RG.Completion()
   for i, r in ipairs(RANKS) do
     if pct >= r[2] then rank = r; nextRank = RANKS[i + 1] end
   end
-  kept = { parts = parts, order = ORDER, frac = frac, pct = pct, counted = counted,
+  return { parts = parts, order = ORDER, frac = frac, pct = pct, counted = counted,
     rank = { name = rank[1], from = rank[2] }, nextRank = nextRank and { name = nextRank[1], from = nextRank[2] } or nil }
-  keptKey = key
+end
+function RG.Completion()
+  local key = keyNow()
+  if kept and keptKey == key then return kept end
+  local parts = {}
+  for _, k in ipairs(ORDER) do parts[k] = buildPart(k) end
+  kept = assemble(parts)
+  keptKey, keptAt = key, GetTime and GetTime() or 0
   return kept
+end
+-- The last count however old (and how old, in seconds), or nil before there is one: for what only wants the number, such
+-- as the board's minute tick, which used to count everything again whenever a bag slot had changed (a frame of 200 to
+-- 400 ms, Stutter Alert 2026-12-06).
+function RG.CompletionPeek()
+  if not kept then return nil end
+  return kept, (GetTime and GetTime() or 0) - (keptAt or 0)
+end
+-- The same count one part at a time, a short wait between them, so no frame carries the whole of it.
+local building
+function RG.CompletionAsync()
+  if building or not (C_Timer and C_Timer.After) then return end
+  local key = keyNow()
+  if kept and keptKey == key then return end
+  building = true
+  local parts, i = {}, 0
+  local function step()
+    i = i + 1
+    local k = ORDER[i]
+    if k then parts[k] = buildPart(k); C_Timer.After(0.1, step); return end
+    building = false
+    kept = assemble(parts)
+    keptKey, keptAt = key, GetTime and GetTime() or 0
+  end
+  C_Timer.After(0, step)
 end
 function RG.CompletionForget() kept = nil; questsKept = nil end
 
