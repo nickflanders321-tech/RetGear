@@ -112,6 +112,15 @@ return function(W)
     local over = { [500] = 0, [1100] = 0, [2200] = 0 }
     for _, fr in ipairs(frameList) do for t in pairs(over) do if fr.k >= t then over[t] = over[t] + 1 end end end
     io.stderr:write(string.format("STUTTER: frames over 5 ms: %d, over 10 ms: %d, over 20 ms: %d\n", over[500], over[1100], over[2200]))
+    local byPh = {}
+    for _, fr in ipairs(frameList) do
+      if fr.k >= 500 then local p = (fr.ph:gsub("%d+", "N")); local r = byPh[p] or { 0, 0 }; byPh[p] = r; r[1] = r[1] + 1; if fr.k > r[2] then r[2] = fr.k end end
+    end
+    local pl = {}
+    for p, r in pairs(byPh) do pl[#pl + 1] = { p, r[1], r[2] } end
+    table.sort(pl, function(x, y) return x[2] > y[2] end)
+    io.stderr:write("STUTTER: frames over 5 ms by phase (count, worst k):" .. string.char(10))
+    for _, r in ipairs(pl) do io.stderr:write(string.format("  %4d  %7d k  %s", r[2], r[3], r[1]) .. string.char(10)) end
     local al = {}
     for k, v in pairs(allLines) do al[#al + 1] = { k, v } end
     table.sort(al, function(a, b) return a[2] > b[2] end)

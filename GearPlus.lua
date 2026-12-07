@@ -120,6 +120,8 @@ end
 local statusTick
 statusTick = RG.PerfWrap and RG.PerfWrap("gearSlice", function(run)
   if statusRun ~= run then return end
+  -- (a pass begun before a fight waits for it to end: one slice a second is 20 to 30 ms in the game)
+  if InCombatLockdown and InCombatLockdown() then C_Timer.After(1, function() statusTick(run) end) return end
   if not statusAdvance(run) then C_Timer.After(0, function() statusTick(run) end)
   elseif RG.UpdateGearPanel then pcall(RG.UpdateGearPanel) end
 end) or function() end

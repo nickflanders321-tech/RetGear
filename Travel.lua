@@ -165,8 +165,7 @@ function RG.TravelPlan(target)
   local here = RG.ZoneName()
   if not target or target == "" or here == "" or target == here then return nil end
   local now = GetTime and GetTime() or 0
-  local gen = RG.StateGen and RG.StateGen() or 0
-  if here ~= planHere or not planAt or now - planAt > 20 or now < planAt or gen ~= planGen then planMemo, planAt, planHere, planGen = {}, now, here, gen end
+  if here ~= planHere or not planAt or now - planAt > 20 or now < planAt then planMemo, planAt, planHere = {}, now, here end
   local m = planMemo[target]
   if not m then m = { plan(target, here) }; planMemo[target] = m end
   return m[1], m[2], m[3]
