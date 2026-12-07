@@ -200,6 +200,51 @@ return {
     end,
   },
   {
+    name = "compboard-roster",
+    about = "a guildmate whose numbers only came passed on by others is on Guild once the guild's roster says they're in it (the user's saved board, 2026-12-06: Squid Zero and Needmore Beers on Everyone, not on Guild)",
+    run = function(T)
+      local N = network(T.RG.__newCompBoard)
+      local u = N.copy("Plucky Recks", { c = "MAGE", l = 60, p = 478 }, "Dirty Socks")
+      u.id = "#player-6796-006c952a"
+      -- the user's board as saved: two heard on the guild's channel, two guildmates and others only passed on
+      u.store.mine = { ["#player-6796-006c952a"] = { name = "Plucky Recks", c = "MAGE", l = 60, p = 478, s = T0 - 900, t = T0 - 100, g = "Dirty Socks" } }
+      u.store.entries = {
+        ["scott frost"] = { name = "Scott Frost", c = "PALADIN", l = 60, p = 565, s = T0 - 400, t = T0 - 100, near = T0 - 200, g = "Dirty Socks", v = 2 },
+        ["hotdog nomustard"] = { name = "Hotdog Nomustard", c = "HUNTER", l = 35, p = 216, s = T0 - 2000, t = T0 - 1000, near = T0 - 9000, g = "Dirty Socks", v = 2 },
+        ["squid zero"] = { name = "Squid Zero", c = "DRUID", l = 60, p = 532, s = T0 - 3000, t = T0 - 2600, v = 2 },
+        ["judge reinhold"] = { name = "Judge Reinhold", c = "WARLOCK", l = 60, p = 612, s = T0 - 9000, t = T0 - 8000, v = 2 },
+      }
+      u.B.noteMine()
+      T.eq(names(u.B.list("guild")), "Scott Frost,Plucky Recks,Hotdog Nomustard", "before the roster: only the two heard on the guild's channel")
+      -- the roster comes in: Squid Zero and Needmore Beers are in the guild, Judge Reinhold isn't
+      local list = { "Plucky Recks", "Scott Frost", "Hotdog Nomustard", "Squid Zero", "Needmore Beers", "Alt Nobody" }
+      T.ok(u.B.setRoster(list, true), "the roster moves the Guild board")
+      T.eq(names(u.B.list("guild")), "Scott Frost,Squid Zero,Plucky Recks,Hotdog Nomustard", "Squid Zero is on Guild now")
+      T.ok(not names(u.B.list("guild")):find("Judge", 1, true), "and nobody outside the guild")
+      -- Needmore Beers passed on after the roster was read: on Guild at once
+      T.ok(u.B.onMessage("H|Needmore Beers,1,60,423," .. (T0 - 1500) .. ",5", "Lucidra Mookitty", "CHANNEL"), "Needmore Beers passed on")
+      T.eq(names(u.B.list("guild")), "Scott Frost,Squid Zero,Plucky Recks,Needmore Beers,Hotdog Nomustard", "on Guild as soon as heard of")
+      T.eq(#u.B.list("everyone"), 6, "Everyone is as it was, plus Needmore Beers")
+      -- the roster read again without Hotdog Nomustard: left the guild
+      T.ok(u.B.setRoster({ "Plucky Recks", "Scott Frost", "Squid Zero", "Needmore Beers" }, true), "a whole roster without one of them")
+      T.ok(not names(u.B.list("guild")):find("Hotdog", 1, true), "who left is off Guild")
+      -- a roster read only in part, or one whose names don't have you in them (another form): nobody is taken off
+      T.ok(not u.B.setRoster({ "Plucky Recks", "Scott Frost" }, false), "half a roster takes nobody off")
+      T.ok(names(u.B.list("guild")):find("Squid Zero", 1, true), "Squid Zero is still there")
+      T.ok(not u.B.setRoster({ "Scott Frost-Somewhere" }, true), "a roster you're not in takes nobody off")
+      T.ok(names(u.B.list("guild")):find("Needmore Beers", 1, true), "Needmore Beers is still there")
+      -- names with a dash or without a surname are the same character
+      local v = N.copy("Bel", { c = "PRIEST", l = 30, p = 200 }, "Dirty Socks")
+      v.B.noteMine()
+      T.ok(v.B.onMessage("B|2|7|50|300|" .. (T0 - 50), "Kel Vane", "CHANNEL"), "Kel Vane heard on the hidden channel")
+      v.B.setRoster({ "Bel", "Kel-Vane" }, true)
+      T.eq(names(v.B.list("guild")), "Kel Vane,Bel", "a roster's Kel-Vane is Kel Vane")
+      -- another guild: its roster says nothing about this one
+      v.guild = "Other Guild"
+      T.eq(names(v.B.list("guild")), "Bel", "in another guild, Kel Vane isn't on its board")
+    end,
+  },
+  {
     name = "compboard-alts",
     about = "your other characters are on your boards from their last login, marked as yours; on Guild only the ones in this guild",
     run = function(T)
@@ -245,6 +290,17 @@ return {
       T.ok(txt:find("1st", 1, true) and txt:find("2nd", 1, true) and txt:find("3rd", 1, true), "the top three stand on the podium")
       T.ok(txt:lower():find("next above you", 1, true), "your panel: the one just above you")
       noError(T, "the Guild tab")
+      -- the game's guild roster comes in: PlayerB, heard only on the hidden channel, is a guildmate
+      local realNum, realRoster = rawget(G, "GetNumGuildMembers"), rawget(G, "GetGuildRosterInfo")
+      local roster = { "Bela-Vane", "Morwen-Ashby", "PlayerB-Test" }
+      rawset(G, "GetNumGuildMembers", function() return #roster, #roster, #roster end)
+      rawset(G, "GetGuildRosterInfo", function(i) return roster[i] end)
+      T.W.fire("GUILD_ROSTER_UPDATE"); T.step(3)
+      RG.RefreshUINow(); T.step(0.5)
+      txt = page(T)
+      T.ok(txt:find("PlayerB", 1, true), "a guildmate on the roster, heard only on the hidden channel, is on Guild")
+      T.ok(not txt:find("PlayerC", 1, true), "and still nobody from outside the guild")
+      rawset(G, "GetNumGuildMembers", realNum); rawset(G, "GetGuildRosterInfo", realRoster)
       open(T, "chareveryone")
       txt = page(T)
       T.ok(txt:find("PlayerA", 1, true), "Everyone has the players heard on the channel")

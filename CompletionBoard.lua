@@ -10,6 +10,7 @@ local _, RG = ...
 --   your guild      on the guild's add-on channel: at login, when your number changes, and when a guildmate asks
 --   your group      when it changes
 --   everyone else   on the hidden channel's visits every 15 minutes (PlayShare.lua's, with the Auction House prices)
+-- Who's on Guild: those heard on the guild's channel, and anybody heard of who is on the game's guild roster.
 -- Messages (prefix WPCB, 254 bytes at most):
 --   B|2|class|level|permille|since                   "here are mine": since = when it reached that number (server time)
 --   H|name,class,level,permille,since,age;...        "ones I have heard of": age = minutes since that one was heard
@@ -84,6 +85,45 @@ local function newBoard(env)
     return set
   end
 
+  -- Your guild's roster as the game lists it (the client below reads it): who's in your guild, heard on its channel or
+  -- not. Before it, a guildmate whose numbers only came passed on by others (online while you weren't) never showed on
+  -- Guild: the user's saved board, 2026-12-06, Squid Zero and Needmore Beers on Everyone but not on Guild.
+  local roster, rosterGuild   -- all: every name; one: one-word names; full: first names of the full ones
+  local function inRoster(name)
+    if not roster or rosterGuild ~= env.guild() then return false end
+    local c = canon(name)
+    if c == "" then return false end
+    if roster.all[c] then return true end
+    if c:find(" ", 1, true) then return roster.one[first(c)] or false end
+    return roster.full[c] or false
+  end
+  -- the roster read: everybody heard of who's in it goes on Guild. complete: every member was read, so one put there
+  -- before who isn't in it any more has left. True when the Guild board changed.
+  function B.setRoster(names, complete)
+    local g = env.guild()
+    if not g then roster, rosterGuild = nil, nil; return false end
+    local r = { all = {}, one = {}, full = {} }
+    for _, n in ipairs(names) do
+      local c = canon(n)
+      if c ~= "" then
+        r.all[c] = true
+        if c:find(" ", 1, true) then r.full[first(c)] = true else r.one[c] = true end
+      end
+    end
+    roster, rosterGuild = r, g
+    -- (a roster without you in it gives its names some other way than the senders': nobody is taken off then)
+    if complete and not inRoster(myName()) then complete = false end
+    local moved = false
+    for _, e in pairs(db().entries) do
+      if inRoster(e.name) then
+        if e.g ~= g then e.g, moved = g, true end
+      elseif complete and e.g == g then
+        e.g, moved = nil, true
+      end
+    end
+    return moved
+  end
+
   -- the numbers a message gives, checked: class id, level, permille, since; nil when they can't be right
   local function check(cid, l, p, s, now)
     cid, l, p, s = tonumber(cid), tonumber(l), tonumber(p), tonumber(s)
@@ -110,7 +150,7 @@ local function newBoard(env)
     e.name, e.c, e.l, e.p, e.s, e.v = name, CLASSES[cid], l, p, s, FORMAT
     e.t = max(seen, e.t or 0)
     if near then e.near = now end
-    if guild then e.g = guild end
+    if guild then e.g = guild elseif inRoster(name) then e.g = rosterGuild end
     return true
   end
 
@@ -378,6 +418,36 @@ local function shareGroup()
   if B.announce(ch) then lastGroup = clock() end
 end
 
+-- Your guild's roster, for the Guild board (B.setRoster): read when the game says it changed, at most every 30 seconds,
+-- not in a fight (a few hundred names, but no work there); asked for once at login. Names come as the senders' do; a
+-- "-Realm" on the end is taken off.
+local lastRoster, rosterWait = -1000, false
+local function readRoster()
+  rosterWait = false
+  if cardsOnly() or not RG.db or not (env.guild() and GetNumGuildMembers and GetGuildRosterInfo) then return end
+  if InCombatLockdown and InCombatLockdown() then return end   -- (the next GUILD_ROSTER_UPDATE brings it back)
+  local total = tonumber(safe(GetNumGuildMembers)) or 0
+  if total <= 0 then return end   -- (not here yet)
+  lastRoster = clock()
+  local realm = safe(GetNormalizedRealmName)
+  local tail = type(realm) == "string" and realm ~= "" and ("-" .. realm):lower() or nil
+  local names = {}
+  for i = 1, min(total, 2000) do
+    local n = safe(GetGuildRosterInfo, i)
+    if type(n) == "string" and n ~= "" then
+      if tail and #n > #tail and n:sub(-#tail):lower() == tail then n = n:sub(1, -#tail - 1) end
+      names[#names + 1] = n
+    end
+  end
+  local ok, moved = pcall(B.setRoster, names, #names == total)
+  if ok and moved then changed() end
+end
+local function rosterSoon()
+  if rosterWait or not env.guild() then return end
+  rosterWait = true
+  env.after(max(2, 30 - (clock() - lastRoster)), readRoster)
+end
+
 -- PlayShare.lua's visits to the hidden channel: whether they're wanted for the boards, and the boards' part of one
 -- (called some 20 seconds in, when everybody's there): your own numbers, and a few of the players you've heard of
 function RG.CompBoardOn() return env.sharing() end
@@ -417,6 +487,7 @@ local f = CreateFrame("Frame")
 f:RegisterEvent("PLAYER_LOGIN")
 f:RegisterEvent("CHAT_MSG_ADDON")
 f:RegisterEvent("GROUP_ROSTER_UPDATE")
+f:RegisterEvent("GUILD_ROSTER_UPDATE")
 local MOVES = { PLAYER_LEVEL_UP = true, QUEST_TURNED_IN = true, PLAYER_EQUIPMENT_CHANGED = true, NEW_RECIPE_LEARNED = true, SKILL_LINES_CHANGED = true }
 for e in pairs(MOVES) do pcall(f.RegisterEvent, f, e) end
 f:RegisterEvent("PLAYER_ENTERING_WORLD")
@@ -431,6 +502,8 @@ local function onEvent(_, ev, prefix, text, channel, sender)
     if not inInst and prefix == false and text == false then mayHaveMoved() else soon() end
   elseif ev == "PLAYER_REGEN_ENABLED" then
     soon()
+  elseif ev == "GUILD_ROSTER_UPDATE" then
+    if not cardsOnly() then rosterSoon() end
   elseif ev == "CHAT_MSG_ADDON" then
     if prefix ~= PREFIX or cardsOnly() then return end
     if RG.IsSecret and (RG.IsSecret(text) or RG.IsSecret(sender)) then return end
@@ -444,6 +517,10 @@ local function onEvent(_, ev, prefix, text, channel, sender)
       if env.guild() then
         env.send("Q|", "GUILD")
         if B.announce("GUILD") then lastGuild = clock() end
+        -- (who's in the guild: the answer comes as GUILD_ROSTER_UPDATE)
+        local ask = (C_GuildInfo and C_GuildInfo.GuildRoster) or GuildRoster
+        if ask then pcall(ask) end
+        rosterSoon()
       end
       shareGroup()
     end)
