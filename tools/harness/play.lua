@@ -89,6 +89,7 @@ function P.run(W, Wd, RG, opts, Inv, I)
   -- zeppelin or boat (travel.lua works out which, and how long it takes)
   R.trips = { walk = 0, fly = 0, ride = 0, far = 0 }
   local moved = 0   -- (seconds spent getting somewhere so far: the dungeons' ledger, below)
+  local movedFar = 0   -- (of them, to another zone or by flight)
   local function walk(wp)
     if not wp or not wp[1] then return end
     leaveGivers(wp)
@@ -97,6 +98,7 @@ function P.run(W, Wd, RG, opts, Inv, I)
     moved = moved + secs
     if wp[1] ~= S.map or how ~= "walk" then
       -- to another zone, or a flight within this one: there in one go
+      movedFar = movedFar + secs
       notePlace()
       W.context = "travelling to " .. Wd.mapName(wp[1])
       if wp[1] ~= S.map then
@@ -502,10 +504,26 @@ function P.run(W, Wd, RG, opts, Inv, I)
     return false
   end
 
+  -- R.turns: every turn of the loop below, { level, key (the route entry it was for: "Felwood|51"), act, id, zone (where
+  -- it ended), secs, moved (of them getting there), far (of them to another zone), xp, part (the XP as a part of the
+  -- level) }: where a level's hours went, zone by zone (--verbose lists them; tools/harness/zones/).
+  R.turns = {}
+  local function turnMark() return { t = S.stats.seconds, xp = S.stats.questXP + S.stats.killXP, moved = moved, far = movedFar, max = W.G.UnitXPMax("player"), level = me.level } end
+  local function turnNote(t0, key, act, id)
+    local dx = (S.stats.questXP + S.stats.killXP) - t0.xp
+    R.turns[#R.turns + 1] = { level = t0.level, key = key or "-", act = act or "-", id = id or 0, zone = Wd.mapName(S.map), secs = S.stats.seconds - t0.t,
+      moved = moved - t0.moved, far = movedFar - t0.far, xp = dx, part = t0.max > 0 and dx / t0.max or 0 }
+  end
+  -- --nudge "49=4000": that much XP out of nowhere on reaching that level. Two runs that differ by a nudge show how
+  -- much of a difference in hours is the route's own unsteadiness (tools/harness/zones/).
+  local nudges = {}
+  for lv, n in tostring(opts.nudge or ""):gmatch("(%d+)=(%d+)") do nudges[tonumber(lv)] = tonumber(n) end
   local lastSig, same = nil, 0
   while me.level < untilLevel and R.actions < maxActions do
+    if nudges[me.level] then local n = nudges[me.level]; nudges[me.level] = nil; Wd.giveXP(n, "kill") end
     -- the tracker's class quests come first when it says "pick up now"
-    if doClassQuests() then R.actions = R.actions + 1 end
+    local c0 = turnMark()
+    if doClassQuests() then R.actions = R.actions + 1; turnNote(c0, "class quests", "class", 0) end
     -- after a hand-in or a level-up: put on upgrades; every 10 hand-ins (or with full bags), a vendor
     if Inv and (S.stats.handedIn ~= lastHanded or me.level ~= lastLevel) then
       if me.level ~= lastLevel and me.level % 10 == 0 then
@@ -523,15 +541,18 @@ function P.run(W, Wd, RG, opts, Inv, I)
     local r = RG.CurrentRouteEntry and RG.CurrentRouteEntry()
     local led0 = { t = S.stats.seconds, xp = S.stats.questXP + S.stats.killXP, moved = moved, max = W.G.UnitXPMax("player"), level = me.level }
     ledTag, ledKind, ledIt = nil, nil, nil
+    local t0, tKey, tAct, tId = turnMark(), nil, nil, nil
     if dungeonStep() then
       -- (a dungeon's run, or what the guide has you do for one: done above)
     elseif not r then
+      tKey, tAct = "no entry", "grind"
       grind("the guide has no route entry for this level")
       event(nil, nil, "grind")
     else
       local i = RG.NextStep(r)
       local key = r.zone .. "|" .. r.from
       local text = i and RG.STEPS[key] and RG.STEPS[key][i] or nil
+      tKey, tAct = key, "grind"
       if not i then
         grind("every step in " .. r.zone .. " (" .. r.from .. "-" .. r.to .. ") is done")
         event(key, nil, "grind")
@@ -732,8 +753,10 @@ function P.run(W, Wd, RG, opts, Inv, I)
           wait(M.talk, "talk")
         end
         event(key, i, l and l.act or "step", l and l.id)
+        tAct, tId = l and l.act or "step", l and l.id
       end
     end
+    turnNote(t0, ledTag and ("dungeon: " .. ledTag) or tKey, tAct or (ledIt and ledIt.act) or (ledTag and "run"), tId or (ledIt and ledIt.id))
     -- (the dungeons' ledger: what this turn took and gave, to the dungeon it was for; the trip of the first turn after
     -- a dungeon's, to that dungeon as its way back)
     if ledTag then

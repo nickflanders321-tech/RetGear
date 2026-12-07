@@ -96,23 +96,23 @@ end
 
 RG.SmartWorkOf = workOf   -- (the harness's bot asks it why a zone still counts)
 -- Ranked options for right now: { { r = entry, score, why }, ... } best first.
-local rankCache, rankAt, rankT, rk1, rk2, rk3, rk4, rk5, rk6
+local rankCache, rankAt, rankT, rk1, rk2, rk3, rk4, rk5, rk6, rk7
 function RG.SmartRank()
   -- (asked several times per tracker refresh, and it walks every step of every zone for your level. Within one frame
   -- the answer is the same; from one frame to the next it is kept until something it depends on changes: RG.Epoch
-  -- (Core.lua), and here your level, the zone you're in, how you weigh travel and the zone you're working on. Callers
-  -- only read it.)
+  -- (Core.lua), and here your level, the zone you're in, how you weigh travel, the zone you're working on and whether
+  -- the guide makes for a zone, RG.FOCUS. Callers only read it.)
   local now = GetTime and GetTime()
   if rankCache and now and rankAt == now then return rankCache end
   local epoch = RG.Epoch and RG.Epoch() or nil
   local db, T = RG.db or {}, RG.TRY or {}
-  local lvl, zone, goal, travel, keep, late = UnitLevel and UnitLevel("player"), RG.ZoneName and RG.ZoneName(), db.goal, db.travel, T.stay and db.smartKey, T.late
-  if rankCache and epoch and rankT == epoch and rk1 == lvl and rk2 == zone and rk3 == goal and rk4 == travel and rk5 == keep and rk6 == late then
+  local lvl, zone, goal, travel, keep, late, focus = UnitLevel and UnitLevel("player"), RG.ZoneName and RG.ZoneName(), db.goal, db.travel, T.stay and db.smartKey, T.late, T.focus
+  if rankCache and epoch and rankT == epoch and rk1 == lvl and rk2 == zone and rk3 == goal and rk4 == travel and rk5 == keep and rk6 == late and rk7 == focus then
     rankAt = now
     return rankCache
   end
   rankCache, rankAt, rankT = RG.SmartRankNow(), now, epoch
-  rk1, rk2, rk3, rk4, rk5, rk6 = lvl, zone, goal, travel, keep, late
+  rk1, rk2, rk3, rk4, rk5, rk6, rk7 = lvl, zone, goal, travel, keep, late, focus
   return rankCache
 end
 -- The levels each zone's own quests suit, where they're far from the route's window (each zone alone, no travel: the
@@ -134,6 +134,18 @@ function RG.GuideWindow(r)
   if w and (f == true or (type(f) == "table" and f[r.zone])) then return w[1], w[2] end
   return r.from, r.to
 end
+-- The zones the guide makes for once you're the level, and stays in while they have something to do now, whatever the
+-- ranking says: RG.FOCUS = { [zone] = level } (RG.TRY.focus, Profile.lua: true for these; a table of its own for a
+-- bot run, the harness's --focus). Mount Hyjal from 57: more quests close together, and easy ones, than any other
+-- zone of the last levels (the user, 2026-12-06). By the bot's clock a level there takes about 3.6 hours with hardly a
+-- trip out, against 5.5 to 7.5 in Winterspring, Silithus and the Burning Steppes, and its quests last nearly to 60:
+-- sixteen characters were 1.3 hours sooner at 60 (tools/harness/README.md, "Measuring the zones").
+RG.FOCUS = { ["Mount Hyjal"] = 57 }
+local function focusAt(r)
+  local f = RG.TRY and RG.TRY.focus
+  if not f or r.kind ~= "zone" then return nil end
+  return (type(f) == "table" and f or RG.FOCUS)[r.zone]
+end
 function RG.SmartRankNow()
   local lvl = UnitLevel and UnitLevel("player") or 1
   local p, here = profile(), hereZone()
@@ -148,6 +160,8 @@ function RG.SmartRankNow()
   for _, r in ipairs(RG.ROUTE or {}) do
     -- (questing zones only: dungeons are the tracker's "Recommended dungeons", never a step of the guide)
     local from, rto = RG.GuideWindow(r)
+    local fa = focusAt(r)
+    if fa and fa < from then from = fa end
     local to = rto + (T.late or 0)
     local kept = keep and lvl > to and lvl <= to + T.stay and keep == r.zone .. "|" .. r.from
     if r.kind == "zone" and lvl >= from - 1 and (lvl <= to or kept) then
@@ -164,7 +178,7 @@ function RG.SmartRankNow()
         if inLog > 0 then why[#why + 1] = inLog .. " quest" .. (inLog > 1 and "s" or "") .. " already in your log" end
         if d == 0 then why[#why + 1] = "you're here" elseif d <= 1 then why[#why + 1] = "next door" elseif d >= 6 then why[#why + 1] = "a long way from here" else why[#why + 1] = d .. " zones away" end
         why[#why + 1] = open .. " step" .. (open == 1 and "" or "s") .. " you can do now"
-        out[#out + 1] = { r = r, score = score, why = table.concat(why, ", "), hops = d }
+        out[#out + 1] = { r = r, score = score, why = table.concat(why, ", "), hops = d, focus = (fa and lvl >= fa) or nil }
       end
     end
   end
@@ -208,6 +222,10 @@ local STAY = 1.5   -- how much better another zone must score before you're sent
 function RG.SmartEntry()
   if not RG.db or RG.db.smart == false then return nil end
   local list = RG.SmartRank()
+  -- (a zone the guide makes for at its level, RG.FOCUS, comes before everything while it has something to do now)
+  for _, o in ipairs(list) do
+    if o.focus and workNow(o.r) then RG.db.smartKey = o.r.zone .. "|" .. o.r.from return o.r end
+  end
   -- finish the zone you're working on while it still has something you can do now, unless another zone is much
   -- better for you (a wide zone like Stranglethorn mustn't hold you while the zones of your level go grey): no
   -- flip-flopping between zones

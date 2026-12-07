@@ -244,6 +244,64 @@ lists every dungeon's quests with their chains, to name the right one.
 Without the cache, and in the hand-written checks (whose words are written for them), counts and XP are made up as
 before: 6 kills, 4 items, XP by a formula.
 
+#### Measuring the zones
+
+Where a stretch of levels spends its hours, zone by zone (`tools/harness/zones/zones.py`, from the same logs:
+`--verbose` writes a `Turn:` line for everything the bot did, with the route entry it was for, where it ended up, the
+seconds, of them to another zone, and the XP):
+
+```sh
+sh tools/harness/weave/measure.sh ~/zones "base|--try focus=off|" "on||"       # 16 characters a config
+python3 tools/harness/weave/summary.py ~/zones base on                          # hours to 60
+python3 tools/harness/zones/zones.py ~/zones base on --from 48 --to 59 --trips 30
+python3 tools/harness/zones/zones.py ~/zones on --side H --path Orc-MAGE        # one character's zones in order
+```
+
+It says how many hours went by in the zone the guide was working on, away on trips out of it (a hand-in, a pick-up
+or an objective in another zone, and the way back) and getting to the next zone, each with the levels its XP was worth;
+then each route entry's hours, levels, hours a level and how many separate times the guide came to it; with
+`--trips N`, the quests that kept a character away longest.
+
+`--nudge "45=30000"` gives a run that much XP out of nowhere on reaching that level: two runs that differ by a nudge
+show how much of a difference in hours is the route's own unsteadiness.
+
+What the runs of 2026-12-06 said (sixteen characters, the guide as it was: 139.4 h for the Alliance, 134.4 h for the
+Horde):
+
+| levels 48 to 60 | Alliance | Horde |
+|---|---|---|
+| all of it | 53.7 h, 4.5 h a level | 47.2 h, 3.9 h a level |
+| in the zone the guide was working on | 34.2 h for 10.0 levels: 3.4 h a level | 32.0 h for 10.2 levels: 3.1 h a level |
+| away on trips out of it | 15.4 h for 1.9 levels: 8.1 h a level | 12.9 h for 1.7 levels: 7.4 h a level |
+| getting to the next zone (33 and 25 changes of zone) | 3.4 h | 1.7 h |
+
+- The hours of the 50s aren't lost choosing zones, they're lost on trips out of the zone for a chain's next hand-in
+  or objective: over a quarter of the time, for about a sixth of the XP. Levels 30 to 48 are the same (12.9 h and 11.1 h away,
+  8.5 and 8.3 h a level against 2.5 and 2.7 at home).
+- Mount Hyjal is the quickest zone of the last levels: 3.5 h a level with half an hour of travel in all, against 5.5 to
+  7.5 h a level in Winterspring, Silithus and the Burning Steppes, and it has about 2.8 levels of quests a character
+  alone can do. By its zone ranking the guide got there late (the Horde at 58) and did about two levels of it.
+  **`RG.TRY.focus` (on): the guide makes for it from 57 and stays** (Smart.lua `RG.FOCUS`): 1.3 h sooner at 60 over
+  sixteen characters (Alliance 1.1 h, Horde 1.4 h; thirteen faster by 0.7 h or more, three within 0.2 h). From 56
+  measured 1.6 h (the last level is then done elsewhere); the user's 57 stands.
+- It also steadies the route: 30,000 XP out of nowhere at 45 (about a dungeon's worth) made eight characters between
+  0.9 h slower and 2.3 h faster at 60 before, and between 1.0 and 1.8 h faster with Mount Hyjal first: whatever
+  happens on the way, the last three levels are the same. (4,000 XP at 49 never moved a run by more than 0.7 h: the
+  swings of hours seen with the dungeons came from what changed with them, not from a few thousand XP.)
+
+Tried on eight characters and not kept (each is hours of bot time to try again; the totals are against the guide as it
+was, and the Hyjal focus alone was -1.3 h):
+
+| idea | Alliance | Horde | why not |
+|---|---|---|---|
+| the zone you're on is left only for a zone that scores 3 better (or never), with the focus and the neighbours below | -1.5 h | -0.7 h | 3 and never came out the same, and no better than without (-2.3 h and -0.7 h): the guide doesn't leave a zone for a better one, it leaves when the zone has nothing to do now |
+| Forever's zones and the capitals in the table of neighbours (Smart.lua `LINKS` has no Mount Hyjal, Riverglades, Shen'dralas, nor the Horde's Plaguelands entry: "a long way" from everywhere) | +1.8 h | -0.4 h | alone it reshuffles the Alliance's 50s for the worse; with the focus it made no difference |
+| a zone across the sea counts 2 zones further, with the focus from 56 | +2.5 h | -1.0 h | the same in the 50s, worse before |
+| the zone with the most to do now, not the largest share left, with the focus from 56 | +2.5 h | -0.8 h | the same |
+| quests that take you more than 0, 1 or 2 zones from their zone left out, with what follows them (180 to 402 quests), with the focus from 56 | -2.5 to -0.1 h | 0 to -0.9 h | the travel on trips falls from 10 h to 1 or 2 in the 50s, but they run out of quests: 10 to 25 h of grinding in place of 3 to 5, and levels 48 to 60 take longer |
+| a courier's errand with nothing after it left out when it ends more than 2 zones away (36 and 42 quests), with the focus | -0.2 h | +3.1 h | two Horde characters 6 h slower |
+| a trip to a zone the guide goes to later anyway waits until then, with the focus | +2.4 h | +6.7 h | as built: the guide changed zone 33 to 47 times from 48 to 60 and the trips were made anyway. The idea deserves a better build (tools/sources/BACKLOG.md) |
+
 ### Trying a route idea (`RG.TRY`)
 
 The Ordered Guide's own rules are switches in `RG.TRY` (Profile.lua). An idea goes in as a switch that is off, is
@@ -263,11 +321,12 @@ hidden `/wp try` does for one character (`/wp try` lists them, `/wp try <name> [
 | `late` | off | `--late N` | every zone stays in the running N levels past its range |
 | `rare` | off | `--rare N` | a quest for an item that drops under N% of the time isn't offered |
 | `fit` | on | `--fit off`, `--fit all`, `--fit "Zone,Zone"` | the guide goes to a zone at the levels its own quests suit (Smart.lua `RG.FIT_WINDOWS`: the six zones whose fit measured faster), not its route window's |
+| `focus` | on | `--try focus=off`, `--focus "Zone=N,Zone=N"` | the guide makes for Mount Hyjal from level 57 and stays while it has something to do now, whatever the zone ranking says (Smart.lua `RG.FOCUS`; "Measuring the zones", above) |
 | `early` | off | `--early N` | a quest held for later is picked up at a giver the plan goes to anyway when it opens within N levels; doing it still waits |
 | `dungeons` | off | `--dungeons`, `--no-dungeons`, `--dungeon-only "A,B"` | the dungeons worth running for your side (DungeonWeave.lua `RG.WEAVE`: six for the Alliance, seven for the Horde): their quests are collected on the way, the guide sends you to run each at its level, then to hand them in. 1.6 h and 3.6 h faster on the bot's clock ("Measuring the dungeons", above) |
 
 `--plain` switches every rule off (the guide step by step, as it was before them), and "off" for N switches a number
-rule off. The rules are the Ordered Guide's alone: Zone Quests and My Quest Log go for every quest, and what the game
+rule off. `--try "name=on|off|N,..."` sets any rule by its name, also one that has no flag of its own yet. The rules are the Ordered Guide's alone: Zone Quests and My Quest Log go for every quest, and what the game
 itself allows (`RG.QuestBlocked`) doesn't know them; the guide's planning asks `RG.QuestHeld`.
 
 `--goal fast|balanced|scenic` sets the setup answer the smart zone order weighs travel by. A run is the same every

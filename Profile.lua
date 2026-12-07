@@ -197,8 +197,9 @@ end
 RG.QuestEventOn = eventOn
 -- The Ordered Guide's own rules. Each was measured with the route bot before it went in (tools/harness/README.md,
 -- "Trying a route idea"; the numbers are in tools/sources/BACKLOG.md): together they took its eight characters from
--- 178 hours to 60 to 143 on the bot's clock (2026-12-03), and with the zone windows that fit, 137 (2026-12-04). /wp try
--- changes one for a character (Guide.lua), a harness flag for a run.
+-- 178 hours to 60 to 143 on the bot's clock (2026-12-03), with the zone windows that fit, 137 (2026-12-04), and with
+-- Mount Hyjal first from 57, 136 (2026-12-06). /wp try changes one for a character (Guide.lua), a harness flag for a
+-- run.
 --   wide           the guide plans the whole zone of its route entry at once, as Zone Quests does
 --   sameMob        an objective waits for a quest to pick up close by that wants the same mob
 --   stay = N       the zone you're working on stays in the running N levels past its range while its quests are in
@@ -208,6 +209,9 @@ RG.QuestEventOn = eventOn
 --   leave          the quests of Routes/NotWorth.lua are left out: they cost the route more time than they give
 --   fit            the guide goes to a zone at the levels its own quests suit (Smart.lua RG.FIT_WINDOWS), not its
 --                  route window's (true: every zone there; a set of zone names: those)
+--   focus          the guide makes for Mount Hyjal from level 57 and stays while it has something to do now, whatever
+--                  the zone ranking says (Smart.lua RG.FOCUS): the quickest zone of the last levels, and with it a
+--                  run no longer ends hours apart for a little XP more or less on the way
 --   early = N      a quest held for later (gate, soloElite) is picked up at a giver the plan goes to anyway when it
 --                  opens within N levels; doing it still waits
 --   dungeons       the dungeons worth running for your side (DungeonWeave.lua, RG.WEAVE): their quests are collected
@@ -215,7 +219,7 @@ RG.QuestEventOn = eventOn
 --                  characters are 60 in 1.6 hours less (Alliance) and 3.6 less (Horde) of about 137, a group found
 --                  in ten minutes every time; /wp try dungeons on
 --   rare = N, late = N, early = N   tried and not worth having on (off)
-RG.TRY_DEFAULT = { wide = true, sameMob = true, stay = 3, gate = 4, soloElite = 3, leave = true, fit = true }
+RG.TRY_DEFAULT = { wide = true, sameMob = true, stay = 3, gate = 4, soloElite = 3, leave = true, fit = true, focus = true }
 RG.TRY = RG.TRY or {}
 for k, v in pairs(RG.TRY_DEFAULT) do if RG.TRY[k] == nil then RG.TRY[k] = v end end
 -- Leaving a quest for later, or out, is the Ordered Guide's alone: it's the quickest route to 60 and needn't do

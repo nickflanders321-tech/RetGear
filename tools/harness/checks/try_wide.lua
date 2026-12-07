@@ -196,4 +196,42 @@ return {
       T.eq(RG.db.try.leave, false, "saved for this character")
     end,
   },
+  {
+    name = "guide-makes-for-hyjal",
+    about = "from level 57 the Ordered Guide makes for Mount Hyjal and stays while it has something to do there, whatever zone it was on; not at 56, and not with /wp try focus off",
+    race = "Orc", class = "MAGE", level = 56,
+    run = function(T)
+      local RG = T.RG
+      RG.SetRouteMode("guide", true); T.step(2)
+      local function focused()
+        local n = 0
+        for _, o in ipairs(RG.SmartRankNow()) do if o.focus then n = n + 1 end end
+        return n
+      end
+      T.eq(RG.FOCUS["Mount Hyjal"], 57, "Mount Hyjal is the zone the guide makes for, from 57")
+      T.eq(focused(), 0, "at 56 the zone ranking decides alone")
+      T.setLevel(57); T.step(2)
+      T.eq(focused(), 1, "at 57 one zone comes before the ranking")
+      local r = RG.CurrentRouteEntry()
+      T.eq(r and r.zone, "Mount Hyjal", "the guide is on Mount Hyjal")
+      -- (on another zone, with quests of it in your log or not: Hyjal still comes first)
+      local other
+      for _, o in ipairs(RG.SmartRankNow()) do if not o.focus then other = other or o.r end end
+      T.ok(other, "another zone has work for a level 57 too (" .. tostring(other and other.zone) .. ")")
+      if other then
+        RG.db.smartKey = other.zone .. "|" .. other.from
+        if RG.Touch then RG.Touch() end
+        T.step(1)
+        r = RG.CurrentRouteEntry()
+        T.eq(r and r.zone, "Mount Hyjal", "working on " .. other.zone .. ", the guide still makes for Mount Hyjal")
+        T.eq(RG.db.smartKey, "Mount Hyjal|57", "and it is the zone you're working on now")
+      end
+      T.slash("/wp try focus off"); T.step(1)
+      T.eq(RG.TRY.focus, nil, "/wp try focus off")
+      T.eq(focused(), 0, "the zone ranking decides alone again")
+      T.slash("/wp try focus default"); T.step(1)
+      T.eq(RG.TRY.focus, true, "/wp try focus default: on again")
+      T.eq(focused(), 1, "and Mount Hyjal comes first")
+    end,
+  },
 }

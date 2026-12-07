@@ -7,14 +7,29 @@ cross-check warnings, or from players' bug reports). Keep entries short and conc
 
 ## To do
 
-- Ordered Guide: the route's zones in the 50s turn on a few thousand XP (found 2026-12-06, measuring the dungeons with
-  tools/harness/weave/): a Horde character that arrives at 49 with a quest's worth of XP more or less takes another
-  order of zones from there and is 60 up to 5 hours apart, most of it travel (Undead Warlock, level 55: 170 minutes
-  against 349, 48 of travel against 145; `levels.py` shows it level by level). The eight characters of a side move
-  together, so it isn't noise: it's the zone ranking at 49 to 58 (Smart.lua) picking a far zone for a small edge. A
-  route that held its order there (a zone you've started stays ahead by more, or travel weighs more past 50) could be
-  worth more hours than the dungeons are, and would make every other measurement steadier. Start from two runs of one
-  character that differ by one quest and `--play-dump` their zone paths.
+- Ordered Guide: trips out of the zone are where the hours go (measured 2026-12-06, tools/harness/zones/zones.py;
+  tools/harness/README.md "Measuring the zones" has the numbers and everything tried). From 30 to 60 a character is
+  away from the zone the guide is working on for 24 to 28 hours, for a chain's next hand-in or objective somewhere
+  else, and levels there at 8 hours a level against 2.5 to 3.4 at home. Mount Hyjal first from 57 (`RG.TRY.focus`, on)
+  took 1.3 h off and steadied the end of the route; the trips are still there. Leaving the far quests out doesn't
+  work (the 50s run out of quests and the bot grinds), and the zone ranking isn't the lever (a zone is left when it
+  has nothing to do now, not for a better one). What's left to try:
+  - a trip to a zone the guide goes to anyway waits until it's there (Felnok Steelspring from the Burning Steppes to
+    Winterspring at 51, Demon Hunter's Hunter to Mount Hyjal, The Everlook Report to the Plaguelands). The first build
+    lost 2 to 7 h: the step's lines still called the waiting hand-in something to do now, so the bot made the trip by
+    the line, and a zone was left and come back to for each one. It needs the lines, the plan and the zone pick to
+    agree (the line says "when you're in Winterspring"), and the hand-in done on the way in, not as a visit of its own.
+  - the worst chains by name, with the zones tool's `--trips` list as the start (Alliance: The New Frontier fetched
+    from Stormwind while in Silithus, 34 minutes for nothing; Favored of Elune? and its Darnassus errands; both sides:
+    Linken's chain from The Videre Elixir on, Chasing A-Me 01, whose Mithril Casing sends the bot to the Badlands,
+    Winterspring's Poacher's Den and Bookin' it Back, Binding the Dreadnaught). One chain at a time, sixteen
+    characters each: `worth.py`'s lists moved whole sides by hours.
+  - the dungeons (`RG.TRY.dungeons`, off) fill the 50s with XP that needs no trip: with Mount Hyjal first they took
+    another 4.7 h off the Alliance's four characters and 2.0 h off the Horde's (eight characters, 2026-12-06).
+  - Smart.lua's table of neighbouring zones has no Mount Hyjal, Riverglades, Shen'dralas, capitals or "Western &
+    Eastern Plaguelands": the ranking and the tracker's "Next:" lines call them "a long way from here", the zone you
+    stand in included. Adding them made the Alliance 1.8 h slower on four characters without the Hyjal focus and no
+    difference with it, so it waits for a measurement on sixteen.
 - Ordered Guide's dungeons (RG.TRY.dungeons, off; DungeonWeave.lua), what's left to try (2026-12-06): the dungeons that
   are switched off lose for want of quests near the route, so they come back only if the route changes; a dungeon's
   level (`at`) was never moved; a quest handed in inside a dungeon gives the bot no XP (it hands nothing in inside), so

@@ -164,6 +164,8 @@ if opts.play then Wd.attach(RG); if withItems then Inv.attach(RG) end end
 --   --leave-out FILE: the quests in FILE (an id a line) are left out, to try a list before it's the add-on's
 --   --fit all | "Zone,Zone": the guide goes to those zones at the levels their quests suit (Smart.lua RG.FIT_WINDOWS)
 --   --early N: a quest held for later is picked up at a giver the plan goes to anyway when it opens within N levels
+--   --try "focus=off": the guide doesn't make for Mount Hyjal at 57 (Smart.lua RG.FOCUS); --focus "Zone=N,Zone=N":
+--   other zones and levels
 --   --dungeons / --no-dungeons: the guide collects the quests of the dungeons worth running and runs each at its level
 --   (DungeonWeave.lua); the bot runs one as world.lua's Wd.runDungeon says
 if RG.TRY then
@@ -201,6 +203,20 @@ if RG.TRY then
   end
   for opt, key in pairs({ gate = "gate", solo_elite = "soloElite", stay = "stay", late = "late", rare = "rare", early = "early" }) do
     if opts[opt] ~= nil then T[key] = tonumber(opts[opt]) end   -- ("off", or anything that isn't a number: off)
+  end
+  -- --try "focus=off,stay=2": any rule of RG.TRY by its name, also one that has no flag of its own yet (on, off, or
+  -- a number)
+  if opts.try then
+    for k, v in tostring(opts.try):gmatch("([%w_]+)=([%w%.%-]+)") do
+      if v == "on" or v == "true" then T[k] = true elseif v == "off" or v == "false" then T[k] = nil
+      else T[k] = tonumber(v) end
+    end
+  end
+  -- --focus "Mount Hyjal=56,Winterspring=55": the guide makes for these zones from these levels, in place of
+  -- Smart.lua's RG.FOCUS
+  if opts.focus then
+    T.focus = {}
+    for z, n in tostring(opts.focus):gmatch("([^,=]+)=(%d+)") do T.focus[(z:gsub("^%s+", ""):gsub("%s+$", ""))] = tonumber(n) end
   end
   -- --fit all | "Zone,Zone": the guide goes to these zones at the levels their quests suit (Smart.lua RG.FIT_WINDOWS)
   if opts.fit then
@@ -454,6 +470,11 @@ if played then
         L.name, L.from, tostring(L.ranAt or "never"), L.secs / 3600, L.collect / 3600, L.go / 3600, L.inside / 3600, L.after / 3600, L.back / 3600, L.xp, L.levels))
     end
     if opts.verbose then
+      for _, e in ipairs(played.turns or {}) do
+        local d = RG.QDATA and RG.QDATA[e.id]
+        out:write(string.format("  Turn: %d | %s | %s | %d | %s | %s | %d | %d | %d | %d | %.4f\n", e.level, e.key, e.act, e.id, tostring(d and d.n or "-"),
+          tostring(e.zone), e.secs, e.moved, e.far, e.xp, e.part))
+      end
       for _, e in ipairs(played.errands or {}) do
         local d = RG.QDATA and RG.QDATA[e.id]
         local td = RG.QDATA and RG.QDATA[e.target]
