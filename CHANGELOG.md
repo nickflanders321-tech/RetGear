@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.86.4
+- **In your 2nd spec, your main spec's gear in your bags is no longer offered as an upgrade.** The tracker kept telling you to equip your Ret pieces while you wore your 2nd set. When your talents are those of your 2nd spec (or none can tell and you wear its set), the "Equip" lines and the slot boxes leave the bags' main-spec upgrades out; they come back when you switch back.
+
 ## v1.86.3
 - **Fewer hitches, from the next /wp perf report:**
   - **The gear status's background pass is cut finer.** Its first slice built the whole candidate list and two slots in one 50 ms frame, and later slices ran 20 to 27 ms. It now stops after the candidate list and after every single slot.
