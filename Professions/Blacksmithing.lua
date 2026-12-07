@@ -36,7 +36,7 @@ B.plan = {
   { from = 100, to = 115, craft = "Heavy Grinding Stone", n = 30, mats = "3 Heavy Stone each. Keep all 30 for the Golden Scale Bracers at 185." },
   { from = 115, to = 126, craft = "Patterned Bronze Bracers", n = 11, mats = "5 Bronze Bar, 2 Coarse Grinding Stone each" },
   { from = 125, to = 125, train = "Expert (skill 125, level 20, 50 silver)" },
-  { from = 126, to = 136, craft = "Silvered Bronze Boots", n = 10, mats = "6 Bronze Bar, 1 Silver Bar, 2 Coarse Grinding Stone each (or 14 Bronze Warhammer: 8 Bronze Bar, 1 Strong Flux, 1 Medium Leather each)" },
+  { from = 126, to = 136, craft = "Silvered Bronze Boots", n = 10, mats = "6 Bronze Bar, 1 Silver Bar, 2 Coarse Grinding Stone each" },
   { from = 136, to = 140, craft = "Silvered Bronze Gauntlets", n = 4, mats = "8 Bronze Bar, 1 Silver Bar, 2 Coarse Grinding Stone each (the last 8 stones from 75)" },
   { from = 140, to = 175, craft = "Green Iron Bracers", n = 40, mats = "6 Iron Bar, 1 Green Dye each" },
   { from = 175, to = 180, craft = "Solid Grinding Stone", n = 8, mats = "4 Solid Stone each. Keep 6 for the Heavy Mithril Axes at 210." },
