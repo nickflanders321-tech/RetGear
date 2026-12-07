@@ -119,6 +119,42 @@ local function scenario(class, race, faction)
       G.GetInstanceInfo = function() return "Azeroth", "none", 0, "", 0, 0, false, 0, 0, nil end
       fire("LOADING_SCREEN_DISABLED"); fire("PLAYER_ENTERING_WORLD", false, false); fire("ZONE_CHANGED_NEW_AREA")
       frames(15)
+      phase("tooltips 100")
+      do
+        local tt = G.GameTooltip
+        for k = 1, 100 do
+          local id = all[math.random(#all)]
+          local it = I.get(id)
+          if tt and it then pcall(tt.SetOwner, tt, G.UIParent, "ANCHOR_CURSOR"); pcall(tt.SetHyperlink, tt, it.link); frames(0.1); pcall(tt.Hide, tt) end
+        end
+      end
+      phase("vendor")
+      fire("GOSSIP_SHOW"); fire("MERCHANT_SHOW"); frames(2); fire("MERCHANT_UPDATE"); frames(2); fire("MERCHANT_CLOSED"); frames(1)
+      phase("bank")
+      fire("BANKFRAME_OPENED"); frames(2); fire("PLAYERBANKSLOTS_CHANGED"); fire("BAG_UPDATE_DELAYED"); frames(2); fire("BANKFRAME_CLOSED"); frames(1)
+      phase("mail")
+      fire("MAIL_SHOW"); frames(1); fire("MAIL_INBOX_UPDATE"); frames(2); fire("MAIL_CLOSED"); frames(1)
+      phase("auction house")
+      fire("AUCTION_HOUSE_SHOW"); frames(3); fire("AUCTION_HOUSE_CLOSED"); frames(2)
+      phase("trade skill")
+      fire("TRADE_SKILL_SHOW"); frames(1); fire("TRADE_SKILL_LIST_UPDATE"); frames(2); fire("NEW_RECIPE_LEARNED", 1); fire("TRADE_SKILL_CLOSE"); frames(1)
+      phase("quest dialogs")
+      fire("QUEST_GREETING"); fire("QUEST_DETAIL"); frames(1); fire("QUEST_PROGRESS"); fire("QUEST_COMPLETE"); frames(1); fire("QUEST_ACCEPTED", 1); fire("QUEST_TURNED_IN", 1, 100, 100); frames(3)
+      phase("flight map")
+      fire("TAXIMAP_OPENED"); frames(2); fire("TAXIMAP_CLOSED"); frames(1)
+      phase("world map")
+      if G.WorldMapFrame and G.WorldMapFrame.Show then pcall(G.WorldMapFrame.Show, G.WorldMapFrame); frames(3); pcall(G.WorldMapFrame.Hide, G.WorldMapFrame) end
+      frames(2)
+      phase("character window")
+      if G.CharacterFrame and G.CharacterFrame.Show then
+        for k = 1, 4 do pcall(G.CharacterFrame.Show, G.CharacterFrame); frames(1); fire("PLAYER_EQUIPMENT_CHANGED", 1, false); frames(1); pcall(G.CharacterFrame.Hide, G.CharacterFrame); frames(1) end
+      end
+      phase("level up")
+      fire("PLAYER_LEVEL_UP", 61); frames(3)
+      phase("group changes")
+      for k = 1, 4 do fire("GROUP_ROSTER_UPDATE"); fire("PARTY_MEMBERS_CHANGED"); frames(1) end
+      phase("skills")
+      for k = 1, 10 do fire("SKILL_LINES_CHANGED"); frames(1) end
       phase("after")
       frames(30)
       phase("long idle")

@@ -8,6 +8,7 @@ return function(W)
   local getinfo, clock = debug.getinfo, os.clock
   local cnt, where, depth = 0, {}, 0
   local allLines = {}
+  local only, onlyLines, curLabel = os.getenv("STUTTER_LABEL"), {}, nil
   -- a frame is everything between two W.step calls (events fired and timers run in it): its sum is what the game would hitch on
   local frameSum, frameLabels, frameList = 0, {}, {}
   local origStep = W.step
@@ -36,7 +37,7 @@ return function(W)
         elseif #parts < 4 then parts[#parts + 1] = nm .. ":" .. (i.linedefined or 0) end
       end
     end
-    if first then local k = table.concat(parts, " < "); where[k] = (where[k] or 0) + 1; allLines[first] = (allLines[first] or 0) + 1 end
+    if first then local k = table.concat(parts, " < "); where[k] = (where[k] or 0) + 1; allLines[first] = (allLines[first] or 0) + 1; if only and curLabel and curLabel:find(only, 1, true) then local k2 = table.concat(parts, " < ", 1, math.min(#parts, 3)); onlyLines[k2] = (onlyLines[k2] or 0) + 1 end end
   end, "", 1000)
   local orig = W.call
   local clocked
@@ -45,7 +46,7 @@ return function(W)
     if not clocked and W.G then clocked = true; W.G.__dbg = function(...) io.stderr:write(...) end; W.G.debugprofilestop = function() return os.clock() * 1000 end end
     if burstEvery > 0 and not burstSet and W.G and W.G.C_Timer and W.phase == "login" then burstSet = true; W.G.C_Timer.NewTicker(burstEvery, function() local ok, e = pcall(burst); if not ok then io.stderr:write("burst: " .. tostring(e) .. "\n") end end) end
     if depth > 0 or tostring(label):find("^the check") then return orig(label, fn, ...) end
-    depth = 1; where = {}
+    depth = 1; where = {}; curLabel = tostring(label)
     local c0, t0 = cnt, clock()
     local r = { orig(label, fn, ...) }
     local d, ms = cnt - c0, (clock() - t0) * 1000
@@ -110,6 +111,13 @@ return function(W)
     table.sort(al, function(a, b) return a[2] > b[2] end)
     io.stderr:write("STUTTER: hottest lines in all (k instructions):\n")
     for i = 1, math.min(25, #al) do io.stderr:write(string.format("  %7d  %s\n", al[i][2], al[i][1])) end
+    if only then
+      local ol = {}
+      for k, v in pairs(onlyLines) do ol[#ol + 1] = { k, v } end
+      table.sort(ol, function(a, b) return a[2] > b[2] end)
+      io.stderr:write("STUTTER: hottest lines of the calls matching " .. only .. ":" .. string.char(10))
+      for i = 1, math.min(40, #ol) do io.stderr:write(string.format("  %7d  %s", ol[i][2], ol[i][1]) .. string.char(10)) end
+    end
     io.stderr:write("STUTTER: most instructions in all:\n")
     for i = 1, math.min(12, #tot) do io.stderr:write(string.format("  %8d k in %6d calls  %s\n", tot[i][2].k, tot[i][2].n, tot[i][1])) end
   end
