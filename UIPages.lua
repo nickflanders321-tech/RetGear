@@ -180,7 +180,6 @@ function P.dungeons(n, cur)
   end
   if #out > 0 then n = cards(n, out, 2, nil, DUNGEON_SHAPE)
   else n = header(n, s.dqHideDone and "Every dungeon here is completed or hidden" or "Every dungeon is hidden: Edit cards brings them back") end
-  if RG.PrepForget then RG.PrepForget() end
   return n
 end
 

@@ -742,7 +742,6 @@ function DP.toggleList(anchor)
     b:Show()
   end
   for i = #list + 1, #menu.rows do menu.rows[i]:Hide() end
-  if RG.PrepForget then RG.PrepForget() end
   local rows = min(#list, 16)
   menu.body:SetSize(W, max(10, #list * rowH))
   menu:SetSize(W + 31, rows * rowH + 10)
@@ -1294,7 +1293,8 @@ end
 --- the list's rows (UI.lua's renderDungeons)
 function DP.render()
   local d = DP.state()
-  if RG.PrepForget then RG.PrepForget() end
+  -- (each dungeon's plan is kept until the guide's state moves, RG.PrepPlan: a skip or another dungeon picked forgets
+  -- them, a redraw doesn't)
   local tabs, ok = DP.tabs(d.name), false
   for _, t in ipairs(tabs) do if t[1] == d.tab then ok = true end end
   if not ok then d.tab = "over" end

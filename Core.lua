@@ -18,25 +18,99 @@ local function keepSlow(name, ms)
   log[#log + 1] = { t = time and time() or 0, ms = math.floor(ms * 10 + 0.5) / 10, n = (name:gsub("^%s+", "")), v = RG.VERSION }
   while #log > 60 do table.remove(log, 1) end
 end
-function RG.PerfWrap(name, fn)
+-- detail (optional): a function asked only when a call was slow, its answer kept beside the name ("main window
+-- redraw (dungeons)": which page)
+function RG.PerfWrap(name, fn, detail)
   local P = RG.Perf
   local stop, mem = debugprofilestop, collectgarbage
+  local function slow(ms)
+    local d
+    if detail then local ok, v = pcall(detail); if ok and v ~= nil then d = tostring(v) end end
+    keepSlow(d and (name .. " (" .. d .. ")") or name, ms)
+  end
   local function fin(t0, k0, ...)
     local ms, k1 = stop() - t0, mem("count")
     P.ms[name] = (P.ms[name] or 0) + ms; P.n[name] = (P.n[name] or 0) + 1
     if k1 > k0 then P.kb[name] = (P.kb[name] or 0) + (k1 - k0) end
-    if ms >= RG.PERF_SLOW_MS then keepSlow(name, ms) end
+    if ms >= RG.PERF_SLOW_MS then slow(ms) end
     return ...
   end
   local function timed(t0, ...)
     local ms = stop() - t0
-    if ms >= RG.PERF_SLOW_MS then keepSlow(name, ms) end
+    if ms >= RG.PERF_SLOW_MS then slow(ms) end
     return ...
   end
   return function(...)
     if not stop then return fn(...) end
     if not P.on then return timed(stop(), fn(...)) end
     return fin(stop(), mem("count"), fn(...))
+  end
+end
+-- The clicks on Waypath+'s own windows, timed: a click that does its work before the redraw RG.PerfWrap times (or
+-- none) was a felt hitch nobody could name. RG.TimeClicks(root, label) gives every button under root that has none a
+-- PreClick (the clock starts) and a PostClick (it stops), never touching the click itself; a slow one is kept in
+-- WaypathDB.perfSlow as "click <label>: <the button's name or text>". A protected button (an item's use button) or one
+-- with a PreClick or PostClick of its own is left alone. Buttons made later are timed at the next call (a redraw).
+do
+  local timed = setmetatable({}, { __mode = "k" })
+  local stop = debugprofilestop
+  local function plain(s)
+    if type(s) ~= "string" or s == "" then return nil end
+    s = s:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", ""):gsub("|A.-|a", ""):gsub("%s+", " ")
+    return s ~= "" and s:sub(1, 40) or nil
+  end
+  local function textOf(f)
+    local t = plain(f.GetText and f:GetText())
+    if t then return t end
+    for _, r in ipairs({ f:GetRegions() }) do
+      t = r.GetText and plain(r:GetText())
+      if t then return t end
+    end
+  end
+  local function labelOf(f)
+    local n = f.GetName and f:GetName()
+    if n then return n end
+    local t = textOf(f)
+    if t then return t end
+    local p = f.GetParent and f:GetParent()
+    t = p and ((p.GetName and p:GetName()) or textOf(p))
+    return t and ("a button in " .. t) or "a button"
+  end
+  local t0, which
+  local function pre(self) t0, which = stop(), self end
+  local function post(self)
+    if which ~= self or not t0 then return end
+    local ms = stop() - t0
+    t0, which = nil, nil
+    if ms >= RG.PERF_SLOW_MS then keepSlow("click " .. (timed[self] or "") .. ": " .. labelOf(self), ms) end
+  end
+  local function walk(f, label)
+    if timed[f] == nil and f.HasScript and f:HasScript("PreClick") then
+      if (f.IsProtected and f:IsProtected()) or f:GetScript("PreClick") or f:GetScript("PostClick") then timed[f] = false
+      else f:SetScript("PreClick", pre); f:SetScript("PostClick", post); timed[f] = label end
+    end
+    local n = f.GetNumChildren and f:GetNumChildren() or 0
+    if n > 0 then
+      local kids = { f:GetChildren() }
+      for i = 1, #kids do walk(kids[i], label) end
+    end
+  end
+  function RG.TimeClicks(root, label)
+    if stop and root and root.GetChildren then pcall(walk, root, label) end
+  end
+  -- after a redraw of the main window (a second later) or of the tracker (at most every 10 seconds: it's drawn again
+  -- several times a second while you kill and loot)
+  local waiting, trackerAt = false, -100
+  function RG.TimeClicksSoon(tracker)
+    if waiting or not (C_Timer and C_Timer.After and GetTime) then return end
+    if tracker and GetTime() - trackerAt < 10 then return end
+    waiting = true
+    C_Timer.After(1, function()
+      waiting = false
+      local w, t = _G.WaypathFrame, _G.WaypathTracker
+      if w and w:IsShown() then RG.TimeClicks(w, "window") end
+      if t and t:IsShown() and GetTime() - trackerAt >= 10 then trackerAt = GetTime(); RG.TimeClicks(t, "tracker") end
+    end)
   end
 end
 -- The world is loading: from the moment a loading screen starts (zoning into a dungeon, a portal, a boat) until a few
@@ -780,7 +854,7 @@ end
 
 local cache = {}
 -- (everything read from tooltips: the stats, and whose piece it is and what it needs)
-function RG.ClearScoreCache() wipe(cache); wipe(aside) end
+function RG.ClearScoreCache() wipe(cache); wipe(aside); if RG.Touch then RG.Touch() end end   -- (and what was weighed with them: RG.Touch)
 function RG.GetStats(link)
   if not link then return nil end
   if cache[link] then return cache[link] end

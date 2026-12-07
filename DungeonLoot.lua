@@ -61,14 +61,19 @@ function RG.DungeonBossDisplay(boss)
   return (d and d > 0) and d or nil
 end
 
--- how much better than what you wear, worked out once a redraw (comparing an item isn't free)
-local memo, memoAt = {}, -1
+-- how much better than what you wear, kept until the guide's state moves (what you wear, your level, a setting) or 45
+-- seconds pass (RG.Epoch): comparing an item isn't free, and the Dungeons page weighs every dungeon's drops on every
+-- redraw. Not kept for an item still loading.
+local memo, memoAt = {}, nil
 local raw = DP.upgrade
 function DP.upgrade(id)
-  local now = GetTime and GetTime() or 0
+  local now = (RG.Epoch and RG.Epoch()) or (GetTime and GetTime() or 0)
   if now ~= memoAt then memo, memoAt = {}, now end
   local v = memo[id]
-  if v == nil then v = raw(id) or false; memo[id] = v end
+  if v == nil then
+    v = raw(id) or false
+    if v or DP.itemFacts(id) then memo[id] = v end
+  end
   return v or nil
 end
 local function countFor(loot)

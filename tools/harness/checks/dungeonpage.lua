@@ -196,6 +196,8 @@ return {
       RG.Compare = function(link, ...) if tostring(link):find("item:5191%f[%D]") then return -5 end return real(link, ...) end
       local effect = RG.UnscoredEffect
       RG.UnscoredEffect = function(link) if tostring(link):find("item:5191%f[%D]") then return "Chance on hit: Wounds the target." end return effect(link) end
+      -- (the game says your gear changed: what was weighed against the old is weighed again)
+      T.W.fire("PLAYER_EQUIPMENT_CHANGED", 16, false)
       T.step(0.5); RG.RefreshUINow(); T.step(0.5)
       T.ok(was and not DP.upgrade(5191), "an item that scores lower isn't marked")
       T.ok(pane():upper():find("WORTH A LOOK", 1, true) and pane():find("Wounds the target", 1, true), "but one with an effect the score can't weigh is still listed, in its own words")
