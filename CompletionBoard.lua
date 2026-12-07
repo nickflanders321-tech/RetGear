@@ -471,8 +471,13 @@ local function count()
   if busy() then return end   -- (PLAYER_REGEN_ENABLED / PLAYER_ENTERING_WORLD bring it back)
   dirty = false
   lastCount = clock()
-  local ok, moved = pcall(B.noteMine)
-  if ok and moved then shareGuild(); changed() end
+  local function finish(whole)
+    if not whole then dirty = true; return end   -- (a fight or a dungeon came first: counted after it)
+    local ok, moved = pcall(B.noteMine)
+    if ok and moved then shareGuild(); changed() end
+  end
+  -- (the slow parts a few milliseconds a frame first: at once it was a 100 ms frame in the game)
+  if RG.CompletionWarm then RG.CompletionWarm(finish, function() return not busy() end) else finish(true) end
 end
 count = (RG.PerfWrap and RG.PerfWrap("completion boards", count)) or count
 local function soon()
