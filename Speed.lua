@@ -1735,7 +1735,8 @@ f:SetScript("OnEvent", function(_, event, a1, a2)
       if combat() or not RG.QueueTracker then return end
       local c, x, y = playerWorld()
       local now = GetTime and GetTime() or 0
-      local still = c and x and c == tc and math.abs(x - tx) < 3 and math.abs(y - ty) < 3
+      -- (no position, as inside a dungeon: nothing to follow, so the same as standing still; it was counted as moving and redrew every 10 seconds)
+      local still = not x or (c == tc and tx and math.abs(x - tx) < 3 and math.abs(y - ty) < 3)
       if (still and now - tAt < 300) or (not still and now - tAt < 10) then return end
       tc, tx, ty, tAt = c, x, y, now
       RG.QueueTracker()
