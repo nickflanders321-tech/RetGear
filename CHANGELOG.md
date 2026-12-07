@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.86.0
+- **Magister's Mantle is in the Mage gear lists.** The Tier 0 shoulders drop from Ras Frostwhisper in Scholomance, but WoW Forever's quest data has no drop for them, so the Gear Guide, Best in Slot and the tracker didn't know where they come from. They now name Ras Frostwhisper.
+- **Fishing: the Ravaged Fishing Pole (+15) drops from Lord Angler**, a level 44 rare in Dustwallow Marsh (about 57.8, 61.6). It's Bind on Equip, so check the Auction House too.
+- **Quest data updated from WoW Forever's latest game data:** The Battle for Alterac needs level 58 (Blizzard's November 17 hotfix), Thrall Needs to Know starts from the Dead Orc, The Shaper's Terrace's quest rewards say where they're from, and a few objective spots moved.
+- Fixed: the card battle's class menu always started on Warrior instead of your own class, and a battleground's card pay could be counted again after a loading screen inside it.
+
 ## v1.85.0
 - **Engineering follows wow-professions.com's new WoW Forever route.** 125-170 is now Heavy Blasting Powder and Big Bronze Bombs (10 Silver Contacts at 97 make the 49 the bombs need) instead of Standard Scopes, Whirring Bronze Gizmos, Bronze Frameworks and Explosive Sheep, so no Moss Agate, Wool Cloth or Medium Leather. Gold Power Cores and Gyrochronatoms take 170-175 and replace the Iron Grenades at 194 (3 Gold Bars), 250-260 is 15 Dense Blasting Powder and 4 Mithril Gyro-Shots, and 285-300 is Thorium Shells. Every step checked against the game's own recipe ranges.
 

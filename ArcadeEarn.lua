@@ -256,7 +256,8 @@ ev:SetScript("OnEvent", function(_, event, a1, a2, a3, a4, a5)
   elseif event == "PLAYER_ENTERING_WORLD" then
     bgPaid = false
     -- (a battleground left before it ended pays nothing; one still showing its result counts once)
-    local inside, kind = IsInInstance and IsInInstance()
+    local inside, kind
+    if IsInInstance then inside, kind = IsInInstance() end
     if not (inside and kind == "pvp") then wipe(credited); wipe(seen) end
   end
 end)

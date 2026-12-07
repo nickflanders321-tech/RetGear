@@ -188,6 +188,22 @@ if "VendorTemplateId" in ccol:
 for it, ents in list(VEND.items()):
     for e in list(ents):
         if e in VTEMPLATE: ents |= VTEMPLATE[e]
+# a dungeon NPC QuestieDB's WoW Forever data gives rank 0 (normal) though it's a boss there: Ras Frostwhisper in
+# Scholomance, who drops Magister's Mantle. cMaNGOS's rank for the same creature, and the names in the game client's
+# own boss list (DungeonEncounter, with --wago), count too (see boss_rank)
+CM_RANK = {}
+for r in rows(sql, "creature_template"):
+    dc = dict(zip(ccol, r))
+    if int(dc.get("Rank") or 0): CM_RANK[int(dc["Entry"])] = int(dc["Rank"])
+ENCOUNTER_NAMES = set()
+if WAGO:
+    import csv as _csv, gzip as _gzip
+    _p = os.path.join(WAGO, "DungeonEncounter.csv")
+    try:
+        with (open(_p, encoding="utf-8") if os.path.exists(_p) else _gzip.open(_p + ".gz", "rt", encoding="utf-8")) as _fh:
+            ENCOUNTER_NAMES = {r["Name_lang"] for r in _csv.DictReader(_fh) if r.get("Name_lang")}
+    except OSError:
+        pass
 # (raid loot: WoW Forever's raids are FOREVER_RAIDS below; the Classic ones aren't in WoW Forever)
 del sql
 print("items %d, spells %d, trainer crafts %d, vendor items %d" % (len(items), len(spells), len(TRAINER), len(VEND)), file=sys.stderr)
@@ -610,6 +626,14 @@ def ws_extra(iid):
             if x["drop"].get("zoneId"): ex["dz"][int(x["drop"]["npcId"])] = int(x["drop"]["zoneId"])
     return ex if (ex["quests"] or ex["drops"] or ex["vendors"]) else None
 
+def boss_rank(nid, n):
+    """an NPC's rank, for telling a dungeon's bosses (and elites) from its trash: QuestieDB's, else cMaNGOS's for the same
+    creature, else 1 for a name the game client lists as a dungeon boss"""
+    r = (n or {}).get("rank") or 0
+    if r: return r
+    r = CM_RANK.get(int(nid), 0)
+    if r: return r
+    return 1 if (n or {}).get("name") in ENCOUNTER_NAMES else 0
 def idb_extra(iid):
     """What LibItemDB's place data knows about a piece neither QuestieDB nor wowsims lists a source for (--itemdb): the
     quests that reward it (WoW Forever's new rewards for old quests: Bad Hat from Deadliest Catch), the vendors and, for
@@ -696,7 +720,7 @@ def _sources(iid, ally=False, ex=None):
             if d:
                 if d in RAIDS or d in far: continue
                 # (QuestieDB gives some bosses rank 0; a named NPC wowsims lists for the item counts as the boss)
-                if (n.get("rank") or 0) < 1 and not (ex and int(nid) in ex["drops"]): continue
+                if boss_rank(nid, n) < 1 and not (ex and int(nid) in ex["drops"]): continue
                 out.append({"how": "Dungeon", "lvl": n.get("maxLevel") or 0, "src": n["name"], "zone": d, "bl": n.get("maxLevel") or 0})
             elif (n.get("rank") or 0) in (1, 2, 4) and len(drops) <= 2 and AREA.get(z) and AREA.get(z) not in other:
                 out.append({"how": "Rare mob", "lvl": n.get("maxLevel") or 0, "src": n["name"], "zone": zone_name(z) or "", "bl": n.get("maxLevel") or 0})
@@ -787,7 +811,7 @@ def recipe_source(rid, ally, prof=None, sk=0):
         for nid in drops:
             n = FN.get(str(nid))
             d = n and DUNGEON.get(n.get("zone"))
-            if d and d not in RAIDS and (n.get("rank") or 0) >= 1: return "Dungeon: " + n["name"] + " (" + d + ")"
+            if d and d not in RAIDS and boss_rank(nid, n) >= 1: return "Dungeon: " + n["name"] + " (" + d + ")"
     elif drops:
         return dungeon_bosses(drops, ally)
     return None
@@ -800,7 +824,7 @@ def dungeon_bosses(drops, ally):
         n = FN.get(str(nid))
         if not n or not n.get("zone"): continue
         d = DUNGEON.get(n.get("zone"))
-        if not d or d in RAIDS or (n.get("rank") or 0) < 1: return None
+        if not d or d in RAIDS or boss_rank(nid, n) < 1: return None
         if d in far: continue
         lvl[d] = min(lvl.get(d, 99), n.get("maxLevel") or 99)
     if not lvl: return None
@@ -985,7 +1009,7 @@ def many_drops(iid, ally):
     dn = DUNGEON.get(z)
     if dn:
         if dn in RAIDS or dn in (HORDE_FAR_A if ally else HORDE_FAR): return None
-        boss = all((n.get("rank") or 0) >= 1 for n in ns)
+        boss = all(boss_rank(nid, n) >= 1 for n, nid in zip(ns, ids))
         return {"how": "Dungeon", "lvl": 0, "src": "Several bosses" if boss else "Several mobs", "zone": dn,
                 "bl": max(n.get("maxLevel") or 0 for n in ns) or None}
     zn = zone_name(z) if isinstance(z, int) else None

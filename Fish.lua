@@ -53,7 +53,7 @@ RG.FISH_GEAR = {
   { kind = "pole", id = 6256,  bonus = 0,  how = "Fishing supply vendors (Lizbeth Cromwell, Undercity), about 23c" },
   { kind = "pole", id = 12225, bonus = 3,  how = "Alliance quest (The Family and the Fishing Pole, Auberdine): the Horde can't take it; buy a Strong Fishing Pole instead" },
   { kind = "pole", id = 6365,  bonus = 5,  skill = 10, how = "Fishing vendors, about 9s: Lizbeth Cromwell (Undercity), Shankys (Orgrimmar), Kilxx (Ratchet)" },
-  { kind = "pole", id = 285094, bonus = 15, skill = 50, how = "New in WoW Forever (level 20, Fishing 50); where it drops isn't published yet, so check the AH" },
+  { kind = "pole", id = 285094, bonus = 15, skill = 50, how = "Drops from Lord Angler, a level 44 rare in Dustwallow Marsh (about 57.8, 61.6); Bind on Equip, so also on the AH (WoW Forever, level 20, Fishing 50)" },
   { kind = "pole", id = 6367,  bonus = 20, skill = 100, how = "Shellfish Traps underwater in Desolace (level 25); also on the AH" },
   { kind = "pole", id = 19022, bonus = 25, skill = 100, how = "Horde quest Snapjaws, Mon! from Katoom the Angler, Revantusk Village, The Hinterlands (level 44)" },
   { kind = "pole", id = 19970, bonus = 35, skill = 300, how = "Win the Stranglethorn Fishing Extravaganza (Master Angler)" },

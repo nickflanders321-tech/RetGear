@@ -1487,7 +1487,8 @@ end
 -- ---------------------------------------------------------------------------
 local menu = { cls = {}, slots = {}, lvl = {} }
 local function myClass(a)
-  local _, c = UnitClass and UnitClass("player")
+  local _, c
+  if UnitClass then _, c = UnitClass("player") end
   return a.heroClass or c or "WARRIOR"
 end
 local LEVEL_ICON = { "Spell_Nature_Polymorph", "Spell_Frost_FrostBolt02", "Spell_Arcane_StarFire" }
