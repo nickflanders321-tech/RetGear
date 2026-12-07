@@ -213,7 +213,15 @@ local function questsPart()
   return p
 end
 
+-- Kept until the guide's state moves (the quest log, level, gear, zone: RG.StateGen) or the day changes, not on every
+-- loot: it weighs every dungeon's drops and rewards against what you wear, the slowest part of the whole by far
+-- (StutterAlert caught it in dungeons, 2026-12-06). Not kept while an item it weighed was still loading.
+local dungeonsKept, dungeonsKey
 local function dungeonsPart()
+  local key = tostring(RG.StateGen and RG.StateGen() or 0) .. ":" .. today()
+  if dungeonsKept and dungeonsKey == key then return dungeonsKept end
+  local DP = RG.DungeonPage
+  if DP then DP.loadingSeen = false end
   local list = {}
   local have = 0
   for _, d in ipairs(RG.PrepDungeons and RG.PrepDungeons(true) or {}) do
@@ -226,6 +234,7 @@ local function dungeonsPart()
   p.list = list
   p.value = have .. " / " .. #list
   p.lines = { { "Completed", p.value } }
+  if DP and DP.loadingSeen then dungeonsKept, dungeonsKey = nil, nil else dungeonsKept, dungeonsKey = p, key end
   return p
 end
 
@@ -423,7 +432,7 @@ function RG.Completion()
   keptKey = key
   return kept
 end
-function RG.CompletionForget() kept = nil; questsKept = nil end
+function RG.CompletionForget() kept = nil; questsKept = nil; dungeonsKept = nil end
 
 -- ---------------------------------------------------------------------------
 -- What adds the most: each thing still to do, and how much of the whole it's worth

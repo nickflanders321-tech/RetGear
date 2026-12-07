@@ -266,4 +266,45 @@ return {
       if G.WaypathDB then G.WaypathDB.compBoard = nil end
     end,
   },
+  {
+    name = "compboard-when",
+    about = "your completion is counted for the boards only after something that can move it (a quest handed in, a level, gear, back out of a dungeon), at most every two minutes; never on a clock, on a loot, in a fight or inside an instance (StutterAlert, 2026-12-06)",
+    race = "Orc", class = "MAGE", level = 30,
+    run = function(T)
+      local RG, G, W = T.RG, T.G, T.W
+      local real = RG.Completion
+      local n = 0
+      RG.Completion = function(...) n = n + 1; return real(...) end
+      T.step(40)   -- (the count after login)
+      n = 0
+      T.step(300)
+      T.eq(n, 0, "nothing happening: no count in five minutes (a visit to the hidden channel shares the last count)")
+      for _ = 1, 20 do W.fire("LOOT_OPENED"); W.fire("BAG_UPDATE", 0); W.fire("BAG_UPDATE_DELAYED"); W.fire("LOOT_CLOSED"); T.step(5) end
+      T.eq(n, 0, "looting for 100 seconds: no count")
+      W.fire("QUEST_TURNED_IN", 1, 100, 0); T.step(5)
+      T.eq(n, 0, "a quest handed in: not counted at once")
+      T.step(30)
+      T.eq(n, 1, "but some 20 seconds later, once")
+      W.fire("QUEST_TURNED_IN", 2, 100, 0); W.fire("PLAYER_EQUIPMENT_CHANGED", 1, false); T.step(60)
+      T.eq(n, 1, "more of them within two minutes of a count: they wait")
+      T.step(90)
+      T.eq(n, 2, "and are counted together after the two minutes")
+      -- inside a dungeon: nothing, whatever happens; once back out, one count
+      local realInst = rawget(G, "IsInInstance")
+      rawset(G, "IsInInstance", function() return true, "party" end)
+      W.fire("PLAYER_ENTERING_WORLD", false, false); T.step(5)
+      for _ = 1, 5 do W.fire("QUEST_TURNED_IN", 3, 100, 0); W.fire("PLAYER_EQUIPMENT_CHANGED", 1, false); W.fire("GROUP_ROSTER_UPDATE"); T.step(60) end
+      T.eq(n, 2, "inside an instance: no count in five minutes of quests, gear and a group")
+      rawset(G, "IsInInstance", realInst)
+      W.fire("PLAYER_ENTERING_WORLD", false, false); T.step(30)
+      T.eq(n, 3, "back out: counted once")
+      -- in a fight: waits for it to end
+      T.step(150)
+      W.combat = true; W.fire("PLAYER_REGEN_DISABLED"); W.fire("PLAYER_LEVEL_UP", 31); T.step(150)
+      T.eq(n, 3, "a level in a fight: not counted while it lasts")
+      W.combat = false; W.fire("PLAYER_REGEN_ENABLED"); T.step(30)
+      T.eq(n, 4, "counted once it's over")
+      RG.Completion = real
+    end,
+  },
 }

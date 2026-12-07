@@ -572,7 +572,10 @@ function DP.itemFacts(id)
   local _, link, _, _, minLevel, _, _, _, loc = RG.ItemInfo(id)
   if not link then
     ask(id)
-    return nil, (since[id] and (GetTime and GetTime() or 0) - since[id] > GIVEN_UP) and "unknown" or "loading"
+    local state = (since[id] and (GetTime and GetTime() or 0) - since[id] > GIVEN_UP) and "unknown" or "loading"
+    -- (an answer made while an item's data is on its way isn't one to keep: Completion.lua's dungeons part)
+    if state == "loading" then DP.loadingSeen = true end
+    return nil, state
   end
   if not loc or loc == "" then local instant = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant; loc = select(4, instant(id)) end
   return { link = link, level = minLevel or 0, gear = loc and RG.EQUIP_SLOTS[loc] and true or false }
