@@ -486,7 +486,70 @@ local function readFull(total, getInfo, isModern, getLink)
   mode = "full"
   prog.fullI, prog.fullTotal = 0, math.max(1, total)
   local clock = debugprofilestop
+  -- What was read, written down (each item's price and value, the gear listed, every other item's last price): a
+  -- few milliseconds a frame as well. All at once it was a frame of 400 ms and more at the end of a scan.
+  local fT0, nP = 0, 0
+  local function pause()
+    nP = nP + 1
+    if clock and nP % 20 == 0 and clock() - fT0 > FRAME_MS then coroutine.yield() end
+  end
+  local function finish()
+    local n, w = 0, wanted()
+    -- "none listed" only when the scan saw (nearly) every auction; otherwise a missing item keeps its last price
+    local complete = total > 0 and unknown <= total * 0.02
+    for id in pairs(w) do
+      pause()
+      if best[id] then
+        local v = histValue(all[id] or {})
+        record(id, math.floor(best[id]), count[id], v and math.floor(v + 0.5)); n = n + 1
+      elseif complete then record(id, nil, 0) end
+    end
+    for key, p in pairs(vBest) do
+      pause()
+      local v = histValue(vAll[key] or {})
+      record(key, math.floor(p), vCount[key], v and math.floor(v + 0.5))
+    end
+    -- the gear lists' Auction House source: every piece of gear listed now
+    if RG.NoteAHGear then pcall(RG.NoteAHGear, gear, complete) end
+    -- and every other item on the AH, so its last price is there next time
+    local others = 0
+    for id, p in pairs(best) do
+      pause()
+      if not w[id] then
+        if isTracked(id) then
+          -- Watched, but on none of this character's lists (a mining material without the profession, something
+          -- in your bags the sell list leaves out): it gets its price like the rest. These were passed over by
+          -- both loops, so Solid Stone never had a price from a full scan.
+          local v = histValue(all[id] or {})
+          record(id, math.floor(p), count[id], v and math.floor(v + 0.5)); n = n + 1
+        else
+          local v = complete and histValue(all[id] or {})
+          remember(id, math.floor(p), count[id], nil, v and math.floor(v + 0.5) or nil); others = others + 1
+        end
+      end
+    end
+    runner:SetScript("OnUpdate", nil)
+    mode = nil; prog.fullTotal = 0
+    -- (what the last scan did: saved, for looking into a price that didn't come)
+    RG.db.ahLast = { kind = "full", t = time(), auctions = total, unknown = unknown, complete = complete or nil, updated = n, others = others }
+    -- (when a full scan last read every auction: an item it didn't meet wasn't listed then, which PriceShare.lua
+    -- tells a player who asks about it)
+    if complete then RG.db.ahFullAt = time() end
+    finished("Auction House scan finished: " .. n .. " price" .. (n == 1 and "" or "s") .. " updated from a full scan (" .. total .. " auctions)" .. (others > 0 and (", and the last price of " .. others .. " other items remembered") or "") .. ".",
+      "Scan finished: " .. n .. " price" .. (n == 1 and "" or "s") .. " updated" .. (others > 0 and (", " .. others .. " more remembered") or ""))
+    if RG.RefreshUI then RG.RefreshUI() end
+  end
+  local finishing
   local function step()
+    if finishing then
+      fT0 = clock and clock() or 0
+      local ok, err = coroutine.resume(finishing)
+      if not ok then
+        runner:SetScript("OnUpdate", nil); mode = nil; prog.fullTotal = 0
+        if RG.RecordError then pcall(RG.RecordError, "AH scan: " .. tostring(err)) end
+      end
+      return
+    end
     local stopAt = math.min(last, i + CHUNK - 1)
     local t0, k = clock and clock(), i
     while k <= stopAt do
@@ -537,49 +600,7 @@ local function readFull(total, getInfo, isModern, getLink)
     end
     i = k
     prog.fullI = math.min(prog.fullTotal, i - (isModern and 0 or 1))
-    if i > last then
-      runner:SetScript("OnUpdate", nil)
-      local n, w = 0, wanted()
-      -- "none listed" only when the scan saw (nearly) every auction; otherwise a missing item keeps its last price
-      local complete = total > 0 and unknown <= total * 0.02
-      for id in pairs(w) do
-        if best[id] then
-          local v = histValue(all[id] or {})
-          record(id, math.floor(best[id]), count[id], v and math.floor(v + 0.5)); n = n + 1
-        elseif complete then record(id, nil, 0) end
-      end
-      for key, p in pairs(vBest) do
-        local v = histValue(vAll[key] or {})
-        record(key, math.floor(p), vCount[key], v and math.floor(v + 0.5))
-      end
-      -- the gear lists' Auction House source: every piece of gear listed now
-      if RG.NoteAHGear then pcall(RG.NoteAHGear, gear, complete) end
-      -- and every other item on the AH, so its last price is there next time
-      local others = 0
-      for id, p in pairs(best) do
-        if not w[id] then
-          if isTracked(id) then
-            -- Watched, but on none of this character's lists (a mining material without the profession, something
-            -- in your bags the sell list leaves out): it gets its price like the rest. These were passed over by
-            -- both loops, so Solid Stone never had a price from a full scan.
-            local v = histValue(all[id] or {})
-            record(id, math.floor(p), count[id], v and math.floor(v + 0.5)); n = n + 1
-          else
-            local v = complete and histValue(all[id] or {})
-            remember(id, math.floor(p), count[id], nil, v and math.floor(v + 0.5) or nil); others = others + 1
-          end
-        end
-      end
-      mode = nil; prog.fullTotal = 0
-      -- (what the last scan did: saved, for looking into a price that didn't come)
-      RG.db.ahLast = { kind = "full", t = time(), auctions = total, unknown = unknown, complete = complete or nil, updated = n, others = others }
-      -- (when a full scan last read every auction: an item it didn't meet wasn't listed then, which PriceShare.lua
-      -- tells a player who asks about it)
-      if complete then RG.db.ahFullAt = time() end
-      finished("Auction House scan finished: " .. n .. " price" .. (n == 1 and "" or "s") .. " updated from a full scan (" .. total .. " auctions)" .. (others > 0 and (", and the last price of " .. others .. " other items remembered") or "") .. ".",
-        "Scan finished: " .. n .. " price" .. (n == 1 and "" or "s") .. " updated" .. (others > 0 and (", " .. others .. " more remembered") or ""))
-      if RG.RefreshUI then RG.RefreshUI() end
-    end
+    if i > last then finishing = coroutine.create(finish) end
   end
   runner:SetScript("OnUpdate", (RG.PerfWrap and RG.PerfWrap("AH full scan", step)) or step)
 end

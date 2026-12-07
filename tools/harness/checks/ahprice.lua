@@ -144,6 +144,42 @@ return {
     end,
   },
   {
+    name = "ah-full-scan-no-long-frame",
+    about = "a full scan of a busy Auction House (40,000 auctions of 6,000 items) is read and written down a few milliseconds a frame: writing every price down at the end was a frame of 420 ms (StutterAlert, 2026-12-06)",
+    run = function(T)
+      local RG, G = T.RG, T.W.G
+      local THICK = 4304
+      local CA = T.W.apis.C_AuctionHouse
+      rawset(G, "AuctionHouseFrame", { IsShown = function() return true end })
+      CA.ReplicateItems = function() end
+      CA.GetNumReplicateItems = function() return 0 end
+      RG.db.lastFullScan = nil
+      RG.db.prices[THICK] = nil
+      RG.ScanAH(true)
+      local rows = {}
+      for j = 0, 39999 do
+        local id = (j % 6000 == 0) and THICK or (30000 + j % 6000)
+        rows[#rows + 1] = { id, 5, 5 * (700 + (j % 97)) }
+      end
+      CA.GetNumReplicateItems = function() return #rows end
+      CA.GetReplicateItemInfo = function(i)
+        local r = rows[i + 1]
+        return nil, nil, r[2], nil, nil, nil, nil, nil, nil, r[3], nil, nil, nil, nil, nil, nil, r[1]
+      end
+      CA.GetReplicateItemLink = function() return nil end
+      G.WaypathDB.perfSlow = {}
+      T.W.fire("REPLICATE_ITEM_LIST_UPDATE"); T.step(60)
+      local last = RG.db.ahLast
+      T.ok(last and last.kind == "full" and last.auctions == 40000, "the scan finished")
+      T.ok(last and (last.others or 0) >= 5900, "every other item's last price remembered (" .. tostring(last and last.others) .. ")")
+      T.eq(RG.db.prices[THICK] and RG.db.prices[THICK].price, 700, "a watched item's price written down")
+      local slow = {}
+      for _, s in ipairs(G.WaypathDB.perfSlow) do if s.n == "AH full scan" then slow[#slow + 1] = s.ms .. " ms" end end
+      T.eq(table.concat(slow, ", "), "", "no frame of the scan took 20 ms or more")
+      rawset(G, "AuctionHouseFrame", nil)
+    end,
+  },
+  {
     name = "ah-full-scan-updates-once-watched",
     about = "a full scan gives today's price to an item with days of history that this character no longer watches (it used to keep the price of the day it was last watched), takes over from a price another player shared, and notes when it read every auction",
     run = function(T)
