@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.86.1
+- **Fewer hitches: the gear status is made in the background.** From a /wp perf report: the pass over every gear slot took 70 to 120 ms in one frame, every 10 to 20 seconds (any quest event or bag change started it), and the tracker and step card waited for it. It is now made two slots a frame and the last answer is shown meanwhile; putting a piece on or taking it off still recounts at once.
+
 ## v1.86.0
 - **Magister's Mantle is in the Mage gear lists.** The Tier 0 shoulders drop from Ras Frostwhisper in Scholomance, but WoW Forever's quest data has no drop for them, so the Gear Guide, Best in Slot and the tracker didn't know where they come from. They now name Ras Frostwhisper.
 - **Fishing: the Ravaged Fishing Pole (+15) drops from Lord Angler**, a level 44 rare in Dustwallow Marsh (about 57.8, 61.6). It's Bind on Equip, so check the Auction House too.
