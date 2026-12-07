@@ -570,7 +570,8 @@ end
 --- icons (Current Gear and Gear Sets; elsewhere the two columns of cards meet). Returns where it ends.
 function RG.GearSheetDraw(K, c, cards, y, W, opts)
   local sz = K.sz
-  local box = modelBox(c)
+  -- (no 3D model while a loading screen is up or just after: the character is drawn again once the world is back)
+  local box = not (RG.WorldLoading and RG.WorldLoading()) and modelBox(c) or nil
   local L = GS.layout(K, W, box ~= nil, opts and opts.icons)
   local vgap = max(5, sz(7))
   -- paint every card at its width, and find the tallest words
@@ -636,4 +637,42 @@ function RG.GearSheetDraw(K, c, cards, y, W, opts)
     else box:Hide() end
   end
   return wy + ceil(#GS.WEAPONS / L.per) * (h + vgap) - vgap
+end
+
+-- ---------------------------------------------------------------------------
+-- Loading screens: the 3D character is let go as one starts (zoning into a dungeon or anywhere else) and drawn again
+-- once the world is back. It was kept loaded while hidden (SetKeepModelOnHide) through every loading screen, which is
+-- the one thing Waypath+ held in the game's model system across a zone change; the step card's model has been let go
+-- of the same way since 1.68. The page is drawn again a few seconds after you're back.
+-- ---------------------------------------------------------------------------
+do
+  local away = CreateFrame("Frame")
+  for _, e in ipairs({ "PLAYER_LEAVING_WORLD", "LOADING_SCREEN_ENABLED" }) do pcall(away.RegisterEvent, away, e) end
+  away:SetScript("OnEvent", function()
+    local box = GS.box
+    if not box then return end
+    pcall(function()
+      local m = box.m
+      if m then
+        if m.SetKeepModelOnHide then m:SetKeepModelOnHide(false) end
+        m:SetScript("OnUpdate", nil)
+        if m.ClearModel then m:ClearModel() end
+      end
+      box.key, box.look, box.pending = nil, nil, nil
+      box:Hide()
+    end)
+    GS.letGo = true
+  end)
+  local back = CreateFrame("Frame")
+  back:RegisterEvent("PLAYER_ENTERING_WORLD")
+  back:SetScript("OnEvent", function()
+    if not (GS.letGo and C_Timer and C_Timer.After) then return end
+    GS.letGo = nil
+    -- (RG.WorldLoading stays true for 5 seconds after the screen)
+    C_Timer.After(6, function()
+      local m = GS.box and GS.box.m
+      if m and m.SetKeepModelOnHide then pcall(m.SetKeepModelOnHide, m, true) end
+      if RG.RefreshUIQuiet then pcall(RG.RefreshUIQuiet) end
+    end)
+  end)
 end

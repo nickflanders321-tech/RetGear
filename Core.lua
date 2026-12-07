@@ -854,17 +854,25 @@ end
 
 local cache = {}
 -- (everything read from tooltips: the stats, and whose piece it is and what it needs)
-function RG.ClearScoreCache() wipe(cache); wipe(aside); if RG.Touch then RG.Touch() end end   -- (and what was weighed with them: RG.Touch)
+local missAt, missVal = {}, {}
+function RG.ClearScoreCache() wipe(cache); wipe(aside); wipe(missAt); wipe(missVal); if RG.Touch then RG.Touch() end end   -- (and what was weighed with them: RG.Touch)
 function RG.GetStats(link)
   if not link then return nil end
   if cache[link] then return cache[link] end
+  -- An item the game hasn't loaded yet: asking again for its tooltip on every call (a gear pass asks for every piece on
+  -- your lists, several times) made the game build hundreds of tooltips and send the item-data events back in a burst
+  -- (Stutter Alert: 100 to 190 ms every 90 seconds, then a 700 ms stall). Once is enough for the next 15 seconds.
+  local now = GetTime and GetTime() or 0
+  local at = missAt[link]
+  if at and now >= at and now - at < 15 then return missVal[link] end
   local raw = GetItemStats and GetItemStats(link)
   local data = C_TooltipInfo and C_TooltipInfo.GetHyperlink and C_TooltipInfo.GetHyperlink(link)
   local s = RG.ParseItemStats(raw, data and data.lines)
   -- (the same lines tell RG.ClassAllows and RG.UnscoredEffect what they need, without a second look at the tooltip)
   if data and data.lines and #data.lines > 1 and not aside[link] then aside[link] = RG.ReadAside(data.lines, UnitClass and UnitClass("player")) end
   -- Only remember the result once the item's data has actually loaded.
-  if raw or (data and data.lines and #data.lines > 1) then cache[link] = s end
+  if raw or (data and data.lines and #data.lines > 1) then cache[link] = s; missAt[link] = nil; missVal[link] = nil
+  else missAt[link] = now; missVal[link] = s end
   return s
 end
 

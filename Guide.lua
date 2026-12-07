@@ -2041,7 +2041,17 @@ function RG.Objective(force)
   local pc, px, py
   if not rebuild and age > 2 then
     if RG.PlayerWorld then pc, px, py = RG.PlayerWorld() end
-    rebuild = not (pc and px and pc == cache.pc and math.abs(px - cache.px) < STILL_YD and math.abs(py - cache.py) < STILL_YD)
+    -- (moving: the plan is made again after 3 yards only once it's 8 seconds old, or after 40 yards once it's 3 seconds old: running
+    -- through the open world it was made again every 3 seconds, a frame of 40 to 100 ms each time; Stutter Alert, 2026-12-05)
+    -- (no position at all, as inside a dungeon where the game gives none: nothing to say you moved, so it stays; it was
+    -- made again at every heartbeat, 3 seconds, each one a frame of about 100 ms and 6 MB of garbage, and the game's own
+    -- item loading stalled right after each; Stutter Alert, 2026-12-06)
+    if not pc or not px then rebuild = false
+    elseif not (cache.px and pc == cache.pc) then rebuild = true
+    else
+      local far = math.max(math.abs(px - cache.px), math.abs(py - cache.py))
+      rebuild = (far >= 40 and age > 3) or (far >= STILL_YD and age > 8)
+    end
   end
   if rebuild then
     if not pc and RG.PlayerWorld then pc, px, py = RG.PlayerWorld() end

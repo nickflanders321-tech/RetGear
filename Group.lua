@@ -317,7 +317,28 @@ f:SetScript("OnEvent", function(_, event, a1, ...)
   elseif event == "GROUP_ROSTER_UPDATE" then
     if RG.QueueTracker then RG.QueueTracker() end
   elseif event == "UNIT_AURA" then
-    if PARTY_UNIT[a1] then checkDispel(a1); if not inCombat() and RG.QueueTracker then RG.QueueTracker() end end
+    -- (a party's buffs change all the time in a dungeon: the events are gathered for half a second, and the tracker is only
+    -- drawn again when what it says about them changed: who needs a blessing, your aura. Every one of them used to draw
+    -- the whole tracker, a frame of 100 ms or more each, Stutter Alert 2026-12-06)
+    if PARTY_UNIT[a1] then
+      f.auraUnits = f.auraUnits or {}
+      f.auraUnits[a1] = true
+      if not f.auraWait and C_Timer and C_Timer.After then
+        f.auraWait = true
+        C_Timer.After(0.5, function()
+          f.auraWait = false
+          for u in pairs(f.auraUnits) do f.auraUnits[u] = nil; pcall(checkDispel, u) end
+          if inCombat() then return end
+          local parts = {}
+          local ok, need = pcall(RG.UnblessedParty)
+          if ok and type(need) == "table" then for _, n in ipairs(need) do parts[#parts + 1] = tostring(n.unit) end end
+          local okA, aura = pcall(myAura)
+          parts[#parts + 1] = okA and tostring(aura) or "?"
+          local sig = table.concat(parts, "|")
+          if sig ~= f.auraSig then f.auraSig = sig; if RG.QueueTracker then RG.QueueTracker() end end
+        end)
+      end
+    end
   elseif event == "UNIT_HEALTH" then
     if PARTY_UNIT[a1] then
       pcall(checkHealth, a1)

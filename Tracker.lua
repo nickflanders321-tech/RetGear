@@ -1174,6 +1174,30 @@ local function questTip(q)
   return t
 end
 
+-- The level bar and the line under it, and the objective counts, on their own: what a kill or a loot changes when nothing
+-- else did (the full draw below says the same thing, a frame of 40 to 100 ms; see the queue at the foot of this file)
+function RG.TrackerLight()
+  if not (tr and tr:IsShown()) or (RG.CardsOnly and RG.CardsOnly()) then return end
+  if RG.db and RG.db.trackerCollapsed then return end
+  local lvl = UnitLevel("player")
+  local xp, max = UnitXP("player"), UnitXPMax("player")
+  local rate, eta
+  if RG.XPRate then rate, eta = RG.XPRate() end
+  local rested = GetXPExhaustion and GetXPExhaustion()
+  if rested and RG.IsSecret and RG.IsSecret(rested) then rested = nil end
+  local frac = (max and max > 0) and math.min(1, xp / max) or 0
+  tr.lvl:SetText("Level " .. lvl .. " · " .. math.floor(frac * 100) .. "%" .. (rested and rested > 0 and "  ·  |cff7fa6e6rested|r" or ""))
+  local maxLvl = (GetMaxPlayerLevel and GetMaxPlayerLevel()) or 60
+  if lvl >= maxLvl then tr.eta:SetText("max level")
+  elseif eta and RG.FormatETA then tr.eta:SetText("level " .. (lvl + 1) .. " in about " .. RG.FormatETA(eta))
+  else tr.eta:SetText("") end
+  local bw = W - 18
+  tr.xp:SetWidth(math.max(1, bw * frac))
+  local rw = (rested and rested > 0 and max and max > 0) and math.min(bw * (1 - frac), bw * rested / max) or 0
+  if rw >= 1 then tr.rest:SetWidth(rw); tr.rest:Show() else tr.rest:Hide() end
+  if RG.TrackerLiveUpdate then pcall(RG.TrackerLiveUpdate) end
+end
+
 function RG.RefreshTracker()
   if RG.CardsOnly and RG.CardsOnly() then return end
   if not RG.db or not RG.db then return end
@@ -2732,7 +2756,24 @@ do
   end
 end
 function RG.RefreshTracker() if RG.Touch then RG.Touch() end return RG.RedrawTracker() end
-local function queue() if RG.CardsOnly and RG.CardsOnly() then return end; if pending then return end; pending = true; C_Timer.After(0.4, function() pending = nil; RG.RedrawTracker() end) end
+-- (a draw that took long waits longer before the next: 30 times what it cost, between 0.4 and 4 seconds; so a busy minute
+-- of events cannot make one slow frame after another)
+local lastCost, lastDrawAt, lastDrawGen = 0, -99, nil
+local function drawNow()
+  pending = nil
+  local t0 = debugprofilestop and debugprofilestop() or 0
+  RG.RedrawTracker()
+  lastCost = debugprofilestop and (debugprofilestop() - t0) or 0
+  lastDrawAt = GetTime and GetTime() or 0
+  lastDrawGen = RG.Epoch and RG.Epoch() or nil
+end
+local function queue(wait)
+  if RG.CardsOnly and RG.CardsOnly() then return end
+  if pending then return end
+  pending = true
+  local d = math.max(0.4, math.min(4, lastCost * 0.03), wait or 0)
+  C_Timer.After(d, drawNow)
+end
 RG.QueueTracker = queue
 local ev = CreateFrame("Frame")
 for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_XP_UPDATE", "PLAYER_LEVEL_UP", "QUEST_LOG_UPDATE", "QUEST_TURNED_IN", "TAXIMAP_OPENED", "SKILL_LINES_CHANGED", "BAG_UPDATE_DELAYED", "PLAYER_EQUIPMENT_CHANGED", "TRAINER_SHOW" }) do pcall(ev.RegisterEvent, ev, e) end
@@ -2746,6 +2787,21 @@ ev:SetScript("OnEvent", function(_, event)
     C_Timer.After(2, RG.RefreshTracker)
   else
     if RG.Perf and RG.Perf.on then local q = RG.Perf.q; q[event] = (q[event] or 0) + 1 end   -- (/wp perf: who asks for a refresh)
+    -- A kill, a loot or a quest-log update that changed nothing the draw is made of (RG.Epoch has settled what the events
+    -- noted: your quests, level, gear, bags, flights): the level bar and the counts now, the whole draw at most every 6
+    -- seconds. A real change draws it at once, as before.
+    if (event == "PLAYER_XP_UPDATE" or event == "BAG_UPDATE_DELAYED" or event == "QUEST_LOG_UPDATE") and RG.Epoch and lastDrawGen
+       and RG.Epoch() == lastDrawGen and not (RG.CardsOnly and RG.CardsOnly()) then
+      local now = GetTime and GetTime() or 0
+      if now - lastDrawAt < 6 then
+        if not RG.lightQueued then
+          RG.lightQueued = true
+          C_Timer.After(0.25, function() RG.lightQueued = nil; pcall(RG.TrackerLight) end)
+        end
+        queue(6 - (now - lastDrawAt))
+        return
+      end
+    end
     queue()
   end
 end)

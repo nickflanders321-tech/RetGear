@@ -1,5 +1,29 @@
 # Changelog
 
+## v1.84.2
+- **Fewer hitches inside dungeons and when gear loads**, from more Stutter Alert reports:
+  - **No map position (inside a dungeon) no longer re-plans or redraws.** The game gives no position there; it was counted as moving, so the plan was rebuilt every few seconds and the tracker redrawn every 10 seconds. It now counts as standing still.
+  - **Gear the game hasn't loaded is not asked for again for 15 seconds**, and gear status is kept 5 minutes instead of 90 seconds, so the repeated item requests and recounts stop.
+  - **`/wp perf` lists slow work** (30 ms or more) with the time and garbage made, so a hitch in a report can be named.
+
+## v1.84.1
+- **Fewer hitches**, from Stutter Alert reports and a class-by-class simulation (the causes are shared by every class):
+  - **The tracker is lighter while you fight and loot.** A kill, a loot or a quest-log update that changed nothing now updates the XP bar, the "level in about" line and the objective counts at once and draws the whole tracker at most every 6 seconds. A real change (a quest, a level, gear, flight paths) still draws it at once. A slow draw makes the next one wait longer (up to 4 seconds), so a busy minute can't give one slow frame after another.
+  - **A party's buffs no longer redraw the tracker.** In a dungeon every aura change on a party member drew the whole tracker; they are now gathered for half a second and it is drawn only when "Bless your group" or your aura would change.
+  - **Running no longer re-plans every few seconds.** The route plan waits 8 seconds after you move 3 yards (3 seconds after 40 yards); quests, bags, gear and level still re-plan at once.
+  - **The completion count** (Character page rank) is no longer counted again in one frame whenever your bags change: the board reads the last count and recounts a part at a time in the background.
+  - **The Gear tab's 3D character is let go as a loading screen starts** and drawn again once you're back, as the step card's model has been since 1.68 (a precaution for crashes on entering dungeons; the cause isn't confirmed. If it still happens, try DirectX 11 in the game's graphics settings and send gx.log).
+
+## v1.84.0
+- **Professions follow wow-professions.com's updated WoW Forever guides.** Alchemy 250-300 is Stonescale Oil then Elixirs of Greater Defense (the skip-the-eels and Superior Mana Potion alternatives are gone from the guide). Blacksmithing 126-136 no longer offers Bronze Warhammers. Enchanting 295-299 reminds you where the Enchant Shield - Greater Stamina formula is sold if you skipped it at 270.
+- Quest, gear, map and profession data updated from WoW Forever's latest game data.
+
+## v1.83.4
+- Quest, gear, map and profession data updated from WoW Forever's latest game data.
+
+## v1.83.3
+- Quest, gear, map and profession data updated from WoW Forever's latest game data.
+
 ## v1.83.2
 - **Gear Guide: a piece you have is done.** Going for a set (Tier 0.5, Pre-raid BiS or your own), a piece in your bags or bank counts as got, the same as one you wear: putting it on is no longer a step, and the list moves on to the next piece. The count beside "Going for" and in its menu counts pieces you have; the slot's box shows it done, and a click on the box still puts it on. On Upgrades now, an upgrade in your bags leaves the To do list too (the Equip line on the other views stays).
 - **Tier Sets: what the chain costs.** On the Tier 0.5 quest chain, each item you can buy on the Auction House shows its price, each quest shows what it costs beside its name (its items and its gold), and the heading says what's left to pay of the whole chain. "~" means the figure includes Auction House prices; "+" means an item has no price yet (scan the Auction House).
