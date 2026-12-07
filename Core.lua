@@ -11,12 +11,21 @@ function RG.PerfWrap(name, fn)
   local stop, mem = debugprofilestop, collectgarbage
   local function fin(t0, k0, ...)
     local ms, k1 = stop() - t0, mem("count")
-    P.ms[name] = (P.ms[name] or 0) + ms; P.n[name] = (P.n[name] or 0) + 1
-    if k1 > k0 then P.kb[name] = (P.kb[name] or 0) + (k1 - k0) end
+    if P.on then
+      P.ms[name] = (P.ms[name] or 0) + ms; P.n[name] = (P.n[name] or 0) + 1
+      if k1 > k0 then P.kb[name] = (P.kb[name] or 0) + (k1 - k0) end
+    end
+    -- anything that took 30 ms or more is kept, always (the last 12): /wp perf prints them, so a hitch a report
+    -- can't explain names its own cause
+    if ms >= 30 then
+      local L = RG.SlowLog; if not L then L = {}; RG.SlowLog = L end
+      L[#L + 1] = { name = name, ms = ms, kb = k1 > k0 and (k1 - k0) or 0, at = date and date("%H:%M:%S") or "?" }
+      if #L > 12 then table.remove(L, 1) end
+    end
     return ...
   end
   return function(...)
-    if not P.on or not stop then return fn(...) end
+    if not stop then return fn(...) end
     return fin(stop(), mem("count"), fn(...))
   end
 end
@@ -761,17 +770,25 @@ end
 
 local cache = {}
 -- (everything read from tooltips: the stats, and whose piece it is and what it needs)
-function RG.ClearScoreCache() wipe(cache); wipe(aside) end
+local missAt, missVal = {}, {}
+function RG.ClearScoreCache() wipe(cache); wipe(aside); wipe(missAt); wipe(missVal) end
 function RG.GetStats(link)
   if not link then return nil end
   if cache[link] then return cache[link] end
+  -- An item the game hasn't loaded yet: asking again for its tooltip on every call (a gear pass asks for every piece on
+  -- your lists, several times) made the game build hundreds of tooltips and send the item-data events back in a burst
+  -- (Stutter Alert: 100 to 190 ms every 90 seconds, then a 700 ms stall). Once is enough for the next 15 seconds.
+  local now = GetTime and GetTime() or 0
+  local at = missAt[link]
+  if at and now >= at and now - at < 15 then return missVal[link] end
   local raw = GetItemStats and GetItemStats(link)
   local data = C_TooltipInfo and C_TooltipInfo.GetHyperlink and C_TooltipInfo.GetHyperlink(link)
   local s = RG.ParseItemStats(raw, data and data.lines)
   -- (the same lines tell RG.ClassAllows and RG.UnscoredEffect what they need, without a second look at the tooltip)
   if data and data.lines and #data.lines > 1 and not aside[link] then aside[link] = RG.ReadAside(data.lines, UnitClass and UnitClass("player")) end
   -- Only remember the result once the item's data has actually loaded.
-  if raw or (data and data.lines and #data.lines > 1) then cache[link] = s end
+  if raw or (data and data.lines and #data.lines > 1) then cache[link] = s; missAt[link] = nil; missVal[link] = nil
+  else missAt[link] = now; missVal[link] = s end
   return s
 end
 

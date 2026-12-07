@@ -138,6 +138,11 @@ function RG.PerfSample()
       local r = rows[i]
       out[#out + 1] = string.format("%-16s %.3f ms/s  ·  %.1f calls/s  ·  %.1f KB/s of garbage", r[1], r[2], r[3], r[4])
     end
+    -- the slow ones since the game started (30 ms or more, newest last): what a hitch in a report was
+    if RG.SlowLog and #RG.SlowLog > 0 then
+      out[#out + 1] = "Slow work (30 ms or more):"
+      for _, e in ipairs(RG.SlowLog) do out[#out + 1] = string.format("  %s  %-16s %.0f ms  ·  %.0f KB of garbage", e.at, e.name, e.ms, e.kb) end
+    end
     local fn1, fr1 = snapshot()
     local prof = {}
     for k, ms in pairs(fn1) do local d = (ms - (fn0[k] or 0)) / 10; if d > 0.01 then prof[#prof + 1] = { "RG." .. k, d } end end

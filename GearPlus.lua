@@ -103,9 +103,12 @@ function RG.GearStatus()
   statusCache, statusT, statusGen = { slots = out, atBest = atBest, total = counted }, now, gen
   -- a slow pass (a big guide, many addons) is not repeated for a while: opening the window must never freeze the game
   -- (while item data is still arriving, as after a login, it's asked again after 5 seconds, as it always was)
-  statusKeep = (t0 and debugprofilestop() - t0 > 300) and 30 or (statusLoading and 5 or 90)
+  -- (5 minutes, not 90 seconds, when nothing is loading: the events above cover what changes, and Stutter Alert caught the
+  -- pass as a hitch every 90 seconds)
+  statusKeep = (t0 and debugprofilestop() - t0 > 300) and 30 or (statusLoading and 5 or 300)
   return statusCache
 end
+RG.GearStatus = RG.PerfWrap("gearStatus", RG.GearStatus)
 function RG.GearStatusInvalidate() statusCache = nil end
 
 -- ---------------------------------------------------------------------------
