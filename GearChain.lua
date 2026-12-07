@@ -829,9 +829,9 @@ local function needsOf(qid, d, lines, t0)
     if not seen[b[1]] then
       seen[b[1]] = true
       local name = nameOf(b[1]) or ("item " .. b[1])
-      -- (one a vendor sells that's on the Auction House too, Lhara's Enchanted Leather: priced as well)
-      bring[#bring + 1] = priced(counted({ kind = "item", id = b[1], tip = (b[3] == "v" and b[7]) and ("Sold by " .. b[7] .. (b[8] == "AH" and ", and on the Auction House" or "")) or "At the Auction House" }, name, b[2]), qid,
-        (b[3] == "v" and b[8] == "AH") or nil)
+      -- (Lhara's Enchanted Leather was priced here as a vendor's item that's on the Auction House too: the Darkmoon
+      -- Faire's people aren't vendors any more, tools/objectives/gen.py, so it's an Auction House item like the rest)
+      bring[#bring + 1] = priced(counted({ kind = "item", id = b[1], tip = (b[3] == "v" and b[7]) and ("Sold by " .. b[7]) or "At the Auction House" }, name, b[2]), qid)
     end
   end
   for _, x in ipairs(EXTRA[d.n] or {}) do

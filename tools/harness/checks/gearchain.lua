@@ -467,6 +467,54 @@ return {
     end,
   },
   {
+    name = "gearchain-strange-request-prices",
+    about = "Anthion's Strange Request in your log: each of the four things it has you bring has its Auction House line on the card, the Enchanted Leather too (the user's screenshot of 2026-12-06: no price for it, and the card sent a Horde mage in Orgrimmar to Lhara at the Darkmoon Faire's grounds in Elwynn Forest); the arrow goes to an Auction House",
+    race = "Orc", class = "MAGE", level = 60,
+    run = function(T)
+      local RG = T.RG
+      local STRANGE = 8947
+      local P = { [11371] = 40000, [12810] = 16294, [14342] = 725000, [15407] = 200833 }   -- (a price of one, in copper)
+      realLog(T)
+      gearView(T)
+      local reached
+      for _, id in ipairs(RG.T05Chain().ids) do
+        if id == STRANGE then reached = true break end
+        T.accept(id)
+        for _, b in ipairs(RG.QDATA[id].br or {}) do if RG.ItemCount(b[1]) < b[2] then T.give(b[1], b[2] - RG.ItemCount(b[1])) end end
+        T.work(id); T.handIn(id); equipRewards(T)
+      end
+      T.ok(reached, "the chain gets to Anthion's Strange Request")
+      T.accept(STRANGE)
+      local now = T.W.G.time()
+      for id, p in pairs(P) do RG.db.prices[id] = { price = p, t = now, seen = now } end
+      T.give(11371, 3)   -- (the Dark Iron Bars in your bags: done, no line)
+      RG.GearErrandsReset(); RG.RefreshTracker(); T.step(1); RG.RefreshStepView(); T.step(0.2)
+      local f = T.G.WaypathStepView
+      T.eq(clean(f.title:GetText()), "Anthion's Strange Request", "the card: Anthion's Strange Request")
+      local ah, all = {}, {}
+      for _, pr in ipairs(f.objs or {}) do
+        local name = pr[1]:IsShown() and clean(pr[1]:GetText()) or ""
+        if name ~= "" then
+          all[#all + 1] = name
+          if pr[4] and pr[4]:IsShown() then ah[#ah + 1] = name .. " | " .. clean(pr[4]:GetText()) end
+        end
+      end
+      local got = table.concat(ah, "\n")
+      for _, want in ipairs({ "Enchanted Leather", "Mooncloth", "Cured Rugged Hide" }) do
+        T.ok(got:find(want .. "[^\n]*| AH  %d"), want .. " has its Auction House price (" .. got .. ")")
+      end
+      T.eq(#ah, 3, "three AH lines: the Dark Iron Bars are in your bags (" .. table.concat(all, " / ") .. ")")
+      local body = clean(f.body:GetText())
+      T.ok(not body:find("Lhara", 1, true) and not body:find("Elwynn", 1, true), "not sent to Lhara in Elwynn Forest (" .. body .. ")")
+      -- (the nearest Auction House to where you are: from Anthion's hand-in in the Eastern Plaguelands, Undercity's)
+      local e = errands(T)[1]
+      local atAH = false
+      for _, a in ipairs(RG.AUCTIONEERS or {}) do if e and e.wp and T.near(e.wp, a) then atAH = true end end
+      T.ok(atAH and e.wp[1] ~= 1429, "the arrow goes to an Auction House, not Elwynn Forest (" .. where(e and e.wp) .. ")")
+      T.eq(broke(T), nil, "no error")
+    end,
+  },
+  {
     name = "gearchain-ghost-revealer",
     about = "a card whose picture is Anthion Harmon (or Bodley), whom only the Extra-Dimensional Ghost Revealer shows you: the item as a small button in the model's bottom-right corner (the user's pick, 2026-12-06), the model and his name kept, its tooltip says what it's for; no button without the item in your bags",
     race = "Orc", class = "MAGE", level = 60,

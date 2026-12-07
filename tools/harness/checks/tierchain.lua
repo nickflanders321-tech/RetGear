@@ -209,7 +209,7 @@ return {
       T.ok(q[3] and q[3].needs:find("Greater Eternal Essence 0/4 24g", 1, true), "an item's price on its chip: " .. tostring(q[3] and q[3].needs))
       T.eq(q[12] and q[12].cost, "~264g", "Anthion's Strange Request: 3 Mooncloth at 80g are most of it")
       T.ok(q[12] and q[12].needs:find("3 Mooncloth 240g", 1, true) and q[12].needs:find("20 Enchanted Leather 6g", 1, true),
-        "Mooncloth, and Lhara's Enchanted Leather, which the AH sells too: " .. tostring(q[12] and q[12].needs))
+        "Mooncloth, and the Enchanted Leather (an Auction House item: the Darkmoon Faire's Lhara isn't a vendor to send you to): " .. tostring(q[12] and q[12].needs))
       T.eq(q[4] and q[4].cost, nil, "Hunting for Ectoplasm: nothing to buy")
       T.eq(q[25] and q[25].cost, "~25g", "Final Preparations: the Flask of Supreme Power")
       RG.db.prices[14342] = nil
