@@ -44,6 +44,8 @@ Wd.MODEL = {
   object = 15,                               -- seconds for each thing to click or pick up, and getting to it
   event = 45, escort = 240,                  -- an objective that's a place to be or something to see through; an escort
   talk = 6,                                  -- taking a quest, handing one in, or an objective that's a word with someone
+  xpScale = 1,                               -- every XP gain times this (--model "xpScale=0.9": the guide plays a tenth more quests on
+                                             -- the way to 60, for a tape with quests to spare; tools/harness/weave/zones.py)
 }
 local M = Wd.MODEL
 local NEAR_NPC, NEAR_OBJ = 0.03, 0.06   -- how close (in map fractions) counts as "at" an NPC / an objective spot
@@ -134,6 +136,7 @@ end
 Wd.mobFacts = mobFacts
 function Wd.giveXP(n, from)
   if me.level >= 60 then return end
+  if M.xpScale ~= 1 then n = math.floor(n * M.xpScale + 0.5) end
   S.xp = S.xp + n
   if from == "quest" then S.stats.questXP = S.stats.questXP + n else S.stats.killXP = S.stats.killXP + n end
   while me.level < 60 and S.xp >= XPMAX[me.level] do
@@ -544,6 +547,9 @@ function Wd.work(id)
   local kinds = { kill = 0, gather = 0, talk = 0 }
   local gaveUp, notBefore   -- (what the player wouldn't take on here, and the level they would at)
   Wd.lastWork = {}   -- (what it came to, in words, for the bots' notes)
+  -- (and in numbers, for the tape: each camp fought, { spawns, kills, mobs = { { lvl, rank, killed }, ... } }; the
+  -- seconds that weren't kills are Wd.lastOther; what the player wouldn't fight here, Wd.lastHard = { lvl, elite })
+  Wd.lastPools, Wd.lastOther, Wd.lastHard = {}, 0, nil
   for _, o in ipairs(e.objs) do
     if o.have < o.need and not o.inside then
       local here, mobAt = #o.spots == 0, nil
@@ -602,6 +608,9 @@ function Wd.work(id)
             end
             Wd.lastWork[#Wd.lastWork + 1] = string.format("%s, at %d%s, in %.1f min", table.concat(names, " + "), at,
               n > pool.spawns and (", " .. pool.spawns .. " spawns") or "", spent / 60)
+            local pl = { spawns = pool.spawns, n = n, mobs = {} }
+            for _, x in ipairs(pool) do if x.killed > 0 then pl.mobs[#pl.mobs + 1] = { x.lvl, x.rank or 0, x.killed } end end
+            Wd.lastPools[#Wd.lastPools + 1] = pl
           end
         else
           local n = math.ceil(o.need - o.have - EPS)
@@ -614,6 +623,7 @@ function Wd.work(id)
   end
   announce(touched)
   for kind, t in pairs(kinds) do if t > 0 then Wd.spend(kind, t); secs = secs + t end end
+  Wd.lastOther = kinds.gather + kinds.talk
   return moved, secs, gaveUp, notBefore
 end
 -- A dungeon run with a group (the Ordered Guide's dungeons, DungeonWeave.lua). names: the dungeons run (a visit can take

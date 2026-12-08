@@ -240,6 +240,12 @@ RG.QuestEventOn = eventOn
 --                  doesn't wait). And your class quests that the route's steps don't carry are the plan's too:
 --                  picked up where it goes, their steps done like the zone's own, not a line beside the route. Off:
 --                  being measured, with visit
+--   list           the guide's zones come from a list worked out beforehand (RG.ZONE_LIST, Smart.lua RG.ListZone;
+--                  tools/harness/weave/zones.py plans one from a bot's run), not from the zone ranking: the plan is the
+--                  list's zone, with every quest of the route you can take there and every quest of your log that has
+--                  something there, and nothing takes you out of it: a hand-in or an objective elsewhere is done when
+--                  the list comes to that zone. Off, and without a list in the add-on: the bot's --zone-list gives it
+--                  one for a run (tools/harness/README.md, "Zone by zone")
 --   rare = N, late = N, early = N   tried and not worth having on (off)
 RG.TRY_DEFAULT = { wide = true, sameMob = true, stay = 3, gate = 4, soloElite = 3, leave = true, fit = true, focus = true, dungeons = true,
   reach = true, slow = true }

@@ -463,6 +463,94 @@ What it says of the Orc Mage (2026-12-08):
   of its own, before the two can be weighed against each other); and turning what a better tape does into a rule the
   guide can follow (`--report N` lists the moves that gave most).
 
+#### Zone by zone: the order of the zones, planned (2026-12-08)
+
+The search the tape was waiting for. A plan is a **list of zones**. Playing it: in the zone you're in, the nearest
+thing the game allows is done (a quest taken, an objective worked on, a quest handed in), again and again until
+nothing there is allowed; then on to the next zone of the list that has something allowed. Nothing is ever a trip:
+a hand-in in Thunder Bluff is done when the list comes to Thunder Bluff. `tools/harness/weave/zones.py` plays a list
+on a tape's turns in a hundredth of a second, searches for the list that is 60 soonest, and has the bot replay the
+result:
+
+```sh
+# 1. a tape with quests to spare: the guide plays with every XP gain at 90%, so it does a tenth more on the way to 60
+lua5.1 tools/harness/run.lua --play --card --until-level 60 --race Orc --class MAGE --model xpScale=0.9 --tape s90.tape
+# 2. the search (minutes), the bot's replay of what it found, and what the world refused learned and planned again
+python3 tools/harness/weave/zones.py s90.tape --search 80 --out plan.tape --verify 1 --learn plan.learn --tokens-out plan.zones
+# 3. two tapes side by side, zone by zone (plan.tape.re: the replay's own tape of the plan)
+python3 tools/harness/weave/visits.py run.tape plan.tape.re [--list 1] [--zones-out FILE]
+# 4. the guide itself on the planned list (RG.TRY.list, below): the bot by the step card, as ever
+lua5.1 tools/harness/run.lua --play --card --until-level 60 --race Orc --class MAGE --verbose --zone-list plan.zones
+```
+
+- **What the tape needed first.** A plain tape ends on the turn that reaches 60, so any other order of it lands a
+  few thousand XP short: `--model "xpScale=0.9"` (world.lua) makes the guide play a tenth more quests, and the plan
+  stops when the world's own XP says 60 (what it leaves for after that isn't done). The tape now says what each fight
+  was (`k` lines: a camp's spawns, kills, and each mob's level, rank and kills; `o`: the seconds that weren't kills)
+  and each quest's XP, so `tapelib.py` (the tape, the travel model and the clock's formulas in Python) can say what a
+  turn takes and gives at another level, and from what level the world lets you do it (a mob 5 levels above you, an
+  elite). What the world still refuses in a replay (a camp fought beside one it wouldn't take on) comes back with its
+  turn and level (`[turn N, again at L]`), is kept for that level (`--learn FILE`) and the plan is made again; three
+  to five such turns a character, then none. A replayed work that moves nothing goes to the quest's own spot (the
+  place on the tape was one the add-on had learned from a kill that now comes later).
+- **The model is the world's to half an hour**: for every plan replayed so far the bot's clock was within 0.1 to
+  0.7 h of zones.py's, with nothing refused.
+- **The search**: every list one change away (a visit taken out, two swapped, a visit moved up to twelve places, a
+  visit put in) is played, about 6,000 a round at 2,500 a second on 24 cores; the best is kept with the others that
+  still gain beside it; with none left, a few changes at random from the best list (`--kicks`). 20 to 80 rounds.
+
+The Orc Mage (2026-12-08; the bot's clock, every plan replayed by the bot: level 60, nothing refused):
+
+| | hours | visits to a zone | getting somewhere, of it between zones |
+|---|---|---|---|
+| the guide as it is | 129.1 | 213 | 51.0 h, 28.8 h |
+| ...its own visits, everything doable in each zone, nearest first (no search; by the model) | about 121 | 172 | 46 h |
+| the planned list, from the tape with 5% to spare | 106.7 | | |
+| ...10% to spare | **104.9** | 114 | 32.1 h, 12.3 h |
+| ...15% to spare | 107.0 | | |
+| ...10% to spare, the guide run with `visit=2,errand=0` | 104.2 | | |
+| no list: always the nearest zone with something allowed / the zone with the most XP for the time | 148 / 191 | | by the model |
+
+- **24 hours of 129** (19%), the same quest data, the same world, the same clock. 19 of them are getting somewhere:
+  the plan comes to Stranglethorn 5 times for the guide's 12, to the Barrens 8 times for 19, to Thunder Bluff 7 times
+  for 17, to Feralas, Felwood, Un'Goro Crater and Mount Hyjal once each for 6, 6, 6 and 4. Two more are the 55 turns
+  of quests the bot takes, finds too hard and drops (a plan knows not to take them then), and the rest is the choice
+  of what to leave for after 60 (about 180 of 2,500 turns).
+- **The order has to be searched.** With no list, the two obvious rules for "where next" are far worse than the guide
+  (148 and 191 h). And the list alone isn't it either: the guide with its zone pick replaced by the list and its
+  trips as they are (a harness override of `RG.SmartEntry`, 2026-12-08) took 131 h, and 136.9 h without `visit`.
+  What makes the plan is staying in the zone.
+
+**The guide on a planned list** (`RG.TRY.list`, off; Smart.lua `RG.ListZone`, Guide.lua `buildTasks`; the bot's
+`--zone-list FILE`). The plan the card comes from is the list's zone, whatever the route entry: every quest of the
+route that can be picked up there (of every entry: Stonetalon's quest from a giver at the Crossroads while you're in
+the Barrens), every quest of the log with something there, class quests and a dungeon's quests whose givers are
+there; no trip, no errand, no collecting for a dungeon ahead of its run (the Run step and the shopping stop come as
+before). A capital is a zone of the list like any other. The bot moves the place in the list on when the card has no
+stop left; past the list's end the rule goes off and the zone ranking picks again. A quest log of 33 hands a finished
+quest in on a trip after all when the list isn't about to come to its zone, and at 38 nothing more is picked up:
+without that, two of the four lists below filled the log (40) with finished quests of zones the list never comes
+back to, and one stopped at 55.
+
+| the Orc Mage, the guide by the step card | hours | between zones | walking in a zone | kills |
+|---|---|---|---|---|
+| as it is | 129.1 | 28.8 h | 22.1 h | 62.2 h |
+| on the list planned from the tape with 5% to spare | 118.9 | 14.0 h | 25.6 h | 63.4 h |
+| ...15% to spare (before the full-log guard: 8 pick-ups refused at 59) | 118.4 | 13.8 h | 24.8 h | 63.5 h |
+| ...10% to spare, from the guide run with `visit=2,errand=0` | 118.1 | 14.2 h | 24.2 h | 63.0 h |
+| the plan itself, replayed | 104.9 | 12.3 h | 19.9 h | about 58 h |
+
+- **10.5 h of the 24 with the guide's own plan in the zone** (8%; `visit=2,errand=0` was 5.3 h). The hours between
+  zones are the plan's. What is left between the guide on the list and the plan: five hours of walking in the zone
+  (the guide's order of a zone's stops against "the nearest thing first"; the list also has it in a capital for
+  what the plan does in passing), and five of kills (the plan leaves the slowest tenth for after 60 and never takes
+  what it will drop; the guide takes every quest the zone has).
+- Not done: lists for the other characters played by the guide (each character's own plan is in the table below);
+  whether one character's list carries to another of its race or side (a list is a character's: its start zone, its
+  class quests); a list searched with the guide itself as the judge (ten minutes a try, 32 at once) in place of the
+  model; and everything the game needs before the rule is more than a bot's: a list in the add-on, the place in it
+  moved on by the add-on, the words on the tracker (tools/sources/BACKLOG.md).
+
 ### Trying a route idea (`RG.TRY`)
 
 The Ordered Guide's own rules are switches in `RG.TRY` (Profile.lua). An idea goes in as a switch that is off, is
@@ -487,6 +575,7 @@ hidden `/wp try` does for one character (`/wp try` lists them, `/wp try <name> [
 | `slow` | on | `--try slow=off`, `--drop "Zone,Zone"` | the slowest zones are left out of the guide's zone ranking (Smart.lua `RG.ZONES_LEFT`: the Alliance's Burning Steppes, the Horde's Desolace); Zone Quests still does them |
 | `visit` | off | `--try visit=on`, `--try visit=N` | a hand-in or an objective in another zone waits when the guide is going to that zone anyway (a zone of the route in its levels, N levels ahead of them with a number, that has work of its own now): it's done on that visit, and the step's line says "on your visit to ..." (Smart.lua `RG.TripWaits`; "Weaving trips in", above). Nothing waits once the quest log holds 30 |
 | `errand` | off | `--try errand=N` | what your log has in a capital is done when you're in it or pass it on the way to the guide's zone (its flight master, its zeppelin tower), before the rest of the plan; a hand-in of the zone's own waits for that for N levels (0: it doesn't wait). Your class quests that no step carries are the plan's: picked up where it goes, then done like the zone's own (the bot no longer does them start to finish by itself) |
+| `list` | off | `--zone-list FILE` | the guide's zones come from a list planned beforehand (`tools/harness/weave/zones.py`), not from the zone ranking: the plan is the list's zone with every route quest that can be taken there, and nothing takes you out of it; the bot moves the place in the list on when the card has no stop left. The add-on has no list of its own yet ("Zone by zone", above) |
 | `early` | off | `--early N` | a quest held for later is picked up at a giver the plan goes to anyway when it opens within N levels; doing it still waits |
 | `dungeons` | on | `--no-dungeons`, `--dungeons`, `--dungeon-only "A,B"`, `--weave-at "Visit=N"` | the dungeons worth running for your side (DungeonWeave.lua `RG.WEAVE`: six for the Alliance, seven for the Horde): their quests are collected on the way, the guide sends you to run each at its level, then to hand them in. 1.6 h and 3.6 h faster on the bot's clock ("Measuring the dungeons", above) |
 

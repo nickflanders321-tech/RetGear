@@ -126,6 +126,8 @@ function P.run(W, Wd, RG, opts, Inv, I)
   --   go MAP X Y | accept ID [1: from the bags] | work ID | ww (the wait that follows a work: its seconds, 5 at least)
   --   handin ID | abandon ID | buy ID WHAT | fill ID | farm ID | dungeon MINS NAMES IDS | wait SECS KIND | xp N | grind
   --   T LEVEL KEY ACT ID NAME ZONE SECS MOVED FAR XP CONTINENT WX WY MAP X Y REQ QLEVEL: the end of a turn, and what it was
+  --   k SPAWNS KILLS LEVEL:RANK:KILLS;... | o SECS: after a work, each camp fought and the seconds that weren't kills
+  --   (for tools/harness/weave/*.py; a replay skips them and writes its own)
   -- Only what changed the world is on it: an accept or a hand-in the game refused isn't.
   local tape, pendingWork, taping = (opts.tape or opts.replay) and {} or nil, nil, true
   local tapeProg = {}
@@ -156,6 +158,14 @@ function P.run(W, Wd, RG, opts, Inv, I)
     Wd.work = function(id)
       local a, b, c, d = world0.work(id)
       rec("work", id); pendingWork = b or 0
+      -- (what the work was, for a model that weighs it at another level: each camp's spawns, kills and mobs as
+      -- level:rank:kills, and the seconds that weren't kills)
+      for _, pl in ipairs(Wd.lastPools or {}) do
+        local ms = {}
+        for _, m in ipairs(pl.mobs) do ms[#ms + 1] = string.format("%g:%d:%d", m[1], m[2], m[3]) end
+        rec("k", pl.spawns, pl.n, table.concat(ms, ";"))
+      end
+      if (Wd.lastOther or 0) > 0 then rec("o", string.format("%.1f", Wd.lastOther)) end
       return a, b, c, d
     end
     Wd.handIn = function(id)
@@ -496,6 +506,54 @@ function P.run(W, Wd, RG, opts, Inv, I)
   end
   local function complete(e) for _, o in ipairs(e.objs) do if o.have < o.need then return false end end return true end
   local function qname(id) local d = RG.QDATA[id]; return tostring(d and d.n or "?") .. " (" .. tostring(id) .. ")" end
+  -- --zone-list FILE (with --card): the guide's zones come from a list, one zone a line, as tools/harness/weave/zones.py
+  -- plans them (--tokens-out), not from its ranking: RG.TRY.list (Profile.lua; Smart.lua RG.ListZone, Guide.lua
+  -- buildTasks). The guide's plan is then the list's zone: every route quest that can be taken there and every quest of
+  -- the log with something there, and nothing out of it. The bot stays with a zone of the list while the card has a
+  -- stop, then moves the place in the list on to the next zone that has one (a dungeon's Run step and the shopping
+  -- stop come as the guide has them). Past the list's end the rule goes off and the guide's ranking picks again.
+  local zlist
+  R.zoneList = nil
+  if opts.zone_list and opts.card then
+    zlist = {}
+    for line in io.lines(opts.zone_list) do
+      line = line:gsub("%s+$", "")
+      if line ~= "" and line ~= zlist[#zlist] then zlist[#zlist + 1] = line end
+    end
+    -- (--zone-quests FILE: the plan's own quests, an id a line; the guide on the list picks up no other)
+    if opts.zone_quests then
+      zlist.keep = {}
+      for line in io.lines(opts.zone_quests) do local id = tonumber(line:match("^%s*(%d+)")); if id then zlist.keep[id] = true end end
+    end
+    RG.ZONE_LIST = zlist
+    RG.TRY.list = true
+    RG.db.listAt = 1
+    if RG.TryChanged then RG.TryChanged() elseif RG.Touch then RG.Touch() end
+    R.zoneList = { n = #zlist, used = 1, passed = 0, past = 0 }
+  end
+  local function zlWork(obj) return obj ~= nil and (obj.stop ~= nil or obj.kind == "run" or obj.kind == "shop") end
+  local function zlPick()
+    if not (zlist and RG.TRY.list) then
+      if zlist then R.zoneList.past = R.zoneList.past + 1 end
+      return
+    end
+    local at0 = RG.db.listAt
+    while RG.db.listAt <= #zlist do
+      if zlWork(card()) then break end
+      RG.db.listAt = RG.db.listAt + 1
+      R.zoneList.passed = R.zoneList.passed + 1
+      if RG.Touch then RG.Touch() end
+    end
+    if RG.db.listAt > #zlist then
+      -- (the list is over: the guide's own ranking from here)
+      RG.TRY.list = nil
+      if RG.TryChanged then RG.TryChanged() elseif RG.Touch then RG.Touch() end
+      note("zone list: over (" .. #zlist .. " zones), the guide's ranking from here")
+    elseif RG.db.listAt ~= at0 then
+      R.zoneList.used = R.zoneList.used + 1
+      note("zone list: " .. tostring(zlist[RG.db.listAt]) .. " (" .. RG.db.listAt .. " of " .. #zlist .. ")")
+    end
+  end
   R.cardActs, R.lineActs = 0, 0
   R.notBefore, R.gaveUps = {}, 0   -- what the bot wouldn't fight or see through (a player's judgement: world.lua's camp), and the level it would at
   -- everything done, in order, for --play-dump: { seconds so far, level, XP so far, route entry, step, what, quest, map }
@@ -664,7 +722,7 @@ function P.run(W, Wd, RG, opts, Inv, I)
     local function refused(what, id, why)
       local d = RG.QDATA[id]
       local t = R.replay.refused
-      t[#t + 1] = string.format("level %d: %s %s (%d): %s", me.level, what, tostring(d and d.n), id, tostring(why))
+      t[#t + 1] = string.format("level %d: %s %s (%d): %s [turn %d]", me.level, what, tostring(d and d.n), id, tostring(why), R.actions)
     end
     local lastSecs = 0
     local t0 = turnMark()
@@ -678,10 +736,27 @@ function P.run(W, Wd, RG, opts, Inv, I)
         local ok, why = Wd.accept(id, f[3] == "1")
         if not ok then refused("accept", id, why) end
       elseif op == "work" then
-        local _, secs, gaveUp = Wd.work(id)
+        local moved, secs, gaveUp, notBefore = Wd.work(id)
+        -- (in another order the place on the tape can be one the mob isn't known at yet: the add-on learned it from a
+        -- kill made for another quest, which now comes later. The player goes to the quest's own spot, as the bot
+        -- does when the guide's waypoint isn't at the objective; counted: R.replay.elsewhere)
+        if (moved or 0) == 0 and not gaveUp then
+          local sp = Wd.objectiveSpot(id)
+          if sp and not Wd.near(sp, 0.03) then
+            walk(sp)
+            moved, secs, gaveUp, notBefore = Wd.work(id)
+            R.replay.elsewhere = (R.replay.elsewhere or 0) + 1
+          end
+        end
         lastSecs = secs or 0
         pendingWork = lastSecs
-        if gaveUp then R.replay.gaveUp = R.replay.gaveUp + 1 end
+        if gaveUp then
+          -- (the turn it was, counted from 0, and the level the world says it can be done at: tools/harness/weave/zones.py
+          -- reads this line and keeps that turn for then)
+          R.replay.gaveUp = R.replay.gaveUp + 1
+          local d = RG.QDATA[id]
+          note(string.format("gives up on %s (%d): %s [turn %d, again at %d]", tostring(d and d.n), id, tostring(gaveUp), R.actions, notBefore or 99))
+        end
       elseif op == "ww" then wait(math.max(lastSecs, 5))
       elseif op == "wait" then wait(tonumber(f[2]), f[3] ~= "-" and f[3] or nil)
       elseif op == "handin" then
@@ -739,7 +814,7 @@ function P.run(W, Wd, RG, opts, Inv, I)
     -- the tracker's class quests come first when it says "pick up now"
     local c0 = turnMark()
     -- (RG.TRY.errand: the guide's own plan carries them now, where it goes anyway)
-    if not (RG.TRY and RG.TRY.errand) and doClassQuests() then R.actions = R.actions + 1; turnNote(c0, "class quests", "class", 0) end
+    if not (RG.TRY and (RG.TRY.errand or RG.TRY.list)) and doClassQuests() then R.actions = R.actions + 1; turnNote(c0, "class quests", "class", 0) end
     -- after a hand-in or a level-up: put on upgrades; every 10 hand-ins (or with full bags), a vendor
     if Inv and (S.stats.handedIn ~= lastHanded or me.level ~= lastLevel) then
       if me.level ~= lastLevel and me.level % 10 == 0 then
@@ -756,7 +831,10 @@ function P.run(W, Wd, RG, opts, Inv, I)
     -- (how full the quest log gets: it holds 40, and the guide can't pick up a 41st)
     if #S.log > (R.maxLog or 0) then R.maxLog, R.maxLogAt = #S.log, me.level end
     W.phase = "playing (level " .. me.level .. ")"
+    zlPick()
+    local zlNow = zlist and RG.TRY.list and true or false
     local r = RG.CurrentRouteEntry and RG.CurrentRouteEntry()
+    if not r and zlNow then for _, e in ipairs(RG.ROUTE or {}) do if e.kind == "zone" then r = e break end end end
     local led0 = { t = S.stats.seconds, xp = S.stats.questXP + S.stats.killXP, moved = moved, max = W.G.UnitXPMax("player"), level = me.level }
     ledTag, ledKind, ledIt = nil, nil, nil
     local t0, tKey, tAct, tId = turnMark(), nil, nil, nil
@@ -768,6 +846,9 @@ function P.run(W, Wd, RG, opts, Inv, I)
       event(nil, nil, "grind")
     else
       local i = RG.NextStep(r)
+      -- (--zone-list: the list's zone has a stop on the card with every step of its entry done: a quest of the log
+      -- that ends there. The card is followed all the same)
+      if not i and zlNow then i = 1 end
       local key = r.zone .. "|" .. r.from
       local text = i and RG.STEPS[key] and RG.STEPS[key][i] or nil
       tKey, tAct = key, "grind"
@@ -810,6 +891,8 @@ function P.run(W, Wd, RG, opts, Inv, I)
           note("shops for " .. r.zone)
           wait(60, "talk")
           l, lines = { act = "shopped", id = 0 }, lines or {}
+        elseif zlNow then
+          l = nil   -- (--zone-list: only what the card says; the step's own lines are the zone ranking's guide)
         elseif opts.card and l then
           -- the card has no stop for something the step's lines say can be done now: the bot goes by the line, and says so
           R.lineActs = R.lineActs + 1
@@ -833,7 +916,9 @@ function P.run(W, Wd, RG, opts, Inv, I)
         local sig = where .. ":" .. (l and (l.act .. ":" .. l.id .. ":" .. tostring(l.label or "")) or "none") .. ":" .. #S.log .. ":" .. Wd.state.stats.handedIn .. ":" .. me.level .. ":" .. progress
         if sig == lastSig then same = same + 1 else same = 0 end
         lastSig = sig
-        if l and l.act == "shopped" then
+        if zlNow and not l then
+          wait(1)   -- (the card had a stop a moment ago and has none now: the list moves on at the next turn)
+        elseif l and l.act == "shopped" then
           -- (done above)
         elseif l and l.act == "pickup" and R.notBefore[l.id] and me.level < R.notBefore[l.id] then
           -- a quest the bot gave up on, offered again before it's the level for it: left alone, as a player who knows it
@@ -1058,7 +1143,7 @@ function P.run(W, Wd, RG, opts, Inv, I)
       if d then
         seen[id] = true
         h("Q", id, d.r or 0, d.l or 0, table.concat(d.pg or {}, ","), table.concat(d.ps or {}, ","), table.concat(d.x or {}, ","), d.nx or 0,
-          d.cq and 1 or 0, (RG.IsDungeonQuest and RG.IsDungeonQuest(id)) and 1 or 0, d.n or "?")
+          d.cq and 1 or 0, (RG.IsDungeonQuest and RG.IsDungeonQuest(id)) and 1 or 0, d.n or "?", Wd.questXP(id, d.l, d.l) or 0)
       end
     end
     fh:write(table.concat(head, "\n"), "\n")

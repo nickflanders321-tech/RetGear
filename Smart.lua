@@ -419,10 +419,49 @@ local function reachRank()
   if not reachCache or reachKey ~= key then reachCache, reachKey = RG.SmartRankNow(true), key end
   return reachCache
 end
+-- (RG.TRY.list, Profile.lua) The zones in an order worked out beforehand: RG.ZONE_LIST = { zone names, the game's },
+-- and RG.db.listAt, the place in it. The bot's ordered run is 213 visits to 34 zones, 29 of its 129 hours getting from
+-- one to the next; the same quests planned zone by zone outside the game (tools/harness/weave/zones.py: in a zone
+-- everything that can be done there, then the next zone of a list found by search) come to 114 visits and 105 hours
+-- on the bot's own clock. This is the guide's side of that: the plan (Guide.lua buildTasks) takes the list's zone,
+-- whatever the route entry, with every route quest that can be picked up there, and leaves it for nothing. Whoever
+-- follows the card moves the place on when the card has no stop left (the bot's --zone-list does; nothing in the
+-- add-on does yet, and it ships no list: the rule is off and RG.ZONE_LIST is nil).
+RG.ZONE_LIST = RG.ZONE_LIST or nil
+function RG.ListZone()
+  if not (RG.TRY and RG.TRY.list and RG.ZONE_LIST and RG.db) then return nil end
+  return RG.ZONE_LIST[RG.db.listAt or 1]
+end
+-- Does the list come to this zone within its next n zones (any of them, without n)?
+function RG.ListComes(zone, n)
+  local list, at = RG.ZONE_LIST, RG.db and RG.db.listAt or 1
+  if not (zone and list) then return false end
+  for k = at + 1, math.min(#list, n and (at + n) or #list) do
+    if list[k] == zone or RG.ZoneIs(list[k], zone) or RG.ZoneIs(zone, list[k]) then return true end
+  end
+  return false
+end
 -- The pick for the tracker; nil when the smart zone order is off or nothing fits (the route's order then decides).
 local STAY = 1.5   -- how much better another zone must score before you're sent away from the one you're working on
 function RG.SmartEntry()
   if not RG.db or RG.db.smart == false then return nil end
+  -- (RG.TRY.list: the route entry of the list's zone, one with a step still open first; a zone with none, a capital,
+  -- keeps the entry it was on: the plan is the zone's all the same)
+  local lz = RG.ListZone()
+  if lz then
+    local pick, any
+    for _, r in ipairs(RG.ROUTE or {}) do
+      if r.kind == "zone" and (RG.ZoneIs(lz, r.zone) or (RG.GuideEntryZone and RG.GuideEntryZone(r) == lz)) then
+        any = any or r
+        if not pick then
+          for i = 1, #(RG.STEPS[r.zone .. "|" .. r.from] or {}) do if not RG.StepIsDone(r, i) then pick = r break end end
+        end
+      end
+    end
+    pick = pick or any
+    if pick then RG.db.smartKey = pick.zone .. "|" .. pick.from return pick end
+    for _, r in ipairs(RG.db.smartKey and RG.ROUTE or {}) do if r.zone .. "|" .. r.from == RG.db.smartKey then return r end end
+  end
   local list = RG.SmartRank()
   -- (a zone the guide makes for at its level, RG.FOCUS, comes before everything while it has something to do now)
   for _, o in ipairs(list) do

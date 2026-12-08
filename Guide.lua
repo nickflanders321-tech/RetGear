@@ -314,6 +314,7 @@ end
 local weaveOrder   -- (the Ordered Guide's dungeon being collected for: each quest's place in its chains, for offStops)
 local ptCache, ptN = {}, 0   -- spot -> its point in world coordinates (a spot never moves); emptied now and then (the game's Lua can't drop entries whose value points back at the key)
 -- narrow: the ordered guide's plan for the step it's on alone (what its plan of the whole zone leaves over)
+local LIST_FULL, LIST_SOON = 33, 6   -- (RG.TRY.list: the quest log this full hands in on a trip, unless the list comes to that zone within this many zones)
 local function buildTasks(narrow)
   local c, px, py = RG.PlayerWorld()
   if not c then return nil end
@@ -343,6 +344,20 @@ local function buildTasks(narrow)
     zoneName = entryZone(RG.CurrentRouteEntry and RG.CurrentRouteEntry())
     wide = zoneName ~= nil
   end
+  -- (RG.TRY.list, Smart.lua RG.ListZone: the zone is the list's, whatever the route entry: every route quest you can
+  -- take there and every quest of your log with something there, and nothing out of it: no trip, no errand, no
+  -- collecting for a dungeon. What isn't in the zone is done when the list comes to its zone.)
+  local listZone = mode == "guide" and not narrow and RG.ListZone and RG.ListZone() or nil
+  if listZone then zoneName, wide = listZone, true end
+  -- (...but a quest log that is filling up: what waits sits in the log, and with 40 in it the next zone's quests are
+  -- refused. From LIST_FULL quests on, a finished quest whose zone the list isn't about to come to is handed in on a
+  -- trip after all, when the zone has nothing else; and with the log all but full nothing more is picked up.)
+  -- (and a list can say which quests are its plan's, RG.ZONE_LIST.keep = { [quest id] = true }: no other is picked up
+  -- while the guide is on it. The plan leaves the slowest tenth of the route for after 60; without this the guide
+  -- took every quest a zone has, and spent 5.7 h in Desolace for the plan's 2.0.)
+  local listKeep = listZone and RG.ZONE_LIST and RG.ZONE_LIST.keep or nil
+  local listFull = listZone and #quests >= LIST_FULL
+  local listNoRoom = listZone and #quests >= LIST_FULL + 5
   local zoneLike = mode == "zone" or wide
   local function inZone(wp) return not zoneName or (wp and RG.MapZone and RG.ZoneIs(RG.MapZone(wp[1]), zoneName)) end
   local routeIds
@@ -361,7 +376,7 @@ local function buildTasks(narrow)
   local prep = RG.TrackerView and RG.TrackerView() == "dungeon" and RG.PrepWork and RG.PrepWork() or nil
   -- (the Ordered Guide's dungeon you're the level for, its quests still to collect: planned the same way, wherever
   -- they are, for a level or two: DungeonWeave.lua)
-  local weaveCollect = not prep and mode == "guide" and RG.WeaveCollect and RG.WeaveCollect() or nil
+  local weaveCollect = not prep and mode == "guide" and not listZone and RG.WeaveCollect and RG.WeaveCollect() or nil
   if weaveCollect then prep = weaveCollect end
   weaveOrder = weaveCollect and weaveCollect.order or nil
   if prep then mode, zoneName, routeIds = "prep", nil, nil end
@@ -375,9 +390,9 @@ local function buildTasks(narrow)
   local tripIds
   -- (the Ordered Guide, RG.TRY.visit: a trip to a zone the guide is going to anyway waits for that visit, as the step's
   -- line says; Smart.lua RG.TripWaits)
-  local visitEntry = mode == "guide" and RG.TRY.visit and RG.TripWaits and RG.CurrentRouteEntry and RG.CurrentRouteEntry() or nil
+  local visitEntry = mode == "guide" and not listZone and RG.TRY.visit and RG.TripWaits and RG.CurrentRouteEntry and RG.CurrentRouteEntry() or nil
   -- (and RG.TRY.errand: one in a capital waits until you pass the city, RG.ErrandWaits)
-  local errandOn = mode == "guide" and RG.TRY.errand and RG.ErrandWaits and true or false
+  local errandOn = mode == "guide" and not listZone and RG.TRY.errand and RG.ErrandWaits and true or false
   local function waits(wp, id)
     if visitEntry and wp and RG.TripWaits(visitEntry, wp) then return true end
     return errandOn and id and wp and RG.ErrandWaits(id, wp) and true or false
@@ -391,6 +406,8 @@ local function buildTasks(narrow)
       for i, ids in pairs(sq) do for _, id in ipairs(ids) do if not tripIds[id] or i < tripIds[id] then tripIds[id] = i end end end
     end
   end
+  -- (the list's zone: no quest's trip out of it; what the zone has on another continent is still a stop, the way there)
+  if listZone and mode == "guide" then tripIds = {} end
   -- does a quest start, have an objective or end in the zone, or lead on to one of the zone's route that does (Aid from
   -- Moonglade's chain is in Moonglade until The Pact, handed in in Mount Hyjal)?
   local touchMemo = {}
@@ -432,6 +449,7 @@ local function buildTasks(narrow)
   end
   local function wanted(q, id, title)
     id = id or (q and q.id)
+    if listKeep and not q and id and not listKeep[id] then return false end   -- (not one of the list's own plan: not taken)
     if prep then return (id and (prep.full[id] or prep.keep[id])) and true or false end
     if routeIds and not (id and routeIds[id]) then return false end
     -- a dungeon quest: the guide and zone quests leave them out (one that's finished can still be handed in)
@@ -535,7 +553,8 @@ local function buildTasks(narrow)
       and RG.ErrandCity(ewp) and RG.CitiesOnWay()[RG.ErrandCity(ewp)] then
       -- (RG.TRY.errand: any quest of your log that ends in a capital you're in or passing: before everything else)
       errands[#errands + 1] = { act = "turnin", title = q.title, id = q.id, label = ewp[4], wp = ewp, level = q.level, group = q.group }
-    elseif ewp and tripIds and q.complete and q.id and (tripIds[q.id] or (errandOn and qd and qd.cq)) and wanted(q) and not inZone(ewp) and (prep or not waits(ewp, q.id)) then
+    elseif ewp and tripIds and q.complete and q.id and (tripIds[q.id] or (errandOn and qd and qd.cq) or (listFull and not RG.ListComes(RG.MapZone and RG.MapZone(ewp[1]), LIST_SOON)))
+      and wanted(q) and not inZone(ewp) and (prep or not waits(ewp, q.id)) then
       off[#off + 1] = { act = "turnin", title = q.title, id = q.id, label = ewp[4], wp = ewp, level = q.level, group = q.group, step = tripIds[q.id] }
     end
   end
@@ -581,7 +600,31 @@ local function buildTasks(narrow)
   -- into a town with quests to pick up has you pick them up)
   local r = mode ~= "log" and mode ~= "prep" and opt("routeGuide") and RG.CurrentRouteEntry and RG.CurrentRouteEntry()
   local cur = r and RG.STEPS and RG.StepQuestLines and RG.NextStep and RG.NextStep(r)
-  if cur then
+  if listZone and mode == "guide" and RG.STEPS and RG.StepQuestLines then
+    -- (the list's zone: the pick-ups of every route entry's open steps whose giver is in it, not only the entry's own:
+    -- Stonetalon's quest from a giver at the Crossroads is taken while you're in the Barrens. An entry well above you
+    -- has nothing to give yet.)
+    local lvl = UnitLevel and UnitLevel("player") or 1
+    local picked = {}
+    for _, r2 in ipairs(RG.ROUTE or {}) do
+      if r2.kind == "zone" and r2.from <= lvl + 6 then
+        local key2 = r2.zone .. "|" .. r2.from
+        for i = 1, #(RG.STEPS[key2] or {}) do
+          if not RG.StepIsDone(r2, i) then
+            for _, l in ipairs(RG.StepQuestLines(r2, i, quests) or {}) do
+              if (l.act == "pickup" or l.bi) and l.wp and not picked[l.id] and not logged(l.id, l.name) and inZone(l.wp) and (l.bi or not listNoRoom)
+                and (not listKeep or listKeep[l.id]) then
+                picked[l.id] = true
+                local p = pt(l.wp)
+                if p then tasks[#tasks + 1] = { act = l.bi and "turnin" or "pickup", title = l.name, id = l.id, label = l.npc, pts = { p }, level = l.level }
+                else off[#off + 1] = { act = l.bi and "turnin" or "pickup", title = l.name, id = l.id, label = l.npc, wp = l.wp, level = l.level, step = i } end
+              end
+            end
+          end
+        end
+      end
+    end
+  elseif cur then
     local nSteps = #(RG.STEPS[r.zone .. "|" .. r.from] or {})
     local picked = {}
     for i = (zoneLike and 1 or cur), (zoneLike and nSteps or cur) do
@@ -627,15 +670,18 @@ local function buildTasks(narrow)
   -- (RG.TRY.errand) your class quests that the route's steps don't carry (the tracker's "Class quests" lines): the one to
   -- take now is picked up where the plan goes: in the zone it's planning, or in a capital you're in or passing; after
   -- its levels of waiting, as a trip of its own. Once it's in your log its steps are planned like the zone's own.
-  if errandOn and not prep and RG.ClassQuests then
+  if (errandOn or listZone) and not prep and RG.ClassQuests then
     local lvl = UnitLevel("player") or 1
     for _, cq in ipairs(RG.ClassQuests(5)) do
       -- (the list counts the quest before it as done while it's in your log: the giver doesn't)
       if cq.now and cq.wp and (not cq.lvl or cq.lvl <= lvl + 3) and not logged(cq.id, cq.name) and not (RG.QuestForLater and RG.QuestForLater(cq.id, cq.lvl))
+        and (not listKeep or listKeep[cq.id])
         and not RG.QuestBlocked(cq.id, RG.QDATA[cq.id], isDone) then
         local t = { act = "pickup", title = cq.name, id = cq.id, label = cq.giver, wp = cq.wp, level = cq.lvl }
         local p = inZone(cq.wp) and zoneName and pt(cq.wp)
         if p then t.pts = { p }; tasks[#tasks + 1] = t
+        elseif listZone then
+          if inZone(cq.wp) then off[#off + 1] = t end   -- (the list's zone, across the sea: the way there)
         elseif RG.ErrandCity(cq.wp) then
           if RG.CitiesOnWay()[RG.ErrandCity(cq.wp)] then errands[#errands + 1] = t
           elseif tripIds and not RG.ErrandWaits(cq.id, cq.wp) then off[#off + 1] = t end
@@ -649,7 +695,7 @@ local function buildTasks(narrow)
     local have = {}
     for _, t in ipairs(tasks) do if t.id and t.act == "pickup" then have[t.id] = true end end
     for _, p in ipairs(weave.pickups) do
-      if not have[p.id] and not logged(p.id, p.name) and inZone(p.wp) then
+      if not have[p.id] and not logged(p.id, p.name) and inZone(p.wp) and (not listKeep or listKeep[p.id]) then
         local pp = pt(p.wp)
         if pp then have[p.id] = true; tasks[#tasks + 1] = { act = "pickup", title = p.name, id = p.id, label = p.label, pts = { pp }, level = p.level } end
       end
@@ -724,7 +770,7 @@ local function buildTasks(narrow)
     local isDone = RG.QuestDone or function() return false end
     for id in pairs(talk.ids) do
       local d = RG.QDATA and RG.QDATA[id]
-      if d and inRoute[id] and not have[id] and not d.rep and not logged(id, d.n) and not isDone(id)
+      if d and inRoute[id] and not have[id] and not d.rep and not logged(id, d.n) and not isDone(id) and (not listKeep or listKeep[id])
         and not (RG.QuestHiddenFromRoute and RG.QuestHiddenFromRoute(id))
         and not (mode == "guide" and RG.QuestHeld(id, d, isDone)) then
         have[id] = true
@@ -1670,7 +1716,8 @@ local function buildObjective()
   -- planner
   local tasks, elsewhere, c, px, py, off, trips, planZone, errands = buildTasks()
   -- (the ordered guide: its plan of the whole zone has nothing to do now, so the step it's on, planned alone)
-  if tasks and #tasks == 0 and not (off and #off > 0) and not (errands and #errands > 0) and RG.RouteMode and RG.RouteMode() == "guide" and RG.GuideWide() then
+  if tasks and #tasks == 0 and not (off and #off > 0) and not (errands and #errands > 0) and RG.RouteMode and RG.RouteMode() == "guide" and RG.GuideWide()
+    and not (RG.ListZone and RG.ListZone()) then
     tasks, elsewhere, c, px, py, off, trips, planZone, errands = buildTasks(true)
   end
   if tasks then
@@ -1739,7 +1786,8 @@ local function buildObjective()
   -- run now, its quests still to pick up, before the rest of the plan (nearest first; one the plan has already stays
   -- where it is; a skipped one waits its hour like any stop)
   local weaveFirst = 0
-  local wx = RG.WeaveStops and RG.WeaveStops()
+  -- (not with RG.TRY.list: a dungeon's quests are picked up and handed in where the list goes)
+  local wx = not (RG.ListZone and RG.ListZone()) and RG.WeaveStops and RG.WeaveStops()
   if wx and #wx > 0 then
     local now = GetTime and GetTime() or 0
     local have = {}
