@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.86.10
+- Quest, gear, map and profession data updated from WoW Forever's latest game data.
+- Card packs updated from WoW Forever's latest game data (new bosses, loot, rares, models or pictures).
+
 ## v1.86.9
 - **Onyxia attunement (Horde): Emberstrife no longer attacks you by surprise.** The raid prep card now has a picture like a quest step's (who gives the quest, the mob still to kill, or who takes it in). On Emberstrife's picture there's a button for the Amulet of Draconic Subversion while it's in your bags: use it before you go near him (it isn't worn), and again before every visit, since the disguise lasts 15 minutes. The step text and the Test of Skulls tips say so too.
 - **Dungeon keys on your keyring count as carried.** The Dungeons page and dungeon prep looked for the keyring in classic's bag slot, not WoW Forever's, so a key on the keyring was listed as missing.
