@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.86.5
+- **Fewer hitches in fights** (found with a new combat simulation, tools/harness/checks/combatsim.lua):
+  - **No tracker redraw on a target change in a fight.** Each one queued a full redraw of up to about 30 ms; the target line follows the target by itself.
+  - **The fight's end redraws through the queue**, not at once as loot opens, and the route plan is not rebuilt for 3 seconds after a fight (nor during one; a quest log change still rebuilds it).
+  - **The gear status's background pass waits out a fight.**
+  - **The game filters events for us:** party aura and health to the 4 party units, inventory changes to you, flag changes to your target. A party member's gear change no longer resets your gear caches.
+  - **Your own aura changes** outside a fight are drawn together after 3 seconds.
+  - **The travel plan is kept 20 seconds per zone**, whatever the guide's state.
+
 ## v1.86.4
 - **In your 2nd spec, your main spec's gear in your bags is no longer offered as an upgrade.** The tracker kept telling you to equip your Ret pieces while you wore your 2nd set. When your talents are those of your 2nd spec (or none can tell and you wear its set), the "Equip" lines and the slot boxes leave the bags' main-spec upgrades out; they come back when you switch back.
 
