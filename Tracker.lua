@@ -420,7 +420,8 @@ local function noteTip(qn)
 end
 -- A route step's quests, one line each. every: every quest, by the game's rules alone (RG.QuestBlocked), never the
 -- Ordered Guide's waits; the main window's Zone Quests view asks so, whatever view the tracker is in.
-function RG.StepQuestLines(entry, i, myQuests, every)
+-- raw: without the Ordered Guide's "a trip waits for the visit" (RG.TripWaits, Smart.lua, which asks so itself).
+function RG.StepQuestLines(entry, i, myQuests, every, raw)
   local key = entry and (entry.zone .. "|" .. entry.from)
   local ids = key and RG.STEP_QUESTS and RG.STEP_QUESTS[key] and RG.STEP_QUESTS[key][i]
   if not (ids and RG.QDATA) then return nil end
@@ -512,6 +513,20 @@ function RG.StepQuestLines(entry, i, myQuests, every)
   for k, l in ipairs(out) do
     l._k = k
     l.away = (l.wp and hub and l.wp[1] ~= hub[1] and l.wp[1] ~= here) and true or nil
+  end
+  -- (the Ordered Guide, RG.TRY.visit: a hand-in, or a quest with nothing left to do but in another zone, waits when the
+  -- guide is going to that zone anyway; it's done on that visit. Smart.lua RG.TripWaits)
+  if not every and not raw and RG.TRY and (RG.TRY.visit or RG.TRY.errand) and RG.TripWaits then
+    for _, l in ipairs(out) do
+      local z, city
+      if l.act == "turnin" and not l.bi and l.wp then
+        z = RG.TripWaits(entry, l.wp)
+        -- (RG.TRY.errand: one in a capital waits until you pass it, Smart.lua RG.ErrandWaits)
+        if not z then city = RG.ErrandWaits(l.id, l.wp) end
+      elseif l.act == "doing" and not l.farm then z = RG.QuestWaits(entry, l.name) end
+      if z then l.visit, l.visitAct, l.act, l.npc = z, l.act, "later", "on your visit to " .. z
+      elseif city then l.visit, l.visitAct, l.act, l.npc = city, l.act, "later", "when you pass " .. city end
+    end
   end
   table.sort(out, function(a, b)
     if (a.away or false) ~= (b.away or false) then return not a.away end

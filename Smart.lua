@@ -258,6 +258,158 @@ local function workNow(r)
 end
 RG.SmartWorkNow = workNow
 
+-- (RG.TRY.visit, Profile.lua) A trip out of the zone waits for the visit. A hand-in or an objective of the zone you're
+-- working on that is in another zone is a trip there and back, and the guide makes it as soon as the zone has nothing
+-- nearer. When that other zone is one the guide is going to anyway (a zone of the route, in its levels now, with
+-- something of its own to do there now), the trip waits: the hand-in is done on that visit, where the plan takes in
+-- every quest of your log that ends or has an objective in the zone it's in. The step's line says so ("later"), so the
+-- plan (Guide.lua buildTasks), the step's lines (Tracker.lua RG.StepQuestLines) and the zone pick (workNow, above) all
+-- ask the same question here and agree. Not while you stand in that zone: then it's done now.
+-- A zone only counts as "going there anyway" for work of its own, in the zone itself: two zones that each wait on a
+-- trip to the other would otherwise both have nothing to do now.
+-- Nothing waits once your quest log is this full (it holds 40): what waits sits in the log, and with 37 in it the
+-- bot's Orc Mage was refused Mount Hyjal's pick-ups at 57 in one run of fifteen.
+local LOG_FULL = 30
+local function logFull() return #(RG.MyQuests and RG.MyQuests() or {}) >= LOG_FULL end
+local visitMemo, visitKey = {}, nil
+local function homeWork(r)
+  local key = r.zone .. "|" .. r.from
+  local mine = RG.MyQuests and RG.MyQuests()
+  for i = 1, #(RG.STEPS[key] or {}) do
+    if not RG.StepIsDone(r, i) then
+      local ql = RG.StepQuestLines(r, i, mine, nil, true)
+      if not ql then return true end   -- (a hand-written step: it always counts)
+      for _, l in ipairs(ql) do
+        if l.act ~= "later" and (not l.wp or RG.ZoneIs(RG.MapZone(l.wp[1]), r.zone)) then return true end
+      end
+    end
+  end
+  return false
+end
+function RG.VisitSoon(zone, entry)
+  if not (zone and RG.STEPS and RG.StepQuestLines) then return false end
+  local lvl = UnitLevel and UnitLevel("player") or 1
+  local k = tostring(RG.Epoch and RG.Epoch() or (GetTime and GetTime())) .. ":" .. lvl
+  if k ~= visitKey then visitMemo, visitKey = {}, k end
+  local mk = zone .. "\0" .. (entry and (entry.zone .. "|" .. entry.from) or "")
+  local hit = visitMemo[mk]
+  if hit ~= nil then return hit end
+  local ahead = type(RG.TRY.visit) == "number" and RG.TRY.visit or 0
+  local yes = false
+  visitMemo[mk] = false   -- (asked again while it's being worked out: no)
+  for _, r in ipairs(RG.ROUTE or {}) do
+    if r ~= entry and r.kind == "zone" and RG.ZoneIs(zone, r.zone) and not leftOut(r) then
+      local from, to = RG.GuideWindow(r)
+      if lvl >= from - 1 - ahead and lvl <= to and homeWork(r) then yes = true break end
+    end
+  end
+  visitMemo[mk] = yes
+  return yes
+end
+-- The zone a trip for something of this route entry waits for a visit to; nil when the trip is made now. By the zone,
+-- or by a place in it.
+function RG.ZoneWaits(entry, z)
+  if not (RG.TRY and RG.TRY.visit and entry and z) then return nil end
+  if RG.TrackerView and RG.TrackerView() ~= "guide" then return nil end
+  if not RG.db or RG.db.smart == false then return nil end   -- (the route's own order doesn't go where the work is)
+  if RG.ZoneIs(z, entry.zone) then return nil end
+  local ez = RG.GuideEntryZone and RG.GuideEntryZone(entry)
+  if ez and RG.ZoneIs(z, ez) then return nil end
+  if z == (RG.ZoneName and RG.ZoneName()) or logFull() then return nil end
+  return RG.VisitSoon(z, entry) and z or nil
+end
+function RG.TripWaits(entry, wp)
+  if not (RG.TRY and RG.TRY.visit and entry and wp and RG.MapZone) then return nil end
+  return RG.ZoneWaits(entry, RG.MapZone(wp[1]))
+end
+-- A quest of your log with objectives still to do: the zone it waits for a visit to, when none of its spots is in this
+-- route entry's zone and one of the zones they are in is a zone the guide is going to anyway (the first by name).
+local awayOf, awaySpots
+function RG.QuestWaits(entry, title)
+  if not (RG.TRY and RG.TRY.visit and entry and title and RG.MapZone) then return nil end
+  local spots = RG.QuestSpots and RG.QuestSpots() or {}
+  if awaySpots ~= spots then
+    awayOf, awaySpots = {}, spots
+    for _, sp in ipairs(spots) do
+      local z = not sp.turnin and sp.wp and RG.MapZone(sp.wp[1])
+      if z then
+        local t = awayOf[sp.quest]
+        if not t then t = {}; awayOf[sp.quest] = t end
+        if not t[z] then t[z] = true; t[#t + 1] = z end
+      end
+    end
+    for _, t in pairs(awayOf) do table.sort(t) end
+  end
+  local zs = awayOf[title]
+  if not zs then return nil end
+  local ez = RG.GuideEntryZone and RG.GuideEntryZone(entry)
+  for _, z in ipairs(zs) do if RG.ZoneIs(z, entry.zone) or (ez and RG.ZoneIs(z, ez)) then return nil end end
+  for _, z in ipairs(zs) do
+    local w = RG.ZoneWaits(entry, z)
+    if w then return w end
+  end
+  return nil
+end
+
+-- (RG.TRY.errand, Profile.lua) An errand in a capital waits for you to pass it. A hand-in in Orgrimmar, Undercity or
+-- Thunder Bluff is a trip of its own from wherever the guide is working, and a class quest's steps were only ever a
+-- line beside the route. Every zeppelin lands beside a capital and most flights across a continent start in one, so:
+-- such an errand is done when you're in the city, or when the way to the zone the guide is working on takes you
+-- through it or past it (you leave from its flight master, or its zeppelin tower); until then it waits, for at most
+-- RG.TRY.errand levels (2), after which it is a trip of its own as before. The plan (Guide.lua), the step's line
+-- (Tracker.lua) and the zone pick ask RG.ErrandWaits and agree.
+local CITY = { ["Orgrimmar"] = true, ["Undercity"] = true, ["Thunder Bluff"] = true, ["Stormwind City"] = true, ["Ironforge"] = true, ["Darnassus"] = true }
+local CITY_OF = { ["Orgrimmar"] = "Orgrimmar", ["Durotar"] = "Orgrimmar", ["Undercity"] = "Undercity", ["Tirisfal Glades"] = "Undercity",
+  ["Thunder Bluff"] = "Thunder Bluff", ["Mulgore"] = "Thunder Bluff", ["Stormwind City"] = "Stormwind City", ["Elwynn Forest"] = "Stormwind City",
+  ["Ironforge"] = "Ironforge", ["Dun Morogh"] = "Ironforge", ["Darnassus"] = "Darnassus", ["Teldrassil"] = "Darnassus" }
+function RG.ErrandCity(wp)
+  local z = wp and RG.MapZone and RG.MapZone(wp[1])
+  return z and CITY[z] and z or nil
+end
+-- The capitals you're in or pass on the way from where you are to the zone the guide is working on: { [city] = true }.
+local wayMemo, wayKey
+function RG.CitiesOnWay()
+  local here = RG.ZoneName and RG.ZoneName() or ""
+  -- (the zone the guide picked last, not RG.CurrentRouteEntry: the pick itself asks this, through the steps' lines)
+  local sk, r = RG.db and RG.db.smartKey, nil
+  for _, e in ipairs(sk and RG.ROUTE or {}) do if e.zone .. "|" .. e.from == sk then r = e break end end
+  local to = r and ((RG.GuideEntryZone and RG.GuideEntryZone(r)) or r.zone)
+  local key = here .. ">" .. tostring(to) .. ">" .. tostring(RG.Epoch and RG.Epoch() or (GetTime and GetTime()))
+  if wayKey == key and wayMemo then return wayMemo end
+  local set = {}
+  if CITY[here] then set[here] = true end
+  if to and here ~= "" and not RG.ZoneIs(here, to) and RG.TravelPath then
+    local zones = RG.TravelPath(to)
+    -- (a zone whose flight master or zeppelin tower is its capital's: when you come into it or leave it by one of those)
+    local prev = here
+    for i, n in ipairs(zones or {}) do
+      local by = n.how == "fly" or n.how == "ride" or n.how == "hearth"
+      if by and CITY_OF[prev] then set[CITY_OF[prev]] = true end
+      if by and CITY_OF[n.zone] then set[CITY_OF[n.zone]] = true end
+      if CITY[n.zone] then set[n.zone] = true end
+      prev = n.zone
+    end
+  end
+  wayMemo, wayKey = set, key
+  return set
+end
+-- The city an errand (a quest's hand-in or pick-up at wp) waits to be passed; nil when it's done now: you're there, it's
+-- on your way, it has waited its levels, or it isn't in a capital at all.
+function RG.ErrandWaits(id, wp)
+  local n = RG.TRY and RG.TRY.errand
+  if not (n and id and wp and RG.db) then return nil end
+  if RG.TrackerView and RG.TrackerView() ~= "guide" then return nil end
+  if RG.db.smart == false then return nil end
+  local city = RG.ErrandCity(wp)
+  if not city or RG.CitiesOnWay()[city] or logFull() then return nil end
+  local lvl = UnitLevel and UnitLevel("player") or 1
+  local at = RG.db.errandAt
+  if not at then at = {}; RG.db.errandAt = at end
+  if not at[id] then at[id] = lvl end
+  if lvl - at[id] >= (type(n) == "number" and n or 2) then return nil end
+  return city
+end
+
 -- (RG.TRY.reach) The same of every zone of the route, for when no zone of your level has anything to do now: kept
 -- as the ranking is, while nothing a quest can wait on changes and you're the same level in the same zone.
 local reachCache, reachKey

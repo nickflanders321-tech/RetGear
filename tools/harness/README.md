@@ -363,6 +363,51 @@ a mean of eight is good to about an hour: what counts is how many of the eight w
 the old list): the Alliance 128.3 h for 139.4, the Horde 129.6 h for 133.9. Fifteen of the sixteen runs pass (the Dwarf Hunter's
 is the gear flip-flop in tools/sources/BACKLOG.md), none grinds a level.
 
+#### Weaving trips in: one character, mapped first (2026-12-07)
+
+The user: don't leave a slow quest out, do its steps where the guide goes anyway; class quests stay in the guide; one
+Horde character first. `tools/harness/zones/routemap.py LOG` maps one run from its log (what the header of the file
+says): each level's hours, each quest against the pace of its levels, the trips by what they were for, and the
+**errands**: short stays in a zone the run went to and left again, with what getting there cost and when the run is
+next in that zone anyway. It names what to try before anything is run.
+
+```sh
+HORDE="Orc:MAGE" sh tools/harness/weave/measure.sh ~/map "now||H" "v2|--try visit=2|H"   # one character, ~6 min a wave
+python3 tools/harness/zones/routemap.py ~/map/now.Orc-MAGE.log --top 40
+```
+
+- **One character is a steady measure now.** The Orc Mage with 500 to 3,000 XP out of nowhere at one of twelve levels
+  (`--nudge`): eleven runs within 0.1 h of the plain one (129.1 h), one 0.6 h faster. So on one character a difference
+  of half an hour is the change's own. Whether another character gains as much is a second question, asked after.
+- **Where its 129.1 h go:** 62 h killing, 29 h between zones, 22 h walking in a zone. 163 errands cost 23.5 h of
+  getting there, 115 of them (17.5 h) to a zone the run is in again within four levels. The capitals come first
+  (Thunder Bluff 17 trips, Orgrimmar 13, Undercity 9), then two dungeons' quests at 29 and 30 (seven crossings of the
+  sea in two levels), then chains that go back and forth between two zones.
+- **A trip waits for the visit** (`RG.TRY.visit`, off; Smart.lua `RG.TripWaits`): a hand-in or an objective in a zone
+  the guide is going to anyway isn't a trip of its own. The plan, the step's lines and the zone pick ask one function,
+  so they agree: the build of 2026-12-06 lost 2 to 7 h because the step's line still said "hand in" and the bot went by
+  it. One more of those turned up here: a quest whose every spot is across the sea has no waypoint on its line, so the
+  line is judged by the zones of its spots (`RG.QuestWaits`). The Orc Mage, five runs each (plain and four nudges):
+  129.0 h without, 126.6 h with it, 125.4 h with zones up to two levels ahead of their window (`visit=2`; 4 and 8 the
+  same within the spread). With it a run moves about an hour either way for a nudge (124.3 to 126.3).
+- **Errands in a capital when you pass it, and class quests in the plan** (`RG.TRY.errand`, off; Smart.lua
+  `RG.ErrandWaits`, Guide.lua): any hand-in of your log in Orgrimmar, Undercity or Thunder Bluff goes to the front of
+  the plan when the way to the guide's zone leaves from that city's flight master or zeppelin tower
+  (`RG.TravelPath`, Travel.lua), and the class quests that no step carries are picked up and done by the plan
+  (the bot did each start to finish the moment its giver was in reach: Thunder Bluff, Undercity, Orgrimmar, the
+  Barrens, Thunder Bluff, Undercity for one of the mage's at 29). On top of `visit=2`: **123.8 h** with `errand=0`
+  (five runs, 123.7 to 124.1: steadier than without it), 124.8 h when a city hand-in also waits a level for a pass
+  (`errand=1`), 127 h and a level ground at 59 when it waits two or three. Alone, without `visit`, 128.5 h.
+- Together 5.3 h of the Orc Mage's 129.1 (4%), no quest left out, every class quest done. What is left on its map:
+  dungeon quests collected across the sea (38 errands, 4.9 h), Thunder Bluff (no zeppelin goes there), pick-ups (not
+  waited for yet).
+- **The sixteen characters** (`--try visit=2,errand=0` against no flag, one run each): **the Horde's eight are all
+  faster, by 4.3 h** (1.5 to 7.8; 129.6 h to 125.3; `visit=2` alone 4.1 h, all eight). **The Alliance's eight are 2.5 h
+  slower** (five of eight; the two Warriors and the Night Elf Druid by 6 to 7.5 h), and three fail: the time is lost
+  from 15 to 30 (four to five more hours between zones by 30), and two fill the quest log at Mount Hyjal. So both
+  rules stay off: the Horde's result stands, the Alliance's low levels have to be mapped (routemap.py on the Human
+  Warrior's two logs) before either is a default for anyone.
+
 ### Trying a route idea (`RG.TRY`)
 
 The Ordered Guide's own rules are switches in `RG.TRY` (Profile.lua). An idea goes in as a switch that is off, is
@@ -385,6 +430,8 @@ hidden `/wp try` does for one character (`/wp try` lists them, `/wp try <name> [
 | `focus` | on | `--try focus=off`, `--focus "Zone=N,Zone=N"` | the guide makes for Riverglades from level 38 and Mount Hyjal from 57, and stays while they have something to do now, whatever the zone ranking says (Smart.lua `RG.FOCUS`; "Measuring the zones", above) |
 | `reach` | on | `--try reach=off` | with nothing to do now in any zone of your level, the guide goes to a zone outside its levels that has quests you can take (the nearest in level; one it leaves out comes last). Off, the bot kills mobs for the level and reports it as a guide problem |
 | `slow` | on | `--try slow=off`, `--drop "Zone,Zone"` | the slowest zones are left out of the guide's zone ranking (Smart.lua `RG.ZONES_LEFT`: the Alliance's Burning Steppes, the Horde's Desolace); Zone Quests still does them |
+| `visit` | off | `--try visit=on`, `--try visit=N` | a hand-in or an objective in another zone waits when the guide is going to that zone anyway (a zone of the route in its levels, N levels ahead of them with a number, that has work of its own now): it's done on that visit, and the step's line says "on your visit to ..." (Smart.lua `RG.TripWaits`; "Weaving trips in", above). Nothing waits once the quest log holds 30 |
+| `errand` | off | `--try errand=N` | what your log has in a capital is done when you're in it or pass it on the way to the guide's zone (its flight master, its zeppelin tower), before the rest of the plan; a hand-in of the zone's own waits for that for N levels (0: it doesn't wait). Your class quests that no step carries are the plan's: picked up where it goes, then done like the zone's own (the bot no longer does them start to finish by itself) |
 | `early` | off | `--early N` | a quest held for later is picked up at a giver the plan goes to anyway when it opens within N levels; doing it still waits |
 | `dungeons` | on | `--no-dungeons`, `--dungeons`, `--dungeon-only "A,B"`, `--weave-at "Visit=N"` | the dungeons worth running for your side (DungeonWeave.lua `RG.WEAVE`: six for the Alliance, seven for the Horde): their quests are collected on the way, the guide sends you to run each at its level, then to hand them in. 1.6 h and 3.6 h faster on the bot's clock ("Measuring the dungeons", above) |
 

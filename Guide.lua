@@ -373,6 +373,16 @@ local function buildTasks(narrow)
   -- to Nami in Everlook, who gives Crate Expectations, which opens four more Hyjal quests). Their hand-ins and pick-ups
   -- outside the zone are trips, after what's in the zone (tripStops). Quest ID -> its step in the zone's route.
   local tripIds
+  -- (the Ordered Guide, RG.TRY.visit: a trip to a zone the guide is going to anyway waits for that visit, as the step's
+  -- line says; Smart.lua RG.TripWaits)
+  local visitEntry = mode == "guide" and RG.TRY.visit and RG.TripWaits and RG.CurrentRouteEntry and RG.CurrentRouteEntry() or nil
+  -- (and RG.TRY.errand: one in a capital waits until you pass the city, RG.ErrandWaits)
+  local errandOn = mode == "guide" and RG.TRY.errand and RG.ErrandWaits and true or false
+  local function waits(wp, id)
+    if visitEntry and wp and RG.TripWaits(visitEntry, wp) then return true end
+    return errandOn and id and wp and RG.ErrandWaits(id, wp) and true or false
+  end
+  local errands = {}   -- (what your log has in a capital you're in or passing: before everything else, buildObjective)
   if zoneLike and zoneName then
     local r0 = RG.CurrentRouteEntry and RG.CurrentRouteEntry()
     local sq = r0 and r0.zone == zoneName and RG.STEP_QUESTS and RG.STEP_QUESTS[r0.zone .. "|" .. r0.from]
@@ -480,6 +490,10 @@ local function buildTasks(narrow)
     if zoneName and #pts > 0 then
       pts = {}
       for _, p in ipairs(g.pts) do if inZone(p.wp) then pts[#pts + 1] = p end end
+    elseif visitEntry and #pts > 0 then
+      -- (the step planned alone, anywhere on the continent: not the spots that wait for a visit)
+      pts = {}
+      for _, p in ipairs(g.pts) do if not waits(p.wp) then pts[#pts + 1] = p end end
     end
     local keep = q and ((prep and prep.keep[q.id]) or (weave and weave.keep[q.id]))
     if not wanted(q, nil, g.quest) or (keep and not (RG.PrepObjectiveBefore and RG.PrepObjectiveBefore(q.id, g.label))) then
@@ -496,8 +510,8 @@ local function buildTasks(narrow)
       -- (and the zone's own quest whose objectives are all out of it: a trip, whether it's handed in out there or back
       -- here. Wake Memories, from Mount Hyjal, at Lake Everstill; Wild Guardians, from Felwood, its owlbeasts in
       -- Winterspring, which the route only lists in Felwood)
-      local away = q and q.id and tripIds and tripIds[q.id]
-      if g.wp0 and (prep or (tripIds and (inZone(g.wp0) or away))) then
+      local away = q and q.id and tripIds and (tripIds[q.id] or (errandOn and RG.QDATA[q.id] and RG.QDATA[q.id].cq))
+      if g.wp0 and (prep or (tripIds and (inZone(g.wp0) or away))) and (prep or not waits(g.wp0)) then
         offOf[g.quest] = true
         off[#off + 1] = { act = "doing", title = g.quest, id = q and q.id, label = g.label, wp = g.wp0, level = q and q.level, group = q and q.group, have = g.have, need = g.need, okind = g.okind }
       end
@@ -509,7 +523,7 @@ local function buildTasks(narrow)
     local ewp
     if qd and qd.e and qd.e[1] then ewp = { qd.e[1], qd.e[2], qd.e[3], (qd.e[4] and qd.e[4] ~= "") and qd.e[4] or q.title }
     elseif q.complete and q.wp then ewp = q.wp end   -- not in our data: where the game says to hand it in
-    if ewp and wanted(q) and inZone(ewp) and not (prep and q.id and prep.keep[q.id]) and not (weave and q.id and weave.keep[q.id]) then
+    if ewp and wanted(q) and inZone(ewp) and not (prep and q.id and prep.keep[q.id]) and not (weave and q.id and weave.keep[q.id]) and not waits(ewp, q.id) then
       local p = pt(ewp)
       if p and (q.complete or objOf[q.title]) then
         tasks[#tasks + 1] = { act = "turnin", title = q.title, id = q.id, label = ewp[4], pts = { p }, level = q.level, group = q.group,
@@ -517,7 +531,11 @@ local function buildTasks(narrow)
       elseif not p and q.complete then elsewhere = elsewhere + 1 end
       if not p and tripIds and q.complete then off[#off + 1] = { act = "turnin", title = q.title, id = q.id, label = ewp[4], wp = ewp, level = q.level, group = q.group, step = tripIds[q.id] } end
       if not p and prep and (q.complete or objOf[q.title] or offOf[q.title]) then off[#off + 1] = { act = "turnin", title = q.title, id = q.id, label = ewp[4], wp = ewp, level = q.level, group = q.group } end
-    elseif ewp and tripIds and q.complete and q.id and tripIds[q.id] and wanted(q) and not inZone(ewp) then
+    elseif errandOn and not prep and ewp and q.complete and q.id and wanted(q) and not inZone(ewp) and not (weave and weave.keep[q.id])
+      and RG.ErrandCity(ewp) and RG.CitiesOnWay()[RG.ErrandCity(ewp)] then
+      -- (RG.TRY.errand: any quest of your log that ends in a capital you're in or passing: before everything else)
+      errands[#errands + 1] = { act = "turnin", title = q.title, id = q.id, label = ewp[4], wp = ewp, level = q.level, group = q.group }
+    elseif ewp and tripIds and q.complete and q.id and (tripIds[q.id] or (errandOn and qd and qd.cq)) and wanted(q) and not inZone(ewp) and (prep or not waits(ewp, q.id)) then
       off[#off + 1] = { act = "turnin", title = q.title, id = q.id, label = ewp[4], wp = ewp, level = q.level, group = q.group, step = tripIds[q.id] }
     end
   end
@@ -603,6 +621,25 @@ local function buildTasks(narrow)
             end
           end
         end
+      end
+    end
+  end
+  -- (RG.TRY.errand) your class quests that the route's steps don't carry (the tracker's "Class quests" lines): the one to
+  -- take now is picked up where the plan goes: in the zone it's planning, or in a capital you're in or passing; after
+  -- its levels of waiting, as a trip of its own. Once it's in your log its steps are planned like the zone's own.
+  if errandOn and not prep and RG.ClassQuests then
+    local lvl = UnitLevel("player") or 1
+    for _, cq in ipairs(RG.ClassQuests(5)) do
+      -- (the list counts the quest before it as done while it's in your log: the giver doesn't)
+      if cq.now and cq.wp and (not cq.lvl or cq.lvl <= lvl + 3) and not logged(cq.id, cq.name) and not (RG.QuestForLater and RG.QuestForLater(cq.id, cq.lvl))
+        and not RG.QuestBlocked(cq.id, RG.QDATA[cq.id], isDone) then
+        local t = { act = "pickup", title = cq.name, id = cq.id, label = cq.giver, wp = cq.wp, level = cq.lvl }
+        local p = inZone(cq.wp) and zoneName and pt(cq.wp)
+        if p then t.pts = { p }; tasks[#tasks + 1] = t
+        elseif RG.ErrandCity(cq.wp) then
+          if RG.CitiesOnWay()[RG.ErrandCity(cq.wp)] then errands[#errands + 1] = t
+          elseif tripIds and not RG.ErrandWaits(cq.id, cq.wp) then off[#off + 1] = t end
+        elseif tripIds and not waits(cq.wp) then off[#off + 1] = t end
       end
     end
   end
@@ -866,7 +903,7 @@ local function buildTasks(narrow)
     for _, t in ipairs(tasks) do if t.id then t.dungeon = weaveCollect.visit end end
     for _, t in ipairs(off) do if t.id then t.dungeon = weaveCollect.visit end end
   end
-  return tasks, elsewhere, c, px, py, (prep or tripIds) and off or nil, tripIds ~= nil, zoneName
+  return tasks, elsewhere, c, px, py, (prep or tripIds) and off or nil, tripIds ~= nil, zoneName, errands
 end
 
 -- Preobtaining a dungeon's quests: its steps on another continent come after the ones on yours, in the order of the
@@ -1628,10 +1665,10 @@ local function buildObjective()
   -- your own goals come first
   local g = RG.db and RG.db.goals and RG.db.goals[1]
   -- planner
-  local tasks, elsewhere, c, px, py, off, trips, planZone = buildTasks()
+  local tasks, elsewhere, c, px, py, off, trips, planZone, errands = buildTasks()
   -- (the ordered guide: its plan of the whole zone has nothing to do now, so the step it's on, planned alone)
-  if tasks and #tasks == 0 and not (off and #off > 0) and RG.RouteMode and RG.RouteMode() == "guide" and RG.GuideWide() then
-    tasks, elsewhere, c, px, py, off, trips, planZone = buildTasks(true)
+  if tasks and #tasks == 0 and not (off and #off > 0) and not (errands and #errands > 0) and RG.RouteMode and RG.RouteMode() == "guide" and RG.GuideWide() then
+    tasks, elsewhere, c, px, py, off, trips, planZone, errands = buildTasks(true)
   end
   if tasks then
     plan.stops, plan.total = planFromTasks(tasks, px, py)
@@ -1662,6 +1699,38 @@ local function buildObjective()
         plan.stops = first
       end
     end
+  end
+  -- (RG.TRY.errand) what your log has in a capital you're in or passing on the way to the guide's zone: before the rest
+  -- of the plan, the nearest first, what's at one spot as one stop (one the plan already has stays where it is)
+  if errands and #errands > 0 then
+    local now = GetTime and GetTime() or 0
+    local have = {}
+    for _, s in ipairs(plan.stops) do for _, it in ipairs(s.items) do have[taskKey(it)] = true end end
+    local front = {}
+    for _, t in ipairs(errands) do
+      local k = taskKey(t)
+      if not have[k] and (skipUntil[k] or 0) <= now and (skipQuest[t.title] or 0) <= now then
+        have[k] = true
+        local at
+        for _, s in ipairs(front) do
+          if s.wp[1] == t.wp[1] and math.abs(s.wp[2] - t.wp[2]) < 1 and math.abs(s.wp[3] - t.wp[3]) < 1 then at = s break end
+        end
+        if at then at.items[#at.items + 1] = t
+        else
+          local s = { items = { t }, wp = t.wp, act = t.act, key = k, off = true, errand = true }
+          local c2, x2, y2 = RG.ToWorld(t.wp[1], t.wp[2], t.wp[3])
+          if c2 and c and c2 == c and px then s.x, s.y, s.pd = x2, y2, dist(px, py, x2, y2) end
+          front[#front + 1] = s
+        end
+        t.pts = t.pts or {}
+      end
+    end
+    for i, s in ipairs(front) do s._n = i end
+    table.sort(front, function(a, b)
+      if (a.pd or math.huge) ~= (b.pd or math.huge) then return (a.pd or math.huge) < (b.pd or math.huge) end
+      return a._n < b._n
+    end)
+    for i = #front, 1, -1 do table.insert(plan.stops, 1, front[i]) end
   end
   -- the Ordered Guide's dungeons (DungeonWeave.lua): a dungeon's quests to hand in after its run, and, for the dungeon to
   -- run now, its quests still to pick up, before the rest of the plan (nearest first; one the plan has already stays
@@ -1875,6 +1944,8 @@ local function buildObjective()
       end
     end
     obj.why = stopWhy(s)
+    -- (RG.TRY.errand: a stop in a capital you're in or passing)
+    if s.errand then obj.why = "On your way  ·  " .. obj.why end
     if grabbed then obj.why = "Right here: on your way  ·  " .. obj.why
     elseif worked then obj.working = true; obj.why = "You're working on it  ·  " .. obj.why
     elseif mi then obj.manual = true; obj.why = "You picked it  ·  " .. obj.why end

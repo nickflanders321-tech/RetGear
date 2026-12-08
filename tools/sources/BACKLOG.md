@@ -7,6 +7,22 @@ cross-check warnings, or from players' bug reports). Keep entries short and conc
 
 ## To do
 
+- Ordered Guide: weaving trips in, not leaving quests out (the user, 2026-12-07: "do different steps when it makes
+  sense because you go to that area for a different quest"; class quests stay in the guide; one Horde character
+  first). Two rules built, both off (`RG.TRY.visit`, `RG.TRY.errand`; tools/harness/README.md, "Weaving trips in",
+  has the map and every number): a hand-in or objective in a zone the guide is going to anyway waits for that visit,
+  and what your log has in a capital is done when you pass it, with the class quests no step carries planned like the
+  zone's own. `--try visit=2,errand=0`: the Orc Mage 129.1 h to 123.8, the Horde's eight all faster by 4.3 h; the
+  Alliance's eight 2.5 h slower. Waiting on the user: whether they go on for the Horde alone. Left to do:
+  - the Alliance: its hours are lost from 15 to 30 and its quest log fills at Mount Hyjal with both rules on. Map the
+    Human Warrior's two runs (`tools/harness/zones/routemap.py`) before changing a rule.
+  - the words: a waiting line reads "on your visit to Thousand Needles" / "when you pass Orgrimmar", an errand's card
+    "On your way". Nobody has read them in the game.
+  - what the Orc Mage's map still shows: a dungeon's quests collected across the sea (seven crossings at 29 and 30 for
+    Razorfen Kraul and Scarlet Monastery; 38 errands, 4.9 h), Thunder Bluff (17 trips, no zeppelin passes it),
+    pick-ups in another zone (they don't wait yet), and a quest handed in where it's picked up in a city (Mirrorscale,
+    Deadmire: two round trips each).
+  - `RG.db.errandAt` (the level an errand began to wait at) is never emptied.
 - Ordered Guide: trips out of the zone are where the hours go (measured 2026-12-06, tools/harness/zones/zones.py;
   tools/harness/README.md "Measuring the zones" has the numbers and everything tried). From 30 to 60 a character is
   away from the zone the guide is working on for 24 to 28 hours, for a chain's next hand-in or objective somewhere

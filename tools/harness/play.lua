@@ -584,7 +584,8 @@ function P.run(W, Wd, RG, opts, Inv, I)
     if nudges[me.level] then local n = nudges[me.level]; nudges[me.level] = nil; Wd.giveXP(n, "kill") end
     -- the tracker's class quests come first when it says "pick up now"
     local c0 = turnMark()
-    if doClassQuests() then R.actions = R.actions + 1; turnNote(c0, "class quests", "class", 0) end
+    -- (RG.TRY.errand: the guide's own plan carries them now, where it goes anyway)
+    if not (RG.TRY and RG.TRY.errand) and doClassQuests() then R.actions = R.actions + 1; turnNote(c0, "class quests", "class", 0) end
     -- after a hand-in or a level-up: put on upgrades; every 10 hand-ins (or with full bags), a vendor
     if Inv and (S.stats.handedIn ~= lastHanded or me.level ~= lastLevel) then
       if me.level ~= lastLevel and me.level % 10 == 0 then
@@ -660,6 +661,17 @@ function P.run(W, Wd, RG, opts, Inv, I)
           R.lineActs = R.lineActs + 1
           problem("no-card", "the card (" .. tostring(obj and (tostring(obj.kind) .. ": " .. tostring(obj.text)) or "empty") .. ") has no stop for " ..
             l.act .. " " .. qname(l.id) .. ", which the step lists as something to do now", where)
+        end
+        -- (RG.TRY.visit) all the step has left waits for a visit to another zone, and the card has no stop: the guide is
+        -- in a zone with nothing to do. A guide problem; the bot makes the trip, as it would have without the rule.
+        if not l and lines then
+          for _, x in ipairs(lines) do
+            if x.visit then
+              problem("visit", "all this step has left waits for a visit to " .. tostring(x.visit) .. " (" .. qname(x.id) .. ") and the card has no stop: the bot made the trip", where)
+              l = { act = x.visitAct, id = x.id, name = x.name, wp = x.wp, prog = x.prog }
+              break
+            end
+          end
         end
         R.why = where .. ": " .. (l and (l.act .. " " .. tostring(l.name)) or "step")
         local progress = 0

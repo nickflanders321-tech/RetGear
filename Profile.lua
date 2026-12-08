@@ -227,6 +227,19 @@ RG.QuestEventOn = eventOn
 --                  137, a group found in ten minutes every time. A dungeon is skipped for good on its Run step, or
 --                  all of them in Settings (Guide, "Dungeons in the guide": it warns what that costs,
 --                  RG.SetGuideDungeons in DungeonWeave.lua) or with /wp try dungeons off
+--   visit          a trip out of the zone waits for the visit (Smart.lua RG.TripWaits): a hand-in or an objective in
+--                  another zone that the guide is going to anyway (a zone of the route in its levels, with work of
+--                  its own now) isn't a trip of its own, it's done when the guide is there. The step's line says
+--                  "on your visit to ...". visit = N: also a zone whose levels begin within N levels. Off: being
+--                  measured (the user, 2026-12-07: weave a quest's steps in where the guide goes anyway, don't leave
+--                  the quest out; tools/harness/README.md, "Weaving trips in")
+--   errand = N     what your log has in a capital is done when you pass it (Smart.lua RG.ErrandWaits): a hand-in in
+--                  Orgrimmar, Undercity or Thunder Bluff, of any quest in your log, goes to the front of the plan
+--                  when you're in the city or the way to the guide's zone leaves from its flight master or zeppelin
+--                  tower; one of the zone's own waits for that for N levels before it is a trip of its own (0: it
+--                  doesn't wait). And your class quests that the route's steps don't carry are the plan's too:
+--                  picked up where it goes, their steps done like the zone's own, not a line beside the route. Off:
+--                  being measured, with visit
 --   rare = N, late = N, early = N   tried and not worth having on (off)
 RG.TRY_DEFAULT = { wide = true, sameMob = true, stay = 3, gate = 4, soloElite = 3, leave = true, fit = true, focus = true, dungeons = true,
   reach = true, slow = true }

@@ -168,7 +168,14 @@ function RG.TravelPlan(target)
   if here ~= planHere or not planAt or now - planAt > 3 then planMemo, planAt, planHere = {}, now, here end
   local m = planMemo[target]
   if not m then m = { plan(target, here) }; planMemo[target] = m end
-  return m[1], m[2], m[3]
+  return m[1], m[2], m[3], m[4]
+end
+-- The zones on the way from where you are to a zone, in order ({ zone, how: how you come into it: "walk", "fly", "ride",
+-- "hearth" }), the last being the zone itself (a capital you fly from or
+-- walk through is one of them); nil when you're there or no way is known.
+function RG.TravelPath(target)
+  local _, _, _, zones = RG.TravelPlan(target)
+  return zones
 end
 plan = function(target, here)
   if not edges then buildEdges() end
@@ -204,9 +211,11 @@ plan = function(target, here)
   if not prev[target] and target ~= here then return nil end
   -- walk back
   local legs, z = {}, target
+  local zones = {}
   for _ = 1, 30 do
     local p = prev[z]
     if not p then break end
+    table.insert(zones, 1, { zone = z, how = p.how })
     table.insert(legs, 1, { how = p.how, text = p.text or ("Run from " .. p.from .. " into " .. z), to = z })
     z = p.from
     if z == here then break end
@@ -221,7 +230,7 @@ plan = function(target, here)
   -- a flight path you haven't learned at the destination: mention it
   local kd, fd = knows(target)
   if kd == false and fd then out[#out + 1] = { how = "tip", text = "Grab the " .. fd .. " flight path when you arrive" } end
-  return out, target, dist[target]
+  return out, target, dist[target], zones
 end
 
 -- One line for the tracker: "Zeppelin ... > Fly ... > Run ..."
