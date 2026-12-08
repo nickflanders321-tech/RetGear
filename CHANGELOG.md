@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.86.7
+- **Hovering a piece of gear no longer asks the game for a slot's whole leveling guide at once.** The "% of the best for your level" line asked the game to load every guide item it hadn't loaded for that slot, and the item data came back in one burst (100+ events in a frame, in the Stutter Alert reports). It now asks for 4 at a time and fills in over the next 15 seconds.
+
 ## v1.86.6
 - **Leatherworking 235-265 follows the updated WoW Forever guide:** 36 Blue Suede Shoes (8 Rugged Leather, 1 Blue Dye, 1 Rune Thread each; the pattern drops from Dark Iron Taskmasters in Searing Gorge, or try the Auction House). Wicked Leather Gauntlets stay as the alternative.
 
