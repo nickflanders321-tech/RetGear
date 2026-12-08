@@ -85,8 +85,11 @@ local HORDE = {
   { title = "Blackrock Spire: Oculus Illusions", where = "Upper Blackrock Spire, then Myranda the Hag in the Western Plaguelands", from = 55,
     quests = { { 6569, "Black Dragonspawn Eyes drop from the Rage Talon dragonkin, Rookery Guardians and Solakar Flamewreath in Upper Blackrock Spire, and from Overlord Wyrmthalak in the Lower Spire. Take them back to Myranda." } },
     tips = { "Wyrmthalak is a Lower Spire boss: if you are in the Spire for any reason, check for eyes there." } },
+  -- (the amulet, 16787, comes with the quest: its use casts Illusion: Black Dragonkin, 15 minutes, which makes the Black
+  -- Dragonflight friendly. Not worn, whatever the quest says: the user's report of 2026-12-07, Emberstrife attacks
+  -- without it. The card has it as a button on his picture: StepView.lua's SEE_WITH)
   { title = "Dustwallow Marsh: Emberstrife", where = "Emberstrife, Dustwallow Marsh", from = 55,
-    quests = { { 6570, "Hand in to Emberstrife. He gives you three Test of Skulls quests: Chronalis, Scryer and Somnus." } },
+    quests = { { 6570, "Use the Amulet of Draconic Subversion Myranda gives you (from your bags: it isn't worn) before you go near Emberstrife, or he attacks. He gives you three Test of Skulls quests: Chronalis, Scryer and Somnus." } },
     tips = { "Pick up all three at once: Axtroz's opens once they're handed in." } },
   { title = "The Test of Skulls: four dragons", where = "Tanaris, Winterspring, Swamp of Sorrows, Wetlands", from = 55,
     quests = { { 6584, "The Skull of Chronalis: Chronalis, in Tanaris." },
@@ -94,7 +97,8 @@ local HORDE = {
                { 6583, "The Skull of Somnus: Somnus, in the Swamp of Sorrows." },
                { 6585, "The Skull of Axtroz: Axtroz, in the Wetlands. Opens once the other three are handed in." } },
     tips = { "These are elite dragons: bring a group.",
-             "Do Chronalis, Scryer and Somnus first and hand all three in on one visit to Emberstrife, then go for Axtroz and hand that in last." } },
+             "Do Chronalis, Scryer and Somnus first and hand all three in on one visit to Emberstrife, then go for Axtroz and hand that in last.",
+             "Use the Amulet of Draconic Subversion again before every visit to Emberstrife: its disguise lasts 15 minutes." } },
   { title = "Desolace: Ascension...", where = "Emberstrife, then Rexxar in Desolace", from = 55,
     quests = { { 6601, "Ascension...: take it to Rexxar in Desolace." .. REXXAR } },
     tips = { "Rexxar gives the final quest here." } },
@@ -310,6 +314,16 @@ function RG.RaidPrepObjective(obj)
   obj.key = "raid:onyxia:" .. q.live .. ":" .. q.state .. ":" .. tostring(words)
   obj.why = q.text
   obj.wp = q.wp
+  -- what the card's picture shows (StepView.lua's lookFor, as for a quest step): who gives it, the mob for the objective
+  -- left (the dragon whose skull it wants, Rend Blackhand), whoever takes it in. The user's pick, 2026-12-07: the card
+  -- had no picture, so no amulet button on Emberstrife either.
+  if q.state == "todo" then obj.look = { id = q.live, act = "pickup" }
+  elseif now and now.verb == "Hand in" then obj.look = { id = q.live, act = "turnin" }
+  else
+    local left
+    for _, l in ipairs(now and now.lines or {}) do if not l.done then left = l break end end
+    obj.look = { id = q.live, act = "doing", label = left and left.label, okind = left and left.okind }
+  end
   obj.reqs = RG.QuestRequirements and RG.QuestRequirements(q.live) or {}
   return true
 end
