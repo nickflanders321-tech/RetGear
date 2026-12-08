@@ -408,6 +408,61 @@ python3 tools/harness/zones/routemap.py ~/map/now.Orc-MAGE.log --top 40
   rules stay off: the Horde's result stands, the Alliance's low levels have to be mapped (routemap.py on the Human
   Warrior's two logs) before either is a default for anyone.
 
+#### The tape: a run put in another order without the guide (2026-12-08)
+
+The user: with every quest's giver, objectives and hand-in known, work out the best way to weave them outside the
+bot's runs, then use the bot to check it. Three pieces:
+
+```sh
+# 1. the guide plays once and everything it did to the world goes on a tape (~6 min)
+lua5.1 tools/harness/run.lua --play --card --until-level 60 --race Orc --class MAGE --tape run.tape
+# 2. the tape is put in a better order, by a model of getting around, under the game's rules (seconds to a minute)
+python3 tools/harness/weave/tape.py run.tape --out woven.tape [--errands 60 --seg 40] [--report 30]
+python3 tools/harness/weave/tape.py run.tape --floor 1       # how little getting there its places need at the least
+# 3. the world plays the new tape and keeps its own clock (~4 s); --tape again writes it out with its Turn lines
+lua5.1 tools/harness/run.lua --play --until-level 60 --race Orc --class MAGE --verbose --replay woven.tape
+```
+
+- **The tape** (`--tape FILE`, play.lua): one line for each thing done to the world (`go`, `accept`, `work`, `handin`,
+  a dungeon's run, a wait...), a `T` line at the end of each turn with what the turn was, where it ended and what it
+  took and gave, `prog` and `done` lines for the quests a turn moved on or finished (a kill counts for every quest in
+  the log that wants the mob), and a head with the clock's numbers, the flight masters, the zeppelins and boats and
+  each quest's level and what it needs first.
+- **The replay** (`--replay FILE`): the world does what the tape says, the guide isn't asked anything. The same tape
+  gives the same clock to the tenth of an hour (129.1 h, 123.8 h), in 4 seconds for 6 minutes. What the game refuses in
+  another order is counted, not made up for (`Replay:` line: an accept or a hand-in that didn't go through); a quest
+  that comes to its hand-in a few kills short is gone back for, and that is counted too.
+- **tape.py**: the bot's travel model on the tape's own numbers. For the order as played it says 129.0 h for the
+  tape's 129.1, and for every order it called valid the replay gave the hours it said, to the tenth (126.5, 126.0,
+  121.3). Its header has the rules an order must keep; the ones it took a failed replay to find: a quest dropped and
+  taken again keeps each taking in its place, a quest is in the log for every turn that moved it on, and a turn that
+  comes with less XP than on the tape must still be inside the level it was done at (a level short is a mob the
+  player gives up on, or a giver who won't give).
+
+What it says of the Orc Mage (2026-12-08):
+
+| order | hours | checked by replay |
+|---|---|---|
+| the guide's own | 129.1 | the same |
+| ...its hand-ins and pick-ups moved to where the run is anyway (94 stops), the kill turns in the guide's order | 126.0 | 126.0, nothing refused |
+| the guide with `visit=2,errand=0` | 123.8 | the same |
+| ...and its stops moved the same way (83) | 121.3 | 121.3, nothing refused |
+| built from nothing: always the nearest thing the game allows (`--build 2`) | 126.5 | 125.4 but level 59 at the end, 3 things refused |
+| built from nothing: always the square of the world with the most XP for the time (`--build 1`) | 171.8 | no: it crosses the sea 127 times |
+
+- The same quests, every one done, in **121.3 h for 129.1**: what the two rules of "Weaving trips in" find and what
+  the tape finds add up.
+- **The floor** (`--floor 1`): the run's 901 places can be joined once by 6.8 h of legs; the run spends 51 h getting
+  there. The other 44 h are coming back: to a giver for the next quest of a chain, to a zone again at a later level.
+  Moving stops within the guide's order of kill turns gets 3 of them. The rest needs another order of the kill
+  turns themselves, and the two ways tried of building one from nothing don't beat the guide: that search is the
+  work still to do (below).
+- Not done yet: a search over the order of the kill turns (whole zone visits moved, with the model's rules and the
+  replay as the judge: four seconds a try, thousands an hour on this machine); the quests the guide doesn't do (a tape
+  only has what the run did: a quest left out or never reached needs a run that does it, Zone Quests' bot or a tape
+  of its own, before the two can be weighed against each other); and turning what a better tape does into a rule the
+  guide can follow (`--report N` lists the moves that gave most).
+
 ### Trying a route idea (`RG.TRY`)
 
 The Ordered Guide's own rules are switches in `RG.TRY` (Profile.lua). An idea goes in as a switch that is off, is

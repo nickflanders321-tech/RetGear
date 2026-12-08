@@ -32,6 +32,7 @@ function P.run(W, Wd, RG, opts, Inv, I)
   local function wait(secs, kind)
     S.stats.seconds = S.stats.seconds + secs
     if kind then Wd.spend(kind, secs) end
+    if opts.replay then return end   -- (a replay: only the clock moves; the guide isn't asked anything)
     local framed = math.min(secs, 60)
     W.step(framed, 1)
     -- (the rest ten minutes at a time: hours of kills in one go ran into W.advance's guard against a runaway timer,
@@ -120,6 +121,59 @@ function P.run(W, Wd, RG, opts, Inv, I)
     end
   end
 
+  -- The tape (--tape FILE): everything the bot did to the world, in order, one thing a line, so a run can be played
+  -- again without the guide (--replay FILE), in the same order or another (tools/harness/weave/README, "The tape").
+  --   go MAP X Y | accept ID [1: from the bags] | work ID | ww (the wait that follows a work: its seconds, 5 at least)
+  --   handin ID | abandon ID | buy ID WHAT | fill ID | farm ID | dungeon MINS NAMES IDS | wait SECS KIND | xp N | grind
+  --   T LEVEL KEY ACT ID NAME ZONE SECS MOVED FAR XP CONTINENT WX WY MAP X Y REQ QLEVEL: the end of a turn, and what it was
+  -- Only what changed the world is on it: an accept or a hand-in the game refused isn't.
+  local tape, pendingWork, taping = (opts.tape or opts.replay) and {} or nil, nil, true
+  local tapeProg = {}
+  local function rec(...) if tape and taping then tape[#tape + 1] = table.concat({ ... }, "\t") end end
+  local world0 = {}
+  if tape then
+    local wait0, walk0 = wait, walk
+    wait = function(secs, kind)
+      if kind == nil and pendingWork and math.abs(secs - math.max(pendingWork, 5)) < 1e-6 then rec("ww"); pendingWork = nil
+      else rec("wait", string.format("%.3f", secs), kind or "-") end
+      local was = taping
+      taping = false; wait0(secs, kind); taping = was
+    end
+    walk = function(wp)
+      if not wp or not wp[1] then return end
+      local c, wx, wy = Wd.worldPos(wp[1], wp[2] / 100, wp[3] / 100)
+      rec("go", wp[1], string.format("%.3f", wp[2]), string.format("%.3f", wp[3]), c or -1, string.format("%.1f", wx or 0), string.format("%.1f", wy or 0))
+      pendingWork = nil
+      local was = taping
+      taping = false; walk0(wp); taping = was
+    end
+    for _, k in ipairs({ "accept", "work", "handIn", "abandon", "buy", "runDungeon" }) do world0[k] = Wd[k] end
+    Wd.accept = function(id, bag)
+      local ok, why = world0.accept(id, bag)
+      if ok then rec("accept", id, bag and 1 or 0) end
+      return ok, why
+    end
+    Wd.work = function(id)
+      local a, b, c, d = world0.work(id)
+      rec("work", id); pendingWork = b or 0
+      return a, b, c, d
+    end
+    Wd.handIn = function(id)
+      local ok, why = world0.handIn(id)
+      if ok then rec("handin", id) end
+      return ok, why
+    end
+    Wd.abandon = function(id) local ok = world0.abandon(id); if ok then rec("abandon", id) end return ok end
+    Wd.buy = function(id, what) local n = world0.buy(id, what); if n > 0 then rec("buy", id, what) end return n end
+    Wd.runDungeon = function(names, mins, ids)
+      local l = {}
+      for id in pairs(ids) do l[#l + 1] = id end
+      table.sort(l)
+      rec("dungeon", mins, table.concat(names, ";"), table.concat(l, ","))
+      return world0.runDungeon(names, mins, ids)
+    end
+  end
+
   -- What the route still has: each zone entry's quests that aren't done, by what keeps the guide from them: the game
   -- gives them now (the entry is outside its levels), they've gone grey, the guide holds them for a level or leaves
   -- them out, they need a level within 3, or they wait on another quest. Lines for the log, the entries with most
@@ -198,12 +252,16 @@ function P.run(W, Wd, RG, opts, Inv, I)
     R.ground[#R.ground + 1] = { level = from, why = why:match("^[^\n]*") }
     W.context = "grinding"
     local guard = 0
+    rec("grind")
+    local was = taping
+    taping = false
     while me.level == from and me.level < 60 and guard < 4000 do
       guard = guard + 1
       S.stats.kills = S.stats.kills + 1
       Wd.giveXP(Wd.killXP(me.level, me.level), "kill")
       if guard % 10 == 0 then wait(10 * Wd.killSeconds(me.level, me.level, 0), "grind") end
     end
+    taping = was
   end
 
   -- tick a step by hand, as a player clicking it would (and a moment passes: the guide works out its pick at most once a second)
@@ -574,14 +632,110 @@ function P.run(W, Wd, RG, opts, Inv, I)
     local dx = (S.stats.questXP + S.stats.killXP) - t0.xp
     R.turns[#R.turns + 1] = { level = t0.level, key = key or "-", act = act or "-", id = id or 0, zone = Wd.mapName(S.map), secs = S.stats.seconds - t0.t,
       moved = moved - t0.moved, far = movedFar - t0.far, xp = dx, part = t0.max > 0 and dx / t0.max or 0 }
+    if tape then
+      -- (which quests of the log this turn moved on, and which it finished: a kill counts for every quest that wants
+      -- the mob, so another order has to keep a quest in the log for the turns that moved it on)
+      local now = {}
+      for _, e in ipairs(S.log) do
+        local have, full = 0, true
+        for _, o in ipairs(e.objs) do have = have + o.have; if o.have < o.need then full = false end end
+        local was = tapeProg[e.id]
+        if was and have > was.have + 1e-9 then rec("prog", e.id) end
+        if full and not (was and was.full) then rec("done", e.id) end
+        now[e.id] = { have = have, full = full }
+      end
+      tapeProg = now
+      local c, wx, wy = Wd.worldPos(S.map, S.x, S.y)
+      local d = RG.QDATA[id or 0]
+      rec("T", t0.level, key or "-", act or "-", id or 0, d and d.n or "-", Wd.mapName(S.map), string.format("%.1f", S.stats.seconds - t0.t),
+        string.format("%.1f", moved - t0.moved), string.format("%.1f", movedFar - t0.far), dx, c or -1, string.format("%.1f", wx or 0), string.format("%.1f", wy or 0),
+        S.map or 0, string.format("%.3f", S.x * 100), string.format("%.3f", S.y * 100), d and d.r or 0, d and d.l or 0)
+    end
   end
   -- --nudge "49=4000": that much XP out of nowhere on reaching that level. Two runs that differ by a nudge show how
   -- much of a difference in hours is the route's own unsteadiness (tools/harness/zones/).
   local nudges = {}
   for lv, n in tostring(opts.nudge or ""):gmatch("(%d+)=(%d+)") do nudges[tonumber(lv)] = tonumber(n) end
+  -- --replay FILE: a tape played again, as it is or in another order (tools/harness/weave/tape.py makes them): the
+  -- world does what the tape says and keeps its own clock; the guide isn't asked anything. What the game refuses is
+  -- counted (R.replay: an accept or a hand-in that didn't go through, a work the player gave up on), not made up for.
+  if opts.replay then
+    R.replay = { lines = 0, refused = {}, gaveUp = 0 }
+    local function refused(what, id, why)
+      local d = RG.QDATA[id]
+      local t = R.replay.refused
+      t[#t + 1] = string.format("level %d: %s %s (%d): %s", me.level, what, tostring(d and d.n), id, tostring(why))
+    end
+    local lastSecs = 0
+    local t0 = turnMark()
+    for line in io.lines(opts.replay) do
+      local f = {}
+      for v in (line .. "\t"):gmatch("(.-)\t") do f[#f + 1] = v end
+      local op, id = f[1], tonumber(f[2])
+      R.replay.lines = R.replay.lines + 1
+      if op == "go" then walk({ tonumber(f[2]), tonumber(f[3]), tonumber(f[4]) })
+      elseif op == "accept" then
+        local ok, why = Wd.accept(id, f[3] == "1")
+        if not ok then refused("accept", id, why) end
+      elseif op == "work" then
+        local _, secs, gaveUp = Wd.work(id)
+        lastSecs = secs or 0
+        pendingWork = lastSecs
+        if gaveUp then R.replay.gaveUp = R.replay.gaveUp + 1 end
+      elseif op == "ww" then wait(math.max(lastSecs, 5))
+      elseif op == "wait" then wait(tonumber(f[2]), f[3] ~= "-" and f[3] or nil)
+      elseif op == "handin" then
+        local ok, why = Wd.handIn(id)
+        -- (in another order a quest can come to its hand-in a few kills short: a kill counts for every quest in the
+        -- log, and how many a turn makes depends on what else wanted them. The player goes back and finishes it, and
+        -- that's counted: R.replay.wentBack, with what it took)
+        if not ok and why == "not complete" then
+        local back = { S.map, S.x * 100, S.y * 100 }
+          local t1 = S.stats.seconds
+          for _ = 1, 8 do
+            local sp = Wd.objectiveSpot(id)
+            if not sp then break end
+            walk(sp)
+            local _, secs, gaveUp = Wd.work(id)
+            if gaveUp then break end
+            wait(math.max(secs or 0, 5))
+          end
+          walk(back)
+          ok, why = Wd.handIn(id)
+          R.replay.wentBack = (R.replay.wentBack or 0) + 1
+          R.replay.wentBackSecs = (R.replay.wentBackSecs or 0) + (S.stats.seconds - t1)
+        end
+        if not ok then refused("hand in", id, why) end
+      elseif op == "abandon" then Wd.abandon(id)
+      elseif op == "buy" then Wd.buy(id, f[3])
+      elseif op == "fill" then
+        local e = Wd.entry(id)
+        if e then for _, o in ipairs(e.objs) do o.have = o.need end end
+        rec("fill", id)
+      elseif op == "farm" then
+        local secs = 0
+        for _, fb in ipairs(RG.BringFarmable(RG.QDATA[id]) or {}) do secs = secs + Wd.farm(fb.o, fb.need, (RG.QDATA[id] or {}).l) end
+        lastSecs = secs
+        rec("farm", id); pendingWork = secs
+      elseif op == "dungeon" then
+        local names, ids = {}, {}
+        for n in tostring(f[3]):gmatch("[^;]+") do names[#names + 1] = n end
+        for q in tostring(f[4] or ""):gmatch("%d+") do ids[tonumber(q)] = true end
+        Wd.runDungeon(names, tonumber(f[2]), ids)
+      elseif op == "xp" then Wd.giveXP(id, "kill"); rec("xp", id)
+      elseif op == "grind" then grind("the tape says so")
+      elseif op == "T" then
+        R.actions = R.actions + 1
+        if #S.log > (R.maxLog or 0) then R.maxLog, R.maxLogAt = #S.log, me.level end
+        turnNote(t0, f[3], f[4], tonumber(f[5]))
+        t0 = turnMark()
+        if me.level >= untilLevel then break end
+      end
+    end
+  end
   local lastSig, same = nil, 0
-  while me.level < untilLevel and R.actions < maxActions do
-    if nudges[me.level] then local n = nudges[me.level]; nudges[me.level] = nil; Wd.giveXP(n, "kill") end
+  while not opts.replay and me.level < untilLevel and R.actions < maxActions do
+    if nudges[me.level] then local n = nudges[me.level]; nudges[me.level] = nil; Wd.giveXP(n, "kill"); rec("xp", n) end
     -- the tracker's class quests come first when it says "pick up now"
     local c0 = turnMark()
     -- (RG.TRY.errand: the guide's own plan carries them now, where it goes anyway)
@@ -776,6 +930,7 @@ function P.run(W, Wd, RG, opts, Inv, I)
             if Inv then Inv.add(f.item, f.need) end
             secs = secs + Wd.farm(f.o, f.need, (RG.QDATA[l.id] or {}).l)
           end
+          rec("farm", l.id); pendingWork = secs
           note("collects the items for " .. tostring(l.name))
           wait(math.max(secs, 5))
         elseif l.act == "doing" then
@@ -828,7 +983,7 @@ function P.run(W, Wd, RG, opts, Inv, I)
             -- in at once, the items out of your bags
             Wd.accept(l.id)
             local e = Wd.entry(l.id)
-            if e then for _, o in ipairs(e.objs) do o.have = o.need end end
+            if e then for _, o in ipairs(e.objs) do o.have = o.need end; rec("fill", l.id) end
             for _, b in ipairs((RG.QDATA[l.id] or {}).bi or {}) do if Inv and Inv.remove then Inv.remove(b[1], b[2]) end end
           end
           local ok, why = Wd.handIn(l.id)
@@ -870,7 +1025,46 @@ function P.run(W, Wd, RG, opts, Inv, I)
     for _, t in ipairs(routeLeft(me.level, 40, true)) do note("left at the end: " .. t) end
   end
   R.classSeen = {}
-  for _, rec in pairs(cqSeen) do R.classSeen[#R.classSeen + 1] = rec end
+  for _, c in pairs(cqSeen) do R.classSeen[#R.classSeen + 1] = c end
+  -- (the tape, written out; the world's own functions back as they were)
+  for k, fn in pairs(world0) do Wd[k] = fn end
+  if opts.tape and tape then
+    local fh = assert(io.open(opts.tape, "w"))
+    -- (what tape.py needs to weigh another order without the world: the clock's numbers, the XP of each level, the
+    -- flight masters and the zeppelins and boats in world yards, and each quest's level and what it needs first. A
+    -- replay skips these lines.)
+    local head = {}
+    local function h(...) head[#head + 1] = table.concat({ ... }, "\t") end
+    h("C", me.race or "?", me.class or "?", me.faction or "?")
+    for k, v in pairs(M) do if type(v) == "number" then h("M", k, v) end end
+    h("X", table.concat(Wd.XPMAX, ","))
+    local side = me.faction == "Alliance" and "A" or "H"
+    for _, f in ipairs(RG.FLIGHTS or {}) do
+      local c, wx, wy = Wd.worldPos(f[3], f[4] / 100, f[5] / 100)
+      if c and (f[6] == "N" or f[6] == side) then h("F", f[1] .. ", " .. f[2], c, string.format("%.1f", wx), string.format("%.1f", wy), f[3]) end
+    end
+    for _, r in ipairs(Wd.travel.RIDES or {}) do
+      if not r[1] or r[1] == side then
+        local c1, x1, y1 = Wd.worldPos(r[2][1], r[2][2] / 100, r[2][3] / 100)
+        local c2, x2, y2 = Wd.worldPos(r[3][1], r[3][2] / 100, r[3][3] / 100)
+        if c1 and c2 then h("R", c1, string.format("%.1f", x1), string.format("%.1f", y1), c2, string.format("%.1f", x2), string.format("%.1f", y2), r[4]) end
+      end
+    end
+    local seen = {}
+    for _, line in ipairs(tape) do
+      local op, id = line:match("^(%a+)\t(%d+)")
+      id = tonumber(id)
+      local d = (op == "accept" or op == "handin" or op == "work") and not seen[id] and RG.QDATA[id]
+      if d then
+        seen[id] = true
+        h("Q", id, d.r or 0, d.l or 0, table.concat(d.pg or {}, ","), table.concat(d.ps or {}, ","), table.concat(d.x or {}, ","), d.nx or 0,
+          d.cq and 1 or 0, (RG.IsDungeonQuest and RG.IsDungeonQuest(id)) and 1 or 0, d.n or "?")
+      end
+    end
+    fh:write(table.concat(head, "\n"), "\n")
+    fh:write(table.concat(tape, "\n"), "\n")
+    fh:close()
+  end
   table.sort(R.classSeen, function(a, b) return (a.req or 0) < (b.req or 0) end)
   -- cascades are reported, but only the first cause counts as a failure
   R.info = {}

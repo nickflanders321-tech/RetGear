@@ -502,6 +502,13 @@ if played then
           tostring(e.zone), e.secs, e.moved, e.xp, e.level, e.target, tostring(td and td.n or "-")))
       end
     end
+    -- (--replay: what the game refused of the tape, the first of them)
+    if played.replay then
+      local rf = played.replay.refused
+      out:write(string.format("Replay: %d lines of tape; the game refused %d things, the player gave up on %d, and went back to finish %d quests before handing them in (%.1f h).\n",
+        played.replay.lines, #rf, played.replay.gaveUp, played.replay.wentBack or 0, (played.replay.wentBackSecs or 0) / 3600))
+      for k = 1, math.min(#rf, opts.verbose and 40 or 8) do out:write("  refused: " .. rf[k] .. "\n") end
+    end
     if opts.card then
       out:write(string.format("By the step card: %d things done from the card, %d from the step's lines where the card had no stop for them.\n", played.cardActs or 0, played.lineActs or 0))
     end
