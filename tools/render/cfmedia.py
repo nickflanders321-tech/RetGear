@@ -179,6 +179,22 @@ def rankings():
     save(im.resize((1400, round(1400 * im.size[1] / im.size[0])), Image.LANCZOS), "11-rankings.jpg")
 rankings()
 
+# ---- the fishing HUD at work (tools/harness/_fish.sh and _fish3.sh draw the frames, cropped round the HUD, over lakebg.py's backdrop)
+def fish_gif():
+    fs = sorted(glob.glob(os.path.join(M, "fish", "film-fish-*.png")))
+    if not fs: print("no fishing frames"); return
+    fr, dur = [], []
+    for i, f in enumerate(fs):
+        opening = 3 <= i < 15      # (these were shot every 0.05 s, the rest every 0.2 s)
+        if not opening and i % 2: continue
+        im = Image.open(f).convert("RGB").resize((600, 450), Image.LANCZOS)
+        fr.append(im.quantize(colors=128, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE))
+        dur.append(60 if opening else 380)
+    p = os.path.join(OUT, "fishing-hud.gif")
+    fr[0].save(p, save_all=True, append_images=fr[1:], duration=dur, loop=0, optimize=True)
+    print("fishing-hud.gif", len(fr), "frames", fr[0].size, os.path.getsize(p) // 1024, "KB")
+fish_gif()
+
 # ---- the 850 px copies again, now that every picture is made (this must stay the last block)
 for f in sorted(glob.glob(os.path.join(OUT, "*"))):
     n = os.path.basename(f)
