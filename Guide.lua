@@ -315,6 +315,7 @@ local weaveOrder   -- (the Ordered Guide's dungeon being collected for: each que
 local ptCache, ptN = {}, 0   -- spot -> its point in world coordinates (a spot never moves); emptied now and then (the game's Lua can't drop entries whose value points back at the key)
 -- narrow: the ordered guide's plan for the step it's on alone (what its plan of the whole zone leaves over)
 local LIST_FULL, LIST_SOON = 33, 6   -- (RG.TRY.list: the quest log this full hands in on a trip, unless the list comes to that zone within this many zones)
+local LIST_SOON_CQ = 12              -- (...a class quest is fetched on a trip unless the list comes to its giver's zone within this many)
 local function buildTasks(narrow)
   local c, px, py = RG.PlayerWorld()
   if not c then return nil end
@@ -346,7 +347,11 @@ local function buildTasks(narrow)
   end
   -- (RG.TRY.list, Smart.lua RG.ListZone: the zone is the list's, whatever the route entry: every route quest you can
   -- take there and every quest of your log with something there, and nothing out of it: no trip, no errand, no
-  -- collecting for a dungeon. What isn't in the zone is done when the list comes to its zone.)
+  -- collecting for a dungeon. What isn't in the zone is done when the list comes to its zone. But for your class
+  -- quests: the ones no step carries are picked up where the list is, like the zone's own, and a class quest is a
+  -- trip after all, when the zone has nothing else, if the list isn't about to come to where it's given, done or
+  -- handed in. Left to the list alone the bot's characters finished two in three of them: a trainer's quest opens at
+  -- a level, and the list passes the capital at another.)
   local listZone = mode == "guide" and not narrow and RG.ListZone and RG.ListZone() or nil
   if listZone then zoneName, wide = listZone, true end
   -- (...but a quest log that is filling up: what waits sits in the log, and with 40 in it the next zone's quests are
@@ -528,7 +533,8 @@ local function buildTasks(narrow)
       -- (and the zone's own quest whose objectives are all out of it: a trip, whether it's handed in out there or back
       -- here. Wake Memories, from Mount Hyjal, at Lake Everstill; Wild Guardians, from Felwood, its owlbeasts in
       -- Winterspring, which the route only lists in Felwood)
-      local away = q and q.id and tripIds and (tripIds[q.id] or (errandOn and RG.QDATA[q.id] and RG.QDATA[q.id].cq))
+      local away = q and q.id and tripIds and (tripIds[q.id] or (errandOn and RG.QDATA[q.id] and RG.QDATA[q.id].cq)
+        or (listZone and g.wp0 and RG.QDATA[q.id] and RG.QDATA[q.id].cq and not RG.ListComes(RG.MapZone and RG.MapZone(g.wp0[1]), LIST_SOON)))
       if g.wp0 and (prep or (tripIds and (inZone(g.wp0) or away))) and (prep or not waits(g.wp0)) then
         offOf[g.quest] = true
         off[#off + 1] = { act = "doing", title = g.quest, id = q and q.id, label = g.label, wp = g.wp0, level = q and q.level, group = q and q.group, have = g.have, need = g.need, okind = g.okind }
@@ -553,7 +559,8 @@ local function buildTasks(narrow)
       and RG.ErrandCity(ewp) and RG.CitiesOnWay()[RG.ErrandCity(ewp)] then
       -- (RG.TRY.errand: any quest of your log that ends in a capital you're in or passing: before everything else)
       errands[#errands + 1] = { act = "turnin", title = q.title, id = q.id, label = ewp[4], wp = ewp, level = q.level, group = q.group }
-    elseif ewp and tripIds and q.complete and q.id and (tripIds[q.id] or (errandOn and qd and qd.cq) or (listFull and not RG.ListComes(RG.MapZone and RG.MapZone(ewp[1]), LIST_SOON)))
+    elseif ewp and tripIds and q.complete and q.id and (tripIds[q.id] or (errandOn and qd and qd.cq)
+        or (listZone and (listFull or (qd and qd.cq)) and not RG.ListComes(RG.MapZone and RG.MapZone(ewp[1]), LIST_SOON)))
       and wanted(q) and not inZone(ewp) and (prep or not waits(ewp, q.id)) then
       off[#off + 1] = { act = "turnin", title = q.title, id = q.id, label = ewp[4], wp = ewp, level = q.level, group = q.group, step = tripIds[q.id] }
     end
@@ -675,13 +682,13 @@ local function buildTasks(narrow)
     for _, cq in ipairs(RG.ClassQuests(5)) do
       -- (the list counts the quest before it as done while it's in your log: the giver doesn't)
       if cq.now and cq.wp and (not cq.lvl or cq.lvl <= lvl + 3) and not logged(cq.id, cq.name) and not (RG.QuestForLater and RG.QuestForLater(cq.id, cq.lvl))
-        and (not listKeep or listKeep[cq.id])
         and not RG.QuestBlocked(cq.id, RG.QDATA[cq.id], isDone) then
         local t = { act = "pickup", title = cq.name, id = cq.id, label = cq.giver, wp = cq.wp, level = cq.lvl }
         local p = inZone(cq.wp) and zoneName and pt(cq.wp)
         if p then t.pts = { p }; tasks[#tasks + 1] = t
         elseif listZone then
-          if inZone(cq.wp) then off[#off + 1] = t end   -- (the list's zone, across the sea: the way there)
+          -- (the list's zone across the sea: the way there; or a giver the list isn't about to come to: a trip)
+          if inZone(cq.wp) or not RG.ListComes(RG.MapZone and RG.MapZone(cq.wp[1]), LIST_SOON_CQ) then off[#off + 1] = t end
         elseif RG.ErrandCity(cq.wp) then
           if RG.CitiesOnWay()[RG.ErrandCity(cq.wp)] then errands[#errands + 1] = t
           elseif tripIds and not RG.ErrandWaits(cq.id, cq.wp) then off[#off + 1] = t end

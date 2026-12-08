@@ -15,22 +15,27 @@ cross-check warnings, or from players' bug reports). Keep entries short and conc
   for 29). The guide's side of it is built and off (`RG.TRY.list`: the plan is the list's zone, with every route
   quest that can be taken there, and leaves it for nothing; the bot's `--zone-list FILE` gives it a list and moves
   the place in it on): the guide by its own step card on its character's planned list is faster for all sixteen, by
-  14.6 h (Alliance) and 13.4 h (Horde); on one list a side, by 10.3 and 8.6 h. Waiting on the user: whether the
+  11.6 h (Alliance) and 11.2 h (Horde) with its class quests kept; on one list a side, by 6.7 and 6.1 h. Waiting on the user: whether the
   guide should work this way at all (it changes what the Ordered Guide is: a planned order of zones, not a ranking
   worked out as you go). Left to do before it could be more than a bot's:
   - lists: none is in the add-on. A list a character (start zone, class quests), a race or a side? One a side keeps
-    two thirds of the gain. And what a list is worth to a character who isn't where the plan expects (rested XP, a
-    dungeon run more, quests skipped) isn't measured: a zone of the list with nothing to do is passed over, the list
-    isn't moved on to a zone meant for two levels above you, and past its end the ranking picks.
+    half of the gain. And a list is for the XP it was planned with: a lump of XP leaves it what it is, a character
+    who gains a tenth more or less keeps 3 to 8 h, one who gains a quarter more keeps nothing, and with half as much
+    again the list is 5 to 9 h slower than the ranking (rested XP: a player rested half the time gains about 110 to
+    115%). Lists for more than one rate (`zones.py --world-xp`), or the list given up for the ranking when the
+    character is levels ahead of it: not tried.
+  - class quests on a list: fetched on a trip when the list isn't about to come to their zone (Guide.lua
+    `LIST_SOON`, `LIST_SOON_CQ`); 1.6 a character of the guide's fifteen or so still aren't finished (the Orc Mage's:
+    7 of 18), and the trips cost warriors most (the Human Warrior keeps 2.8 h of its list's 11). The sixteen plans
+    were made before `zones.py` charged for a class quest left for after 60 (`--class-quests`): to be made again.
   - the add-on doesn't move the place in the list on (`RG.db.listAt`), hold it for a level or keep to the plan's
     quests by itself: the bot does (play.lua `zlPick`). Nor does the tracker say anything of it (the step list is
     still the route entry's; in a capital it is the entry the guide was on before).
-  - the 9 h between the guide on a list and the plan itself: the same kills take the plan 58 h and the guide 62.5,
-    because the plan fights nothing more than two levels above it and comes back for the rest, and the guide holds a
-    quest back by the quest's level, not the mobs' (the add-on doesn't know a mob's level; a tighter `gate` makes the
-    list's zones run dry, 123 to 134 h). The bot also takes 27 quests it finds too hard and drops (2.2 h): a plan's
-    own quests leave them out. And walking in the zone: the guide's order of a zone's stops against the nearest
-    thing first.
+  - the 12 h between the guide on a list and the plan itself: the same kills take the plan 58 h and the guide 62.5
+    (not the gate: a plan made with the guide's gate is as quick, and a tighter `gate` on a list makes its zones run
+    dry, 123 to 134 h; not looked into further), walking in the zone (the guide's order of a zone's stops against
+    the nearest thing first), and the class quests' trips. The bot also takes 27 quests it finds too hard and drops
+    (2.2 h): a plan's own quests leave them out.
   - a quest log that fills: what waits for its zone sits in the log. From 33 quests a finished one is handed in on a
     trip after all, from 38 nothing more is picked up (Guide.lua `LIST_FULL`); better would be not to take a quest
     whose hand-in the list never comes to. Past the list's end (58 to 59) five characters on their side's list had

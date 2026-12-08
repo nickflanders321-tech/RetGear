@@ -17,6 +17,7 @@ the one it needs; in the log for every turn that moved it on) and a level for ea
     levels above you (a kill takes 1.15, 1.35, 1.7 times as long for a mob 1, 2, 3 levels above); what the tape did
     sooner than that stays allowed at the tape's level
   - the log holds --log quests at most
+  - a class quest of the tape left for after 60 costs the plan --class-quests seconds (1800): they stay in the guide
 
 What a turn takes and gives at the level it comes at is worked out from the tape's k lines (the mobs of each camp,
 their levels, the kills) by the world's own formulas, and a hand-in gives the quest's XP at that level. The clock stops
@@ -43,6 +44,8 @@ STAY = opt('--stay', 0.0)            # (--fb rate) seconds a change of zone is c
 KEEPDEAD = opt('--keep-dead', 0)     # 1: the quests the bot took, gave up on and dropped are played as on the tape
 REPORT = opt('--report', 1)
 COMPARE = opt('--compare', 12)        # (--verify) the turns the model and the world differ most on: how many are listed
+WX = opt('--world-xp', 1.0)          # the plan is for a world where every XP gain is times this (rested XP); the replay gets the same
+CQPEN = opt('--class-quests', 1800.0)   # seconds a class quest of the tape left for after 60 costs a plan (they stay in the guide: the user); 0: free to leave
 SPARE = opt('--spare', 0.08)         # a turn that waits for a level waits until this part of the level is done (the world's XP isn't the model's to the point)
 SEED = opt('--seed', 1)
 TOKOUT = opt('--tokens-out', '')
@@ -57,8 +60,10 @@ T = tapelib.Tape(args[0])
 B, Q, CL, TR = T.blocks, T.Q, T.clock, T.travel
 N = len(B)
 XS = T.M.get('xpScale', 1.0)   # (a tape made with --model "xpScale=0.9": its XP is the world's times that)
-if XS != 1.0:
-    for b in B: b['xp'] = int(round(b['xp'] / XS))
+# (--world-xp F: the plan is for a world where every XP gain is times F, a character with rested XP: a list planned for
+# plain XP is no good to one, tools/harness/README.md. The replay runs with the same number.)
+if XS != WX:
+    for b in B: b['xp'] = int(round(b['xp'] * WX / XS))
 
 # ---------------------------------------------------------------------------------------------------------------------
 # what the bot took, found too hard, and dropped: a player who knows the plan doesn't take it then. A quest's turns from
@@ -142,8 +147,8 @@ for bi, b in enumerate(B):
     else: SECS[bi] = [work] * 61
     kx0 = CL.pools_xp(b['pools'], L0) if not b['dungeon'] else 0
     qx0 = sum(CL.quest_xp(d['xp'], d['l'] or L0, L0) for d in hq) if known_xp else 0
-    fx = b['xp'] - kx0 - qx0
-    XPT[bi] = [max(0, fx + (CL.pools_xp(b['pools'], l) if not b['dungeon'] else 0) + (sum(CL.quest_xp(d['xp'], d['l'] or L0, l) for d in hq) if known_xp else 0)) for l in range(61)]
+    fx = b['xp'] - WX * (kx0 + qx0)
+    XPT[bi] = [max(0, int(fx + WX * ((CL.pools_xp(b['pools'], l) if not b['dungeon'] else 0) + (sum(CL.quest_xp(d['xp'], d['l'] or L0, l) for d in hq) if known_xp else 0)))) for l in range(61)]
     # the level it's allowed from
     hard = 1
     for q in b['acc']:
@@ -187,6 +192,9 @@ XP60 = T.XP60
 level_of = T.level_of
 tsecs, learn_at, dist = TR.secs, TR.learn_at, TR.dist
 NZ = len(ZN)
+# the class quests of the tape: a plan that leaves one for after 60 pays for it (--class-quests SECONDS each; 0: free to)
+CQH = [sum(1 for q in b['hin'] if q in Q and Q[q]['cq']) for b in B]
+N_CQ = sum(CQH[bi] for bi in LIVE)
 GRIND = 3.0   # seconds an XP short of 60 at the end: far more than questing takes (about 0.9 at 59), so a plan never ends short
 
 def decode(tokens, detail=False):
@@ -199,7 +207,8 @@ def decode(tokens, detail=False):
     cur = ZONE[LIVE[0]]
     order, visits, ti, forced, left = [], [cur], 0, 0, len(LIVE)
     late = 0   # (turns forced after 60: nothing to the plan)
-    t60, n60, tr60 = None, 0, 0.0
+    ncq = 0    # (class quests handed in so far)
+    t60, n60, tr60, cq60 = None, 0, 0.0, 0
     vis = [] if detail else None
     v_t0, v_l0, v_n = 0.0, 1, 0
     ntok = len(tokens)
@@ -261,19 +270,20 @@ def decode(tokens, detail=False):
         t += tr + SECS[bi][lvl]; t_tr += tr
         xp += XPT[bi][lvl]; log += DLOG[bi]
         order.append(bi); left -= 1; v_n += 1
+        ncq += CQH[bi]
         ready[cur].remove(bi)
         for nb in MUST[bi]:
             need[nb] -= 1
             if need[nb] == 0: ready[ZONE[nb]].append(nb)
         if t60 is None and xp >= XP60:
-            t60, n60, tr60 = t, len(order), t_tr
+            t60, n60, tr60, cq60 = t, len(order), t_tr, ncq
             if not detail: break
     forced -= late
     if t60 is None: t60 = t + (XP60 - xp) * GRIND + 3600.0 * forced
-    else: t60 += 3600.0 * forced
+    else: t60 += 3600.0 * forced + CQPEN * (N_CQ - cq60)
     if detail:
         vis.append((cur, v_l0, level_of(xp), t - v_t0, v_n))
-        return t60, visits, dict(order=order, travel=t_tr, forced=forced, vis=vis, xp=xp, t=t, left=left, n60=n60, tr60=tr60)
+        return t60, visits, dict(order=order, travel=t_tr, forced=forced, vis=vis, xp=xp, t=t, left=left, n60=n60, tr60=tr60, cq60=cq60)
     return t60, visits
 
 def tape_tokens():
@@ -290,6 +300,7 @@ def replay(path, who, keep=False):
     """the bot plays a tape: (hours, level reached, refused, gave up, went back); keep: its log is PATH.log and the
     tape of what it did, with the world's own numbers for this order, PATH.re"""
     cmd = ['lua5.1', 'tools/harness/run.lua', '--play', '--until-level', '60', '--race', who[0], '--class', who[1], '--replay', path]
+    if WX != 1.0: cmd += ['--model', 'xpScale=%g' % WX]
     if keep: cmd += ['--verbose', '--tape', path + '.re']
     out = subprocess.run(cmd, cwd=REPO, capture_output=True, text=True).stdout
     if keep: open(path + '.log', 'w', encoding='utf-8').write(out)
@@ -307,8 +318,9 @@ def replay(path, who, keep=False):
 def show(tag, tokens):
     t, visits, d = decode(tokens, True)
     if d['n60']:
-        print('%s: %.2f h to 60 by this model (%.1f h getting there), %d of %d turns%s' % (
-            tag, t / 3600, d['tr60'] / 3600, d['n60'], len(LIVE), (', %d forced' % d['forced']) if d['forced'] else ''), flush=True)
+        left_cq = N_CQ - d['cq60']
+        print('%s: %.2f h to 60 by this model (%.1f h getting there), %d of %d turns, %d of %d class quests%s' % (
+            tag, (t - CQPEN * left_cq) / 3600, d['tr60'] / 3600, d['n60'], len(LIVE), d['cq60'], N_CQ, (', %d forced' % d['forced']) if d['forced'] else ''), flush=True)
     else:
         print('%s: not 60 with all %d turns done in %.2f h (%.1f h getting there): %d XP short (%.1f%% of what 60 takes)%s' % (
             tag, len(d['order']), d['t'] / 3600, d['travel'] / 3600, XP60 - d['xp'], 100.0 * (XP60 - d['xp']) / XP60, (', %d forced' % d['forced']) if d['forced'] else ''), flush=True)
@@ -436,7 +448,7 @@ if __name__ == '__main__':
     tape_h = sum(b['secs'] for b in B) / 3600
     print('%s: %d turns, %.1f h on the tape (%.1f h getting there); %d turns of quests taken and dropped left out (%.1f h)%s' % (
         os.path.basename(args[0]), N, tape_h, sum(b['moved'] for b in B) / 3600, len(dead), sum(B[bi]['secs'] for bi in dead) / 3600,
-        ('; its XP was the world\'s times %g: %.0f%% of what 60 takes is on it' % (XS, 100 * sum(b['xp'] for b in B) / XP60)) if XS != 1 else ''))
+        ('; its XP was the world\'s times %g: %.0f%% of what 60 takes is on it' % (XS / WX, 100 * sum(b['xp'] for b in B) / XP60)) if XS != WX else ''))
     if TOKENS == 'tape': tokens = tape_tokens()
     elif TOKENS == 'none': tokens = []
     else: tokens = [ZI[z] for z in (l.split('\t')[0].strip() for l in open(TOKENS, encoding='utf-8')) if z in ZI]

@@ -519,6 +519,10 @@ function P.run(W, Wd, RG, opts, Inv, I)
   -- off and the ranking picks for good.
   local zlist, zlHold
   local zlAhead = tonumber(opts.zone_ahead) or 2
+  -- (--zone-behind N: a zone of the list meant for more than N levels under the character's is passed over, whatever
+  -- it still has: a character with more XP than the plan had, rested, outgrows the list's zones, and played in the
+  -- list's order it was slower than the guide's own ranking from half as much XP again. Off without it.)
+  local zlBehind = tonumber(opts.zone_behind)
   R.zoneList = nil
   if opts.zone_list and opts.card then
     zlist = { level = {} }
@@ -550,7 +554,10 @@ function P.run(W, Wd, RG, opts, Inv, I)
     if not RG.TRY.list then R.zoneList.past = R.zoneList.past + 1 return end
     local at0 = RG.db.listAt
     while RG.db.listAt <= #zlist do
-      if zlWork(card()) then break end
+      local here, nxt = zlist.level[RG.db.listAt], zlist.level[RG.db.listAt + 1]
+      local outgrown = zlBehind and here and nxt and nxt < me.level - zlBehind
+      if outgrown then R.zoneList.outgrown = (R.zoneList.outgrown or 0) + 1
+      elseif zlWork(card()) then break end
       local nl = zlist.level[RG.db.listAt + 1]
       if nl and nl > me.level + zlAhead then zlHold = true break end
       RG.db.listAt = RG.db.listAt + 1
