@@ -225,7 +225,8 @@ RG.QuestEventOn = eventOn
 --                  on the way and the guide sends you to run each at its level. On (the user, 2026-12-07): with it
 --                  the bot's sixteen characters are 60 in 1.6 hours less (Alliance) and 3.6 less (Horde) of about
 --                  137, a group found in ten minutes every time. A dungeon is skipped for good on its Run step, or
---                  all of them with /wp try dungeons off
+--                  all of them in Settings (Guide, "Dungeons in the guide": it warns what that costs,
+--                  RG.SetGuideDungeons in DungeonWeave.lua) or with /wp try dungeons off
 --   rare = N, late = N, early = N   tried and not worth having on (off)
 RG.TRY_DEFAULT = { wide = true, sameMob = true, stay = 3, gate = 4, soloElite = 3, leave = true, fit = true, focus = true, dungeons = true,
   reach = true, slow = true }

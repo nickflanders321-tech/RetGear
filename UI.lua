@@ -1754,6 +1754,35 @@ local SPECIAL = {
       { "log", "My Quest Log", "Only your quests", long = "Only the quests you have; new ones join as you pick them up. The tracker shows your quests." } },
     get = function() return RG.RouteMode and RG.RouteMode() or "log" end,
     set = function(v) if RG.SetRouteMode then RG.SetRouteMode(v, true) end; refreshAll() end },
+  -- (the Ordered Guide's dungeons, DungeonWeave.lua: on for everyone. The user's go-ahead for a switch, 2026-12-07,
+  -- "with plenty of disclaimer": what it costs is in the panel, it asks before it goes off, says it once more in
+  -- chat, and the tracker's line says "no dungeons" for as long as it stays off)
+  guideDungeons = { kind = "switch", name = "Dungeons in the guide",
+    desc = function()
+      local what = "The Ordered Guide picks up the quests of the dungeons worth running and sends you to run each at its level."
+      local cost = RG.WeaveOffCost and RG.WeaveOffCost() or ""
+      if RG.GuideDungeons and RG.GuideDungeons() then
+        return what .. "\n\n" .. RED .. "Switching this off makes the way to 60 significantly longer. " .. cost .. "|r"
+      end
+      return RED .. "Off: the way to 60 is significantly longer. " .. cost .. "|r\n\nOn: " .. what
+    end,
+    also = "One dungeon only: right-click Skip on its Run step leaves that one out.",
+    get = function() return (RG.GuideDungeons and RG.GuideDungeons()) and true or false end,
+    set = function(on)
+      if not RG.SetGuideDungeons then return end
+      if on then RG.SetGuideDungeons(true); refreshAll() return end
+      if not (StaticPopupDialogs and StaticPopup_Show) then return end
+      StaticPopupDialogs.WAYPATH_GUIDE_DUNGEONS = {
+        text = "Take the dungeons out of the Ordered Guide?\n\n" .. RED .. "The way to 60 gets significantly longer.|r " .. (RG.WeaveOffCost and RG.WeaveOffCost() or "")
+          .. "\n\nTo leave out one dungeon only, right-click Skip on its Run step instead.",
+        button1 = "Take them out", button2 = "Keep the dungeons",
+        OnAccept = function()
+          RG.SetGuideDungeons(false)
+          RG.Print(RED .. "The Ordered Guide no longer sends you to dungeons: the way to 60 is significantly longer.|r " .. GREY .. "Settings > Guide > Dungeons in the guide brings them back.|r")
+          refreshAll()
+        end, timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3 }
+      StaticPopup_Show("WAYPATH_GUIDE_DUNGEONS")
+    end },
   objectives = { kind = "choice", name = "Quest objectives", desc = "Each quest's objectives under it on the tracker, coloured by progress. The quest I'm on: only the quest you're at, targeting or following lists them.", keys = { "trackerObjectives", "trackerFocus" },
     opts = { { "none", "One line" }, { "one", "The quest I'm on" }, { "all", "Every quest" } },
     get = function() return (not RG.Opt("trackerObjectives")) and "none" or (RG.Opt("trackerFocus") and "one" or "all") end,
@@ -1961,6 +1990,7 @@ SET.folds = {
 -- you don't run, a choice that only means something in one way of following the guide.
 SET.shown = {
   smart = function() return RG.RouteMode and RG.RouteMode() == "guide" end,
+  ["@guideDungeons"] = function() return RG.RouteMode and RG.RouteMode() == "guide" end,
   smartStepOrder = function() return not (RG.RouteMode and RG.RouteMode() == "log") end,
   spf = function() return RG.SPFInstalled and RG.SPFInstalled() end,
   reminders = function() return RG.IsClass and RG.IsClass("PALADIN") end,
@@ -1980,7 +2010,7 @@ SET.shown = {
 local SETTING_CATS = {
   { "look", "Look & feel", { "#Colour", "@accent", "#Size", "@textSize", "@trackerSize", "@trackerAlpha", "@arrowSize",
     "#On screen", "@moveMode", "+trackerText", "#The add-on", "minimap", "sounds", "@resetLook" } },
-  { "guide", "Guide", { "#How the guide leads you", "@routeStyle", "smart", "smartStepOrder",
+  { "guide", "Guide", { "#How the guide leads you", "@routeStyle", "smart", "@guideDungeons", "smartStepOrder",
     "#Quests", "autoQuest", "@rewards", "questUpgradeMarks", "newQuests", "nameplateAlert", "targetMacro",
     "#Arrow", "@arrowFollows", "smartPlan", "mapClicks", "spf", "#Travel", "travelTips", "fpNudge" } },
   { "tracker", "Tracker", { "#What it shows", "tracker", "@objectives", "trackerItems", "dungeonHelper",
@@ -2119,6 +2149,9 @@ function SET.panel()
   local sp = first == "@" and SPECIAL[sel:sub(2)]
   if first ~= "@" and first ~= "+" then
     local on = RG.Opt(sel)
+    spec.iconText, spec.iconTextColor = on and "On" or "Off", on and T.title or T.mute
+  elseif sp and sp.kind == "switch" then
+    local on = sp.get()
     spec.iconText, spec.iconTextColor = on and "On" or "Off", on and T.title or T.mute
   elseif sp and sp.kind == "slider" then
     spec.iconText, spec.iconTextColor = (math.floor(sp.get() / sp.step + 0.5) * sp.step) .. "%", T.title
@@ -2498,6 +2531,9 @@ local function renderSettings()
         local list, cur = {}, RG.db.accent or "brass"
         for _, key in ipairs(RG.ACCENT_ORDER or {}) do local a = RG.ACCENTS[key]; if a then list[#list + 1] = { key, a[1], a[2], a[3], a[4] } end end
         n = n + 1; setSwatches(getRow(n), name, list, cur, function(v) state.setSel = k; RG.SetAccent(v, true) end)
+      elseif s.kind == "switch" then
+        local on = s.get()
+        n = n + 1; setToggle(getRow(n), name, on, function() state.setSel = k; s.set(not on) end)
       elseif s.kind == "slider" then
         n = n + 1; setSlider(getRow(n), name, s)
       elseif s.kind == "choice" then

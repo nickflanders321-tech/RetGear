@@ -1266,10 +1266,14 @@ function RG.RefreshTracker()
     elseif view == "guide" then
       local r = RG.CurrentRouteEntry and RG.CurrentRouteEntry()
       left = r and ("|cffffffff" .. r.zone .. "|r" .. GREY .. "  ·  levels " .. r.from .. "-" .. r.to .. "|r") or (GREY .. "No route zone for your level|r")
-      right = RG.db.smart == false and "in order" or "smart order"
+      -- (the guide's dungeons switched off in Settings: said here for as long as they stay off)
+      local noDungeons = RG.GuideDungeons and not RG.GuideDungeons()
+      right = noDungeons and "|cffff6060no dungeons|r" or (RG.db.smart == false and "in order" or "smart order")
       click = function() if RG.ShowTab then RG.ShowTab("route") end end
       tip = GOLD .. "Ordered Guide|r: the route, zone by zone" .. (RG.db.smart == false and ", in its order." or ". The smart zone order picks the zone that suits your level, where you are and your quest log.") ..
-        "\nSettings > Tracker switches the smart zone order.\n\n" .. GOLD .. "Click:|r the Route tab"
+        "\nSettings > Guide switches the smart zone order." ..
+        (noDungeons and ("\n\n|cffff6060No dungeons: the way to 60 is significantly longer.|r " .. (RG.WeaveOffCost and RG.WeaveOffCost() or "") .. "\nSettings > Guide > Dungeons in the guide brings them back.") or "") ..
+        "\n\n" .. GOLD .. "Click:|r the Route tab"
     elseif view == "zone" then
       local zn, picked = RG.FollowZone()
       local r = RG.CurrentRouteEntry and RG.CurrentRouteEntry()

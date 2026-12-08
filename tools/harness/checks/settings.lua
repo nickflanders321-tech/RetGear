@@ -129,6 +129,55 @@ return {
     end,
   },
   {
+    name = "settings-guide-dungeons",
+    about = "Settings > Guide has a switch for the Ordered Guide's dungeons (the user, 2026-12-07): the panel says what switching it off costs, it asks first, and off is this character's own, said in chat and on the tracker's line; on again leaves nothing saved",
+    race = "Orc", class = "WARRIOR", level = 18,
+    run = function(T)
+      local RG, G = T.RG, T.W.G
+      RG.db.routeGuide = true; RG.SetRouteMode("guide", true); T.step(2)
+      openSettings(T, "Guide")
+      local r = row(T, "Dungeons in the guide")
+      T.ok(r and rawget(r, "onClick"), "there's a Dungeons in the guide switch")
+      if not r then return end
+      T.ok(RG.GuideDungeons(), "it's on as the guide comes")
+      if rawget(r, "hover") then r.hover(); T.step(0.5) end
+      local p = panel(T)
+      T.ok(p:find("significantly longer", 1, true), "the panel says the way to 60 gets significantly longer without them")
+      T.ok(p:find("hours", 1, true), "and by how many hours (" .. clean(RG.WeaveOffCost()) .. ")")
+      T.ok(page(T):find("right-click Skip", 1, true), "and, under Also, how to leave out one dungeon only")
+      -- off asks first
+      G.StaticPopupDialogs.WAYPATH_GUIDE_DUNGEONS = nil
+      r.onClick(r); T.step(1)
+      local dlg = G.StaticPopupDialogs.WAYPATH_GUIDE_DUNGEONS
+      T.ok(dlg and clean(dlg.text):find("significantly longer", 1, true), "switching it off asks first, with the warning")
+      T.ok(RG.GuideDungeons(), "and nothing changes until you say so")
+      if not dlg then return end
+      local said = {}
+      local print0 = RG.Print
+      RG.Print = function(s, ...) said[#said + 1] = clean(s); return print0(s, ...) end
+      dlg.OnAccept(); T.step(2)
+      RG.Print = print0
+      T.ok(not RG.GuideDungeons() and not RG.WeaveOn(), "taken out: the guide runs no dungeons")
+      T.eq(RG.db.try and RG.db.try.dungeons, false, "saved for this character")
+      T.ok(table.concat(said, "\n"):find("significantly longer", 1, true), "chat says it once more")
+      T.eq(RG.WeaveWork(), nil, "nothing is collected for a dungeon")
+      T.ok(T.trackerFind("no dungeons"), "the tracker's line says no dungeons: " .. table.concat(T.tracker(), " | "))
+      openSettings(T, "Guide")
+      r = row(T, "Dungeons in the guide")
+      if r and rawget(r, "hover") then r.hover(); T.step(0.5) end
+      T.ok(panel(T):find("Off: the way to 60 is significantly longer", 1, true), "off, the panel leads with the warning")
+      -- on again needs no question
+      if r then r.onClick(r); T.step(2) end
+      T.ok(RG.GuideDungeons() and RG.WeaveOn(), "a click switches them back on")
+      T.eq(RG.db.try and RG.db.try.dungeons, nil, "and nothing stays saved")
+      T.ok(not T.trackerFind("no dungeons"), "the tracker's line is its own again")
+      -- not a choice of the other ways to follow
+      RG.SetRouteMode("zone", true); openSettings(T, "Guide")
+      T.ok(not row(T, "Dungeons in the guide"), "Zone Quests has no such switch")
+      RG.SetRouteMode("guide", true)
+    end,
+  },
+  {
     name = "settings-merged-controls",
     about = "one control stands for the switches that were one decision; the switches that did nothing or said it twice are gone; rows for other classes are left out (in a fold); the panel says what a setting does; actions sit with their settings",
     race = "Orc", class = "WARRIOR", level = 10,

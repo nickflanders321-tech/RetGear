@@ -417,10 +417,14 @@ def font(path, px):
     return _fonts[key]
 
 
-def parse_line(raw, color):
-    """A line's escape codes -> segments (text or an inline texture) with their color; the color it ends with."""
+def parse_line(raw, color, base=None):
+    """A line's escape codes -> segments (text or an inline texture) with their color; the color it ends with.
+    color: what the line starts in (a wrapped line carries on in the color the one before ended with); base: the
+    font string's own color, which |r goes back to."""
     segs = []
     cur = color
+    if base is None:
+        base = color
     i, n = 0, len(raw)
     buf = []
     def flush():
@@ -442,7 +446,7 @@ def parse_line(raw, color):
                     pass
                 i += 10; continue
             if nx == "r":
-                flush(); cur = color; i += 2; continue
+                flush(); cur = base; i += 2; continue
             if nx in "TA":
                 flush()
                 close = "|t" if nx == "T" else "|a"
@@ -496,7 +500,7 @@ def draw_text(cv, it):
     cur = color
     width_box = x1 - x0
     for raw, lw in lines:
-        segs, cur_next = parse_line(raw, cur)
+        segs, cur_next = parse_line(raw, cur, color)
         lw_px = lw * k
         jh = (it.get("jh") or "CENTER").upper()
         if jh == "LEFT":

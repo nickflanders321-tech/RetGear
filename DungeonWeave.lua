@@ -1,5 +1,6 @@
 local _, RG = ...
--- Waypath+ dungeons in the Ordered Guide (RG.TRY.dungeons, Profile.lua: on; /wp try dungeons off).
+-- Waypath+ dungeons in the Ordered Guide (RG.TRY.dungeons, Profile.lua: on; off for a character with the switch in
+-- Settings > Guide, which warns what that costs, or /wp try dungeons off).
 -- The dungeons worth running on the way to 60 (RG.WEAVE): while you're near the level of one, the guide collects its
 -- quests where it goes anyway (and the quests that lead to them), each pick-up saying it's only for that dungeon; once
 -- you're the level, it sends you to fetch what's left of them and then to run it; after the run, to hand them in.
@@ -99,6 +100,28 @@ end
 -- Is the rule on, and is the tracker following the Ordered Guide?
 function RG.WeaveOn()
   return (RG.TRY and RG.TRY.dungeons and RG.TrackerView and RG.TrackerView() == "guide") and true or false
+end
+-- The switch in Settings (Guide, "Dungeons in the guide"; the user's go-ahead, 2026-12-07): this character's own
+-- choice, kept where /wp try keeps its (RG.db.try: only what differs from the guide's own).
+function RG.GuideDungeons() return (RG.TRY and RG.TRY.dungeons) and true or false end
+function RG.SetGuideDungeons(on)
+  if not RG.db then return end
+  on = on and true or false
+  RG.TRY.dungeons = on or nil
+  local def = (RG.TRY_DEFAULT and RG.TRY_DEFAULT.dungeons) and true or false
+  RG.db.try = RG.db.try or {}
+  if on == def then RG.db.try.dungeons = nil else RG.db.try.dungeons = on end
+  if next(RG.db.try) == nil then RG.db.try = nil end
+  if RG.TryChanged then RG.TryChanged() end
+  if RG.RefreshTracker then RG.RefreshTracker() end
+end
+-- What switching them off costs, for the warnings (Settings, the question before it goes off, the tracker's line):
+-- the hours the bot's eight characters of each side took longer to 60 without the dungeons, the guide otherwise as
+-- it is (tools/harness/README.md, "Measuring the dungeons"; 2026-12-07).
+RG.WEAVE_WORTH = { Alliance = 13, Horde = 11 }
+function RG.WeaveOffCost()
+  local h = RG.WEAVE_WORTH[faction()] or 0
+  return "On the guide's test runs, " .. faction() .. " characters took about " .. h .. " hours longer to reach 60 without them: slower quests and longer trips take their place."
 end
 local function skipped(v)
   if RG.DungeonSkipped and RG.DungeonSkipped(RG.WeaveName(v)) then return true end

@@ -50,8 +50,9 @@ cross-check warnings, or from players' bug reports). Keep entries short and conc
     stand in included. Adding them made the Alliance 1.8 h slower on four characters without the Hyjal focus and no
     difference with it, so it waits for a measurement on sixteen.
 - Ordered Guide's dungeons (RG.TRY.dungeons, on since 2026-12-07, the user's call; DungeonWeave.lua). A player who
-  never runs dungeons skips each one for good on its Run step, or all of them with the hidden `/wp try dungeons off`:
-  a checkbox in Settings would be kinder (waiting on the owner). What's left to try (2026-12-06): the dungeons that
+  never runs dungeons skips each one for good on its Run step, or all of them with the switch in Settings > Guide
+  ("Dungeons in the guide", 2026-12-07, the user's go-ahead "with plenty of disclaimer": the panel, the question
+  before it goes off, a chat line and the tracker's line all say what it costs, `RG.WEAVE_WORTH`). What's left to try (2026-12-06): the dungeons that
   are switched off lose for want of quests near the route, so they come back only if the route changes; a dungeon's
   level (`at`) was never moved but for the Horde's Razorfen Kraul (28) and Scarlet Monastery's first half (30),
   2026-12-07; a quest handed in inside a dungeon gave the bot no XP until 2026-12-07 (it handed nothing in inside), so
