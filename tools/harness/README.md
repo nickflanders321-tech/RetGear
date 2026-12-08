@@ -569,51 +569,52 @@ What the bot does around the rule (play.lua `zlPick`; nothing in the add-on does
   character with more XP than the plan had; it didn't help, below).
 
 **Sixteen characters** (2026-12-08; one run each; the plan from each character's own tape with 10% to spare,
-60 rounds of search; the guide by its step card on its own list with the plan's quests and the levels; "one list of
-its side": the Human Mage's list for the Alliance's eight and the Orc Mage's for the Horde's, with its levels and
-without the plan's quests):
+50 rounds of search, class quests kept; the guide by its step card on its own list with the plan's quests, each left
+until a level under its plan's (`--zone-early 1`); "one list of its side": the Human Mage's list for the Alliance's
+eight and the Orc Mage's for the Horde's, with its levels and without the plan's quests):
 
 | | the guide as it is | its plan, replayed | the guide on its own list | the guide on one list of its side |
 |---|---|---|---|---|
-| Human Mage | 128.7 | 109.8 | 117.2 | 117.2 |
-| Human Warrior | 126.2 | 105.3 | 123.4 | 124.1 |
-| Dwarf Warrior | 126.9 | 104.9 | 119.8 | 122.3 |
-| Dwarf Hunter | 124.6 | 103.3 | 111.8 | 117.2 |
-| Night Elf Hunter | 129.0 | 102.7 | 111.6 | 121.0 |
-| Night Elf Druid | 129.3 | 102.1 | 115.2 | 127.6 |
-| Gnome Warlock | 133.0 | 106.1 | 115.6 | 122.9 |
-| Gnome Mage | 128.5 | 104.3 | 119.3 | 120.9 |
-| **Alliance** | **128.3** | **104.8** | **116.7** | **121.6** |
-| Orc Mage | 129.1 | 105.2 | 117.2 | 117.2 |
-| Orc Warrior | 126.9 | 110.9 | 118.4 | 124.7 |
-| Undead Priest | 130.8 | 107.5 | 124.5 | 123.6 |
-| Undead Warlock | 132.3 | 106.5 | 117.6 | 130.0 |
-| Tauren Warrior | 130.1 | 107.2 | 119.9 | 127.1 |
-| Tauren Druid | 130.3 | 107.0 | 117.2 | 122.9 |
-| Troll Hunter | 125.5 | 105.2 | 115.3 | 118.3 |
-| Troll Shaman | 131.6 | 106.0 | 116.8 | 124.1 |
-| **Horde** | **129.6** | **106.9** | **118.4** | **123.5** |
+| Human Mage | 128.7 | 108.3 | 119.2 | 119.2 |
+| Human Warrior | 126.2 | 105.3 | 118.3 | 124.4 |
+| Dwarf Warrior | 126.9 | 105.1 | 114.4 | 125.0 |
+| Dwarf Hunter | 124.6 | 103.6 | 112.6 | 117.2 |
+| Night Elf Hunter | 129.0 | 102.7 | 114.8 | 122.1 |
+| Night Elf Druid | 129.3 | 103.7 | 116.4 | 128.8 |
+| Gnome Warlock | 133.0 | 106.2 | 114.4 | 124.0 |
+| Gnome Mage | 128.5 | 105.8 | 119.2 | 121.1 |
+| **Alliance** | **128.3** | **105.1** | **116.2** | **122.7** |
+| Orc Mage | 129.1 | 105.9 | 114.8 | 114.8 |
+| Orc Warrior | 126.9 | 107.2 | 116.6 | 121.6 |
+| Undead Priest | 130.8 | 108.2 | 117.9 | 121.9 |
+| Undead Warlock | 132.3 | 107.9 | 116.4 | 125.7 |
+| Tauren Warrior | 130.1 | 105.9 | 114.1 | 124.3 |
+| Tauren Druid | 130.3 | 107.0 | 114.8 | 122.3 |
+| Troll Hunter | 125.5 | 105.2 | 110.1 | 117.5 |
+| Troll Shaman | 131.6 | 110.0 | 118.1 | 123.1 |
+| **Horde** | **129.6** | **107.2** | **115.3** | **121.4** |
 
-- **Every plan is 16 to 27 h under its character's guide** (18%), replayed by the bot: level 60, nothing refused
-  (the Tauren Druid's: two things). A plan made before 2026-12-08 05:00 could leave a class quest for after 60 (one
-  or two a character; the Troll Shaman's eight, the Night Elf Druid's four): `zones.py` now charges a plan half an
-  hour for each (`--class-quests SECONDS`), and these sixteen haven't been made again with it.
-- **The guide on its own planned list is faster for all sixteen**: by 11.6 h for the Alliance (2.8 to 17.4) and
-  11.2 h for the Horde (6.3 to 14.8), 9% of the run, with the guide's own plan in the zone, its own rules, its
-  dungeons and its class quests. The hours between zones are the plan's (14 to 16 h for 29). `visit=2,errand=0` gave
-  the Horde 4.3 h and cost the Alliance 2.5 h.
-- **One list a side still gives every character something** (Alliance 6.7 h, Horde 6.1 h; 1.3 to 11.8), another
+- **Every plan is 20 to 27 h under its character's guide** (18%), replayed by the bot: level 60, nothing refused
+  (the Human Warrior's and the Tauren Druid's: two things), with as many class quests handed in as the guide's own
+  run. `zones.py` charges a plan half an hour for a class quest of the tape left for after 60 (`--class-quests
+  SECONDS`); the first sixteen plans, made without that, left one or two a character out (the Troll Shaman's: eight)
+  and were 0.3 h quicker.
+- **The guide on its own planned list is faster for all sixteen**: by 12.1 h for the Alliance (7.9 to 18.6) and
+  14.3 h for the Horde (10.3 to 16.0), a tenth of the run, with the guide's own plan in the zone, its own rules, its
+  dungeons and its class quests (1.7 a character of the guide's fifteen or so still not handed in, 0.4 h of the
+  guide's time). The hours between zones are near the plan's (15 to 22 h with the class quests' trips, for the guide's 26 to 31). Without `--zone-early` the same lists
+  gave 11.0 and 10.4 h. `visit=2,errand=0` gave the Horde 4.3 h and cost the Alliance 2.5 h.
+- **One list a side still gives every character something** (Alliance 5.6 h, Horde 8.2 h; 0.5 to 9.0 h for the fourteen that aren't the list's own character), another
   race's start zone and another class's quests in it and all: the ranking plays the levels the list has nothing for
-  (a Dwarf's first eleven), then the list takes over. A list of its own is worth another 5 h.
-- **What is left between the guide on its list and the plan** (about 12 h). The same number of kills (5,900 for the
-  Orc Mage in both) take the plan 58 h and the guide 62.5 h. A plan made with the guide's own gate in the model (a
-  quest up to four levels above you, whatever its mobs: `zones.py --wgate 9`) is as quick as one that fights nothing
-  more than two levels up (105.6 and 106.6 h for 106.7 and 104.9), so it isn't the gate; a tighter `--gate 2` or `3`
-  on a list made the zones run dry before the plan's visits were through (123 to 134 h). The rest is walking in the
-  zone (the guide's order of a zone's stops against "the nearest thing first"), the class quests' trips (the plan has
-  each as one turn where the bot's own run ended it), and the end of the run: the lists end at 58 to 59 and the
-  ranking plays the last level, where a log full of finished quests from zones the list never came back to refused
-  Mount Hyjal's pick-ups for five characters on their side's list.
+  (a Dwarf's first eleven), then the list takes over. A list of its own is worth another 6 h.
+- **What is left between the guide on its list and the plan** (8 to 11 h): walking in the zone (the guide's order of
+  a zone's stops against "the nearest thing first"), the class quests' trips (the plan has each as one turn where
+  the bot's own run ended it), what `--zone-early` doesn't catch of the plan's levels, and the end of the run: the
+  lists end at 58 to 59 and the ranking plays the last level, where a log full of finished quests from zones the
+  list never came back to can refuse Mount Hyjal's pick-ups. It isn't the gate: a plan made with the guide's own
+  gate in the model (`zones.py --wgate 9`) is as quick as one that fights nothing more than two levels up (105.6
+  and 108.2 h for 106.7 and 104.9), and a tighter `--gate 2` or `3` on a list made the zones run dry before the
+  plan's visits were through (123 to 134 h).
 
 **A character who isn't where its plan expects** (the Orc Mage and the Human Warrior, each on its own list with the
 plan's quests; hours to 60, the guide as it is and on the list):
@@ -628,8 +629,8 @@ plan's quests; hours to 60, the guide as it is and on the list):
 | ...at 125% | 100.0, 98.4 | 98.2, 100.2 |
 | ...at 150% | 82.0, 86.9 | 79.9, 88.8 |
 
-(These were run before the class quests' trips went in, so the lists are about 2 h too good throughout; what counts
-is how the difference moves.)
+(These were run before the class quests' trips and `--zone-early` went in, with the first plans: what counts is how
+the difference moves.)
 
 - A lump of XP (a dungeon more, a holiday) leaves the list what it is. **A character who gains a tenth more or less
   than the plan had keeps 3 to 8 h of the 11 to 13; one who gains a quarter more keeps nothing, and with half as much
@@ -643,10 +644,9 @@ is how the difference moves.)
   (Orc Mage) and 83.1 h (Human Warrior) on the bot's replay for the guide's 100.0 and 98.2 at that rate, and the
   guide on those lists to 93.2 and 94.8 h, where the lists planned for plain XP gave 98.4 and 100.2: a list for the
   character's rate works, one for another rate doesn't.
-- Not tried yet: a list searched with the guide itself as the judge (ten minutes a try, 32 at once); a list a race;
-  the sixteen plans made again with the class quests kept. And everything the game needs before the rule is more
-  than a bot's: lists in the add-on (for which XP?), the place in the list moved on by the add-on, the words on the
-  tracker (tools/sources/BACKLOG.md).
+- Not tried yet: a list searched with the guide itself as the judge (ten minutes a try, 32 at once); a list a race.
+  And everything the game needs before the rule is more than a bot's: lists in the add-on (for which XP?), the place
+  in the list moved on by the add-on, the words on the tracker (tools/sources/BACKLOG.md).
 
 ### Trying a route idea (`RG.TRY`)
 
@@ -672,7 +672,7 @@ hidden `/wp try` does for one character (`/wp try` lists them, `/wp try <name> [
 | `slow` | on | `--try slow=off`, `--drop "Zone,Zone"` | the slowest zones are left out of the guide's zone ranking (Smart.lua `RG.ZONES_LEFT`: the Alliance's Burning Steppes, the Horde's Desolace); Zone Quests still does them |
 | `visit` | off | `--try visit=on`, `--try visit=N` | a hand-in or an objective in another zone waits when the guide is going to that zone anyway (a zone of the route in its levels, N levels ahead of them with a number, that has work of its own now): it's done on that visit, and the step's line says "on your visit to ..." (Smart.lua `RG.TripWaits`; "Weaving trips in", above). Nothing waits once the quest log holds 30 |
 | `errand` | off | `--try errand=N` | what your log has in a capital is done when you're in it or pass it on the way to the guide's zone (its flight master, its zeppelin tower), before the rest of the plan; a hand-in of the zone's own waits for that for N levels (0: it doesn't wait). Your class quests that no step carries are the plan's: picked up where it goes, then done like the zone's own (the bot no longer does them start to finish by itself) |
-| `list` | off | `--zone-list FILE`, `--zone-quests FILE`, `--zone-ahead N`, `--zone-behind N` | the guide's zones come from a list planned beforehand (`tools/harness/weave/zones.py`), not from the zone ranking: the plan is the list's zone with every route quest that can be taken there (only the plan's own with `--zone-quests`), and nothing takes you out of it; the bot moves the place in the list on when the card has no stop left, not to a zone meant for more than N levels above you (2). Sixteen characters on their own lists: 11.6 h (Alliance) and 11.2 h (Horde) sooner at 60, all sixteen, class quests kept. The add-on has no list of its own yet ("Zone by zone", above) |
+| `list` | off | `--zone-list FILE`, `--zone-quests FILE`, `--zone-early N`, `--zone-ahead N`, `--zone-behind N` | the guide's zones come from a list planned beforehand (`tools/harness/weave/zones.py`), not from the zone ranking: the plan is the list's zone with every route quest that can be taken there (only the plan's own with `--zone-quests`), and nothing takes you out of it; the bot moves the place in the list on when the card has no stop left, not to a zone meant for more than N levels above you (2). Sixteen characters on their own lists: 12.1 h (Alliance) and 14.3 h (Horde) sooner at 60, all sixteen, class quests kept. The add-on has no list of its own yet ("Zone by zone", above) |
 | `early` | off | `--early N` | a quest held for later is picked up at a giver the plan goes to anyway when it opens within N levels; doing it still waits |
 | `dungeons` | on | `--no-dungeons`, `--dungeons`, `--dungeon-only "A,B"`, `--weave-at "Visit=N"` | the dungeons worth running for your side (DungeonWeave.lua `RG.WEAVE`: six for the Alliance, seven for the Horde): their quests are collected on the way, the guide sends you to run each at its level, then to hand them in. 1.6 h and 3.6 h faster on the bot's clock ("Measuring the dungeons", above) |
 
