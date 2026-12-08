@@ -130,3 +130,30 @@ for f in sorted(glob.glob(os.path.join(OUT, "*"))):
     if im.size[0] > 850: im = im.resize((850, round(850 * im.size[1] / im.size[0])), Image.LANCZOS)
     im.save(os.path.join(DESC, n), quality=86, optimize=True) if n.endswith(".jpg") else im.save(os.path.join(DESC, n), optimize=True)
     print("description/" + n, im.size, os.path.getsize(os.path.join(DESC, n)) // 1024, "KB")
+
+# ---- the Gear tab: its character-model frame can't be drawn for "player" offline, so a mage model (display 1484) stands in
+def gear_tab():
+    p = os.path.join(H2, "gear.png")
+    if not os.path.exists(p): print("missing", p); return
+    import numpy as np
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import model
+    im = Image.open(p).convert("RGB"); a = np.array(im).astype(int)
+    mask = (a[..., 0] > 200) & (a[..., 1] < 60) & (a[..., 2] > 200)   # the placeholder's magenta outline
+    cols = np.where(mask.sum(axis=0) > 250)[0]; rows = np.where(mask.sum(axis=1) > 150)[0]   # the frame's own edges, not purple item borders
+    if not len(cols) or not len(rows): print("no model frame found"); return
+    l, t, r, b = cols.min(), rows.min(), cols.max() + 1, rows.max() + 1
+    w, h = r - l, b - t
+    d = ImageDraw.Draw(im)
+    for y in range(t, b):   # a soft dark panel, lighter behind the shoulders
+        k = 1 - abs((y - t) / h - 0.45)
+        d.line([(l, y), (r - 1, y)], fill=(int(18 + 16 * k), int(15 + 12 * k), int(12 + 8 * k)))
+    d.rectangle([l, t, r - 1, b - 1], outline=(70, 58, 40), width=2)
+    it = {"disp": 1484, "zoom": 0, "cam": 1, "facing": 0.5, "pos": [0, 0, 0], "scale": 1, "r": [0, 0, w, h], "log": []}
+    mi = model.render_item(it, w, h)
+    if mi is None: print("no model"); return
+    mi = (np.clip(mi, 0, 1) * 255).astype(np.uint8)
+    mim = Image.fromarray(mi, "RGBA")
+    im.paste(mim, (l, t), mim)
+    save(im.resize((1600, round(1600 * im.size[1] / im.size[0])), Image.LANCZOS), "07-gear-tab.jpg")
+gear_tab()
