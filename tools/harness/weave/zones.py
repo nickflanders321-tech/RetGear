@@ -2,9 +2,13 @@
 done here, then go to the next zone on the list"), and a search for the list of zones that reaches 60 soonest. The
 bot's replay is the judge (tools/harness/README.md, "Zone by zone").
 
-  lua5.1 tools/harness/run.lua --play --card --until-level 60 --race Orc --class MAGE --tape run.tape     # ~6 min: the guide plays
-  python3 tools/harness/weave/zones.py run.tape --out zones.tape [--search 40] [--jobs 32] [--verify 1]   # minutes
-  lua5.1 tools/harness/run.lua --play --until-level 60 --race Orc --class MAGE --replay zones.tape         # ~5 s: the world's own clock
+  # ~7 min: the guide plays with every XP gain at 90%, so the tape has a tenth more quests than 60 takes (a plain
+  # tape ends on the turn that reaches 60, and any other order of it lands short)
+  lua5.1 tools/harness/run.lua --play --card --until-level 60 --race Orc --class MAGE --model xpScale=0.9 --tape s90.tape
+  # minutes: the search, the bot's replay of the result (~5 s), what the world refused learned, planned again
+  python3 tools/harness/weave/zones.py s90.tape --search 60 --out plan.tape --verify 1 --learn plan.learn [--jobs 32]
+  # the plan's list of zones and its quests, for the guide itself to follow (run.lua --zone-list, --zone-quests)
+  python3 tools/harness/weave/visits.py plan.tape.re --zones-out plan.zones --quests-out plan.quests
 
 The plan is a list of zones. Playing it: in the zone you're in, the nearest thing the game allows is done (a quest
 taken, an objective worked on, a quest handed in), again and again until nothing there is allowed; then on to the next

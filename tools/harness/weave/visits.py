@@ -7,7 +7,8 @@ A visit is the turns one after another that end in the same zone. --list 1: the 
 levels, minutes, of them getting there, XP, turns). A tape with quests to spare (--model "xpScale=0.9") is read up to
 the turn that reaches 60 by the world's own XP. --zones-out FILE: the first tape's zones in the order it came to them,
 one a line with the level it came at after a tab (a list for zones.py --tokens, or for the bot's --zone-list). --quests-out FILE: the quests it took on the
-way to 60, an id a line (the bot's --zone-quests: the guide on the list takes no other)."""
+way to 60, an id a line with the level it was taken at and the level it was first worked on at (the bot's
+--zone-quests: the guide on the list takes no other, and with --zone-early N none sooner than N levels before that)."""
 import sys, os, collections
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import tapelib
@@ -26,10 +27,13 @@ def read(path):
     xs = T.M.get('xpScale', 1.0)
     need = T.LEVEL_XP[UNTIL - 1]
     vis, xp = [], 0.0
-    took = TOOK.setdefault(path, [])
+    took = TOOK.setdefault(path, {})   # quest -> [the level it was taken at, the level it was first worked on at]
     for b in T.blocks:
         if xp >= need: break
-        took += b['acc']
+        lv = T.level_of(int(xp))
+        for q in b['acc']: took.setdefault(q, [lv, None])
+        for q in b['wrk']:
+            if q in took and took[q][1] is None: took[q][1] = lv
         if not vis or vis[-1]['zone'] != b['zone']:
             vis.append(dict(zone=b['zone'], l0=T.level_of(int(xp)), secs=0.0, moved=0.0, far=0.0, xp=0, n=0))
         v = vis[-1]
@@ -53,7 +57,7 @@ if ZOUT:
         for v in tapes[0]: fh.write('%s\t%d\n' % (v['zone'], v['l0']))
 if QOUT:
     with open(QOUT, 'w', encoding='utf-8') as fh:
-        for q in sorted(set(TOOK[args[0]])): fh.write(str(q) + '\n')
+        for q, (a, w) in sorted(TOOK[args[0]].items()): fh.write('%d\t%d\t%d\n' % (q, a, w if w is not None else a))
 if LIST:
     print('\nThe visits of %s in order (zone, levels, minutes, of them getting there, XP, turns):' % os.path.basename(args[0]))
     for i, v in enumerate(tapes[0]):

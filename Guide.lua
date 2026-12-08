@@ -361,6 +361,15 @@ local function buildTasks(narrow)
   -- while the guide is on it. The plan leaves the slowest tenth of the route for after 60; without this the guide
   -- took every quest a zone has, and spent 5.7 h in Desolace for the plan's 2.0.)
   local listKeep = listZone and RG.ZONE_LIST and RG.ZONE_LIST.keep or nil
+  -- (...and the level its plan takes each quest at, and first works on it: RG.ZONE_LIST.at / .work = { [quest id] =
+  -- level }. A quest waits until you're within RG.ZONE_LIST.early levels (1) of that. The plan comes to a zone several
+  -- times and leaves what is above it for the next visit; the guide, holding a quest back by the quest's level alone,
+  -- did some fifty of the Orc Mage's quests four and five levels sooner than its plan: the same kills, 62.5 h of them
+  -- for the plan's 58.)
+  local listAt = listZone and RG.ZONE_LIST and RG.ZONE_LIST.at or nil
+  local listWork = listZone and RG.ZONE_LIST and RG.ZONE_LIST.work or nil
+  local listLvl = (listAt or listWork) and ((UnitLevel and UnitLevel("player") or 1) + (RG.ZONE_LIST.early or 1)) or nil
+  local function listEarly(id, t) local L = t and id and t[id]; return (L and listLvl < L) and true or false end
   local listFull = listZone and #quests >= LIST_FULL
   local listNoRoom = listZone and #quests >= LIST_FULL + 5
   local zoneLike = mode == "zone" or wide
@@ -454,7 +463,9 @@ local function buildTasks(narrow)
   end
   local function wanted(q, id, title)
     id = id or (q and q.id)
-    if listKeep and not q and id and not listKeep[id] then return false end   -- (not one of the list's own plan: not taken)
+    if listKeep and not q and id and (not listKeep[id] or listEarly(id, listAt)) then return false end   -- (not one of the list's own plan, or not yet: not taken)
+    if listWork and q and not q.complete and id and listEarly(id, listWork) then return false end           -- (in your log, for a later visit)
+    if listNoRoom and not q and id then return false end                                                    -- (the log is all but full: nothing more is taken)
     if prep then return (id and (prep.full[id] or prep.keep[id])) and true or false end
     if routeIds and not (id and routeIds[id]) then return false end
     -- a dungeon quest: the guide and zone quests leave them out (one that's finished can still be handed in)
@@ -620,7 +631,7 @@ local function buildTasks(narrow)
           if not RG.StepIsDone(r2, i) then
             for _, l in ipairs(RG.StepQuestLines(r2, i, quests) or {}) do
               if (l.act == "pickup" or l.bi) and l.wp and not picked[l.id] and not logged(l.id, l.name) and inZone(l.wp) and (l.bi or not listNoRoom)
-                and (not listKeep or listKeep[l.id]) then
+                and (not listKeep or (listKeep[l.id] and not listEarly(l.id, listAt))) then
                 picked[l.id] = true
                 local p = pt(l.wp)
                 if p then tasks[#tasks + 1] = { act = l.bi and "turnin" or "pickup", title = l.name, id = l.id, label = l.npc, pts = { p }, level = l.level }
@@ -702,7 +713,7 @@ local function buildTasks(narrow)
     local have = {}
     for _, t in ipairs(tasks) do if t.id and t.act == "pickup" then have[t.id] = true end end
     for _, p in ipairs(weave.pickups) do
-      if not have[p.id] and not logged(p.id, p.name) and inZone(p.wp) and (not listKeep or listKeep[p.id]) then
+      if not have[p.id] and not logged(p.id, p.name) and inZone(p.wp) and (not listKeep or (listKeep[p.id] and not listEarly(p.id, listAt))) then
         local pp = pt(p.wp)
         if pp then have[p.id] = true; tasks[#tasks + 1] = { act = "pickup", title = p.name, id = p.id, label = p.label, pts = { pp }, level = p.level } end
       end
@@ -777,7 +788,7 @@ local function buildTasks(narrow)
     local isDone = RG.QuestDone or function() return false end
     for id in pairs(talk.ids) do
       local d = RG.QDATA and RG.QDATA[id]
-      if d and inRoute[id] and not have[id] and not d.rep and not logged(id, d.n) and not isDone(id) and (not listKeep or listKeep[id])
+      if d and inRoute[id] and not have[id] and not d.rep and not logged(id, d.n) and not isDone(id) and (not listKeep or (listKeep[id] and not listEarly(id, listAt)))
         and not (RG.QuestHiddenFromRoute and RG.QuestHiddenFromRoute(id))
         and not (mode == "guide" and RG.QuestHeld(id, d, isDone)) then
         have[id] = true

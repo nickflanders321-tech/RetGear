@@ -534,8 +534,20 @@ function P.run(W, Wd, RG, opts, Inv, I)
     end
     -- (--zone-quests FILE: the plan's own quests, an id a line; the guide on the list picks up no other)
     if opts.zone_quests then
+      -- (a line can go on with the level the plan takes the quest at and the level it first works on it: with
+      -- --zone-early N the guide leaves a quest until it's within N levels of that, as the plan leaves it for a
+      -- later visit)
       zlist.keep = {}
-      for line in io.lines(opts.zone_quests) do local id = tonumber(line:match("^%s*(%d+)")); if id then zlist.keep[id] = true end end
+      local early = tonumber(opts.zone_early)
+      if early then zlist.at, zlist.work, zlist.early = {}, {}, early end
+      for line in io.lines(opts.zone_quests) do
+        local id, a, w = line:match("^%s*(%d+)%s*(%d*)%s*(%d*)")
+        id = tonumber(id)
+        if id then
+          zlist.keep[id] = true
+          if early then zlist.at[id], zlist.work[id] = tonumber(a), tonumber(w) end
+        end
+      end
     end
     RG.ZONE_LIST = zlist
     RG.TRY.list = true

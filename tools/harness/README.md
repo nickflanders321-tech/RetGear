@@ -557,6 +557,14 @@ What the bot does around the rule (play.lua `zlPick`; nothing in the add-on does
   (`RG.ZONE_LIST.keep`). The plan leaves the slowest tenth of the route for after 60 and never takes a quest it will
   drop; without this the guide took every quest a zone has (5.7 h in Desolace for the plan's 2.0), and the Orc Mage's
   four lists came to 119.8 h for 116.2;
+- `--zone-early N`: the quests file also says the level the plan took each quest at and the level it first worked
+  on it (`RG.ZONE_LIST.at`, `.work`); the guide leaves a quest until it's within N levels of that. The plan comes to
+  a zone several times and leaves what is above it for the next visit; the guide, holding a quest back by the
+  quest's level alone (`gate`), did some fifty of the Orc Mage's quests four and five levels sooner than its plan
+  (Pirate Hats Ahoy! at 43 for 47, Hungry! at 32 for 37): the same 5,900 kills, 62.5 h of them for the plan's 58.
+  With `--zone-early 1` four characters on their own lists were 0.5 to 4.9 h faster again (the Human Warrior 123.4 h
+  to 118.5, the Orc Mage 117.2 to 113.6, the Troll Shaman 116.8 to 115.6, the Night Elf Druid 115.2 to 114.7); 2 and
+  3 gave less;
 - `--zone-behind N`: a zone of the list meant for more than N levels under the character's is passed over (for a
   character with more XP than the plan had; it didn't help, below).
 
@@ -631,7 +639,10 @@ is how the difference moves.)
   98.4 h; at 150%: 84.1 to 86.5 for the ranking's 82.0).
 - So a list is for the XP it was planned with. Rested XP doubles a kill's XP, a third of a character's XP: a player
   rested half the time gains about 110 to 115%. `zones.py --world-xp F` plans for a world where every gain is times
-  F (the tape made with `--model xpScale=` nine tenths of F, the replay with F).
+  F (the tape made with `--model xpScale=` nine tenths of F, the replay with F). For 125%: the plans come to 83.2 h
+  (Orc Mage) and 83.1 h (Human Warrior) on the bot's replay for the guide's 100.0 and 98.2 at that rate, and the
+  guide on those lists to 93.2 and 94.8 h, where the lists planned for plain XP gave 98.4 and 100.2: a list for the
+  character's rate works, one for another rate doesn't.
 - Not tried yet: a list searched with the guide itself as the judge (ten minutes a try, 32 at once); a list a race;
   the sixteen plans made again with the class quests kept. And everything the game needs before the rule is more
   than a bot's: lists in the add-on (for which XP?), the place in the list moved on by the add-on, the words on the
