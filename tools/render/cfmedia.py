@@ -163,10 +163,30 @@ def duel_gif():
     fs = sorted(glob.glob(os.path.join(M, "duel", "film-duel-*.png")))
     if not fs: print("no duel frames"); return
     fr = []
-    for f in fs[::2]:
+    for f in fs[::3]:
         im = Image.open(f).convert("RGB")
-        fr.append(im.resize((600, round(600 * im.size[1] / im.size[0])), Image.LANCZOS).quantize(colors=48, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE))
+        fr.append(im.resize((480, round(480 * im.size[1] / im.size[0])), Image.LANCZOS).quantize(colors=48, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE))
     p = os.path.join(OUT, "arena-duel.gif")
-    fr[0].save(p, save_all=True, append_images=fr[1:], duration=300, loop=0, optimize=True)
+    fr[0].save(p, save_all=True, append_images=fr[1:], duration=420, loop=0, optimize=True)
     print("arena-duel.gif", len(fr), "frames", fr[0].size, os.path.getsize(p) // 1024, "KB")
 duel_gif()
+
+# ---- the Character > Everyone leaderboard (tools/harness/_rank.sh draws it at 2x with made-up players)
+def rankings():
+    p = os.path.join(M, "rank", "rank-chareveryone.png")
+    if not os.path.exists(p): print("missing", p); return
+    im = Image.open(p).convert("RGB").crop((790, 310, 3050, 1850))
+    save(im.resize((1400, round(1400 * im.size[1] / im.size[0])), Image.LANCZOS), "11-rankings.jpg")
+rankings()
+
+# ---- the 850 px copies again, now that every picture is made (this must stay the last block)
+for f in sorted(glob.glob(os.path.join(OUT, "*"))):
+    n = os.path.basename(f)
+    if not n.lower().endswith((".jpg", ".png")) or n.startswith("logo"): continue
+    im = Image.open(f).convert("RGB")
+    if im.size[0] > 850: im = im.resize((850, round(850 * im.size[1] / im.size[0])), Image.LANCZOS)
+    im.save(os.path.join(DESC, n), quality=86, optimize=True) if n.endswith(".jpg") else im.save(os.path.join(DESC, n), optimize=True)
+# ---- every file must be under 2 MB (CurseForge's limit)
+for f in glob.glob(os.path.join(OUT, "**", "*"), recursive=True):
+    if os.path.isfile(f) and os.path.splitext(f)[1].lower() in (".jpg", ".png", ".gif") and os.path.getsize(f) > 1900000:
+        print("TOO BIG:", f, os.path.getsize(f))
