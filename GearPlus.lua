@@ -161,12 +161,17 @@ function RG.GearStatusStale() statusDirty = true end
 -- How close an item comes to the best for your level (tooltips)
 -- ---------------------------------------------------------------------------
 local bestCache, bestLvl, bestT = {}, nil, 0
+local bestAsked = {}
 local function bestFor(gs)
   local lvl = UnitLevel("player") or 1
   local now = GetTime and GetTime() or 0
   if bestLvl ~= lvl or now - bestT > 60 then bestCache, bestLvl, bestT = {}, lvl, now end
   if bestCache[gs] ~= nil then return bestCache[gs] or nil end
   local top, topG = nil, nil
+  -- (a slot's guide has dozens of pieces: asking the game for all of those it hasn't loaded at the first hover sent the item
+  -- data back in one burst, 100+ events in a frame, the Stutter Alert reports of 2026-12-07. A few each time; the answer is
+  -- made again in 15 seconds while some are missing and refines as they arrive)
+  local asks, missing = 0, false
   for _, list in ipairs({ RG.GUIDE or {}, RG.GUIDE_ALT or {} }) do
     for _, g in ipairs(list) do
       if g.id and g.slot == gs and (g.lvl or 0) <= lvl and RG.GearShown(g) then
@@ -175,10 +180,14 @@ local function bestFor(gs)
           local sc = RG.Score(link)
           -- (not another class's piece: its tooltip says "Classes: Priest")
           if sc and (not top or sc > top) and RG.ClassAllows(link) and RG.SkillAllows(link) then top, topG = sc, g end
-        else RG.RequestItem(g.id) end
+        else
+          missing = true
+          if not bestAsked[g.id] and asks < 4 then asks = asks + 1; bestAsked[g.id] = true; RG.RequestItem(g.id) end
+        end
       end
     end
   end
+  if missing then bestT = math.min(bestT, now - 45) end   -- (the whole cache is looked at again in 15 seconds)
   bestCache[gs] = top and { score = top, g = topG } or false
   return bestCache[gs] or nil
 end
