@@ -210,14 +210,17 @@ local ITEM_SIZE = 46   -- the quest item's button, in the picture's panel
 -- Tier 0.5 chain, need the Extra-Dimensional Ghost Revealer (22115; RestedXP's Tier 0.5 guide has you use it before
 -- every step with them). Their card keeps the model, with the item as a small button in its bottom-right corner (the
 -- user's pick, 2026-12-06), while it's in your bags.
-local SEE_WITH = { [16016] = 22115, [16033] = 22115 }
-local SEE_NAME = { [22115] = "Extra-Dimensional Ghost Revealer" }   -- (for when the game hasn't loaded the item yet)
+-- Emberstrife (10321), in Onyxia's attunement for the Horde, attacks unless you've used the Amulet of Draconic Subversion
+-- (16787) first: it makes you a black dragonkin for 15 minutes (the user's report, 2026-12-07; Attunement.lua).
+local SEE_WITH = { [16016] = 22115, [16033] = 22115, [10321] = 16787 }
+local SEE_NAME = { [22115] = "Extra-Dimensional Ghost Revealer", [16787] = "Amulet of Draconic Subversion" }   -- (for when the game hasn't loaded the item yet)
+local SEE_TIP = { [16787] = "Click: use it before you go near %s, or he attacks (you look like a black dragonkin for 15 minutes)" }
 local SEE_SIZE, SEE_INSET = 24, 4
 local function seeItem(npc, who)
   local id = npc and SEE_WITH[npc]
   if not id or RG.Opt("trackerItems") == false or RG.ItemCount(id) < 1 then return nil end
   return { id = id, link = "item:" .. id, name = RG.ItemName(id) or SEE_NAME[id], tex = RG.ItemIcon and RG.ItemIcon(id),
-    tip = "Click: use it to see " .. (who or "them") }
+    tip = SEE_TIP[id] and SEE_TIP[id]:format(who or "him") or ("Click: use it to see " .. (who or "them")) }
 end
 local f, model
 local cardH = 0
@@ -658,7 +661,8 @@ local function cardInfo()
   local v = (it and VERB[it.act]) or (obj.kind == "route" and obj.act and VERB[obj.act]) or ((obj.kind == "route" or obj.kind == "pick") and { "Go", { 0.80, 0.60, 0.28 } }) or (obj.kind == "dungeon" and { "In", { 0.62, 0.83, 1 } })
     or (obj.kind == "goal" and { "Goal", { 0.80, 0.60, 0.28 } }) or (obj.kind == "prep" and { "Prep", { 0.74, 0.68, 1 } }) or (obj.kind == "raid" and { "Raid", { 0.74, 0.68, 1 } })
     or (obj.kind == "shop" and { "Buy", { 0.80, 0.60, 0.28 } }) or { "Next", { 0.80, 0.60, 0.28 } }
-  local info = { verb = v[1], col = v[2], obj = obj, it = it, wp = obj.wp, dist = obj.dist }
+  -- (look: what the picture shows when the step isn't a guide stop: raid prep's quest, Attunement.lua)
+  local info = { verb = v[1], col = v[2], obj = obj, it = it, look = (not it) and obj.look or nil, wp = obj.wp, dist = obj.dist }
   info.title = obj.qtitle or plain(obj.text)
   local line, prog = obj.qline, nil
   if line then
@@ -1144,7 +1148,7 @@ function RG.RefreshStepView()
   if details and itm then
     showModel(nil); shown = true
   elseif details then
-    look = (info.obj or info.questCard) and RG.StepLookFor and RG.StepLookFor(info.obj, info.it)
+    look = (info.obj or info.questCard) and RG.StepLookFor and RG.StepLookFor(info.obj, info.it or info.look)
     shown = look and showModel(look.npc, look.icon or (look.item and 134400) or nil, look.file)
   end
   local picShown = shown and true or false

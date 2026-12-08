@@ -158,6 +158,65 @@ return {
     end,
   },
   {
+    name = "raidprep-emberstrife-amulet",
+    about = "the raid prep card has the picture a quest step has (the user's pick, 2026-12-07): Emberstrife's model to hand in to him, with the Amulet of Draconic Subversion, which you must use or he attacks, as a button in its corner while it's in your bags, and its tooltip says so; the step's text says it too; Emberstrife again to pick up the skull quests; the dragon itself while you're after its skull",
+    race = "Orc", class = "MAGE", level = 60,
+    run = function(T)
+      local RG = T.RG
+      local EMBERSTRIFE, AMULET, CHRONALIS = 6570, 16787, 6584
+      markDone(T, { 98325, WARLORDS_COMMAND, 4941, FOR_THE_HORDE, 6566, 6567, 6568, 6569 })
+      local ok, why = T.accept(EMBERSTRIFE)
+      if not T.ok(ok, "Emberstrife taken from Myranda (" .. tostring(why) .. ")") then return end
+      if RG.ItemCount(AMULET) > 0 then T.Inv.remove(AMULET, RG.ItemCount(AMULET)) end
+      RG.SetTrackerView("raid")
+      local function sv() RG.RefreshTracker(); T.step(1); RG.RefreshStepView(); T.step(0.2); return T.G.WaypathStepView end
+      local f = sv()
+      local o = card(T)
+      T.eq(o and o.text, "Hand in Emberstrife", "the card: hand in Emberstrife")
+      T.ok(o and tostring(o.why):find("Amulet of Draconic Subversion", 1, true) and tostring(o.why):find("he attacks", 1, true),
+        "its text: use the amulet first, or he attacks (" .. tostring(o and o.why) .. ")")
+      T.ok(f.pic:IsShown(), "a picture")
+      T.eq(clean(f.picName:GetText()), "Emberstrife", "of Emberstrife")
+      local b = RG.TrackerCardButton()
+      T.ok(not (b and b:IsShown()), "no amulet in your bags: no button")
+      T.give(AMULET)
+      f = sv()
+      b = RG.TrackerCardButton()
+      T.ok(b and b:IsShown(), "the amulet in your bags: its button on his picture")
+      if b and b:IsShown() then
+        T.eq(b:GetAttribute("type"), "item", "a click uses an item")
+        T.eq(b:GetAttribute("item"), "Amulet of Draconic Subversion", "the amulet")
+        T.eq(clean(f.picName:GetText()), "Emberstrife", "his name stays under the model")
+        b:GetScript("OnEnter")(b)
+        local tip = {}
+        for i = 1, T.G.GameTooltip:NumLines() do
+          local l = T.G["GameTooltipTextLeft" .. i]
+          tip[#tip + 1] = clean(l and l:GetText())
+        end
+        b:GetScript("OnLeave")(b)
+        T.ok(table.concat(tip, "\n"):find("use it before you go near Emberstrife, or he attacks", 1, true), "its tooltip says why (" .. table.concat(tip, " | ") .. ")")
+      end
+      -- handed in: the skull quests are picked up from him, with the amulet again
+      T.handIn(EMBERSTRIFE)
+      f = sv()
+      o = card(T)
+      T.eq(o and o.text, "Pick up " .. RG.QDATA[CHRONALIS].n, "next: pick up Chronalis's quest")
+      T.eq(clean(f.picName:GetText()), "Emberstrife", "from Emberstrife's picture")
+      b = RG.TrackerCardButton()
+      T.ok(b and b:IsShown(), "the amulet's button again")
+      -- all three taken, after the first skull: the dragon's own model, no amulet
+      for _, id in ipairs({ CHRONALIS, 6582, 6583 }) do T.accept(id) end
+      f = sv()
+      o = card(T)
+      T.ok(o and o.id == CHRONALIS and o.text ~= "Hand in " .. RG.QDATA[CHRONALIS].n, "doing Chronalis's (" .. tostring(o and o.text) .. ")")
+      T.ok(f.pic:IsShown(), "a picture")
+      T.eq(clean(f.picName:GetText()), "Chronalis", "of Chronalis, whose skull it wants")
+      b = RG.TrackerCardButton()
+      T.ok(not (b and b:IsShown()), "no amulet button on him")
+      T.eq(broke(T), nil, "no error")
+    end,
+  },
+  {
     name = "raidprep-horde-chain",
     about = "the Horde's whole Onyxia chain on the tracker, quest by quest: pick up at the giver, every objective in your log with its count and the arrow on it (Blackrock Spire's door for the Spire's bosses, Black Dragonspawn Eyes and General Drakkisath), hand in where it's taken; to the end",
     race = "Orc", class = "MAGE", level = 60,
