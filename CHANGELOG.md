@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.86.8
+- **Fewer hitches with the window open** (Stutter Alert reports of 2026-12-07, found with a new window simulation, tools/harness/checks/winopen.lua):
+  - **The window redraws for an item only if a page asked for it.** Item data arriving for things other add-ons and the game load (100+ events in a frame) redrew the whole page each time, up to 20 MB of garbage and a 300-800 ms frame. Now only the items a page looked up and lacked bring a redraw.
+  - **The completion count's other parts (gear, professions, level, raids) are made a part a frame**, like the quests and dungeons already were, and the set-piece sources are looked up in a table, not by scanning every guide piece for each one.
+
 ## v1.86.7
 - **Hovering a piece of gear no longer asks the game for a slot's whole leveling guide at once.** The "% of the best for your level" line asked the game to load every guide item it hadn't loaded for that slot, and the item data came back in one burst (100+ events in a frame, in the Stutter Alert reports). It now asks for 4 at a time and fills in over the next 15 seconds.
 

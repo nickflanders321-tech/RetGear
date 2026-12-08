@@ -575,7 +575,19 @@ local GetItemInfo = (C_Item and C_Item.GetItemInfo) or _G.GetItemInfo
 local GetItemInfoInstant = (C_Item and C_Item.GetItemInfoInstant) or _G.GetItemInfoInstant
 local GetItemStats = (C_Item and C_Item.GetItemStats) or _G.GetItemStats
 
-function RG.ItemInfo(item) return GetItemInfo(item) end
+-- The items a page looked up and the game hadn't loaded: when one of these arrives the window redraws, and not for the
+-- hundreds of others other add-ons and the game load (a 120-event burst redrew the whole page each time, the Stutter
+-- Alert reports of 2026-12-07). Filled by ItemInfo / ItemName / RequestItem below.
+RG.itemWanted = {}
+local function wantItem(item)
+  local id = tonumber(item) or tonumber(tostring(item):match("item:(%d+)"))
+  if id then RG.itemWanted[id] = true end
+end
+function RG.ItemInfo(item)
+  local a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p, q = GetItemInfo(item)
+  if a == nil and item then wantItem(item) end
+  return a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p, q
+end
 -- An item's name for a line of text, or nil. The game drops item data it hasn't needed for a while, so GetItemInfo
 -- gives nil again for an item it named a minute ago (the shopping stop's "2 Thorium Bar" became "2 item 12359" on a
 -- redraw, the user's recording of 2026-12-05): a name once seen is kept for the session, and before the game has sent
@@ -589,6 +601,7 @@ function RG.ItemName(item)
     if id then nameSeen[id] = n end
     return n
   end
+  wantItem(item)
   -- (a link names itself: "of the Bear" and the like are in it, not in the item's own name)
   if not id then
     local s = tostring(item)
@@ -627,6 +640,7 @@ end
 local asked = {}
 function RG.RequestItem(id)
   if not id then return end
+  RG.itemWanted[id] = true
   local now = GetTime and GetTime() or 0
   if asked[id] and now - asked[id] < 60 then return end
   asked[id] = now

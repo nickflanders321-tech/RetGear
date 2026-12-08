@@ -301,13 +301,23 @@ end
 
 -- the entry that says where a set piece comes from: the raid list, else the gear lists (the class's own too: a guide built
 -- for another spec, Arcane say, has no Tier 0.5 pieces)
+-- (one look-up table per set of lists, made on the first ask: a scan of every guide piece for each set piece was a
+-- 7-million-instruction frame when the completion boards counted, Stutter Alert 2026-12-07)
+local srcIdx, srcA, srcB, srcC
 local function sourceOf(id)
   local g = raidEntry(id)
   if g then return g end
-  for _, list in ipairs({ RG.GUIDE or {}, RG.GUIDE_ALT or {}, (RG.CLASS_GEAR or {})[RG.PLAYER_CLASS or ""] or {} }) do
-    for _, e in ipairs(list) do if e.id == id and not e.ws then return e end end
+  local A, B, C = RG.GUIDE or {}, RG.GUIDE_ALT or {}, (RG.CLASS_GEAR or {})[RG.PLAYER_CLASS or ""] or {}
+  if not srcIdx or srcA ~= A or srcB ~= B or srcC ~= C or srcIdx.n ~= #A + #B + #C then
+    srcIdx = { n = #A + #B + #C }
+    srcA, srcB, srcC = A, B, C
+    for _, list in ipairs({ A, B, C }) do
+      for _, e in ipairs(list) do
+        if e.id and not e.ws and srcIdx[e.id] == nil then srcIdx[e.id] = e end
+      end
+    end
   end
-  return nil
+  return srcIdx[id]
 end
 RG.TierSource = sourceOf
 

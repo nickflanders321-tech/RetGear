@@ -452,15 +452,17 @@ local function assemble(parts)
   return { parts = parts, order = ORDER, frac = frac, pct = pct, counted = counted,
     rank = { name = rank[1], from = rank[2] }, nextRank = nextRank and { name = nextRank[1], from = nextRank[2] } or nil }
 end
-function RG.Completion()
+-- (between each part when it's counted in slices, RG.CompletionWarm)
+local function completionNow(between)
   local key = keyNow()
   if kept and keptKey == key then return kept end
   local parts = {}
-  for _, k in ipairs(ORDER) do parts[k] = buildPart(k) end
+  for _, k in ipairs(ORDER) do parts[k] = buildPart(k); if between then between() end end
   kept = assemble(parts)
   keptKey, keptAt = key, GetTime and GetTime() or 0
   return kept
 end
+function RG.Completion() return completionNow() end
 function RG.CompletionForget() kept = nil; questsKept = nil; dungeonsKept = nil end
 
 -- The slow parts (the quests: every quest in the data, and the dungeons) counted a few milliseconds a frame, then
@@ -475,6 +477,9 @@ function RG.CompletionWarm(done, goOn)
     local function step() if stop() - t0 > 4 then coroutine.yield() end end
     questsPart(step)
     dungeonsPart(step)
+    -- (the other parts one to a frame too, and kept: the count after it is quick. If the state moves meanwhile the
+    -- key differs and RG.Completion counts again, as before.)
+    completionNow(step)   -- (no pcall: Lua 5.1 can't yield across one)
   end)
   warming = co
   local resume
