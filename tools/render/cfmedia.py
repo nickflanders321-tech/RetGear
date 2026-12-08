@@ -157,3 +157,16 @@ def gear_tab():
     im.paste(mim, (l, t), mim)
     save(im.resize((1600, round(1600 * im.size[1] / im.size[0])), Image.LANCZOS), "07-gear-tab.jpg")
 gear_tab()
+
+# ---- the Arena duel as a GIF (tools/harness/_duel3.sh draws the frames: scenes/duel.lua, cropped to the board)
+def duel_gif():
+    fs = sorted(glob.glob(os.path.join(M, "duel", "film-duel-*.png")))
+    if not fs: print("no duel frames"); return
+    fr = []
+    for f in fs[::2]:
+        im = Image.open(f).convert("RGB")
+        fr.append(im.resize((600, round(600 * im.size[1] / im.size[0])), Image.LANCZOS).quantize(colors=48, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE))
+    p = os.path.join(OUT, "arena-duel.gif")
+    fr[0].save(p, save_all=True, append_images=fr[1:], duration=300, loop=0, optimize=True)
+    print("arena-duel.gif", len(fr), "frames", fr[0].size, os.path.getsize(p) // 1024, "KB")
+duel_gif()
