@@ -120,3 +120,13 @@ def banner():
     d.text((84, 400), "Arrow  ·  Quest route  ·  Gear  ·  Professions  ·  Cards", font=FONT("Inter-Medium.ttf", 26), fill=(170, 160, 140), anchor="lm")
     save(im.resize((1200, 360), Image.LANCZOS), "banner-1200x360.jpg", 88)
 banner()
+
+# ---- the description editor takes images at most 850 px wide: a copy of every picture at that width, in description/
+DESC = os.path.join(OUT, "description"); os.makedirs(DESC, exist_ok=True)
+for f in sorted(glob.glob(os.path.join(OUT, "*"))):
+    n = os.path.basename(f)
+    if not n.lower().endswith((".jpg", ".png")) or n.startswith("logo"): continue
+    im = Image.open(f).convert("RGB")
+    if im.size[0] > 850: im = im.resize((850, round(850 * im.size[1] / im.size[0])), Image.LANCZOS)
+    im.save(os.path.join(DESC, n), quality=86, optimize=True) if n.endswith(".jpg") else im.save(os.path.join(DESC, n), optimize=True)
+    print("description/" + n, im.size, os.path.getsize(os.path.join(DESC, n)) // 1024, "KB")
