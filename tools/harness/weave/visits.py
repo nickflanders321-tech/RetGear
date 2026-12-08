@@ -6,7 +6,7 @@ side (the guide's own and a planned one: tools/harness/README.md, "Zone by zone"
 A visit is the turns one after another that end in the same zone. --list 1: the first tape's visits in order (zone,
 levels, minutes, of them getting there, XP, turns). A tape with quests to spare (--model "xpScale=0.9") is read up to
 the turn that reaches 60 by the world's own XP. --zones-out FILE: the first tape's zones in the order it came to them,
-one a line (a list for zones.py --tokens, or for the bot's --zone-list). --quests-out FILE: the quests it took on the
+one a line with the level it came at after a tab (a list for zones.py --tokens, or for the bot's --zone-list). --quests-out FILE: the quests it took on the
 way to 60, an id a line (the bot's --zone-quests: the guide on the list takes no other)."""
 import sys, os, collections
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -50,7 +50,7 @@ for p, vis in zip(args, tapes):
         sum(v['moved'] for v in vis) / 3600, sum(v['far'] for v in vis) / 3600))
 if ZOUT:
     with open(ZOUT, 'w', encoding='utf-8') as fh:
-        for v in tapes[0]: fh.write(v['zone'] + '\n')
+        for v in tapes[0]: fh.write('%s\t%d\n' % (v['zone'], v['l0']))
 if QOUT:
     with open(QOUT, 'w', encoding='utf-8') as fh:
         for q in sorted(set(TOOK[args[0]])): fh.write(str(q) + '\n')

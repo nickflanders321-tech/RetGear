@@ -507,18 +507,26 @@ function P.run(W, Wd, RG, opts, Inv, I)
   local function complete(e) for _, o in ipairs(e.objs) do if o.have < o.need then return false end end return true end
   local function qname(id) local d = RG.QDATA[id]; return tostring(d and d.n or "?") .. " (" .. tostring(id) .. ")" end
   -- --zone-list FILE (with --card): the guide's zones come from a list, one zone a line, as tools/harness/weave/zones.py
-  -- plans them (--tokens-out), not from its ranking: RG.TRY.list (Profile.lua; Smart.lua RG.ListZone, Guide.lua
-  -- buildTasks). The guide's plan is then the list's zone: every route quest that can be taken there and every quest of
-  -- the log with something there, and nothing out of it. The bot stays with a zone of the list while the card has a
-  -- stop, then moves the place in the list on to the next zone that has one (a dungeon's Run step and the shopping
-  -- stop come as the guide has them). Past the list's end the rule goes off and the guide's ranking picks again.
-  local zlist
+  -- plans them (visits.py --zones-out writes the file from a plan's replay), not from its ranking: RG.TRY.list
+  -- (Profile.lua; Smart.lua RG.ListZone, Guide.lua buildTasks). The guide's plan is then the list's zone: every route
+  -- quest that can be taken there and every quest of the log with something there, and nothing out of it. The bot
+  -- stays with a zone of the list while the card has a stop, then moves the place in the list on to the next zone
+  -- that has one (a dungeon's Run step and the shopping stop come as the guide has them). A line can end with the
+  -- level the plan came to the zone at (a tab, then the level): the list isn't moved on to a zone meant for more than
+  -- --zone-ahead levels (2) above the character's; with nothing to do where it is, the guide's own ranking picks
+  -- until the level is there (a list planned for another character of the side: its first zones have nothing for
+  -- this one, and without the levels the whole list was passed over at level 1). Past the list's end the rule goes
+  -- off and the ranking picks for good.
+  local zlist, zlHold
+  local zlAhead = tonumber(opts.zone_ahead) or 2
   R.zoneList = nil
   if opts.zone_list and opts.card then
-    zlist = {}
+    zlist = { level = {} }
     for line in io.lines(opts.zone_list) do
       line = line:gsub("%s+$", "")
-      if line ~= "" and line ~= zlist[#zlist] then zlist[#zlist + 1] = line end
+      local zone, lv = line:match("^(.-)\t(%d+)$")
+      zone = zone or line
+      if zone ~= "" and zone ~= zlist[#zlist] then zlist[#zlist + 1] = zone; zlist.level[#zlist] = tonumber(lv) end
     end
     -- (--zone-quests FILE: the plan's own quests, an id a line; the guide on the list picks up no other)
     if opts.zone_quests then
@@ -529,26 +537,34 @@ function P.run(W, Wd, RG, opts, Inv, I)
     RG.TRY.list = true
     RG.db.listAt = 1
     if RG.TryChanged then RG.TryChanged() elseif RG.Touch then RG.Touch() end
-    R.zoneList = { n = #zlist, used = 1, passed = 0, past = 0 }
+    R.zoneList = { n = #zlist, used = 1, passed = 0, past = 0, held = 0 }
   end
   local function zlWork(obj) return obj ~= nil and (obj.stop ~= nil or obj.kind == "run" or obj.kind == "shop") end
+  local function zlSwitch(on)
+    RG.TRY.list = on or nil
+    if RG.TryChanged then RG.TryChanged() elseif RG.Touch then RG.Touch() end
+  end
   local function zlPick()
-    if not (zlist and RG.TRY.list) then
-      if zlist then R.zoneList.past = R.zoneList.past + 1 end
-      return
-    end
+    if not zlist then return end
+    if zlHold then zlHold = nil; zlSwitch(true) end   -- (it waited for a level: asked again)
+    if not RG.TRY.list then R.zoneList.past = R.zoneList.past + 1 return end
     local at0 = RG.db.listAt
     while RG.db.listAt <= #zlist do
       if zlWork(card()) then break end
+      local nl = zlist.level[RG.db.listAt + 1]
+      if nl and nl > me.level + zlAhead then zlHold = true break end
       RG.db.listAt = RG.db.listAt + 1
       R.zoneList.passed = R.zoneList.passed + 1
       if RG.Touch then RG.Touch() end
     end
     if RG.db.listAt > #zlist then
       -- (the list is over: the guide's own ranking from here)
-      RG.TRY.list = nil
-      if RG.TryChanged then RG.TryChanged() elseif RG.Touch then RG.Touch() end
+      zlSwitch(false)
       note("zone list: over (" .. #zlist .. " zones), the guide's ranking from here")
+    elseif zlHold then
+      -- (nothing here, and the list's next zone is for a later level: the ranking picks for this turn)
+      R.zoneList.held = R.zoneList.held + 1
+      zlSwitch(false)
     elseif RG.db.listAt ~= at0 then
       R.zoneList.used = R.zoneList.used + 1
       note("zone list: " .. tostring(zlist[RG.db.listAt]) .. " (" .. RG.db.listAt .. " of " .. #zlist .. ")")

@@ -9,29 +9,34 @@ cross-check warnings, or from players' bug reports). Keep entries short and conc
 
 - Ordered Guide: the order of the zones, planned outside the game (2026-12-08; tools/harness/README.md, "Zone by
   zone", has the method and every number). A list of zones found by search (`tools/harness/weave/zones.py`: in a zone
-  everything that can be done there, the nearest first, then the next zone of the list; nothing is a trip) takes the
-  Orc Mage's quests to 60 in 104.9 h on the bot's own replay for the guide's 129.1: 114 visits to a zone for 213,
-  12 h between zones for 29. The guide's side of it is built and off (`RG.TRY.list`: the plan is the list's zone,
-  with every route quest that can be taken there, and leaves it for nothing; the bot's `--zone-list FILE` gives it a
-  list and moves the place in it on): the guide by its own step card on a planned list is 118 to 119 h. Waiting on
-  the user: whether the guide should work this way at all (it changes what the Ordered Guide is: a planned order of
-  zones for a character, not a ranking worked out as you go). Left to do before it could be more than a bot's:
-  - lists: none is in the add-on. Each of the bot's sixteen characters has a plan of its own (README's table); whether
-    one list serves a race or a side isn't measured (a list starts in the race's own zone and passes the class's
-    trainers), nor what a list is worth to a character who isn't where the plan expects (rested XP, a dungeon run
-    more, quests skipped): a zone of the list with nothing to do is passed over, and past its end the ranking picks.
-  - the add-on doesn't move the place in the list on (`RG.db.listAt`): the bot does, when the card has no stop left.
-    Nor does the tracker say anything of it (the step list is still the route entry's; in a capital it is the entry
-    the guide was on before).
-  - the 13 h between the guide on a list and the plan itself: five of walking in the zone (the guide's order of a
-    zone's stops against the nearest thing first), five of kills (the plan leaves the slowest tenth for after 60 and
-    never takes a quest it will drop: the bot takes 27 quests it finds too hard and drops, 2.2 h; the add-on doesn't
-    know a mob's level, only the quest's).
+  everything that can be done there, the nearest first, then the next zone of the list; nothing is a trip) takes
+  each of the bot's sixteen characters to 60 in 16 to 27 h less than the guide does, on the bot's own replay
+  (Alliance 128.3 h to 104.8, Horde 129.6 to 106.9; the Orc Mage: 114 visits to a zone for 213, 12 h between zones
+  for 29). The guide's side of it is built and off (`RG.TRY.list`: the plan is the list's zone, with every route
+  quest that can be taken there, and leaves it for nothing; the bot's `--zone-list FILE` gives it a list and moves
+  the place in it on): the guide by its own step card on its character's planned list is faster for all sixteen, by
+  14.6 h (Alliance) and 13.4 h (Horde); on one list a side, by 10.3 and 8.6 h. Waiting on the user: whether the
+  guide should work this way at all (it changes what the Ordered Guide is: a planned order of zones, not a ranking
+  worked out as you go). Left to do before it could be more than a bot's:
+  - lists: none is in the add-on. A list a character (start zone, class quests), a race or a side? One a side keeps
+    two thirds of the gain. And what a list is worth to a character who isn't where the plan expects (rested XP, a
+    dungeon run more, quests skipped) isn't measured: a zone of the list with nothing to do is passed over, the list
+    isn't moved on to a zone meant for two levels above you, and past its end the ranking picks.
+  - the add-on doesn't move the place in the list on (`RG.db.listAt`), hold it for a level or keep to the plan's
+    quests by itself: the bot does (play.lua `zlPick`). Nor does the tracker say anything of it (the step list is
+    still the route entry's; in a capital it is the entry the guide was on before).
+  - the 9 h between the guide on a list and the plan itself: the same kills take the plan 58 h and the guide 62.5,
+    because the plan fights nothing more than two levels above it and comes back for the rest, and the guide holds a
+    quest back by the quest's level, not the mobs' (the add-on doesn't know a mob's level; a tighter `gate` makes the
+    list's zones run dry, 123 to 134 h). The bot also takes 27 quests it finds too hard and drops (2.2 h): a plan's
+    own quests leave them out. And walking in the zone: the guide's order of a zone's stops against the nearest
+    thing first.
   - a quest log that fills: what waits for its zone sits in the log. From 33 quests a finished one is handed in on a
     trip after all, from 38 nothing more is picked up (Guide.lua `LIST_FULL`); better would be not to take a quest
-    whose hand-in the list never comes to.
-  - a list searched with the guide itself as the judge (ten minutes a try, 32 at once), in place of the model of
-    "the nearest thing first".
+    whose hand-in the list never comes to. Past the list's end (58 to 59) five characters on their side's list had
+    Mount Hyjal's pick-ups refused by a full log.
+  - a list searched with the guide itself as the judge (ten minutes a try, 32 at once), or with the guide's own gate
+    in the model (`zones.py --wgate 9`), in place of "the nearest thing first, nothing more than two levels up".
   - hand-written steps (a flight path to take, the hearthstone) and quests that start from an item or with no known
     spot aren't done while the guide is on a list: the bot only follows the card's stops there.
 - Ordered Guide: weaving trips in, not leaving quests out (the user, 2026-12-07: "do different steps when it makes

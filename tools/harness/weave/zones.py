@@ -439,7 +439,7 @@ if __name__ == '__main__':
         ('; its XP was the world\'s times %g: %.0f%% of what 60 takes is on it' % (XS, 100 * sum(b['xp'] for b in B) / XP60)) if XS != 1 else ''))
     if TOKENS == 'tape': tokens = tape_tokens()
     elif TOKENS == 'none': tokens = []
-    else: tokens = [ZI[l.strip()] for l in open(TOKENS, encoding='utf-8') if l.strip() in ZI]
+    else: tokens = [ZI[z] for z in (l.split('\t')[0].strip() for l in open(TOKENS, encoding='utf-8')) if z in ZI]
     t, visits, d = show('the list as given (%d zones)' % len(tokens), tokens)
     tokens = visits[1:]
     pool = None
