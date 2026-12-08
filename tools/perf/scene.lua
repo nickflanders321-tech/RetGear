@@ -174,6 +174,87 @@ local function scenes(T)
           W.fire("CHAT_MSG_LOOT", "You receive loot: [Linen Cloth].", "", "", "", "Tester"); W.fire("PLAYER_MONEY"); W.fire("UNIT_INVENTORY_CHANGED", "player")
         end
       end)
+      -- one objective's count going up (a quest item looted or bought, not yet all of them), once every 3 s: what runs
+      -- after it, timers a second later included. (A StutterAlert hitch of 72 ms, 2026-12-08, came a second after one.)
+      local function bump()
+        for _, e in ipairs(S.log or {}) do
+          for _, o in ipairs(e.objs or {}) do
+            if o.have and o.need and o.have + 1 < o.need then o.have = o.have + 1; return true end
+          end
+        end
+      end
+      scene("an objective's count goes up by one (not finished), every 3 s", 30, function(i)
+        if i % 180 == 1 and bump() then
+          W.fire("BAG_UPDATE", 0); W.fire("BAG_UPDATE_DELAYED"); W.fire("QUEST_LOG_UPDATE"); W.fire("UNIT_QUEST_LOG_CHANGED", "player")
+        end
+      end)
+      -- hovering items: GameTooltip on one item every 10 frames (green or better, level 50-60, from ItemIndex), each of
+      -- the add-on's tooltip hooks timed on its own (they share one label in W.call): a tooltip is no event, so a slow
+      -- one shows in StutterAlert as a frame with none
+      if not ONLY or ("hovering items"):find(ONLY, 1, true) then
+        local ids = {}
+        for line in tostring(RG.ITEM_INDEX and RG.ITEM_INDEX.items or ""):gmatch("[^\n]+") do
+          local id, ilvl = line:match("^(%d+);[^;]*;(%d+);")
+          if id and tonumber(ilvl) >= 50 and #ids < 400 then ids[#ids + 1] = tonumber(id) end
+        end
+        local G, clock = W.G, os.clock
+        local list = W.tooltipPostCalls and W.tooltipPostCalls() or {}
+        local hooks = {}
+        for _, pc in ipairs(list) do
+          local i = debug.getinfo(pc.fn, "S")
+          local h = { pc = pc, fn = pc.fn, type = pc.type, name = i.short_src:gsub("^.*/", "") .. ":" .. i.linedefined, ms = 0, max = 0, maxId = 0, kb = 0 }
+          hooks[#hooks + 1] = h
+          pc.fn = function(...)
+            local k0, t0 = collectgarbage("count"), clock()
+            local r = h.fn(...)
+            local dt = (clock() - t0) * 1000
+            h.ms = h.ms + dt; h.kb = h.kb + math.max(0, collectgarbage("count") - k0)
+            if dt > h.max then h.max, h.maxId = dt, h.cur end
+            return r
+          end
+        end
+        scene("hovering items: a tooltip on one item every 10 frames (" .. #ids .. " items, level 50-60)", math.ceil(#ids / 6), function(i)
+          if i % 10 == 0 then
+            local id = ids[i / 10]
+            if id then
+              for _, h in ipairs(hooks) do h.cur = id end
+              G.GameTooltip:SetOwner(G.UIParent, "ANCHOR_NONE"); G.GameTooltip:SetItemByID(id)
+            end
+          end
+        end)
+        fh:write("   -- each TooltipDataProcessor item post-call: total ms, KB, longest (item)\n")
+        table.sort(hooks, function(a, b) return a.max > b.max end)
+        for _, h in ipairs(hooks) do
+          fh:write(string.format("  %8.1f ms %8.0f KB  longest %6.1f ms (item %d)  %s\n", h.ms, h.kb, h.max, h.maxId or 0, h.name))
+        end
+        for _, h in ipairs(hooks) do h.pc.fn = h.fn end
+      end
+      -- Baganator's upgrade arrows (its upgrade plugin set to Waypath+): it asks RG.UpgradeJudge for every item button it
+      -- draws, in one frame. 100 equippable items, level 50-60, each asked cold (nothing kept), then again at once.
+      if (not ONLY or ("upgrade"):find(ONLY, 1, true)) and RG.UpgradeJudge then
+        local links = {}
+        for line in tostring(RG.ITEM_INDEX and RG.ITEM_INDEX.items or ""):gmatch("[^\n]+") do
+          local id, ilvl = line:match("^(%d+);[^;]*;(%d+);")
+          if id and tonumber(ilvl) >= 50 and #links < 100 then
+            local _, link = W.G.GetItemInfo(tonumber(id))
+            if link then links[#links + 1] = link end
+          end
+        end
+        local clock, worst, worstLink = os.clock, 0, nil
+        local k0, t0 = collectgarbage("count"), clock()
+        for _, l in ipairs(links) do
+          local t1 = clock()
+          pcall(RG.UpgradeJudge, l)
+          local dt = (clock() - t1) * 1000
+          if dt > worst then worst, worstLink = dt, l end
+        end
+        local cold, kb = (clock() - t0) * 1000, collectgarbage("count") - k0
+        t0 = clock()
+        for _, l in ipairs(links) do pcall(RG.UpgradeJudge, l) end
+        local warm = (clock() - t0) * 1000
+        fh:write(string.format("\n== Baganator's upgrade arrows: RG.UpgradeJudge on %d items in one frame: %.1f ms cold (%.0f KB, worst %.1f ms %s), %.1f ms kept\n",
+          #links, cold, kb, worst, tostring(worstLink):match("%[(.-)%]") or "?", warm))
+      end
       -- the first refresh after something changed (a quest taken or handed in, a level, a zone line crossed): nothing
       -- kept is of use to it. Once a second here, so the scene's ms/s is one cold refresh's milliseconds.
       scene("cold refresh: something changed (RG.Touch), the tracker drawn again, 1/s", 20, function(i)
