@@ -349,6 +349,16 @@ a mean of eight is good to about an hour: what counts is how many of the eight w
   outside takes them). Left in the log, seven of them had it full at 40 by level 57 for one character of sixteen, and
   Mount Hyjal's pick-ups were refused; the report's `Quests:` line says how full the log got (31 at most now).
 
+- **The dungeons switched off** (Settings > Guide, "Dungeons in the guide"; `--no-dungeons`), the guide otherwise as
+  it is: the Alliance's eight are 13.1 h slower (8.9 to 19.5), the Horde's 10.6 h (8.4 to 12.4), all sixteen. That is
+  far more than the dungeons won when they went on (1.6 and 3.6 h): the zones left out, the Horde's dungeons at 28
+  and 30 and the list of quests not worth their time were all chosen with the dungeons on. And the Horde's eight kill
+  mobs for levels 28 and 29: what the route has left there opens at 30 or is an elite's. Tried for the guide without
+  dungeons, each against it: no zone left out, 0.9 h slower; no quest left out, 5.4 h slower; the list of before
+  2026-12-07 (made from runs without dungeons), 1.2 h faster (Alliance 0.9, Horde 1.6; two characters 2 h or more
+  slower); the Horde ground 29, and but for one character 28, in every one. So the switch changes nothing but the dungeons, and the warning
+  beside it says the hours (DungeonWeave.lua `RG.WEAVE_WORTH`) and, to the Horde, the two levels.
+
 **All of it together**, the tree as committed, against the guide of the day before (no dungeons, Mount Hyjal first,
 the old list): the Alliance 128.3 h for 139.4, the Horde 129.6 h for 133.9. Fifteen of the sixteen runs pass (the Dwarf Hunter's
 is the gear flip-flop in tools/sources/BACKLOG.md), none grinds a level.

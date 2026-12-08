@@ -52,7 +52,14 @@ cross-check warnings, or from players' bug reports). Keep entries short and conc
 - Ordered Guide's dungeons (RG.TRY.dungeons, on since 2026-12-07, the user's call; DungeonWeave.lua). A player who
   never runs dungeons skips each one for good on its Run step, or all of them with the switch in Settings > Guide
   ("Dungeons in the guide", 2026-12-07, the user's go-ahead "with plenty of disclaimer": the panel, the question
-  before it goes off, a chat line and the tracker's line all say what it costs, `RG.WEAVE_WORTH`). What's left to try (2026-12-06): the dungeons that
+  before it goes off, a chat line and the tracker's line all say what it costs, `RG.WEAVE_WORTH`). With it off the
+  bot is 13.1 h slower for the Alliance and 10.6 h for the Horde, and the Horde's eight kill mobs for levels 28 and
+  29 (the route has nothing left there but quests that open at 30 and elites; tools/harness/README.md, "The dungeons
+  switched off"). To do for that guide: Horde quests of 26 to 30 that aren't on the route (Ashenvale, Thousand
+  Needles, Hillsbrad, the Shimmering Flats) so no level is left empty; and a list of quests not worth their time of
+  its own, from runs without dungeons (the list of before 2026-12-07 was 1.2 h faster there, a fresh one may do
+  more: `--no-dungeons --no-leave --play-dump`, tools/routes/worth.py, then a second table beside `RG.NOT_WORTH`
+  that `RG.QuestLeftOut` asks while the dungeons are off). What's left to try (2026-12-06): the dungeons that
   are switched off lose for want of quests near the route, so they come back only if the route changes; a dungeon's
   level (`at`) was never moved but for the Horde's Razorfen Kraul (28) and Scarlet Monastery's first half (30),
   2026-12-07; a quest handed in inside a dungeon gave the bot no XP until 2026-12-07 (it handed nothing in inside), so

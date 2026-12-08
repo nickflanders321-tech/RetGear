@@ -118,10 +118,15 @@ end
 -- What switching them off costs, for the warnings (Settings, the question before it goes off, the tracker's line):
 -- the hours the bot's eight characters of each side took longer to 60 without the dungeons, the guide otherwise as
 -- it is (tools/harness/README.md, "Measuring the dungeons"; 2026-12-07).
+-- Far more than the dungeons won when they went on (1.6 and 3.6 h): the zones left out, the Horde's dungeons at 28
+-- and 30 and the list of quests not worth their time were all chosen with them on. And without Razorfen Kraul and
+-- Scarlet Monastery the Horde's route has nothing for levels 28 and 29 (what is left opens at 30 or is an elite's):
+-- all eight killed mobs for those two levels, also with no zone left out, no quest left out, or the older list.
 RG.WEAVE_WORTH = { Alliance = 13, Horde = 11 }
 function RG.WeaveOffCost()
-  local h = RG.WEAVE_WORTH[faction()] or 0
-  return "On the guide's test runs, " .. faction() .. " characters took about " .. h .. " hours longer to reach 60 without them: slower quests and longer trips take their place."
+  local f = faction()
+  return "Without them, slower quests and longer trips take their place: on the guide's test runs, " .. f .. " characters took about " ..
+    (RG.WEAVE_WORTH[f] or 0) .. " hours longer to reach 60" .. (f == "Horde" and ", and had no quests left at levels 28 and 29." or ".")
 end
 local function skipped(v)
   if RG.DungeonSkipped and RG.DungeonSkipped(RG.WeaveName(v)) then return true end
