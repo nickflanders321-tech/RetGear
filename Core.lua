@@ -575,7 +575,19 @@ local GetItemInfo = (C_Item and C_Item.GetItemInfo) or _G.GetItemInfo
 local GetItemInfoInstant = (C_Item and C_Item.GetItemInfoInstant) or _G.GetItemInfoInstant
 local GetItemStats = (C_Item and C_Item.GetItemStats) or _G.GetItemStats
 
-function RG.ItemInfo(item) return GetItemInfo(item) end
+-- The items a page looked up and the game hadn't loaded: when one of these arrives the window redraws, and not for the
+-- hundreds of others other add-ons and the game load (a 120-event burst redrew the whole page each time, the Stutter
+-- Alert reports of 2026-12-07). Filled by ItemInfo / ItemName / RequestItem below.
+RG.itemWanted = {}
+local function wantItem(item)
+  local id = tonumber(item) or tonumber(tostring(item):match("item:(%d+)"))
+  if id then RG.itemWanted[id] = true end
+end
+function RG.ItemInfo(item)
+  local a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p, q = GetItemInfo(item)
+  if a == nil and item then wantItem(item) end
+  return a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p, q
+end
 -- An item's name for a line of text, or nil. The game drops item data it hasn't needed for a while, so GetItemInfo
 -- gives nil again for an item it named a minute ago (the shopping stop's "2 Thorium Bar" became "2 item 12359" on a
 -- redraw, the user's recording of 2026-12-05): a name once seen is kept for the session, and before the game has sent
@@ -589,6 +601,7 @@ function RG.ItemName(item)
     if id then nameSeen[id] = n end
     return n
   end
+  wantItem(item)
   -- (a link names itself: "of the Bear" and the like are in it, not in the item's own name)
   if not id then
     local s = tostring(item)
@@ -627,6 +640,7 @@ end
 local asked = {}
 function RG.RequestItem(id)
   if not id then return end
+  RG.itemWanted[id] = true
   local now = GetTime and GetTime() or 0
   if asked[id] and now - asked[id] < 60 then return end
   asked[id] = now
@@ -1427,14 +1441,14 @@ for wing, bosses in pairs({
 local WHOLE = { ["Upper Blackrock Spire"] = "Blackrock Spire", ["Lower Blackrock Spire"] = "Blackrock Spire",
   ["Dire Maul East"] = "Dire Maul", ["Dire Maul West"] = "Dire Maul", ["Dire Maul North"] = "Dire Maul" }
 -- (the whole gear list is walked for a dungeon: the answer is kept for ten seconds, or until your gear, your level or
--- the items in your bags change; the Route page asks it of every dungeon each time it draws, the tracker of the ones
+-- the items in your bags change, or a minute passes (10 seconds until 1.86.2: a pass over the whole gear list every 10 seconds, 20 ms at the end of every fight in a dungeon); the Route page asks it of every dungeon each time it draws, the tracker of the ones
 -- it recommends)
 local dropsMemo, dropsAt, dropsBag, dropsLvl = {}, -99, nil, nil
 function RG.DungeonDropsReset() dropsAt = -99 end
 function RG.DungeonDrops(routeZone, max)
   local now = GetTime and GetTime() or 0
   local bag, lvl = RG.BagGen and RG.BagGen() or nil, UnitLevel and UnitLevel("player") or nil
-  if now - dropsAt > 10 or now < dropsAt or bag ~= dropsBag or lvl ~= dropsLvl then dropsMemo, dropsAt, dropsBag, dropsLvl = {}, now, bag, lvl end
+  if now - dropsAt > 60 or now < dropsAt or bag ~= dropsBag or lvl ~= dropsLvl then dropsMemo, dropsAt, dropsBag, dropsLvl = {}, now, bag, lvl end
   local kept = dropsMemo[routeZone]
   if kept then
     local res = {}
@@ -1445,8 +1459,9 @@ function RG.DungeonDrops(routeZone, max)
   local loading = false   -- (an item the game hasn't told us about yet: the answer isn't kept)
   local whole = WHOLE[routeZone]
   for _, g in ipairs(RG.GUIDE or {}) do
-    if g.id and (g.how == "Dungeon" or g.how == "Chest") and g.zone and g.zone ~= "" and not RG.OwnState(g.id) then
-      local here = routeZone:find(g.zone, 1, true) or g.zone:find(routeZone, 1, true)
+    -- (the dungeon asked about first, what you own only for its drops: the game was asked about every dungeon's every piece)
+    local here = g.id and (g.how == "Dungeon" or g.how == "Chest") and g.zone and g.zone ~= "" and (routeZone:find(g.zone, 1, true) or g.zone:find(routeZone, 1, true))
+    if here and not RG.OwnState(g.id) then
       if here and whole and g.zone == whole then
         local wing = WING_OF[g.src or ""]
         if whole == "Blackrock Spire" then here = (wing or "Lower Blackrock Spire") == routeZone
@@ -1472,7 +1487,7 @@ end
 local wornIds, wornAt = {}, nil   -- the item ids you're wearing, read once a frame (and again when gear changes)
 do
   local f = CreateFrame("Frame")
-  pcall(f.RegisterEvent, f, "PLAYER_EQUIPMENT_CHANGED"); pcall(f.RegisterEvent, f, "UNIT_INVENTORY_CHANGED")
+  pcall(f.RegisterEvent, f, "PLAYER_EQUIPMENT_CHANGED"); RG.RegisterPlayerEvent(f, "UNIT_INVENTORY_CHANGED")   -- (yours only: a party member's gear changing is not a change of yours)
   f:SetScript("OnEvent", function() wornAt = nil; dropsAt = -99; RG.ownMemo = nil end)
 end
 -- (a tracker redraw asks this for every piece on the gear lists, hundreds of calls to the game: the answers are kept
@@ -1482,7 +1497,7 @@ do
   function RG.OwnState(id)
     local now = GetTime and GetTime()
     local bg = RG.BagGen and RG.BagGen() or now
-    if RG.ownMemo == nil or bg ~= memoGen or now - memoAt > 10 or now < memoAt then
+    if RG.ownMemo == nil or bg ~= memoGen or now - memoAt > 60 or now < memoAt then
       RG.ownMemo = true; memoGen, memoAt = bg, now
       for k in pairs(memo) do memo[k] = nil end
     end

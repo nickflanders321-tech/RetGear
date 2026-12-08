@@ -290,7 +290,10 @@ local function partyEvents()
   if on == partyOn then return end
   partyOn = on
   for _, e in ipairs({ "UNIT_AURA", "UNIT_HEALTH" }) do
-    if on then pcall(f.RegisterEvent, f, e) else pcall(f.UnregisterEvent, f, e) end
+    -- (the party's four units only, filtered by the game: it no longer calls in for every nameplate and raid member)
+    if on then
+      if f.RegisterUnitEvent then pcall(f.RegisterUnitEvent, f, e, "party1", "party2", "party3", "party4") else pcall(f.RegisterEvent, f, e) end
+    else pcall(f.UnregisterEvent, f, e) end
   end
 end
 -- (no combat log: add-ons may no longer listen to it, the game blocks that. Kills are counted from the

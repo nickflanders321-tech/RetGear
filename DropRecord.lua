@@ -293,7 +293,9 @@ local function later()
   if C_Timer and C_Timer.After then C_Timer.After(0.5, go) else go() end
 end
 for _, e in ipairs({ "PLAYER_LOGIN", "QUEST_LOG_UPDATE", "QUEST_ACCEPTED", "QUEST_REMOVED", "PLAYER_TARGET_CHANGED",
-  "UNIT_FLAGS", "PLAYER_REGEN_ENABLED", "LOOT_OPENED", "LOOT_READY", "CHAT_MSG_COMBAT_XP_GAIN" }) do pcall(ev.RegisterEvent, ev, e) end
+  "PLAYER_REGEN_ENABLED", "LOOT_OPENED", "LOOT_READY", "CHAT_MSG_COMBAT_XP_GAIN" }) do pcall(ev.RegisterEvent, ev, e) end
+-- (your target's flags only: every mob in a fight raises this)
+if ev.RegisterUnitEvent then pcall(ev.RegisterUnitEvent, ev, "UNIT_FLAGS", "target") else pcall(ev.RegisterEvent, ev, "UNIT_FLAGS") end
 local function onEvent(_, event, unit)
   if event == "QUEST_REMOVED" then
     -- (handed in or abandoned: what it took is done with)

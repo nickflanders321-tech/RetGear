@@ -1179,19 +1179,22 @@ local function planFromTasks(tasks, px, py)
           if k then
             if not t._sk and (not nearD or d < nearD) then nearest, nearD = p, d end
             -- (kept sorted, k at most; a spot at the same place as one already kept is the same stop)
-            local same = false
+            local same, moved = false, false
             for i = 1, n do if math.abs(cand[i].x - p.x) < 1 and math.abs(cand[i].y - p.y) < 1 then same = i break end end
             if same then
-              if cost < candC[same] then cand[same], candC[same] = p, cost end
+              if cost < candC[same] then cand[same], candC[same] = p, cost; moved = true end
             elseif n < k or cost < candC[n] then
               if n < k then n = n + 1 end
-              cand[n], candC[n] = p, cost
+              cand[n], candC[n] = p, cost; moved = true
             end
-            for i = 2, n do
-              local j = i
-              while j > 1 and candC[j] < candC[j - 1] do
-                cand[j], cand[j - 1], candC[j], candC[j - 1] = cand[j - 1], cand[j], candC[j - 1], candC[j]
-                j = j - 1
+            -- (kept in order only when something changed: it was sorted again after every spot of every task)
+            if moved then
+              for i = 2, n do
+                local j = i
+                while j > 1 and candC[j] < candC[j - 1] do
+                  cand[j], cand[j - 1], candC[j], candC[j - 1] = cand[j - 1], cand[j], candC[j - 1], candC[j]
+                  j = j - 1
+                end
               end
             end
           end
@@ -2098,6 +2101,7 @@ local STILL_YD, STILL_MAX = 3, 300
 -- which are ready, every objective's count and words): the plan is made again only when that changed. For the first
 -- half minute after a loading screen every update counts, as before: the game is still sending what it knows.
 local logMaybe, logFine, logEager = true, nil, 0
+local logCombatAt
 function RG.Objective(force)
   if not (RG.db and UnitLevel) then return nil end
   local now = GetTime and GetTime() or 0
@@ -2124,6 +2128,12 @@ function RG.Objective(force)
       rebuild = (far >= 40 and age > 3) or (far >= STILL_YD and age > 8)
     end
   end
+  -- (in a fight the last plan stands, however old or far you ran: made again it was 10 to 25 ms, found with
+  -- tools/harness/checks/combatsim.lua; the fight's end asks for it afresh above. A quest log change, or a call that
+  -- forces it, still makes it)
+  -- (and for 3 seconds after it: the fight's end already draws the tracker and opens loot)
+  if inCombat() then logCombatAt = now end
+  if rebuild and not force and not cache.dirty and cache.obj and (logCombatAt and now - logCombatAt < 3 and now >= logCombatAt) then rebuild = false end
   if rebuild then
     if not pc and RG.PlayerWorld then pc, px, py = RG.PlayerWorld() end
     cache.pc, cache.px, cache.py = pc, px, py

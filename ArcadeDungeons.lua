@@ -821,6 +821,10 @@ RG.ARCADE_DUNGEON_ROWS = {
   { 1, "Leggings of Curation", 2, 280025, "Rare dungeon drop, required level 58" },
   { 1, "Heartflame Gauntlets", 2, 280028, "Rare dungeon drop, required level 58" },
   { 1, "Cinderedge Crescent", 2, 280029, "Rare dungeon drop, required level 58" },
+  { 2, "Ravasaur Hunter", 1, 1, "Dungeon elite, level 58 beast" },
+  { 2, "Ironhide Ravasaur", 1, 7, "Dungeon elite, level 58" },
+  { 2, "Seeping Slime", 1, 7, "Dungeon elite, level 58" },
+  { 2, "Ravasaur Juvenile", 1, 7, "Dungeon elite, level 58" },
 }
 -- { name, instance id, lowest level, highest level, { card names } }, easiest first
 RG.ARCADE_DUNGEONS = {
@@ -851,7 +855,7 @@ RG.ARCADE_DUNGEONS = {
   { "Blackrock Spire", 229, 55, 62, { "Blackrock Spire", "General Drakkisath", "Warchief Rend Blackhand", "The Beast", "Goraluk Anvilcrack", "Overlord Wyrmthalak", "Pyroguard Emberseer", "Solakar Flamewreath", "Urok Doomhowl", "Crystal Fang", "Highlord Omokk", "Halycon", "Mother Smolderweb", "Bannok Grimaxe", "Ghok Bashguud", "Jed Runewatcher", "Quartermaster Zigris", "Shadow Hunter Vosh'gajin", "War Master Voone", "Spirestone Lord Magus", "Spirestone Battle Lord", "Burning Felguard", "Spirestone Butcher", "Blackblade of Shahram", "Felstriker", "Mark of the Dragon Lord", "Band of Rumination", "Battleborn Armbraces", "Beaststalker's Tunic", "Blackhand Doomsaw", "Blackmist Armguards", "Blademaster Leggings", "Bloodmoon Cloak", "Breastplate of Valor", "Brigam Girdle", "Dal'Rend's Sacred Charge", "Dal'Rend's Tribal Guardian", "Devout Robe", "Draconian Deflector", "Draconic Infused Emblem", "Dragonrider Boots", "Dreadmist Robe", "Spirit of Lord Valthalak", "Rage Talon Captain", "Blackhand Assassin", "Blackhand Elite", "Blackhand Iron Guard", "Rage Talon Dragon Guard", "Rage Talon Fire Tongue", "Blackhand Dragon Handler" } },
   { "Stratholme", 329, 55, 62, { "Stratholme", "Baron Rivendare", "Balnazzar", "Ramstein the Gorger", "Maleki the Pallid", "Cannon Master Willey", "Postmaster Malown", "Archivist Galford", "Nerub'enkan", "Balzaphon", "Stonespine", "Baroness Anastari", "Magistrate Barthilas", "Timmy the Cruel", "Skul", "Hearthsinger Forresten", "The Unforgiven", "Book of the Dead", "Runeblade of Baron Rivendare", "Idol of Brutality", "Cape of the Black Baron", "Crown of Tyranny", "Demonshear", "Dracorian Gauntlets", "Fire Striders", "Gauntlets of Deftness", "Gift of the Elven Magi", "Grand Crusader's Helm", "Hammer of the Grand Crusader", "Helm of the Executioner", "Ritssyn's Wand of Bad Mojo", "Robes of the Exalted", "Scepter of the Unholy", "Seal of Rivendare", "Shroud of the Nathrezim", "Knight Farris", "Knight Stearn", "Knight-Captain Caldoran", "Black Guard Swordsmith", "Grand Crusader Dathrohan", "Ezra Grimm", "Thuzadin Necromancer", "Venom Belcher" } },
   { "Scholomance", 289, 56, 62, { "Scholomance", "Death Knight Darkreaver", "Ras Frostwhisper", "Darkmaster Gandling", "Jandice Barov", "Rattlegore", "Kirtonos the Herald", "Lord Blackwood", "Vectus", "Doctor Theolen Krastinov", "Lorekeeper Polkelt", "Scholomance Adept", "Scholomance Necromancer", "Marduk Blackpool", "Alanna's Embrace", "Headmaster's Charge", "Don Mauricio's Band of Domination", "Beaststalker's Cap", "Blackwood's Thigh", "Bone Golem Shoulders", "Bone Ring Helm", "Bonecreeper Stylus", "Boots of the Shrieker", "Coif of Elements", "Corpselight Greaves", "Darkshade Gloves", "Deadwalker Mantle", "Devout Crown", "Dreadmist Mask", "Ghostloom Leggings", "Gravestone War Axe", "Helm of Valor", "Blood Steward of Kirtonos", "Risen Construct", "Risen Warrior", "Spectral Teacher", "Aspect of Banality", "Aspect of Corruption", "Aspect of Malice", "Aspect of Shadow" } },
-  { "The Shaper's Terrace", 3001, 58, 58, { "The Shaper's Terrace", "Nanaya", "Tor'Rel", "Venomridge", "Thunderhoof", "Direhorn Matriarch", "Cinder", "Bolt", "Talon of Tor'Rel", "Frostfang Mail Vest", "Raptorscale Bulwark", "Venomvessel Ring", "Spiderchitin Wrap", "Octoclaw Chain Boots", "Hammer of Thundering Hooves", "Dinofrill Casque", "Deep Jungle Rifle", "Tooth of the Matriarch", "Scaleguard Scimitar", "Nanaya's Control Spire", "Legplates of Reinforced Crystal", "Leggings of Curation", "Heartflame Gauntlets", "Cinderedge Crescent" } },
+  { "The Shaper's Terrace", 3001, 58, 58, { "The Shaper's Terrace", "Nanaya", "Tor'Rel", "Venomridge", "Thunderhoof", "Direhorn Matriarch", "Cinder", "Bolt", "Talon of Tor'Rel", "Frostfang Mail Vest", "Raptorscale Bulwark", "Venomvessel Ring", "Spiderchitin Wrap", "Octoclaw Chain Boots", "Hammer of Thundering Hooves", "Dinofrill Casque", "Deep Jungle Rifle", "Tooth of the Matriarch", "Scaleguard Scimitar", "Nanaya's Control Spire", "Legplates of Reinforced Crystal", "Leggings of Curation", "Heartflame Gauntlets", "Cinderedge Crescent", "Ravasaur Hunter", "Ravasaur Matriarch", "Ironhide Ravasaur", "Seeping Slime", "Ravasaur Juvenile" } },
 }
 -- WoW Forever dungeons with no bosses or loot in the game data yet: the Album shows them as coming soon
 RG.ARCADE_DUNGEONS_SOON = {  }
@@ -1276,6 +1280,7 @@ RG.ARCADE_DUNGEON_CREATURE = {
   ["Highland Horror"] = 260808,
   ["Hukku"] = 218922,
   ["Impaan the Imprisoner"] = 247206,
+  ["Ironhide Ravasaur"] = 261786,
   ["Katerina the Cleaner"] = 257016,
   ["Knight Farris"] = 243056,
   ["Knight Stearn"] = 243057,
@@ -1302,6 +1307,9 @@ RG.ARCADE_DUNGEON_CREATURE = {
   ["Profane Necromancer"] = 263196,
   ["Ragged Ghoul"] = 250622,
   ["Rath'mael"] = 250657,
+  ["Ravasaur Hunter"] = 253214,
+  ["Ravasaur Juvenile"] = 262696,
+  ["Ravasaur Matriarch"] = 253215,
   ["Relic Guardian"] = 260326,
   ["Renegade Conjurer"] = 255364,
   ["Risen Sentry"] = 258792,
@@ -1320,6 +1328,7 @@ RG.ARCADE_DUNGEON_CREATURE = {
   ["Saltspine"] = 260322,
   ["Saturated Remnant"] = 247001,
   ["Seeking Remnant"] = 247003,
+  ["Seeping Slime"] = 262684,
   ["Shade of the Archmage"] = 246020,
   ["Shadetooth"] = 260325,
   ["Skeletal Mage"] = 250624,

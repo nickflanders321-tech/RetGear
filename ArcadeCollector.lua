@@ -197,9 +197,17 @@ local function countSets(a, pred, stage)
   end
   return n
 end
+-- (the cards you own, worked out once a frame: six achievements each walked every card of the game)
+local ownedList, ownedAt, ownedFor
 local function ownedWhere(a, pred)
   local u = UI(); local n = 0
-  for _, c in ipairs(u.CARDS) do if pred(c) and u.owned(a, c.id) > 0 then n = n + 1 end end
+  local now = GetTime and GetTime() or 0
+  if not (ownedList and ownedAt == now and ownedFor == a) then
+    ownedList = {}
+    for _, c in ipairs(u.CARDS) do if u.owned(a, c.id) > 0 then ownedList[#ownedList + 1] = c end end
+    ownedAt, ownedFor = now, a
+  end
+  for _, c in ipairs(ownedList) do if pred(c) then n = n + 1 end end
   return n
 end
 local function cnt(a, k) return (a.feat and a.feat.n and a.feat.n[k]) or 0 end

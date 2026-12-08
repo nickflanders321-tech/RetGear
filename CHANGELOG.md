@@ -1,5 +1,57 @@
 # Changelog
 
+## v1.86.8
+- **Fewer hitches with the window open** (Stutter Alert reports of 2026-12-07, found with a new window simulation, tools/harness/checks/winopen.lua):
+  - **The window redraws for an item only if a page asked for it.** Item data arriving for things other add-ons and the game load (100+ events in a frame) redrew the whole page each time, up to 20 MB of garbage and a 300-800 ms frame. Now only the items a page looked up and lacked bring a redraw.
+  - **The completion count's other parts (gear, professions, level, raids) are made a part a frame**, like the quests and dungeons already were, and the set-piece sources are looked up in a table, not by scanning every guide piece for each one.
+
+## v1.86.7
+- **Hovering a piece of gear no longer asks the game for a slot's whole leveling guide at once.** The "% of the best for your level" line asked the game to load every guide item it hadn't loaded for that slot, and the item data came back in one burst (100+ events in a frame, in the Stutter Alert reports). It now asks for 4 at a time and fills in over the next 15 seconds.
+
+## v1.86.6
+- **Leatherworking 235-265 follows the updated WoW Forever guide:** 36 Blue Suede Shoes (8 Rugged Leather, 1 Blue Dye, 1 Rune Thread each; the pattern drops from Dark Iron Taskmasters in Searing Gorge, or try the Auction House). Wicked Leather Gauntlets stay as the alternative.
+
+## v1.86.5
+- **Fewer hitches in fights** (found with a new combat simulation, tools/harness/checks/combatsim.lua):
+  - **No tracker redraw on a target change in a fight.** Each one queued a full redraw of up to about 30 ms; the target line follows the target by itself.
+  - **The fight's end redraws through the queue**, not at once as loot opens, and the route plan is not rebuilt for 3 seconds after a fight (nor during one; a quest log change still rebuilds it).
+  - **The gear status's background pass waits out a fight.**
+  - **The game filters events for us:** party aura and health to the 4 party units, inventory changes to you, flag changes to your target. A party member's gear change no longer resets your gear caches.
+  - **Your own aura changes** outside a fight are drawn together after 3 seconds.
+  - **The travel plan is kept 20 seconds per zone**, whatever the guide's state.
+
+## v1.86.4
+- **In your 2nd spec, your main spec's gear in your bags is no longer offered as an upgrade.** The tracker kept telling you to equip your Ret pieces while you wore your 2nd set. When your talents are those of your 2nd spec (or none can tell and you wear its set), the "Equip" lines and the slot boxes leave the bags' main-spec upgrades out; they come back when you switch back.
+
+## v1.86.3
+- **Fewer hitches, from the next /wp perf report:**
+  - **The gear status's background pass is cut finer.** Its first slice built the whole candidate list and two slots in one 50 ms frame, and later slices ran 20 to 27 ms. It now stops after the candidate list and after every single slot.
+  - **The idle fishing HUD costs less.** It was 3.5 ms a second and 78 KB of garbage a second with the HUD shown and nothing happening; it now looks again every 3 seconds (6 seconds when hidden). Opening it, a cast and events still update it at once.
+  - **The travel plan to another zone is kept 20 seconds** (until you change zone or the guide's state moves), not 3.
+
+## v1.86.2
+- **Fewer hitches, found by playing the add-on in the simulator** (dungeons, fights, loot, item-data bursts, windows, loading screens) and from Stutter Alert reports:
+  - **Fights no longer make the gear status again every 2 seconds.** A weapon skill going up in combat marked it out of date and it was made in full again, 160 ms each time. The guide's state alone now remakes it at most every 30 seconds, and in a fight the last answer is used. Your level, a piece put on and your bags still count at once.
+  - **Loading screens no longer repaint the tracker three times** (40 ms or more each): a dungeon door, a portal or a zone change. That repaint is for a login or /reload only.
+  - **The end of every fight in a dungeon is lighter.** What a dungeon drops and what you own of it were worked out again every 5 to 10 seconds; they are kept until your gear, bags or level change, or a minute passes.
+  - **The gear source index was rebuilt on every lookup** for a character with no 2nd spec, a 30 ms redraw: fixed.
+  - **Item data arriving no longer re-reads the whole Auction House scan.** The likely picks are kept and made again only when the scan, your level or the clock says so.
+  - **The completion count** asked outside its warm-up (a board, the Character page) gets the last count and a warm-up refreshes it a few milliseconds a frame, where it counted every quest and dungeon in one frame.
+  - **Smaller:** no Questie lookups in a fight, and where a quest starts or ends is kept; the Auction House scan's age is kept 30 seconds; the achievements walk the cards once a frame, not six times; timer rows set their text only when it changes.
+  - `tools/harness/stutterhook.lua` (STUTTER=1) and `checks/hitchsim.lua` time every call into the add-on in the simulator, for the next round of this.
+
+## v1.86.1
+- **Fewer hitches: the gear status is made in the background.** From a /wp perf report: the pass over every gear slot took 70 to 120 ms in one frame, every 10 to 20 seconds (any quest event or bag change started it), and the tracker and step card waited for it. It is now made two slots a frame and the last answer is shown meanwhile; putting a piece on or taking it off still recounts at once.
+
+## v1.86.0
+- **Magister's Mantle is in the Mage gear lists.** The Tier 0 shoulders drop from Ras Frostwhisper in Scholomance, but WoW Forever's quest data has no drop for them, so the Gear Guide, Best in Slot and the tracker didn't know where they come from. They now name Ras Frostwhisper.
+- **Fishing: the Ravaged Fishing Pole (+15) drops from Lord Angler**, a level 44 rare in Dustwallow Marsh (about 57.8, 61.6). It's Bind on Equip, so check the Auction House too.
+- **Quest data updated from WoW Forever's latest game data:** The Battle for Alterac needs level 58 (Blizzard's November 17 hotfix), Thrall Needs to Know starts from the Dead Orc, The Shaper's Terrace's quest rewards say where they're from, and a few objective spots moved.
+- Fixed: the card battle's class menu always started on Warrior instead of your own class, and a battleground's card pay could be counted again after a loading screen inside it.
+
+## v1.85.0
+- **Engineering follows wow-professions.com's new WoW Forever route.** 125-170 is now Heavy Blasting Powder and Big Bronze Bombs (10 Silver Contacts at 97 make the 49 the bombs need) instead of Standard Scopes, Whirring Bronze Gizmos, Bronze Frameworks and Explosive Sheep, so no Moss Agate, Wool Cloth or Medium Leather. Gold Power Cores and Gyrochronatoms take 170-175 and replace the Iron Grenades at 194 (3 Gold Bars), 250-260 is 15 Dense Blasting Powder and 4 Mithril Gyro-Shots, and 285-300 is Thorium Shells. Every step checked against the game's own recipe ranges.
+
 ## v1.84.3
 - **Pix Xizzix's weekly quest (In Demand) at 60.** Journey > Dungeons opens on the week: the time left to the reset, a card to pick the quest up from Pix (then hand it in, then done for the week), and a card for each of its three dungeons with the item, the boss and your count. Which quest is up this week is learned from Pix's window, your quest log or a hand-in, kept for all your characters until the reset, and shared with your guild. A reminder line on the tracker tells you to pick it up; Settings > Reminders turns it off.
 - **Journey > Misc: four bag quest lines.** Explorer's Knapsack (Cortello's Riddle), Thawpelt Sack (The Platinum Discs), Demon Hide Sack (the Fallen Hero of the Horde chain) and Red Bag (the Tanaris chain) join the Sleeping Bag. Each line shows a bar of its quests (done in gold, the one you're on ringed; click one to read it) and the quest you're on. Their quests stay in the Ordered Guide and Zone Quests.

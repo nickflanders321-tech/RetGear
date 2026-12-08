@@ -167,6 +167,19 @@ end
 -- count takes several milliseconds; v1.82.1 took out hitches like that)
 local questsKept, questsKey
 local questGen = 0
+-- A count asked for outside the warm-up (a board, the Character page) while an older one is kept gets the older one at
+-- once, and a warm-up is started a moment later (a few ms a frame): the quests and the dungeons were counted whole in the
+-- frame that asked, 60 to 100 ms (found by playing the harness with tools/harness/stutterhook.lua).
+local refreshAsked
+local function refreshLater()
+  if refreshAsked or not (C_Timer and C_Timer.After and RG.CompletionWarm) then return end
+  refreshAsked = true
+  C_Timer.After(2, function()
+    refreshAsked = nil
+    if InCombatLockdown and InCombatLockdown() then return end
+    RG.CompletionWarm(function() end, function() return not (InCombatLockdown and InCombatLockdown()) end)
+  end)
+end
 if CreateFrame then
   local qf = CreateFrame("Frame")
   for _, e in ipairs({ "QUEST_ACCEPTED", "QUEST_TURNED_IN", "QUEST_REMOVED" }) do pcall(qf.RegisterEvent, qf, e) end
@@ -176,6 +189,7 @@ end
 local function questsPart(step)
   local key = questGen .. ":" .. (UnitLevel and UnitLevel("player") or 1)
   if questsKept and questsKey == key then return questsKept end
+  if questsKept and not step then refreshLater(); return questsKept end
   local isDone = RG.QuestDone or function() return false end
   local have, total = 0, 0
   local byMap, list = {}, {}
@@ -224,6 +238,7 @@ local dungeonsKept, dungeonsKey, dungeonsUntil
 local function dungeonsPart(step)
   local key = tostring(RG.StateGen and RG.StateGen() or 0) .. ":" .. today()
   if dungeonsKept and dungeonsKey == key and (not dungeonsUntil or (GetTime and GetTime() or 0) < dungeonsUntil) then return dungeonsKept end
+  if dungeonsKept and not step then refreshLater(); return dungeonsKept end
   local DP = RG.DungeonPage
   if DP then DP.loadingSeen = false end
   local list = {}
@@ -437,15 +452,17 @@ local function assemble(parts)
   return { parts = parts, order = ORDER, frac = frac, pct = pct, counted = counted,
     rank = { name = rank[1], from = rank[2] }, nextRank = nextRank and { name = nextRank[1], from = nextRank[2] } or nil }
 end
-function RG.Completion()
+-- (between each part when it's counted in slices, RG.CompletionWarm)
+local function completionNow(between)
   local key = keyNow()
   if kept and keptKey == key then return kept end
   local parts = {}
-  for _, k in ipairs(ORDER) do parts[k] = buildPart(k) end
+  for _, k in ipairs(ORDER) do parts[k] = buildPart(k); if between then between() end end
   kept = assemble(parts)
   keptKey, keptAt = key, GetTime and GetTime() or 0
   return kept
 end
+function RG.Completion() return completionNow() end
 function RG.CompletionForget() kept = nil; questsKept = nil; dungeonsKept = nil end
 
 -- The slow parts (the quests: every quest in the data, and the dungeons) counted a few milliseconds a frame, then
@@ -460,6 +477,9 @@ function RG.CompletionWarm(done, goOn)
     local function step() if stop() - t0 > 4 then coroutine.yield() end end
     questsPart(step)
     dungeonsPart(step)
+    -- (the other parts one to a frame too, and kept: the count after it is quick. If the state moves meanwhile the
+    -- key differs and RG.Completion counts again, as before.)
+    completionNow(step)   -- (no pcall: Lua 5.1 can't yield across one)
   end)
   warming = co
   local resume

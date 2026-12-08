@@ -169,12 +169,19 @@ local function ahOpen()
   return (AuctionHouseFrame and AuctionHouseFrame:IsShown()) or (AuctionFrame and AuctionFrame:IsShown()) or false
 end
 -- how old the newest Auction House gear listing is (seconds), from the last full scan
+local ahNewest, ahNewestAt, ahStore
 local function ahAge()
-  local newest
-  for _, a in pairs(RG.db and RG.db.ahGear or {}) do
-    if type(a) == "table" and a.t and (not newest or a.t > newest) then newest = a.t end
+  -- (the newest time kept for 30 seconds: every tracker draw walked every listing of the scan)
+  local store = RG.db and RG.db.ahGear
+  local now = GetTime and GetTime() or 0
+  if ahStore ~= store or not ahNewestAt or now - ahNewestAt > 30 or now < ahNewestAt then
+    local newest
+    for _, a in pairs(store or {}) do
+      if type(a) == "table" and a.t and (not newest or a.t > newest) then newest = a.t end
+    end
+    ahNewest, ahNewestAt, ahStore = newest or false, now, store
   end
-  return newest and (time() - newest) or nil
+  return ahNewest and (time() - ahNewest) or nil
 end
 local function agoText(s)
   if not s then return "" end
@@ -955,7 +962,7 @@ function RG.GearTrackerView(n, y, h)
     local by, errOf = {}, {}
     for _, e in ipairs(st.slots) do by[e.slot] = e end
     for _, e in ipairs(list) do errOf[e.slot] = e end
-    for _, e in ipairs(list.equip or {}) do errOf[e.slot] = e end
+    for _, e in ipairs((RG.OnSecondSpec and RG.OnSecondSpec()) and {} or list.equip or {}) do errOf[e.slot] = e end
     local cells, count = {}, { now = 0, soon = 0, best = 0, skip = 0, empty = 0, bis = 0 }
     for _, slot in ipairs(SLOT_ORDER) do
       local e = by[slot]
@@ -1042,8 +1049,9 @@ function RG.GearTrackerTop(n, y, view, h)
   local drew = false
   -- 1. an upgrade in your bags: a click puts it on, a right-click says not now
   local shown = 0
+  local inSecond = RG.OnSecondSpec and RG.OnSecondSpec()   -- (your 2nd spec's talents are up: the main gear in your bags is not for now)
   for _, e in ipairs(list.equip or {}) do
-    if e.kind == "equip" and shown < 2 then
+    if e.kind == "equip" and shown < 2 and not inSecond then
       local u = e.items[1]
       if not dismissed(u.g, u.slot) then
         shown = shown + 1
@@ -1104,10 +1112,12 @@ end
 -- ---------------------------------------------------------------------------
 -- How many of your upgrades a dungeon drops (the ordered guide's recommended dungeons)
 -- ---------------------------------------------------------------------------
-local dunCache, dunT = {}, -99
+local dunCache, dunT, dunKey = {}, -99, nil
 function RG.GearDungeonCount(zone)
   local now = GetTime and GetTime() or 0
-  if now - dunT > 10 then dunCache, dunT = {}, now end
+  -- (kept until your gear, level or bags move, or a minute passes: it was worked out again every 10 seconds)
+  local key = tostring(RG.StateGen and RG.StateGen() or 0) .. ":" .. tostring(RG.BagGen and RG.BagGen() or 0)
+  if now - dunT > 60 or now < dunT or key ~= dunKey then dunCache, dunT, dunKey = {}, now, key end
   local c = dunCache[zone]
   if c == nil then
     local ok, drops = pcall(RG.DungeonDrops or function() return {} end, zone, 99)

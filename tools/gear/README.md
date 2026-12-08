@@ -71,7 +71,7 @@ class's lists have it.
 A quest giver with no faction in QuestieDB's data (Highlord Taelan Fordring, Princess Moira) gives to both sides: the
 quest's own races decide.
 
-`boss_loot.json` (read automatically): boss drops of the newest dungeons that QuestieDB and wowsims have no source for; `{dungeon: {boss: [item names]}}`. Every name must match exactly one game item.
+`boss_loot.json` (read automatically): boss drops QuestieDB and wowsims have no source for (mostly the newest dungeons; also Magister's Mantle from Ras Frostwhisper, which QuestieDB's WoW Forever data has no drop for); `{dungeon: {boss: [item names]}}`. Every name must match exactly one game item.
 
 **WoW Forever's own data (`--itemdb <LibItemDB>`, `--wago <wago.tools export>`).** LibItemDB's item data (a scan of the
 game client) gives WoW Forever's stats and its own items. Its place data (`ItemPlaces.lua`) adds, for a piece neither

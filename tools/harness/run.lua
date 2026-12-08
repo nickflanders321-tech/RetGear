@@ -14,6 +14,7 @@
 local HERE = arg[0]:match("^(.*)[/\\]") or "."
 package.path = HERE .. "/?.lua;" .. package.path
 local W = require("wow")
+if os.getenv("STUTTER") then require("stutterhook")(require("wow")) end
 local D = require("drive")
 local Wd = require("world")
 local P = require("play")

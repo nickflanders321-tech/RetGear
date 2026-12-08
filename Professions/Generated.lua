@@ -104,6 +104,7 @@ RG.RECIPES = {
   ["Blue Linen Vest"] = { s = 7630, i = 6240, y = 1, r = { { 2996, 3 }, { 2320, 1 }, { 6260, 1 } }, c = { 60, 95 }, p = "Tailoring", l = 35, v = 161 },
   ["Blue Overalls"] = { s = 7639, i = 6263, y = 1, r = { { 2997, 4 }, { 2321, 2 }, { 6260, 2 } }, c = { 100, 135 }, p = "Tailoring", l = 75, v = 589 },
   ["Blue Rocket Cluster"] = { s = 26423, i = 21571, y = 5, r = { { 10505, 1 }, { 4304, 1 } }, c = { 225, 250 }, p = "Engineering", l = 225, v = 25 },
+  ["Blue Suede Shoes"] = { s = 1255048, i = 252467, y = 1, r = { { 8170, 8 }, { 14341, 1 }, { 6260, 1 } }, c = { 255, 275 }, p = "Leatherworking", l = 1 },
   ["Boiled Clams"] = { s = 6499, i = 5525, y = 1, r = { { 5503, 1 }, { 159, 1 } }, c = { 90, 130 }, p = "Cooking", l = 50, v = 20, t = 100 },
   ["Bolt of Linen Cloth"] = { s = 2963, i = 2996, y = 1, r = { { 2589, 2 } }, c = { 25, 50 }, p = "Tailoring", l = 1, v = 40 },
   ["Bolt of Mageweave"] = { s = 3865, i = 4339, y = 1, r = { { 4338, 5 } }, c = { 145, 150 }, p = "Tailoring", l = 175, v = 1250, t = 900 },
@@ -1781,7 +1782,6 @@ RG.MAT_FISH = {
 RG.MAT_NODES = {
   [765] = { "Silverleaf" },
   [785] = { "Mageroyal" },
-  [1206] = { "Tin Vein", "Silver Vein" },
   [1210] = { "Copper Vein", "Tin Vein", "Silver Vein" },
   [2447] = { "Peacebloom" },
   [2449] = { "Earthroot" },

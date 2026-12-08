@@ -4062,6 +4062,8 @@ ev:SetScript("OnEvent", function(_, event, id, ok)
   if ok == false then return end
   local now = GetTime and GetTime() or 0
   if id then
+    -- (only an item a page looked up and lacked: the rest are other add-ons' and the game's own loading)
+    if RG.itemWanted and not RG.itemWanted[id] then return end
     if itemSeen[id] and now - itemSeen[id] < 120 then return end
     itemSeen[id] = now
   end

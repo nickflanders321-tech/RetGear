@@ -2739,7 +2739,10 @@ function RG.TrackerRepaint()
 end
 local repaint = CreateFrame("Frame")
 repaint:RegisterEvent("PLAYER_ENTERING_WORLD")
-repaint:SetScript("OnEvent", function()
+repaint:SetScript("OnEvent", function(_, _, isLogin, isReload)
+  -- (a login or a /reload only, where the font is still loading: every loading screen, a dungeon door or a portal as well, made three
+  -- whole redraws, 40 ms or more each, found with tools/harness/stutterhook.lua)
+  if isLogin == false and isReload == false then return end
   if not (C_Timer and C_Timer.After) then return end
   for _, d in ipairs({ 0.5, 2, 5 }) do C_Timer.After(d, function() pcall(RG.TrackerRepaint) end) end
 end)
@@ -2756,8 +2759,11 @@ fade:SetScript("OnEvent", function(_, event)
   if not tr then return end
   if event == "PLAYER_REGEN_DISABLED" and RG.Opt("trackerFade") then tr:SetAlpha(0.35) else tr:SetAlpha(1) end
   -- (RG.RedrawTracker: a fight starting or ending changes how the tracker is drawn, nothing it says)
-  if RG.trackerDeferred and event == "PLAYER_REGEN_ENABLED" then RG.trackerDeferred = nil; RG.RedrawTracker()
-  elseif RG.Opt("trackerCombatFold") and not RG.db.trackerCollapsed then RG.RedrawTracker() end
+  -- (the fight's end: the whole list drawn again, 5 to 12 ms, as the loot window opens. A moment later, with the other draws:
+  -- the queue below, 0.4 s; a fight starting folds it at once, that is a few lines)
+  local late = event == "PLAYER_REGEN_ENABLED" and RG.QueueTracker
+  if RG.trackerDeferred and event == "PLAYER_REGEN_ENABLED" then RG.trackerDeferred = nil; if late then late() else RG.RedrawTracker() end
+  elseif RG.Opt("trackerCombatFold") and not RG.db.trackerCollapsed then if late then late() else RG.RedrawTracker() end end
 end)
 
 -- Refresh on the things that change the tracker, at most a few times a second.

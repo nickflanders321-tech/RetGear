@@ -233,6 +233,9 @@ cross-check warnings, or from players' bug reports). Keep entries short and conc
    2026-11-07: Warcraft Wiki (patch 1.60.1, Fishing 50, level 20), ForeverChanges and QuestieDB's Forever item data
    (no drop, vendor or quest) still give no source for the Ravaged Fishing Pole (285094) or the Wide-Brimmed
    Fishing Hat (259846, level 48).
+   2026-12-07 (v1.86.0): **Ravaged Fishing Pole done:** QuestieDB's Forever item data now has it dropping from Lord Angler
+   (14236, level 44 rare, Dustwallow Marsh 57.8, 61.6), and outof.games' item page agrees; Fish.lua says so. Still no source
+   for the Wide-Brimmed Fishing Hat (259846) or the lure 268880 (not in QuestieDB's Forever item data at all).
 5. **Route steps without a map pin:** 46 of 82 hand-written steps have one (v1.4.0). Most
    of the rest are steps inside a dungeon, where a pin wouldn't help; still open: Old Fire Eye
    (Paladin Wolf's Bane finale, not in the Forever NPC data) and Olric Frostvale.
@@ -288,15 +291,18 @@ cross-check warnings, or from players' bug reports). Keep entries short and conc
     doesn't publish (its EP presets are relative to one stat).
   - **Ways to try a piece:** pick from your bags for a slot, shift-click any item link, or one click for the sim's
     pre-raid piece in that slot.
-
-- **Gear lists leave out drops from bosses QuestieDB gives rank 0 (found 2026-12-05).** Magister's Mantle (16689, Ras
-  Frostwhisper in Scholomance, 17% in cMaNGOS) is in no Mage gear list: `tools/gear/gen.py` `_sources` skips a dungeon
-  NPC of rank 0 unless wowsims names it for the item, so the Mantle got no source and `pick()` dropped it (ItemIndex.lua
-  only knows "Drops in Scholomance"). It is the only Tier 0 piece of any class with this gap. Tier Sets now falls back
-  to TierData.lua's boss and chance for a piece no list carries (`RG.TierWhere`), but the Gear Guide, Best in Slot and
-  the tracker still don't know the Mantle's boss. Fix in the generator (count a rank-0 NPC that DungeonData.lua or the
-  client's DungeonEncounter table lists as the dungeon's boss), then regenerate the gear lists the way UPDATE.md says and
-  diff them: other classes' lists may gain pieces too.
+- PlayShare.lua `env.me()` (found 2026-12-07 by the UPDATE.md pitfall check): `local n, r = UnitFullName and
+  UnitFullName("player")` keeps only the name, so the realm is never added and a player is always keyed by name alone.
+  Left as it is on purpose: fixing it changes the key every saved share record and every guildmate's copy uses (the
+  leaderboard had the same kind of double listing in v1.83.1). Decide with the owner whether to key by name-realm, and
+  if so move old records over. (The same pitfall in ArcadeBattle.lua's class pick and ArcadeEarn.lua's battleground
+  check was fixed in v1.86.0.)
+- Harness checks failing on main (found 2026-12-07, `lua5.1 tools/harness/run.lua --checks`: 315 pass, 8 fail, the same on
+  the untouched v1.85.0 checkout, so not from v1.86.0): zone-name-is-the-zone (map 1439 named Auberdine, not Darkshore),
+  gearchain-walk-horde / -alliance (steps 12 and 15 of the Tier 0.5 chain), gearchain-strange-request-prices (arrow to
+  Elwynn, not an Auction House), gearchain-ghost-revealer (no Anthion Harmon picture), misc-tab-sleeping-bag (Orc's line
+  start), item-start-sometimes-drops (Lua error, checks.lua:27, wp nil), route-stays-in-zone. Look at each: a stale
+  check or a real regression from the 1.84-1.85 work.
 
 ## Open questions
 
@@ -349,6 +355,14 @@ cross-check warnings, or from players' bug reports). Keep entries short and conc
 - Add guide disagreements here (what each source says, and the date).
 
 ## Done
+
+- 2026-12-07 (v1.86.0): **Magister's Mantle is in the Mage gear lists** (Ras Frostwhisper, Scholomance). The cause wasn't
+  the rank: QuestieDB's WoW Forever data now gives Ras rank 1, but has no drop data for the Mantle at all, so nothing
+  named a source. tools/gear/boss_loot.json now has it (cMaNGOS 17%; guildorder.com's WoW Forever item page agrees),
+  and the Gear Guide, Best in Slot, ItemIndex and the tracker know its boss. tools/gear/gen.py also gained
+  `boss_rank()`: a dungeon NPC QuestieDB gives rank 0 still counts as a boss when cMaNGOS ranks it or the client's
+  DungeonEncounter table names it (no list changed with today's data; a safety net for the case the item described).
+  Every other class's lists are unchanged by it.
 
 - 2026-12-05 (the user's calls; nothing built):
   - Tracker, a view per gear set: closed. The tracker's "Going for:" picker (v1.78.0) already follows Pre-raid, Tier 0,

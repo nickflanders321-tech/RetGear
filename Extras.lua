@@ -343,7 +343,8 @@ end
 -- ===========================================================================
 local f = CreateFrame("Frame")
 for _, e in ipairs({ "PLAYER_LOGIN", "QUEST_COMPLETE", "QUEST_DETAIL", "QUEST_FINISHED", "PLAYER_XP_UPDATE", "PLAYER_LEVEL_UP",
-  "QUEST_TURNED_IN", "BAG_UPDATE_DELAYED", "PLAYER_EQUIPMENT_CHANGED", "UNIT_INVENTORY_CHANGED", "CHARACTER_POINTS_CHANGED", "PLAYER_TALENT_UPDATE" }) do pcall(f.RegisterEvent, f, e) end
+  "QUEST_TURNED_IN", "BAG_UPDATE_DELAYED", "PLAYER_EQUIPMENT_CHANGED", "CHARACTER_POINTS_CHANGED", "PLAYER_TALENT_UPDATE" }) do pcall(f.RegisterEvent, f, e) end
+RG.RegisterPlayerEvent(f, "UNIT_INVENTORY_CHANGED")
 f:SetScript("OnEvent", function(_, event, a1)
   if RG.IsAlt and RG.IsAlt() then return end
   if event == "PLAYER_LOGIN" then

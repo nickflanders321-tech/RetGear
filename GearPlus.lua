@@ -53,16 +53,14 @@ end
 -- through RG.GearStatusInvalidate), your level, skills and quests (RG.StateGen, Core.lua), and for 90 seconds at most (15 until 1.80.2: a full pass over every piece on your lists was a hitch every 15 seconds).
 -- It was worked out again every 5 seconds whatever happened, on the next tracker refresh, and it compares every piece
 -- on your lists with what you wear.
-local statusKeep, statusGen
+local statusKeep, statusGen, statusRun, statusDirty, statusLvl
 local NONE = {}
-function RG.GearStatus()
-  if RG.GearBagCheck then RG.GearBagCheck() end   -- (a new item in your bags: GearSources.lua)
-  local now = GetTime and GetTime() or 0
-  local gen = RG.StateGen and RG.StateGen() or nil
-  if statusCache and statusT and statusGen == gen and now - statusT < (statusKeep or 90) and now >= statusT then return statusCache end
-  local t0 = debugprofilestop and debugprofilestop()
+-- The pass over every piece on your lists took 70 to 120 ms in one frame (Stutter Alert, /wp perf). It is now done two slots a
+-- frame in the background, and the last answer is given meanwhile; only the very first one (nothing to show yet) is made at once.
+local function statusBody(run)
   local lvl = UnitLevel("player") or 1
   local cands = RG.GearCandidates and RG.GearCandidates() or {}
+  if run.slice then coroutine.yield() end
   -- (the candidates by slot, sorted out once: each slot used to walk the whole list for its own)
   local bySlot = {}
   for _, g in ipairs(cands) do
@@ -72,7 +70,8 @@ function RG.GearStatus()
   local out, atBest, counted = {}, 0, 0
   local picked = {}
   statusLoading = false
-  for _, slot in ipairs(SLOTS) do
+  for n, slot in ipairs(SLOTS) do
+    if run.slice then coroutine.yield() end
     local gs = guideSlot(slot)
     if gs then
       local link = GetInventoryItemLink("player", slot)
@@ -100,27 +99,79 @@ function RG.GearStatus()
       if e.best then atBest = atBest + 1 end
     end
   end
-  statusCache, statusT, statusGen = { slots = out, atBest = atBest, total = counted }, now, gen
-  -- a slow pass (a big guide, many addons) is not repeated for a while: opening the window must never freeze the game
-  -- (while item data is still arriving, as after a login, it's asked again after 5 seconds, as it always was)
-  -- (5 minutes, not 90 seconds, when nothing is loading: the events above cover what changes, and Stutter Alert caught the
-  -- pass as a hitch every 90 seconds)
-  statusKeep = (t0 and debugprofilestop() - t0 > 300) and 30 or (statusLoading and 5 or 300)
+  return { slots = out, atBest = atBest, total = counted }
+end
+local function statusAdvance(run)
+  local t = debugprofilestop and debugprofilestop() or 0
+  local ok, res = coroutine.resume(run.co, run)
+  run.ms = run.ms + ((debugprofilestop and debugprofilestop() or 0) - t)
+  if not ok then
+    statusRun = nil
+    if RG.RecordError then RG.RecordError("GearStatus: " .. tostring(res)) end
+    return true
+  end
+  if coroutine.status(run.co) ~= "dead" then return false end
+  statusRun = nil
+  statusCache, statusT, statusGen, statusLvl = res, run.now, run.gen, run.lvl
+  -- (5 minutes, not 90 seconds, when nothing is loading: the events cover what changes; a slow pass is not repeated for a while)
+  statusKeep = run.ms > 300 and 30 or (statusLoading and 5 or 300)
+  return true
+end
+local statusTick
+statusTick = RG.PerfWrap and RG.PerfWrap("gearSlice", function(run)
+  if statusRun ~= run then return end
+  -- (a pass begun before a fight waits for it to end: one slice a second is 20 to 30 ms in the game)
+  if InCombatLockdown and InCombatLockdown() then C_Timer.After(1, function() statusTick(run) end) return end
+  if not statusAdvance(run) then C_Timer.After(0, function() statusTick(run) end)
+  elseif RG.UpdateGearPanel then pcall(RG.UpdateGearPanel) end
+end) or function() end
+function RG.GearStatus()
+  if RG.GearBagCheck then RG.GearBagCheck() end   -- (a new item in your bags: GearSources.lua)
+  local now = GetTime and GetTime() or 0
+  local gen = RG.StateGen and RG.StateGen() or nil
+  -- (a change the guide's state only noted, a skill point in a fight, a quest log update, bumps the gen again and again: the
+  -- answer is made again for those at most every 30 seconds. Your level, a piece put on and your bags still do it at once.
+  -- Stutter Alert, 2026-12-07: a pass every 2 seconds in combat, 160 ms each, from weapon skills going up)
+  local lvlNow = UnitLevel("player") or 1
+  if statusCache and InCombatLockdown and InCombatLockdown() then return statusCache end   -- (in a fight the last answer; nothing of it can change then that matters)
+  if statusCache and statusT and not statusDirty and statusLvl == lvlNow and now - statusT < (statusKeep or 90) and now >= statusT
+     and (statusGen == gen or now - statusT < 30) then return statusCache end
+  if statusRun then
+    if statusCache then return statusCache end
+    while not statusAdvance(statusRun) do end
+    return statusCache
+  end
+  statusDirty = false
+  local run = { gen = gen, lvl = lvlNow, now = now, ms = 0, slice = statusCache ~= nil and C_Timer ~= nil and C_Timer.After ~= nil }
+  run.co = coroutine.create(statusBody)
+  statusRun = run
+  if run.slice then
+    statusTick(run)
+    return statusCache
+  end
+  while not statusAdvance(run) do end
   return statusCache
 end
 RG.GearStatus = RG.PerfWrap("gearStatus", RG.GearStatus)
-function RG.GearStatusInvalidate() statusCache = nil end
+-- (a change you made, a piece put on: the answer is made again at once. Bags and sources changing, which is often, only mark it old)
+function RG.GearStatusInvalidate() statusCache, statusRun = nil, nil end
+function RG.GearStatusStale() statusDirty = true end
 
 -- ---------------------------------------------------------------------------
 -- How close an item comes to the best for your level (tooltips)
 -- ---------------------------------------------------------------------------
 local bestCache, bestLvl, bestT = {}, nil, 0
+local bestAsked = {}
 local function bestFor(gs)
   local lvl = UnitLevel("player") or 1
   local now = GetTime and GetTime() or 0
   if bestLvl ~= lvl or now - bestT > 60 then bestCache, bestLvl, bestT = {}, lvl, now end
   if bestCache[gs] ~= nil then return bestCache[gs] or nil end
   local top, topG = nil, nil
+  -- (a slot's guide has dozens of pieces: asking the game for all of those it hasn't loaded at the first hover sent the item
+  -- data back in one burst, 100+ events in a frame, the Stutter Alert reports of 2026-12-07. A few each time; the answer is
+  -- made again in 15 seconds while some are missing and refines as they arrive)
+  local asks, missing = 0, false
   for _, list in ipairs({ RG.GUIDE or {}, RG.GUIDE_ALT or {} }) do
     for _, g in ipairs(list) do
       if g.id and g.slot == gs and (g.lvl or 0) <= lvl and RG.GearShown(g) then
@@ -129,10 +180,14 @@ local function bestFor(gs)
           local sc = RG.Score(link)
           -- (not another class's piece: its tooltip says "Classes: Priest")
           if sc and (not top or sc > top) and RG.ClassAllows(link) and RG.SkillAllows(link) then top, topG = sc, g end
-        else RG.RequestItem(g.id) end
+        else
+          missing = true
+          if not bestAsked[g.id] and asks < 4 then asks = asks + 1; bestAsked[g.id] = true; RG.RequestItem(g.id) end
+        end
       end
     end
   end
+  if missing then bestT = math.min(bestT, now - 45) end   -- (the whole cache is looked at again in 15 seconds)
   bestCache[gs] = top and { score = top, g = topG } or false
   return bestCache[gs] or nil
 end
@@ -693,11 +748,15 @@ local function dungeonHere()
   return RG.ZoneName and RG.ZoneName() or nil
 end
 RG.DungeonHere = dungeonHere
-local upCache, upAt, upFor = nil, 0, nil
+local upCache, upAt, upFor, upKey, upLoading = nil, 0, nil, nil, false
 function RG.DungeonUpgradesHere()
   local dn, d = dungeonHere()
   if not dn then return nil end
-  if upFor == dn and upCache and GetTime() - upAt < 5 then return dn, upCache end
+  -- (kept until what it reads moves, your gear, level, quests or bags, or 2 minutes pass; 5 seconds while an item of it was still loading.
+  -- It was made again every 5 seconds: 20 ms at the end of every fight in a dungeon, found with tools/harness/stutterhook.lua)
+  local key = tostring(RG.StateGen and RG.StateGen() or 0) .. ":" .. tostring(RG.BagGen and RG.BagGen() or 0)
+  if upFor == dn and upCache and upKey == key and GetTime() - upAt < (upLoading and 5 or 120) then return dn, upCache end
+  upLoading = false
   local lvl = UnitLevel("player") or 1
   local seen, out = {}, {}
   local function add(id, d, slot, boss, g, lvlNeed)
@@ -708,9 +767,11 @@ function RG.DungeonUpgradesHere()
   -- the gear lists
   for _, list in ipairs({ RG.GUIDE or {}, RG.GUIDE_ALT or {} }) do
     for _, g in ipairs(list) do
-      if g.id and (g.how == "Dungeon" or g.how == "Chest") and g.zone and g.zone ~= "" and not RG.OwnState(g.id)
-        and (dn:find(g.zone, 1, true) or g.zone:find(dn, 1, true) or (g.zone:find("Blackrock Spire", 1, true) and dn:find("Blackrock Spire", 1, true))) then
+      if g.id and (g.how == "Dungeon" or g.how == "Chest") and g.zone and g.zone ~= ""
+        and (dn:find(g.zone, 1, true) or g.zone:find(dn, 1, true) or (g.zone:find("Blackrock Spire", 1, true) and dn:find("Blackrock Spire", 1, true)))
+        and not RG.OwnState(g.id) then
         local delta, slot = RG.GuideDelta(g)
+        if delta == nil and not RG.ItemInfo(g.id) then upLoading = true end
         add(g.id, delta, slot, g.src, g, g.lvl)
       end
     end
@@ -722,7 +783,7 @@ function RG.DungeonUpgradesHere()
       local c = cardByName[nm]
       if c and c.kind == 1 and c.ref and c.ref > 0 and not seen[c.ref] and not RG.OwnState(c.ref) then
         local _, link, _, _, minLvl = RG.ItemInfo(c.ref)
-        if not link then RG.RequestItem(c.ref)
+        if not link then upLoading = true; RG.RequestItem(c.ref)
         elseif RG.CanUse(link) then
           local delta, slot = RG.Compare(link)
           add(c.ref, delta, slot, nil, nil, minLvl)
@@ -734,7 +795,7 @@ function RG.DungeonUpgradesHere()
     if (a.boss or "~") ~= (b.boss or "~") then return (a.boss or "~") < (b.boss or "~") end
     return a.d > b.d
   end)
-  upCache, upAt, upFor = out, GetTime(), dn
+  upCache, upAt, upFor, upKey = out, GetTime(), dn, key
   return dn, out
 end
 table.insert(RG.OPTIONS, { key = "dungeonHelper", label = "In a dungeon, list my upgrades from it on the tracker", default = true })

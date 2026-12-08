@@ -437,6 +437,17 @@ function RG.CurrentRole()
   if not (tree and second and main) or second.tab == main.tab then return nil end
   if tree == second.tab then return "second" elseif tree == main.tab then return "main" end
 end
+-- Are you in your 2nd spec right now? (its talents are up, or no tree tells and you wear its set) Kept 2 seconds: the
+-- tracker asks on every redraw. The main spec's gear in your bags is then no upgrade to put on.
+local specAt, specIs
+function RG.OnSecondSpec()
+  local now = GetTime and GetTime() or 0
+  if specAt and now >= specAt and now - specAt < 2 then return specIs end
+  local r = RG.CurrentRole and RG.CurrentRole()
+  if r then specIs = (r == "second") else specIs = RG.db and RG.db.wearingHeal and true or false end
+  specAt = now
+  return specIs
+end
 local function secondName() local s = RG.SecondSpecActive and RG.SecondSpecActive(); return s and s.name or "2nd spec" end
 local function mainName() local s = RG.MainSpec and RG.MainSpec(); return s and s.name or "main" end
 RG.SecondSpecName, RG.MainSpecName = secondName, mainName
