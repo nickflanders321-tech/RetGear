@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+"""CurseForge page media from the renderer's pictures (see tools/render/README.md): screenshots, GIFs, logo, banner.
+   python3 tools/render/cfmedia.py OUTDIR      (needs ~/shots/hi, ~/shots/media: tools/harness/_media.sh, _hi.sh)
+These are drawn by the harness from the add-on's own code and the game's own art, not captured in the game."""
+import glob, os, re, sys
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
+
+OUT = sys.argv[1]; os.makedirs(OUT, exist_ok=True)
+H = os.path.expanduser("~/shots/hi"); M = os.path.expanduser("~/shots/media")
+ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+GOLD = (212, 180, 106)
+
+def save(im, name, q=90):
+    p = os.path.join(OUT, name)
+    im.convert("RGB").save(p, quality=q, optimize=True) if name.endswith(".jpg") else im.save(p, optimize=True)
+    print(name, im.size, os.path.getsize(p) // 1024, "KB")
+
+# ---- screenshots: the window and the tracker, drawn at 2x, cut to the UI and shown at 2200 wide
+SHOTS = [("01-quest-tracker", "main-route"), ("02-dungeons", "main-dungeons"), ("03-flight-paths", "main-flights"),
+         ("04-professions-fishing", "main-fish"), ("05-cards-home", "main-cards")]
+for name, src in SHOTS:
+    f = os.path.join(H, src + ".png")
+    if not os.path.exists(f): print("missing", f); continue
+    im = Image.open(f).convert("RGB").crop((790, 295, 3800, 2045))
+    im = im.resize((2200, round(2200 * im.size[1] / im.size[0])), Image.LANCZOS)
+    save(im, name + ".jpg")
+
+# ---- the four finishes of one card, side by side
+def card_crop(path):
+    im = Image.open(path).convert("RGB")
+    return im
+fins = [os.path.join(M, "finishes", "tier5-fin%d.png" % i) for i in (1, 2, 3, 4)]
+if all(os.path.exists(f) for f in fins):
+    ims = [Image.open(f).convert("RGB") for f in fins]
+    w, h = ims[0].size
+    print("finish shot", w, h)
+
+# ---- pack opening GIF: the window only
+film = sorted(glob.glob(os.path.join(M, "anim", "film-*.png")), key=lambda f: (os.path.basename(f).split("-")[1], int(re.search(r"-(\d+)\.png$", f).group(1))))
+order = ["seal", "tear", "chip1", "chip2", "chip3", "deal", "flip", "settle"]
+film = sorted(film, key=lambda f: (order.index(os.path.basename(f).split("-")[1]) if os.path.basename(f).split("-")[1] in order else 99, int(re.search(r"-(\d+)\.png$", f).group(1))))
+if film:
+    frames = []
+    for f in film[::2]:
+        im = Image.open(f).convert("RGB").crop((540, 80, 1380, 930)).resize((672, 680), Image.LANCZOS)
+        frames.append(im.quantize(colors=128, method=Image.Quantize.MEDIANCUT))
+    p = os.path.join(OUT, "pack-opening.gif")
+    frames[0].save(p, save_all=True, append_images=frames[1:], duration=110, loop=0, optimize=True)
+    print("pack-opening.gif", len(frames), "frames", os.path.getsize(p) // 1024, "KB")
+
+# ---- cards: four finishes, the Mythic chase cards, and the big views
+H2 = os.path.expanduser("~/shots/hi2")
+FONT = lambda n, s: ImageFont.truetype(os.path.join(ROOT, "media", "Fonts", n), s)
+def card(t, f):
+    p = os.path.join(H2, "t%d-f%d.png" % (t, f))
+    return Image.open(p).convert("RGB").crop((1530, 680, 2010, 1340)) if os.path.exists(p) else None
+def backdrop(w, h):
+    bg = Image.new("RGB", (w, h), (14, 12, 10)); d = ImageDraw.Draw(bg)
+    for y in range(h):   # a slow warm glow from the top
+        k = max(0, 1 - y / (h * 0.9)); d.line([(0, y), (w, y)], fill=(int(14 + 30 * k), int(12 + 22 * k), int(10 + 12 * k)))
+    return bg
+def row(tier, labels, title, sub, name):
+    cs = [card(tier, i + 1) for i in range(4)]
+    if not all(cs): print("missing cards for", name); return
+    pad, gap, top = 70, 40, 190
+    cw, ch = cs[0].size
+    W = pad * 2 + cw * 4 + gap * 3; Hh = top + ch + 110
+    im = backdrop(W, Hh); d = ImageDraw.Draw(im)
+    d.text((W // 2, 62), title, font=FONT("Cinzel-SemiBold.ttf", 54), fill=GOLD, anchor="mm")
+    d.text((W // 2, 122), sub, font=FONT("Marcellus-Regular.ttf", 28), fill=(205, 195, 175), anchor="mm")
+    for i, c in enumerate(cs):
+        x = pad + i * (cw + gap)
+        im.paste(c, (x, top))
+        d.text((x + cw // 2, top + ch + 48), labels[i], font=FONT("Cinzel-SemiBold.ttf", 30), fill=GOLD, anchor="mm")
+    save(im, name)
+row(3, ["Common", "Rare", "Holo", "Full art"], "Four finishes, every card", "Collect each one: the same card, a different shine.", "06-card-finishes.jpg")
+row(7, ["Mythic", "x2", "x3", "x4"], "Mythic chase cards", "About one pack in 400.", "07-mythic-cards.jpg") if False else None
+
+def cut(src, box, name, w=2200):
+    p = os.path.join(H2, src)
+    if not os.path.exists(p): print("missing", p); return
+    im = Image.open(p).convert("RGB").crop(box)
+    save(im.resize((w, round(w * im.size[1] / im.size[0])), Image.LANCZOS), name)
+cut("mythic-big.png", (1130, 345, 2780, 1560), "08-mythic-card-view.jpg", 1900)
+cut("pack-turned.png", (1130, 345, 2710, 1810), "09-prismatic-reveal.jpg", 1500)
+cut("reserve.png", (1105, 345, 2735, 1810), "10-guild-reserve.jpg", 1900)
+
+# finishes as a looping GIF, and the Mythic's prints
+def gif(frames, name, ms=900, size=(360, 495)):
+    fr = [f.resize(size, Image.LANCZOS).quantize(colors=200, method=Image.Quantize.MEDIANCUT) for f in frames if f]
+    if not fr: return
+    p = os.path.join(OUT, name); fr[0].save(p, save_all=True, append_images=fr[1:], duration=ms, loop=0, optimize=True)
+    print(name, len(fr), "frames", os.path.getsize(p) // 1024, "KB")
+gif([card(3, i) for i in (1, 2, 3, 4)], "card-finishes.gif")
+gif([card(7, i) for i in (1, 2, 3, 4)], "mythic-prints.gif")
+
+# ---- logo and banner
+def logo():
+    src = Image.open(os.path.join(ROOT, "media", "LogoLarge.tga")).convert("RGBA")
+    im = src.resize((512, 512), Image.LANCZOS)
+    bg = Image.new("RGBA", (512, 512), (16, 13, 10, 255)); bg.alpha_composite(im)
+    save(bg, "logo-512.png")
+    return src
+src = logo()
+def banner():
+    W, Hh = 1600, 480
+    im = backdrop(W, Hh); d = ImageDraw.Draw(im)
+    cs = [card(3, 4), card(2, 3), card(7, 3)]
+    x = 880
+    for k, c in enumerate(cs):
+        if not c: continue
+        c = c.resize((250, 344), Image.LANCZOS)
+        rot = c.convert("RGBA").rotate(8 - 8 * k, expand=True, resample=Image.BICUBIC)
+        sh = Image.new("RGBA", rot.size, (0, 0, 0, 0))
+        im.paste(rot, (x + k * 190, 60 + (k % 2) * 34), rot)
+    L = src.resize((150, 150), Image.LANCZOS); im.paste(L, (80, 80), L)
+    d.text((260, 125), "Waypath+", font=FONT("Cinzel-SemiBold.ttf", 104), fill=GOLD, anchor="lm")
+    d.text((84, 270), "Level 1 to 60 in WoW Forever", font=FONT("Marcellus-Regular.ttf", 44), fill=(236, 226, 205), anchor="lm")
+    d.text((84, 326), "without alt-tabbing.", font=FONT("Marcellus-Regular.ttf", 44), fill=(236, 226, 205), anchor="lm")
+    d.text((84, 400), "Arrow  ·  Quest route  ·  Gear  ·  Professions  ·  Cards", font=FONT("Inter-Medium.ttf", 26), fill=(170, 160, 140), anchor="lm")
+    save(im, "banner-1600x480.jpg", 92)
+banner()
