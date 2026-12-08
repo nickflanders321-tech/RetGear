@@ -85,7 +85,8 @@ function RG.KeysFor(dungeon)
   return out
 end
 
-local KEYRING = -2
+-- (Forever's keyring isn't classic's bag -2: ask the client which bag it is)
+local function keyringBag() return Enum and Enum.BagIndex and Enum.BagIndex.Keyring or KEYRING_CONTAINER or -2 end
 local function carried(item)
   if GetItemCount then
     local ok, n = pcall(GetItemCount, item, true)   -- (true: the bank too)
@@ -94,9 +95,10 @@ local function carried(item)
   -- (keys sit on the keyring, which isn't counted everywhere)
   local C = C_Container
   if C and C.GetContainerNumSlots and C.GetContainerItemID then
-    local ok, slots = pcall(C.GetContainerNumSlots, KEYRING)
-    for s = 1, (ok and slots) or 0 do
-      local k, id = pcall(C.GetContainerItemID, KEYRING, s)
+    local bag = keyringBag()
+    local ok, slots = pcall(C.GetContainerNumSlots, bag)
+    for s = 1, (ok and tonumber(slots)) or 0 do
+      local k, id = pcall(C.GetContainerItemID, bag, s)
       if k and id == item then return true end
     end
   end

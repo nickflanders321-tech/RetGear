@@ -843,4 +843,22 @@ return {
       T.eq(RG.UIState.tab, "dungeons", "dungeon quests open the Dungeon quests page")
     end,
   },
+  {
+    name = "keys-on-keyring",
+    about = "a key on the keyring counts as had: Forever's keyring is the bag Enum.BagIndex.Keyring names (not classic's -2), and GetItemCount leaves it out",
+    race = "Orc", class = "WARRIOR", level = 60,
+    run = function(T)
+      local RG, G = T.RG, T.W.G
+      local C, E = T.W.apis.C_Container, rawget(G, "Enum").BagIndex
+      local wasSlots, wasID, wasKR = rawget(C, "GetContainerNumSlots"), rawget(C, "GetContainerItemID"), rawget(E, "Keyring")
+      rawset(E, "Keyring", -1)
+      C.GetContainerNumSlots = function(bag) return bag == -1 and 8 or wasSlots(bag) end
+      C.GetContainerItemID = function(bag, slot) if bag == -1 then return ({ 18249, 12382 })[slot] end return wasID(bag, slot) end
+      T.ok(RG.KeyState("crescent").have, "the Crescent Key on the keyring is had")
+      T.ok(RG.KeyState("city").have, "the Key to the City on the keyring is had")
+      T.ok(not RG.KeyState("scarlet").have, "the Scarlet Key, not on it, isn't")
+      C.GetContainerNumSlots, C.GetContainerItemID = wasSlots, wasID
+      rawset(E, "Keyring", wasKR)
+    end,
+  },
 }
