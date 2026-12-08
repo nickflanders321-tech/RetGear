@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.86.6
+- **Leatherworking 235-265 follows the updated WoW Forever guide:** 36 Blue Suede Shoes (8 Rugged Leather, 1 Blue Dye, 1 Rune Thread each; the pattern drops from Dark Iron Taskmasters in Searing Gorge, or try the Auction House). Wicked Leather Gauntlets stay as the alternative.
+
 ## v1.86.5
 - **Fewer hitches in fights** (found with a new combat simulation, tools/harness/checks/combatsim.lua):
   - **No tracker redraw on a target change in a fight.** Each one queued a full redraw of up to about 30 ms; the target line follows the target by itself.
