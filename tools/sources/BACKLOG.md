@@ -16,10 +16,10 @@ cross-check warnings, or from players' bug reports). Keep entries short and conc
   itself: the guide by its own step card is 13.7 h (Alliance) and 16.1 h (Horde) sooner at 60 than by the ranking, all
   sixteen (114.8 and 114.5 h for 128.4 and 130.7). Not released yet: nobody has played it in the game. Left to do:
   - in the game: the tracker's line ("Stonetalon Mountains  ·  zone 6 of 131", "planned order"), its tooltip and
-    `/wp list` are unread; the step list under the line is still the route entry's (in a capital, the entry the guide
-    was on before), "Getting there" names that entry's zone, and Journey > Questing shows the route by its levels,
-    not the planned order. Hand-written steps (a flight path to take, the hearthstone) aren't what the card follows
-    on a list: the list's zone is.
+    `/wp list` are unread, and Journey > Questing shows the route by its levels, not the planned order. (In a capital
+    the steps and the way there are named as the capital's since 2026-12-09: they said the route entry's, "Steps ·
+    The Barrens" and "Run from Durotar into The Barrens" over a card for Orgrimmar. The route has no hand-written
+    steps for the bot to miss on a list: it ticked none in sixteen runs.)
   - the lists go stale: they were planned on the quest data of 2026-12-07, and the watcher changes that data every
     few days. A zone of a list with nothing to do is passed over and a quest that is no more is never asked for, but
     a new quest isn't picked up while the guide is on its list (only the plan's own quests and class quests are).

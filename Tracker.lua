@@ -1598,7 +1598,12 @@ function RG.RefreshTracker()
     elseif cur then right = GREY .. "step " .. cur .. " of " .. #steps .. "|r"
     else right = GREEN .. "done|r" end
     local isFolded
-    n = n + 1; y, isFolded = section(n, y, (zstops and "Steps · " or "Route · ") .. r.zone, "route", right)
+    -- (RG.TRY.list: the stops are the list's zone's, which in a capital, or with another entry's quests, isn't the
+    -- route entry's: named as it is, and the way there is the way to it)
+    local planZone = view == "guide" and RG.ListZone and RG.ListZone() or nil
+    -- (not when the entry is that zone's own, or an area of it with no map of its own: the Valley of Trials is Durotar's)
+    if planZone and (RG.ZoneIs(planZone, r.zone) or (RG.GuideEntryZone and RG.GuideEntryZone(r) == planZone)) then planZone = nil end
+    n = n + 1; y, isFolded = section(n, y, (zstops and "Steps · " or "Route · ") .. (planZone or r.zone), "route", right)
     if isFolded then y = gap(y) return end
     -- the smart zone order's other good zones (the ordered guide)
     if view == "guide" and RG.SmartAlternatives and RG.db.smart ~= false then
@@ -1653,8 +1658,10 @@ function RG.RefreshTracker()
     -- what's left to do once the zone's steps are listed: the way there, and (zone quests) where to go after
     local function afterSteps()
       if RG.TravelSummary then
-        local tip = RG.TravelSummary(r.zone)
-        if tip then n = n + 1; y = item(n, y, GOLD .. "Getting there:|r " .. tip, { single = true, indent = 2, wp = destWp(r), tip = GOLD .. "Getting there:|r " .. tip .. "\n\nThe quickest way from here, using your hearthstone, the flight paths you know, zeppelins and boats.\n\n" .. GOLD .. "Click:|r arrow to the first stop in " .. r.zone }) end
+        local to = planZone or r.zone
+        local tip = RG.TravelSummary(to)
+        local cardWp = planZone and RG.Objective and (RG.Objective() or {}).wp or nil
+        if tip then n = n + 1; y = item(n, y, GOLD .. "Getting there:|r " .. tip, { single = true, indent = 2, wp = cardWp or destWp(r), tip = GOLD .. "Getting there:|r " .. tip .. "\n\nThe quickest way from here, using your hearthstone, the flight paths you know, zeppelins and boats.\n\n" .. GOLD .. "Click:|r arrow to the first stop in " .. to }) end
       end
       if view == "zone" then
         local names = {}

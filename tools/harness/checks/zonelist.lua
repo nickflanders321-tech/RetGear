@@ -47,6 +47,26 @@ return {
     end,
   },
   {
+    name = "list-in-a-capital",
+    about = "the list on a capital, which the route has no entry for: the tracker's steps and the way there are Orgrimmar's, not those of the route entry the guide was on",
+    race = "Orc", class = "MAGE", level = 12,
+    run = function(T)
+      local RG = T.RG
+      T.step(35)
+      RG.ListState()
+      local at
+      for i = 1, 8 do if RG.ZONE_LIST[i] == "Orgrimmar" then at = i break end end
+      if not T.ok(at, "an Orc's list comes to Orgrimmar early") then return end
+      RG.db.listAt = at; RG.TryChanged(); T.step(3)
+      T.eq((RG.ListState()), "Orgrimmar", "the list is on Orgrimmar")
+      local obj = RG.Objective(true)
+      T.eq(obj and obj.wp and RG.MapZone(obj.wp[1]), "Orgrimmar", "the card's stop is there")
+      T.ok(T.trackerFind("Steps · Orgrimmar"), "the steps are listed as Orgrimmar's")
+      T.ok(not T.trackerFind("Steps · The Barrens") and not T.trackerFind("Steps · Durotar"), "not as the route entry's")
+      T.ok(not T.trackerFind("Getting there:.*into The Barrens"), "and the way there isn't the way to the route entry's zone")
+    end,
+  },
+  {
     name = "list-moves-on",
     about = "with nothing left for the card in the list's zone the list moves on after a few seconds, not sooner; it waits when its next zone is for a later level (the ranking picks, until the next level), and it's given up for a character levels above its plan",
     race = "Orc", class = "MAGE", level = 12,
