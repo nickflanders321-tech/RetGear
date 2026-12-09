@@ -547,6 +547,13 @@ function P.run(W, Wd, RG, opts, Inv, I)
     RG.db.listAt, RG.db.listOff, RG.db.listHold = nil, nil, nil
     if RG.TryChanged then RG.TryChanged() elseif RG.Touch then RG.Touch() end
   end
+  -- (without --card the bot goes by the step's own lines, which are the zone ranking's guide: the planned order is a
+  -- thing of the card, and by the lines the bot sat in Durotar until 17 killing for XP. So: the ranking's guide, as a
+  -- character with no list or past its list has it.)
+  if not opts.card and RG.TRY and RG.TRY.list then
+    RG.TRY.list = nil
+    if RG.TryChanged then RG.TryChanged() elseif RG.Touch then RG.Touch() end
+  end
   local function zlWork(obj) return obj ~= nil and (obj.stop ~= nil or (obj.kind ~= nil and obj.kind ~= "route")) end
   local function zlSettle()
     if not (RG.ListState and RG.ListZone) then return false end

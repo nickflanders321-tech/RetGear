@@ -3,9 +3,10 @@
 #
 #   sh tools/test.sh quick   after each change (~1 min): syntax, the TOCs, the harness and every check, run side by
 #                            side (the checks themselves run one per processor: ~10 s for all of them).
-#   sh tools/test.sh full    before merging to main or releasing (~7 min, the route bots are the long part): quick,
+#   sh tools/test.sh full    before merging to main or releasing (~10 min, the route bots are the long part): quick,
 #                            plus every check beside Questie, the harness self-test, the audits, and the route bot to
-#                            level 60 for a Horde and an Alliance character.
+#                            level 60 by the step card for a Horde and an Alliance character, each on its planned
+#                            order of zones and by the zone ranking.
 #
 # From Windows: wsl -d Ubuntu --cd /mnt/c/Users/brad-/RetGear -- sh tools/test.sh quick
 #
@@ -66,12 +67,17 @@ part syntax syntax
 part harness lua5.1 tools/harness/run.lua
 part checks lua5.1 tools/harness/run.lua --checks
 if [ "$TIER" = full ]; then
-  part bot-horde lua5.1 tools/harness/run.lua --play --until-level 60 --race Orc --class MAGE
+  # (the route bots go by the step card, as a player follows the guide: on the planned order of zones, RG.TRY.list, and
+  # by the zone ranking, which a character past its list or with none still gets. By the steps' own lines, as these
+  # ran until 2026-12-09, the bot runs no dungeon, and the Horde's guide without them has nothing at 28 and 29.)
+  part bot-horde lua5.1 tools/harness/run.lua --play --card --until-level 60 --race Orc --class MAGE
   part checks-questie lua5.1 tools/harness/run.lua --checks --questie
   part selftest selftest
   part audit lua5.1 tools/audit/audit.lua
   part art art
-  part bot-alliance lua5.1 tools/harness/run.lua --play --until-level 60 --race Human --class MAGE
+  part bot-alliance lua5.1 tools/harness/run.lua --play --card --until-level 60 --race Human --class MAGE
+  part bot-horde-ranking lua5.1 tools/harness/run.lua --play --card --until-level 60 --race Orc --class MAGE --try list=off
+  part bot-alliance-ranking lua5.1 tools/harness/run.lua --play --card --until-level 60 --race Human --class MAGE --try list=off
 fi
 wait
 
