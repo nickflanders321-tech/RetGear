@@ -49,39 +49,59 @@ return {
     run = function(T)
       local RG = T.RG
       local G = T.G
-      local realN, realInfo = rawget(G, "GetNumSkillLines"), rawget(G, "GetSkillLineInfo")
+      -- (a level 60 Orc Mage's skills window on WoW Forever, 2026-12-09: Riding and Comprehension sit under Secondary
+      -- Skills, and the lines come from C_SkillInfo; the old GetNumSkillLines is nil there)
+      local realN, realInfo, realSI = rawget(G, "GetNumSkillLines"), rawget(G, "GetSkillLineInfo"), rawget(G, "C_SkillInfo")
       local lines = {
-        { "Weapon Skills", true }, { "Daggers", false, 300, 300 }, { "Staves", false, 250, 300 }, { "Unarmed", false, 1, 300 }, { "Wands", false, 300, 300 },
-        { "Secondary Skills", true }, { "Cooking", false, 100, 300 },
+        { "Secondary Skills", true }, { "Comprehension", false, 253, 300 }, { "Cooking", false, 300, 300 }, { "First Aid", false, 181, 225 },
+        { "Fishing", false, 10, 75 }, { "Riding", false, 75, 75 },
+        { "Weapon Skills", true }, { "Daggers", false, 119, 300 }, { "Defense", false, 295, 300 }, { "Staves", false, 109, 300 },
+        { "Unarmed", false, 11, 300 }, { "Wands", false, 300, 300 },
         { "Languages", true }, { "Orcish", false, 300, 300 },
         { "Armor Proficiencies", true }, { "Cloth", false, 1, 1 },
       }
+      local function check(how)
+        RG.db.skillSeen = nil
+        fresh(T)
+        local p = RG.Completion().parts.level
+        local by = {}
+        for _, s in ipairs(p.skills or {}) do by[s.name] = s end
+        T.eq(#(p.skills or {}), 8, how .. ": eight skills: Daggers, Staves, Swords, Wands, Unarmed, Defense, Riding, Comprehension")
+        T.ok(by.Swords and not by.Swords.learned and by.Swords.rank == 0 and by.Swords.cap == 300, how .. ": Swords not learned yet: 0 / 300")
+        T.ok(by.Riding and by.Riding.rank == 75 and by.Riding.cap == 150, how .. ": Riding 75 / 150")
+        T.ok(by.Comprehension and by.Comprehension.cap == 300, how .. ": Comprehension counts")
+        T.ok(not by.Cooking and not by["First Aid"] and not by.Fishing and not by.Orcish and not by.Cloth, how .. ": no professions, languages or armor")
+        T.eq(p.total, 9, how .. ": the level and eight skills, a line each")
+        local want = 1 + 119 / 300 + 109 / 300 + 0 + 1 + 11 / 300 + 295 / 300 + 75 / 150 + 253 / 300
+        T.ok(math.abs(p.have - want) < 1e-9, how .. ": each skill's share (" .. tostring(p.have) .. ")")
+        return p
+      end
+      -- WoW Forever: C_SkillInfo, a line as the old function's values
+      rawset(G, "GetNumSkillLines", nil); rawset(G, "GetSkillLineInfo", nil)
+      rawset(G, "C_SkillInfo", { GetNumSkillLines = function() return #lines end,
+        GetSkillLineInfo = function(i) local l = lines[i]; return l[1], l[2], false, l[3], 0, 0, l[4] end })
+      check("C_SkillInfo")
+      -- ...or a line as a table
+      rawset(G, "C_SkillInfo", { GetNumSkillLines = function() return #lines end,
+        GetSkillLineInfo = function(i) local l = lines[i]; return { skillName = l[1], isHeader = l[2], skillRank = l[3], skillMaxRank = l[4] } end })
+      check("C_SkillInfo tables")
+      -- an older client: the globals
+      rawset(G, "C_SkillInfo", nil)
       rawset(G, "GetNumSkillLines", function() return #lines end)
       rawset(G, "GetSkillLineInfo", function(i) local l = lines[i]; return l[1], l[2], false, l[3], 0, 0, l[4] end)
-      RG.db.skillSeen = nil
-      fresh(T)
-      local p = RG.Completion().parts.level
-      local by = {}
-      for _, s in ipairs(p.skills or {}) do by[s.name] = s end
-      T.eq(#(p.skills or {}), 7, "seven skills: Daggers, Staves, Swords, Wands, Unarmed, Defense, Riding")
-      T.ok(by.Swords and not by.Swords.learned and by.Swords.rank == 0 and by.Swords.cap == 300, "Swords not learned yet: 0 / 300")
-      T.ok(by.Riding and by.Riding.cap == 150, "Riding to 150")
-      T.ok(by.Staves and math.abs(by.Staves.frac - 250 / 300) < 1e-9, "Staves 250 / 300")
-      T.ok(not by.Cooking and not by.Orcish and not by.Cloth, "no professions, languages or armor")
-      T.eq(p.total, 8, "the level and seven skills, a line each")
-      T.ok(math.abs(p.have - (3 + 251 / 300)) < 1e-9, "level, Daggers, Wands full; Staves and Unarmed part way (" .. tostring(p.have) .. ")")
+      check("globals")
       local learnSwords
       for _, g in ipairs(RG.CompletionGains()) do if g.kind == "skill" and g.skill == "Swords" then learnSwords = g end end
       T.ok(learnSwords and learnSwords.name == "Learn Swords" and learnSwords.gain > 0, "What adds the most: Learn Swords")
       -- a folded header hides its skills: the last read is kept
       lines = { { "Weapon Skills", true } }
       fresh(T)
-      p = RG.Completion().parts.level
-      T.ok(#p.skills == 7 and p.skills[1].rank == 300, "a folded header keeps the skills read before")
+      local p = RG.Completion().parts.level
+      T.ok(#p.skills == 8 and p.skills[1].rank == 119, "a folded header keeps the skills read before")
       RG.db.charPart = "level"; open(T, "character")
-      T.ok(page(T):find("Learn Swords", 1, true) == nil and page(T):find("Swords", 1, true) ~= nil, "the Level tab lists Swords")
+      T.ok(page(T):find("Swords", 1, true) ~= nil and page(T):find("Comprehension", 1, true) ~= nil, "the Level tab lists Swords and Comprehension")
       noError(T, "the Level part with skills")
-      rawset(G, "GetNumSkillLines", realN); rawset(G, "GetSkillLineInfo", realInfo)
+      rawset(G, "GetNumSkillLines", realN); rawset(G, "GetSkillLineInfo", realInfo); rawset(G, "C_SkillInfo", realSI)
       RG.db.skillSeen = nil; RG.db.charPart = nil
       fresh(T)
     end,

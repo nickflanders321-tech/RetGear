@@ -123,21 +123,25 @@ end
 -- its most at the top level; any other skill with a bar the game shows (not professions, languages or armor) counts
 -- too, to the most the game gives it. Only a client that has skill lines (GetSkillLineInfo) counts skills. A skill under
 -- a header that's folded in the skills window isn't listed then: the last read of each is kept (RG.db.skillSeen).
-local SKIP_HEAD = { Professions = true, ["Secondary Skills"] = true, Languages = true, ["Armor Proficiencies"] = true }
+-- (WoW Forever has Riding and Comprehension under Secondary Skills, beside Cooking, First Aid and Fishing: professions
+-- are left out by name, as they count in Professions)
+local SKIP_HEAD = { Professions = true, Languages = true, ["Armor Proficiencies"] = true }
 local CASTERS = { MAGE = true, PRIEST = true, WARLOCK = true }
 local CLASS_EXTRA = { ROGUE = { "Lockpicking", "Poisons" } }
 local RIDING_CAP = 150
 local function readSkills()
-  if not (GetNumSkillLines and GetSkillLineInfo) then return nil end
-  local okN, n = pcall(GetNumSkillLines)
-  if not okN or type(n) ~= "number" or n <= 0 then return nil end
+  local lines = RG.SkillLines and RG.SkillLines()
+  if not lines then return nil end
   local seen = RG.db and RG.db.skillSeen
   if not seen then seen = {}; if RG.db then RG.db.skillSeen = seen end end
   local head
-  for i = 1, n do
-    local name, header, _, rank, _, _, mx = GetSkillLineInfo(i)
-    if header then head = name
-    elseif name and not SKIP_HEAD[head or ""] and (mx or 0) > 1 then seen[name] = { rank or 0, mx } end
+  for _, l in ipairs(lines) do
+    local name, mx = l[1], l[4]
+    if l[2] then head = name
+    elseif name and not SKIP_HEAD[head or ""] and mx > 1 and not SIDE_SET[name]
+      and not (RG.PROFESSIONS and RG.PROFESSIONS[RG.EnglishProf and RG.EnglishProf(name) or name]) then
+      seen[name] = { l[3], mx }
+    end
   end
   return seen
 end

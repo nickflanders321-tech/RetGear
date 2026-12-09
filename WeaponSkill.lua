@@ -46,11 +46,9 @@ function RG.WeaponsForClass(cls) return CAN[cls or ""] or {} end
 function RG.WeaponSkillSpell(name) return SKILL_SPELL[name or ""] end
 function RG.WeaponSkills()
   local out = {}
-  if not (GetNumSkillLines and GetSkillLineInfo) then return out end
-  for i = 1, GetNumSkillLines() do
-    local name, header, _, rank, _, _, max = GetSkillLineInfo(i)
-    local en = name and not header and english(name)
-    if en and rank and max then out[en] = { rank, max } end
+  for _, l in ipairs(RG.SkillLines and RG.SkillLines() or {}) do
+    local en = l[1] and not l[2] and english(l[1])
+    if en then out[en] = { l[3], l[4] } end
   end
   return out
 end

@@ -1597,6 +1597,35 @@ end
 -- (Asked hundreds of times while the gear lists are built, "do you have the skill for this piece", and each time it
 -- read every profession from the game into a new table: the answer is kept for the rest of the frame, and dropped the
 -- moment a skill changes. Callers only read it.)
+-- The skills window's lines: { { name, header, rank, max }, ... }, or nil when the client has none. WoW Forever has them
+-- in C_SkillInfo (found 2026-12-09: the old GetNumSkillLines is gone there); an older client in the globals. A line
+-- given as a table (as C_ functions often do) is read by the field names such tables use.
+local function skillLineFns()
+  local SI = C_SkillInfo
+  return (SI and SI.GetNumSkillLines) or GetNumSkillLines, (SI and SI.GetSkillLineInfo) or GetSkillLineInfo
+end
+local function pick(t, keys) for _, k in ipairs(keys) do if t[k] ~= nil then return t[k] end end end
+function RG.SkillLines()
+  local numFn, infoFn = skillLineFns()
+  if not (numFn and infoFn) then return nil end
+  local okN, n = pcall(numFn)
+  if not okN or type(n) ~= "number" or n <= 0 then return nil end
+  local out = {}
+  for i = 1, n do
+    local ok, a, b, _, d, _, _, g = pcall(infoFn, i)
+    if ok then
+      if type(a) == "table" then
+        out[#out + 1] = { pick(a, { "skillName", "name", "skillLineName" }), pick(a, { "isHeader", "header" }) and true or false,
+          tonumber(pick(a, { "skillRank", "rank", "currentRank", "skillLineRank" }) or 0) or 0,
+          tonumber(pick(a, { "skillMaxRank", "maxRank", "max", "skillLineMaxRank" }) or 0) or 0 }
+      elseif a then
+        out[#out + 1] = { a, b and true or false, tonumber(d or 0) or 0, tonumber(g or 0) or 0 }
+      end
+    end
+  end
+  return out
+end
+
 local profKept, profAt
 do
   local f = CreateFrame("Frame")
@@ -1616,10 +1645,9 @@ function RG.Professions()
         if name then out[name] = { rank = rank or 0, max = max or 0 } end
       end
     end
-  elseif GetNumSkillLines and GetSkillLineInfo then
-    for i = 1, GetNumSkillLines() do
-      local name, header, _, rank, _, _, max = GetSkillLineInfo(i)
-      if name and not header then out[RG.EnglishProf(name)] = { rank = rank or 0, max = max or 0 } end
+  else
+    for _, l in ipairs(RG.SkillLines() or {}) do
+      if l[1] and not l[2] then out[RG.EnglishProf(l[1])] = { rank = l[3], max = l[4] } end
     end
   end
   profKept, profAt = out, now
