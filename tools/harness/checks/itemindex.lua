@@ -5,7 +5,8 @@ local WITCHBLADE = 13964   -- Darkmaster Gandling, Scholomance
 local WITS_EDGE = 276632   -- a Scroll of Wit used on a Witchblade (WoW Forever's own)
 local SORCERER = 226935    -- Sorcerer's Crown: Tier 0.5 (WoW Forever's; Classic's 22065 no one can get now), a Mage's (Tier 0's pieces are for anyone)
 local LIONHEART = 12640    -- Lionheart Helm: plate
-local BAD_HAT = 260212     -- WoW Forever's reward for Deadliest Catch, a Horde quest in Azshara
+local BAD_HAT = 260212     -- WoW Forever's reward for Deadliest Catch in Azshara: Kurll's (Horde, 91611) and Berdun Cliffbrew's (Alliance, 89015)
+local MOGRA = 281269       -- Mogra's Friendship Bracelet: Rocks to Rests, a Horde quest in Orgrimmar
 
 local function clean(s) return (tostring(s or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", "")) end
 local function page(T) return clean(table.concat(T.W.visibleTexts(T.W.G.WaypathFrame), "\n")) end
@@ -93,7 +94,9 @@ return {
     race = "Human", class = "WARRIOR", level = 60,
     run = function(T)
       local RG = T.RG
-      T.eq(RG.IndexWhere(BAD_HAT), "Horde: Quest: Deadliest Catch · Azshara", "the Horde's quest, said as theirs")
+      T.eq(RG.IndexWhere(MOGRA), "Horde: Quest: Rocks to Rests · Orgrimmar", "the Horde's quest, said as theirs")
+      -- (Bad Hat was the Horde's alone until the data of 2026-12-08: both sides' Deadliest Catch give it, as Wowhead has it)
+      T.eq(RG.IndexWhere(BAD_HAT), "Quest: Deadliest Catch · Azshara", "a quest of both sides: no side said")
       T.ok(has(RG.IndexFind("lionheart helm", 1), LIONHEART), "a Warrior finds the Lionheart Helm")
       T.ok(not has(RG.IndexFind("sorcerer's crown", 1), SORCERER), "and not a Mage's tier piece")
     end,

@@ -149,9 +149,18 @@ return {
         noError(T, "the Character page with " .. key .. " picked")
       end
       -- (raids are pictures like the dungeons, lit or grey, with no words under them: the user's ask, 2026-12-05)
+      -- (once the raids open, the banner's Next place to go can be a raid, "0 of 8 bosses down", on every tab: only
+      -- words the Raids tab adds to what the Level tab shows count against it)
+      local function count(s, w) local _, n = s:gsub(w:gsub("%p", "%%%0"), ""); return n end
+      RG.db.charPart = "level"; RG.RefreshUINow(); T.step(0.5)
+      local base = page(T)
       RG.db.charPart = "raids"; RG.RefreshUINow(); T.step(0.5)
       txt = page(T)
-      T.ok(not txt:find("bosses", 1, true) and not txt:find("Onyxia's Lair", 1, true), "Raids: pictures only, no words under them")
+      local extra = {}
+      for _, w in ipairs({ "bosses", "Onyxia's Lair", "The Barrow Deeps", "Hyjal Summit" }) do
+        if count(txt, w) > count(base, w) then extra[#extra + 1] = w end
+      end
+      T.eq(table.concat(extra, ", "), "", "Raids: pictures only, no words under them")
       -- the pick is the character's own, and stays
       T.eq(RG.db.charPart, "raids", "the part picked is remembered")
       RG.db.charPart = nil
