@@ -25,7 +25,7 @@ This WoW Forever Leatherworking leveling guide will show you the fastest and che
 36x Blue Dye (vendor)
 36x Rune Thread (vendor)
 265-300
-This part has a few alternatives, so I recommend buying the materials when you get there. You will need 410 to 686 Rugged Leather and 50 to 490 Runecloth , depending on which recipe you pick.
+This part has a few alternatives, so I recommend buying the materials when you get there. You will need 410 to 688 Rugged Leather and up to 490 Runecloth , depending on which recipe you pick.
 Pattern: Barbaric Leggings (145) - (Binds when picked up)
 Pattern: Blue Suede Shoes (235)
 Pattern: Wicked Leather Gauntlets (235) - (Binds when picked up)
@@ -80,16 +80,13 @@ Artisan Leatherworking (205-300)
 36x Blue Suede Shoes - 288 Rugged Leather, 36 Blue Dye, 36 Rune Thread
 36x Wicked Leather Gauntlets - 288 Rugged Leather, 36 Black Dye, 36 Rune Thread
 265-300
-49x Runic Leather Headband - 686 Rugged Leather, 490 Runecloth, 49 Rune Thread
+265-300: 49x Chimeric Vest
 265-270: 5x Runic Leather Headband
 270-300: 36x Tooled Leather Bracers
 265-275: 10x Runic Leather Headband
 275-300: 27x Blue Suede Bracers
 265-290: 31x Blue Suede Shoulders
 290-300: 27x Runic Leather Headband
-265-295: 36x Runic Leather Headband
-295-300: 7x Wicked Leather Belt
-265-275: 10x Wicked Leather Headband
-275-300: 39x Runic Leather Headband
+265-300: 49x Runic Leather Headband
 265-280: 15x Runic Leather Headband
 280-300: 20x Blue Suede Hat

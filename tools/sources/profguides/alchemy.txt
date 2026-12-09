@@ -18,16 +18,13 @@ This WoW Forever Alchemy leveling guide will show you the fastest and cheapest w
 225-300
 31x Liferoot
 31x Stranglekelp
-4x Iron Bar
-1x Black Vitriol
-4x Purple Lotus
-4x Firebloom
-27x Khadgar's Whisker
-44x Sungrass
-27x Blindweed
+5x Khadgar's Whisker
+63x Sungrass
+19x Goldthorn
+5x Blindweed
 47x Stonescale Eel
 80x Leaded Vial (vendor)
-75x Crystal Vial (vendor)
+70x Crystal Vial (vendor)
 Recipe: Nature Protection Potion (190) - (Binds when picked up)
 Recipe: Philosopher's Stone (225)
 Recipe: Transmute Arcanite (275)
@@ -62,11 +59,13 @@ Artisan Alchemy (225-300)
 225-235
 31x Nature Protection Potion - 31 Liferoot, 31 Stranglekelp, 31 Leaded Vial
 1x Philosopher's Stone - 4 Iron Bar, 1 Black Vitriol, 4 Purple Lotus, 4 Firebloom
-235-250
-15x Elixir of Greater Intellect - 15 Blindweed, 15 Khadgar's Whisker, 15 Crystal Vial
+235-240
+5x Elixir of Greater Intellect - 5 Blindweed, 5 Khadgar's Whisker, 5 Crystal Vial
+240-250
+10x Elixir of Greater Agility - 10 Sungrass, 10 Goldthorn, 10 Crystal Vial
 250-260
 47x Stonescale Oil - 47 Stonescale Eel, 47 Leaded Vial
 260-265
-12x Elixir of Greater Intellect - 12 Blindweed, 12 Khadgar's Whisker, 12 Crystal Vial
+9x Elixir of Greater Agility - 9 Sungrass, 9 Goldthorn, 9 Crystal Vial
 265-300
 44x Elixir of Greater Defense - 88 Stonescale Oil, 44 Sungrass, 44 Crystal Vial

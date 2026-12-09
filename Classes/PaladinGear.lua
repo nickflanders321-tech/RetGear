@@ -102,7 +102,7 @@ RG.CLASS_GEAR.PALADIN = {
   { id = 5187, slot = "2H", lvl = 15, how = "Dungeon", src = "Rhahk'Zor", zone = "The Deadmines", score = 283, bl = 19, name = "Rhahk'Zor's Hammer", gen = true },
   { id = 6632, slot = "Back", lvl = 15, how = "Dungeon", src = "Deviate Faerie Dragon", zone = "Wailing Caverns", score = 8, bl = 20, name = "Feyscale Cloak", gen = true },
   { id = 271205, slot = "Chest", lvl = 15, how = "Dungeon", src = "The Baron", zone = "Ruins of Lordaeron", score = 19, name = "Abomination Bones", gen = true },
-  { id = 252435, slot = "Chest", lvl = 15, how = "Crafted", src = "Leatherworking", zone = "Bind on Pickup · Dungeon: bosses of Ragefire Chasm, The Deadmines and 2 more", score = 33, prof = "Leatherworking", sk = 75, name = "Totemic Leather Armor", gen = true },
+  { id = 252435, slot = "Chest", lvl = 15, how = "Crafted", src = "Leatherworking", zone = "Bind on Pickup · Dungeon: bosses of Ragefire Chasm, The Deadmines and 3 more", score = 33, prof = "Leatherworking", sk = 75, name = "Totemic Leather Armor", gen = true },
   { id = 270009, slot = "Feet", lvl = 15, how = "Quest", src = "Serpentbloom (Apothecary Zamah)", zone = "Wailing Caverns", score = 10, q = 962, name = "Safety Boots", gen = true },
   { id = 252497, slot = "Hands", lvl = 15, how = "Crafted", src = "Leatherworking", zone = "Bind on Pickup · Merchant's Favor: Pawani (The Barrens) · 30 favor", score = 22, prof = "Leatherworking", sk = 75, name = "Totemic Leather Gloves", gen = true },
   { id = 250512, slot = "Hands", lvl = 15, how = "Crafted", src = "Blacksmithing", zone = "Bind on Pickup · Merchant's Favor: Gor'mak (The Barrens) · 30 favor", score = 20, prof = "Blacksmithing", sk = 80, alt = true, name = "Crusader's Gloves", gen = true },
