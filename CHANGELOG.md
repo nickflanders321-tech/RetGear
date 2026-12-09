@@ -1,6 +1,7 @@
 # Changelog
 
-## Unreleased
+## v1.89.1
+- Quest, gear, map and profession data updated from WoW Forever's latest game data.
 - Professions: Alchemy 235-265 follows the updated guide (5 Elixirs of Greater Intellect, then Elixirs of Greater Agility 240-250 and 260-265). Leatherworking 265-300 mentions Chimeric Vests as another way, and Tailoring 150-171 Azure Silk Cloaks.
 
 ## v1.89.0
