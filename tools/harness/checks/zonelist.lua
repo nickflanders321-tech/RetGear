@@ -67,6 +67,48 @@ return {
     end,
   },
   {
+    name = "list-questing-page",
+    about = "Journey > Questing on the planned order of zones: the list's zone under Now, and under Coming up the zones the list comes to next, in its order; by the next five levels without the list",
+    race = "Orc", class = "MAGE", level = 26,
+    run = function(T)
+      local RG = T.RG
+      local function clean(s) return (tostring(s or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", "")) end
+      local function page() return clean(table.concat(T.W.visibleTexts(T.W.G.WaypathFrame), "\n")) end
+      T.step(35)
+      RG.SetRouteMode("guide", true); T.step(0.5)
+      RG.ShowTab("route"); T.step(2)
+      local zone, at, n = RG.ListState()
+      if not T.ok(zone, "a level 26 Orc is on its list") then return end
+      -- the route's zones the list comes to next, in its order (a capital has no line)
+      local want, seen = {}, { [zone] = true }
+      for i = at + 1, n do
+        local z = RG.ZONE_LIST[i]
+        if not seen[z] then
+          seen[z] = true
+          for _, r in ipairs(RG.ROUTE) do if r.kind == "zone" and r.zone == z then want[#want + 1] = z break end end
+        end
+        if #want >= 3 then break end
+      end
+      local txt = page()
+      local up = txt:upper()
+      T.ok(up:find("COMING UP", 1, true) and up:find("PLANNED ORDER", 1, true), "Coming up is in the planned order, and says so")
+      T.ok(not up:find("NEXT 5 LEVELS", 1, true), "not by the next five levels")
+      local nowAt = up:find("NOW", 1, true)
+      local comingAt = up:find("COMING UP", 1, true)
+      local zoneAt = txt:find(zone, nowAt or 1, true)
+      T.ok(nowAt and comingAt and zoneAt and zoneAt < comingAt, "the list's zone (" .. zone .. ") is the line under Now")
+      local last, inOrder = comingAt or 1, #want >= 2
+      for _, z in ipairs(want) do
+        local p = txt:find(z, comingAt or 1, true)
+        if not p or p < last then inOrder = false end
+        last = p or last
+      end
+      T.ok(inOrder, "then the zones the list comes to next, in its order (" .. table.concat(want, ", ") .. ")")
+      RG.TRY.list = nil; RG.TryChanged(); RG.RefreshUINow(); T.step(2)
+      T.ok(page():upper():find("NEXT 5 LEVELS", 1, true), "without the list: the next five levels, as before")
+    end,
+  },
+  {
     name = "list-moves-on",
     about = "with nothing left for the card in the list's zone the list moves on after a few seconds, not sooner; it waits when its next zone is for a later level (the ranking picks, until the next level), and it's given up for a character levels above its plan",
     race = "Orc", class = "MAGE", level = 12,

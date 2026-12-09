@@ -267,6 +267,7 @@ local function routeRow(n, e, lvl, focus)
   return n
 end
 
+local PLAN_NEXT = 6   -- (RG.TRY.list: how many zones of the planned order are under Coming up)
 function QP.renderGuide(n, entries, lvl)
   local k, s = K(), S()
   local maxed = lvl >= (RG.MAX_LEVEL or 60)
@@ -274,6 +275,11 @@ function QP.renderGuide(n, entries, lvl)
   local cur = RG.CurrentRouteEntry and RG.CurrentRouteEntry()
   local focus
   for _, e in ipairs(entries) do if e.where == "now" and cur and e.r == cur then focus = e end end
+  -- (RG.TRY.list, Smart.lua: on its planned order of zones the guide's zone is the list's, whatever its levels say)
+  local listed = RG.ListZone and RG.ListZone() and RG.ZONE_LIST or nil
+  if listed and cur and not focus then
+    for _, e in ipairs(entries) do if e.r == cur and not e.done then focus = e; e.where = "now" break end end
+  end
   if not focus then for _, e in ipairs(entries) do if e.where == "now" and not e.pending and e.r.kind ~= "travel" then focus = e break end end end
   s.scZone = focus
   for _, e in ipairs(entries) do if s.routeSel and e.key == s.routeSel and e.r.kind ~= "travel" then s.scZone = e end end
@@ -283,6 +289,43 @@ function QP.renderGuide(n, entries, lvl)
     if e.upNext then upNext = true end
     local l = byWhere[e.where]
     if l then l[#l + 1] = e end
+  end
+  -- ...and the page is in the list's order: the zone the list is on under Now, the zones it comes to next under
+  -- Coming up in the order it comes to them (PLAN_NEXT of them), the rest of the route under Later. By the levels of
+  -- each line, as the zone ranking's page is, every zone for your level was "now" and the next five levels' "coming
+  -- up": not where the guide goes. Dungeons and travel tips stay where their levels put them.
+  local planned
+  if listed then
+    local order = {}
+    for i = (RG.db.listAt or 1) + 1, #listed do
+      for _, e in ipairs(entries) do
+        if e.r.kind == "zone" and not e.done and e ~= focus and not order[e] and RG.ZoneIs(listed[i], e.r.zone) then order[e] = i end
+      end
+    end
+    local pool = {}
+    for _, key in ipairs({ "now", "next", "later" }) do
+      local keep = {}
+      for _, e in ipairs(byWhere[key]) do
+        if e.r.kind == "zone" and e ~= focus then pool[#pool + 1] = e
+        elseif e ~= focus or key == "now" then keep[#keep + 1] = e end
+      end
+      byWhere[key] = keep
+    end
+    local at = {}
+    for i, e in ipairs(pool) do at[e] = i end
+    table.sort(pool, function(a, b)
+      local oa, ob = order[a] or math.huge, order[b] or math.huge
+      if oa ~= ob then return oa < ob end
+      if a.r.from ~= b.r.from then return a.r.from < b.r.from end
+      return at[a] < at[b]
+    end)
+    planned = { next = {}, later = {} }
+    for _, e in ipairs(pool) do
+      local soon = order[e] and #planned.next < PLAN_NEXT
+      e.where = soon and "next" or "later"
+      local l = soon and planned.next or planned.later
+      l[#l + 1] = e
+    end
   end
   local function group(key, label, foldedAtFirst)
     local open
@@ -323,8 +366,17 @@ function QP.renderGuide(n, entries, lvl)
   -- the dungeons for your level, apart from the zones
   if #dungeons > 0 and group("dungeons", (maxed and "Dungeons" or "Dungeons for your level") .. DOT .. #dungeons, false) then lines(byLevels(dungeons)) end
   -- Coming up: the next 5 levels; Later: the rest of the route; Done: folded until you ask
+  if planned then
+    if #planned.next + #byWhere.next > 0 and group("next", "Coming up" .. DOT .. "planned order" .. DOT .. (#planned.next + #byWhere.next), false) then
+      lines(planned.next); lines(byLevels(byWhere.next))
+    end
+    if #planned.later + #byWhere.later > 0 and lvl > 10 and group("later", "Later" .. DOT .. (#planned.later + #byWhere.later), true) then
+      lines(planned.later); lines(byLevels(byWhere.later))
+    end
+  else
   if #byWhere.next > 0 and group("next", "Coming up" .. DOT .. "next 5 levels" .. DOT .. #byWhere.next, false) then lines(byLevels(byWhere.next)) end
   if #byWhere.later > 0 and lvl > 10 and group("later", "Later" .. DOT .. #byWhere.later, true) then lines(byLevels(byWhere.later)) end
+  end
   if #byWhere.done > 0 and group("done", "Done" .. DOT .. #byWhere.done, true) then
     for i = #byWhere.done, 1, -1 do n = routeRow(n, byWhere.done[i], lvl, focus) end
   end
