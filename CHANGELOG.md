@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.88.0
+- **Character completion counts your skills.** The Level part now has a line for every skill your class can have, the way it has one for your level: each weapon you can learn (0 / 300 until you learn it), Wands, Unarmed, Defense, Riding, and Rogues' Lockpicking and Poisons. The Level tab shows them as tiles, and What Adds the Most lists them; a weapon you haven't learned points you to its weapon master.
+- Weapon skills and the skills window are now read the way WoW Forever provides them, so weapon skill tips work again.
+- The tracker's Professions skill bars leave out a profession once it reaches 300.
+
 ## v1.87.1
 - Behind-the-scenes test fixes for the raids opening on 9 December and the latest WoW Forever data. Nothing changes in game.
 
