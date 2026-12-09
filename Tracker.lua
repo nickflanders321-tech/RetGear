@@ -335,6 +335,18 @@ local function nextZones(skip, max)
       seen[r.zone] = true; out[#out + 1] = { r = r, why = why }
     end
   end
+  -- (RG.TRY.list, Smart.lua: the zones the planned order comes to next, those the route has an entry for; not the
+  -- ranking's, which isn't where the guide goes)
+  if RG.ListZone and RG.TrackerView and RG.TrackerView() == "guide" and RG.ListZone() and RG.ZONE_LIST then
+    local L = RG.ZONE_LIST
+    for k = (RG.db.listAt or 1) + 1, #L do
+      if #out >= max then break end
+      for _, r in ipairs(RG.ROUTE or {}) do
+        if r.kind == "zone" and RG.ZoneIs(L[k], r.zone) then add(r, "next in the order planned for your race and class") break end
+      end
+    end
+    return out
+  end
   for _, o in ipairs((RG.SmartRank and RG.SmartRank()) or {}) do add(o.r, o.why) end
   for _, r in ipairs(RG.ROUTE or {}) do
     if r.kind == "zone" and r.to >= lvl and r.from <= lvl + 3 then
@@ -1281,11 +1293,20 @@ function RG.RefreshTracker()
     elseif view == "guide" then
       local r = RG.CurrentRouteEntry and RG.CurrentRouteEntry()
       left = r and ("|cffffffff" .. r.zone .. "|r" .. GREY .. "  ·  levels " .. r.from .. "-" .. r.to .. "|r") or (GREY .. "No route zone for your level|r")
+      -- (RG.TRY.list, Smart.lua: the zone of the order planned for your race and class, and its place in it; a capital
+      -- or a zone the route has no entry for is named as it is)
+      local lz, lat, ln = nil, nil, nil
+      if RG.ListState and RG.db.smart ~= false then lz, lat, ln = RG.ListState() end
+      if lz then left = "|cffffffff" .. lz .. "|r" .. GREY .. "  ·  zone " .. lat .. " of " .. ln .. "|r" end
       -- (the guide's dungeons switched off in Settings: said here for as long as they stay off)
       local noDungeons = RG.GuideDungeons and not RG.GuideDungeons()
-      right = noDungeons and "|cffff6060no dungeons|r" or (RG.db.smart == false and "in order" or "smart order")
+      right = noDungeons and "|cffff6060no dungeons|r" or (RG.db.smart == false and "in order" or (lz and "planned order" or "smart order"))
       click = function() if RG.ShowTab then RG.ShowTab("route") end end
-      tip = GOLD .. "Ordered Guide|r: the route, zone by zone" .. (RG.db.smart == false and ", in its order." or ". The smart zone order picks the zone that suits your level, where you are and your quest log.") ..
+      tip = GOLD .. "Ordered Guide|r: the route, zone by zone" .. (RG.db.smart == false and ", in its order."
+        or (lz and ". The zones come in the order planned for your race and class: everything you can do in a zone, then the next. What's left elsewhere is done when the order comes back to it."
+        or ". The smart zone order picks the zone that suits your level, where you are and your quest log.")) ..
+        (lat == "hold" and "\nThe planned order waits for your next level; the smart zone order picks until then." or "") ..
+        (lat == "ahead" and "\nYou've outgrown the planned order of zones; the smart zone order picks from here." or "") ..
         "\nSettings > Guide switches the smart zone order." ..
         (noDungeons and ("\n\n|cffff6060No dungeons: the way to 60 is significantly longer.|r " .. (RG.WeaveOffCost and RG.WeaveOffCost() or "") .. "\nSettings > Guide > Dungeons in the guide brings them back.") or "") ..
         "\n\n" .. GOLD .. "Click:|r the Route tab"

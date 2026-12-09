@@ -52,6 +52,7 @@ return {
   },
   {
     name = "not-offered-leaves-zone",
+    ranking = true,   -- (the zone ranking's own guide: without the planned order of zones, RG.TRY.list)
     about = "when the giver didn't offer the last quest a zone has left (Salve via Hunting), the smart zone order moves on instead of holding you there",
     race = "Orc", class = "WARRIOR", level = 1,
     run = function(T)

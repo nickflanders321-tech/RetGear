@@ -360,7 +360,7 @@ local function buildTasks(narrow)
   -- (and a list can say which quests are its plan's, RG.ZONE_LIST.keep = { [quest id] = true }: no other is picked up
   -- while the guide is on it. The plan leaves the slowest tenth of the route for after 60; without this the guide
   -- took every quest a zone has, and spent 5.7 h in Desolace for the plan's 2.0.)
-  local listKeep = listZone and RG.ZONE_LIST and RG.ZONE_LIST.keep or nil
+  local listKeep = listZone and RG.ListKeep and RG.ListKeep() or nil   -- (with every class quest: Smart.lua)
   -- (...and the level its plan takes each quest at, and first works on it: RG.ZONE_LIST.at / .work = { [quest id] =
   -- level }. A quest waits until you're within RG.ZONE_LIST.early levels (1) of that. The plan comes to a zone several
   -- times and leaves what is above it for the next visit; the guide, holding a quest back by the quest's level alone,
@@ -370,8 +370,12 @@ local function buildTasks(narrow)
   local listWork = listZone and RG.ZONE_LIST and RG.ZONE_LIST.work or nil
   local listLvl = (listAt or listWork) and ((UnitLevel and UnitLevel("player") or 1) + (RG.ZONE_LIST.early or 1)) or nil
   local function listEarly(id, t) local L = t and id and t[id]; return (L and listLvl < L) and true or false end
-  local listFull = listZone and #quests >= LIST_FULL
-  local listNoRoom = listZone and #quests >= LIST_FULL + 5
+  -- (and off the list: the Ordered Guide with a log this full hands a finished quest in on a trip whichever zone's it
+  -- is, and takes nothing more at five from full. A list that ends, or is given up, leaves finished quests of zones it
+  -- never came back to: the Undead Warlock's log was at 40 when the ranking brought it to Mount Hyjal at 57.)
+  local guideFull = mode == "guide" and not narrow and #quests >= LIST_FULL
+  local listFull = listZone and guideFull
+  local listNoRoom = mode == "guide" and not narrow and #quests >= LIST_FULL + 5
   local zoneLike = mode == "zone" or wide
   local function inZone(wp) return not zoneName or (wp and RG.MapZone and RG.ZoneIs(RG.MapZone(wp[1]), zoneName)) end
   local routeIds
@@ -422,6 +426,7 @@ local function buildTasks(narrow)
   end
   -- (the list's zone: no quest's trip out of it; what the zone has on another continent is still a stop, the way there)
   if listZone and mode == "guide" then tripIds = {} end
+  if guideFull and not tripIds and zoneLike and zoneName then tripIds = {} end   -- (a full log's hand-ins: trips, above)
   -- does a quest start, have an objective or end in the zone, or lead on to one of the zone's route that does (Aid from
   -- Moonglade's chain is in Moonglade until The Pact, handed in in Mount Hyjal)?
   local touchMemo = {}
@@ -571,7 +576,8 @@ local function buildTasks(narrow)
       -- (RG.TRY.errand: any quest of your log that ends in a capital you're in or passing: before everything else)
       errands[#errands + 1] = { act = "turnin", title = q.title, id = q.id, label = ewp[4], wp = ewp, level = q.level, group = q.group }
     elseif ewp and tripIds and q.complete and q.id and (tripIds[q.id] or (errandOn and qd and qd.cq)
-        or (listZone and (listFull or (qd and qd.cq)) and not RG.ListComes(RG.MapZone and RG.MapZone(ewp[1]), LIST_SOON)))
+        or (listZone and (listFull or (qd and qd.cq)) and not RG.ListComes(RG.MapZone and RG.MapZone(ewp[1]), LIST_SOON))
+        or (guideFull and not listZone))
       and wanted(q) and not inZone(ewp) and (prep or not waits(ewp, q.id)) then
       off[#off + 1] = { act = "turnin", title = q.title, id = q.id, label = ewp[4], wp = ewp, level = q.level, group = q.group, step = tripIds[q.id] }
     end
@@ -649,7 +655,7 @@ local function buildTasks(narrow)
       if i == cur or not RG.StepIsDone(r, i) then
         for _, l in ipairs(RG.StepQuestLines(r, i, quests) or {}) do
           -- (and a quest you hand in as you take it, its items in your bags: Salve via Hunting)
-          if (l.act == "pickup" or l.bi) and l.wp and not picked[l.id] and not logged(l.id, l.name) and inZone(l.wp) then
+          if (l.act == "pickup" or l.bi) and l.wp and not picked[l.id] and not logged(l.id, l.name) and inZone(l.wp) and (l.bi or not listNoRoom) then
             local p = pt(l.wp)
             if p then picked[l.id] = true; tasks[#tasks + 1] = { act = l.bi and "turnin" or "pickup", title = l.name, id = l.id, label = l.npc, pts = { p }, level = l.level }
             elseif tripIds then
@@ -2208,10 +2214,27 @@ function RG.Objective(force)
     if ok then
       cache.obj = obj
     else cache.obj = nil; RG.lastGuideError = obj end
+    -- (RG.TRY.list, Smart.lua: the card has nothing for the list's zone: after a moment the list moves on, and the card
+    -- is worked out again. Not in the half minute after a loading screen, while the game is still sending the log.)
+    if ok and RG.ListTick and now >= logEager then
+      local work = obj ~= nil and (obj.stop ~= nil or (obj.kind ~= nil and obj.kind ~= "route"))
+      if RG.ListTick(work, now) then cache.dirty = true end
+    end
   end
   return cache.obj
 end
 function RG.MarkObjectiveDirty() cache.dirty = true end
+-- (RG.TRY.list, Smart.lua RG.ListTick) While the planned order of zones waits for a level: would the card have something
+-- for the list's zone now? Worked out beside the card, which stays the ranking's until the answer is yes.
+function RG.ListProbe()
+  local db = RG.db
+  if not (db and db.listHold) then return false end
+  local hold, plan, key = db.listHold, cache.plan, db.smartKey
+  db.listHold = nil
+  local ok, obj = pcall(buildObjective)
+  db.listHold, cache.plan, db.smartKey = hold, plan, key
+  return ok and obj ~= nil and (obj.stop ~= nil or (obj.kind ~= nil and obj.kind ~= "route")) or false
+end
 -- The arrow's target is a hunting area (a kill, loot or use objective): how close counts as "there", in yards.
 function RG.ObjectiveArea(map, x, y)
   local o = cache.obj
@@ -2541,6 +2564,21 @@ SlashCmdList.WAYPATH = function(msg)
     RG.Print("Sharing your objective with your party: " .. (RG.db.shareObjective and "on" or "off"))
     if RG.db.shareObjective then announce(RG.Objective()) end
     return
+  elseif cmd == "list" then
+    -- The Ordered Guide's planned order of zones (RG.TRY.list, Smart.lua): where this character is in it, and a step
+    -- on or back by hand for when the guide and the character have parted ways. Not in the help.
+    local zone, at, n = RG.ListState()
+    local r = rest:lower()
+    if (r == "on" or r == "back") and (zone or at) then
+      zone = RG.ListMove(r == "on" and 1 or -1)
+      zone, at, n = RG.ListState()
+    end
+    if zone then RG.Print("Ordered Guide: " .. GOLD .. zone .. "|r, zone " .. tostring(at) .. " of " .. tostring(n) .. " in the order planned for your race and class.")
+    elseif at == "hold" then RG.Print("Ordered Guide: the planned order waits for your next level (its next zone, " .. tostring(n or "?") .. ", is for later); the zone ranking picks until then.")
+    elseif at == "ahead" then RG.Print("Ordered Guide: you've outgrown the planned order of zones (rested XP, or quests done elsewhere); the zone ranking picks from here.")
+    elseif at == "over" then RG.Print("Ordered Guide: the planned order of zones is finished; the zone ranking picks from here.")
+    else RG.Print("Ordered Guide: no planned order of zones for this character; the zone ranking picks.") end
+    return
   elseif cmd == "try" then
     -- The Ordered Guide's rules (RG.TRY, Profile.lua), each measured with the bot before it became the default: /wp try
     -- changes one for this character, to see the guide with and without it. Not in the help: nothing here is a
@@ -2561,6 +2599,7 @@ SlashCmdList.WAYPATH = function(msg)
       { "slow", "slow", "the slowest zones of the route are left out (Smart.lua RG.ZONES_LEFT)" },
       { "early", "early", "a quest held for later is picked up where the plan goes anyway when it opens within N levels", true },
       { "dungeons", "dungeons", "the guide collects the quests of the dungeons worth running and sends you to run each at its level (DungeonWeave.lua)" },
+      { "list", "list", "the guide's zones come in the order planned for your race and class (Routes/ZoneLists.lua), not from the zone ranking" },
     }
     local name, val = rest:lower():match("^(%S*)%s*(%S*)")
     local DEF = RG.TRY_DEFAULT or {}

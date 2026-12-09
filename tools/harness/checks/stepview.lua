@@ -194,6 +194,7 @@ return {
   },
   {
     name = "guide-card-is-a-listed-step",
+    ranking = true,   -- (the zone ranking's own guide: without the planned order of zones, RG.TRY.list)
     about = "the ordered guide plans its whole zone: the current step is one of the steps the tracker lists, and a quest of your log right where you stand is it, whichever route step it's from",
     race = "Human", class = "MAGE", level = 12,
     run = function(T)

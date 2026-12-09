@@ -32,6 +32,7 @@ return {
   },
   {
     name = "guide-follow-up-pickup",
+    ranking = true,   -- (the zone ranking's own guide: without the planned order of zones, RG.TRY.list)
     about = "handing in Seeking Spiritual Aid at Islen Waterseer, the guide has you pick up Cleansed Water Returns to Felwood there next",
     race = "Orc", class = "WARRIOR", level = 1,
     run = function(T)

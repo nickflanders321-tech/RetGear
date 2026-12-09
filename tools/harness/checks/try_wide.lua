@@ -74,6 +74,7 @@ return {
   },
   {
     name = "guide-plans-the-zone",
+    ranking = true,   -- (the zone ranking's own guide: without the planned order of zones, RG.TRY.list)
     about = "the Ordered Guide's plan takes in its whole zone and the tracker lists its stops; /wp try wide off is the guide step by step, and /wp try default brings the rule back",
     race = "Orc", class = "MAGE", level = 12,
     run = function(T)
@@ -89,9 +90,12 @@ return {
       local step = quests(RG.GuidePlan())
       T.ok(step < whole, "the plan holds one step's quests, fewer than the zone's (" .. step .. " against " .. whole .. ")")
       T.ok(not T.trackerFind("^Steps · "), "and the tracker lists the route's steps")
+      local zoneKey = RG.db.smartKey   -- (the zone the ranking is on: the planned order, back for a moment below, has its own)
       T.slash("/wp try default"); T.step(2)
       T.ok(RG.GuideWide(), "/wp try default: the guide's own rules again")
       T.eq(RG.db.try and RG.db.try.wide, nil, "nothing of it is saved")
+      T.eq(RG.TRY.list, true, "...the planned order of zones with them")
+      RG.TRY.list = nil; RG.db.smartKey = zoneKey; RG.TryChanged(); T.step(2)   -- (this check is the zone ranking's guide: without it again)
       T.eq(quests(RG.GuidePlan()), whole, "the plan is the zone's again")
       T.ok(T.trackerFind("^Steps · "), "and the tracker lists its stops again")
     end,
@@ -201,6 +205,7 @@ return {
   },
   {
     name = "guide-makes-for-hyjal",
+    ranking = true,   -- (the zone ranking's own guide: without the planned order of zones, RG.TRY.list)
     about = "from level 57 the Ordered Guide makes for Mount Hyjal and stays while it has something to do there, whatever zone it was on; not at 56, and not with /wp try focus off",
     race = "Orc", class = "MAGE", level = 56,
     run = function(T)
@@ -239,6 +244,7 @@ return {
   },
   {
     name = "guide-makes-for-riverglades",
+    ranking = true,   -- (the zone ranking's own guide: without the planned order of zones, RG.TRY.list)
     about = "from level 38 the Ordered Guide makes for Riverglades, the best zone of the middle levels, whatever zone it was on; at 37 the ranking decides",
     race = "Human", class = "MAGE", level = 37,
     run = function(T)
@@ -290,6 +296,7 @@ return {
   },
   {
     name = "guide-always-has-a-quest",
+    ranking = true,   -- (the zone ranking's own guide: without the planned order of zones, RG.TRY.list)
     about = "with nothing to do now in any zone of your level, the Ordered Guide reaches for a zone outside its levels that has a quest you can take (RG.TRY.reach), before it has nothing for you",
     race = "Orc", class = "MAGE", level = 40,
     run = function(T)

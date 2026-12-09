@@ -35,6 +35,9 @@ mkdir -p "$OUT"
 ALLY=${ALLY:-"Human:MAGE Human:WARRIOR Dwarf:WARRIOR Dwarf:HUNTER NightElf:HUNTER NightElf:DRUID Gnome:WARLOCK Gnome:MAGE"}
 HORDE=${HORDE:-"Orc:MAGE Orc:WARRIOR Undead:PRIEST Undead:WARLOCK Tauren:WARRIOR Tauren:DRUID Troll:HUNTER Troll:SHAMAN"}
 MAXJ=${MAXJ:-$(nproc 2>/dev/null || echo 8)}
+# (the day every run begins on: holiday quests and the Darkmoon Faire go by the date, and a run begun another day came
+# out an hour or two apart. A day with no holiday; DATE=... for another)
+DATE=${DATE:-2027-03-20}
 n=0
 for cfg in "$@"; do
   name=$(echo "$cfg" | cut -d'|' -f1); flags=$(echo "$cfg" | cut -d'|' -f2); side=$(echo "$cfg" | cut -d'|' -f3)
@@ -44,7 +47,7 @@ for cfg in "$@"; do
     f="$OUT/$name.$race-$class.log"
     if [ -s "$f" ] && grep -q "^Played from" "$f" && [ -z "${REDO:-}" ]; then continue; fi
     # (eval: the flags may hold a quoted list, --dungeon-only "Zul'Farrak,Maraudon")
-    ( eval lua5.1 tools/harness/run.lua --play --card --levels --until-level 60 --race $race --class $class --verbose $flags > "$f" 2>&1 ) &
+    ( eval lua5.1 tools/harness/run.lua --play --card --levels --until-level 60 --race $race --class $class --verbose --date $DATE $flags > "$f" 2>&1 ) &
     n=$((n + 1))
     if [ $((n % MAXJ)) = 0 ]; then wait; fi
   done

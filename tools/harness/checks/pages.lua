@@ -596,6 +596,7 @@ return {
   },
   {
     name = "questing-page",
+    ranking = true,   -- (the zone ranking's own guide: without the planned order of zones, RG.TRY.list)
     about = "Journey > Questing's three buttons are what the tracker follows (the lit one is the tracker's, whichever side changed it; a click switches the tracker and brings it back on screen), with no strip, stop browser or list of steps of its own; the Ordered Guide is the route a line a zone, a click fills the panel; My Quest Log is your quests zone by zone, a click points the arrow and fills the panel (the user's call, 2026-12-05)",
     race = "Orc", class = "WARRIOR", level = 53,
     run = function(T)

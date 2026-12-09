@@ -53,6 +53,7 @@ Routes\Horde.lua
 Routes\Alliance.lua
 Routes\Generated.lua
 Routes\NotWorth.lua
+Routes\ZoneLists.lua
 Professions\Mining.lua
 Professions\Blacksmithing.lua
 Professions\Herbalism.lua

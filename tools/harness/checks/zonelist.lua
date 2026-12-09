@@ -1,0 +1,88 @@
+-- The Ordered Guide's planned order of zones (RG.TRY.list, Smart.lua; Routes/ZoneLists.lua has a list for each race and
+-- class the bot planned). The plan the card comes from is the list's zone and nothing takes you out of it; the add-on
+-- moves the list on by itself when the card has had nothing for a few seconds, waits when the next zone is for a
+-- later level, and gives the list up for a character who has outgrown it. Zone Quests never asks the list.
+local function settle(T, RG, n)
+  -- (the card is looked at as the tracker does, a second at a time)
+  for _ = 1, n or 8 do RG.MarkObjectiveDirty(); RG.Objective(); T.step(1) end
+end
+-- a short list of the character's own, in place of the add-on's
+local function give(RG, zones, levels)
+  RG.ListZone()   -- (the add-on's own list is looked for first)
+  local L = { level = {} }
+  for i, z in ipairs(zones) do L[i] = z; L.level[i] = levels[i] end
+  -- (the capitals at its end, as every real list comes to them: a class quest waits for the list to come to its trainer,
+  -- and is a trip of its own, something for the card, only when the list doesn't)
+  for _, z in ipairs({ "Orgrimmar", "Thunder Bluff", "Undercity" }) do L[#L + 1] = z; L.level[#L] = 60 end
+  RG.ZONE_LIST = L
+  RG.db.listAt, RG.db.listOff, RG.db.listHold = nil, nil, nil
+  RG.TryChanged()
+end
+
+return {
+  {
+    name = "list-is-the-guide",
+    about = "a character with a planned order of zones: the Ordered Guide is on its first zone, the tracker says so, and the card's stop is in that zone; Zone Quests doesn't ask the list",
+    race = "Orc", class = "MAGE", level = 1,
+    run = function(T)
+      local RG = T.RG
+      T.step(35)   -- (past the half minute after login in which the list stands still)
+      T.eq(RG.TRY.list, true, "the rule is on")
+      local zone, at, n = RG.ListState()
+      T.eq(zone, "Durotar", "an Orc's list begins in Durotar")
+      T.eq(at, 1, "at its first place")
+      T.ok((n or 0) > 50, "of many (" .. tostring(n) .. ")")
+      T.eq(RG.ZONE_LISTS, nil, "the other characters' lists aren't kept")
+      local obj = RG.Objective(true)
+      T.ok(obj and obj.stop, "the card has a stop")
+      T.eq(obj and obj.wp and RG.MapZone(obj.wp[1]), "Durotar", "in the list's zone")
+      T.ok(T.trackerFind("Durotar.*zone 1 of " .. tostring(n)), "the tracker names the zone and its place in the order")
+      T.ok(T.trackerFind("planned order"), "and says the order is planned")
+      RG.SetRouteMode("zone", true); T.step(2)
+      T.ok(not T.trackerFind("planned order"), "Zone Quests has nothing of it")
+      RG.SetRouteMode("guide", true); T.step(2)
+      T.slash("/wp try list off"); T.step(2)
+      T.eq(RG.ListState(), nil, "/wp try list off: the zone ranking's guide")
+      T.ok(T.trackerFind("smart order"), "and the tracker says smart order")
+    end,
+  },
+  {
+    name = "list-moves-on",
+    about = "with nothing left for the card in the list's zone the list moves on after a few seconds, not sooner; it waits when its next zone is for a later level (the ranking picks, until the next level), and it's given up for a character levels above its plan",
+    race = "Orc", class = "MAGE", level = 12,
+    run = function(T)
+      local RG = T.RG
+      T.step(35)
+      -- (Teldrassil has nothing for an Orc: the card is empty there)
+      give(RG, { "Teldrassil", "The Barrens", "Teldrassil", "Stonetalon Mountains", "Teldrassil", "Tanaris" }, { 10, 11, 12, 13, 14, 40 })
+      RG.ListState()
+      T.eq(RG.db.listAt, 3, "a level 12 character comes to the list at the place its plan was on at 12: the last zone it came to by then")
+      RG.db.listAt = 1; RG.TryChanged()
+      RG.MarkObjectiveDirty(); RG.Objective(); T.step(1)
+      T.eq((RG.ListState()), "Teldrassil", "nothing to do there, but not moved on at once")
+      settle(T, RG, 6)
+      T.eq((RG.ListState()), "The Barrens", "after a few seconds the list is on its next zone")
+      local obj = RG.Objective(true)
+      T.ok(obj and obj.stop and RG.MapZone(obj.wp[1]) == "The Barrens", "and the card has a stop there")
+      settle(T, RG, 6)
+      T.eq((RG.ListState()), "The Barrens", "it stays while the card has something")
+      -- (the wait: the zone after Teldrassil at place 5 is planned for level 40)
+      RG.db.listAt = 5; RG.TryChanged()
+      settle(T, RG, 8)
+      local zone, why = RG.ListState()
+      T.eq(zone, nil, "its next zone is for level 40: the list isn't followed")
+      T.eq(why, "hold", "it waits")
+      T.eq(RG.db.listAt, 5, "where it was")
+      T.ok(RG.SmartEntry() ~= nil, "and the zone ranking picks")
+      -- (outgrown: a character four levels above what its plan had on coming to a zone)
+      give(RG, { "Teldrassil", "The Barrens", "Stonetalon Mountains" }, { 1, 2, 30 })
+      RG.db.listAt = 1; RG.TryChanged()
+      settle(T, RG, 8)
+      zone, why = RG.ListState()
+      T.eq(why, "ahead", "ten levels above the plan on coming to the Barrens: the list is given up")
+      T.ok(RG.SmartEntry() ~= nil, "the zone ranking picks from here")
+      RG.ListMove(0)
+      T.eq((RG.ListState()), "The Barrens", "a step by hand (/wp list) takes it up again where it was")
+    end,
+  },
+}

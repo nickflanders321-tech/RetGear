@@ -77,6 +77,13 @@ if opts.screen then
 end
 Look.install(W, HERE)
 if os.getenv("WP_STRICT") then require("strict").install(W) end
+-- --date 2027-03-20: the day the game begins on, in place of today (the bot's runs with holiday quests in the data are
+-- the same from one day to the next only with it; tools/harness/weave/measure.sh and lists.sh give one)
+if opts.date then
+  local y, m, d = tostring(opts.date):match("^(%d+)-(%d+)-(%d+)$")
+  if not y then io.stderr:write("--date: a day as 2027-03-20\n") os.exit(2) end
+  W.epoch = os.time({ year = tonumber(y), month = tonumber(m), day = tonumber(d), hour = 12 })
+end
 local ok, err = pcall(W.setup, { class = opts.class, race = opts.race, faction = opts.faction, level = opts.level,
   map = opts.map, money = opts.money, version = version })
 if not ok then io.stderr:write(tostring(err) .. "\n") os.exit(2) end
@@ -328,6 +335,9 @@ if check then
   local T = C.makeT(W, Wd, withItems and Inv or nil, I, RG)
   W.phase = "check " .. check.name
   local fn = opts.phase == "reload" and check.reload or check.run
+  -- (ranking = true: a check of the zone ranking's own guide, as it is for a character with no planned order of zones,
+  -- one who has outgrown its list or is past its end: without RG.TRY.list, as --try list=off)
+  if check.ranking and RG.TRY then RG.TRY.list = nil; if RG.TryChanged then RG.TryChanged() end end
   W.call("the check " .. check.name, fn, T)
   if opts.save_world then
     local fh = assert(io.open(opts.save_world, "wb"))

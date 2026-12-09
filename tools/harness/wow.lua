@@ -189,8 +189,11 @@ G.C_Timer = apiTable("C_Timer", {
   end,
 })
 G.GetTime = function() return START + W.now end
-G.GetServerTime = function() return os.time() + math.floor(W.now) end
-G.time = function(t) if t then return os.time(t) end return os.time() + math.floor(W.now) end
+-- (the day the game thinks it is: today, or W.epoch, run.lua's --date. Holiday quests and the Darkmoon Faire go by
+-- it, so two of the bot's runs to 60 are only the same to the hour when they began on the same day.)
+local function today() return W.epoch or os.time() end
+G.GetServerTime = function() return today() + math.floor(W.now) end
+G.time = function(t) if t then return os.time(t) end return today() + math.floor(W.now) end
 G.date = function(fmt, t) return os.date(fmt, t or G.time()) end
 G.difftime = os.difftime
 G.debugprofilestop = function() return os.clock() * 1000 end

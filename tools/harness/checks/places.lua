@@ -63,6 +63,7 @@ return {
   },
   {
     name = "places-quest-in-log-no-place",
+    ranking = true,   -- (the zone ranking's own guide: without the planned order of zones, RG.TRY.list)
     about = "the guide's step is down to a quest in your log with no place known: the card shows that quest and how to do it, not \"Head to the town, its quests start here\"",
     race = "Orc", class = "WARRIOR", level = 1,
     run = function(T)

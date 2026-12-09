@@ -506,39 +506,31 @@ function P.run(W, Wd, RG, opts, Inv, I)
   end
   local function complete(e) for _, o in ipairs(e.objs) do if o.have < o.need then return false end end return true end
   local function qname(id) local d = RG.QDATA[id]; return tostring(d and d.n or "?") .. " (" .. tostring(id) .. ")" end
-  -- --zone-list FILE (with --card): the guide's zones come from a list, one zone a line, as tools/harness/weave/zones.py
-  -- plans them (visits.py --zones-out writes the file from a plan's replay), not from its ranking: RG.TRY.list
-  -- (Profile.lua; Smart.lua RG.ListZone, Guide.lua buildTasks). The guide's plan is then the list's zone: every route
-  -- quest that can be taken there and every quest of the log with something there, and nothing out of it. The bot
-  -- stays with a zone of the list while the card has a stop, then moves the place in the list on to the next zone
-  -- that has one (a dungeon's Run step and the shopping stop come as the guide has them). A line can end with the
-  -- level the plan came to the zone at (a tab, then the level): the list isn't moved on to a zone meant for more than
-  -- --zone-ahead levels (2) above the character's; with nothing to do where it is, the guide's own ranking picks
-  -- until the level is there (a list planned for another character of the side: its first zones have nothing for
-  -- this one, and without the levels the whole list was passed over at level 1). Past the list's end the rule goes
-  -- off and the ranking picks for good.
-  local zlist, zlHold
-  local zlAhead = tonumber(opts.zone_ahead) or 2
-  -- (--zone-behind N: a zone of the list meant for more than N levels under the character's is passed over, whatever
-  -- it still has: a character with more XP than the plan had, rested, outgrows the list's zones, and played in the
-  -- list's order it was slower than the guide's own ranking from half as much XP again. Off without it.)
-  local zlBehind = tonumber(opts.zone_behind)
+  -- The Ordered Guide's planned order of zones (RG.TRY.list, Smart.lua; Routes/ZoneLists.lua has a list for each race
+  -- and class): the add-on follows its list by itself (RG.ListTick, when the card has had nothing for a few
+  -- seconds), and the bot does what the card says, as ever. On a list the card is all there is to follow: the step's
+  -- own lines are the zone ranking's guide. When the card has nothing the bot waits a second and looks again, as a
+  -- player standing there sees the guide move on to its next zone. `--try list=off`: the zone ranking, as before.
+  --   --zone-list FILE    another list for this run, in place of the add-on's: a zone a line, with the level the plan
+  --                       came to it at after a tab (tools/harness/weave/visits.py --zones-out, from a plan's replay)
+  --   --zone-quests FILE  that plan's own quests, an id a line with the levels the plan took it at and first worked
+  --                       on it (visits.py --quests-out): the guide on the list picks up no other, and none more
+  --                       than --zone-early N levels (1; "off": whenever) before its plan did
+  local zlLast
   R.zoneList = nil
+  -- (--list-drop N: the list is given up for a character N levels above its plan on coming to a zone; the add-on's: 4)
+  if opts.list_drop then RG.LIST_DROP = tonumber(opts.list_drop) end
   if opts.zone_list and opts.card then
-    zlist = { level = {} }
+    local zlist = { level = {} }
     for line in io.lines(opts.zone_list) do
       line = line:gsub("%s+$", "")
       local zone, lv = line:match("^(.-)\t(%d+)$")
       zone = zone or line
       if zone ~= "" and zone ~= zlist[#zlist] then zlist[#zlist + 1] = zone; zlist.level[#zlist] = tonumber(lv) end
     end
-    -- (--zone-quests FILE: the plan's own quests, an id a line; the guide on the list picks up no other)
     if opts.zone_quests then
-      -- (a line can go on with the level the plan takes the quest at and the level it first works on it: with
-      -- --zone-early N the guide leaves a quest until it's within N levels of that, as the plan leaves it for a
-      -- later visit)
       zlist.keep = {}
-      local early = tonumber(opts.zone_early)
+      local early = opts.zone_early ~= "off" and (tonumber(opts.zone_early) or 1) or nil
       if early then zlist.at, zlist.work, zlist.early = {}, {}, early end
       for line in io.lines(opts.zone_quests) do
         local id, a, w = line:match("^%s*(%d+)%s*(%d*)%s*(%d*)")
@@ -549,45 +541,30 @@ function P.run(W, Wd, RG, opts, Inv, I)
         end
       end
     end
+    if RG.ListZone then RG.ListZone() end   -- (the add-on's own list is looked for first, so this one isn't replaced by it)
     RG.ZONE_LIST = zlist
     RG.TRY.list = true
-    RG.db.listAt = 1
-    if RG.TryChanged then RG.TryChanged() elseif RG.Touch then RG.Touch() end
-    R.zoneList = { n = #zlist, used = 1, passed = 0, past = 0, held = 0 }
-  end
-  local function zlWork(obj) return obj ~= nil and (obj.stop ~= nil or obj.kind == "run" or obj.kind == "shop") end
-  local function zlSwitch(on)
-    RG.TRY.list = on or nil
+    RG.db.listAt, RG.db.listOff, RG.db.listHold = nil, nil, nil
     if RG.TryChanged then RG.TryChanged() elseif RG.Touch then RG.Touch() end
   end
-  local function zlPick()
-    if not zlist then return end
-    if zlHold then zlHold = nil; zlSwitch(true) end   -- (it waited for a level: asked again)
-    if not RG.TRY.list then R.zoneList.past = R.zoneList.past + 1 return end
-    local at0 = RG.db.listAt
-    while RG.db.listAt <= #zlist do
-      local here, nxt = zlist.level[RG.db.listAt], zlist.level[RG.db.listAt + 1]
-      local outgrown = zlBehind and here and nxt and nxt < me.level - zlBehind
-      if outgrown then R.zoneList.outgrown = (R.zoneList.outgrown or 0) + 1
-      elseif zlWork(card()) then break end
-      local nl = zlist.level[RG.db.listAt + 1]
-      if nl and nl > me.level + zlAhead then zlHold = true break end
-      RG.db.listAt = RG.db.listAt + 1
-      R.zoneList.passed = R.zoneList.passed + 1
-      if RG.Touch then RG.Touch() end
+  local function zlWork(obj) return obj ~= nil and (obj.stop ~= nil or (obj.kind ~= nil and obj.kind ~= "route")) end
+  local function zlSettle()
+    if not (RG.ListState and RG.ListZone) then return false end
+    for _ = 1, 900 do
+      if not RG.ListZone() or zlWork(card()) then break end
+      wait(1)
     end
-    if RG.db.listAt > #zlist then
-      -- (the list is over: the guide's own ranking from here)
-      zlSwitch(false)
-      note("zone list: over (" .. #zlist .. " zones), the guide's ranking from here")
-    elseif zlHold then
-      -- (nothing here, and the list's next zone is for a later level: the ranking picks for this turn)
-      R.zoneList.held = R.zoneList.held + 1
-      zlSwitch(false)
-    elseif RG.db.listAt ~= at0 then
-      R.zoneList.used = R.zoneList.used + 1
-      note("zone list: " .. tostring(zlist[RG.db.listAt]) .. " (" .. RG.db.listAt .. " of " .. #zlist .. ")")
+    local zone, at, n = RG.ListState()
+    local now = zone and (zone .. " (" .. tostring(at) .. " of " .. tostring(n) .. ")")
+      or (at == "hold" and "waits for a level (level " .. me.level .. "), the ranking picks") or (at == "ahead" and "given up: the character has outgrown it, the ranking picks from here")
+      or (at == "over" and "over, the ranking picks from here") or nil
+    if now and now ~= zlLast then
+      zlLast = now
+      R.zoneList = R.zoneList or { used = 0, held = 0 }
+      if zone then R.zoneList.used = R.zoneList.used + 1 elseif at == "hold" then R.zoneList.held = R.zoneList.held + 1 else R.zoneList.off = at end
+      note("zone list: " .. now)
     end
+    return zone ~= nil
   end
   R.cardActs, R.lineActs = 0, 0
   R.notBefore, R.gaveUps = {}, 0   -- what the bot wouldn't fight or see through (a player's judgement: world.lua's camp), and the level it would at
@@ -849,7 +826,8 @@ function P.run(W, Wd, RG, opts, Inv, I)
     -- the tracker's class quests come first when it says "pick up now"
     local c0 = turnMark()
     -- (RG.TRY.errand: the guide's own plan carries them now, where it goes anyway)
-    if not (RG.TRY and (RG.TRY.errand or RG.TRY.list)) and doClassQuests() then R.actions = R.actions + 1; turnNote(c0, "class quests", "class", 0) end
+    -- (...and RG.TRY.list's, while the guide is on its list)
+    if not (RG.TRY and RG.TRY.errand) and not (opts.card and RG.ListZone and RG.ListZone()) and doClassQuests() then R.actions = R.actions + 1; turnNote(c0, "class quests", "class", 0) end
     -- after a hand-in or a level-up: put on upgrades; every 10 hand-ins (or with full bags), a vendor
     if Inv and (S.stats.handedIn ~= lastHanded or me.level ~= lastLevel) then
       if me.level ~= lastLevel and me.level % 10 == 0 then
@@ -866,8 +844,7 @@ function P.run(W, Wd, RG, opts, Inv, I)
     -- (how full the quest log gets: it holds 40, and the guide can't pick up a 41st)
     if #S.log > (R.maxLog or 0) then R.maxLog, R.maxLogAt = #S.log, me.level end
     W.phase = "playing (level " .. me.level .. ")"
-    zlPick()
-    local zlNow = zlist and RG.TRY.list and true or false
+    local zlNow = opts.card and zlSettle() or false
     local r = RG.CurrentRouteEntry and RG.CurrentRouteEntry()
     if not r and zlNow then for _, e in ipairs(RG.ROUTE or {}) do if e.kind == "zone" then r = e break end end end
     local led0 = { t = S.stats.seconds, xp = S.stats.questXP + S.stats.killXP, moved = moved, max = W.G.UnitXPMax("player"), level = me.level }
@@ -1155,7 +1132,7 @@ function P.run(W, Wd, RG, opts, Inv, I)
     -- replay skips these lines.)
     local head = {}
     local function h(...) head[#head + 1] = table.concat({ ... }, "\t") end
-    h("C", me.race or "?", me.class or "?", me.faction or "?")
+    h("C", me.race or "?", me.class or "?", me.faction or "?", W.epoch and os.date("%Y-%m-%d", W.epoch) or "")   -- (and the day it began on, run.lua's --date)
     for k, v in pairs(M) do if type(v) == "number" then h("M", k, v) end end
     h("X", table.concat(Wd.XPMAX, ","))
     local side = me.faction == "Alliance" and "A" or "H"

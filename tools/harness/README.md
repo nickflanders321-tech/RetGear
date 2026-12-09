@@ -648,6 +648,90 @@ the difference moves.)
   And everything the game needs before the rule is more than a bot's: lists in the add-on (for which XP?), the place
   in the list moved on by the add-on, the words on the tracker (tools/sources/BACKLOG.md).
 
+**In the add-on** (2026-12-08, evening; the user: the Ordered Guide can be planned lists, Zone Quests stays as it
+is, a character who outgrows its list drops back to the ranking). `RG.TRY.list` is on, and the add-on has its lists
+and follows them by itself:
+
+- **`Routes/ZoneLists.lua`**: a list a race (generated; `tools/harness/weave/lists.sh DIR` plans characters and
+  `lists.py` writes the file: `--races "Orc=Orc-WARRIOR,..."` names the plan each race gets). Each list is two strings,
+  its zones with the level the plan came to each at and its quests with the levels the plan took and first worked on
+  each at; only the player's own race's is read (Smart.lua `listInstall`), the others are dropped at the first look.
+- **A list a race, not a race and class.** Each race's two characters on each of the two plans made for them (the
+  guide by its card, 32 runs): a character on the other class's plan was 115.3 h on average for 116.6 on its own, and
+  which plan it was mattered far more than whose: the Tauren Druid's took both Tauren 124 h and the Tauren Warrior's
+  115, the Gnome Mage's 122 h and the Gnome Warlock's 114. A class quest is the list's whatever its plan took
+  (Smart.lua `RG.ListKeep`), and a plan the guide falls behind on (it waits for a level again and again: 18 to 20
+  waits on the Gnome Mage's, none on any plan kept) is the one to throw out. So the better of each race's two plans is
+  in the file, picked from those runs.
+- **The add-on moves its list on** (Smart.lua `RG.ListTick`, asked by `RG.Objective` each time the card is worked
+  out): to the next zone once the card has had nothing for the list's zone for 3 seconds (never in the half minute
+  after a loading screen, in a dungeon, on a flight, dead or in a fight: the card is empty then for other reasons);
+  not to a zone the plan came to more than 2 levels above you: the list waits, the zone ranking picks, and the list
+  is asked again at your next level and, without the card changing, whenever your quests have changed
+  (`RG.ListProbe`, at most every 15 seconds; waiting the whole level cost the Tauren Druid five hours). A character who
+  comes to the list at level 30 starts at the zone its plan was on at 30. `/wp list` says where the list is and
+  `/wp list on` / `back` steps it by hand.
+- **Outgrown, it's given up**: a character who comes to a zone of the list LIST_DROP levels or more above the level
+  the plan came to it at leaves the list for good and the ranking picks (`RG.db.listOff`). In the bot's own runs a
+  character is never more than two levels from its plan.
+- **The tracker** names the list's zone and its place ("Stonetalon Mountains  ·  zone 6 of 131", "planned order"),
+  lists the list's next zones under Coming up, and has no "Also good" line; the step list under it is still the route
+  entry's (in a capital, the entry the guide was on before).
+- **A full quest log is the whole Ordered Guide's to mind now**, on a list or off it: from 33 quests a finished one is
+  handed in on a trip, from 38 nothing more is picked up. A list that ends at 55 to 59 leaves finished quests of
+  zones it never came back to, and the ranking brought the Undead Warlock to Mount Hyjal with 40 in its log.
+- **The bot** (`play.lua`) follows the add-on's own list now, as a player's add-on does: when the card has nothing it
+  waits a second and looks again. `--try list=off` is the zone ranking's guide (what `lists.sh` records its tapes
+  with), `--zone-list` / `--zone-quests` give a run another list, `--list-drop N` another LIST_DROP. Nine older checks
+  are of the ranking's own guide (`ranking = true`: run.lua switches the list off for them); `checks/zonelist.lua`
+  has the list's.
+- `--date 2027-03-20` (run.lua; `measure.sh` and `lists.sh` give it): the day a run begins on, in place of today.
+  Holiday quests go by the date, so a plan made in Winter Veil would have its quests. (What moved the ranking's own
+  hours by about one between the morning's runs and the evening's was not the date: `main` was merged into the
+  branch in between, with three days of new quest data.)
+
+Sixteen characters, the add-on as it is against `--try list=off` (`measure.sh`, one wave, 2026-12-08 23:00, the tree
+with v1.86.12's quest data; the lists were planned on the data of the day before):
+
+| | the zone ranking | the planned list | |
+|---|---|---|---|
+| Human Mage | 129.1 | 116.1 | -13.0 |
+| Human Warrior | 126.0 | 118.3 | -7.7 |
+| Dwarf Warrior | 126.8 | 115.6 | -11.2 |
+| Dwarf Hunter | 125.1 | 110.2 | -14.9 |
+| Night Elf Hunter | 129.2 | 112.6 | -16.6 |
+| Night Elf Druid | 129.8 | 116.7 | -13.1 |
+| Gnome Warlock | 132.6 | 114.0 | -18.6 |
+| Gnome Mage | 128.8 | 114.6 | -14.2 |
+| **Alliance** | **128.4** | **114.8** | **-13.7** |
+| Orc Mage | 130.6 | 113.5 | -17.1 |
+| Orc Warrior | 128.3 | 115.0 | -13.3 |
+| Undead Priest | 130.6 | 116.0 | -14.6 |
+| Undead Warlock | 132.8 | 118.7 | -14.1 |
+| Tauren Warrior | 131.0 | 112.7 | -18.3 |
+| Tauren Druid | 132.0 | 116.9 | -15.1 |
+| Troll Hunter | 126.7 | 110.7 | -16.0 |
+| Troll Shaman | 133.4 | 112.8 | -20.6 |
+| **Horde** | **130.7** | **114.5** | **-16.1** |
+
+All sixteen pass but the Dwarf Hunter (its gear flip-flop, on a list or off it).
+
+**When the list is given up** (`LIST_DROP`; the Orc Mage and the Human Warrior on their race's list, every XP gain
+times a number, as rested XP does; hours to 60 by the ranking, and on the list given up at 3 levels above its plan,
+at 4, and never):
+
+| XP | Orc Mage: ranking, 3, 4, never | Human Warrior: ranking, 3, 4, never |
+|---|---|---|
+| as planned | 130.6, 113.5, 113.5, 113.5 | 126.0, 118.3, 118.3, 118.3 |
+| 110% | 113.6, 105.5, 105.5, 105.5 | 114.3, 114.2, 110.0, 110.0 |
+| 125% | 99.9, 95.2, 94.5, 94.3 | 98.8, 99.7, 101.2, 103.1 |
+| 150% | 81.9, 83.4, 83.4, 87.5 | 79.9, 81.5, 81.6, 92.0 |
+
+- **4 it is.** At the plan's own XP the list is never given up; with a tenth more (a player rested half the time) it
+  keeps its 4 to 8 h, where 3 threw the Human Warrior's away at 48; with a quarter or half as much again the list is
+  given up between 25 and 48 and the run ends within 2.4 h of the ranking's, where never giving it up cost up to 12.
+- The Skyborne's lists and what is still to do are in tools/sources/BACKLOG.md.
+
 ### Trying a route idea (`RG.TRY`)
 
 The Ordered Guide's own rules are switches in `RG.TRY` (Profile.lua). An idea goes in as a switch that is off, is
@@ -672,7 +756,7 @@ hidden `/wp try` does for one character (`/wp try` lists them, `/wp try <name> [
 | `slow` | on | `--try slow=off`, `--drop "Zone,Zone"` | the slowest zones are left out of the guide's zone ranking (Smart.lua `RG.ZONES_LEFT`: the Alliance's Burning Steppes, the Horde's Desolace); Zone Quests still does them |
 | `visit` | off | `--try visit=on`, `--try visit=N` | a hand-in or an objective in another zone waits when the guide is going to that zone anyway (a zone of the route in its levels, N levels ahead of them with a number, that has work of its own now): it's done on that visit, and the step's line says "on your visit to ..." (Smart.lua `RG.TripWaits`; "Weaving trips in", above). Nothing waits once the quest log holds 30 |
 | `errand` | off | `--try errand=N` | what your log has in a capital is done when you're in it or pass it on the way to the guide's zone (its flight master, its zeppelin tower), before the rest of the plan; a hand-in of the zone's own waits for that for N levels (0: it doesn't wait). Your class quests that no step carries are the plan's: picked up where it goes, then done like the zone's own (the bot no longer does them start to finish by itself) |
-| `list` | off | `--zone-list FILE`, `--zone-quests FILE`, `--zone-early N`, `--zone-ahead N`, `--zone-behind N` | the guide's zones come from a list planned beforehand (`tools/harness/weave/zones.py`), not from the zone ranking: the plan is the list's zone with every route quest that can be taken there (only the plan's own with `--zone-quests`), and nothing takes you out of it; the bot moves the place in the list on when the card has no stop left, not to a zone meant for more than N levels above you (2). Sixteen characters on their own lists: 12.1 h (Alliance) and 14.3 h (Horde) sooner at 60, all sixteen, class quests kept. The add-on has no list of its own yet ("Zone by zone", above) |
+| `list` | on | `--try list=off`, `--zone-list FILE`, `--zone-quests FILE`, `--zone-early N`, `--list-drop N` | the guide's zones come in the order planned for the character's race (Routes/ZoneLists.lua; `tools/harness/weave/zones.py` plans them), not from the zone ranking: the plan is the list's zone with the plan's quests that can be taken there, and nothing takes you out of it but a class quest or a full log; the add-on moves the list on when the card has nothing left there, waits when the next zone is for a later level and gives the list up for a character 4 levels above its plan (rested XP): the ranking picks then, and for a character with no list. Sixteen characters: 13.7 h (Alliance) and 16.1 h (Horde) sooner at 60 than by the ranking, all sixteen ("Zone by zone", above) |
 | `early` | off | `--early N` | a quest held for later is picked up at a giver the plan goes to anyway when it opens within N levels; doing it still waits |
 | `dungeons` | on | `--no-dungeons`, `--dungeons`, `--dungeon-only "A,B"`, `--weave-at "Visit=N"` | the dungeons worth running for your side (DungeonWeave.lua `RG.WEAVE`: six for the Alliance, seven for the Horde): their quests are collected on the way, the guide sends you to run each at its level, then to hand them in. 1.6 h and 3.6 h faster on the bot's clock ("Measuring the dungeons", above) |
 

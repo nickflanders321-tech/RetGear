@@ -37,6 +37,7 @@ return {
   },
   {
     name = "weave-collect-run-later",
+    ranking = true,   -- (the zone ranking's own guide: without the planned order of zones, RG.TRY.list)
     about = "on, at Ragefire Chasm's level: the card fetches its quests, each saying it's only for the dungeon (and Skip offers to leave the dungeon out); then the Run step, with its quests and the entrance; Skip on it is \"not now\", back 3 levels later",
     race = "Orc", class = "WARRIOR", level = 18,
     run = function(T)

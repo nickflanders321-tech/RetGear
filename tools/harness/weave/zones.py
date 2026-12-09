@@ -304,7 +304,9 @@ def replay(path, who, keep=False):
     """the bot plays a tape: (hours, level reached, refused, gave up, went back); keep: its log is PATH.log and the
     tape of what it did, with the world's own numbers for this order, PATH.re"""
     cmd = ['lua5.1', 'tools/harness/run.lua', '--play', '--until-level', '60', '--race', who[0], '--class', who[1], '--replay', path]
+    if len(who) > 2 and who[2] in ('Alliance', 'Horde'): cmd += ['--faction', who[2]]   # (a Skyborne is of either side)
     if WX != 1.0: cmd += ['--model', 'xpScale=%g' % WX]
+    if len(who) > 3 and who[3]: cmd += ['--date', who[3]]   # (the day the tape's run began on: holiday quests go by it)
     if keep: cmd += ['--verbose', '--tape', path + '.re']
     out = subprocess.run(cmd, cwd=REPO, capture_output=True, text=True).stdout
     if keep: open(path + '.log', 'w', encoding='utf-8').write(out)

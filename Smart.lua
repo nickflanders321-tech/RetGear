@@ -419,18 +419,76 @@ local function reachRank()
   if not reachCache or reachKey ~= key then reachCache, reachKey = RG.SmartRankNow(true), key end
   return reachCache
 end
--- (RG.TRY.list, Profile.lua) The zones in an order worked out beforehand: RG.ZONE_LIST = { zone names, the game's },
--- and RG.db.listAt, the place in it. The bot's ordered run is 213 visits to 34 zones, 29 of its 129 hours getting from
--- one to the next; the same quests planned zone by zone outside the game (tools/harness/weave/zones.py: in a zone
--- everything that can be done there, then the next zone of a list found by search) come to 114 visits and 105 hours
--- on the bot's own clock. This is the guide's side of that: the plan (Guide.lua buildTasks) takes the list's zone,
--- whatever the route entry, with every route quest that can be picked up there, and leaves it for nothing. Whoever
--- follows the card moves the place on when the card has no stop left (the bot's --zone-list does; nothing in the
--- add-on does yet, and it ships no list: the rule is off and RG.ZONE_LIST is nil).
+-- (RG.TRY.list, Profile.lua) The Ordered Guide's zones in an order planned beforehand for your race and class
+-- (Routes/ZoneLists.lua, made by tools/harness/weave/lists.sh from the bot's own runs; tools/harness/README.md, "Zone
+-- by zone"). The bot's run with the zone ranking is 213 visits to 34 zones, 29 of its 129 hours getting from one to
+-- the next; the same quests planned zone by zone outside the game (in a zone everything that can be done there, then
+-- the next zone of a list found by search) come to 114 visits and 105 hours on the bot's own clock, and the guide
+-- itself on such a list is 12 to 14 hours sooner at 60 for every one of the bot's sixteen characters.
+--   RG.ZONE_LIST = { zone names in order (the game's), level = { [i] = the level the plan came to zone i at },
+--     keep = { [quest id] = true: the plan's own quests, the only ones picked up on the list },
+--     at / work = { [quest id] = the level the plan took the quest at / first worked on it }, early = 1 }
+--   RG.db.listAt: the place in it; RG.db.listHold: the level it waits at; RG.db.listOff: why it was given up.
+-- The plan the card comes from (Guide.lua buildTasks) is the list's zone, whatever the route entry, with every route
+-- quest that can be picked up there, and it leaves the zone for nothing but a class quest or a full quest log. When
+-- the card has nothing left there the list moves on (RG.ListTick, asked by RG.Objective each time it's worked out):
+--   - to the next zone, once the card has had nothing for LIST_WAIT seconds (not at login, in a dungeon, on a flight
+--     or dead: the card is empty then for other reasons);
+--   - not to a zone the plan came to more than LIST_AHEAD levels above you: the list waits (RG.db.listHold) and the
+--     zone ranking picks, until the list's own zone has something again or your next level;
+--   - and when you come to a zone LIST_DROP levels or more above the level the plan came to it at, the list is given
+--     up for good (RG.db.listOff): a character with rested XP outgrows its plan, and played in the list's order it was
+--     slower than the ranking from a quarter more XP (the user, 2026-12-08: dropping back to the ranking is fine).
+-- Past the list's end the ranking picks too. Zone Quests and My Quest Log never ask the list.
+local LIST_WAIT, LIST_AHEAD, LIST_DROP = 3, 2, 4
+RG.LIST_DROP = LIST_DROP
 RG.ZONE_LIST = RG.ZONE_LIST or nil
+local listFor   -- (the character's list was looked for: once)
+local function listInstall()
+  if listFor then return end
+  listFor = true
+  local all = RG.ZONE_LISTS
+  RG.ZONE_LISTS = nil   -- (the other characters' lists: not kept)
+  if RG.ZONE_LIST or not all then return end
+  local src = all[tostring(RG.PLAYER_RACE) .. "|" .. tostring(RG.PLAYER_CLASS)] or all[tostring(RG.PLAYER_RACE)]
+  if type(src) == "string" then src = all[src] end   -- (the same list as another character's)
+  if not src then return end
+  local L = { level = {}, keep = {}, at = {}, work = {}, early = 1 }
+  for zone, lv in tostring(src.z or ""):gmatch("([^;=]+)=(%d+)") do L[#L + 1] = zone; L.level[#L] = tonumber(lv) end
+  for id, a, w in tostring(src.q or ""):gmatch("(%d+):(%d+):(%d+)") do
+    id = tonumber(id)
+    L.keep[id], L.at[id], L.work[id] = true, tonumber(a), tonumber(w)
+  end
+  if #L > 0 then RG.ZONE_LIST = L end
+end
+-- (a class quest is the list's whatever its plan took: its trainer's quests aren't the plan's to leave out)
+local keepOf = setmetatable({}, { __mode = "k" })
+function RG.ListKeep()
+  local L = RG.ZONE_LIST
+  local raw = L and L.keep
+  if not raw then return nil end
+  local k = keepOf[raw]
+  if not k then
+    k = setmetatable({}, { __index = function(_, id) local d = RG.QDATA and RG.QDATA[id]; return (raw[id] or (d and d.cq)) and true or nil end })
+    keepOf[raw] = k
+  end
+  return k
+end
+-- the place for a character who comes to the list at this level: the visit the plan was on then
+local function listStart(L, lvl)
+  for i = 1, #L do
+    local nxt = L.level[i + 1]
+    if not nxt or nxt > lvl then return i end
+  end
+  return #L
+end
 function RG.ListZone()
-  if not (RG.TRY and RG.TRY.list and RG.ZONE_LIST and RG.db) then return nil end
-  return RG.ZONE_LIST[RG.db.listAt or 1]
+  if not (RG.TRY and RG.TRY.list and RG.db and RG.db.smart ~= false) then return nil end
+  listInstall()
+  local L, db = RG.ZONE_LIST, RG.db
+  if not L or db.listOff or db.listHold then return nil end
+  if not db.listAt then db.listAt = listStart(L, UnitLevel and UnitLevel("player") or 1) end
+  return L[db.listAt]
 end
 -- Does the list come to this zone within its next n zones (any of them, without n)?
 function RG.ListComes(zone, n)
@@ -440,6 +498,80 @@ function RG.ListComes(zone, n)
     if list[k] == zone or RG.ZoneIs(list[k], zone) or RG.ZoneIs(zone, list[k]) then return true end
   end
   return false
+end
+-- The list as the tracker says it: the zone, its place, how many; or why it isn't followed now ("hold": until your
+-- next level, "ahead": you've outgrown the plan, "over": it's finished). nil: no list for this character, or the rule off.
+function RG.ListState()
+  if not (RG.TRY and RG.TRY.list and RG.db and RG.db.smart ~= false) then return nil end
+  listInstall()
+  local L, db = RG.ZONE_LIST, RG.db
+  if not L then return nil end
+  local zone = RG.ListZone()   -- (which finds the character's place the first time)
+  if db.listOff then return nil, db.listOff end
+  if db.listHold then return nil, "hold", L[(db.listAt or 1) + 1] end
+  return zone, db.listAt or 1, #L
+end
+-- A place in the list, by hand (/wp list next, back; the bot's --zone-list): n places on (back: negative), the wait
+-- and a list given up forgotten.
+function RG.ListMove(n)
+  listInstall()
+  local L, db = RG.ZONE_LIST, RG.db
+  if not (L and db) then return nil end
+  db.listOff, db.listHold = nil, nil
+  db.listAt = math.max(1, math.min(#L, (db.listAt or 1) + (n or 0)))
+  if RG.TryChanged then RG.TryChanged() end
+  return L[db.listAt]
+end
+-- The card was worked out: work = it has something for the list's zone. Moves the list on when it hasn't for a
+-- while; true when the list changed (the card is then worked out again).
+local emptySince, probeGen, probeAt
+local LIST_PROBE = 15
+function RG.ListTick(work, now)
+  if not (RG.TRY and RG.TRY.list and RG.db and RG.db.smart ~= false) then return false end
+  listInstall()
+  local L, db = RG.ZONE_LIST, RG.db
+  if not L or db.listOff then return false end
+  if RG.TrackerView and RG.TrackerView() ~= "guide" then emptySince = nil return false end
+  local lvl = UnitLevel and UnitLevel("player") or 1
+  if db.listHold then
+    -- (it waits for a level: asked again at the next one, and before that whenever your quests have changed, at most
+    -- every LIST_PROBE seconds: the zone it's on may have something again, a quest that opened or one handed in
+    -- elsewhere. Asked without the card changing: RG.ListProbe, Guide.lua. Waiting the whole level cost the bot's
+    -- Tauren Druid nine hours: the ranking's zone is a trip, and the list's own zone had work again long before.)
+    local again = lvl > db.listHold
+    if not again and RG.ListProbe then
+      now = now or (GetTime and GetTime()) or 0
+      local gen = RG.StateGen and RG.StateGen() or nil
+      if gen ~= probeGen and (not probeAt or now < probeAt or now - probeAt >= LIST_PROBE) then
+        probeGen, probeAt = gen, now
+        again = RG.ListProbe() and true or false
+      end
+    end
+    if not again then return false end
+    db.listHold, emptySince = nil, nil
+    if RG.Touch then RG.Touch() end
+    return true
+  end
+  if not db.listAt then db.listAt = listStart(L, lvl) end
+  if work then emptySince = nil return false end
+  -- (the card is empty for other reasons in a dungeon, on a flight, dead, in a fight, and just after a loading screen)
+  if (IsInInstance and IsInInstance()) or (RG.SafeCall and (RG.SafeCall(UnitOnTaxi, "player") or RG.SafeCall(UnitIsDeadOrGhost, "player")))
+    or (InCombatLockdown and InCombatLockdown()) then emptySince = nil return false end
+  now = now or (GetTime and GetTime()) or 0
+  if not emptySince or now < emptySince then emptySince = now return false end
+  if now - emptySince < LIST_WAIT then return false end
+  emptySince = nil
+  if db.listAt >= #L then db.listOff = "over"
+  else
+    local nl = L.level[db.listAt + 1]
+    if nl and nl > lvl + LIST_AHEAD then db.listHold = lvl
+    else
+      db.listAt = db.listAt + 1
+      if nl and lvl - nl >= (RG.LIST_DROP or LIST_DROP) then db.listOff = "ahead" end
+    end
+  end
+  if RG.Touch then RG.Touch() end
+  return true
 end
 -- The pick for the tracker; nil when the smart zone order is off or nothing fits (the route's order then decides).
 local STAY = 1.5   -- how much better another zone must score before you're sent away from the one you're working on
@@ -503,6 +635,7 @@ end
 
 -- a line of other good options for the tracker
 function RG.SmartAlternatives(skip)
+  if RG.ListZone() then return {} end   -- (on its planned order the guide has no other zone as good: RG.TRY.list)
   local list, out = RG.SmartRank(), {}
   for _, o in ipairs(list) do
     if o.r ~= skip and #out < 2 then out[#out + 1] = o end
