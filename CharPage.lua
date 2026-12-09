@@ -288,7 +288,8 @@ local function partsRow(n, c0)
     local ic = key == "profs" and (p.list and p.list[1] and p.list[1].name and profIcon(p.list[1].name)) or ICON[key]
     icon(b, "ic", ic or ICON[key], 0, 2, sz(26))
     local cnt = fs(b, "count")
-    RG.UIFontHead(cnt, p.counted and sz(22) or sz(15)); color(cnt, p.counted and COL[key] or t.dim)
+    -- (the numbers in the window's gold: six colours of number sat on the brown window, the review of 2026-12-09)
+    RG.UIFontHead(cnt, p.counted and sz(22) or sz(15)); color(cnt, p.counted and t.title or t.dim)
     cnt:SetText(p.value or "")
     cnt:SetWidth(cw - sz(36)); cnt:ClearAllPoints(); cnt:SetPoint("LEFT", b, "TOPLEFT", sz(36), -(2 + floor(sz(26) / 2)))
     local nm = fs(b, "name")
@@ -434,11 +435,11 @@ function CP.gainIcon(e)
   return profIcon(e.prof)
 end
 CP.gainText = gainText
-local function gainsRow(n, list)
+local function gainsRow(n, list, top, plainSub)
   local k = K()
   n = n + 1
   local r = k.getRow(n)
-  local c = RG.UICustomRow(r, "chargains", "custom")
+  local c = RG.UICustomRow(r, "chargains", "chargains")
   local W = k.width() - 2 * (k.padx or 0)
   local t = T()
   local cols = W >= sz(560) and 2 or 1
@@ -474,11 +475,22 @@ local function gainsRow(n, list)
     color(gn, GREEN); gn:SetText(gainText(e.gain)); gn:SetJustifyH("RIGHT")
     gn:ClearAllPoints(); gn:SetPoint("RIGHT", b, "TOPLEFT", cw, -floor(h / 2))
     local gw = ceil(gn:GetStringWidth() or 30)
+    -- (a bar for the gain, against the biggest one on the page)
+    if top and top > 0 then
+      local bw = sz(54)
+      local track, fill = tex(b, "gtrack", "ARTWORK"), tex(b, "gfill", "OVERLAY")
+      track:SetColorTexture(t.line[1], t.line[2], t.line[3], 1); track:ClearAllPoints(); track:SetPoint("RIGHT", b, "TOPLEFT", cw - sz(48), -floor(h / 2)); track:SetSize(bw, 3)
+      fill:SetColorTexture(GREEN[1], GREEN[2], GREEN[3], 1); fill:ClearAllPoints(); fill:SetPoint("LEFT", track, "LEFT", 0, 0)
+      fill:SetSize(max(1, floor(bw * min(1, (e.gain or 0) / top) + 0.5)), 3)
+      gw = sz(48) + bw
+    else hideKeys(b, { "gtrack", "gfill" }) end
     local nm, sb = fs(b, "name"), fs(b, "sub")
     if RG.UIFontSemi then RG.UIFontSemi(nm, sz(12)) else RG.UIFont(nm, sz(12)) end
     color(nm, t.title); nm:SetText(e.name); nm:SetWidth(max(40, cw - tx - gw - sz(10)))
     nm:ClearAllPoints(); nm:SetPoint("TOPLEFT", b, "TOPLEFT", tx, -sz(8))
-    RG.UIFont(sb, sz(11)); color(sb, t.dim); sb:SetText(e.sub or ""); sb:SetWidth(max(40, cw - tx - gw - sz(10)))
+    -- (in a group of its kind the line needn't say "Quests: " again)
+    RG.UIFont(sb, sz(11)); color(sb, t.dim); sb:SetText(plainSub and (tostring(e.sub or ""):gsub("^%a+: ", "")) or (e.sub or "")); sb:SetWidth(max(40, cw - tx - gw - sz(10)))
+    nm:SetWordWrap(false); sb:SetWordWrap(false)
     sb:ClearAllPoints(); sb:SetPoint("TOPLEFT", nm, "BOTTOMLEFT", 0, -sz(3))
     local rule = tex(b, "rule", "BORDER")
     rule:SetColorTexture(t.line[1], t.line[2], t.line[3], 1); rule:ClearAllPoints(); rule:SetPoint("BOTTOMLEFT"); rule:SetSize(cw, 1)
@@ -604,40 +616,80 @@ local function tileGrid(W)
   return cols, cw, floor(cw / 2), gap
 end
 
-local function dungeonsRow(n, p)
+-- A part's places as named lines, three across: the place's picture, its name, where it stands at the right and a bar
+-- under the name (they were a grid of pictures with no names, dark until done: which zone was which only a tooltip
+-- said; the review of 2026-12-09). cells = { { name, right, rightColor, frac, done, fn, tipFn } }
+local function placeLines(n, key, cells, lineRight)
   local k = K()
   n = n + 1
   local r = k.getRow(n)
-  local c = RG.UICustomRow(r, "chardungeons", "custom")
+  local c = RG.UICustomRow(r, key, key)
   local W = k.width() - 2 * (k.padx or 0)
   local t = T()
-  local gap = sz(6)
-  local cols = max(3, floor((W + gap) / (sz(88) + gap)))
+  local gap = sz(26)
+  local cols = (W >= sz(760) and 3) or (W >= sz(470) and 2) or 1
   local cw = floor((W - (cols - 1) * gap) / cols)
-  local ch = floor(cw / 2)
-  for i, d in ipairs(p.list) do
-    local b = pooled(c, "dng", i)
+  local h = sz(44)
+  local ph = sz(28)
+  local pw = ph * 2
+  for i, e in ipairs(cells) do
+    local b = pooled(c, "cells", i)
     local col, row = (i - 1) % cols, floor((i - 1) / cols)
-    b:ClearAllPoints(); b:SetPoint("TOPLEFT", c, "TOPLEFT", col * (cw + gap), -row * (ch + gap)); b:SetSize(cw, ch)
-    local done = d.st.complete
-    placeTile(b, d.name, done)
-    b.fn = function() if RG.ShowDungeon then RG.ShowDungeon(d.name) end end
-    b.tipFn = function(tt)
-      tt:SetText(d.name, 1, 1, 1)
-      if d.from then tt:AddLine("Levels " .. d.from .. "-" .. d.to, 0.69, 0.62, 0.48) end
-      tt:AddLine(done and "Completed" or "Not completed yet", done and GREEN[1] or 0.85, done and GREEN[2] or 0.8, done and GREEN[3] or 0.7)
-      for _, chk in ipairs(d.st.checks or {}) do
-        local cc = chk.ok and GREEN or { 0.69, 0.62, 0.48 }
-        tt:AddLine((chk.ok and "|TInterface\\AddOns\\Waypath\\Media\\Check:0|t " or "   ") .. chk.text, cc[1], cc[2], cc[3], true)
-      end
-    end
+    b:ClearAllPoints(); b:SetPoint("TOPLEFT", c, "TOPLEFT", col * (cw + gap), -row * h); b:SetSize(cw, h)
+    local edge, pic = tex(b, "edge", "BACKGROUND"), tex(b, "pic", "ARTWORK")
+    local ec = e.done and GREEN or t.edge
+    edge:SetColorTexture(ec[1], ec[2], ec[3], 1); edge:ClearAllPoints(); edge:SetPoint("TOPLEFT", b, "TOPLEFT", 0, -floor((h - ph) / 2) + 1); edge:SetSize(pw + 2, ph + 2)
+    local art = RG.PlaceArt and { RG.PlaceArt(e.name) } or {}
+    if art[1] then
+      local l, rr, tt, bb, ratio = art[2] or 0, art[3] or 1, art[4] or 0, art[5] or 1, art[6] or 2
+      if ratio >= 2 then local keep = 2 / ratio; local mid, half = (l + rr) / 2, (rr - l) * keep / 2; l, rr = mid - half, mid + half
+      else local keep = ratio / 2; local mid, half = (tt + bb) / 2, (bb - tt) * keep / 2; tt, bb = mid - half, mid + half end
+      pic:SetTexture(art[1]); pic:SetTexCoord(l, rr, tt, bb)
+    else pic:SetColorTexture(t.panel[1], t.panel[2], t.panel[3], 1) end
+    pic:ClearAllPoints(); pic:SetPoint("TOPLEFT", edge, "TOPLEFT", 1, -1); pic:SetSize(pw, ph)
+    pic:SetVertexColor(1, 1, 1, 1)
+    local tx = pw + 2 + sz(10)
+    local rt = fs(b, "right")
+    RG.UIFont(rt, sz(11)); color(rt, e.rightColor or t.dim); rt:SetText(e.right or ""); rt:SetJustifyH("RIGHT"); rt:SetWordWrap(false)
+    rt:ClearAllPoints(); rt:SetPoint("TOPRIGHT", b, "TOPLEFT", cw, -sz(8))
+    local rw = ceil(rt:GetStringWidth() or 30)
+    local nm = fs(b, "name")
+    if RG.UIFontSemi then RG.UIFontSemi(nm, sz(12)) else RG.UIFont(nm, sz(12)) end
+    color(nm, e.done and GREEN or t.ink); nm:SetText(e.name); nm:SetWidth(max(40, cw - tx - rw - sz(8))); nm:SetWordWrap(false)
+    nm:ClearAllPoints(); nm:SetPoint("TOPLEFT", b, "TOPLEFT", tx, -sz(8))
+    bar(b, "bar", tx, sz(29), cw - tx, 3, e.frac or 0, e.done and GREEN or t.gold)
+    local rule = tex(b, "rule", "BORDER")
+    rule:SetColorTexture(t.line[1], t.line[2], t.line[3], 1); rule:ClearAllPoints(); rule:SetPoint("BOTTOMLEFT"); rule:SetSize(cw, 1)
+    b.fn, b.tipFn = e.fn, e.tipFn
   end
-  hidePool(c, "dng", #p.list + 1)
-  local lines = ceil(#p.list / cols)
-  c.line = { key = "chardungeons", title = "dungeons", right = p.value }
-  r.h = lines * ch + max(0, lines - 1) * gap + sz(8)
+  hidePool(c, "cells", #cells + 1)
+  local lines = max(1, ceil(#cells / cols))
+  c.line = { key = key, title = key == "chardungeons" and "dungeons" or "quests", right = lineRight }
+  r.h = lines * h + sz(6)
   r:Show()
   return n
+end
+
+local function dungeonsRow(n, p)
+  local cells = {}
+  for _, d in ipairs(p.list) do
+    local done = d.st.complete
+    local ok, all = 0, 0
+    for _, chk in ipairs(d.st.checks or {}) do all = all + 1; if chk.ok then ok = ok + 1 end end
+    cells[#cells + 1] = { name = d.name, done = done, frac = done and 1 or (all > 0 and ok / all or 0),
+      right = done and "Completed" or (d.from and (d.from .. "-" .. d.to) or ""), rightColor = done and GREEN or nil,
+      fn = function() if RG.ShowDungeon then RG.ShowDungeon(d.name) end end,
+      tipFn = function(tt)
+        tt:SetText(d.name, 1, 1, 1)
+        if d.from then tt:AddLine("Levels " .. d.from .. "-" .. d.to, 0.69, 0.62, 0.48) end
+        tt:AddLine(done and "Completed" or "Not completed yet", done and GREEN[1] or 0.85, done and GREEN[2] or 0.8, done and GREEN[3] or 0.7)
+        for _, chk in ipairs(d.st.checks or {}) do
+          local cc = chk.ok and GREEN or { 0.69, 0.62, 0.48 }
+          tt:AddLine((chk.ok and "|TInterface\\AddOns\\Waypath\\Media\\Check:0|t " or "   ") .. chk.text, cc[1], cc[2], cc[3], true)
+        end
+      end }
+  end
+  return placeLines(n, "chardungeons", cells, p.value)
 end
 
 -- ---------------------------------------------------------------------------
@@ -771,46 +823,29 @@ end
 -- is Zone Quests for that zone.
 -- ---------------------------------------------------------------------------
 local function questsRow(n, p)
-  local k = K()
-  n = n + 1
-  local r = k.getRow(n)
-  local c = RG.UICustomRow(r, "charquests", "custom")
-  local W = k.width() - 2 * (k.padx or 0)
-  local t = T()
-  local list = p.zones or {}
-  local cols, cw, ch, gap = tileGrid(W)
-  for i, z in ipairs(list) do
-    local b = pooled(c, "zones", i)
-    local col, row = (i - 1) % cols, floor((i - 1) / cols)
-    b:ClearAllPoints(); b:SetPoint("TOPLEFT", c, "TOPLEFT", col * (cw + gap), -row * (ch + gap)); b:SetSize(cw, ch)
+  -- (the zones with the most left first; the finished ones last)
+  local list = {}
+  for i, z in ipairs(p.zones or {}) do list[i] = z end
+  table.sort(list, function(a, b)
+    local la, lb = a.total - a.have, b.total - b.have
+    if (la > 0) ~= (lb > 0) then return la > 0 end
+    if la ~= lb then return la > lb end
+    return a.name < b.name
+  end)
+  local cells = {}
+  for _, z in ipairs(list) do
     local done = z.have >= z.total
-    placeTile(b, z.name, done)
-    local track, fill = tex(b, "track", "OVERLAY"), tex(b, "fill", "OVERLAY")
-    if done then track:Hide(); fill:Hide()
-    else
-      local lh = max(2, sz(3))
-      track:SetColorTexture(0.051, 0.035, 0.024, 0.85); track:ClearAllPoints()
-      track:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 1, 1); track:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -1, 1); track:SetHeight(lh)
-      local fw = floor((cw - 2) * z.have / max(1, z.total) + 0.5)
-      fill:SetColorTexture(t.gold[1], t.gold[2], t.gold[3], 1); fill:ClearAllPoints()
-      fill:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 1, 1); fill:SetSize(max(1, fw), lh); fill:SetShown(fw > 0)
-      if fill.SetDrawLayer then fill:SetDrawLayer("OVERLAY", 2) end
-    end
-    b.fn = function() openZone(z.name) end
-    b.tipFn = function(tt)
-      tt:SetText(z.name, 1, 1, 1)
-      local left = z.total - z.have
-      tt:AddLine(z.have .. " of " .. z.total .. " quests done" .. (left > 0 and ("  \194\183  " .. left .. " to go") or ""),
-        done and GREEN[1] or 0.85, done and GREEN[2] or 0.8, done and GREEN[3] or 0.7)
-      tt:AddLine("Click: Zone Quests for " .. z.name, 0.96, 0.82, 0.45)
-    end
+    cells[#cells + 1] = { name = z.name, done = done, frac = z.have / max(1, z.total), right = z.have .. " / " .. z.total, rightColor = done and GREEN or nil,
+      fn = function() openZone(z.name) end,
+      tipFn = function(tt)
+        tt:SetText(z.name, 1, 1, 1)
+        local left = z.total - z.have
+        tt:AddLine(z.have .. " of " .. z.total .. " quests done" .. (left > 0 and ("  \194\183  " .. left .. " to go") or ""),
+          done and GREEN[1] or 0.85, done and GREEN[2] or 0.8, done and GREEN[3] or 0.7)
+        tt:AddLine("Click: Zone Quests for " .. z.name, 0.96, 0.82, 0.45)
+      end }
   end
-  hidePool(c, "zones", #list + 1)
-  local lines = max(1, ceil(#list / cols))
-  c.line = { key = "charquests", title = "quests", right = p.value }
-  r.h = lines * ch + (lines - 1) * gap + sz(8)
-  r:Show()
-  return n
+  return placeLines(n, "charquests", cells, p.value)
 end
 
 -- ---------------------------------------------------------------------------
@@ -867,5 +902,23 @@ function CP.renderGains()
     r.h = sz(46); r:Show()
     return n
   end
-  return gainsRow(n, gains)
+  -- groups by kind, each folding, the one with the biggest gain first; inside, best first (one list mixed raids,
+  -- gear, zones and professions: the review of 2026-12-09)
+  local GROUP = { raid = "Raids", dungeon = "Dungeons", item = "Gear", zone = "Quests", prof = "Professions", recipes = "Professions", skill = "Skills" }
+  local groups, byLabel, top = {}, {}, 0
+  for _, e in ipairs(gains) do
+    local label = GROUP[e.kind] or "Other"
+    local g = byLabel[label]
+    if not g then g = { label = label, list = {}, best = 0 }; byLabel[label] = g; groups[#groups + 1] = g end
+    g.list[#g.list + 1] = e
+    g.best = max(g.best, e.gain or 0)
+    top = max(top, e.gain or 0)
+  end
+  table.sort(groups, function(a, b) if a.best ~= b.best then return a.best > b.best end return a.label < b.label end)
+  for _, g in ipairs(groups) do
+    local open
+    n, open = k.fold(n, "charFold", "gains:" .. g.label, g.label .. "  \194\183  " .. #g.list, false)
+    if open then n = gainsRow(n, g.list, top, true) end
+  end
+  return n
 end

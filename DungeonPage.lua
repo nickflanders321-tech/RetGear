@@ -1,8 +1,10 @@
 local _, RG = ...
--- A dungeon's own page (Journey > Dungeon quests, a click on its card): a header with its picture, then tabs. The list
--- on the left is the page's usual rows; what you pick there is read in the pane on the right (under the list in a
--- narrow window). UI.lua calls in here to lay the page out, fill the list, draw the header and pane, and fill the
--- buttons at the foot.
+-- A dungeon's own page (Journey > Dungeons, a click on its card). The window's strip under the top bar has the way
+-- back, the dungeon's name (a click: the list of them all, < and > step through them), its tabs and the way to its
+-- entrance (RG.UIStrips.dungeons). The list on the left is the page's usual rows; what you pick there is read in the
+-- pane on the right (under the list in a narrow window), with its buttons under its name. UI.lua calls in here to lay
+-- the page out, fill the list and draw the pane. (It had a header of its own with a picture, tabs in boxes and a row
+-- of buttons at the foot: the review of 2026-12-09 gave it the window's own parts.)
 --   Overview  your quests in pickup order, and the best the dungeon has for you
 --   Quests    each quest with its chain and rewards (DungeonPrep.lua plans them)
 --   Bosses and loot, Map: DungeonLoot.lua
@@ -10,16 +12,6 @@ local _, RG = ...
 local DP = {}
 RG.DungeonPage = DP
 
-DP.BANNER = 118
--- the header is as tall as its rows need at your text size; a short window gets a lower one, without the levels line.
--- Returns the height, and whether it's the low one
-function DP.bannerHeight(frameHeight)
-  local low = (frameHeight or 760) < 620
-  local s = RG.UIKit.sz
-  -- (the way back, the name with its arrows, the levels, the tabs, and the space between them)
-  local need = 8 + s(23) + (low and 0 or 3) + s(25) + (low and 0 or s(15) + 1) + 4 + s(22) + 8
-  return math.max(low and 100 or DP.BANNER, need), low
-end
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 local GOLD, GREEN, GREY = RG.COLORS.GOLD, RG.COLORS.GREEN, RG.COLORS.GREY
 local floor, max, min = math.floor, math.max, math.min
@@ -131,7 +123,7 @@ end
 -- Layout: where the list and the pane stand
 -- ---------------------------------------------------------------------------
 local SPLIT = {   -- each tab: how wide the list is, or how wide the pane is
-  over = { pane = 330 }, bosses = { list = 260 }, quests = { list = 300 }, map = { pane = 230 },
+  over = { pane = 330 }, bosses = { list = 260 }, quests = { pane = 330 }, map = { pane = 230 },
 }
 local STACK_BELOW = 560   -- a content area narrower than this puts the pane under the list
 --- g = { left, top, bottom, width (the window's), height, pad, scroll }; returns the list's width.
@@ -205,6 +197,8 @@ DP.textHeight = ceilH
 --       unknown), title, titleColor, sub, subColor, right, rightColor, picked, dashed, fn, rightFn, tip, key }
 local function drawLine(r, e)
   local c = custom(r, "dline")
+  -- (lines touch, a hairline between them, as every list's rows do: as custom rows they stood 12 apart)
+  r.kind = "dline"
   local th = T()
   if not c.t then
     c:RegisterForClicks("AnyUp")
@@ -469,6 +463,32 @@ function P.button(text, fn, primary, tip)
   b.fn, b.tip = fn, tip
   P.y = P.y + sz(24) + 6
   return b
+end
+--- The page's buttons in a row that wraps, the main one first and filled: { { label, fn, tip, off = true }, ... }
+--- (DP.actions' list), in the look of every panel's buttons
+function P.actions(list)
+  if not list or #list == 0 then return end
+  local x, h, gap = 0, sz(26), 8
+  for i, e in ipairs(list) do
+    local b = take(P.pane, "act", function(parent)
+      local b = CreateFrame("Button", nil, parent, "BackdropTemplate")
+      b.t = b:CreateFontString(nil, "OVERLAY"); b.t:SetPoint("CENTER", 0, 0)
+      local hl = b:CreateTexture(nil, "HIGHLIGHT"); hl:SetPoint("TOPLEFT", 1, -1); hl:SetPoint("BOTTOMRIGHT", -1, 1); hl:SetColorTexture(1, 1, 1, 0.07)
+      b:SetScript("OnClick", function(self) if self.fn and not self.off then self.fn() end end)
+      b:SetScript("OnEnter", tipOn); b:SetScript("OnLeave", tipOff)
+      return b
+    end)
+    face(b.t, sz(12.5), true); b.t:SetText(RG.TitleCase and RG.TitleCase(e[1] or "") or (e[1] or ""))
+    if i == 1 then box(b, { 0.847, 0.71, 0.416, 1 }, { 0.847, 0.71, 0.416, 1 }); b.t:SetTextColor(0.102, 0.078, 0.031, 1)
+    else box(b, T().raised, T().edge); local c = T().subT; b.t:SetTextColor(c[1], c[2], c[3], 1) end
+    local w = min(P.w, math.ceil(b.t:GetStringWidth() or 60) + sz(20))
+    if x > 0 and x + w > P.w then x = 0; P.y = P.y + h + gap end
+    b:SetSize(w, h); b:SetPoint("TOPLEFT", P.pane.body, "TOPLEFT", x, -P.y)
+    b.fn, b.tip, b.off = e[2], e[3], e.off
+    b:SetAlpha(e.off and 0.45 or 1)
+    x = x + w + gap
+  end
+  P.y = P.y + h + 12
 end
 --- Chips in a row: { { text, on, fn }, ... }
 function P.chips(list)
@@ -752,127 +772,36 @@ function DP.toggleList(anchor)
 end
 
 -- ---------------------------------------------------------------------------
--- The header over the page: its picture, name, levels, the way there, and the tabs
+-- The strip over the page (the window's own, UI.lua's SET.stripFill)
 -- ---------------------------------------------------------------------------
-local function buildHeader(frame)
-  local h = CreateFrame("Frame", nil, frame.banner, "BackdropTemplate"); frame.dhead = h
-  h:SetAllPoints(frame.banner); h:SetFrameLevel(frame.banner:GetFrameLevel() + 2)
-  h.art = h:CreateTexture(nil, "ARTWORK", nil, 0); h.art:SetPoint("TOPLEFT", 1, -1); h.art:SetPoint("BOTTOMRIGHT", -1, 1)
-  h.shade = h:CreateTexture(nil, "ARTWORK", nil, 1); h.shade:SetPoint("TOPLEFT", 1, -1); h.shade:SetPoint("BOTTOMRIGHT", -1, 1); h.shade:SetColorTexture(0.03, 0.025, 0.012, 0.56)
-  local function link(parent)
-    local b = CreateFrame("Button", nil, parent, "BackdropTemplate")
-    b.t = b:CreateFontString(nil, "OVERLAY"); b.t:SetPoint("CENTER", 0, 0)
-    local hl = b:CreateTexture(nil, "HIGHLIGHT"); hl:SetPoint("TOPLEFT", 1, -1); hl:SetPoint("BOTTOMRIGHT", -1, 1); hl:SetColorTexture(1, 1, 1, 0.1)
-    b:SetScript("OnEnter", tipOn); b:SetScript("OnLeave", tipOff)
-    return b
-  end
-  h.back = link(h); h.back:SetPoint("TOPLEFT", 10, -8); h.back:SetScript("OnClick", DP.close)
-  -- another dungeon, without going back: the one before or after, or the name for the whole list
-  h.prev, h.next = link(h), link(h)
-  h.prev:SetScript("OnClick", function() DP.step(-1) end)
-  h.next:SetScript("OnClick", function() DP.step(1) end)
-  h.pick = link(h)
-  h.pick:SetScript("OnClick", function(self) DP.toggleList(self) end)
-  h.pick.mark = h.pick:CreateTexture(nil, "OVERLAY"); h.pick.mark:SetTexture("Interface\\Buttons\\Arrow-Down-Up")
-  h:SetScript("OnHide", function() DP.closeList() end)
-  h.title = h.pick:CreateFontString(nil, "OVERLAY"); h.title:SetJustifyH("LEFT"); h.title:SetShadowColor(0, 0, 0, 1); h.title:SetShadowOffset(1, -1)
-  h.sub = h:CreateFontString(nil, "OVERLAY"); h.sub:SetJustifyH("LEFT"); h.sub:SetShadowColor(0, 0, 0, 1); h.sub:SetShadowOffset(1, -1)
-  h.way = link(h); h.way:SetPoint("TOPRIGHT", -10, -10)
-  h.way:SetScript("OnClick", function(self) go(self.wp) end)
-  h.tabs = {}
-  for i = 1, 4 do
-    local b = link(h); h.tabs[i] = b
-    b:SetScript("OnClick", function(self) DP.setTab(self.key) end)
-  end
-  return h
-end
-local function drawHeader(frame)
+RG.UIStrips = RG.UIStrips or {}
+RG.UIStrips.dungeons = function()
   local d = DP.state()
-  local high, low = DP.bannerHeight(frame:GetHeight())
+  if not (d and DP.entry(d.name)) then return nil end
   local e = DP.entry(d.name)
-  local h = frame.dhead or buildHeader(frame)
-  local th = T()
-  local w = max(200, (frame:GetWidth() or 900) - (frame.contentLeft or 250) - 22)
-  local file, l, r, t, b, ratio = RG.PlaceArt(d.name)
-  if file then
-    local shape = (w - 2) / (high - 2)
-    if shape >= ratio then local keep = (b - t) * ratio / shape; local mid = t + (b - t) * 0.5; t, b = mid - keep / 2, mid + keep / 2
-    else local keep = (r - l) * shape / ratio; local mid = (l + r) / 2; l, r = mid - keep / 2, mid + keep / 2 end
-    h.art:SetTexture(file); h.art:SetTexCoord(l, r, t, b); h.art:Show()
-  else h.art:Hide() end
-  box(h, { 0.07, 0.058, 0.035, 1 }, { 0.42, 0.33, 0.17, 1 })
-  -- (the way back is a button, boxed as the tabs are and in brighter words: a bare small link wasn't found, the user's
-  -- review, 2026-12-05)
-  face(h.back.t, sz(12.5), true); h.back.t:SetText("<   ALL DUNGEONS"); h.back.t:SetTextColor(1, 0.92, 0.66, 1)
-  h.back:SetSize(h.back.t:GetStringWidth() + 22, sz(22)); box(h.back, { 0.08, 0.067, 0.04, 0.92 }, BRASS)
-  h.back.tip = "Back to the list of every dungeon"
-  face(h.title, sz(21), true); h.title:SetText(d.name); h.title:SetTextColor(1, 0.92, 0.66, 1)
-  local top = 8 + sz(23) + (low and 0 or 3)
-  local row, side = sz(25), sz(21)
-  local list, at = DP.switchList(d.name)
-  for k, b in ipairs({ h.prev, h.next }) do
-    local other = list[at + (k == 1 and -1 or 1)]
-    face(b.t, sz(13), true); b.t:SetText(k == 1 and "<" or ">")
-    local c = other and th.title or { 0.45, 0.4, 0.3 }; b.t:SetTextColor(c[1], c[2], c[3], 1)
-    box(b, { 0.08, 0.067, 0.04, 0.85 }, other and BRASS or EDGE)
-    b:SetSize(side, side); b.dungeon = other and other.name or nil
-    b.tip = other and (other.name .. "  \194\183  levels " .. other.from .. "-" .. other.to) or nil
+  local tabs, ok = {}, false
+  for _, t in ipairs(DP.tabs(d.name)) do
+    local key = t[1]
+    if key == d.tab then ok = true end
+    tabs[#tabs + 1] = { key = key, label = t[2], fn = function() DP.setTab(key) end }
   end
-  h.sub:SetShown(not low)
+  if not ok then d.tab = "over" end
+  local list, at = DP.switchList(d.name)
+  local function stepTo(delta)
+    local other = list[at + delta]
+    if not other then return false end
+    return { fn = function() DP.step(delta) end, key = other.name, tip = other.name .. "  \194\183  levels " .. other.from .. "-" .. other.to }
+  end
   local wp = DP.entrance(d.name)
   local where = wp and mapName(wp[1])
-  face(h.sub, sz(12)); h.sub:SetText((e and ("Levels " .. e.from .. "-" .. e.to) or "") .. (where and ("  \194\183  entrance in " .. where) or ""))
-  h.sub:SetTextColor(0.95, 0.9, 0.78, 1)
-  if wp then
-    h.way.wp = wp; h.way.tip = "A map pin and the arrow to " .. tostring(wp[4]) .. "."
-    face(h.way.t, sz(11), true); h.way.t:SetText(w > 560 and "GUIDE ME TO THE ENTRANCE" or "ENTRANCE")
-    h.way.t:SetTextColor(0.23, 0.165, 0.07, 1); box(h.way, { 0.914, 0.749, 0.306, 1 }, { 0.96, 0.84, 0.54, 1 })
-    h.way:SetSize(h.way.t:GetStringWidth() + 26, sz(22)); h.way:Show()
-  else h.way:Hide() end
-  -- the arrows either side of the name (a long name gets smaller letters in a narrow window, and is cut last of all)
-  local avail = max(80, w - 14 - 2 * (side + 5) - sz(16) - 30 - ((wp and h.way:GetWidth()) or 0))
-  h.title:SetWordWrap(false); h.title:SetWidth(0)
-  for _, size in ipairs({ 21, 18, 16, 14, 12, 11 }) do
-    face(h.title, sz(size), true); h.title:SetText(d.name)
-    if h.title:GetStringWidth() <= avail then break end
-  end
-  local nameW = min(avail, math.ceil(h.title:GetStringWidth()) + 2)
-  h.title:SetWidth(nameW)
-  h.prev:ClearAllPoints(); h.prev:SetPoint("TOPLEFT", h, "TOPLEFT", 12, -(top + floor((row - side) / 2)))
-  h.pick:ClearAllPoints(); h.pick:SetPoint("TOPLEFT", h, "TOPLEFT", 12 + side + 5, -top); h.pick:SetSize(nameW + sz(16) + 10, row)
-  box(h.pick, { 0, 0, 0, 0.001 }, { 0, 0, 0, 0 })
-  h.title:ClearAllPoints(); h.title:SetPoint("LEFT", h.pick, "LEFT", 3, 0)
-  h.pick.mark:SetSize(sz(14), sz(14)); h.pick.mark:ClearAllPoints(); h.pick.mark:SetPoint("LEFT", h.title, "RIGHT", 4, -2)
-  h.pick.tip = "Every dungeon: click to switch"
-  h.next:ClearAllPoints(); h.next:SetPoint("TOPLEFT", h, "TOPLEFT", 12 + side + 5 + h.pick:GetWidth() + 4, -(top + floor((row - side) / 2)))
-  h.sub:ClearAllPoints(); h.sub:SetPoint("TOPLEFT", h, "TOPLEFT", 12 + side + 8, -(top + row + 1))
-  h.sub:SetWidth(max(80, w - 30 - side)); h.sub:SetWordWrap(false)
-  local tabs = DP.tabs(d.name)
-  local size, pad = 11, 26
-  local function total()
-    local sum = 0
-    for i, tb in ipairs(tabs) do
-      local btn = h.tabs[i]; face(btn.t, sz(size), true); btn.t:SetText(tb[2]:upper()); sum = sum + btn.t:GetStringWidth() + pad + 5
-    end
-    return sum
-  end
-  for _, step in ipairs({ { 11, 26 }, { 10, 16 }, { 9, 10 }, { 8, 6 } }) do
-    size, pad = step[1], step[2]
-    if total() <= w - 20 then break end
-  end
-  local x = 10
-  for i, btn in ipairs(h.tabs) do
-    local tb = tabs[i]
-    if tb then
-      local on = d.tab == tb[1]
-      btn.key, btn.on = tb[1], on
-      btn:SetSize(btn.t:GetStringWidth() + pad, sz(22)); btn:ClearAllPoints(); btn:SetPoint("BOTTOMLEFT", h, "BOTTOMLEFT", x, 8)
-      box(btn, on and { 0.23, 0.17, 0.055, 1 } or { 0.08, 0.067, 0.04, 0.92 }, on and th.gold or { 0.42, 0.33, 0.19, 1 })
-      if on then btn.t:SetTextColor(1, 0.92, 0.66, 1) else btn.t:SetTextColor(0.9, 0.85, 0.72, 1) end
-      btn:Show(); x = x + btn:GetWidth() + 5
-    else btn:Hide() end
-  end
-  h:Show()
+  return {
+    back = { label = "All dungeons", fn = DP.close, tip = "Back to the list of every dungeon" },
+    pick = { label = d.name, value = e.from .. "-" .. e.to, fn = function(b) DP.toggleList(b) end,
+      tip = d.name .. "\nLevels " .. e.from .. "-" .. e.to .. (where and ("  \194\183  entrance in " .. where) or "") .. "\n\nClick: every dungeon, to switch." },
+    prev = stepTo(-1), next = stepTo(1), tabs = tabs, sel = d.tab,
+    button = wp and { label = "Guide me to the entrance", short = "Entrance", fn = function() go(wp) end, tip = "A map pin and the arrow to " .. tostring(wp[4]) .. "." } or nil,
+    onHide = DP.closeList,
+  }
 end
 
 -- ---------------------------------------------------------------------------
@@ -1138,7 +1067,7 @@ local function renderQuests(n)
     local tid = t.id
     n = DP.line(n, { icon = QICON[t.state] or "Interface\\GossipFrame\\AvailableQuestIcon",
       iconDim = t.state ~= "pickup" and t.state ~= "ready" and t.state ~= "have",
-      title = t.name, sub = stateWords(t), subColor = STATE_COLOR[t.state], right = t.level and tostring(t.level) or "",
+      title = t.name, right = stateWords(t) .. (t.level and ("    " .. GREY .. t.level .. "|r") or ""), rightColor = STATE_COLOR[t.state],
       picked = t == picked, key = tid,
       fn = function() d.quest = tid; DP.resetPane(); RG.RefreshUI() end,
       rightFn = function() RG.PrepSkipMenu(t) end,
@@ -1193,6 +1122,7 @@ local function paneOverview(frame)
   local d = DP.state()
   P.begin(frame)
   local best = bestForYou(d.name)
+  P.actions(DP.actions())
   P.text("BEST FOR YOU HERE", { size = 12.5, head = true, color = T().title })
   local top = {}
   for i = 1, min(5, #best) do top[i] = best[i] end
@@ -1223,7 +1153,8 @@ local function paneQuest(frame)
   P.text(t.name, { size = 17, head = true, color = T().title, gap = 2 })
   -- (the level it needs, only while you're under it and the state doesn't already say so)
   local short = q and q.r and t.state ~= "level" and (UnitLevel("player") or 1) < q.r
-  P.text("Level " .. tostring(t.level or "?") .. "  \194\183  " .. stateWords(t) .. (short and ("  \194\183  needs level " .. q.r) or ""), { size = 11.5, color = T().dim })
+  P.text("Level " .. tostring(t.level or "?") .. "  \194\183  " .. stateWords(t) .. (short and ("  \194\183  needs level " .. q.r) or ""), { size = 11.5, color = T().dim, gap = 10 })
+  P.actions(DP.actions())
   local obj = objective(t.id)
   if obj then P.label("Objective"); P.text(obj, { size = 12 }) end
   -- (hand-kept rules: the tracker reads the same, DungeonPrep.lua's RG.DUNGEON_NOTES)
@@ -1303,20 +1234,18 @@ function DP.render()
   if d.tab == "map" and RG.DungeonMapList then return RG.DungeonMapList(0) end
   return renderOverview(0)
 end
---- the header and the pane, drawn once the list is
+--- the pane, drawn once the list is
 function DP.after(frame)
   local d = DP.state()
-  drawHeader(frame)
   if d.tab == "quests" then paneQuest(frame)
   elseif d.tab == "bosses" and RG.DungeonLootPane then RG.DungeonLootPane(frame)
   elseif d.tab == "map" and RG.DungeonMapPane then RG.DungeonMapPane(frame)
   else paneOverview(frame) end
 end
 function DP.hide(frame)
-  if frame.dhead then frame.dhead:Hide() end
   if frame.dpane then frame.dpane:Hide() end
 end
---- the buttons at the foot (nil: none on this tab)
+--- the page's buttons, drawn in the pane under the name of what they act on (nil: none on this tab)
 function DP.actions()
   local d = DP.state()
   if not d then return nil end

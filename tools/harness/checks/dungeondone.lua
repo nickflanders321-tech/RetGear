@@ -100,7 +100,7 @@ return {
       c = card(T, name)
       if T.ok(c, "it still has its card") then
         T.ok(c.card.done and c.card.dim and clean(c.card.sub):find("Completed", 1, true), "which says Completed, its picture dimmed: " .. clean(c.card.sub))
-        T.ok(clean(c.card.tag or ""):find("^%d+/%d+ quests$"), "with its quests beside it: " .. clean(c.card.tag or ""))
+        T.ok(clean(c.card.sub2 or ""):find("^%d+/%d+ quests$"), "with its quests on the line over it: " .. clean(c.card.sub2 or ""))
       end
       local hide = chip(T, "Hide completed")
       if T.ok(hide, "Hide completed is offered") then

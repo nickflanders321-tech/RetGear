@@ -145,7 +145,7 @@ return {
       T.ok(s.tab == "prof" and s.profSel == "Cooking", "/wp cook opens Cooking")
       T.ok(page(T):find("Fish to cook", 1, true), "Cooking has a Fish to cook tab")
       sub("Cooking", "fish")
-      T.ok(page(T):find("Cook into", 1, true) or page(T):find("->", 1, true), "with the fish that level Cooking on it")
+      T.ok(page(T):find("Raw ", 1, true) and page(T):upper():find("WHERE", 1, true), "with the fish that level Cooking on it, in a table")
       sub("Cooking", nil)
       noError(T, "Fishing and Cooking")
       -- a fisher: the step says how to fish there, and Route to 300 is the old "where to fish" list (with its levels)
@@ -328,8 +328,8 @@ return {
       RG.RefreshUINow(); T.step(0.5)
       T.ok(page(T):find("Honor Points", 1, true), "a currency under a header folded in the game's window stays")
       -- a short window: the satchel keeps its two lines (hearth, gold) and shows the currencies there's room for
-      -- (502: the old 462 and the Character section's 40)
-      size(1120, 502)
+      -- (536: the old 462, the Character section's 40 and the quick switches at the rail's foot, 34)
+      size(1120, 536)
       local n = 0
       for _, v in ipairs(f.side.curRows) do if v:IsVisible() then n = n + 1 end end
       T.ok(f.side.satchel:IsShown() and n == 2, "a short window shows the ones that fit (" .. n .. " of 3)")
@@ -359,9 +359,9 @@ return {
       for _, c in ipairs(list) do if not c.card.picked then other = c.card.key; click(T, c); break end end
       T.eq(RG.UIState.dp and RG.UIState.dp.name, other, "a click opens that dungeon's page")
       T.eq(RG.db.prepDungeon, other, "and prepares it")
-      T.ok(f.dhead and f.dhead:IsShown() and page(T):find(other:upper(), 1, true) or page(T):find(other, 1, true), "its header shows")
-      click(T, f.dhead.back)
-      T.ok(not RG.UIState.dp and not f.dhead:IsShown() and #cards(T) >= 4, "All dungeons returns to the cards")
+      T.ok(f.strip and f.strip:IsShown() and page(T):find(other:upper(), 1, true) or page(T):find(other, 1, true), "its header shows")
+      click(T, f.strip.back)
+      T.ok(not RG.UIState.dp and not f.strip:IsShown() and #cards(T) >= 4, "All dungeons returns to the cards")
       -- edit mode: hide a card, reset it
       click(T, chip(T, "Edit cards"))
       local target
@@ -446,24 +446,32 @@ return {
       click(T, chip(T, "Zone Quests"))
       local zones, seen = 0, {}
       for _, r in ipairs(RG.ROUTE) do if r.kind == "zone" and not seen[r.zone] then seen[r.zone] = true; zones = zones + 1 end end
-      -- (the level bands are chips, one band's cards at a time, opening on your level's: the user's pick, 2026-12-04)
-      -- (... and on the band of the zone the tracker follows, so the lit card is in sight; in a place off the route, your level's)
+      -- (every level band is on the page under a label that folds, the ones with something left to do open, your
+      -- level's and the followed zone's always: the review of 2026-12-09. They were chips, a band at a time.)
       local fz = RG.FollowZone()
       local onRoute = false
       for _, r in ipairs(RG.ROUTE) do if r.kind == "zone" and r.zone == fz then onRoute = true end end
-      T.ok(chip(T, "10-20") and chip(T, "20-30"), "the bands are chips")
-      if onRoute then T.ok(card(T, fz) and card(T, fz).card.picked, "open on the band of the zone the tracker follows (" .. tostring(fz) .. "), its card lit")
-      else T.ok(card(T, "Ashenvale"), "open on your level's band (20-30)") end
-      click(T, chip(T, "20-30"))
-      T.ok(card(T, "Ashenvale"), "a band's chip shows that band")
-      local all, before = 0, #cards(T)
-      for b = 0, 60, 10 do
-        local c = chip(T, b >= 60 and "60" or (b .. "-" .. (b + 10)))
-        if c and c.label == (b >= 60 and "60" or (b .. "-" .. (b + 10))) then click(T, c); all = all + #cards(T) end
+      local function band(at)
+        local want = "LEVELS " .. at .. "-" .. (at + 10)
+        for _, f in ipairs(frames(T)) do
+          local h = rawget(f, "head")
+          if h and rawget(f, "kind") == "head" and f:IsVisible() and clean(h:GetText()):upper():sub(1, #want) == want then return f end
+        end
       end
-      T.eq(all, zones, "Zone Quests: a card for every zone of the route, band by band")
-      click(T, chip(T, "20-30"))
-      T.ok(#cards(T) == before and #cards(T) < zones and card(T, "Ashenvale"), "a band's chip shows only its zones")
+      T.ok(band(10) and band(20) and not chip(T, "20-30"), "the bands are labels that fold, all on one page: no chips")
+      if onRoute then T.ok(card(T, fz) and card(T, fz).card.picked, "the band of the zone the tracker follows is open (" .. tostring(fz) .. "), its card lit")
+      else T.ok(card(T, "Ashenvale"), "your level's band (20-30) is open") end
+      -- with every band open: a card for every zone
+      RG.db.zoneFold = {}
+      for b = 0, 60, 10 do RG.db.zoneFold["band" .. b] = false end
+      RG.RefreshUINow(); T.step(0.5)
+      T.eq(#cards(T), zones, "Zone Quests: a card for every zone of the route, with every band open")
+      local every = #cards(T)
+      click(T, band(20))
+      T.ok(#cards(T) < every and not card(T, "Ashenvale") and RG.db.zoneFold.band20 == true, "a click on a band's label folds it away, and that's remembered")
+      click(T, band(20))
+      local before = #cards(T)
+      T.ok(before == every and card(T, "Ashenvale"), "and another brings it back")
       local z
       for _, c in ipairs(cards(T)) do if not c.card.picked then z = z or c end end
       if z then
@@ -495,15 +503,16 @@ return {
           if h and rawget(f, "kind") == "head" and f:IsVisible() and clean(h:GetText()):sub(1, #start) == start then return f end
         end
       end
-      T.ok(label("FLIGHT PATHS TO LEARN") and label("LEARNED  \194\183  1"), "the ones to learn and the ones you have, each under its label")
+      -- (the ones to learn by continent, yours open and the other folded; a line each, in columns: the review of 2026-12-09)
+      T.ok(label("KALIMDOR") and label("EASTERN KINGDOMS") and label("LEARNED  \194\183  1"), "the ones to learn by continent, and the ones you have, each under its label")
       T.ok(page(T):find("Devrak", 1, true) and not page(T):find("Doras", 1, true), "to learn is open, learned is folded")
       T.ok(not page(T):find("fly there once", 1, true), "no hint at the foot of flight paths")
       -- a click picks a flight path for the panel there and then (no wait for a double-click, no queued redraw)
       local f = T.W.G.WaypathFrame
       local function row(name)
         for _, fr in ipairs(frames(T)) do
-          local t = rawget(fr, "title")
-          if t and fr:IsVisible() and rawget(fr, "onClick") and clean(t:GetText()) == name then return fr end
+          local l = rawget(fr, "line")
+          if type(l) == "table" and type(l.cells) == "table" and fr:IsVisible() and clean(l.cells[1]) == name then return fr end
         end
       end
       local r = row("Camp Taurajo")
@@ -534,7 +543,7 @@ return {
       f:SetSize(w0, h0); RG.UIRelayout(); RG.RefreshUINow(); T.step(0.5)
       click(T, label("LEARNED"))
       T.ok(page(T):find("Doras", 1, true) and RG.db.flightFold.learned == false, "a click on Learned opens it, and that's remembered")
-      click(T, label("FLIGHT PATHS TO LEARN"))
+      click(T, label("KALIMDOR"))
       T.ok(not page(T):find("Devrak", 1, true) and page(T):find("Doras", 1, true), "and a click on the other folds it away")
       click(T, label("LEARNED"))
       RG.UISetPageSearch("devrak"); T.step(0.5)

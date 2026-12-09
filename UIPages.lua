@@ -16,7 +16,7 @@ local function S() return RG.UIState end
 local function row(n) return K().getRow(n + 1), n + 1 end
 local function header(n, text) local r; r, n = row(n); K().setHeader(r, text); return n end
 local function chips(n, list) local r; r, n = row(n); RG.UIChips(r, list); return n end
-local function cards(n, list, cols, h, shape) local r; r, n = row(n); RG.UICards(r, list, cols, h, shape); return n end
+local function cards(n, list, cols, h, shape, strip) local r; r, n = row(n); RG.UICards(r, list, cols, h, shape, strip); return n end
 local function refresh() RG.RefreshUINow() end
 local function toTop() local k = K(); if k.scrollTop then k.scrollTop() end end
 local function level() return (UnitLevel and UnitLevel("player")) or 1 end
@@ -152,16 +152,16 @@ function P.dungeons(n, cur)
     local card = { key = name, editKind = "dungeon", title = name, right = "Lv " .. d.from .. "-" .. d.to,
       art = { RG.PlaceArt(name) }, tint = tint, picked = name == cur,
       sub2 = quests, sub2Color = (st.total == 0 and MUTEC) or ((st.left == 0 or ready) and GREENC) or GOLDC,
-      sub = best[1] and string.format("Best for you: %s  +%.0f", best[1].name, best[1].plus) or (st.ran and "Nothing here beats what you wear" or "Not run yet"),
+      sub = best[1] and string.format("%s  +%.0f", best[1].name, best[1].plus) or (st.ran and "Nothing here beats what you wear" or "Not run yet"),
       subColor = best[1] and GREENC or MUTEC,
       tag = nil, tagColor = GREENC }
     local slots = #best > 0 and RG.DungeonPage.slotsToImprove(name, best) or 0
-    if slots > 0 then card.tag = slots .. (slots == 1 and " slot to improve" or " slots to improve") end
+    if slots > 0 then card.sub = card.sub .. DOT .. slots .. (slots == 1 and " slot" or " slots") end
     -- nothing left for you there: one line says so, and the picture steps back
     if st.complete and not editing then
       card.dim, card.done = true, true
-      card.sub2, card.sub, card.subColor = nil, CHECK .. "Completed", GREENC
-      card.tag, card.tagColor = st.total > 0 and (st.done .. "/" .. st.total .. " quests") or nil, MUTEC
+      card.sub2, card.sub2Color = st.total > 0 and (st.done .. "/" .. st.total .. " quests") or nil, MUTEC
+      card.sub, card.subColor = CHECK .. "Completed", GREENC
     end
     -- (the four things Completed asks for, ticked or not)
     local checks = {}
@@ -173,12 +173,12 @@ function P.dungeons(n, cur)
       card.tip = "Click: " .. (RG.IsHiddenCard("dungeon", name) and "show " or "hide ") .. name .. ".\nDrag it onto another card to move it there."
     else
       card.fn = function() RG.ShowDungeon(name) end
-      card.tip = "|cffffffff" .. name .. "|r" .. (st.complete and (GREEN .. "  \194\183  completed|r") or "") .. "\n" .. table.concat(checks, "\n")
+      card.tip = "|cffffffff" .. name .. "|r" .. (st.complete and (GREEN .. "  \194\183  completed|r") or "") .. (best[1] and ("\n" .. GREEN .. string.format("Best for you: %s  +%.0f", best[1].name, best[1].plus) .. (slots > 0 and (DOT .. slots .. (slots == 1 and " slot to improve" or " slots to improve")) or "") .. "|r") or "") .. "\n" .. table.concat(checks, "\n")
         .. "\n\n" .. GOLD .. "Click:|r open it" .. (name == cur and "\nThe tracker is preparing for this one." or "")
     end
     out[#out + 1] = card
   end
-  if #out > 0 then n = cards(n, out, 2, nil, DUNGEON_SHAPE)
+  if #out > 0 then n = cards(n, out, 3, nil, nil, true)
   else n = header(n, s.dqHideDone and "Every dungeon here is completed or hidden" or "Every dungeon is hidden: Edit cards brings them back") end
   return n
 end
@@ -218,38 +218,23 @@ function P.zones(n, entries, pick)
     z.here = isHere
     if z.left > 0 or isHere then band.left = band.left + 1 end
   end
-  -- the bands are a row of chips, one band's cards at a time (a folded row a band left the page mostly empty lines: the
-  -- user's pick, 2026-12-04). It opens on the band of the zone the tracker follows, so the lit card is in sight; with
-  -- none of the route's zones followed (you're in a city), on your level's band: the last one that starts at or under
-  -- your level. A zone the search found (s.zoneShow) brings its band.
+  -- Every level range on one page, each under a label that folds: a range with something left to do in it is open
+  -- (and the one of the zone the tracker follows, and your level's, whatever is left), one with nothing left folded.
+  -- A zone the search found (s.zoneShow) opens its range. (They were a row of chips, one range's cards at a time: the
+  -- review of 2026-12-09 put them on one page.)
   local s = S()
   local show = s.zoneShow
   s.zoneShow = nil
-  if show then
-    for _, band in ipairs(bands) do
-      for _, z in ipairs(band.zones) do if z.zone == show then s.zoneBand = band.at end end
-    end
-  end
-  local want = s.zoneBand
-  local ok = false
-  for _, band in ipairs(bands) do if band.at == want then ok = true end end
-  if not ok then
-    want = bands[1].at
-    for _, band in ipairs(bands) do if band.at <= lvl then want = band.at end end
-    for _, band in ipairs(bands) do
-      for _, z in ipairs(band.zones) do if z.zone == follow then want = band.at end end
-    end
-  end
-  local list2 = {}
+  local mine = bands[1].at
+  for _, band in ipairs(bands) do if band.at <= lvl then mine = band.at end end
   for _, band in ipairs(bands) do
     local at = band.at
-    list2[#list2 + 1] = { at >= 60 and "60" or (at .. "-" .. (at + 10)), on = at == want,
-      tip = (at >= 60 and "Level 60" or ("Levels " .. at .. "-" .. (at + 10))) .. ": " .. #band.zones .. (#band.zones == 1 and " zone" or " zones") .. (band.left == 0 and ", all done" or ""),
-      fn = function() s.zoneBand = at; toTop(); refresh() end }
-  end
-  n = chips(n, list2)
-  for _, band in ipairs(bands) do
-    if band.at == want then
+    local must = at == mine
+    for _, z in ipairs(band.zones) do if z.zone == follow or z.zone == show then must = true end end
+    local label = (at >= 60 and "Level 60" or ("Levels " .. at .. "-" .. (at + 10))) .. "  \194\183  " .. #band.zones .. (#band.zones == 1 and " zone" or " zones") .. (band.left == 0 and ", all done" or "")
+    local open
+    n, open = K().fold(n, "zoneFold", "band" .. at, label, band.left == 0 and not must, (show and must) or nil)
+    if open then
       local out = {}
       for _, z in ipairs(band.zones) do
         local finished = z.left == 0
@@ -258,10 +243,11 @@ function P.zones(n, entries, pick)
         local zone = z.zone
         out[#out + 1] = { key = zone, title = zone, right = z.from .. "-" .. z.to, art = { RG.PlaceArt(zone) }, sub = sub,
           subColor = (z.here and GREENC) or (finished and { 0.62, 0.6, 0.55 }) or nil, picked = zone == follow, dim = finished and not z.here and zone ~= follow,
+          bar = (not finished and z.total > 0) and (z.done / z.total) or nil,
           fn = function() pick(zone) end,
           tip = zone .. "  \194\183  levels " .. z.from .. "-" .. z.to .. "\nClick: the tracker follows this zone." }
       end
-      n = cards(n, out, 3, nil, 120 / 84)
+      n = cards(n, out, 4, nil, 1.75)
     end
   end
   return n

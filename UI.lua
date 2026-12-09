@@ -824,42 +824,60 @@ function RENDER.flights()
     return open
   end
   local picked = state.showOn and RG.Pages and RG.Pages.flightPicked(list)
-  local function row(e)
-    n = n + 1
-    local r = getRow(n)
-    -- (no "Learned" / "Not learned" on every line: its group's label says it. One Waypath+ hasn't been told about yet says so)
-    local status = (e.known == nil and #learned > 0) and (GREY .. "Not checked yet|r") or ""
-    local right2 = e.dist and (e.dist >= 1000 and string.format("%.1f km", e.dist / 1000) or string.format("%d yd", e.dist)) or ""
-    -- (in a narrow list only the zone: the flight master and the spot are in the panel, and the line stays one line)
-    local where = CW >= 430 and (e.zone .. GREY .. "  ·  " .. (e.npc or "") .. "  ·  " .. string.format("%.0f, %.0f", e.x, e.y) .. "|r") or e.zone
-    setItem(r, nil, nil, "|cffffffff" .. e.node .. "|r", where, status, right2, nil, nil, "flat")
+  -- a line each, in columns: the flight path, its zone, the flight master, the spot and how far (it was two lines a
+  -- flight path, twelve to a page: the review of 2026-12-09). In a narrow list the flight master and the spot are left
+  -- to the panel.
+  local wide = CW >= 430
+  -- (the spot's own column only where there's room for it beside the flight master's name: it's in the panel too)
+  local spotOn = wide and CW >= sz(520)
+  local function line(e)
+    -- (no "Learned" / "Not learned" on every line: its group's label says it)
+    local dist = e.dist and (e.dist >= 1000 and string.format("%.1f km", e.dist / 1000) or string.format("%d yd", e.dist)) or ""
+    local spot = string.format("%.0f, %.0f", e.x, e.y)
+    local cells = (spotOn and { "|cffffffff" .. e.node .. "|r", GOLD .. e.zone .. "|r", GREY .. (e.npc or "") .. "|r", GREY .. spot .. "|r", dist })
+      or (wide and { "|cffffffff" .. e.node .. "|r", GOLD .. e.zone .. "|r", GREY .. (e.npc or "") .. "|r", dist })
+      or { "|cffffffff" .. e.node .. "|r", GOLD .. e.zone .. "|r", dist }
     local wp, node = e.wp, e.node
-    r.onDoubleClick = RG.ArrowFn(wp)
-    r.onRightClick = function() RG.PinWaypoint(wp) end
+    local opt = { picked = picked == e, rightFn = function() RG.PinWaypoint(wp) end }
     if state.showOn then
-      -- a click picks it for the panel, at once: no wait to see whether it becomes a double-click, and the page is
-      -- redrawn now, not with the next batch of changes
-      r.instant = true
-      r.onClick = function() state.flightSel = node; RG.RefreshUINow() end
-      if picked == e then setGlow(r, true) end
-      r.tip = "Click to pick " .. e.node .. ": its buttons are in the panel. Double-click for the arrow, right-click to pin it on the map."
+      -- a click picks it for the panel, at once
+      opt.fn = function() state.flightSel = node; RG.RefreshUINow() end
+      opt.tip = "Click to pick " .. e.node .. ": its buttons are in the panel. Right-click to pin it on the map."
     else
-      r.onClick = function() RG.Follow(wp) end
-      r.tip = "Click to be guided to " .. e.node .. " (map pin and arrow). Right-click to pin only."
+      opt.fn = function() RG.Follow(wp) end
+      opt.tip = "Click to be guided to " .. e.node .. " (map pin and arrow). Right-click to pin only."
     end
+    return { cells = cells, o = opt }
+  end
+  -- a group's lines as a table whose columns fit what's in them (ProfPage.lua's): every name whole at any text size,
+  -- the flight master's column taking what's left
+  local function rowsOf(group)
+    local body = {}
+    for _, e in ipairs(group) do body[#body + 1] = line(e) end
+    if spotOn then n = RG.ProfPage.fitTable(n, { false, false, false, true, true }, { "Flight path", "Zone", "Flight master", "Spot", "Away" }, body, { flex = 3 })
+    elseif wide then n = RG.ProfPage.fitTable(n, { false, false, false, true }, { "Flight path", "Zone", "Flight master", "Away" }, body, { flex = 3 })
+    else n = RG.ProfPage.fitTable(n, { false, false, true }, { "Flight path", "Zone", "Away" }, body, { flex = 2 }) end
   end
   if hits == 0 then n = n + 1; setHeader(getRow(n), sq ~= "" and ("No flight path matches \"" .. state.search .. "\"") or "No flight path data") return n end
-  local function note(text)
-    n = n + 1; setStep(getRow(n), "", GREY .. text .. "|r", false, nil)
-    rows[n].iconBorder:Hide(); rows[n].icon:Hide(); rows[n].tip = nil; rows[n].hl:Hide()
-  end
-  local unknown = false
-  for _, e in ipairs(todo) do if e.known == nil then unknown = true end end
-  -- two groups: the ones still to learn, open, and the ones you have, folded away until you ask for them
+  -- the ones still to learn, open: by continent when they're on more than one (yours first, the nearest first inside
+  -- each; the other folded), then the ones you have, folded away until you ask for them. (The line about talking to a
+  -- flight master once is the panel's.)
   if #todo > 0 then
-    if group("todo", sq == "" and "Flight paths to learn" or "Not learned", #todo, false) then
-      if unknown then note("Talk to any flight master once and Waypath+ learns which of these you already have.") end
-      for _, e in ipairs(todo) do row(e) end
+    local CONT = { [0] = "Eastern Kingdoms", [1] = "Kalimdor" }
+    local conts, by = {}, {}
+    for _, e in ipairs(todo) do
+      local key = e.cont and CONT[e.cont] or "Elsewhere"
+      if not by[key] then by[key] = {}; conts[#conts + 1] = key end
+      by[key][#by[key] + 1] = e
+    end
+    if #conts > 1 and sq == "" then
+      for i, key in ipairs(conts) do
+        if group("todo:" .. key, key, #by[key] .. " to learn", i > 1) then
+          rowsOf(by[key])
+        end
+      end
+    elseif group("todo", sq == "" and "Flight paths to learn" or "Not learned", #todo, false) then
+      rowsOf(todo)
     end
   end
   -- every one learned: a seal over the page says so (the user's pick, 2026-12-05), and the Learned group is folded under it
@@ -867,7 +885,7 @@ function RENDER.flights()
     n = n + 1; RG.UISeal(getRow(n), "Every flight path learned", #learned .. " of " .. #learned)
   end
   if #learned > 0 and group("learned", "Learned", #learned, true) then
-    for _, e in ipairs(learned) do row(e) end
+    rowsOf(learned)
   end
   return n
 end
@@ -1374,9 +1392,13 @@ local function fishBody(n, which, only)
   -- Cooking: fish to catch and cook
   local night = RG.FishNight()
   if not fishing and part("fishCook", string.format("Fish to catch and cook  ·  it's %s on the server", night and "night" or "day"), false) then
+    -- a table: the fish, where to catch it, the Cooking skill, and how it stands for you. A click shows the fish in
+    -- the panel: what it cooks into and who sells the recipe (every row was two wrapped lines of all of it: the
+    -- review of 2026-12-09)
+    -- (its columns fit what's in them, ProfPage.lua's table: the names and the skills whole, the place cut if any)
+    local body = {}
     for _, c in ipairs(RG.FISH_COOK) do
       if c.cook <= csk + 75 or c.ret then
-        n = n + 1
         local name, link, quality = itemName(c.id)
         local have = RG.ItemCount(c.id)
         local cst = RG.CookState(c.dish)
@@ -1389,10 +1411,16 @@ local function fishBody(n, which, only)
         elseif cst == "trivial" then pill = GREY .. "No more skill|r"
         elseif cst == "missing" then pill = GOLD .. "Get the recipe|r"
         else pill = "" end
-        local sub = "-> " .. c.dish .. GREY .. "  ·  " .. c.where .. "  ·  Cooking " .. c.cook .. (c.recipe and ("  ·  recipe: " .. c.recipe) or "") .. (c.note and ("  ·  " .. c.note) or "") .. (c.season and ("  ·  " .. c.season .. " only") or "") .. "|r"
-        setItem(getRow(n), c.id, link, name .. (have > 0 and (GREY .. "  x" .. have .. " in bags|r") or ""), sub, pill, "", c.ret and "gold" or nil, quality, true)
+        local qc = quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality]
+        local cid = c.id
+        body[#body + 1] = { cells = { ((c.ret and GOLD) or (qc and qc.hex) or "|cffffffff") .. tostring(name) .. "|r" .. (have > 0 and (GREY .. "  x" .. have .. "|r") or ""),
+            GREY .. tostring(c.where or "") .. "|r", GREY .. c.cook .. "|r", pill },
+          o = { icon = itemIcon(c.id), itemID = c.id, picked = state.fishPick == cid,
+            fn = function() state.fishPick = (state.fishPick ~= cid) and cid or nil; RG.RefreshUINow() end,
+            tip = tostring(name) .. " cooks into " .. tostring(c.dish) .. ".\n" .. tostring(c.where or "") .. (c.season and ("\n" .. c.season .. " only.") or "") .. "\n\nClick: the recipe's sellers and the rest, in the panel." } }
       end
     end
+    if #body > 0 then n = RG.ProfPage.fitTable(n, { false, false, true, true }, { "Fish", "Where", "Skill", "" }, body, { icon = true, flex = 2 }) end
   end
   if not fishing then return n end
   -- a grey "+ more / hide" line under a list
@@ -1403,24 +1431,34 @@ local function fishBody(n, which, only)
   end
   -- gear: what you have and what you can use now; the rest folds away
   if part("gear", "Poles, lures and fishing gear", false) then
-    local useful, other = {}, {}
-    for _, g in ipairs(RG.FISH_GEAR) do
-      local have = RG.ItemCount(g.id, true)
-      if have > 0 or (not g.skill or g.skill <= math.max(fsk, 1) + 25) and not tostring(g.how):find("Extravaganza") then useful[#useful + 1] = g else other[#other + 1] = g end
+    -- three groups that fold: poles, lures, the rest. In each the best one you have that your skill can use is marked
+    -- (it was one flat list of every kind: the review of 2026-12-09).
+    local GROUPS_ = { { "pole", "Poles", false }, { "lure", "Lures", false }, { "gear", "Other fishing gear", true } }
+    for _, grp in ipairs(GROUPS_) do
+      local list, best, bestBonus = {}, nil, -1
+      for _, g in ipairs(RG.FISH_GEAR) do
+        if g.kind == grp[1] then
+          list[#list + 1] = g
+          local usable = not g.skill or g.skill <= math.max(fsk, 1)
+          if RG.ItemCount(g.id, true) > 0 and usable and (g.bonus or 0) > bestBonus then best, bestBonus = g, g.bonus or 0 end
+        end
+      end
+      local open = false
+      if #list > 0 then n, open = RG.UIKit.fold(n, "profFold", "Fishing#gear:" .. grp[1], grp[2] .. "  ·  " .. #list, grp[3]) end
+      if open then
+        for _, g in ipairs(list) do
+          n = n + 1
+          local name, link, quality = itemName(g.id)
+          local have = RG.ItemCount(g.id, true)
+          local pill
+          if g == best then pill = GOLD .. "Best you have|r"
+          elseif have > 0 then pill = GREEN .. (g.kind == "lure" and ("You have " .. have) or "You have it") .. "|r"
+          elseif g.skill and fsk < g.skill then pill = GREY .. "Fishing " .. g.skill .. "|r"
+          else pill = "" end
+          setItem(getRow(n), g.id, link, name .. GREY .. "   +" .. g.bonus .. (g.mins and (" for " .. g.mins .. " min") or "") .. "|r", g.how, pill, "", (g == best and "gold") or (have > 0 and "green") or nil, quality, true)
+        end
+      end
     end
-    local gearList = useful
-    if state.fishGearAll then gearList = {}; for _, g in ipairs(useful) do gearList[#gearList + 1] = g end; for _, g in ipairs(other) do gearList[#gearList + 1] = g end end
-    for _, g in ipairs(gearList) do
-      n = n + 1
-      local name, link, quality = itemName(g.id)
-      local have = RG.ItemCount(g.id, true)
-      local pill
-      if have > 0 then pill = GREEN .. (g.kind == "lure" and ("You have " .. have) or "You have it") .. "|r"
-      elseif g.skill and fsk < g.skill then pill = GREY .. "Fishing " .. g.skill .. "|r"
-      else pill = "" end
-      setItem(getRow(n), g.id, link, name .. GREY .. "   +" .. g.bonus .. (g.mins and (" for " .. g.mins .. " min") or "") .. "|r", g.how, pill, "", have > 0 and "green" or nil, quality, true)
-    end
-    if #other > 0 then moreLine(state.fishGearAll, #other, "more for higher skill and the Extravaganza", "fishGearAll") end
   end
   -- everything fishing can bring up
   local FL = RG.FISH_LOOT
@@ -2663,15 +2701,17 @@ local function subName(sub)
   return SUBLABEL[sub] or sub
 end
 -- ---------------------------------------------------------------------------
--- The window: one dark sheet. A rail at the left (you, the four sections, your satchel, Settings); a top bar with the
--- section's name and the search for everything; the section's pages as underlined tabs with the page's tools beside
--- them; the list; a panel at the right for the thing picked on that page, with its buttons; the quick switches at the
--- foot (no line of hints there: it was a lot of small print that nobody needed). Hairlines part the regions: nothing
--- is boxed.
+-- The window: one dark sheet. A rail at the left (you, the sections, your satchel, Settings and, at its foot, the
+-- quick switches); a top bar with the section's name, the section's pages as underlined tabs beside it and the search
+-- for everything; the list; a panel at the right for the thing picked on that page, with its buttons. A page that
+-- shows one thing picked from many (a profession, a dungeon, a raid) has a strip under the top bar with that thing and
+-- its own tabs (SET.stripFill). Hairlines part the regions: nothing is boxed. (The tabs had a band of their own under
+-- the top bar and the quick switches a strip along the window's foot: 74 units of every page, the review of
+-- 2026-12-09.)
 -- ---------------------------------------------------------------------------
--- TOP_H: the top bar. TAB_H: the tabs and tools under it. HERO_H: the strip over a page that has one (where you're
--- heading, with the page's buttons). ACT_H: the row of buttons at the foot of a page with no panel or strip.
-local PAD, HEAD_TOP, TAB_H, FOOT_H, ACT_H, SHOW_W = 14, 54, 38, 36, 34, 300
+-- HEAD_TOP: the top bar. TAB_H: the strip under it, on a page that has one. FOOT_H: the margin at the window's foot.
+-- ACT_H: the row of buttons at the foot of a page with no panel or strip.
+local PAD, HEAD_TOP, TAB_H, FOOT_H, ACT_H, SHOW_W = 14, 54, 38, 10, 34, 300
 local LGAP = 18          -- between the rail and the list (a row's words stand PADX further in)
 local CATS_W = 196       -- the settings' categories
 local SIDE_W, SIDE_MIN = 216, 56
@@ -2706,31 +2746,27 @@ local function placeNav()
   if not frame or not scroll then return end
   local L = contentLeft()
   local fw, fh = frame:GetWidth() or W, frame:GetHeight() or H
-  local subs = state.tab ~= "settings" and GROUPS[PARENT[state.tab] or ""]
   local dp = state.tab == "dungeons" and state.dp and RG.DungeonPage
-  -- (a page with no tabs and no tools of its own, Cards, has no strip: its list starts under the top bar)
-  -- (Settings has none: its categories are the list at its left, and the search at the top finds settings)
-  local strip = (subs and #subs > 1)
-  local bh = (dp and dp.bannerHeight(fh)) or (strip and TAB_H) or 0
+  -- the strip under the top bar: only on a page that shows one thing picked from many, with that thing's own tabs
+  -- (the section's pages are tabs in the top bar itself)
+  local stripFn = RG.UIStrips[state.tab]
+  local okStrip, stripSpec = pcall(function() return stripFn and stripFn() or nil end)
+  if not okStrip and RG.RecordError then pcall(RG.RecordError, tostring(stripSpec)) end
+  state.strip = okStrip and stripSpec or nil
+  local bh = state.strip and TAB_H or 0
   local bn = frame.banner
   bn:ClearAllPoints()
-  if dp then
-    -- a dungeon's own header (its picture, name and tabs) stands in the list's column
-    bn:SetPoint("TOPLEFT", frame, "TOPLEFT", L, -(HEAD_TOP + 10)); bn:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -PAD, -(HEAD_TOP + 10))
-  else
-    bn:SetPoint("TOPLEFT", frame, "TOPLEFT", L - LGAP, -HEAD_TOP); bn:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -2, -HEAD_TOP)
-  end
+  bn:SetPoint("TOPLEFT", frame, "TOPLEFT", L - LGAP, -HEAD_TOP); bn:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -2, -HEAD_TOP)
   bn:SetHeight(math.max(1, bh)); bn:SetShown(bh > 0)
-  bn.rule:SetShown(not dp); bn.bg:SetShown(not dp)
-  local top = HEAD_TOP + bh + (dp and 20 or 0)
+  local top = HEAD_TOP + bh + (dp and 10 or 0)
   -- A page that has a panel keeps it at every window size, 300 wide, so what is in it never moves about (or comes and
   -- goes) as the window is resized: the list gives up the room. The same goes for the strip over a page and the
   -- settings' list of categories. They always fit: the window can't be made narrower than leaves the list 300 beside
   -- the panel (700 wide, with the rail folded), and the rail folds below 860, where list, panel and rail fit.
   local showOn = panelFn() and true or false
   local acts = actsFn()
-  -- (the dungeon cards have no buttons; a dungeon's page has them on its Overview and Quests tabs)
-  if state.tab == "dungeons" then acts = (dp and (state.dp.tab == "over" or state.dp.tab == "quests")) and acts or nil end
+  -- (the dungeon cards have no buttons; a dungeon's page draws its own in its pane, under what they act on)
+  if state.tab == "dungeons" then acts = nil end
   local right = PAD + (showOn and (SHOW_W + 8) or 0)
   local heroOn = (HERO[state.tab] and not dp) and true or false
   state.showOn, state.heroOn = showOn, heroOn
@@ -2755,8 +2791,10 @@ local function placeNav()
   CW = math.max(300, fw - left - right)
   content:SetWidth(CW)
   local s = frame.show
-  s:ClearAllPoints(); s:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -2, -top); s:SetWidth(SHOW_W)
-  frame.showRoom = fh - top - FOOT_H
+  -- (Flight Paths' own search box stands over its panel)
+  local sTop = top + ((state.tab == "flights" and showOn) and 40 or 0)
+  s:ClearAllPoints(); s:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -2, -sTop); s:SetWidth(SHOW_W)
+  frame.showRoom = fh - sTop - FOOT_H
   frame.showRule:ClearAllPoints(); frame.showRule:SetPoint("TOPLEFT", frame, "TOPRIGHT", -(SHOW_W + 2), -top); frame.showRule:SetPoint("BOTTOMLEFT", frame, "BOTTOMRIGHT", -(SHOW_W + 2), FOOT_H)
   frame.showRule:SetShown(showOn)
   if not showOn then s:Hide(); frame.show2:Hide() end
@@ -2837,7 +2875,7 @@ local function updateHeader()
   -- ...and the other currencies you hold, a line each: as many as there is room for between the sections and the
   -- satchel's two lines (relayout hides the whole satchel when even those don't fit)
   local cur = RG.Currencies and RG.Currencies() or {}
-  local room = (frame:GetHeight() or H) - (NAV_TOP + #sd.nav * NAV_H) - NAV_H - 34 - 74
+  local room = (frame:GetHeight() or H) - (NAV_TOP + #sd.nav * NAV_H) - NAV_H - 34 - 74 - (frame.quickH or 0)
   local shown = math.max(0, math.min(#cur, math.floor(room / 18)))
   for i = 1, math.max(shown, #sd.curRows) do
     local v = sd.curRows[i]
@@ -2920,6 +2958,142 @@ local function cardShow(l, on)
   l.cbg:SetShown(on); l.icEdge:SetShown(on); l.ic:SetShown(on); l.iconHit:SetShown(on)
   for k = 1, 4 do l.cedge[k]:SetShown(on) end
 end
+-- What a checklist's part and a box of totals add to a panel's line (made the first time a line is one, put away for
+-- every other line).
+function SET.lineExtras(l)
+  if l.pbox then
+    l.pbox:Hide(); l.pin:Hide(); l.pmark:Hide(); l.pbar:Hide(); l.act:Hide()
+    l.seg[1]:Hide(); l.seg[2]:Hide()
+  end
+  if l.bx then l.bx:Hide() end
+end
+-- A part of a step, as a line of a checklist (the review's P6, 2026-12-09: the bullets looked like radio buttons, and
+-- "buy or make" was two rows with OR between them):
+--   e = { part = true, text (its name), right (have / need), done, bar = { have, need },
+--         ways = { { label, on, fn, tip }, { ... } }  (two ways to get it: a switch, the one that's on filled),
+--         act = { text, right, fn, tip }              (what to do about it, with its price) }
+-- A click on the name is the line's own (e.fn); the switch and the line under it have their own. Returns its height.
+function SET.partLine(l, e, width, fsz)
+  if not l.pbox then
+    l.pbox = l:CreateTexture(nil, "BORDER"); l.pin = l:CreateTexture(nil, "ARTWORK")
+    l.pmark = l:CreateTexture(nil, "OVERLAY"); l.pmark:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
+    l.pbar = CreateFrame("StatusBar", nil, l); l.pbar:SetStatusBarTexture(WHITE); l.pbar:SetHeight(3)
+    local bi = l.pbar:CreateTexture(nil, "BACKGROUND"); bi:SetAllPoints(); bi:SetColorTexture(T.line[1], T.line[2], T.line[3], 1)
+    local function tipOn(self) if self.tip then GameTooltip:SetOwner(self, "ANCHOR_LEFT"); GameTooltip:SetText(self.tip, 1, 1, 1, 1, true); GameTooltip:Show() end end
+    local function tipOff() GameTooltip:Hide() end
+    l.act = CreateFrame("Button", nil, l); l.act:RegisterForClicks("AnyUp")
+    l.act.t = newFS(l.act, FONT_BODY, 11, T.dim); l.act.t:SetJustifyV("TOP"); l.act.t:SetPoint("TOPLEFT", 0, 0)
+    l.act.r = newFS(l.act, FONT_BODY, 11, T.dim, "RIGHT"); l.act.r:SetPoint("TOPRIGHT", 0, 0)
+    local ahl = l.act:CreateTexture(nil, "HIGHLIGHT"); ahl:SetPoint("TOPLEFT", -4, 2); ahl:SetPoint("BOTTOMRIGHT", 4, -2); ahl:SetColorTexture(1, 1, 1, 0.05)
+    l.act:SetScript("OnClick", function(self) if self.fn then self.fn() end end)
+    l.act:SetScript("OnEnter", tipOn); l.act:SetScript("OnLeave", tipOff)
+    l.seg = {}
+    for i = 1, 2 do
+      local b = CreateFrame("Button", nil, l, "BackdropTemplate"); l.seg[i] = b
+      b:RegisterForClicks("AnyUp")
+      b.t = newFS(b, FONT_BODY, 11, T.dim, "CENTER"); b.t:SetPoint("CENTER", 0, 0); b.t:SetWordWrap(false)
+      local hl = b:CreateTexture(nil, "HIGHLIGHT"); hl:SetPoint("TOPLEFT", 1, -1); hl:SetPoint("BOTTOMRIGHT", -1, 1); hl:SetColorTexture(1, 1, 1, 0.06)
+      b:SetScript("OnClick", function(self) if self.fn then self.fn() end end)
+      b:SetScript("OnEnter", tipOn); b:SetScript("OnLeave", tipOff)
+    end
+  end
+  local g = T.green
+  -- the tick box
+  local bs = math.max(10, math.floor(fsz * 0.95 + 0.5))
+  local ind = bs + 8
+  l.pbox:SetSize(bs, bs); l.pbox:ClearAllPoints(); l.pbox:SetPoint("TOPLEFT", l, "TOPLEFT", 0, -1)
+  l.pin:SetSize(bs - 2, bs - 2); l.pin:ClearAllPoints(); l.pin:SetPoint("CENTER", l.pbox, "CENTER", 0, 0)
+  if e.done then
+    l.pbox:SetColorTexture(g[1], g[2], g[3], 1); l.pin:SetColorTexture(g[1] * 0.3, g[2] * 0.3, g[3] * 0.3, 1)
+    l.pmark:SetSize(bs + 4, bs + 4); l.pmark:ClearAllPoints(); l.pmark:SetPoint("CENTER", l.pbox, "CENTER", 0, 0)
+  else
+    l.pbox:SetColorTexture(T.edge[1], T.edge[2], T.edge[3], 1); l.pin:SetColorTexture(T.bg[1], T.bg[2], T.bg[3], 1)
+  end
+  l.pbox:Show(); l.pin:Show(); l.pmark:SetShown(e.done and true or false)
+  -- its name, and how many you have of how many
+  local rw = (e.right and e.right ~= "") and (l.r:GetStringWidth() + 10) or 0
+  l.r:ClearAllPoints(); l.r:SetPoint("TOPRIGHT", 0, 0)
+  l.t:ClearAllPoints(); l.t:SetPoint("TOPLEFT", ind, 0); l.t:SetText(e.text or "")
+  local y = math.max(bs + 1, math.ceil(fitText(l.t, width - ind - rw))) + 4
+  if e.bar then
+    local have, need = e.bar[1] or 0, math.max(1, e.bar[2] or 1)
+    l.pbar:SetMinMaxValues(0, need); l.pbar:SetValue(math.min(have, need))
+    if have >= need then l.pbar:SetStatusBarColor(g[1], g[2], g[3], 1) else l.pbar:SetStatusBarColor(T.gold[1], T.gold[2], T.gold[3], 1) end
+    l.pbar:ClearAllPoints(); l.pbar:SetPoint("TOPLEFT", l, "TOPLEFT", ind, -(y + 1)); l.pbar:SetPoint("TOPRIGHT", l, "TOPRIGHT", 0, -(y + 1))
+    l.pbar:Show()
+    y = y + 3 + 6
+  end
+  -- two ways to get it: a switch
+  if e.ways and #e.ways == 2 then
+    local sh = math.max(18, sz(20))
+    local need = {}
+    for i = 1, 2 do
+      local b = l.seg[i]
+      font(b.t, FONT_BODY, sz(11)); b.t:SetWidth(0); b.t:SetText(e.ways[i].label or "")
+      need[i] = math.ceil(b.t:GetStringWidth() or 40) + 16
+    end
+    -- (side by side, joined; one over the other, each as wide as the wider, when the panel is too narrow for both:
+    -- big text)
+    local stacked = need[1] + need[2] - 1 > width - ind
+    local same = math.min(width - ind, math.max(need[1], need[2]))
+    local x = ind
+    for i = 1, 2 do
+      local w, b = e.ways[i], l.seg[i]
+      local bw = stacked and same or need[i]
+      b.t:SetWidth(bw - 8)
+      if w.on then tile(b, T.pick, { T.gold[1], T.gold[2], T.gold[3], 1 }); b.t:SetTextColor(T.title[1], T.title[2], T.title[3], 1)
+      else tile(b, NONE, T.edge); b.t:SetTextColor(T.dim[1], T.dim[2], T.dim[3], 1) end
+      b:SetSize(bw, sh); b:ClearAllPoints(); b:SetPoint("TOPLEFT", l, "TOPLEFT", stacked and ind or x, -(y + (stacked and (i - 1) * (sh - 1) or 0)))
+      b.fn, b.tip, b.on = w.fn, w.tip, w.on
+      b:Show()
+      x = x + bw - 1
+    end
+    y = y + (stacked and (2 * sh - 1) or sh) + 5
+  end
+  -- what to do about it, and what it costs
+  local a = e.act
+  if a and a.text and a.text ~= "" then
+    font(l.act.t, FONT_BODY, sz(11)); font(l.act.r, FONT_BODY, sz(11))
+    l.act.r:SetText(a.right or "")
+    local arw = (a.right and a.right ~= "") and (l.act.r:GetStringWidth() + 10) or 0
+    l.act.t:SetText(a.text)
+    local ah = math.max(12, math.ceil(fitText(l.act.t, width - ind - arw)))
+    l.act:SetSize(width - ind, ah); l.act:ClearAllPoints(); l.act:SetPoint("TOPLEFT", l, "TOPLEFT", ind, -y)
+    l.act.fn, l.act.tip = a.fn, a.tip
+    l.act:EnableMouse((a.fn or a.tip) and true or false)
+    l.act:Show()
+    y = y + ah + 2
+  end
+  return y
+end
+-- A box of totals: e = { box = { { label, value }, ... } }, a label at the left and its figure at the right, a line each
+function SET.boxLine(l, e, width, fsz)
+  if not l.bx then
+    l.bx = CreateFrame("Frame", nil, l, "BackdropTemplate")
+    l.bx.rows = {}
+  end
+  local bx = l.bx
+  tile(bx, T.box, T.boxEdge)
+  l.t:SetText(""); l.r:SetText("")
+  local pad, rh = 9, fsz + 7
+  for i, d in ipairs(e.box) do
+    local row = bx.rows[i]
+    if not row then
+      row = { k = newFS(bx, FONT_BODY, 11, T.dim), v = newFS(bx, FONT_BODY, 11, T.ink, "RIGHT") }
+      bx.rows[i] = row
+    end
+    font(row.k, FONT_BODY, fsz); font(row.v, FONT_BODY, fsz)
+    row.k:SetText(d[1] or ""); row.v:SetText(d[2] or "")
+    row.k:ClearAllPoints(); row.k:SetPoint("TOPLEFT", bx, "TOPLEFT", pad, -(pad - 2 + (i - 1) * rh))
+    row.v:ClearAllPoints(); row.v:SetPoint("TOPRIGHT", bx, "TOPRIGHT", -pad, -(pad - 2 + (i - 1) * rh))
+    row.k:Show(); row.v:Show()
+  end
+  for i = #e.box + 1, #bx.rows do bx.rows[i].k:Hide(); bx.rows[i].v:Hide() end
+  local h = 2 * pad - 4 + #e.box * rh - 4
+  bx:ClearAllPoints(); bx:SetPoint("TOPLEFT", l, "TOPLEFT", 0, 0); bx:SetSize(width, h)
+  bx:Show()
+  return h
+end
 -- the lines of a box from y down; each { text, right, dot = "ring" | "disc" | "bell", fn, tip }. Returns the new y.
 -- A card (Current Gear's upgrades): { card = true, itemID, icon, quality, sel, text, right, fn, rightFn, tip, line }; once
 -- one doesn't fit, none after it shows (the page brings the rest: fillShowcase's footer).
@@ -2936,9 +3110,24 @@ local function fillLines(box, list, y, width, room)
     font(l.t, FONT_BODY, fsz); font(l.r, FONT_BODY, fsz)
     l.r:SetText(e.right or "")
     local rw = (e.right and e.right ~= "") and (l.r:GetStringWidth() + 10) or 0
-    local indent = e.dot and (dsz + 7) or 0
+    local isz = (e.icon and not e.card) and (fsz + 3) or nil
+    local indent = (isz and (isz + 7)) or (e.dot and (dsz + 7)) or 0
     l.itemID, l.rightFn, l.line = e.card and e.itemID or nil, e.rightFn, e.line
-    if e.card then
+    SET.lineExtras(l)
+    if e.part or e.box then
+      -- a part of a checklist (a tick box, its name and count, a bar, and what to do about it), or a box of totals
+      cardShow(l, false)
+      l.dot:Hide()
+      local h = e.part and SET.partLine(l, e, width, fsz) or SET.boxLine(l, e, width, fsz)
+      if room and y + h > room then l:Hide()
+      else
+        l:SetSize(width, h); l:ClearAllPoints(); l:SetPoint("TOPLEFT", box, "TOPLEFT", SPAD, -y)
+        l.fn, l.tip = e.fn, e.tip
+        l:EnableMouse((e.fn or e.tip) and true or false)
+        l:Show(); shown = shown + 1
+        y = y + h + (e.gap or 9)
+      end
+    elseif e.card then
       cardParts(l)
       local pad, isz = 6, math.max(22, sz(28))
       local edge = e.sel and CARD_SEL or CARD_EDGE
@@ -2971,10 +3160,12 @@ local function fillLines(box, list, y, width, room)
     l.r:ClearAllPoints(); l.r:SetPoint("TOPRIGHT", 0, 0)
     l.t:ClearAllPoints(); l.t:SetPoint("TOPLEFT", indent, 0); l.t:SetText(e.text or "")
     local th = math.ceil(fitText(l.t, width - indent - rw))
-    if e.dot == "bell" then l.dot:SetTexture(MEDIA .. "Icons\\Bell"); l.dot:SetVertexColor(T.gold[1], T.gold[2], T.gold[3], 1)
+    l.dot:SetTexCoord(0, 1, 0, 1)
+    if isz then l.dot:SetTexture(e.icon); l.dot:SetTexCoord(0.07, 0.93, 0.07, 0.93); l.dot:SetVertexColor(1, 1, 1, 1)
+    elseif e.dot == "bell" then l.dot:SetTexture(MEDIA .. "Icons\\Bell"); l.dot:SetVertexColor(T.gold[1], T.gold[2], T.gold[3], 1)
     elseif e.dot then l.dot:SetTexture(MEDIA .. (e.dot == "disc" and "Disc" or "Ring")); l.dot:SetVertexColor(e.dotDim and T.edge[1] or T.gold[1], e.dotDim and T.edge[2] or T.gold[2], e.dotDim and T.edge[3] or T.gold[3], 1) end
-    l.dot:SetSize(dsz, dsz); l.dot:ClearAllPoints(); l.dot:SetPoint("TOPLEFT", l, "TOPLEFT", 0, -dotTop)
-    l.dot:SetShown(e.dot and true or false)
+    l.dot:SetSize(isz or dsz, isz or dsz); l.dot:ClearAllPoints(); l.dot:SetPoint("TOPLEFT", l, "TOPLEFT", 0, isz and 0 or -dotTop)
+    l.dot:SetShown((e.dot or isz) and true or false)
     if room and y + th > room then l:Hide()
     else
       l:SetSize(width, math.max(th, 12)); l:ClearAllPoints(); l:SetPoint("TOPLEFT", box, "TOPLEFT", SPAD, -y)
@@ -3112,6 +3303,25 @@ local function fillShowcase(spec, acts)
   if not (state.showOn and spec) then s:Hide(); s2:Hide(); return end
   local w = SHOW_W - 2 * SPAD
   local room = frame.showRoom or 400
+  -- (spec.note: one quiet line at the panel's foot, { text, fn, tip }: when the prices were last checked. It was a
+  -- line of the Next list, where it read as a step.)
+  if not s.note then
+    s.note = CreateFrame("Button", nil, s)
+    s.note.t = newFS(s.note, FONT_BODY, 11, T.mute); s.note.t:SetPoint("LEFT", 0, 0); s.note.t:SetWordWrap(false)
+    local hl = s.note:CreateTexture(nil, "HIGHLIGHT"); hl:SetPoint("TOPLEFT", -4, 2); hl:SetPoint("BOTTOMRIGHT", 4, -2); hl:SetColorTexture(1, 1, 1, 0.05)
+    s.note:SetScript("OnClick", function(self) if self.fn then self.fn() end end)
+    s.note:SetScript("OnEnter", function(self) if self.tip and self.tip ~= "" then GameTooltip:SetOwner(self, "ANCHOR_LEFT"); GameTooltip:SetText(self.tip, 1, 1, 1, 1, true); GameTooltip:Show() end end)
+    s.note:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  end
+  if spec.note and spec.note.text then
+    font(s.note.t, FONT_BODY, sz(11)); s.note.t:SetWidth(0); s.note.t:SetText(spec.note.text)
+    s.note.t:SetTextColor(T.mute[1], T.mute[2], T.mute[3], 1)
+    s.note:SetSize(math.min(w, math.ceil(s.note.t:GetStringWidth() or 60) + 4), sz(14) + 4)
+    s.note:ClearAllPoints(); s.note:SetPoint("BOTTOMLEFT", frame, "BOTTOMRIGHT", -(SHOW_W + 2) + SPAD, FOOT_H + 4)
+    s.note.fn, s.note.tip, s.note.line = spec.note.fn, spec.note.tip, { key = "panelnote", title = spec.note.text }
+    s.note:Show()
+    room = room - (sz(14) + 14)
+  else s.note:Hide() end
   local y = 18
   if spec.nav then
     s.navText:SetText(spec.nav.label or ""); s.navText:Show()
@@ -3309,6 +3519,238 @@ local function fillHero(spec, acts)
   h:Show()
 end
 
+-- The quick switches at the rail's foot. Open rail: the four switches from the left and the two text sizes at the
+-- right, in one row. Folded rail: two across, three rows. Returns the height they take.
+function SET.quickPlace(full, sw)
+  local q = frame.quick
+  if not q then return 0 end
+  local all = {}
+  for _, b in ipairs(q.left) do all[#all + 1] = b end
+  for _, b in ipairs(q.right) do all[#all + 1] = b end
+  local h
+  if full then
+    h = 34
+    local x = 14
+    for _, b in ipairs(q.left) do b:ClearAllPoints(); b:SetPoint("LEFT", q, "LEFT", x, 0); x = x + b:GetWidth() + 2 end
+    x = 12
+    for i = #q.right, 1, -1 do local b = q.right[i]; b:ClearAllPoints(); b:SetPoint("RIGHT", q, "RIGHT", -x, 0); x = x + b:GetWidth() + 2 end
+  else
+    h = 6 + 26 * math.ceil(#all / 2)
+    for i, b in ipairs(all) do
+      local col, row = (i - 1) % 2, math.floor((i - 1) / 2)
+      b:ClearAllPoints(); b:SetPoint("TOPLEFT", q, "TOPLEFT", math.floor((sw - 56) / 2) + col * 28, -(4 + row * 26))
+    end
+  end
+  q:ClearAllPoints(); q:SetPoint("BOTTOMLEFT", frame.side, "BOTTOMLEFT", 0, 0); q:SetSize(sw, h)
+  return h
+end
+
+-- ---------------------------------------------------------------------------
+-- The strip under the top bar, on a page that shows one thing picked from many (a profession, a dungeon, a raid): the
+-- way back, the thing itself as a button that opens the list of the others (with < and > either side of it to step
+-- through them), that thing's own tabs (underlined words, as the section's tabs are: one look for "which view", the
+-- review of 2026-12-09) and one button at the right. RG.UIStrips[tab] returns what to show, or nil for none:
+--   { back = { label, fn, tip }, pick = { icon, label, value, fn (given the button), tip, refill (given the button) },
+--     prev = { fn, tip, key }, next = { fn, tip, key } (false: none that way), tabs = { { key, label, fn, tip } },
+--     sel = the open tab's key, button = { label, short, fn, tip }, onHide }
+-- ---------------------------------------------------------------------------
+RG.UIStrips = RG.UIStrips or {}
+function SET.stripBuild()
+  local st = CreateFrame("Frame", nil, frame.banner); frame.strip = st
+  st:SetAllPoints(frame.banner); st:SetFrameLevel(frame.banner:GetFrameLevel() + 2)
+  local function btn()
+    local b = CreateFrame("Button", nil, st, "BackdropTemplate")
+    b:RegisterForClicks("AnyUp")
+    b.t = b:CreateFontString(nil, "OVERLAY"); b.t:SetWordWrap(false); b.t:SetJustifyH("LEFT")
+    b.hl = b:CreateTexture(nil, "HIGHLIGHT"); b.hl:SetPoint("TOPLEFT", 1, -1); b.hl:SetPoint("BOTTOMRIGHT", -1, 1); b.hl:SetColorTexture(1, 1, 1, 0.06)
+    b:SetScript("OnClick", function(self) if self.fn then self.fn(self) end end)
+    b:SetScript("OnEnter", function(self)
+      if self.dimTo and not self.on then self.t:SetTextColor(T.ink[1], T.ink[2], T.ink[3], 1) end
+      if self.tip then GameTooltip:SetOwner(self, "ANCHOR_BOTTOM"); GameTooltip:SetText(self.tip, 1, 1, 1, 1, true); GameTooltip:Show() end
+    end)
+    b:SetScript("OnLeave", function(self)
+      if self.dimTo and not self.on then self.t:SetTextColor(self.dimTo[1], self.dimTo[2], self.dimTo[3], 1) end
+      GameTooltip:Hide()
+    end)
+    return b
+  end
+  st.newButton = btn
+  st.back, st.prev, st.next, st.pick, st.way = btn(), btn(), btn(), btn(), btn()
+  st.pick.icon = st.pick:CreateTexture(nil, "ARTWORK"); st.pick.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+  st.pick.val = st.pick:CreateFontString(nil, "OVERLAY"); st.pick.val:SetWordWrap(false)
+  st.pick.mark = st.pick:CreateTexture(nil, "OVERLAY"); st.pick.mark:SetTexture("Interface\\Buttons\\Arrow-Down-Up")
+  st.seps = { st:CreateTexture(nil, "ARTWORK"), st:CreateTexture(nil, "ARTWORK") }
+  st.tabs = {}
+  st:SetScript("OnHide", function(self) if self.onHide then self.onHide() end end)
+end
+function SET.stripFill(spec, L, fw)
+  if not spec then
+    -- (what the page's strip had open, a menu of dungeons or professions, goes with it)
+    if frame.strip then
+      local was = frame.strip.onHide
+      frame.strip.onHide = nil
+      if was then was() end
+      frame.strip:Hide()
+    end
+    return
+  end
+  if not frame.strip then SET.stripBuild() end
+  local st = frame.strip
+  st.onHide = spec.onHide
+  local H = TAB_H
+  local W = fw - 2 - (L - LGAP)
+  local gold = { T.gold[1], T.gold[2], T.gold[3], 1 }
+  local p = spec.pick
+  local tabs = spec.tabs or {}
+  local side = sz(20)
+  -- ---- what each part needs, before anything is placed
+  -- the tabs, at each of the sizes they can take (their gaps go first, then their size)
+  local STEPS = { { 26, 13 }, { 18, 12.5 }, { 12, 11.5 }, { 8, 10 }, { 5, 9 } }
+  local function tabsNeed(i)
+    local gap, size = STEPS[i][1], sz(STEPS[i][2])
+    local total = 0
+    for j, t in ipairs(tabs) do
+      local b = st.tabs[j]
+      if not b then
+        b = st.newButton(); st.tabs[j] = b
+        b.line = b:CreateTexture(nil, "OVERLAY"); b.line:SetHeight(2); b.line:SetPoint("BOTTOMLEFT", 0, 0); b.line:SetPoint("BOTTOMRIGHT", 0, 0)
+        b.hl:SetColorTexture(1, 1, 1, 0)
+      end
+      font(b.t, FONT_DISP, size); b.t:SetWidth(0); b.t:SetText(t.label or "")
+      total = total + math.ceil(b.t:GetStringWidth()) + 2 + (j > 1 and gap or 0)
+    end
+    return total, gap
+  end
+  -- the button at the right, with its whole words and its short ones
+  local wayFull, wayShort = 0, 0
+  if spec.button then
+    font(st.way.t, FONT_DISP, sz(12))
+    st.way.t:SetText(RG.TitleCase(spec.button.label or "")); wayFull = math.ceil(st.way.t:GetStringWidth() or 60) + sz(20) + 18
+    st.way.t:SetText(RG.TitleCase(spec.button.short or spec.button.label or "")); wayShort = math.ceil(st.way.t:GetStringWidth() or 60) + sz(20) + 18
+  end
+  -- the way back
+  local backW = 0
+  if spec.back then
+    font(st.back.t, FONT_BODY, sz(11.5)); st.back.t:SetText("\226\128\185  " .. (spec.back.label or "Back"))
+    backW = math.ceil(st.back.t:GetStringWidth() or 40) + 16 + 17
+  end
+  -- the thing picked: its picture, name and number, the mark that it opens a list, and the arrows either side
+  local isz = sz(20)
+  local px, nameW, valW, pickFixed = 0, 0, 0, 0
+  if p then
+    px = p.icon and (isz + 8) or 0
+    font(st.pick.t, FONT_DISP, sz(14)); st.pick.t:SetWidth(0); st.pick.t:SetText(p.label or "")
+    nameW = math.ceil(st.pick.t:GetStringWidth() or 60)
+    font(st.pick.val, FONT_NUM, sz(10.5)); st.pick.val:SetText(p.value or "")
+    valW = (p.value and p.value ~= "") and (math.ceil(st.pick.val:GetStringWidth() or 0) + 8) or 0
+    pickFixed = px + 6 + sz(14) + 6 + (spec.prev ~= nil and (side + 6) or 0) + (spec.next ~= nil and (side + 6) or 0) + (#tabs > 0 and 27 or 0)
+  end
+  -- ---- what gives way when they don't all fit, in this order: the number beside the name, the button's long words,
+  -- the tabs' gaps and size, and last of all the name itself (cut)
+  local room = W - (LGAP + PADX) - PADX - backW - pickFixed
+  local useVal, useShort, step = true, false, 1
+  local function fits() return nameW + (useVal and valW or 0) + (useShort and wayShort or wayFull) + (tabsNeed(step)) <= room end
+  if not fits() then useVal = false end
+  if not fits() and spec.button and spec.button.short then useShort = true end
+  while not fits() and step < #STEPS do step = step + 1 end
+  local tabsW, gap = tabsNeed(step)
+  local wayW = spec.button and (useShort and wayShort or wayFull) or 0
+  if not useVal then valW = 0 end
+  local even
+  if nameW + valW + wayW + tabsW > room then
+    local least = math.min(nameW, sz(70))
+    nameW = math.max(least, room - valW - wayW - tabsW)
+    -- (and if even that isn't enough, the tabs share what's left evenly)
+    if nameW + wayW + tabsW > room and #tabs > 0 then even = math.max(10, math.floor((room - nameW - wayW - gap * (#tabs - 1)) / #tabs)) end
+  end
+  -- ---- placing them
+  if spec.button then
+    local b = st.way
+    b.t:SetText(RG.TitleCase((useShort and spec.button.short) or spec.button.label or ""))
+    tile(b, gold, gold); b.t:SetTextColor(0.102, 0.078, 0.031, 1)
+    b.t:ClearAllPoints(); b.t:SetPoint("CENTER", 0, 0)
+    b:SetSize(wayW - 18, math.min(H - 10, sz(24)))
+    b:ClearAllPoints(); b:SetPoint("RIGHT", st, "RIGHT", -PAD, 0)
+    b.fn, b.tip = spec.button.fn, spec.button.tip
+    b:Show()
+  else st.way:Hide() end
+  local x = LGAP + PADX
+  local seps = 0
+  local function sep()
+    seps = seps + 1
+    local sp = st.seps[seps]
+    sp:SetColorTexture(T.line[1], T.line[2], T.line[3], 1); sp:SetSize(1, H - 16)
+    sp:ClearAllPoints(); sp:SetPoint("LEFT", st, "LEFT", x, 0); sp:Show()
+    x = x + 1 + 16
+  end
+  if spec.back then
+    local b = st.back
+    b.dimTo = T.dim; b.t:SetTextColor(T.dim[1], T.dim[2], T.dim[3], 1)
+    b.hl:SetColorTexture(1, 1, 1, 0)
+    local bw = backW - 16 - 17
+    b.t:ClearAllPoints(); b.t:SetPoint("LEFT", 0, 0)
+    b:SetSize(bw, H - 8); b:ClearAllPoints(); b:SetPoint("LEFT", st, "LEFT", x, 0)
+    b.fn, b.tip = spec.back.fn, spec.back.tip
+    b:Show()
+    x = x + bw + 16
+    sep()
+  else st.back:Hide() end
+  local function arrow(b, e, label)
+    if e == nil then b:Hide() return end
+    font(b.t, FONT_SEMI, sz(12)); b.t:SetText(label)
+    local c = e and T.title or T.mute
+    b.t:SetTextColor(c[1], c[2], c[3], e and 1 or 0.5)
+    b.t:ClearAllPoints(); b.t:SetPoint("CENTER", 0, 0)
+    tile(b, NONE, e and T.edge or T.line)
+    b:SetSize(side, side); b:ClearAllPoints(); b:SetPoint("LEFT", st, "LEFT", x, 0)
+    b.fn, b.tip, b.dungeon = e and e.fn or nil, e and e.tip or nil, e and e.key or nil
+    b:Show()
+    x = x + side + 6
+  end
+  if p then
+    arrow(st.prev, spec.prev, "<")
+    local b = st.pick
+    if p.icon then
+      b.icon:SetSize(isz, isz); b.icon:ClearAllPoints(); b.icon:SetPoint("LEFT", b, "LEFT", 0, 0); b.icon:SetTexture(p.icon); b.icon:Show()
+    else b.icon:Hide() end
+    b.t:SetTextColor(T.title[1], T.title[2], T.title[3], 1)
+    b.t:SetWidth(nameW); b.t:ClearAllPoints(); b.t:SetPoint("LEFT", b, "LEFT", px, 0)
+    b.val:SetTextColor(T.dim[1], T.dim[2], T.dim[3], 1)
+    b.val:SetShown(valW > 0); b.val:ClearAllPoints(); b.val:SetPoint("LEFT", b.t, "RIGHT", 8, -1)
+    b.mark:SetSize(sz(14), sz(14)); b.mark:ClearAllPoints(); b.mark:SetPoint("RIGHT", b, "RIGHT", 0, -1)
+    b.mark:SetShown(p.fn ~= nil); b:EnableMouse((p.fn or p.tip) and true or false)
+    local pw = px + nameW + valW + 6 + sz(14)
+    b.hl:SetColorTexture(1, 1, 1, 0.04)
+    b:SetSize(pw, H - 8); b:ClearAllPoints(); b:SetPoint("LEFT", st, "LEFT", x, 0)
+    b.fn, b.tip = p.fn, p.tip
+    b:Show()
+    x = x + pw + 6
+    arrow(st.next, spec.next, ">")
+    if #tabs > 0 then x = x + 10; sep() end
+    if p.refill then p.refill(b) end
+  else st.pick:Hide(); st.prev:Hide(); st.next:Hide() end
+  for i = seps + 1, #st.seps do st.seps[i]:Hide() end
+  -- its own tabs: underlined words
+  for i, t in ipairs(tabs) do
+    local b = st.tabs[i]
+    local on = t.key == spec.sel
+    local c = on and T.title or T.dim
+    b.on, b.dimTo, b.key = on, T.dim, t.key
+    b.t:SetTextColor(c[1], c[2], c[3], 1)
+    b.line:SetColorTexture(T.gold[1], T.gold[2], T.gold[3], 1); b.line:SetShown(on)
+    local bw = even or (math.ceil(b.t:GetStringWidth()) + 2)
+    if even then b.t:SetWidth(bw) end
+    b.t:ClearAllPoints(); b.t:SetPoint("CENTER", 0, 0)
+    b:SetBackdrop(nil)
+    b:SetSize(bw, H); b:ClearAllPoints(); b:SetPoint("TOPLEFT", st, "TOPLEFT", x, 0)
+    b.fn, b.tip = t.fn, t.tip
+    b:Show()
+    x = x + bw + gap
+  end
+  for i = #tabs + 1, #st.tabs do st.tabs[i]:Hide() end
+  st:Show()
+end
+
 -- the settings' categories: a list at the left of the page
 local function fillCats()
   local c = frame.cats
@@ -3477,11 +3919,7 @@ function RG.RefreshUINow()
   local L = contentLeft()
   local fw = frame:GetWidth() or W
   sectionTitle:ClearAllPoints(); sectionTitle:SetPoint("LEFT", frame, "TOPLEFT", L + PADX, -(HEAD_TOP / 2))
-  if frame.gsearch then
-    local x = math.max(L + 190, L + PADX + (sectionTitle:GetStringWidth() or 100) + 24)
-    frame.gsearch:ClearAllPoints(); frame.gsearch:SetPoint("LEFT", frame, "TOPLEFT", x, -(HEAD_TOP / 2))
-    frame.gsearch:SetWidth(math.max(160, math.min(440, fw - x - 56)))
-  end
+  local titleEnd = L + PADX + math.ceil(sectionTitle:GetStringWidth() or 100)
   frame.topRule:ClearAllPoints(); frame.topRule:SetPoint("TOPLEFT", frame, "TOPLEFT", L - LGAP, -HEAD_TOP); frame.topRule:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -2, -HEAD_TOP)
   if state.searchFor ~= state.tab then
     state.edit = nil
@@ -3519,13 +3957,14 @@ function RG.RefreshUINow()
     if top < now or top - now > view * 0.5 then scroll:SetVerticalScroll(math.max(0, math.min(top - 2, y - view))) else scroll:SetVerticalScroll(math.min(now, math.max(0, y - view))) end
   end
   state.reveal = nil
-  -- this section's pages as tabs: plain words, the open one in gold with a line under it
+  -- this section's pages as tabs, in the top bar beside the section's name: plain words, the open one in gold with a
+  -- line under it (on the top bar's own rule)
   for _, b in pairs(frame.subBtns) do b:Hide() end
-  local subs = GROUPS[parentOf(state.tab)]
-  local x0 = L + PADX
-  local tabsEnd = x0
-  -- page tools stand at the right of the tabs' strip (a button or a tick box that doesn't fit is left out until the
-  -- window is wider; the search box shrinks to fit)
+  local subs = state.tab ~= "settings" and GROUPS[parentOf(state.tab)]
+  local x0 = titleEnd + 30
+  local tabsEnd = titleEnd
+  -- (the close button, and the least the search for everything keeps at their right)
+  local closeW, searchMin = 50, 150
   local shownTabs = {}
   if subs and #subs > 1 then
     state.lastSub[parentOf(state.tab)] = state.tab
@@ -3533,7 +3972,9 @@ function RG.RefreshUINow()
       if not (sub == "tiers" and not (RG.RaidShown and RG.RaidShown())) then shownTabs[#shownTabs + 1] = sub end
     end
     -- they must fit inside the window: in a narrow one they lose their gaps, then size, then share the room evenly
-    local avail = fw - PAD - x0
+    -- (and the search gives up its place to them, last of all)
+    local avail = fw - closeW - searchMin - 16 - x0
+    if avail < 40 * #shownTabs then avail = fw - closeW - x0 end
     local gap, size, total = 26, sz(13), 0
     for _, step in ipairs({ { 26, 13 }, { 18, 12.5 }, { 12, 11.5 }, { 8, 10 }, { 5, 9 } }) do
       gap, size = step[1], sz(step[2])
@@ -3556,19 +3997,32 @@ function RG.RefreshUINow()
       b.line:SetColorTexture(T.gold[1], T.gold[2], T.gold[3], 1); b.line:SetShown(on)
       b.on = on
       b.text:SetWordWrap(false)
-      if even then b.text:SetWidth(math.max(10, even)); b:SetSize(even, TAB_H)
-      else b:SetSize(math.ceil(b.text:GetStringWidth()) + 2, TAB_H) end
-      b:ClearAllPoints(); b:SetPoint("TOPLEFT", frame, "TOPLEFT", x, -HEAD_TOP); b:Show()
+      if even then b.text:SetWidth(math.max(10, even)); b:SetSize(even, HEAD_TOP - 2)
+      else b:SetSize(math.ceil(b.text:GetStringWidth()) + 2, HEAD_TOP - 2) end
+      b:ClearAllPoints(); b:SetPoint("TOPLEFT", frame, "TOPLEFT", x, -2); b:Show()
       x = x + b:GetWidth() + gap
     end
-    tabsEnd = x
+    tabsEnd = x - gap
   elseif subs then state.lastSub[parentOf(state.tab)] = state.tab end
-  local room = fw - PAD - 6 - tabsEnd
-  if frame.search and frame.search:IsShown() then
-    if room >= 120 then frame.search:SetWidth(math.min(210, room)) else frame.search:Hide() end
+  -- the search for everything: at the right of the top bar, as wide as the tabs leave it (with fewer words in it
+  -- when it's narrow; in a window too narrow for both, the tabs stay)
+  if frame.gsearch then
+    local g = frame.gsearch
+    local room = fw - closeW - (tabsEnd + 24)
+    local gw = math.max(0, math.min(320, room))
+    g:SetShown(gw >= 110)
+    g:ClearAllPoints(); g:SetPoint("RIGHT", frame, "TOPRIGHT", -closeW, -(HEAD_TOP / 2)); g:SetWidth(math.max(110, gw))
+    g.hint:SetText(gw >= 300 and "Search quests, zones, gear, cards and settings" or "Search")
   end
+  -- Flight Paths' own search: over its panel
   if frame.search and frame.search:IsShown() then
-    frame.search:ClearAllPoints(); frame.search:SetPoint("RIGHT", frame, "TOPRIGHT", -(PAD + 4), -(HEAD_TOP + TAB_H / 2))
+    frame.search:SetWidth(SHOW_W - 2 * SPAD)
+    frame.search:ClearAllPoints(); frame.search:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -(SPAD + 2), -(HEAD_TOP + 12))
+  end
+  -- the strip under the top bar, on a page that has one
+  do
+    local okP, errP = pcall(SET.stripFill, state.strip, L, fw)
+    if not okP and RG.RecordError then pcall(RG.RecordError, tostring(errP)) end
   end
   -- the settings' categories, the panel on the right, the strip over the page and the buttons
   local okS, errS = pcall(function()
@@ -3588,8 +4042,7 @@ function RG.RefreshUINow()
   if RG.DungeonPage then
     local open = RG.DungeonPage.isOpen()
     if open then
-      -- the dungeon's own header and pane, in place of the section's tabs
-      for _, b in pairs(frame.subBtns) do b:Hide() end
+      -- the dungeon's own pane (its strip is drawn with every page's, above)
       local okD, errD = pcall(RG.DungeonPage.after, frame)
       if not okD and RG.RecordError then pcall(RG.RecordError, tostring(errD)) end
     else RG.DungeonPage.hide(frame) end
@@ -3631,16 +4084,19 @@ local function relayout()
     b.icon:ClearAllPoints(); if full then b.icon:SetPoint("LEFT", 20, 0) else b.icon:SetPoint("CENTER") end
   end
   local navBottom = navTop + #sd.nav * NAV_H
+  -- the quick switches at the rail's foot (a row in the open rail, two across in the folded one), Settings over
+  -- them, the satchel over that
+  local qh = SET.quickPlace(full, sw)
+  frame.quickH = qh
   -- the satchel only where there's room for it under the sections
-  sd.satchel:SetShown(full and (fh - navBottom) >= (78 + NAV_H + 30))
+  sd.satchel:SetShown(full and (fh - navBottom) >= (78 + NAV_H + 30 + qh))
+  sd.satchel:ClearAllPoints(); sd.satchel:SetPoint("BOTTOMLEFT", 0, NAV_H + qh + 4); sd.satchel:SetPoint("BOTTOMRIGHT", -1, NAV_H + qh + 4)
+  sd.settings:ClearAllPoints(); sd.settings:SetPoint("BOTTOMLEFT", 0, qh)
   sd.settings:SetSize(sw, NAV_H); sd.settings.text:SetShown(full)
   sd.settings.icon:ClearAllPoints(); if full then sd.settings.icon:SetPoint("LEFT", 20, 0) else sd.settings.icon:SetPoint("CENTER") end
+  sd.expand:ClearAllPoints(); sd.expand:SetPoint("BOTTOM", 0, NAV_H + qh + 6)
   frame.contentLeft = sw + 2 + LGAP
-  -- the foot: the quick switches on the right (their label only when there's room)
-  frame.quickLabel:SetShown(fw >= 1240)
-  local qw = frame.quickW + (frame.quickLabel:IsShown() and (frame.quickLabel:GetStringWidth() + 12) or 0)
-  frame.quick:SetWidth(qw)
-  frame.footRule:ClearAllPoints(); frame.footRule:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", sw + 2, FOOT_H); frame.footRule:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -2, FOOT_H)
+  frame.footRule:Hide()
   frame.footActsRule:ClearAllPoints(); frame.footActsRule:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", sw + 2, FOOT_H + sz(ACT_H) + 16); frame.footActsRule:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -2, FOOT_H + sz(ACT_H) + 16)
   placeNav()
 end
@@ -3879,20 +4335,22 @@ local function build()
   end
   frame.cats:Hide()
 
-  -- the foot, right: quick switches (arrow, tracker, sounds, report this step) and the text size
-  local q = CreateFrame("Frame", nil, frame); frame.quick = q
-  q:SetHeight(28); q:SetPoint("RIGHT", frame, "BOTTOMRIGHT", -(PAD + 8), FOOT_H / 2)
-  frame.quickLabel = newFS(q, FONT_BODY, 11, T.mute); frame.quickLabel:SetPoint("LEFT", q, "LEFT", 0, 0); frame.quickLabel:SetText("Quick switches")
+  -- the quick switches (arrow, tracker, sounds, report this step) and the text size: at the foot of the rail, under
+  -- Settings (SET.quickPlace lays them out for the open rail and the folded one). They had a strip of their own along
+  -- the window's foot.
+  local q = CreateFrame("Frame", nil, frame.side); frame.quick = q
+  q.rule = q:CreateTexture(nil, "ARTWORK"); q.rule:SetHeight(1); q.rule:SetPoint("TOPLEFT", 0, 0); q.rule:SetPoint("TOPRIGHT", -1, 0); q.rule:SetColorTexture(T.line[1], T.line[2], T.line[3], 1)
+  q.left, q.right = {}, {}
   frame.hdr = {}
-  local qx = 0
-  local function sq(w)
+  local function sq(w, side)
     local b = CreateFrame("Button", nil, q)
-    b:SetSize(w, 26); b:SetPoint("RIGHT", q, "RIGHT", -qx, 0); qx = qx + w + 2
+    b:SetSize(w, 26)
     local hl = b:CreateTexture(nil, "HIGHLIGHT"); hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 0.07)
+    table.insert(side, 1, b)
     return b
   end
   local function sizeBtn(label, delta)
-    local b = sq(30)
+    local b = sq(28, q.right)
     b.t = b:CreateFontString(nil, "OVERLAY"); font(b.t, FONT_SEMI, 11.5); b.t:SetPoint("CENTER", 0, 0); b.t:SetText(label); b.t:SetTextColor(unpack(T.dim))
     b:SetScript("OnClick", function()
       RG.db.textSize = math.max(0.9, math.min(1.7, (RG.db.textSize or 1.2) + delta))
@@ -3902,9 +4360,8 @@ local function build()
     b:SetScript("OnLeave", function() GameTooltip:Hide() end)
   end
   sizeBtn("A+", 0.1); sizeBtn("A-", -0.1)
-  qx = qx + 6
   local function toggle(iconPath, tipTitle, tipText, action, isOn)
-    local b = sq(28)
+    local b = sq(28, q.left)
     b.ic = b:CreateTexture(nil, "OVERLAY"); b.ic:SetSize(14, 14); b.ic:SetPoint("CENTER"); b.ic:SetTexture(iconPath)
     b.isOn = isOn
     b:SetScript("OnClick", function() action(); RG.RefreshUI() end)
@@ -3920,8 +4377,6 @@ local function build()
     function() RG.db.tracker = not RG.Opt("tracker"); if RG.RefreshTracker then RG.RefreshTracker() end end, function() return RG.Opt("tracker") end)
   toggle(MEDIA .. "Icons\\Arrow", "Arrow", "Turn the waypoint arrow on or off.",
     function() RG.ToggleArrow() end, function() return RG.ArrowOnState() end)
-  frame.quickW = qx
-  frame.quickLabel:ClearAllPoints(); frame.quickLabel:SetPoint("RIGHT", q, "RIGHT", -(qx + 6), 0)
   tabs = {}
 
   -- page tabs (this section's pages), drawn in RefreshUINow
@@ -4144,15 +4599,15 @@ SHOWCASE.dungeons = function()
   for _, id in ipairs(keyOrder()) do
     local k, ks = RG.Key(id), RG.KeyState(id)
     local ic = RG.ItemIcon and RG.ItemIcon(k.item)
-    local name = (ic and ("|T" .. ic .. ":14:14:0:0:64:64:5:59:5:59|t  ") or "") .. "|cffffffff" .. k.name .. "|r"
+    local name = "|cffffffff" .. k.name .. "|r"
     local opens = GREY .. (k.need == "enter" and "Opens " or "Shortcut: ") .. k.short .. "|r"
     if ks.have then
-      have[#have + 1] = { text = name .. "\n" .. opens, right = GREEN .. "Have it|r", tip = k.name .. "\nYou have it. It opens " .. k.opens .. "." }
+      have[#have + 1] = { icon = ic, text = name .. "\n" .. opens, right = GREEN .. "Have it|r", tip = k.name .. "\nYou have it. It opens " .. k.opens .. ".", gap = 4 }
     else
       local right = ks.total and (ks.doneN .. " of " .. ks.total .. " quests") or "Drops"
       local tip = k.name .. "\n" .. GREY .. (k.drop and k.drop.text or ("Opens " .. k.opens .. ".")) .. "|r\n\n" .. GOLD .. "Click:|r " ..
         (k.drop and ("open " .. k.drop.dungeon) or ("its quests on the tracker (Dungeon Quest Prep: " .. tostring(k.dungeons and k.dungeons[1]) .. ")"))
-      todo[#todo + 1] = { text = name .. "\n" .. opens, right = GREY .. right .. "|r", tip = tip, fn = function() RG.ShowKey(k.id) end, gap = 2 }
+      todo[#todo + 1] = { icon = ic, text = name .. "\n" .. opens, right = GREY .. right .. "|r", tip = tip, fn = function() RG.ShowKey(k.id) end, gap = 4 }
     end
   end
   local spec = { icon = 134237, title = "Dungeon Keys",
@@ -4287,7 +4742,8 @@ SHOWCASE.flights = function()
   spec.stats = { { "Away", e.dist and (e.dist >= 1000 and string.format("%.1f km", e.dist / 1000) or string.format("%d yd", e.dist)) or "?" },
     { "X", string.format("%.0f", e.x or 0) }, { "Y", string.format("%.0f", e.y or 0) } }
   local lines = { { text = "Flight master: " .. tostring(e.npc or "?") } }
-  if e.known ~= true then lines[#lines + 1] = { text = GREY .. "Talk to them once: Waypath+ ticks it off.|r" } end
+  if e.known == nil then lines[#lines + 1] = { text = GREY .. "Talk to any flight master once and Waypath+ learns which of these you already have.|r" }
+  elseif e.known ~= true then lines[#lines + 1] = { text = GREY .. "Talk to them once: Waypath+ ticks it off.|r" } end
   spec.label, spec.lines = "About it", lines
   return spec
 end
@@ -4323,7 +4779,7 @@ ACTIONS.cards = function()
   local waiting = packsWaiting()
   return {
     { waiting > 0 and ("Open " .. waiting .. (waiting == 1 and " pack" or " packs")) or "Pack shop", function() if RG.ArcadeBuyNow then RG.ArcadeBuyNow() end end, "Open the packs you've earned, or buy new ones." },
-    { "Play in the Arena", function() if RG.ShowBattle then RG.ShowBattle() end end, "Duel the computer with the cards you have found." },
-    { "Collection", function() if RG.ShowArcade then RG.ShowArcade() end end, "Browse, sort and trade your cards." },
+    -- (Play in the Arena and Collection were buttons here too: the tiles under the strip are the way into both; the
+    -- review of 2026-12-09)
   }
 end

@@ -389,15 +389,22 @@ local function fitTitle(fs, text, width, size)
   while size > 9 and (fs:GetStringWidth() or 0) > width do size = size - 0.5; face(fs, size, true) end
   fs:SetWidth(width)
 end
---- height: each card's; or nil with `shape` (width : height), so the cards keep their picture's shape
-function RG.UICards(r, cards, cols, height, shape)
+--- height: each card's; or nil with `shape` (width : height), so the cards keep their picture's shape.
+--- strip: the picture is a strip across the card's top and the words stand under it, on the card's own colour (the
+--- dungeons: three across, with words that don't lie on a busy picture; the review of 2026-12-09).
+--- A card's d.bar (0 to 1) draws a thin bar along its foot: how far along it is.
+function RG.UICards(r, cards, cols, height, shape, strip)
   local c = custom(r, "cards")
   local T, W = kit().T, roomW()
   local gap = 10
   -- fewer columns when the cards would be too narrow to read
   while cols > 1 and (W - gap * (cols - 1)) / cols < 150 do cols = cols - 1 end
+  -- (words under a strip need their lines whole: fewer across when a card's lines would be cut, at big text)
+  if strip then while cols > 1 and (W - gap * (cols - 1)) / cols < sz(205) do cols = cols - 1 end end
   local w = floor((W - gap * (cols - 1)) / cols)
   local h = height or (shape and floor(w / shape + 0.5)) or sz(86)
+  local artH = strip and floor(w * 0.21) or 0
+  if strip then h = artH + sz(62) end
   for i, d in ipairs(cards) do
     local b = c.items[i]
     if not b then b = newCard(c); c.items[i] = b end
@@ -408,6 +415,43 @@ function RG.UICards(r, cards, cols, height, shape)
     b:SetSize(w, h)
     local tint = d.tint or T.panel
     box(b, { tint[1], tint[2], tint[3], 1 }, d.picked and T.gold or T.line)
+    -- how far along it is: a thin bar along the card's foot
+    if d.bar then
+      if not b.barBg then b.barBg = b:CreateTexture(nil, "ARTWORK", nil, 5); b.barFill = b:CreateTexture(nil, "ARTWORK", nil, 6) end
+      b.barBg:SetColorTexture(0, 0, 0, 0.6); b.barBg:ClearAllPoints(); b.barBg:SetPoint("BOTTOMLEFT", 1, 1); b.barBg:SetPoint("BOTTOMRIGHT", -1, 1); b.barBg:SetHeight(3); b.barBg:Show()
+      local fw = floor((w - 2) * max(0, min(1, d.bar)) + 0.5)
+      b.barFill:SetColorTexture(T.gold[1], T.gold[2], T.gold[3], 1); b.barFill:ClearAllPoints(); b.barFill:SetPoint("BOTTOMLEFT", 1, 1); b.barFill:SetSize(max(1, fw), 3); b.barFill:SetShown(fw > 0)
+    elseif b.barBg then b.barBg:Hide(); b.barFill:Hide() end
+    if strip then
+      -- the picture across the top, cut to the strip's shape from its middle; the words under it, three lines
+      local art = d.art
+      if art and art[1] then
+        local l, rr, t0, b0, ratio = art[2] or 0, art[3] or 1, art[4] or 0, art[5] or 1, art[6] or PAINT_SHAPE
+        local shapeNow = (w - 2) / max(1, artH)
+        if ratio < shapeNow then local keep = ratio / shapeNow; local mid, half = (t0 + b0) / 2, (b0 - t0) * keep / 2; t0, b0 = mid - half, mid + half
+        else local keep = shapeNow / ratio; local mid, half = (l + rr) / 2, (rr - l) * keep / 2; l, rr = mid - half, mid + half end
+        b.art:ClearAllPoints(); b.art:SetPoint("TOPLEFT", 1, -1); b.art:SetSize(w - 2, artH); b.art:SetTexture(art[1]); b.art:SetTexCoord(l, rr, t0, b0)
+        local kk = d.dim and 0.5 or 1
+        b.art:SetVertexColor(kk, kk, kk, 1); b.art:Show()
+      else b.art:Hide() end
+      b.fade:Hide(); b.top:Hide(); b.bot:Hide(); drawPacks(b, false, h)
+      local y0 = artH + 1 + sz(7)
+      local tag = d.edit == "hide" and (RG.IsHiddenCard(d.editKind, d.key) and "show  +" or "hide  x") or nil
+      face(b.right, sz(10.5)); b.right:SetText(tag or d.right or ""); b.right:ClearAllPoints(); b.right:SetPoint("TOPRIGHT", -9, -(y0 + 1))
+      if tag then b.right:SetTextColor(0.62, 0.82, 1, 1) else b.right:SetTextColor(T.dim[1], T.dim[2], T.dim[3], 1) end
+      b.right:Show()
+      fitTitle(b.title, d.title or "", max(40, w - 18 - (b.right:GetStringWidth() or 0) - 8), sz(12.5))
+      b.title:ClearAllPoints(); b.title:SetPoint("TOPLEFT", 9, -y0); b.title:SetJustifyH("LEFT"); b.title:SetWordWrap(false)
+      local ttl = d.dim and T.dim or T.title
+      b.title:SetTextColor(ttl[1], ttl[2], ttl[3], 1)
+      face(b.sub2, sz(10.5)); b.sub2:SetText(d.sub2 or ""); b.sub2:ClearAllPoints(); b.sub2:SetPoint("TOPLEFT", 9, -(y0 + sz(18)))
+      b.sub2:SetWidth(w - 18); b.sub2:SetJustifyH("LEFT"); b.sub2:SetWordWrap(false)
+      local c2 = d.sub2Color or T.dim; b.sub2:SetTextColor(c2[1], c2[2], c2[3], 1); b.sub2:SetShown(d.sub2 and true or false)
+      face(b.sub, sz(10.5)); b.sub:SetText(d.sub or ""); b.sub:ClearAllPoints(); b.sub:SetPoint("TOPLEFT", 9, -(y0 + sz(18) + sz(14)))
+      b.sub:SetWidth(w - 18); b.sub:SetJustifyH("LEFT"); b.sub:SetWordWrap(false)
+      local c1 = d.subColor or T.dim; b.sub:SetTextColor(c1[1], c1[2], c1[3], 1)
+      b.tag:SetText("")
+    else
     local pictured = RG.DrawCardArt(b.art, b.fade, d.art, w - 2, h - 2, tint, d.dim)
     -- (the shading is for words over a picture; a plain card needs none)
     RG.CardShade(b.top, b.bot, h - 2, pictured)
@@ -456,6 +500,7 @@ function RG.UICards(r, cards, cols, height, shape)
     b.sub2:SetShown(d.sub2 and true or false)
     -- (two lines of words want the shading a little higher)
     if d.sub2 and pictured then b.bot:SetHeight(floor((h - 2) * 0.46)) end
+    end
     b.fn, b.rightFn, b.tip, b.card, b.at = d.fn, d.rightFn, d.tip, d, i
     -- (a hidden card is faint in edit mode)
     b:SetAlpha((drag and drag.from == b and HELD) or cardAlpha(d))
@@ -640,6 +685,215 @@ function RG.UITable(r, cols, cells, opt)
   b.fn, b.rightFn, b.tip, b.itemID, b.link = opt.fn, opt.rightFn, opt.tip, opt.itemID, opt.link
   b.line = { cells = cells, picked = opt.picked, head = opt.head }
   b:Show()
+  r.h = h
+  r:Show()
+  return r
+end
+
+-- ---------------------------------------------------------------------------
+-- An entry: a line of a list with a picture, a name (and a small boxed word after it), a quieter line under it, and at
+-- the right a figure with a quieter line under that. One line tall or two. A profession's route (a step each), the
+-- crafts you can make. Only the picture shows an item's tooltip; the line shows its own tip.
+-- e = { icon, quality (the picture's edge), itemID, title, tag, sub, right, sub2, picked, dim, fn, rightFn, tip, h }
+-- ---------------------------------------------------------------------------
+function RG.UIEntry(r, e)
+  local c = custom(r, "entry", "entry")
+  local T, W = kit().T, roomW()
+  local b = c.items[1]
+  if not b then
+    b = CreateFrame("Button", nil, c, "BackdropTemplate")
+    b:RegisterForClicks("AnyUp")
+    b.bar = b:CreateTexture(nil, "ARTWORK"); b.bar:SetWidth(2); b.bar:SetPoint("TOPLEFT", 0, 0); b.bar:SetPoint("BOTTOMLEFT", 0, 0)
+    b.rule = b:CreateTexture(nil, "BORDER"); b.rule:SetHeight(1); b.rule:SetPoint("TOPLEFT", 0, 0); b.rule:SetPoint("TOPRIGHT", 0, 0)
+    b.hl = b:CreateTexture(nil, "HIGHLIGHT"); b.hl:SetPoint("TOPLEFT", 0, -1); b.hl:SetPoint("BOTTOMRIGHT", 0, 0); b.hl:SetColorTexture(1, 1, 1, 0.05)
+    b.edge = b:CreateTexture(nil, "ARTWORK")
+    b.icon = b:CreateTexture(nil, "OVERLAY"); b.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    b.t, b.s = b:CreateFontString(nil, "OVERLAY"), b:CreateFontString(nil, "OVERLAY")
+    b.rt, b.rs = b:CreateFontString(nil, "OVERLAY"), b:CreateFontString(nil, "OVERLAY")
+    for _, fs in ipairs({ b.t, b.s }) do fs:SetJustifyH("LEFT"); fs:SetWordWrap(false) end
+    for _, fs in ipairs({ b.rt, b.rs }) do fs:SetJustifyH("RIGHT"); fs:SetWordWrap(false) end
+    b.tag = CreateFrame("Frame", nil, b, "BackdropTemplate")
+    b.tag.t = b.tag:CreateFontString(nil, "OVERLAY"); b.tag.t:SetPoint("CENTER", 0, 0)
+    b.iconHit = CreateFrame("Button", nil, b); b.iconHit:SetAllPoints(b.edge); b.iconHit:RegisterForClicks("AnyUp")
+    b.iconHit:SetScript("OnEnter", function(self)
+      local row = self:GetParent()
+      if row.LockHighlight then row:LockHighlight() end
+      if not row.itemID then return end
+      GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+      if not pcall(GameTooltip.SetItemByID, GameTooltip, row.itemID) then GameTooltip:SetText("Item " .. tostring(row.itemID)) end
+      GameTooltip:Show()
+    end)
+    b.iconHit:SetScript("OnLeave", function(self) local row = self:GetParent(); if row.UnlockHighlight then row:UnlockHighlight() end; GameTooltip:Hide() end)
+    b.iconHit:SetScript("OnClick", function(self, button) local row = self:GetParent(); local fn = row:GetScript("OnClick"); if fn then fn(row, button) end end)
+    b:SetScript("OnClick", function(self, button)
+      if button == "RightButton" then if self.rightFn then self.rightFn(self) end return end
+      local link = self.itemID and RG.ItemInfo and select(2, RG.ItemInfo(self.itemID))
+      if link and IsModifiedClick then
+        local insert = ChatEdit_InsertLink or (ChatFrameUtil and ChatFrameUtil.InsertLink)
+        if IsModifiedClick("CHATLINK") and insert then insert(link) return end
+        if IsModifiedClick("DRESSUP") and DressUpItemLink then DressUpItemLink(link) return end
+      end
+      if self.fn then self.fn(self) end
+    end)
+    b:SetScript("OnEnter", tip); b:SetScript("OnLeave", tipOff)
+    c.items[1] = b
+  end
+  local two = (e.sub and e.sub ~= "") or (e.sub2 and e.sub2 ~= "")
+  local h = e.h and sz(e.h) or (two and sz(48) or sz(32))
+  b:SetSize(W, h); b:ClearAllPoints(); b:SetPoint("TOPLEFT", c, "TOPLEFT", 0, 0)
+  box(b, e.picked and T.pick or NONE, NONE)
+  b.bar:SetColorTexture(T.gold[1], T.gold[2], T.gold[3], 1); b.bar:SetShown(e.picked and true or false)
+  b.rule:SetColorTexture(T.line[1], T.line[2], T.line[3], 1); b.rule:SetShown(not e.picked)
+  local x = 10
+  if e.icon then
+    local isz = two and sz(32) or sz(22)
+    local qc = e.quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[e.quality]
+    b.edge:SetSize(isz + 2, isz + 2); b.edge:ClearAllPoints(); b.edge:SetPoint("LEFT", b, "LEFT", x, 0)
+    if qc then b.edge:SetColorTexture(qc.r, qc.g, qc.b, 0.9) else b.edge:SetColorTexture(T.edge[1], T.edge[2], T.edge[3], 1) end
+    b.icon:SetSize(isz, isz); b.icon:ClearAllPoints(); b.icon:SetPoint("CENTER", b.edge, "CENTER", 0, 0); b.icon:SetTexture(e.icon)
+    if b.icon.SetDesaturated then b.icon:SetDesaturated(e.dim and true or false) end
+    b.edge:Show(); b.icon:Show(); b.iconHit:SetShown(e.itemID and true or false)
+    x = x + isz + 2 + 10
+  else b.edge:Hide(); b.icon:Hide(); b.iconHit:Hide() end
+  -- the right: a figure, and a quieter line under it
+  local rpad = 10
+  if RG.UIFontSemi then RG.UIFontSemi(b.rt, sz(12.5)) else face(b.rt, sz(12.5)) end
+  b.rt:SetText(e.right or ""); b.rt:SetTextColor(T.text[1], T.text[2], T.text[3], 1)
+  face(b.rs, sz(10.5)); b.rs:SetText(e.sub2 or ""); b.rs:SetTextColor(T.dim[1], T.dim[2], T.dim[3], 1)
+  -- (what each line keeps clear at its right: the figure beside the name, the quieter line beside the one under it;
+  -- on a line of its own height they share one line, and the wider counts)
+  local rw1 = (e.right and e.right ~= "") and (ceil(b.rt:GetStringWidth() or 0) + 14) or 0
+  local rw2 = (e.sub2 and e.sub2 ~= "") and (ceil(b.rs:GetStringWidth() or 0) + 14) or 0
+  if not two then rw1 = max(rw1, rw2); rw2 = rw1 end
+  local hasRs = e.sub2 and e.sub2 ~= ""
+  b.rt:ClearAllPoints(); b.rs:ClearAllPoints()
+  if two and hasRs then
+    b.rt:SetPoint("BOTTOMRIGHT", b, "RIGHT", -rpad, 1); b.rs:SetPoint("TOPRIGHT", b, "RIGHT", -rpad, -4); b.rs:Show()
+  else
+    b.rt:SetPoint("RIGHT", b, "RIGHT", -rpad, 0); b.rs:Hide()
+  end
+  -- the name, the boxed word after it, and the line under them
+  local tw = max(40, W - x - rw1 - rpad)
+  if RG.UIFontSemi then RG.UIFontSemi(b.t, sz(12.5)) else face(b.t, sz(12.5)) end
+  b.t:SetWidth(0); b.t:SetText(e.title or "")
+  local tc = e.dim and T.dim or T.ink; b.t:SetTextColor(tc[1], tc[2], tc[3], 1)
+  local tagW = 0
+  if e.tag and e.tag ~= "" then
+    face(b.tag.t, sz(9.5)); b.tag.t:SetText(e.tag); b.tag.t:SetTextColor(0.88, 0.66, 0.31, 1)
+    tagW = ceil(b.tag.t:GetStringWidth() or 30) + 12
+    box(b.tag, NONE, { 0.55, 0.42, 0.18, 1 })
+    b.tag:SetSize(tagW, sz(15))
+  end
+  local nameW = min(ceil(b.t:GetStringWidth() or 40) + 2, tw - (tagW > 0 and (tagW + 10) or 0))
+  b.t:SetWidth(max(20, nameW))
+  local hasSub = e.sub and e.sub ~= ""
+  b.t:ClearAllPoints()
+  if two and hasSub then b.t:SetPoint("BOTTOMLEFT", b, "LEFT", x, 1) else b.t:SetPoint("LEFT", b, "LEFT", x, 0) end
+  if tagW > 0 then b.tag:ClearAllPoints(); b.tag:SetPoint("LEFT", b.t, "RIGHT", 10, 0); b.tag:Show() else b.tag:Hide() end
+  face(b.s, sz(11)); b.s:SetText(e.sub or ""); b.s:SetTextColor(T.dim[1], T.dim[2], T.dim[3], 1)
+  b.s:SetWidth(max(40, W - x - rw2 - rpad)); b.s:ClearAllPoints(); b.s:SetPoint("TOPLEFT", b, "LEFT", x, -4); b.s:SetShown(hasSub and true or false)
+  b.fn, b.rightFn, b.tip, b.itemID = e.fn, e.rightFn, e.tip, e.itemID
+  b.line = e
+  b.hl:SetShown((e.fn or e.tip) and true or false)
+  b:EnableMouse(true)
+  b:Show()
+  r.h = h
+  r:Show()
+  return b
+end
+
+-- ---------------------------------------------------------------------------
+-- Tiles side by side: a name, words that wrap under it, and a line at the foot (a profession's camp pieces). As many
+-- across as fit (three in a wide list); the tiles of a line are as tall as its tallest.
+-- list = { { title, text, foot, dim, tip, fn }, ... }
+-- ---------------------------------------------------------------------------
+function RG.UITiles(r, list, across)
+  local c = custom(r, "tiles", "tiles")
+  local T, W = kit().T, roomW()
+  local cols = across or 3
+  if W < sz(560) then cols = min(cols, 2) end
+  if W < sz(330) then cols = 1 end
+  local gap, pad = 10, 12
+  local tw = floor((W - gap * (cols - 1)) / cols)
+  local y, rowH = 0, 0
+  local tiles = {}
+  for i, e in ipairs(list) do
+    local b = c.items[i]
+    if not b then
+      b = CreateFrame("Button", nil, c, "BackdropTemplate")
+      b.t, b.s, b.f = b:CreateFontString(nil, "OVERLAY"), b:CreateFontString(nil, "OVERLAY"), b:CreateFontString(nil, "OVERLAY")
+      for _, fs in ipairs({ b.t, b.s, b.f }) do fs:SetJustifyH("LEFT"); fs:SetJustifyV("TOP") end
+      b.hl = b:CreateTexture(nil, "HIGHLIGHT"); b.hl:SetPoint("TOPLEFT", 1, -1); b.hl:SetPoint("BOTTOMRIGHT", -1, 1); b.hl:SetColorTexture(1, 1, 1, 0.04)
+      b:SetScript("OnClick", function(self) if self.fn then self.fn(self) end end)
+      b:SetScript("OnEnter", tip); b:SetScript("OnLeave", tipOff)
+      c.items[i] = b
+    end
+    box(b, T.box or T.small, T.boxEdge or T.line)
+    local inner = tw - 2 * pad
+    face(b.t, sz(13.5), true); b.t:SetText(e.title or "")
+    local tc = e.dim and T.dim or T.title; b.t:SetTextColor(tc[1], tc[2], tc[3], 1)
+    local h1 = ceil(kit().fitText(b.t, inner))
+    face(b.s, sz(11)); b.s:SetText(e.text or ""); b.s:SetTextColor(T.dim[1], T.dim[2], T.dim[3], 1)
+    local h2 = (e.text and e.text ~= "") and ceil(kit().fitText(b.s, inner)) or 0
+    face(b.f, sz(11)); b.f:SetText(e.foot or ""); b.f:SetTextColor(T.text[1], T.text[2], T.text[3], 1)
+    local h3 = (e.foot and e.foot ~= "") and ceil(kit().fitText(b.f, inner)) or 0
+    b.t:ClearAllPoints(); b.t:SetPoint("TOPLEFT", pad, -pad)
+    b.s:ClearAllPoints(); b.s:SetPoint("TOPLEFT", pad, -(pad + h1 + 6)); b.s:SetShown(h2 > 0)
+    b.f:ClearAllPoints(); b.f:SetPoint("BOTTOMLEFT", pad, pad - 2); b.f:SetShown(h3 > 0)
+    b.need = pad + h1 + (h2 > 0 and (6 + h2) or 0) + (h3 > 0 and (10 + h3) or 0) + pad
+    b.fn, b.tip, b.line = e.fn, e.tip, e
+    tiles[i] = b
+  end
+  for i, b in ipairs(tiles) do
+    local col = (i - 1) % cols
+    if col == 0 then
+      y = y + (i > 1 and (rowH + gap) or 0)
+      rowH = 0
+      for j = i, min(#tiles, i + cols - 1) do rowH = max(rowH, tiles[j].need) end
+    end
+    b:SetSize(tw, rowH); b:ClearAllPoints(); b:SetPoint("TOPLEFT", c, "TOPLEFT", col * (tw + gap), -y)
+    b:Show()
+  end
+  r.h = y + rowH
+  r:Show()
+  return r
+end
+
+-- ---------------------------------------------------------------------------
+-- A plain bar: how far along something is, its number at the left and the end's at the right, and a tick where each
+-- stretch of the way ends (a profession's route to 300). ticks = { value, ... }
+-- ---------------------------------------------------------------------------
+function RG.UIProgress(r, value, maxV, ticks, left, right)
+  local c = custom(r, "progress", "progress")
+  local T, W = kit().T, roomW()
+  if not c.bg then
+    c.bg = c:CreateTexture(nil, "BACKGROUND"); c.fill = c:CreateTexture(nil, "ARTWORK")
+    c.l, c.r = c:CreateFontString(nil, "OVERLAY"), c:CreateFontString(nil, "OVERLAY")
+    c.ticks = {}
+  end
+  local h = sz(26)
+  face(c.l, sz(10.5)); c.l:SetText(left or ""); c.l:SetTextColor(T.title[1], T.title[2], T.title[3], 1)
+  face(c.r, sz(10.5)); c.r:SetText(right or ""); c.r:SetTextColor(T.mute[1], T.mute[2], T.mute[3], 1)
+  local lw = (left and left ~= "") and (ceil(c.l:GetStringWidth() or 0) + 10) or 0
+  local rw = (right and right ~= "") and (ceil(c.r:GetStringWidth() or 0) + 10) or 0
+  c.l:ClearAllPoints(); c.l:SetPoint("LEFT", c, "LEFT", 0, 0); c.l:Show()
+  c.r:ClearAllPoints(); c.r:SetPoint("RIGHT", c, "RIGHT", 0, 0); c.r:Show()
+  local bw = max(20, W - lw - rw)
+  local bh = max(3, sz(5))
+  local frac = max(0, min(1, (value or 0) / max(1, maxV or 1)))
+  c.bg:SetColorTexture(T.line[1], T.line[2], T.line[3], 1); c.bg:SetSize(bw, bh); c.bg:ClearAllPoints(); c.bg:SetPoint("LEFT", c, "LEFT", lw, 0); c.bg:Show()
+  c.fill:SetColorTexture(T.gold[1], T.gold[2], T.gold[3], 1); c.fill:SetSize(max(1, floor(bw * frac)), bh); c.fill:ClearAllPoints(); c.fill:SetPoint("LEFT", c, "LEFT", lw, 0); c.fill:Show()
+  local used = 0
+  for _, v in ipairs(ticks or {}) do
+    if v > (value or 0) and v < (maxV or 1) then
+      used = used + 1
+      local t = c.ticks[used]
+      if not t then t = c:CreateTexture(nil, "OVERLAY"); c.ticks[used] = t end
+      t:SetColorTexture(T.edge[1], T.edge[2], T.edge[3], 1); t:SetSize(1, bh + 6)
+      t:ClearAllPoints(); t:SetPoint("CENTER", c, "LEFT", lw + floor(bw * v / maxV), 0); t:Show()
+    end
+  end
+  for i = used + 1, #c.ticks do c.ticks[i]:Hide() end
   r.h = h
   r:Show()
   return r

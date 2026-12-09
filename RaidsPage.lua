@@ -332,17 +332,29 @@ function RP.render()
   local sub = s.raidSub
   if not (sub == "attune" and hasChain) then sub = "bosses" end
   s.raidSub = sub
-  local plan = hasChain and RG.AttunementPlan and RG.AttunementPlan()
-  local chips = {
-    { "\226\128\185  All raids", fn = function() s.raidOpen, s.raidSub, s.raidPiece, s.raidSlot = nil, nil, nil, nil; toTop(); refresh() end, tip = "Back to every raid." },
-    { "Bosses", on = sub == "bosses", fn = function() s.raidSub, s.raidSlot = "bosses", nil; refresh() end, tip = "Boss by boss, every piece it drops for you." } }
-  if hasChain then
-    chips[#chips + 1] = { "Attunement" .. (plan and ("  " .. plan.doneN .. "/" .. plan.total) or ""), on = sub == "attune",
-      fn = function() s.raidSub = "attune"; refresh() end, tip = "The quests that open it, in order." }
-  end
-  n = n + 1; RG.UIChips(k.getRow(n), chips)
+  -- (the way back and the raid's tabs are in the strip over the page: RG.UIStrips.raids)
   if sub == "attune" then return attune(n) end
   return bosses(n, r)
+end
+
+-- The strip over a raid's page (the window's own, UI.lua's SET.stripFill): the way back, the raid's name, and its tabs
+-- when it has more than its bosses (they were chips at the top of the list: the review of 2026-12-09)
+RG.UIStrips = RG.UIStrips or {}
+RG.UIStrips.raids = function()
+  local s = S()
+  local r = s.raidOpen and raidOf(s.raidOpen)
+  if not r then return nil end
+  local hasChain = CHAIN[r.raid]
+  local sub = (s.raidSub == "attune" and hasChain) and "attune" or "bosses"
+  local tabs = {}
+  if hasChain then
+    local plan = RG.AttunementPlan and RG.AttunementPlan()
+    tabs[1] = { key = "bosses", label = "Bosses", fn = function() s.raidSub, s.raidSlot = "bosses", nil; refresh() end, tip = "Boss by boss, every piece it drops for you." }
+    tabs[2] = { key = "attune", label = "Attunement" .. (plan and ("  " .. plan.doneN .. "/" .. plan.total) or ""),
+      fn = function() s.raidSub = "attune"; refresh() end, tip = "The quests that open it, in order." }
+  end
+  return { back = { label = "All raids", fn = function() s.raidOpen, s.raidSub, s.raidPiece, s.raidSlot = nil, nil, nil, nil; toTop(); refresh() end, tip = "Back to every raid." },
+    pick = { label = r.raid }, tabs = tabs, sel = sub }
 end
 
 -- ---------------------------------------------------------------------------

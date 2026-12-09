@@ -37,8 +37,9 @@ local function distTo(f, pc, px, py)
   if w and w[1] == pc then return math.sqrt((w[2] - px) ^ 2 + (w[3] - py) ^ 2) end
 end
 local function entryOf(f, dist)
+  -- (cont: the continent it's on, 0 the Eastern Kingdoms, 1 Kalimdor, once the game has placed it)
   return { node = f[1], zone = f[2], map = f[3], x = f[4], y = f[5], faction = f[6], npc = f[8],
-           wp = { f[3], f[4], f[5], f[1] .. " flight master" }, known = RG.KnowsFP(f[1]), dist = dist }
+           wp = { f[3], f[4], f[5], f[1] .. " flight master" }, known = RG.KnowsFP(f[1]), dist = dist, cont = worldOf[f] and worldOf[f][1] or nil }
 end
 -- { node, zone, map, x, y, faction, npc, npcName, known = true/false/nil, dist = yards or nil, wp = waypoint }
 function RG.FlightList(all)

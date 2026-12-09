@@ -1,14 +1,14 @@
--- Waypath+ Professions page (the main window's Professions): one profession at a time. Along the top: the profession
--- you're on as a button (its skill) that opens a menu of the others, "Learn" last for the ones you haven't learned,
--- and under it that profession's own tabs, each showing one thing. A crafting one you're levelling: Route to 300 (a
--- bar and a table; a click on a step shows why that recipe in the panel), Shopping list (everything to 300), Crafts;
--- its step is in the panel, laid out as the tracker lays it out (each part, what you have of it, and what to do about
--- it). A gathering one: Now (the step and where to gather), Route to 300, Crafts. At 300: Worth making, Upgrades,
--- Camp. Fishing and Cooking have tabs for the fishing guide's parts too. A click on a part or a step shows it in the
--- panel on its own.
+-- Waypath+ Professions page (the main window's Professions): one profession at a time. The strip over the page has
+-- the profession you're on as a button (its skill) that opens a menu of the others, "Learn" last for the ones you
+-- haven't learned, and beside it that profession's own tabs, each showing one thing. A crafting one you're levelling:
+-- Route to 300 (a bar, then a step a line with what it costs you; a click on a step shows why that recipe in the
+-- panel), Shopping list (everything to 300), Crafts; its step is in the panel as a checklist (each part, what you
+-- have of it, and what to do about it). A gathering one: Now (the step and where to gather), Route to 300, Crafts. At
+-- 300: Worth making, Upgrades, Camp. Fishing and Cooking have tabs for the fishing guide's parts too. A click on a
+-- part, a step, a craft or a fish shows it in the panel on its own.
 -- UI.lua's RENDER.prof, SHOWCASE.prof and ACTIONS.prof call these. (The user's picks of 2026-12-05: the profession in
--- a menu with its tabs on the line under it, the step in the panel, no profession icon repeated down the page, the
--- Bank Alt tab gone.)
+-- a menu, the step in the panel, no profession icon repeated down the page, the Bank Alt tab gone; and of 2026-12-09,
+-- the review's P1 to P14 but P9: the strip, taller steps with one figure, the checklist, tables with fewer columns.)
 local _, RG = ...
 local PP = {}
 RG.ProfPage = PP
@@ -65,7 +65,7 @@ end
 PP.openOne = function() local sel = current(RG.Professions()); return sel ~= LEARN and sel or nil end
 local function pick(name)
   local s = S()
-  s.profSel, s.profOpenNone, s.profPart, s.profStep = name, nil, nil, nil
+  s.profSel, s.profOpenNone, s.profPart, s.profStep, s.profRow, s.fishPick = name, nil, nil, nil, nil, nil
   RG.RefreshUINow()
 end
 
@@ -123,6 +123,8 @@ local function fitTable(n, right, head, body, opt)
   return n
 end
 
+PP.fitTable = fitTable   -- (the fishing guide's Fish to cook table, UI.lua, is one too)
+
 -- The step's make errand (ProfRoute.lua): its parts are the step's recipe and materials, as the tracker lists them
 local function makeErrand(name)
   for _, e in ipairs(RG.ProfErrands and RG.ProfErrands(name) or {}) do if e.step and e.parts then return e end end
@@ -134,9 +136,7 @@ local function partOf(name, key)
 end
 
 -- ---------------------------------------------------------------------------
--- The strip over the page: the profession you're on as a button that opens a menu of the others (with Learn last),
--- and that profession's own tabs beside it (Now, Shopping list, Route to 300, ...). One row, not two (the user's
--- picks D and A of 2026-12-05).
+-- The menu of professions (opened from the strip over the page)
 -- ---------------------------------------------------------------------------
 local menu
 local function closeMenu() if menu then menu:Hide() end end
@@ -204,186 +204,6 @@ local function openMenu(anchor, tabs, sel, refill)
   menu:SetSize(W, #tabs * rowH + 2)
   menu:ClearAllPoints(); menu:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -2)
   menu.catch:Show(); menu:Show()
-end
-
--- tabs: the professions for the menu ({ key, label, icon, value, frac, fn, tip, dim }); subs: this profession's own
--- tabs ({ key, label, fn, tip }), sub: the one that's open
-local function stripRow(r, tabs, sel, subs, sub)
-  local k = K()
-  local T, sz = k.T, k.sz
-  local c = RG.UICustomRow(r, "profstrip", "profstrip")
-  -- the menu goes with the strip, but only once it's really gone: every redraw of the page hides its rows and shows them
-  -- again, and while you cooked that closed the menu with each skill point (seen in play, 2026-12-05)
-  if not c.hooked then
-    c:SetScript("OnHide", function(self)
-      if not (menu and menu:IsShown()) then return end
-      if C_Timer and C_Timer.After then C_Timer.After(0, function() if not self:IsVisible() then closeMenu() end end) else closeMenu() end
-    end)
-    c.hooked = true
-  end
-  local W = k.width() - 2 * k.padx
-  -- (the button on a line of its own, the tabs on the next: the user asked for them under it, not beside it, 2026-12-05)
-  local th = (#subs > 0) and sz(36) or 0
-  local h = sz(42) + sz(8) + th
-  c.base = c.base or c:CreateTexture(nil, "BORDER")
-  c.base:ClearAllPoints(); c.base:SetPoint("BOTTOMLEFT", c, "BOTTOMLEFT", 0, 0); c.base:SetPoint("BOTTOMRIGHT", c, "BOTTOMRIGHT", 0, 0); c.base:SetHeight(1)
-  c.base:SetColorTexture(T.line[1], T.line[2], T.line[3], 1); c.base:Show()
-  -- the profession's button: its icon, name and skill, and the mark that says it opens a menu (the bar is the panel's)
-  local cur
-  for _, t in ipairs(tabs) do if t.key == sel then cur = t end end
-  cur = cur or tabs[1]
-  local pw = min(sz(220), max(sz(150), floor(W * 0.32)))
-  local b = c.pick
-  if not b then
-    b = CreateFrame("Button", nil, c); c.pick = b
-    b:RegisterForClicks("AnyUp")
-    b.bg = b:CreateTexture(nil, "BACKGROUND"); b.bg:SetAllPoints()
-    b.edge = {}
-    for i = 1, 4 do b.edge[i] = b:CreateTexture(nil, "BORDER") end
-    b.hl = b:CreateTexture(nil, "HIGHLIGHT"); b.hl:SetAllPoints(); b.hl:SetColorTexture(1, 1, 1, 0.04)
-    b.icon = b:CreateTexture(nil, "ARTWORK"); b.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-    b.name = b:CreateFontString(nil, "OVERLAY"); b.name:SetJustifyH("LEFT"); b.name:SetWordWrap(false)
-    b.val = b:CreateFontString(nil, "OVERLAY"); b.val:SetJustifyH("LEFT"); b.val:SetWordWrap(false)
-    b.mark = b:CreateTexture(nil, "OVERLAY"); b.mark:SetTexture("Interface\\Buttons\\Arrow-Down-Up")
-    b:SetScript("OnClick", function(self) openMenu(self, self.tabs, self.sel) end)
-    b:SetScript("OnEnter", function(self)
-      GameTooltip:SetOwner(self, "ANCHOR_BOTTOM"); GameTooltip:SetText("Your professions, and the ones to learn", 1, 1, 1, 1, true); GameTooltip:Show()
-    end)
-    b:SetScript("OnLeave", function() GameTooltip:Hide() end)
-  end
-  local bh = sz(42)
-  b:SetSize(pw, bh); b:ClearAllPoints(); b:SetPoint("TOPLEFT", c, "TOPLEFT", 0, -sz(1))
-  b.bg:SetColorTexture(T.pick[1], T.pick[2], T.pick[3], 1)
-  local e = b.edge
-  for i = 1, 4 do e[i]:ClearAllPoints(); e[i]:SetColorTexture(T.gold[1], T.gold[2], T.gold[3], 1) end
-  e[1]:SetPoint("TOPLEFT"); e[1]:SetPoint("TOPRIGHT"); e[1]:SetHeight(1)
-  e[2]:SetPoint("BOTTOMLEFT"); e[2]:SetPoint("BOTTOMRIGHT"); e[2]:SetHeight(1)
-  e[3]:SetPoint("TOPLEFT"); e[3]:SetPoint("BOTTOMLEFT"); e[3]:SetWidth(1)
-  e[4]:SetPoint("TOPRIGHT"); e[4]:SetPoint("BOTTOMRIGHT"); e[4]:SetWidth(1)
-  local x = sz(10)
-  if cur.icon then
-    b.icon:SetSize(sz(24), sz(24)); b.icon:ClearAllPoints(); b.icon:SetPoint("LEFT", b, "LEFT", x, 0); b.icon:SetTexture(cur.icon); b.icon:Show()
-    x = x + sz(32)
-  else b.icon:Hide() end
-  b.mark:SetSize(sz(14), sz(14)); b.mark:ClearAllPoints(); b.mark:SetPoint("RIGHT", b, "RIGHT", -sz(9), 0)
-  RG.UIFontHead(b.name, sz(15)); b.name:SetText(cur.label); b.name:SetTextColor(T.title[1], T.title[2], T.title[3], 1)
-  b.name:ClearAllPoints(); b.name:SetPoint("TOPLEFT", b, "TOPLEFT", x, -sz(6)); b.name:SetWidth(pw - x - sz(28))
-  k.font(b.val, k.FONT_NUM, sz(11)); b.val:SetText(cur.value or ""); b.val:SetTextColor(T.dim[1], T.dim[2], T.dim[3], 1)
-  b.val:ClearAllPoints(); b.val:SetPoint("TOPLEFT", b, "TOPLEFT", x, -sz(24)); b.val:SetWidth(pw - x - sz(28))
-  b.tabs, b.sel = tabs, sel
-  b:Show()
-  if menu and menu:IsShown() and menu.anchor == b then openMenu(b, tabs, sel, true) end
-  -- the profession's own tabs: words with a gold line under the open one; a smaller size, then less room between
-  -- them, when they don't fit
-  c.subs = c.subs or {}
-  local left = 0
-  local room = W - left
-  local fsz, gap = sz(15), sz(24)
-  local widths = {}
-  local function measure()
-    local sum = 0
-    for i, t in ipairs(subs) do
-      local sb = c.subs[i]
-      if not sb then
-        sb = CreateFrame("Button", nil, c)
-        sb:RegisterForClicks("AnyUp")
-        sb.t = sb:CreateFontString(nil, "OVERLAY"); sb.t:SetPoint("BOTTOMLEFT", sb, "BOTTOMLEFT", 0, sz(11)); sb.t:SetWordWrap(false)
-        sb.under = sb:CreateTexture(nil, "ARTWORK"); sb.under:SetHeight(2); sb.under:SetPoint("BOTTOMLEFT", 0, 0); sb.under:SetPoint("BOTTOMRIGHT", 0, 0)
-        sb:SetScript("OnClick", function(self) if self.fn then self.fn() end end)
-        sb:SetScript("OnEnter", function(self)
-          if not self.tip then return end
-          GameTooltip:SetOwner(self, "ANCHOR_BOTTOM"); GameTooltip:SetText(self.tip, 1, 1, 1, 1, true); GameTooltip:Show()
-        end)
-        sb:SetScript("OnLeave", function() GameTooltip:Hide() end)
-        c.subs[i] = sb
-      end
-      RG.UIFontHead(sb.t, fsz); sb.t:SetWidth(0); sb.t:SetText(t.label)
-      widths[i] = math.ceil(sb.t:GetStringWidth() or 0) + 2
-      sum = sum + widths[i] + (i > 1 and gap or 0)
-    end
-    return sum
-  end
-  local total = measure()
-  while total > room and fsz > sz(11) do fsz = fsz - 1; total = measure() end
-  while total > room and gap > sz(8) do gap = gap - 2; total = measure() end
-  for i, t in ipairs(subs) do
-    local sb = c.subs[i]
-    local on = t.key == sub
-    sb:SetSize(widths[i], th); sb:ClearAllPoints(); sb:SetPoint("BOTTOMLEFT", c, "BOTTOMLEFT", left, 0)
-    sb.t:SetWidth(widths[i])
-    local col = on and T.title or T.mute
-    sb.t:SetTextColor(col[1], col[2], col[3], 1)
-    sb.under:SetColorTexture(T.gold[1], T.gold[2], T.gold[3], 1); sb.under:SetShown(on)
-    sb.fn, sb.tip = t.fn, t.tip
-    sb:Show()
-    left = left + widths[i] + gap
-  end
-  for i = #subs + 1, #c.subs do c.subs[i]:Hide() end
-  r.h = h + 1
-  r:Show()
-end
-
--- ---------------------------------------------------------------------------
--- The route as a bar: a stretch per step from your skill to 300, the one you're on bright
--- ---------------------------------------------------------------------------
-local function routeBar(r, rank, steps, label)
-  local k = K()
-  local T, sz = k.T, k.sz
-  local c = RG.UICustomRow(r, "profbar", "profbar")
-  local W = k.width() - 2 * k.padx
-  local h = sz(36)
-  local span = max(1, 300 - rank)
-  local used = 0
-  -- (the textures and the texts each have their own pool: one shared list handed a texture to the font call when a
-  -- redraw put a label where a stretch had been, "UI.lua:175: attempt to call a nil value", the user's screenshot of
-  -- 2026-12-05. c.items still holds them all, so the row hides them.)
-  c.pools = c.pools or { tex = {}, fs = {} }
-  local count = { tex = 0, fs = 0 }
-  local function get(kind, make)
-    count[kind] = count[kind] + 1
-    local p, i = c.pools[kind], count[kind]
-    local o = p[i]
-    if not o then o = make(); p[i] = o; c.items[#c.items + 1] = o end
-    return o
-  end
-  local function tex() return get("tex", function() return c:CreateTexture(nil, "ARTWORK") end) end
-  local function fs() return get("fs", function() return c:CreateFontString(nil, "OVERLAY") end) end
-  local barY, labelY = -sz(19), -sz(3)
-  local lastX = nil
-  -- the stretches
-  local first = true
-  for _, st in ipairs(steps) do
-    local a, b = max(rank, st.from), min(300, st.to)
-    if b > a then
-      local t = tex()
-      local x0, x1 = floor((a - rank) / span * W), floor((b - rank) / span * W)
-      local gapL = x0 > 0 and 2 or 0
-      t:ClearAllPoints(); t:SetPoint("TOPLEFT", c, "TOPLEFT", x0 + gapL, barY); t:SetSize(max(1, x1 - x0 - gapL), sz(7))
-      -- (the step you're on bright, the later ones darker)
-      local f = first and 1 or max(0.3, 0.66 - 0.1 * used)
-      local g = T.gold
-      t:SetColorTexture(g[1] * f, g[2] * f, g[3] * f, 1); t:Show()
-      -- its start, over it (the first is your skill); one too close to the last, or to 300, is left out
-      if (not lastX or x0 - lastX >= sz(34)) and W - x0 >= sz(40) then
-        local l = fs()
-        k.font(l, k.FONT_NUM, sz(10))
-        l:SetText(first and (tostring(rank) .. (label and ("  " .. label) or "")) or tostring(a))
-        local lc = first and T.title or T.mute
-        l:SetTextColor(lc[1], lc[2], lc[3], 1)
-        l:ClearAllPoints(); l:SetPoint("TOPLEFT", c, "TOPLEFT", x0 + gapL, labelY); l:Show()
-        lastX = x0
-      end
-      first = false
-      used = used + 1
-    end
-  end
-  -- 300 at the end
-  local e = fs()
-  k.font(e, k.FONT_NUM, sz(10)); e:SetText("300"); e:SetTextColor(T.mute[1], T.mute[2], T.mute[3], 1)
-  e:ClearAllPoints(); e:SetPoint("TOPRIGHT", c, "TOPRIGHT", 0, labelY); e:Show()
-  r.h = h
-  r:Show()
-  return used
 end
 
 -- ---------------------------------------------------------------------------
@@ -488,6 +308,72 @@ PP.subOf = subOf
 local function stepKey(st) return tostring(st.from) .. ":" .. tostring(st.craft or st.gather or st.skin or st.fish or st.train) end
 
 -- ---------------------------------------------------------------------------
+-- The strip over the page (the window's own, UI.lua's SET.stripFill): the profession you're on as a button that opens
+-- a menu of the others (the ones you're levelling, then the maxed ones, then one you're looking at to learn, then
+-- Learn), and that profession's own tabs beside it, in the look of every other tab (the review of 2026-12-09: they
+-- were a row of the list, on two lines, in bigger letters). A profession with one thing to show has no tabs: the
+-- page says what it is in a label.
+-- ---------------------------------------------------------------------------
+local function stripData()
+  local known = RG.Professions()
+  local sel, levelling, finished, notLearned = current(known)
+  local tabs = {}
+  local function tabOf(name, dim)
+    local P, kk = RG.PROFESSIONS[name], known[name]
+    local t = { key = name, label = name, icon = P.icon, fn = function() pick(name) end, dim = dim }
+    if kk then
+      local cap = max(kk.max or 0, kk.rank or 0, 1)
+      if (kk.rank or 0) >= 300 then t.value, t.frac = GREEN .. "Maxed|r", 1
+      else t.value, t.frac = WHITE .. (kk.rank or 0) .. "|r" .. GREY .. " / " .. cap .. "|r", (kk.rank or 0) / 300 end
+      t.tip = name .. ": " .. rankName(cap) .. ", " .. (kk.rank or 0) .. " / " .. cap
+    else
+      t.value = AMBER .. "to learn|r"
+      t.tip = name .. ": not learned yet."
+    end
+    tabs[#tabs + 1] = t
+  end
+  for _, name in ipairs(levelling) do tabOf(name) end
+  for _, name in ipairs(finished) do tabOf(name) end
+  if sel and sel ~= LEARN then
+    local listed = false
+    for _, t in ipairs(tabs) do if t.key == sel then listed = true end end
+    if not listed then tabOf(sel, true) end
+  end
+  if #notLearned > 0 then
+    tabs[#tabs + 1] = { key = LEARN, label = "Learn", icon = "Interface\\Icons\\INV_Misc_Note_01", value = GREY .. #notLearned .. " more|r", fn = function() pick(LEARN) end,
+      tip = "The professions you haven't learned: where to learn each, and what it costs to 300." }
+  end
+  local sub, subKeys = nil, {}
+  if sel and sel ~= LEARN then sub, subKeys = subOf(sel, known) end
+  local subs = {}
+  if #subKeys > 1 then
+    for _, key in ipairs(subKeys) do
+      subs[#subs + 1] = { key = key, label = SUB_LABEL[key], fn = function()
+        local s = S()
+        s.profSub = s.profSub or {}
+        s.profSub[sel], s.profPart, s.profStep, s.profRow, s.fishPick = key, nil, nil, nil, nil
+        if K().scrollTop then K().scrollTop() end
+        RG.RefreshUINow()
+      end }
+    end
+  end
+  return tabs, sel, subs, sub
+end
+PP.stripData = stripData
+RG.UIStrips = RG.UIStrips or {}
+RG.UIStrips.prof = function()
+  local tabs, sel, subs, sub = stripData()
+  if #tabs == 0 then return nil end
+  local cur
+  for _, t in ipairs(tabs) do if t.key == sel then cur = t end end
+  cur = cur or tabs[1]
+  return { pick = { icon = cur.icon, label = cur.label, value = cur.value, tip = "Your professions, and the ones to learn",
+      fn = function(b) openMenu(b, tabs, sel) end,
+      refill = function(b) if menu and menu:IsShown() and menu.anchor == b then openMenu(b, tabs, sel, true) end end },
+    tabs = subs, sel = sub, onHide = closeMenu }
+end
+
+-- ---------------------------------------------------------------------------
 -- The page
 -- ---------------------------------------------------------------------------
 function PP.render()
@@ -517,46 +403,9 @@ function PP.render()
     if P.kind ~= "secondary" and (known[name] or (RG.Plans and RG.Plans(name))) then mains = mains + 1 end
   end
 
-  -- the tabs: the ones you're levelling, then the maxed ones, then one you're looking at to learn, then Learn
-  local tabs = {}
-  local function tabOf(name, dim)
-    local P, kk = RG.PROFESSIONS[name], known[name]
-    local t = { key = name, label = name, icon = P.icon, fn = function() pick(name) end, dim = dim }
-    if kk then
-      local cap = max(kk.max or 0, kk.rank or 0, 1)
-      if (kk.rank or 0) >= 300 then t.value, t.frac = GREEN .. "Maxed|r", 1
-      else t.value, t.frac = WHITE .. (kk.rank or 0) .. "|r" .. GREY .. " / " .. cap .. "|r", (kk.rank or 0) / 300 end
-      t.tip = name .. ": " .. rankName(cap) .. ", " .. (kk.rank or 0) .. " / " .. cap
-    else
-      t.value = AMBER .. "to learn|r"
-      t.tip = name .. ": not learned yet."
-    end
-    tabs[#tabs + 1] = t
-  end
-  for _, name in ipairs(levelling) do tabOf(name) end
-  for _, name in ipairs(finished) do tabOf(name) end
-  if sel and sel ~= LEARN then
-    local listed = false
-    for _, t in ipairs(tabs) do if t.key == sel then listed = true end end
-    if not listed then tabOf(sel, true) end
-  end
-  if #notLearned > 0 then
-    tabs[#tabs + 1] = { key = LEARN, label = "Learn", icon = "Interface\\Icons\\INV_Misc_Note_01", value = GREY .. #notLearned .. " more|r", fn = function() pick(LEARN) end,
-      tip = "The professions you haven't learned: where to learn each, and what it costs to 300." }
-  end
-  -- the open profession's own tabs, beside the menu
+  -- the open profession's own tab (the strip over the page has the menu of professions and these tabs: stripData)
   local sub, subKeys = nil, {}
   if sel and sel ~= LEARN then sub, subKeys = subOf(sel, known) end
-  local subs = {}
-  for _, key in ipairs(subKeys) do
-    subs[#subs + 1] = { key = key, label = SUB_LABEL[key], fn = function()
-      local s = S()
-      s.profSub = s.profSub or {}
-      s.profSub[sel], s.profPart, s.profStep = key, nil, nil
-      RG.RefreshUINow()
-    end }
-  end
-  if #tabs > 0 then stripRow(row(), tabs, sel, subs, sub) end
   if mains == 0 then
     local r = line(nil, WHITE .. "Pick two main professions|r", "Mining + Blacksmithing  ·  Herbalism + Alchemy  ·  Skinning + Leatherworking  ·  Tailoring + Enchanting", "", "", 136240, nil, nil, true)
     r.tip = "Two main professions, plus Cooking, Fishing and First Aid.\n\nLearn one at a trainer and it appears here on its own. Mining also pairs with Engineering. Two gathering professions make the most gold while leveling."
@@ -565,42 +414,58 @@ function PP.render()
   -- the profession's whole route from here: a bar, then a table (a crafting one: what each step costs, what a vendor
   -- pays for what you make, and what that leaves; a gathering one: what to gather and where)
   local LEARN_AT = { trainer = "a trainer", vendor = "a vendor", ah = "the Auction House" }
-  local function routeTable(name, P, rank, nowSt)
+  local function routeTable(name, P, rank, now)
+    local nowSt = now and now.st
     local crafting = RG.CRAFTING_PROFS and RG.CRAFTING_PROFS[name]
-    local steps = {}
+    local ticks = {}
     for _, st in ipairs(RG.ProfPlan(P)) do
-      if not st.train and st.to > rank then steps[#steps + 1] = st end
+      if not st.train and st.to > rank then ticks[#ticks + 1] = st.to end
     end
-    if #steps > 0 then routeBar(row(), rank, steps, rank > 1 and "you" or nil) end
+    -- one plain bar: your skill of 300, a tick where each step ends
+    if #ticks > 0 then RG.UIProgress(row(), rank, 300, ticks, tostring(rank), "300") end
     local sumCost, sumBack, any = 0, 0, false
     local body = {}
+    if crafting then n = n + 1; RG.UITable(k.getRow(n), { { w = 3 }, { w = 2, right = true } }, { "Step", "Costs you" }, { head = true }) end
     for _, st in ipairs(RG.ProfPlan(P)) do
       if st.to > rank or (st.train and st.from >= rank) then
         local here = nowSt == st
         local key = stepKey(st)
         local picked = (S().profStep == key) or (not S().profStep and here)
         local skill = (here and TOTAL or GREY) .. st.from .. (st.to ~= st.from and ("-" .. st.to) or "") .. "|r"
-        if st.train then
-          body[#body + 1] = { cells = crafting and { skill, AMBER .. "Train " .. st.train .. "|r", "", "", "" } or { skill, AMBER .. "Train " .. st.train .. "|r", "" }, o = { tip = "Train " .. st.train } }
+        if st.train and crafting then
+          RG.UIEntry(row(), { title = AMBER .. "Train " .. st.train .. "|r", right = GREY .. "skill " .. st.from .. "|r", tip = "Train " .. st.train, h = 30 })
+        elseif st.train then
+          body[#body + 1] = { cells = { skill, AMBER .. "Train " .. st.train .. "|r", "" }, o = { tip = "Train " .. st.train } }
         elseif crafting then
+          -- a step: the recipe's picture, how many, its skills (and its colour while you're on it); what it costs you,
+          -- with what you buy and what sells back small under it
           local learn = st.learn
           local buys = learn and learn.how ~= "known" and learn.how ~= "auto" and (learn.cost or 0) > 0
-          local what = (here and TOTAL or WHITE) .. tostring(st.craft or "") .. "|r" .. (st.n and (GREY .. "  x" .. st.n .. "|r") or "") .. (buys and (AMBER .. "  learn|r") or "")
+          local rec = st.craft and RG.Recipe(st.craft)
+          local made = rec and (rec.i or ((RG.RECIPES or {})[st.craft] or {}).i)
+          made = made and made > 0 and made or nil
           local cost = st.cost and (st.cost + (st.learnCost or 0)) or nil
           local net = (cost and st.back) and (cost - st.back) or nil
           local tip = tostring(st.craft or "") .. (st.mats and ("\n" .. st.mats) or "")
-          if buys then tip = tip .. "\n\nLearn it from " .. (LEARN_AT[learn.how] or "a trainer") .. (learn.who and (": " .. learn.who) or "") .. " for " .. money(learn.cost) .. " (in Buy)." end
-          if (st.owned or 0) > 0 then tip = tip .. "\n\nYou have " .. money(st.owned) .. " of its materials in your bags and bank: they're free, not in Buy." end
-          local netText = net and ((net > 0 and WHITE .. money(net) .. "|r") or (GREEN .. "+" .. money(-net) .. "|r")) or ""
-          body[#body + 1] = { cells = { skill, what, cost and money(cost) or "", (st.back and st.back > 0) and (GREEN .. money(st.back) .. "|r") or "", netText },
-            o = { picked = picked, tip = tip .. "\n\nCosts you: what you buy less what a vendor pays back for what you make (green: a profit).\n\nClick: this step and its alternative recipes, in the panel.",
-              fn = function() local s2 = S(); s2.profStep = (s2.profStep ~= key) and key or nil; RG.RefreshUINow() end } }
+          if buys then tip = tip .. "\n\nLearn it from " .. (LEARN_AT[learn.how] or "a trainer") .. (learn.who and (": " .. learn.who) or "") .. " for " .. money(learn.cost) .. " (in what you buy)." end
+          if (st.owned or 0) > 0 then tip = tip .. "\n\nYou have " .. money(st.owned) .. " of its materials in your bags and bank: they're free, not in what you buy." end
+          local col = here and now and RG.ColourText and RG.ColourText(now.colour)
+          RG.UIEntry(row(), {
+            icon = made and itemIcon(made) or P.icon, itemID = made, quality = made and select(3, RG.ItemInfo(made)) or nil,
+            title = (here and TOTAL or WHITE) .. tostring(st.craft or "") .. "|r" .. (st.n and (GREY .. "  x" .. st.n .. "|r") or ""),
+            tag = buys and "Buy recipe" or nil,
+            sub = (here and GOLD or GREY) .. "Skill " .. st.from .. " to " .. st.to .. "|r" .. (col and (GREY .. "  \194\183  |r" .. (col:gsub(":.*$", "")) .. "|r") or ""),
+            right = net and ((net > 0 and WHITE .. money(net) .. "|r") or (GREEN .. "+" .. money(-net) .. "|r")) or "",
+            sub2 = cost and (GREY .. "buy |r" .. money(cost) .. ((st.back and st.back > 0) and (GREY .. "  \194\183  sells back |r" .. GREEN .. money(st.back) .. "|r") or "")) or "",
+            picked = picked, h = 52,
+            tip = tip .. "\n\nCosts you: what you buy less what a vendor pays back for what you make (green: a profit).\n\nClick: this step and its alternative recipes, in the panel.",
+            fn = function() local s2 = S(); s2.profStep = (s2.profStep ~= key) and key or nil; RG.RefreshUINow() end })
           if cost then sumCost, sumBack, any = sumCost + cost, sumBack + (st.back or 0), true end
         else
           local what = (here and TOTAL or WHITE) .. tostring(st.gather or st.skin or (st.fish and st.fish) or "") .. "|r"
           local where = st.where or (st.gather and ((name == "Mining" and RG.ORE_ZONES or RG.HERB_ZONES or {})[st.gather])) or ""
           -- (Fishing's steps say how to fish there, from what level, and pin the spot)
-          if st.lvl and st.fish then where = where .. "  ·  level " .. st.lvl .. "+" end
+          if st.lvl and st.fish then where = where .. "  \194\183  level " .. st.lvl .. "+" end
           local wp = st.fish and st.wp
           body[#body + 1] = { cells = { skill, what, GREY .. where .. "|r" }, o = { picked = picked, fn = wp and function() RG.PinWaypoint(wp) end or nil,
             tip = tostring(st.gather or st.skin or st.fish or "") .. (where ~= "" and ("\n" .. where) or "") .. (st.text and ("\n\n" .. st.text) or "") .. (wp and ("\n\nClick to show " .. tostring(wp[4]) .. " on the map.") or "") } }
@@ -610,11 +475,10 @@ function PP.render()
     if crafting then
       if any then
         local net = sumCost - sumBack
-        body[#body + 1] = { cells = { "", TOTAL .. "To 300|r", TOTAL .. money(sumCost) .. "|r", sumBack > 0 and (GREEN .. money(sumBack) .. "|r") or "", TOTAL .. (net >= 0 and money(net) or ("+" .. money(-net))) .. "|r" },
-          o = { tip = "Every step from your skill to 300: what you'll buy (materials past what you own, and recipes), what a vendor pays back for what you make, and what that leaves." } }
+        RG.UIEntry(row(), { title = TOTAL .. "To 300|r", right = TOTAL .. (net >= 0 and money(net) or ("+" .. money(-net))) .. "|r",
+          sub2 = GREY .. "buy |r" .. money(sumCost) .. (sumBack > 0 and (GREY .. "  \194\183  sells back |r" .. GREEN .. money(sumBack) .. "|r") or ""), h = 44,
+          tip = "Every step from your skill to 300: what you'll buy (materials past what you own, and recipes), what a vendor pays back for what you make, and what that leaves." })
       end
-      -- (the recipe column takes the room: the skill column is as wide as its widest)
-      n = fitTable(n, { false, false, true, true, true }, { "Skill", "Recipe", "Buy", "Sells back", "Costs you" }, body, { flex = 2 })
     else
       n = fitTable(n, { false, false, false }, { "Skill", name == "Fishing" and "Fish" or "Gather", "Where" }, body, { flex = 3 })
     end
@@ -623,26 +487,32 @@ function PP.render()
   local function shopTable(shop, ahOpen)
     local body = {}
     local sum = 0
+    local WHERE = { ah = "Auction House", vendor = "Vendor", make = "You make it", trainer = "Trainer" }
     for _, l in ipairs(shop.learn or {}) do
       local c = (l.how and l.how.cost) or l.src.price
       local how = l.how and l.how.how or (l.src.how == "Vendor" and "vendor" or "")
       sum = sum + (c or 0)
-      add(body, { AMBER .. "Recipe: " .. l.recipe .. "|r", "", "1", AMBER .. "1|r", c and (money(c) .. GREY .. " " .. (how == "trainer" and "trainer" or (how == "ah" and "AH" or "vendor")) .. "|r") or "" },
-        { tip = RG.RecipeSourceText and RG.RecipeSourceText(l.recipe) or nil })
+      add(body, { AMBER .. "Recipe: " .. l.recipe .. "|r", AMBER .. "1|r", GREY .. (WHERE[how] or "Vendor") .. "|r", c and money(c) or "" },
+        { icon = (l.src and l.src.item and itemIcon(l.src.item)) or "Interface\\Icons\\INV_Scroll_03", itemID = l.src and l.src.item or nil,
+          tip = RG.RecipeSourceText and RG.RecipeSourceText(l.recipe) or nil })
     end
     for _, e in ipairs(shop.list) do
       local bags = bagsOnly(e.id)
       local bank = max(0, (e.have or 0) - bags)
       local name = RG.ItemName(e.id) or e.name
-      local cost = e.gather and (GREEN .. "you gather it|r") or ((e.short > 0 and e.unit) and (money(e.unit * e.short) .. GREY .. " " .. (SRC_WORD[e.src] or "") .. "|r") or "")
+      local where = e.gather and (GREEN .. "You gather it|r") or (GREY .. (WHERE[e.src] or "") .. "|r")
+      local cost = (not e.gather and e.short > 0 and e.unit) and money(e.unit * e.short) or ""
       if not e.gather and e.short > 0 and e.unit then sum = sum + e.unit * e.short end
-      local have = ((e.have or 0) > 0 and WHITE or GREY) .. (e.have or 0) .. "|r" .. (bank > 0 and (MUTE .. " (" .. bank .. " bank)|r") or "")
-      add(body, { (e.short > 0 and WHITE or GREEN) .. name .. "|r" .. GREY .. "  " .. (KIND_WORD[e.kind] or "") .. "|r", have, e.need, e.short > 0 and (AMBER .. e.short .. "|r") or (GREEN .. "-|r"), cost },
+      -- (how many are still to get, and what you already have of the whole)
+      local toGet = (e.short > 0 and (WHITE .. e.short .. "|r") or (GREEN .. "have it|r")) ..
+        (((e.have or 0) > 0 and e.short > 0) and (MUTE .. "  have " .. (e.have or 0) .. (bank > 0 and (", " .. bank .. " in the bank") or "") .. "|r") or "")
+      add(body, { (e.short > 0 and WHITE or GREEN) .. name .. "|r", toGet, where, cost },
         { icon = itemIcon(e.id), itemID = e.id, fn = function() if RG.AHSearchItem and e.src ~= "vendor" then RG.AHSearchItem(e.id) end end,
-          tip = e.short > 0 and (name .. "\n" .. (e.src == "vendor" and "Sold by profession supply vendors." or (ahOpen and "Click: search the Auction House for it." or "At the Auction House, click to search for it.")) ..
-            ((RG.AltStockText and RG.AltStockText(e.id)) and ("\n" .. GREY .. "Your other characters: " .. RG.AltStockText(e.id) .. "|r") or "")) or nil })
+          tip = name .. "\nNeed " .. tostring(e.need) .. " to 300, have " .. tostring(e.have or 0) .. (bank > 0 and (" (" .. bank .. " in the bank)") or "") .. "." ..
+            (e.short > 0 and ("\n" .. (e.src == "vendor" and "Sold by profession supply vendors." or (ahOpen and "Click: search the Auction House for it." or "At the Auction House, click to search for it."))) or "") ..
+            ((RG.AltStockText and RG.AltStockText(e.id)) and ("\n" .. GREY .. "Your other characters: " .. RG.AltStockText(e.id) .. "|r") or "") })
     end
-    n = fitTable(n, { false, true, true, true, true }, { "Item", "Have", "Need", "To get", "Cost" }, body, { icon = true, total = { TOTAL .. "To buy, to 300|r", TOTAL .. money(sum) .. "|r",
+    n = fitTable(n, { false, true, false, true }, { "Item", "To get", "Where", "Cost" }, body, { icon = true, give = 3, total = { TOTAL .. "To buy, to 300|r", TOTAL .. money(sum) .. "|r",
       "Everything still to buy from your skill to 300, at the cheapest place for each, recipes included. What you own and what you gather yourself aren't in it." ..
         ((shop.unknown or 0) > 0 and ("\n" .. shop.unknown .. " without a price aren't in it.") or "") } })
   end
@@ -650,6 +520,8 @@ function PP.render()
   -- the camp object (and, for Cooking, the campfire) that goes with a profession, as a table
   -- a part of a tab under a folding label of its own, or (bare: the tab is that one part) with none
   local function section(key, label, foldedAtFirst, bare)
+    -- (bare = "label": the profession has this one thing to show and so no tabs: a label that doesn't fold says what)
+    if bare == "label" then head(label); return true end
     if bare then return true end
     local isOpen
     n, isOpen = k.fold(n, "profFold", key, label, foldedAtFirst)
@@ -662,24 +534,24 @@ function PP.render()
     local un = 0
     for _, o in ipairs(list) do if have >= o.skill then un = un + 1 end end
     if not section(name .. "#camp", "Camp" .. (#list > 0 and ("  ·  " .. un .. " / " .. #list .. " unlocked") or ""), true, bare) then return end
-    local body = {}
+    local tiles = {}
     if name == "Cooking" then
       local st, left = RG.CampState()
       local txt = st == "active" and (GREEN .. (left and string.format("%d min left", math.ceil(left / 60)) or "Active") .. "|r") or (st == "sitting" and (GOLD .. "Keep sitting...|r") or (st == "near" and (GOLD .. "Sit by the fire|r") or (GREY .. "No camp buff|r")))
-      add(body, { WHITE .. "Camp buffs|r", GREY .. "Place a campfire, add a camp object, /sit for a minute: an hour of buffs.|r", txt },
-        { tip = "Place a campfire, add a camp object, /sit for a minute: the buffs last an hour." })
+      tiles[#tiles + 1] = { title = "Camp buffs", text = "Place a campfire, add a camp object, /sit for a minute: an hour of buffs.", foot = txt,
+        tip = "Place a campfire, add a camp object, /sit for a minute: the buffs last an hour." }
       for _, c in ipairs(RG.CAMPFIRES or {}) do
         local ok = have >= c.cook
-        add(body, { (ok and WHITE or GREY) .. c.name .. "|r", GREY .. c.slots .. " slots  ·  " .. c.how .. "|r", ok and (GREEN .. "Ready|r") or (GOLD .. "Cooking " .. c.cook .. "|r") },
-          { tip = c.name .. "\n" .. c.slots .. " slots\n" .. c.how })
+        tiles[#tiles + 1] = { title = c.name, dim = not ok, text = c.slots .. " slots  \194\183  " .. c.how, foot = ok and (GREEN .. "Ready|r") or (GOLD .. "Cooking " .. c.cook .. "|r"),
+          tip = c.name .. "\n" .. c.slots .. " slots\n" .. c.how }
       end
     end
     for _, o in ipairs(list) do
       local ok = have >= o.skill
-      add(body, { (ok and WHITE or GREY) .. o.name .. "|r", GREY .. o.buff .. "|r", ok and (GREEN .. "Unlocked|r") or (GOLD .. "Skill " .. o.skill .. "|r") },
-        { tip = o.name .. "\n" .. o.buff .. "\n\n" .. o.how .. (o.mats and ("\n" .. o.mats) or "") })
+      tiles[#tiles + 1] = { title = o.name, dim = not ok, text = o.buff, foot = ok and (GREEN .. "Unlocked|r") or (GOLD .. "Skill " .. o.skill .. "|r"),
+        tip = o.name .. "\n" .. o.buff .. "\n\n" .. o.how .. (o.mats and ("\n" .. o.mats) or "") }
     end
-    n = fitTable(n, { false, false, true }, { "Camp", "What it does", "" }, body, { flex = 2 })
+    if #tiles > 0 then RG.UITiles(row(), tiles) end
   end
 
   -- the most profitable things you can make (recipes your profession window showed, at your Auction House prices)
@@ -711,22 +583,39 @@ function PP.render()
     n = fitTable(n, { false, true, true, true }, { "Bar", "A bar", "Its ore", "" }, body, { icon = true })
   end
 
-  -- gear you can make that's an upgrade for you
+  -- gear you can make that's an upgrade for you: the ones you can make now, then the ones that need more skill, a
+  -- line each (the group says which; the piece's own page in the panel says where its recipe comes from)
   local function upgradeRows(name, bare)
     local list = upgradeList(name, known)
     if not list then return end
-    if not section(name .. "#gear", "Upgrades you can make  ·  " .. #list, false, bare) then return end
     local lvl = UnitLevel("player") or 1
+    local can, later = {}, {}
     for _, x in ipairs(list) do
-      local g, needs = x.g, x.needs
-      local iname, link, quality = k.itemName(g.id)
-      local can = known[name].rank >= needs
-      local d = x.d
-      local own = RG.OwnState and RG.OwnState(g.id)
-      local right = own == "equipped" and (GREEN .. "Equipped|r") or (can and (GREEN .. "You can make this|r") or (GREY .. "Needs " .. needs .. "|r"))
-      local right2 = (g.lvl > lvl and (GREY .. "Wear at " .. g.lvl .. "|r")) or (d and d > 0.5 and (GREEN .. "Upgrade +" .. string.format("%.0f", d) .. "|r")) or ""
-      line(g.id, iname .. GREY .. "   " .. g.slot .. "  ·  lvl " .. g.lvl .. "|r", g.src .. ((g.zone and g.zone ~= "") and (GREY .. "  ·  " .. g.zone .. "|r") or ""), right, right2, nil, can and not own and "green" or nil, quality, true)
+      if known[name].rank >= x.needs then can[#can + 1] = x else later[#later + 1] = x end
     end
+    table.sort(later, function(a, b) if a.needs ~= b.needs then return a.needs < b.needs end return a.g.id < b.g.id end)
+    local function rows(group, label, key, foldedAtFirst)
+      if #group == 0 then return end
+      if not section(name .. key, label .. "  \194\183  " .. #group, foldedAtFirst, false) then return end
+      for _, x in ipairs(group) do
+        local g = x.g
+        local iname, _, quality = k.itemName(g.id)
+        local own = RG.OwnState and RG.OwnState(g.id)
+        local gid = g.id
+        local right
+        if own == "equipped" then right = GREEN .. "Equipped|r"
+        elseif group == later then right = GOLD .. name .. " " .. x.needs .. "|r"
+        elseif g.lvl > lvl then right = GREY .. "Wear at " .. g.lvl .. "|r"
+        else right = GREEN .. "+" .. string.format("%.0f", x.d) .. "|r" end
+        RG.UIEntry(row(), { icon = itemIcon(g.id), itemID = g.id, quality = quality,
+          title = ((quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality] and ITEM_QUALITY_COLORS[quality].hex) or WHITE) .. iname .. "|r" .. GREY .. "   " .. g.slot .. "  \194\183  level " .. g.lvl .. "|r", right = right,
+          picked = S().profRow == gid,
+          fn = function() local s2 = S(); s2.profRow = (s2.profRow ~= gid) and gid or nil; RG.RefreshUINow() end,
+          tip = "Click: this piece, and where its recipe comes from, in the panel." })
+      end
+    end
+    rows(can, "Upgrades you can make now", "#gear", false)
+    rows(later, "Upgrades that need more skill", "#gearLater", false)
   end
 
   -- where to gather, a table: the place and its line, a click for the arrow
@@ -795,6 +684,8 @@ function PP.render()
   local function body(name, sub)
     local P = RG.PROFESSIONS[name]
     local kk = known[name]
+    -- (one tab only: there's no tab row, and the part says what it is in a label)
+    local alone1 = (#subKeys == 1) and "label" or true
     if not sub then
       -- (maxed, with nothing to show beside it)
       line(nil, GREEN .. name .. " is maxed|r", "", "", "", P.icon, "green")
@@ -807,15 +698,15 @@ function PP.render()
     elseif sub == "route" then
       local rank = kk and kk.rank or 0
       local now = RG.ProfNow(name, kk and rank or 1)
-      routeTable(name, P, rank, now and now.st)
+      routeTable(name, P, rank, now)
     elseif sub == "crafts" then
       profitRows(name); if name == "Mining" then smeltRows() end; upgradeRows(name)
       if name ~= "Cooking" then campRows(name) end
     elseif sub == "worth" then
       local alone = not (profitList(name, known) and smeltList(name, known))
-      profitRows(name, alone); if name == "Mining" then smeltRows(alone) end
+      profitRows(name, alone and alone1); if name == "Mining" then smeltRows(alone and alone1) end
     elseif sub == "upgrades" then upgradeRows(name, true)
-    elseif sub == "camp" then campRows(name, true)
+    elseif sub == "camp" then campRows(name, alone1)
     elseif sub == "fish" and k.fishBody then
       -- (while you level it: the raw fish in your bags that still give skill, then the fish to catch)
       local lv = kk and (kk.rank or 0) < 300
@@ -859,9 +750,97 @@ local function priceLine(known)
   if not anyCraft then return nil end
   local stale = RG.PricesStale and RG.PricesStale()
   local wp = RG.NearestAH and RG.NearestAH()
-  return { text = (stale and AMBER or GREEN) .. (RG.PricesAgeText and RG.PricesAgeText() or "") .. "|r", dot = stale and "bell" or "ring",
+  local text = RG.PricesAgeText and RG.PricesAgeText() or ""
+  if text == "" then return nil end
+  -- (quiet while they're fresh; amber once a visit to the Auction House would change the picks)
+  return { text = stale and (AMBER .. text .. "|r") or text,
     fn = wp and function() RG.ArrowTo(wp) end or nil,
     tip = (stale and "The cheapest picks use these prices: a visit to the Auction House checks them again (Waypath+ scans when you open it).\n" or "") .. (wp and ("Click: point the arrow at " .. wp[4] .. ".") or "") }
+end
+
+-- A part of the step as a line of the panel's checklist (UI.lua's SET.partLine): a tick box, its name with what you
+-- have of what you need and a bar for it, and what to do about it with its price. A reagent you could buy or make
+-- has a switch between the two, the way that's on filled (they were two rows with OR between them).
+local function coin(c) return (c and c > 0) and (TOTAL .. money(c) .. "|r") or nil end
+local function partBlock(p, ahOpen)
+  local key = partKey(p)
+  local name = tostring(p.name)
+  local e = { part = true, fn = function() S().profPart = key; RG.RefreshUINow() end, tip = "Click: what you have of it and where, on its own." }
+  local count = (not p.recipe) and ((p.have or 0) .. " / " .. p.need) or nil
+  if p.state == "have" then
+    e.done = true
+    e.text, e.right = GREEN .. name .. "|r", GREEN .. (p.done or count or "Acquired") .. "|r"
+    return e
+  end
+  if not p.recipe then e.bar = { p.have or 0, p.need or 1 } end
+  e.text = WHITE .. name .. "|r"
+  e.right = count and ((p.state == "bank" and AMBER or GREY) .. count .. "|r") or nil
+  if p.state == "bank" then e.act = { text = AMBER .. "Take " .. (p.recipe and "it" or p.bank) .. " out of the bank|r" }; return e end
+  if p.state == "use" then e.act = { text = "Use it: it's in your bags" }; return e end
+  local function go(wp, ah)
+    return (ah and ahOpen and RG.AHSearchItem and function() RG.AHSearchItem(ah) end) or (wp and function() RG.ArrowTo(wp) end) or nil
+  end
+  local function goTip(wp, ah)
+    return (ah and ahOpen and "Click: search the Auction House for it.") or (wp and ("Click: point the arrow at " .. tostring(wp[4]) .. ".")) or nil
+  end
+  if not p.ways then
+    local ah = p.kind == "ah" and p.id or nil
+    e.act = { text = GOLD .. tostring(p.verb or "Get") .. "|r" .. (p.recipe and "" or ("  " .. p.n)) .. ((p.where and p.where ~= "") and (GREY .. "  \194\183  " .. p.where .. "|r") or ""),
+      right = coin(p.cost) or (p.unpriced and (GREY .. "no price|r")) or nil, fn = go(p.wp, ah), tip = goTip(p.wp, ah) }
+    return e
+  end
+  local two = #p.ways > 1
+  if two then e.ways = {} end
+  for _, w in ipairs(p.ways) do
+    local on = (w.key == p.way) or not two
+    -- (making it: what it's made from that's still to get, or waits in the bank)
+    local lines, missing = {}, false
+    if w.key ~= "buy" then
+      for _, sb in ipairs(w.subs or {}) do
+        if sb.state == "get" then
+          missing = true
+          lines[#lines + 1] = GOLD .. tostring(sb.verb or "Buy") .. "|r  " .. sb.n .. " " .. tostring(sb.name)
+        elseif sb.state == "bank" then
+          missing = true
+          lines[#lines + 1] = AMBER .. "Take " .. sb.bank .. " " .. tostring(sb.name) .. " out of the bank|r"
+        end
+      end
+    end
+    local price = (w.cost and w.cost > 0) and money(w.cost) or nil
+    if two then
+      local pct = floor((RG.MAKE_SAVES or 0.2) * 100 + 0.5)
+      local why
+      if w.key == p.best then
+        why = "Waypath+'s pick: " .. (w.key == "make" and ("making them is at least " .. pct .. "% cheaper.") or ("making them isn't " .. pct .. "% cheaper, and buying saves the time."))
+      else
+        why = w.key == "buy" and "Quicker (no crafting), but it costs more." or "You craft them yourself."
+      end
+      local wkey = w.key
+      e.ways[#e.ways + 1] = { on = on, tip = why .. (on and "" or "\n\nClick: get it this way."),
+        label = (w.key == "buy" and "Buy " or "Make ") .. p.n .. (price and ("  \194\183  " .. price) or ((w.key ~= "buy" and not missing) and "  \194\183  ready" or "")),
+        fn = (not on) and function() if RG.ReagentPick then RG.ReagentPick(p.id, wkey, p.best) end end or nil }
+    end
+    if on then
+      if w.key == "buy" then
+        local where = (w.where and w.where ~= "") and w.where or nil
+        if two then
+          if where then e.act = { text = GREY .. where .. "|r", fn = go(w.wp, p.id), tip = goTip(w.wp, p.id) } end
+        else
+          e.act = { text = GOLD .. "Buy|r  " .. p.n .. (where and (GREY .. "  \194\183  " .. where .. "|r") or ""), right = coin(w.cost), fn = go(w.wp, p.id), tip = goTip(w.wp, p.id) }
+        end
+      else
+        local f = w.focus
+        if f and f.state == "get" and f.where and f.where ~= "" then lines[#lines + 1] = GREY .. f.where .. "|r" end
+        if not two then lines[#lines + 1] = GOLD .. "Make|r  " .. p.n .. " " .. name end
+        local ah = f and f.state == "get" and f.kind == "ah" and f.id or nil
+        local wp = f and f.state == "get" and f.wp or nil
+        if #lines > 0 then
+          e.act = { text = table.concat(lines, "\n"), right = (not two) and (coin(w.cost) or ((not missing) and (GREEN .. "Ready|r")) or nil) or nil, fn = go(wp, ah), tip = goTip(wp, ah) }
+        end
+      end
+    end
+  end
+  return e
 end
 
 -- a part of the step, clicked: what you have of it and where, and the ways to get the rest
@@ -1010,53 +989,103 @@ local function stepNowPanel(sel, known, pl)
       lines[#lines + 1] = { text = first .. ((second and second ~= "") and ("\n" .. GREY .. second .. "|r") or ""), dot = "bell", fn = function() RG.ErrandGo(e) end, tip = tip, gap = 6 }
     end
   end
-  -- the parts
-  for _, p in ipairs(mk and mk.parts or {}) do
-    local key = partKey(p)
-    local rows = RG.PartRows and RG.PartRows(p) or {}
-    for i, pr in ipairs(rows) do
-      local gap = (i == #rows) and 6 or nil
-      if (pr.level or 0) == 0 then
-        lines[#lines + 1] = { text = pr.text, right = pr.right, gap = gap, fn = function() S().profPart = key; RG.RefreshUINow() end,
-          tip = "Click: what you have of it and where, on its own." }
-      elseif pr.text then
-        local wp, ah, way = pr.wp, pr.ah, pr.pick
-        lines[#lines + 1] = { text = pr.text, right = pr.right, gap = gap,
-          dot = (not pr.small) and ((pr.mark == "on" and "disc") or "ring") or nil, dotDim = (pr.mark == "off") or nil,
-          fn = (way and function() if RG.ReagentPick then RG.ReagentPick(p.id, way, p.best) end end) or (ah and ahOpen and RG.AHSearchItem and function() RG.AHSearchItem(ah) end) or (wp and function() RG.ArrowTo(wp) end) or nil,
-          tip = pr.why or (wp and ("Click: point the arrow at " .. tostring(wp[4]) .. ".") or nil) }
-      end
-    end
-  end
-  -- what's still to buy for it, and what the crafts sell back
+  -- the parts, a line of the checklist each
+  for _, p in ipairs(mk and mk.parts or {}) do lines[#lines + 1] = partBlock(p, ahOpen) end
+  -- what's still to buy for it, and what the crafts sell back: a box of two figures
   if mk then
     local shop = RG.ProfShopping and RG.ProfShopping(sel, "step")
     local back = shop and shop.sellBack or 0
-    lines[#lines + 1] = { text = TOTAL .. "To buy|r" .. (back > 0 and (GREY .. "   sells back |r" .. GREEN .. money(back) .. "|r") or ""),
-      right = (mk.toBuy or 0) > 0 and (TOTAL .. money(mk.toBuy) .. "|r") or (GREEN .. "nothing|r"),
-      tip = "What's still to get for this step at the cheapest place for each (the Auction House or a vendor), the recipe included. What you have in your bags and bank isn't in it." ..
+    local box = { { "Still to buy", (mk.toBuy or 0) > 0 and (TOTAL .. money(mk.toBuy) .. "|r") or (GREEN .. "nothing|r") } }
+    if back > 0 then box[#box + 1] = { "Sells back", GREEN .. money(back) .. "|r" } end
+    lines[#lines + 1] = { box = box,
+      tip = "Still to buy: what's left to get for this step at the cheapest place for each (the Auction House or a vendor), the recipe included. What you have in your bags and bank isn't in it." ..
         (back > 0 and "\nSells back: what a vendor pays for what you make." or "") }
   end
   -- a recipe that's gone grey for you
   if now.skippedGrey then lines[#lines + 1] = { text = GREY .. tostring(now.skippedGrey.craft) .. " has gone grey for you: on to this step.|r" } end
   spec.label, spec.lines = "This step", lines
   local ahead = aheadLines(sel, known)
-  if pl then ahead[#ahead + 1] = pl end
   if #ahead > 0 then spec.label2, spec.lines2 = "Next", ahead end
+  spec.note = pl
   return spec
 end
 
-function PP.panel()
-  local sel, known = shown()
+-- a piece you can make, clicked on Crafts or Upgrades: what it is, whether you can make it yet, where its recipe is from
+local function craftOf(sel, known, id)
+  for _, x in ipairs(upgradeList(sel, known) or {}) do if x.g.id == id then return x end end
+end
+local function craftPanel(sel, known, x)
+  local g = x.g
+  local iname, _, quality = K().itemName(g.id)
+  local qc = quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality]
+  local spec = { icon = itemIcon(g.id), itemID = g.id, quality = quality, title = iname, titleColor = qc and { qc.r, qc.g, qc.b, 1 } or nil }
+  -- (the gear list's line: "Bind on Equip \194\183 Vendor: Jun'ha (Arathi Highlands)": how it binds, then where the recipe is)
+  local parts = {}
+  for part in (tostring(g.zone or "") .. "  \194\183  "):gmatch("(.-)%s+\194\183%s+") do if part ~= "" then parts[#parts + 1] = part end end
+  local bind = parts[1] and parts[1]:find("^Bind") and table.remove(parts, 1) or nil
+  spec.sub = g.slot .. "  \194\183  level " .. g.lvl .. (bind and ("  \194\183  " .. bind) or "")
+  local rank = known[sel] and known[sel].rank or 0
+  local own = RG.OwnState and RG.OwnState(g.id)
+  local lines = {}
+  if own == "equipped" then lines[#lines + 1] = { text = GREEN .. "You wear it|r", dot = "disc" }
+  elseif rank >= x.needs then lines[#lines + 1] = { text = GREEN .. "You can make this now|r", dot = "disc" }
+  else lines[#lines + 1] = { text = GOLD .. "Needs " .. sel .. " " .. x.needs .. "|r" .. GREY .. "  \194\183  you have " .. rank .. "|r", dot = "ring" } end
+  local lvl = UnitLevel("player") or 1
+  if g.lvl > lvl then lines[#lines + 1] = { text = "Wear it at level " .. g.lvl, dot = "ring", dotDim = true }
+  elseif x.d and x.d > 0.5 and own ~= "equipped" then lines[#lines + 1] = { text = GREEN .. "+" .. string.format("%.0f", x.d) .. "|r over what you wear", dot = "ring", dotDim = true } end
+  spec.label, spec.lines = "For you", lines
+  if #parts > 0 then
+    local from = {}
+    for _, part in ipairs(parts) do from[#from + 1] = { text = part, dot = "ring", dotDim = true } end
+    spec.label2, spec.lines2 = "Its recipe", from
+  end
+  return spec
+end
+-- a fish, clicked on Fish to cook: what it cooks into, where to catch it, who sells the recipe
+local function fishOf(id)
+  for _, c in ipairs(RG.FISH_COOK or {}) do if c.id == id then return c end end
+end
+local function fishPanel(c)
+  local name, _, quality = K().itemName(c.id)
+  local spec = { icon = itemIcon(c.id), itemID = c.id, quality = quality, title = tostring(c.dish) }
+  spec.sub = "Cooking " .. c.cook .. "  \194\183  from " .. tostring(name or "the fish")
+  local lines = { { text = tostring(c.where or ""), dot = "ring", dotDim = true } }
+  if (c.fish or 0) > 1 then lines[#lines + 1] = { text = "Fishing " .. c.fish, dot = "ring", dotDim = true } end
+  if c.time then lines[#lines + 1] = { text = (c.time == "night" and "At night only" or "By day only"), dot = "ring", dotDim = true } end
+  if c.season then lines[#lines + 1] = { text = c.season .. " only", dot = "ring", dotDim = true } end
+  if c.note then lines[#lines + 1] = { text = GREY .. c.note .. "|r", dot = "ring", dotDim = true } end
+  spec.label, spec.lines = "Where to catch it", lines
+  if c.recipe then
+    local from = {}
+    for who in (tostring(c.recipe) .. ", "):gmatch("(.-%)?), ") do if who ~= "" then from[#from + 1] = { text = who, dot = "ring", dotDim = true } end end
+    if #from == 0 then from[1] = { text = tostring(c.recipe), dot = "ring", dotDim = true } end
+    spec.label2, spec.lines2 = "Recipe from", from
+  end
+  return spec
+end
+
+local function panelSpec(sel, known, pl)
   local spec = {}
-  local pl = priceLine(known)
   if not sel or sel == LEARN then
     spec.icon, spec.title, spec.sub = "Interface\\Icons\\INV_Misc_Note_01", sel and "Learn a profession" or "No profession yet",
       sel and "Two main professions, plus Cooking, Fishing and First Aid." or "Learn one at a trainer and it shows up here."
-    if pl then spec.label, spec.lines = "Prices", { pl } end
     return spec
   end
   local sub = subOf(sel, known)
+  -- a piece you can make, clicked
+  local rowK = (sub == "crafts" or sub == "upgrades") and S().profRow
+  if rowK then
+    local x = craftOf(sel, known, rowK)
+    if x then return craftPanel(sel, known, x) end
+    S().profRow = nil
+  end
+  -- a fish to cook, clicked
+  local fishK = sub == "fish" and S().fishPick
+  if fishK then
+    local c = fishOf(fishK)
+    if c then return fishPanel(c) end
+    S().fishPick = nil
+  end
   -- a step of the route, clicked
   local stepK = sub == "route" and S().profStep
   if stepK then
@@ -1094,11 +1123,18 @@ function PP.panel()
     local list = RG.ProfitCrafts(sel, 1)
     if list and list[1] then stats[#stats + 1] = { "Best craft", "+" .. money(list[1].profit), K().T.green } end
   end
-  if k then stats[#stats + 1] = { "Gold", money(GetMoney and GetMoney() or 0) } end
+  -- (your gold was a third figure here: the satchel in the rail has it)
   if #stats > 0 then spec.stats = stats end
   local lines = aheadLines(sel, known)
-  if pl then table.insert(lines, 1, pl) end
-  if #lines > 0 then spec.label, spec.lines = "Now", lines end
+  if #lines > 0 then spec.label, spec.lines = "Next", lines end
+  return spec
+end
+function PP.panel()
+  local sel, known = shown()
+  local pl = priceLine(known)
+  local spec = panelSpec(sel, known, pl)
+  -- (when the prices were checked: one quiet line at the panel's foot)
+  if spec and not spec.note then spec.note = pl end
   return spec
 end
 function PP.actions()
@@ -1106,6 +1142,14 @@ function PP.actions()
   if not sel or sel == LEARN then return nil end
   local list = {}
   local ahOpen = ahIsOpen()
+  -- a craft or a fish, clicked: back
+  local subNow = subOf(sel, known)
+  if (subNow == "crafts" or subNow == "upgrades") and S().profRow and craftOf(sel, known, S().profRow) then
+    return { { "Back to " .. sel, function() S().profRow = nil; RG.RefreshUINow() end, "The profession's own panel." } }
+  end
+  if subNow == "fish" and S().fishPick and fishOf(S().fishPick) then
+    return { { "Back to " .. sel, function() S().fishPick = nil; RG.RefreshUINow() end, "The profession's own panel." } }
+  end
   -- a step of the route, clicked: back
   if S().profStep and subOf(sel, known) == "route" and stepOf(sel, S().profStep) then
     return { { "Back to " .. sel, function() S().profStep = nil; RG.RefreshUINow() end, "The profession's own panel." } }

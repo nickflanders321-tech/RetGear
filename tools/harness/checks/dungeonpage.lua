@@ -47,7 +47,6 @@ return {
       T.ok(#stops >= 2 and stops[1].line.picked, "numbered stops, the first picked (" .. #stops .. ")")
       T.ok(page(T):find("Collecting Memories", 1, true) and page(T):find("Gryan Stoutmantle", 1, true), "with the quests and who gives them")
       local f = frame(T)
-      T.ok(f.acts:IsShown(), "the page has its buttons")
       -- the arrow buttons put the arrow on the spot, and a second click leaves it on
       local function button(text)
         for _, c in ipairs(T.W.frames()) do
@@ -55,9 +54,14 @@ return {
           if c:IsVisible() and type(t) == "table" and t.GetText and clean(t:GetText()):upper() == text:upper() and c:GetScript("OnClick") then return c end
         end
       end
+      -- (the page's buttons stand in its pane, under what they act on; the way to the entrance is in the strip)
+      T.ok(button("Point the arrow") and button("Point the arrow"):GetParent() == f.dpane.body, "the page has its buttons, in the pane")
+      T.ok(f.strip.way:IsShown() and (button("Guide me to the entrance") == f.strip.way or button("Entrance") == f.strip.way),
+        "and the way to the entrance in the strip over the page (its short word where the whole doesn't fit)")
       for _, name in ipairs({ "Guide me to the entrance", "Point the arrow" }) do
         RG.ClearWaypoint()
-        click(T, button(name)); click(T, button(name))
+        local b = name == "Guide me to the entrance" and f.strip.way or button(name)
+        click(T, b); click(T, b)
         T.ok(RG.HasPin() and RG.Opt("arrow"), name .. " twice: the arrow is on and stays on")
       end
       click(T, button("Follow on the tracker"))
@@ -72,13 +76,13 @@ return {
       T.ok(pane:find("The Defias Brotherhood", 1, true) and pane:upper():find("THE CHAIN", 1, true), "clicking it reads it, with its chain")
       T.ok(pane:find("Wiley the Black", 1, true), "the chain says who each step is with")
       -- the section's tab leaves the page for the cards
-      click(T, f.subBtns and f.subBtns.dungeons or f.dhead.back)
+      click(T, f.subBtns and f.subBtns.dungeons or f.strip.back)
       T.ok(not RG.UIState.dp, "the Dungeon quests tab shows the cards again")
       RG.ShowDungeon("The Deadmines", "quests"); T.step(0.5); RG.ShowTab("route"); T.step(0.5)
-      T.ok(not RG.UIState.dp and not f.dpane:IsShown() and not f.dhead:IsShown() and f.show:IsShown(), "another page puts the dungeon page away")
+      T.ok(not RG.UIState.dp and not f.dpane:IsShown() and not f.strip:IsShown() and f.show:IsShown(), "another page puts the dungeon page away")
       -- a narrow window stacks the pane under the list
       RG.ShowDungeon("The Deadmines", "quests"); f:SetSize(640, 480); RG.UIRelayout(); RG.RefreshUINow(); T.step(0.5)
-      T.ok(RG.DungeonPage.stacked and f.dpane:IsShown() and (f.dpane:GetTop() or 0) < (f.dhead:GetBottom() or 0), "in a narrow window the quest reads under the list")
+      T.ok(RG.DungeonPage.stacked and f.dpane:IsShown() and (f.dpane:GetTop() or 0) < (f.strip:GetBottom() or 0), "in a narrow window the quest reads under the list")
       T.eq(broke(T), nil, "no error")
     end,
   },
@@ -92,7 +96,7 @@ return {
       -- West: the line says to pick it up in North first; the pane has the whole trip
       RG.ShowDungeon("Dire Maul West", "quests", { quest = 7703 }); T.step(1)
       local row = lines(T, 7703)[1]
-      T.ok(row and clean(row.line.sub):find("Pick it up in Dire Maul North first", 1, true), "West: the quest's line says where it starts (" .. clean(row and row.line.sub) .. ")")
+      T.ok(row and clean(row.line.right):find("Pick it up in Dire Maul North first", 1, true), "West: the quest's line says where it starts (" .. clean(row and row.line.right) .. ")")
       T.ok(pane():upper():find("HOW IT WORKS", 1, true) and pane():find("tribute run", 1, true) and pane():find("without killing Captain Kromcrush", 1, true),
         "the pane explains the tribute run")
       T.ok(pane():find("hand the Gauntlet to Kromcrush", 1, true), "and the way back to hand it in")
@@ -259,13 +263,13 @@ return {
       RG.ShowDungeon("The Deadmines", "bosses"); T.step(1)
       local f = frame(T)
       local list, at = DP.switchList("The Deadmines")
-      T.ok(f.dhead.prev.dungeon == list[at - 1].name and f.dhead.next.dungeon == list[at + 1].name, "the arrows name the dungeons either side")
-      click(T, f.dhead.next)
+      T.ok(f.strip.prev.dungeon == list[at - 1].name and f.strip.next.dungeon == list[at + 1].name, "the arrows name the dungeons either side")
+      click(T, f.strip.next)
       T.ok(RG.UIState.dp.name == list[at + 1].name and RG.UIState.dp.tab == "bosses", "> opens the next one on the same tab")
       T.eq(RG.PrepDungeon(), list[at + 1].name, "and it becomes the one prepared for")
-      click(T, f.dhead.prev)
+      click(T, f.strip.prev)
       T.eq(RG.UIState.dp.name, "The Deadmines", "< comes back")
-      click(T, f.dhead.pick)
+      click(T, f.strip.pick)
       local menu = T.W.G.WaypathDungeonList
       T.ok(menu and menu:IsShown(), "the name opens the list")
       local rows, want = 0, nil
@@ -277,11 +281,11 @@ return {
       T.ok(RG.UIState.dp.name == "The Stockade" and not menu:IsShown(), "a click switches and closes it")
       -- the first has nothing before it
       RG.ShowDungeon(list[1].name); T.step(0.5)
-      T.ok(not f.dhead.prev.dungeon, "no dungeon before the first")
-      click(T, f.dhead.prev); T.eq(RG.UIState.dp.name, list[1].name, "so < stays put")
+      T.ok(not f.strip.prev.dungeon, "no dungeon before the first")
+      click(T, f.strip.prev); T.eq(RG.UIState.dp.name, list[1].name, "so < stays put")
       -- following one: browsing doesn't take the tracker with it; Follow does
       RG.ShowDungeon("The Deadmines"); RG.SetTrackerView("dungeon"); T.step(0.5)
-      click(T, f.dhead.next)
+      click(T, f.strip.next)
       T.eq(RG.PrepDungeon(), "The Deadmines", "the tracker stays on the dungeon it's following")
       local follow
       for _, c in ipairs(T.W.frames()) do
@@ -290,7 +294,7 @@ return {
       end
       click(T, follow)
       T.eq(RG.PrepDungeon(), RG.UIState.dp.name, "until Follow on the tracker moves it")
-      click(T, f.dhead.pick); RG.ShowTab("route"); T.step(0.5)
+      click(T, f.strip.pick); RG.ShowTab("route"); T.step(0.5)
       T.ok(not menu:IsShown(), "leaving the page closes the list")
       T.eq(broke(T), nil, "no error")
     end,

@@ -241,7 +241,10 @@ local function tileOf(s, sel, key, onPick, s2)
     right = nx.d and gainText(nx.d) or "Next"
     d.tag, d.tagColor = right, (st == "now") and GREENC or AMBERC
     local how = (st == "soon") and { words = "At " .. laterWhat(g, true) } or howOf(g, inv, nx.d)
-    d.third = { text = colored(g) .. "  \194\183  " .. how.words, right = how.cost }
+    -- (the piece's name only: how you get it is in the panel and the card's tip. With it on this line too, most cards
+    -- ended in a cut "Bad Hat  ·  Chain  ·  Home on the...": the review of 2026-12-09)
+    -- (one for later still says what it waits for, "At level 35": that isn't in the panel's first line)
+    d.third = { text = colored(g) .. ((st == "soon") and ("  \194\183  " .. how.words) or ""), right = how.cost }
     d.tips = { nextLine(nx) }
     d.right = function() if RG.ShowItemSource then RG.ShowItemSource(g) end end
     if st == "soon" then right = right .. " at " .. laterWhat(g)

@@ -129,9 +129,9 @@ return {
       T.ok(tostring(where):find("Kagil", 1, true) ~= nil, "Skinning is learned from Kagil nearby (" .. tostring(where) .. ")")
       RG.ShowTab("prof"); T.step(1)
       -- (the professions are in the menu under the page's profession button)
-      for _, r in pairs(RG.UIKit.rows) do
-        local c = r:IsShown() and rawget(r, "ctl") and r.ctl.profstrip
-        if c and c:IsShown() and c.pick then c.pick:GetScript("OnClick")(c.pick) end
+      do
+        local st = T.W.G.WaypathFrame.strip
+        if st and st:IsShown() and st.pick:IsShown() then st.pick:GetScript("OnClick")(st.pick) end
       end
       T.step(0.2)
       local menu = T.W.G.WaypathProfMenu
@@ -249,7 +249,7 @@ return {
       local text = page(T)
       T.ok(not text:find("This page hit an error", 1, true), "the page draws")
       T.ok(text:find("Heavy Silk Bandage", 1, true) ~= nil, "the step's recipe")
-      T.ok(text:upper():find("THIS STEP", 1, true) and text:find("To buy", 1, true), "the step and its parts are in the panel")
+      T.ok(text:upper():find("THIS STEP", 1, true) and text:find("Still to buy", 1, true), "the step and its parts are in the panel")
       T.ok(text:find("Shopping list", 1, true) and text:find("Route to 300", 1, true), "its tabs: Route to 300, Shopping list")
       T.ok(not text:find("Tailoring", 1, true), "the unlearned ones aren't listed")
       -- the Learn tab lists them
@@ -543,7 +543,7 @@ return {
   },
   {
     name = "prof-page-tabs",
-    about = "the Professions page's strip: the profession is a button that opens a menu of them all (Learn last); its own tabs on the line under it (a crafting one: Route to 300, Shopping list, its step in the panel; at 300 Worth making / Upgrades / Camp, Cooking's Fish to cook, Fishing's Gear and Catches); a step clicked in Route to 300 shows why that recipe in the panel",
+    about = "the Professions page's strip (the window's own, under the top bar): the profession is a button that opens a menu of them all (Learn last); its own tabs beside it (a crafting one: Route to 300, Shopping list, its step in the panel; at 300 Worth making / Upgrades / Camp, Cooking's Fish to cook, Fishing's Gear and Catches); a step clicked in Route to 300 shows why that recipe in the panel",
     race = "Orc", class = "WARRIOR", level = 36,
     run = function(T)
       local RG = T.RG
@@ -551,14 +551,13 @@ return {
       local s = RG.UIState
       s.profSub = {}
       RG.ShowProf("First Aid"); T.step(1)
-      local strip
-      for _, r in pairs(RG.UIKit.rows) do local c = r:IsShown() and rawget(r, "ctl") and r.ctl.profstrip; if c and c:IsShown() then strip = c end end
-      T.ok(strip and strip.pick and strip.pick:IsShown(), "the strip has the profession's button")
+      local strip = T.W.G.WaypathFrame.strip
+      T.ok(strip and strip:IsShown() and strip.pick:IsShown() and clean(strip.pick.t:GetText()) == "First Aid", "the strip under the top bar has the profession's button")
       local function subBtn(label)
-        for _, b in ipairs(strip and strip.subs or {}) do if b:IsShown() and clean(b.t:GetText()) == label then return b end end
+        for _, b in ipairs(strip and strip.tabs or {}) do if b:IsShown() and clean(b.t:GetText()) == label then return b end end
       end
-      T.ok(subBtn("Route to 300") and subBtn("Shopping list") and not subBtn("Now"), "First Aid's tabs under it, with no Now")
-      T.ok(subBtn("Route to 300"):GetBottom() < strip.pick:GetBottom(), "on a line of their own, under the button")
+      T.ok(subBtn("Route to 300") and subBtn("Shopping list") and not subBtn("Now"), "First Aid's tabs beside it, with no Now")
+      T.ok((subBtn("Route to 300"):GetLeft() or 0) > (strip.pick:GetRight() or 9999), "on the same line, after the button")
       T.ok(page(T):find("Heavy Silk Bandage", 1, true) and page(T):upper():find("THIS STEP", 1, true), "the panel shows the step")
       -- the menu
       strip.pick:GetScript("OnClick")(strip.pick); T.step(0.2)
@@ -567,10 +566,13 @@ return {
       local mtext = menu and clean(table.concat(T.W.visibleTexts(menu), " | ")) or ""
       T.ok(mtext:find("Fishing", 1, true) and mtext:find("Maxed", 1, true) and mtext:find("Learn", 1, true), "listing the maxed ones and Learn (" .. mtext .. ")")
       -- the page redrawing under it (a skill point while you cook, 2026-12-05: it closed the menu every cast)
-      -- (a redraw hides each row first; the game tells the strip inside it with its OnHide, the fake client only tells
-      -- the frame hidden itself, so the strip is hidden and shown here as the redraw does it in the game)
-      strip:Hide(); RG.RefreshUINow(); strip:Show(); T.step(0.2)
+      -- (the strip is the window's now, not a row of the list: a redraw doesn't hide it)
+      RG.RefreshUINow(); T.step(0.2)
       T.ok(menu and menu:IsShown(), "the page redrawing leaves the menu open")
+      RG.ShowTab("route"); T.step(0.3)
+      T.ok(not menu:IsShown(), "another page closes it")
+      RG.ShowProf("First Aid"); T.step(0.5)
+      strip.pick:GetScript("OnClick")(strip.pick); T.step(0.2)
       local fishRow
       for _, b in ipairs(menu and menu.rows or {}) do if b:IsShown() and clean(b.name:GetText()) == "Fishing" then fishRow = b end end
       if fishRow then fishRow:GetScript("OnClick")(fishRow); T.step(0.5) end
@@ -583,10 +585,10 @@ return {
       -- Route to 300, and a step clicked
       RG.ShowProf("First Aid"); T.step(0.5)
       subBtn("Route to 300"):GetScript("OnClick")(subBtn("Route to 300")); T.step(0.5)
-      T.ok(page(T):upper():find("SELLS BACK", 1, true), "Route to 300 shows the route's table")
+      T.ok(page(T):upper():find("COSTS YOU", 1, true) and page(T):upper():find("SKILL ", 1, true), "Route to 300 shows the route, a step a line")
       local stepRow
       for _, r in pairs(RG.UIKit.rows) do
-        local c = r:IsShown() and rawget(r, "ctl") and r.ctl.table
+        local c = r:IsShown() and rawget(r, "ctl") and r.ctl.entry
         local b = c and c:IsShown() and c.items[1]
         if b and b.fn and clean(table.concat(T.W.visibleTexts(r), " ")):find("Heavy Silk Bandage", 1, true) then stepRow = b end
       end
