@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.87.1
+- Behind-the-scenes test fixes for the raids opening on 9 December and the latest WoW Forever data. Nothing changes in game.
+
 ## v1.87.0
 - **The Ordered Guide follows a planned order of zones.** For each race the zones now come in an order worked out beforehand: you do everything you can in a zone, then move on to the next one, and a hand-in or an objective somewhere else is done when the route comes back to that zone, not on a trip of its own. On the bot's clock sixteen test characters reach 60 in about 115 hours, 14 to 16 hours sooner than when the guide picked each zone as it went, every one of them. The tracker's line names the zone and its place in the order ("Stonetalon Mountains · zone 6 of 131"), and Journey > Questing lists the zones you're coming to next in that order. A class quest is still fetched on a trip when the route doesn't pass its trainer. Zone Quests and My Quest Log work as they did.
 - **With a lot of rested XP you outgrow the plan.** Four levels above it, the guide goes back to picking the zone that suits your level, as before; it does the same while the next planned zone is still above you, and once the planned order is finished. `/wp list` says where you are in it.
