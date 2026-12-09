@@ -35,7 +35,12 @@ local _, RG = ...
 --     ASK_MAX is all asked in turn (it used to ask the same first ASK_MAX every visit).
 -- Players don't arrive at the same second. A question heard before your own visit's turn to ask is still answered
 -- (it used to be forgotten the moment you asked: a player who came a few seconds after the asker gave nothing).
-local PREFIX = "WPAH"
+-- Each side's prices go on a prefix of its own (WPAHh for the Horde's market, WPAHa for the Alliance's): the
+-- Auction House prices of one side are no use to the other. Only your own side's market is shared, never the goblins'
+-- neutral one (Core.lua keeps the three apart). Copies from before this talked on WPAH with every market mixed, and
+-- aren't heard.
+local PREFIXES = { Horde = "WPAHh", Alliance = "WPAHa" }
+local function prefix() return PREFIXES[RG.HomeMarket and RG.HomeMarket() or "Horde"] or PREFIXES.Horde end
 local FRESH = 6 * 3600        -- a price older than this is asked for again, and isn't passed on to a Q question
 local OLD = 24 * 3600         -- ...a price of your own scan up to this old still fills a blank (an O question)
 local ASK_MAX = 80            -- items asked for in a visit
@@ -295,7 +300,7 @@ if not (CreateFrame and C_ChatInfo) then return end
 -- The real client
 -- ---------------------------------------------------------------------------------------------------------------------
 local env = {}
-function env.prices() return RG.db.prices end
+function env.prices() return RG.MarketPrices(RG.HomeMarket()) end
 function env.now() return time() end
 function env.me() return RG.ShareMe and RG.ShareMe() or (UnitName("player") or "") end
 function env.on()
@@ -310,7 +315,7 @@ function env.vendor(id)
   return ok and type(v) == "number" and v or nil
 end
 -- when a full scan of this character's last read every auction (Auction.lua), or nil
-function env.scanned() local t = RG.db and RG.db.ahFullAt; return type(t) == "number" and t or nil end
+function env.scanned() local t = RG.db and RG.MarketData(RG.HomeMarket()).ahFullAt; return type(t) == "number" and t or nil end
 function env.open() return (RG.ShareChannelId and RG.ShareChannelId() or 0) > 0 end
 function env.after(s, fn) if C_Timer and C_Timer.After then C_Timer.After(s, fn) else fn() end end
 function env.rand(a, b) return math.random(a, b) end
@@ -321,7 +326,7 @@ end
 function env.send(msg)
   local id = RG.ShareChannelId and RG.ShareChannelId() or 0
   if id <= 0 then return end
-  pcall(C_ChatInfo.SendAddonMessage, PREFIX, msg, "CHANNEL", id)
+  pcall(C_ChatInfo.SendAddonMessage, prefix(), msg, "CHANNEL", id)
 end
 -- what this character wants prices for: what's in its bags first, then everything else it watches
 function env.wants()
@@ -381,13 +386,13 @@ function RG.PriceShareVisit()
   env.after(50, RG.PriceShareFlush)
 end
 
-if C_ChatInfo.RegisterAddonMessagePrefix then pcall(C_ChatInfo.RegisterAddonMessagePrefix, PREFIX) end
+if C_ChatInfo.RegisterAddonMessagePrefix then for _, p in pairs(PREFIXES) do pcall(C_ChatInfo.RegisterAddonMessagePrefix, p) end end
 local f = CreateFrame("Frame")
 f:RegisterEvent("CHAT_MSG_ADDON")
 f:RegisterEvent("PLAYER_LOGOUT")
 local function onEvent(_, event, prefix, text, _, sender)
   if event == "PLAYER_LOGOUT" then pcall(flush) return end
-  if prefix ~= PREFIX then return end
+  if prefix ~= (PREFIXES[RG.HomeMarket()] or PREFIXES.Horde) then return end
   pcall(share().onMessage, text, sender)
 end
 f:SetScript("OnEvent", (RG.PerfWrap and RG.PerfWrap("price sharing", onEvent)) or onEvent)
@@ -399,7 +404,7 @@ SlashCmdList.WAYPATH = function(msg)
   if cmd and cmd:lower() == "shared" then
     local s = share()
     local n = 0
-    for _, rec in pairs(RG.db.prices or {}) do if type(rec) == "table" and rec.src then n = n + 1 end end
+    for _, rec in pairs(env.prices()) do if type(rec) == "table" and rec.src then n = n + 1 end end
     RG.Print(string.format("Auction House price sharing is %s. This session: %d prices from other players and %d \"none listed\", %d given (%d of them passed on from another player; other players asked you for %d). %d asked for on the last visit. %d of your prices are shared ones now.",
       env.on() and "on" or "off", s.got, s.none, s.gave, s.relayed, s.heard, s.askedFor, n))
     RG.Print(string.format("Questions you couldn't answer: %d you only had a price too old for, %d past the %d a visit. Prices left alone for being under the vendor's: %d.", s.tooOld, s.capped, VISIT_MAX, s.refused))
