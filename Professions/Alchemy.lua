@@ -37,10 +37,11 @@ A.plan = {
   { from = 200, to = 200, train = "Artisan (skill 200, level 35)" },
   { from = 225, to = 234, craft = "Nature Protection Potion", n = 31, mats = "1 Liferoot, 1 Stranglekelp, 1 Leaded Vial each (or Transmute Iron to Gold or Transmute Mithril to Truesilver, recipes from Alchemist Pestlezugg, Gadgetzan: not great, but they work)" },
   { from = 234, to = 235, craft = "Philosopher's Stone", n = 1, mats = "4 Iron Bar, 1 Black Vitriol, 4 Purple Lotus, 4 Firebloom (keep it: transmutes need it)" },
-  { from = 235, to = 250, craft = "Elixir of Greater Intellect", n = 15, mats = "1 Blindweed, 1 Khadgar's Whisker, 1 Crystal Vial each" },
+  { from = 235, to = 240, craft = "Elixir of Greater Intellect", n = 5, mats = "1 Blindweed, 1 Khadgar's Whisker, 1 Crystal Vial each" },
+  { from = 240, to = 250, craft = "Elixir of Greater Agility", n = 10, mats = "1 Sungrass, 1 Goldthorn, 1 Crystal Vial each" },
   { from = 250, to = 260, craft = "Stonescale Oil", n = 47, mats = "1 Stonescale Eel, 1 Leaded Vial each. Keep them for 265." },
-  { from = 260, to = 265, craft = "Elixir of Greater Intellect", n = 12, mats = "1 Blindweed, 1 Khadgar's Whisker, 1 Crystal Vial each" },
+  { from = 260, to = 265, craft = "Elixir of Greater Agility", n = 9, mats = "1 Sungrass, 1 Goldthorn, 1 Crystal Vial each" },
   { from = 265, to = 300, craft = "Elixir of Greater Defense", n = 44, mats = "2 Stonescale Oil, 1 Sungrass, 1 Crystal Vial each" },
 }
-A.mats = { 2447, 765, 785, 2449, 2450, 3820, 3356, 3357, 8836, 8838, 8839, 13466 }
+A.mats = { 2447, 765, 785, 2449, 2450, 3820, 3356, 3357, 3821, 8836, 8838, 8839, 13466 }
 RG.RegisterProfession("Alchemy", A)

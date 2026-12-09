@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- Professions: Alchemy 235-265 follows the updated guide (5 Elixirs of Greater Intellect, then Elixirs of Greater Agility 240-250 and 260-265). Leatherworking 265-300 mentions Chimeric Vests as another way, and Tailoring 150-171 Azure Silk Cloaks.
+
 ## v1.89.0
 - **A roomier main window.** A section's pages are tabs in the top bar now, beside the section's name, and the quick switches (arrow, tracker, sounds, report this step, A- and A+) sit at the foot of the rail on the left. The band the tabs had and the strip along the window's foot are gone, so every page has more room.
 - **Professions, redone.** The profession you're on and its tabs share one strip over the page. Route to 300 is a step a line, with the recipe's picture, how many to make, its skills and one figure: what it costs you (what you buy and what sells back are small under it). "Buy recipe" marks a step whose recipe you still need. The step in the panel is a checklist: a tick box for each part, a bar for how many you have, a Buy / Make switch where you can do either, and a box with what's still to buy and what sells back. The Shopping list has one To Get column and says where each thing comes from once. Crafts lists the upgrades you can make now apart from the ones that need more skill; a click shows the piece and where its recipe comes from. Fish to Cook is a table, and a click shows who sells the recipe. Fishing's gear is in three groups (poles, lures, the rest) with the best you have marked. A profession's camp pieces are tiles, and a maxed profession with one thing to show has no lone tab over it.

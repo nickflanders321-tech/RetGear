@@ -33,7 +33,7 @@ T.plan = {
   { from = 125, to = 125, train = "Expert (skill 125, level 20, 50 silver)" },
   { from = 125, to = 140, craft = "Small Silk Pack", n = 15, mats = "3 Bolt of Silk Cloth, 2 Heavy Leather, 3 Fine Thread each" },
   { from = 140, to = 150, craft = "Bolt of Mageweave", n = 23, mats = "5 Mageweave Cloth each. Keep them." },
-  { from = 150, to = 171, craft = "Crimson Silk Vest", n = 21, mats = "4 Bolt of Silk Cloth, 2 Red Dye, 2 Fine Thread each" },
+  { from = 150, to = 171, craft = "Crimson Silk Vest", n = 21, mats = "4 Bolt of Silk Cloth, 2 Red Dye, 2 Fine Thread each (or 26 Azure Silk Cloaks, with the pattern: 3 Bolt of Silk Cloth, 2 Blue Dye, 2 Fine Thread each)" },
   { from = 171, to = 185, craft = "Crimson Silk Pantaloons", n = 16, mats = "4 Bolt of Silk Cloth, 2 Red Dye, 2 Silken Thread each" },
   { from = 185, to = 200, craft = "Black Mageweave Leggings", n = 22, mats = "2 Bolt of Mageweave, 3 Silken Thread each" },
   { from = 200, to = 200, train = "Artisan (skill 200, level 35)" },
