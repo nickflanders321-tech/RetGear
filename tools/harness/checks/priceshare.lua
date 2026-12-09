@@ -367,7 +367,7 @@ return {
       T.ok(RG.PriceShareOn and RG.PriceShareOn(), "and the sharing code agrees")
       -- an answer from another player for an item with no price
       RG.db.prices[FEATHER] = nil
-      T.W.fire("CHAT_MSG_ADDON", "WPAH", "A|" .. FEATHER .. ":49:52:10:300", "CHANNEL", "Someone-Forever")
+      T.W.fire("CHAT_MSG_ADDON", "WPAHh", "A|" .. FEATHER .. ":49:52:10:300", "CHANNEL", "Someone-Forever")
       local rec = RG.db.prices[FEATHER]
       T.ok(rec and rec.price == 49 and rec.src == "s", "an answer heard on the channel is taken as a shared price")
       T.eq(RG.__tipPrice(FEATHER), 52, "the tooltip's price is the value of its listings")
@@ -380,15 +380,27 @@ return {
       T.eq(RG.root.shareLog[today].got, 1, "and counts it once")
       -- when a full scan last read every auction is the account's, like the prices
       RG.db.ahFullAt = 12345
-      T.eq(RG.root.ahFullAt, 12345, "the time of the last complete full scan is kept with the account, not the character")
+      T.eq(RG.root.markets.Horde.ahFullAt, 12345, "the time of the last complete full scan is kept with the account's Horde market, not the character")
       RG.db.ahFullAt = nil
       -- your own look at its listings takes over again
       local ids = RG.PriceWantedIDs()
       T.ok(type(ids) == "table", "the scan's list of wanted items is there for asking")
       RG.db.sharePrices = false
       RG.db.prices[STONE] = nil
-      T.W.fire("CHAT_MSG_ADDON", "WPAH", "A|" .. STONE .. ":166:0:1:5000", "CHANNEL", "Someone-Forever")
+      T.W.fire("CHAT_MSG_ADDON", "WPAHh", "A|" .. STONE .. ":166:0:1:5000", "CHANNEL", "Someone-Forever")
       T.ok(RG.db.prices[STONE] == nil, "with the option off nothing is taken")
+      RG.db.sharePrices = nil
+      -- the other side's prices, and copies from before the markets were kept apart, aren't heard
+      T.W.fire("CHAT_MSG_ADDON", "WPAHa", "A|" .. STONE .. ":166:0:1:5000", "CHANNEL", "Someone-Forever")
+      T.ok(RG.db.prices[STONE] == nil, "an Alliance player's price isn't taken by a Horde character")
+      T.W.fire("CHAT_MSG_ADDON", "WPAH", "A|" .. STONE .. ":167:0:1:5000", "CHANNEL", "Someone-Forever")
+      T.ok(RG.db.prices[STONE] == nil, "nor an old copy's, with every market mixed")
+      -- a price shared is your side's, even while you stand at a goblin Auction House
+      RG.ahMarket = "Neutral"
+      T.W.fire("CHAT_MSG_ADDON", "WPAHh", "A|" .. STONE .. ":168:0:1:5000", "CHANNEL", "Someone-Forever")
+      RG.ahMarket = nil
+      T.eq(RG.MarketPrices("Horde")[STONE] and RG.MarketPrices("Horde")[STONE].price, 168, "a Horde player's price goes to the Horde market")
+      T.ok(RG.MarketPrices("Neutral")[STONE] == nil, "and never to the neutral one")
       RG.db.sharePrices = nil
     end,
   },

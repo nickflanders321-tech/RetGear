@@ -403,6 +403,7 @@ local mode = nil              -- nil, "full", "items"
 local ours = false            -- true while Waypath+ itself sends a query
 local yielded = false         -- you searched yourself during this visit
 local fullAsked = nil         -- when a full scan was asked for and its answer hasn't been read yet (GetTime)
+local fullMarket = nil        -- ...and the market it was asked at (a late answer is read into that one)
 local runner = CreateFrame("Frame")
 local wantedSet
 
@@ -427,9 +428,36 @@ local function finished(text, short)
   prog.doneAt, prog.doneText = GetTime(), short or text
   RG.Print(text)
 end
+-- The Auction House you're at, and so the market its prices go to (Core.lua: RG.db.prices is that market's while
+-- you're there): an auctioneer of your side or the other is that side's; the goblins' (Booty Bay, Gadgetzan,
+-- Everlook) have no side and are their own neutral market. With no auctioneer to ask, the goblin towns' zones.
+local NEUTRAL_ZONES = { ["Tanaris"] = true, ["Stranglethorn Vale"] = true, ["The Cape of Stranglethorn"] = true, ["Winterspring"] = true }
+local function marketHere()
+  if UnitExists and UnitExists("npc") and UnitFactionGroup then
+    local fac = UnitFactionGroup("npc")
+    if fac == "Horde" or fac == "Alliance" then return fac end
+    return "Neutral"
+  end
+  local zone = GetRealZoneText and GetRealZoneText()
+  if zone and NEUTRAL_ZONES[zone] then return "Neutral" end
+  return RG.HomeMarket()
+end
+RG.__marketHere = marketHere   -- (tests)
+local function ahOpenNow()
+  return (AuctionHouseFrame and AuctionHouseFrame:IsShown()) or (AuctionFrame and AuctionFrame:IsShown())
+end
+-- once the Auction House is shut and no scan is still being read, prices mean your own side's again
+local function leaveMarket()
+  if not mode and not ahOpenNow() and RG.ahMarket then
+    RG.ahMarket = nil
+    if RG.ProfitInvalidate then RG.ProfitInvalidate() end
+    if RG.Touch then RG.Touch() end
+  end
+end
 local function stop(msg)
   queue, pending, mode, batch = {}, nil, nil, nil
   runner:SetScript("OnUpdate", nil)
+  leaveMarket()
   if msg then RG.Print(msg) end
   if RG.RefreshUI then RG.RefreshUI() end
 end
@@ -535,6 +563,7 @@ local function readFull(total, getInfo, isModern, getLink)
     -- (when a full scan last read every auction: an item it didn't meet wasn't listed then, which PriceShare.lua
     -- tells a player who asks about it)
     if complete then RG.db.ahFullAt = time() end
+    leaveMarket()
     finished("Auction House scan finished: " .. n .. " price" .. (n == 1 and "" or "s") .. " updated from a full scan (" .. total .. " auctions)" .. (others > 0 and (", and the last price of " .. others .. " other items remembered") or "") .. ".",
       "Scan finished: " .. n .. " price" .. (n == 1 and "" or "s") .. " updated" .. (others > 0 and (", " .. others .. " more remembered") or ""))
     if RG.RefreshUI then RG.RefreshUI() end
@@ -545,7 +574,7 @@ local function readFull(total, getInfo, isModern, getLink)
       fT0 = clock and clock() or 0
       local ok, err = coroutine.resume(finishing)
       if not ok then
-        runner:SetScript("OnUpdate", nil); mode = nil; prog.fullTotal = 0
+        runner:SetScript("OnUpdate", nil); mode = nil; prog.fullTotal = 0; leaveMarket()
         if RG.RecordError then pcall(RG.RecordError, "AH scan: " .. tostring(err)) end
       end
       return
@@ -697,9 +726,7 @@ local function runItems()
   end)
 end
 
-local function ahOpen()
-  return (AuctionHouseFrame and AuctionHouseFrame:IsShown()) or (AuctionFrame and AuctionFrame:IsShown())
-end
+local ahOpen = ahOpenNow
 
 function RG.ScanAH(manual)
   if not ahOpen() then RG.Print("Open the Auction House first, then /wp scan."); return end
@@ -717,7 +744,7 @@ function RG.ScanAH(manual)
     RG.db.lastFullScan = now
     mode = "full"; prog.fullTotal, prog.start = 0, GetTime()
     if announce then RG.Print("Full price scan: one request for the whole Auction House (the game allows one every 15 minutes)...") end
-    fullAsked = GetTime()
+    fullAsked, fullMarket = GetTime(), RG.PriceMarket()
     ours = true; pcall(C_AuctionHouse.ReplicateItems); ours = false
     -- if the server never answers, fall back to item searches
     C_Timer.After(20, function() if mode == "full" and not runner:GetScript("OnUpdate") then mode = nil; if ahOpen() then runItems() end end end)
@@ -727,6 +754,7 @@ function RG.ScanAH(manual)
     local canQuery, canAll = CanSendAuctionQuery()
     if canAll then
       RG.db.lastFullScan = now
+      fullMarket = RG.PriceMarket()
       mode = "full"; prog.fullTotal, prog.start = 0, GetTime()
       if announce then RG.Print("Full price scan: one request for the whole Auction House (the game may pause for a moment)...") end
       ours = true; pcall(QueryAuctionItems, "", nil, nil, 0, nil, nil, true, false); ours = false
@@ -1065,6 +1093,16 @@ f:SetScript("OnEvent", function(_, event, a1)
     pcall(fixOldPrices)
   elseif event == "AUCTION_HOUSE_SHOW" then
     yielded = false
+    -- (a full scan still being read from the last Auction House finishes into its own market first)
+    if mode ~= "full" then
+      local m = marketHere()
+      local was = RG.PriceMarket()
+      RG.ahMarket = m ~= RG.HomeMarket() and m or nil
+      if was ~= RG.PriceMarket() then
+        if RG.ProfitInvalidate then RG.ProfitInvalidate() end
+        if RG.Touch then RG.Touch() end
+      end
+    end
     pcall(fixOldPrices)
     pcall(prunePrices)
     if RG.Opt("autoScan") then C_Timer.After(0.5, function() if ahOpen() and not yielded then RG.ScanAH() end; showProgress() end) end
@@ -1072,6 +1110,10 @@ f:SetScript("OnEvent", function(_, event, a1)
     -- a full scan that's already being read keeps going; searches stop
     if mode == "items" then stop() end
     pending, batch = nil, nil
+    -- a full scan asked for and not answered yet: a late answer is still read (REPLICATE_ITEM_LIST_UPDATE below,
+    -- into the market it was asked at), and the scan no longer holds this market open
+    if mode == "full" and not runner:GetScript("OnUpdate") then mode = nil end
+    leaveMarket()
   elseif event == "AUCTION_HOUSE_BROWSE_RESULTS_UPDATED" or event == "AUCTION_HOUSE_BROWSE_RESULTS_ADDED" then
     readBrowse()
   elseif event == "AUCTION_ITEM_LIST_UPDATE" then
@@ -1083,7 +1125,10 @@ f:SetScript("OnEvent", function(_, event, a1)
       -- big Auction House takes that long): it's still the whole Auction House, so it's read all the same. It used
       -- to be thrown away, and an item not on any list of yours (Solid Stone) never got a price.
       if mode == "items" then stop() end
+      -- (into the market it was asked at, though you may have left that Auction House since)
+      if fullMarket and fullMarket ~= RG.PriceMarket() and not ahOpen() then RG.ahMarket = fullMarket ~= RG.HomeMarket() and fullMarket or nil end
       readReplicate()
+      leaveMarket()
     end
   elseif event == "MAIL_INBOX_UPDATE" then
     pcall(readMail)
@@ -1130,9 +1175,9 @@ end
 -- of the cheapest ones, scanValue), while that's a few days old at most. The 14-day market value, which the lists
 -- compare against, only stands in when there's no such look: beside "just now", last week's prices read as wrong.
 -- ---------------------------------------------------------------------------
-local function tipPrice(id, link)
+local function tipPrice(id, link, prices)
   local sfx = suffixOf(link)
-  local rec = RG.db.prices[sfx and variantKey(id, sfx) or id]
+  local rec = (prices or RG.db.prices)[sfx and variantKey(id, sfx) or id]
   if type(rec) ~= "table" then return nil end
   local now = rec.v and rec.vt and time() - rec.vt < 3 * DAY and rec.v
   local p = now or marketOf(rec) or rec.v or rec.price or rec.last
@@ -1196,7 +1241,7 @@ local function OnPriceTooltip(tooltip, data)
   -- Bind on Pickup, quest, soulbound, conjured and locked items never go on the Auction House: no line at all
   if (RG.NeverAuctioned and RG.NeverAuctioned(id)) or (RG.TooltipNoAuction and RG.TooltipNoAuction(tooltip, data)) then return end
   -- one line: "Waypath+ AH  3d ago" on the left, the price on the right (like the vendor price)
-  local label = GOLD .. "Waypath+ AH|r  "
+  local label = GOLD .. "Waypath+ AH|r  " .. (RG.PriceMarket() == "Neutral" and (GREY .. "neutral · |r") or "")
   local p, rec = tipPrice(id, link)
   if not p then
     -- (looked for and not found isn't "not scanned": the scan saw none of it listed)
@@ -1212,6 +1257,15 @@ local function OnPriceTooltip(tooltip, data)
   -- right under the vendor price, when the tooltip has one
   local at = vendorLine(tooltip)
   if at then pcall(moveLastUnder, tooltip, at) end
+  -- the other market you can buy and sell at: the goblins' neutral one (Booty Bay, Gadgetzan, Everlook), or your own
+  -- side's while you're at a goblin Auction House; only when it has a price. Under the line above.
+  local other = RG.PriceMarket() == "Neutral" and RG.HomeMarket() or "Neutral"
+  local op, orec = tipPrice(id, link, RG.MarketPrices(other))
+  if op and not orec.none then
+    tooltip:AddDoubleLine(GOLD .. "Waypath+ AH|r  " .. GREY .. (other == "Neutral" and "neutral" or other) .. " · " .. ageText(orec.t or orec.seen or time()) .. (orec.src and " · shared" or "") .. "|r",
+      "|cffffffff" .. coins(op) .. "|r")
+    if at then pcall(moveLastUnder, tooltip, at + 1) end
+  end
   tooltip:Show()
 end
 if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then

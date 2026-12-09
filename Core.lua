@@ -241,9 +241,28 @@ local SHARED = {
   drops = true,   -- drop rates you counted yourself (DropRecord.lua)
   ahFullAt = true,   -- when a full scan last read every auction: it says which of the account's prices are "none listed"
   shareLog = true,   -- how the price sharing went, a line a day (PriceShare.lua)
+  markets = true,    -- prices and ahFullAt for each Auction House market (Horde, Alliance, Neutral): see below
 }
 RG.SHARED_KEYS = SHARED
 local function charKey() return (UnitName("player") or "?") .. "-" .. ((GetRealmName and GetRealmName()) or "") end
+
+-- What each Auction House market keeps apart (RG.db.prices and RG.db.ahFullAt read the current market's)
+local MARKET_KEYS = { prices = true, ahFullAt = true }
+RG.MARKETS = { "Horde", "Alliance", "Neutral" }
+-- your own side's market
+function RG.HomeMarket() return RG.PLAYER_FACTION == "Alliance" and "Alliance" or "Horde" end
+-- the market RG.db.prices means now: the Auction House you're at (Auction.lua sets RG.ahMarket), else your own side's
+function RG.PriceMarket() return RG.ahMarket or RG.HomeMarket() end
+-- one market's saved data ({ prices = {...}, ahFullAt = time }), made when missing
+function RG.MarketData(m)
+  local root = RG.root or WaypathDB
+  if type(root.markets) ~= "table" then root.markets = {} end
+  local d = root.markets[m]
+  if type(d) ~= "table" then d = {}; root.markets[m] = d end
+  if type(d.prices) ~= "table" then d.prices = {} end
+  return d
+end
+function RG.MarketPrices(m) return RG.MarketData(m).prices end
 
 local function setupProfiles(root)
   root.profiles = root.profiles or {}
@@ -271,11 +290,35 @@ local function setupProfiles(root)
       p.ahFullAt = nil
     end
   end
+  -- Auction House prices are kept for each market apart: the Horde's, the Alliance's, and the goblins' neutral one
+  -- (Booty Bay, Gadgetzan, Everlook), each with prices of its own. They used to be one list for the whole account,
+  -- so a scan in Booty Bay or on a character of the other side replaced your own side's prices. The old list was a
+  -- mix of all three: each side gets a copy of it (its own next scan puts it right), and the neutral one starts empty.
+  if type(root.markets) ~= "table" then
+    local function copy(t)
+      if type(t) ~= "table" then return t end
+      local o = {}
+      for k, v in pairs(t) do o[k] = copy(v) end
+      return o
+    end
+    local old = type(root.prices) == "table" and root.prices or {}
+    root.markets = {
+      Horde = { prices = old, ahFullAt = root.ahFullAt },
+      Alliance = { prices = copy(old), ahFullAt = root.ahFullAt },
+      Neutral = { prices = {} },
+    }
+    root.prices, root.ahFullAt = nil, nil
+  end
   RG.root, RG.profile = root, prof
-  -- RG.db: one table for the rest of the add-on; shared keys go to the account
+  -- RG.db: one table for the rest of the add-on; shared keys go to the account, and the prices to the market
+  -- RG.PriceMarket() names (Auction.lua: the one you're standing at, else your own side's)
   return setmetatable({}, {
-    __index = function(_, k) if SHARED[k] then return root[k] end return prof[k] end,
-    __newindex = function(_, k, v) if SHARED[k] then root[k] = v else prof[k] = v end end,
+    __index = function(_, k)
+      if MARKET_KEYS[k] then return RG.MarketData(RG.PriceMarket())[k] end
+      if SHARED[k] then return root[k] end return prof[k] end,
+    __newindex = function(_, k, v)
+      if MARKET_KEYS[k] then RG.MarketData(RG.PriceMarket())[k] = v
+      elseif SHARED[k] then root[k] = v else prof[k] = v end end,
   })
 end
 
