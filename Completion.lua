@@ -1,6 +1,6 @@
 -- Waypath+ character completion: how far along this character is, in six parts that each weigh a sixth (the user's
 -- design of 2026-12-05, the "Waypath+ Character completion" canvas, its "Your picks" page; Quests added 2026-12-06):
---   Level         the level you are, of the most there is
+--   Level         the level you are, of the most there is, and each skill your class can have (levelPart), a line each
 --   Quests        every quest you could do, a point each (questsPart: what's left out and why), by zone
 --   Dungeons      the ones Completed as on the Dungeons page (DungeonDone.lua: run once, its key, its quests, nothing
 --                 there for you), of every dungeon open to you
@@ -117,13 +117,86 @@ local function part(key, have, total)
   return p
 end
 
+-- Level and skills (the user's ask of 2026-12-09): your level, and every skill your class can have, a line each that
+-- weighs the same as the level: each weapon type your class can learn (one not learned yet is 0 / 300), Wands for the
+-- casters, Unarmed, Defense, Riding (75 at Apprentice, 150 at Journeyman) and Rogues' Lockpicking and Poisons, each to
+-- its most at the top level; any other skill with a bar the game shows (not professions, languages or armor) counts
+-- too, to the most the game gives it. Only a client that has skill lines (GetSkillLineInfo) counts skills. A skill under
+-- a header that's folded in the skills window isn't listed then: the last read of each is kept (RG.db.skillSeen).
+local SKIP_HEAD = { Professions = true, ["Secondary Skills"] = true, Languages = true, ["Armor Proficiencies"] = true }
+local CASTERS = { MAGE = true, PRIEST = true, WARLOCK = true }
+local CLASS_EXTRA = { ROGUE = { "Lockpicking", "Poisons" } }
+local RIDING_CAP = 150
+local function readSkills()
+  if not (GetNumSkillLines and GetSkillLineInfo) then return nil end
+  local okN, n = pcall(GetNumSkillLines)
+  if not okN or type(n) ~= "number" or n <= 0 then return nil end
+  local seen = RG.db and RG.db.skillSeen
+  if not seen then seen = {}; if RG.db then RG.db.skillSeen = seen end end
+  local head
+  for i = 1, n do
+    local name, header, _, rank, _, _, mx = GetSkillLineInfo(i)
+    if header then head = name
+    elseif name and not SKIP_HEAD[head or ""] and (mx or 0) > 1 then seen[name] = { rank or 0, mx } end
+  end
+  return seen
+end
+local function skillIcon(name)
+  if name == "Riding" then return "Interface\\Icons\\Ability_Mount_RidingHorse" end
+  if name == "Poisons" then return "Interface\\Icons\\Ability_Poisons" end
+  local sid = RG.WeaponSkillSpell and RG.WeaponSkillSpell(name)
+  local gst = (C_Spell and C_Spell.GetSpellTexture) or GetSpellTexture
+  if sid and gst then
+    local ok, t = pcall(gst, sid)
+    if ok and t then return t end
+  end
+  return nil
+end
+local function skillList(top)
+  local seen = readSkills()
+  if not seen then return {} end
+  local cls
+  if UnitClass then cls = select(2, UnitClass("player")) end
+  local list, have = {}, {}
+  local function add(name, kind, cap)
+    if have[name] then return end
+    have[name] = true
+    local s = seen[name]
+    cap = cap or (s and s[2]) or 1
+    local rank = s and min(s[1] or 0, cap) or 0
+    list[#list + 1] = { name = name, kind = kind, rank = rank, cap = cap, learned = s ~= nil, frac = min(1, rank / cap), icon = skillIcon(name) }
+  end
+  for _, w in ipairs(RG.WeaponsForClass and RG.WeaponsForClass(cls) or {}) do add(w, "weapon", top) end
+  if CASTERS[cls or ""] then add("Wands", "weapon", top) end
+  add("Unarmed", "weapon", top)
+  add("Defense", "skill", top)
+  add("Riding", "riding", RIDING_CAP)
+  for _, s in ipairs(CLASS_EXTRA[cls or ""] or {}) do add(s, "skill", top) end
+  -- (anything else the game shows: a weapon your class got some other way, a skill of the realm's own)
+  local rest = {}
+  for name in pairs(seen) do if not have[name] then rest[#rest + 1] = name end end
+  table.sort(rest)
+  for _, name in ipairs(rest) do add(name, RG.WeaponSkillSpell and RG.WeaponSkillSpell(name) and "weapon" or "skill") end
+  return list
+end
+RG.CompletionSkills = skillList
+
 local function levelPart()
   local lvl = UnitLevel and UnitLevel("player") or 1
   local cap = (GetMaxPlayerLevel and GetMaxPlayerLevel()) or 60
-  local p = part("level", min(lvl, cap), cap)
-  p.value = lvl .. " / " .. cap
-  p.next = lvl >= cap and "Max level" or ("Level " .. (lvl + 1) .. " next")
+  local skills = skillList(cap * 5)
+  local sum, full = min(lvl, cap) / cap, 0
+  for _, s in ipairs(skills) do
+    sum = sum + s.frac
+    if s.frac >= 1 then full = full + 1 end
+  end
+  local p = part("level", sum, 1 + #skills)
+  p.lvl, p.cap, p.skills, p.skillsFull = lvl, cap, skills, full
+  p.value = #skills > 0 and (p.pct .. "%") or (lvl .. " / " .. cap)
+  local lvWords = lvl >= cap and "Max level" or ("Level " .. (lvl + 1) .. " next")
+  p.next = #skills > 0 and ("Level " .. lvl .. "  \194\183  skills " .. full .. " / " .. #skills) or lvWords
   p.lines = { { "Level", lvl .. " / " .. cap } }
+  for _, s in ipairs(skills) do p.lines[#p.lines + 1] = { s.name, s.rank .. " / " .. s.cap } end
   return p
 end
 
@@ -560,6 +633,23 @@ function RG.CompletionGains(n)
           out[#out + 1] = { kind = "recipes", prof = e.name, name = t .. (t == 1 and " recipe" or " recipes") .. " at your trainer", sub = "Professions: " .. e.name .. " recipes to learn now", gain = worth(pr, t), part = "profs" }
         end
       end
+    end
+  end
+  -- level: each skill short of its most (a weapon not learned yet: its weapon master)
+  local lp = c.parts.level
+  for _, s in ipairs(lp.skills or {}) do
+    if s.frac < 1 then
+      local what = s.kind == "weapon" and "weapon skill" or (s.kind == "riding" and "riding" or "skill")
+      local name, sub
+      if not s.learned then
+        name = "Learn " .. s.name
+        sub = "Level: " .. what .. (s.kind == "weapon" and ", from a weapon master" or (s.kind == "riding" and ", Apprentice at 40, Journeyman at 60" or ""))
+      else
+        name = s.name .. " " .. s.rank .. " → " .. s.cap
+        sub = "Level: " .. what .. (s.kind == "riding" and ", Journeyman Riding at 60" or (s.kind == "weapon" and ", rises as you fight with it" or ""))
+      end
+      out[#out + 1] = { kind = "skill", skill = s.name, learned = s.learned, weapon = s.kind == "weapon", icon = s.icon, name = name, sub = sub,
+        gain = worth(lp, 1 - s.frac), part = "level" }
     end
   end
   -- dungeons: the ones not completed, those for your level and nearest done first (two at most: each is worth the same)

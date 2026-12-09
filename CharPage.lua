@@ -420,6 +420,7 @@ local function openGain(e)
   elseif e.kind == "item" then
     if e.tier and not e.sub:find("best in slot", 1, true) then openTier(e.tier) else openBis(e.inv) end
   elseif e.kind == "prof" or e.kind == "recipes" then if RG.ShowTab then RG.ShowTab("prof") end
+  elseif e.kind == "skill" then if e.weapon and not e.learned and RG.WeaponMasterPin then RG.WeaponMasterPin(e.skill) end
   else openPlace(e) end
 end
 -- (the leaderboards' panel, CharBoard.lua, shows what adds the most too)
@@ -429,6 +430,7 @@ function CP.gainIcon(e)
   if e.kind == "dungeon" then return ICON.dungeons end
   if e.kind == "raid" then return ICON.raids end
   if e.kind == "zone" then return ICON.quests end
+  if e.kind == "skill" then return e.icon or ICON.level end
   return profIcon(e.prof)
 end
 CP.gainText = gainText
@@ -463,7 +465,7 @@ local function gainsRow(n, list)
       pic:ClearAllPoints(); pic:SetPoint("TOPLEFT", b, "TOPLEFT", 0, -floor((h - ph) / 2)); pic:SetSize(pw, ph)
     else
       pic:Hide()
-      local texture = e.kind == "item" and ((RG.ItemIcon and RG.ItemIcon(e.id)) or 134400) or profIcon(e.prof)
+      local texture = CP.gainIcon(e)
       ic, edge = icon(b, "ic", texture, isz, floor((h - isz) / 2), isz)
     end
     local tx = isz * 2 + sz(12)
@@ -691,7 +693,7 @@ local function levelRow(n, p)
   local c = RG.UICustomRow(r, "charlevel", "custom")
   local W = k.width() - 2 * (k.padx or 0)
   local t = T()
-  local lvl, cap = p.have or 1, p.total or 60
+  local lvl, cap = p.lvl or 1, p.cap or 60
   local big = fs(c, "big")
   RG.UIFontHead(big, sz(34)); color(big, COL.level)
   big:SetWidth(0); big:SetText(tostring(lvl))
@@ -716,7 +718,49 @@ local function levelRow(n, p)
   sub:SetText("Level " .. lvl .. " of " .. cap); sub:SetWidth(max(sz(60), W - x))
   sub:ClearAllPoints(); sub:SetPoint("TOPLEFT", c, "TOPLEFT", x, -sz(42))
   c.line = { key = "charlevel", title = "Level " .. lvl, sub = words }
-  r.h = sz(68)
+  -- each skill: a tile with its icon, rank and bar (dim until learned; a weapon not learned: click for its master)
+  local skills = p.skills or {}
+  local top = sz(74)
+  local gap = sz(16)
+  local cols = max(2, floor((W + gap) / (sz(170) + gap)))
+  local cw = floor((W - (cols - 1) * gap) / cols)
+  local h = sz(40)
+  for i, s in ipairs(skills) do
+    local b = pooled(c, "skills", i)
+    local col, row = (i - 1) % cols, floor((i - 1) / cols)
+    b:ClearAllPoints(); b:SetPoint("TOPLEFT", c, "TOPLEFT", col * (cw + gap), -(top + row * (h + sz(6)))); b:SetSize(cw, h)
+    local isz = sz(26)
+    icon(b, "ic", s.icon or ICON.level, 0, 0, isz, nil, not s.learned)
+    local nm, vl = fs(b, "name"), fs(b, "value")
+    if RG.UIFontSemi then RG.UIFontSemi(nm, sz(11.5)) else RG.UIFont(nm, sz(11.5)) end
+    color(nm, s.learned and t.title or t.dim); nm:SetText(s.name)
+    nm:ClearAllPoints(); nm:SetPoint("TOPLEFT", b, "TOPLEFT", isz + sz(8), -1)
+    RG.UIFont(vl, sz(10.5)); color(vl, s.frac >= 1 and GREEN or (s.learned and t.text or t.dim))
+    vl:SetText(s.learned and (s.rank .. " / " .. s.cap) or ("0 / " .. s.cap)); vl:SetJustifyH("RIGHT"); vl:SetWidth(0)
+    vl:ClearAllPoints(); vl:SetPoint("TOPRIGHT", b, "TOPRIGHT", 0, -sz(2))
+    nm:SetWidth(max(sz(30), cw - isz - sz(14) - ceil(vl:GetStringWidth() or 40)))
+    bar(b, "skillBar", isz + sz(8), sz(20), cw - isz - sz(8), 2, s.frac, COL.level)
+    local canPin = s.kind == "weapon" and not s.learned and RG.WeaponMasterPin ~= nil
+    b.fn = canPin and function() RG.WeaponMasterPin(s.name) end or nil
+    b.hl:SetShown(b.fn ~= nil)
+    b.tipFn = function(tt)
+      tt:SetText(s.name, 1, 1, 1)
+      tt:AddDoubleLine("Skill", s.rank .. " / " .. s.cap, 0.85, 0.8, 0.7, 1, 1, 1)
+      local note
+      if s.kind == "riding" then note = "Apprentice Riding at level 40 makes it 75, Journeyman Riding at 60 makes it 150."
+      elseif not s.learned and s.kind == "weapon" then
+        local m = RG.WeaponMaster and RG.WeaponMaster(s.name)
+        note = "Not learned yet: " .. (m and (m[4] .. " teaches it.") or "a weapon master teaches it.") .. " Click to put them on your map."
+      elseif not s.learned then note = "Not learned yet."
+      elseif s.frac < 1 and s.kind == "weapon" then note = "It rises as you fight with it, 5 a level at most." end
+      if note then tt:AddLine(note, 0.69, 0.62, 0.48, true) end
+    end
+  end
+  hidePool(c, "skills", #skills + 1)
+  local lines = ceil(#skills / cols)
+  if #skills > 0 then c.line.right = p.skillsFull .. " / " .. #skills .. " skills" end
+  r.h = top + lines * h + max(0, lines - 1) * sz(6) + sz(6)
+  if #skills == 0 then r.h = sz(68) end
   r:Show()
   return n
 end

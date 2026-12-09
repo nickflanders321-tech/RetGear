@@ -41,6 +41,9 @@ local function english(name)
   end
   return localName[name]
 end
+-- (Completion.lua's Level part: the weapon types your class can learn, and a skill's spell for its icon)
+function RG.WeaponsForClass(cls) return CAN[cls or ""] or {} end
+function RG.WeaponSkillSpell(name) return SKILL_SPELL[name or ""] end
 function RG.WeaponSkills()
   local out = {}
   if not (GetNumSkillLines and GetSkillLineInfo) then return out end
