@@ -7,26 +7,37 @@ This WoW Forever Tailoring leveling guide will show you the fastest and cheapest
 220x Silk Cloth
 30x Heavy Leather
 115x Mageweave Cloth
+28x Coarse Thread
+82x Fine Thread
+10x Blue Dye
 150-225
 592x Silk Cloth
 605x Mageweave Cloth
 121x Bolt of Mageweave
 115x Runecloth
+42x Fine Thread
+108x Red Dye
+98x Silken Thread
+44x Heavy Silken Thread
 225-280
 This list stops at 280, because the recipe for 280-300 depends on which pattern you can get.
 1440x Runecloth
 44x Rugged Leather
 39x Ironweb Spider Silk
+74x Rune Thread
 Pattern: Runecloth Gloves (230) - (Binds when picked up)
 Pattern: Runecloth Cuffs (250) - (Binds when picked up)
 Apprentice Tailoring (1-55)
-You will need 28 Coarse Thread for the 1-55 part. You can buy the threads and dyes from the Tailoring Supply vendor near your trainer. There is none next to the trainer in Tirisfal Glades, but you can buy the Coarse Thread a short walk away, in Brill from Abigail Shiel .
+You will need these for the 1-55 part:
+28x Coarse Thread
 1-30
 30x Bolt of Linen Cloth - 60 Linen Cloth
 30-55
 28x Linen Belt - 28 Bolt of Linen Cloth, 28 Coarse Thread
 Journeyman Tailoring (55-140)
-You will need 82 Fine Thread and 10 Blue Dye for the 55-140 part.
+You will need these for the 55-140 part:
+82x Fine Thread
+10x Blue Dye
 55-80
 37x Bolt of Woolen Cloth - 111 Wool Cloth
 80-95
@@ -40,17 +51,24 @@ You will need 82 Fine Thread and 10 Blue Dye for the 55-140 part.
 125-140
 15x Small Silk Pack - 45 Bolt of Silk Cloth, 30 Heavy Leather, 45 Fine Thread
 Expert Tailoring (140-200)
-You will need 42 Fine Thread , 74 Red Dye and 98 Silken Thread for the 140-200 part.
+You will need these for the 140-200 part:
+42x Fine Thread
+74x Red Dye
+98x Silken Thread
 140-150
 23x Bolt of Mageweave - 115 Mageweave Cloth
 150-171
 21x Crimson Silk Vest - 84 Bolt of Silk Cloth, 42 Red Dye, 42 Fine Thread
+26x Azure Silk Cloak - 78 Bolt of Silk Cloth, 52 Blue Dye, 52 Fine Thread
 171-185
 16x Crimson Silk Pantaloons - 64 Bolt of Silk Cloth, 32 Red Dye, 32 Silken Thread
 185-200
 22x Black Mageweave Leggings - 44 Bolt of Mageweave, 66 Silken Thread
 Artisan Tailoring (200-300)
-You will need 44 Heavy Silken Thread , 34 Red Dye and 132 Rune Thread for the 200-300 part. Alliance players can't buy Rune Thread in Theramore , so buy it before you go.
+You will need these for the 200-300 part:
+44x Heavy Silken Thread
+34x Red Dye
+132x Rune Thread
 200-205
 5x Black Mageweave Shoulders - 15 Bolt of Mageweave, 10 Heavy Silken Thread
 205-215

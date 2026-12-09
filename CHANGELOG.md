@@ -1,5 +1,17 @@
 # Changelog
 
+## v1.86.12
+- **Auction House prices are kept apart for each market.** The goblins' Auction Houses in Booty Bay, Gadgetzan and Everlook are a market of their own, shared by both sides, with prices of their own. A scan there (or on a character of the other side) used to replace your own side's prices. Now each market keeps its own: a scan at a goblin Auction House only prices the neutral market, and item tooltips show its price on a second line ("Waypath+ AH  neutral"). Your prices from before are kept for both sides, and each side's next scan puts them right.
+- **Prices passed between players are your own side's only**, never the neutral market's. Players on an older version of Waypath+ aren't heard (their prices mixed every market) until they update.
+
+## v1.86.11
+- Quest, gear, map and profession data updated from WoW Forever's latest game data.
+- Card packs updated from WoW Forever's latest game data (new bosses, loot, rares, models or pictures).
+
+## v1.86.10
+- Quest, gear, map and profession data updated from WoW Forever's latest game data.
+- Card packs updated from WoW Forever's latest game data (new bosses, loot, rares, models or pictures).
+
 ## v1.86.9
 - **Onyxia attunement (Horde): Emberstrife no longer attacks you by surprise.** The raid prep card now has a picture like a quest step's (who gives the quest, the mob still to kill, or who takes it in). On Emberstrife's picture there's a button for the Amulet of Draconic Subversion while it's in your bags: use it before you go near him (it isn't worn), and again before every visit, since the disguise lasts 15 minutes. The step text and the Test of Skulls tips say so too.
 - **Dungeon keys on your keyring count as carried.** The Dungeons page and dungeon prep looked for the keyring in classic's bag slot, not WoW Forever's, so a key on the keyring was listed as missing.
