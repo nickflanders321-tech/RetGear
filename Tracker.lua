@@ -2541,8 +2541,11 @@ function RG.RefreshTracker()
       end
       y = gap(y)
     end
-    -- a skill bar for each profession you have or plan
-    local pick = RG.ProfPickable and RG.ProfPickable() or {}
+    -- a skill bar for each profession you have or plan, until it reaches 300
+    local pick = {}
+    for _, name in ipairs(RG.ProfPickable and RG.ProfPickable() or {}) do
+      if ((known[name] or {}).rank or 0) < 300 then pick[#pick + 1] = name end
+    end
     if #pick > 0 then
       n = n + 1; y = section(n, y, "Skill", nil, nil)
       for _, name in ipairs(pick) do
