@@ -2389,7 +2389,9 @@ function RG.RefreshTracker()
               end
             end
             if q.state == "done" then lines[#lines + 1] = GREY .. "Done.|r" end
-            if q.wp then lines[#lines + 1] = ""; lines[#lines + 1] = GOLD .. "Click:|r arrow to " .. tostring(q.wp[4] or "it") .. (where and (", " .. where) or "") end
+            if q.pickable and not q.isNext then
+              lines[#lines + 1] = ""; lines[#lines + 1] = GOLD .. "Click:|r do this one now (these can be done in any order)"
+            elseif q.wp then lines[#lines + 1] = ""; lines[#lines + 1] = GOLD .. "Click:|r arrow to " .. tostring(q.wp[4] or "it") .. (where and (", " .. where) or "") end
             -- (one objective: how far along it is; several: their lines are in the tooltip)
             local prog = now and not ready and #(now.lines or {}) == 1 and now.prog or nil
             n = n + 1
@@ -2398,7 +2400,10 @@ function RG.RefreshTracker()
                 right = (ready and (GREEN .. "ready|r")) or (prog and ("|cffffffff" .. prog .. "|r")) or (q.state == "have" and (GREEN .. "in log|r"))
                   or (q.state == "done" and (GREY .. "done|r")) or nil,
                 onClick = function()
+                  -- (one of several to do in any order: it becomes the current step, card and all)
+                  if q.pickable and RG.PickAttunementStep then RG.PickAttunementStep(q.id) end
                   if q.wp and RG.Follow then RG.Follow(q.wp) end
+                  if q.pickable and RG.SyncObjective and RG.Objective then RG.SyncObjective(RG.Objective(true)) end
                   RG.RefreshTracker()
                 end })
           end

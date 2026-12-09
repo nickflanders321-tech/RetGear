@@ -166,8 +166,11 @@ end
 -- and whether its last quest is done (the dungeon keys are chains of the same shape: Keys.lua). A step: { id, live
 -- (the quest you have or did for it: its twin, sometimes), state = "done" | "have" | "todo", name, level, text,
 -- pickup, pickupWho (who gives it) or pickupIn (the dungeon it starts in, when nobody does), turnin, now (in your log:
--- RG.QuestNow's what to do now), wp (where the arrow goes for it), isNext }
-function RG.ChainPlan(src, finalId, sources)
+-- RG.QuestNow's what to do now), wp (where the arrow goes for it), isNext, pickable }
+-- prefer: a quest id the player clicked to do first (RG.PickAttunementStep). In the trip the plan is on, of the quests
+-- you can do now in any order (to take, or in your log with objectives left: the Test of Skulls' three dragons), the
+-- clicked one is the next and moves to the top of its trip. Those quests have pickable = true.
+function RG.ChainPlan(src, finalId, sources, prefer)
   local plan = { stages = {}, total = 0, doneN = 0, sources = sources }
   local all, inChain = {}, {}
   for si, st in ipairs(src) do
@@ -227,17 +230,33 @@ function RG.ChainPlan(src, finalId, sources)
   local nextStep
   for _, st in ipairs(plan.stages) do
     local take, go, ready, first
+    local free = {}
     for _, s in ipairs(st.steps) do
       if s.state ~= "done" then
         first = first or s
         if s.state == "todo" then
-          if not take and canTake(s.id, stateById) then take = s end
+          if canTake(s.id, stateById) then take = take or s; free[#free + 1] = s end
         elseif s.now and s.now.verb == "Hand in" then ready = ready or s
-        else go = go or s end
+        else go = go or s; free[#free + 1] = s end
       end
     end
     nextStep = take or go or ready or first
-    if nextStep then break end
+    if nextStep then
+      -- (several to do in any order: the one the player clicked first, at the top of its trip; once its objectives are
+      -- done the others come next, and the skulls are handed in together)
+      if #free > 1 then
+        for _, s in ipairs(free) do
+          s.pickable = true
+          if prefer and (s.id == prefer or s.live == prefer) then nextStep = s end
+        end
+      end
+      if prefer and st.steps[1] ~= nextStep and (nextStep.id == prefer or nextStep.live == prefer) then
+        for i, s in ipairs(st.steps) do
+          if s == nextStep then table.remove(st.steps, i); table.insert(st.steps, 1, s) break end
+        end
+      end
+      break
+    end
   end
   if nextStep then nextStep.isNext = true end
   plan.next = nextStep
@@ -260,10 +279,20 @@ function RG.AttunementPlan()
   local now = GetTime and GetTime() or 0
   if planCache and planT and now - planT < 5 and now >= planT then return planCache end
   local alliance = (RG.PLAYER_FACTION or (UnitFactionGroup and UnitFactionGroup("player"))) == "Alliance"
-  local plan = RG.ChainPlan(alliance and ALLIANCE or HORDE, alliance and 6502 or 6602, SOURCES)
+  local plan = RG.ChainPlan(alliance and ALLIANCE or HORDE, alliance and 6502 or 6602, SOURCES, RG.db and RG.db.raidPick)
   plan.alliance, plan.name = alliance, alliance and "Alliance" or "Horde"
   planCache, planT = plan, now
   return plan
+end
+
+-- a click on a quest of the trip that can be done in any order (the Test of Skulls' dragons: the user's report of
+-- 2026-12-08, the skulls done in another order and the tracker wouldn't follow): that quest is the next, on the card,
+-- the arrow and at the top of its trip, until its objectives are done. Kept for the character, across a /reload.
+function RG.PickAttunementStep(id)
+  if not RG.db then return end
+  RG.db.raidPick = id
+  planCache = nil
+  if RG.Touch then RG.Touch() end
 end
 
 --- what a chain step says to do now, in a few words: "Pick up from Thrall", "Collect Head of Rend Blackhand", "Hand in

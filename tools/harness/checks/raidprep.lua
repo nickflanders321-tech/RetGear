@@ -158,6 +158,46 @@ return {
     end,
   },
   {
+    name = "raidprep-skulls-any-order",
+    about = "the Test of Skulls' three dragons in any order (the user's report of 2026-12-08): all three in your log, a click on Scryer's line makes it the current step (card, arrow, band) and moves it to the top of its trip; its skull looted, the next dragon in the chain's order, not Emberstrife; a click on Somnus's then does the same; Axtroz's, not open yet, can't be picked",
+    race = "Orc", class = "MAGE", level = 60,
+    run = function(T)
+      local RG = T.RG
+      local CHRONALIS, SCRYER, SOMNUS, AXTROZ = 6584, 6582, 6583, 6585
+      markDone(T, { 98325, WARLORDS_COMMAND, 4941, FOR_THE_HORDE, 6566, 6567, 6568, 6569, 6570 })
+      for _, id in ipairs({ CHRONALIS, SCRYER, SOMNUS }) do T.accept(id) end
+      RG.SetTrackerView("raid"); RG.RefreshTracker(); T.step(1)
+      T.eq(card(T) and card(T).id, CHRONALIS, "at first: Chronalis, the chain's order")
+      local function stage()
+        for _, st in ipairs(RG.AttunementPlan().stages) do
+          for _, s in ipairs(st.steps) do if s.id == CHRONALIS then return st end end
+        end
+      end
+      local ax
+      for _, s in ipairs(stage().steps) do if s.id == AXTROZ then ax = s end end
+      T.ok(ax and not ax.pickable, "Axtroz's, not open yet, isn't one to pick")
+      local b = row(T, RG.QDATA[SCRYER].n)
+      T.ok(b, "Scryer's line in the list")
+      click(T, b)
+      local o = card(T)
+      T.eq(o and o.id, SCRYER, "a click: Scryer's is the current step (" .. tostring(o and o.text) .. ")")
+      T.ok(o and o.text ~= "Hand in " .. RG.QDATA[SCRYER].n, "doing it, not handing it in")
+      T.eq(stage().steps[1].id, SCRYER, "at the top of its trip")
+      T.ok(RG.AttunementPlan().next.id == SCRYER and stage().steps[1].isNext, "with the band")
+      T.ok(o and o.wp and T.near(T.arrow(), o.wp, 4), "the arrow on it (" .. wpText(T.arrow()) .. ")")
+      finish(T, SCRYER)
+      o = card(T)
+      T.eq(o and o.id, CHRONALIS, "Scryer's skull in the bag: on to Chronalis, not back to Emberstrife (" .. tostring(o and o.text) .. ")")
+      click(T, row(T, RG.QDATA[SOMNUS].n))
+      o = card(T)
+      T.eq(o and o.id, SOMNUS, "a click on Somnus's: that one now (" .. tostring(o and o.text) .. ")")
+      finish(T, SOMNUS); finish(T, CHRONALIS)
+      o = card(T)
+      T.ok(o and o.text:find("^Hand in "), "all three skulls: now hand them in (" .. tostring(o and o.text) .. ")")
+      T.eq(broke(T), nil, "no error")
+    end,
+  },
+  {
     name = "raidprep-emberstrife-amulet",
     about = "the raid prep card has the picture a quest step has (the user's pick, 2026-12-07): Emberstrife's model to hand in to him, with the Amulet of Draconic Subversion, which you must use or he attacks, as a button in its corner while it's in your bags, and its tooltip says so; the step's text says it too; Emberstrife again to pick up the skull quests; the dragon itself while you're after its skull",
     race = "Orc", class = "MAGE", level = 60,
