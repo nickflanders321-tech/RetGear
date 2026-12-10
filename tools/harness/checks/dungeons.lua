@@ -361,7 +361,7 @@ return {
       local opts = {}
       for _, e in ipairs(shown or {}) do if not e.head then opts[#opts + 1] = clean(e[1]) end end
       T.eq(#opts, 3, "the Barrow Deeps asks which of its three entrances (" .. table.concat(opts, ", ") .. ")")
-      T.eq(opts[1], "Through Blackmaw Hold", "the one with a known spot first")
+      T.eq(opts[3], "Mount Hyjal", "the one without a known spot last")
       hyjal[2](); T.step(2)
       RG.ShowMenu = was
       T.eq(RG.TrackerView(), "raid", "picking a raid switches the tracker to Raids")
@@ -374,6 +374,13 @@ return {
       RG.SetRaidGo("The Barrow Deeps", 1); T.step(2)
       o = RG.Objective(true)
       T.ok(o and o.kind == "raid" and not o.wp and o.text == "Go to Mount Hyjal", "an entrance without a known spot: its zone, no arrow (" .. tostring(o and o.text) .. ")")
+      -- Winterspring's cave: its mouth, then the portal inside once you've reached the mouth
+      RG.SetRaidGo("The Barrow Deeps", 2); T.step(2)
+      o = RG.Objective(true)
+      T.ok(o and o.wp and o.wp[1] == 1452 and o.wp[2] == 49.1, "Winterspring: the arrow to the cave's mouth (" .. tostring(o and o.text) .. ")")
+      T.go({ 1452, 49.1, 46.7 }); T.step(1)
+      o = RG.Objective(true)
+      T.ok(o and o.wp and o.wp[2] == 50.9 and o.wp[3] == 54.3, "at the mouth: the arrow to the portal inside (" .. tostring(o and o.text) .. ")")
       RG.SetRaidGo(nil); T.step(2)
       o = RG.Objective(true)
       T.ok(o and o.kind == "raid" and o.id == 98325, "Raid Prep: the attunement again (" .. tostring(o and o.text) .. ")")

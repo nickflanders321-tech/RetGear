@@ -8,14 +8,15 @@
 --   Onyxia's Lair: Dustwallow Marsh 52.6, 76.8 (QuestieDB's Forever dungeons, the same spot as the client's own map
 --     marker, AreaPOI 1094 "Onyxia's Lair").
 --   The Barrow Deeps: entrances from Mount Hyjal, Winterspring and Blackmaw Hold (Blizzard's announcement). Through
---     Blackmaw Hold goes to that dungeon's entrance (Waypoints.lua's, checked 2026-11-09). The Mount Hyjal and
---     Winterspring spots aren't settled yet: on 2026-12-09 the guides gave guesses that disagree (Winterspring 51.0, 47.0
---     / 49.5, 47.4 / 52.8, 40.4), so none is used. Fill in `wp` once Wowhead has them.
+--     Blackmaw Hold goes to that dungeon's entrance (Waypoints.lua's, checked 2026-11-09). Winterspring: the user's own
+--     visit (2026-12-09): the cave's mouth at 49.1, 46.7 and the portal inside it at about 50.9, 54.3 (the guides' guesses
+--     disagreed). The Mount Hyjal spot isn't settled yet: fill in `wp` once Wowhead has it.
 --   Hyjal Summit: Mount Hyjal 84.0, 33.5, past Nordrassil: the spot of "Find the entrance to Hyjal Summit", quest 96494
 --     Gathering Storm's objective in QuestieDB's Forever data (Objectives.lua). (QuestieDB's dungeon entrance named
 --     "Hyjal Summit" is the Caverns of Time raid in Tanaris, not this one: tools/waypoints leaves it out.)
 -- An entrance: label (what the menu says), zone, wp = { uiMapID, x, y, name } or a dungeon whose entrance it is
--- (via = "Blackmaw Hold"), note (a line under it).
+-- (via = "Blackmaw Hold"), inner = { uiMapID, x, y, name } (the portal inside a cave: the arrow goes there once you're at
+-- the cave's mouth), note (a line under it).
 local _, RG = ...
 
 RG.RAID_ENTRANCES = {
@@ -25,7 +26,9 @@ RG.RAID_ENTRANCES = {
   },
   ["The Barrow Deeps"] = {
     { label = "Mount Hyjal", zone = "Mount Hyjal" },
-    { label = "Winterspring", zone = "Winterspring" },
+    { label = "Winterspring cave", zone = "Winterspring", wp = { 1452, 49.1, 46.7, "Barrow Deeps cave (Winterspring)" },
+      inner = { 1452, 50.9, 54.3, "Barrow Deeps portal" },
+      note = "The portal is inside the cave, to the south." },
     { label = "Through Blackmaw Hold", zone = "Azshara", via = "Blackmaw Hold", note = "Its way in is inside the Blackmaw Hold dungeon, in Azshara." },
   },
   ["Hyjal Summit"] = {
@@ -55,7 +58,7 @@ function RG.RaidEntrances(raid)
   if RG.PlayerWorld then cc, ax, ay = RG.PlayerWorld() end
   for i, e in ipairs(RG.RAID_ENTRANCES[raid] or {}) do
     local wp = wpOf(e)
-    local x = { i = i, label = e.label, zone = e.zone, wp = wp, note = e.note }
+    local x = { i = i, label = e.label, zone = e.zone, wp = wp, inner = e.inner, note = e.note }
     if wp and cc and RG.ToWorld then
       local c2, x2, y2 = RG.ToWorld(wp[1], wp[2], wp[3])
       if c2 and c2 == cc then x.yards = dist(ax, ay, x2, y2) end
@@ -134,10 +137,21 @@ function RG.RaidGoObjective(obj)
     obj.why = "You're in. Pick Raid Prep or another raid at the top of the tracker."
     return true
   end
-  obj.key = "raid:go:" .. g.raid .. ":" .. g.i
+  -- (a portal inside a cave: the cave's mouth first, then the portal, once you've been within 40 yards of the mouth)
+  if e.inner and not g.inside and e.wp and RG.PlayerWorld and RG.ToWorld then
+    local cc, ax, ay = RG.PlayerWorld()
+    local c2, x2, y2 = RG.ToWorld(e.wp[1], e.wp[2], e.wp[3])
+    if cc and c2 == cc and dist(ax, ay, x2, y2) < 40 then g.inside = true end
+  end
+  local inside = e.inner and g.inside
+  obj.key = "raid:go:" .. g.raid .. ":" .. g.i .. (inside and ":in" or "")
   obj.qtitle = g.raid
-  obj.wp = e.wp
-  if e.wp then
+  obj.wp = inside and e.inner or e.wp
+  if inside then
+    obj.text = "Go to the " .. g.raid .. " portal"
+    obj.qline = e.label .. ": the portal inside"
+    obj.why = e.note or (g.raid .. "'s portal.")
+  elseif e.wp then
     obj.text = "Go to the " .. g.raid .. " entrance"
     obj.qline = e.label
     obj.why = e.note or (g.raid .. "'s entrance: " .. e.label .. ".")
