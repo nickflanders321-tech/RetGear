@@ -222,4 +222,35 @@ return {
       T.ok(RG.ArrowTarget(near), "and the tracker marks it as the arrow's")
     end,
   },
+  {
+    name = "arrow-off-ends-shortest-path",
+    about = "the Arrow switch off ends the guide Shortest Path Forever runs for our pin (seen in play, Winterspring, 2026-12-09: " ..
+      "its \"Cast Teleport: Thunder Bluff\" prompt stayed on screen with the arrow off); back on, the place is handed over again",
+    race = "Orc", class = "MAGE", level = 58,
+    run = function(T)
+      local RG = T.RG
+      local spf = shortestPath(T)
+      T.go(KALATH); T.step(2)
+      local far = { HYJAL, 45.0, 60.0, "far off" }
+      RG.ArrowTo(far); T.step(2)
+      T.ok(spf.route and T.near(spf.route, far, 0.5), "a place far off goes to Shortest Path Forever")
+      RG.ToggleArrow(); T.step(1)
+      T.eq(RG.Opt("arrow"), false, "the Arrow switch turned the arrow off")
+      T.ok(spf.route == nil, "and Shortest Path Forever's guide there has ended")
+      T.step(6)
+      T.ok(spf.route == nil, "nothing hands it a place again while the arrow is off")
+      RG.ToggleArrow(); T.step(2)
+      T.ok(spf.route and T.near(spf.route, far, 0.5), "the switch back on: it guides that place again (it leads to " .. at(spf.route) .. ")")
+      -- in a fight its guide (and the game's pin with it) is left alone until the fight ends
+      T.W.combat = true; T.W.fire("PLAYER_REGEN_DISABLED")
+      RG.ToggleArrow(); T.step(1)
+      T.ok(spf.route ~= nil, "switched off in a fight: its guide waits for the fight to end")
+      T.W.combat = false; T.W.fire("PLAYER_REGEN_ENABLED"); T.step(1)
+      T.ok(spf.route == nil, "the fight over: its guide has ended")
+      T.eq(RG.Opt("arrow"), false, "and the arrow is still off")
+      -- the tracker's own Arrow button is the same switch
+      RG.ToggleArrow(); T.step(2)
+      T.ok(spf.route ~= nil, "on again")
+    end,
+  },
 }

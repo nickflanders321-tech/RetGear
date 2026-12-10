@@ -911,11 +911,9 @@ local function build()
   ab.hl = ab:CreateTexture(nil, "HIGHLIGHT"); ab.hl:SetPoint("TOPLEFT", 1, -1); ab.hl:SetPoint("BOTTOMRIGHT", -1, 1); ab.hl:SetColorTexture(0.80, 0.60, 0.28, 0.12)
   ab.icon = ab:CreateTexture(nil, "OVERLAY"); ab.icon:SetSize(12, 12); ab.icon:SetPoint("CENTER"); ab.icon:SetTexture("Interface\\AddOns\\Waypath\\Media\\Icons\\Arrow")
   ab:SetScript("OnClick", function(self)
-    RG.db.arrow = not RG.Opt("arrow")
-    if RG.RefreshArrow then RG.RefreshArrow() end
-    RG.Notify("Arrow " .. (RG.Opt("arrow") and "on" or "off"))
+    -- (the same switch as the Settings choice and the key: RG.ToggleArrow, Speed.lua)
+    RG.ToggleArrow()
     if PlaySound and SOUNDKIT and RG.Opt("sounds") then pcall(PlaySound, SOUNDKIT.U_CHAT_SCROLL_BUTTON or 1115) end
-    RG.RefreshTracker()
     if self:IsMouseOver() then self:GetScript("OnEnter")(self) end
   end)
   ab:SetScript("OnEnter", function(self)

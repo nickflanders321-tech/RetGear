@@ -1416,10 +1416,12 @@ local function spfActive()
   return ok and cur ~= nil
 end
 local refreshArrow
+local spfStandDown   -- (below, after the pin's own helpers)
 function RG.RefreshArrow() if refreshArrow then refreshArrow() end end
 refreshArrow = function()
   -- (the way back to your body after dying shows even with the arrow switched off; the setting itself isn't touched)
   local corpseRun = RG.CorpseRun and RG.CorpseRun()
+  if not RG.Opt("arrow") and not corpseRun and spfStandDown then spfStandDown() end
   if not (RG.Opt("arrow") or corpseRun) or (RG.IsAlt and RG.IsAlt() and not (RG.AltGuideActive and RG.AltGuideActive())) then if arrow then arrow:Hide() end return end
   local has = C_Map and C_Map.HasUserWaypoint and C_Map.HasUserWaypoint()
   if has and spfActive() then if arrow then arrow:Hide() end return end
@@ -1486,7 +1488,7 @@ end
 -- We never "super-track" the pin: the game answers that at once by rebuilding its objective tracker, and doing that
 -- from add-on code taints the tracker (the "Waypath has been blocked from an action only available to the Blizzard
 -- UI" pop-up at login, and "Auras cannot be accessed when secret" errors). Our own arrow doesn't need it.
-local deferredPin, deferredClear
+local deferredPin, deferredClear, deferredStand
 local function inCombat() return InCombatLockdown and InCombatLockdown() end
 local function mapOpen()
   for _, m in ipairs({ WorldMapFrame, BattlefieldMapFrame }) do
@@ -1500,10 +1502,11 @@ combatWatch:RegisterEvent("PLAYER_REGEN_ENABLED")
 local watchMap
 local function applyDeferred()
   if inCombat() then return end   -- (PLAYER_REGEN_ENABLED comes back here)
-  if mapOpen() then if deferredPin or deferredClear then watchMap() end return end
+  if mapOpen() then if deferredPin or deferredClear or deferredStand then watchMap() end return end
   combatWatch:SetScript("OnUpdate", nil)
   if deferredClear then deferredClear = nil; deferredPin = nil; RG.ClearWaypoint() end
   if deferredPin then local d = deferredPin; deferredPin = nil; RG.PinWaypoint(d[1], d[2]) end
+  if deferredStand then deferredStand = nil; refreshArrow() end   -- (the arrow still off: Shortest Path Forever's guide ends now)
 end
 combatWatch:SetScript("OnEvent", applyDeferred)
 -- (the map closing has no event: looked at four times a second, only while something waits for it)
@@ -1513,9 +1516,25 @@ function watchMap()
     acc = acc + (dt or 0)
     if acc < 0.25 then return end
     acc = 0
-    if not deferredPin and not deferredClear then combatWatch:SetScript("OnUpdate", nil) return end
+    if not deferredPin and not deferredClear and not deferredStand then combatWatch:SetScript("OnUpdate", nil) return end
     applyDeferred()
   end)
+end
+-- The arrow is switched off while Shortest Path Forever guides the pin we handed it: its guide ends too. Its arrow is
+-- the one on screen then, and on a teleport leg its "Cast Teleport: Thunder Bluff" prompt, neither of which the Arrow
+-- switch reached: only a right-click on our own arrow ended its guide (seen in play, Winterspring, 2026-12-09). The
+-- place is kept, so the switch turned back on hands it over again (RG.ToggleArrow). Like a pin, it waits for the
+-- fight to end and the map to close: ending its guide moves the game's pin.
+local stoodDown
+spfStandDown = function()
+  local api = spfApi()
+  if not (api and api.Cancel and spfActive()) then return end
+  if inCombat() then deferredStand = true; return end
+  if mapOpen() then deferredStand = true; watchMap(); return end
+  local lp = placed()
+  pcall(api.Cancel, "Waypath+")
+  -- (its guide ending puts back the pin it found, ours, or leaves none: on a teleport leg it had taken the pin off)
+  stoodDown = lp and { wp = { lp.map, lp.x, lp.y, lastLabel or "Waypoint" }, pinLeft = currentPin() ~= nil } or nil
 end
 -- A place on your own map within this many yards (straight line) isn't handed to Shortest Path Forever: our own arrow
 -- points there. Where walkways stack (the Undercity's canals under its rings) SPF can't tell which one you or the place
@@ -1545,6 +1564,7 @@ function RG.PinWaypoint(wp, quiet)
   lastPlaced = { map = wp[1], x = wp[2], y = wp[3] }; lastLabel = wp[4]
   if RG.db then RG.db.lastPin = { wp[1], wp[2], wp[3], wp[4] } end
   pinSerial = pinSerial + 1
+  stoodDown = nil
   if api and not near then pcall(api.Navigate, "Waypath+", wp[1], wp[2] / 100, wp[3] / 100, wp[4]) end
   -- you asked for it (a click, not the route moving on by itself): if the arrow was switched off, it comes back on
   if not quiet and RG.db and not RG.Opt("arrow") then RG.db.arrow = true end
@@ -1577,8 +1597,16 @@ function RG.ToggleArrow()
   else
     RG.db.arrow = true
     lastAuto = nil
+    local back = stoodDown
     if RG.MarkObjectiveDirty then RG.MarkObjectiveDirty() end
     if RG.SyncObjective then pcall(RG.SyncObjective, RG.Objective and RG.Objective(true)) end
+    -- the place Shortest Path Forever was guiding when the switch went off, if the route hasn't pinned its own just
+    -- now and the pin is still that one (or still gone, where its guide ending left none): handed over again
+    if back and stoodDown == back and not deferredPin and not spfActive() then
+      local cur = currentPin()
+      if (cur == nil and not back.pinLeft) or (cur and samePin(cur, { map = back.wp[1], x = back.wp[2], y = back.wp[3] })) then RG.PinWaypoint(back.wp, true) end
+    end
+    stoodDown = nil
   end
   if RG.RefreshArrow then RG.RefreshArrow() end
   if RG.RefreshTracker then RG.RefreshTracker() end
