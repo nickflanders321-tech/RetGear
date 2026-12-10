@@ -900,7 +900,7 @@ local function build()
   tr.min = hdrBtn("-", -6, function() RG.db.trackerCollapsed = not RG.db.trackerCollapsed; RG.RefreshTracker() end, "Collapse or expand", true)
   local g = hdrBtn("", -32, function()
     local v = RG.TrackerView and RG.TrackerView() or "guide"
-    local tab = (v == "prof" and "prof") or (v == "dungeon" and "dungeons") or (v == "raid" and "raidprep") or (v == "gear" and "guide") or "journey"
+    local tab = (v == "prof" and "prof") or (v == "dungeon" and "dungeons") or (v == "raid" and ((RG.RaidGo and RG.RaidGo()) and "raids" or "raidprep")) or (v == "gear" and "guide") or "journey"
     if tab == "dungeons" and RG.ShowDungeon then RG.ShowDungeon(RG.PrepDungeon(), "quests")
     elseif RG.ShowTab then RG.ShowTab(tab) elseif RG.ToggleUI then RG.ToggleUI() end
   end, "Open the full guide")
@@ -1336,11 +1336,18 @@ function RG.RefreshTracker()
       tip = GOLD .. "Dungeon Quest Prep|r: every quest for the dungeon you pick, and the quests that lead to them, before you run it. The dungeon's own quests are picked up and kept for the run.\n\n" .. GOLD .. "Click:|r pick a dungeon"
       drop = true
     elseif view == "raid" then
-      local pl = RG.AttunementPlan and RG.AttunementPlan() or { total = 0, doneN = 0 }
-      left = "Raid Prep: |cffffffffOnyxia's Lair|r"
-      right = pl.complete and (GREEN .. "attuned|r") or (pl.total > 0 and (pl.doneN .. "/" .. pl.total) or nil)
+      -- (Raids: Raid Prep, Onyxia's Lair's attunement, or a raid's entrance, RaidEntrances.lua: the user's pick of 2026-12-09)
+      local go = RG.RaidGo and RG.RaidGo()
       click = function(self) if RG.TrackerRaidMenu then RG.TrackerRaidMenu(self) end end
-      tip = GOLD .. "Raid Prep|r: the Drakefire Amulet chain that opens Onyxia's Lair, for your faction, in the fewest trips. The arrow follows the next quest.\n\n" .. GOLD .. "Click:|r pick a raid"
+      if go then
+        left = "Raid: |cffffffff" .. go.raid .. "|r"
+        tip = GOLD .. "Raids|r: the way to " .. go.raid .. "'s entrance. The arrow points at it once its spot is known.\n\n" .. GOLD .. "Click:|r Raid Prep or another raid"
+      else
+        local pl = RG.AttunementPlan and RG.AttunementPlan() or { total = 0, doneN = 0 }
+        left = "Raid Prep: |cffffffffOnyxia's Lair|r"
+        right = pl.complete and (GREEN .. "attuned|r") or (pl.total > 0 and (pl.doneN .. "/" .. pl.total) or nil)
+        tip = GOLD .. "Raid Prep|r: the Drakefire Amulet chain that opens Onyxia's Lair, for your faction, in the fewest trips. The arrow follows the next quest.\n\n" .. GOLD .. "Click:|r Raid Prep or a raid's entrance"
+      end
       drop = true
     elseif view == "gear" then
       -- (GearTrack.lua and GearGoals.lua: what it goes for, picked in the list this line opens, your own sets too)
@@ -2373,7 +2380,20 @@ function RG.RefreshTracker()
   -- line; the next quest has the band. Click a quest: the arrow to where it starts; once it's in your log, to its next
   -- objective (a dungeon's entrance for one inside it), then to whoever takes it. A quest in your log says how far along
   -- it is on the right ("0/1"), or "ready" to hand in.
-  if view == "raid" and RG.AttunementPlan then
+  -- (a raid picked in the Raids menu instead: its entrance and its bosses, RaidEntrances.lua)
+  local raidGo = view == "raid" and RG.RaidGoLines and RG.RaidGoLines()
+  if raidGo then
+    local go = RG.RaidGo()
+    local isFolded
+    n = n + 1; y, isFolded = section(n, y, go.raid, "raidgo", nil)
+    if not isFolded then
+      for _, l in ipairs(raidGo) do
+        n = n + 1; y = item(n, y, l.text, { single = true, right = l.right, tip = l.tip, onClick = l.onClick, onRightClick = l.onRightClick })
+      end
+    end
+    y = gap(y)
+  end
+  if view == "raid" and not raidGo and RG.AttunementPlan then
     local pl = RG.AttunementPlan()
     local isFolded
     n = n + 1; y, isFolded = section(n, y, "Onyxia's Lair · " .. pl.name .. " attunement", "raidprep",
@@ -2657,14 +2677,29 @@ function RG.TrackerZoneMenu(anchor)
   RG.ShowMenu(e, nil, anchor)
 end
 
--- raid prep: which raid (Onyxia's Lair's attunement, Attunement.lua, is the one so far)
+-- Raids: Raid Prep (Onyxia's Lair's attunement, Attunement.lua), or a raid to go to (its entrance, RaidEntrances.lua;
+-- one with more than one entrance asks which, nearest first). The user's pick of 2026-12-09.
 function RG.TrackerRaidMenu(anchor)
   local att = RG.AttunementPlan and RG.AttunementPlan()
-  RG.ShowMenu({
-    { "Prepare for which raid?", head = true },
-    { DOT .. GOLD .. "Onyxia's Lair|r" .. GREY .. "  attunement" ..
-      (att and (att.complete and "   done" or ("   " .. att.doneN .. "/" .. att.total)) or "") .. "|r", function() RG.SetTrackerView("raid") end },
-  }, nil, anchor)
+  local go = RG.RaidGo and RG.RaidGo()
+  local raidOn = RG.TrackerView() == "raid"
+  local prepOn = raidOn and not go
+  local e = {
+    { "Raid Prep", head = true },
+    { (prepOn and DOT or RING) .. (prepOn and GOLD or "|cffffffff") .. "Onyxia's Lair|r" .. GREY .. "  attunement|r",
+      function() if RG.SetRaidGo then RG.SetRaidGo(nil) else RG.SetTrackerView("raid") end end,
+      right = att and (GREY .. (att.complete and "done" or (att.doneN .. "/" .. att.total)) .. "|r") or nil },
+    { "Raids", head = true, gap = true },
+  }
+  for _, r in ipairs(RG.RAID_ORDER or {}) do
+    local on = raidOn and go and go.raid == r.raid
+    local count = #((RG.RAID_ENTRANCES or {})[r.raid] or {})
+    local name = r.raid
+    e[#e + 1] = { (on and DOT or RING) .. (on and GOLD or "|cffffffff") .. name .. "|r" .. GREY .. "  " .. r.size .. " players|r",
+      function() if RG.RaidEntranceMenu then RG.RaidEntranceMenu(name, anchor) end end,
+      right = count > 1 and (GREY .. count .. " entrances|r") or nil }
+  end
+  RG.ShowMenu(e, nil, anchor)
 end
 
 -- preobtain dungeon quests: which dungeon (the next one for your level unless you pick one)

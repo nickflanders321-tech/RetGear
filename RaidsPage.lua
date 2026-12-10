@@ -357,9 +357,25 @@ RG.UIStrips.raids = function()
     pick = { label = r.raid }, tabs = tabs, sel = sub }
 end
 
+local entranceLines
 -- ---------------------------------------------------------------------------
 -- The panel: the piece picked (Bosses), with where it drops and the gear sets it's in
 -- ---------------------------------------------------------------------------
+-- a raid's entrances for the panel (RaidEntrances.lua): click one with a spot, the arrow to it; one known only by its
+-- zone says so (the user's pick of 2026-12-09: Wowhead- or wiki-checked spots only)
+entranceLines = function(raid)
+  local out = {}
+  for _, e in ipairs(RG.RaidEntrances and RG.RaidEntrances(raid) or {}) do
+    local i = e.i
+    out[#out + 1] = { text = (e.wp and "" or GREY) .. e.label .. (e.wp and "" or "|r"),
+      right = e.yards and (math.floor(e.yards + 0.5) .. " yd") or (not e.wp and "spot not known yet") or nil,
+      fn = function() if RG.SetRaidGo then RG.SetRaidGo(raid, i) end end,
+      tip = (e.note and (e.note .. "\n") or "") .. (e.wp and "Click: the tracker and the arrow take you there." or ("Click: the tracker heads for " .. e.zone .. "; the exact spot isn't known yet.")) }
+  end
+  if #out == 0 then out[1] = { text = GREY .. "Not known yet.|r" } end
+  return out
+end
+
 local function picked()
   local s = S()
   if not (s.raidOpen and s.raidPiece) or s.raidSub == "attune" then return nil end
@@ -392,7 +408,8 @@ function RP.panel()
         .. (r.where and ("  \194\183  " .. r.where) or ""),
       stats = { { "Bosses", tostring(#(r.bosses or {})) }, { "Opens", soon and soon:gsub("^Opens ", "") or "Open", soon and GOLDC or GREENC },
         { "Loot", lootKnown(r.raid) and "Known" or "Not yet", lootKnown(r.raid) and GREENC or MUTE } },
-      label = "Its bosses", lines = { { text = table.concat(r.bosses or {}, ", ") } } }
+      label = "Its bosses", lines = { { text = table.concat(r.bosses or {}, ", ") } },
+      label2 = "Entrances", count2 = "", lines2 = entranceLines(r.raid) }
   end
   local k = K()
   local name, _, q = k.itemName(g.id)
@@ -427,7 +444,17 @@ end
 
 function RP.actions()
   local g = picked()
-  if not g then return nil end
+  if not g then
+    -- a raid's page without a piece picked: Guide me to its entrance (more than one: which, nearest first)
+    local s = S()
+    local r = s.raidOpen and raidOf(s.raidOpen)
+    if not (r and RG.RaidEntrances) then return nil end
+    local list = RG.RaidEntrances(r.raid)
+    if #list == 0 then return nil end
+    local name = r.raid
+    return { { "Guide me there", function() if RG.RaidEntranceMenu then RG.RaidEntranceMenu(name) end end,
+      #list > 1 and "The tracker takes you to one of its " .. #list .. " entrances: pick which, nearest first." or "The tracker takes you to its entrance." } }
+  end
   local id = g.id
   local list = { { "Add to a gear set", function() RP.addMenu(id) end, "Put it in one of your gear sets (it fills the slot it goes in), or in Pre-raid BiS as your pick." } }
   if g.tier and RG.SetGearGoal then

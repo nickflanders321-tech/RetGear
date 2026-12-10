@@ -130,6 +130,11 @@ dsrc = dsrc[:dsrc.index('if Expansions.Current')]
 dungeons = {}
 for name, z, x, y in re.findall(r'\{"([^"]+)",[^\n]*?\{\{(\d+),\s*([\d.]+),\s*([\d.]+)\}', dsrc):
     if int(z) in ui and name not in dungeons: dungeons[name] = (ui[int(z)], float(x), float(y), name + " entrance")
+# Not WoW Forever's: QuestieDB's "Hyjal Summit" is the Caverns of Time raid in Tanaris (WoW Forever's Hyjal Summit is on
+# Mount Hyjal, near Nordrassil), and its Scarlet Enclave spot is Season of Discovery's, marked unverified there. The raids'
+# entrances are hand-written in RaidEntrances.lua (2026-12-09).
+for name in ("Hyjal Summit", "Scarlet Enclave"):
+    dungeons.pop(name, None)
 # New Forever dungeons QuestieDB has no entrance for yet (area id, x, y; checked 2026-11-09):
 #   The Drowned City: underwater cave Sunken Hollow, west of The Vile Reef (Warcraft Tavern and Mmonster, 21.4, 27.9)
 #   Krol'dok Stronghold: cave west of the fortress gates (Warcraft Tavern and Mmonster, 37.5, 37.5)

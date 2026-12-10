@@ -1864,8 +1864,9 @@ local function buildObjective()
     return obj, plan
   end
   -- raid prep (Attunement.lua): the next quest of Onyxia's Lair's attunement
+  -- (or the entrance of the raid picked in the tracker's Raids menu, RaidEntrances.lua)
   if RG.TrackerView and RG.TrackerView() == "raid" and RG.RaidPrepObjective then
-    if RG.RaidPrepObjective(obj) then
+    if (RG.RaidGoObjective and RG.RaidGoObjective(obj)) or RG.RaidPrepObjective(obj) then
       if obj.wp then
         local c2, x2, y2 = RG.ToWorld(obj.wp[1], obj.wp[2], obj.wp[3])
         local cc, ax, ay = RG.PlayerWorld()

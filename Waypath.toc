@@ -224,6 +224,7 @@ ItemFind.lua
 BisPage.lua
 TierPage.lua
 RaidsPage.lua
+RaidEntrances.lua
 WearPage.lua
 Completion.lua
 CharPage.lua

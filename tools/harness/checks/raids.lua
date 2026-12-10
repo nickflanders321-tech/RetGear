@@ -135,6 +135,30 @@ return {
     end,
   },
   {
+    name = "raids-entrances-panel",
+    about = "a raid's page says where its entrances are in the panel (one known only by its zone says so) and Guide me takes the tracker there; Barrow Deeps asks which of its three (the user's pick of 2026-12-09)",
+    race = "Orc", class = "MAGE", level = 60,
+    run = function(T)
+      local RG = T.RG
+      RG.ShowRaid("Hyjal Summit", "bosses"); T.step(1)
+      T.ok(page(T):upper():find("ENTRANCES", 1, true) and page(T):find("Nordrassil, Mount Hyjal", 1, true), "Hyjal Summit's entrance is in the panel (" .. (page(T):gsub("\n", " | ")) .. ")")
+      local b = button(T, "Guide me there")
+      T.ok(b ~= nil, "with Guide me")
+      click(T, b); T.step(1)
+      local o = RG.Objective(true)
+      T.ok(RG.TrackerView() == "raid" and o and o.wp and o.wp[1] == 2482, "Guide me: the tracker goes to its entrance (" .. tostring(o and o.text) .. ")")
+      RG.ShowRaid("The Barrow Deeps", "bosses"); T.step(1)
+      T.ok(page(T):find("Winterspring", 1, true) and page(T):find("spot not known yet", 1, true), "the Barrow Deeps' entrances, one known only by its zone")
+      local shown
+      local was = RG.ShowMenu
+      RG.ShowMenu = function(e) shown = e end
+      click(T, button(T, "Guide me there"))
+      RG.ShowMenu = was
+      T.ok(shown and #shown == 4, "Guide me asks which entrance")
+      T.eq(broke(T), nil, "no error")
+    end,
+  },
+  {
     name = "raids-no-best-tab",
     about = "Best for each slot has no tab of its own, over the cards or on a raid's page (the Dungeons page has none: the user's call, 2026-12-05); a raid's card shows its picture, not the sheet it's cut from",
     race = "Orc", class = "MAGE", level = 60,

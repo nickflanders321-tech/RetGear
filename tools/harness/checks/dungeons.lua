@@ -322,8 +322,9 @@ return {
       RG.TrackerRaidMenu()
       RG.ShowMenu = was
       local pick
-      for _, e in ipairs(shown or {}) do if clean(e[1]):find("Onyxia's Lair", 1, true) then pick = e end end
-      T.ok(pick and pick[2], "the raid menu has Onyxia's Lair")
+      -- (Raid Prep's Onyxia's Lair, its attunement: the Raids part of the menu has Onyxia's Lair too, for its entrance)
+      for _, e in ipairs(shown or {}) do if not pick and clean(e[1]):find("Onyxia's Lair", 1, true) and clean(e[1]):find("attunement", 1, true) then pick = e end end
+      T.ok(pick and pick[2], "the raid menu has Onyxia's Lair's attunement")
       if not (pick and pick[2]) then return end
       pick[2](); T.step(2)
       T.eq(RG.TrackerView(), "raid", "picking it switches the tracker to raid prep")
@@ -334,6 +335,48 @@ return {
       T.ok(T.trackerFind("For The Horde!"), "and the rest of the chain")
       RG.SetTrackerView("dungeon"); T.step(2)
       T.eq(RG.TrackerView(), "dungeon", "and back to dungeon quests")
+    end,
+  },
+  {
+    name = "raids-entrance",
+    about = "Raids (once Raid Prep): the tracker's menu has Raid Prep and the raids; a raid with three entrances asks which (one known only by its zone last), one with a single entrance goes there, the arrow follows it and the tracker shows it with its bosses; Raid Prep goes back to the attunement",
+    race = "Orc", class = "WARRIOR", level = 60,
+    run = function(T)
+      local RG = T.RG
+      local shown
+      local was = RG.ShowMenu
+      RG.ShowMenu = function(e) shown = e end
+      RG.TrackerRaidMenu()
+      local heads, barrow, hyjal = {}, nil, nil
+      for _, e in ipairs(shown or {}) do
+        if e.head then heads[#heads + 1] = clean(e[1]) end
+        if clean(e[1]):find("The Barrow Deeps", 1, true) then barrow = e end
+        if clean(e[1]):find("Hyjal Summit", 1, true) then hyjal = e end
+      end
+      T.eq(table.concat(heads, ", "), "Raid Prep, Raids", "the menu's two parts")
+      T.ok(barrow and barrow[2] and hyjal and hyjal[2], "the raids are in it")
+      if not (barrow and hyjal) then RG.ShowMenu = was return end
+      shown = nil
+      barrow[2]()
+      local opts = {}
+      for _, e in ipairs(shown or {}) do if not e.head then opts[#opts + 1] = clean(e[1]) end end
+      T.eq(#opts, 3, "the Barrow Deeps asks which of its three entrances (" .. table.concat(opts, ", ") .. ")")
+      T.eq(opts[1], "Through Blackmaw Hold", "the one with a known spot first")
+      hyjal[2](); T.step(2)
+      RG.ShowMenu = was
+      T.eq(RG.TrackerView(), "raid", "picking a raid switches the tracker to Raids")
+      T.eq(RG.ModeName(), "Raids", "the mode is called Raids")
+      local o = RG.Objective(true)
+      T.ok(o and o.kind == "raid" and o.wp and o.wp[1] == 2482 and o.wp[2] == 84.0, "the objective is Hyjal Summit's entrance on Mount Hyjal (" .. tostring(o and o.text) .. ")")
+      T.ok(T.trackerFind("Entrance: Nordrassil"), "the tracker shows the entrance (" .. table.concat(T.tracker(), " | ") .. ")")
+      T.ok(T.trackerFind("13 bosses"), "and its bosses")
+      T.ok(not T.trackerFind("Blood and Thunder"), "not the attunement")
+      RG.SetRaidGo("The Barrow Deeps", 1); T.step(2)
+      o = RG.Objective(true)
+      T.ok(o and o.kind == "raid" and not o.wp and o.text == "Go to Mount Hyjal", "an entrance without a known spot: its zone, no arrow (" .. tostring(o and o.text) .. ")")
+      RG.SetRaidGo(nil); T.step(2)
+      o = RG.Objective(true)
+      T.ok(o and o.kind == "raid" and o.id == 98325, "Raid Prep: the attunement again (" .. tostring(o and o.text) .. ")")
     end,
   },
   {

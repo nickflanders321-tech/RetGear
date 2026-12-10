@@ -670,7 +670,7 @@ function RG.TrackerView()
   if v == "prof" or v == "dungeon" or v == "raid" or v == "gear" then return v end
   return RG.RouteMode()
 end
-local MODE_NAME = { guide = "Ordered Guide", zone = "Zone Quests", log = "My Quest Log", prof = "Professions", dungeon = "Dungeon Quest Prep", raid = "Raid Prep",
+local MODE_NAME = { guide = "Ordered Guide", zone = "Zone Quests", log = "My Quest Log", prof = "Professions", dungeon = "Dungeon Quest Prep", raid = "Raids",
   gear = "Gear Guide" }
 function RG.ModeName(m) return MODE_NAME[m or RG.TrackerView()] or "Waypath+" end
 
