@@ -1055,6 +1055,9 @@ local function item(n, y, text, opts)
   tfont(b.right, fontSize(11.5)); b.right:SetText(opts.right or ""); b.right:SetShown(opts.right ~= nil)
   b.right:SetTextColor(P.muted[1], P.muted[2], P.muted[3])
   b.right:ClearAllPoints(); b.right:SetPoint("TOPRIGHT", -(opts.rpad or 0), -1)
+  -- (a second line on the right, a boss's drop chance under a gear row's slot: its lines as far apart as the text's,
+  -- which is a size bigger, so it sits beside the text's second line)
+  if b.right.SetSpacing then b.right:SetSpacing((opts.right and tostring(opts.right):find("\n", 1, true)) and (fontSize(13) - fontSize(11.5)) or 0) end
   local rw = opts.right and ((b.right:GetStringWidth() or 0) + 8) or 0
   b.text:ClearAllPoints(); b.text:SetPoint("TOPLEFT", indent, 0); tfont(b.text, fontSize(13))
   b.text:SetTextColor(P.ink[1], P.ink[2], P.ink[3])

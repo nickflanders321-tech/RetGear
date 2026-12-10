@@ -471,10 +471,12 @@ end
 -- the model: asked for once per NPC (or object model file), checked a moment later (the game may still be fetching it);
 -- the icon otherwise
 local modelTry = 0
-local function showModel(npc, icon, file)
-  -- (a creature by its NPC ID; an object by its model file)
-  local key = npc or (file and ("file:" .. file)) or nil
+local function showModel(npc, icon, file, display)
+  -- (a creature by its NPC ID, or by its display ID when that's what is known: a dungeon's boss; an object by its model
+  -- file)
+  local key = (display and ("display:" .. display)) or npc or (file and ("file:" .. file)) or nil
   local function load(m)
+    if display and m.SetDisplayInfo then return pcall(m.SetDisplayInfo, m, display) end
     if npc then return pcall(m.SetCreature, m, npc) end
     return pcall(m.SetModel, m, file)
   end
@@ -518,7 +520,7 @@ local function showModel(npc, icon, file)
         m:HookScript("OnUpdate", (RG.PerfWrap and RG.PerfWrap("step model fit", watch)) or watch)
       end
     end
-    if model and model.SetCreature and (npc or model.SetModel) then
+    if model and model.SetCreature and (npc or (display and model.SetDisplayInfo) or (file and model.SetModel)) then
       if model.cur ~= key then
         model.cur, modelTry = key, 0
         if model.ClearModel then pcall(model.ClearModel, model) end
@@ -656,6 +658,30 @@ local function gearQuestInfo(p)
     next = tostring(p.name or "") .. (p.slot and ("  |cff9a8a6a" .. tostring(p.slot) .. "|r") or ""), nextLabel = p.gives and "Gives" or "For" }
 end
 
+-- The Gear Guide's card when its piece drops from a boss (GearTrack.lua's p.drops: a dungeon's boss, a raid's): the
+-- boss as the card's picture, where a quest's card has whoever to look for; each boss that has it a line, with its
+-- chance on the right and a bar for it; the dungeon under them; and the piece under a rule, with what it replaces.
+-- (The user's pick, 2026-12-10: the card named the dungeon and no more.)
+local function gearBossInfo(p)
+  local first = p.drops[1]
+  local lines, rows = {}, { { "Drops from" } }
+  for i, d in ipairs(p.drops) do
+    local ch = RG.TierChance and RG.TierChance(d.chance)
+    if i <= 3 then
+      lines[#lines + 1] = { text = d.who .. ((d.place ~= first.place) and ("  |cff9a8a6a" .. d.place .. "|r") or ""), prog = ch,
+        frac = d.chance and math.max(0, math.min(1, d.chance / 100)) or nil }
+    end
+    rows[#rows + 1] = { "  " .. d.who .. ", " .. d.place, ch or "chance not known", true }
+    if ch then rows.rated = true end
+  end
+  -- (the chances are Classic's, as the dungeon's page says of its own)
+  if rows.rated then rows[#rows + 1] = { "Drop chances are Classic's; WoW Forever's may differ." } end
+  return { verb = p.verb, col = { GOLDC[1], GOLDC[2], GOLDC[3] }, title = "|cffc9b88f" .. tostring(p.slot or "") .. "|r", gear = p, bossCard = true, wp = p.wp,
+    lines = lines, where = first.place, bossLook = { npc = first.npc, display = first.display }, dropRows = rows,
+    skip = true, act = p.act, actTip = p.actTip or (p.wp and "the arrow to it") or p.page or "the Gear Guide page", tipTitle = p.plainName,
+    whyFull = tostring(p.slot) .. ": " .. tostring(p.replaces) .. ((p.extra and p.extra ~= "materials") and ("\n" .. p.extra) or "") .. (p.more and ("\n" .. plain(p.more)) or "") }
+end
+
 -- What the card says, from the current objective (RG.Objective), or the profession step in the professions view.
 local function cardInfo()
   if RG.TrackerView and RG.TrackerView() == "prof" then
@@ -670,6 +696,7 @@ local function cardInfo()
     local p = RG.GearFocus and RG.GearFocus()
     if not p then return nil end
     if p.quest and p.quest.id then return gearQuestInfo(p) end
+    if p.drops and p.drops[1] then return gearBossInfo(p) end
     return { verb = p.verb, col = { GOLDC[1], GOLDC[2], GOLDC[3] }, title = "|cffc9b88f" .. tostring(p.slot or "") .. "|r", gear = p, wp = p.wp,
       skip = true, act = p.act, actTip = p.actTip or (p.wp and "the arrow to it") or p.page or "the Gear Guide page", tipTitle = p.plainName,
       whyFull = tostring(p.slot) .. ": " .. tostring(p.replaces) .. "\n" .. tostring(p.verb) .. " " .. plain(p.how) ..
@@ -1037,6 +1064,8 @@ local function gearBits()
     elseif p.tag then GameTooltip:AddDoubleLine(p.tag == "YOUR PICK" and "Your pick" or "Going for", "your " .. tostring(p.slot), 0.79, 0.72, 0.56, 0.56, 0.83, 0.89) end
     GameTooltip:AddDoubleLine(" ", tostring(p.replaces), 0.79, 0.72, 0.56, 0.8, 0.8, 0.8)
     GameTooltip:AddDoubleLine(tostring(p.verb), plain(p.how), 0.79, 0.72, 0.56, 1, 1, 1)
+    local ch = p.drops and p.drops[1] and RG.TierChance and RG.TierChance(p.drops[1].chance)
+    if ch then GameTooltip:AddDoubleLine("Drop chance", ch, 0.79, 0.72, 0.56, 1, 1, 1) end
     if p.cost then GameTooltip:AddDoubleLine(p.extra == "materials" and "Materials" or "Cost", p.cost, 0.79, 0.72, 0.56, 1, 1, 1) end
     if p.extra and p.extra ~= "materials" then GameTooltip:AddLine(p.extra, 0.8, 0.8, 0.8, true) end
     if p.more then GameTooltip:AddLine(p.more, 1, 1, 1, true) end
@@ -1075,8 +1104,9 @@ local function hideGear()
   f.gearInfo = nil
   for _, w in ipairs({ f.gIcon, f.gName, f.gHow, f.gRepl, f.gAct }) do if w:IsShown() then w:Hide() end end
 end
--- (returns where the card ends; top: under the strip)
-local function drawGear(p, top, details)
+-- (returns where the card ends; top: under the strip. under: the piece under a boss's card, gearBossInfo: its line of
+-- what to do and where is the card's own lines there, so the name and what it replaces alone)
+local function drawGear(p, top, details, under)
   gearBits()
   local P = RG.TPAL
   f.gearInfo = p
@@ -1099,15 +1129,18 @@ local function drawGear(p, top, details)
   local y = top + 20
   if details then
     -- what to do and where, and what it costs; then what it replaces
-    if moved(f.gHow, x, y) then f.gHow:ClearAllPoints(); f.gHow:SetPoint("TOPLEFT", x, -y); f.gHow:SetPoint("RIGHT", f, "RIGHT", -8, 0) end
-    setText(f.gHow, p.line)
-    y = y + 15
+    if not under then
+      if moved(f.gHow, x, y) then f.gHow:ClearAllPoints(); f.gHow:SetPoint("TOPLEFT", x, -y); f.gHow:SetPoint("RIGHT", f, "RIGHT", -8, 0) end
+      setText(f.gHow, p.line)
+      y = y + 15
+    end
     -- (a quest chain's piece says what the hand-in wants, or which quest gives it, instead: GearChain.lua)
     local rep = tostring(p.note or p.replaces or "")
     if moved(f.gRepl, x, y) then f.gRepl:ClearAllPoints(); f.gRepl:SetPoint("TOPLEFT", x, -y); f.gRepl:SetPoint("RIGHT", f, "RIGHT", -8, 0) end
     setText(f.gRepl, rep:sub(1, 1):upper() .. rep:sub(2))
     y = y + 14
-    for _, w in ipairs({ f.gHow, f.gRepl }) do if not w:IsShown() then w:Show() end end
+    if not f.gRepl:IsShown() then f.gRepl:Show() end
+    if f.gHow:IsShown() ~= (not under) then f.gHow:SetShown(not under) end
     y = math.max(y, top + GICON) + 7
     if p.actLabel then
       if moved(f.gAct, x, y) then f.gAct:ClearAllPoints(); f.gAct:SetPoint("TOPLEFT", x, -y) end
@@ -1176,8 +1209,8 @@ function RG.RefreshStepView()
   if details and itm then
     showModel(nil); shown = true
   elseif details then
-    look = (info.obj or info.questCard) and RG.StepLookFor and RG.StepLookFor(info.obj, info.it or info.look)
-    shown = look and showModel(look.npc, look.icon or (look.item and 134400) or nil, look.file)
+    look = info.bossLook or ((info.obj or info.questCard) and RG.StepLookFor and RG.StepLookFor(info.obj, info.it or info.look))
+    shown = look and showModel(look.npc, look.icon or (look.item and 134400) or nil, look.file, look.display)
   end
   local picShown = shown and true or false
   local see = picShown and look and seeItem(look.npc, look.name)   -- (a ghost: the item that shows them, in the picture's corner)
@@ -1187,6 +1220,7 @@ function RG.RefreshStepView()
   local one = info.one
   local lines = info.lines or ((info.line and info.line ~= "") and { { text = info.line, prog = info.prog, done = info.done,
     item = one and one.item, have = one and one.have, need = one and one.need } }) or {}
+  if info.bossCard and not details then lines = {} end   -- (folded: the piece's name alone, as before)
   f.objs = f.objs or { { f.obj, f.prog } }
   local ahRows   -- the tooltip's rows for what can be bought on the Auction House (ahTag)
   local qid = info.it and info.it.act == "doing" and info.it.id
@@ -1228,7 +1262,10 @@ function RG.RefreshStepView()
       if l and l.prog and details then have, need = l.prog:match("^(%d+)/(%d+)$") end
       have, need = tonumber(have), tonumber(need)
       local bar = pair[3]
-      if need and need > 1 then
+      -- (a boss's chance of dropping a piece: a bar for it too, gearBossInfo)
+      local part = (l and l.frac and details) and l.frac or nil
+      if part then have, need = part, 1 end
+      if need and (need > 1 or part) then
         if not bar then
           bar = { bg = f:CreateTexture(nil, "ARTWORK", nil, 1), fill = f:CreateTexture(nil, "ARTWORK", nil, 2) }
           bar.bg:SetHeight(3); bar.bg:SetColorTexture(P.bar[1], P.bar[2], P.bar[3], 1); bar.fill:SetHeight(3)
@@ -1339,6 +1376,7 @@ function RG.RefreshStepView()
       if sum.item then tipRows[#tipRows + 1] = { "  " .. sum.item, sum.items .. " looted", true } end
     else hideSummary() end
     local ph = picShown and (STRIP + 8 + MODEL_H + 3 + math.max(10, (f.picName:GetStringHeight() or 10))) or 0
+    if picShown and info.bossCard then ph = STRIP + 8 + MODEL_H end   -- (no name under a boss's picture: it's the card's line)
     h = math.max(by + bh + sh, ph) + 8
     -- who drops its items, across the card
     for i, tb in ipairs(tables) do
@@ -1354,8 +1392,12 @@ function RG.RefreshStepView()
           rt and ((row.rough and "~" or "") .. rt .. (row.mine and " yours" or "")) or "no rate yet", row.mine }
       end
     end
-    -- the Gear Guide view's card: the item under the strip
-    if info.gear and not info.questCard then h = drawGear(info.gear, STRIP + 8, true) end
+    -- the Gear Guide view's card: the item under the strip (a boss's piece: under the boss, past a rule)
+    if info.bossCard then
+      if moved(f.line, h) then f.line:ClearAllPoints(); f.line:SetPoint("TOPLEFT", 1, -h); f.line:SetPoint("TOPRIGHT", -1, -h) end
+      showLine = true
+      h = drawGear(info.gear, h + 8, true, true)
+    elseif info.gear and not info.questCard then h = drawGear(info.gear, STRIP + 8, true) end
     -- what comes after
     showSkip = info.skip and true or false
     if info.next then
@@ -1378,7 +1420,7 @@ function RG.RefreshStepView()
     if r.name:IsShown() then r.name:Hide(); r.k:Hide(); r.d:Hide(); r.r:Hide() end
   end
   for i = st.rule + 1, #(f.trules or {}) do if f.trules[i]:IsShown() then f.trules[i]:Hide() end end
-  f.tipRows = tipRows
+  f.tipRows = tipRows or info.dropRows
   -- Unskip only while there's something to bring back; the distance moves over to make room for the buttons
   -- (the Gear Guide view: a skipped slot's, GearTrack.lua)
   local undo

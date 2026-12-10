@@ -226,6 +226,26 @@ return {
       T.ok(f and f.slotID ~= first, "Skip moves on to the next slot")
       RG.GearUnskipLast(); T.step(0.5)
       T.eq(RG.GearFocus() and RG.GearFocus().slotID, first, "and Unskip brings it back")
+      -- a click on a later row makes it the step: it goes first, the card follows it; another click puts the first back
+      T.ok(#list >= 3, "three pieces or more to reorder")
+      if #list >= 3 then
+        local third, thirdName = list[3].slot, clean(list[3].name)
+        local function rowOf(name)
+          for _, f in ipairs(T.W.frames()) do
+            local t = rawget(f, "text")
+            if f:IsVisible() and rawget(f, "onClick") and type(t) == "table" and t.GetText and clean(t:GetText() or ""):find(name, 1, true) then return f end
+          end
+        end
+        local row = rowOf(thirdName)
+        T.ok(row ~= nil, "the third piece's row is on the tracker (" .. thirdName .. ")")
+        click(T, row)
+        T.eq(RG.GearFocus() and RG.GearFocus().slotID, third, "clicking it makes it the step: the card is " .. thirdName)
+        T.eq((RG.GearErrands())[1].slot, third, "and it's first on the list")
+        T.ok(T.trackerFind("make this the step") == nil, "(no hint text on the tracker itself)")
+        local back = rowOf(clean((RG.GearErrands())[2].name))
+        click(T, back)
+        T.eq(RG.GearFocus() and RG.GearFocus().slotID, first, "clicking the old first row brings it back")
+      end
       local boxes = RG.GearStripBoxes()
       local shown = 0
       for _, b in ipairs(boxes) do if b:IsShown() then shown = shown + 1 end end
@@ -270,6 +290,48 @@ return {
       click(T, go)
       T.eq(RG.GearGoalKey(), "tier:Tier 0.5", "the tracker goes for Tier 0.5")
       T.eq(RG.TrackerView(), "gear", "on its Gear Guide view")
+      T.eq(broke(T), nil, "no error")
+    end,
+  },
+  {
+    name = "goal-boss-card",
+    about = "a piece a boss drops (the user's picks of 2026-12-10): the Gear Guide's card is the boss, with the chance, the dungeon and the piece under them; its row names the dungeon and the boss, with the chance under the slot where \"group\" was",
+    race = "Orc", class = "MAGE", level = 60,
+    run = function(T)
+      local RG, G = T.RG, T.G
+      RG.SetGearGoal("tier:Tier 0")
+      gearView(T)
+      local list = RG.GearErrands()
+      local crown
+      for _, e in ipairs(list) do if e.id == 16686 then crown = e end end
+      T.ok(crown ~= nil, "Magister's Crown is to get")
+      local d = crown and crown.drops and crown.drops[1]
+      T.eq(d and d.who, "Darkmaster Gandling", "its boss")
+      T.eq(d and d.place, "Scholomance", "its dungeon")
+      T.eq(d and RG.TierChance(d.chance), "11%", "its chance")
+      T.ok((d and d.display or 0) > 0, "and the boss's picture")
+      T.eq(crown and clean(crown.rowLine), "Scholomance  \194\183  Darkmaster Gandling", "the row's line: the dungeon and the boss")
+      local row
+      for _, t in ipairs(T.tracker()) do if clean(t):find("Scholomance  \194\183  Darkmaster Gandling", 1, true) then row = t end end
+      T.ok(row ~= nil, "which is on the tracker")
+      T.ok(T.trackerFind("11%%") ~= nil, "with the chance")
+      T.ok(not T.trackerFind("Head  ?\194\183  ?group"), "and no \"group\" beside the slot")
+      -- the card: the first piece to get
+      local f = RG.GearFocus()
+      T.ok(f and f.drops and f.drops[1], "the card's piece has its boss")
+      local card = clean(table.concat(T.W.visibleTexts(G.WaypathStepView), " | "))
+      local boss = f and f.drops and f.drops[1] or {}
+      T.ok(card:find(tostring(boss.who), 1, true), "the card names the boss (" .. tostring(boss.who) .. ")")
+      T.ok(card:find(tostring(boss.place), 1, true), "and the dungeon (" .. tostring(boss.place) .. ")")
+      T.ok(card:find(tostring(RG.TierChance(boss.chance)), 1, true), "and the chance")
+      T.ok(card:find(tostring(f and f.plainName), 1, true), "and the piece")
+      T.ok(not card:find("Run  \194\183  ", 1, true), "without the old line (Run, the dungeon)")
+      -- a piece from a quest or a vendor has no boss
+      RG.SetGearGoal("pre")
+      gearView(T)
+      for _, e in ipairs(RG.GearErrands()) do
+        if e.kind ~= "dungeon" and e.kind ~= "raid" then T.eq(e.drops, nil, tostring(e.plainName) .. " (" .. tostring(e.kind) .. "): no boss") end
+      end
       T.eq(broke(T), nil, "no error")
     end,
   },

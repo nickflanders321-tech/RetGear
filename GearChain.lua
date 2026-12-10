@@ -618,6 +618,7 @@ function RG.GearChainArrange(list, goal)
       local hd = Q()[e.chainQuest]
       local hname = (hd and hd.n) or HAND_IN[e.slot] or "?"
       e.chip, e.note, e.extra, e.status, e.more, e.step, e.tipVerb = nil, nil, nil, nil, nil, nil, nil
+      e.drops = nil   -- (the chain gives it: no boss on its row or its card, whatever the gear lists say drops it)
       if e.chainAt < cur or not now then
         handedIn(e, ch, hname)
       else

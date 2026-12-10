@@ -151,7 +151,7 @@ end
 return {
   {
     name = "gearchain-order",
-    about = "going for Tier 0.5: its eight pieces in the chain's order (wrist; hands, waist; shoulder, legs, feet; head, chest); the first names the chain's quest to do now (the card says to pick up An Earnest Proposition from Mokvar, and what it wants), the rest which quest of the chain gives them; a left click on any of them is the arrow to Mokvar, a right click the Tier Sets tab",
+    about = "going for Tier 0.5: its eight pieces in the chain's order (wrist; hands, waist; shoulder, legs, feet; head, chest); the first names the chain's quest to do now (the card says to pick up An Earnest Proposition from Mokvar, and what it wants), the rest which quest of the chain gives them; a left click on a later one makes it the step, on the step it's the arrow to Mokvar, a right click the Tier Sets tab",
     race = "Orc", class = "MAGE", level = 60,
     run = function(T)
       local RG = T.RG
@@ -182,9 +182,15 @@ return {
       RG.ClearWaypoint()
       local b = e2 and line(T, tostring(e2.plainName))
       T.ok(b ~= nil, "the hands' piece has its line (" .. tostring(e2 and e2.plainName) .. ")")
+      -- (a row that isn't the step: a left click makes it the step, the user's ask 2026-12-10; on the step it's the arrow)
       click(T, b, "LeftButton")
-      T.ok(T.near(T.arrow(), MOKVAR), "a left click puts the arrow on Mokvar (" .. tostring(T.arrow() and table.concat(T.arrow(), ",")) .. ")")
+      T.eq(RG.GearFocus() and RG.GearFocus().slotID, e2 and e2.slot, "a left click on a later row makes it the step")
+      T.ok(T.arrow() == nil, "and doesn't put the arrow on")
+      b = e2 and line(T, tostring(e2.plainName))
+      click(T, b, "LeftButton")
+      T.ok(T.near(T.arrow(), MOKVAR), "a left click on the step puts the arrow on Mokvar (" .. tostring(T.arrow() and table.concat(T.arrow(), ",")) .. ")")
       T.ok(RG.UIState.tab ~= "tiers", "and doesn't open the Tier Sets tab")
+      RG.db.gearFirst = nil; RG.GearErrandsReset()
       click(T, b, "RightButton")
       T.eq(RG.UIState.tab, "tiers", "a right click opens the Tier Sets tab")
       T.eq(broke(T), nil, "no error")
@@ -272,8 +278,11 @@ return {
       T.ok(text:find("Quest 3 of 29", 1, true) and text:find("The Ectoplasmic Distiller", 1, true) and not text:find("Arcanite", 1, true),
         "its line on the tracker names the quest: " .. text:gsub("\n", " / "))
       RG.ClearWaypoint()
+      -- (not the step yet: the first click makes it the step, the next is the arrow)
+      if (RG.GearErrands())[1].slot ~= e.slot then click(T, b, "LeftButton"); b = line(T, tostring(e.plainName)) end
       click(T, b, "LeftButton")
       T.ok(ah and T.near(T.arrow(), ah), "a click puts the arrow on the Auction House (" .. where(T.arrow()) .. ")")
+      RG.db.gearFirst = nil; RG.GearErrandsReset()
       local tip = clean(e and e.tip)
       T.ok(tip:find("Now:  Buy Delicate Arcanite Converter  0/1 at the Auction House", 1, true), "the tooltip says what to do now")
       T.ok(tip:find("Tier 0.5 chain, quest 3 of 29: The Ectoplasmic Distiller", 1, true), "and the chain's quest")
