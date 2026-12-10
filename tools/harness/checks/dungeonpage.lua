@@ -330,8 +330,8 @@ return {
       table.sort(off)
       T.eq(drawn, 26, "every Classic dungeon page has a map")
       T.eq(table.concat(lost, ", "), "", "every map has its pictures and its pins name its own bosses")
-      -- (the ones no source gives a spot for; a new name here means a boss fell off its map)
-      T.eq(table.concat(off, ", "), "Deviate Moccasin, Festering Rotslime, Plaguemaw the Rotting, Timmy the Cruel", "every other boss is on its map")
+      -- (the ones no source gives a spot for, and Tier 0.5's summoned bosses; a new name here means a boss fell off its map)
+      T.eq(table.concat(off, ", "), "Deviate Moccasin, Festering Rotslime, Isalien, Mor Grayhoof, Plaguemaw the Rotting, Theldren, Timmy the Cruel", "every other boss is on its map")
       T.ok(not RG.DungeonMap("The Hall of Thanes"), "a new dungeon has none")
       local tabs = {}
       for _, t in ipairs(RG.DungeonPage.tabs("The Hall of Thanes")) do tabs[t[1]] = true end
