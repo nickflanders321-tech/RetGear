@@ -352,9 +352,10 @@ end)
 -- Rolling cards
 -- ---------------------------------------------------------------------------
 local byTier, tierWeight
+-- (cards with no picture worth showing are held back: RG.ARCADE_HELD, below)
 local function buildPools()   -- (the Raiders pool only counts once there is one)
   byTier, tierWeight = {}, 0
-  for _, c in ipairs(CARDS) do if not c.dun and not c.rival and not (c.mythic and c.mythic.mount) then byTier[c.tier] = byTier[c.tier] or {}; table.insert(byTier[c.tier], c) end end
+  for _, c in ipairs(CARDS) do if not c.dun and not c.rival and not (RG.ARCADE_HELD and RG.ARCADE_HELD[c.name]) and not (c.mythic and c.mythic.mount) then byTier[c.tier] = byTier[c.tier] or {}; table.insert(byTier[c.tier], c) end end
   for t = 1, #TIER do if byTier[t] then tierWeight = tierWeight + TIER[t][2] end end
   -- dungeon packs: { [dungeon] = { list, byTier, weight } } from ArcadeDungeons.lua (cards found by name)
   RG.ArcadeDunPools = {}
@@ -362,7 +363,7 @@ local function buildPools()   -- (the Raiders pool only counts once there is one
     local p = { list = {}, byTier = {}, weight = 0, name = d[1], iid = d[2], lo = d[3], hi = d[4], flat = d[1] == "Feast of Winter Veil" or nil }
     for _, n in ipairs(d[5]) do
       local c = byKey[n]
-      if c and c.tier < 6 and not c.field then p.list[#p.list + 1] = c; p.byTier[c.tier] = p.byTier[c.tier] or {}; table.insert(p.byTier[c.tier], c) end
+      if c and c.tier < 6 and not c.field and not (RG.ARCADE_HELD and RG.ARCADE_HELD[c.name]) then p.list[#p.list + 1] = c; p.byTier[c.tier] = p.byTier[c.tier] or {}; table.insert(p.byTier[c.tier], c) end
     end
     for t = 1, 5 do if p.byTier[t] then p.weight = p.weight + (TIER[t].dw or 0) end end
     if #p.list > 0 then RG.ArcadeDunPools[d[1]] = p end
@@ -387,7 +388,7 @@ local function rollCard(a, dn)
   end
   if a and math.random() < COLLECTOR_LUCK then
     local missing = {}
-    for _, c in ipairs(CARDS) do if c.kind ~= 4 and c.tier ~= 7 and not c.dun and owned(a, c.id) == 0 then missing[#missing + 1] = c end end
+    for _, c in ipairs(CARDS) do if c.kind ~= 4 and c.tier ~= 7 and not c.dun and not (RG.ARCADE_HELD and RG.ARCADE_HELD[c.name]) and owned(a, c.id) == 0 then missing[#missing + 1] = c end end
     if #missing > 0 then return missing[math.random(#missing)] end
   end
   local x = math.random() * tierWeight
@@ -5244,6 +5245,21 @@ RG.ArcadeScanModels = scanModels
 -- display id it reports is remembered (WaypathDB.arcade.npcDisp), so from then on the card shows its 3D model like
 -- every other creature card. One the game draws but won't name is drawn by its creature id (-1); one it couldn't
 -- load yet is asked again next session.
+-- looks the game gives for a creature it hasn't loaded (one spider, one demon, for many different bosses), and the one card
+-- each really suits. Display id -> { names it is right for }
+RG.ARCADE_STAND_IN = { [2424] = { ["Tunnelweb Matriarch"] = true }, [7029] = {}, [140469] = {} }
+-- Creature cards no pack gives out until they have a model: the client has none to draw (Ragnaros, Hakkar, Dream Fog), the game
+-- gives only a stand-in look for them, or their raid hasn't opened so its creatures aren't in the files. A card you already
+-- have stays yours, and any card can still be crafted. tools/harness/checks/cardaudit.lua lists any other model-less creature.
+RG.ARCADE_HELD = (function() local t = {}
+for _, n in ipairs({ "Dream Fog", "Hakkar", "Ragnaros", "Spirit of the Damned", "Gnarl Leafbrother", "Petrified Treant", "Primeval Elemental",
+  "Anara Chillwind", "Ancient of Decay", "Bandalar", "Kathris the Haunted", "Legion Hulk", "The Wild King", "Tracker Stillwind",
+  "Mosh'gra", "Sonya Darkhallow", "Elder Tangleclaw", "Khalith the Dreadspinner", "Amethrax", "Well of Sorrow", "Del'lynar Songwood", "Chillhowl", "Ravus and Darlissa",
+  "Vessel of Rebirth", "Time-Lost Battalion", "Sylvestris Dusksong", "Gharalis the Abyssal", "Elder Minderel", "Council of Thorns", "Nythus the Dreambound" }) do t[n] = true end; return t end)()
+function RG.ArcadeStandIn(name, disp)
+  local s = RG.ARCADE_STAND_IN[disp]
+  return s ~= nil and not s[name]
+end
 function RG.ArcadeResolveCreatures()
   local a = WaypathDB and WaypathDB.arcade
   local list = RG.ARCADE_DUNGEON_CREATURE
@@ -5253,8 +5269,11 @@ function RG.ArcadeResolveCreatures()
   -- loaded, and that one's model was taken for the next one's, so several bosses showed the same model. Learned again)
   if (a.npcDispV or 1) < 2 then a.npcDisp = {}; a.npcDispV = 2 end
   a.npcDisp = a.npcDisp or {}
+  -- (a creature the game hadn't loaded was answered with a stand-in look, the same spider for the Wild King, Kathris and
+  -- Ancient of Decay: RG.ARCADE_STAND_IN. Those answers are forgotten and not taken again: scenery is truer)
   for name, cid in pairs(list) do
     local d = a.npcDisp[cid]
+    if d and d > 0 and RG.ArcadeStandIn(name, d) then a.npcDisp[cid] = nil; d = nil end
     if d and d > 0 and not RG.ARCADE_NPC[name] then RG.ARCADE_NPC[name] = d end
   end
   local todo = {}
@@ -5287,7 +5306,8 @@ function RG.ArcadeResolveCreatures()
       if (same or (not disp and not fid)) and tries < 3 then
         tries = tries + 1; if same and m.ClearModel then pcall(m.ClearModel, m) end; pcall(m.SetCreature, m, cur[2]); C_Timer.After(1, step) return
       end
-      if disp then a.npcDisp[cur[2]] = disp; RG.ARCADE_NPC[cur[1]] = disp; learned = learned + 1; lastDisp = disp
+      if disp and RG.ArcadeStandIn(cur[1], disp) then a.npcDisp[cur[2]] = -2; lastDisp = disp
+      elseif disp then a.npcDisp[cur[2]] = disp; RG.ARCADE_NPC[cur[1]] = disp; learned = learned + 1; lastDisp = disp
       elseif fid then a.npcDisp[cur[2]] = -1; learned = learned + 1 end
     end
     tries = 0; i = i + 1

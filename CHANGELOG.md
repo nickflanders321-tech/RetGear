@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.89.5
+- **Creature cards show their model from the first pack.** About 200 creature cards (most of WoW Forever's own dungeon bosses and elites) only showed painted scenery until the add-on had asked the game, one creature at a time, what each looks like. Their looks are now built in.
+- **Wrong models fixed:** the Wild King, Kathris the Haunted, Ancient of Decay and Tracker Stillwind all showed the same spider, and Bandalar, Anara Chillwind and Legion Hulk the same figure: the game's stand-in look for a creature it hadn't loaded. Those answers are forgotten and no longer taken.
+- **30 cards with nothing good to show are held out of packs** until they have a model: Ragnaros, Hakkar, Dream Fog, Spirit of the Damned, Vessel of Rebirth, the stand-in creatures above and others the game only draws as a stand-in, and the raid bosses of the raid that has not opened. Cards you already own stay, and any card can still be crafted.
+- **48 dungeon item cards showed a wrong item level** in their text; they now match the game.
+- **The zone is named by its zone, not a place in it:** Darkshore is no longer "Auberdine" when your own route has no Darkshore step.
+- A full card audit (tools/harness/checks/cardaudit.lua) opens thousands of packs of every kind and paints every card in every print; tools/render/check_places.py checks every place painting. More checks play all 2,472 cards in the Arena engine, compare each item card text to the game data and look for creatures sharing one model.
+
 ## v1.89.4
 - Quest, gear, map and profession data updated from WoW Forever's latest game data.
 
