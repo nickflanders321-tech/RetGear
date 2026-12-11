@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.89.4
+- Quest, gear, map and profession data updated from WoW Forever's latest game data.
+
 ## v1.89.3
 - **The Gear Guide names the boss.** For a piece that drops in a dungeon or raid, the tracker's card shows the boss (its picture where a quest card has its NPC), the chance it drops and the dungeon, with the piece and what it replaces under it. Each To Do row reads "Dungeon · Boss", with the drop chance on the right.
 - **The tracker's Raid Prep mode is now Raids.** It has Raid Prep (Onyxia's attunement) and a list of raids. Pick one and the arrow takes you to its entrance; for a raid with more than one way in, you choose which (nearest first). The Barrow Deeps' Winterspring way in goes to the cave's mouth, then the portal inside. Journey > Raids lists the entrances too, with a Guide me button on each raid's page.
