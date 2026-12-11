@@ -459,7 +459,7 @@ function PP.render()
             sub2 = cost and (GREY .. "buy |r" .. money(cost) .. ((st.back and st.back > 0) and (GREY .. "  \194\183  sells back |r" .. GREEN .. money(st.back) .. "|r") or "")) or "",
             picked = picked, h = 52,
             tip = tip .. "\n\nCosts you: what you buy less what a vendor pays back for what you make (green: a profit).\n\nClick: this step and its alternative recipes, in the panel.",
-            fn = function() local s2 = S(); s2.profStep = (s2.profStep ~= key) and key or nil; RG.RefreshUINow() end })
+            fn = function() S().profStep = key; RG.RefreshUINow() end })   -- (a second click keeps it: "Back to ..." in the panel lets go)
           if cost then sumCost, sumBack, any = sumCost + cost, sumBack + (st.back or 0), true end
         else
           local what = (here and TOTAL or WHITE) .. tostring(st.gather or st.skin or (st.fish and st.fish) or "") .. "|r"
@@ -911,7 +911,25 @@ local function stepPanel(sel, st)
     end
   end
   if #lines > 1 then spec.label, spec.lines = "Alternative recipes", lines end
-  if st.mats then spec.label2, spec.lines2 = "Each craft takes", { { text = GREY .. st.mats .. "|r", dot = "ring", dotDim = true } } end
+  if rec and rec.r and #rec.r > 0 and st.craft then
+    -- each material: how many the whole step takes, what it costs to buy past what you own, and the recipe itself
+    local n = math.max(1, st.n or 1)
+    local ml = {}
+    for _, r in ipairs(rec.r) do
+      local id, per = r[1], r[2]
+      local u = RG.MatUnitCost and RG.MatUnitCost(id)
+      local need, have = per * n, RG.MatCount and RG.MatCount(id) or 0
+      local buy = math.max(0, need - have)
+      ml[#ml + 1] = { text = WHITE .. tostring(RG.ItemName(id) or id) .. "|r" .. GREY .. "  " .. need .. "  (" .. per .. " a craft" .. (have > 0 and (", you have " .. have) or "") .. ")|r",
+        right = u and (buy > 0 and (TOTAL .. money(math.floor(u * buy + 0.5)) .. "|r") or (GREY .. "have it|r")) or (GREY .. "no price|r"),
+        dot = "ring", dotDim = true, tip = u and (money(u) .. " each, for " .. buy .. " to buy") or "No price yet: open the Auction House." }
+    end
+    local learn = st.learn
+    if (st.learnCost or 0) > 0 then
+      ml[#ml + 1] = { text = WHITE .. "The recipe|r" .. GREY .. "  " .. (({ trainer = "a trainer", vendor = "a vendor", ah = "the Auction House" })[learn and learn.how] or "buy it") .. "|r", right = TOTAL .. money(st.learnCost) .. "|r", dot = "ring", dotDim = true }
+    end
+    spec.label2, spec.lines2 = "Materials for " .. n .. " crafts", ml
+  elseif st.mats then spec.label2, spec.lines2 = "Each craft takes", { { text = GREY .. st.mats .. "|r", dot = "ring", dotDim = true } } end
   return spec
 end
 

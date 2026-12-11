@@ -185,9 +185,21 @@ local function marketOf(rec)
   -- or the item's own listings on the Sell or Buy tab): when there are any of those, they decide the value
   local full = false
   for day, v in pairs(rec.d) do if v[3] and today - day >= 0 and today - day <= 14 then full = true break end end
+  -- A day far above the item's usual level (4x the middle day's value) isn't the market: one greedy lone listing left
+  -- after the cheap ones sold (a Bolt of Runecloth at 29g among days of 29s) read as the day's value and sat at the
+  -- weight of a whole day. With fewer than three days there's no usual level yet.
+  local vals = {}
   for day, v in pairs(rec.d) do
     local age = today - day
-    if age >= 0 and age <= 14 and v[2] > 0 and (v[3] or not full) then local w = 0.75 ^ age; num = num + w * (v[1] / v[2]); den = den + w end
+    if age >= 0 and age <= 14 and v[2] > 0 and (v[3] or not full) then vals[#vals + 1] = v[1] / v[2] end
+  end
+  local med
+  if #vals >= 3 then table.sort(vals); med = vals[math.ceil(#vals / 2)] end
+  for day, v in pairs(rec.d) do
+    local age = today - day
+    if age >= 0 and age <= 14 and v[2] > 0 and (v[3] or not full) and not (med and v[1] / v[2] > med * 4) then
+      local w = 0.75 ^ age; num = num + w * (v[1] / v[2]); den = den + w
+    end
   end
   return den > 0 and math.floor(num / den + 0.5) or nil
 end
@@ -198,6 +210,15 @@ function RG.Price(id)
   if RG.NeverAuctioned and id and RG.NeverAuctioned(id) then return nil end
   local rec = RG.db.prices[id]
   local mv = marketOf(rec)
+  -- What it's listed for now, the cheapest listings at the last look (the tooltip's price): that's what buying it costs,
+  -- so a market that has fallen shows at once (100 at 1g are 1g, not an average with last week). Only when it was seen
+  -- in the last 3 days, and not when it's a few listings far above the usual level (a lone greedy one: the usual
+  -- price stands in until it's gone).
+  if rec and not rec.none then
+    local now = (rec.v and rec.vt and time() - rec.vt < 3 * 86400 and rec.v)
+      or (rec.price and time() - (rec.seen or rec.t or 0) < 3 * 86400 and rec.price)
+    if now and not (mv and (rec.n or 0) <= 3 and now >= mv * 4) then return now, "scan", rec end
+  end
   if mv then return mv, "market", rec end
   local ap, src = addonPrice(id)
   -- your own scan wins for a day after it was seen; after that another price add-on's (often fresher) value is used
@@ -917,38 +938,55 @@ local function fmtNum(n) n = math.floor(n); return n >= 1000 and string.format("
 local function ahWindow() return (AuctionHouseFrame and AuctionHouseFrame:IsShown() and AuctionHouseFrame) or (AuctionFrame and AuctionFrame:IsShown() and AuctionFrame) end
 local function progressBar()
   if pbar then return pbar end
+  -- the tracker's look: dark leather, a brass edge, gold fill (Tracker.lua's RG.TPAL)
+  local P = RG.TPAL or { panel = { 0.071, 0.051, 0.035 }, border = { 0.42, 0.32, 0.15 }, line = { 0.227, 0.165, 0.086 }, gold = { 0.80, 0.60, 0.28 },
+    ink = { 0.949, 0.918, 0.847 }, muted = { 0.604, 0.541, 0.416 } }
   local b = CreateFrame("Frame", nil, UIParent)
   b:SetSize(380, 30); b:SetFrameStrata("HIGH"); b:Hide()
-  local bg = b:CreateTexture(nil, "BACKGROUND"); bg:SetAllPoints(); bg:SetColorTexture(0.063, 0.11, 0.153, 0.94)
-  local edge = b:CreateTexture(nil, "BORDER"); edge:SetPoint("TOPLEFT", -1, 1); edge:SetPoint("BOTTOMRIGHT", 1, -1); edge:SetColorTexture(0.847, 0.71, 0.416, 0.55)
+  local bg = b:CreateTexture(nil, "BACKGROUND"); bg:SetAllPoints(); bg:SetColorTexture(P.panel[1], P.panel[2], P.panel[3], 0.96)
+  local edge = b:CreateTexture(nil, "BORDER"); edge:SetPoint("TOPLEFT", -1, 1); edge:SetPoint("BOTTOMRIGHT", 1, -1); edge:SetColorTexture(P.border[1], P.border[2], P.border[3], 1)
   bg:SetDrawLayer("BORDER", 1)
-  local track = b:CreateTexture(nil, "ARTWORK"); track:SetPoint("BOTTOMLEFT", 8, 5); track:SetPoint("BOTTOMRIGHT", -8, 5); track:SetHeight(4); track:SetColorTexture(1, 1, 1, 0.08)
+  local track = b:CreateTexture(nil, "ARTWORK"); track:SetPoint("BOTTOMLEFT", 8, 5); track:SetPoint("BOTTOMRIGHT", -8, 5); track:SetHeight(4); track:SetColorTexture(P.line[1], P.line[2], P.line[3], 1)
   local fill = b:CreateTexture(nil, "ARTWORK", nil, 1); fill:SetPoint("TOPLEFT", track); fill:SetPoint("BOTTOMLEFT", track); fill:SetWidth(1)
   local text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   pcall(text.SetFont, text, RG.FONTS and RG.FONTS.medium or STANDARD_TEXT_FONT, 11, "")
-  text:SetJustifyH("LEFT"); text:SetTextColor(0.94, 0.89, 0.78)
+  text:SetJustifyH("LEFT"); text:SetTextColor(P.ink[1], P.ink[2], P.ink[3])
   local right = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   pcall(right.SetFont, right, RG.FONTS and RG.FONTS.medium or STANDARD_TEXT_FONT, 11, "")
-  right:SetPoint("TOPRIGHT", -9, -5); right:SetJustifyH("RIGHT"); right:SetTextColor(0.62, 0.66, 0.70)
+  right:SetPoint("TOPRIGHT", -9, -5); right:SetJustifyH("RIGHT"); right:SetTextColor(P.muted[1], P.muted[2], P.muted[3])
   -- one line, ending where the count on the right begins: it ran under "25,600 / 303,993", and a long sentence
   -- wrapped onto the bar
   text:SetPoint("TOPLEFT", 9, -5); text:SetPoint("RIGHT", right, "LEFT", -8, 0)
   text:SetWordWrap(false); if text.SetMaxLines then text:SetMaxLines(1) end
   b.track, b.fill, b.text, b.right = track, fill, text, right
   b:EnableMouse(true)
-  b:SetScript("OnEnter", function(self)
-    GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-    GameTooltip:AddLine("Waypath+ price scan")
-    GameTooltip:AddLine("Waypath+ checks the prices of your gear upgrades and profession materials. Searching for anything yourself pauses it; /wp scan or the Scan prices button finishes it.", 1, 1, 1, true)
-    GameTooltip:Show()
+  -- the hover note is our own small panel in the same colours (not the game's tooltip, which stays the game's)
+  local tipf = CreateFrame("Frame", nil, b)
+  tipf:SetFrameStrata("TOOLTIP"); tipf:SetSize(300, 70); tipf:Hide()
+  tipf:SetPoint("TOP", b, "BOTTOM", 0, -6)
+  local tEdge = tipf:CreateTexture(nil, "BORDER"); tEdge:SetPoint("TOPLEFT", -1, 1); tEdge:SetPoint("BOTTOMRIGHT", 1, -1); tEdge:SetColorTexture(P.border[1], P.border[2], P.border[3], 1)
+  local tBg = tipf:CreateTexture(nil, "BORDER", nil, 1); tBg:SetAllPoints(); tBg:SetColorTexture(P.panel[1], P.panel[2], P.panel[3], 0.98)
+  local tTitle = tipf:CreateFontString(nil, "OVERLAY"); tTitle:SetPoint("TOPLEFT", 10, -8); tTitle:SetJustifyH("LEFT")
+  pcall(tTitle.SetFont, tTitle, "Interface\\AddOns\\Waypath\\Media\\Fonts\\Marcellus-Regular.ttf", 14, "")
+  if not tTitle:GetFont() then tTitle:SetFontObject("GameFontNormal") end
+  local lt = P.light or P.gold
+  tTitle:SetTextColor(lt[1], lt[2], lt[3]); tTitle:SetText("Waypath+ price scan")
+  local tBody = tipf:CreateFontString(nil, "OVERLAY"); tBody:SetPoint("TOPLEFT", tTitle, "BOTTOMLEFT", 0, -4); tBody:SetWidth(280); tBody:SetJustifyH("LEFT")
+  pcall(tBody.SetFont, tBody, RG.FONTS and RG.FONTS.medium or STANDARD_TEXT_FONT, 11, "")
+  if not tBody:GetFont() then tBody:SetFontObject("GameFontHighlightSmall") end
+  tBody:SetTextColor(P.ink[1], P.ink[2], P.ink[3])
+  tBody:SetText("Waypath+ checks the prices of your gear upgrades and profession materials. Searching for anything yourself pauses it; /wp scan or the Scan prices button finishes it.")
+  b:SetScript("OnEnter", function()
+    tipf:SetHeight(math.ceil((tTitle:GetStringHeight() or 14) + (tBody:GetStringHeight() or 40)) + 24)
+    tipf:Show()
   end)
-  b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  b:SetScript("OnLeave", function() tipf:Hide() end)
   local acc = 0
   b:SetScript("OnUpdate", function(self, el)
     acc = acc + el; if acc < 0.15 then return end; acc = 0
     local win = ahWindow()
     if not win then self:Hide(); return end
-    local a = RG.ACCENT or { 0.847, 0.71, 0.416 }
+    local a = (RG.TPAL and RG.TPAL.gold) or { 0.80, 0.60, 0.28 }
     local done, total, phase = RG.AHScanProgress()
     local w = math.max(1, self.track:GetWidth() or 1)
     if phase then

@@ -211,6 +211,29 @@ return {
     end,
   },
   {
+    name = "ah-price-follows-cheapest-not-one-greedy-listing",
+    about = "the price shown is what's listed now, not a 14-day average; one greedy listing among days of normal prices doesn't move it (Bolt of Runecloth, 28s, shown at ~20g after one scan found a lone bolt at 29g)",
+    run = function(T)
+      local RG, G = T.RG, T.W.G
+      local BOLT, today, now = 14048, math.floor(G.time() / 86400), G.time()
+      -- a week of 29s, then today: a scan at 28s51c and a later one with one bolt left, at 29g
+      local d = {}
+      for k = 1, 7 do d[today - k] = { 2900, 1, true } end
+      d[today] = { 292851, 2, true }
+      RG.db.prices[BOLT] = { price = 290000, v = 290000, vt = now, seen = now, t = now, n = 1, last = 290000, d = d }
+      local mv = RG.MarketValue(BOLT)
+      T.ok(mv and mv < 3500, "the market value leaves the day with the lone listing out (" .. tostring(mv) .. ")")
+      local p = RG.Price(BOLT)
+      T.ok(p and p < 3500, "so one bolt at 29g doesn't make it 29g (" .. tostring(p) .. ")")
+      -- plenty listed: what's listed now is the price, whatever the last two weeks were
+      RG.db.prices[BOLT] = { price = 100, v = 100, vt = now, seen = now, t = now, n = 100, last = 100, d = d }
+      T.eq(RG.Price(BOLT), 100, "100 listed at 1s are 1s, not an average with last week")
+      -- listed high but plenty of them: that's the market
+      RG.db.prices[BOLT] = { price = 9000, v = 9000, vt = now, seen = now, t = now, n = 40, last = 9000, d = d }
+      T.eq(RG.Price(BOLT), 9000, "40 listed at 90s is 90s")
+    end,
+  },
+  {
     name = "ah-old-prices-let-go",
     about = "prices worked out before the fixes are let go once: records with a history go, the others keep their cheapest price",
     run = function(T)
