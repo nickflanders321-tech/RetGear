@@ -125,6 +125,7 @@ ArcadeRaids.lua
 ArcadeHolidays.lua
 ArcadeFirst.lua
 ArcadeArtFix.lua
+ArcadeCreatures.lua
 ArcadePlaces.lua
 ArcadePlacesTall.lua
 ArcadeGear.lua

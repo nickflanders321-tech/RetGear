@@ -758,7 +758,7 @@ RG.GEN_STEPS = {
     ["Azshara|54"] = {
       { t = "Commander Truesong (levels 48-55): Slay the Spitelash, Beneath Nordrassil, Making Contact, Preserving Eldarath, Reclaiming Ravencrest, The Head of the Serpent.", q = { 88807, 92345, 88821, 88809, 88812, 88813 }, w = { 1447, 11.8, 78.4, "Commander Truesong" } },
       { t = "Berdun Cliffbrew (levels 48-56): Home on the Range, Winter Frontier Fishery, Deadliest Catch.", q = { 89001, 89228, 89015 }, w = { 1447, 12.6, 77.4, "Berdun Cliffbrew" } },
-      { t = "Saria Fairmoon (levels 52-55): Slithering Looters, Highborne Tablets, Murloc Thieves, A Monumental Task, Your Final Reward.", q = { 88917, 88884, 89037, 89038, 89053 }, w = { 1447, 50.6, 42.7, "Saria Fairmoon" } },
+      { t = "Saria Fairmoon (levels 52-55): Slithering Looters, Highborne Tablets, Murloc Thieves, A Monumental Task, Your Final Reward.", q = { 88917, 88884, 89037, 89038, 89053, 90813 }, w = { 1447, 50.6, 42.7, "Saria Fairmoon" } },
       { t = "Ekkal (level 53): The Legashi Threat, Report to Rageroar.", q = { 86746, 86752, 8251, 8252, 8253, 8255, 8256, 8257 }, w = { 1447, 42.0, 38.9, "Ekkal" } },
       { t = "Gatekeeper Rageroar (level 53): Missing Blackmaw Scouts.", q = { 86791 }, w = { 1447, 42.3, 20.1, "Gatekeeper Rageroar" } },
       { t = "Korsa (levels 53-54): Master Feardred, Thinning Their Forces, Return to Rageroar.", q = { 86777, 86792, 86797 }, w = { 1447, 63.0, 21.4, "Korsa" } },
@@ -1581,7 +1581,7 @@ RG.GEN_STEPS = {
     },
     ["Azshara|50"] = {
       { t = "Kurll (level 48): Home on the Range, Winter Frontier Fishery.", q = { 91488, 91610 }, w = { 1447, 21.8, 52.1, "Kurll" } },
-      { t = "Izvi Gildfizz (levels 51-53): Long Walks on the Beach, Blue Gold.", q = { 91568, 91569 }, w = { 1447, 22.5, 51.9, "Izvi Gildfizz" } },
+      { t = "Izvi Gildfizz (levels 51-53): Long Walks on the Beach, Blue Gold.", q = { 91568, 91569, 91607 }, w = { 1447, 22.5, 51.9, "Izvi Gildfizz" } },
       { t = "Fallen Hero of the Horde (level 50): Fall From Grace, The Disgraced One.", q = { 2784, 2621 }, w = { 1435, 34.3, 66.1, "Fallen Hero of the Horde" } },
       { t = "Dispatch Commander Ruag (level 50): The Missing Orders.", q = { 2622 }, w = { 1435, 47.8, 54.9, "Dispatch Commander Ruag" } },
       { t = "Jediga (levels 52-55): Stealing Knowledge, Beneath Nordrassil, Delivery to Magatha, Delivery to Jes'rimon, Delivery to Andron Gant, Delivery to Archmage Xylem.", q = { 3517, 92346, 3518, 3541, 3542, 3561 }, w = { 1447, 22.6, 51.4, "Jediga" } },

@@ -55,5 +55,11 @@ RG.LOGO_LARGE = "Interface\\AddOns\\Waypath\\Media\\LogoLarge"
 RG.LOGO_INLINE = "|T" .. RG.LOGO .. ":14:14|t "
 function RG.RegisterClass(token, def) def.token = token; RG.CLASSES[token] = def end
 function RG.RegisterRace(token, def) def.token = token; RG.RACES[token] = def end
-function RG.RegisterRoute(faction, def) RG.ROUTES[faction] = def end
+function RG.RegisterRoute(faction, def)
+  RG.ROUTES[faction] = def
+  -- (every zone either faction's route names: the other faction's route is dropped at login, but a map's zone name
+  -- still prefers these over the places inside it, so the Barrens' Ratchet and Darkshore's Auberdine are never "the zone")
+  RG.ROUTE_ZONE_NAMES = RG.ROUTE_ZONE_NAMES or {}
+  for _, r in ipairs(def and def.route or {}) do if r.zone then RG.ROUTE_ZONE_NAMES[r.zone] = true end end
+end
 function RG.RegisterProfession(name, def) RG.PROFESSIONS[name] = def end

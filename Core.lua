@@ -1695,6 +1695,7 @@ function RG.MapZone(m)
       mapToZone = {}
       local routeZone = {}
       for _, r in ipairs(RG.ROUTE or {}) do routeZone[r.zone] = true end
+      for z in pairs(RG.ROUTE_ZONE_NAMES or {}) do routeZone[z] = true end
       local function rank(z, m)
         if routeZone[z] then return 0 end
         local info = C_Map.GetMapInfo and C_Map.GetMapInfo(m)
