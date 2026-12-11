@@ -343,6 +343,14 @@ cross-check warnings, or from players' bug reports). Keep entries short and conc
 
 ## Open questions
 
+- Nibbled-On Book (2026-12-11): since the v1.89.4 data update, Objectives.lua says Kobold Vermin always drop it (rates
+  {100, 0, 0}, si[5] = 1), so its quest 91741 and the chain after it (Rascally Rodents, Follow That Kobold!, Rare Books)
+  are no longer left out as a chance drop. 100% may be the "always while on the quest" placeholder (gen.py's note on
+  Symbol of Ragnaros), not a real start-item rate. Check in game or on Wowhead; the guide check now forces the flag.
+- Raid tier tokens (2026-12-11): LibItemDB v1.16.0 lists the raid bosses' Corrupted Helm/Pauldrons/Boots of the
+  Warden/Sentinel/Harbinger and the Barrow Deeps' Corrupted Shards, but not what they turn into. The raid tier sets join
+  Gear > Tier Sets once a verified token -> piece list exists (Wowhead or a later LibItemDB).
+
 - Mount Hyjal raids (2026-11-30): expcarry's Hyjal guide (updated November 26) says Hyjal Summit and the Barrow Deeps open on
   December 9, 2026. **Confirmed (Blizzard, 2026-12-04):** The Barrow Deeps (10 players, 8 bosses), Hyjal Summit (20, 13
   bosses) and Onyxia's Lair (40, Drakefire Amulet) open December 9, 2026, 3:00 PM PST, weekly lockouts; the Scarlet Enclave

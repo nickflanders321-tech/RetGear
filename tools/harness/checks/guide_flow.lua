@@ -72,6 +72,12 @@ return {
       local RG = T.RG
       local BOOK, RODENTS, KOBOLD, RARE = 91741, 91743, 91758, 91777
       if not (RG.QDATA[BOOK] and RG.QDATA[RODENTS] and RG.QDATA[KOBOLD] and RG.QDATA[RARE]) then return T.ok(true, "(the chain isn't in this data)") end
+      -- (the book as a chance drop, whatever the data says: since v1.89.4's data Kobold Vermin always drop it, si[5] = 1,
+      -- and the chain is no longer left out. The check is about the long chain, so it makes the drop a chance one.)
+      local si = RG.QDATA[BOOK].si
+      T.ok(si ~= nil, "the Nibbled-On Book starts its quest")
+      if not si then return end
+      si[5] = 0
       T.setLevel(7)
       -- the far end first: the answer used to stop four quests down, and was kept for the next to ask
       for _, order in ipairs({ { RARE, KOBOLD, RODENTS }, { RODENTS, KOBOLD, RARE }, { KOBOLD, RARE, RODENTS } }) do

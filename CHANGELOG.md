@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.90.0
+- **Raid loot, as far as it's known.** Journey > Raids now lists what WoW Forever's raid bosses drop, from the newest item data: Onyxia's helm tokens and her other drops, Hyjal Summit's pauldron and boot tokens (Kathris the Haunted, Tracker Stillwind), the Tome of Tranquilizing Shot and Valiant's Waistguard (Ancient of Decay), and the Barrow Deeps' five Corrupted Shards. Most bosses' drops aren't known yet: their rows say so, and a raid's card says "Some of its drops known". Valiant's Waistguard is on the Warriors' raid gear list. What the tokens turn into isn't known yet, so the raids' tier sets aren't on Gear > Tier Sets.
+- **The Barrow Deeps' bosses are in the game's order,** Chillhowl first and Sonya Darkhallow last (Sonya was listed first).
+- **Auction house prices follow what the cheapest listings cost now,** so a market that has fallen shows at once. One greedy listing left after the cheap ones sold (a Bolt of Runecloth at 29g among days at 29s) no longer counts as the day's price.
+- **Professions:** a second click on a step keeps it in the panel, and the panel lists what each material costs. The auction scan bar uses the tracker's colours.
+
 ## v1.89.5
 - **Creature cards show their model from the first pack.** About 200 creature cards (most of WoW Forever's own dungeon bosses and elites) only showed painted scenery until the add-on had asked the game, one creature at a time, what each looks like. Their looks are now built in.
 - **Wrong models fixed:** the Wild King, Kathris the Haunted, Ancient of Decay and Tracker Stillwind all showed the same spider, and Bandalar, Anara Chillwind and Legion Hulk the same figure: the game's stand-in look for a creature it hadn't loaded. Those answers are forgotten and no longer taken.
