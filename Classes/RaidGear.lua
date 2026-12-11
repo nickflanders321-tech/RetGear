@@ -5,13 +5,31 @@
 -- Scored with Classes/<Class>.lua's weights; the same list serves both factions.
 local _, RG = ...
 RG.RAID_ORDER = {
-  { raid = "The Barrow Deeps", size = 10, where = "Mount Hyjal", opens = "2026-12-09", bosses = { "Sonya Darkhallow", "Elder Tangleclaw", "Khalith the Dreadspinner", "Amethrax", "Well of Sorrow", "Del'lynar Songwood", "Chillhowl", "Ravus and Darlissa" } },
+  { raid = "The Barrow Deeps", size = 10, where = "Mount Hyjal", opens = "2026-12-09", bosses = { "Chillhowl", "Elder Tangleclaw", "Khalith the Dreadspinner", "Well of Sorrow", "Amethrax", "Del'lynar Songwood", "Ravus and Darlissa", "Sonya Darkhallow" } },
   { raid = "Hyjal Summit", size = 20, where = "Mount Hyjal", opens = "2026-12-09", bosses = { "Bandalar", "Ancient of Decay", "Time-Lost Battalion", "Sylvestris Dusksong", "Old Gloomlurker", "Gharalis the Abyssal", "Kathris the Haunted", "Anara Chillwind", "Elder Minderel", "Tracker Stillwind", "Council of Thorns", "Nythus the Dreambound", "The Wild King" } },
   { raid = "Onyxia's Lair", size = 40, where = "Dustwallow Marsh", opens = "2026-12-09", bosses = { "Onyxia" } },
 }
 -- raids WoW Forever has announced without a date
 RG.RAID_LATER = {
   { raid = "Scarlet Enclave", note = "Confirmed for later: no date yet" },
+}
+-- each raid boss's drops by WoW Forever's data, gear or not: { [raid] = { [boss] = { { id, name }, ... } } }
+RG.RAID_DROPS = {
+  ["Hyjal Summit"] = {
+    ["Ancient of Decay"] = { { 272403, "Valiant's Waistguard" } },
+    ["Kathris the Haunted"] = { { 279028, "Corrupted Pauldrons of the Warden" }, { 279029, "Corrupted Pauldrons of the Sentinel" }, { 279030, "Corrupted Pauldrons of the Harbinger" } },
+    ["Tracker Stillwind"] = { { 16665, "Tome of Tranquilizing Shot" }, { 279040, "Corrupted Boots of the Warden" }, { 279041, "Corrupted Boots of the Sentinel" }, { 279042, "Corrupted Boots of the Harbinger" } },
+  },
+  ["Onyxia's Lair"] = {
+    ["Onyxia"] = { { 17962, "Blue Sack of Gems" }, { 17963, "Green Sack of Gems" }, { 17964, "Gray Sack of Gems" }, { 17965, "Yellow Sack of Gems" }, { 17966, "Onyxia Hide Backpack" }, { 17969, "Red Sack of Gems" }, { 18492, "Treated Ancient Blade" }, { 18705, "Mature Black Dragon Sinew" }, { 279031, "Corrupted Helm of the Warden" }, { 279032, "Corrupted Helm of the Sentinel" }, { 279033, "Corrupted Helm of the Harbinger" } },
+  },
+  ["The Barrow Deeps"] = {
+    ["Chillhowl"] = { { 277172, "Corrupted Chillhowl Shard" } },
+    ["Elder Tangleclaw"] = { { 277175, "Corrupted Tangleclaw Shard" } },
+    ["Khalith the Dreadspinner"] = { { 277174, "Corrupted Dreadspinner Shard" } },
+    ["Well of Sorrow"] = { { 277178, "Corrupted Sorrowful Shard" } },
+    ["Amethrax"] = { { 277179, "Corrupted Amethrax Shard" } },
+  },
 }
 RG.RAID_GEAR = RG.RAID_GEAR or {}
 RG.TIER_SETS = RG.TIER_SETS or {}
@@ -64,6 +82,7 @@ RG.TIER_SETS.WARLOCK = {
   { tier = "Tier 0.5", name = "Deathmist Raiment", chain = true, ids = { 226909, 226912, 226906, 226907, 226911, 226905, 226910, 226908 } },
 }
 RG.RAID_GEAR.WARRIOR = {
+  { id = 272403, slot = "Waist", lvl = 60, how = "Raid", src = "Ancient of Decay", zone = "Hyjal Summit", score = 75, alt = true, bis = "arms fury prot", name = "Valiant's Waistguard", gen = true },
 }
 RG.TIER_SETS.WARRIOR = {
   { tier = "Tier 0", name = "Battlegear of Valor", ids = { 16731, 16733, 16730, 16735, 16737, 16736, 16732, 16734 } },

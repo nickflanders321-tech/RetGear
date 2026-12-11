@@ -34,14 +34,29 @@ local function opensText(r)
   if today ~= "" and today >= r.opens then return nil end
   return "Opens " .. (MONTH[tonumber(m)] or m) .. " " .. tonumber(d)
 end
--- does WoW Forever's data say what this raid drops (for any class)?
+-- does WoW Forever's data say what gear this raid drops (for any class)?
 local known, knownVer
-local function lootKnown(raid)
+local function gearKnown(raid)
   if not known or knownVer ~= RG.raidDataVer then
     known, knownVer = {}, RG.raidDataVer
     for _, list in pairs(RG.RAID_GEAR or {}) do for _, g in ipairs(list) do if g.zone then known[g.zone] = true end end end
   end
   return known[raid] or false
+end
+-- everything its bosses drop by WoW Forever's data, gear or not (Classes/RaidGear.lua's RAID_DROPS: tier tokens, tomes,
+-- quest items): { [boss] = { { id, name }, ... } }, nil when none is known
+local function dropsOf(raid)
+  local d = RG.RAID_DROPS and RG.RAID_DROPS[raid]
+  return (d and next(d)) and d or nil
+end
+-- is anything known about what it drops? (its gear, or only its tokens and other drops)
+local function lootKnown(raid) return gearKnown(raid) or dropsOf(raid) ~= nil end
+-- only some of it: a boss with no drop known (WoW Forever's data fills in boss by boss)
+local function partly(r)
+  local d = dropsOf(r.raid)
+  if not d then return false end
+  for _, b in ipairs(r.bosses or {}) do if not d[b] then return true end end
+  return false
 end
 
 -- every boss a piece drops from (or the boss whose token buys it): its own and the "also" ones
@@ -190,7 +205,9 @@ local function cards(n)
     local att = CHAIN[r.raid] and plan
     local name, soon, loot = r.raid, opensText(r), lootKnown(r.raid)
     local status = (not loot and (soon or "Its loot isn't known yet"))
-      or (shown and (ups > 0 and (ups .. (ups == 1 and " upgrade" or " upgrades") .. " for you") or "Nothing beats your gear yet")) or "Its loot from level 58"
+      or (shown and ups > 0 and (ups .. (ups == 1 and " upgrade" or " upgrades") .. " for you"))
+      or ((partly(r) or not gearKnown(r.raid)) and "Some of its drops known")
+      or (shown and "Nothing beats your gear yet") or "Its loot from level 58"
     list[#list + 1] = { key = name, title = name, right = r.size .. " players", art = art(name),
       sub2 = status, sub2Color = (loot and shown and ups > 0) and GREENC or (soon and GOLDC) or MUTE,
       sub = att and (att.complete and "Attuned" or ("Attunement: " .. att.doneN .. " of " .. att.total .. " quests")) or (r.where or ""),
@@ -262,9 +279,15 @@ local function bosses(n, r)
   table.sort(most, function(a, c) return a.n > c.n end)
   local names = {}
   for i = 1, math.min(3, #most) do names[i] = most[i].b end
+  local drops = dropsOf(r.raid) or {}
   n = n + 1
-  k.setItem(k.getRow(n), nil, nil, (total > 0 and GREEN or GREY) .. total .. (total == 1 and " upgrade" or " upgrades") .. " for you in " .. r.raid .. "|r",
-    GREY .. (#names > 0 and ("Most: " .. table.concat(names, ", ")) or "Nothing here beats your gear yet") .. "  \194\183  " .. r.size .. " players|r", "", "", total > 0 and "green" or nil, nil, true)
+  if total > 0 or (gearKnown(r.raid) and not partly(r)) then
+    k.setItem(k.getRow(n), nil, nil, (total > 0 and GREEN or GREY) .. total .. (total == 1 and " upgrade" or " upgrades") .. " for you in " .. r.raid .. "|r",
+      GREY .. (#names > 0 and ("Most: " .. table.concat(names, ", ")) or "Nothing here beats your gear yet") .. "  \194\183  " .. r.size .. " players|r", "", "", total > 0 and "green" or nil, nil, true)
+  else
+    -- (only some of it is known, or only its tokens and other drops: nothing to weigh against your gear yet)
+    k.setItem(k.getRow(n), nil, nil, "Not all of its loot is known yet", GREY .. "What its bosses drop, as far as it's known  \194\183  " .. r.size .. " players|r", "", "", nil, nil, true)
+  end
   k.rows[n].icon:SetTexture("Interface\\Icons\\INV_Misc_Head_Dragon_01"); k.rows[n].tip = nil
   -- (the piece the panel shows: the one you clicked, else the raid's best upgrade)
   if not s.raidPiece then
@@ -276,7 +299,13 @@ local function bosses(n, r)
     local cleared = e.boss ~= "Raid trash" and RG.RaidCleared and RG.RaidCleared(r.raid, e.boss)
     n = n + 1
     k.setHeader(k.getRow(n), (e.boss == "Raid trash" and "Its other creatures" or e.boss) .. (cleared and "  \194\183  killed this week" or ""))
-    if #e.list == 0 then n = note(n, GREY .. "Nothing for your class.|r") end
+    -- (what else it drops: tier tokens, tomes, quest items, and gear that isn't for your class)
+    local mine, other = {}, {}
+    for _, x in ipairs(e.list) do mine[x.g.id] = true end
+    for _, d in ipairs(drops[e.boss] or {}) do if not mine[d[1]] then other[#other + 1] = d end end
+    if #e.list == 0 and #other == 0 then
+      n = note(n, GREY .. (dropsOf(r.raid) and "What it drops isn't known yet." or "Nothing for your class.") .. "|r")
+    end
     for _, x in ipairs(e.list) do
       local g = x.g
       n = n + 1
@@ -296,6 +325,12 @@ local function bosses(n, r)
       row.onClick = function() s.raidPiece = id; refresh() end
       row.onRightClick = function() RP.addMenu(id) end
       row.tip = GOLD .. "Click:|r its details in the panel  \194\183  " .. GOLD .. "Right-click:|r add it to a gear set"
+    end
+    for _, d in ipairs(other) do
+      n = n + 1
+      local name, link, q = k.itemName(d[1])
+      if not link then name = GREY .. d[2] .. "|r" end
+      k.setItem(k.getRow(n), d[1], link, name, GREY .. "Drops from " .. e.boss .. "|r", "", "", nil, q, true)
     end
   end
   return n
@@ -407,7 +442,8 @@ function RP.panel()
     return { icon = "Interface\\Icons\\INV_Misc_Head_Dragon_01", title = r.raid, titleFont = "body", sub = r.size .. " players  \194\183  level 60"
         .. (r.where and ("  \194\183  " .. r.where) or ""),
       stats = { { "Bosses", tostring(#(r.bosses or {})) }, { "Opens", soon and soon:gsub("^Opens ", "") or "Open", soon and GOLDC or GREENC },
-        { "Loot", lootKnown(r.raid) and "Known" or "Not yet", lootKnown(r.raid) and GREENC or MUTE } },
+        { "Loot", (gearKnown(r.raid) and not partly(r)) and "Known" or (lootKnown(r.raid) and "Some" or "Not yet"),
+          (gearKnown(r.raid) and not partly(r)) and GREENC or (lootKnown(r.raid) and GOLDC) or MUTE } },
       label = "Its bosses", lines = { { text = table.concat(r.bosses or {}, ", ") } },
       label2 = "Entrances", count2 = "", lines2 = entranceLines(r.raid) }
   end

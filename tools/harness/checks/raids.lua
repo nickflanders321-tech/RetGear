@@ -2,8 +2,8 @@
 -- with its Bosses (every piece for your class, boss by boss) and, for Onyxia's Lair, Attunement
 -- (Raid Prep's chain, which its old name still opens); every piece can go in one of your gear sets. The raids are WoW
 -- Forever's: The Barrow Deeps, Hyjal Summit, Onyxia's Lair, and the Scarlet Enclave to come (the user's pick, 2026-12-04).
--- (WoW Forever's data has no raid loot yet: its raids open on December 9, 2026. A check that needs some gives The Barrow
--- Deeps' first boss a piece of it, as the data will once it's known.)
+-- (WoW Forever's data has only some raid loot yet, mostly tier tokens (RG.RAID_DROPS): no piece for a Mage. A check that
+-- needs one gives The Barrow Deeps' last boss a piece of it, as the data will once it's known.)
 local SAMPLE = 16686   -- Magister's Crown
 local function withLoot(T)
   local RG = T.RG
@@ -79,17 +79,32 @@ return {
     race = "Orc", class = "MAGE", level = 60,
     run = function(T)
       local RG = T.RG
+      -- (a raid none of whose loot is known: the Barrow Deeps with its drops taken away)
+      local drops = RG.RAID_DROPS["The Barrow Deeps"]
+      RG.RAID_DROPS["The Barrow Deeps"] = nil
       RG.ShowRaid("The Barrow Deeps", "bosses"); T.step(1)
       local p = page(T)
       T.ok(p:find("Its loot isn't known yet", 1, true), "its loot isn't known yet")
       local r
       for _, x in ipairs(RG.RAID_ORDER) do if x.raid == "The Barrow Deeps" then r = x end end
       T.eq(r and #r.bosses, 8, "The Barrow Deeps has eight bosses")
+      T.ok(r and r.bosses[1] == "Chillhowl" and r.bosses[8] == "Sonya Darkhallow", "in the achievement's order, Chillhowl first and Sonya Darkhallow last")
       for _, b in ipairs(r and r.bosses or {}) do T.ok(p:find(b, 1, true), "the boss " .. b) end
       T.ok(p:find("Bosses", 1, true) and p:find("Not yet", 1, true), "the panel: its bosses, and its loot not yet known")
+      -- some of it known (LibItemDB v1.16.0: a shard from five of its bosses): those drops under their bosses
+      RG.RAID_DROPS["The Barrow Deeps"] = drops
+      RG.ShowRaid("The Barrow Deeps", "bosses"); T.step(1)
+      p = page(T)
+      T.ok(p:find("Not all of its loot is known yet", 1, true), "only some of its loot is known")
+      T.ok(p:find("Corrupted Chillhowl Shard", 1, true) and p:find("Drops from Chillhowl", 1, true), "a drop under its boss")
+      T.ok(p:find("What it drops isn't known yet", 1, true), "a boss with nothing known says so")
+      T.ok(p:find("Some", 1, true), "the panel: some of its loot")
+      RG.ShowRaid(nil); T.step(0.5)
+      T.ok(page(T):find("Some of its drops known", 1, true), "and so does its card")
       RG.ShowRaid("Hyjal Summit", "bosses"); T.step(0.5)
       for _, x in ipairs(RG.RAID_ORDER) do if x.raid == "Hyjal Summit" then r = x end end
       T.eq(r and #r.bosses, 13, "Hyjal Summit has thirteen")
+      T.ok(page(T):find("Corrupted Pauldrons of the Warden", 1, true), "its tier tokens under their boss")
       -- once WoW Forever's data has its loot
       withLoot(T)
       local set = RG.NewGoalSet("Barrow Deeps")

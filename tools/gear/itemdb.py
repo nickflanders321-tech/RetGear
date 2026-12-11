@@ -121,6 +121,41 @@ def places(d):
                 if (m.group(1), int(m.group(2)), n) not in got: got.append((m.group(1), int(m.group(2)), n))
     return out
 
+ATT_KEY = r'(?:(\d+)|"(\w+)")'
+ATT_ROW = re.compile(r'^\[' + ATT_KEY + r'\]="((?:[^"\\]|\\.)*)",?\s*$')
+
+def att_sources(d):
+    """LibItemDB's boss drops for WoW Forever's own instances (SourcesATT.lua, from AllTheThings; v1.16.0 added the
+    Barrow Deeps and Hyjal Summit, keyed by a slug for want of a client map row): (drops, bosses, names) with drops
+    { item id: [npc id] }, bosses { instance name: [npc id, in the raid achievement's order] } and names { npc id: boss
+    name } (SourceNamesATT.lua, the client's DungeonEncounter names). Empty when the file isn't there."""
+    core = _core(d)
+    drops, bosses, names, inst = {}, {}, {}, {}
+    path = os.path.join(core, "SourceNamesATT.lua")
+    if os.path.exists(path):
+        part = None
+        for line in open(path, encoding="utf-8"):
+            s = line.strip()
+            if s in ("inst={", "enc={"): part = s[:-2]; continue
+            m = ATT_ROW.match(s)
+            if not (m and part): continue
+            key = int(m.group(1)) if m.group(1) else m.group(2)
+            (inst if part == "inst" else names)[key] = _unesc(m.group(3))
+    path = os.path.join(core, "SourcesATT.lua")
+    if not os.path.exists(path): return drops, bosses, names
+    table = 0
+    for line in open(path, encoding="utf-8"):
+        s = line.strip()
+        if s.startswith("lib:LoadSources") or s.startswith("}, {"): table += 1; continue
+        m = ATT_ROW.match(s)
+        if not m: continue
+        key = int(m.group(1)) if m.group(1) else m.group(2)
+        if table == 1:      # item -> its npcs
+            drops[key] = [int(x) for x in m.group(3).split(",") if x.isdigit()]
+        elif table == 2:    # instance -> its bosses, in order
+            if key in inst: bosses[inst[key]] = [int(x) for x in m.group(3).split(":") if x.isdigit()]
+    return drops, bosses, names
+
 if __name__ == "__main__":
     import sys
     it = load(sys.argv[1])

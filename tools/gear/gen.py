@@ -919,13 +919,28 @@ if WAGO:
     for _name, _size, _where, _title, _opens in FOREVER_RAIDS:
         for a in _ach:
             if a["Title_lang"] != _title: continue
-            for r in _kids.get(a["Criteria_tree"], []):
+            # (in the achievement's own order: the file's order put the Barrow Deeps' last boss first)
+            for r in sorted(_kids.get(a["Criteria_tree"], []), key=lambda r: int(r.get("OrderIndex") or 0)):
                 c, nm = _crit.get(r["CriteriaID"]), (r.get("Description_lang") or "").strip()
                 if not c or not nm: continue
                 F_RAID_BOSSES.setdefault(_name, [])
                 if nm not in F_RAID_BOSSES[_name]: F_RAID_BOSSES[_name].append(nm)
                 if c["Type"] == "0" and int(c["Asset"] or 0): F_RAID_BOSS_ID[int(c["Asset"])] = (_name, nm)
     print("wago: WoW Forever's raids: %s" % ", ".join("%s %d bosses" % (n, len(F_RAID_BOSSES.get(n, []))) for n, *_ in FOREVER_RAIDS), file=sys.stderr)
+# LibItemDB's boss drops for WoW Forever's own instances (SourcesATT.lua): the Barrow Deeps' and Hyjal Summit's bosses by
+# creature. A creature the achievement names by encounter instead (Time-Lost Battalion, Council of Thorns) is matched by
+# the encounter's name, else by its place in the list, which follows the achievement's order.
+ATT_DROPS = {}
+if ITEMDB:
+    ATT_DROPS, _att_bosses, _att_names = itemdb.att_sources(ITEMDB)
+    for _raid, _npcs in _att_bosses.items():
+        _ours = F_RAID_BOSSES.get(_raid)
+        if not _ours: continue
+        for _i, _nid in enumerate(_npcs):
+            if _nid in F_RAID_BOSS_ID: continue
+            _nm = _att_names.get(_nid)
+            if _nm not in _ours: _nm = _ours[_i] if len(_npcs) == len(_ours) else None
+            if _nm: F_RAID_BOSS_ID[_nid] = (_raid, _nm)
 def craft_source(iid, ally=False):
     """The easiest way to learn to make this item, or None."""
     best = None
@@ -1248,8 +1263,32 @@ def forever_raid_loot():
     for _iid, _ps in IDB_PLACES.items():
         for _k, _x, _n in _ps:
             if _k == "d": add(_iid, _x)
+    for _iid, _ns in ATT_DROPS.items():
+        for _n in _ns: add(_iid, _n)
     print("WoW Forever's raids: %d pieces of loot known" % len(F_RAID_SRC), file=sys.stderr)
     return F_RAID_SRC
+
+def forever_raid_drops():
+    """raid -> boss -> [(item id, name)]: everything WoW Forever's data says a raid boss drops, gear or not (tier tokens,
+    quest items, tomes), for the Raids page; an item the game client has (LibItemDB's names), grey junk left out"""
+    names = itemdb.names(ITEMDB) if ITEMDB else {}
+    qual = {int(r["ID"]): int(r.get("OverallQualityID") or 0) for r in _wago("ItemSparse")} if WAGO else {}
+    out = defaultdict(lambda: defaultdict(list))
+    def add(iid, nid):
+        rb, iid = F_RAID_BOSS_ID.get(int(nid)), int(iid)
+        if not rb or iid not in names or qual.get(iid, 1) < 1: return
+        if all(i != iid for i, _ in out[rb[0]][rb[1]]): out[rb[0]][rb[1]].append((iid, names[iid]))
+    for _iid, _f in FI.items():
+        for _n in L(_f.get("npcDrops")): add(_iid, _n)
+    for _iid, _ps in IDB_PLACES.items():
+        for _k, _x, _n in _ps:
+            if _k == "d": add(_iid, _x)
+    for _iid, _ns in ATT_DROPS.items():
+        for _n in _ns: add(_iid, _n)
+    for bosses in out.values():
+        for lst in bosses.values(): lst.sort()
+    print("WoW Forever's raids: %s" % ", ".join("%s %d drops" % (r, sum(len(l) for l in b.values())) for r, b in sorted(out.items())), file=sys.stderr)
+    return out
 def raid_sources(iid):
     """(raid, boss, None, None) for every WoW Forever raid boss that drops it (forever_raid_loot)"""
     return [(raid, boss, None, None) for raid, boss in forever_raid_loot().get(iid, [])]
@@ -1415,6 +1454,16 @@ if not ONLY:
     out.append("-- raids WoW Forever has announced without a date")
     out.append("RG.RAID_LATER = {")
     for raid, note in RAIDS_LATER: out.append("  { raid = %s, note = %s }," % (lua_str(raid), lua_str(note)))
+    out.append("}")
+    # everything each boss drops, gear or not (the Raids page lists what isn't gear for you under the boss: tokens, tomes)
+    out.append("-- each raid boss's drops by WoW Forever's data, gear or not: { [raid] = { [boss] = { { id, name }, ... } } }")
+    out.append("RG.RAID_DROPS = {")
+    for raid, bosses in sorted(forever_raid_drops().items()):
+        out.append("  [%s] = {" % lua_str(raid))
+        for boss in F_RAID_BOSSES.get(raid, []):
+            if bosses.get(boss):
+                out.append("    [%s] = { %s }," % (lua_str(boss), ", ".join("{ %d, %s }" % (i, lua_str(n)) for i, n in bosses[boss])))
+        out.append("  },")
     out.append("}")
     out.append("RG.RAID_GEAR = RG.RAID_GEAR or {}")
     out.append("RG.TIER_SETS = RG.TIER_SETS or {}")
