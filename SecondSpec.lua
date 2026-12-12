@@ -380,13 +380,36 @@ local function readBank()
 end
 
 local known, knownSpec = nil, nil
+-- Every item this character has ever had on them (worn, in the bags, or in the bank memory), kept between sessions: the
+-- "set upgrade" toast is for a piece you have never had before, not one that moved (swapped out of your main spec's
+-- gear into the bags, or back from the bank) and so came into the 2nd set again (the user's report, 2026-12-12: gear
+-- carried for the other spec popped up as an upgrade at random).
+local function markOwned(keep)
+  local seen = RG.db.healSeen
+  if not seen then seen = {}; RG.db.healSeen = seen end
+  local function mark(link) local id = link and tonumber(tostring(link):match("item:(%d+)")); if id then seen[id] = true end end
+  for slot = 1, 19 do mark(GetInventoryItemLink and GetInventoryItemLink("player", slot)) end
+  for bag = 0, 5 do
+    for slot = 1, numSlots(bag) do
+      local info = C and C.GetContainerItemInfo and C.GetContainerItemInfo(bag, slot)
+      if info then mark(info.hyperlink) end
+    end
+  end
+  for _, link in ipairs(RG.db.healBank or {}) do mark(link) end
+  for id in pairs(keep or {}) do seen[id] = true end   -- (a piece is told about once, ever)
+  return seen
+end
 local function checkNew()
   if not on() or (UnitLevel("player") or 1) < 30 then return end
   local s = active()
   local _, _, keep = RG.SpecSet()
-  if known and knownSpec == s then
+  local seenBefore = {}
+  for id in pairs(RG.db.healSeen or {}) do seenBefore[id] = true end
+  local firstLook = RG.db.healSeen == nil
+  markOwned(keep)
+  if known and knownSpec == s and not firstLook then
     for id in pairs(keep) do
-      if not known[id] then
+      if not known[id] and not seenBefore[id] then
         local name, link, _, _, _, _, _, _, _, tex = RG.ItemInfo(id)
         local isWorn = false
         for slot = 1, 18 do local l = GetInventoryItemLink("player", slot); if l and tonumber(l:match("item:(%d+)")) == id then isWorn = true end end

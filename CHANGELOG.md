@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.90.2
+- **No more "Upgrade!" or "2nd spec set upgrade" pop-ups for gear you have already had.** Gear you wear and carry for another spec (swapped out of your worn gear into the bags, brought back from the bank, or there at login) was told to you as a find, at random. A piece is now told about once, ever, remembered for the character between sessions; gear you have never had still pops up.
+
 ## v1.90.1
 - Quest, gear, map and profession data updated from WoW Forever's latest game data, with one new dungeon card (Ravasaur Trapper, The Shaper's Terrace).
 - The Burning Steppes' rare Revered Champion keeps its name in the Field Guide (the newest quest data briefly called it "Unknown").
