@@ -19,5 +19,6 @@
     "herbalism": "f80f1cb17163f260fd76cd63d77dd499c89a25df",
     "skinning": "62f3e93066ff3aa5b479f5fb1c0c58011fabfca5"
   },
-  "profguides_format": 2
+  "profguides_format": 2,
+  "questiedb_failed_tree": "8e3f048fd01c218c344dc4f264d80a9aca40e22a"
 }
