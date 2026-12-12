@@ -509,7 +509,7 @@ RG.GEN_STEPS = {
       { t = "At Innkeeper Zizplink (levels 38-41): Goes Down Smooth, Drink Up!, A Taste of the Sea, Saltwater Savages. From Innkeeper Zizplink, Fimbo Greasemitz, Wharfmaster Whizzbuzz.", q = { 95988, 95957, 95121, 95118 }, w = { 2548, 78.8, 54.0, "Innkeeper Zizplink" } },
       { t = "At Wharfmaster Whizzbuzz (levels 43-45): Unfriendly Competition, Unchecked Expansion, A Blast Ye Scurvy Dogs!, See Ya, Scallywags!, Admiral Lamora, Smuggler's Paradise. From Wharfmaster Whizzbuzz, Friz Frazzlespark.", q = { 95119, 95122, 95123, 95165, 95124, 95288 }, w = { 2548, 79.5, 52.7, "Wharfmaster Whizzbuzz" } },
       { t = "Friz Frazzlespark (levels 41-42): From Port to Port, Smuggler's Special.", q = { 95219, 95293 }, w = { 2548, 77.1, 52.9, "Friz Frazzlespark" } },
-      { t = "Gelinda Coppergleam (level 42): Clear 'em Out, Proof of Profit.", q = { 95792, 95934 }, w = { 2548, 30.2, 69.1, "Gelinda Coppergleam" } },
+      { t = "Gelinda Coppergleam (level 42): Clear 'em Out, Proof of Profit.", q = { 95792, 95934, 95935 }, w = { 2548, 30.2, 69.1, "Gelinda Coppergleam" } },
       { t = "Painted Hide (level 42): Terrors From the Deep (starts from Painted Hide).", q = { 95260 }, w = { 2548, 72.4, 61.9, "Painted Hide" } },
       { t = "Gray Dawnbright (level 41): Her World.", q = { 95975 }, w = { 2548, 78.8, 54.2, "Gray Dawnbright" } },
       { t = "Argo Brinewhistle (level 42): It Takes Guts, The Monster Surfaces.", q = { 95261, 95267 }, w = { 2548, 80.0, 52.5, "Argo Brinewhistle" } },
@@ -790,9 +790,9 @@ RG.GEN_STEPS = {
       { t = "Jaron Stoneshaper (levels 56-59): Troubled Spirits of Kel'Theril, Enraged Wildkin.", q = { 5245, 4861 }, w = { 1452, 52.1, 30.4, "Jaron Stoneshaper" } },
       { t = "Aurora Skycaller (levels 56-58): Fragments of the Past, Tormented By the Past.", q = { 5246, 5247, 5248 }, w = { 1423, 46.5, 16.0, "Aurora Skycaller" } },
       { t = "At Everlook (level 58): Remorseful Highborne. From Remorseful Highborne.", q = { 5252 }, w = { 1452, 61.4, 38.8, "Everlook" } },
-      { t = "Half-Buried Mech (level 60): Beach Bot (starts from Half-Buried Mech), Mechanical Romance (starts from Half-Buried Mech).", q = { 84135, 84137 }, w = { 1446, 59.2, 91.5, "Half-Buried Mech" } },
+      { t = "Half-Buried Mech (level 60): Beach Bot (starts from Half-Buried Mech), Mechanical Romance (starts from Half-Buried Mech).", q = { 84135, 84137 }, w = { 1446, 59.3, 91.5, "Half-Buried Mech" } },
       { t = "Wynd Nightchaser (level 58): The Crystal of Zin-Malor.", q = { 5253 }, w = { 1452, 52.0, 30.4, "Wynd Nightchaser" } },
-      { t = "Sebastian Jurgens (level 60): Frosty Favors.", q = { 84138 }, w = { 1446, 59.2, 99.6, "Sebastian Jurgens" } },
+      { t = "Sebastian Jurgens (level 60): Frosty Favors.", q = { 84138 }, w = { 947, 29.8, 88.4, "Sebastian Jurgens" } },
       { t = "Damaged Crate (level 59): Enraged Wildkin (starts from Damaged Crate).", q = { 4863 }, w = { 1452, 59.0, 59.8, "Damaged Crate" } },
       { t = "Jaron's Wagon (level 59): Enraged Wildkin (starts from Jaron's Wagon).", q = { 4864 }, w = { 1452, 61.4, 60.7, "Jaron's Wagon" } },
       { t = "Ranshalla (level 59): Guardians of the Altar.", q = { 4901 }, w = { 1452, 63.1, 59.5, "Ranshalla" } },
@@ -830,7 +830,7 @@ RG.GEN_STEPS = {
       { t = "At Light's Hope Chapel (levels 56-60): Heroes of Darrowshire, Villains of Darrowshire, The Dread Citadel - Naxxramas, Marauders of Darrowshire, Return to Chromie. From Carlin Redpath, Archmage Angela Dosantos.", q = { 5168, 5181, 9121, 9122, 9123, 5206, 5941 }, w = { 1423, 70.5, 47.5, "Light's Hope Chapel" } },
       { t = "Adon (level 57): Stormwind's High Order.", q = { 97987 }, w = { 1423, 50.9, 11.5, "Adon" } },
       { t = "Fallen Skyborne (level 57): River Ends.", q = { 7790 }, w = { 1423, 8.0, 55.5, "Fallen Skyborne" } },
-      { t = "Argent Wayfinder (level 53): Rapid Escape (starts from Argent Wayfinder).", q = { 8152 }, w = { 1423, 4.0, 33.0, "Argent Wayfinder" } },
+      { t = "Argent Wayfinder (level 57): Rapid Escape (starts from Argent Wayfinder).", q = { 8152 }, w = { 1423, 4.0, 33.0, "Argent Wayfinder" } },
       { t = "At Light's Hope Chapel (level 57): Argent Arbiter. From Argent Medic.", q = { 97986 }, w = { 1423, 70.5, 47.5, "Light's Hope Chapel" } },
       { t = "At Ironforge (level 60): A Supernatural Device, In Search of Anthion. From Deliana.", q = { 8922, 8929, 84147 }, w = { 1455, 43.6, 52.6, "Ironforge" } },
       { t = "Chromie (level 60): The Battle of Darrowshire.", q = { 5721 }, w = { 1422, 39.5, 66.8, "Chromie" } },
@@ -1518,9 +1518,9 @@ RG.GEN_STEPS = {
       { t = "Donova Snowden (levels 56-59): Toxic Horrors, Winterfall Runners, High Chief Winterfall.", q = { 5086, 5087, 5121 }, w = { 1452, 31.3, 45.2, "Donova Snowden" } },
       { t = "At Everlook (levels 59-60): The Final Piece (starts from Crudely-written Log), Luck Be With You, Fiery Plate Gauntlets, A Little Luck, Shroud of the Winter Wilds, Shy-Rotam, A Yeti of Your Own, Cache of Mau'ari, Past Endeavors, Two-Headed Ravagers. From High Chief Winterfall, Witch Doctor Mau'ari, Malyfous Darkhammer and others.", q = { 5123, 969, 5124, 6606, 92859, 5056, 8798, 975, 5057, 97403 }, w = { 1452, 61.4, 38.8, "Everlook" } },
       { t = "Sar Browneye (levels 58-59): Shardtooth Pulling, Too Bad to Bear.", q = { 97264, 97404 }, w = { 1452, 58.3, 12.8, "Sar Browneye" } },
-      { t = "Half-Buried Mech (level 60): Beach Bot (starts from Half-Buried Mech), Mechanical Romance (starts from Half-Buried Mech).", q = { 84135, 84137 }, w = { 1446, 59.2, 91.5, "Half-Buried Mech" } },
+      { t = "Half-Buried Mech (level 60): Beach Bot (starts from Half-Buried Mech), Mechanical Romance (starts from Half-Buried Mech).", q = { 84135, 84137 }, w = { 1446, 59.3, 91.5, "Half-Buried Mech" } },
       { t = "Donova Snowden (level 59): Words of the High Chief.", q = { 5128 }, w = { 1452, 31.3, 45.2, "Donova Snowden" } },
-      { t = "Sebastian Jurgens (level 60): Frosty Favors.", q = { 84138 }, w = { 1446, 59.2, 99.6, "Sebastian Jurgens" } },
+      { t = "Sebastian Jurgens (level 60): Frosty Favors.", q = { 84138 }, w = { 947, 29.8, 88.4, "Sebastian Jurgens" } },
       { t = "At Everlook (level 60): Red Bag Blues. From Nami.", q = { 84146 }, w = { 1452, 61.4, 38.8, "Everlook" } },
       { t = "Red Bag (level 60): Poacher's Den.", q = { 84211 }, w = { 1428, 53.0, 24.4, "Red Bag" } },
       { t = "At Everlook (level 60): Bookin' it Back. From Nami.", q = { 84212 }, w = { 1452, 61.4, 38.8, "Everlook" } },
@@ -1558,7 +1558,7 @@ RG.GEN_STEPS = {
       { t = "Kirsta Deepshadow (levels 56-58): Unfinished Business.", q = { 6004, 6023, 6025 }, w = { 1422, 51.9, 28.1, "Kirsta Deepshadow" } },
       { t = "Adon (level 57): Orgrimmar's Windshapers.", q = { 97988 }, w = { 1423, 50.9, 11.5, "Adon" } },
       { t = "Fallen Skyborne (level 57): River Ends.", q = { 7790 }, w = { 1422, 70.1, 44.1, "Fallen Skyborne" } },
-      { t = "Argent Wayfinder (level 53): Rapid Escape (starts from Argent Wayfinder).", q = { 8152 }, w = { 1422, 70.1, 44.1, "Argent Wayfinder" } },
+      { t = "Argent Wayfinder (level 57): Rapid Escape (starts from Argent Wayfinder).", q = { 8152 }, w = { 1422, 70.1, 44.1, "Argent Wayfinder" } },
       { t = "At Light's Hope Chapel (levels 57-60): Argent Arbiter, The Dread Citadel - Naxxramas. From Argent Medic, Archmage Angela Dosantos.", q = { 97986, 9121, 9122, 9123 }, w = { 1423, 70.5, 47.5, "Light's Hope Chapel" } },
       { t = "Krinkle Goodsteel (level 57): Fire Plume Forged.", q = { 5802 }, w = { 1446, 51.5, 28.8, "Krinkle Goodsteel" } },
       { t = "Shadow Priestess Vandis (level 58): Target: Gahrron's Withering.", q = { 5235 }, w = { 1420, 83.0, 71.9, "Shadow Priestess Vandis" } },
@@ -1763,9 +1763,32 @@ RG.GEN_STEPS = {
 -- RG.GEN_AUTO[X = Horde, F = Alliance] = zones found in the quest data that no hand-written route entry lists yet
 RG.GEN_AUTO = {
   X = {
+    { zone = "Darkspear Islands", from = 39, to = 60, n = 12, hub = "Undercity" },
   },
   F = {
+    { zone = "Darkspear Islands", from = 39, to = 60, n = 12, hub = "Stormwind City" },
   },
+}
+RG.GEN_STEPS.X["Darkspear Islands|39"] = {
+  { t = "At Undercity (level 39): Conflict at Darkspear Islands. From Horde Warbringer.", q = { 98887 }, w = { 1458, 58.3, 97.9, "Undercity" } },
+  { t = "Nizook Boof (level 39): The Battle for Darkspear Islands!.", q = { 98906 }, w = { 1413, 65.0, 34.9, "Nizook Boof" } },
+  { t = "Creeg Bothunk (level 39): Darkspear's Basic Care Package.", q = { 98910 }, w = { 1413, 65.0, 34.6, "Creeg Bothunk" } },
+  { t = "At Undercity (level 49): Conflict at Darkspear Islands. From Horde Warbringer.", q = { 98889 }, w = { 1458, 58.3, 97.9, "Undercity" } },
+  { t = "Nizook Boof (level 49): The Battle for Darkspear Islands!.", q = { 98907 }, w = { 1413, 65.0, 34.9, "Nizook Boof" } },
+  { t = "Creeg Bothunk (level 49): Darkspear's Standard Care Package.", q = { 98911 }, w = { 1413, 65.0, 34.6, "Creeg Bothunk" } },
+  { t = "At Undercity (level 59): Conflict at Darkspear Islands. From Horde Warbringer.", q = { 98891 }, w = { 1458, 58.3, 97.9, "Undercity" } },
+  { t = "Nizook Boof (level 60): The Battle for Darkspear Islands!, Conquering the Island.", q = { 98908, 98919 }, w = { 1413, 65.0, 34.9, "Nizook Boof" } },
+  { t = "At Undercity (level 60): Conflict at Darkspear Islands. From Horde Warbringer.", q = { 98893 }, w = { 1458, 58.3, 97.9, "Undercity" } },
+  { t = "Creeg Bothunk (level 60): Darkspear's Advanced Care Package.", q = { 98912 }, w = { 1413, 65.0, 34.6, "Creeg Bothunk" } },
+}
+RG.GEN_STEPS.F["Darkspear Islands|39"] = {
+  { t = "At Stormwind City (level 39): Darkspear Islands Clash. From Alliance Brigadier General.", q = { 98895 }, w = { 1453, 81.2, 38.2, "Stormwind City" } },
+  { t = "Brelinda McFarry (level 39): The Battle for Darkspear Islands!.", q = { 98903 }, w = { 1413, 63.3, 58.8, "Brelinda McFarry" } },
+  { t = "At Stormwind City (level 49): Darkspear Islands Clash. From Alliance Brigadier General.", q = { 98897 }, w = { 1453, 81.2, 38.2, "Stormwind City" } },
+  { t = "Brelinda McFarry (level 49): The Battle for Darkspear Islands!.", q = { 98904 }, w = { 1413, 63.3, 58.8, "Brelinda McFarry" } },
+  { t = "At Stormwind City (level 59): Darkspear Islands Clash. From Alliance Brigadier General.", q = { 98899 }, w = { 1453, 81.2, 38.2, "Stormwind City" } },
+  { t = "At Stormwind City (level 60): Darkspear Islands Clash. From Alliance Brigadier General.", q = { 98901 }, w = { 1453, 81.2, 38.2, "Stormwind City" } },
+  { t = "Brelinda McFarry (level 60): The Battle for Darkspear Islands!.", q = { 98905 }, w = { 1413, 63.3, 58.8, "Brelinda McFarry" } },
 }
 -- RG.GEN_DUNGEONS[route name] = { {id, name, giver, where, waypoint, level, required level, ra = races, cl = classes}, ... }
 RG.GEN_DUNGEONS = {

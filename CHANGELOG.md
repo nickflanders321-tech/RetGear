@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.90.1
+- Quest, gear, map and profession data updated from WoW Forever's latest game data, with one new dungeon card (Ravasaur Trapper, The Shaper's Terrace).
+- The Burning Steppes' rare Revered Champion keeps its name in the Field Guide (the newest quest data briefly called it "Unknown").
+
 ## v1.90.0
 - **Raid loot, as far as it's known.** Journey > Raids now lists what WoW Forever's raid bosses drop, from the newest item data: Onyxia's helm tokens and her other drops, Hyjal Summit's pauldron and boot tokens (Kathris the Haunted, Tracker Stillwind), the Tome of Tranquilizing Shot and Valiant's Waistguard (Ancient of Decay), and the Barrow Deeps' five Corrupted Shards. Most bosses' drops aren't known yet: their rows say so, and a raid's card says "Some of its drops known". Valiant's Waistguard is on the Warriors' raid gear list. What the tokens turn into isn't known yet, so the raids' tier sets aren't on Gear > Tier Sets.
 - **The Barrow Deeps' bosses are in the game's order,** Chillhowl first and Sonya Darkhallow last (Sonya was listed first).

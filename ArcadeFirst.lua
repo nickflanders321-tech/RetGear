@@ -188,6 +188,7 @@ RG.ARCADE_FIRST = {
   ["Ravasaur Hunter"] = "2026-12-07",
   ["Ravasaur Juvenile"] = "2026-12-07",
   ["Ravasaur Matriarch"] = "2026-12-07",
+  ["Ravasaur Trapper"] = "2026-12-12",
   ["Ravus and Darlissa"] = "2026-12-09",
   ["Refractory Scaleguards"] = "2026-11-20",
   ["Reginald Holmsby"] = "2026-11-13",

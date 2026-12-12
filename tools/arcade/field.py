@@ -33,6 +33,18 @@ for e, ct, m in rows('creature_template', ['Entry', 'CreatureType', 'ModelId1'])
 
 fv = json.load(open(json_path))
 FN = {int(k): v for k, v in fv["npcs"].items() if isinstance(v, dict)}
+# "Unknown" is QuestieDB's placeholder for a creature its in-game traces saw before the game named it (QuestieDB
+# 8e3f048 renamed the Burning Steppes' Revered Champion so): the creature's name from QuestieDB's own base list
+# (corrections/Forever/generated/foreverBaseNpc.lua), or no card when it has none
+_base = qdb + "src/corrections/Forever/generated/foreverBaseNpc.lua"
+_bname = {}
+if os.path.exists(_base):
+    for _k, _nm in re.findall(r'\[(\d+)\] = \{[^\n]*\n\s*\[npcKeys\.name\] = "((?:[^"\\]|\\.)*)"', open(_base, encoding="utf-8").read()):
+        _bname[int(_k)] = _nm.replace('\\"', '"')
+for _k, _v in list(FN.items()):
+    if clean(_v.get("name") or "").lower() == "unknown":
+        if _bname.get(_k) and _bname[_k].lower() != "unknown": _v["name"] = _bname[_k]
+        else: del FN[_k]
 # a level the game data marks as unknown or scaled (9999, -1...) is no level: the card uses the place's level
 for _n in FN.values():
     _n["sortLevel"] = _n.get("maxLevel") or 0   # (the order cards were picked in stays as it always was)
