@@ -301,7 +301,7 @@ RG.CLASS_GEAR.ROGUE = {
   { id = 284199, slot = "Head", lvl = 46, how = "Rare mob", src = "Death Howl", zone = "Felwood", score = 28, bl = 49, alt = true, name = "Death Howl's Guise", gen = true },
   { id = 270111, slot = "Legs", lvl = 46, how = "Quest", src = "Return to Primal Torntusk (Elder Torntusk)", zone = "The Hinterlands", score = 38, q = 7847, alt = true, name = "Forest Troll Leggings", gen = true },
   { id = 7947, slot = "Main Hand", lvl = 46, how = "Crafted", src = "Blacksmithing", zone = "Bind on Equip · Vendor: Magnus Frostwake (Western Plaguelands)", score = 336, prof = "Blacksmithing", sk = 255, boe = true, ah = true, alt = true, name = "Ebon Shiv", gen = true },
-  { id = 19159, slot = "Neck", lvl = 46, how = "Quest", src = "Wanted: Vile Priestess Hexx and Her Minions", zone = "The Hinterlands", score = 25, q = 7861, name = "Woven Ivy Necklace", gen = true },
+  { id = 19159, slot = "Neck", lvl = 46, how = "Quest", src = "WANTED: Vile Priestess Hexx and Her Minions", zone = "The Hinterlands", score = 25, q = 7861, name = "Woven Ivy Necklace", gen = true },
   { id = 19120, slot = "Trinket", lvl = 46, how = "Quest", src = "Job Opening: Guard Captain of Revantusk Village", zone = "The Hinterlands", score = 27, q = 7862, name = "Rune of the Guard Captain", gen = true },
   { id = 270102, slot = "Wrist", lvl = 46, how = "Quest", src = "Rescue OOX-17/TN! (Homing Robot OOX-17/TN)", zone = "Tanaris", score = 23, q = 648, alt = true, name = "Projectile Redirectors", gen = true },
   { id = 282094, slot = "Chest", lvl = 47, how = "Rare mob", src = "Slave Master Blackheart", zone = "Searing Gorge", score = 44, bl = 50, alt = true, name = "Blackheart's Vest", gen = true },

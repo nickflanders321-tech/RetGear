@@ -374,7 +374,7 @@ RG.CLASS_GEAR.MAGE = {
   { id = 254069, slot = "Wrist", lvl = 45, how = "Crafted", src = "Tailoring", zone = "Bind on Pickup · Merchant's Favor: Jim'bek (The Barrens) · 60 favor at Friendly", score = 21, prof = "Tailoring", sk = 205, alt = true, name = "Nethershine Cuffs", gen = true },
   { id = 254071, slot = "Wrist", lvl = 45, how = "Crafted", src = "Tailoring", zone = "Bind on Pickup · Merchant's Favor: Jim'bek (The Barrens) · 60 favor at Friendly", score = 21, prof = "Tailoring", sk = 205, alt = true, name = "Netherlight Cuffs", gen = true },
   { id = 254061, slot = "Wrist", lvl = 45, how = "Crafted", src = "Tailoring", zone = "Bind on Pickup · Merchant's Favor: Jim'bek (The Barrens) · 60 favor at Friendly", score = 15, prof = "Tailoring", sk = 205, alt = true, name = "Nethergeld Cuffs", gen = true },
-  { id = 19121, slot = "Back", lvl = 46, how = "Quest", src = "Wanted: Vile Priestess Hexx and Her Minions", zone = "The Hinterlands", score = 19, q = 7861, name = "Deep Woodlands Cloak", gen = true },
+  { id = 19121, slot = "Back", lvl = 46, how = "Quest", src = "WANTED: Vile Priestess Hexx and Her Minions", zone = "The Hinterlands", score = 19, q = 7861, name = "Deep Woodlands Cloak", gen = true },
   { id = 286572, slot = "Back", lvl = 46, how = "Rare mob", src = "Cyclok the Mad", zone = "Tanaris", score = 5, bl = 48, alt = true, name = "Ogre Casting Cloak", gen = true },
   { id = 17741, slot = "Chest", lvl = 46, how = "Dungeon", src = "Meshlok the Harvester", zone = "Maraudon", score = 41, bl = 48, name = "Nature's Embrace", gen = true },
   { id = 12542, slot = "Chest", lvl = 46, how = "BoE", src = "World drop", zone = "Auction House", score = 21, ah = true, alt = true, name = "Funeral Pyre Vestment", gen = true },
