@@ -1148,6 +1148,11 @@ local function item(n, y, text, opts)
   else b.box:Hide(); b.check:Hide() end
   local rowH = fontSize(13) + 3
   local h = opts.single and math.max(16, rowH) or (multi and math.max(16, (b.text:GetStringHeight() or 14) + 2) or math.max(16, rows * rowH))
+  -- (three lines on the right, a gear row's slot, chance and kills: the row is as tall as they are)
+  if opts.right and not opts.single then
+    local _, breaks = tostring(opts.right):gsub("\n", "")
+    if breaks >= 2 then h = math.max(h, (breaks + 1) * rowH) end
+  end
   -- a quest's progress: a thin bar under the line (gold while under way, green when done)
   if opts.progress then
     if not rawget(b, "pbg") then

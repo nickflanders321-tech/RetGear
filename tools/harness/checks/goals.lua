@@ -326,6 +326,28 @@ return {
       T.ok(card:find(tostring(RG.TierChance(boss.chance)), 1, true), "and the chance")
       T.ok(card:find(tostring(f and f.plainName), 1, true), "and the piece")
       T.ok(not card:find("Run  \194\183  ", 1, true), "without the old line (Run, the dungeon)")
+      -- how many times you've killed its boss while going for it (the user's ask, 2026-12-13): the game sends both events
+      -- for one kill; another boss counts for nothing here
+      T.eq(RG.GearKills(16686, "Darkmaster Gandling"), 0, "no kills yet")
+      T.ok(not T.trackerFind("1 kill"), "and no count on the row")
+      T.W.fire("ENCOUNTER_END", 1, "Darkmaster Gandling", 1, 5, 1); T.W.fire("BOSS_KILL", 1, "Darkmaster Gandling")
+      T.W.fire("ENCOUNTER_END", 2, "Hogger the Tester", 1, 5, 1)
+      T.W.fire("ENCOUNTER_END", 3, "Darkmaster Gandling", 1, 5, 0)   -- (a wipe)
+      T.step(1)
+      T.eq(RG.GearKills(16686, "Darkmaster Gandling"), 1, "one kill counted once")
+      gearView(T)
+      T.ok(T.trackerFind("1 kill") ~= nil, "the row says 1 kill")
+      local crown2
+      for _, e in ipairs(RG.GearErrands()) do if e.id == 16686 then crown2 = e end end
+      RG.GearMakeFirst(crown2); T.step(1)
+      card = clean(table.concat(T.W.visibleTexts(G.WaypathStepView), " | "))
+      T.ok(card:find("Scholomance  \194\183  killed once", 1, true), "the card says killed once (" .. card:sub(1, 200) .. ")")
+      -- (a piece you have is let go at the next kill)
+      local count = RG.ItemCount
+      RG.ItemCount = function(id, bank) if id == 16686 then return 1 end return count(id, bank) end
+      RG.GearBossDown("Ras Frostwhisper")
+      RG.ItemCount = count
+      T.eq(RG.db.gearKills[16686], nil, "a piece you have starts again at 0")
       -- a piece from a quest or a vendor has no boss
       RG.SetGearGoal("pre")
       gearView(T)

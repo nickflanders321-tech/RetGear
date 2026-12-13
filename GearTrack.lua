@@ -367,6 +367,16 @@ local function questPlace(qid, handIn)
   return nil
 end
 
+-- How many times you've killed a piece's boss while going for it (the user's ask, 2026-12-13): RG.db.gearKills[item id]
+-- [boss name] = kills, this character's. A kill counts for each piece on the Going for list that the boss drops (the
+-- listener is under describe); a piece you have is let go, so going for it again starts at 0.
+local function killsOf(id, who)
+  local k = id and who and RG.db and RG.db.gearKills and RG.db.gearKills[id]
+  return (k and k[who]) or 0
+end
+RG.GearKills = killsOf
+local function killWord(n) return n .. (n == 1 and " kill" or " kills") end
+
 -- the line under the item and the tooltip, from what an errand says (GearChain.lua rewrites a quest chain's errands
 -- and has them made again)
 local function finish(e)
@@ -375,11 +385,14 @@ local function finish(e)
   e.line = GREY .. e.verb .. "  ·  " .. e.place .. "|r" .. (e.cost and (GREY .. "  ·  |r" .. COST .. e.cost .. "|r") or "")
   -- a boss's piece (e.drops): the tracker's row names the place and the boss, with the chance on its right
   local dr = e.drops and e.drops[1]
-  e.rowLine, e.chanceText = nil, nil
+  e.rowLine, e.chanceText, e.killText = nil, nil, nil
   if dr then
     e.rowLine = GREY .. tostring(dr.place) .. "  ·  " .. tostring(dr.who) .. "|r"
     local ch = RG.TierChance and RG.TierChance(dr.chance)
     e.chanceText = ch and (CHANCE .. ch .. "|r") or nil
+    -- (and how many times you've killed the boss while going for it: under the chance)
+    local k = killsOf(e.id, dr.who)
+    e.killText = k > 0 and (GREY .. killWord(k) .. "|r") or nil
   end
   -- (a quest's line names the quest to do now; the card says what to do for it: GearChain.lua's e.step. An event's own
   -- words say what to do: "Ysida Freed")
@@ -390,6 +403,7 @@ local function finish(e)
     GREY .. e.slotName .. ", " .. e.replaces .. "|r\n" ..
     GOLD .. (e.tipVerb or e.verb) .. "|r  " .. e.how .. (e.cost and (GREY .. "  ·  |r" .. e.cost .. (e.extra == "materials" and (GREY .. " (materials)|r") or "")) or "") ..
     (e.chanceText and (GREY .. "  ·  |r" .. e.chanceText .. GREY .. " drop|r") or "") ..
+    (e.killText and (GREY .. "  ·  |r" .. e.killText) or "") ..
     ((e.extra and e.extra ~= "materials") and (GREY .. "  ·  " .. e.extra .. "|r") or "") ..
     (e.more and ("\n" .. e.more) or "") .. "\n\n" ..
     (e.act and (GOLD .. "Click:|r " .. (e.actTip or "do it") .. "\n") or (e.wp and (GOLD .. "Click:|r arrow on / off\n") or (GOLD .. "Click:|r " .. e.page .. "\n"))) ..
@@ -694,6 +708,81 @@ function RG.GearErrands()
   return list, soon, st
 end
 function RG.GearErrandsReset() cache = nil end
+
+-- A boss down: a kill for each piece on the Going for list that it drops (RG.GearKills). The game's encounter events
+-- name the boss; one that isn't an encounter (a dungeon's rare: Skul, Stonespine) is read from its corpse after the
+-- fight, as the Field Guide does (the combat log is closed to add-ons). A boss counts once a minute: the game sends both
+-- ENCOUNTER_END and BOSS_KILL, and its corpse is still there afterwards.
+do
+  local lastKill, credited = {}, {}
+  local function safe(fn, ...) local ok, v = pcall(fn, ...); if ok and v ~= nil and not (RG.IsSecret and RG.IsSecret(v)) then return v end end
+  local function wanted()
+    local ok, list = pcall(RG.GearErrands)
+    return (ok and type(list) == "table") and list or {}
+  end
+  local function bossDown(list, name, npc)
+    if not RG.db then return end
+    -- (a piece you have now is let go: going for it again starts at 0)
+    local kills = RG.db.gearKills
+    if kills then for id in pairs(kills) do if RG.ItemCount(id, true) > 0 then kills[id] = nil end end end
+    local key = type(name) == "string" and name:lower() or nil
+    local who
+    for _, e in ipairs(list) do
+      for _, d in ipairs(e.drops or {}) do
+        if (key and d.who:lower() == key) or (npc and d.npc == npc) then who = d.who end
+      end
+    end
+    local now = GetTime and GetTime() or 0
+    if not who or (lastKill[who] and now - lastKill[who] < 60) then return end
+    lastKill[who] = now
+    kills = kills or {}
+    RG.db.gearKills = kills
+    local seen = {}
+    for _, e in ipairs(list) do
+      for _, d in ipairs(e.drops or {}) do
+        if e.id and d.who == who and not seen[e.id] then
+          seen[e.id] = true
+          local k = kills[e.id] or {}
+          kills[e.id] = k
+          k[who] = (k[who] or 0) + 1
+        end
+      end
+    end
+    if RG.RefreshTracker then RG.RefreshTracker() elseif RG.Touch then RG.Touch() end
+  end
+  RG.GearBossDown = function(name, npc) bossDown(wanted(), name, npc) end
+  -- after a fight: a boss the list wants, dead, and yours (not tapped by someone else)
+  local UNITS = { "target", "focus", "mouseover", "boss1", "boss2", "boss3", "boss4", "boss5" }
+  for i = 1, 40 do UNITS[#UNITS + 1] = "nameplate" .. i end
+  local function sweep()
+    local list = wanted()
+    local npcs
+    for _, e in ipairs(list) do
+      for _, d in ipairs(e.drops or {}) do if d.npc then npcs = npcs or {}; npcs[d.npc] = true end end
+    end
+    if not npcs then return end
+    for _, u in ipairs(UNITS) do
+      local g = UnitGUID and safe(UnitGUID, u)
+      if type(g) == "string" and not credited[g] then
+        local kind, _, _, _, _, id = strsplit("-", g)
+        id = tonumber(id)
+        if kind == "Creature" and id and npcs[id] and safe(UnitIsDead, u) == true and safe(UnitIsTapDenied, u) == false then
+          credited[g] = true
+          bossDown(list, nil, id)
+        end
+      end
+    end
+  end
+  local f = CreateFrame("Frame")
+  for _, ev in ipairs({ "ENCOUNTER_END", "BOSS_KILL", "PLAYER_REGEN_ENABLED" }) do pcall(f.RegisterEvent, f, ev) end
+  local function onEvent(_, event, _, encounter, _, _, success)
+    if RG.CardsOnly and RG.CardsOnly() then return end
+    if event == "PLAYER_REGEN_ENABLED" then pcall(sweep) return end
+    if event == "ENCOUNTER_END" and success ~= 1 and success ~= true then return end
+    pcall(RG.GearBossDown, encounter)
+  end
+  f:SetScript("OnEvent", RG.PerfWrap and RG.PerfWrap("gearKills", onEvent) or onEvent)
+end
 --- Make an errand on the To do list the step: it goes first, and the card (and its boss) follow it.
 function RG.GearMakeFirst(e)
   if not (e and e.slot and RG.db) then return end
@@ -886,7 +975,13 @@ function RG.GearStripBoxes() return strip and strip:IsShown() and strip.boxes or
 -- Going for Pre-raid, a tier set or one of your sets: its pieces still to get, then every slot as a box (done, to get,
 -- your pick, or left alone)
 -- (a slot's box says in its tooltip what its row says: a boss's piece, the place, the boss and the chance)
-local function boxLine(er) return (er.rowLine and (er.rowLine .. (er.chanceText and ("  " .. er.chanceText) or ""))) or er.line end
+local function boxLine(er) return (er.rowLine and (er.rowLine .. (er.chanceText and ("  " .. er.chanceText) or "") .. (er.killText and (GREY .. "  ·  |r" .. er.killText) or ""))) or er.line end
+-- what a row has on its right under the slot: a boss's piece, the chance and how many times you've killed the boss
+-- for it (one line each); else whether it can be done now
+local function rowUnder(e)
+  if e.rowLine then return (e.chanceText and ("\n" .. e.chanceText) or "") .. (e.killText and ("\n" .. e.killText) or "") end
+  return e.status and (GREY .. " · " .. (e.status == "now" and GREEN or GREY) .. e.status .. "|r") or ""
+end
 local function goalView(n, y, h, list)
   local item, section, gap = h.item, h.section, h.gap
   local isTarget, ARROW = h.isTarget or function() return false end, h.arrow or ""
@@ -908,7 +1003,7 @@ local function goalView(n, y, h, list)
     local e = list[i]
     -- (a boss's piece: the boss on its line and the chance under the slot, where "group" was; the user's pick, 2026-12-10)
     local right = ((goal.kind == "pre" and e.tag) and (e.tagColor .. "your pick|r") or (GREY .. tostring(e.slotName) .. "|r")) ..
-      ((e.rowLine and e.chanceText and ("\n" .. e.chanceText)) or (e.status and not e.rowLine and (GREY .. " · " .. (e.status == "now" and GREEN or GREY) .. e.status .. "|r")) or "")
+      rowUnder(e)
     n = n + 1
     y = item(n, y, (isTarget(e.wp) and ARROW or "") .. e.name .. "\n" .. (e.rowLine or e.line),
       { indent = 22, step = { n = i, state = i == 1 and "cur" or "todo" }, band = i == 1, right = right,
@@ -991,7 +1086,7 @@ function RG.GearTrackerView(n, y, h)
     local e = list[i]
     -- (your own pick leads its slot even when it isn't the biggest gain: it says so instead)
     local right = (((e.gain or 0) > 0.5 or not e.tag) and (GAIN .. gainText(e.gain) .. "|r") or (e.tagColor .. "your pick|r")) ..
-      ((e.rowLine and e.chanceText and ("\n" .. e.chanceText)) or (e.status and not e.rowLine and (GREY .. " · " .. (e.status == "now" and GREEN or GREY) .. e.status .. "|r")) or "")
+      rowUnder(e)
     n = n + 1
     y = item(n, y, (isTarget(e.wp) and ARROW or "") .. e.name .. "\n" .. (e.rowLine or e.line),
       { indent = 22, step = { n = i, state = i == 1 and "cur" or "todo" }, band = i == 1, right = right,

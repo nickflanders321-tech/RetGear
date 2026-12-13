@@ -665,19 +665,26 @@ end
 local function gearBossInfo(p)
   local first = p.drops[1]
   local lines, rows = {}, { { "Drops from" } }
+  -- (how many times you've killed each while going for the piece, GearTrack.lua: the first boss's on the dungeon's line
+  -- under the bars, another's on its own line)
+  local function kills(d) return (RG.GearKills and RG.GearKills(p.id, d.who)) or 0 end
   for i, d in ipairs(p.drops) do
     local ch = RG.TierChance and RG.TierChance(d.chance)
+    local k = kills(d)
     if i <= 3 then
-      lines[#lines + 1] = { text = d.who .. ((d.place ~= first.place) and ("  |cff9a8a6a" .. d.place .. "|r") or ""), prog = ch,
+      lines[#lines + 1] = { text = d.who .. ((d.place ~= first.place) and ("  |cff9a8a6a" .. d.place .. "|r") or "") ..
+        ((i > 1 and k > 0) and ("|cff9a8a6a  ·  " .. k .. (k == 1 and " kill" or " kills") .. "|r") or ""), prog = ch,
         frac = d.chance and math.max(0, math.min(1, d.chance / 100)) or nil }
     end
-    rows[#rows + 1] = { "  " .. d.who .. ", " .. d.place, ch or "chance not known", true }
+    rows[#rows + 1] = { "  " .. d.who .. ", " .. d.place .. (k > 0 and ("  (" .. k .. (k == 1 and " kill" or " kills") .. ")") or ""), ch or "chance not known", true }
     if ch then rows.rated = true end
   end
+  local k1 = kills(first)
+  local where = first.place .. (k1 > 0 and ("|cff9a8a6a  ·  " .. (k1 == 1 and "killed once" or ("killed " .. k1 .. " times")) .. "|r") or "")
   -- (the chances are Classic's, as the dungeon's page says of its own)
   if rows.rated then rows[#rows + 1] = { "Drop chances are Classic's; WoW Forever's may differ." } end
   return { verb = p.verb, col = { GOLDC[1], GOLDC[2], GOLDC[3] }, title = "|cffc9b88f" .. tostring(p.slot or "") .. "|r", gear = p, bossCard = true, wp = p.wp,
-    lines = lines, where = first.place, bossLook = { npc = first.npc, display = first.display }, dropRows = rows,
+    lines = lines, where = where, bossLook = { npc = first.npc, display = first.display }, dropRows = rows,
     skip = true, act = p.act, actTip = p.actTip or (p.wp and "the arrow to it") or p.page or "the Gear Guide page", tipTitle = p.plainName,
     whyFull = tostring(p.slot) .. ": " .. tostring(p.replaces) .. ((p.extra and p.extra ~= "materials") and ("\n" .. p.extra) or "") .. (p.more and ("\n" .. plain(p.more)) or "") }
 end
