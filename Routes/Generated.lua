@@ -342,13 +342,13 @@ RG.GEN_STEPS = {
       { t = "Talra (level 35): Leather Technique.", q = { 92817 }, w = { 1443, 34.5, 86.9, "Talra" } },
       { t = "Halea (level 35): Mysterious Mysticism.", q = { 92755 }, w = { 1443, 35.5, 92.2, "Halea" } },
       { t = "Molkar (level 35): I Need a Tailor.", q = { 92814 }, w = { 1443, 35.7, 92.2, "Molkar" } },
-      { t = "Warug (levels 33-40): Broken Tears, Gizmo for Warug, A Conqueror's Crown, Khan Shaka.", q = { 1369, 1371, 92743, 1375 }, w = { 1443, 75.0, 68.2, "Warug" } },
+      { t = "Warug (levels 33-40): Broken Tears, Gizmo for Warug, A Conqueror's Crown, Khan Shaka, Valley of Bones.", q = { 1369, 1371, 92743, 1375, 92841 }, w = { 1443, 75.0, 68.2, "Warug" } },
       { t = "Mirda (level 35): A New Need for Shadow Protection.", q = { 92754 }, w = { 1443, 70.5, 70.4, "Mirda" } },
       { t = "Grolkar (level 35): Big, No, MASSIVE Iron Axes.", q = { 92818 }, w = { 1443, 69.8, 77.9, "Grolkar" } },
       { t = "Cork Gizelton (level 35): Bodyguard for Hire.", q = { 5821 }, w = { 1443, 66.5, 37.5, "Cork Gizelton" } },
       { t = "Rackmore's Log (level 36): Claim Rackmore's Treasure! (starts from Rackmore's Log).", q = { 6161 }, w = { 1443, 36.1, 30.4, "Rackmore's Log" } },
       { t = "At Nijel's Point (levels 38-40): Down the Scarlet Path, The Karnitol Shipwreck, Reagents for Reclaimers Inc., Ravaging Ravagers. From Brother Anton, Kreldig Ungor, Nerlokh.", q = { 261, 1454, 1466, 1052, 1467, 93035 }, w = { 1443, 66.3, 6.5, "Nijel's Point" } },
-      { t = "Nerlokh (levels 38-40): Outing Outcasts, Facing the Truth.", q = { 93037, 93041 }, w = { 2652, 20.9, 22.7, "Nerlokh" } },
+      { t = "At Nerlokh (levels 38-40): Outing Outcasts, Facing the Truth, Outcast Necromancers. From Nerlokh, Orgrul.", q = { 93037, 93041, 92846 }, w = { 2652, 20.9, 22.7, "Nerlokh" } },
       { t = "At Uthek the Wise (levels 38-42): A Cleansing Cry, Khan Hratha, Test Your Theory. From Uthek the Wise, Umarak, Warug.", q = { 93044, 1380, 93045, 96222, 1381 }, w = { 1443, 36.2, 79.2, "Uthek the Wise" } },
       { t = "Rigger Gizelton (level 38): Gizelton Caravan.", q = { 5943, 79939 }, w = { 1443, 45.4, 75.3, "Rigger Gizelton" } },
       { t = "Nerlokh (levels 42-43): Saving Our Own, Bone Burying, Checking Things Out, Khan Jehn.", q = { 93058, 93062, 93122, 93128 }, w = { 2652, 20.9, 22.7, "Nerlokh" } },
@@ -358,10 +358,13 @@ RG.GEN_STEPS = {
       { t = "Bibbly F'utzbuckle (level 39): Bone Collector.", q = { 5501 }, w = { 1443, 62.3, 39.0, "Bibbly F'utzbuckle" } },
       { t = "Hornizz Brimbuzzle (level 39): Ghost-o-plasm Round Up.", q = { 6134 }, w = { 1443, 47.8, 61.8, "Hornizz Brimbuzzle" } },
       { t = "Melizza Brimbuzzle (level 39): Get Me Out of Here!.", q = { 6132 }, w = { 1443, 34.0, 53.5, "Melizza Brimbuzzle" } },
+      { t = "Orgrul (levels 40-43): Mountain of Bones, Corrupting Tears, Proof of Concept, Bone Raising, No Mercy for the Weak, Bristleback Retreat.", q = { 92844, 92847, 92873, 92894, 92893, 93066 }, w = { 1443, 65.4, 84.2, "Orgrul" } },
+      { t = "Hagiak (level 43): Long-Term Solutions, Threat of Starvation, Return to Orgrul.", q = { 93072, 93129, 93188 }, w = { 2652, 59.3, 53.9, "Hagiak" } },
       { t = "Extinguished Campfire (level 40): Highway Robbery (starts from Extinguished Campfire).", q = { 79229 }, w = { 1443, 47.5, 54.6, "Extinguished Campfire" } },
       { t = "Bibbly F'utzbuckle (level 40): On the Lam.", q = { 79235 }, w = { 1443, 62.3, 39.0, "Bibbly F'utzbuckle" } },
       { t = "Tokal (level 40): Cherry for Your Thoughts?, No Honor Among Thieves.", q = { 79236, 79242 }, w = { 1434, 27.0, 77.3, "Tokal" } },
       { t = "Azore Aldamort (level 40): Notes on Draenethyst, Abridged Notes on Draenethyst.", q = { 93465, 93678 }, w = { 1443, 38.9, 27.2, "Azore Aldamort" } },
+      { t = "Orgrul (level 42): Khan Jehn.", q = { 93196 }, w = { 1443, 65.4, 84.2, "Orgrul" } },
     },
     ["Arathi Highlands|33"] = {
       { t = "Captain Nials (level 31): Northfold Manor.", q = { 681 }, w = { 1417, 45.8, 47.6, "Captain Nials" } },
@@ -468,7 +471,8 @@ RG.GEN_STEPS = {
       { t = "Uthek the Wise (level 38): Valley of Bones.", q = { 93034 }, w = { 1443, 36.2, 79.2, "Uthek the Wise" } },
       { t = "Nerlokh (levels 38-40): Ravaging Ravagers, Outing Outcasts, Facing the Truth.", q = { 93035, 93037, 93041 }, w = { 2652, 20.9, 22.7, "Nerlokh" } },
       { t = "Warug (level 40): Valley of Bones.", q = { 92841 }, w = { 1443, 75.0, 68.2, "Warug" } },
-      { t = "Nerlokh (levels 42-43): Saving Our Own, Bone Burying, Checking Things Out.", q = { 93058, 93062, 93122 }, w = { 2652, 20.9, 22.7, "Nerlokh" } },
+      { t = "At Orgrul (levels 40-43): Outcast Necromancers, Mountain of Bones, Corrupting Tears, Proof of Concept, Bone Raising, No Mercy for the Weak, Bristleback Retreat, Saving Our Own, Bone Burying. From Orgrul, Nerlokh.", q = { 92846, 92844, 92847, 92873, 92894, 92893, 93066, 93058, 93062 }, w = { 2652, 35.7, 12.7, "Orgrul" } },
+      { t = "Nerlokh (level 43): Checking Things Out.", q = { 93122 }, w = { 2652, 20.9, 22.7, "Nerlokh" } },
       { t = "Hagiak (level 43): Long-Term Solutions, Threat of Starvation, Return to Orgrul.", q = { 93072, 93129, 93188 }, w = { 2652, 59.3, 53.9, "Hagiak" } },
       { t = "Shen'dralar Pylon (level 43): Strange Pylons (starts from Shen'dralar Pylon).", q = { 92914 }, w = { 2652, 43.7, 34.7, "Shen'dralar Pylon" } },
       { t = "Mordent Evenshade (levels 41-43): Fragments of the Pylons, Powering the Pylons, A Brief History Lesson, Meeting the Magister.", q = { 96010, 96018, 93016, 93394 }, w = { 2652, 35.2, 46.6, "Mordent Evenshade" } },
@@ -1704,7 +1708,7 @@ RG.GEN_STEPS = {
       { t = "Fennar Mossmane (levels 57-59): Herbs of the Hollow, Water of Hyjal.", q = { 93828, 93830, 95273 }, w = { 2482, 20.2, 78.0, "Fennar Mossmane" } },
       { t = "At Elder Mistpaw (level 58): Shatter the Stonewatchers, Deeproar Down, Eyes of the Watchers. From Elder Mistpaw, Eluneth.", q = { 93832, 95107, 90865 }, w = { 2482, 21.8, 79.0, "Elder Mistpaw" } },
       { t = "Veteran of the Third War (levels 58-60): Anywhere But Here, Ends Meet, Soldier's Solace.", q = { 92100, 93567, 96558 }, w = { 2482, 20.4, 59.3, "Veteran of the Third War" } },
-      { t = "Kal'tinzan (levels 57-59): Threading a Solution, Flags of Our Forebears.", q = { 95769, 91794 }, w = { 2482, 13.8, 53.1, "Kal'tinzan" } },
+      { t = "At Kal'tinzan (levels 57-59): Threading a Solution, Flags of Our Forebears, Stemming the Demon Tide. From Kal'tinzan, Witherbeard.", q = { 95769, 91794, 95793 }, w = { 2482, 13.8, 53.1, "Kal'tinzan" } },
       { t = "Ortak Lomgok (level 57): Herbs for the Bruised and Weary, Now We're Cooking, A Rest Without Pain.", q = { 96616, 97119, 96622 }, w = { 2482, 12.9, 52.9, "Ortak Lomgok" } },
       { t = "Curious Crow (level 57): Notation, Notation, Notation, A Curious Question, A Prolific Source, Prickly Pinecones, The Experimental Method, The Western Post.", q = { 95317, 95320, 95380, 96262, 95316, 94782 }, w = { 2482, 48.3, 85.7, "Curious Crow" } },
       { t = "At Undercity (level 57): Grain of Memory. From Abigail Sawyer.", q = { 97000 }, w = { 1458, 54.7, 38.8, "Undercity" } },
@@ -1749,8 +1753,9 @@ RG.GEN_STEPS = {
       { t = "Tiala Whitemane (levels 59-60): Paying Back the Pact, A Thorn in the Paw, Summit Sentries, A Thorny Solution, Ve'han's Fall, Work Well Done, Return to Jereman.", q = { 92169, 93407, 93127, 93547, 92833, 93848, 99670 }, w = { 2482, 68.8, 50.6, "Tiala Whitemane" } },
       { t = "Marn Euhorn (levels 59-60): Cleansing Winds, Rootwork, Arch Absolution.", q = { 92017, 92016, 96302 }, w = { 2482, 68.3, 46.7, "Marn Euhorn" } },
       { t = "At Toron Rockhoof (level 60): Twisted Tools, Cult Closure. From Toron Rockhoof, Thisalee Crow.", q = { 92533, 93584 }, w = { 2482, 68.9, 48.4, "Toron Rockhoof" } },
-      { t = "Fayran Elthas (level 60): Bait the Beast.", q = { 93444 }, w = { 2482, 68.7, 46.8, "Fayran Elthas" } },
+      { t = "Rhylin Stonethorn (level 60): Blackthorne Blackout.", q = { 93422 }, w = { 2482, 70.7, 51.2, "Rhylin Stonethorn" } },
       { t = "Thisalee Crow (level 60): Memory Mist.", q = { 96303 }, w = { 2482, 69.0, 50.0, "Thisalee Crow" } },
+      { t = "Fayran Elthas (level 60): Bait the Beast.", q = { 93444 }, w = { 2482, 68.7, 46.8, "Fayran Elthas" } },
       { t = "Marn Euhorn (level 60): Power Wash.", q = { 96301 }, w = { 2482, 68.3, 46.7, "Marn Euhorn" } },
       { t = "Umaron Stragarelm (level 60): Halt the Hail.", q = { 97490 }, w = { 1452, 61.9, 38.2, "Umaron Stragarelm" } },
       { t = "At Elaena Moonwhisper (levels 59-60): Siphoned Ephemeral Essence, Drawing Down the Malevolent, As the Crow Flies, Maerion's Misery. From Elaena Moonwhisper, Maerion Thaelemaches.", q = { 92960, 96003, 96025, 97009 }, w = { 2482, 43.8, 32.2, "Elaena Moonwhisper" } },
@@ -1763,10 +1768,10 @@ RG.GEN_STEPS = {
 -- RG.GEN_AUTO[X = Horde, F = Alliance] = zones found in the quest data that no hand-written route entry lists yet
 RG.GEN_AUTO = {
   X = {
-    { zone = "Darkspear Islands", from = 39, to = 60, n = 12, hub = "Undercity" },
+    { zone = "Darkspear Islands", from = 39, to = 60, n = 13, hub = "Undercity" },
   },
   F = {
-    { zone = "Darkspear Islands", from = 39, to = 60, n = 12, hub = "Stormwind City" },
+    { zone = "Darkspear Islands", from = 39, to = 60, n = 13, hub = "Stormwind City" },
   },
 }
 RG.GEN_STEPS.X["Darkspear Islands|39"] = {
@@ -1777,7 +1782,7 @@ RG.GEN_STEPS.X["Darkspear Islands|39"] = {
   { t = "Nizook Boof (level 49): The Battle for Darkspear Islands!.", q = { 98907 }, w = { 1413, 65.0, 34.9, "Nizook Boof" } },
   { t = "Creeg Bothunk (level 49): Darkspear's Standard Care Package.", q = { 98911 }, w = { 1413, 65.0, 34.6, "Creeg Bothunk" } },
   { t = "At Undercity (level 59): Conflict at Darkspear Islands. From Horde Warbringer.", q = { 98891 }, w = { 1458, 58.3, 97.9, "Undercity" } },
-  { t = "Nizook Boof (level 60): The Battle for Darkspear Islands!, Conquering the Island.", q = { 98908, 98919 }, w = { 1413, 65.0, 34.9, "Nizook Boof" } },
+  { t = "Nizook Boof (level 60): The Battle for Darkspear Islands!, Take Full Control, Conquering the Island.", q = { 98908, 98916, 98919 }, w = { 1413, 65.0, 34.9, "Nizook Boof" } },
   { t = "At Undercity (level 60): Conflict at Darkspear Islands. From Horde Warbringer.", q = { 98893 }, w = { 1458, 58.3, 97.9, "Undercity" } },
   { t = "Creeg Bothunk (level 60): Darkspear's Advanced Care Package.", q = { 98912 }, w = { 1413, 65.0, 34.6, "Creeg Bothunk" } },
 }
@@ -1787,8 +1792,8 @@ RG.GEN_STEPS.F["Darkspear Islands|39"] = {
   { t = "At Stormwind City (level 49): Darkspear Islands Clash. From Alliance Brigadier General.", q = { 98897 }, w = { 1453, 81.2, 38.2, "Stormwind City" } },
   { t = "Brelinda McFarry (level 49): The Battle for Darkspear Islands!.", q = { 98904 }, w = { 1413, 63.3, 58.8, "Brelinda McFarry" } },
   { t = "At Stormwind City (level 59): Darkspear Islands Clash. From Alliance Brigadier General.", q = { 98899 }, w = { 1453, 81.2, 38.2, "Stormwind City" } },
+  { t = "Brelinda McFarry (level 60): The Battle for Darkspear Islands!, Darkspear Island Domination, Conquering the Isles.", q = { 98905, 98917, 98918 }, w = { 1413, 63.3, 58.8, "Brelinda McFarry" } },
   { t = "At Stormwind City (level 60): Darkspear Islands Clash. From Alliance Brigadier General.", q = { 98901 }, w = { 1453, 81.2, 38.2, "Stormwind City" } },
-  { t = "Brelinda McFarry (level 60): The Battle for Darkspear Islands!.", q = { 98905 }, w = { 1413, 63.3, 58.8, "Brelinda McFarry" } },
 }
 -- RG.GEN_DUNGEONS[route name] = { {id, name, giver, where, waypoint, level, required level, ra = races, cl = classes}, ... }
 RG.GEN_DUNGEONS = {
