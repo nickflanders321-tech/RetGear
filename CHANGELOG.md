@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.90.7
+- Alchemy 265-300: the Greater Stoneshield Potion alternative from the WoW Forever guide (15 Elixirs of Greater Defense to 280, then 21 Greater Stoneshield Potions; recipe from the Auction House, saves 29 Sungrass).
+- Quest data updated from WoW Forever's latest game data.
+
 ## v1.90.6
 - Quest, gear, map and profession data updated from WoW Forever's latest game data.
 

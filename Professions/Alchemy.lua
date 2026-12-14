@@ -41,7 +41,7 @@ A.plan = {
   { from = 240, to = 250, craft = "Elixir of Greater Agility", n = 10, mats = "1 Sungrass, 1 Goldthorn, 1 Crystal Vial each" },
   { from = 250, to = 260, craft = "Stonescale Oil", n = 47, mats = "1 Stonescale Eel, 1 Leaded Vial each. Keep them for 265." },
   { from = 260, to = 265, craft = "Elixir of Greater Agility", n = 9, mats = "1 Sungrass, 1 Goldthorn, 1 Crystal Vial each" },
-  { from = 265, to = 300, craft = "Elixir of Greater Defense", n = 44, mats = "2 Stonescale Oil, 1 Sungrass, 1 Crystal Vial each" },
+  { from = 265, to = 300, craft = "Elixir of Greater Defense", n = 44, mats = "2 Stonescale Oil, 1 Sungrass, 1 Crystal Vial each (or, with Recipe: Greater Stoneshield Potion from the Auction House, saving 29 Sungrass: 15 Elixirs of Greater Defense to 280, then 21 Greater Stoneshield Potions: 3 Stonescale Oil, 1 Thorium Ore, 1 Crystal Vial each)" },
 }
 A.mats = { 2447, 765, 785, 2449, 2450, 3820, 3356, 3357, 3821, 8836, 8838, 8839, 13466 }
 RG.RegisterProfession("Alchemy", A)
