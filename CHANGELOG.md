@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.91.0
+- **Hunters and warriors are no longer told to put a one-hander in the off hand before they can.** Below Dual Wield (trained at 20) the gear arrows and upgrade checks only offer off-hand items for the off hand; once you learn it, one-handers count for both hands again.
+- Gold tips: Craftsman's Writs are one-time quests since the December 8 hotfix, with more reputation and gold (Expert writs from level 20, Artisan from 35), plus the new You're Hired! and Special Deliveries quests from Dokimi and Marcy Baker.
+- Card game: the Emerald dragons' Witness cards always point to the same portal.
+
 ## v1.90.7
 - Alchemy 265-300: the Greater Stoneshield Potion alternative from the WoW Forever guide (15 Elixirs of Greater Defense to 280, then 21 Greater Stoneshield Potions; recipe from the Auction House, saves 29 Sungrass).
 - Quest data updated from WoW Forever's latest game data.

@@ -37,6 +37,18 @@ RG.EQUIP_SLOTS = {
   INVTYPE_WEAPON = { 16 }, INVTYPE_WEAPONMAINHAND = { 16 }, INVTYPE_WEAPONOFFHAND = { 17 },
   INVTYPE_SHIELD = { 17 }, INVTYPE_HOLDABLE = { 17 }, INVTYPE_RELIC = { 18 }, INVTYPE_RANGED = { 18 },
 }
+-- Can you put a one-hander in your off hand yet? Dual Wield (spell 674; WoW Forever's own SkillLineAbility gives it
+-- to warriors, hunters and rogues, and to shamans by talent): rogues have it from the start, warriors and hunters
+-- train it at 20. Before that the off hand only takes off-hand items (a level 14 hunter was told a dagger for the off
+-- hand was an upgrade, the route bot's "flip-flop", 2026-12-06).
+function RG.CanDualWield()
+  local class = RG.PLAYER_CLASS or (UnitClass and select(2, UnitClass("player")))
+  if class == "ROGUE" then return true end
+  if (IsPlayerSpell and IsPlayerSpell(674)) or (IsSpellKnown and IsSpellKnown(674)) then return true end
+  if IsPlayerSpell then return false end   -- the game can say, and it says no
+  if class == "HUNTER" or class == "WARRIOR" then return UnitLevel == nil or (UnitLevel("player") or 0) >= 20 end
+  return true   -- no way to ask: as before
+end
 
 RG.SLOT_NAMES = {
   [1] = "Head", [2] = "Neck", [3] = "Shoulder", [5] = "Chest", [6] = "Waist", [7] = "Legs",

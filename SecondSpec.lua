@@ -57,7 +57,7 @@ function RG.ApplyMainSpec(quiet, fresh)
     RG.SCORE_NAME = m.name .. " score"
   end
   RG.DEFAULT_HIT_CAP = HIT0
-  local dw = RG.WEAPON_MODEL == "DW" or RG.PLAYER_CLASS == "HUNTER"
+  local dw = (RG.WEAPON_MODEL == "DW" or RG.PLAYER_CLASS == "HUNTER") and RG.CanDualWield()
   RG.EQUIP_SLOTS.INVTYPE_WEAPON = dw and { 16, 17 } or { 16 }
   if RG.BuildGuide then RG.BuildGuide(not isDefault and m.key or nil) end
   if RG.GuideByID then

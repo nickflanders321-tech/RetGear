@@ -122,9 +122,6 @@ cross-check warnings, or from players' bug reports). Keep entries short and conc
   Tried and not kept: no leaving the route to collect (most dungeons lost half their quests), pick-ups and hand-ins
   only where you happen to be, a minimum of quests for a run, waiting to be on the dungeon's continent, and leaving
   out every quest that cost more than it gave (tools/harness/README.md, "Measuring the dungeons").
-- Gear scoring flip-flop (found 2026-12-06 by the route bot, Dwarf Hunter, level 14): Craftsman's Dagger (2218) is
-  equipped more than once, each time called an upgrade over what replaced it (`lua5.1 tools/harness/run.lua --play
-  --card --until-level 16 --race Dwarf --class HUNTER` reports it as its one guide problem).
 - Alliance route: Stonetalon Mountains' Retrieval for Mauren sends the bot riding Feralas -> Stormwind -> Stonetalon ->
   Stormwind -> Ashenvale at level 25 (found 2026-12-06 measuring the Ordered Guide's dungeons: a Human Mage that ran
   the Deadmines reached Stonetalon at another level and lost almost 3 hours in that one level, 5 long rides). The
@@ -340,6 +337,9 @@ cross-check warnings, or from players' bug reports). Keep entries short and conc
   Elwynn, not an Auction House), gearchain-ghost-revealer (no Anthion Harmon picture), misc-tab-sleeping-bag (Orc's line
   start), item-start-sometimes-drops (Lua error, checks.lua:27, wp nil), route-stays-in-zone. Look at each: a stale
   check or a real regression from the 1.84-1.85 work.
+  2026-12-14 (v1.91.0): 341 pass, 14 fail on main as it was, the same 14 with v1.91.0's changes: bake (ArcadeCreatures),
+  arrow-follows-after-reload, arrow-beside-shortest-path, route-flights-gear, card-pictures, stop-quests-own-rows and
+  raidprep-emberstrife-amulet have joined the list since 2026-12-07.
 
 ## Open questions
 
@@ -400,6 +400,15 @@ cross-check warnings, or from players' bug reports). Keep entries short and conc
 - Add guide disagreements here (what each source says, and the date).
 
 ## Done
+
+- 2026-12-14 (v1.91.0): **Gear scoring flip-flop fixed** (the Dwarf Hunter's Craftsman's Dagger, found 2026-12-06). It
+  wasn't the score: the Thelsamar Axe took the dagger's main hand and the add-on then offered the dagger for the off
+  hand, which a level 14 hunter can't use. Hunters (and warriors) only get the off hand for one-handers once they
+  know Dual Wield (spell 674; WoW Forever's SkillLineAbility gives it to warriors, hunters, rogues and, by talent,
+  shamans): RG.CanDualWield in Data.lua, asked by Profile.lua, GearPlus.lua and SecondSpec.lua, and again on
+  SPELLS_CHANGED and PLAYER_LEVEL_UP. The bot's Dwarf Hunter run to 16 passes. Also: tools/arcade/field.py put the
+  Emerald dragons' Witness cards at Duskwood or Feralas depending on the run (the NPC dump's zone order isn't fixed,
+  ArcadeField.lua flipped in nine releases); it now takes the first point of the lowest zone id (Twilight Grove).
 
 - 2026-12-07 (v1.86.0): **Magister's Mantle is in the Mage gear lists** (Ras Frostwhisper, Scholomance). The cause wasn't
   the rank: QuestieDB's WoW Forever data now gives Ras rank 1, but has no drop data for the Mantle at all, so nothing

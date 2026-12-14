@@ -10,7 +10,7 @@
 local _, RG = ...
 
 RG.GOLD = {
-  updated = "2026-11-12",
+  updated = "2026-12-14",
   note = "Forever's economy is brand new (launched Nov 4 2026). Prices are still settling, so the live AH prices next to each tip matter more than any guide.",
   tips = {
     -- Every level
@@ -48,6 +48,7 @@ RG.GOLD = {
     { cat = "Fishing", from = 1, to = 60, prof = "Fishing", title = "Fish while you wait", text = "Waiting on respawns, a group or a camp buff? Fish. It levels Fishing and Cooking for free and stocks your Fish Bowls and Well Fed food." },
     -- Forever-only
     { cat = "Forever", from = 1, to = 60, title = "Waylaid Crates", text = "Players turn in supply crates for Merchant's Favor and need set materials to fill them (Copper Bar showed up in the beta). Watch for crate materials spiking on the AH and sell into it. Since the November 9 hotfix, Waylaid Crates and Craftsman's Writs also drop inside dungeons." },
+    { cat = "Forever", from = 10, to = 60, title = "Craftsman's Writs pay once each", text = "Since the December 8 hotfix each Craftsman's Writ is a one-time quest (they were daily) with more reputation and gold: Journeyman writs 175 reputation and up to 1 gold, Expert writs (level 20) 225 and up to 2.5 gold, Artisan writs (level 35) 300 and up to 6 gold. After Shipping Label, Dokimi and Marcy Baker give two more one-time quests: You're Hired! (3 more stocked Waylaid Crates: 3000 reputation, 25 Merchant's Favor and a Sealed Journeyman Writ) and then Special Deliveries (3 Craftsman's Writs: 4000 reputation, 30 Merchant's Favor and a Sealed Writ of your choice)." },
     { cat = "Forever", from = 46, to = 60, title = "Turn quests in as you go after 48", text = "Since the November 10 hotfix most quests of level 48 and up also pay gold on top of their XP, so there's no reason to hold them back until 60 for the gold. Quests with a valuable item reward, repeatables and quick throwaway quests don't get the extra gold." },
     { cat = "Forever", from = 1, to = 60, title = "Sell the mats for new recipes", text = "Forever adds 600+ new profession recipes, and some Blueprints drop from dungeon bosses. Mats those recipes need can jump in price, so check before vendoring anything that looks odd." },
     { cat = "Forever", from = 1, to = 60, title = "Rare mobs and dungeon drops", text = "Blizzard added hundreds of new rare and dungeon drops. Check any unfamiliar bind on equip item on the AH before selling it." },
@@ -60,6 +61,7 @@ RG.GOLD = {
     "icy-veins.com/wow-forever/blacksmithing",
     "Blizzard WoW Forever launch notes (November 2, 2026)",
     "Blizzard WoW Forever hotfixes (November 10, 2026)",
+    "Blizzard WoW Forever hotfixes (December 8, 2026)",
   },
 }
 

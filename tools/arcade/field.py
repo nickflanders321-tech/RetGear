@@ -170,7 +170,9 @@ for wname in WORLD:
     add_row(2, card, 5, ctype.get(ids[0], 2), "World boss, witnessed, level %d%s" % (lvl, tyword(ctype.get(ids[0], 2))))
     pages[wpage]["cards"].append(card)
     for nid in ids:
-        z, x, y = spawns[nid][0]
+        # its first point in the lowest zone id: a world boss that spawns in several zones (the Emerald dragons' four portals) gets the
+        # same point every run (the dump's zone order isn't fixed, so spawns[nid][0] flipped Duskwood <-> Feralas)
+        zmin = min(p[0] for p in spawns[nid]); z, x, y = next(p for p in spawns[nid] if p[0] == zmin)
         npc_map[nid] = (card, wpage, UI.get(PARENT.get(z, z)) or UI.get(z) or 0, x, y, "w")
         if cdisp.get(nid): displays.setdefault(card, cdisp[nid])
     if card not in displays: creatures[card] = ids[0]
