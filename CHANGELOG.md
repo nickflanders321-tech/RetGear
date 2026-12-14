@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.90.5
+- **A quest's choice of profession tools no longer picks the wrong one for you.** When a quest offered the Skinning Knife or the Mining Pick (and the other professions' tools), the automatic reward pick could take the Mining Pick for a Skinner. A tool is now only picked when it is for a profession you have, and a tool for one you don't is never picked; with neither (or both) it's left to you.
+
 ## v1.90.4
 - Quest, gear, map and profession data updated from WoW Forever's latest game data.
 

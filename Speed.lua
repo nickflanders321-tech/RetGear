@@ -126,6 +126,7 @@ local function onComplete(retry)
   if r.unknown then return end
   local pick, why
   if r.upI and (not r.healI or r.healI == r.upI) then pick, why = r.upI, string.format("+%.0f %s", r.up, RG.SCORE_NAME)
+  elseif not r.upI and not r.healI and r.toolI then pick, why = r.toolI, "the tool for your profession"
   elseif not r.upI and not r.healI and r.goldI then pick, why = r.goldI, "sells for the most"
   end
   if pick then
