@@ -141,7 +141,7 @@ RG.DUNGEON_DATA = {
     { "Gizrul the Slavener", 60, 9564, 0, 0, { 13208, 28, 13205, 28, 13206, 28, 16718, 15 } },
     { "Overlord Wyrmthalak", 60, 8711, 0, 0, { 13143, 2, 16679, 20, 22321, 20, 13162, 20, 13163, 20, 13161, 20 } },
     { "Spirestone Lord Magus", 58, 11578, 0, 0, { 13261, 33, 13283, 33, 13282, 33 } },
-  }, o = { 16681, "Rage Talon Dragonspawn", 16736, "Smolderthorn Berserker", 12608, "Spirestone Butcher", 13181, "Burning Felguard", 13184, "Crystal Fang", 13182, "Burning Felguard" } },
+  }, o = { 284587, "Rage Talon Dragon Guard", 16681, "Rage Talon Dragonspawn", 16736, "Smolderthorn Berserker", 12608, "Spirestone Butcher", 13181, "Burning Felguard", 13184, "Crystal Fang", 13182, "Burning Felguard" } },
   ["Maraudon"] = { m = 349, b = {
     { "Noxxion", 48, 11172, 0, 0, { 17744, 40, 17746, 40, 17745, 20 } },
     { "Razorlash", 48, 12389, 0, 0, { 17751, 25, 17750, 25, 17749, 25, 17748, 25 } },
@@ -333,7 +333,7 @@ RG.DUNGEON_DATA = {
     { "Goraluk Anvilcrack", 61, 10222, 0, 0, { 12728, 14, 18779, 15, 18047, 14, 13502, 14, 13498, 14, 18048, 14, 12834, 14, 12837, 14 } },
     { "Solakar Flamewreath", 60, 9581, 0, 0, { 12606, 20, 16695, 20, 12589, 20, 12603, 20, 12609, 20 } },
     { "Jed Runewatcher", 59, 9686, 0, 0, { 12930, 33, 12605, 33, 12604, 33 } },
-  }, o = { 16681, "Rage Talon Dragonspawn", 16736, "Smolderthorn Berserker", 12608, "Spirestone Butcher", 13181, "Burning Felguard", 13184, "Crystal Fang", 13182, "Burning Felguard" } },
+  }, o = { 284587, "Rage Talon Dragon Guard", 16681, "Rage Talon Dragonspawn", 16736, "Smolderthorn Berserker", 12608, "Spirestone Butcher", 13181, "Burning Felguard", 13184, "Crystal Fang", 13182, "Burning Felguard" } },
   ["Wailing Caverns"] = { m = 43, b = {
     { "Lady Anacondra", 20, 4313, 0, 0, { 5404, 40, 10412, 10 } },
     { "Lord Cobrahn", 20, 4213, 0, 0, { 6465, 60, 6460, 20, 10410, 20 } },

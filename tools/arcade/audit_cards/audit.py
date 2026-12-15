@@ -25,6 +25,11 @@ items = {int(r['ID']): r for r in csv.DictReader(gzip.open(W + 'ItemSparse.csv.g
 QN = ['Poor', 'Common', 'Uncommon', 'Rare', 'Epic', 'Legendary', 'Artifact']
 TYPE = {1: 'beast', 2: 'dragonkin', 3: 'demon', 4: 'elemental', 5: 'giant', 6: 'undead', 7: 'humanoid', 8: 'critter', 9: 'mechanical', 10: 'not specified', 11: 'totem'}
 cards = [l.rstrip('\n').split('\t') for l in open(C + 'cards.tsv', encoding='utf-8')]
+# WoW Forever's own creatures (not in the older creature table) whose models the game told us (ArcadeCreatures.lua,
+# tools/harness/checks/bakecreatures.lua): a card showing exactly that model shows its own creature, even when an older
+# creature of the same name looks different
+BAKED = {n: (int(d), int(c)) for n, d, c in re.findall(r'\[("(?:[^"\\]|\\.)*")\] = (\d+),\s+-- creature (\d+)', open('ArcadeCreatures.lua', encoding='utf-8').read())}
+BAKED = {eval(n): v for n, v in BAKED.items()}
 issues = collections.defaultdict(list)
 for i, kind, name, tier, ref, text, disp, cid, owner, dup in cards:
     if kind == '2':
@@ -38,12 +43,13 @@ for i, kind, name, tier, ref, text, disp, cid, owner, dup in cards:
         # a Mythic is its painted art (ArcadePaintMythic; the mounts' paintings already hold the mount's model), never a live model
         if not d and not cid and not text.startswith('Mythic') and any(T[e]['models'] for e in ents): issues['no model, though the creature has one'].append((name, text, ents[:3]))
         allm = set().union(*(T[e]['models'] for e in ents))
-        if d and d not in allm:
+        own = bool(d and cid and BAKED.get(name) == (d, int(cid)) and int(cid) not in T)
+        if d and d not in allm and not own:
             issues['model belongs to another creature'].append((name, d, text, sorted(allm)[:6]))
         # the creature that fits the card best: spawned, and its level matches the card
         def fit(e): t = T[e]; return ((lvl is not None and t['lo'] <= lvl <= t['hi']), spawns[e] > 0, -abs((lvl or t['hi']) - t['hi']))
         best = max(ents, key=fit)
-        if d and len(ents) > 1 and d not in T[best]['models']:
+        if d and len(ents) > 1 and d not in T[best]['models'] and not own:
             sets = {frozenset(T[e]['models']) for e in ents}
             if len(sets) > 1:
                 issues['name shared: shows another creature of the same name'].append((name, d, text, best, sorted(T[best]['models'])[:4], [(e, T[e]['lo'], T[e]['hi'], spawns[e], sorted(T[e]['models'])[:3]) for e in ents][:6]))
@@ -69,7 +75,7 @@ for i, kind, name, tier, ref, text, disp, cid, owner, dup in cards:
 BADWORD = re.compile(r"\b(DEPRECATED|UNUSED|OLD|PH|DND|TEST|Test|NYI|zz|ZZ)\b|\[PH\]|\(old\)|<|>|\$")
 seen_name = collections.defaultdict(set)
 for i, kind, name, tier, ref, text, disp, cid, owner, dup in cards:
-    if BADWORD.search(name): issues['placeholder word in a card name'].append((name, text))
+    if BADWORD.search(name) or name.strip().lower() == 'unknown': issues['placeholder word in a card name'].append((name, text))
     if BADWORD.search(text): issues['placeholder word in a card text'].append((name, text))
     m = re.search(r'(?<!item )level (-?\d+)', text)
     if m and not (1 <= int(m.group(1)) <= 63): issues['level on the card is not a real level'].append((name, text))

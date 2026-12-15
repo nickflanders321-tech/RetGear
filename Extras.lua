@@ -43,12 +43,20 @@ end
 
 -- Score every quest reward choice. Returns a table:
 -- { upI, up, goldI, gold, healI, heal, unknown = true if some item hasn't loaded }
+-- A profession's tool (Skinning Knife, Mining Pick...) is never a weapon upgrade or "sells best" for the picker: with a
+-- choice of professions' tools, the one for a profession you have is the pick (r.toolI) and the rest are left alone.
+local TOOL_PROF = { [7005] = "Skinning", [2901] = "Mining", [5956] = "Blacksmithing", [6219] = "Engineering" }
 function RG.ScoreRewards()
   local n = GetNumQuestChoices and GetNumQuestChoices() or 0
   local r = { up = 0.5, gold = -1, heal = 0.5, n = n }
+  local have = RG.Professions and RG.Professions() or {}
+  local wanted = 0
   for i = 1, n do
     local link = GetQuestItemLink("choice", i)
-    if not link then r.unknown = true else
+    local tool = link and TOOL_PROF[tonumber(link:match("item:(%d+)"))]
+    if tool then
+      if have[tool] then wanted = wanted + 1; r.toolI = i end
+    elseif not link then r.unknown = true else
       local _, _, _, _, minLevel, _, _, _, _, _, sell = RG.ItemInfo(link)
       if not minLevel then r.unknown = true end
       local loc = RG.EquipLoc(link)
@@ -65,6 +73,7 @@ function RG.ScoreRewards()
       if value > r.gold then r.gold, r.goldI = value, i end
     end
   end
+  if wanted ~= 1 then r.toolI = nil end   -- (two of your professions' tools: your call)
   return r
 end
 

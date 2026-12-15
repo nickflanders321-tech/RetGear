@@ -526,8 +526,10 @@ end
 -- one-handers go in either hand when you fight with two weapons
 local function weaponSlots()
   if not RG.EQUIP_SLOTS then return end
-  local dw = RG.WEAPON_MODEL == "DW" or RG.PLAYER_CLASS == "HUNTER"
+  local dw = (RG.WEAPON_MODEL == "DW" or RG.PLAYER_CLASS == "HUNTER") and RG.CanDualWield()
+  local was = #(RG.EQUIP_SLOTS.INVTYPE_WEAPON or {})
   RG.EQUIP_SLOTS.INVTYPE_WEAPON = dw and { 16, 17 } or { 16 }
+  return was ~= #RG.EQUIP_SLOTS.INVTYPE_WEAPON
 end
 RG.UpdateWeaponSlots = weaponSlots
 function RG.SetWeaponSetup(key)
@@ -545,7 +547,7 @@ end
 -- Events and commands
 -- ---------------------------------------------------------------------------
 local ev = CreateFrame("Frame")
-for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_EQUIPMENT_CHANGED", "PLAYER_LEVEL_UP", "ADDON_LOADED", "GET_ITEM_INFO_RECEIVED" }) do pcall(ev.RegisterEvent, ev, e) end
+for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_EQUIPMENT_CHANGED", "PLAYER_LEVEL_UP", "ADDON_LOADED", "GET_ITEM_INFO_RECEIVED", "SPELLS_CHANGED" }) do pcall(ev.RegisterEvent, ev, e) end
 -- update the panel; an error goes to /wp errors instead of silently leaving the panel closed
 local function refresh()
   local ok, err = pcall(RG.UpdateGearPanel)
@@ -594,7 +596,15 @@ ev:SetScript("OnEvent", function(_, event, a1)
     if a1 == "Baganator" then baganator() end
   elseif event == "GET_ITEM_INFO_RECEIVED" then
     if panel and panel:IsShown() then soon() end
+  elseif event == "SPELLS_CHANGED" then
+    -- trained Dual Wield: one-handers can go in the off hand from now on (nothing to do when it didn't change)
+    if weaponSlots() then
+      if RG.CompareReset then RG.CompareReset() end
+      RG.GearStatusInvalidate(); bestCache = {}
+      soon()
+    end
   else
+    if event == "PLAYER_LEVEL_UP" and weaponSlots() and RG.CompareReset then RG.CompareReset() end
     RG.GearStatusInvalidate(); bestCache = {}
     soon()
   end

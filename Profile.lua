@@ -491,7 +491,7 @@ RG.WEAPON_MODEL = C.model or "2H"
 -- Dual wielders put one-handers in either hand; every class has a ranged slot.
 RG.EQUIP_SLOTS.INVTYPE_RANGEDRIGHT = { 18 }
 RG.EQUIP_SLOTS.INVTYPE_THROWN = { 18 }
-if C.model == "DW" or C.token == "HUNTER" then RG.EQUIP_SLOTS.INVTYPE_WEAPON = { 16, 17 } end
+if (C.model == "DW" or C.token == "HUNTER") and RG.CanDualWield() then RG.EQUIP_SLOTS.INVTYPE_WEAPON = { 16, 17 } end
 RG.DEFAULT_HIT_CAP = C.hitCap or 9
 -- Class quests and class milestones only come from your own class: another
 -- class's would be wrong. Weights and the gear guide do fall back (a rough

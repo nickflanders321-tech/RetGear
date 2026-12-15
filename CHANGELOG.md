@@ -1,5 +1,34 @@
 # Changelog
 
+## v1.91.0
+- **Hunters and warriors are no longer told to put a one-hander in the off hand before they can.** Below Dual Wield (trained at 20) the gear arrows and upgrade checks only offer off-hand items for the off hand; once you learn it, one-handers count for both hands again.
+- Gold tips: Craftsman's Writs are one-time quests since the December 8 hotfix, with more reputation and gold (Expert writs from level 20, Artisan from 35), plus the new You're Hired! and Special Deliveries quests from Dokimi and Marcy Baker.
+- Card game: the Emerald dragons' Witness cards always point to the same portal.
+
+## v1.90.7
+- Alchemy 265-300: the Greater Stoneshield Potion alternative from the WoW Forever guide (15 Elixirs of Greater Defense to 280, then 21 Greater Stoneshield Potions; recipe from the Auction House, saves 29 Sungrass).
+- Quest data updated from WoW Forever's latest game data.
+
+## v1.90.6
+- Quest, gear, map and profession data updated from WoW Forever's latest game data.
+
+## v1.90.5
+- **A quest's choice of profession tools no longer picks the wrong one for you.** When a quest offered the Skinning Knife or the Mining Pick (and the other professions' tools), the automatic reward pick could take the Mining Pick for a Skinner. A tool is now only picked when it is for a profession you have, and a tool for one you don't is never picked; with neither (or both) it's left to you.
+
+## v1.90.4
+- Quest, gear, map and profession data updated from WoW Forever's latest game data.
+
+## v1.90.3
+- Quest, gear, map and profession data updated from WoW Forever's latest game data.
+- Card packs updated from WoW Forever's latest game data (new bosses, loot, rares, models or pictures).
+
+## v1.90.2
+- **No more "Upgrade!" or "2nd spec set upgrade" pop-ups for gear you have already had.** Gear you wear and carry for another spec (swapped out of your worn gear into the bags, brought back from the bank, or there at login) was told to you as a find, at random. A piece is now told about once, ever, remembered for the character between sessions; gear you have never had still pops up.
+
+## v1.90.1
+- Quest, gear, map and profession data updated from WoW Forever's latest game data, with one new dungeon card (Ravasaur Trapper, The Shaper's Terrace).
+- The Burning Steppes' rare Revered Champion keeps its name in the Field Guide (the newest quest data briefly called it "Unknown").
+
 ## v1.90.0
 - **Raid loot, as far as it's known.** Journey > Raids now lists what WoW Forever's raid bosses drop, from the newest item data: Onyxia's helm tokens and her other drops, Hyjal Summit's pauldron and boot tokens (Kathris the Haunted, Tracker Stillwind), the Tome of Tranquilizing Shot and Valiant's Waistguard (Ancient of Decay), and the Barrow Deeps' five Corrupted Shards. Most bosses' drops aren't known yet: their rows say so, and a raid's card says "Some of its drops known". Valiant's Waistguard is on the Warriors' raid gear list. What the tokens turn into isn't known yet, so the raids' tier sets aren't on Gear > Tier Sets.
 - **The Barrow Deeps' bosses are in the game's order,** Chillhowl first and Sonya Darkhallow last (Sonya was listed first).

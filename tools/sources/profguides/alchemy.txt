@@ -69,3 +69,5 @@ Artisan Alchemy (225-300)
 9x Elixir of Greater Agility - 9 Sungrass, 9 Goldthorn, 9 Crystal Vial
 265-300
 44x Elixir of Greater Defense - 88 Stonescale Oil, 44 Sungrass, 44 Crystal Vial
+265-280: 15x Elixir of Greater Defense - 30 Stonescale Oil, 15 Sungrass, 15 Crystal Vial
+280-300: 21x Greater Stoneshield Potion - 63 Stonescale Oil, 21 Thorium Ore, 21 Crystal Vial

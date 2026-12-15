@@ -259,19 +259,37 @@ local function bagLinks()
   end
   return out
 end
+-- Every item this character has had on, or in their bags, kept between sessions by its number. A piece that was worn
+-- and goes back in the bags (swapping to your other spec's gear and carrying the first set), or comes out of the bank,
+-- isn't a find: no "Upgrade!" for gear you have had (the user's report, 2026-12-12).
+local function itemNo(link) return link and tonumber(tostring(link):match("item:(%d+)")) end
+local function markHad(links)
+  local had = RG.db.gearHad
+  if not had then had = {}; RG.db.gearHad = had end
+  for slot = 1, 19 do local n = itemNo(GetInventoryItemLink and GetInventoryItemLink("player", slot)); if n then had[n] = true end end
+  for _, l in ipairs(links or {}) do local n = itemNo(l); if n then had[n] = true end end
+  for _, l in ipairs(RG.db.healBank or {}) do local n = itemNo(l); if n then had[n] = true end end
+  return had
+end
 local function checkUpgrades()
   local links = bagLinks()
-  if not primed then for _, l in ipairs(links) do seen[l] = true end; primed = true; return end
+  if not primed then for _, l in ipairs(links) do seen[l] = true end; markHad(links); primed = true; return end
   -- (not over setup, nor over a card pack being opened: it's looked at again once they're gone)
   local pack = _G.WaypathArcadePack
   if RG.FirstRunBusy() or (pack and pack:IsShown()) then
     if not held then held = true; C_Timer.After(4, function() held = false; checkUpgrades() end) end
     return
   end
+  local had = RG.db.gearHad or markHad(nil)
+  local worn = {}
+  for slot = 1, 19 do local n = itemNo(GetInventoryItemLink and GetInventoryItemLink("player", slot)); if n then worn[n] = true end end
   for _, link in ipairs(links) do
     if not seen[link] then
       seen[link] = true
-      local loc = RG.EquipLoc(link)
+      local no = itemNo(link)
+      local hadIt = no and (had[no] or worn[no])
+      if no then had[no] = true end
+      local loc = (not hadIt) and RG.EquipLoc(link)
       local _, _, _, _, minLevel = RG.ItemInfo(link)
       if loc and RG.EQUIP_SLOTS[loc] and RG.Opt("upgradeToast") and (minLevel or 0) <= UnitLevel("player") then
         local delta = RG.Compare(link)
