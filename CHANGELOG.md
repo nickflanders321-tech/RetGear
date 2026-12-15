@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.91.1
+- **Magistrate Marduke's quests say he's a ghost.** The Scholomance chain's quests at Caer Darrow (The Human, The Dying and The Lich, Ras Frostwhisper; Soulbound Keepsake) now note that you only see him while wearing the Spectral Essence from Kirtonos the Herald, and Kirtonos the Herald says to keep it.
+- Gear Guide: while you go for a boss's drop, the card and the To do rows count how many times you've killed that boss. The count starts again once you have the piece.
+
 ## v1.91.0
 - **Hunters and warriors are no longer told to put a one-hander in the off hand before they can.** Below Dual Wield (trained at 20) the gear arrows and upgrade checks only offer off-hand items for the off hand; once you learn it, one-handers count for both hands again.
 - Gold tips: Craftsman's Writs are one-time quests since the December 8 hotfix, with more reputation and gold (Expert writs from level 20, Artisan from 35), plus the new You're Hired! and Special Deliveries quests from Dokimi and Marcy Baker.
