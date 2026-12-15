@@ -32,7 +32,7 @@ RG.FLIGHTS = {
   { "Thelsamar", "Loch Modan", 1432, 33.9, 51.0, "A", 1572, "Thorgrum Borrelson" },
   { "Moonglade", "Moonglade", 1450, 48.1, 67.3, "A", 10897, "Sindrayl" },
   { "Moonglade", "Moonglade", 1450, 32.1, 66.6, "H", 12740, "Faustron" },
-  { "Summit of Eternity", "Mount Hyjal", 2482, 68.7, 46.8, "N", 41861, "Fayran Elthas" },
+  { "Summit of Eternity", "Mount Hyjal", 2482, 68.6, 44.1, "N", 41861, "Fayran Elthas" },
   { "Tainted Foothills", "Mount Hyjal", 2482, 55.0, 82.8, "N", 260626, "Bluebell" },
   { "Orgrimmar", "Orgrimmar", 1454, 45.1, 63.9, "H", 3310, "Doras" },
   { "Lakeshire", "Redridge Mountains", 1433, 25.5, 59.4, "A", 931, "Ariena Stormfeather" },

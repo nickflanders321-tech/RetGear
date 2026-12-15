@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.91.2
+- Quest, gear, map and profession data updated from WoW Forever's latest game data.
+- Card packs updated from WoW Forever's latest game data (new bosses, loot, rares, models or pictures).
+
 ## v1.91.1
 - **Magistrate Marduke's quests say he's a ghost.** The Scholomance chain's quests at Caer Darrow (The Human, The Dying and The Lich, Ras Frostwhisper; Soulbound Keepsake) now note that you only see him while wearing the Spectral Essence from Kirtonos the Herald, and Kirtonos the Herald says to keep it.
 - Gear Guide: while you go for a boss's drop, the card and the To do rows count how many times you've killed that boss. The count starts again once you have the piece.

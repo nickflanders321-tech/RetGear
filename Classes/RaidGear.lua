@@ -19,6 +19,7 @@ RG.RAID_DROPS = {
     ["Ancient of Decay"] = { { 272403, "Valiant's Waistguard" } },
     ["Kathris the Haunted"] = { { 279028, "Corrupted Pauldrons of the Warden" }, { 279029, "Corrupted Pauldrons of the Sentinel" }, { 279030, "Corrupted Pauldrons of the Harbinger" } },
     ["Tracker Stillwind"] = { { 16665, "Tome of Tranquilizing Shot" }, { 279040, "Corrupted Boots of the Warden" }, { 279041, "Corrupted Boots of the Sentinel" }, { 279042, "Corrupted Boots of the Harbinger" } },
+    ["The Wild King"] = { { 279024, "Corrupted Chestguard of the Warden" } },
   },
   ["Onyxia's Lair"] = {
     ["Onyxia"] = { { 17962, "Blue Sack of Gems" }, { 17963, "Green Sack of Gems" }, { 17964, "Gray Sack of Gems" }, { 17965, "Yellow Sack of Gems" }, { 17966, "Onyxia Hide Backpack" }, { 17969, "Red Sack of Gems" }, { 18492, "Treated Ancient Blade" }, { 18705, "Mature Black Dragon Sinew" }, { 279031, "Corrupted Helm of the Warden" }, { 279032, "Corrupted Helm of the Sentinel" }, { 279033, "Corrupted Helm of the Harbinger" } },
