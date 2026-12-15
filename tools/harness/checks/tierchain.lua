@@ -114,7 +114,7 @@ return {
   },
   {
     name = "tier05-chain-folded",
-    about = "under the tiles, Tier 0.5's quest chain: its heading (2 of 29 done, 80g+ left of 100g+ to pay, Show all 29 quests), a bar of its 29 quests with each hand-in's pieces over it, and the quest you're on: The Ectoplasmic Distiller with what it needs, what it gives and Guide me, which puts the arrow on the Auction House for the Delicate Arcanite Converter",
+    about = "under the tiles, Tier 0.5's quest chain: its heading (2 of 29 done, 200g+ left of 220g+ to pay, Show 27 quests left), a bar of its 29 quests with each hand-in's pieces over it, and the quest you're on: The Ectoplasmic Distiller with what it needs, what it gives and Guide me, which puts the arrow on the Auction House for the Delicate Arcanite Converter",
     race = "Orc", class = "MAGE", level = 60,
     run = function(T)
       local RG = T.RG
@@ -122,8 +122,10 @@ return {
       open05(T)
       local head = lines(T, "tierchain")[1]
       T.eq(head and head.line.title, "Quest chain: 2 of 29 done", "the heading: how far along you are")
-      T.eq(head and head.line.right, "80g+ left of 100g+",
-        "the gold still to pay (The Ectoplasmic Distiller's 40g, the Fel Elemental Rod's 40g) of the chain's (An Earnest Proposition's 20g too), and Auction House items with no price yet")
+      T.eq(head and head.line.right, "200g+ left of 220g+",
+        "the gold still to pay (The Ectoplasmic Distiller's 40g, the Fel Elemental Rod's 40g, the Hallowed Brazier's 120g) of the chain's (An Earnest Proposition's 20g too), and Auction House items with no price yet")
+      local fold = lines(T, "tierchainfold")[1]
+      T.eq(fold and fold.line.title, "Show 27 quests left", "Show: the quests left")
       T.eq(#lines(T, "tierseg"), 29, "the bar: a segment a quest")
       local q = quests(T)
       T.eq(count(q), 1, "folded: one quest, the one you're on")
@@ -143,7 +145,7 @@ return {
   },
   {
     name = "tier05-chain-open",
-    about = "Show all 29 quests opens the whole line in four stages, a hand-in each: every quest with who to see, the dungeons, what it needs (the Tier 0 pieces a hand-in takes, Magister's Mantle too, which the quest data leaves out; counts and gold from WoW Forever's quest pages; the Flask of Supreme Power and the Hallowed Brazier) and what it gives (the set's pieces; the Ghost Revealer); a click on the bar folds it again",
+    about = "Show 27 quests left opens the quests left, with a button that shows the 2 done too; then the whole line is there in four stages, a hand-in each: every quest with who to see, the dungeons, what it needs (the Tier 0 pieces a hand-in takes, Magister's Mantle too, which the quest data leaves out; counts and gold from WoW Forever's quest pages; the Flask of Supreme Power and the Hallowed Brazier) and what it gives (the set's pieces; the Ghost Revealer); a click on the bar folds it again",
     race = "Orc", class = "MAGE", level = 60,
     run = function(T)
       local RG = T.RG
@@ -151,7 +153,14 @@ return {
       open05(T)
       click(T, lines(T, "tierchainfold")[1])
       local q = quests(T)
-      T.eq(count(q), 29, "every quest of the chain")
+      T.eq(count(q), 27, "opened: the 27 quests left")
+      T.ok(q[3] and not q[2] and not q[1], "from the one you're on, the done ones folded")
+      local past = lines(T, "tierchainpast")[1]
+      T.eq(past and past.line.title, "Show the 2 done quests", "a button for the done ones")
+      click(T, past)
+      q = quests(T)
+      T.eq(count(q), 29, "and with it every quest of the chain")
+      T.eq(lines(T, "tierchainpast")[1] and lines(T, "tierchainpast")[1].line.title, "Hide the 2 done quests", "the button hides them again")
       local stages = {}
       for _, f in ipairs(lines(T, "tierstage")) do stages[#stages + 1] = f.line.title end
       T.eq(#stages, 4, "in four stages")
@@ -170,7 +179,8 @@ return {
       T.ok(has(17, "needs", "Magister's Mantle") and has(17, "needs", "Magister's Leggings") and has(17, "needs", "Magister's Boots"),
         "Anthion's Parting Words: all three Tier 0 pieces: " .. tostring(q[17] and q[17].needs))
       T.ok(has(17, "gives", "Sorcerer's Mantle") and has(17, "gives", "Sorcerer's Sandals"), "and the three pieces it gives")
-      T.ok(has(19, "needs", "Hallowed Brazier"), "Three Kings of Flame: the Hallowed Brazier")
+      T.ok(has(19, "needs", "Hallowed Brazier 120g"), "Three Kings of Flame: the Hallowed Brazier and its 120 gold: " .. tostring(q[19] and q[19].needs))
+      T.eq(q[19] and q[19].cost, "120g", "its cost beside its name")
       T.eq(q[19] and q[19].sub, "Bodley, Blackrock Mountain", "Bodley at Blackrock Mountain, not the continent")
       T.ok(has(22, "needs", "20 Bloodkelp"), "20 Bloodkelp")
       T.ok(has(25, "needs", "40 Blackrock Bracer") and has(25, "needs", "Flask of Supreme Power"), "Final Preparations: 40 bracers and the flask")
@@ -179,6 +189,8 @@ return {
       T.eq(q[4] and q[4].state, "todo", "the rest to do")
       click(T, lines(T, "tierseg")[5])
       T.eq(count(quests(T)), 1, "a click on the bar folds it again")
+      click(T, lines(T, "tierchainfold")[1])
+      T.eq(count(quests(T)), 27, "and opened again, the done ones are folded away again")
       T.eq(broke(T), nil, "no error")
     end,
   },
@@ -201,8 +213,9 @@ return {
       T.give(14342)   -- (a Mooncloth in the bags: the quest still costs all three)
       open05(T)
       local head = lines(T, "tierchain")[1]
-      T.eq(head and head.line.right, "~431g left of ~451g", "the heading: what's left to pay of the whole chain (gold and Auction House prices)")
+      T.eq(head and head.line.right, "~551g left of ~571g", "the heading: what's left to pay of the whole chain (gold and Auction House prices)")
       click(T, lines(T, "tierchainfold")[1])
+      click(T, lines(T, "tierchainpast")[1])
       local q = quests(T)
       T.eq(q[1] and q[1].cost, "20g", "An Earnest Proposition: its 20 gold, nothing to buy")
       T.eq(q[3] and q[3].cost, "~74g", "The Ectoplasmic Distiller: the converter, 4 essences, 10 oils and its 40 gold")
@@ -218,7 +231,7 @@ return {
       T.eq(q[12] and q[12].cost, "~24g+", "no price for the Mooncloth yet: the rest and a +")
       T.ok(q[12] and q[12].needs:find("3 Mooncloth AH", 1, true), "and AH on its chip: " .. tostring(q[12] and q[12].needs))
       head = lines(T, "tierchain")[1]
-      T.eq(head and head.line.right, "~191g+ left of ~211g+", "the heading too")
+      T.eq(head and head.line.right, "~311g+ left of ~331g+", "the heading too")
       T.eq(broke(T), nil, "no error")
     end,
   },

@@ -396,7 +396,20 @@ local function withTip(f)
   f:SetScript("OnLeave", function() GameTooltip:Hide() end)
   return f
 end
-local function toggleChain() S().tierChainOpen = not S().tierChainOpen; refresh() end
+-- (opened, the list is the quests left; the done ones open with a button of their own: the user's ask of 2026-12-15,
+-- "most of the time you are going to want to unfold it to see the quests you have left". Folding closes both.)
+local function toggleChain()
+  S().tierChainOpen = not S().tierChainOpen
+  if not S().tierChainOpen then S().tierChainPast = nil end
+  refresh()
+end
+local function togglePast() S().tierChainPast = not S().tierChainPast; refresh() end
+-- what Show opens: the quests left (the one you're on and after), or the whole chain when none or all are done
+local function openWords(view)
+  local left = view.total - view.done
+  if view.done == 0 or left <= 0 then return "Show all " .. view.total .. " quests" end
+  return "Show " .. left .. (left == 1 and " quest left" or " quests left")
+end
 local function arrowLit(wp) return wp and RG.ArrowTarget and RG.ArrowTarget(wp) and RG.Opt and RG.Opt("arrow") and true or false end
 local function follow(wp, name) if wp and RG.Follow then RG.Follow({ wp[1], wp[2], wp[3], wp[4] or name }) end end
 -- an item's icon as a small button: the item's own tooltip, its edge in its quality's colour
@@ -462,7 +475,7 @@ local function chainHead(n, view)
     c.fold = fb
   end
   boxed(fb, CLEAR, k.T.edge)
-  RG.UIFontHead(fb.t, sz(11.5)); fb.t:SetText(open and "Fold" or ("Show all " .. view.total .. " quests")); fb.t:SetTextColor(k.T.subT[1], k.T.subT[2], k.T.subT[3], 1)
+  RG.UIFontHead(fb.t, sz(11.5)); fb.t:SetText(open and "Fold" or openWords(view)); fb.t:SetTextColor(k.T.subT[1], k.T.subT[2], k.T.subT[3], 1)
   fb.t:ClearAllPoints(); fb.t:SetPoint("CENTER", fb, "CENTER", 0, 0)
   local fw = textW(fb.t) + sz(20)
   fb:SetSize(fw, bh); fb:ClearAllPoints(); fb:SetPoint("RIGHT", c, "TOPRIGHT", 0, -mid); fb:Show()
@@ -504,11 +517,9 @@ local function chainHead(n, view)
     gold.t:ClearAllPoints(); gold.t:SetPoint("LEFT", gold.coin, "RIGHT", sz(5), 0)
     gold:SetSize(gw, max(16, sz(19)))
     local parts = view.costParts or {}
-    local brazier = false
-    for _, row in ipairs(view.rows) do if row.name == "Three Kings of Flame" and row.state ~= "done" then brazier = true end end
     gold.tipFn = function(tt)
       tt:SetText(goldText, CC.goldT[1], CC.goldT[2], CC.goldT[3])
-      tt:AddLine("The gold the quests take, and the Auction House's price of everything they want from there", DIM[1], DIM[2], DIM[3], true)
+      tt:AddLine("The gold the quests take, the Hallowed Brazier's price at the Argent Dawn, and the Auction House's price of everything they want from there", DIM[1], DIM[2], DIM[3], true)
       if #parts > 0 then tt:AddLine(" ") end
       for _, p in ipairs(parts) do tt:AddDoubleLine(p.i .. ". " .. p.name, fig(p.cost, p.est, p.unpriced) or "", 1, 1, 1, CC.goldT[1], CC.goldT[2], CC.goldT[3]) end
       if allFig and leftFig ~= allFig then tt:AddLine(" "); tt:AddDoubleLine("The whole chain", allFig, DIM[1], DIM[2], DIM[3], CC.goldT[1], CC.goldT[2], CC.goldT[3]) end
@@ -516,7 +527,6 @@ local function chainHead(n, view)
         tt:AddLine(" ")
         tt:AddLine(view.unpricedLeft .. (view.unpricedLeft == 1 and " item has" or " items have") .. " no price yet: open the Auction House and Waypath+ checks them.", DIM[1], DIM[2], DIM[3], true)
       end
-      if brazier then tt:AddLine("And Three Kings of Flame's Hallowed Brazier, which the Argent Dawn sells you at Honored.", DIM[1], DIM[2], DIM[3], true) end
     end
     gold:Show()
   else gold:Hide() end
@@ -601,7 +611,7 @@ local function chainBar(n, view)
       tt:SetText("Quest " .. i .. ": " .. row.name, 1, 1, 1)
       if stateWord then tt:AddLine(stateWord, DIM[1], DIM[2], DIM[3]) end
       tt:AddLine(" ")
-      tt:AddLine("Click: " .. (open and "fold the list" or "every quest of the chain"), TITLE[1], TITLE[2], TITLE[3])
+      tt:AddLine("Click: " .. (open and "fold the list" or ((view.done == 0 or view.done >= total) and "every quest of the chain" or "the quests left")), TITLE[1], TITLE[2], TITLE[3])
     end
     sb.line = { key = "tierseg", n = i, title = row.name, state = row.state }
     sb:Show()
@@ -768,8 +778,9 @@ local function paintChip(f, ch, state, first, maxW)
     f.prog:ClearAllPoints(); f.prog:SetPoint("LEFT", f.t, "RIGHT", sz(6), 0); f.prog:Show()
     w = w + sz(6) + textW(f.prog)
   end
-  -- an item you can buy on the Auction House: what all the quest wants of it costs there, or "AH" with no price yet
-  if ch.ah then
+  -- an item you can buy on the Auction House: what all the quest wants of it costs there, or "AH" with no price yet; a
+  -- vendor's item (the Hallowed Brazier): its price
+  if ch.ah or ch.vendor then
     local pc = ch.cost and (done and CC.doneT or CC.goldT) or MUTE
     RG.UIFont(f.price, sz(10.5)); f.price:SetText(ch.cost and RG.T05Gold(ch.cost) or "AH"); f.price:SetTextColor(pc[1], pc[2], pc[3], 1)
     f.price:ClearAllPoints(); f.price:SetPoint("LEFT", f, "LEFT", w + sz(7), 0); f.price:Show()
@@ -1032,7 +1043,7 @@ local function questRow(n, view, row)
   -- (the checks find a quest as its line: its name, who to see, what it needs and what it gives)
   local needs, gives = {}, {}
   for _, ch in ipairs(row.needs or {}) do
-    needs[#needs + 1] = tostring(ch.text) .. (ch.prog and (" " .. ch.prog) or "") .. (ch.ah and (" " .. (ch.cost and RG.T05Gold(ch.cost) or "AH")) or "")
+    needs[#needs + 1] = tostring(ch.text) .. (ch.prog and (" " .. ch.prog) or "") .. ((ch.ah or ch.vendor) and (" " .. (ch.cost and RG.T05Gold(ch.cost) or "AH")) or "")
   end
   for _, g in ipairs(row.gives or {}) do gives[#gives + 1] = g.name end
   c.line = { key = "tierquest", n = row.i, title = row.name, sub = row.where, state = st, needs = table.concat(needs, "; "), cost = costFig,
@@ -1042,7 +1053,44 @@ local function questRow(n, view, row)
   return n
 end
 
--- the chain under the tiles: folded, the bar and the quest you're on; opened, every quest a stage at a time
+-- Opened, above the quests left: a button that shows (or hides) the ones you've done, a tick and their count
+local function pastRow(n, view)
+  local k = K()
+  n = n + 1
+  local r = k.getRow(n)
+  local c = RG.UICustomRow(r, "tierchainpast", "custom")
+  local W = k.width() - 2 * (k.padx or 0)
+  local shown = S().tierChainPast and true or false
+  local top = sz(12)
+  local bh = max(18, sz(21))
+  local b = c.btn
+  if not b then
+    b = CreateFrame("Button", nil, c, "BackdropTemplate")
+    b.tick = b:CreateTexture(nil, "ARTWORK"); b.tick:SetTexture(MEDIA .. "Check")
+    b.t = b:CreateFontString(nil, "OVERLAY")
+    local hl = b:CreateTexture(nil, "HIGHLIGHT"); hl:SetPoint("TOPLEFT", 1, -1); hl:SetPoint("BOTTOMRIGHT", -1, 1); hl:SetColorTexture(1, 0.92, 0.65, 0.1)
+    b:SetScript("OnClick", togglePast)
+    c.btn = b
+  end
+  boxed(b, CLEAR, k.T.edge)
+  local tsz = max(9, sz(10))
+  b.tick:SetSize(tsz, tsz); b.tick:SetVertexColor(GREENC[1], GREENC[2], GREENC[3], 1)
+  b.tick:ClearAllPoints(); b.tick:SetPoint("LEFT", b, "LEFT", sz(8), 0)
+  RG.UIFontHead(b.t, sz(11.5))
+  b.t:SetText((shown and "Hide the " or "Show the ") .. view.done .. (view.done == 1 and " done quest" or " done quests"))
+  b.t:SetTextColor(k.T.subT[1], k.T.subT[2], k.T.subT[3], 1)
+  b.t:ClearAllPoints(); b.t:SetPoint("LEFT", b.tick, "RIGHT", sz(6), 0)
+  b:SetSize(min(W, sz(8) + tsz + sz(6) + textW(b.t) + sz(10)), bh)
+  b:ClearAllPoints(); b:SetPoint("TOPLEFT", c, "TOPLEFT", 0, -top); b:Show()
+  b.line = { key = "tierchainpast", title = b.t:GetText() }
+  c.line = { key = "tierchainpastrow", title = b.t:GetText() }
+  r.h = top + bh
+  r:Show()
+  return n
+end
+
+-- the chain under the tiles: folded, the bar and the quest you're on; opened, the quests left a stage at a time (with a
+-- button for the done ones), or every quest when none or all are done
 local function chainSection(n)
   local ok, view = pcall(RG.T05ChainView)
   if not ok then
@@ -1053,9 +1101,14 @@ local function chainSection(n)
   n = chainHead(n, view)
   n = chainBar(n, view)
   if S().tierChainOpen then
+    local split = view.done > 0 and view.done < view.total
+    if split then n = pastRow(n, view) end
+    local first = (split and not S().tierChainPast) and (view.done + 1) or 1
     for si, s in ipairs(view.stages) do
-      n = stageRow(n, view, si)
-      for i = s.from, s.to do if view.rows[i] then n = questRow(n, view, view.rows[i]) end end
+      if s.to >= first then
+        n = stageRow(n, view, si)
+        for i = max(s.from, first), s.to do if view.rows[i] then n = questRow(n, view, view.rows[i]) end end
+      end
     end
   else
     local cur = view.rows[view.done + 1]

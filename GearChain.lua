@@ -661,11 +661,14 @@ local COUNT = { [22381] = 15, [21928] = 15, [22338] = 25, [21937] = 12, [21936] 
 -- Gorge charges forty gold for the Fel Elemental Rod). No other quest of the chain asks for gold.
 local GOLD = { ["An Earnest Proposition"] = 20, ["The Ectoplasmic Distiller"] = 40 }
 local SPEND = { ["A Shifty Merchant"] = { 40, "What the imp in the cave at Darkwhisper Gorge, Winterspring, charges for the Fel Elemental Rod" } }
--- what a quest wants that the quest data leaves out ("a": bought at the Auction House, priced on the chain)
+-- what a quest wants that the quest data leaves out ("a": bought at the Auction House, priced on the chain; vendor:
+-- the gold a vendor charges for it, counted in the chain's cost). The Hallowed Brazier: the Argent Dawn's quartermasters
+-- sell it at Honored for 120 gold (its sell price in LibItemDB's Forever data is 33g 33s 33c, a vendor's price four
+-- times that, less Honored's 10%; the user's word of 2026-12-15)
 local EXTRA = {
   ["A Shifty Merchant"] = { { 21939, 1, "Fel Elemental Rod", "An imp in the cave at Darkwhisper Gorge, Winterspring, sells it" } },
   ["Final Preparations"] = { { 13512, 1, "Flask of Supreme Power", "At the Auction House: alchemists make it", "a" } },
-  ["Three Kings of Flame"] = { { 22014, 1, "Hallowed Brazier", "The Argent Dawn sells it to you at Honored" } },
+  ["Three Kings of Flame"] = { { 22014, 1, "Hallowed Brazier", "The Argent Dawn's quartermasters sell it to you at Honored, for 120 gold", vendor = 120 } },
 }
 -- what a quest gives besides the set's pieces (a choice of one where it says so). Return to Mokvar (Deliana) hands you
 -- the Extra-Dimensional Ghost Revealer as you take it: later quests need it to see Anthion and Bodley.
@@ -841,7 +844,10 @@ local function needsOf(qid, d, lines, t0)
     end
   end
   for _, x in ipairs(EXTRA[d.n] or {}) do
-    bring[#bring + 1] = priced(counted({ kind = "item", id = x[1], tip = x[4] }, nameOf(x[1]) or x[3], x[2]), qid, x[5] == "a")
+    local c = counted({ kind = "item", id = x[1], tip = x[4] }, nameOf(x[1]) or x[3], x[2])
+    if x.vendor then c.vendor, c.each = true, x.vendor * 10000; c.cost = c.each * (c.need or 1)
+    else c = priced(c, qid, x[5] == "a") end
+    bring[#bring + 1] = c
   end
   local out = {}
   for _, l in ipairs({ pieces, bring, items, tasks }) do for _, c in ipairs(l) do out[#out + 1] = c end end
@@ -920,6 +926,8 @@ function RG.T05ChainView()
       if c.kind == "gold" then
         cost = cost + c.gold * 10000; bits[#bits + 1] = c.gold .. "g"
         if state ~= "done" then goldLeft = goldLeft + c.gold; goldParts[#goldParts + 1] = row.name .. ": " .. c.gold .. "g" end
+      elseif c.vendor then
+        cost = cost + c.cost; bits[#bits + 1] = (nameOf(c.id) or tostring(c.text)) .. " " .. goldShort(c.cost)
       elseif c.ah then
         local nm = ((c.need or 1) > 1 and (c.need .. " ") or "") .. (nameOf(c.id) or tostring(c.text))
         if c.cost then cost, est = cost + c.cost, true; bits[#bits + 1] = nm .. " " .. goldShort(c.cost)
