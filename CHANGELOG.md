@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.91.3
+- **Journey > Dungeons no longer shows "This page hit an error" at level 60.** The dungeon cards under the weekly Pix Xizzix quest draw again.
+- Tier 0.5: the Hallowed Brazier's 120 gold (from the Argent Dawn's quartermasters at Honored) is counted in the chain's cost. Show on the chain opens the quests you have left, with a button for the ones you've done.
+
 ## v1.91.2
 - Quest, gear, map and profession data updated from WoW Forever's latest game data.
 - Card packs updated from WoW Forever's latest game data (new bosses, loot, rares, models or pictures).
