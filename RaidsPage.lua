@@ -1,8 +1,8 @@
 -- Waypath+ Journey > Raids (the user's pick of 2026-12-04, option B of the "Raid loot in Journey" mockup: Raid Prep
 -- becomes Raids). A card a raid, as Dungeon Quests has a card a dungeon: how many upgrades it has for you and where its
--- attunement stands. A raid's page has Bosses (boss by boss, every piece it drops for your class, its gain over what
--- you wear, and a tick on the bosses you killed this week) and Attunement (Raid Prep's chain, for a raid that asks for
--- one). (Best for each slot was a third tab, and a view over the cards: gone, the user's call of 2026-12-05.) Every
+-- attunement stands. A raid's page has Bosses (a strip of its bosses' faces, then the one picked with everything it
+-- drops: option C of the raid page mockup, the user's pick of 2026-12-16) and Attunement (Raid Prep's chain, for a raid
+-- that asks for one); its panel has the raid's picture, the week in four numbers, a box a boss and its entrances. (Best for each slot was a third tab, and a view over the cards: gone, the user's call of 2026-12-05.) Every
 -- piece can go in one of your gear sets (Add to a gear set). RaidGear.lua and RaidTiers.lua have the data;
 -- UI.lua's RENDER.raids, SHOWCASE.raids and ACTIONS.raids call these.
 -- The raids are WoW Forever's (Classes/RaidGear.lua: The Barrow Deeps, Hyjal Summit and Onyxia's Lair, opening December 9,
@@ -12,7 +12,7 @@ local _, RG = ...
 local RP = {}
 RG.RaidsPage = RP
 local GOLD, GREEN, GREY = RG.COLORS.GOLD, RG.COLORS.GREEN, RG.COLORS.GREY
-local TEAL_T, WHITE = "|cff8fd3e3", "|cffffffff"
+local WHITE = "|cffffffff"
 local GREENC, GOLDC, MUTE = { 0.56, 0.9, 0.6 }, { 0.96, 0.84, 0.5 }, { 0.69, 0.62, 0.48 }
 
 local function K() return RG.UIKit end
@@ -93,11 +93,6 @@ local function gainOf(g)
   if not (ok and d and d > 0.5) then return nil end
   return d, (old and old > 0) and (d / old * 100) or nil
 end
-local function gainText(d, pct)
-  if not d then return "" end
-  if pct and pct >= 1 then return GREEN .. string.format("+%d%%", math.floor(pct + 0.5)) .. "|r" end
-  return GREEN .. string.format("+%.0f", d) .. "|r"
-end
 -- which of your gear sets (and your Pre-raid BiS picks) have a piece: "in Molten Core", "your pick"
 local function setsWith()
   local out = {}
@@ -109,11 +104,6 @@ local function setsWith()
     if p and not out[p] then out[p] = false end
   end
   return out
-end
-local function tagOf(map, id)
-  local v = map[id]
-  if v == nil then return nil end
-  return v == false and "your pick" or ("in " .. v)
 end
 
 -- ---------------------------------------------------------------------------
@@ -167,13 +157,13 @@ end
 -- ---------------------------------------------------------------------------
 local function open(raid, sub)
   local s = S()
-  s.raidOpen, s.raidSub, s.raidPiece, s.raidSlot = raid, sub, nil, nil
+  s.raidOpen, s.raidSub, s.raidPiece, s.raidSlot, s.raidBoss = raid, sub, nil, nil, nil
   toTop(); refresh()
 end
 --- Open the tab on a raid's page (nil: the cards), at one of its tabs: "bosses", "best" or "attune"
 function RG.ShowRaid(raid, sub)
   local s = S()
-  s.raidOpen, s.raidSub, s.raidPiece, s.raidSlot = raid, sub, nil, nil
+  s.raidOpen, s.raidSub, s.raidPiece, s.raidSlot, s.raidBoss = raid, sub, nil, nil, nil
   if RG.ShowTab then RG.ShowTab("raids") end
 end
 
@@ -233,110 +223,284 @@ local function cards(n)
   return n
 end
 
--- a raid's Bosses tab: each boss, its pieces for you (upgrades first), the bosses killed this week ticked
-local function bosses(n, r)
-  local k, s = K(), S()
-  if not lootKnown(r.raid) then
-    -- (no loot in the data yet: its bosses, ticked when you killed them this week)
-    local soon = opensText(r)
-    n = n + 1
-    k.setItem(k.getRow(n), nil, nil, "Its loot isn't known yet", GREY .. (soon and (soon .. "  \194\183  ") or "") .. r.size .. " players"
-      .. (r.where and ("  \194\183  " .. r.where) or "") .. "|r", "", "", nil, nil, true)
-    k.rows[n].icon:SetTexture("Interface\\Icons\\INV_Misc_Head_Dragon_01"); k.rows[n].tip = nil
-    n = n + 1; k.setHeader(k.getRow(n), "Its bosses")
-    for i, b in ipairs(r.bosses or {}) do
-      local killed = RG.RaidCleared and RG.RaidCleared(r.raid, b) or false
-      n = n + 1
-      local row = k.getRow(n)
-      k.setStep(row, i, b, killed, nil, killed and "killed this week" or nil)
-      row.tip = killed and "Killed this week: from your saved raid lockout." or nil
-    end
-    return n
+-- ---------------------------------------------------------------------------
+-- A raid's Bosses tab (option C of the raid page mockup, the user's pick of 2026-12-16): a strip of its bosses' faces,
+-- ticked when killed this week and dim when nothing they drop is known; then the boss picked, its face large on the
+-- left and everything it drops beside it (the item's icon, its name, what it is and its gain over what you wear). A
+-- click on an item shows it in the panel, a right-click adds it to a gear set, its icon shows the game's tooltip.
+-- ---------------------------------------------------------------------------
+local ARROW = "Interface\\AddOns\\Waypath\\Media\\Icons\\Arrow"
+local TICK = "Interface\\RaidFrame\\ReadyCheck-Ready"
+local SKULL = "Interface\\Icons\\INV_Misc_Bone_HumanSkull_01"
+local BRASS, GOLDE = { 0.54, 0.416, 0.227, 1 }, { 0.96, 0.82, 0.45, 1 }
+local QUALITY = { [0] = { 0.62, 0.62, 0.62 }, { 1, 1, 1 }, { 0.12, 1, 0 }, { 0, 0.44, 0.87 }, { 0.64, 0.21, 0.93 }, { 1, 0.5, 0 } }
+local function sz(v) return K().sz(v) end
+local function T() return K().T end
+local function DPg() return RG.DungeonPage end
+local function face(fs, size, head) if head then RG.UIFontHead(fs, size) else RG.UIFont(fs, size) end end
+
+-- a boss's model: the card game's or the one the game told it when you targeted the boss (DungeonLoot.lua)
+local function bossDisplay(name)
+  local c = RG.ARCADE_RAID_CREATURE and RG.ARCADE_RAID_CREATURE[name]
+  return RG.DungeonBossDisplay and RG.DungeonBossDisplay({ n = name, c = c }) or nil
+end
+-- the bosses in the raid's order, and its other creatures last when anything is known to drop from them
+local function bossOrder(r, per)
+  local out = {}
+  for _, b in ipairs(r.bosses or {}) do out[#out + 1] = b end
+  if per["Raid trash"] or (dropsOf(r.raid) or {})["Raid trash"] then out[#out + 1] = "Raid trash" end
+  return out
+end
+local function bossLabel(b) return b == "Raid trash" and "Its other creatures" or b end
+-- everything a boss drops, once each: the raid list's pieces for your class (with their gear data), then WoW Forever's
+-- drop data (most of it known to the game's server only: the name comes when the game sends it)
+local function lootOf(raid, boss, per)
+  local out, at = {}, {}
+  for _, g in ipairs(per[boss] or {}) do
+    if not at[g.id] then out[#out + 1] = { id = g.id, name = g.name, g = g }; at[g.id] = #out end
   end
-  local per = byBoss(r.raid)
-  local tags = setsWith()
-  local order = {}
-  for _, b in ipairs(r.bosses or {}) do order[#order + 1] = b end
-  if per["Raid trash"] then order[#order + 1] = "Raid trash" end
-  local total, most = 0, {}
-  local rows = {}
+  for _, d in ipairs((dropsOf(raid) or {})[boss] or {}) do
+    local i = at[d[1]]
+    if i then out[i].c = out[i].c or d.c
+    else out[#out + 1] = { id = d[1], name = d[2], c = d.c }; at[d[1]] = #out end
+  end
+  return out
+end
+-- every drop of a raid (for the panel's count of upgrades)
+local function allLoot(r, per)
+  local out, seen = {}, {}
+  for _, b in ipairs(bossOrder(r, per)) do
+    for _, e in ipairs(lootOf(r.raid, b, per)) do if not seen[e.id] then seen[e.id] = true; out[#out + 1] = e end end
+  end
+  return out
+end
+-- the boss picked: the one clicked, else the first not killed this week that has drops known, else the first
+local function pickedBoss(r, order, per)
+  local s = S()
+  for _, b in ipairs(order) do if b == s.raidBoss then return b end end
   for _, b in ipairs(order) do
-    local list = {}
-    for _, g in ipairs(per[b] or {}) do
-      local d, pct = gainOf(g)
-      list[#list + 1] = { g = g, d = d, pct = pct }
-      if d then total = total + 1 end
-    end
-    table.sort(list, function(a, c)
-      if (a.d ~= nil) ~= (c.d ~= nil) then return a.d ~= nil end
-      if a.d and c.d and a.d ~= c.d then return a.d > c.d end
-      return (a.g.score or 0) > (c.g.score or 0)
-    end)
-    local ups = 0
-    for _, e in ipairs(list) do if e.d then ups = ups + 1 end end
-    if ups > 0 then most[#most + 1] = { b = b, n = ups } end
-    rows[#rows + 1] = { boss = b, list = list }
+    if #lootOf(r.raid, b, per) > 0 and not (RG.RaidCleared and RG.RaidCleared(r.raid, b)) then return b end
   end
-  table.sort(most, function(a, c) return a.n > c.n end)
-  local names = {}
-  for i = 1, math.min(3, #most) do names[i] = most[i].b end
-  local drops = dropsOf(r.raid) or {}
-  n = n + 1
-  if total > 0 or (gearKnown(r.raid) and not partly(r)) then
-    k.setItem(k.getRow(n), nil, nil, (total > 0 and GREEN or GREY) .. total .. (total == 1 and " upgrade" or " upgrades") .. " for you in " .. r.raid .. "|r",
-      GREY .. (#names > 0 and ("Most: " .. table.concat(names, ", ")) or "Nothing here beats your gear yet") .. "  \194\183  " .. r.size .. " players|r", "", "", total > 0 and "green" or nil, nil, true)
-  else
-    -- (only some of it is known, or only its tokens and other drops: nothing to weigh against your gear yet)
-    k.setItem(k.getRow(n), nil, nil, "Not all of its loot is known yet", GREY .. "What its bosses drop, as far as it's known  \194\183  " .. r.size .. " players|r", "", "", nil, nil, true)
-  end
-  k.rows[n].icon:SetTexture("Interface\\Icons\\INV_Misc_Head_Dragon_01"); k.rows[n].tip = nil
-  -- (the piece the panel shows: the one you clicked, else the raid's best upgrade)
-  if not s.raidPiece then
-    local best
-    for _, e in ipairs(rows) do for _, x in ipairs(e.list) do if x.d and (not best or x.d > best.d) then best = x end end end
-    s.raidPiece = best and best.g.id or nil
-  end
-  for _, e in ipairs(rows) do
-    local cleared = e.boss ~= "Raid trash" and RG.RaidCleared and RG.RaidCleared(r.raid, e.boss)
-    n = n + 1
-    k.setHeader(k.getRow(n), (e.boss == "Raid trash" and "Its other creatures" or e.boss) .. (cleared and "  \194\183  killed this week" or ""))
-    -- (what else it drops: tier tokens, tomes, quest items, and gear that isn't for your class)
-    local mine, other = {}, {}
-    for _, x in ipairs(e.list) do mine[x.g.id] = true end
-    for _, d in ipairs(drops[e.boss] or {}) do if not mine[d[1]] then other[#other + 1] = d end end
-    if #e.list == 0 and #other == 0 then
-      n = note(n, GREY .. (dropsOf(r.raid) and "What it drops isn't known yet." or "Nothing for your class.") .. "|r")
+  for _, b in ipairs(order) do if #lootOf(r.raid, b, per) > 0 then return b end end
+  return order[1]
+end
+local function pickBoss(b) local s = S(); s.raidBoss, s.raidPiece = b, nil; refresh() end
+
+-- the strip of faces
+local function strip(n, r, order, sel, per)
+  local DP = DPg()
+  local c, row; c, row, n = DP.custom(n, "raidfaces")
+  c:SetBackdrop(nil)
+  c.faces = c.faces or {}
+  local W = K().width()
+  local fs, bw, gap = sz(52), sz(82), sz(8)
+  local per1 = math.max(1, math.floor((W + gap) / (bw + gap)))
+  local nameH = math.ceil(sz(10.5) * 1.25) * 2
+  local cellH = fs + 6 + nameH
+  for i, b in ipairs(order) do
+    local f = c.faces[i]
+    if not f then
+      f = CreateFrame("Button", nil, c)
+      f.p = DP.newPortrait(f)
+      -- (the tick on a frame of its own over the face: a model in the face would cover a texture of the button's)
+      f.tf = CreateFrame("Frame", nil, f); f.tf:SetAllPoints(f.p); f.tf:SetFrameLevel(f.p:GetFrameLevel() + 6)
+      f.tick = f.tf:CreateTexture(nil, "OVERLAY")
+      f.name = f:CreateFontString(nil, "OVERLAY"); f.name:SetJustifyH("CENTER"); f.name:SetJustifyV("TOP")
+      local hl = f:CreateTexture(nil, "HIGHLIGHT"); hl:SetPoint("TOPLEFT", f.p, "TOPLEFT", 1, -1); hl:SetPoint("BOTTOMRIGHT", f.p, "BOTTOMRIGHT", -1, 1)
+      hl:SetColorTexture(1, 0.92, 0.65, 0.14)
+      f:SetScript("OnClick", function(self) if self.boss then pickBoss(self.boss) end end)
+      f:SetScript("OnEnter", function(self) if self.tip then GameTooltip:SetOwner(self, "ANCHOR_BOTTOM"); GameTooltip:SetText(self.tip, 1, 1, 1, 1, true); GameTooltip:Show() end end)
+      f:SetScript("OnLeave", function() GameTooltip:Hide() end)
+      c.faces[i] = f
     end
-    for _, x in ipairs(e.list) do
-      local g = x.g
-      n = n + 1
-      local row = k.getRow(n)
-      local name, link, q = k.itemName(g.id)
-      -- (the game still fetching it: its name from the raid list meanwhile)
-      if not link and g.name then name = GREY .. g.name .. "|r" end
-      local _, tok = RG.RaidBossOf(g.src)
-      local slot = (k.slotLabel and k.slotLabel[g.slot]) or g.slot or ""
-      local tag = tagOf(tags, g.id)
-      -- (the gear set it's in goes on its second line: a row this small has room for one word at the right, its gain)
-      k.setItem(row, g.id, link, name .. GREY .. "   " .. slot .. (g.tier and ("  \194\183  " .. g.tier) or "") .. "|r",
-        GREY .. (tok and ("Its token, " .. tok) or (e.boss == "Raid trash" and "From any of the raid's other creatures" or "Drops from " .. e.boss))
-          .. (tag and ("  \194\183  |r" .. TEAL_T .. tag) or "") .. "|r",
-        gainText(x.d, x.pct), "", s.raidPiece == g.id and "gold" or nil, q, true)
-      local id = g.id
-      row.onClick = function() s.raidPiece = id; refresh() end
-      row.onRightClick = function() RP.addMenu(id) end
-      row.tip = GOLD .. "Click:|r its details in the panel  \194\183  " .. GOLD .. "Right-click:|r add it to a gear set"
-    end
-    for _, d in ipairs(other) do
-      n = n + 1
-      local name, link, q = k.itemName(d[1])
-      -- (a drop the client hasn't has no name in the raid list: the game's own answer comes when the server sends it)
-      if not link and d[2] then name = GREY .. d[2] .. "|r" end
-      k.setItem(k.getRow(n), d[1], link, name, GREY .. "Drops from " .. e.boss .. "|r", "", "", nil, q, true)
-    end
+    local known = #lootOf(r.raid, b, per)
+    local killed = b ~= "Raid trash" and RG.RaidCleared and RG.RaidCleared(r.raid, b) or false
+    f:SetSize(bw, cellH)
+    f:ClearAllPoints(); f:SetPoint("TOPLEFT", c, "TOPLEFT", ((i - 1) % per1) * (bw + gap), -(math.floor((i - 1) / per1) * (cellH + gap) + 4))
+    if b == "Raid trash" then
+      f.p:SetSize(fs, fs); DP.box(f.p, { 0.043, 0.051, 0.078, 1 }, BRASS)
+      f.p.tex:SetTexture("Interface\\Icons\\INV_Misc_Bag_10"); f.p.tex:SetTexCoord(0.07, 0.93, 0.07, 0.93); f.p.tex:Show()
+      if f.p.model then f.p.model:Hide() end
+    else DP.setPortrait(f.p, bossDisplay(b), fs) end
+    if b == sel then f.p:SetBackdropBorderColor(GOLDE[1], GOLDE[2], GOLDE[3], 1) end
+    f.p:ClearAllPoints(); f.p:SetPoint("TOP", f, "TOP", 0, 0)
+    f.p:SetAlpha(known > 0 and 1 or 0.5)
+    f.tick:SetTexture(TICK); f.tick:SetSize(sz(18), sz(18)); f.tick:ClearAllPoints(); f.tick:SetPoint("CENTER", f.p, "BOTTOMRIGHT", -3, 3)
+    f.tick:SetShown(killed)
+    face(f.name, sz(10.5)); f.name:SetWidth(bw); f.name:SetHeight(nameH); f.name:SetWordWrap(true); f.name:SetText(bossLabel(b))
+    local col = b == sel and T().title or (known > 0 and T().text or T().mute)
+    f.name:SetTextColor(col[1], col[2], col[3], 1)
+    f.name:ClearAllPoints(); f.name:SetPoint("TOP", f.p, "BOTTOM", 0, -4)
+    f.boss = b
+    f.tip = bossLabel(b) .. (killed and ("\n" .. GREEN .. "Killed this week|r") or "")
+      .. "\n" .. GREY .. (known > 0 and (known .. (known == 1 and " drop known" or " drops known")) or "What it drops isn't known yet") .. "|r"
+    f:Show()
   end
+  for i = #order + 1, #c.faces do c.faces[i]:Hide() end
+  local rows = math.ceil(#order / per1)
+  row.h = rows * cellH + math.max(0, rows - 1) * gap + 12
+  row:Show()
   return n
 end
+
+-- an item's click: Shift links it in chat, Ctrl tries it on, else it's shown in the panel; a right-click adds it to a set
+local function itemClick(self, button)
+  local id = self.itemID
+  if not id then return end
+  if button == "RightButton" then RP.addMenu(id) return end
+  local link = select(2, RG.ItemInfo(id))
+  if link and IsModifiedClick then
+    local insert = ChatEdit_InsertLink or (ChatFrameUtil and ChatFrameUtil.InsertLink)
+    if IsModifiedClick("CHATLINK") and insert then insert(link) return end
+    if IsModifiedClick("DRESSUP") and DressUpItemLink then DressUpItemLink(link) return end
+  end
+  local s = S()
+  s.raidPiece = (s.raidPiece ~= id) and id or nil
+  refresh()
+end
+-- an item's name and quality, or what to say while the game hasn't sent it
+local function itemWords(e)
+  local name, _, q = RG.ItemInfo(e.id)
+  if name then return name, q or 1 end
+  local _, state = DPg().itemFacts(e.id)
+  if e.name then return e.name, 1 end
+  return state == "unknown" and ("Item " .. e.id) or "Loading...", nil
+end
+
+-- the boss picked: its face large, and what it drops
+local function bossView(n, r, boss, loot)
+  local DP = DPg()
+  local s = S()
+  local c, row; c, row, n = DP.custom(n, "raidboss")
+  c:SetBackdrop(nil)
+  local W = K().width()
+  local mw, mh = sz(150), sz(200)
+  -- the face: its model when the game has told Waypath+ which it is, else a skull
+  if not c.mbox then
+    local m = CreateFrame("Frame", nil, c, "BackdropTemplate"); c.mbox = m
+    m.tex = m:CreateTexture(nil, "ARTWORK"); m.tex:SetPoint("CENTER", 0, 0)
+    m.name = m:CreateFontString(nil, "OVERLAY"); m.name:SetJustifyH("CENTER"); m.name:SetPoint("TOP", 0, -8)
+    m.state = m:CreateFontString(nil, "OVERLAY"); m.state:SetJustifyH("CENTER"); m.state:SetPoint("BOTTOM", 0, 8)
+  end
+  local m = c.mbox
+  m:SetSize(mw, mh); m:ClearAllPoints(); m:SetPoint("TOPLEFT", c, "TOPLEFT", 0, -6)
+  DP.box(m, { 0.043, 0.035, 0.024, 1 }, BRASS)
+  face(m.name, sz(11.5), true); m.name:SetWidth(mw - 12); m.name:SetWordWrap(true); m.name:SetText(bossLabel(boss):upper())
+  m.name:SetTextColor(T().title[1], T().title[2], T().title[3], 1)
+  local killed = boss ~= "Raid trash" and RG.RaidCleared and RG.RaidCleared(r.raid, boss) or false
+  face(m.state, sz(10.5)); m.state:SetText(boss == "Raid trash" and "" or (killed and "Killed this week" or "Not killed this week"))
+  local sc = killed and T().green or T().mute
+  m.state:SetTextColor(sc[1], sc[2], sc[3], 1)
+  local display = boss ~= "Raid trash" and bossDisplay(boss) or nil
+  if display and not (RG.WorldLoading and RG.WorldLoading()) then
+    if not m.model then
+      local ok, pm = pcall(CreateFrame, "PlayerModel", nil, m)
+      if ok and pm then m.model = pm; pm:SetPoint("TOPLEFT", 4, -sz(30)); pm:SetPoint("BOTTOMRIGHT", -4, sz(24)) end
+    end
+    if m.model and m.model.SetDisplayInfo then
+      m.tex:Hide(); m.model:Show()
+      if m.shown ~= display then
+        m.shown = display
+        pcall(m.model.SetDisplayInfo, m.model, display)
+        if m.model.SetFacing then pcall(m.model.SetFacing, m.model, 0.4) end
+      end
+    else display = nil end
+  else display = nil end
+  if not display then
+    if m.model then m.model:Hide() end
+    m.tex:SetTexture(boss == "Raid trash" and "Interface\\Icons\\INV_Misc_Bag_10" or SKULL); m.tex:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    m.tex:SetSize(sz(64), sz(64)); m.tex:SetAlpha(0.55); m.tex:Show()
+  end
+  -- what it drops: upgrades for you first, the biggest first, then the data's order
+  local x0 = mw + sz(16)
+  local avail = W - x0
+  local cols = avail >= 2 * sz(200) + 8 and 2 or 1
+  local cw = math.floor((avail - (cols - 1) * 8) / cols)
+  local ih = sz(42)
+  c.items = c.items or {}
+  if not c.none then c.none = c:CreateFontString(nil, "OVERLAY"); c.none:SetJustifyH("LEFT") end
+  face(c.none, sz(12)); c.none:SetText("What it drops isn't known yet."); c.none:SetWidth(avail)
+  c.none:SetTextColor(T().mute[1], T().mute[2], T().mute[3], 1)
+  c.none:ClearAllPoints(); c.none:SetPoint("TOPLEFT", c, "TOPLEFT", x0, -12); c.none:SetShown(#loot == 0)
+  local list = {}
+  for i, e in ipairs(loot) do list[i] = { e = e, d = DP.upgrade(e.id), i = i } end
+  table.sort(list, function(a, b)
+    if (a.d ~= nil) ~= (b.d ~= nil) then return a.d ~= nil end
+    if a.d and b.d and a.d ~= b.d then return a.d > b.d end
+    return a.i < b.i
+  end)
+  for i, x in ipairs(list) do
+    local e = x.e
+    local b = c.items[i]
+    if not b then
+      b = CreateFrame("Button", nil, c, "BackdropTemplate"); b:RegisterForClicks("AnyUp")
+      b.edge = b:CreateTexture(nil, "ARTWORK"); b.icon = b:CreateTexture(nil, "OVERLAY")
+      b.t = b:CreateFontString(nil, "OVERLAY"); b.t:SetJustifyH("LEFT"); b.t:SetWordWrap(false)
+      b.n = b:CreateFontString(nil, "OVERLAY"); b.n:SetJustifyH("LEFT"); b.n:SetWordWrap(false)
+      b.plus = b:CreateFontString(nil, "OVERLAY"); b.plus:SetJustifyH("RIGHT")
+      local hl = b:CreateTexture(nil, "HIGHLIGHT"); hl:SetPoint("TOPLEFT", 1, -1); hl:SetPoint("BOTTOMRIGHT", -1, 1); hl:SetColorTexture(1, 0.92, 0.65, 0.08)
+      b:SetScript("OnClick", itemClick)
+      -- (the game's tooltip on the icon only, as on the Gear tabs: the user's call of 2026-12-05)
+      b.hit = CreateFrame("Button", nil, b); b.hit:SetAllPoints(b.edge); b.hit:RegisterForClicks("AnyUp")
+      b.hit:SetScript("OnClick", function(self, button) itemClick(self:GetParent(), button) end)
+      b.hit:SetScript("OnEnter", function(self)
+        local id = self:GetParent().itemID
+        if not id then return end
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        if not pcall(GameTooltip.SetItemByID, GameTooltip, id) then GameTooltip:SetText("Item " .. id) end
+        GameTooltip:Show()
+      end)
+      b.hit:SetScript("OnLeave", function() GameTooltip:Hide() end)
+      c.items[i] = b
+    end
+    local name, q = itemWords(e)
+    local qc = QUALITY[q or 1] or QUALITY[1]
+    DP.box(b, { 0.102, 0.071, 0.043, 1 }, s.raidPiece == e.id and GOLDE or { 0.227, 0.165, 0.086, 1 })
+    local ic = sz(30)
+    b.edge:SetSize(ic + 2, ic + 2); b.edge:ClearAllPoints(); b.edge:SetPoint("LEFT", 6, 0)
+    if q then b.edge:SetColorTexture(qc[1], qc[2], qc[3], 0.9) else b.edge:SetColorTexture(0.3, 0.26, 0.18, 1) end
+    b.icon:SetSize(ic, ic); b.icon:ClearAllPoints(); b.icon:SetPoint("CENTER", b.edge, "CENTER", 0, 0)
+    b.icon:SetTexture(RG.ItemIcon(e.id) or 134400); b.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    face(b.plus, sz(12), true); b.plus:SetText(x.d and string.format("+%.0f", x.d) or "")
+    b.plus:SetTextColor(T().green[1], T().green[2], T().green[3], 1)
+    b.plus:ClearAllPoints(); b.plus:SetPoint("RIGHT", -8, 0)
+    local pw = x.d and (b.plus:GetStringWidth() + 12) or 0
+    local tx = ic + 16
+    face(b.t, sz(12)); b.t:SetText(name); b.t:SetWidth(cw - tx - 8 - pw)
+    local nc = q and qc or T().mute
+    b.t:SetTextColor(nc[1], nc[2], nc[3], 1)
+    local kind = DP.itemType(e.id)
+    if kind == "" and e.g then kind = (K().slotLabel and K().slotLabel[e.g.slot]) or "" end
+    face(b.n, sz(10.5)); b.n:SetText(kind); b.n:SetWidth(cw - tx - 8 - pw)
+    b.n:SetTextColor(T().dim[1], T().dim[2], T().dim[3], 1)
+    b.t:ClearAllPoints(); b.n:ClearAllPoints()
+    if kind ~= "" then b.t:SetPoint("BOTTOMLEFT", b, "LEFT", tx, 1); b.n:SetPoint("TOPLEFT", b, "LEFT", tx, -2); b.n:Show()
+    else b.t:SetPoint("LEFT", b, "LEFT", tx, 0); b.n:Hide() end
+    local col, rw = (i - 1) % cols, math.floor((i - 1) / cols)
+    b:SetSize(cw, ih); b:ClearAllPoints(); b:SetPoint("TOPLEFT", c, "TOPLEFT", x0 + col * (cw + 8), -(6 + rw * (ih + 6)))
+    b.itemID = e.id
+    b:Show()
+  end
+  for i = #list + 1, #c.items do c.items[i]:Hide() end
+  local rows = math.ceil(#list / cols)
+  row.h = math.max(mh, rows * (ih + 6)) + 14
+  row:Show()
+  return n
+end
+
+local function bosses(n, r)
+  local s = S()
+  local per = byBoss(r.raid)
+  local order = bossOrder(r, per)
+  if #order == 0 then return note(n, GREY .. "Its bosses aren't known yet.|r") end
+  local sel = pickedBoss(r, order, per)
+  s.raidBoss = sel
+  n = strip(n, r, order, sel, per)
+  return bossView(n, r, sel, lootOf(r.raid, sel, per))
+end
+-- what the panel needs of a raid's page: the bosses in order, what each drops, the boss picked (RP.panel)
+RP.bossOrder, RP.lootOf, RP.allLoot, RP.byBoss, RP.bossLabel = bossOrder, lootOf, allLoot, byBoss, bossLabel
+RP.pickBoss, RP.pickedBoss, RP.ARROW = pickBoss, pickedBoss, ARROW
 
 -- a raid's Attunement tab: Raid Prep's chain, the quest picked in the panel
 local function attune(n)
@@ -390,7 +554,7 @@ RG.UIStrips.raids = function()
     tabs[2] = { key = "attune", label = "Attunement" .. (plan and ("  " .. plan.doneN .. "/" .. plan.total) or ""),
       fn = function() s.raidSub = "attune"; refresh() end, tip = "The quests that open it, in order." }
   end
-  return { back = { label = "All raids", fn = function() s.raidOpen, s.raidSub, s.raidPiece, s.raidSlot = nil, nil, nil, nil; toTop(); refresh() end, tip = "Back to every raid." },
+  return { back = { label = "All raids", fn = function() s.raidOpen, s.raidSub, s.raidPiece, s.raidSlot, s.raidBoss = nil, nil, nil, nil, nil; toTop(); refresh() end, tip = "Back to every raid." },
     pick = { label = r.raid }, tabs = tabs, sel = sub }
 end
 
@@ -404,7 +568,7 @@ entranceLines = function(raid)
   local out = {}
   for _, e in ipairs(RG.RaidEntrances and RG.RaidEntrances(raid) or {}) do
     local i = e.i
-    out[#out + 1] = { text = (e.wp and "" or GREY) .. e.label .. (e.wp and "" or "|r"),
+    out[#out + 1] = { card = true, icon = RP.ARROW, text = (e.wp and "" or GREY) .. e.label .. (e.wp and "" or "|r"),
       right = e.yards and (math.floor(e.yards + 0.5) .. " yd") or (not e.wp and "spot not known yet") or nil,
       fn = function() if RG.SetRaidGo then RG.SetRaidGo(raid, i) end end,
       tip = (e.note and (e.note .. "\n") or "") .. (e.wp and "Click: the tracker and the arrow take you there." or ("Click: the tracker heads for " .. e.zone .. "; the exact spot isn't known yet.")) }
@@ -413,17 +577,77 @@ entranceLines = function(raid)
   return out
 end
 
+-- the drop picked on a raid's page, with the boss it's from: { id, name, c, g (the raid list's piece, when it's one), boss }
 local function picked()
   local s = S()
   if not (s.raidOpen and s.raidPiece) or s.raidSub == "attune" then return nil end
-  for _, g in ipairs(RG.RaidList and RG.RaidList() or {}) do if g.id == s.raidPiece then return g end end
+  local r = raidOf(s.raidOpen)
+  if not r then return nil end
+  local per = RP.byBoss(r.raid)
+  for _, b in ipairs(RP.bossOrder(r, per)) do
+    for _, e in ipairs(RP.lootOf(r.raid, b, per)) do
+      if e.id == s.raidPiece then e.boss = b; return e, r end
+    end
+  end
   return nil
 end
+-- "4 days", "9 hours", "25 min"
+local function timeWords(sec)
+  local d, h = math.floor(sec / 86400), math.floor(sec / 3600)
+  if d >= 1 then return d .. (d == 1 and " day" or " days") end
+  if h >= 1 then return h .. (h == 1 and " hour" or " hours") end
+  return math.max(1, math.floor(sec / 60)) .. " min"
+end
+-- the Barrow Deeps' shards: one from each of its first five bosses (RAID_DROPS)
+local SHARDS = { ["The Barrow Deeps"] = { 277172, 277175, 277174, 277178, 277179 } }
+-- a raid's week at a glance: bosses killed, when the lockout ends, its key, upgrades for you (panel 2 of the mockup)
+local function weekTiles(r, per)
+  local killed, all = 0, #(r.bosses or {})
+  for _, b in ipairs(r.bosses or {}) do if RG.RaidCleared and RG.RaidCleared(r.raid, b) then killed = killed + 1 end end
+  local tiles = { { "Killed this week", killed .. " / " .. all, killed > 0 and GREENC or nil, "Bosses killed since the weekly reset, from your saved raid lockout." } }
+  local left = RG.RaidResetIn and RG.RaidResetIn(r.raid)
+  tiles[2] = { "Lockout ends", left and timeWords(left) or "Not saved", (not left) and MUTE or nil,
+    left and "When your lockout ends and its bosses can be killed again." or "You aren't saved to it this week." }
+  local loot = RP.allLoot(r, per)
+  if SHARDS[r.raid] then
+    local have = 0
+    for _, id in ipairs(SHARDS[r.raid]) do if RG.ItemCount(id, true) > 0 then have = have + 1 end end
+    tiles[3] = { "Shards", have .. " / " .. #SHARDS[r.raid], have == #SHARDS[r.raid] and GREENC or GOLDC, "Corrupted Shards: one drops from each of its first five bosses. In your bags and bank." }
+  elseif CHAIN[r.raid] and RG.AttunementPlan then
+    local plan = RG.AttunementPlan()
+    local attuned = plan and (plan.complete or (RG.AttunementItemInBags and RG.AttunementItemInBags()))
+    tiles[3] = { "Drakefire Amulet", attuned and "Attuned" or (plan and (plan.doneN .. " / " .. plan.total) or "-"), attuned and GREENC or GOLDC,
+      "Its attunement: the quests are on the Attunement tab." }
+  else
+    tiles[3] = { "Drops known", tostring(#loot), nil, "What its bosses are known to drop, from WoW Forever's data." }
+  end
+  local ups = 0
+  local DP = RG.DungeonPage
+  for _, e in ipairs(loot) do if DP and DP.upgrade(e.id) then ups = ups + 1 end end
+  tiles[4] = { "Upgrades", tostring(ups), ups > 0 and GREENC or MUTE, "Upgrades for you: its drops that beat what you wear, scored with your stat weights." }
+  return tiles
+end
+-- a box for each boss: green when killed this week, gold-edged when it's the one shown; a click shows it
+local function bossPips(r, per)
+  local s = S()
+  local order = RP.bossOrder(r, per)
+  local sel = s.raidBoss or RP.pickedBoss(r, order, per)
+  local out = {}
+  for i, b in ipairs(order) do
+    local killed = b ~= "Raid trash" and RG.RaidCleared and RG.RaidCleared(r.raid, b) or false
+    local known = #RP.lootOf(r.raid, b, per) > 0
+    out[i] = { text = b == "Raid trash" and "+" or tostring(i), done = killed, dim = not known, sel = b == sel,
+      fn = function() RP.pickBoss(b) end,
+      tip = RP.bossLabel(b) .. (killed and ("\n" .. GREEN .. "Killed this week|r") or "") .. (known and "" or ("\n" .. GREY .. "What it drops isn't known yet|r")) }
+  end
+  return out
+end
+
 function RP.panel()
   local s = S()
   local r = s.raidOpen and raidOf(s.raidOpen)
-  local g = picked()
-  if not g then
+  local e = picked()
+  if not e then
     if not r then
       -- the cards: your gear sets, how far along each is, and the attunement Waypath+ knows the chain of
       local lines = {}
@@ -440,20 +664,25 @@ function RP.panel()
       return { icon = "Interface\\Icons\\INV_Misc_Head_Dragon_01", title = "Raids", titleFont = "body", sub = "Click a raid for its bosses and what they drop for you.",
         label = "Your gear sets", lines = lines, label2 = l2 and "Attunements" or nil, count2 = "", lines2 = l2 }
     end
+    -- a raid's page (panel 2 of the raid page mockup, the user's pick of 2026-12-16): its picture with its name on it,
+    -- Guide me there, the week in four numbers, a box for each boss, and its entrances
     local soon = opensText(r)
-    return { icon = "Interface\\Icons\\INV_Misc_Head_Dragon_01", title = r.raid, titleFont = "body", sub = r.size .. " players  \194\183  level 60"
-        .. (r.where and ("  \194\183  " .. r.where) or ""),
-      stats = { { "Bosses", tostring(#(r.bosses or {})) }, { "Opens", soon and soon:gsub("^Opens ", "") or "Open", soon and GOLDC or GREENC },
-        { "Loot", (gearKnown(r.raid) and not partly(r)) and "Known" or (lootKnown(r.raid) and "Some" or "Not yet"),
-          (gearKnown(r.raid) and not partly(r)) and GREENC or (lootKnown(r.raid) and GOLDC) or MUTE } },
-      label = "Its bosses", lines = { { text = table.concat(r.bosses or {}, ", ") } },
+    local per = RP.byBoss(r.raid)
+    return { banner = art(r.raid), icon = "Interface\\Icons\\INV_Misc_Head_Dragon_01", title = r.raid, titleFont = "body",
+      sub = (soon and (soon .. "  \194\183  ") or "") .. r.size .. " players  \194\183  level 60" .. (r.where and ("  \194\183  " .. r.where) or ""),
+      label = "This week", lines = { { tiles = weekTiles(r, per) }, { pips = bossPips(r, per), gap = 4 } },
       label2 = "Entrances", count2 = "", lines2 = entranceLines(r.raid) }
   end
   local k = K()
-  local name, _, q = k.itemName(g.id)
-  local d, pct = gainOf(g)
-  local ok, where = pcall(RG.TierWhere, g.id, g)
-  where = ok and where or { places = {} }
+  local g = e.g
+  local name, _, q = k.itemName(e.id)
+  if not select(2, RG.ItemInfo(e.id)) and e.name then name = e.name end
+  local DP = RG.DungeonPage
+  local d = DP and DP.upgrade(e.id)
+  local pct
+  if g then local gd, gp = gainOf(g); if gd then d, pct = gd, gp end end
+  local where = { places = {} }
+  if g then local ok, w = pcall(RG.TierWhere, g.id, g); if ok and w then where = w end end
   local lines = {}
   for _, p in ipairs(where.places) do
     local words = p.kind == "trash" and (p.place .. "  \194\183  its other creatures") or (p.place .. "  \194\183  " .. tostring(p.who))
@@ -462,27 +691,36 @@ function RP.panel()
       fn = wp and function() if RG.Follow then RG.Follow({ wp[1], wp[2], wp[3], wp[4] or place }) end end or nil,
       tip = wp and ("Click: the arrow to " .. tostring(wp[4] or place) .. ".") or nil }
   end
+  local chance = e.c and (e.c >= 10 and string.format("%d%%", math.floor(e.c + 0.5)) or string.format("%.1f%%", e.c)) or nil
+  if #lines == 0 then
+    local boss = e.boss
+    lines[1] = { text = RP.bossLabel(boss) .. GREY .. "  \194\183  " .. r.raid .. "|r", right = chance,
+      fn = function() RP.pickBoss(boss) end,
+      tip = "Click: the boss and everything it drops." .. (chance and "\nThe chance is from WoW Forever players' loot counts: only a few kills so far." or "") }
+  end
   local tags = setsWith()
   local inSets = {}
   for _, set in ipairs(RG.GoalSets and RG.GoalSets() or {}) do
-    for inv, id in pairs(set.items) do if id == g.id then inSets[#inSets + 1] = { text = set.name .. GREY .. "  \194\183  " .. slotWord(inv):lower() .. "|r" } end end
+    for inv, id in pairs(set.items) do if id == e.id then inSets[#inSets + 1] = { text = set.name .. GREY .. "  \194\183  " .. slotWord(inv):lower() .. "|r" } end end
   end
-  if tags[g.id] == false then inSets[#inSets + 1] = { text = "Pre-raid BiS" .. GREY .. "  \194\183  your pick|r" } end
-  local slot = (k.slotLabel and k.slotLabel[g.slot]) or g.slot or ""
-  local spec = { icon = RG.ItemIcon and RG.ItemIcon(g.id) or 134400, itemID = g.id, quality = q, title = name,
-    sub = slot .. (g.tier and ("  \194\183  " .. g.tier .. " set") or ""),
-    stats = { { "Gain", d and gainText(d, pct):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") or "-", d and GREENC or nil },
-      { "Chance", (where.places[1] and RG.TierChance and RG.TierChance(where.places[1].chance)) or "-" },
-      { "Raid", SHORT[g.zone] or tostring(g.zone or "") } },
-    label = where.token and (where.token .. " drops from") or "Where it drops", lines = #lines > 0 and lines or { { text = "No source is listed for this piece yet." } },
-    fn = function() if RG.ShowItemSource then RG.ShowItemSource(g) end end }
+  if tags[e.id] == false then inSets[#inSets + 1] = { text = "Pre-raid BiS" .. GREY .. "  \194\183  your pick|r" } end
+  local kind = DP and DP.itemType(e.id) or ""
+  if g and kind == "" then kind = (k.slotLabel and k.slotLabel[g.slot]) or g.slot or "" end
+  local gainWord = d and ((pct and pct >= 1) and string.format("+%d%%", math.floor(pct + 0.5)) or string.format("+%.0f", d)) or "-"
+  local spec = { icon = RG.ItemIcon and RG.ItemIcon(e.id) or 134400, itemID = e.id, quality = q, title = name,
+    sub = kind .. ((g and g.tier) and ("  \194\183  " .. g.tier .. " set") or ""),
+    stats = { { "Gain", gainWord, d and GREENC or nil },
+      { "Chance", (where.places[1] and RG.TierChance and RG.TierChance(where.places[1].chance)) or chance or "-" },
+      { "Raid", SHORT[r.raid] or r.raid } },
+    label = where.token and (where.token .. " drops from") or "Drops from", lines = lines,
+    fn = g and function() if RG.ShowItemSource then RG.ShowItemSource(g) end end or nil }
   if #inSets > 0 then spec.label2, spec.count2, spec.lines2 = "In your gear sets", "", inSets end
   return spec
 end
 
 function RP.actions()
-  local g = picked()
-  if not g then
+  local e = picked()
+  if not e then
     -- a raid's page without a piece picked: Guide me to its entrance (more than one: which, nearest first)
     local s = S()
     local r = s.raidOpen and raidOf(s.raidOpen)
@@ -493,20 +731,25 @@ function RP.actions()
     return { { "Guide me there", function() if RG.RaidEntranceMenu then RG.RaidEntranceMenu(name) end end,
       #list > 1 and "The tracker takes you to one of its " .. #list .. " entrances: pick which, nearest first." or "The tracker takes you to its entrance." } }
   end
-  local id = g.id
-  local list = { { "Add to a gear set", function() RP.addMenu(id) end, "Put it in one of your gear sets (it fills the slot it goes in), or in Pre-raid BiS as your pick." } }
-  if g.tier and RG.SetGearGoal then
+  local id, g = e.id, e.g
+  local list = {}
+  if #(RG.GoalSlotsFor and RG.GoalSlotsFor(id) or {}) > 0 then
+    list[1] = { "Add to a gear set", function() RP.addMenu(id) end, "Put it in one of your gear sets (it fills the slot it goes in), or in Pre-raid BiS as your pick." }
+  end
+  if g and g.tier and RG.SetGearGoal then
     local key = "tier:" .. g.tier
     local on = RG.GearGoalKey and RG.GearGoalKey() == key
     list[#list + 1] = { on and ("Going for " .. g.tier) or ("Go for " .. g.tier), function() RG.SetGearGoal(key); if RG.SetTrackerView then RG.SetTrackerView("gear") end end,
       "The tracker's Gear Guide works toward its tier set, piece by piece.", off = on }
   end
-  local ok, where = pcall(RG.TierWhere, id, g)
-  local p = ok and where and where.places[1]
-  if p and p.wp then
-    local wp, place = p.wp, p.place
-    list[#list + 1] = { "Guide me there", function() if RG.Follow then RG.Follow({ wp[1], wp[2], wp[3], wp[4] or place }) end end, "The arrow to " .. tostring(place) .. "." }
+  if g then
+    local ok, where = pcall(RG.TierWhere, id, g)
+    local p = ok and where and where.places[1]
+    if p and p.wp then
+      local wp, place = p.wp, p.place
+      list[#list + 1] = { "Guide me there", function() if RG.Follow then RG.Follow({ wp[1], wp[2], wp[3], wp[4] or place }) end end, "The arrow to " .. tostring(place) .. "." }
+    end
+    list[#list + 1] = { "Item details", function() if RG.ShowItemSource then RG.ShowItemSource(g) end end, "Where it drops, and the rest of what Waypath+ knows." }
   end
-  list[#list + 1] = { "Item details", function() if RG.ShowItemSource then RG.ShowItemSource(g) end end, "Where it drops, and the rest of what Waypath+ knows." }
-  return list
+  return #list > 0 and list or nil
 end

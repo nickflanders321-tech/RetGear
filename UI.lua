@@ -2966,6 +2966,8 @@ function SET.lineExtras(l)
     l.seg[1]:Hide(); l.seg[2]:Hide()
   end
   if l.bx then l.bx:Hide() end
+  if l.tl then for _, b in ipairs(l.tl) do b:Hide() end end
+  if l.pp then for _, b in ipairs(l.pp) do b:Hide() end end
 end
 -- A part of a step, as a line of a checklist (the review's P6, 2026-12-09: the bullets looked like radio buttons, and
 -- "buy or make" was two rows with OR between them):
@@ -3094,6 +3096,112 @@ function SET.boxLine(l, e, width, fsz)
   bx:Show()
   return h
 end
+-- Numbers in boxes, two to a row (a raid's week at a glance, the user's pick of 2026-12-16):
+--   e = { tiles = { { label, value, color, tip }, ... } }. Returns its height.
+function SET.tilesLine(l, e, width, fsz)
+  l.tl = l.tl or {}
+  l.t:SetText(""); l.r:SetText("")
+  local gap, pad = 8, 9
+  local tw = math.floor((width - gap) / 2)
+  local th = sz(10) + sz(17) + 2 * pad + 4
+  for i, d in ipairs(e.tiles) do
+    local b = l.tl[i]
+    if not b then
+      b = CreateFrame("Frame", nil, l, "BackdropTemplate")
+      b.k = newFS(b, FONT_BODY, 10, T.mute); b.v = newFS(b, FONT_DISP, 17, T.ink)
+      b:SetScript("OnEnter", function(self) if self.tip then GameTooltip:SetOwner(self, "ANCHOR_LEFT"); GameTooltip:SetText(self.tip, 1, 1, 1, 1, true); GameTooltip:Show() end end)
+      b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+      l.tl[i] = b
+    end
+    tile(b, T.panel, T.boxEdge)
+    font(b.k, FONT_BODY, sz(10)); b.k:SetText(d[1] or ""); b.k:SetWidth(tw - 2 * pad); b.k:SetWordWrap(false)
+    b.k:SetTextColor(T.mute[1], T.mute[2], T.mute[3], 1)
+    local vs = sz(17)
+    font(b.v, FONT_DISP, vs); b.v:SetWidth(0); b.v:SetText(d[2] or ""); b.v:SetWordWrap(false)
+    while vs > 10 and (b.v:GetStringWidth() or 0) > tw - 2 * pad do vs = vs - 1; font(b.v, FONT_DISP, vs) end
+    local c = d[3] or T.ink
+    b.v:SetTextColor(c[1], c[2], c[3], 1)
+    b.k:ClearAllPoints(); b.k:SetPoint("TOPLEFT", b, "TOPLEFT", pad, -pad)
+    b.v:ClearAllPoints(); b.v:SetPoint("TOPLEFT", b.k, "BOTTOMLEFT", 0, -3)
+    b.tip = d[4]; b:EnableMouse(d[4] and true or false)
+    local col, row = (i - 1) % 2, math.floor((i - 1) / 2)
+    b:ClearAllPoints(); b:SetPoint("TOPLEFT", l, "TOPLEFT", col * (tw + gap), -row * (th + gap)); b:SetSize(tw, th)
+    b:Show()
+  end
+  for i = #e.tiles + 1, #l.tl do l.tl[i]:Hide() end
+  local rows = math.ceil(#e.tiles / 2)
+  return rows * th + math.max(0, rows - 1) * gap
+end
+-- A row of numbered boxes, one for each of a raid's bosses: green when killed this week, edged gold when it's the one
+-- picked, dim when nothing it drops is known; a click picks it, the tooltip names it.
+--   e = { pips = { { text, done, dim, sel, fn, tip }, ... } }. Returns its height.
+function SET.pipsLine(l, e, width, fsz)
+  l.pp = l.pp or {}
+  l.t:SetText(""); l.r:SetText("")
+  local gap, n = 5, #e.pips
+  local per = n
+  while per > 1 and (width - (per - 1) * gap) / per < sz(20) do per = per - 1 end
+  per = math.ceil(n / math.ceil(n / math.max(1, per)))   -- (rows as even as they go: 13 is 7 and 6, not 9 and 4)
+  -- (no wider than a square and a bit: Onyxia's one box was the panel's whole width)
+  local pw, ph = math.min(sz(34), math.floor((width - (per - 1) * gap) / math.max(1, per))), sz(26)
+  for i, d in ipairs(e.pips) do
+    local b = l.pp[i]
+    if not b then
+      b = CreateFrame("Button", nil, l, "BackdropTemplate")
+      b.t = newFS(b, FONT_SEMI, 11, T.ink, "CENTER"); b.t:SetPoint("CENTER", 0, 0)
+      local hl = b:CreateTexture(nil, "HIGHLIGHT"); hl:SetPoint("TOPLEFT", 1, -1); hl:SetPoint("BOTTOMRIGHT", -1, 1); hl:SetColorTexture(1, 1, 1, 0.08)
+      b:SetScript("OnClick", function(self) if self.fn then self.fn() end end)
+      b:SetScript("OnEnter", function(self) if self.tip then GameTooltip:SetOwner(self, "ANCHOR_LEFT"); GameTooltip:SetText(self.tip, 1, 1, 1, 1, true); GameTooltip:Show() end end)
+      b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+      l.pp[i] = b
+    end
+    local g = T.green
+    local edge = d.sel and T.gold or (d.done and { g[1], g[2], g[3], 1 }) or (d.dim and T.boxEdge) or T.edge
+    tile(b, d.done and { 0.11, 0.2, 0.11, 1 } or T.panel, edge)
+    font(b.t, FONT_SEMI, sz(11)); b.t:SetText(d.text or tostring(i))
+    local c = d.done and g or (d.dim and T.mute) or T.ink
+    b.t:SetTextColor(c[1], c[2], c[3], 1)
+    b.fn, b.tip = d.fn, d.tip
+    local col, row = (i - 1) % per, math.floor((i - 1) / per)
+    b:ClearAllPoints(); b:SetPoint("TOPLEFT", l, "TOPLEFT", col * (pw + gap), -row * (ph + gap)); b:SetSize(pw, ph)
+    b:Show()
+  end
+  for i = n + 1, #l.pp do l.pp[i]:Hide() end
+  local rows = math.ceil(n / math.max(1, per))
+  return rows * ph + math.max(0, rows - 1) * gap
+end
+-- spec.banner (a place's picture, RG.PlaceArt's values): the picture across the panel's top with the name and its line
+-- on it, in place of the icon beside the name (a raid's page, the user's pick of 2026-12-16). Returns the y under it,
+-- or nil when the spec has none.
+function SET.banner(s, spec, w, y)
+  if not s.bnr then
+    local b = CreateFrame("Frame", nil, s, "BackdropTemplate")
+    b.art = b:CreateTexture(nil, "ARTWORK", nil, 0); b.fade = b:CreateTexture(nil, "ARTWORK", nil, 1)
+    b.st = b:CreateTexture(nil, "ARTWORK", nil, 2); b.st:SetPoint("TOPLEFT", 1, -1); b.st:SetPoint("TOPRIGHT", -1, -1)
+    b.sb = b:CreateTexture(nil, "ARTWORK", nil, 2); b.sb:SetPoint("BOTTOMLEFT", 1, 1); b.sb:SetPoint("BOTTOMRIGHT", -1, 1)
+    b.title = newFS(b, FONT_DISP, 18, T.title); b.sub = newFS(b, FONT_BODY, 11.5, T.subT)
+    s.bnr = b
+  end
+  local b = s.bnr
+  if not (spec.banner and spec.banner[1]) then
+    b:Hide(); s.iconBox:Show(); s.title:Show()
+    return nil
+  end
+  local h = sz(108)
+  b:ClearAllPoints(); b:SetPoint("TOPLEFT", s, "TOPLEFT", SPAD, -y); b:SetSize(w, h)
+  tile(b, T.box, T.edge)
+  local pictured = RG.DrawCardArt and RG.DrawCardArt(b.art, b.fade, spec.banner, w - 2, h - 2, T.box)
+  if RG.CardShade then RG.CardShade(b.st, b.sb, h - 2, pictured and true or false) end
+  font(b.sub, FONT_BODY, sz(11.5)); b.sub:SetText(spec.sub or ""); b.sub:SetWidth(w - 20); b.sub:SetWordWrap(false)
+  b.sub:ClearAllPoints(); b.sub:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 10, 8)
+  local ts = sz(18)
+  font(b.title, FONT_DISP, ts); b.title:SetWidth(0); b.title:SetText(spec.title or ""); b.title:SetWordWrap(false)
+  while ts > 12 and (b.title:GetStringWidth() or 0) > w - 20 do ts = ts - 1; font(b.title, FONT_DISP, ts) end
+  b.title:SetWidth(w - 20); b.title:SetTextColor(T.title[1], T.title[2], T.title[3], 1)
+  b.title:ClearAllPoints(); b.title:SetPoint("BOTTOMLEFT", b.sub, "TOPLEFT", 0, 3)
+  b:Show(); s.iconBox:Hide(); s.title:Hide(); s.sub:Hide()
+  return y + h + 12
+end
 -- the lines of a box from y down; each { text, right, dot = "ring" | "disc" | "bell", fn, tip }. Returns the new y.
 -- A card (Current Gear's upgrades): { card = true, itemID, icon, quality, sel, text, right, fn, rightFn, tip, line }; once
 -- one doesn't fit, none after it shows (the page brings the rest: fillShowcase's footer).
@@ -3114,11 +3222,13 @@ local function fillLines(box, list, y, width, room)
     local indent = (isz and (isz + 7)) or (e.dot and (dsz + 7)) or 0
     l.itemID, l.rightFn, l.line = e.card and e.itemID or nil, e.rightFn, e.line
     SET.lineExtras(l)
-    if e.part or e.box then
-      -- a part of a checklist (a tick box, its name and count, a bar, and what to do about it), or a box of totals
+    if e.part or e.box or e.tiles or e.pips then
+      -- a part of a checklist (a tick box, its name and count, a bar, and what to do about it), a box of totals, numbers
+      -- in boxes, or a row of numbered boxes
       cardShow(l, false)
       l.dot:Hide()
-      local h = e.part and SET.partLine(l, e, width, fsz) or SET.boxLine(l, e, width, fsz)
+      local h = (e.part and SET.partLine(l, e, width, fsz)) or (e.box and SET.boxLine(l, e, width, fsz))
+        or (e.tiles and SET.tilesLine(l, e, width, fsz)) or SET.pipsLine(l, e, width, fsz)
       if room and y + h > room then l:Hide()
       else
         l:SetSize(width, h); l:ClearAllPoints(); l:SetPoint("TOPLEFT", box, "TOPLEFT", SPAD, -y)
@@ -3331,41 +3441,45 @@ local function fillShowcase(spec, acts)
     end
     y = 48
   else s.prev:Hide(); s.next:Hide(); s.navText:Hide() end
-  -- the picture, with the name and its line beside it
-  s.icon:SetTexture(spec.icon or 134400)
-  if spec.flat then s.icon:SetTexCoord(0, 1, 0, 1) else s.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93) end
-  if spec.iconColor then s.icon:SetVertexColor(unpack(spec.iconColor)) else s.icon:SetVertexColor(1, 1, 1, 1) end
-  local qc = spec.quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[spec.quality]
-  tile(s.iconBox, { 0.05, 0.043, 0.031, 1 }, qc and { qc.r, qc.g, qc.b, 1 } or T.edge)
-  -- (spec.iconText: a number in the box in place of a picture, a quest's level or a zone's levels, in spec.iconTextColor;
-  -- spec.iconFilled: the colour fills the box and the number is dark, a quest ready to hand in)
-  if not s.iconNum then s.iconNum = newFS(s.iconBox, FONT_SEMI, 15, T.ink, "CENTER"); s.iconNum:SetPoint("CENTER", 0, 0) end
-  if spec.iconText then
-    local c = spec.iconTextColor or T.title
-    local size = sz(15)
-    font(s.iconNum, FONT_SEMI, size); s.iconNum:SetText(spec.iconText)
-    while size > 8 and (s.iconNum:GetStringWidth() or 0) > 34 do size = size - 1; font(s.iconNum, FONT_SEMI, size) end
-    if spec.iconFilled then
-      tile(s.iconBox, { c[1], c[2], c[3], 1 }, { c[1], c[2], c[3], 1 }); s.iconNum:SetTextColor(0.102, 0.078, 0.031, 1)
-    else
-      tile(s.iconBox, { c[1] * 0.12 + 0.03, c[2] * 0.12 + 0.03, c[3] * 0.12 + 0.02, 1 }, { c[1], c[2], c[3], 0.6 }); s.iconNum:SetTextColor(c[1], c[2], c[3], 1)
-    end
-    s.icon:Hide(); s.iconNum:Show()
-  else s.icon:Show(); s.iconNum:Hide() end
-  s.iconBox.fn, s.iconBox.tip, s.iconBox.itemID = spec.fn, spec.tip, spec.itemID
-  s.iconBox:ClearAllPoints(); s.iconBox:SetPoint("TOPLEFT", s, "TOPLEFT", SPAD, -y)
-  local tx, tw = SPAD + 40 + 12, w - 52
-  font(s.title, FONT_DISP, sz(16))
-  s.title:SetText(spec.title or "")
-  if spec.titleColor then s.title:SetTextColor(unpack(spec.titleColor)) else s.title:SetTextColor(unpack(T.title)) end
-  local th = math.ceil(fitText(s.title, tw))
-  s.title:ClearAllPoints(); s.title:SetPoint("TOPLEFT", s, "TOPLEFT", tx, -(y - 1))
-  local by = y + th + 2
-  font(s.sub, FONT_BODY, sz(11.5)); s.sub:SetText(spec.sub or "")
-  if spec.sub and spec.sub ~= "" then
-    local sh = math.ceil(fitText(s.sub, tw)); s.sub:ClearAllPoints(); s.sub:SetPoint("TOPLEFT", s, "TOPLEFT", tx, -by); s.sub:Show(); by = by + sh
-  else s.sub:Hide() end
-  y = math.max(y + 40, by) + 12
+  -- (a picture across the top with the name on it, when the page gives one: SET.banner)
+  local bannerY = SET.banner(s, spec, w, y)
+  if bannerY then y = bannerY else
+    -- the picture, with the name and its line beside it
+    s.icon:SetTexture(spec.icon or 134400)
+    if spec.flat then s.icon:SetTexCoord(0, 1, 0, 1) else s.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93) end
+    if spec.iconColor then s.icon:SetVertexColor(unpack(spec.iconColor)) else s.icon:SetVertexColor(1, 1, 1, 1) end
+    local qc = spec.quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[spec.quality]
+    tile(s.iconBox, { 0.05, 0.043, 0.031, 1 }, qc and { qc.r, qc.g, qc.b, 1 } or T.edge)
+    -- (spec.iconText: a number in the box in place of a picture, a quest's level or a zone's levels, in spec.iconTextColor;
+    -- spec.iconFilled: the colour fills the box and the number is dark, a quest ready to hand in)
+    if not s.iconNum then s.iconNum = newFS(s.iconBox, FONT_SEMI, 15, T.ink, "CENTER"); s.iconNum:SetPoint("CENTER", 0, 0) end
+    if spec.iconText then
+      local c = spec.iconTextColor or T.title
+      local size = sz(15)
+      font(s.iconNum, FONT_SEMI, size); s.iconNum:SetText(spec.iconText)
+      while size > 8 and (s.iconNum:GetStringWidth() or 0) > 34 do size = size - 1; font(s.iconNum, FONT_SEMI, size) end
+      if spec.iconFilled then
+        tile(s.iconBox, { c[1], c[2], c[3], 1 }, { c[1], c[2], c[3], 1 }); s.iconNum:SetTextColor(0.102, 0.078, 0.031, 1)
+      else
+        tile(s.iconBox, { c[1] * 0.12 + 0.03, c[2] * 0.12 + 0.03, c[3] * 0.12 + 0.02, 1 }, { c[1], c[2], c[3], 0.6 }); s.iconNum:SetTextColor(c[1], c[2], c[3], 1)
+      end
+      s.icon:Hide(); s.iconNum:Show()
+    else s.icon:Show(); s.iconNum:Hide() end
+    s.iconBox.fn, s.iconBox.tip, s.iconBox.itemID = spec.fn, spec.tip, spec.itemID
+    s.iconBox:ClearAllPoints(); s.iconBox:SetPoint("TOPLEFT", s, "TOPLEFT", SPAD, -y)
+    local tx, tw = SPAD + 40 + 12, w - 52
+    font(s.title, FONT_DISP, sz(16))
+    s.title:SetText(spec.title or "")
+    if spec.titleColor then s.title:SetTextColor(unpack(spec.titleColor)) else s.title:SetTextColor(unpack(T.title)) end
+    local th = math.ceil(fitText(s.title, tw))
+    s.title:ClearAllPoints(); s.title:SetPoint("TOPLEFT", s, "TOPLEFT", tx, -(y - 1))
+    local by = y + th + 2
+    font(s.sub, FONT_BODY, sz(11.5)); s.sub:SetText(spec.sub or "")
+    if spec.sub and spec.sub ~= "" then
+      local sh = math.ceil(fitText(s.sub, tw)); s.sub:ClearAllPoints(); s.sub:SetPoint("TOPLEFT", s, "TOPLEFT", tx, -by); s.sub:Show(); by = by + sh
+    else s.sub:Hide() end
+    y = math.max(y + 40, by) + 12
+  end
   -- (spec.bis: a gold "BiS" box beside the badge: best in slot for your spec, the user's ask 2026-12-04)
   if not s.bis then
     s.bis = CreateFrame("Frame", nil, s, "BackdropTemplate"); s.bis:SetHeight(16)

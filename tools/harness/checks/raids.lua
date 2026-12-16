@@ -1,5 +1,5 @@
 -- Journey > Raids (RaidsPage.lua): Raid Prep became Raids (the user's pick of 2026-12-04): a card a raid; a raid's page
--- with its Bosses (every piece for your class, boss by boss) and, for Onyxia's Lair, Attunement
+-- with its Bosses (a strip of its bosses' faces, the one picked with what it drops: option C, 2026-12-16) and, for Onyxia's Lair, Attunement
 -- (Raid Prep's chain, which its old name still opens); every piece can go in one of your gear sets. The raids are WoW
 -- Forever's: The Barrow Deeps, Hyjal Summit, Onyxia's Lair, and the Scarlet Enclave to come (the user's pick, 2026-12-04).
 -- (WoW Forever's data has only some raid loot yet, mostly tier tokens (RG.RAID_DROPS): no piece for a Mage. A check that
@@ -36,7 +36,13 @@ local function chip(T, label)
 end
 local function itemRow(T, id)
   for _, f in ipairs(T.W.frames()) do
-    if rawget(f, "itemID") == id and f:IsVisible() and rawget(f, "onClick") then return f end
+    if rawget(f, "itemID") == id and f:IsVisible() and (rawget(f, "onClick") or f:GetScript("OnClick")) then return f end
+  end
+end
+-- a boss's face in the strip over a raid's page
+local function bossFace(T, boss)
+  for _, f in ipairs(T.W.frames()) do
+    if rawget(f, "boss") == boss and f:IsVisible() and f:GetScript("OnClick") then return f end
   end
 end
 local function menuButton(T, text)
@@ -75,7 +81,7 @@ return {
   },
   {
     name = "raids-bosses",
-    about = "a raid's Bosses tab: with no loot known, its bosses from the game's own data and that its loot isn't known yet; with loot, every piece for your class under its boss, a click fills the panel, and Add to a gear set puts it in the slot it fills",
+    about = "a raid's Bosses tab (option C, the user's pick of 2026-12-16): a face for each of its bosses from the game's own data, a click on one shows what it drops (or that it isn't known yet); the panel has the week in numbers and a box a boss; a piece's click fills the panel, and Add to a gear set puts it in the slot it fills",
     race = "Orc", class = "MAGE", level = 60,
     run = function(T)
       local RG = T.RG
@@ -84,35 +90,41 @@ return {
       RG.RAID_DROPS["The Barrow Deeps"] = nil
       RG.ShowRaid("The Barrow Deeps", "bosses"); T.step(1)
       local p = page(T)
-      T.ok(p:find("Its loot isn't known yet", 1, true), "its loot isn't known yet")
+      T.ok(p:find("What it drops isn't known yet", 1, true), "what its boss drops isn't known yet")
       local r
       for _, x in ipairs(RG.RAID_ORDER) do if x.raid == "The Barrow Deeps" then r = x end end
       T.eq(r and #r.bosses, 8, "The Barrow Deeps has eight bosses")
       T.ok(r and r.bosses[1] == "Chillhowl" and r.bosses[8] == "Sonya Darkhallow", "in the achievement's order, Chillhowl first and Sonya Darkhallow last")
-      for _, b in ipairs(r and r.bosses or {}) do T.ok(p:find(b, 1, true), "the boss " .. b) end
-      T.ok(p:find("Bosses", 1, true) and p:find("Not yet", 1, true), "the panel: its bosses, and its loot not yet known")
-      -- some of it known (LibItemDB v1.16.0: a shard from five of its bosses): those drops under their bosses
+      for _, b in ipairs(r and r.bosses or {}) do T.ok(bossFace(T, b) ~= nil and p:find(b, 1, true), "a face for " .. b) end
+      T.ok(p:find("Killed this week", 1, true) and p:find("0 / 8", 1, true), "the panel: none of its eight bosses killed this week")
+      T.ok(p:find("Shards", 1, true) and p:find("0 / 5", 1, true), "and none of its five shards")
+      -- some of it known (a shard from five of its bosses): the first boss with loot is shown, with its drop
       RG.RAID_DROPS["The Barrow Deeps"] = drops
       RG.ShowRaid("The Barrow Deeps", "bosses"); T.step(1)
       p = page(T)
-      T.ok(p:find("Not all of its loot is known yet", 1, true), "only some of its loot is known")
-      T.ok(p:find("Corrupted Chillhowl Shard", 1, true) and p:find("Drops from Chillhowl", 1, true), "a drop under its boss")
-      T.ok(p:find("What it drops isn't known yet", 1, true), "a boss with nothing known says so")
-      T.ok(p:find("Some", 1, true), "the panel: some of its loot")
+      T.eq(RG.UIState.raidBoss, "Chillhowl", "the first boss is shown")
+      T.ok(p:find("Corrupted Chillhowl Shard", 1, true) and not p:find("Drops from Chillhowl", 1, true), "with its drop, once: not a line under it saying who drops it")
+      click(T, bossFace(T, "Sonya Darkhallow"))
+      T.eq(RG.UIState.raidBoss, "Sonya Darkhallow", "a click on a face shows that boss")
+      T.ok(page(T):find("What it drops isn't known yet", 1, true), "a boss with nothing known says so")
       RG.ShowRaid(nil); T.step(0.5)
-      T.ok(page(T):find("Some of its drops known", 1, true), "and so does its card")
+      T.ok(page(T):find("Some of its drops known", 1, true), "and its card says some of its drops are known")
       RG.ShowRaid("Hyjal Summit", "bosses"); T.step(0.5)
       for _, x in ipairs(RG.RAID_ORDER) do if x.raid == "Hyjal Summit" then r = x end end
       T.eq(r and #r.bosses, 13, "Hyjal Summit has thirteen")
-      T.ok(page(T):find("Corrupted Pauldrons of the Warden", 1, true), "its tier tokens under their boss")
+      local token
+      for _, b in ipairs(r and r.bosses or {}) do
+        RG.RaidsPage.pickBoss(b); T.step(0.2)
+        if page(T):find("Corrupted Pauldrons of the Warden", 1, true) then token = b end
+      end
+      T.ok(token ~= nil, "its tier tokens under their boss (" .. tostring(token) .. ")")
       -- once WoW Forever's data has its loot
       withLoot(T)
       local set = RG.NewGoalSet("Barrow Deeps")
       RG.ShowRaid("The Barrow Deeps", "bosses"); T.step(1)
-      p = page(T)
-      T.ok(not p:find("Its loot isn't known yet", 1, true), "with loot known, the page lists it")
+      click(T, bossFace(T, "Sonya Darkhallow"))
       local row = itemRow(T, SAMPLE)
-      T.ok(row ~= nil, "the piece has its line, under its boss")
+      T.ok(row ~= nil, "the piece is under its boss")
       click(T, row)
       T.eq(RG.UIState.raidPiece, SAMPLE, "a click picks it")
       T.ok(page(T):find("Sonya Darkhallow", 1, true), "the panel says who drops it")
@@ -123,7 +135,8 @@ return {
       click(T, menuButton(T, "Barrow Deeps"))
       T.eq(RG.GoalSetItem(set.id, 1), SAMPLE, "it goes in the set's head slot")
       RG.RefreshUINow(); T.step(0.5)
-      T.ok(page(T):find("in Barrow Deeps", 1, true), "its line says it's in the set, beside its gain")
+      p = page(T)
+      T.ok(p:upper():find("IN YOUR GEAR SETS", 1, true) and p:find("Barrow Deeps", 1, true), "the panel says it's in the set")
       T.eq(broke(T), nil, "no error")
     end,
   },
@@ -142,6 +155,7 @@ return {
       T.eq(button(T, "Reset"), nil, "every one of them")
       withLoot(T)
       RG.ShowRaid("The Barrow Deeps", "bosses"); T.step(1)
+      click(T, bossFace(T, "Sonya Darkhallow"))
       click(T, itemRow(T, SAMPLE))
       T.ok(button(T, "Add to a gear set") ~= nil, "a piece picked: its own buttons")
       RG.ShowRaid("Hyjal Summit", "bosses"); T.step(0.5)

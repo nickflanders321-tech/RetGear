@@ -148,13 +148,17 @@ end
 -- ---------------------------------------------------------------------------
 -- Weekly raid lockouts: which bosses you have killed this reset
 -- ---------------------------------------------------------------------------
-local cleared, clearedAsked = {}, false
+local cleared, clearedAsked, resetAt = {}, false, {}
 local function readLockouts()
   local out = {}
   if not (GetNumSavedInstances and GetSavedInstanceInfo and GetSavedInstanceEncounterInfo) then return out end
+  resetAt = {}
+  local now = GetTime and GetTime() or 0
   for i = 1, GetNumSavedInstances() do
-    local ok, name, _, _, _, locked, _, _, isRaid = pcall(GetSavedInstanceInfo, i)
+    local ok, name, _, reset, _, locked, _, _, isRaid = pcall(GetSavedInstanceInfo, i)
     if ok and name and locked and isRaid then
+      -- (when the lockout ends: the game says how many seconds from now)
+      if type(reset) == "number" and reset > 0 then resetAt[name] = now + reset end
       local set = {}
       for j = 1, 30 do
         local ok2, boss, _, killed = pcall(GetSavedInstanceEncounterInfo, i, j)
@@ -165,6 +169,15 @@ local function readLockouts()
     end
   end
   return out
+end
+--- Seconds until your lockout for a raid ends, or nil when you aren't saved to it
+function RG.RaidResetIn(raid)
+  if not clearedAsked then RG.RaidCleared(raid, "") end
+  local now = GetTime and GetTime() or 0
+  for name, at in pairs(resetAt) do
+    if name == raid or name:find(raid, 1, true) or raid:find(name, 1, true) then return at > now and (at - now) or nil end
+  end
+  return nil
 end
 function RG.RaidCleared(raid, boss)
   if not clearedAsked then

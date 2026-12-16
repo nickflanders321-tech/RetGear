@@ -568,7 +568,8 @@ function DP.itemType(id)
   local instant = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
   local _, _, sub, loc = instant(id)
   local slot = loc and loc ~= "" and _G[loc]
-  if sub == "Miscellaneous" then sub = nil end   -- (the game's word for "no kind": it says nothing)
+  -- (the game's words for "no kind": it says nothing; a raid's tier token is Miscellaneous, Junk)
+  if sub == "Miscellaneous" or sub == "Junk" then sub = nil end
   if slot and sub and sub ~= "" and sub ~= slot then
     -- ("Two-Hand" and "Two-Handed Maces": the kind alone says it)
     if sub:find(slot, 1, true) then return sub end
