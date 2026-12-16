@@ -14,7 +14,7 @@ RG.RAID_LATER = {
   { raid = "Scarlet Enclave", note = "Confirmed for later: no date yet" },
 }
 -- each raid boss's drops by WoW Forever's data, gear or not: { [raid] = { [boss] = { { id, name, c = drop chance % }, ... } } }
--- (no name: the game client hasn't it, the add-on asks the server; no c: the rate isn't known)
+-- (no name: the game client hasn't it, the add-on asks the server; no c: the rate isn't known; side: one side's only)
 RG.RAID_DROPS = {
   ["Hyjal Summit"] = {
     ["Bandalar"] = { { 278202 }, { 278203 }, { 278204, c = 50 }, { 278205 }, { 278206 }, { 278207, c = 50 }, { 278208 }, { 278209, c = 50 }, { 278210 }, { 278211 }, { 278212 }, { 278213 }, { 278214 }, { 278215 }, { 278496 }, { 278509 }, { 278513, c = 50 }, { 278519 } },
@@ -31,7 +31,7 @@ RG.RAID_DROPS = {
     ["The Wild King"] = { { 278427 }, { 278477 }, { 278481 }, { 279024, "Corrupted Chestguard of the Warden" }, { 279025, "Corrupted Chestguard of the Sentinel" }, { 279026, "Corrupted Chestguard of the Harbinger" }, { 279482 }, { 280207 }, { 280213 }, { 291869 } },
   },
   ["Onyxia's Lair"] = {
-    ["Onyxia"] = { { 17962, "Blue Sack of Gems" }, { 17963, "Green Sack of Gems" }, { 17964, "Gray Sack of Gems" }, { 17965, "Yellow Sack of Gems" }, { 17966, "Onyxia Hide Backpack", c = 100 }, { 17969, "Red Sack of Gems" }, { 18422, "Head of Onyxia", c = 100 }, { 18423, "Head of Onyxia", c = 33.3 }, { 18492, "Treated Ancient Blade" }, { 18705, "Mature Black Dragon Sinew", c = 40 }, { 21108, "Draconic for Dummies", c = 100 }, { 228162 }, { 228165, c = 33.3 }, { 228166 }, { 278548 }, { 278549, c = 33.3 }, { 278550 }, { 278551 }, { 278552 }, { 278553, c = 66.7 }, { 279031, "Corrupted Helm of the Warden", c = 100 }, { 279032, "Corrupted Helm of the Sentinel", c = 100 }, { 279033, "Corrupted Helm of the Harbinger", c = 66.7 }, { 279047 } },
+    ["Onyxia"] = { { 17962, "Blue Sack of Gems" }, { 17963, "Green Sack of Gems" }, { 17964, "Gray Sack of Gems" }, { 17965, "Yellow Sack of Gems" }, { 17966, "Onyxia Hide Backpack", c = 100 }, { 17969, "Red Sack of Gems" }, { 18422, "Head of Onyxia", c = 100, side = "H" }, { 18423, "Head of Onyxia", c = 33.3, side = "A" }, { 18492, "Treated Ancient Blade" }, { 18705, "Mature Black Dragon Sinew", c = 40 }, { 21108, "Draconic for Dummies", c = 100 }, { 228162 }, { 228165, c = 33.3 }, { 228166 }, { 278548 }, { 278549, c = 33.3 }, { 278550 }, { 278551 }, { 278552 }, { 278553, c = 66.7 }, { 279031, "Corrupted Helm of the Warden", c = 100 }, { 279032, "Corrupted Helm of the Sentinel", c = 100 }, { 279033, "Corrupted Helm of the Harbinger", c = 66.7 }, { 279047 } },
   },
   ["The Barrow Deeps"] = {
     ["Chillhowl"] = { { 277172, "Corrupted Chillhowl Shard", c = 100 }, { 278555 }, { 278607 }, { 278611 }, { 278615 }, { 278616 }, { 278656 }, { 278657, c = 100 }, { 278666 }, { 279493 } },

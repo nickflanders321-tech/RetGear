@@ -1272,6 +1272,7 @@ def forever_raid_loot():
     print("WoW Forever's raids: %d pieces of loot known" % len(F_RAID_SRC), file=sys.stderr)
     return F_RAID_SRC
 
+RAID_SIDE = {}   # a raid drop for one side only: item id -> "H" / "A" (forever_raid_drops)
 def forever_raid_drops():
     """raid -> boss -> [(item id, name)]: everything WoW Forever's data says a raid boss drops, gear or not (tier tokens,
     quest items, tomes), for the Raids page; an item the game client has (LibItemDB's names), grey junk left out"""
@@ -1306,6 +1307,20 @@ def forever_raid_drops():
         for _n, _c in _ds: add(_iid, _n, round(_c / 100.0, 1) if _c > 0 else None, named=False)
     for bosses in out.values():
         for lst in bosses.values(): lst.sort(key=lambda e: e[0])
+    # one side's only (Head of Onyxia is two items, each starting its own side's quest): the client's races for the item,
+    # else those of the quest it starts (QuestieDB's)
+    if WAGO:
+        sp = {int(r["ID"]): r for r in _wago("ItemSparse")}
+        for bosses in out.values():
+            for lst in bosses.values():
+                for e in lst:
+                    r = sp.get(e[0]) or {}
+                    races = int(r.get("AllowableRace_0") or r.get("AllowableRace") or -1)
+                    if races in (-1, 0):
+                        races = int((FQ.get(str(int(r.get("StartQuestID") or 0))) or {}).get("races") or 0)
+                    if races > 0:
+                        h, a = bool(races & HORDE), bool(races & ALLY)
+                        if h != a: RAID_SIDE[e[0]] = "H" if h else "A"
     print("WoW Forever's raids: %s" % ", ".join("%s %d drops (%d named)" % (r, sum(len(l) for l in b.values()), sum(1 for l in b.values() for e in l if e[1]))
                                                 for r, b in sorted(out.items())), file=sys.stderr)
     return out
@@ -1494,14 +1509,15 @@ if not ONLY:
     out.append("}")
     # everything each boss drops, gear or not (the Raids page lists what isn't gear for you under the boss: tokens, tomes)
     out.append("-- each raid boss's drops by WoW Forever's data, gear or not: { [raid] = { [boss] = { { id, name, c = drop chance % }, ... } } }")
-    out.append("-- (no name: the game client hasn't it, the add-on asks the server; no c: the rate isn't known)")
+    out.append("-- (no name: the game client hasn't it, the add-on asks the server; no c: the rate isn't known; side: one side's only)")
     out.append("RG.RAID_DROPS = {")
     for raid, bosses in sorted(forever_raid_drops().items()):
         out.append("  [%s] = {" % lua_str(raid))
         for boss in F_RAID_BOSSES.get(raid, []):
             if bosses.get(boss):
                 out.append("    [%s] = { %s }," % (lua_str(boss), ", ".join(
-                    "{ %d%s%s }" % (i, (", " + lua_str(n)) if n else "", (", c = %g" % c) if c else "") for i, n, c in bosses[boss])))
+                    "{ %d%s%s%s }" % (i, (", " + lua_str(n)) if n else "", (", c = %g" % c) if c else "",
+                                      (", side = \"%s\"" % RAID_SIDE[i]) if i in RAID_SIDE else "") for i, n, c in bosses[boss])))
         out.append("  },")
     out.append("}")
     out.append("RG.RAID_GEAR = RG.RAID_GEAR or {}")

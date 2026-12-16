@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.92.0
+- **Raids show what their bosses drop.** WoW Forever's own loot data now covers 257 boss drops in The Barrow Deeps, Hyjal Summit and Onyxia's Lair (it was 25). Most of it only exists on the game's servers, so a name can show "Loading..." for a moment the first time.
+- **A raid's page is redone.** Its bosses' faces sit on one row that slides (the arrows at the ends or the mouse wheel), ticked when killed this week. Click one for that boss large on the left and everything it drops as item squares: hover for the tooltip, your gain over what you wear in green in the corner, upgrades first. Click an item for it in the panel, right-click to add it to a gear set. A boss's model shows once you've targeted it.
+- The raid panel has the raid's picture, Guide Me There, this week at a glance (bosses killed, when your lockout ends, the Barrow Deeps' Corrupted Shards or Onyxia's attunement, how many drops are upgrades for you), a numbered box for each boss and its entrances to click for the arrow. Onyxia shows only your side's Head of Onyxia.
+- The Barrow Deeps' Mount Hyjal entrance has a spot: 68.9, 62.5 in the Tainted Foothills, from guide sites until it's checked in game.
+- Journey > Dungeons: the Dungeon Keys panel is one checklist under a bar of how many you have. A dungeon counts as Completed once you've run it, have its key and done its quests; upgrades still left there no longer hold it open.
+- Tracker: Dungeon Quest Prep is now called Dungeons, and the mode menu is in three groups.
+- Gear Guide quest cards: each objective says where it's done (Blackrock Depths, Upper Blackrock Spire, the Hallowed Brazier from the Argent Dawn...) and a click on it puts the arrow there. The quest's text is in the card's tooltip.
+
 ## v1.91.3
 - **Journey > Dungeons no longer shows "This page hit an error" at level 60.** The dungeon cards under the weekly Pix Xizzix quest draw again.
 - Tier 0.5: the Hallowed Brazier's 120 gold (from the Argent Dawn's quartermasters at Honored) is counted in the chain's cost. Show on the chain opens the quests you have left, with a button for the ones you've done.

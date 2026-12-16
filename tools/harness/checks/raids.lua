@@ -81,7 +81,7 @@ return {
   },
   {
     name = "raids-bosses",
-    about = "a raid's Bosses tab (option C, the user's pick of 2026-12-16): a face for each of its bosses from the game's own data, a click on one shows what it drops (or that it isn't known yet); the panel has the week in numbers and a box a boss; a piece's click fills the panel, and Add to a gear set puts it in the slot it fills",
+    about = "a raid's Bosses tab (option C, the user's pick of 2026-12-16): a face for each of its bosses from the game's own data on one row that slides, a click on one shows what it drops (or that it isn't known yet); the panel has the week in numbers and a box a boss; a piece's click fills the panel, and Add to a gear set puts it in the slot it fills",
     race = "Orc", class = "MAGE", level = 60,
     run = function(T)
       local RG = T.RG
@@ -95,7 +95,12 @@ return {
       for _, x in ipairs(RG.RAID_ORDER) do if x.raid == "The Barrow Deeps" then r = x end end
       T.eq(r and #r.bosses, 8, "The Barrow Deeps has eight bosses")
       T.ok(r and r.bosses[1] == "Chillhowl" and r.bosses[8] == "Sonya Darkhallow", "in the achievement's order, Chillhowl first and Sonya Darkhallow last")
-      for _, b in ipairs(r and r.bosses or {}) do T.ok(bossFace(T, b) ~= nil and p:find(b, 1, true), "a face for " .. b) end
+      -- (one row of faces: picking a boss from the panel's boxes slides the row to it)
+      T.ok(bossFace(T, "Chillhowl") ~= nil, "a face for the first boss")
+      for _, b in ipairs(r and r.bosses or {}) do
+        RG.RaidsPage.pickBoss(b); T.step(0.2)
+        T.ok(bossFace(T, b) ~= nil and page(T):find(b, 1, true), "a face for " .. b)
+      end
       T.ok(p:find("Killed this week", 1, true) and p:find("0 / 8", 1, true), "the panel: none of its eight bosses killed this week")
       T.ok(p:find("Shards", 1, true) and p:find("0 / 5", 1, true), "and none of its five shards")
       -- some of it known (a shard from five of its bosses): the first boss with loot is shown, with its drop
@@ -103,7 +108,9 @@ return {
       RG.ShowRaid("The Barrow Deeps", "bosses"); T.step(1)
       p = page(T)
       T.eq(RG.UIState.raidBoss, "Chillhowl", "the first boss is shown")
-      T.ok(p:find("Corrupted Chillhowl Shard", 1, true) and not p:find("Drops from Chillhowl", 1, true), "with its drop, once: not a line under it saying who drops it")
+      local first = drops and drops.Chillhowl and drops.Chillhowl[1]
+      T.ok(first and itemRow(T, first[1]) ~= nil and not p:find("Drops from Chillhowl", 1, true), "with its drop as a square: not a line under it saying who drops it")
+      RG.RaidsPage.pickBoss("Sonya Darkhallow"); T.step(0.5)
       click(T, bossFace(T, "Sonya Darkhallow"))
       T.eq(RG.UIState.raidBoss, "Sonya Darkhallow", "a click on a face shows that boss")
       T.ok(page(T):find("What it drops isn't known yet", 1, true), "a boss with nothing known says so")
@@ -115,14 +122,17 @@ return {
       local token
       for _, b in ipairs(r and r.bosses or {}) do
         RG.RaidsPage.pickBoss(b); T.step(0.2)
-        if page(T):find("Corrupted Pauldrons of the Warden", 1, true) then token = b end
+        if itemRow(T, 279028) then token = b end   -- (Corrupted Pauldrons of the Warden)
       end
-      T.ok(token ~= nil, "its tier tokens under their boss (" .. tostring(token) .. ")")
+      T.eq(token, "Kathris the Haunted", "its tier tokens under their boss")
+      -- (Head of Onyxia is two items, one for each side's quest: an Orc sees the Horde's only)
+      RG.ShowRaid("Onyxia's Lair", "bosses"); T.step(0.5)
+      T.ok(itemRow(T, 18422) ~= nil and itemRow(T, 18423) == nil, "Onyxia drops your side's Head of Onyxia, not the other's")
       -- once WoW Forever's data has its loot
       withLoot(T)
       local set = RG.NewGoalSet("Barrow Deeps")
       RG.ShowRaid("The Barrow Deeps", "bosses"); T.step(1)
-      click(T, bossFace(T, "Sonya Darkhallow"))
+      RG.RaidsPage.pickBoss("Sonya Darkhallow"); T.step(0.5)
       local row = itemRow(T, SAMPLE)
       T.ok(row ~= nil, "the piece is under its boss")
       click(T, row)
@@ -155,7 +165,7 @@ return {
       T.eq(button(T, "Reset"), nil, "every one of them")
       withLoot(T)
       RG.ShowRaid("The Barrow Deeps", "bosses"); T.step(1)
-      click(T, bossFace(T, "Sonya Darkhallow"))
+      RG.RaidsPage.pickBoss("Sonya Darkhallow"); T.step(0.5)
       click(T, itemRow(T, SAMPLE))
       T.ok(button(T, "Add to a gear set") ~= nil, "a piece picked: its own buttons")
       RG.ShowRaid("Hyjal Summit", "bosses"); T.step(0.5)

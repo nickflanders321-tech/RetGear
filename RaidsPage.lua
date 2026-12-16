@@ -261,9 +261,12 @@ local function lootOf(raid, boss, per)
   for _, g in ipairs(per[boss] or {}) do
     if not at[g.id] then out[#out + 1] = { id = g.id, name = g.name, g = g }; at[g.id] = #out end
   end
+  -- (a drop for the other side only is left out: Head of Onyxia is two items, one for each side's quest)
+  local side = (RG.PLAYER_FACTION or ""):sub(1, 1)
   for _, d in ipairs((dropsOf(raid) or {})[boss] or {}) do
     local i = at[d[1]]
-    if i then out[i].c = out[i].c or d.c
+    if d.side and side ~= "" and d.side ~= side then
+    elseif i then out[i].c = out[i].c or d.c
     else out[#out + 1] = { id = d[1], name = d[2], c = d.c }; at[d[1]] = #out end
   end
   return out
