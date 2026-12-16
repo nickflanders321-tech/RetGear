@@ -60,13 +60,15 @@ return {
       T.ok(not all:find("Drops from [^\n]- · %d+%%"), "not in one sentence any more")
       T.ok(all:find("About %d+ kills? to go"), "and about how many kills are left")
       T.ok(f.pic and f.pic:IsShown(), "with a picture of what to look for")
-      T.ok(all:find("Bring back %d+ Gnoll Paw for Patrolling Westfall"), "and how to do it, in the quest log's words")
+      -- (the quest log's words are the card's tooltip, not on the card: they only took up room, the user's pick of 2026-12-15)
+      local tip = tostring(f.tipText or "")
+      T.ok(not all:find("Bring back %d+ Gnoll Paw") and tip:find("Bring back %d+ Gnoll Paw for Patrolling Westfall"), "how to do it, in the quest log's words, is the tooltip's, not on the card (" .. tip .. ")")
       T.ok(not (all:find("Zone Quests:", 1, true) or all:find("The guide:", 1, true) or all:find("My Quest Log", 1, true) or all:find("You picked it", 1, true)),
         "not what the header already says")
       -- a quest you picked yourself: the card still says how to do it, not that you picked it
       T.RG.ArrowTo(T.Wd.objectiveSpot(102)); T.RG.Objective(true); T.RG.RefreshStepView(); T.step(1)
       local picked = texts(T, f)
-      T.ok(picked:find("Bring back", 1, true) and not picked:find("You picked it", 1, true), "picked yourself: still how to do it")
+      T.ok(tostring(f.tipText or ""):find("Bring back", 1, true) and not picked:find("You picked it", 1, true), "picked yourself: still how to do it, in the tooltip")
       T.RG.PickManually(nil)
       -- the distance shows once (in the header)
       local _, n = all:gsub("%d+ yd", "")

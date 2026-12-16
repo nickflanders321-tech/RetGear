@@ -626,21 +626,51 @@ local function gearQuestInfo(p)
   local id = now.id
   local zone = now.wp and zoneName(now.wp[1])
   local place = now.where and tostring(now.where) or nil
-  local lines, it, where, why, whyFull
+  local lines, it, where, why, whyFull, buys
   if now.inLog and now.verb ~= "Hand in" then
     -- (read afresh: the errands are kept a few seconds, the counts change with every kill)
-    lines = RG.QuestObjectiveLines and RG.QuestObjectiveLines(id) or {}
+    lines = {}
+    -- each objective still to do says where it's done on a small line under it ("Lord Incendius · Blackrock Depths"),
+    -- and a click on it is the arrow there (the user's report, 2026-12-15: Three Kings of Flame's card didn't say where
+    -- its items drop, showed three of its four, and every click went to Blackrock Depths)
+    local placed = false
+    for i, l in ipairs(RG.QuestObjectiveLines and RG.QuestObjectiveLines(id) or {}) do
+      local c = {}
+      for k, v in pairs(l) do c[k] = v end
+      local pl = (not l.done) and RG.QuestObjectivePlace and RG.QuestObjectivePlace(id, l) or nil
+      if pl and pl.wp then
+        local pz = zoneName(pl.wp[1])
+        c.wp, placed = pl.wp, true
+        if pl.verb == "Buy" and pl.buy == "vendor" then
+          c.place = "Buy" .. (pl.cost and (" " .. pl.cost .. "g") or "") .. (pz and (" · " .. pz) or "")
+          c.placeTip = tostring(pl.who or pl.where) .. (pz and (", " .. pz) or "")
+          buys = buys or {}
+          buys[#buys + 1] = { item = l.label, pl = pl, wp = pl.wp }
+        elseif pl.verb == "Buy" then
+          c.place, c.placeTip = "Auction House", "the Auction House" .. (pz and (", " .. pz) or "")
+        elseif pl.verb == "Get" then
+          c.place, c.placeTip = tostring(pl.where), tostring(pl.where)
+        else
+          -- (where first: on a narrow tracker the line is cut, and who drops it is in its table under the picture)
+          local at = pl.place or pz
+          c.place = (pl.who and at and (at .. " · " .. pl.who)) or pl.who or at
+          c.placeTip = (pl.who and at and (pl.who .. ", " .. at)) or c.place
+        end
+        if pl.note then c.placeTip = (c.placeTip or "") .. "\n" .. pl.note end
+      end
+      lines[i] = c
+    end
     local left
     for _, l in ipairs(lines) do if not l.done then left = l break end end
     it = { id = id, act = "doing", label = left and left.label, okind = left and left.okind }
-    where = zone and (zone .. ((place and place ~= zone) and (": " .. place) or "")) or place
-    if now.verb == "Get" or now.buy then
+    -- (each line says its own place: not the first one's again under them; the quest log's words are the tooltip's,
+    -- the user's pick of 2026-12-15: on the card it only took up room)
+    if not placed then where = zone and (zone .. ((place and place ~= zone) and (": " .. place) or "")) or place end
+    if (now.verb == "Get" or now.buy) and not placed then
       -- (a Tier 0 piece it wants, something to buy: where it comes from)
       why = plain(RG.QuestNowWords and RG.QuestNowWords(now) or "")
-    else
-      local t = RG.QuestObjectivesText and RG.QuestObjectivesText(id)
-      if t then why, whyFull = shortText(t, 170), t end
     end
+    whyFull = RG.QuestObjectivesText and RG.QuestObjectivesText(id) or nil
   else
     -- (to pick up or hand in: who, the zone under it)
     local hand = now.inLog and true or false
@@ -653,7 +683,7 @@ local function gearQuestInfo(p)
   -- (the quest that gives the piece comes later: which; "Bring ..." at the one that gives it is in its objectives)
   local after = (not p.gives) and p.note and tostring(p.note):gsub("^Then ", "|cffcc9947Then|r ") or nil
   return { verb = p.verb, col = { GOLDC[1], GOLDC[2], GOLDC[3] }, title = tostring(now.name), gear = p, questCard = true, wp = p.wp,
-    lines = #lines > 0 and lines or nil, it = it, where = where, why = why or "", whyFull = whyFull, also = after,
+    lines = #lines > 0 and lines or nil, it = it, where = where, why = why or "", whyFull = whyFull, also = after, buys = buys,
     skip = true, act = p.act, actTip = p.actTip or (p.wp and "the arrow to it") or p.page or "the Gear Guide page", tipTitle = tostring(now.name),
     next = tostring(p.name or "") .. (p.slot and ("  |cff9a8a6a" .. tostring(p.slot) .. "|r") or ""), nextLabel = p.gives and "Gives" or "For" }
 end
@@ -748,14 +778,15 @@ local function cardInfo()
   -- what it says about the step: for a quest you're doing, how to do it (the game's own words); otherwise the reason
   -- only where it tells you something (a route step's town, your own goal, how the dungeon prep stands). Not what the
   -- header and the lines above already say: what the tracker follows, the zone, the giver, that you picked it.
+  -- (the quest log's words for a quest you're doing are the card's tooltip, not on the card: they only took up room,
+  -- the user's pick of 2026-12-15)
   local why = ""
   if it then
-    if it.act == "doing" then
-      local t = RG.QuestObjectivesText and RG.QuestObjectivesText(it.id)
-      if t then why, info.whyFull = shortText(t, 170), t end
-    end
-  elseif ((obj.kind == "route" and obj.act == "doing") or obj.kind == "shop") and obj.why then
+    if it.act == "doing" then info.whyFull = RG.QuestObjectivesText and RG.QuestObjectivesText(it.id) or nil end
+  elseif obj.kind == "route" and obj.act == "doing" and obj.why then
     -- (a route step whose quest is in your log but has no known spot: how to do it, in the quest log's words)
+    info.whyFull = obj.why
+  elseif obj.kind == "shop" and obj.why then
     why, info.whyFull = shortText(obj.why, 170), obj.why
   elseif obj.kind ~= "pick" then
     why = obj.why and (obj.why:match("^(.-)%s+·%s+") or obj.why) or ""
@@ -834,7 +865,8 @@ local COL_K, COL_D, COL_R, COL_GAP = 32, 34, 54, 6   -- kills, drops, rate
 local MINE_C = { 0.94, 0.78, 0.37 }
 local CELLS = { "name", "k", "d", "r" }
 -- (a line of the table: four texts, made once and used again; kind = "head" | "row" | "more" | "total")
-local function tableLine(i, kind, y)
+-- (wide: the name runs on to the last column, the kills' and drops' columns being empty: drawBuy)
+local function tableLine(i, kind, y, wide)
   f.trows = f.trows or {}
   local r = f.trows[i]
   if not r then
@@ -852,11 +884,12 @@ local function tableLine(i, kind, y)
       RG.Font(r[key], (key == "r" and kind ~= "head") and "semibold" or "medium", size); r[key]._svT = nil
     end
   end
-  if moved(r.name, y) then
+  wide = wide and true or false
+  if moved(r.name, y, wide) then
     r.r:ClearAllPoints(); r.r:SetPoint("TOPRIGHT", -8, -y)
     r.d:ClearAllPoints(); r.d:SetPoint("TOPRIGHT", -(8 + COL_R + COL_GAP), -y)
     r.k:ClearAllPoints(); r.k:SetPoint("TOPRIGHT", -(8 + COL_R + COL_GAP + COL_D + COL_GAP), -y)
-    r.name:ClearAllPoints(); r.name:SetPoint("TOPLEFT", 8, -y); r.name:SetPoint("RIGHT", r.k, "LEFT", -COL_GAP, 0)
+    r.name:ClearAllPoints(); r.name:SetPoint("TOPLEFT", 8, -y); r.name:SetPoint("RIGHT", wide and r.r or r.k, "LEFT", -COL_GAP, 0)
   end
   for _, key in ipairs(CELLS) do if not r[key]:IsShown() then r[key]:Show() end end
   return r
@@ -946,6 +979,72 @@ local function drawTable(d, title, left, y, st, short)
   end
   return y
 end
+-- Something the quest has you buy from a vendor (gearQuestInfo's buys: Three Kings of Flame's Hallowed Brazier), in the
+-- drop tables' place: its name over the nearest vendor and the price, and what it takes (Honored) under them.
+local function drawBuy(b, y, st)
+  local P = RG.TPAL
+  st.line = st.line + 1
+  local hd = tableLine(st.line, "head", y, true)
+  setText(hd.name, (tostring(b.item) .. " from"):upper()); setText(hd.k, ""); setText(hd.d, ""); setText(hd.r, "COST")
+  for _, key in ipairs(CELLS) do setColor(hd[key], P.muted) end
+  y = y + HEAD_ROW_H
+  st.rule = st.rule + 1; tableRule(st.rule, y)
+  y = y + 3
+  st.line = st.line + 1
+  local l = tableLine(st.line, "row", y, true)
+  setText(l.name, tostring(b.pl.who or b.pl.where or "")); setColor(l.name, P.ink)
+  setText(l.k, ""); setText(l.d, "")
+  setText(l.r, b.pl.cost and (b.pl.cost .. "g") or "–"); setColor(l.r, b.pl.cost and MINE_C or P.muted)
+  y = y + ROW_H
+  if b.pl.rep then
+    st.line = st.line + 1
+    local m = tableLine(st.line, "more", y, true)
+    setText(m.name, b.pl.rep); setColor(m.name, P.muted)
+    setText(m.k, ""); setText(m.d, ""); setText(m.r, "")
+    y = y + ROW_H
+  end
+  return y
+end
+
+-- A part of the card with a place of its own (an objective's line, an item's table): a click on it is the arrow there,
+-- not to the step's first objective (the card's own click). Clear buttons over the card, kept and used again.
+local function hitArea(n, h)
+  f.hits = f.hits or {}
+  local b = f.hits[n]
+  if not b then
+    b = CreateFrame("Button", nil, f)
+    b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    local hl = b:CreateTexture(nil, "HIGHLIGHT"); hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 0.04)
+    if RG.TrackerDragFrom then RG.TrackerDragFrom(b) end
+    b:SetScript("OnClick", function(self, button)
+      if button == "RightButton" or not self.wp then
+        local fn = f:GetScript("OnClick")
+        if fn then fn(f, button) end
+        return
+      end
+      if RG.Follow then RG.Follow(self.wp) end
+    end)
+    b:SetScript("OnEnter", function(self)
+      GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+      GameTooltip:AddLine(self.tipTitle or "", 1, 0.93, 0.74, true)
+      if self.tipText then GameTooltip:AddLine(self.tipText, 0.8, 0.82, 0.85, true) end
+      for _, r in ipairs(self.rows or {}) do
+        if r[2] then GameTooltip:AddDoubleLine(r[1], r[2], 0.9, 0.9, 0.9, r[3] and 0.94 or 0.12, r[3] and 0.78 or 1, r[3] and 0.37 or 0)
+        else GameTooltip:AddLine(r[1], 0.80, 0.60, 0.28) end
+      end
+      GameTooltip:AddLine("Click: the arrow there  ·  Right-click: skip it", 1, 1, 1, true)
+      GameTooltip:Show()
+    end)
+    b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    f.hits[n] = b
+  end
+  if moved(b, h.x, h.y0, h.y1) then
+    b:ClearAllPoints(); b:SetPoint("TOPLEFT", h.x - 3, -h.y0); b:SetPoint("TOPRIGHT", -4, -h.y0); b:SetHeight(math.max(4, h.y1 - h.y0))
+  end
+  b.wp, b.tipTitle, b.tipText, b.rows = h.wp, h.title, h.tip, h.rows
+  if not b:IsShown() then b:Show() end
+end
+
 -- What the quest took, at its hand-in (RG.QuestRunSummary, DropRecord.lua): beside the picture of who takes it, where
 -- the table of kills and drops was while you were at it. A small label with a hairline, then a grid of numbers with a
 -- word under each: kills, XP, time; then items a kill (or XP an hour, for a quest of kills alone), the coin looted and
@@ -1233,6 +1332,7 @@ function RG.RefreshStepView()
   local qid = info.it and info.it.act == "doing" and info.it.id
   local LH, BAR_H, AH_H = 16, 8, 14   -- a line; the room its bar takes under it; its Auction House line
   local ly = top
+  local hits = {}   -- the parts of the card a click on is the arrow to their own place (hitArea)
   for k = 1, math.max(#lines, #f.objs) do
     local pair, l = f.objs[k], lines[k]
     if l and not pair then
@@ -1246,19 +1346,22 @@ function RG.RefreshStepView()
       if moved(pair[2], y) then pair[2]:ClearAllPoints(); pair[2]:SetPoint("TOPRIGHT", -8, y) end
       if moved(pair[1], x, y) then pair[1]:ClearAllPoints(); pair[1]:SetPoint("TOPLEFT", x, y); pair[1]:SetPoint("RIGHT", pair[2], "LEFT", -6, 0) end
       setText(pair[1], l and l.text); setText(pair[2], l and l.prog)
-      -- what it costs on the Auction House, when it can be bought there: a small line under it
+      -- what it costs on the Auction House, when it can be bought there: a small line under it; else where it's done,
+      -- when the card knows each line's place (the Gear Guide's quest card: "Lord Incendius · Blackrock Depths")
       local tag = qid and details and ahTag(qid, l)
       if tag then ahRows = ahRows or {}; ahRows[#ahRows + 1] = tag end
+      local subText = (tag and tag.text) or (details and l and l.place and ("|cffc9b88f" .. l.place .. "|r")) or nil
       local sub = pair[4]
-      if tag and not sub then
+      if subText and not sub then
         sub = newText(f, 11); sub:SetWordWrap(false); sub:SetJustifyH("LEFT"); pair[4] = sub
       end
-      local subH = tag and AH_H or 0
+      local subH = subText and AH_H or 0
       if sub then
-        if tag and moved(sub, x, ly, W) then sub:ClearAllPoints(); sub:SetPoint("TOPLEFT", x, -(ly + LH)); sub:SetPoint("RIGHT", f, "RIGHT", -8, 0) end
-        setText(sub, tag and tag.text)
-        if sub:IsShown() ~= (tag and true or false) then sub:SetShown(tag and true or false) end
+        if subText and moved(sub, x, ly, W) then sub:ClearAllPoints(); sub:SetPoint("TOPLEFT", x, -(ly + LH)); sub:SetPoint("RIGHT", f, "RIGHT", -8, 0) end
+        setText(sub, subText)
+        if sub:IsShown() ~= (subText and true or false) then sub:SetShown(subText and true or false) end
       end
+      local y0 = ly
       local done = (l and l.done) and true or false
       if pair[2]._svDone ~= done then
         pair[2]._svDone = done
@@ -1294,6 +1397,9 @@ function RG.RefreshStepView()
         ly = ly + BAR_H
       elseif bar and bar.bg:IsShown() then bar.bg:Hide(); bar.fill:Hide() end
       if l then ly = ly + LH + subH end
+      if l and l.wp and details then
+        hits[#hits + 1] = { x = x, y0 = y0, y1 = ly, wp = l.wp, title = l.label or plain(l.text), tip = l.placeTip }
+      end
     end
   end
   local h = ly
@@ -1385,19 +1491,43 @@ function RG.RefreshStepView()
     local ph = picShown and (STRIP + 8 + MODEL_H + 3 + math.max(10, (f.picName:GetStringHeight() or 10))) or 0
     if picShown and info.bossCard then ph = STRIP + 8 + MODEL_H end   -- (no name under a boss's picture: it's the card's line)
     h = math.max(by + bh + sh, ph) + 8
-    -- who drops its items, across the card
+    -- who drops its items, across the card (a click on one's table: the arrow to where its line says, when it says)
+    local lineOf = {}
+    for _, l in ipairs(info.lines or {}) do if l.label and l.wp then lineOf[l.label:lower()] = l end end
     for i, tb in ipairs(tables) do
       local d = tb.d
       local title = (d.starts and (d.item .. " (starts the quest) from")) or (#tables > 1 and (d.item .. " from")) or "Drops from"
-      h = drawTable(d, title, tb.left, h - (i == 1 and 2 or 0), st, i > 1) + 7
+      local y0 = h - (i == 1 and 2 or 0)
+      h = drawTable(d, title, tb.left, y0, st, i > 1) + 7
       -- (the card's tooltip: every mob, also the ones the card has no room for)
       tipRows = tipRows or {}
+      local first = #tipRows + 1
       tipRows[#tipRows + 1] = { d.item .. (d.starts and " (starts the quest)" or "") .. " drops from" }
       for _, row in ipairs(d.rows) do
         local rt = pct(row.rate)
         tipRows[#tipRows + 1] = { "  " .. row.name .. (row.kills > 0 and ("  (" .. row.drops .. " in " .. row.kills .. " kill" .. (row.kills == 1 and "" or "s") .. ")") or ""),
           rt and ((row.rough and "~" or "") .. rt .. (row.mine and " yours" or "")) or "no rate yet", row.mine }
       end
+      local l = lineOf[d.item:lower()]
+      if l then
+        local rows = {}
+        for r = first + 1, #tipRows do rows[#rows + 1] = tipRows[r] end
+        hits[#hits + 1] = { x = 8, y0 = y0, y1 = h - 7, wp = l.wp, title = d.item, tip = l.placeTip, rows = rows }
+      end
+    end
+    -- what it has you buy from a vendor that the quest data leaves out (Three Kings of Flame's Hallowed Brazier): its
+    -- own short table, the nearest vendor and the price, with the others in the tooltip
+    for _, b in ipairs(info.buys or {}) do
+      local y0 = h - (#tables == 0 and 2 or 0)
+      h = drawBuy(b, y0, st) + 7
+      tipRows = tipRows or {}
+      tipRows[#tipRows + 1] = { tostring(b.item) .. " is sold by" }
+      local rows = {}
+      for _, s in ipairs(b.pl.sellers or { b.wp }) do
+        local row = { "  " .. tostring(s[4]), zoneName(s[1]) or "", true }
+        tipRows[#tipRows + 1] = row; rows[#rows + 1] = row
+      end
+      hits[#hits + 1] = { x = 8, y0 = y0, y1 = h - 7, wp = b.wp, title = b.item, tip = b.pl.note, rows = rows }
     end
     -- the Gear Guide view's card: the item under the strip (a boss's piece: under the boss, past a rule)
     if info.bossCard then
@@ -1427,6 +1557,9 @@ function RG.RefreshStepView()
     if r.name:IsShown() then r.name:Hide(); r.k:Hide(); r.d:Hide(); r.r:Hide() end
   end
   for i = st.rule + 1, #(f.trules or {}) do if f.trules[i]:IsShown() then f.trules[i]:Hide() end end
+  -- (the parts with a place of their own: a click on one is the arrow there)
+  for i, hp in ipairs(hits) do hitArea(i, hp) end
+  for i = #hits + 1, #(f.hits or {}) do if f.hits[i]:IsShown() then f.hits[i]:Hide() end end
   f.tipRows = tipRows or info.dropRows
   -- Unskip only while there's something to bring back; the distance moves over to make room for the buttons
   -- (the Gear Guide view: a skipped slot's, GearTrack.lua)

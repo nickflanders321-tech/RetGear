@@ -30,9 +30,10 @@ local function inLog(d, id)
   local ok, r = pcall(RG.InLog, d.n, id)
   return ok and r or false
 end
+-- (an objective's spot has a spawn count where a person's place has their name: Ash of Asharell's arrow read "1")
 local function wpOf(p, label)
   if not (p and p[1]) then return nil end
-  return { p[1], p[2], p[3], (p[4] and p[4] ~= "") and p[4] or label }
+  return { p[1], p[2], p[3], (type(p[4]) == "string" and p[4] ~= "") and p[4] or label }
 end
 -- (not a continent's name: Bodley's spot is on the Eastern Kingdoms' map, "Hand in to Bodley, Eastern Kingdoms")
 local function zoneOf(wp)
@@ -276,6 +277,72 @@ local function buyPlace(d, item)
   local ah = RG.GearNearestAH and RG.GearNearestAH()
   if ah then return ah, "the Auction House", false end
 end
+-- Who sells what a quest has you bring when the quest data has no vendor for it (EXTRA's vendor entries, below). The
+-- Hallowed Brazier: the Argent Dawn's three quartermasters (the user's word, 2026-12-15); where they stand is QuestieDB's
+-- WoW Forever data (NPCs 11536 Eastern Plaguelands, 10856 Tirisfal Glades, 10857 Western Plaguelands).
+local SELLERS = {
+  [22014] = { { 1423, 71.79, 50.25, "Quartermaster Miranda Breechlock" }, { 1420, 83.26, 68.14, "Argent Quartermaster Hasana" },
+    { 1422, 42.84, 83.72, "Argent Quartermaster Lightspark" } },
+}
+local EXTRA   -- (filled in with Tier 0.5's chain, below)
+-- the nearest of some spots (the first when there's no telling)
+local function nearest(list)
+  local best, bestD
+  for _, wp in ipairs(list or {}) do
+    local dd = RG.YardsTo and RG.YardsTo(wp)
+    if not best or (dd and (not bestD or dd < bestD)) then best, bestD = wp, dd end
+  end
+  return best
+end
+-- Where one objective of a quest in your log is done (l: a line of RG.QuestObjectiveLines): { verb ("Get" for a piece
+-- of gear it wants, "Buy" for something nothing drops; nil otherwise), wp, where (the words after the verb: who or
+-- where), who (the creature that drops it or that you kill; the vendor), place (its dungeon or zone), gear, buy
+-- ("ah" | "vendor"), cost (a vendor's gold), sellers (every vendor that has it), note }, or nil when nothing's known.
+local function objectivePlace(id, d, l)
+  local data
+  for _, o in ipairs(d.o or {}) do if o[2] == l.label then data = o break end end
+  -- a piece of gear it wants (a Tier 0 piece for a Tier 0.5 hand-in): where that comes from
+  local item = data and data[1] == "i" and data[6] or nil
+  if not item and l.okind == "i" then item = tier0Named(l.label) end
+  if item and RG.ItemSourceEntry and RG.ItemSourceEntry(item) then
+    local wp, words = gearPlace(item)
+    if wp then return { verb = "Get", wp = wp, where = words, gear = item } end
+  end
+  -- something it has you bring that nothing drops: where to buy it
+  if not data and l.okind == "i" then
+    local b = bringFor(d, l.label)
+    if b then
+      local wp, words, vendor = buyPlace(d, b[1])
+      if wp then return { verb = "Buy", wp = wp, where = words, buy = vendor and "vendor" or "ah", who = vendor and words or nil } end
+    end
+    -- (one the quest data doesn't list at all: the Hallowed Brazier)
+    for _, x in ipairs(EXTRA and EXTRA[d.n] or {}) do
+      if x[3] == l.label or (RG.ItemInfo and RG.ItemInfo(x[1]) == l.label) then
+        local list = SELLERS[x[1]]
+        local wp = nearest(list)
+        if wp then return { verb = "Buy", wp = wp, where = wp[4], who = wp[4], buy = "vendor", cost = x.vendor, sellers = list, note = x[4], rep = x.rep } end
+        if x[5] == "a" then
+          local ah = RG.GearNearestAH and RG.GearNearestAH()
+          if ah then return { verb = "Buy", wp = ah, where = "the Auction House", buy = "ah", note = x[4] } end
+        end
+      end
+    end
+  end
+  -- who drops it (or who to kill), and its nearest spot; inside a dungeon, the dungeon's entrance (the dungeon of what it
+  -- names or its creatures, else of the quest)
+  local who = data and data[3] and data[3][1] or nil
+  local wp = spotFor(d.n, l.label)
+  if not wp and data and data[4] and data[4][1] then wp = wpOf(data[4][1], l.label) end
+  if wp then return { wp = wp, where = zoneOf(wp), who = who, place = zoneOf(wp) } end
+  local dwp, dn = entrance(SUMMONED[l.label] or dungeonOfMobs(data and data[3]))
+  if not dwp then dwp, dn = entrance(dungeonOfQuest(id)) end
+  if dwp then return { wp = dwp, where = dn, who = who, place = dn } end
+end
+--- where one objective of a quest in your log is done (objectivePlace above), or nil
+function RG.QuestObjectivePlace(id, l)
+  local d = id and l and Q()[id]
+  if d then return objectivePlace(id, d, l) end
+end
 --- { id, name, verb ("Pick up", "Hand in", an objective's own: "Collect", "Kill"...; "Get" for a piece of gear it
 --- wants; "Buy" for something it has you bring that nothing drops), what (the words after the verb), prog, wp, where
 --- (who or where, for the tooltips), buy ("ah" or "vendor", with Buy), inLog, lines (its objectives, in your log),
@@ -327,39 +394,15 @@ function RG.QuestNow(id)
   local v, rest = tostring(left.text or ""):match("^(%S+)%s+(.+)$")
   if left.okind == "e" or not v or left.text == left.label then v, rest = "Do", tostring(left.text or "") end
   out.verb, out.what, out.prog = v, rest, left.prog
-  local data
-  for _, o in ipairs(d.o or {}) do if o[2] == left.label then data = o break end end
-  -- a piece of gear it wants (a Tier 0 piece for a Tier 0.5 hand-in): where that comes from
-  local item = data and data[1] == "i" and data[6] or nil
-  if not item and left.okind == "i" then item = tier0Named(left.label) end
-  if item and RG.ItemSourceEntry and RG.ItemSourceEntry(item) then
-    local wp, words = gearPlace(item)
-    if wp then
-      out.verb, out.what, out.prog, out.wp, out.where, out.gear = "Get", left.label, nil, wp, words, item
-      return out
-    end
-  end
-  -- something it has you bring that nothing drops: where to buy it
-  if not data and left.okind == "i" then
-    local b = bringFor(d, left.label)
-    local wp, words, vendor
-    if b then wp, words, vendor = buyPlace(d, b[1]) end
-    if wp then
-      out.verb, out.wp, out.where, out.buy = "Buy", wp, words, vendor and "vendor" or "ah"
-      return out
-    end
-  end
-  -- its nearest spot
-  local wp = spotFor(out.name, left.label)
-  if not wp and data and data[4] and data[4][1] then wp = wpOf(data[4][1], left.label) end
-  if wp then
-    out.wp, out.where = wp, zoneOf(wp)
+  -- where it's done (a piece of gear it wants: where that comes from; something to buy: where; else its nearest spot,
+  -- or its dungeon's entrance)
+  local pl = objectivePlace(id, d, left)
+  if pl then
+    if pl.verb == "Get" then out.verb, out.what, out.prog, out.gear = "Get", left.label, nil, pl.gear
+    elseif pl.verb == "Buy" then out.verb, out.buy = "Buy", pl.buy end
+    out.wp, out.where = pl.wp, pl.where
     return out
   end
-  -- inside a dungeon: its entrance (the dungeon of what it names or its creatures, else of the quest)
-  local dwp, dn = entrance(SUMMONED[left.label] or dungeonOfMobs(data and data[3]))
-  if not dwp then dwp, dn = entrance(dungeonOfQuest(id)) end
-  if dwp then out.wp, out.where = dwp, dn return out end
   -- nothing known: whoever takes the quest in
   if d.e then out.wp, out.where = wpOf(d.e, out.name), d.e[4]
   else out.wp, out.where = npcPlace(id, "e") end
@@ -665,10 +708,10 @@ local SPEND = { ["A Shifty Merchant"] = { 40, "What the imp in the cave at Darkw
 -- the gold a vendor charges for it, counted in the chain's cost). The Hallowed Brazier: the Argent Dawn's quartermasters
 -- sell it at Honored for 120 gold (its sell price in LibItemDB's Forever data is 33g 33s 33c, a vendor's price four
 -- times that, less Honored's 10%; the user's word of 2026-12-15)
-local EXTRA = {
+EXTRA = {
   ["A Shifty Merchant"] = { { 21939, 1, "Fel Elemental Rod", "An imp in the cave at Darkwhisper Gorge, Winterspring, sells it" } },
   ["Final Preparations"] = { { 13512, 1, "Flask of Supreme Power", "At the Auction House: alchemists make it", "a" } },
-  ["Three Kings of Flame"] = { { 22014, 1, "Hallowed Brazier", "The Argent Dawn's quartermasters sell it to you at Honored, for 120 gold", vendor = 120 } },
+  ["Three Kings of Flame"] = { { 22014, 1, "Hallowed Brazier", "The Argent Dawn's quartermasters sell it to you at Honored, for 120 gold", vendor = 120, rep = "Honored with the Argent Dawn" } },
 }
 -- what a quest gives besides the set's pieces (a choice of one where it says so). Return to Mokvar (Deliana) hands you
 -- the Extra-Dimensional Ghost Revealer as you take it: later quests need it to see Anthion and Bodley.

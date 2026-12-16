@@ -596,4 +596,89 @@ return {
       T.eq(broke(T), nil, "no error")
     end,
   },
+  {
+    name = "gearchain-three-kings-card",
+    about = "Three Kings of Flame in your log (the user's report, 2026-12-15): the card has no quest text; under each of its four objectives where it's done (Lord Incendius in Blackrock Depths, Pyroguard Emberseer in Upper Blackrock Spire, Executor Asharell in the Burning Steppes, the Hallowed Brazier bought for 120g from an Argent Dawn quartermaster); the Brazier has a table with the drops' tables; a click on a line or a table is the arrow to that one's place, not all to Blackrock Depths",
+    race = "Orc", class = "MAGE", level = 60,
+    run = function(T)
+      local RG = T.RG
+      local KINGS, BRAZIER = 8961, 22014
+      realLog(T)
+      -- (the game lists the Hallowed Brazier as a fourth objective; neither the quest data nor the simulated world has it)
+      local QL = T.W.apis.C_QuestLog
+      local get = QL.GetQuestObjectives
+      QL.GetQuestObjectives = function(id)
+        local out = get(id) or {}
+        if id == KINGS and QL.IsOnQuest(id) then
+          local have = math.min(1, RG.ItemCount(BRAZIER))
+          out[#out + 1] = { text = "Hallowed Brazier: " .. have .. "/1", type = "item", finished = have >= 1, numFulfilled = have, numRequired = 1 }
+        end
+        return out
+      end
+      gearView(T)
+      local reached
+      for _, id in ipairs(RG.T05Chain().ids) do
+        if id == KINGS then reached = true break end
+        -- (Bodley's Unfortunate Fate can't be taken in the simulated world: it wants one of the class versions of
+        -- Anthion's Parting Words done; marked done, the card's step isn't about it)
+        if T.accept(id) then
+          for _, b in ipairs(RG.QDATA[id].br or {}) do if RG.ItemCount(b[1]) < b[2] then T.give(b[1], b[2] - RG.ItemCount(b[1])) end end
+          T.work(id); T.handIn(id)
+        else T.Wd.state.done[id] = true end
+        equipRewards(T)
+      end
+      T.ok(reached, "the chain gets to Three Kings of Flame")
+      T.accept(KINGS)
+      RG.GearErrandsReset(); RG.RefreshTracker(); T.step(1); RG.RefreshStepView(); T.step(0.2)
+      local f = T.G.WaypathStepView
+      T.eq(clean(f.title:GetText()), "Three Kings of Flame", "the card: Three Kings of Flame")
+      local subs = {}
+      for _, pr in ipairs(f.objs or {}) do
+        local name = pr[1]:IsShown() and clean(pr[1]:GetText()) or ""
+        if name ~= "" then subs[#subs + 1] = name .. " | " .. ((pr[4] and pr[4]:IsShown()) and clean(pr[4]:GetText()) or "-") end
+      end
+      local got = table.concat(subs, "\n")
+      T.eq(#subs, 4, "four objectives (" .. got .. ")")
+      T.ok(got:find("Incendicite[^\n]*| Blackrock Depths · Lord Incendius"), "Incendicite: Lord Incendius, Blackrock Depths (" .. got .. ")")
+      T.ok(got:find("Ember[^\n]*| [^\n]*Blackrock Spire · Pyroguard Emberseer"), "Ember: Pyroguard Emberseer, Blackrock Spire")
+      T.ok(got:find("Ash of Asharell[^\n]*| Burning Steppes · Executor Asharell"), "Ash: Executor Asharell, Burning Steppes")
+      T.ok(got:find("Hallowed Brazier[^\n]*| Buy 120g · "), "Brazier: bought for 120g")
+      local body = clean(f.body:GetText())
+      T.ok(not body:find("Gather", 1, true), "no quest text on the card (" .. body .. ")")
+      T.ok(not body:find("Searing Gorge", 1, true), "no single place under the lines: each line has its own (" .. body .. ")")
+      T.ok(clean(f.tipText):find("Incendicite", 1, true), "the quest text is the tooltip's (" .. clean(f.tipText) .. ")")
+      local heads = {}
+      for _, r in ipairs(f.trows or {}) do if r.name:IsShown() then heads[#heads + 1] = clean(r.name:GetText()) .. "|" .. clean(r.r:GetText()) end end
+      local tbl = table.concat(heads, "\n")
+      T.ok(tbl:find("HALLOWED BRAZIER FROM|COST", 1, true) and tbl:find("Quartermaster[^\n]*|120g"), "the Brazier's table: a quartermaster, 120g (" .. tbl .. ")")
+      T.ok(tbl:find("Honored with the Argent Dawn", 1, true), "and what it takes")
+      -- a click on each: the arrow to its own place
+      local shown = {}
+      for _, b in ipairs(f.hits or {}) do if b:IsShown() then shown[#shown + 1] = b end end
+      T.ok(#shown >= 8, "a click area for each line and each table (" .. #shown .. ")")
+      local want = { ["Ash of Asharell"] = 1428, ["Hallowed Brazier"] = { 1423, 1420, 1422 } }
+      local seen = {}
+      for _, b in ipairs(shown) do
+        local fn = b:GetScript("OnClick"); fn(b, "LeftButton"); T.step(0.5)
+        local a = T.arrow()
+        seen[#seen + 1] = tostring(b.tipTitle) .. " -> " .. tostring(a and a[1])
+        local w = want[b.tipTitle]
+        if type(w) == "number" then T.ok(a and a[1] == w, b.tipTitle .. ": the arrow to the Burning Steppes (" .. tostring(a and a[1]) .. ")") end
+        if type(w) == "table" then T.ok(a and (a[1] == w[1] or a[1] == w[2] or a[1] == w[3]), b.tipTitle .. ": the arrow to a quartermaster (" .. tostring(a and a[1]) .. ")") end
+      end
+      local m = {}
+      for _, s2 in ipairs(seen) do m[s2] = true end
+      local n = 0 for _ in pairs(m) do n = n + 1 end
+      T.ok(n >= 4, "the clicks don't all go to one place (" .. table.concat(seen, "; ") .. ")")
+      -- the Brazier in your bags: its line is done, no place under it
+      T.give(BRAZIER)
+      RG.GearErrandsReset(); RG.RefreshTracker(); T.step(1); RG.RefreshStepView(); T.step(0.2)
+      local still = false
+      for _, pr in ipairs(f.objs or {}) do
+        if pr[1]:IsShown() and clean(pr[1]:GetText()):find("Hallowed Brazier", 1, true) and pr[4] and pr[4]:IsShown() then still = true end
+      end
+      T.ok(not still, "the Brazier in your bags: no place under its line")
+      T.eq(broke(T), nil, "no error")
+    end,
+  },
 }
