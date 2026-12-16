@@ -339,7 +339,7 @@ return {
   },
   {
     name = "raids-entrance",
-    about = "Raids (once Raid Prep): the tracker's menu has Raid Prep and the raids; a raid with three entrances asks which (one known only by its zone last), one with a single entrance goes there, the arrow follows it and the tracker shows it with its bosses; Raid Prep goes back to the attunement",
+    about = "Raids (once Raid Prep): the tracker's menu has Raid Prep and the raids; a raid with three entrances asks which, one with a single entrance goes there, the arrow follows it and the tracker shows it with its bosses; Raid Prep goes back to the attunement",
     race = "Orc", class = "WARRIOR", level = 60,
     run = function(T)
       local RG = T.RG
@@ -361,7 +361,7 @@ return {
       local opts = {}
       for _, e in ipairs(shown or {}) do if not e.head then opts[#opts + 1] = clean(e[1]) end end
       T.eq(#opts, 3, "the Barrow Deeps asks which of its three entrances (" .. table.concat(opts, ", ") .. ")")
-      T.eq(opts[3], "Mount Hyjal", "the one without a known spot last")
+      T.ok(table.concat(opts, ", "):find("Tainted Foothills, Mount Hyjal", 1, true), "Mount Hyjal's entrance among them")
       hyjal[2](); T.step(2)
       RG.ShowMenu = was
       T.eq(RG.TrackerView(), "raid", "picking a raid switches the tracker to Raids")
@@ -373,7 +373,7 @@ return {
       T.ok(not T.trackerFind("Blood and Thunder"), "not the attunement")
       RG.SetRaidGo("The Barrow Deeps", 1); T.step(2)
       o = RG.Objective(true)
-      T.ok(o and o.kind == "raid" and not o.wp and o.text == "Go to Mount Hyjal", "an entrance without a known spot: its zone, no arrow (" .. tostring(o and o.text) .. ")")
+      T.ok(o and o.kind == "raid" and o.wp and o.wp[1] == 2482 and o.wp[2] == 68.9 and o.wp[3] == 62.5, "Mount Hyjal: the arrow to the Tainted Foothills (" .. tostring(o and o.text) .. ")")
       -- Winterspring's cave: its mouth, then the portal inside once you've reached the mouth
       RG.SetRaidGo("The Barrow Deeps", 2); T.step(2)
       o = RG.Objective(true)

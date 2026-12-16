@@ -165,7 +165,7 @@ return {
   },
   {
     name = "raids-entrances-panel",
-    about = "a raid's page says where its entrances are in the panel (one known only by its zone says so) and Guide me takes the tracker there; Barrow Deeps asks which of its three (the user's pick of 2026-12-09)",
+    about = "a raid's page says where its entrances are in the panel and Guide me takes the tracker there; Barrow Deeps asks which of its three (the user's pick of 2026-12-09)",
     race = "Orc", class = "MAGE", level = 60,
     run = function(T)
       local RG = T.RG
@@ -177,7 +177,7 @@ return {
       local o = RG.Objective(true)
       T.ok(RG.TrackerView() == "raid" and o and o.wp and o.wp[1] == 2482, "Guide me: the tracker goes to its entrance (" .. tostring(o and o.text) .. ")")
       RG.ShowRaid("The Barrow Deeps", "bosses"); T.step(1)
-      T.ok(page(T):find("Winterspring", 1, true) and page(T):find("spot not known yet", 1, true), "the Barrow Deeps' entrances, one known only by its zone")
+      T.ok(page(T):find("Winterspring", 1, true) and page(T):find("Tainted Foothills", 1, true) and not page(T):find("spot not known yet", 1, true), "the Barrow Deeps' entrances, each with its spot")
       local shown
       local was = RG.ShowMenu
       RG.ShowMenu = function(e) shown = e end

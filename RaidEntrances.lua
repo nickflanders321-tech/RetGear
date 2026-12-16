@@ -10,7 +10,9 @@
 --   The Barrow Deeps: entrances from Mount Hyjal, Winterspring and Blackmaw Hold (Blizzard's announcement). Through
 --     Blackmaw Hold goes to that dungeon's entrance (Waypoints.lua's, checked 2026-11-09). Winterspring: the user's own
 --     visit (2026-12-09): the cave's mouth at 49.1, 46.7 and the portal inside it at about 50.9, 54.3 (the guides' guesses
---     disagreed). The Mount Hyjal spot isn't settled yet: fill in `wp` once Wowhead has it.
+--     disagreed). Mount Hyjal: 68.9, 62.5 in the Tainted Foothills, from guide sites (Icy Veins 68.87, 62.47; others 70, 62),
+--     the user's call of 2026-12-16 as no checked source has it yet (Wowhead, the wiki, the client and both quest
+--     databases have none); the user is to check it in game, as with Winterspring, where the guides were a few points off.
 --   Hyjal Summit: Mount Hyjal 84.0, 33.5, past Nordrassil: the spot of "Find the entrance to Hyjal Summit", quest 96494
 --     Gathering Storm's objective in QuestieDB's Forever data (Objectives.lua). (QuestieDB's dungeon entrance named
 --     "Hyjal Summit" is the Caverns of Time raid in Tanaris, not this one: tools/waypoints leaves it out.)
@@ -25,7 +27,8 @@ RG.RAID_ENTRANCES = {
       note = "The cave in the Wyrmbog, south of Theramore. Needs the Drakefire Amulet." },
   },
   ["The Barrow Deeps"] = {
-    { label = "Mount Hyjal", zone = "Mount Hyjal" },
+    { label = "Tainted Foothills, Mount Hyjal", zone = "Mount Hyjal", wp = { 2482, 68.9, 62.5, "Barrow Deeps entrance (Mount Hyjal)" },
+      note = "Up a ramp in the north of the Tainted Foothills. The Tainted Foothills flight point is the nearest." },
     { label = "Winterspring cave", zone = "Winterspring", wp = { 1452, 49.1, 46.7, "Barrow Deeps cave (Winterspring)" },
       inner = { 1452, 50.9, 54.3, "Barrow Deeps portal" },
       note = "The portal is inside the cave, to the south." },
