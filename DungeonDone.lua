@@ -1,9 +1,9 @@
 -- Waypath+ Journey > Dungeons: where a dungeon stands for you. Its card (UIPages.lua) says how many of its quests you've
 -- done ("5/8 quests completed") and marks the dungeon Completed once nothing is left for you in it (the user's rule,
--- 2026-12-05): you've run it at least once, you have its key if it asks for one, every quest of it is done, and nothing it
--- drops or gives beats what you wear.
+-- 2026-12-05): you've run it at least once, you have its key if it asks for one and every quest of it is done. (Nothing
+-- there beating what you wear was a fourth until 2026-12-16: the upgrades were often wrong, and held runs open.)
 --   RG.DungeonRan(name)                  have you finished it at least once
---   RG.DungeonStanding(name[, plan, best])   { done, total, left, inLog, toCollect, ran, keysMissing, ups, complete, checks }
+--   RG.DungeonStanding(name[, plan])     { done, total, left, inLog, toCollect, ran, keysMissing, complete, checks }
 local _, RG = ...
 
 -- "Run at least once" is the game's own record: WoW Forever's Legacy challenges (Novice, Experienced and Master
@@ -105,12 +105,12 @@ local function flagged(id) return C_QuestLog and C_QuestLog.IsQuestFlaggedComple
 --- Where a dungeon stands. plan: its RG.PrepPlan, best: DungeonPage.bestForYou's list, when the caller has them.
 --- done / total: its quests for you, handed in / in all · left: still to do (the ones you skipped don't count)
 --- inLog / toCollect: of those, in your log / to pick up before the run
---- ran, keysMissing (the keys it asks for that you don't have), ups (things there that beat what you wear)
---- complete: nothing left for you there · checks: the four as { text, ok } lines, for a tooltip
-function RG.DungeonStanding(name, plan, best)
+--- ran, keysMissing (the keys it asks for that you don't have)
+--- complete: run once, its keys and every quest done (upgrades left don't count) · checks: those three as { text, ok }
+--- lines, for a tooltip
+function RG.DungeonStanding(name, plan)
   plan = plan or (RG.PrepPlan and RG.PrepPlan(name)) or { total = 0, obtained = 0, can = 0, skipped = 0 }
-  best = best or (RG.DungeonPage and RG.DungeonPage.bestForYou and RG.DungeonPage.bestForYou(name)) or {}
-  local st = { ran = RG.DungeonRan(name), ups = #best }
+  local st = { ran = RG.DungeonRan(name) }
   -- its quests you've handed in (a breadcrumb to another of its quests isn't one of its own, as in the plan)
   local dq = RG.DUNGEON_QUESTS and RG.DUNGEON_QUESTS[name]
   local ids, seen = {}, {}
@@ -135,7 +135,9 @@ function RG.DungeonStanding(name, plan, best)
     if not (ks and ks.have) then missing[#missing + 1] = k.name end
   end
   st.keysMissing = #missing
-  st.complete = st.ran and #missing == 0 and st.left == 0 and st.ups == 0
+  -- (upgrades left there don't hold it open: they were often wrong, the user's call 2026-12-16; they still show on its
+  -- card while it's open, and in its tooltip)
+  st.complete = st.ran and #missing == 0 and st.left == 0
   st.checks = { { text = st.ran and "Run at least once" or "Not run yet", ok = st.ran } }
   if #keys > 0 then
     st.checks[#st.checks + 1] = { text = #missing == 0 and (#keys == 1 and (keys[1].name .. ": you have it") or "You have its keys")
@@ -144,6 +146,5 @@ function RG.DungeonStanding(name, plan, best)
   if st.total > 0 then
     st.checks[#st.checks + 1] = { text = st.done .. "/" .. st.total .. " quests completed" .. ((plan.skipped or 0) > 0 and ("  (" .. plan.skipped .. " skipped)") or ""), ok = st.left == 0 }
   end
-  st.checks[#st.checks + 1] = { text = st.ups == 0 and "Nothing here beats what you wear" or (st.ups .. (st.ups == 1 and " upgrade" or " upgrades") .. " for you here"), ok = st.ups == 0 }
   return st
 end

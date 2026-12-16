@@ -3450,6 +3450,8 @@ local function fillShowcase(spec, acts)
     font(s.label, FONT_HEAD, sz(10.5)); s.label:SetText(spec.label:upper())
     lh = math.max(12, math.ceil(fitText(s.label, w)))
   end
+  -- (spec.bare: the lines with no label over them, when the title already says what they are: the dungeon keys)
+  local bare = not spec.label and spec.bare and spec.lines and #spec.lines > 0
   -- (spec.footer: a list longer than the panel, Current Gear's upgrades for a slot. It's told how many lines fitted
   -- and gives the line that brings the rest: { text, fn }, or nothing)
   if not s.foot then
@@ -3460,8 +3462,9 @@ local function fillShowcase(spec, acts)
   end
   s.foot:Hide()
   local footH = spec.footer and (sz(14) + 8) or 0
-  if lh > 0 and y + 4 + lh + 12 + sz(12) <= room then
-    s.label:ClearAllPoints(); s.label:SetPoint("TOPLEFT", s, "TOPLEFT", SPAD, -(y + 4)); s.label:Show(); y = y + math.max(24, lh + 10)
+  if (lh > 0 and y + 4 + lh + 12 + sz(12) <= room) or (bare and y + 4 + sz(12) <= room) then
+    if bare then s.label:Hide(); y = y + 6
+    else s.label:ClearAllPoints(); s.label:SetPoint("TOPLEFT", s, "TOPLEFT", SPAD, -(y + 4)); s.label:Show(); y = y + math.max(24, lh + 10) end
     local shown
     y, shown = fillLines(s, spec.lines, y, w, room - 10 - footH)
     local f = spec.footer and spec.footer(shown or 0)
@@ -4590,31 +4593,39 @@ end
 
 -- Journey > Dungeons: the buttons of an open dungeon page
 ACTIONS.dungeons = function() return RG.DungeonPage and RG.DungeonPage.actions() or nil end
--- Journey > Dungeons' panel: the dungeon keys (it was the Dungeon Keys tab: the user's pick, 2026-12-04). A line a key,
--- how far its quests are; a click is the tracker's Dungeon Quest Prep for the dungeon it opens, the key's quests in it
--- (one that drops: the boss that has it).
+-- Journey > Dungeons' panel: the dungeon keys (it was the Dungeon Keys tab: the user's pick, 2026-12-04), as one
+-- checklist under a bar of how many you have (the user's pick A, 2026-12-16: two groups, and "Have it" on every line
+-- of the second, said the same thing three times). A key still to get: an empty box, its quests done of how many and a
+-- bar, what it opens under it; a click is the tracker's Dungeon Quest Prep for the dungeon it opens, the key's quests
+-- in it (one that drops: the boss that has it). A key you have: ticked, at the foot.
 SHOWCASE.dungeons = function()
   if not (RG.KEYS and RG.Key and RG.KeyState) then return nil end
   local todo, have = {}, {}
   for _, id in ipairs(keyOrder()) do
     local k, ks = RG.Key(id), RG.KeyState(id)
-    local ic = RG.ItemIcon and RG.ItemIcon(k.item)
-    local name = "|cffffffff" .. k.name .. "|r"
-    local opens = GREY .. (k.need == "enter" and "Opens " or "Shortcut: ") .. k.short .. "|r"
+    local opens = (k.need == "enter" and "Opens " or "Shortcut: ") .. k.short
     if ks.have then
-      have[#have + 1] = { icon = ic, text = name .. "\n" .. opens, right = GREEN .. "Have it|r", tip = k.name .. "\nYou have it. It opens " .. k.opens .. ".", gap = 4 }
+      local tip = k.name .. "\n" .. GREY .. "You have it. It opens " .. k.opens .. ".|r"
+      have[#have + 1] = { part = true, done = true, text = GREY .. k.name .. "|r", tip = tip,
+        act = { text = "|cff7a6e58" .. opens .. "|r", tip = tip }, gap = 8 }
     else
-      local right = ks.total and (ks.doneN .. " of " .. ks.total .. " quests") or "Drops"
       local tip = k.name .. "\n" .. GREY .. (k.drop and k.drop.text or ("Opens " .. k.opens .. ".")) .. "|r\n\n" .. GOLD .. "Click:|r " ..
         (k.drop and ("open " .. k.drop.dungeon) or ("its quests on the tracker (Dungeon Quest Prep: " .. tostring(k.dungeons and k.dungeons[1]) .. ")"))
-      todo[#todo + 1] = { icon = ic, text = name .. "\n" .. opens, right = GREY .. right .. "|r", tip = tip, fn = function() RG.ShowKey(k.id) end, gap = 4 }
+      local fn = function() RG.ShowKey(k.id) end
+      todo[#todo + 1] = { part = true, text = "|cffffffff" .. k.name .. "|r", tip = tip, fn = fn,
+        right = ks.total and (GOLD .. ks.doneN .. "/" .. ks.total .. "|r") or (GREY .. "Drops|r"),
+        bar = ks.total and { ks.doneN, ks.total } or nil,
+        act = { text = GREY .. opens .. "|r", fn = fn, tip = tip }, gap = 10 }
     end
   end
-  local spec = { icon = 134237, title = "Dungeon Keys",
-    sub = #todo == 0 and "You have every key the dungeons ask for" or (#todo .. (#todo == 1 and " key" or " keys") .. " still to collect"),
-    label = "Unobtained keys", lines = #todo > 0 and todo or { { text = GREY .. "None: you have every key.|r" } } }
-  if #have > 0 then spec.label2, spec.count2, spec.lines2 = "Obtained keys", tostring(#have), have end
-  return spec
+  local all = #todo + #have
+  local lines = {}
+  for _, e in ipairs(todo) do lines[#lines + 1] = e end
+  for _, e in ipairs(have) do lines[#lines + 1] = e end
+  return { icon = 134237, title = "Dungeon Keys",
+    sub = #todo == 0 and "You have every key the dungeons ask for" or (#have .. " of " .. all .. " keys"),
+    bar = all > 0 and { #have, all, #have .. " / " .. all } or nil,
+    bare = true, lines = lines }
 end
 
 -- a quest giver or place for a panel's line: its name and zone

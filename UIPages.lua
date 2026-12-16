@@ -39,8 +39,9 @@ end
 -- here (a click) and put them in your own order (drag one onto another)
 -- A card says how far its quests are ("5/8 quests completed", and what you can do about the rest) and the best thing
 -- there for you. A dungeon with nothing left for you is marked Completed and its picture goes dim: you've run it at
--- least once, you have its key if it asks for one, every quest is done and nothing there beats what you wear
--- (DungeonDone.lua: the user's rule, 2026-12-05). The card's tooltip says which of the four are still open.
+-- least once, you have its key if it asks for one and every quest is done (DungeonDone.lua: the user's rule,
+-- 2026-12-05; upgrades left there stopped holding it open on 2026-12-16, they were often wrong). The card's tooltip
+-- says which of the three are still open.
 -- ---------------------------------------------------------------------------
 local CHECK = "|TInterface\\AddOns\\Waypath\\Media\\Check:0:0:0:0:32:32:0:32:0:32:143:230:153|t "
 -- a dungeon card's shape: between the two kinds of loading screen, so each shows nearly whole
@@ -113,7 +114,7 @@ function P.dungeons(n, cur)
       local pl = RG.PrepPlan(name)
       local best = RG.DungeonPage and RG.DungeonPage.bestForYou(name) or {}
       summary[name] = { total = pl.total, can = pl.can, obtained = pl.obtained, ready = pl.ready, best = best,
-        st = RG.DungeonStanding and RG.DungeonStanding(name, pl, best) or { done = 0, total = pl.total, left = pl.total, checks = {} } }
+        st = RG.DungeonStanding and RG.DungeonStanding(name, pl) or { done = 0, total = pl.total, left = pl.total, checks = {} } }
     end
     return summary[name]
   end
@@ -132,7 +133,7 @@ function P.dungeons(n, cur)
   else
     bar = {
       { "Hide completed", on = s.dqHideDone, fn = function() s.dqHideDone = not s.dqHideDone; refresh() end,
-        tip = "Leave out the dungeons marked Completed: run at least once, with no key, quest or upgrade left for you there." },
+        tip = "Leave out the dungeons marked Completed: run at least once, with no key or quest left for you there." },
       { "Edit cards", fn = function() s.edit = "dungeon"; refresh() end, tip = "Hide the dungeons you don't want here (click a card) and put the rest in your own order (drag a card onto another)." },
     }
   end
@@ -163,7 +164,7 @@ function P.dungeons(n, cur)
       card.sub2, card.sub2Color = st.total > 0 and (st.done .. "/" .. st.total .. " quests") or nil, MUTEC
       card.sub, card.subColor = CHECK .. "Completed", GREENC
     end
-    -- (the four things Completed asks for, ticked or not)
+    -- (the three things Completed asks for, ticked or not)
     local checks = {}
     for _, c in ipairs(st.checks) do checks[#checks + 1] = (c.ok and GREEN or GREY) .. (c.ok and "+  " or "-  ") .. c.text .. "|r" end
     if editing then

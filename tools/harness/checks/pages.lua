@@ -71,7 +71,7 @@ return {
       T.ok(s.tab == "route" and RG.RouteMode() == "guide" and page(T):upper():find("COMING UP", 1, true), "Ordered Guide goes back to the route, zone by zone")
       open(T, "attune")
       T.eq(s.tab, "dungeons", "the keys' old names open Dungeons")
-      T.ok(clean(table.concat(T.W.visibleTexts(T.W.G.WaypathFrame.show), "\n")):upper():find("UNOBTAINED KEYS", 1, true), "its panel lists your keys")
+      T.ok(clean(table.concat(T.W.visibleTexts(T.W.G.WaypathFrame.show), "\n")):find("Dungeon Keys", 1, true), "its panel lists your keys")
       open(T, "keys")
       T.eq(s.tab, "dungeons", "the Dungeon Keys tab's name too")
       open(T, "dungeons")

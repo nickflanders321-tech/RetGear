@@ -1,6 +1,7 @@
 -- Journey > Dungeons, where a dungeon stands for you (DungeonDone.lua; the user's ask of 2026-12-05): its card counts
 -- its quests ("5/8 quests completed", not "No quests left to collect"), and a dungeon is marked Completed once you've run
--- it at least once, have its key if it asks for one, have done every quest of it and nothing there beats what you wear.
+-- it at least once, have its key if it asks for one and have done every quest of it (an upgrade still there doesn't
+-- hold it open: the user's call, 2026-12-16).
 local function clean(s) return (tostring(s or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", "")) end
 local function frames(T) return T.W.frames() end
 local function chip(T, label)
@@ -35,7 +36,7 @@ end
 return {
   {
     name = "dungeon-standing",
-    about = "a dungeon's quests are counted, done of all, and it's Completed only with all four: run once, its key, every quest, no upgrade left",
+    about = "a dungeon's quests are counted, done of all, and it's Completed with all three: run once, its key, every quest (upgrades don't count)",
     race = "Orc", class = "WARRIOR", level = 20,
     run = function(T)
       local RG = T.RG
@@ -51,10 +52,14 @@ return {
       T.ok(not st.complete, "quests done but never run: not completed")
       RG.db.dungeonRan = { [name] = true }
       T.ok(RG.DungeonRan(name), "a run remembered")
-      T.ok(RG.DungeonStanding(name, nil, {}).complete, "run, no key to get, every quest done, nothing better there: completed")
-      T.ok(not RG.DungeonStanding(name, nil, { { id = 1, name = "Something better", plus = 5 } }).complete, "an upgrade still there: not completed")
+      local real = RG.DungeonPage and RG.DungeonPage.bestForYou
+      if RG.DungeonPage then RG.DungeonPage.bestForYou = function() return { { id = 1, name = "Something better", plus = 5 } } end end
+      T.ok(RG.DungeonStanding(name).complete, "run, no key to get, every quest done: completed, an upgrade still there or not")
+      if RG.DungeonPage then RG.DungeonPage.bestForYou = real end
       local words = {}
-      for _, c in ipairs(RG.DungeonStanding(name, nil, {}).checks) do words[#words + 1] = c.text end
+      for _, c in ipairs(RG.DungeonStanding(name).checks) do words[#words + 1] = c.text end
+      T.ok(not table.concat(words, " | "):find("upgrade", 1, true) and not table.concat(words, " | "):find("beats what you wear", 1, true),
+        "its tooltip's checks don't ask about upgrades: " .. table.concat(words, " | "))
       T.ok(table.concat(words, " | "):find(st.done .. "/" .. st.total .. " quests completed", 1, true), "its tooltip's lines say how many quests: " .. table.concat(words, " | "))
     end,
   },
@@ -91,11 +96,11 @@ return {
       T.ok(clean(c.card.sub2):find("^0/%d+ quests completed"), "it counts its quests: " .. clean(c.card.sub2))
       T.ok(not clean(c.card.sub2):find("No quests left to collect", 1, true), "not 'No quests left to collect'")
       T.ok(clean(c.card.tip):find("Not run yet", 1, true), "its tooltip says what's still open: " .. clean(c.card.tip):gsub("\n", " | "))
-      -- nothing left in it: every quest done, run once, and nothing there better than what you wear
+      -- nothing left in it: every quest done and run once (something there better than what you wear doesn't hold it open)
       finish(T, name)
       RG.db.dungeonRan = { [name] = true }
       local real = RG.DungeonPage.bestForYou
-      RG.DungeonPage.bestForYou = function(n) if n == name then return {} end return real(n) end
+      RG.DungeonPage.bestForYou = function(n) if n == name then return { { id = 1, name = "Something better", plus = 5 } } end return real(n) end
       RG.PrepForget(); RG.RefreshUINow(); T.step(1)
       c = card(T, name)
       if T.ok(c, "it still has its card") then
