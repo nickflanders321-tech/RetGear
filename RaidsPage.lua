@@ -157,13 +157,13 @@ end
 -- ---------------------------------------------------------------------------
 local function open(raid, sub)
   local s = S()
-  s.raidOpen, s.raidSub, s.raidPiece, s.raidSlot, s.raidBoss = raid, sub, nil, nil, nil
+  s.raidOpen, s.raidSub, s.raidPiece, s.raidSlot, s.raidBoss, s.raidFaceOff = raid, sub, nil, nil, nil, nil
   toTop(); refresh()
 end
 --- Open the tab on a raid's page (nil: the cards), at one of its tabs: "bosses", "best" or "attune"
 function RG.ShowRaid(raid, sub)
   local s = S()
-  s.raidOpen, s.raidSub, s.raidPiece, s.raidSlot, s.raidBoss = raid, sub, nil, nil, nil
+  s.raidOpen, s.raidSub, s.raidPiece, s.raidSlot, s.raidBoss, s.raidFaceOff = raid, sub, nil, nil, nil, nil
   if RG.ShowTab then RG.ShowTab("raids") end
 end
 
@@ -225,11 +225,13 @@ end
 
 -- ---------------------------------------------------------------------------
 -- A raid's Bosses tab (option C of the raid page mockup, the user's pick of 2026-12-16): a strip of its bosses' faces,
--- ticked when killed this week and dim when nothing they drop is known; then the boss picked, its face large on the
--- left and everything it drops beside it (the item's icon, its name, what it is and its gain over what you wear). A
--- click on an item shows it in the panel, a right-click adds it to a gear set, its icon shows the game's tooltip.
+-- ticked when killed this week and dim when nothing they drop is known, on one row that slides (its arrows, the mouse
+-- wheel); then the boss picked, its face large on the left and everything it drops beside it as squares (the item's
+-- icon, its quality's edge, its gain over what you wear in the corner: the user's call of 2026-12-16). A click on an
+-- item shows it in the panel, a right-click adds it to a gear set, hovering it shows the game's tooltip.
 -- ---------------------------------------------------------------------------
 local ARROW = "Interface\\AddOns\\Waypath\\Media\\Icons\\Arrow"
+local FOLD = "Interface\\AddOns\\Waypath\\Media\\Icons\\Fold"
 local TICK = "Interface\\RaidFrame\\ReadyCheck-Ready"
 local SKULL = "Interface\\Icons\\INV_Misc_Bone_HumanSkull_01"
 local BRASS, GOLDE = { 0.54, 0.416, 0.227, 1 }, { 0.96, 0.82, 0.45, 1 }
@@ -284,19 +286,62 @@ local function pickedBoss(r, order, per)
   for _, b in ipairs(order) do if #lootOf(r.raid, b, per) > 0 then return b end end
   return order[1]
 end
-local function pickBoss(b) local s = S(); s.raidBoss, s.raidPiece = b, nil; refresh() end
+-- (picked from the panel's boxes: the strip slides to show it)
+local function pickBoss(b) local s = S(); s.raidBoss, s.raidPiece, s.raidFaceSeek = b, nil, true; refresh() end
 
--- the strip of faces
+-- the strip of faces: one row; more bosses than fit slide under it (its arrows at the ends, the mouse wheel over it)
+local function slideBy(d) local s = S(); s.raidFaceOff = (s.raidFaceOff or 0) + d; refresh() end
 local function strip(n, r, order, sel, per)
   local DP = DPg()
+  local s = S()
   local c, row; c, row, n = DP.custom(n, "raidfaces")
   c:SetBackdrop(nil)
   c.faces = c.faces or {}
   local W = K().width()
-  local fs, bw, gap = sz(52), sz(82), sz(8)
-  local per1 = math.max(1, math.floor((W + gap) / (bw + gap)))
+  local fs, bw, gap = sz(52), sz(82), sz(6)
   local nameH = math.ceil(sz(10.5) * 1.25) * 2
   local cellH = fs + 6 + nameH
+  -- how many fit; with more than that, the arrows take room at the ends
+  local fit = math.max(1, math.floor((W + gap) / (bw + gap)))
+  local aw = 0
+  if #order > fit then aw = sz(22); fit = math.max(1, math.floor((W - 2 * (aw + gap) + gap) / (bw + gap))) end
+  local most = math.max(0, #order - fit)
+  local off = s.raidFaceOff
+  local at
+  for i, b in ipairs(order) do if b == sel then at = i end end
+  if (off == nil or s.raidFaceSeek) and at then
+    off = off or 0
+    if at <= off then off = at - 1 elseif at > off + fit then off = at - fit end
+  end
+  off = math.max(0, math.min(most, off or 0))
+  s.raidFaceOff, s.raidFaceSeek = off, nil
+  -- the arrows
+  for k, side in ipairs({ "Left", "Right" }) do
+    local key = "arr" .. side
+    local a = c[key]
+    if not a then
+      a = CreateFrame("Button", nil, c); c[key] = a
+      a.tex = a:CreateTexture(nil, "ARTWORK"); a.tex:SetTexture(FOLD .. side); a.tex:SetPoint("CENTER", 0, 0)
+      local hl = a:CreateTexture(nil, "HIGHLIGHT"); hl:SetAllPoints(); hl:SetColorTexture(1, 0.92, 0.65, 0.08)
+      local d = k == 1 and -1 or 1
+      a:SetScript("OnClick", function() slideBy(d * math.max(1, (c.fit or 1) - 1)) end)
+    end
+    a:SetShown(aw > 0)
+    if aw > 0 then
+      a:SetSize(aw, fs); a:ClearAllPoints()
+      if k == 1 then a:SetPoint("TOPLEFT", c, "TOPLEFT", 0, -4) else a:SetPoint("TOPRIGHT", c, "TOPRIGHT", 0, -4) end
+      a.tex:SetSize(sz(14), sz(14))
+      local can = (k == 1 and off > 0) or (k == 2 and off < most)
+      a:SetEnabled(can); a.tex:SetAlpha(can and 1 or 0.25)
+    end
+  end
+  c.fit = fit
+  if aw > 0 then
+    c:EnableMouseWheel(true)
+    c:SetScript("OnMouseWheel", function(_, d) local o = S().raidFaceOff or 0; if (d > 0 and o > 0) or (d < 0 and o < most) then slideBy(d > 0 and -1 or 1) end end)
+  else c:EnableMouseWheel(false); c:SetScript("OnMouseWheel", nil) end
+  -- (between the arrows, centred: what's left over on both sides)
+  local x0 = aw > 0 and (aw + gap + math.max(0, math.floor((W - 2 * (aw + gap) - (fit * bw + (fit - 1) * gap)) / 2))) or 0
   for i, b in ipairs(order) do
     local f = c.faces[i]
     if not f then
@@ -308,37 +353,39 @@ local function strip(n, r, order, sel, per)
       f.name = f:CreateFontString(nil, "OVERLAY"); f.name:SetJustifyH("CENTER"); f.name:SetJustifyV("TOP")
       local hl = f:CreateTexture(nil, "HIGHLIGHT"); hl:SetPoint("TOPLEFT", f.p, "TOPLEFT", 1, -1); hl:SetPoint("BOTTOMRIGHT", f.p, "BOTTOMRIGHT", -1, 1)
       hl:SetColorTexture(1, 0.92, 0.65, 0.14)
-      f:SetScript("OnClick", function(self) if self.boss then pickBoss(self.boss) end end)
+      f:SetScript("OnClick", function(self) if self.boss then local s2 = S(); s2.raidBoss, s2.raidPiece = self.boss, nil; refresh() end end)
       f:SetScript("OnEnter", function(self) if self.tip then GameTooltip:SetOwner(self, "ANCHOR_BOTTOM"); GameTooltip:SetText(self.tip, 1, 1, 1, 1, true); GameTooltip:Show() end end)
       f:SetScript("OnLeave", function() GameTooltip:Hide() end)
       c.faces[i] = f
     end
-    local known = #lootOf(r.raid, b, per)
-    local killed = b ~= "Raid trash" and RG.RaidCleared and RG.RaidCleared(r.raid, b) or false
-    f:SetSize(bw, cellH)
-    f:ClearAllPoints(); f:SetPoint("TOPLEFT", c, "TOPLEFT", ((i - 1) % per1) * (bw + gap), -(math.floor((i - 1) / per1) * (cellH + gap) + 4))
-    if b == "Raid trash" then
-      f.p:SetSize(fs, fs); DP.box(f.p, { 0.043, 0.051, 0.078, 1 }, BRASS)
-      f.p.tex:SetTexture("Interface\\Icons\\INV_Misc_Bag_10"); f.p.tex:SetTexCoord(0.07, 0.93, 0.07, 0.93); f.p.tex:Show()
-      if f.p.model then f.p.model:Hide() end
-    else DP.setPortrait(f.p, bossDisplay(b), fs) end
-    if b == sel then f.p:SetBackdropBorderColor(GOLDE[1], GOLDE[2], GOLDE[3], 1) end
-    f.p:ClearAllPoints(); f.p:SetPoint("TOP", f, "TOP", 0, 0)
-    f.p:SetAlpha(known > 0 and 1 or 0.5)
-    f.tick:SetTexture(TICK); f.tick:SetSize(sz(18), sz(18)); f.tick:ClearAllPoints(); f.tick:SetPoint("CENTER", f.p, "BOTTOMRIGHT", -3, 3)
-    f.tick:SetShown(killed)
-    face(f.name, sz(10.5)); f.name:SetWidth(bw); f.name:SetHeight(nameH); f.name:SetWordWrap(true); f.name:SetText(bossLabel(b))
-    local col = b == sel and T().title or (known > 0 and T().text or T().mute)
-    f.name:SetTextColor(col[1], col[2], col[3], 1)
-    f.name:ClearAllPoints(); f.name:SetPoint("TOP", f.p, "BOTTOM", 0, -4)
-    f.boss = b
-    f.tip = bossLabel(b) .. (killed and ("\n" .. GREEN .. "Killed this week|r") or "")
-      .. "\n" .. GREY .. (known > 0 and (known .. (known == 1 and " drop known" or " drops known")) or "What it drops isn't known yet") .. "|r"
-    f:Show()
+    local slot = i - off
+    if slot < 1 or slot > fit then f:Hide() else
+      local known = #lootOf(r.raid, b, per)
+      local killed = b ~= "Raid trash" and RG.RaidCleared and RG.RaidCleared(r.raid, b) or false
+      f:SetSize(bw, cellH)
+      f:ClearAllPoints(); f:SetPoint("TOPLEFT", c, "TOPLEFT", x0 + (slot - 1) * (bw + gap), -4)
+      if b == "Raid trash" then
+        f.p:SetSize(fs, fs); DP.box(f.p, { 0.043, 0.051, 0.078, 1 }, BRASS)
+        f.p.tex:SetTexture("Interface\\Icons\\INV_Misc_Bag_10"); f.p.tex:SetTexCoord(0.07, 0.93, 0.07, 0.93); f.p.tex:Show()
+        if f.p.model then f.p.model:Hide() end
+      else DP.setPortrait(f.p, bossDisplay(b), fs) end
+      if b == sel then f.p:SetBackdropBorderColor(GOLDE[1], GOLDE[2], GOLDE[3], 1) end
+      f.p:ClearAllPoints(); f.p:SetPoint("TOP", f, "TOP", 0, 0)
+      f.p:SetAlpha(known > 0 and 1 or 0.5)
+      f.tick:SetTexture(TICK); f.tick:SetSize(sz(18), sz(18)); f.tick:ClearAllPoints(); f.tick:SetPoint("CENTER", f.p, "BOTTOMRIGHT", -3, 3)
+      f.tick:SetShown(killed)
+      face(f.name, sz(10.5)); f.name:SetWidth(bw); f.name:SetHeight(nameH); f.name:SetWordWrap(true); f.name:SetText(bossLabel(b))
+      local col = b == sel and T().title or (known > 0 and T().text or T().mute)
+      f.name:SetTextColor(col[1], col[2], col[3], 1)
+      f.name:ClearAllPoints(); f.name:SetPoint("TOP", f.p, "BOTTOM", 0, -4)
+      f.boss = b
+      f.tip = bossLabel(b) .. (killed and ("\n" .. GREEN .. "Killed this week|r") or "")
+        .. "\n" .. GREY .. (known > 0 and (known .. (known == 1 and " drop known" or " drops known")) or "What it drops isn't known yet") .. "|r"
+      f:Show()
+    end
   end
   for i = #order + 1, #c.faces do c.faces[i]:Hide() end
-  local rows = math.ceil(#order / per1)
-  row.h = rows * cellH + math.max(0, rows - 1) * gap + 12
+  row.h = cellH + 12
   row:Show()
   return n
 end
@@ -411,12 +458,11 @@ local function bossView(n, r, boss, loot)
     m.tex:SetTexture(boss == "Raid trash" and "Interface\\Icons\\INV_Misc_Bag_10" or SKULL); m.tex:SetTexCoord(0.07, 0.93, 0.07, 0.93)
     m.tex:SetSize(sz(64), sz(64)); m.tex:SetAlpha(0.55); m.tex:Show()
   end
-  -- what it drops: upgrades for you first, the biggest first, then the data's order
+  -- what it drops, a square each: upgrades for you first, the biggest first, then the data's order
   local x0 = mw + sz(16)
   local avail = W - x0
-  local cols = avail >= 2 * sz(200) + 8 and 2 or 1
-  local cw = math.floor((avail - (cols - 1) * 8) / cols)
-  local ih = sz(42)
+  local ic, gap = sz(40), sz(6)
+  local cols = math.max(1, math.floor((avail + gap) / (ic + gap)))
   c.items = c.items or {}
   if not c.none then c.none = c:CreateFontString(nil, "OVERLAY"); c.none:SetJustifyH("LEFT") end
   face(c.none, sz(12)); c.none:SetText("What it drops isn't known yet."); c.none:SetWidth(avail)
@@ -434,56 +480,35 @@ local function bossView(n, r, boss, loot)
     local b = c.items[i]
     if not b then
       b = CreateFrame("Button", nil, c, "BackdropTemplate"); b:RegisterForClicks("AnyUp")
-      b.edge = b:CreateTexture(nil, "ARTWORK"); b.icon = b:CreateTexture(nil, "OVERLAY")
-      b.t = b:CreateFontString(nil, "OVERLAY"); b.t:SetJustifyH("LEFT"); b.t:SetWordWrap(false)
-      b.n = b:CreateFontString(nil, "OVERLAY"); b.n:SetJustifyH("LEFT"); b.n:SetWordWrap(false)
-      b.plus = b:CreateFontString(nil, "OVERLAY"); b.plus:SetJustifyH("RIGHT")
-      local hl = b:CreateTexture(nil, "HIGHLIGHT"); hl:SetPoint("TOPLEFT", 1, -1); hl:SetPoint("BOTTOMRIGHT", -1, 1); hl:SetColorTexture(1, 0.92, 0.65, 0.08)
+      b.icon = b:CreateTexture(nil, "ARTWORK"); b.icon:SetPoint("TOPLEFT", 2, -2); b.icon:SetPoint("BOTTOMRIGHT", -2, 2)
+      b.plus = b:CreateFontString(nil, "OVERLAY"); b.plus:SetJustifyH("RIGHT"); b.plus:SetPoint("BOTTOMRIGHT", -2, 2)
+      local hl = b:CreateTexture(nil, "HIGHLIGHT"); hl:SetPoint("TOPLEFT", 2, -2); hl:SetPoint("BOTTOMRIGHT", -2, 2); hl:SetColorTexture(1, 1, 1, 0.15)
       b:SetScript("OnClick", itemClick)
-      -- (the game's tooltip on the icon only, as on the Gear tabs: the user's call of 2026-12-05)
-      b.hit = CreateFrame("Button", nil, b); b.hit:SetAllPoints(b.edge); b.hit:RegisterForClicks("AnyUp")
-      b.hit:SetScript("OnClick", function(self, button) itemClick(self:GetParent(), button) end)
-      b.hit:SetScript("OnEnter", function(self)
-        local id = self:GetParent().itemID
-        if not id then return end
+      b:SetScript("OnEnter", function(self)
+        if not self.itemID then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        if not pcall(GameTooltip.SetItemByID, GameTooltip, id) then GameTooltip:SetText("Item " .. id) end
+        if not pcall(GameTooltip.SetItemByID, GameTooltip, self.itemID) then GameTooltip:SetText(self.words or ("Item " .. self.itemID)) end
         GameTooltip:Show()
       end)
-      b.hit:SetScript("OnLeave", function() GameTooltip:Hide() end)
+      b:SetScript("OnLeave", function() GameTooltip:Hide() end)
       c.items[i] = b
     end
     local name, q = itemWords(e)
     local qc = QUALITY[q or 1] or QUALITY[1]
-    DP.box(b, { 0.102, 0.071, 0.043, 1 }, s.raidPiece == e.id and GOLDE or { 0.227, 0.165, 0.086, 1 })
-    local ic = sz(30)
-    b.edge:SetSize(ic + 2, ic + 2); b.edge:ClearAllPoints(); b.edge:SetPoint("LEFT", 6, 0)
-    if q then b.edge:SetColorTexture(qc[1], qc[2], qc[3], 0.9) else b.edge:SetColorTexture(0.3, 0.26, 0.18, 1) end
-    b.icon:SetSize(ic, ic); b.icon:ClearAllPoints(); b.icon:SetPoint("CENTER", b.edge, "CENTER", 0, 0)
+    local edge = s.raidPiece == e.id and GOLDE or (q and { qc[1], qc[2], qc[3], 0.9 }) or { 0.3, 0.26, 0.18, 1 }
+    DP.box(b, { 0.06, 0.045, 0.03, 1 }, edge)
     b.icon:SetTexture(RG.ItemIcon(e.id) or 134400); b.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-    face(b.plus, sz(12), true); b.plus:SetText(x.d and string.format("+%.0f", x.d) or "")
+    -- (its gain over what you wear, in the corner like a stack's count)
+    RG.UIFont(b.plus, sz(10.5), "OUTLINE"); b.plus:SetText(x.d and string.format("+%.0f", x.d) or "")
     b.plus:SetTextColor(T().green[1], T().green[2], T().green[3], 1)
-    b.plus:ClearAllPoints(); b.plus:SetPoint("RIGHT", -8, 0)
-    local pw = x.d and (b.plus:GetStringWidth() + 12) or 0
-    local tx = ic + 16
-    face(b.t, sz(12)); b.t:SetText(name); b.t:SetWidth(cw - tx - 8 - pw)
-    local nc = q and qc or T().mute
-    b.t:SetTextColor(nc[1], nc[2], nc[3], 1)
-    local kind = DP.itemType(e.id)
-    if kind == "" and e.g then kind = (K().slotLabel and K().slotLabel[e.g.slot]) or "" end
-    face(b.n, sz(10.5)); b.n:SetText(kind); b.n:SetWidth(cw - tx - 8 - pw)
-    b.n:SetTextColor(T().dim[1], T().dim[2], T().dim[3], 1)
-    b.t:ClearAllPoints(); b.n:ClearAllPoints()
-    if kind ~= "" then b.t:SetPoint("BOTTOMLEFT", b, "LEFT", tx, 1); b.n:SetPoint("TOPLEFT", b, "LEFT", tx, -2); b.n:Show()
-    else b.t:SetPoint("LEFT", b, "LEFT", tx, 0); b.n:Hide() end
     local col, rw = (i - 1) % cols, math.floor((i - 1) / cols)
-    b:SetSize(cw, ih); b:ClearAllPoints(); b:SetPoint("TOPLEFT", c, "TOPLEFT", x0 + col * (cw + 8), -(6 + rw * (ih + 6)))
-    b.itemID = e.id
+    b:SetSize(ic, ic); b:ClearAllPoints(); b:SetPoint("TOPLEFT", c, "TOPLEFT", x0 + col * (ic + gap), -(6 + rw * (ic + gap)))
+    b.itemID, b.words = e.id, name
     b:Show()
   end
   for i = #list + 1, #c.items do c.items[i]:Hide() end
   local rows = math.ceil(#list / cols)
-  row.h = math.max(mh, rows * (ih + 6)) + 14
+  row.h = math.max(mh, rows * (ic + gap)) + 14
   row:Show()
   return n
 end
@@ -554,7 +579,7 @@ RG.UIStrips.raids = function()
     tabs[2] = { key = "attune", label = "Attunement" .. (plan and ("  " .. plan.doneN .. "/" .. plan.total) or ""),
       fn = function() s.raidSub = "attune"; refresh() end, tip = "The quests that open it, in order." }
   end
-  return { back = { label = "All raids", fn = function() s.raidOpen, s.raidSub, s.raidPiece, s.raidSlot, s.raidBoss = nil, nil, nil, nil, nil; toTop(); refresh() end, tip = "Back to every raid." },
+  return { back = { label = "All raids", fn = function() s.raidOpen, s.raidSub, s.raidPiece, s.raidSlot, s.raidBoss, s.raidFaceOff = nil, nil, nil, nil, nil, nil; toTop(); refresh() end, tip = "Back to every raid." },
     pick = { label = r.raid }, tabs = tabs, sel = sub }
 end
 

@@ -4571,7 +4571,7 @@ local function build()
 end
 
 -- the window's own font, at a size, for the files that add to it (UISearch.lua)
-function RG.UIFont(fs, size) font(fs, FONT_BODY, size) end
+function RG.UIFont(fs, size, flags) font(fs, FONT_BODY, size, flags) end
 function RG.UIFontHead(fs, size) font(fs, FONT_DISP, size) end     -- a title
 function RG.UIFontLabel(fs, size) font(fs, FONT_HEAD, size) end    -- a small label over a group
 function RG.UIFontSemi(fs, size) font(fs, FONT_SEMI, size) end
