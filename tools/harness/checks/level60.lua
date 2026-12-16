@@ -23,7 +23,7 @@ local function panelLine(T, text)
   end
 end
 
--- (the keys are Journey > Dungeons' panel, and a click is the tracker's Dungeon Quest Prep for the key's dungeon: the
+-- (the keys are Journey > Dungeons' panel, and a click is the tracker's Dungeons for the key's dungeon: the
 -- user's pick, 2026-12-04; it was the Dungeon Keys tab)
 local function keys(first, last, scholo)
   return function(T)
@@ -49,7 +49,7 @@ local function keys(first, last, scholo)
     T.eq(pl.next and pl.next.id, scholo, "and " .. first .. " is the next one")
     -- a click: the tracker prepares Scholomance, the key's quests in its list
     click(T, panelLine(T, "Skeleton Key")); T.step(2); RG.RefreshTracker(); T.step(1)
-    T.eq(RG.TrackerView(), "dungeon", "a click switches the tracker to Dungeon Quest Prep")
+    T.eq(RG.TrackerView(), "dungeon", "a click switches the tracker to Dungeons")
     T.eq(RG.PrepDungeon(), "Scholomance", "for the dungeon the key opens")
     T.ok(T.trackerFind("Skeleton Key"), "and the key is in it: " .. table.concat(T.tracker(), " | "))
     T.ok(not RG.KeyState("scholo").have, "you don't have it yet")

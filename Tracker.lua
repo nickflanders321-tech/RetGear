@@ -1274,7 +1274,7 @@ function RG.RefreshTracker()
   local view = RG.TrackerView and RG.TrackerView() or "log"
   local alt = RG.IsAlt and RG.IsAlt()
   tr.modeBtn.text:SetWidth(0); tr.modeBtn.text:SetText(alt and "Bank alt" or (RG.ModeName and RG.ModeName(view)) or "Waypath+")
-  -- (from 36 in to the chevron and the three buttons at the right: "Dungeon Quest Prep" fits a tracker of the smallest width)
+  -- (from 36 in to the chevron and the three buttons at the right: the longest mode name fits a tracker of the smallest width)
   if (tr.modeBtn.text:GetStringWidth() or 0) > W - 138 then tr.modeBtn.text:SetWidth(W - 138) end
   do
     local okO, o = pcall(RG.Objective or function() end)
@@ -1341,7 +1341,7 @@ function RG.RefreshTracker()
       left = "Selected Dungeon: |cffffffff" .. tostring(pl.name or "none") .. "|r"
       right = pl.total > 0 and (pl.obtained .. "/" .. (pl.can or pl.total)) or nil
       click = function(self) if RG.TrackerDungeonMenu then RG.TrackerDungeonMenu(self) end end
-      tip = GOLD .. "Dungeon Quest Prep|r: every quest for the dungeon you pick, and the quests that lead to them, before you run it. The dungeon's own quests are picked up and kept for the run.\n\n" .. GOLD .. "Click:|r pick a dungeon"
+      tip = GOLD .. "Dungeons|r: every quest for the dungeon you pick, and the quests that lead to them, before you run it. The dungeon's own quests are picked up and kept for the run.\n\n" .. GOLD .. "Click:|r pick a dungeon"
       drop = true
     elseif view == "raid" then
       -- (Raids: Raid Prep, Onyxia's Lair's attunement, or a raid's entrance, RaidEntrances.lua: the user's pick of 2026-12-09)
@@ -1539,7 +1539,7 @@ function RG.RefreshTracker()
     y = gap(y)
   end
   -- the ordered guide never sends you into a dungeon: it recommends the ones for your level here (Smart.lua,
-  -- RG.RecommendedDungeons). A click switches the tracker to Dungeon Quest Prep for that dungeon.
+  -- RG.RecommendedDungeons). A click switches the tracker to Dungeons for that dungeon.
   local function recommendedDungeons()
     local rec = RG.RecommendedDungeons and RG.RecommendedDungeons()
     if not rec or (#rec.list == 0 and #rec.skipped == 0) then return end
@@ -1560,7 +1560,7 @@ function RG.RefreshTracker()
           GREY .. e.left .. " of its quests left for you: " .. e.have .. " in your log, " .. e.pickup .. " to pick up now.\n" ..
           (lvl >= go and "You're the level to run it." or ("Worth running from level " .. go .. ": collect its quests on the way.")) .. "|r" ..
           (ups > 0 and ("\n" .. GREEN .. ups .. (ups == 1 and " upgrade" or " upgrades") .. " for you drop here|r" .. GREY .. " (the Gear Guide view lists them).|r") or "") .. "\n\n" ..
-          GOLD .. "Click:|r collect its quests before the run (Dungeon Quest Prep)\n" .. GOLD .. "Right-click:|r skip it (not running it)",
+          GOLD .. "Click:|r collect its quests before the run (Dungeons)\n" .. GOLD .. "Right-click:|r skip it (not running it)",
         onClick = function() if RG.SetPrepDungeon then RG.SetPrepDungeon(name, true) end end,
         onRightClick = function() RG.SkipDungeon(name) end })
     end
@@ -2629,13 +2629,14 @@ local DOT = "|TInterface\\AddOns\\Waypath\\Media\\Check:12:12:0:0:64:64:0:64:0:6
 local RING = "|TInterface\\AddOns\\Waypath\\Media\\Check:12:12:0:0:64:64:0:2:0:2|t  "
 function RG.TrackerModeMenu(anchor)
   local view = RG.TrackerView()
-  local function pick(v)
+  local function pick(v, gap)
     local on = view == v
-    return { (on and DOT or RING) .. (on and GOLD or "|cffffffff") .. RG.ModeName(v) .. "|r", function() RG.SetTrackerView(v) end }
+    return { (on and DOT or RING) .. (on and GOLD or "|cffffffff") .. RG.ModeName(v) .. "|r", function() RG.SetTrackerView(v) end, gap = gap }
   end
   -- (the names only: what each one is, is in the tooltip of the line under the header once it's picked)
-  -- (Professions and Gear Guide last: the user's order, 2026-12-03)
-  RG.ShowMenu({ pick("guide"), pick("zone"), pick("log"), pick("dungeon"), pick("raid"), pick("prof"), pick("gear") }, nil, anchor)
+  -- (Professions and Gear Guide last: the user's order, 2026-12-03; three groups split by a gap, no headings:
+  -- questing, instances, the character, the user's pick 2026-12-16)
+  RG.ShowMenu({ pick("guide"), pick("zone"), pick("log"), pick("dungeon", true), pick("raid"), pick("prof", true), pick("gear") }, nil, anchor)
 end
 
 -- professions: which one the tracker works on (one at a time, like Raid Prep's raid)

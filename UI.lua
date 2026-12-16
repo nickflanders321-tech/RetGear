@@ -918,8 +918,8 @@ local function openKeyDrop(k)
   for i, b in ipairs(RG.DungeonBosses and RG.DungeonBosses(d.dungeon) or {}) do if b.n == d.boss then at = i end end
   RG.ShowDungeon(d.dungeon, at and "bosses" or "over", at and { boss = at } or nil)
 end
--- A key (the Dungeons page's panel, a key's line on a dungeon page, the tracker, the search): the tracker's Dungeon
--- Quest Prep for the dungeon it opens, whose list has the key's quests, and Journey > Dungeons (the user's pick,
+-- A key (the Dungeons page's panel, a key's line on a dungeon page, the tracker, the search): the tracker's Dungeons
+-- mode for the dungeon it opens, whose list has the key's quests, and Journey > Dungeons (the user's pick,
 -- 2026-12-04). One that drops: the boss that has it. "onyxia" (the attunement): Raids > Onyxia's Lair > Attunement.
 function RG.ShowKey(id)
   if id == "onyxia" then RG.ShowTab("raidprep") return end
@@ -4596,7 +4596,7 @@ ACTIONS.dungeons = function() return RG.DungeonPage and RG.DungeonPage.actions()
 -- Journey > Dungeons' panel: the dungeon keys (it was the Dungeon Keys tab: the user's pick, 2026-12-04), as one
 -- checklist under a bar of how many you have (the user's pick A, 2026-12-16: two groups, and "Have it" on every line
 -- of the second, said the same thing three times). A key still to get: an empty box, its quests done of how many and a
--- bar, what it opens under it; a click is the tracker's Dungeon Quest Prep for the dungeon it opens, the key's quests
+-- bar, what it opens under it; a click is the tracker's Dungeons for the dungeon it opens, the key's quests
 -- in it (one that drops: the boss that has it). A key you have: ticked, at the foot.
 SHOWCASE.dungeons = function()
   if not (RG.KEYS and RG.Key and RG.KeyState) then return nil end
@@ -4610,7 +4610,7 @@ SHOWCASE.dungeons = function()
         act = { text = "|cff7a6e58" .. opens .. "|r", tip = tip }, gap = 8 }
     else
       local tip = k.name .. "\n" .. GREY .. (k.drop and k.drop.text or ("Opens " .. k.opens .. ".")) .. "|r\n\n" .. GOLD .. "Click:|r " ..
-        (k.drop and ("open " .. k.drop.dungeon) or ("its quests on the tracker (Dungeon Quest Prep: " .. tostring(k.dungeons and k.dungeons[1]) .. ")"))
+        (k.drop and ("open " .. k.drop.dungeon) or ("its quests on the tracker (Dungeons: " .. tostring(k.dungeons and k.dungeons[1]) .. ")"))
       local fn = function() RG.ShowKey(k.id) end
       todo[#todo + 1] = { part = true, text = "|cffffffff" .. k.name .. "|r", tip = tip, fn = fn,
         right = ks.total and (GOLD .. ks.doneN .. "/" .. ks.total .. "|r") or (GREY .. "Drops|r"),

@@ -165,7 +165,7 @@ end
 -- dungeon's own quest: what leads to it is left with it). Only the ones whose trips can't pay in that run; a quest
 -- that merely costs a little more than its XP is worth stays: without those the bot's Horde characters were all
 -- slower (tools/harness/README.md, "Measuring the dungeons"). One of them in your log is still done in the run and
--- handed in; the dungeon's own page and Dungeon Quest Prep list every quest, as before.
+-- handed in; the dungeon's own page and Dungeons list every quest, as before.
 RG.WEAVE_LEAVE = {
   Alliance = {
     [4788] = true,    -- The Final Tablets (Lower Blackrock Spire): its chain goes through the Sunken Temple, which isn't run
@@ -294,7 +294,7 @@ function RG.WeaveDue()
   if not RG.WeaveOn() then return nil end
   for _, v in ipairs(RG.WeaveVisits()) do if phase(v) == "run" then return v end end
 end
--- The visit whose quests the guide collects now, as Dungeon Quest Prep does (Guide.lua plans it in its place):
+-- The visit whose quests the guide collects now, as Dungeons does (Guide.lua plans it in its place):
 -- RG.PrepWork's sets for its dungeons together, with visit = its name and order = each quest's place in its chains
 -- (the planner orders the stops on another continent by it). nil: none.
 function RG.WeaveCollect()
