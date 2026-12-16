@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.93.0
+- **Raid packs give their bosses again.** Every card from a Barrow Deeps or Hyjal Summit pack was the raid's own card: the boss cards had been held back until they had a model. They're back in the packs, and show their model once the game has it (six Hyjal Summit bosses still wait: the game has no creature for them yet).
+- **The arrow walks round things.** When a mountain, cliff or wall stands between you and your pin, the arrow now leads you round it over walkable ground, with no other add-on needed. It works it out a little each frame, so it doesn't hitch. Not used in the layered capitals, instances or on flights, and it doesn't know caves or bridges. Switch it off with Settings > Walk round obstacles.
+- The walking data comes from Shortest Path Forever by cjber (GPL-3.0-or-later). With that add-on installed it still gives the directions.
+
 ## v1.92.1
 - Quest, gear, map and profession data updated from WoW Forever's latest game data.
 

@@ -173,6 +173,10 @@ FishMode.lua
 FishTools.lua
 FishHUD.lua
 Path.lua
+NavCore.lua
+WalkData0.lua
+WalkData1.lua
+Walk.lua
 Paths.lua
 Speed.lua
 MapPins.lua

@@ -1,10 +1,12 @@
 # Walking routes (tools/nav)
 
-A start on Waypath+'s own walking routes: a path over the walkable ground from one spot to another, and Waypath+'s own
+Waypath+'s own walking routes: a path over the walkable ground from one spot to another, and Waypath+'s own
 corrections on top of it, so a spot the route can't really get through (a fence, a cliff's lip, a wall) can be fixed
 once and stays fixed.
 
-Nothing here is in the add-on yet. `navcore.lua` is written to move into it as it is (no `io`, no `os`, no `bit`).
+In the add-on: `NavCore.lua` (the search), `Walk.lua` (the arrow's side) and `WalkData0.lua` / `WalkData1.lua`
+(the grid). To refresh the data after a game patch, clone Shortest Path Forever and run
+`python3 tools/nav/pack.py <the clone> <commit>`. Never run anything from the clone.
 
 ## Where the ground comes from
 
@@ -20,13 +22,14 @@ each of eight directions. Left out for now: floors (caves, buildings, bridges), 
 
 ## Files
 
-- `navcore.lua`: decoding a tile, finding a cell, `NAV.FindPath` (A* eight ways, water at the bake's swim cost when
+- `../../NavCore.lua`: decoding a tile, finding a cell, `NAV.FindPath` (A* eight ways, water at the bake's swim cost when
   allowed) and `NAV.Apply` for corrections:
   - `{ kind = "block", x, y, r }`: a disc nobody gets through;
   - `{ kind = "wall", x1, y1, x2, y2, r }`: a line nobody gets across;
   - `{ kind = "step", x1, y1, x2, y2 }`: a step the bake missed, one way.
 
   Positions are in `UnitPosition`'s frame (x north, y west), in yards.
+- `pack.py`: the data the add-on ships.
 - `test.lua`: the core on a small made-up grid, no Shortest Path Forever needed. Run `lua5.1 tools/nav/test.lua`.
 - `demo.lua` and `draw.py`: routes across Durotar, then the same route with a wall across it, drawn on the game's own
   map of the zone.

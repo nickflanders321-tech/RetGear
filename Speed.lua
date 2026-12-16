@@ -13,6 +13,7 @@ for _, o in ipairs({
   { key = "targetMacro",   label = "Keep a WaypathTarget macro that targets the quest mobs I still need (put it on a bar from /macro)", default = true },
   { key = "arrow",         label = "Arrow to my map pin (/wp way 45 60)", default = true },
   { key = "spf",           label = "Let Shortest Path Forever give walking directions (when it is installed)", default = true },
+  { key = "walkRoutes",    label = "The arrow leads round mountains, cliffs and walls", default = true },
   { key = "routeGuide",    label = "Leveling route: step-by-step zone route on the Route tab and in the tracker, and the arrow follows its steps", default = true },
   { key = "autoArrow",     label = "Arrow follows my next route step automatically", default = true },
   { key = "smartStepOrder", label = "Within a zone, do the step with quests I already have, or the one I'm standing at, first (otherwise the guide's order)", default = true },
@@ -1334,7 +1335,10 @@ local function buildArrow()
     local pathHint
     local okg, gx, gy, gh, onWay = pcall(gameLeg, wp, key, c1, px, py, d, tx, ty)
     if not okg then gx = nil end
+    local okw, wx2, wy2, wh
+    if not (gx and onWay) and RG.WalkLead then okw, wx2, wy2, wh = pcall(RG.WalkLead, c1, px, py, tx, ty, mapID) end
     if gx and onWay then dx, dy = gx, gy; pathHint = gh
+    elseif okw and wx2 then dx, dy = wx2, wy2; pathHint = wh
     elseif RG.PathTick then
       local ok, ox, oy, h, stuck = pcall(RG.PathTick, c1, px, py, tx, ty, d, GetUnitSpeed and GetUnitSpeed("player") or 0, step, key)
       if ok then
