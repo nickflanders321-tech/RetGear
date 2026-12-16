@@ -104,6 +104,9 @@ if "--itemdb" in args:
     i = args.index("--itemdb"); ITEMDB = args[i + 1]; del args[i:i + 2]
 if "--specs" in args:
     i = args.index("--specs"); SPECS_JSON = args[i + 1]; del args[i:i + 2]
+FOREVERDB = None   # ForeverDB (foreverfraddons/forever-db): what WoW Forever's raid bosses drop (forever_raid_drops)
+if "--foreverdb" in args:
+    i = args.index("--foreverdb"); FOREVERDB = args[i + 1]; del args[i:i + 2]
 sql_path, json_path, qdb_dir, addon_dir = args[0:4]
 import os, glob
 ONLY = set(args[4:])
@@ -207,6 +210,7 @@ if WAGO:
 # (raid loot: WoW Forever's raids are FOREVER_RAIDS below; the Classic ones aren't in WoW Forever)
 del sql
 print("items %d, spells %d, trainer crafts %d, vendor items %d" % (len(items), len(spells), len(TRAINER), len(VEND)), file=sys.stderr)
+CLASSIC_IDS = set(items)   # Classic's items (cMaNGOS), before WoW Forever's own join
 
 # ---------------------------------------------------------------------------
 # WoW Forever's own item data (LibItemDB, from the game client): its stats win, and WoW Forever's own items
@@ -1273,11 +1277,17 @@ def forever_raid_drops():
     quest items, tomes), for the Raids page; an item the game client has (LibItemDB's names), grey junk left out"""
     names = itemdb.names(ITEMDB) if ITEMDB else {}
     qual = {int(r["ID"]): int(r.get("OverallQualityID") or 0) for r in _wago("ItemSparse")} if WAGO else {}
+    client = {int(r["ID"]) for r in _wago("Item")} if WAGO else set()
     out = defaultdict(lambda: defaultdict(list))
-    def add(iid, nid):
+    def add(iid, nid, chance=None, named=True):
         rb, iid = F_RAID_BOSS_ID.get(int(nid)), int(iid)
-        if not rb or iid not in names or qual.get(iid, 1) < 1: return
-        if all(i != iid for i, _ in out[rb[0]][rb[1]]): out[rb[0]][rb[1]].append((iid, names[iid]))
+        if not rb or (named and iid not in names) or qual.get(iid, 1) < 1: return
+        lst = out[rb[0]][rb[1]]
+        for k, e in enumerate(lst):
+            if e[0] == iid:
+                if chance and not e[2]: lst[k] = (iid, e[1], chance)
+                return
+        lst.append((iid, names.get(iid), chance))
     for _iid, _f in FI.items():
         for _n in L(_f.get("npcDrops")): add(_iid, _n)
     for _iid, _ps in IDB_PLACES.items():
@@ -1285,9 +1295,36 @@ def forever_raid_drops():
             if _k == "d": add(_iid, _x)
     for _iid, _ns in ATT_DROPS.items():
         for _n in _ns: add(_iid, _n)
+    # ForeverDB's drop table (WoW Forever players' loot counts and AllTheThings): most of the raids' loot is in no client
+    # file (the server sends it), so it has no name here and the add-on asks the game for it. A drop counts when the item
+    # is in WoW Forever's client, isn't a Classic item LibItemDB doesn't have (Classic Onyxia's loot, from the old
+    # servers' tables) and no creature outside that raid drops it (world drops, Season of Discovery's recipe plans).
+    for _iid, _ds in fdb_drops().items():
+        if _iid not in client or (_iid in CLASSIC_IDS and _iid not in names): continue
+        _raids = {F_RAID_BOSS_ID[_n][0] if _n in F_RAID_BOSS_ID else None for _n, _c in _ds}
+        if len(_raids) != 1 or None in _raids: continue
+        for _n, _c in _ds: add(_iid, _n, round(_c / 100.0, 1) if _c > 0 else None, named=False)
     for bosses in out.values():
-        for lst in bosses.values(): lst.sort()
-    print("WoW Forever's raids: %s" % ", ".join("%s %d drops" % (r, sum(len(l) for l in b.values())) for r, b in sorted(out.items())), file=sys.stderr)
+        for lst in bosses.values(): lst.sort(key=lambda e: e[0])
+    print("WoW Forever's raids: %s" % ", ".join("%s %d drops (%d named)" % (r, sum(len(l) for l in b.values()), sum(1 for l in b.values() for e in l if e[1]))
+                                                for r, b in sorted(out.items())), file=sys.stderr)
+    return out
+
+def fdb_drops():
+    """ForeverDB's drop table: item id -> [(npc id, chance per 10000, 0 when it has no rate)]. Its files are Lua tables
+    written by its tools/slice.py, read here as text, never run."""
+    out = {}
+    if not FOREVERDB: return out
+    tab = None
+    for f in sorted(glob.glob(os.path.join(FOREVERDB, "ForeverDB_Full", "ForeverDB_Full*.lua"))):
+        for line in open(f, encoding="utf-8", errors="replace"):
+            m = re.search(r"local t = D\.(\w+)", line)
+            if m: tab = m.group(1); continue
+            if tab != "drop": continue
+            m = re.match(r"t\[(\d+)\]=\{([-\d,]*)\}", line)
+            if not m: continue
+            v = [int(x) for x in m.group(2).split(",") if x]
+            out[int(m.group(1))] = [(v[j], v[j + 1]) for j in range(0, len(v) - 1, 2)]
     return out
 def raid_sources(iid):
     """(raid, boss, None, None) for every WoW Forever raid boss that drops it (forever_raid_loot)"""
@@ -1456,13 +1493,15 @@ if not ONLY:
     for raid, note in RAIDS_LATER: out.append("  { raid = %s, note = %s }," % (lua_str(raid), lua_str(note)))
     out.append("}")
     # everything each boss drops, gear or not (the Raids page lists what isn't gear for you under the boss: tokens, tomes)
-    out.append("-- each raid boss's drops by WoW Forever's data, gear or not: { [raid] = { [boss] = { { id, name }, ... } } }")
+    out.append("-- each raid boss's drops by WoW Forever's data, gear or not: { [raid] = { [boss] = { { id, name, c = drop chance % }, ... } } }")
+    out.append("-- (no name: the game client hasn't it, the add-on asks the server; no c: the rate isn't known)")
     out.append("RG.RAID_DROPS = {")
     for raid, bosses in sorted(forever_raid_drops().items()):
         out.append("  [%s] = {" % lua_str(raid))
         for boss in F_RAID_BOSSES.get(raid, []):
             if bosses.get(boss):
-                out.append("    [%s] = { %s }," % (lua_str(boss), ", ".join("{ %d, %s }" % (i, lua_str(n)) for i, n in bosses[boss])))
+                out.append("    [%s] = { %s }," % (lua_str(boss), ", ".join(
+                    "{ %d%s%s }" % (i, (", " + lua_str(n)) if n else "", (", c = %g" % c) if c else "") for i, n, c in bosses[boss])))
         out.append("  },")
     out.append("}")
     out.append("RG.RAID_GEAR = RG.RAID_GEAR or {}")

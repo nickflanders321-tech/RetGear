@@ -44,7 +44,8 @@ local function gearKnown(raid)
   return known[raid] or false
 end
 -- everything its bosses drop by WoW Forever's data, gear or not (Classes/RaidGear.lua's RAID_DROPS: tier tokens, tomes,
--- quest items): { [boss] = { { id, name }, ... } }, nil when none is known
+-- quest items): { [boss] = { { id, name, c = drop chance % }, ... } } (no name: the client hasn't the item, the server
+-- sends it), nil when none is known
 local function dropsOf(raid)
   local d = RG.RAID_DROPS and RG.RAID_DROPS[raid]
   return (d and next(d)) and d or nil
@@ -329,7 +330,8 @@ local function bosses(n, r)
     for _, d in ipairs(other) do
       n = n + 1
       local name, link, q = k.itemName(d[1])
-      if not link then name = GREY .. d[2] .. "|r" end
+      -- (a drop the client hasn't has no name in the raid list: the game's own answer comes when the server sends it)
+      if not link and d[2] then name = GREY .. d[2] .. "|r" end
       k.setItem(k.getRow(n), d[1], link, name, GREY .. "Drops from " .. e.boss .. "|r", "", "", nil, q, true)
     end
   end

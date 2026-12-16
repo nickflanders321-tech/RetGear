@@ -40,6 +40,10 @@ and Intellect; specs can narrow the class's weapons (daggers for Assassination a
 Without a class filter it also writes `Classes/RaidGear.lua`: WoW Forever's raids (`FOREVER_RAIDS`: The Barrow Deeps,
 Hyjal Summit and Onyxia's Lair, opening December 9, 2026; `RAIDS_LATER`: the Scarlet Enclave, no date yet), each raid's
 bosses from the game client's own "Conqueror" achievement for it (`--wago`: Achievement, Criteria, CriteriaTree), what
+every boss drops (`RAID_DROPS`, gear or not) from QuestieDB, LibItemDB and, with `--foreverdb <forever-db checkout>`,
+ForeverDB's drop table (WoW Forever players' loot counts and AllTheThings: most raid loot is server-only, so those rows have
+an id and a drop chance but no name, which the add-on gets from the game; a Classic item LibItemDB lacks, or one a
+creature outside the raid also drops, is left out), what
 those bosses drop once WoW Forever's own data says so (a piece in LibItemDB's client data that QuestieDB or LibItemDB has
 one of them drop: none yet, and none of Classic Onyxia's pieces is in the client), and each class's tier sets: Tier 0 and
 0.5 only (Tiers 1 to 3 come from Molten Core, Blackwing Lair, Ahn'Qiraj and Naxxramas, which WoW Forever doesn't have; a

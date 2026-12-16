@@ -13,23 +13,32 @@ RG.RAID_ORDER = {
 RG.RAID_LATER = {
   { raid = "Scarlet Enclave", note = "Confirmed for later: no date yet" },
 }
--- each raid boss's drops by WoW Forever's data, gear or not: { [raid] = { [boss] = { { id, name }, ... } } }
+-- each raid boss's drops by WoW Forever's data, gear or not: { [raid] = { [boss] = { { id, name, c = drop chance % }, ... } } }
+-- (no name: the game client hasn't it, the add-on asks the server; no c: the rate isn't known)
 RG.RAID_DROPS = {
   ["Hyjal Summit"] = {
-    ["Ancient of Decay"] = { { 272403, "Valiant's Waistguard" } },
-    ["Kathris the Haunted"] = { { 279028, "Corrupted Pauldrons of the Warden" }, { 279029, "Corrupted Pauldrons of the Sentinel" }, { 279030, "Corrupted Pauldrons of the Harbinger" } },
-    ["Tracker Stillwind"] = { { 16665, "Tome of Tranquilizing Shot" }, { 279040, "Corrupted Boots of the Warden" }, { 279041, "Corrupted Boots of the Sentinel" }, { 279042, "Corrupted Boots of the Harbinger" } },
-    ["The Wild King"] = { { 279024, "Corrupted Chestguard of the Warden" } },
+    ["Bandalar"] = { { 278202 }, { 278203 }, { 278204, c = 50 }, { 278205 }, { 278206 }, { 278207, c = 50 }, { 278208 }, { 278209, c = 50 }, { 278210 }, { 278211 }, { 278212 }, { 278213 }, { 278214 }, { 278215 }, { 278496 }, { 278509 }, { 278513, c = 50 }, { 278519 } },
+    ["Ancient of Decay"] = { { 272403, "Valiant's Waistguard" }, { 278216 }, { 278217 }, { 278236 }, { 278237 }, { 278238 }, { 278239 }, { 278240 }, { 278247 }, { 278248 }, { 278250 }, { 278251 }, { 278253 }, { 278270, c = 100 }, { 278271 }, { 278497 }, { 278511 }, { 279484 }, { 279485 }, { 279486, c = 100 } },
+    ["Time-Lost Battalion"] = { { 278218 }, { 278254 }, { 278255 }, { 278256 }, { 278257 }, { 278258 }, { 278260 }, { 278263 }, { 278264 }, { 278266 }, { 278267 }, { 278268 }, { 278520 }, { 278526 }, { 279489 } },
+    ["Sylvestris Dusksong"] = { { 278219 }, { 278220 }, { 278272 }, { 278273 }, { 278274 }, { 278275 }, { 278277 }, { 278278 }, { 278280 }, { 278294 }, { 278295 }, { 278296 }, { 278297 }, { 278298 }, { 278537 }, { 278546 }, { 278547 } },
+    ["Old Gloomlurker"] = { { 278226 }, { 278227 }, { 278413 }, { 278414 }, { 278416 }, { 278417 }, { 278418 }, { 278419 }, { 278420 }, { 278421 }, { 278422 }, { 278424, c = 100 }, { 278425 }, { 278426 }, { 278503 }, { 278508, c = 100 }, { 278510 }, { 278514 } },
+    ["Gharalis the Abyssal"] = { { 278228, c = 100 }, { 278428 }, { 278430, c = 100 }, { 278431 }, { 278432 }, { 278433 }, { 278434 }, { 278435 }, { 278436 }, { 278438 }, { 278439 }, { 278440 }, { 278441 }, { 278442 }, { 278504 }, { 278545 }, { 279491 }, { 279492 }, { 280206 } },
+    ["Kathris the Haunted"] = { { 278229 }, { 278445 }, { 278449 }, { 278450 }, { 278453 }, { 278463 }, { 278474 }, { 278505 }, { 279028, "Corrupted Pauldrons of the Warden" }, { 279029, "Corrupted Pauldrons of the Sentinel" }, { 279030, "Corrupted Pauldrons of the Harbinger" } },
+    ["Anara Chillwind"] = { { 278221 }, { 278299 }, { 278300 }, { 278301 }, { 278302 }, { 278303 }, { 278304 }, { 278305 }, { 278306 }, { 278307 }, { 278308 }, { 278309 }, { 278310 }, { 278311 }, { 278500 }, { 278524 }, { 278538 }, { 279487 } },
+    ["Elder Minderel"] = { { 278222 }, { 278312 }, { 278313 }, { 278314 }, { 278315 }, { 278316 }, { 278317 }, { 278318 }, { 278319 }, { 278320 }, { 278322 }, { 278480 }, { 278501 }, { 278541 }, { 278542 } },
+    ["Tracker Stillwind"] = { { 16665, "Tome of Tranquilizing Shot" }, { 278224 }, { 278389 }, { 278390 }, { 278410 }, { 278412 }, { 278451 }, { 279040, "Corrupted Boots of the Warden" }, { 279041, "Corrupted Boots of the Sentinel" }, { 279042, "Corrupted Boots of the Harbinger" } },
+    ["Nythus the Dreambound"] = { { 278394 }, { 278395 }, { 278405 }, { 278429 }, { 278461 }, { 278464 }, { 278473 }, { 278475 } },
+    ["The Wild King"] = { { 278427 }, { 278477 }, { 278481 }, { 279024, "Corrupted Chestguard of the Warden" }, { 279025, "Corrupted Chestguard of the Sentinel" }, { 279026, "Corrupted Chestguard of the Harbinger" }, { 279482 }, { 280207 }, { 280213 }, { 291869 } },
   },
   ["Onyxia's Lair"] = {
-    ["Onyxia"] = { { 17962, "Blue Sack of Gems" }, { 17963, "Green Sack of Gems" }, { 17964, "Gray Sack of Gems" }, { 17965, "Yellow Sack of Gems" }, { 17966, "Onyxia Hide Backpack" }, { 17969, "Red Sack of Gems" }, { 18492, "Treated Ancient Blade" }, { 18705, "Mature Black Dragon Sinew" }, { 279031, "Corrupted Helm of the Warden" }, { 279032, "Corrupted Helm of the Sentinel" }, { 279033, "Corrupted Helm of the Harbinger" } },
+    ["Onyxia"] = { { 17962, "Blue Sack of Gems" }, { 17963, "Green Sack of Gems" }, { 17964, "Gray Sack of Gems" }, { 17965, "Yellow Sack of Gems" }, { 17966, "Onyxia Hide Backpack", c = 100 }, { 17969, "Red Sack of Gems" }, { 18422, "Head of Onyxia", c = 100 }, { 18423, "Head of Onyxia", c = 33.3 }, { 18492, "Treated Ancient Blade" }, { 18705, "Mature Black Dragon Sinew", c = 40 }, { 21108, "Draconic for Dummies", c = 100 }, { 228162 }, { 228165, c = 33.3 }, { 228166 }, { 278548 }, { 278549, c = 33.3 }, { 278550 }, { 278551 }, { 278552 }, { 278553, c = 66.7 }, { 279031, "Corrupted Helm of the Warden", c = 100 }, { 279032, "Corrupted Helm of the Sentinel", c = 100 }, { 279033, "Corrupted Helm of the Harbinger", c = 66.7 }, { 279047 } },
   },
   ["The Barrow Deeps"] = {
-    ["Chillhowl"] = { { 277172, "Corrupted Chillhowl Shard" } },
-    ["Elder Tangleclaw"] = { { 277175, "Corrupted Tangleclaw Shard" } },
-    ["Khalith the Dreadspinner"] = { { 277174, "Corrupted Dreadspinner Shard" } },
-    ["Well of Sorrow"] = { { 277178, "Corrupted Sorrowful Shard" } },
-    ["Amethrax"] = { { 277179, "Corrupted Amethrax Shard" } },
+    ["Chillhowl"] = { { 277172, "Corrupted Chillhowl Shard", c = 100 }, { 278555 }, { 278607 }, { 278611 }, { 278615 }, { 278616 }, { 278656 }, { 278657, c = 100 }, { 278666 }, { 279493 } },
+    ["Elder Tangleclaw"] = { { 277175, "Corrupted Tangleclaw Shard", c = 100 }, { 278668 }, { 278669 }, { 278947 }, { 278958 }, { 278959 }, { 278960 }, { 278961, c = 100 }, { 278962 }, { 278963 }, { 279497 } },
+    ["Khalith the Dreadspinner"] = { { 277174, "Corrupted Dreadspinner Shard" }, { 278659 }, { 278660 }, { 278664 }, { 278934 }, { 278935 }, { 278936 }, { 278938, c = 100 }, { 278939 }, { 278942 }, { 279496 } },
+    ["Well of Sorrow"] = { { 277178, "Corrupted Sorrowful Shard", c = 100 }, { 278661 }, { 278667, c = 100 }, { 278927 }, { 278928 }, { 278929 }, { 278930 }, { 278931 }, { 278932 }, { 278933 }, { 279495 } },
+    ["Amethrax"] = { { 277179, "Corrupted Amethrax Shard", c = 100 }, { 278614 }, { 278658 }, { 278662 }, { 278663, c = 100 }, { 278914 }, { 278918 }, { 278919 }, { 278920 }, { 278921 }, { 279494 } },
   },
 }
 RG.RAID_GEAR = RG.RAID_GEAR or {}
