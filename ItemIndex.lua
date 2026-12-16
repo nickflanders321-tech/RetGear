@@ -1387,6 +1387,7 @@ RG.ITEM_INDEX = {
     "Dungeon: Scholomance Adept (Scholomance)",
     "Dungeon: Scholomance Necromancer (Scholomance)",
     "Dungeon: Crimson Inquisitor (Stratholme)",
+    "Dungeon: Rockwing Gargoyle (Stratholme)",
     "Dungeon: Smolderthorn Berserker (Blackrock Spire)",
     "Quest: The Dunemaul Compound · Tanaris",
     "Quest: The Lost Pages · Ashenvale",
@@ -1662,6 +1663,7 @@ RG.ITEM_INDEX = {
     "Crafted: Enchanting",
     "Quest: Scramble · Stonetalon Mountains",
     "Use Scroll of the Blade on Hypnotic Blade",
+    "A quest in Feralas",
     "Quest: Biding Our Time",
     "Quest: Brought to Heel · Blasted Lands",
     "Crafted: Enchanting 300 · Merchant's Favor: Beneris (The Barrens) · 240 favor at Honored",
@@ -1740,10 +1742,10 @@ RG.ITEM_INDEX = {
     "Crafted: Blacksmithing 190 · Vendor: Martha Wellsworth (Riverglades)",
     "Crafted: Blacksmithing 260 · Dungeon: Anvilrage Soldier (Blackrock Depths)",
     "Crafted: Blacksmithing 270 · Vendor: Pexmit (Mount Hyjal)",
-    "Quest: A Frightened Request · Ruins of Lordaeron",
-    "Horde: Quest: A Frightened Request · Ruins of Lordaeron",
-    "Quest: The Wrath of Rath'mael · Ruins of Lordaeron",
-    "Horde: Quest: The Wrath of Rath'mael · Ruins of Lordaeron",
+    "Quest: A Frightened Request · Tirisfal Glades",
+    "Horde: Quest: A Frightened Request · Tirisfal Glades",
+    "Quest: The Wrath of Rath'mael · Tirisfal Glades",
+    "Horde: Quest: The Wrath of Rath'mael · Tirisfal Glades",
     "Alliance: Quest: Power Overwhelming · City of Dalaran",
     "Quest: Power Overwhelming · City of Dalaran",
     "Quest: The Grave Knight · City of Dalaran",
@@ -1959,6 +1961,7 @@ RG.ITEM_INDEX = {
     "Dungeon: Several bosses (The Stockade)",
     "Dungeon: Roogug (Razorfen Kraul)",
     "Quest: Celastrus the Bitter · Mount Hyjal",
+    "Quest: Soldier's Solace · Mount Hyjal",
     "Dungeon: Obsidian Sentinel (Uldaman)",
     "Drops in Mount Hyjal",
     "Dungeon: Zul'Alai (The Drowned City)",
@@ -2046,13 +2049,16 @@ RG.ITEM_INDEX = {
     "Quest: The Experimental Method · Mount Hyjal",
     "Quest: Taste of Ash · Mount Hyjal",
     "Quest: A Revenge Now Bitter · Mount Hyjal",
+    "Quest: A Ring of Gems · Winterspring",
     "Reputation: The Watchers",
     "Quest: Eluvi'ana · Zephras Isle",
     "Vendor: Friz Frazzlespark (Riverglades)",
     "Vendor: Jang (Stranglethorn Vale)",
     "Quest: Wood Remains · Mount Hyjal",
     "Horde: Quest: Wood Remains · Mount Hyjal",
+    "Quest: Yashiro's Windwalk · Mount Hyjal",
     "Quest: Kits and Cats · Mount Hyjal",
+    "Quest: Prey and Predator · Mount Hyjal",
     "Dungeon: Ezra Grimm (Stratholme)",
     "Dungeon: Malor the Zealous (Stratholme)",
     "Dungeon: Crimson Hammersmith (Stratholme)",
@@ -2073,8 +2079,8 @@ RG.ITEM_INDEX = {
     "Alliance: Quest: Past Due · Scarlet Monastery",
     "Quest: Past Due · Scarlet Monastery",
     "A quest in Blasted Lands",
-    "Alliance: Quest: A Taste of Home · Alterac Mountains",
-    "Quest: A Taste of Home · Alterac Mountains",
+    "Alliance: Quest: A Taste of Home · City of Dalaran",
+    "Quest: A Taste of Home · City of Dalaran",
     "Rare mob: Al'Aketh Guardian and others (Zephras Isle)",
     "Rare mob: Al'Aketh Preacher and others (Zephras Isle)",
     "Vendor: Brother Zendraas (Zephras Isle)",
@@ -2100,7 +2106,6 @@ RG.ITEM_INDEX = {
     "Quest: The Eye of Bhossca",
     "Quest: Leonid's Letter · Tirisfal Glades",
     "Horde: Quest: Leonid's Letter · Tirisfal Glades",
-    "A quest in Feralas",
     "Quest: Greater Friend of the Library",
     "Quest: Wrongly Blamed, Justly Corrected · The Barrens",
     "Horde: Quest: Wrongly Blamed, Justly Corrected · The Barrens",
@@ -2146,15 +2151,13 @@ RG.ITEM_INDEX = {
     "Drops in Krol'dok Stronghold",
     "Horde: Quest: Tome of Twilight · Krol'dok Stronghold",
     "Quest: Unending Torment · Undercity",
-    "Quest: Abominable Creatures · Ruins of Lordaeron",
-    "Alliance: Quest: Bloodied Insignia · Ruins of Lordaeron",
-    "Quest: Bloodied Insignia · Ruins of Lordaeron",
+    "Horde: Quest: Unending Torment · Undercity",
     "Alliance: Quest: Remember That I Love You · Duskwood",
     "Quest: Remember That I Love You · Duskwood",
-    "Quest: Light's Justice · Ruins of Lordaeron",
-    "Horde: Quest: Light's Justice · Ruins of Lordaeron",
-    "Quest: The New Plague · Ruins of Lordaeron",
-    "Horde: Quest: The New Plague · Ruins of Lordaeron",
+    "Quest: Light's Justice · Tirisfal Glades",
+    "Horde: Quest: Light's Justice · Tirisfal Glades",
+    "Quest: The New Plague · Tirisfal Glades",
+    "Horde: Quest: The New Plague · Tirisfal Glades",
     "Alliance: Quest: The Web of Magic · Alterac Mountains",
     "Quest: The Web of Magic · Alterac Mountains",
     "Alliance: Quest: Findings for the Explorer's League · Ironforge",
@@ -2446,6 +2449,7 @@ RG.ITEM_INDEX = {
     "Rare mob: Apothecary Falthis (Ashenvale)",
     "Rare mob: Oakpaw (Ashenvale)",
     "Rare mob: Prince Raze (Ashenvale)",
+    "Rare mob: Eck'alom (Ashenvale)",
     "Rare mob: Rorgish Jowl (Ashenvale)",
     "Rare mob: Mugglefin (Ashenvale)",
     "Rare mob: Lady Vespia (Ashenvale)",
@@ -2572,7 +2576,6 @@ RG.ITEM_INDEX = {
     "Dungeon: Several bosses (Alcaz Prison)",
     "Dungeon: Strashaz Enchantress (Alcaz Prison)",
     "Drops in Blackmaw Hold",
-    "Dungeon: Several bosses (Blackmaw Hold)",
     "Dungeon: Several mobs (Blackmaw Hold)",
     "Dungeon: Several mobs (The Shaper's Terrace)",
     "Alliance: Quest: Riverpaw Gnoll Bounty · Elwynn Forest",
@@ -7866,7 +7869,7 @@ RG.ITEM_INDEX = {
 16720;1;62;3;1103;1197;Wildheart Cowl
 16721;5;63;3;1103;1134;Shadowcraft Tunic
 16722;9;57;3;3;5;Lightforge Bracers
-16723;6;58;3;3;5;Lightforge Belt
+16723;6;58;3;3;1382;Lightforge Belt
 16724;10;59;3;3;1198;Lightforge Gauntlets
 16725;8;59;3;3;1092;Lightforge Boots
 16726;5;63;3;3;1134;Lightforge Breastplate
@@ -7879,80 +7882,80 @@ RG.ITEM_INDEX = {
 16733;3;60;3;3;1130;Spaulders of Valor
 16734;8;59;3;3;1213;Boots of Valor
 16735;9;57;3;3;5;Bracers of Valor
-16736;6;58;3;3;1382;Belt of Valor
+16736;6;58;3;3;1383;Belt of Valor
 16737;10;59;3;3;1190;Gauntlets of Valor
-16738;10;48;2;;1383;Witherseed Gloves
-16739;3;48;2;1103;1383;Rugwood Mantle
-16740;10;31;2;;1384,1385;Shredder Operating Gloves
-16741;10;31;2;1103;1384,1385;Oilrag Handwraps
-16768;23;52;2;;1386;Furbolg Medicine Pouch
-16769;21;52;2;1115;1386;Furbolg Medicine Totem
-16788;14;36;2;67;1387;Captain Rackmore's Wheel
-16789;26;36;2;400;1387;Captain Rackmore's Tiller
-16791;9;38;2;;1388;Silkstream Cuffs
+16738;10;48;2;;1384;Witherseed Gloves
+16739;3;48;2;1103;1384;Rugwood Mantle
+16740;10;31;2;;1385,1386;Shredder Operating Gloves
+16741;10;31;2;1103;1385,1386;Oilrag Handwraps
+16768;23;52;2;;1387;Furbolg Medicine Pouch
+16769;21;52;2;1115;1387;Furbolg Medicine Totem
+16788;14;36;2;67;1388;Captain Rackmore's Wheel
+16789;26;36;2;400;1388;Captain Rackmore's Tiller
+16791;9;38;2;;1389;Silkstream Cuffs
 16792;21;37;2;1115;;Giant Club
-16793;3;38;2;71;1388;Arcmetal Shoulders
-16794;9;38;2;71;1389,1390;Gripsteel Wristguards
-16873;10;38;2;1103;1389,1390;Braidfur Gloves
-16886;13;30;3;399;1391,1392;Outlaw Sabre
-16887;23;30;3;;1391,1392;Witch's Finger
-16889;17;24;2;1493;1393,1394;Polished Walking Staff
-16890;13;24;2;399;1393,1394;Slatemetal Cutlass
-16891;13;21;2;399;1395,1396;Claystone Shortsword
-16894;17;21;2;1493;1395,1396;Clear Crystal Rod
-16975;6;27;3;;1397,1398;Warsong Sash
-16977;8;27;3;1103;1397,1398;Warsong Boots
-16978;10;27;3;71;1397,1398;Warsong Gauntlets
+16793;3;38;2;71;1389;Arcmetal Shoulders
+16794;9;38;2;71;1390,1391;Gripsteel Wristguards
+16873;10;38;2;1103;1390,1391;Braidfur Gloves
+16886;13;30;3;399;1392,1393;Outlaw Sabre
+16887;23;30;3;;1392,1393;Witch's Finger
+16889;17;24;2;1493;1394,1395;Polished Walking Staff
+16890;13;24;2;399;1394,1395;Slatemetal Cutlass
+16891;13;21;2;399;1396,1397;Claystone Shortsword
+16894;17;21;2;1493;1396,1397;Clear Crystal Rod
+16975;6;27;3;;1398,1399;Warsong Sash
+16977;8;27;3;1103;1398,1399;Warsong Boots
+16978;10;27;3;71;1398,1399;Warsong Gauntlets
 16979;10;62;4;400;125;Flarecore Gloves
 16980;3;61;4;;125;Flarecore Mantle
 16981;9;20;2;;49,50;Owlbeard Bracers
 16982;8;59;4;1103;115;Corehound Boots
 16983;1;60;4;1103;115;Molten Helm
 16984;8;61;4;71;115;Black Dragonscale Boots
-16985;8;25;2;;1399,1400;Windseeker Boots
-16986;10;25;2;71;1399,1400;Sandspire Gloves
-16987;6;27;2;1103;1401,1402;Screecher Belt
+16985;8;25;2;;1400,1401;Windseeker Boots
+16986;10;25;2;71;1400,1401;Sandspire Gloves
+16987;6;27;2;1103;1402,1403;Screecher Belt
 16988;3;62;4;71;152;Fiery Chain Shoulders
 16989;6;59;4;71;152;Fiery Chain Girdle
-16990;16;27;2;;1401,1402;Spritekin Cloak
-16992;26;60;2;13;1403;Smokey's Explosive Launcher
-16993;26;60;2;400;1403;Smokey's Fireshooter
-16994;10;60;2;1103;1404,1405;Duskwing Gloves
-16995;3;60;2;1103;1404,1405;Duskwing Mantle
-16996;15;62;3;13;1406,1407;Gorewood Bow
-16997;26;62;3;400;1406,1407;Stormrager
-16998;14;62;3;67;1406,1407;Sacred Protector
+16990;16;27;2;;1402,1403;Spritekin Cloak
+16992;26;60;2;13;1404;Smokey's Explosive Launcher
+16993;26;60;2;400;1404;Smokey's Fireshooter
+16994;10;60;2;1103;1405,1406;Duskwing Gloves
+16995;3;60;2;1103;1405,1406;Duskwing Mantle
+16996;15;62;3;13;1407,1408;Gorewood Bow
+16997;26;62;3;400;1407,1408;Stormrager
+16998;14;62;3;67;1407,1408;Sacred Protector
 16999;11;59;3;;;Royal Seal of Alexis
 17000;11;62;2;;;Band of the Wraith
-17001;11;62;3;;1408,1409;Elemental Circle
-17002;13;61;2;79;1410,1411;Ichor Spitter
-17003;21;61;2;1115;1410,1411;Skullstone Hammer
-17004;17;61;2;1493;1410,1411;Sarah's Guide
-17005;5;27;2;1103;1412,1413;Boorguard Tunic
-17006;7;27;2;71;1412,1413;Cobalt Legguards
-17007;10;51;4;71;1414;Stonerender Gauntlets
+17001;11;62;3;;1409,1410;Elemental Circle
+17002;13;61;2;79;1411,1412;Ichor Spitter
+17003;21;61;2;1115;1411,1412;Skullstone Hammer
+17004;17;61;2;1493;1411,1412;Sarah's Guide
+17005;5;27;2;1103;1413,1414;Boorguard Tunic
+17006;7;27;2;71;1413,1414;Cobalt Legguards
+17007;10;51;4;71;1415;Stonerender Gauntlets
 17013;7;60;4;3;152;Dark Iron Leggings
 17014;9;59;4;3;152;Dark Iron Bracers
 17015;21;65;3;399;152;Dark Iron Reaver
 17016;21;65;3;79;152;Dark Iron Destroyer
-17039;21;36;2;1115;1415,1416;Skullbreaker
-17042;26;36;2;13;1415,1416;Nail Spitter
-17043;20;36;2;;1415,1416;Zealot's Robe
-17044;2;61;3;;1417;Will of the Martyr
-17045;11;61;3;;1417;Blood of the Martyr
+17039;21;36;2;1115;1416,1417;Skullbreaker
+17042;26;36;2;13;1416,1417;Nail Spitter
+17043;20;36;2;;1416,1417;Zealot's Robe
+17044;2;61;3;;1418;Will of the Martyr
+17045;11;61;3;;1418;Blood of the Martyr
 17046;13;31;2;79;19,20;Gutterblade
 17047;3;30;2;;548,549;Luminescent Amice
-17050;20;52;3;;1418;Chan's Imperial Robes
+17050;20;52;3;;1419;Chan's Imperial Robes
 17055;13;50;3;1115;2;Changuk Smasher
 17061;16;58;3;;5;Juno's Shadow
 17073;17;66;4;1091;;Earthshaker
 17111;2;68;4;;2;Blazefury Medallion
 17142;13;70;5;1501;;Shard of the Defiler
-17182;17;80;5;1091;1419;Sulfuras, Hand of Ragnaros
-17193;17;67;4;1091;1420;Sulfuron Hammer
+17182;17;80;5;1091;1420;Sulfuras, Hand of Ragnaros
+17193;17;67;4;1091;1421;Sulfuron Hammer
 17223;17;63;4;1031;;Thunderstrike
 17508;14;41;3;67;786,787;Forcestone Buckler
-17523;16;58;2;;1403;Smokey's Drape
+17523;16;58;2;;1404;Smokey's Drape
 17562;8;63;3;256;1278;Knight-Lieutenant's Dreadweave Boots
 17563;9;60;3;256;1278;Knight-Captain's Dreadweave Bracers
 17564;10;63;3;256;1278;Knight-Lieutenant's Dreadweave Gloves
@@ -8017,25 +8020,25 @@ RG.ITEM_INDEX = {
 17623;1;74;4;16;1278;Warlord's Satin Cowl
 17624;20;74;4;16;1278;Warlord's Satin Robes
 17625;7;71;4;16;1278;General's Satin Leggings
-17686;15;43;2;13;1421;Master Hunter's Bow
-17687;26;43;2;13;1421;Master Hunter's Rifle
-17688;8;40;2;3;1422;Jungle Boots
-17690;12;60;2;;1423,1424;Frostwolf Insignia Rank 1
-17691;12;60;2;;1425,1423;Stormpike Insignia Rank 1
-17692;11;23;2;;1426,1427;Horn Ring
-17694;11;25;2;;1428,1429;Band of the Fist
-17695;3;26;2;;1428,1429;Chestnut Mantle
+17686;15;43;2;13;1422;Master Hunter's Bow
+17687;26;43;2;13;1422;Master Hunter's Rifle
+17688;8;40;2;3;1423;Jungle Boots
+17690;12;60;2;;1424,1425;Frostwolf Insignia Rank 1
+17691;12;60;2;;1426,1424;Stormpike Insignia Rank 1
+17692;11;23;2;;1427,1428;Horn Ring
+17694;11;25;2;;1429,1430;Band of the Fist
+17695;3;26;2;;1429,1430;Chestnut Mantle
 17704;21;38;2;79;152;Edge of Winter
-17705;13;53;3;399;1430;Thrash Blade
-17707;2;54;3;;1431;Gemshard Heart
-17710;21;54;3;1501;1431;Charstone Dirk
-17711;7;54;3;3;1431;Elemental Rockridge Leggings
-17713;11;54;3;;1431;Blackstone Ring
-17714;9;54;3;71;1431;Bracers of the Stone Princess
-17715;1;54;3;;1431;Eye of Theradras
-17717;26;53;3;13;1432;Megashot Rifle
-17718;14;53;3;67;1432;Gizlock's Hypertech Buckler
-17719;13;53;3;399;1432;Inventor's Focal Sword
+17705;13;53;3;399;1431;Thrash Blade
+17707;2;54;3;;1432;Gemshard Heart
+17710;21;54;3;1501;1432;Charstone Dirk
+17711;7;54;3;3;1432;Elemental Rockridge Leggings
+17713;11;54;3;;1432;Blackstone Ring
+17714;9;54;3;71;1432;Bracers of the Stone Princess
+17715;1;54;3;;1432;Eye of Theradras
+17717;26;53;3;13;1433;Megashot Rifle
+17718;14;53;3;67;1433;Gizlock's Hypertech Buckler
+17719;13;53;3;399;1433;Inventor's Focal Sword
 17721;10;38;2;1103;115;Gloves of the Greatfather
 17728;8;53;3;1103;1248;Albino Crocscale Boots
 17730;17;53;3;71;1248;Gatorbite Axe
@@ -8047,163 +8050,163 @@ RG.ITEM_INDEX = {
 17738;22;52;3;1101;1236;Claw of Celebras
 17739;16;52;3;;1236;Grovekeeper's Drape
 17740;1;52;3;1103;1236;Soothsayer's Headdress
-17741;20;51;3;;1433;Nature's Embrace
-17742;5;51;3;1103;1433;Fungus Shroud Armor
-17743;17;53;3;1493;1430;Resurgence Rod
-17744;12;51;3;;1434;Heart of Noxxion
-17745;26;51;3;400;1434;Noxious Shooter
-17746;9;51;3;3;1434;Noxxion's Shackles
-17748;8;51;3;;1435;Vinerot Sandals
-17749;3;51;3;1103;1435;Phytoskin Spaulders
-17750;6;51;3;;1435;Chloromesh Girdle
-17751;7;51;3;1103;1435;Brusslehide Leggings
-17752;13;50;3;1501;1436;Satyr's Lash
-17753;15;53;3;13;1430;Verdant Keeper's Aim
-17754;7;50;3;71;1436;Infernal Trickster Leggings
-17755;6;50;3;;1436;Satyrmane Sash
-17759;12;60;2;;1437;Mark of Resolution
-17766;17;54;3;1091;1431;Princess Theradras' Scepter
-17767;1;51;3;71;1433;Bloomsprout Headpiece
-17768;11;47;2;;1438;Woodseed Hoop
+17741;20;51;3;;1434;Nature's Embrace
+17742;5;51;3;1103;1434;Fungus Shroud Armor
+17743;17;53;3;1493;1431;Resurgence Rod
+17744;12;51;3;;1435;Heart of Noxxion
+17745;26;51;3;400;1435;Noxious Shooter
+17746;9;51;3;3;1435;Noxxion's Shackles
+17748;8;51;3;;1436;Vinerot Sandals
+17749;3;51;3;1103;1436;Phytoskin Spaulders
+17750;6;51;3;;1436;Chloromesh Girdle
+17751;7;51;3;1103;1436;Brusslehide Leggings
+17752;13;50;3;1501;1437;Satyr's Lash
+17753;15;53;3;13;1431;Verdant Keeper's Aim
+17754;7;50;3;71;1437;Infernal Trickster Leggings
+17755;6;50;3;;1437;Satyrmane Sash
+17759;12;60;2;;1438;Mark of Resolution
+17766;17;54;3;1091;1432;Princess Theradras' Scepter
+17767;1;51;3;71;1434;Bloomsprout Headpiece
+17768;11;47;2;;1439;Woodseed Hoop
 17769;3;47;2;71;;Sagebrush Spaulders
-17770;10;47;2;3;1438;Branchclaw Gauntlets
-17772;2;42;2;;1439;Zealous Shadowshard Pendant
-17773;2;42;2;;1439;Prodigious Shadowshard Pendant
-17774;12;48;2;;1440;Mark of the Chosen
-17775;20;47;2;;1441;Acumen Robes
-17776;1;47;2;1103;1441;Sprightring Helm
-17777;5;47;2;71;1441;Relentless Chain
-17778;6;47;2;1103;1438;Sagebrush Girdle
-17779;3;47;2;3;1441;Hulkstone Pauldrons
-17780;21;54;4;1501;1431;Blade of Eternal Darkness
+17770;10;47;2;3;1439;Branchclaw Gauntlets
+17772;2;42;2;;1440;Zealous Shadowshard Pendant
+17773;2;42;2;;1440;Prodigious Shadowshard Pendant
+17774;12;48;2;;1441;Mark of the Chosen
+17775;20;47;2;;1442;Acumen Robes
+17776;1;47;2;1103;1442;Sprightring Helm
+17777;5;47;2;71;1442;Relentless Chain
+17778;6;47;2;1103;1439;Sagebrush Girdle
+17779;3;47;2;3;1442;Hulkstone Pauldrons
+17780;21;54;4;1501;1432;Blade of Eternal Darkness
 17782;2;80;5;;;Talisman of Binding Shard
 17783;2;80;5;;;Talisman of Binding Fragment
-17900;12;60;2;;1442,1443;Stormpike Insignia Rank 2
-17901;12;60;2;;1444,1445;Stormpike Insignia Rank 3
-17902;12;60;3;;1446,1447;Stormpike Insignia Rank 4
-17903;12;60;3;;1448,1449;Stormpike Insignia Rank 5
-17904;12;60;4;;1450,1451;Stormpike Insignia Rank 6
-17905;12;60;2;;1443,1452;Frostwolf Insignia Rank 2
-17906;12;60;2;;1453,1454;Frostwolf Insignia Rank 3
-17907;12;60;3;;1447,1455;Frostwolf Insignia Rank 4
-17908;12;60;3;;1449,1456;Frostwolf Insignia Rank 5
-17909;12;60;4;;1451,1457;Frostwolf Insignia Rank 6
+17900;12;60;2;;1443,1444;Stormpike Insignia Rank 2
+17901;12;60;2;;1445,1446;Stormpike Insignia Rank 3
+17902;12;60;3;;1447,1448;Stormpike Insignia Rank 4
+17903;12;60;3;;1449,1450;Stormpike Insignia Rank 5
+17904;12;60;4;;1451,1452;Stormpike Insignia Rank 6
+17905;12;60;2;;1444,1453;Frostwolf Insignia Rank 2
+17906;12;60;2;;1454,1455;Frostwolf Insignia Rank 3
+17907;12;60;3;;1448,1456;Frostwolf Insignia Rank 4
+17908;12;60;3;;1450,1457;Frostwolf Insignia Rank 5
+17909;12;60;4;;1452,1458;Frostwolf Insignia Rank 6
 17922;5;10;2;1103;2;Lionfur Armor
 17943;21;53;3;1115;1243;Fist of Stone
-18022;11;62;3;;1408,1409;Royal Seal of Alexis
+18022;11;62;3;;1409,1410;Royal Seal of Alexis
 18023;2;59;3;;;Blood Ruby Pendant
 18043;8;57;3;1103;1030;Coal Miner Boots
 18044;21;57;3;1115;1030;Hurley's Tankard
 18047;8;62;3;71;1202;Flame Walkers
 18048;21;60;3;1115;1202;Mastersmith's Hammer
-18082;17;47;3;1493;1458;Zum'rah's Vexing Cane
-18083;10;47;3;;1458;Jumanza Grips
+18082;17;47;3;1493;1459;Zum'rah's Vexing Cane
+18083;10;47;3;;1459;Jumanza Grips
 18102;8;63;3;;1130;Dragonrider Boots
 18103;11;63;3;;1130;Band of Rumination
 18104;6;63;3;71;1130;Feralsurge Girdle
 18168;14;65;4;67;379;Force Reactive Disk
-18238;10;40;3;1103;1459;Shadowskin Gloves
+18238;10;40;3;1103;1460;Shadowskin Gloves
 18263;9;64;4;;125;Flarecore Wraps
 18282;26;65;4;13;379;Core Marksman Rifle
 18289;2;56;3;;5;Barbed Thorn Necklace
-18295;8;55;3;;1460;Phasing Boots
+18295;8;55;3;;1461;Phasing Boots
 18296;9;56;3;71;5;Marksman Bands
 18298;7;56;3;1103;5;Unbridled Leggings
-18301;26;58;3;400;1461;Lethtendris's Wand
-18302;11;58;3;;1461;Band of Vigor
+18301;26;58;3;400;1462;Lethtendris's Wand
+18302;11;58;3;;1462;Band of Vigor
 18303;14;58;2;67;2;Nimble Buckler
 18304;5;58;2;71;2;Greenroot Mail
-18305;7;58;3;3;1462;Breakwater Legguards
-18306;10;58;3;;1463;Gloves of Shadowy Mist
-18307;8;58;3;;1462;Riptide Shoes
-18308;1;58;3;1103;1463;Clever Hat
-18309;10;59;3;1103;1464;Gloves of Restoration
-18310;13;59;3;399;1464;Fiendish Machete
-18311;17;58;3;1493;1461;Quel'dorai Channeling Rod
-18312;5;59;3;3;1464;Energized Chestplate
-18313;1;58;3;3;1463;Helm of Awareness
-18314;11;59;3;;1464;Ring of Demonic Guile
-18315;11;59;3;;1464;Ring of Demonic Potency
+18305;7;58;3;3;1463;Breakwater Legguards
+18306;10;58;3;;1464;Gloves of Shadowy Mist
+18307;8;58;3;;1463;Riptide Shoes
+18308;1;58;3;1103;1464;Clever Hat
+18309;10;59;3;1103;1465;Gloves of Restoration
+18310;13;59;3;399;1465;Fiendish Machete
+18311;17;58;3;1493;1462;Quel'dorai Channeling Rod
+18312;5;59;3;3;1465;Energized Chestplate
+18313;1;58;3;3;1464;Helm of Awareness
+18314;11;59;3;;1465;Ring of Demonic Guile
+18315;11;59;3;;1465;Ring of Demonic Potency
 18316;23;58;3;;2;Obsidian Bauble
-18317;2;58;3;;1462;Tempest Talisman
-18318;8;59;3;71;1464;Merciful Greaves
-18319;1;58;3;71;1463;Fervent Helm
+18317;2;58;3;;1463;Tempest Talisman
+18318;8;59;3;71;1465;Merciful Greaves
+18319;1;58;3;71;1464;Fervent Helm
 18320;3;58;3;71;2;Demondash Spaulders
-18321;21;59;3;1115;1464;Energetic Rod
-18322;8;58;3;1103;1462;Waterspout Boots
-18323;15;58;3;13;1463;Satyr's Bow
-18324;17;58;3;71;1462;Waveslicer
-18325;1;58;3;1103;1461;Felhide Cap
-18326;10;59;3;3;1464;Razor Gauntlets
-18327;6;59;3;;1464;Whipvine Cord
-18328;16;59;3;;1464;Shadewood Cloak
-18337;9;59;2;;1465;Orphic Bracers
+18321;21;59;3;1115;1465;Energetic Rod
+18322;8;58;3;1103;1463;Waterspout Boots
+18323;15;58;3;13;1464;Satyr's Bow
+18324;17;58;3;71;1463;Waveslicer
+18325;1;58;3;1103;1462;Felhide Cap
+18326;10;59;3;3;1465;Razor Gauntlets
+18327;6;59;3;;1465;Whipvine Cord
+18328;16;59;3;;1465;Shadewood Cloak
+18337;9;59;2;;1466;Orphic Bracers
 18338;26;59;3;400;5;Wand of Arcane Potency
-18339;16;59;2;;1465;Eidolon Cloak
-18340;2;59;3;;1466;Eidolon Talisman
-18343;11;59;2;;1465;Petrified Band
-18344;10;59;3;1103;1467;Stonebark Gauntlets
-18345;11;60;3;;1468;Murmuring Ring
-18346;7;60;3;;1468;Threadbare Trousers
-18347;13;61;3;79;1469;Well Balanced Axe
-18348;21;71;4;3;1470;Quel'Serrar
-18349;10;61;3;71;1469;Gauntlets of Accuracy
-18350;16;61;3;;1471;Amplifying Cloak
-18351;9;61;3;3;1471;Magically Sealed Bracers
-18352;14;61;3;67;1472;Petrified Bark Shield
-18353;17;61;3;1493;1472;Stoneflower Staff
-18354;12;60;3;256;1473;Pimgib's Collar
+18339;16;59;2;;1466;Eidolon Cloak
+18340;2;59;3;;1467;Eidolon Talisman
+18343;11;59;2;;1466;Petrified Band
+18344;10;59;3;1103;1468;Stonebark Gauntlets
+18345;11;60;3;;1469;Murmuring Ring
+18346;7;60;3;;1469;Threadbare Trousers
+18347;13;61;3;79;1470;Well Balanced Axe
+18348;21;71;4;3;1471;Quel'Serrar
+18349;10;61;3;71;1470;Gauntlets of Accuracy
+18350;16;61;3;;1472;Amplifying Cloak
+18351;9;61;3;3;1472;Magically Sealed Bracers
+18352;14;61;3;67;1473;Petrified Bark Shield
+18353;17;61;3;1493;1473;Stoneflower Staff
+18354;12;60;3;256;1474;Pimgib's Collar
 18355;12;60;3;4;;Ferra's Collar
-18366;10;60;3;3;1474;Gordok's Handguards
-18367;10;60;3;71;1474;Gordok's Gauntlets
-18368;10;60;3;1103;1474;Gordok's Gloves
-18369;10;60;3;;1474;Gordok's Handwraps
-18370;12;62;3;;1475;Vigilance Charm
-18371;12;61;3;;1471;Mindtap Talisman
-18372;21;62;3;1501;1475;Blade of the New Moon
-18373;5;62;3;1103;1476;Chestplate of Tranquility
-18374;3;62;3;1103;1471;Flamescarred Shoulders
-18375;9;62;3;1103;1476;Bracers of the Eclipse
-18376;13;62;3;1115;1476;Timeworn Mace
-18377;10;62;3;1103;1475;Quickdraw Gloves
-18378;7;62;3;71;1476;Silvermoon Leggings
-18379;8;62;3;71;1475;Odious Greaves
-18380;7;62;3;3;1476;Eldritch Reinforced Legplates
-18381;2;62;3;;1475;Evil Eye Pendant
-18382;16;62;3;;1476;Fluctuating Cloak
-18383;10;61;3;3;1469;Force Imbued Gauntlets
-18384;3;62;3;3;1475;Bile-etched Spaulders
-18385;20;62;3;;1475;Robe of Everlasting Night
-18386;7;61;3;;1469;Padre's Trousers
-18387;10;60;3;;1468;Brightspark Gloves
-18388;26;62;3;13;1476;Stoneshatter
-18389;16;62;3;;1475;Cloak of the Cosmos
-18390;7;61;3;1103;1472;Tanglemoss Leggings
-18391;6;62;3;1103;1475;Eyestalk Cord
-18392;22;62;3;1501;1476;Distracting Dagger
-18393;6;61;3;71;1472;Warpwood Binding
-18394;9;62;3;71;1475;Demon Howl Wristguards
-18395;11;62;3;;1476;Emerald Flame Ring
-18396;21;62;3;399;1476;Mind Carver
-18397;2;61;3;;1471;Elder Magus Pendant
-18398;11;63;3;;1477;Tidal Loop
-18399;11;63;3;;1477;Ocean's Breeze
-18400;11;57;2;;1478;Ring of Living Stone
-18402;11;57;2;;1478;Glowing Crystal Ring
-18403;11;74;4;;1479;Dragonslayer's Signet
-18404;2;74;4;;1479;Onyxia Tooth Pendant
-18405;6;62;4;;1480;Belt of the Archmage
-18406;12;74;4;;1479;Onyxia Blood Talisman
-18407;10;62;3;;1481;Felcloth Gloves
-18408;10;62;3;;1480;Inferno Gloves
-18409;10;62;3;;1482;Mooncloth Gloves
-18410;17;57;2;7;1483;Sprinter's Sword
-18411;8;57;2;1103;1483;Spry Boots
-18413;16;62;3;;1480;Cloak of Warding
-18420;17;63;3;1091;1484;Bonecrusher
-18421;1;63;3;71;1484;Backwood Helm
-18424;8;63;3;1103;1484;Sedge Boots
-18425;23;60;3;;1485;Kreeg's Mug
+18366;10;60;3;3;1475;Gordok's Handguards
+18367;10;60;3;71;1475;Gordok's Gauntlets
+18368;10;60;3;1103;1475;Gordok's Gloves
+18369;10;60;3;;1475;Gordok's Handwraps
+18370;12;62;3;;1476;Vigilance Charm
+18371;12;61;3;;1472;Mindtap Talisman
+18372;21;62;3;1501;1476;Blade of the New Moon
+18373;5;62;3;1103;1477;Chestplate of Tranquility
+18374;3;62;3;1103;1472;Flamescarred Shoulders
+18375;9;62;3;1103;1477;Bracers of the Eclipse
+18376;13;62;3;1115;1477;Timeworn Mace
+18377;10;62;3;1103;1476;Quickdraw Gloves
+18378;7;62;3;71;1477;Silvermoon Leggings
+18379;8;62;3;71;1476;Odious Greaves
+18380;7;62;3;3;1477;Eldritch Reinforced Legplates
+18381;2;62;3;;1476;Evil Eye Pendant
+18382;16;62;3;;1477;Fluctuating Cloak
+18383;10;61;3;3;1470;Force Imbued Gauntlets
+18384;3;62;3;3;1476;Bile-etched Spaulders
+18385;20;62;3;;1476;Robe of Everlasting Night
+18386;7;61;3;;1470;Padre's Trousers
+18387;10;60;3;;1469;Brightspark Gloves
+18388;26;62;3;13;1477;Stoneshatter
+18389;16;62;3;;1476;Cloak of the Cosmos
+18390;7;61;3;1103;1473;Tanglemoss Leggings
+18391;6;62;3;1103;1476;Eyestalk Cord
+18392;22;62;3;1501;1477;Distracting Dagger
+18393;6;61;3;71;1473;Warpwood Binding
+18394;9;62;3;71;1476;Demon Howl Wristguards
+18395;11;62;3;;1477;Emerald Flame Ring
+18396;21;62;3;399;1477;Mind Carver
+18397;2;61;3;;1472;Elder Magus Pendant
+18398;11;63;3;;1478;Tidal Loop
+18399;11;63;3;;1478;Ocean's Breeze
+18400;11;57;2;;1479;Ring of Living Stone
+18402;11;57;2;;1479;Glowing Crystal Ring
+18403;11;74;4;;1480;Dragonslayer's Signet
+18404;2;74;4;;1480;Onyxia Tooth Pendant
+18405;6;62;4;;1481;Belt of the Archmage
+18406;12;74;4;;1480;Onyxia Blood Talisman
+18407;10;62;3;;1482;Felcloth Gloves
+18408;10;62;3;;1481;Inferno Gloves
+18409;10;62;3;;1483;Mooncloth Gloves
+18410;17;57;2;7;1484;Sprinter's Sword
+18411;8;57;2;1103;1484;Spry Boots
+18413;16;62;3;;1481;Cloak of Warding
+18420;17;63;3;1091;1485;Bonecrusher
+18421;1;63;3;71;1485;Backwood Helm
+18424;8;63;3;1103;1485;Sedge Boots
+18425;23;60;3;;1486;Kreeg's Mug
 18427;16;35;3;;1278;Sergeant's Cloak
 18428;2;50;3;;1278;Senior Sergeant's Insignia
 18429;9;63;3;1;1278;First Sergeant's Plate Bracers
@@ -8222,104 +8225,104 @@ RG.ITEM_INDEX = {
 18447;9;50;3;3;1278;Sergeant Major's Plate Wristguards
 18448;9;63;3;4;1278;Sergeant Major's Chain Armguards
 18449;9;50;3;4;1278;Sergeant Major's Chain Armguards
-18450;20;60;2;;1486;Robe of Combustion
-18451;6;60;2;1103;1486;Hyena Hide Belt
+18450;20;60;2;;1487;Robe of Combustion
+18451;6;60;2;1103;1487;Hyena Hide Belt
 18452;9;63;3;8;1278;Sergeant Major's Leather Armsplints
 18453;9;50;3;8;1278;Sergeant Major's Leather Armsplints
 18454;9;63;3;1024;1278;Sergeant Major's Dragonhide Armsplints
 18455;9;50;3;1024;1278;Sergeant Major's Dragonhide Armsplints
 18456;9;63;3;400;1278;Sergeant Major's Silk Cuffs
 18457;9;50;3;400;1278;Sergeant Major's Silk Cuffs
-18458;9;60;2;71;1486;Modest Armguards
-18459;9;60;2;3;1486;Gallant's Wristguards
-18460;26;60;2;13;1486;Unsophisticated Hand Cannon
+18458;9;60;2;71;1487;Modest Armguards
+18459;9;60;2;3;1487;Gallant's Wristguards
+18460;26;60;2;13;1487;Unsophisticated Hand Cannon
 18461;16;63;3;;1278;Sergeant's Cloak
-18462;21;60;2;1101;1486;Jagged Bone Fist
-18463;13;60;2;399;1486;Ogre Pocket Knife
-18464;11;60;2;;1486;Gordok Nose Ring
-18465;12;62;3;8;1487;Royal Seal of Eldre'Thalas
-18466;12;62;3;1;1488;Royal Seal of Eldre'Thalas
-18467;12;62;3;256;1489;Royal Seal of Eldre'Thalas
-18468;12;62;3;128;1490;Royal Seal of Eldre'Thalas
-18469;12;62;3;16;1491;Royal Seal of Eldre'Thalas
-18470;12;62;3;1024;1492;Royal Seal of Eldre'Thalas
-18471;12;62;3;64;1493;Royal Seal of Eldre'Thalas
-18472;12;62;3;2;1494;Royal Seal of Eldre'Thalas
-18473;12;62;3;4;1495;Royal Seal of Eldre'Thalas
-18475;6;60;2;;1465;Oddly Magical Belt
+18462;21;60;2;1101;1487;Jagged Bone Fist
+18463;13;60;2;399;1487;Ogre Pocket Knife
+18464;11;60;2;;1487;Gordok Nose Ring
+18465;12;62;3;8;1488;Royal Seal of Eldre'Thalas
+18466;12;62;3;1;1489;Royal Seal of Eldre'Thalas
+18467;12;62;3;256;1490;Royal Seal of Eldre'Thalas
+18468;12;62;3;128;1491;Royal Seal of Eldre'Thalas
+18469;12;62;3;16;1492;Royal Seal of Eldre'Thalas
+18470;12;62;3;1024;1493;Royal Seal of Eldre'Thalas
+18471;12;62;3;64;1494;Royal Seal of Eldre'Thalas
+18472;12;62;3;2;1495;Royal Seal of Eldre'Thalas
+18473;12;62;3;4;1496;Royal Seal of Eldre'Thalas
+18475;6;60;2;;1466;Oddly Magical Belt
 18476;8;60;2;1103;2;Mud Stained Boots
-18477;7;60;2;1103;1465;Shaggy Leggings
+18477;7;60;2;1103;1466;Shaggy Leggings
 18478;5;60;2;1103;2;Hyena Hide Jerkin
-18479;1;60;2;71;1465;Carrion Scorpid Helm
+18479;1;60;2;71;1466;Carrion Scorpid Helm
 18480;1;60;2;3;2;Scarab Plate Helm
 18481;17;60;2;1091;2;Skullcracking Mace
 18482;15;60;2;13;2;Ogre Toothpick Shooter
-18483;26;61;3;400;1496;Mana Channeling Wand
-18484;13;61;3;399;1496;Cho'Rush's Blade
-18485;14;61;3;67;1496;Observer's Shield
-18486;20;61;3;;1497;Mooncloth Robe
-18490;1;61;3;1103;1496;Insightful Hood
-18491;21;57;3;1501;1498;Lorespinner
-18493;3;60;3;3;1465;Bulky Iron Spaulders
-18494;3;60;3;71;1465;Denwatcher's Shoulders
+18483;26;61;3;400;1497;Mana Channeling Wand
+18484;13;61;3;399;1497;Cho'Rush's Blade
+18485;14;61;3;67;1497;Observer's Shield
+18486;20;61;3;;1498;Mooncloth Robe
+18490;1;61;3;1103;1497;Insightful Hood
+18491;21;57;3;1501;1499;Lorespinner
+18493;3;60;3;3;1466;Bulky Iron Spaulders
+18494;3;60;3;71;1466;Denwatcher's Shoulders
 18495;16;63;3;;2;Redoubt Cloak
-18496;16;60;3;;1465;Heliotrope Cloak
-18497;9;60;3;;1499;Sublime Wristguards
-18498;13;60;3;79;1465;Hedgecutter
+18496;16;60;3;;1466;Heliotrope Cloak
+18497;9;60;3;;1500;Sublime Wristguards
+18498;13;60;3;79;1466;Hedgecutter
 18499;14;62;3;67;2;Barrier Shield
 18500;11;61;3;;2;Tarnished Elven Ring
-18502;17;62;3;1031;1500;Monstrous Glaive
-18503;5;62;3;3;1500;Kromcrush's Chestplate
-18504;6;62;3;1103;1501;Girdle of Insight
-18505;6;62;3;1103;1500;Mugger's Belt
+18502;17;62;3;1031;1501;Monstrous Glaive
+18503;5;62;3;3;1501;Kromcrush's Chestplate
+18504;6;62;3;1103;1502;Girdle of Insight
+18505;6;62;3;1103;1501;Mugger's Belt
 18506;8;62;3;1103;115;Mongoose Boots
-18507;8;62;3;;1500;Boots of the Full Moon
-18508;9;62;3;71;1502;Swift Flight Bracers
+18507;8;62;3;;1501;Boots of the Full Moon
+18508;9;62;3;71;1503;Swift Flight Bracers
 18509;16;62;4;;115;Chromatic Cloak
-18510;16;62;4;;1501;Hide of the Wild
+18510;16;62;4;;1502;Hide of the Wild
 18511;16;62;4;;115;Shifting Cloak
-18520;17;63;3;7;1503;Barbarous Blade
-18521;8;63;3;3;1503;Grimy Metal Boots
-18522;11;63;3;;1503;Band of the Ogre King
-18523;23;63;3;;1503;Brightly Glowing Stone
-18524;7;63;3;71;1503;Leggings of Destruction
-18525;9;63;3;1103;1503;Bracers of Prosperity
-18526;1;63;3;;1503;Crown of the Ogre King
-18527;10;63;3;71;1503;Harmonious Gauntlets
-18528;3;61;3;1103;1465;Cyclone Spaulders
+18520;17;63;3;7;1504;Barbarous Blade
+18521;8;63;3;3;1504;Grimy Metal Boots
+18522;11;63;3;;1504;Band of the Ogre King
+18523;23;63;3;;1504;Brightly Glowing Stone
+18524;7;63;3;71;1504;Leggings of Destruction
+18525;9;63;3;1103;1504;Bracers of Prosperity
+18526;1;63;3;;1504;Crown of the Ogre King
+18527;10;63;3;71;1504;Harmonious Gauntlets
+18528;3;61;3;1103;1466;Cyclone Spaulders
 18529;6;61;3;3;2;Elemental Plate Girdle
-18530;5;62;3;71;1465;Ogre Forged Hauberk
+18530;5;62;3;71;1466;Ogre Forged Hauberk
 18531;17;62;3;1091;2;Unyielding Maul
 18532;20;62;3;;2;Mindsurge Robe
-18533;9;63;3;3;1465;Gordok Bracers of Power
+18533;9;63;3;3;1466;Gordok Bracers of Power
 18534;17;63;3;1493;2;Rod of the Ogre Magi
-18535;14;59;3;67;1504;Milli's Shield
-18536;23;59;3;;1504;Milli's Lexicon
+18535;14;59;3;67;1505;Milli's Shield
+18536;23;59;3;;1505;Milli's Lexicon
 18537;12;63;3;;2;Counterattack Lodestone
 18538;17;63;4;71;2;Treant's Bane
 18543;11;66;4;;2;Ring of Entropy
-18585;11;35;3;;1505,1506;Band of Allegiance
-18586;11;35;3;;1505,1506;Lonetree's Circle
-18602;23;60;3;256;1507;Tome of Sacrifice
-18608;17;75;4;16;1508;Benediction
-18609;17;75;4;16;1508;Anathema
+18585;11;35;3;;1506,1507;Band of Allegiance
+18586;11;35;3;;1506,1507;Lonetree's Circle
+18602;23;60;3;256;1508;Tome of Sacrifice
+18608;17;75;4;16;1509;Benediction
+18609;17;75;4;16;1509;Anathema
 18610;21;6;2;399;2;Keen Machete
 18611;7;7;2;1103;2;Gnarlpine Leggings
 18612;8;8;2;71;2;Bloody Chain Boots
-18634;12;52;3;;1509;Gyrofreeze Ice Reflector
+18634;12;52;3;;1510;Gyrofreeze Ice Reflector
 18637;12;55;2;;379;Major Recombobulator
-18638;12;58;3;;1510;Hyper-Radiant Flame Reflector
-18639;12;60;3;;1511;Ultra-Flash Shadow Reflector
+18638;12;58;3;;1511;Hyper-Radiant Flame Reflector
+18639;12;60;3;;1512;Ultra-Flash Shadow Reflector
 18646;12;71;4;16;2;The Eye of Divinity
 18665;12;71;4;;5;The Eye of Shadow
-18671;21;59;3;1115;1512;Baron Charr's Sceptre
-18672;23;59;2;;1512;Elemental Ember
-18673;14;59;3;67;1513;Avalanchion's Stony Hide
-18674;11;59;2;;1514;Hardened Stone Band
-18676;6;61;3;71;1515;Sash of the Windreaver
-18677;16;61;2;;1515;Zephyr Cloak
-18678;2;61;3;;1516;Tempestria's Frozen Necklace
-18679;11;61;2;;1517;Frigid Ring
+18671;21;59;3;1115;1513;Baron Charr's Sceptre
+18672;23;59;2;;1513;Elemental Ember
+18673;14;59;3;67;1514;Avalanchion's Stony Hide
+18674;11;59;2;;1515;Hardened Stone Band
+18676;6;61;3;71;1516;Sash of the Windreaver
+18677;16;61;2;;1516;Zephyr Cloak
+18678;2;61;3;;1517;Tempestria's Frozen Necklace
+18679;11;61;2;;1518;Frigid Ring
 18680;15;61;3;13;1242;Ancient Bone Bow
 18681;3;61;3;;1242;Burial Shawl
 18682;7;61;3;1103;1242;Ghoul Skin Leggings
@@ -8340,12 +8343,12 @@ RG.ITEM_INDEX = {
 18700;9;58;3;1103;935;Malefic Bracers
 18701;11;59;3;;5;Innervating Band
 18702;6;60;3;3;5;Belt of the Ordained
-18709;9;50;3;;1518;Arena Wristguards
-18710;9;50;3;1103;1518;Arena Bracers
-18711;9;50;3;71;1518;Arena Bands
-18712;9;50;3;3;1518;Arena Vambraces
+18709;9;50;3;;1519;Arena Wristguards
+18710;9;50;3;1103;1519;Arena Bracers
+18711;9;50;3;71;1519;Arena Bands
+18712;9;50;3;3;1519;Arena Vambraces
 18713;15;75;4;4;837;Rhok'delar, Longbow of the Ancient Keepers
-18715;17;75;4;4;1519;Lok'delar, Stave of the Ancient Keepers
+18715;17;75;4;4;1520;Lok'delar, Stave of the Ancient Keepers
 18716;8;61;3;1103;1193;Ash Covered Boots
 18717;17;63;3;1091;1092;Hammer of the Grand Crusader
 18718;1;63;3;3;1092;Grand Crusader's Helm
@@ -8372,16 +8375,16 @@ RG.ITEM_INDEX = {
 18744;10;58;3;1103;5;Plaguebat Fur Gloves
 18745;7;57;3;;5;Sacred Cloth Leggings
 18747;3;63;3;;;Item Properties Test
-18754;9;62;3;3;1520;Fel Hardened Bracers
-18755;26;62;3;13;1520;Xorothian Firestick
-18756;14;62;3;67;1520;Dreadguard's Protector
-18757;3;62;3;;1520;Diabolic Mantle
-18758;13;62;3;1501;1521;Specter's Blade
-18759;17;62;3;71;1521;Malicious Axe
-18760;11;62;3;;1521;Necromantic Band
-18761;26;62;3;400;1521;Oblivion's Touch
-18762;23;54;3;;1522;Shard of the Green Flame
-18807;1;62;3;71;1523,1524;Helm of Latent Power
+18754;9;62;3;3;1521;Fel Hardened Bracers
+18755;26;62;3;13;1521;Xorothian Firestick
+18756;14;62;3;67;1521;Dreadguard's Protector
+18757;3;62;3;;1521;Diabolic Mantle
+18758;13;62;3;1501;1522;Specter's Blade
+18759;17;62;3;71;1522;Malicious Axe
+18760;11;62;3;;1522;Necromantic Band
+18761;26;62;3;400;1522;Oblivion's Touch
+18762;23;54;3;;1523;Shard of the Green Flame
+18807;1;62;3;71;1524,1525;Helm of Latent Power
 18814;2;78;4;;;Choker of the Fire Lord
 18815;12;75;4;;;Essence of the Pure Flame
 18820;12;66;4;;;Talisman of Ephemeral Power
@@ -8431,21 +8434,21 @@ RG.ITEM_INDEX = {
 18876;17;78;4;7;1131,1132;Grand Marshal's Claymore
 18877;17;78;4;7;1278;High Warlord's Greatsword
 18879;11;66;4;;;Heavy Dark Iron Ring
-18948;9;32;3;1103;1525,1526;Barbaric Bracers
-18951;12;50;2;;1527;Evonice's Landin' Pilla
+18948;9;32;3;1103;1526,1527;Barbaric Bracers
+18951;12;50;2;;1528;Evonice's Landin' Pilla
 18957;13;10;2;399;866,867;Brushwood Blade
 18968;11;60;4;;;Ring of Critical Testing
 18970;11;60;4;;;Ring of Critical Testing 2
 18971;11;60;4;;;Ring of Critical Testing 3
 18982;11;60;4;;;Ring of Critical Testing 4
-19019;13;80;5;399;1528;Thunderfury, Blessed Blade of the Windseeker
-19024;12;55;3;;1529;Arena Grand Master
-19037;3;48;2;3;1530,1531;Emerald Peak Spaulders
-19038;11;48;2;;1530,1531;Ring of Subtlety
-19039;1;48;2;1103;1532;Zorbin's Water Resistant Hat
-19040;13;48;2;399;1533;Zorbin's Mega-Slicer
-19041;5;48;2;1103;1534,1535;Pratt's Handcrafted Tunic
-19042;5;48;2;1103;1535,1536;Jangdor's Handcrafted Tunic
+19019;13;80;5;399;1529;Thunderfury, Blessed Blade of the Windseeker
+19024;12;55;3;;1530;Arena Grand Master
+19037;3;48;2;3;1531,1532;Emerald Peak Spaulders
+19038;11;48;2;;1531,1532;Ring of Subtlety
+19039;1;48;2;1103;1533;Zorbin's Water Resistant Hat
+19040;13;48;2;399;1534;Zorbin's Mega-Slicer
+19041;5;48;2;1103;1535,1536;Pratt's Handcrafted Tunic
+19042;5;48;2;1103;1536,1537;Jangdor's Handcrafted Tunic
 19043;6;58;3;71;115;Heavy Timbermaw Belt
 19044;6;58;3;1103;115;Might of the Timbermaw
 19047;6;58;3;;125;Wisdom of the Timbermaw
@@ -8458,57 +8461,57 @@ RG.ITEM_INDEX = {
 19057;10;64;3;3;152;Gloves of the Dawn
 19058;3;64;3;1103;115;Golden Mantle of the Dawn
 19059;3;64;3;;125;Argent Shoulders
-19065;11;59;3;;1537;Emerald Circle
-19083;16;60;3;;1538,1539;Frostwolf Legionnaire's Cloak
-19084;16;60;3;;1540,1541;Stormpike Soldier's Cloak
-19085;16;60;3;;1538,1539;Frostwolf Advisor's Cloak
-19086;16;60;3;;1540,1541;Stormpike Sage's Cloak
-19087;6;60;3;3;1538,1539;Frostwolf Plate Belt
-19088;6;60;3;71;1538,1539;Frostwolf Mail Belt
-19089;6;60;3;1103;1538,1539;Frostwolf Leather Belt
-19090;6;60;3;;1538,1539;Frostwolf Cloth Belt
-19091;6;60;3;3;1540,1541;Stormpike Plate Girdle
-19092;6;60;3;71;1540,1541;Stormpike Mail Girdle
-19093;6;60;3;1103;1540,1541;Stormpike Leather Girdle
-19094;6;60;3;;1540,1541;Stormpike Cloth Girdle
-19095;2;60;3;;1538,1539;Frostwolf Legionnaire's Pendant
-19096;2;60;3;;1538,1539;Frostwolf Advisor's Pendant
-19097;2;60;3;;1540,1541;Stormpike Soldier's Pendant
-19098;2;60;3;;1540,1541;Stormpike Sage's Pendant
-19099;13;65;3;1501;1542,1543;Glacial Blade
-19100;13;65;3;1501;1544,1545;Electrified Dagger
-19101;17;65;3;1493;1542,1543;Whiteout Staff
-19102;17;65;3;1493;1544,1545;Crackling Staff
-19103;13;65;3;79;1542,1543;Frostbite
-19104;13;65;3;1115;1544,1545;Stormstrike Hammer
-19106;17;63;3;1031;1546,1547;Ice Barbed Spear
-19107;26;63;3;13;1546,1547;Bloodseeker
-19108;26;63;3;400;1546,1547;Wand of Biting Cold
+19065;11;59;3;;1538;Emerald Circle
+19083;16;60;3;;1539,1540;Frostwolf Legionnaire's Cloak
+19084;16;60;3;;1541,1542;Stormpike Soldier's Cloak
+19085;16;60;3;;1539,1540;Frostwolf Advisor's Cloak
+19086;16;60;3;;1541,1542;Stormpike Sage's Cloak
+19087;6;60;3;3;1539,1540;Frostwolf Plate Belt
+19088;6;60;3;71;1539,1540;Frostwolf Mail Belt
+19089;6;60;3;1103;1539,1540;Frostwolf Leather Belt
+19090;6;60;3;;1539,1540;Frostwolf Cloth Belt
+19091;6;60;3;3;1541,1542;Stormpike Plate Girdle
+19092;6;60;3;71;1541,1542;Stormpike Mail Girdle
+19093;6;60;3;1103;1541,1542;Stormpike Leather Girdle
+19094;6;60;3;;1541,1542;Stormpike Cloth Girdle
+19095;2;60;3;;1539,1540;Frostwolf Legionnaire's Pendant
+19096;2;60;3;;1539,1540;Frostwolf Advisor's Pendant
+19097;2;60;3;;1541,1542;Stormpike Soldier's Pendant
+19098;2;60;3;;1541,1542;Stormpike Sage's Pendant
+19099;13;65;3;1501;1543,1544;Glacial Blade
+19100;13;65;3;1501;1545,1546;Electrified Dagger
+19101;17;65;3;1493;1543,1544;Whiteout Staff
+19102;17;65;3;1493;1545,1546;Crackling Staff
+19103;13;65;3;79;1543,1544;Frostbite
+19104;13;65;3;1115;1545,1546;Stormstrike Hammer
+19106;17;63;3;1031;1547,1548;Ice Barbed Spear
+19107;26;63;3;13;1547,1548;Bloodseeker
+19108;26;63;3;400;1547,1548;Wand of Biting Cold
 19109;11;63;3;;2;Deep Rooted Ring
-19114;15;51;2;13;1548,1549;Highland Bow
-19115;23;51;2;;1548,1549;Flask of Forest Mojo
-19116;10;50;2;;1550,1551;Greenleaf Handwraps
-19117;7;50;2;3;1550,1551;Laquered Wooden Plate Legplates
-19118;26;50;2;400;1552,1553;Nature's Breath
-19119;10;50;2;1103;1554,1555;Owlbeast Hide Gloves
-19120;12;51;2;;1556,1557;Rune of the Guard Captain
-19121;16;51;3;;1558,1559;Deep Woodlands Cloak
-19123;10;48;2;;1560;Everwarm Handwraps
-19124;7;48;2;3;1560;Slagplate Leggings
-19125;6;49;2;71;1561;Seared Mail Girdle
-19126;10;49;2;3;1562;Slagplate Gauntlets
-19127;5;50;2;1103;1563;Charred Leather Tunic
-19128;5;50;2;71;1563;Seared Mail Vest
+19114;15;51;2;13;1549,1550;Highland Bow
+19115;23;51;2;;1549,1550;Flask of Forest Mojo
+19116;10;50;2;;1551,1552;Greenleaf Handwraps
+19117;7;50;2;3;1551,1552;Laquered Wooden Plate Legplates
+19118;26;50;2;400;1553,1554;Nature's Breath
+19119;10;50;2;1103;1555,1556;Owlbeast Hide Gloves
+19120;12;51;2;;1557,1558;Rune of the Guard Captain
+19121;16;51;3;;1559,1560;Deep Woodlands Cloak
+19123;10;48;2;;1561;Everwarm Handwraps
+19124;7;48;2;3;1561;Slagplate Leggings
+19125;6;49;2;71;1562;Seared Mail Girdle
+19126;10;49;2;3;1563;Slagplate Gauntlets
+19127;5;50;2;1103;1564;Charred Leather Tunic
+19128;5;50;2;71;1564;Seared Mail Vest
 19129;20;49;2;;;Everglowing Robe
 19138;11;78;4;;;Band of Sulfuras
 19140;11;71;4;;2;Cauterizing Band
-19141;12;50;2;;1564;Luffa
+19141;12;50;2;;1565;Luffa
 19147;11;66;4;;;Ring of Spell Power
 19148;1;66;4;3;152;Dark Iron Helm
 19149;6;66;4;1103;115;Lava Belt
 19156;20;66;4;;125;Flarecore Robe
 19157;10;70;4;71;115;Chromatic Gauntlets
-19159;2;51;3;;1558,1559;Woven Ivy Necklace
+19159;2;51;3;;1559,1560;Woven Ivy Necklace
 19162;6;70;4;1103;115;Corehound Belt
 19163;6;70;4;1103;115;Molten Belt
 19164;10;70;4;3;152;Dark Iron Gauntlets
@@ -8536,24 +8539,24 @@ RG.ITEM_INDEX = {
 19199;17;63;3;71;;3500 Test 2h Axe 63 blue
 19200;17;63;3;71;;3600 Test 2h Axe 63 blue
 19201;17;63;3;71;;3700 Test 2h Axe 63 blue
-19287;12;66;4;;1565;Darkmoon Card: Heroism
-19288;12;66;4;;1566;Darkmoon Card: Blue Dragon
-19289;12;66;4;;1567;Darkmoon Card: Maelstrom
-19290;12;66;4;;1568;Darkmoon Card: Twisting Nether
-19302;11;55;3;;1569,1570;Darkmoon Ring
-19303;2;55;3;;1569,1570;Darkmoon Necklace
-19308;23;65;4;;1571,1572;Tome of Arcane Domination
-19309;23;65;4;;1571,1572;Tome of Shadow Force
-19310;23;65;4;;1571,1572;Tome of the Ice Lord
-19311;23;65;4;;1571,1572;Tome of Fiery Arcana
-19312;23;65;4;;1571,1572;Lei of the Lifegiver
+19287;12;66;4;;1566;Darkmoon Card: Heroism
+19288;12;66;4;;1567;Darkmoon Card: Blue Dragon
+19289;12;66;4;;1568;Darkmoon Card: Maelstrom
+19290;12;66;4;;1569;Darkmoon Card: Twisting Nether
+19302;11;55;3;;1570,1571;Darkmoon Ring
+19303;2;55;3;;1570,1571;Darkmoon Necklace
+19308;23;65;4;;1572,1573;Tome of Arcane Domination
+19309;23;65;4;;1572,1573;Tome of Shadow Force
+19310;23;65;4;;1572,1573;Tome of the Ice Lord
+19311;23;65;4;;1572,1573;Tome of Fiery Arcana
+19312;23;65;4;;1572,1573;Lei of the Lifegiver
 19313;13;63;3;1501;;1300 Test Dagger 63 blue
 19314;13;63;3;1501;;2000 Test Dagger 63 blue
-19315;23;65;4;;1571,1572;Therazane's Touch
-19321;14;65;4;67;1571,1572;The Immovable Object
-19323;17;65;4;1091;1571,1572;The Unstoppable Force
-19324;13;65;4;1501;1571,1572;The Lobotomizer
-19325;11;65;4;;1571,1572;Don Julio's Band
+19315;23;65;4;;1572,1573;Therazane's Touch
+19321;14;65;4;67;1572,1573;The Immovable Object
+19323;17;65;4;1091;1572,1573;The Unstoppable Force
+19324;13;65;4;1501;1572,1573;The Lobotomizer
+19325;11;65;4;;1572,1573;Don Julio's Band
 19336;12;76;4;4;;Arcane Infused Gem
 19337;12;76;4;256;;The Black Book
 19339;12;76;4;128;;Mind Quickening Gem
@@ -8563,20 +8566,20 @@ RG.ITEM_INDEX = {
 19343;12;76;4;2;;Scrolls of Blinding Light
 19344;12;76;4;64;;Natural Alignment Crystal
 19345;12;76;4;16;;Aegis of Preservation
-19366;23;83;4;;1479;Master Dragonslayer's Orb
+19366;23;83;4;;1480;Master Dragonslayer's Orb
 19371;2;74;4;;;Pendant of the Fallen Dragon
 19376;11;83;4;;;Archimtiros' Ring of Reckoning
 19377;2;83;4;;;Prestor's Talisman of Connivery
 19379;12;83;4;;;Neltharion's Tear
 19382;11;83;4;;;Pure Elementium Band
-19383;2;83;4;;1479;Master Dragonslayer's Medallion
-19384;11;83;4;;1479;Master Dragonslayer's Ring
+19383;2;83;4;;1480;Master Dragonslayer's Medallion
+19384;11;83;4;;1480;Master Dragonslayer's Ring
 19392;6;77;4;3;;Girdle of the Fallen Crusader
 19395;12;75;4;;;Rejuvenating Gem
 19397;11;75;4;;;Ring of Blackrock
 19403;11;75;4;;;Band of Forced Concentration
 19406;12;75;4;;;Drake Fang Talisman
-19426;2;65;4;;1573;Orb of the Darkmoon
+19426;2;65;4;;1574;Orb of the Darkmoon
 19427;13;63;3;399;;1500 Test sword 63 blue
 19428;13;63;3;399;;2900 Test sword 63 blue
 19431;12;75;4;;;Styleen's Impeding Scarab
@@ -8587,101 +8590,101 @@ RG.ITEM_INDEX = {
 19457;13;80;4;399;;1500 Test sword 80 purple
 19489;26;63;3;13;;3300 Test Crossbow 63 blue
 19490;15;63;3;13;;2800 Test Bow 63 Blue
-19491;2;65;4;;1574;Amulet of the Darkmoon
+19491;2;65;4;;1575;Amulet of the Darkmoon
 19502;13;63;3;399;;2200 Test sword 63 blue
 19503;13;80;4;399;;2200 Test sword 80 purple
 19504;13;70;4;399;;2200 Test sword 70 purple
-19507;3;41;3;;1575;Inquisitor's Shawl
-19508;9;41;3;1103;1575;Branded Leather Bracers
-19509;8;41;3;71;1575;Dusty Mail Boots
-19510;11;63;3;;1576;Legionnaire's Band
-19511;11;53;3;;1576;Legionnaire's Band
-19512;11;43;3;;1576;Legionnaire's Band
-19513;11;33;3;;1576;Legionnaire's Band
-19514;11;63;3;;1576;Protector's Band
-19515;11;43;3;;1576;Protector's Band
-19516;11;53;3;;1576;Protector's Band
-19517;11;33;3;;1576;Protector's Band
-19518;11;63;3;;1576;Advisor's Ring
-19519;11;53;3;;1576;Advisor's Ring
-19520;11;43;3;;1576;Advisor's Ring
-19521;11;33;3;;1576;Advisor's Ring
-19522;11;63;3;;1576;Lorekeeper's Ring
-19523;11;53;3;;1576;Lorekeeper's Ring
-19524;11;43;3;;1576;Lorekeeper's Ring
-19525;11;33;3;;1576;Lorekeeper's Ring
-19526;16;63;3;;1576;Battle Healer's Cloak
-19527;16;53;3;;1576;Battle Healer's Cloak
-19528;16;43;3;;1576;Battle Healer's Cloak
-19529;16;33;3;;1576;Battle Healer's Cloak
-19530;16;63;3;;1576;Caretaker's Cape
-19531;16;53;3;;1576;Caretaker's Cape
-19532;16;43;3;;1576;Caretaker's Cape
-19533;16;33;3;;1576;Caretaker's Cape
-19534;2;63;3;;1576;Scout's Medallion
-19535;2;53;3;;1576;Scout's Medallion
-19536;2;43;3;;1576;Scout's Medallion
-19537;2;33;3;;1576;Scout's Medallion
-19538;2;63;3;;1576;Sentinel's Medallion
-19539;2;53;3;;1576;Sentinel's Medallion
-19540;2;43;3;;1576;Sentinel's Medallion
-19541;2;33;3;;1576;Sentinel's Medallion
-19542;13;63;3;1501;1576;Scout's Blade
-19543;13;53;3;1501;1576;Scout's Blade
-19544;13;43;3;1501;1576;Scout's Blade
-19545;13;33;3;1501;1576;Scout's Blade
-19546;13;63;3;1501;1576;Sentinel's Blade
-19547;13;53;3;1501;1576;Sentinel's Blade
-19548;13;43;3;1501;1576;Sentinel's Blade
-19549;13;33;3;1501;1576;Sentinel's Blade
-19550;13;63;3;399;1576;Legionnaire's Sword
-19551;13;53;3;399;1576;Legionnaire's Sword
-19552;13;43;3;399;1576;Legionnaire's Sword
-19553;13;33;3;399;1576;Legionnaire's Sword
-19554;13;63;3;399;1576;Protector's Sword
-19555;13;53;3;399;1576;Protector's Sword
-19556;13;43;3;399;1576;Protector's Sword
-19557;13;33;3;399;1576;Protector's Sword
-19558;15;63;3;13;1576;Outrider's Bow
-19559;15;53;3;13;1576;Outrider's Bow
-19560;15;43;3;13;1576;Outrider's Bow
-19561;15;33;3;13;1576;Outrider's Bow
-19562;15;63;3;13;1576;Outrunner's Bow
-19563;15;53;3;13;1576;Outrunner's Bow
-19564;15;43;3;13;1576;Outrunner's Bow
-19565;15;33;3;13;1576;Outrunner's Bow
-19566;17;63;3;1493;1576;Advisor's Gnarled Staff
-19567;17;53;3;1493;1576;Advisor's Gnarled Staff
-19568;17;43;3;1493;1576;Advisor's Gnarled Staff
-19569;17;33;3;1493;1576;Advisor's Gnarled Staff
-19570;17;63;3;1493;1576;Lorekeeper's Staff
-19571;17;53;3;1493;1576;Lorekeeper's Staff
-19572;17;43;3;1493;1576;Lorekeeper's Staff
-19573;17;33;3;1493;1576;Lorekeeper's Staff
+19507;3;41;3;;1576;Inquisitor's Shawl
+19508;9;41;3;1103;1576;Branded Leather Bracers
+19509;8;41;3;71;1576;Dusty Mail Boots
+19510;11;63;3;;1577;Legionnaire's Band
+19511;11;53;3;;1577;Legionnaire's Band
+19512;11;43;3;;1577;Legionnaire's Band
+19513;11;33;3;;1577;Legionnaire's Band
+19514;11;63;3;;1577;Protector's Band
+19515;11;43;3;;1577;Protector's Band
+19516;11;53;3;;1577;Protector's Band
+19517;11;33;3;;1577;Protector's Band
+19518;11;63;3;;1577;Advisor's Ring
+19519;11;53;3;;1577;Advisor's Ring
+19520;11;43;3;;1577;Advisor's Ring
+19521;11;33;3;;1577;Advisor's Ring
+19522;11;63;3;;1577;Lorekeeper's Ring
+19523;11;53;3;;1577;Lorekeeper's Ring
+19524;11;43;3;;1577;Lorekeeper's Ring
+19525;11;33;3;;1577;Lorekeeper's Ring
+19526;16;63;3;;1577;Battle Healer's Cloak
+19527;16;53;3;;1577;Battle Healer's Cloak
+19528;16;43;3;;1577;Battle Healer's Cloak
+19529;16;33;3;;1577;Battle Healer's Cloak
+19530;16;63;3;;1577;Caretaker's Cape
+19531;16;53;3;;1577;Caretaker's Cape
+19532;16;43;3;;1577;Caretaker's Cape
+19533;16;33;3;;1577;Caretaker's Cape
+19534;2;63;3;;1577;Scout's Medallion
+19535;2;53;3;;1577;Scout's Medallion
+19536;2;43;3;;1577;Scout's Medallion
+19537;2;33;3;;1577;Scout's Medallion
+19538;2;63;3;;1577;Sentinel's Medallion
+19539;2;53;3;;1577;Sentinel's Medallion
+19540;2;43;3;;1577;Sentinel's Medallion
+19541;2;33;3;;1577;Sentinel's Medallion
+19542;13;63;3;1501;1577;Scout's Blade
+19543;13;53;3;1501;1577;Scout's Blade
+19544;13;43;3;1501;1577;Scout's Blade
+19545;13;33;3;1501;1577;Scout's Blade
+19546;13;63;3;1501;1577;Sentinel's Blade
+19547;13;53;3;1501;1577;Sentinel's Blade
+19548;13;43;3;1501;1577;Sentinel's Blade
+19549;13;33;3;1501;1577;Sentinel's Blade
+19550;13;63;3;399;1577;Legionnaire's Sword
+19551;13;53;3;399;1577;Legionnaire's Sword
+19552;13;43;3;399;1577;Legionnaire's Sword
+19553;13;33;3;399;1577;Legionnaire's Sword
+19554;13;63;3;399;1577;Protector's Sword
+19555;13;53;3;399;1577;Protector's Sword
+19556;13;43;3;399;1577;Protector's Sword
+19557;13;33;3;399;1577;Protector's Sword
+19558;15;63;3;13;1577;Outrider's Bow
+19559;15;53;3;13;1577;Outrider's Bow
+19560;15;43;3;13;1577;Outrider's Bow
+19561;15;33;3;13;1577;Outrider's Bow
+19562;15;63;3;13;1577;Outrunner's Bow
+19563;15;53;3;13;1577;Outrunner's Bow
+19564;15;43;3;13;1577;Outrunner's Bow
+19565;15;33;3;13;1577;Outrunner's Bow
+19566;17;63;3;1493;1577;Advisor's Gnarled Staff
+19567;17;53;3;1493;1577;Advisor's Gnarled Staff
+19568;17;43;3;1493;1577;Advisor's Gnarled Staff
+19569;17;33;3;1493;1577;Advisor's Gnarled Staff
+19570;17;63;3;1493;1577;Lorekeeper's Staff
+19571;17;53;3;1493;1577;Lorekeeper's Staff
+19572;17;43;3;1493;1577;Lorekeeper's Staff
+19573;17;33;3;1493;1577;Lorekeeper's Staff
 19574;2;60;2;1;837;Strength of Mugamba
 19575;2;60;3;1;837;Strength of Mugamba
 19576;2;68;3;1;837;Strength of Mugamba
 19577;2;65;4;1;837;Rage of Mugamba
-19578;9;65;4;3;1576;Berserker Bracers
+19578;9;65;4;3;1577;Berserker Bracers
 19579;2;60;2;2;837;Heathen's Brand
-19580;9;55;4;3;1576;Berserker Bracers
-19581;9;45;4;3;1576;Berserker Bracers
-19582;9;65;4;71;1576;Windtalker's Wristguards
-19583;9;55;4;71;1576;Windtalker's Wristguards
-19584;9;45;4;71;1576;Windtalker's Wristguards
+19580;9;55;4;3;1577;Berserker Bracers
+19581;9;45;4;3;1577;Berserker Bracers
+19582;9;65;4;71;1577;Windtalker's Wristguards
+19583;9;55;4;71;1577;Windtalker's Wristguards
+19584;9;45;4;71;1577;Windtalker's Wristguards
 19585;2;60;3;2;837;Heathen's Brand
 19586;2;68;3;2;837;Heathen's Brand
-19587;9;65;4;1103;1576;Forest Stalker's Bracers
+19587;9;65;4;1103;1577;Forest Stalker's Bracers
 19588;2;65;4;2;837;Hero's Brand
-19589;9;55;4;1103;1576;Forest Stalker's Bracers
-19590;9;45;4;1103;1576;Forest Stalker's Bracers
+19589;9;55;4;1103;1577;Forest Stalker's Bracers
+19590;9;45;4;1103;1577;Forest Stalker's Bracers
 19591;2;60;2;16;837;The Eye of Zuldazar
 19592;2;60;3;16;837;The Eye of Zuldazar
 19593;2;68;3;16;837;The Eye of Zuldazar
 19594;2;65;4;16;837;The All-Seeing Eye of Zuldazar
-19595;9;65;4;;1576;Dryad's Wrist Bindings
-19596;9;55;4;;1576;Dryad's Wrist Bindings
-19597;9;45;4;;1576;Dryad's Wrist Bindings
+19595;9;65;4;;1577;Dryad's Wrist Bindings
+19596;9;55;4;;1577;Dryad's Wrist Bindings
+19597;9;45;4;;1577;Dryad's Wrist Bindings
 19598;2;60;2;128;837;Pebble of Kajaro
 19599;2;60;3;128;837;Pebble of Kajaro
 19600;2;68;3;128;837;Pebble of Kajaro
@@ -8766,102 +8769,102 @@ RG.ITEM_INDEX = {
 19957;12;65;4;256;837;Hazza'rah's Charm of Destruction
 19958;12;65;4;16;837;Hazza'rah's Charm of Healing
 19959;12;65;4;128;837;Hazza'rah's Charm of Magic
-19969;8;40;2;;1577;Nat Pagle's Extreme Anglin' Boots
-19972;1;40;2;;1578;Lucky Fishing Hat
-19979;12;65;3;;1579;Hook of the Master Angler
-19982;16;52;3;;1580;Duskbat Drape
-19984;1;52;3;1103;1580;Ebon Mask
+19969;8;40;2;;1578;Nat Pagle's Extreme Anglin' Boots
+19972;1;40;2;;1579;Lucky Fishing Hat
+19979;12;65;3;;1580;Hook of the Master Angler
+19982;16;52;3;;1581;Duskbat Drape
+19984;1;52;3;1103;1581;Ebon Mask
 19986;1;52;3;1103;;Pirate's Eye Patch
 19989;23;52;3;;;Tome of Devouring Shadows
-19990;12;52;3;;1581;Blessed Prayer Beads
-19991;12;52;3;;1582;Devilsaur Eye
-19992;12;52;3;;1582;Devilsaur Tooth
+19990;12;52;3;;1582;Blessed Prayer Beads
+19991;12;52;3;;1583;Devilsaur Eye
+19992;12;52;3;;1583;Devilsaur Tooth
 19998;1;65;3;1103;379;Bloodvine Lens
 19999;1;65;3;;379;Bloodvine Goggles
 20003;21;52;3;1101;;Devilsaur Claws
 20005;22;52;3;1101;;Devilsaur Claws
-20006;11;52;3;;1581;Circle of Hope
+20006;11;52;3;;1582;Circle of Hope
 20033;20;65;4;256;837;Zandalar Demoniac's Robe
 20034;20;65;4;128;837;Zandalar Illusionist's Robe
-20035;13;52;3;1501;1583;Glacial Spike
-20036;12;52;3;;1583;Fire Ruby
-20037;2;52;3;;1583;Arcane Crystal Pendant
+20035;13;52;3;1501;1584;Glacial Spike
+20036;12;52;3;;1584;Fire Ruby
+20037;2;52;3;;1584;Arcane Crystal Pendant
 20039;8;70;4;3;152;Dark Iron Boots
-20041;6;63;3;3;1584;Highlander's Plate Girdle
-20042;6;63;3;2;1584;Highlander's Lamellar Girdle
-20043;6;63;3;4;1584;Highlander's Chain Girdle
-20044;6;63;3;68;1584;Highlander's Mail Girdle
-20045;6;63;3;1032;1584;Highlander's Leather Girdle
-20046;6;63;3;1032;1584;Highlander's Lizardhide Girdle
-20047;6;63;3;400;1584;Highlander's Cloth Girdle
-20048;8;63;3;3;1584;Highlander's Plate Greaves
-20049;8;63;3;2;1584;Highlander's Lamellar Greaves
-20050;8;63;3;4;1584;Highlander's Chain Greaves
-20051;8;63;3;68;1584;Highlander's Mail Greaves
-20052;8;63;3;1032;1584;Highlander's Leather Boots
-20053;8;63;3;1032;1584;Highlander's Lizardhide Boots
-20054;8;63;3;400;1584;Highlander's Cloth Boots
-20055;3;65;4;4;1584;Highlander's Chain Pauldrons
-20056;3;65;4;68;1584;Highlander's Mail Pauldrons
-20057;3;65;4;3;1584;Highlander's Plate Spaulders
-20058;3;65;4;2;1584;Highlander's Lamellar Spaulders
-20059;3;65;4;1032;1584;Highlander's Leather Shoulders
-20060;3;65;4;1032;1584;Highlander's Lizardhide Shoulders
-20061;3;65;4;400;1584;Highlander's Epaulets
-20068;16;65;4;;1584;Deathguard's Cloak
-20069;17;65;4;1493;1584;Ironbark Staff
-20070;13;65;4;1501;1584;Sageclaw
-20071;12;63;3;;1584;Talisman of Arathor
-20072;12;63;3;;1584;Defiler's Talisman
-20073;16;65;4;;1584;Cloak of the Honor Guard
-20082;26;52;3;400;1581;Woestave
-20083;17;52;3;1031;1582;Hunting Spear
-20086;25;52;2;13;1585;Dusksteel Throwing Knife
-20088;6;53;3;4;1584;Highlander's Chain Girdle
-20089;6;43;3;4;1584;Highlander's Chain Girdle
-20090;6;33;3;4;1584;Highlander's Chain Girdle
-20091;8;53;3;4;1584;Highlander's Chain Greaves
-20092;8;43;3;4;1584;Highlander's Chain Greaves
-20093;8;33;3;4;1584;Highlander's Chain Greaves
-20094;8;53;3;400;1584;Highlander's Cloth Boots
-20095;8;43;3;400;1584;Highlander's Cloth Boots
-20096;8;33;3;400;1584;Highlander's Cloth Boots
-20097;6;53;3;400;1584;Highlander's Cloth Girdle
-20098;6;43;3;400;1584;Highlander's Cloth Girdle
-20099;6;33;3;400;1584;Highlander's Cloth Girdle
-20100;8;53;3;1032;1584;Highlander's Lizardhide Boots
-20101;8;43;3;1032;1584;Highlander's Lizardhide Boots
-20102;8;33;3;1032;1584;Highlander's Lizardhide Boots
-20103;6;53;3;1032;1584;Highlander's Lizardhide Girdle
-20104;6;43;3;1032;1584;Highlander's Lizardhide Girdle
-20105;6;33;3;1032;1584;Highlander's Lizardhide Girdle
-20106;6;53;3;2;1584;Highlander's Lamellar Girdle
-20107;6;43;3;2;1584;Highlander's Lamellar Girdle
-20108;6;33;3;2;1584;Highlander's Lamellar Girdle
-20109;8;53;3;2;1584;Highlander's Lamellar Greaves
-20110;8;43;3;2;1584;Highlander's Lamellar Greaves
-20111;8;33;3;2;1584;Highlander's Lamellar Greaves
-20112;8;53;3;1032;1584;Highlander's Leather Boots
-20113;8;43;3;1032;1584;Highlander's Leather Boots
-20114;8;33;3;1032;1584;Highlander's Leather Boots
-20115;6;53;3;1032;1584;Highlander's Leather Girdle
-20116;6;43;3;1032;1584;Highlander's Leather Girdle
-20117;6;33;3;1032;1584;Highlander's Leather Girdle
-20118;6;53;3;68;1584;Highlander's Mail Girdle
-20119;6;43;3;68;1584;Highlander's Mail Girdle
-20120;6;33;3;68;1584;Highlander's Mail Girdle
-20121;8;53;3;68;1584;Highlander's Mail Greaves
-20122;8;43;3;68;1584;Highlander's Mail Greaves
-20123;8;33;3;68;1584;Highlander's Mail Greaves
-20124;6;53;3;3;1584;Highlander's Plate Girdle
-20125;6;43;3;3;1584;Highlander's Plate Girdle
-20126;6;33;3;3;1584;Highlander's Plate Girdle
-20127;8;53;3;3;1584;Highlander's Plate Greaves
-20128;8;43;3;3;1584;Highlander's Plate Greaves
-20129;8;33;3;3;1584;Highlander's Plate Greaves
-20130;12;52;3;;1586;Diamond Flask
-20133;10;63;4;64;1587;Skyfury Gauntlets
-20134;1;62;4;71;1523,1524;Skyfury Helm
+20041;6;63;3;3;1585;Highlander's Plate Girdle
+20042;6;63;3;2;1585;Highlander's Lamellar Girdle
+20043;6;63;3;4;1585;Highlander's Chain Girdle
+20044;6;63;3;68;1585;Highlander's Mail Girdle
+20045;6;63;3;1032;1585;Highlander's Leather Girdle
+20046;6;63;3;1032;1585;Highlander's Lizardhide Girdle
+20047;6;63;3;400;1585;Highlander's Cloth Girdle
+20048;8;63;3;3;1585;Highlander's Plate Greaves
+20049;8;63;3;2;1585;Highlander's Lamellar Greaves
+20050;8;63;3;4;1585;Highlander's Chain Greaves
+20051;8;63;3;68;1585;Highlander's Mail Greaves
+20052;8;63;3;1032;1585;Highlander's Leather Boots
+20053;8;63;3;1032;1585;Highlander's Lizardhide Boots
+20054;8;63;3;400;1585;Highlander's Cloth Boots
+20055;3;65;4;4;1585;Highlander's Chain Pauldrons
+20056;3;65;4;68;1585;Highlander's Mail Pauldrons
+20057;3;65;4;3;1585;Highlander's Plate Spaulders
+20058;3;65;4;2;1585;Highlander's Lamellar Spaulders
+20059;3;65;4;1032;1585;Highlander's Leather Shoulders
+20060;3;65;4;1032;1585;Highlander's Lizardhide Shoulders
+20061;3;65;4;400;1585;Highlander's Epaulets
+20068;16;65;4;;1585;Deathguard's Cloak
+20069;17;65;4;1493;1585;Ironbark Staff
+20070;13;65;4;1501;1585;Sageclaw
+20071;12;63;3;;1585;Talisman of Arathor
+20072;12;63;3;;1585;Defiler's Talisman
+20073;16;65;4;;1585;Cloak of the Honor Guard
+20082;26;52;3;400;1582;Woestave
+20083;17;52;3;1031;1583;Hunting Spear
+20086;25;52;2;13;1586;Dusksteel Throwing Knife
+20088;6;53;3;4;1585;Highlander's Chain Girdle
+20089;6;43;3;4;1585;Highlander's Chain Girdle
+20090;6;33;3;4;1585;Highlander's Chain Girdle
+20091;8;53;3;4;1585;Highlander's Chain Greaves
+20092;8;43;3;4;1585;Highlander's Chain Greaves
+20093;8;33;3;4;1585;Highlander's Chain Greaves
+20094;8;53;3;400;1585;Highlander's Cloth Boots
+20095;8;43;3;400;1585;Highlander's Cloth Boots
+20096;8;33;3;400;1585;Highlander's Cloth Boots
+20097;6;53;3;400;1585;Highlander's Cloth Girdle
+20098;6;43;3;400;1585;Highlander's Cloth Girdle
+20099;6;33;3;400;1585;Highlander's Cloth Girdle
+20100;8;53;3;1032;1585;Highlander's Lizardhide Boots
+20101;8;43;3;1032;1585;Highlander's Lizardhide Boots
+20102;8;33;3;1032;1585;Highlander's Lizardhide Boots
+20103;6;53;3;1032;1585;Highlander's Lizardhide Girdle
+20104;6;43;3;1032;1585;Highlander's Lizardhide Girdle
+20105;6;33;3;1032;1585;Highlander's Lizardhide Girdle
+20106;6;53;3;2;1585;Highlander's Lamellar Girdle
+20107;6;43;3;2;1585;Highlander's Lamellar Girdle
+20108;6;33;3;2;1585;Highlander's Lamellar Girdle
+20109;8;53;3;2;1585;Highlander's Lamellar Greaves
+20110;8;43;3;2;1585;Highlander's Lamellar Greaves
+20111;8;33;3;2;1585;Highlander's Lamellar Greaves
+20112;8;53;3;1032;1585;Highlander's Leather Boots
+20113;8;43;3;1032;1585;Highlander's Leather Boots
+20114;8;33;3;1032;1585;Highlander's Leather Boots
+20115;6;53;3;1032;1585;Highlander's Leather Girdle
+20116;6;43;3;1032;1585;Highlander's Leather Girdle
+20117;6;33;3;1032;1585;Highlander's Leather Girdle
+20118;6;53;3;68;1585;Highlander's Mail Girdle
+20119;6;43;3;68;1585;Highlander's Mail Girdle
+20120;6;33;3;68;1585;Highlander's Mail Girdle
+20121;8;53;3;68;1585;Highlander's Mail Greaves
+20122;8;43;3;68;1585;Highlander's Mail Greaves
+20123;8;33;3;68;1585;Highlander's Mail Greaves
+20124;6;53;3;3;1585;Highlander's Plate Girdle
+20125;6;43;3;3;1585;Highlander's Plate Girdle
+20126;6;33;3;3;1585;Highlander's Plate Girdle
+20127;8;53;3;3;1585;Highlander's Plate Greaves
+20128;8;43;3;3;1585;Highlander's Plate Greaves
+20129;8;33;3;3;1585;Highlander's Plate Greaves
+20130;12;52;3;;1587;Diamond Flask
+20133;10;63;4;64;1588;Skyfury Gauntlets
+20134;1;62;4;71;1524,1525;Skyfury Helm
 20135;9;90;4;1;;90 Epic Warrior Bracelets
 20136;5;90;4;1;;90 Epic Warrior Breastplate
 20137;10;90;4;1;;90 Epic Warrior Gauntlets
@@ -8875,77 +8878,77 @@ RG.ITEM_INDEX = {
 20145;16;90;4;;;90 Epic Warrior Cloak
 20146;26;90;4;13;;90 Epic Warrior Gun
 20149;17;90;4;71;;90 Epic Warrior Axe
-20150;6;63;3;68;1584;Defiler's Chain Girdle
-20151;6;53;3;68;1584;Defiler's Chain Girdle
-20152;6;33;3;68;1584;Defiler's Chain Girdle
-20153;6;43;3;68;1584;Defiler's Chain Girdle
-20154;8;63;3;68;1584;Defiler's Chain Greaves
-20155;8;53;3;68;1584;Defiler's Chain Greaves
-20156;8;43;3;68;1584;Defiler's Chain Greaves
-20157;8;33;3;68;1584;Defiler's Chain Greaves
-20158;3;65;4;68;1584;Defiler's Chain Pauldrons
-20159;8;63;3;400;1584;Defiler's Cloth Boots
-20160;8;53;3;400;1584;Defiler's Cloth Boots
-20161;8;43;3;400;1584;Defiler's Cloth Boots
-20162;8;33;3;400;1584;Defiler's Cloth Boots
-20163;6;63;3;400;1584;Defiler's Cloth Girdle
-20164;6;33;3;400;1584;Defiler's Cloth Girdle
-20165;6;53;3;400;1584;Defiler's Cloth Girdle
-20166;6;43;3;400;1584;Defiler's Cloth Girdle
-20167;8;63;3;1032;1584;Defiler's Lizardhide Boots
-20168;8;43;3;1032;1584;Defiler's Lizardhide Boots
-20169;8;33;3;1032;1584;Defiler's Lizardhide Boots
-20170;8;53;3;1032;1584;Defiler's Lizardhide Boots
-20171;6;63;3;1032;1584;Defiler's Lizardhide Girdle
-20172;6;33;3;1032;1584;Defiler's Lizardhide Girdle
-20173;6;43;3;1032;1584;Defiler's Lizardhide Girdle
-20174;6;53;3;1032;1584;Defiler's Lizardhide Girdle
-20175;3;65;4;1032;1584;Defiler's Lizardhide Shoulders
-20176;3;65;4;400;1584;Defiler's Epaulets
-20177;6;63;3;2;1584;Defiler's Lamellar Girdle
-20178;6;33;3;2;1584;Defiler's Lamellar Girdle
-20179;6;53;3;2;1584;Defiler's Lamellar Girdle
-20180;6;43;3;2;1584;Defiler's Lamellar Girdle
-20181;8;63;3;2;1584;Defiler's Lamellar Greaves
-20182;8;33;3;2;1584;Defiler's Lamellar Greaves
-20183;8;43;3;2;1584;Defiler's Lamellar Greaves
-20184;3;65;4;2;1584;Defiler's Lamellar Spaulders
-20185;8;53;3;2;1584;Defiler's Lamellar Greaves
-20186;8;63;3;1032;1584;Defiler's Leather Boots
-20187;8;43;3;1032;1584;Defiler's Leather Boots
-20188;8;33;3;1032;1584;Defiler's Leather Boots
-20189;8;53;3;1032;1584;Defiler's Leather Boots
-20190;6;63;3;1032;1584;Defiler's Leather Girdle
-20191;6;33;3;1032;1584;Defiler's Leather Girdle
-20192;6;43;3;1032;1584;Defiler's Leather Girdle
-20193;6;53;3;1032;1584;Defiler's Leather Girdle
-20194;3;65;4;1032;1584;Defiler's Leather Shoulders
-20195;6;63;3;68;1584;Defiler's Mail Girdle
-20196;6;53;3;68;1584;Defiler's Mail Girdle
-20197;6;33;3;68;1584;Defiler's Mail Girdle
-20198;6;43;3;68;1584;Defiler's Mail Girdle
-20199;8;63;3;68;1584;Defiler's Mail Greaves
-20200;8;43;3;68;1584;Defiler's Mail Greaves
-20201;8;33;3;68;1584;Defiler's Mail Greaves
-20202;8;53;3;68;1584;Defiler's Mail Greaves
-20203;3;65;4;68;1584;Defiler's Mail Pauldrons
-20204;6;63;3;1;1584;Defiler's Plate Girdle
-20205;6;53;3;1;1584;Defiler's Plate Girdle
-20206;6;43;3;1;1584;Defiler's Plate Girdle
-20207;6;33;3;1;1584;Defiler's Plate Girdle
-20208;8;63;3;1;1584;Defiler's Plate Greaves
-20209;8;43;3;1;1584;Defiler's Plate Greaves
-20210;8;33;3;1;1584;Defiler's Plate Greaves
-20211;8;53;3;1;1584;Defiler's Plate Greaves
-20212;3;65;4;1;1584;Defiler's Plate Spaulders
+20150;6;63;3;68;1585;Defiler's Chain Girdle
+20151;6;53;3;68;1585;Defiler's Chain Girdle
+20152;6;33;3;68;1585;Defiler's Chain Girdle
+20153;6;43;3;68;1585;Defiler's Chain Girdle
+20154;8;63;3;68;1585;Defiler's Chain Greaves
+20155;8;53;3;68;1585;Defiler's Chain Greaves
+20156;8;43;3;68;1585;Defiler's Chain Greaves
+20157;8;33;3;68;1585;Defiler's Chain Greaves
+20158;3;65;4;68;1585;Defiler's Chain Pauldrons
+20159;8;63;3;400;1585;Defiler's Cloth Boots
+20160;8;53;3;400;1585;Defiler's Cloth Boots
+20161;8;43;3;400;1585;Defiler's Cloth Boots
+20162;8;33;3;400;1585;Defiler's Cloth Boots
+20163;6;63;3;400;1585;Defiler's Cloth Girdle
+20164;6;33;3;400;1585;Defiler's Cloth Girdle
+20165;6;53;3;400;1585;Defiler's Cloth Girdle
+20166;6;43;3;400;1585;Defiler's Cloth Girdle
+20167;8;63;3;1032;1585;Defiler's Lizardhide Boots
+20168;8;43;3;1032;1585;Defiler's Lizardhide Boots
+20169;8;33;3;1032;1585;Defiler's Lizardhide Boots
+20170;8;53;3;1032;1585;Defiler's Lizardhide Boots
+20171;6;63;3;1032;1585;Defiler's Lizardhide Girdle
+20172;6;33;3;1032;1585;Defiler's Lizardhide Girdle
+20173;6;43;3;1032;1585;Defiler's Lizardhide Girdle
+20174;6;53;3;1032;1585;Defiler's Lizardhide Girdle
+20175;3;65;4;1032;1585;Defiler's Lizardhide Shoulders
+20176;3;65;4;400;1585;Defiler's Epaulets
+20177;6;63;3;2;1585;Defiler's Lamellar Girdle
+20178;6;33;3;2;1585;Defiler's Lamellar Girdle
+20179;6;53;3;2;1585;Defiler's Lamellar Girdle
+20180;6;43;3;2;1585;Defiler's Lamellar Girdle
+20181;8;63;3;2;1585;Defiler's Lamellar Greaves
+20182;8;33;3;2;1585;Defiler's Lamellar Greaves
+20183;8;43;3;2;1585;Defiler's Lamellar Greaves
+20184;3;65;4;2;1585;Defiler's Lamellar Spaulders
+20185;8;53;3;2;1585;Defiler's Lamellar Greaves
+20186;8;63;3;1032;1585;Defiler's Leather Boots
+20187;8;43;3;1032;1585;Defiler's Leather Boots
+20188;8;33;3;1032;1585;Defiler's Leather Boots
+20189;8;53;3;1032;1585;Defiler's Leather Boots
+20190;6;63;3;1032;1585;Defiler's Leather Girdle
+20191;6;33;3;1032;1585;Defiler's Leather Girdle
+20192;6;43;3;1032;1585;Defiler's Leather Girdle
+20193;6;53;3;1032;1585;Defiler's Leather Girdle
+20194;3;65;4;1032;1585;Defiler's Leather Shoulders
+20195;6;63;3;68;1585;Defiler's Mail Girdle
+20196;6;53;3;68;1585;Defiler's Mail Girdle
+20197;6;33;3;68;1585;Defiler's Mail Girdle
+20198;6;43;3;68;1585;Defiler's Mail Girdle
+20199;8;63;3;68;1585;Defiler's Mail Greaves
+20200;8;43;3;68;1585;Defiler's Mail Greaves
+20201;8;33;3;68;1585;Defiler's Mail Greaves
+20202;8;53;3;68;1585;Defiler's Mail Greaves
+20203;3;65;4;68;1585;Defiler's Mail Pauldrons
+20204;6;63;3;1;1585;Defiler's Plate Girdle
+20205;6;53;3;1;1585;Defiler's Plate Girdle
+20206;6;43;3;1;1585;Defiler's Plate Girdle
+20207;6;33;3;1;1585;Defiler's Plate Girdle
+20208;8;63;3;1;1585;Defiler's Plate Greaves
+20209;8;43;3;1;1585;Defiler's Plate Greaves
+20210;8;33;3;1;1585;Defiler's Plate Greaves
+20211;8;53;3;1;1585;Defiler's Plate Greaves
+20212;3;65;4;1;1585;Defiler's Plate Spaulders
 20213;6;70;3;3;;Belt of Shrunken Heads
-20214;13;65;4;1501;1584;Mindfang
+20214;13;65;4;1501;1585;Mindfang
 20215;6;70;3;71;;Belt of Shriveled Heads
 20216;6;70;3;1103;;Belt of Preserved Heads
 20217;6;70;3;;;Belt of Tiny Heads
 20218;16;59;3;;;Faded Hakkari Cloak
 20219;16;59;3;;;Tattered Hakkari Cape
-20220;17;65;4;1493;1584;Ironbark Staff
+20220;17;65;4;1493;1585;Ironbark Staff
 20238;17;90;2;71;;90 Green Warrior Axe
 20239;9;90;2;1;;90 Green Warrior Bracelets
 20240;5;90;2;1;;90 Green Warrior Breastplate
@@ -8959,7 +8962,7 @@ RG.ITEM_INDEX = {
 20250;11;90;2;;;90 Green Warrior Ring
 20251;8;90;2;1;;90 Green Warrior Sabatons
 20252;6;90;2;1;;90 Green Warrior Waistband
-20255;8;52;3;1103;1580;Whisperwalk Boots
+20255;8;52;3;1103;1581;Whisperwalk Boots
 20267;6;90;4;1103;;90 Epic Rogue Belt
 20268;8;90;4;1103;;90 Epic Rogue Boots
 20269;9;90;4;1103;;90 Epic Rogue Bracers
@@ -8986,8 +8989,8 @@ RG.ITEM_INDEX = {
 20290;11;63;2;;;63 Green Warrior Ring
 20291;8;63;2;1;;63 Green Warrior Sabatons
 20292;6;63;2;1;;63 Green Warrior Waistband
-20295;7;60;3;71;1588;Blue Dragonscale Leggings
-20296;10;56;3;71;1589;Green Dragonscale Gauntlets
+20295;7;60;3;71;1589;Blue Dragonscale Leggings
+20296;10;56;3;71;1590;Green Dragonscale Gauntlets
 20297;6;90;2;1103;;90 Green Rogue Belt
 20298;8;90;2;1103;;90 Green Rogue Boots
 20299;15;90;2;13;;90 Green Rogue Bow
@@ -9054,60 +9057,60 @@ RG.ITEM_INDEX = {
 20362;17;63;2;1493;;63 Green Frost Staff
 20363;26;63;2;400;;63 Green Frost Wand
 20368;15;60;3;13;;Bland Bow of Steadiness
-20369;10;52;3;71;1590,1591;Azurite Fists
+20369;10;52;3;71;1591,1592;Azurite Fists
 20370;17;90;4;1493;;Test Staff 90 epic
 20372;17;77;4;1493;;Test Staff 77 epic
-20380;5;68;4;71;1592;Dreamscale Breastplate
-20406;3;60;2;;1593;Twilight Cultist Mantle
-20407;20;60;2;;1593;Twilight Cultist Robe
-20408;1;60;2;;1593;Twilight Cultist Cowl
-20425;17;23;3;1493;1576;Advisor's Gnarled Staff
-20426;11;23;3;;1576;Advisor's Ring
-20427;16;23;3;;1576;Battle Healer's Cloak
-20428;16;23;3;;1576;Caretaker's Cape
-20429;11;23;3;;1576;Legionnaire's Band
-20430;13;23;3;399;1576;Legionnaire's Sword
-20431;11;23;3;;1576;Lorekeeper's Ring
-20434;17;23;3;1493;1576;Lorekeeper's Staff
-20437;15;23;3;13;1576;Outrider's Bow
-20438;15;23;3;13;1576;Outrunner's Bow
-20439;11;23;3;;1576;Protector's Band
-20440;13;23;3;399;1576;Protector's Sword
-20441;13;23;3;1501;1576;Scout's Blade
-20442;2;23;3;;1576;Scout's Medallion
-20443;13;23;3;1501;1576;Sentinel's Blade
-20444;2;23;3;;1576;Sentinel's Medallion
+20380;5;68;4;71;1593;Dreamscale Breastplate
+20406;3;60;2;;1594;Twilight Cultist Mantle
+20407;20;60;2;;1594;Twilight Cultist Robe
+20408;1;60;2;;1594;Twilight Cultist Cowl
+20425;17;23;3;1493;1577;Advisor's Gnarled Staff
+20426;11;23;3;;1577;Advisor's Ring
+20427;16;23;3;;1577;Battle Healer's Cloak
+20428;16;23;3;;1577;Caretaker's Cape
+20429;11;23;3;;1577;Legionnaire's Band
+20430;13;23;3;399;1577;Legionnaire's Sword
+20431;11;23;3;;1577;Lorekeeper's Ring
+20434;17;23;3;1493;1577;Lorekeeper's Staff
+20437;15;23;3;13;1577;Outrider's Bow
+20438;15;23;3;13;1577;Outrunner's Bow
+20439;11;23;3;;1577;Protector's Band
+20440;13;23;3;399;1577;Protector's Sword
+20441;13;23;3;1501;1577;Scout's Blade
+20442;2;23;3;;1577;Scout's Medallion
+20443;13;23;3;1501;1577;Sentinel's Blade
+20444;2;23;3;;1577;Sentinel's Medallion
 20445;11;60;3;;;Test Defense Ring +120
 20446;11;60;3;;;Test Defense Ring +80
-20476;9;62;3;71;1592;Sandstalker Bracers
-20477;10;62;3;71;1592;Sandstalker Gauntlets
-20478;5;62;3;71;1592;Sandstalker Breastplate
-20479;5;62;3;71;1592;Spitfire Breastplate
-20480;10;62;3;71;1592;Spitfire Gauntlets
-20481;9;62;3;71;1592;Spitfire Bracers
+20476;9;62;3;71;1593;Sandstalker Bracers
+20477;10;62;3;71;1593;Sandstalker Gauntlets
+20478;5;62;3;71;1593;Sandstalker Breastplate
+20479;5;62;3;71;1593;Spitfire Breastplate
+20480;10;62;3;71;1593;Spitfire Gauntlets
+20481;9;62;3;71;1593;Spitfire Bracers
 20487;17;75;4;4;837;Lok'delar, Stave of the Ancient Keepers DEP
 20488;15;75;4;4;837;Rhok'delar, Longbow of the Ancient Keepers DEP
 20502;14;52;3;67;;Ironbark Shield
-20503;12;52;3;;1590,1591;Enamored Water Spirit
-20504;17;52;3;7;1594,1595;Lightforged Blade
-20505;11;52;3;;1594,1595;Chivalrous Signet
-20512;12;52;3;;1594,1595;Sanctified Orb
-20517;3;52;3;3;1586;Razorsteel Shoulders
-20521;1;52;3;3;1586;Fury Visor
+20503;12;52;3;;1591,1592;Enamored Water Spirit
+20504;17;52;3;7;1595,1596;Lightforged Blade
+20505;11;52;3;;1595,1596;Chivalrous Signet
+20512;12;52;3;;1595,1596;Sanctified Orb
+20517;3;52;3;3;1587;Razorsteel Shoulders
+20521;1;52;3;3;1587;Fury Visor
 20522;17;52;3;1493;;Feral Staff
 20524;7;52;3;1103;;Shadowhide Leggings
 20525;12;52;3;;;Earthen Sigil
-20530;20;52;3;;1596;Robes of Servitude
-20534;12;52;3;;1596;Abyss Shard
-20536;17;52;3;1493;1596;Soul Harvester
+20530;20;52;3;;1597;Robes of Servitude
+20534;12;52;3;;1597;Abyss Shard
+20536;17;52;3;1493;1597;Soul Harvester
 20537;8;63;3;;125;Runed Stygian Boots
 20538;7;63;3;;125;Runed Stygian Leggings
 20539;6;63;3;;125;Runed Stygian Belt
 20549;10;63;3;3;152;Darkrune Gauntlets
 20550;5;63;3;3;152;Darkrune Breastplate
 20551;1;63;3;3;152;Darkrune Helm
-20556;17;52;3;1493;1590,1591;Wildstaff
-20575;5;20;2;1103;1597,1598;Black Whelp Tunic
+20556;17;52;3;1493;1591,1592;Wildstaff
+20575;5;20;2;1103;1598,1599;Black Whelp Tunic
 20580;21;71;4;1115;2;Hammer of Bestial Fury
 20583;1;45;2;;;Sturdy Female Dwarf Mask
 20584;1;45;2;;;Sturdy Female Gnome Mask
@@ -9125,83 +9128,83 @@ RG.ITEM_INDEX = {
 20596;1;45;2;;;Sturdy Male Tauren Mask
 20597;1;45;2;;;Sturdy Male Troll Mask
 20598;1;45;2;;;Sturdy Male Undead Mask
-20600;11;72;4;;1599;Malfurion's Signet Ring
+20600;11;72;4;;1600;Malfurion's Signet Ring
 20622;2;71;4;;2;Dragonheart Necklace
 20624;11;72;4;;2;Ring of the Unliving
 20632;11;71;4;;2;Mindtear Band
 20636;12;71;4;;2;Hibernation Crystal
 20639;7;72;4;3;2;Strangely Glyphed Legplates
-20640;1;45;2;3;1600;Southsea Head Bucket
-20641;8;45;2;;1600;Southsea Mojo Boots
-20642;5;47;2;;1601,1602;Antiquated Nobleman's Tunic
-20643;1;47;2;1103;1601,1602;Undercity Reservist's Cap
-20645;2;60;2;;1603;Nature's Whisper
-20646;15;59;2;13;1604;Sandstrider's Mark
-20647;21;59;2;1501;1604;Black Crystal Dagger
-20648;21;63;3;1115;1605,1606;Cold Forged Hammer
-20649;2;60;2;;1607;Sunprism Pendant
-20650;10;60;2;3;1607;Desert Wind Gauntlets
-20682;11;65;4;;1608;Elemental Focus Band
-20685;2;65;4;;1608;Wavefront Necklace
-20692;11;60;2;;1609;Multicolored Band
-20695;2;63;3;;1610;Abyssal War Beads
-20699;7;63;3;3;1611;Cenarion Reservist's Legplates
-20700;7;63;3;3;1612,1611;Cenarion Reservist's Legplates
-20701;7;63;3;71;1611,1613;Cenarion Reservist's Legguards
-20702;7;63;3;71;1611;Cenarion Reservist's Legguards
-20703;7;63;3;1103;1611;Cenarion Reservist's Leggings
-20704;7;63;3;1103;1611;Cenarion Reservist's Leggings
-20705;7;63;3;;1611;Cenarion Reservist's Pants
+20640;1;45;2;3;1601;Southsea Head Bucket
+20641;8;45;2;;1601;Southsea Mojo Boots
+20642;5;47;2;;1602,1603;Antiquated Nobleman's Tunic
+20643;1;47;2;1103;1602,1603;Undercity Reservist's Cap
+20645;2;60;2;;1604;Nature's Whisper
+20646;15;59;2;13;1605;Sandstrider's Mark
+20647;21;59;2;1501;1605;Black Crystal Dagger
+20648;21;63;3;1115;1606,1607;Cold Forged Hammer
+20649;2;60;2;;1608;Sunprism Pendant
+20650;10;60;2;3;1608;Desert Wind Gauntlets
+20682;11;65;4;;1609;Elemental Focus Band
+20685;2;65;4;;1609;Wavefront Necklace
+20692;11;60;2;;1610;Multicolored Band
+20695;2;63;3;;1611;Abyssal War Beads
+20699;7;63;3;3;1612;Cenarion Reservist's Legplates
+20700;7;63;3;3;1613,1612;Cenarion Reservist's Legplates
+20701;7;63;3;71;1612,1614;Cenarion Reservist's Legguards
+20702;7;63;3;71;1612;Cenarion Reservist's Legguards
+20703;7;63;3;1103;1612;Cenarion Reservist's Leggings
+20704;7;63;3;1103;1612;Cenarion Reservist's Leggings
+20705;7;63;3;;1612;Cenarion Reservist's Pants
 20706;7;63;3;;;Cenarion Reservist's Pants
-20707;7;63;3;;1611;Cenarion Reservist's Pants
-20710;8;63;3;3;1611;Crystal Encrusted Greaves
-20711;8;63;3;3;1612,1611;Crystal Lined Greaves
-20712;10;63;3;71;1611,1613;Wastewalker's Gauntlets
-20713;10;63;3;71;1611;Desertstalkers's Gauntlets
-20714;8;63;3;1103;1611;Sandstorm Boots
-20715;8;63;3;1103;1611;Dunestalker's Boots
-20716;10;63;3;;1611;Sandworm Skin Gloves
-20717;10;63;3;;1611;Desert Bloom Gloves
-20721;11;65;3;;1614;Band of the Cultist
-20723;21;62;2;79;1615;Brann's Trusty Pick
-20724;17;62;2;1493;1616;Corrupted Blackwood Staff
-21115;12;53;3;;1584;Defiler's Talisman
-21116;12;43;3;;1584;Defiler's Talisman
-21117;12;53;3;;1584;Talisman of Arathor
-21118;12;43;3;;1584;Talisman of Arathor
-21119;12;33;3;;1584;Talisman of Arathor
-21120;12;33;3;;1584;Defiler's Talisman
+20707;7;63;3;;1612;Cenarion Reservist's Pants
+20710;8;63;3;3;1612;Crystal Encrusted Greaves
+20711;8;63;3;3;1613,1612;Crystal Lined Greaves
+20712;10;63;3;71;1612,1614;Wastewalker's Gauntlets
+20713;10;63;3;71;1612;Desertstalkers's Gauntlets
+20714;8;63;3;1103;1612;Sandstorm Boots
+20715;8;63;3;1103;1612;Dunestalker's Boots
+20716;10;63;3;;1612;Sandworm Skin Gloves
+20717;10;63;3;;1612;Desert Bloom Gloves
+20721;11;65;3;;1615;Band of the Cultist
+20723;21;62;2;79;1616;Brann's Trusty Pick
+20724;17;62;2;1493;1617;Corrupted Blackwood Staff
+21115;12;53;3;;1585;Defiler's Talisman
+21116;12;43;3;;1585;Defiler's Talisman
+21117;12;53;3;;1585;Talisman of Arathor
+21118;12;43;3;;1585;Talisman of Arathor
+21119;12;33;3;;1585;Talisman of Arathor
+21120;12;33;3;;1585;Defiler's Talisman
 21126;13;84;4;1501;;Death's Sting
 21134;17;84;4;71;;Dark Edge of Insanity
 21135;25;63;3;13;;Assassin's Throwing Axe
-21178;10;62;3;1103;1607;Gloves of Earthen Power
-21179;11;62;3;;1607;Band of Earthen Wrath
-21180;12;66;4;;1607;Earthstrike
-21181;12;66;3;;1607;Grace of Earth
-21182;11;66;3;;1607;Band of Earthen Might
-21183;5;66;3;;1607;Earthpower Vest
-21184;9;62;4;3;1607;Deeprock Bracers
-21185;23;62;4;;1607;Earthcalm Orb
-21186;9;62;4;;1607;Rockfury Bracers
-21187;16;62;3;;1607;Earthweave Cloak
-21188;17;66;4;1091;1607;Fist of Cenarius
-21189;11;62;4;;1607;Might of Cenarius
-21190;11;66;4;;1607;Wrath of Cenarius
-21196;11;60;4;;1617;Signet Ring of the Bronze Dragonflight
-21197;11;65;4;;1617;Signet Ring of the Bronze Dragonflight
-21198;11;70;4;;1617;Signet Ring of the Bronze Dragonflight
-21199;11;75;4;;1617;Signet Ring of the Bronze Dragonflight
-21200;11;80;4;;1618;Signet Ring of the Bronze Dragonflight
-21201;11;60;4;;1619;Signet Ring of the Bronze Dragonflight
-21202;11;65;4;;1619;Signet Ring of the Bronze Dragonflight
-21203;11;70;4;;1619;Signet Ring of the Bronze Dragonflight
-21204;11;75;4;;1619;Signet Ring of the Bronze Dragonflight
-21205;11;80;4;;1620;Signet Ring of the Bronze Dragonflight
-21206;11;60;4;;1621;Signet Ring of the Bronze Dragonflight
-21207;11;65;4;;1621;Signet Ring of the Bronze Dragonflight
-21208;11;70;4;;1621;Signet Ring of the Bronze Dragonflight
-21209;11;75;4;;1621;Signet Ring of the Bronze Dragonflight
-21210;11;80;4;;1622;Signet Ring of the Bronze Dragonflight
+21178;10;62;3;1103;1608;Gloves of Earthen Power
+21179;11;62;3;;1608;Band of Earthen Wrath
+21180;12;66;4;;1608;Earthstrike
+21181;12;66;3;;1608;Grace of Earth
+21182;11;66;3;;1608;Band of Earthen Might
+21183;5;66;3;;1608;Earthpower Vest
+21184;9;62;4;3;1608;Deeprock Bracers
+21185;23;62;4;;1608;Earthcalm Orb
+21186;9;62;4;;1608;Rockfury Bracers
+21187;16;62;3;;1608;Earthweave Cloak
+21188;17;66;4;1091;1608;Fist of Cenarius
+21189;11;62;4;;1608;Might of Cenarius
+21190;11;66;4;;1608;Wrath of Cenarius
+21196;11;60;4;;1618;Signet Ring of the Bronze Dragonflight
+21197;11;65;4;;1618;Signet Ring of the Bronze Dragonflight
+21198;11;70;4;;1618;Signet Ring of the Bronze Dragonflight
+21199;11;75;4;;1618;Signet Ring of the Bronze Dragonflight
+21200;11;80;4;;1619;Signet Ring of the Bronze Dragonflight
+21201;11;60;4;;1620;Signet Ring of the Bronze Dragonflight
+21202;11;65;4;;1620;Signet Ring of the Bronze Dragonflight
+21203;11;70;4;;1620;Signet Ring of the Bronze Dragonflight
+21204;11;75;4;;1620;Signet Ring of the Bronze Dragonflight
+21205;11;80;4;;1621;Signet Ring of the Bronze Dragonflight
+21206;11;60;4;;1622;Signet Ring of the Bronze Dragonflight
+21207;11;65;4;;1622;Signet Ring of the Bronze Dragonflight
+21208;11;70;4;;1622;Signet Ring of the Bronze Dragonflight
+21209;11;75;4;;1622;Signet Ring of the Bronze Dragonflight
+21210;11;80;4;;1623;Signet Ring of the Bronze Dragonflight
 21242;13;79;4;79;;Blessed Qiraji War Axe
 21244;13;79;4;1501;;Blessed Qiraji Pugio
 21268;13;79;4;1115;;Blessed Qiraji War Hammer
@@ -9211,15 +9214,15 @@ RG.ITEM_INDEX = {
 21275;17;79;4;1493;;Blessed Qiraji Augur Staff
 21276;17;80;4;1493;;Blessed Qiraji Naturalist Staff UNUSED
 21278;10;62;3;1103;115;Stormshroud Gloves
-21311;5;48;2;;1623;Earth Warder's Vest
-21312;6;48;2;71;1623;Belt of the Den Watcher
-21316;7;55;2;3;1624;Leggings of the Ursa
-21317;1;55;2;1103;1624;Helm of the Pathfinder
-21318;10;58;2;;1625;Earth Warder's Gloves
-21319;10;58;2;1103;1625;Gloves of the Pathfinder
-21320;5;58;2;71;1625;Vest of the Den Watcher
-21322;5;58;2;3;1625;Ursa's Embrace
-21326;12;62;4;;1626;Defender of the Timbermaw
+21311;5;48;2;;1624;Earth Warder's Vest
+21312;6;48;2;71;1624;Belt of the Den Watcher
+21316;7;55;2;3;1625;Leggings of the Ursa
+21317;1;55;2;1103;1625;Helm of the Pathfinder
+21318;10;58;2;;1626;Earth Warder's Gloves
+21319;10;58;2;1103;1626;Gloves of the Pathfinder
+21320;5;58;2;71;1626;Vest of the Den Watcher
+21322;5;58;2;3;1626;Ursa's Embrace
+21326;12;62;4;;1627;Defender of the Timbermaw
 21329;1;81;4;1;;Conqueror's Crown
 21330;3;78;4;1;;Conqueror's Spaulders
 21331;5;88;4;1;;Conqueror's Breastplate
@@ -9300,24 +9303,24 @@ RG.ITEM_INDEX = {
 21505;2;70;4;;;Choker of the Shifting Sands
 21506;2;70;4;;;Pendant of the Shifting Sands
 21507;2;70;4;;;Amulet of the Shifting Sands
-21517;1;75;4;;1627;Gnomish Turban of Psychic Might
-21520;13;76;4;399;1607;Ravencrest's Legacy
-21521;21;76;4;399;1607;Runesword of the Red
-21522;13;76;4;1501;1607;Shadowsong's Sorrow
-21523;21;76;4;1501;1607;Fang of Korialstrasz
+21517;1;75;4;;1628;Gnomish Turban of Psychic Might
+21520;13;76;4;399;1608;Ravencrest's Legacy
+21521;21;76;4;399;1608;Runesword of the Red
+21522;13;76;4;1501;1608;Shadowsong's Sorrow
+21523;21;76;4;1501;1608;Fang of Korialstrasz
 21524;1;1;2;;1027;Red Winter Hat
 21525;1;1;2;;1197;Green Winter Hat
-21526;11;77;4;;1628;Band of Icy Depths
-21527;20;77;4;;1628;Darkwater Robes
+21526;11;77;4;;1629;Band of Icy Depths
+21527;20;77;4;;1629;Darkwater Robes
 21529;2;77;4;;;Amulet of Shadow Shielding
 21530;7;77;4;71;;Onyx Embedded Leggings
-21531;2;77;4;;1629;Drake Tooth Necklace
-21532;8;77;4;1103;1629;Drudge Boots
-21563;11;65;4;400;1571,1572;Don Rodrigo's Band
-21565;12;45;3;1488;1576;Rune of Perfection
-21566;12;25;3;1488;1576;Rune of Perfection
-21567;12;45;3;15;1576;Rune of Duty
-21568;12;25;3;15;1576;Rune of Duty
+21531;2;77;4;;1630;Drake Tooth Necklace
+21532;8;77;4;1103;1630;Drudge Boots
+21563;11;65;4;400;1572,1573;Don Rodrigo's Band
+21565;12;45;3;1488;1577;Rune of Perfection
+21566;12;25;3;1488;1577;Rune of Perfection
+21567;12;45;3;15;1577;Rune of Duty
+21568;12;25;3;15;1577;Rune of Duty
 21579;12;88;4;;;Vanquished Tentacle of C'Thun
 21581;10;88;4;3;;Gauntlets of Annihilation
 21582;6;88;4;;;Grasp of the Old God
@@ -9389,85 +9392,85 @@ RG.ITEM_INDEX = {
 21888;10;71;4;;;Gloves of the Immortal
 21890;10;75;4;64;;Gloves of the Fallen Prophet
 21891;12;75;4;;;Shard of the Fallen Star
-21994;6;65;3;3;1630;Belt of Heroism
-21995;8;60;4;3;1630;Boots of Heroism
-21996;9;65;3;3;1630;Bracers of Heroism
-21997;5;60;4;3;1630;Breastplate of Heroism
-21998;10;55;4;3;1630;Gauntlets of Heroism
-21999;1;60;4;3;1630;Helm of Heroism
-22000;7;66;3;3;1630;Legplates of Heroism
-22001;3;65;3;3;1630;Spaulders of Heroism
-22002;6;65;3;1103;1630;Darkmantle Belt
-22003;8;60;4;1103;1630;Darkmantle Boots
-22004;9;65;3;1103;1630;Darkmantle Bracers
-22005;1;60;4;1103;1630;Darkmantle Cap
-22006;10;55;4;1103;1630;Darkmantle Gloves
-22007;7;66;3;1103;1630;Darkmantle Pants
-22008;3;65;3;1103;1630;Darkmantle Spaulders
-22009;5;60;4;1103;1630;Darkmantle Tunic
-22010;6;65;3;71;1630;Beastmaster's Belt
-22011;9;65;3;71;1630;Beastmaster's Bindings
-22013;1;60;4;71;1630;Beastmaster's Cap
-22015;10;55;4;71;1630;Beastmaster's Gloves
-22016;3;65;3;71;1630;Beastmaster's Mantle
-22017;7;66;3;71;1630;Beastmaster's Pants
-22060;5;60;4;71;1630;Beastmaster's Tunic
-22061;8;60;4;71;1630;Beastmaster's Boots
-22062;6;65;3;;1630;Sorcerer's Belt
-22063;9;65;3;;1630;Sorcerer's Bindings
-22064;8;60;4;;1630;Sorcerer's Boots
-22065;1;60;4;;1630;Sorcerer's Crown
-22066;10;55;4;;1630;Sorcerer's Gloves
-22067;7;66;3;;1630;Sorcerer's Leggings
-22068;3;65;3;;1630;Sorcerer's Mantle
-22069;20;60;4;;1630;Sorcerer's Robes
-22070;6;65;3;;1630;Deathmist Belt
-22071;9;65;3;;1630;Deathmist Bracers
-22072;7;66;3;;1630;Deathmist Leggings
-22073;3;65;3;;1630;Deathmist Mantle
-22074;1;60;4;;1630;Deathmist Mask
-22075;20;60;4;;1630;Deathmist Robe
-22076;8;60;4;;1630;Deathmist Sandals
-22077;10;55;4;;1630;Deathmist Wraps
-22078;6;65;3;;1630;Virtuous Belt
-22079;9;65;3;;1630;Virtuous Bracers
-22080;1;60;4;;1630;Virtuous Crown
-22081;10;55;4;;1630;Virtuous Gloves
-22082;3;65;3;;1630;Virtuous Mantle
-22083;20;60;4;;1630;Virtuous Robe
-22084;8;60;4;;1630;Virtuous Sandals
-22085;7;66;3;;1630;Virtuous Skirt
-22086;6;65;3;3;1630;Soulforge Belt
-22087;8;60;4;3;1630;Soulforge Boots
-22088;9;65;3;3;1630;Soulforge Bracers
-22089;5;60;4;3;1630;Soulforge Breastplate
-22090;10;55;4;3;1630;Soulforge Gauntlets
-22091;1;60;4;3;1630;Soulforge Helm
-22092;7;66;3;3;1630;Soulforge Legplates
-22093;3;65;3;3;1630;Soulforge Spaulders
-22095;9;65;3;71;1479;Bindings of The Five Thunders
-22096;8;60;4;71;1479;Boots of The Five Thunders
-22097;1;60;4;71;1479;Coif of The Five Thunders
-22098;6;65;3;71;1479;Cord of The Five Thunders
-22099;10;55;4;71;1479;Gauntlets of The Five Thunders
-22100;7;66;3;71;1479;Kilt of The Five Thunders
-22101;3;65;3;71;1479;Pauldrons of The Five Thunders
-22102;5;60;4;71;1479;Vest of The Five Thunders
-22106;6;65;3;1103;1630;Feralheart Belt
-22107;8;60;4;1103;1630;Feralheart Boots
-22108;9;65;3;1103;1630;Feralheart Bracers
-22109;1;60;4;1103;1630;Feralheart Cowl
-22110;10;55;4;1103;1630;Feralheart Gloves
-22111;7;66;3;1103;1630;Feralheart Kilt
-22112;3;65;3;1103;1630;Feralheart Spaulders
-22113;5;60;4;1103;1630;Feralheart Vest
-22149;2;63;3;;1631;Beads of Ogre Mojo
-22150;2;63;3;;1631;Beads of Ogre Might
+21994;6;65;3;3;1631;Belt of Heroism
+21995;8;60;4;3;1631;Boots of Heroism
+21996;9;65;3;3;1631;Bracers of Heroism
+21997;5;60;4;3;1631;Breastplate of Heroism
+21998;10;55;4;3;1631;Gauntlets of Heroism
+21999;1;60;4;3;1631;Helm of Heroism
+22000;7;66;3;3;1631;Legplates of Heroism
+22001;3;65;3;3;1631;Spaulders of Heroism
+22002;6;65;3;1103;1631;Darkmantle Belt
+22003;8;60;4;1103;1631;Darkmantle Boots
+22004;9;65;3;1103;1631;Darkmantle Bracers
+22005;1;60;4;1103;1631;Darkmantle Cap
+22006;10;55;4;1103;1631;Darkmantle Gloves
+22007;7;66;3;1103;1631;Darkmantle Pants
+22008;3;65;3;1103;1631;Darkmantle Spaulders
+22009;5;60;4;1103;1631;Darkmantle Tunic
+22010;6;65;3;71;1631;Beastmaster's Belt
+22011;9;65;3;71;1631;Beastmaster's Bindings
+22013;1;60;4;71;1631;Beastmaster's Cap
+22015;10;55;4;71;1631;Beastmaster's Gloves
+22016;3;65;3;71;1631;Beastmaster's Mantle
+22017;7;66;3;71;1631;Beastmaster's Pants
+22060;5;60;4;71;1631;Beastmaster's Tunic
+22061;8;60;4;71;1631;Beastmaster's Boots
+22062;6;65;3;;1631;Sorcerer's Belt
+22063;9;65;3;;1631;Sorcerer's Bindings
+22064;8;60;4;;1631;Sorcerer's Boots
+22065;1;60;4;;1631;Sorcerer's Crown
+22066;10;55;4;;1631;Sorcerer's Gloves
+22067;7;66;3;;1631;Sorcerer's Leggings
+22068;3;65;3;;1631;Sorcerer's Mantle
+22069;20;60;4;;1631;Sorcerer's Robes
+22070;6;65;3;;1631;Deathmist Belt
+22071;9;65;3;;1631;Deathmist Bracers
+22072;7;66;3;;1631;Deathmist Leggings
+22073;3;65;3;;1631;Deathmist Mantle
+22074;1;60;4;;1631;Deathmist Mask
+22075;20;60;4;;1631;Deathmist Robe
+22076;8;60;4;;1631;Deathmist Sandals
+22077;10;55;4;;1631;Deathmist Wraps
+22078;6;65;3;;1631;Virtuous Belt
+22079;9;65;3;;1631;Virtuous Bracers
+22080;1;60;4;;1631;Virtuous Crown
+22081;10;55;4;;1631;Virtuous Gloves
+22082;3;65;3;;1631;Virtuous Mantle
+22083;20;60;4;;1631;Virtuous Robe
+22084;8;60;4;;1631;Virtuous Sandals
+22085;7;66;3;;1631;Virtuous Skirt
+22086;6;65;3;3;1631;Soulforge Belt
+22087;8;60;4;3;1631;Soulforge Boots
+22088;9;65;3;3;1631;Soulforge Bracers
+22089;5;60;4;3;1631;Soulforge Breastplate
+22090;10;55;4;3;1631;Soulforge Gauntlets
+22091;1;60;4;3;1631;Soulforge Helm
+22092;7;66;3;3;1631;Soulforge Legplates
+22093;3;65;3;3;1631;Soulforge Spaulders
+22095;9;65;3;71;1480;Bindings of The Five Thunders
+22096;8;60;4;71;1480;Boots of The Five Thunders
+22097;1;60;4;71;1480;Coif of The Five Thunders
+22098;6;65;3;71;1480;Cord of The Five Thunders
+22099;10;55;4;71;1480;Gauntlets of The Five Thunders
+22100;7;66;3;71;1480;Kilt of The Five Thunders
+22101;3;65;3;71;1480;Pauldrons of The Five Thunders
+22102;5;60;4;71;1480;Vest of The Five Thunders
+22106;6;65;3;1103;1631;Feralheart Belt
+22107;8;60;4;1103;1631;Feralheart Boots
+22108;9;65;3;1103;1631;Feralheart Bracers
+22109;1;60;4;1103;1631;Feralheart Cowl
+22110;10;55;4;1103;1631;Feralheart Gloves
+22111;7;66;3;1103;1631;Feralheart Kilt
+22112;3;65;3;1103;1631;Feralheart Spaulders
+22113;5;60;4;1103;1631;Feralheart Vest
+22149;2;63;3;;1632;Beads of Ogre Mojo
+22150;2;63;3;;1632;Beads of Ogre Might
 22191;5;72;4;71;152;Obsidian Mail Tunic
 22194;10;70;4;71;152;Black Grasp of the Destroyer
-22195;6;68;3;71;1632;Light Obsidian Belt
+22195;6;68;3;71;1633;Light Obsidian Belt
 22196;5;72;4;3;152;Thick Obsidian Breastplate
-22197;6;68;3;3;1632;Heavy Obsidian Belt
+22197;6;68;3;3;1633;Heavy Obsidian Belt
 22198;14;70;4;67;152;Jagged Obsidian Shield
 22204;9;60;3;1103;1027;Wristguards of Renown
 22205;9;57;3;3;1073;Black Steel Bindings
@@ -9497,50 +9500,50 @@ RG.ITEM_INDEX = {
 22269;16;63;3;;1134;Shadow Prowler's Cloak
 22270;8;55;3;3;1028;Entrenching Boots
 22271;7;57;3;1103;1029;Leggings of Frenzied Magic
-22272;5;52;3;1103;1633;Forest's Embrace
+22272;5;52;3;1103;1634;Forest's Embrace
 22273;1;52;3;1103;;Moonshadow Hood
-22274;5;52;3;1103;1633;Grizzled Pelt
+22274;5;52;3;1103;1634;Grizzled Pelt
 22275;8;57;3;1103;1030;Firemoss Boots
 22301;20;63;3;400;2;Ironweave Robe
-22302;1;63;3;400;1634;Ironweave Cowl
+22302;1;63;3;400;1635;Ironweave Cowl
 22303;7;62;3;400;1212;Ironweave Pants
-22304;10;61;3;400;1635;Ironweave Gloves
-22305;3;61;3;400;1636;Ironweave Mantle
-22306;6;61;3;400;1637;Ironweave Belt
+22304;10;61;3;400;1636;Ironweave Gloves
+22305;3;61;3;400;1637;Ironweave Mantle
+22306;6;61;3;400;1638;Ironweave Belt
 22311;8;61;3;400;1145;Ironweave Boots
 22313;9;61;3;400;1180;Ironweave Bracers
-22314;17;61;3;1031;1635;Huntsman's Harpoon
-22315;21;61;3;1115;1635;Hammer of Revitalization
+22314;17;61;3;1031;1636;Huntsman's Harpoon
+22315;21;61;3;1115;1636;Hammer of Revitalization
 22316;28;20;3;2;;Test Relic
-22317;13;61;3;1101;1636;Lefty's Brass Knuckle
-22318;15;61;3;13;1636;Malgen's Long Bow
-22319;23;61;3;;1637;Tome of Divine Right
+22317;13;61;3;1101;1637;Lefty's Brass Knuckle
+22318;15;61;3;13;1637;Malgen's Long Bow
+22319;23;61;3;;1638;Tome of Divine Right
 22321;12;61;3;;1169;Heart of Wyrmthalak
-22322;13;61;3;1115;1637;The Jaw Breaker
-22325;6;61;3;1103;1637;Belt of the Trickster
+22322;13;61;3;1115;1638;The Jaw Breaker
+22325;6;61;3;1103;1638;Belt of the Trickster
 22326;11;63;3;;1212;Amalgam's Band
 22327;2;63;3;;2;Amulet of the Redeemed
 22328;7;63;3;3;2;Legplates of Vigilance
 22329;23;63;3;;2;Scepter of Interminable Focus
-22330;16;61;3;;1636;Shroud of Arcane Mastery
+22330;16;61;3;;1637;Shroud of Arcane Mastery
 22331;11;62;3;;1212;Band of the Steadfast Hero
 22332;21;62;3;399;1212;Blade of Necromancy
 22333;17;62;3;1091;1212;Hammer of Divine Might
 22334;11;62;3;;2;Band of Mending
-22335;17;63;3;1493;1634;Lord Valthalak's Staff of Command
-22336;14;63;3;67;1634;Draconian Aegis of the Legion
-22337;16;63;3;;1634;Shroud of Domination
-22339;11;63;3;;1638;Rune Band of Wizardry
-22340;2;63;3;;1634;Pendant of Celerity
-22342;7;63;3;;1638;Leggings of Torment
-22343;10;63;3;71;1634;Handguards of Savagery
-22345;28;62;3;64;1635;Totem of Tides
-22347;26;65;3;13;1607;Fahrad's Reloading Repeater
-22348;17;65;3;1091;1607;Doomulus Prime
-22377;13;65;3;1501;1607;The Thunderwood Poker
-22378;13;65;3;399;1607;Ravenholdt Slicer
-22379;21;65;3;1501;1607;Shivsprocket's Shiv
-22380;21;65;3;1115;1607;Simone's Cultivating Hammer
+22335;17;63;3;1493;1635;Lord Valthalak's Staff of Command
+22336;14;63;3;67;1635;Draconian Aegis of the Legion
+22337;16;63;3;;1635;Shroud of Domination
+22339;11;63;3;;1639;Rune Band of Wizardry
+22340;2;63;3;;1635;Pendant of Celerity
+22342;7;63;3;;1639;Leggings of Torment
+22343;10;63;3;71;1635;Handguards of Savagery
+22345;28;62;3;64;1636;Totem of Tides
+22347;26;65;3;13;1608;Fahrad's Reloading Repeater
+22348;17;65;3;1091;1608;Doomulus Prime
+22377;13;65;3;1501;1608;The Thunderwood Poker
+22378;13;65;3;399;1608;Ravenholdt Slicer
+22379;21;65;3;1501;1608;Shivsprocket's Shiv
+22380;21;65;3;1115;1608;Simone's Cultivating Hammer
 22383;21;64;4;399;152;Sageblade
 22384;21;63;4;1115;152;Persuader
 22385;7;60;4;3;152;Titanic Leggings
@@ -9548,10 +9551,10 @@ RG.ITEM_INDEX = {
 22395;28;57;3;64;1032;Totem of Rage
 22396;28;78;4;64;;Totem of Life
 22397;28;57;3;1024;1021;Idol of Ferocity
-22398;28;62;3;1024;1637;Idol of Rejuvenation
+22398;28;62;3;1024;1638;Idol of Rejuvenation
 22399;28;78;4;1024;;Idol of Health
 22400;28;57;3;2;1032;Libram of Truth
-22401;28;62;3;2;1635;Libram of Hope
+22401;28;62;3;2;1636;Libram of Hope
 22402;28;78;4;2;;Libram of Grace
 22403;2;61;3;;1192;Nacreous Shell Necklace
 22404;21;61;3;1101;1192;Willey's Back Scratcher
@@ -9588,7 +9591,7 @@ RG.ITEM_INDEX = {
 22441;10;88;4;4;;Cryptstalker Handguards
 22442;6;88;4;4;;Cryptstalker Girdle
 22443;9;88;4;4;;Cryptstalker Wristguards
-22458;17;52;3;1493;1633;Moonshadow Stave
+22458;17;52;3;1493;1634;Moonshadow Stave
 22464;5;92;4;64;;Earthshatter Tunic
 22465;7;88;4;64;;Earthshatter Legguards
 22466;1;88;4;64;;Earthshatter Headpiece
@@ -9597,7 +9600,7 @@ RG.ITEM_INDEX = {
 22469;10;88;4;64;;Earthshatter Handguards
 22470;6;88;4;64;;Earthshatter Girdle
 22471;9;88;4;64;;Earthshatter Wristguards
-22472;8;61;3;1103;1635;Boots of Ferocity
+22472;8;61;3;1103;1636;Boots of Ferocity
 22476;5;92;4;8;;Bonescythe Breastplate
 22477;7;88;4;8;;Bonescythe Legplates
 22478;1;88;4;8;;Bonescythe Helmet
@@ -9638,63 +9641,63 @@ RG.ITEM_INDEX = {
 22517;10;88;4;16;;Gloves of Faith
 22518;6;88;4;16;;Belt of Faith
 22519;9;88;4;16;;Bindings of Faith
-22589;17;90;5;1493;1639;Atiesh, Greatstaff of the Guardian
-22630;17;90;5;1493;1639;Atiesh, Greatstaff of the Guardian
-22631;17;90;5;1493;1639;Atiesh, Greatstaff of the Guardian
-22632;17;90;5;1493;1639;Atiesh, Greatstaff of the Guardian
-22651;7;65;4;3;1576;Outrider's Plate Legguards
+22589;17;90;5;1493;1640;Atiesh, Greatstaff of the Guardian
+22630;17;90;5;1493;1640;Atiesh, Greatstaff of the Guardian
+22631;17;90;5;1493;1640;Atiesh, Greatstaff of the Guardian
+22632;17;90;5;1493;1640;Atiesh, Greatstaff of the Guardian
+22651;7;65;4;3;1577;Outrider's Plate Legguards
 22652;5;80;4;;125;Glacial Vest
 22654;10;80;4;;125;Glacial Gloves
 22655;9;80;4;;125;Glacial Wrists
-22656;26;60;4;13;1640;The Purifier
-22657;2;60;4;;1640;Amulet of the Dawn
+22656;26;60;4;13;1641;The Purifier
+22657;2;60;4;;1641;Amulet of the Dawn
 22658;16;80;4;;125;Glacial Cloak
-22659;2;60;4;;1640;Medallion of the Dawn
-22660;16;70;3;;1641;Gaea's Embrace
+22659;2;60;4;;1641;Medallion of the Dawn
+22660;16;70;3;;1642;Gaea's Embrace
 22661;5;80;4;1103;115;Polar Tunic
 22662;10;80;4;1103;115;Polar Gloves
 22663;9;80;4;1103;115;Polar Bracers
 22664;5;80;4;71;115;Icy Scale Breastplate
 22665;9;80;4;71;115;Icy Scale Bracers
 22666;10;80;4;71;115;Icy Scale Gauntlets
-22667;9;60;4;;1640;Bracers of Hope
-22668;9;60;4;1103;1640;Bracers of Subterfuge
+22667;9;60;4;;1641;Bracers of Hope
+22668;9;60;4;1103;1641;Bracers of Subterfuge
 22669;5;80;4;3;152;Icebane Breastplate
 22670;10;80;4;3;152;Icebane Gauntlets
 22671;9;80;4;3;152;Icebane Bracers
-22672;7;65;4;3;1576;Sentinel's Plate Legguards
-22673;7;65;4;71;1576;Outrider's Chain Leggings
-22676;7;65;4;71;1576;Outrider's Mail Leggings
-22678;12;60;4;;1640;Talisman of Ascendance
-22680;11;66;3;;1642;Band of Resolution
-22681;11;66;3;;1642;Band of Piety
-22688;21;66;3;1501;1642;Verimonde's Last Resort
-22689;1;66;3;1103;1642;Sanctified Leather Helm
-22690;7;66;3;71;1642;Leggings of the Plague Hunter
+22672;7;65;4;3;1577;Sentinel's Plate Legguards
+22673;7;65;4;71;1577;Outrider's Chain Leggings
+22676;7;65;4;71;1577;Outrider's Mail Leggings
+22678;12;60;4;;1641;Talisman of Ascendance
+22680;11;66;3;;1643;Band of Resolution
+22681;11;66;3;;1643;Band of Piety
+22688;21;66;3;1501;1643;Verimonde's Last Resort
+22689;1;66;3;1103;1643;Sanctified Leather Helm
+22690;7;66;3;71;1643;Leggings of the Plague Hunter
 22699;7;80;4;3;;Icebane Leggings
 22700;7;80;4;;;Glacial Leggings
 22701;7;80;4;1103;;Polar Leggings
 22702;7;80;4;71;;Icy Scale Leggings
 22707;11;80;4;;;Ramaladni's Icy Grasp
-22725;11;70;3;;1643;Band of Cenarius
+22725;11;70;3;;1644;Band of Cenarius
 22732;2;88;4;;;Mark of C'Thun
-22740;7;65;4;1103;1576;Outrider's Leather Pants
-22741;7;65;4;1103;1576;Outrider's Lizardhide Pants
-22742;5;1;2;;1644;Bloodsail Shirt
-22744;8;1;2;;1644;Bloodsail Boots
-22745;7;1;2;;1644;Bloodsail Pants
-22747;7;65;4;;1576;Outrider's Silk Leggings
-22748;7;65;4;71;1576;Sentinel's Chain Leggings
-22749;7;65;4;1103;1576;Sentinel's Leather Pants
-22750;7;65;4;1103;1576;Sentinel's Lizardhide Pants
-22752;7;65;4;;1576;Sentinel's Silk Leggings
-22753;7;65;4;3;1576;Sentinel's Lamellar Legguards
-22756;5;70;3;;1641;Sylvan Vest
-22757;1;70;3;;1641;Sylvan Crown
-22758;3;70;3;;1641;Sylvan Shoulders
-22759;1;70;3;1103;1592;Bramblewood Helm
-22760;8;70;3;1103;1592;Bramblewood Boots
-22761;6;70;3;1103;1592;Bramblewood Belt
+22740;7;65;4;1103;1577;Outrider's Leather Pants
+22741;7;65;4;1103;1577;Outrider's Lizardhide Pants
+22742;5;1;2;;1645;Bloodsail Shirt
+22744;8;1;2;;1645;Bloodsail Boots
+22745;7;1;2;;1645;Bloodsail Pants
+22747;7;65;4;;1577;Outrider's Silk Leggings
+22748;7;65;4;71;1577;Sentinel's Chain Leggings
+22749;7;65;4;1103;1577;Sentinel's Leather Pants
+22750;7;65;4;1103;1577;Sentinel's Lizardhide Pants
+22752;7;65;4;;1577;Sentinel's Silk Leggings
+22753;7;65;4;3;1577;Sentinel's Lamellar Legguards
+22756;5;70;3;;1642;Sylvan Vest
+22757;1;70;3;;1642;Sylvan Crown
+22758;3;70;3;;1642;Sylvan Shoulders
+22759;1;70;3;1103;1593;Bramblewood Helm
+22760;8;70;3;1103;1593;Bramblewood Boots
+22761;6;70;3;1103;1593;Bramblewood Belt
 22843;8;66;3;4;1278;Blood Guard's Chain Greaves
 22852;8;66;3;1024;1278;Blood Guard's Dragonhide Treads
 22855;8;66;3;256;1278;Blood Guard's Dreadweave Walkers
@@ -9773,12 +9776,12 @@ RG.ITEM_INDEX = {
 23065;11;92;4;64;;Ring of the Earthshatterer
 23066;11;92;4;2;;Ring of Redemption
 23067;11;92;4;4;;Ring of the Cryptstalker
-23078;10;63;3;3;1645;Gauntlets of Undead Slaying
-23081;10;63;3;1103;1645;Handwraps of Undead Slaying
-23082;10;63;3;71;1645;Handguards of Undead Slaying
-23084;10;63;3;;1645;Gloves of Undead Cleansing
-23125;2;60;3;;1646;Chains of the Lich
-23169;2;35;3;;1647;Scorn's Icy Choker
+23078;10;63;3;3;1646;Gauntlets of Undead Slaying
+23081;10;63;3;1103;1646;Handwraps of Undead Slaying
+23082;10;63;3;71;1646;Handguards of Undead Slaying
+23084;10;63;3;;1646;Gloves of Undead Cleansing
+23125;2;60;3;;1647;Chains of the Lich
+23169;2;35;3;;1648;Scorn's Icy Choker
 23197;28;65;3;1024;2;Idol of the Moon
 23198;28;65;3;1024;1191;Idol of Brutality
 23199;28;65;3;64;2;Totem of the Storm
@@ -9883,26 +9886,26 @@ RG.ITEM_INDEX = {
 191312;12;60;4;;;Failsafe Phylactery
 202256;26;12;2;8;;Privateer's Ornate Pistol
 205218;28;5;2;2;;Libram of Discovery
-205420;28;1;2;2;1648,1649;Libram of Judgement
+205420;28;1;2;2;1649,1650;Libram of Judgement
 206376;28;5;2;64;;Bulwark Icon
-206381;28;1;2;64;1649,1650;Dyadic Icon
-206382;28;10;2;64;1649,1650;Tempest Icon
+206381;28;1;2;64;1650,1651;Dyadic Icon
+206382;28;10;2;64;1650,1651;Tempest Icon
 206383;28;5;2;64;;Lithic Icon
 206384;28;5;2;64;;Astral Icon
 206385;28;5;2;64;;Clastic Icon
-206386;28;1;2;64;1649,1650;Galvanic Icon
-206387;28;25;2;64;1649,1650;Kajaric Icon
-206388;28;1;2;64;1649,1650;Sulfurous Icon
+206386;28;1;2;64;1650,1651;Galvanic Icon
+206387;28;25;2;64;1650,1651;Kajaric Icon
+206388;28;1;2;64;1650,1651;Sulfurous Icon
 206389;28;5;2;64;;Brimstone Icon
 206390;28;5;2;64;;Ichthyan Icon
 206391;28;5;2;64;;Syzygic Icon
-206954;28;10;2;1024;1649;Idol of Ursine Rage
-208222;17;57;2;1;1651;Old Guard Retaliator
-208414;28;5;2;1024;1649;Lunar Idol
-208424;1;100;2;;1652;Sun Shades
-208689;28;20;2;1024;1649;Ferocious Idol
-208849;28;10;2;2;1648,1649;Libram of Blessings
-208851;28;10;2;2;1648,1649;Libram of Justice
+206954;28;10;2;1024;1650;Idol of Ursine Rage
+208222;17;57;2;1;1652;Old Guard Retaliator
+208414;28;5;2;1024;1650;Lunar Idol
+208424;1;100;2;;1653;Sun Shades
+208689;28;20;2;1024;1650;Ferocious Idol
+208849;28;10;2;2;1649,1650;Libram of Blessings
+208851;28;10;2;2;1649,1650;Libram of Justice
 209611;12;1;3;4;;Insignia of the Alliance
 209612;12;1;3;8;;Insignia of the Alliance
 209613;12;1;3;16;;Insignia of the Alliance
@@ -9920,12 +9923,12 @@ RG.ITEM_INDEX = {
 209625;12;1;3;64;;Insignia of the Horde
 209626;12;1;3;4;;Insignia of the Horde
 210195;28;10;2;1024;;Unbalanced Idol
-210534;28;25;2;1024;1649;Idol of the Wild
+210534;28;25;2;1024;1650;Idol of the Wild
 210781;9;30;3;;125;Phoenix Bindings
-211472;28;25;2;2;1648,1649;Libram of Banishment
+211472;28;25;2;2;1649,1650;Libram of Banishment
 211940;17;64;3;1031;;Ecks'av's Tribal Guardian
 211941;17;66;3;1031;;Windwalker's Yari
-213105;13;40;2;1115;1653;Shawarmageddon
+213105;13;40;2;1115;1654;Shawarmageddon
 213391;10;45;4;3;;UNUSED Electrified Mithril Gauntlets
 213513;28;40;2;2;;Libram of Deliverance
 213594;28;40;2;1024;;Idol of the Heckler
@@ -9937,50 +9940,50 @@ RG.ITEM_INDEX = {
 216696;7;1;2;;;Hidden Pants
 217270;10;41;2;71;820,821;Turtle Scale Gloves
 217273;10;41;2;71;152;Golden Scale Gauntlets
-217287;26;35;2;400;1654;Greater Mystic Wand
-217314;26;27;2;13;1655;Moonsight Rifle
-217315;15;27;2;13;1655;Precision Bow
-217497;21;42;3;399;1656;Narpas Sword
-219326;12;50;3;;;Seed of Renewal
-219343;16;50;3;8;1657;Filcher's Cowl
-219345;12;50;3;1028;1658;Infernal Lasso
-220606;28;60;3;1024;1659,1660;Idol of the Dream
-220915;28;50;2;1024;1649;Idol of the Raging Shambler
-221344;23;55;3;128;1661;Personal Spellbook
-221518;17;53;3;2;1662;Whisper
-225838;28;1;2;64;1649,1650;Voltaic Icon
-226772;6;65;3;1024;1663,1664;Feralheart Sash
-226773;1;60;4;1024;1665,1666;Feralheart Cowl
-226774;8;60;4;1024;1667,1668;Feralheart Galoshes
-226775;9;65;3;1024;1669,1670;Feralheart Wraps
-226776;5;60;4;1024;1665,1666;Feralheart Vest
-226777;10;55;4;1024;1663,1664;Feralheart Hands
-226778;3;65;3;1024;1667,1668;Feralheart Spaulders
-226779;7;66;3;1024;1667,1668;Feralheart Kilt
-226780;6;65;3;1024;1663,1664;Feralheart Cord
-226781;8;60;4;1024;1667,1668;Feralheart Sandals
-226782;9;65;3;1024;1669,1670;Feralheart Bindings
-226783;5;60;4;1024;1665,1666;Feralheart Embrace
-226784;10;55;4;1024;1663,1664;Feralheart Gauntlets
-226785;3;65;3;1024;1667,1668;Feralheart Mantle
-226786;1;60;4;1024;1665,1666;Feralheart Headdress
-226787;7;66;3;1024;1667,1668;Feralheart Pants
-226788;9;65;3;1024;1669,1670;Feralheart Bands
-226789;6;65;3;1024;1663,1664;Feralheart Girdle
-226790;3;65;3;1024;1667,1668;Feralheart Epaulets
-226791;7;66;3;1024;1667,1668;Feralheart Trousers
-226792;1;60;4;1024;1665,1666;Feralheart Cap
-226793;10;55;4;1024;1663,1664;Feralheart Fists
-226794;8;60;4;1024;1667,1668;Feralheart Walkers
-226795;5;60;4;1024;1665,1666;Feralheart Tunic
-226796;9;65;3;1024;1669,1670;Feralheart Wristguards
-226797;6;65;3;1024;1663,1664;Feralheart Waistguard
-226798;3;65;3;1024;1667,1668;Feralheart Pauldrons
-226799;7;66;3;1024;1667,1668;Feralheart Legguards
-226801;1;60;4;1024;1665,1666;Feralheart Faceguard
-226802;10;55;4;1024;1663,1664;Feralheart Grips
-226803;8;60;4;1024;1667,1668;Feralheart Treads
-226804;5;60;4;1024;1665,1666;Feralheart Armor
+217287;26;35;2;400;1655;Greater Mystic Wand
+217314;26;27;2;13;1656;Moonsight Rifle
+217315;15;27;2;13;1656;Precision Bow
+217497;21;42;3;399;1657;Narpas Sword
+219326;12;50;3;1024;1658;Seed of Renewal
+219343;16;50;3;8;1659;Filcher's Cowl
+219345;12;50;3;1028;1660;Infernal Lasso
+220606;28;60;3;1024;1661,1662;Idol of the Dream
+220915;28;50;2;1024;1650;Idol of the Raging Shambler
+221344;23;55;3;128;1663;Personal Spellbook
+221518;17;53;3;2;1664;Whisper
+225838;28;1;2;64;1650,1651;Voltaic Icon
+226772;6;65;3;1024;1665,1666;Feralheart Sash
+226773;1;60;4;1024;1667,1668;Feralheart Cowl
+226774;8;60;4;1024;1669,1670;Feralheart Galoshes
+226775;9;65;3;1024;1671,1672;Feralheart Wraps
+226776;5;60;4;1024;1667,1668;Feralheart Vest
+226777;10;55;4;1024;1665,1666;Feralheart Hands
+226778;3;65;3;1024;1669,1670;Feralheart Spaulders
+226779;7;66;3;1024;1669,1670;Feralheart Kilt
+226780;6;65;3;1024;1665,1666;Feralheart Cord
+226781;8;60;4;1024;1669,1670;Feralheart Sandals
+226782;9;65;3;1024;1671,1672;Feralheart Bindings
+226783;5;60;4;1024;1667,1668;Feralheart Embrace
+226784;10;55;4;1024;1665,1666;Feralheart Gauntlets
+226785;3;65;3;1024;1669,1670;Feralheart Mantle
+226786;1;60;4;1024;1667,1668;Feralheart Headdress
+226787;7;66;3;1024;1669,1670;Feralheart Pants
+226788;9;65;3;1024;1671,1672;Feralheart Bands
+226789;6;65;3;1024;1665,1666;Feralheart Girdle
+226790;3;65;3;1024;1669,1670;Feralheart Epaulets
+226791;7;66;3;1024;1669,1670;Feralheart Trousers
+226792;1;60;4;1024;1667,1668;Feralheart Cap
+226793;10;55;4;1024;1665,1666;Feralheart Fists
+226794;8;60;4;1024;1669,1670;Feralheart Walkers
+226795;5;60;4;1024;1667,1668;Feralheart Tunic
+226796;9;65;3;1024;1671,1672;Feralheart Wristguards
+226797;6;65;3;1024;1665,1666;Feralheart Waistguard
+226798;3;65;3;1024;1669,1670;Feralheart Pauldrons
+226799;7;66;3;1024;1669,1670;Feralheart Legguards
+226801;1;60;4;1024;1667,1668;Feralheart Faceguard
+226802;10;55;4;1024;1665,1666;Feralheart Grips
+226803;8;60;4;1024;1669,1670;Feralheart Treads
+226804;5;60;4;1024;1667,1668;Feralheart Armor
 226815;9;65;3;1024;;Feralheart Wrists
 226816;6;65;3;1024;;Feralheart Waist
 226817;3;65;3;1024;;Feralheart Shoulders
@@ -9989,14 +9992,14 @@ RG.ITEM_INDEX = {
 226820;10;55;4;1024;;Feralheart Gloves
 226821;8;60;4;1024;;Feralheart Boots
 226822;5;60;4;1024;;Feralheart Chest
-226825;5;60;4;8;1665,1666;Darkmantle Tunic
-226826;3;65;3;8;1667,1668;Darkmantle Spaulders
-226827;7;66;3;8;1667,1668;Darkmantle Pants
-226828;10;55;4;8;1663,1664;Darkmantle Grips
-226829;1;60;4;8;1665,1666;Darkmantle Cap
-226830;9;65;3;8;1669,1670;Darkmantle Bracers
-226831;8;60;4;8;1667,1668;Darkmantle Footpads
-226832;6;65;3;8;1663,1664;Darkmantle Belt
+226825;5;60;4;8;1667,1668;Darkmantle Tunic
+226826;3;65;3;8;1669,1670;Darkmantle Spaulders
+226827;7;66;3;8;1669,1670;Darkmantle Pants
+226828;10;55;4;8;1665,1666;Darkmantle Grips
+226829;1;60;4;8;1667,1668;Darkmantle Cap
+226830;9;65;3;8;1671,1672;Darkmantle Bracers
+226831;8;60;4;8;1669,1670;Darkmantle Footpads
+226832;6;65;3;8;1665,1666;Darkmantle Belt
 226845;9;65;3;8;;Darkmantle Wrists
 226846;6;65;3;8;;Darkmantle Waist
 226847;3;65;3;8;;Darkmantle Shoulders
@@ -10005,22 +10008,22 @@ RG.ITEM_INDEX = {
 226850;10;55;4;8;;Darkmantle Gloves
 226851;8;60;4;8;;Darkmantle Boots
 226852;5;60;4;8;;Darkmantle Chest
-226857;8;60;4;1;1667,1668;Battleboots of Heroism
-226858;3;65;3;1;1667,1668;Spaulders of Heroism
-226859;7;66;3;1;1667,1668;Legplates of Heroism
-226860;1;60;4;1;1665,1666;Crown of Heroism
-226861;10;55;4;1;1663,1664;Gauntlets of Heroism
-226862;5;60;4;1;1665,1666;Breastplate of Heroism
-226863;9;65;3;1;1669,1670;Bracers of Heroism
-226864;6;65;3;1;1663,1664;Belt of Heroism
-226865;9;65;3;1;1669,1670;Wristguards of Heroism
-226866;6;65;3;1;1663,1664;Waistguard of Heroism
-226867;3;65;3;1;1667,1668;Pauldrons of Heroism
-226868;7;66;3;1;1667,1668;Legguards of Heroism
-226869;1;60;4;1;1665,1666;Faceguard of Heroism
-226870;10;55;4;1;1663,1664;Handguards of Heroism
-226871;8;60;4;1;1667,1668;Sabatons of Heroism
-226872;5;60;4;1;1665,1666;Chestguard of Heroism
+226857;8;60;4;1;1669,1670;Battleboots of Heroism
+226858;3;65;3;1;1669,1670;Spaulders of Heroism
+226859;7;66;3;1;1669,1670;Legplates of Heroism
+226860;1;60;4;1;1667,1668;Crown of Heroism
+226861;10;55;4;1;1665,1666;Gauntlets of Heroism
+226862;5;60;4;1;1667,1668;Breastplate of Heroism
+226863;9;65;3;1;1671,1672;Bracers of Heroism
+226864;6;65;3;1;1665,1666;Belt of Heroism
+226865;9;65;3;1;1671,1672;Wristguards of Heroism
+226866;6;65;3;1;1665,1666;Waistguard of Heroism
+226867;3;65;3;1;1669,1670;Pauldrons of Heroism
+226868;7;66;3;1;1669,1670;Legguards of Heroism
+226869;1;60;4;1;1667,1668;Faceguard of Heroism
+226870;10;55;4;1;1665,1666;Handguards of Heroism
+226871;8;60;4;1;1669,1670;Sabatons of Heroism
+226872;5;60;4;1;1667,1668;Chestguard of Heroism
 226873;9;65;3;1;;Wrists of Heroism
 226874;6;65;3;1;;Waist of Heroism
 226875;3;65;3;1;;Shoulders of Heroism
@@ -10029,14 +10032,14 @@ RG.ITEM_INDEX = {
 226878;10;55;4;1;;Gloves of Heroism
 226879;8;60;4;1;;Boots of Heroism
 226880;5;60;4;1;;Chest of Heroism
-226881;8;60;4;4;1667,1668;Beastmaster's Treads
-226882;7;66;3;4;1667,1668;Beastmaster's Pants
-226883;10;55;4;4;1663,1664;Beastmaster's Gauntlets
-226884;3;65;3;4;1667,1668;Beastmaster's Mantle
-226885;9;65;3;4;1669,1670;Beastmaster's Bindings
-226886;5;60;4;4;1665,1666;Beastmaster's Tunic
-226887;1;60;4;4;1665,1666;Beastmaster's Cap
-226888;6;65;3;4;1663,1664;Beastmaster's Belt
+226881;8;60;4;4;1669,1670;Beastmaster's Treads
+226882;7;66;3;4;1669,1670;Beastmaster's Pants
+226883;10;55;4;4;1665,1666;Beastmaster's Gauntlets
+226884;3;65;3;4;1669,1670;Beastmaster's Mantle
+226885;9;65;3;4;1671,1672;Beastmaster's Bindings
+226886;5;60;4;4;1667,1668;Beastmaster's Tunic
+226887;1;60;4;4;1667,1668;Beastmaster's Cap
+226888;6;65;3;4;1665,1666;Beastmaster's Belt
 226897;9;65;3;4;;Beastmaster's Wrists
 226898;6;65;3;4;;Beastmaster's Waist
 226899;3;65;3;4;;Beastmaster's Shoulders
@@ -10045,14 +10048,14 @@ RG.ITEM_INDEX = {
 226902;10;55;4;4;;Beastmaster's Gloves
 226903;8;60;4;4;;Beastmaster's Boots
 226904;5;60;4;4;;Beastmaster's Chest
-226905;6;65;3;256;1663,1664;Deathmist Belt
-226906;20;60;4;256;1665,1666;Deathmist Robe
-226907;9;65;3;256;1669,1670;Deathmist Bracers
-226908;8;60;4;256;1667,1668;Deathmist Sandals
-226909;1;60;4;256;1665,1666;Deathmist Mask
-226910;7;66;3;256;1667,1668;Deathmist Leggings
-226911;10;55;4;256;1663,1664;Deathmist Wraps
-226912;3;65;3;256;1667,1668;Deathmist Mantle
+226905;6;65;3;256;1665,1666;Deathmist Belt
+226906;20;60;4;256;1667,1668;Deathmist Robe
+226907;9;65;3;256;1671,1672;Deathmist Bracers
+226908;8;60;4;256;1669,1670;Deathmist Sandals
+226909;1;60;4;256;1667,1668;Deathmist Mask
+226910;7;66;3;256;1669,1670;Deathmist Leggings
+226911;10;55;4;256;1665,1666;Deathmist Wraps
+226912;3;65;3;256;1669,1670;Deathmist Mantle
 226921;9;65;3;256;;Deathmist Wrists
 226922;6;65;3;256;;Deathmist Waist
 226923;3;65;3;256;;Deathmist Shoulders
@@ -10061,14 +10064,14 @@ RG.ITEM_INDEX = {
 226926;10;55;4;256;;Deathmist Gloves
 226927;8;60;4;256;;Deathmist Boots
 226928;20;60;4;256;;Deathmist Chest
-226929;9;65;3;128;1669,1670;Sorcerer's Bindings
-226930;10;55;4;128;1663,1664;Sorcerer's Gauntlets
-226931;8;60;4;128;1667,1668;Sorcerer's Sandals
-226932;20;60;4;128;1665,1666;Sorcerer's Robes
-226933;7;66;3;128;1667,1668;Sorcerer's Leggings
-226934;6;65;3;128;1663,1664;Sorcerer's Belt
-226935;1;60;4;128;1665,1666;Sorcerer's Crown
-226936;3;65;3;128;1667,1668;Sorcerer's Mantle
+226929;9;65;3;128;1671,1672;Sorcerer's Bindings
+226930;10;55;4;128;1665,1666;Sorcerer's Gauntlets
+226931;8;60;4;128;1669,1670;Sorcerer's Sandals
+226932;20;60;4;128;1667,1668;Sorcerer's Robes
+226933;7;66;3;128;1669,1670;Sorcerer's Leggings
+226934;6;65;3;128;1665,1666;Sorcerer's Belt
+226935;1;60;4;128;1667,1668;Sorcerer's Crown
+226936;3;65;3;128;1669,1670;Sorcerer's Mantle
 226937;9;65;3;128;;Sorcerer's Wrists
 226938;6;65;3;128;;Sorcerer's Waist
 226939;3;65;3;128;;Sorcerer's Shoulders
@@ -10077,22 +10080,22 @@ RG.ITEM_INDEX = {
 226942;10;55;4;128;;Sorcerer's Gloves
 226943;8;60;4;128;;Sorcerer's Boots
 226944;20;60;4;128;;Sorcerer's Chest
-226945;20;60;4;16;1665,1666;Virtuous Robe
-226946;7;66;3;16;1667,1668;Virtuous Skirt
-226947;1;60;4;16;1665,1666;Virtuous Crown
-226948;6;65;3;16;1663,1664;Virtuous Belt
-226949;9;65;3;16;1669,1670;Virtuous Bracers
-226950;10;55;4;16;1663,1664;Virtuous Mitts
-226951;3;65;3;16;1667,1668;Virtuous Mantle
-226952;8;60;4;16;1667,1668;Virtuous Sandals
-226953;9;65;3;16;1669,1670;Virtuous Wraps
-226954;6;65;3;16;1663,1664;Virtuous Cord
-226955;3;65;3;16;1667,1668;Virtuous Epaulets
-226956;7;66;3;16;1667,1668;Virtuous Leggings
-226957;1;60;4;16;1665,1666;Virtuous Cowl
-226958;10;55;4;16;1663,1664;Virtuous Hands
-226959;8;60;4;16;1667,1668;Virtuous Slippers
-226960;20;60;4;16;1665,1666;Virtuous Gown
+226945;20;60;4;16;1667,1668;Virtuous Robe
+226946;7;66;3;16;1669,1670;Virtuous Skirt
+226947;1;60;4;16;1667,1668;Virtuous Crown
+226948;6;65;3;16;1665,1666;Virtuous Belt
+226949;9;65;3;16;1671,1672;Virtuous Bracers
+226950;10;55;4;16;1665,1666;Virtuous Mitts
+226951;3;65;3;16;1669,1670;Virtuous Mantle
+226952;8;60;4;16;1669,1670;Virtuous Sandals
+226953;9;65;3;16;1671,1672;Virtuous Wraps
+226954;6;65;3;16;1665,1666;Virtuous Cord
+226955;3;65;3;16;1669,1670;Virtuous Epaulets
+226956;7;66;3;16;1669,1670;Virtuous Leggings
+226957;1;60;4;16;1667,1668;Virtuous Cowl
+226958;10;55;4;16;1665,1666;Virtuous Hands
+226959;8;60;4;16;1669,1670;Virtuous Slippers
+226960;20;60;4;16;1667,1668;Virtuous Gown
 226961;9;65;3;16;;Virtuous Wrists
 226962;6;65;3;16;;Virtuous Waist
 226963;3;65;3;16;;Virtuous Shoulders
@@ -10101,30 +10104,30 @@ RG.ITEM_INDEX = {
 226966;10;55;4;16;;Virtuous Gloves
 226967;8;60;4;16;;Virtuous Boots
 226968;20;60;4;16;;Virtuous Chest
-226969;3;65;3;2;1667,1668;Soulforge Spaulders
-226970;9;65;3;2;1669,1670;Soulforge Bracers
-226971;6;65;3;2;1663,1664;Soulforge Belt
-226972;7;66;3;2;1667,1668;Soulforge Legplates
-226973;5;60;4;2;1665,1666;Soulforge Breastplate
-226974;8;60;4;2;1667,1668;Soulforge Warboots
-226975;10;55;4;2;1663,1664;Soulforge Gauntlets
-226976;1;60;4;2;1665,1666;Soulforge Greathelm
-226977;9;65;3;2;1669,1670;Soulforge Bindings
-226978;6;65;3;2;1663,1664;Soulforge Cord
-226979;3;65;3;2;1667,1668;Soulforge Epaulets
-226980;7;66;3;2;1667,1668;Soulforge Leggings
-226981;1;60;4;2;1665,1666;Soulforge Crown
-226982;10;55;4;2;1663,1664;Soulforge Fists
-226983;8;60;4;2;1667,1668;Soulforge Treads
-226984;5;60;4;2;1665,1666;Soulforge Embrace
-226985;9;65;3;2;1669,1670;Soulforge Wristguards
-226986;6;65;3;2;1663,1664;Soulforge Waistguard
-226987;3;65;3;2;1667,1668;Soulforge Pauldrons
-226988;7;66;3;2;1667,1668;Soulforge Legguards
-226989;1;60;4;2;1665,1666;Soulforge Faceguard
-226990;10;55;4;2;1663,1664;Soulforge Handguards
-226991;8;60;4;2;1667,1668;Soulforge Sabatons
-226992;5;60;4;2;1665,1666;Soulforge Chestguards
+226969;3;65;3;2;1669,1670;Soulforge Spaulders
+226970;9;65;3;2;1671,1672;Soulforge Bracers
+226971;6;65;3;2;1665,1666;Soulforge Belt
+226972;7;66;3;2;1669,1670;Soulforge Legplates
+226973;5;60;4;2;1667,1668;Soulforge Breastplate
+226974;8;60;4;2;1669,1670;Soulforge Warboots
+226975;10;55;4;2;1665,1666;Soulforge Gauntlets
+226976;1;60;4;2;1667,1668;Soulforge Greathelm
+226977;9;65;3;2;1671,1672;Soulforge Bindings
+226978;6;65;3;2;1665,1666;Soulforge Cord
+226979;3;65;3;2;1669,1670;Soulforge Epaulets
+226980;7;66;3;2;1669,1670;Soulforge Leggings
+226981;1;60;4;2;1667,1668;Soulforge Crown
+226982;10;55;4;2;1665,1666;Soulforge Fists
+226983;8;60;4;2;1669,1670;Soulforge Treads
+226984;5;60;4;2;1667,1668;Soulforge Embrace
+226985;9;65;3;2;1671,1672;Soulforge Wristguards
+226986;6;65;3;2;1665,1666;Soulforge Waistguard
+226987;3;65;3;2;1669,1670;Soulforge Pauldrons
+226988;7;66;3;2;1669,1670;Soulforge Legguards
+226989;1;60;4;2;1667,1668;Soulforge Faceguard
+226990;10;55;4;2;1665,1666;Soulforge Handguards
+226991;8;60;4;2;1669,1670;Soulforge Sabatons
+226992;5;60;4;2;1667,1668;Soulforge Chestguards
 226993;9;65;3;2;;Soulforge Wrists
 226994;6;65;3;2;;Soulforge Waist
 226995;3;65;3;2;;Soulforge Shoulders
@@ -10133,30 +10136,30 @@ RG.ITEM_INDEX = {
 226998;10;55;4;2;;Soulforge Gloves
 226999;8;60;4;2;;Soulforge Boots
 227000;5;60;4;2;;Soulforge Chest
-227001;9;65;3;64;1669,1670;Bindings of The Five Thunders
-227002;1;60;4;64;1665,1666;Coif of The Five Thunders
-227003;3;65;3;64;1667,1668;Pauldrons of The Five Thunders
-227004;5;60;4;64;1665,1666;Vest of The Five Thunders
-227005;7;66;3;64;1667,1668;Kilt of The Five Thunders
-227006;10;55;4;64;1663,1664;Gauntlets of The Five Thunders
-227007;8;60;4;64;1667,1668;Slippers of The Five Thunders
-227008;6;65;3;64;1663,1664;Cord of The Five Thunders
-227009;9;65;3;64;1669,1670;Bracers of The Five Thunders
-227010;6;65;3;64;1663,1664;Sash of The Five Thunders
-227011;3;65;3;64;1667,1668;Mantle of The Five Thunders
-227012;7;66;3;64;1667,1668;Leggings of The Five Thunders
-227013;1;60;4;64;1665,1666;Crown of The Five Thunders
-227014;10;55;4;64;1663,1664;Grasp of The Five Thunders
-227015;8;60;4;64;1667,1668;Greaves of The Five Thunders
-227016;5;60;4;64;1665,1666;Tunic of The Five Thunders
-227017;9;65;3;64;1669,1670;Bands of The Five Thunders
-227018;6;65;3;64;1663,1664;Girdle of The Five Thunders
-227019;3;65;3;64;1667,1668;Spaulders of The Five Thunders
-227020;7;66;3;64;1667,1668;Legplates of The Five Thunders
-227021;1;60;4;64;1665,1666;Face of The Five Thunders
-227022;10;55;4;64;1663,1664;Fists of The Five Thunders
-227023;8;60;4;64;1667,1668;Treads of The Five Thunders
-227024;5;60;4;64;1665,1666;Chain of The Five Thunders
+227001;9;65;3;64;1671,1672;Bindings of The Five Thunders
+227002;1;60;4;64;1667,1668;Coif of The Five Thunders
+227003;3;65;3;64;1669,1670;Pauldrons of The Five Thunders
+227004;5;60;4;64;1667,1668;Vest of The Five Thunders
+227005;7;66;3;64;1669,1670;Kilt of The Five Thunders
+227006;10;55;4;64;1665,1666;Gauntlets of The Five Thunders
+227007;8;60;4;64;1669,1670;Slippers of The Five Thunders
+227008;6;65;3;64;1665,1666;Cord of The Five Thunders
+227009;9;65;3;64;1671,1672;Bracers of The Five Thunders
+227010;6;65;3;64;1665,1666;Sash of The Five Thunders
+227011;3;65;3;64;1669,1670;Mantle of The Five Thunders
+227012;7;66;3;64;1669,1670;Leggings of The Five Thunders
+227013;1;60;4;64;1667,1668;Crown of The Five Thunders
+227014;10;55;4;64;1665,1666;Grasp of The Five Thunders
+227015;8;60;4;64;1669,1670;Greaves of The Five Thunders
+227016;5;60;4;64;1667,1668;Tunic of The Five Thunders
+227017;9;65;3;64;1671,1672;Bands of The Five Thunders
+227018;6;65;3;64;1665,1666;Girdle of The Five Thunders
+227019;3;65;3;64;1669,1670;Spaulders of The Five Thunders
+227020;7;66;3;64;1669,1670;Legplates of The Five Thunders
+227021;1;60;4;64;1667,1668;Face of The Five Thunders
+227022;10;55;4;64;1665,1666;Fists of The Five Thunders
+227023;8;60;4;64;1669,1670;Treads of The Five Thunders
+227024;5;60;4;64;1667,1668;Chain of The Five Thunders
 227033;9;65;3;64;;Wrists of The Five Thunders
 227034;6;65;3;64;;Waist of The Five Thunders
 227035;3;65;3;64;;Shoulders of The Five Thunders
@@ -10165,117 +10168,117 @@ RG.ITEM_INDEX = {
 227038;10;55;4;64;;Gloves of The Five Thunders
 227039;8;60;4;64;;Boots of The Five Thunders
 227040;5;60;4;64;;Chest of The Five Thunders
-227444;28;60;2;1024;1649;Idol of the Huntress
-227935;21;59;3;2;1671;Hammer of the Fallen Thane
+227444;28;60;2;1024;1650;Idol of the Huntress
+227935;21;59;3;2;1673;Hammer of the Fallen Thane
 227947;3;56;3;71;;Golem Fitted Pauldrons
-228175;28;60;3;2;1672;Libram of Holy Alacrity
-228176;28;65;3;64;1672;Totem of Thunder
+228175;28;60;3;2;1674;Libram of Holy Alacrity
+228176;28;65;3;64;1674;Totem of Thunder
 231877;12;1;3;;;Tyler's Balanced Bobble
 231887;21;55;3;1501;;Test Dagger
 234819;10;71;4;1103;;Demonic Gauntlet
-235044;10;71;4;1103;1673;Goo-Covered Demonic Gauntlet
+235044;10;71;4;1103;1675;Goo-Covered Demonic Gauntlet
 236755;1;50;2;1103;;[TMP] Funerary Headdress
 236759;17;50;2;1493;;[TMP] Furbolg Ritual Stave
 236760;13;57;2;399;;[TMP] Satyrbane
-240020;7;98;4;3;1674;Inquisition Legguards
-240021;3;98;4;3;1674;Inquisition Spaulders
-240022;8;98;4;3;1674;Inquisition Boots
-240023;9;98;4;3;1674;Inquisition Vambraces
-240024;6;98;4;3;1674;Inquisition Belt
-240025;3;98;4;3;1674;Inquisition Shoulderplates
-240026;7;98;4;3;1674;Inquisition Leggings
-240027;1;98;4;3;1674;Inquisition Helmet
-240028;10;98;4;3;1674;Inquisition Gloves
-240029;8;98;4;3;1674;Inquisition Greaves
-240030;5;98;4;3;1674;Inquisition Breastplate
-240039;5;98;4;3;1674;Inquisition Tunic
-240040;1;98;4;3;1674;Inquisition Headpiece
-240041;10;98;4;3;1674;Inquisition Handguards
-240042;9;98;4;3;1674;Inquisition Wristguards
-240043;6;98;4;3;1674;Inquisition Girdle
+240020;7;98;4;3;1676;Inquisition Legguards
+240021;3;98;4;3;1676;Inquisition Spaulders
+240022;8;98;4;3;1676;Inquisition Boots
+240023;9;98;4;3;1676;Inquisition Vambraces
+240024;6;98;4;3;1676;Inquisition Belt
+240025;3;98;4;3;1676;Inquisition Shoulderplates
+240026;7;98;4;3;1676;Inquisition Leggings
+240027;1;98;4;3;1676;Inquisition Helmet
+240028;10;98;4;3;1676;Inquisition Gloves
+240029;8;98;4;3;1676;Inquisition Greaves
+240030;5;98;4;3;1676;Inquisition Breastplate
+240039;5;98;4;3;1676;Inquisition Tunic
+240040;1;98;4;3;1676;Inquisition Headpiece
+240041;10;98;4;3;1676;Inquisition Handguards
+240042;9;98;4;3;1676;Inquisition Wristguards
+240043;6;98;4;3;1676;Inquisition Girdle
 240993;26;76;4;13;;Tim's Test Ranged Weapon
 241089;13;10;2;1501;;Scarlet Dagger
 241090;17;28;2;71;;Scarlet Great Axe
-246164;21;13;2;2;1675,1676;Skullthumper
-246165;17;13;2;2;1675,1676;Driftwood Smasher
-246265;14;14;2;2;1677,1678;Salvaged Wooden Tower Shield
-248005;17;12;2;1091;1679,1680;Northshire Hammer
-248006;21;12;2;399;1679,1680;Militia Sword
-248007;13;12;2;1501;1679,1680;Militia Shortblade
-248008;17;12;2;1493;1679,1680;Apprentice's Spellstaff
-249144;26;42;2;400;1654;Twisted Nether Wand
-249232;26;54;2;400;1654;Lesser Eternal Wand
-249234;26;48;2;400;1654;Dreambough Wand
-249237;26;60;2;400;1654;Greater Eternal Wand
-249385;26;60;3;400;1681,1682;Brilliant Wand
-249392;17;30;3;1493;1683,1684;Glimmering Staff
-249393;17;30;3;1493;1683,1684;Soulstaff
-249394;23;30;3;;1683,1684;Orb of Mystic Insight
-249395;23;30;3;;1683,1684;Orb of Souls
-249396;28;25;3;1024;1685,1686;Mystic Mushroom
-249397;28;25;3;2;1685,1686;Tenets of the Silver Hand
-249398;28;25;3;64;1685,1686;Polished Driftwood Icon
-249441;28;45;3;1024;1687,1688;Talons of Wrath
-249442;28;45;3;2;1687,1688;Libram of Invocation
-249443;28;45;3;64;1687,1688;Totem of Ancestral Protection
-249453;17;50;3;1493;1689,1690;Radiant Staff
-249454;17;50;3;1493;1689,1690;Dreamstaff
-249455;23;50;3;;1689,1690;Truesilver Conduit
-249456;23;50;3;;1689,1690;Twisting Essence Jar
-249469;12;55;3;;1654;Frozen Heart of the Mountain
-249470;12;55;3;;1691;Molten Heart of the Mountain
-249473;12;55;3;;1692;Dormant Heart of the Mountain
+246164;21;13;2;2;1677,1678;Skullthumper
+246165;17;13;2;2;1677,1678;Driftwood Smasher
+246265;14;14;2;2;1679,1680;Salvaged Wooden Tower Shield
+248005;17;12;2;1091;1681,1682;Northshire Hammer
+248006;21;12;2;399;1681,1682;Militia Sword
+248007;13;12;2;1501;1681,1682;Militia Shortblade
+248008;17;12;2;1493;1681,1682;Apprentice's Spellstaff
+249144;26;42;2;400;1655;Twisted Nether Wand
+249232;26;54;2;400;1655;Lesser Eternal Wand
+249234;26;48;2;400;1655;Dreambough Wand
+249237;26;60;2;400;1655;Greater Eternal Wand
+249385;26;60;3;400;1683,1684;Brilliant Wand
+249392;17;30;3;1493;1685,1686;Glimmering Staff
+249393;17;30;3;1493;1685,1686;Soulstaff
+249394;23;30;3;;1685,1686;Orb of Mystic Insight
+249395;23;30;3;;1685,1686;Orb of Souls
+249396;28;25;3;1024;1687,1688;Mystic Mushroom
+249397;28;25;3;2;1687,1688;Tenets of the Silver Hand
+249398;28;25;3;64;1687,1688;Polished Driftwood Icon
+249441;28;45;3;1024;1689,1690;Talons of Wrath
+249442;28;45;3;2;1689,1690;Libram of Invocation
+249443;28;45;3;64;1689,1690;Totem of Ancestral Protection
+249453;17;50;3;1493;1691,1692;Radiant Staff
+249454;17;50;3;1493;1691,1692;Dreamstaff
+249455;23;50;3;;1691,1692;Truesilver Conduit
+249456;23;50;3;;1691,1692;Twisting Essence Jar
+249469;12;55;3;;1655;Frozen Heart of the Mountain
+249470;12;55;3;;1693;Molten Heart of the Mountain
+249473;12;55;3;;1694;Dormant Heart of the Mountain
 250482;8;15;3;71;152;Glowing Copper Boots
 250483;8;25;2;71;152;Sterling Silver Boots
 250484;7;26;2;71;152;Sterling Silver Leggings
 250485;10;26;2;71;152;Sterling Silver Gauntlet
 250486;3;27;2;71;152;Sterling Silver Shoulders
 250487;5;30;2;71;152;Sterling Silver Breastplate
-250488;5;20;3;71;1693,1694;Veteran's Chain Shirt
-250489;5;20;3;71;1693,1694;Guard's Chain Shirt
-250490;5;20;3;71;1693,1694;Protector's Chain Shirt
-250491;5;20;3;71;1693,1694;Acolyte's Chain Shirt
-250492;5;20;3;71;1693,1694;Crusader's Chain Shirt
-250493;7;25;3;71;1695,1696;Veteran's Chain Leggings
-250494;7;25;3;71;1695,1696;Guard's Chain Leggings
-250495;7;25;3;71;1697,1698;Protector's Chain Leggings
-250496;7;25;3;71;1695,1696;Acolyte's Chain Leggings
-250497;7;25;3;71;1695,1696;Crusader's Chain Leggings
-250498;1;30;3;71;1699,1700;Veteran's Chain Helm
-250499;1;30;3;71;1699,1700;Guard's Chain Helm
-250500;1;30;3;71;1699,1700;Protector's Chain Helm
-250501;1;30;3;71;1699,1700;Acolyte's Chain Helm
-250502;1;30;3;71;1699,1700;Crusader's Chain Helm
-250503;8;22;3;71;1701,1702;Veteran's Boots
-250504;8;22;3;71;1701,1702;Guard's Boots
-250505;8;22;3;71;1701,1702;Protector's Boots
-250506;8;22;3;71;1701,1702;Acolyte's Boots
-250507;8;22;3;71;1701,1702;Crusader's Boots
-250508;10;20;3;71;1703,1704;Veteran's Gloves
-250509;10;20;3;71;1703,1704;Guard's Gloves
-250510;10;20;3;71;1703,1704;Protector's Gloves
-250511;10;20;3;71;1703,1704;Acolyte's Gloves
-250512;10;20;3;71;1703,1704;Crusader's Gloves
-250513;6;17;3;71;1705,1706;Veteran's Chain Belt
-250514;6;17;3;71;1705,1706;Guard's Chain Belt
-250515;6;17;3;71;1705,1706;Protector's Chain Belt
-250516;6;17;3;71;1705,1706;Acolyte's Chain Belt
-250517;6;17;3;71;1705,1706;Crusader's Chain Belt
-250518;5;27;3;71;1707,1708;Veteran's Silvered Chain Shirt
-250519;5;27;3;71;1707,1708;Guard's Silvered Chain Shirt
-250520;5;27;3;71;1707,1708;Protector's Silvered Chain Shirt
-250521;5;27;3;71;1707,1708;Acolyte's Silvered Chain Shirt
-250522;5;27;3;71;1707,1708;Crusader's Silvered Chain Shirt
-250523;7;30;3;71;1709,1710;Veteran's Silvered Chain Leggings
-250524;7;30;3;71;1709,1710;Guard's Silvered Chain Leggings
-250525;7;30;3;71;1709,1710;Protector's Silvered Chain Leggings
-250526;7;30;3;71;1709,1710;Acolyte's Silvered Chain Leggings
-250527;7;30;3;71;1709,1710;Crusader's Silvered Chain Leggings
-250528;1;25;3;71;1711,1712;Veteran's Silvered Chain Helm
-250529;1;25;3;71;1711,1712;Guard's Silvered Chain Helm
-250530;1;25;3;71;1711,1712;Protector's Silvered Chain Helm
-250531;1;25;3;71;1711,1712;Acolyte's Silvered Chain Helm
-250532;1;25;3;71;1711,1712;Crusader's Silvered Chain Helm
+250488;5;20;3;71;1695,1696;Veteran's Chain Shirt
+250489;5;20;3;71;1695,1696;Guard's Chain Shirt
+250490;5;20;3;71;1695,1696;Protector's Chain Shirt
+250491;5;20;3;71;1695,1696;Acolyte's Chain Shirt
+250492;5;20;3;71;1695,1696;Crusader's Chain Shirt
+250493;7;25;3;71;1697,1698;Veteran's Chain Leggings
+250494;7;25;3;71;1697,1698;Guard's Chain Leggings
+250495;7;25;3;71;1699,1700;Protector's Chain Leggings
+250496;7;25;3;71;1697,1698;Acolyte's Chain Leggings
+250497;7;25;3;71;1697,1698;Crusader's Chain Leggings
+250498;1;30;3;71;1701,1702;Veteran's Chain Helm
+250499;1;30;3;71;1701,1702;Guard's Chain Helm
+250500;1;30;3;71;1701,1702;Protector's Chain Helm
+250501;1;30;3;71;1701,1702;Acolyte's Chain Helm
+250502;1;30;3;71;1701,1702;Crusader's Chain Helm
+250503;8;22;3;71;1703,1704;Veteran's Boots
+250504;8;22;3;71;1703,1704;Guard's Boots
+250505;8;22;3;71;1703,1704;Protector's Boots
+250506;8;22;3;71;1703,1704;Acolyte's Boots
+250507;8;22;3;71;1703,1704;Crusader's Boots
+250508;10;20;3;71;1705,1706;Veteran's Gloves
+250509;10;20;3;71;1705,1706;Guard's Gloves
+250510;10;20;3;71;1705,1706;Protector's Gloves
+250511;10;20;3;71;1705,1706;Acolyte's Gloves
+250512;10;20;3;71;1705,1706;Crusader's Gloves
+250513;6;17;3;71;1707,1708;Veteran's Chain Belt
+250514;6;17;3;71;1707,1708;Guard's Chain Belt
+250515;6;17;3;71;1707,1708;Protector's Chain Belt
+250516;6;17;3;71;1707,1708;Acolyte's Chain Belt
+250517;6;17;3;71;1707,1708;Crusader's Chain Belt
+250518;5;27;3;71;1709,1710;Veteran's Silvered Chain Shirt
+250519;5;27;3;71;1709,1710;Guard's Silvered Chain Shirt
+250520;5;27;3;71;1709,1710;Protector's Silvered Chain Shirt
+250521;5;27;3;71;1709,1710;Acolyte's Silvered Chain Shirt
+250522;5;27;3;71;1709,1710;Crusader's Silvered Chain Shirt
+250523;7;30;3;71;1711,1712;Veteran's Silvered Chain Leggings
+250524;7;30;3;71;1711,1712;Guard's Silvered Chain Leggings
+250525;7;30;3;71;1711,1712;Protector's Silvered Chain Leggings
+250526;7;30;3;71;1711,1712;Acolyte's Silvered Chain Leggings
+250527;7;30;3;71;1711,1712;Crusader's Silvered Chain Leggings
+250528;1;25;3;71;1713,1714;Veteran's Silvered Chain Helm
+250529;1;25;3;71;1713,1714;Guard's Silvered Chain Helm
+250530;1;25;3;71;1713,1714;Protector's Silvered Chain Helm
+250531;1;25;3;71;1713,1714;Acolyte's Silvered Chain Helm
+250532;1;25;3;71;1713,1714;Crusader's Silvered Chain Helm
 250533;5;34;2;71;152;Hard Gold Cuirass
 250534;8;35;2;71;152;Hard Gold Boots
 250535;9;37;2;71;152;Hard Gold Bracers
@@ -10289,46 +10292,46 @@ RG.ITEM_INDEX = {
 250543;1;48;2;3;152;Shining Mithril Helm
 250544;7;49;2;3;152;Shining Mithril Pants
 250545;10;49;2;3;152;Shining Mithril Gauntlet
-250546;8;45;3;3;1713;Officer's Boots
-250547;8;45;3;3;1713;Sentinel's Boots
-250548;8;45;3;3;1713;Warder's Boots
-250549;8;45;3;3;1714;Prefect's Boots
-250550;8;45;3;3;1713;Justicar's Boots
-250551;10;55;3;3;1715;Officer's Gloves
-250552;10;55;3;3;1715;Sentinel's Gloves
-250553;10;55;3;3;1715;Warder's Gloves
-250554;10;55;3;3;1715;Prefect's Gloves
-250555;10;55;3;3;1715;Justicar's Gloves
+250546;8;45;3;3;1715;Officer's Boots
+250547;8;45;3;3;1715;Sentinel's Boots
+250548;8;45;3;3;1715;Warder's Boots
+250549;8;45;3;3;1716;Prefect's Boots
+250550;8;45;3;3;1715;Justicar's Boots
+250551;10;55;3;3;1717;Officer's Gloves
+250552;10;55;3;3;1717;Sentinel's Gloves
+250553;10;55;3;3;1717;Warder's Gloves
+250554;10;55;3;3;1717;Prefect's Gloves
+250555;10;55;3;3;1717;Justicar's Gloves
 250556;6;35;3;71;152;Officer's Belt
 250557;6;35;3;71;152;Sentinel's Belt
 250558;6;35;3;71;152;Warder's Belt
 250559;6;35;3;71;152;Prefect's Belt
 250560;6;35;3;71;152;Justicar's Belt
-250561;8;52;3;3;1716,1717;Officer's Sabatons
-250562;8;52;3;3;1716,1717;Sentinel's Sabatons
-250563;8;52;3;3;1716,1717;Warder's Sabatons
-250564;8;52;3;3;1716,1717;Prefect's Sabatons
-250565;8;52;3;3;1716,1717;Justicar's Sabatons
-250566;10;40;3;71;1718,1719;Officer's Gauntlet
-250567;10;40;3;71;1718,1719;Sentinel's Gauntlet
-250568;10;40;3;71;1718,1719;Warder's Gauntlet
-250569;10;40;3;71;1718,1719;Prefect's Gauntlet
-250570;10;40;3;71;1718,1719;Justicar's Gauntlet
-250571;6;55;3;3;1720,1721;Officer's Waistguard
-250572;6;55;3;3;1720,1721;Sentinel's Waistguard
-250573;6;55;3;3;1720,1721;Warder's Waistguard
-250574;6;55;3;3;1720,1721;Prefect's Waistguard
-250575;6;55;3;3;1720,1721;Justicar's Waistguard
-250576;3;47;3;3;1722,1723;Officer's Pauldrons
-250577;3;47;3;3;1722,1723;Sentinel's Pauldrons
-250578;3;47;3;3;1722,1723;Warder's Pauldrons
-250579;3;47;3;3;1722,1723;Prefect's Pauldrons
-250580;3;47;3;3;1722,1723;Justicar's Pauldrons
-250581;9;50;3;3;1724,1725;Officer's Wristguards
-250582;9;50;3;3;1724,1725;Sentinel's Wristguards
-250583;9;50;3;3;1724,1725;Warder's Wristguards
-250584;9;50;3;3;1724,1725;Prefect's Wristguards
-250585;9;50;3;3;1724,1725;Justicar's Wristguards
+250561;8;52;3;3;1718,1719;Officer's Sabatons
+250562;8;52;3;3;1718,1719;Sentinel's Sabatons
+250563;8;52;3;3;1718,1719;Warder's Sabatons
+250564;8;52;3;3;1718,1719;Prefect's Sabatons
+250565;8;52;3;3;1718,1719;Justicar's Sabatons
+250566;10;40;3;71;1720,1721;Officer's Gauntlet
+250567;10;40;3;71;1720,1721;Sentinel's Gauntlet
+250568;10;40;3;71;1720,1721;Warder's Gauntlet
+250569;10;40;3;71;1720,1721;Prefect's Gauntlet
+250570;10;40;3;71;1720,1721;Justicar's Gauntlet
+250571;6;55;3;3;1722,1723;Officer's Waistguard
+250572;6;55;3;3;1722,1723;Sentinel's Waistguard
+250573;6;55;3;3;1722,1723;Warder's Waistguard
+250574;6;55;3;3;1722,1723;Prefect's Waistguard
+250575;6;55;3;3;1722,1723;Justicar's Waistguard
+250576;3;47;3;3;1724,1725;Officer's Pauldrons
+250577;3;47;3;3;1724,1725;Sentinel's Pauldrons
+250578;3;47;3;3;1724,1725;Warder's Pauldrons
+250579;3;47;3;3;1724,1725;Prefect's Pauldrons
+250580;3;47;3;3;1724,1725;Justicar's Pauldrons
+250581;9;50;3;3;1726,1727;Officer's Wristguards
+250582;9;50;3;3;1726,1727;Sentinel's Wristguards
+250583;9;50;3;3;1726,1727;Warder's Wristguards
+250584;9;50;3;3;1726,1727;Prefect's Wristguards
+250585;9;50;3;3;1726,1727;Justicar's Wristguards
 250586;3;52;2;3;152;Blessed Plate Pauldrons
 250587;8;52;2;3;152;Blessed Plate Boots
 250588;10;54;2;3;152;Blessed Plate Gauntlet
@@ -10338,158 +10341,158 @@ RG.ITEM_INDEX = {
 250592;6;59;2;3;152;Blessed Plate Belt
 250593;1;60;2;3;152;Blessed Plate Helm
 250594;5;61;2;3;152;Blessed Plate Chest
-250595;5;62;3;3;1726,1727;Enriched Thorium Breastplate
-250596;7;63;3;3;1726,1727;Enriched Thorium Leggings
-250597;1;63;3;3;1726,1727;Enriched Thorium Helm
+250595;5;62;3;3;1728,1729;Enriched Thorium Breastplate
+250596;7;63;3;3;1728,1729;Enriched Thorium Leggings
+250597;1;63;3;3;1728,1729;Enriched Thorium Helm
 250598;7;61;4;3;152;Champion's Legplates
-250599;1;61;4;3;1728;Stalwart Helm
-250600;7;61;4;3;1729;Martyr's Legplates
-250601;5;61;4;3;1730;Breastplate of Salvation
+250599;1;61;4;3;1730;Stalwart Helm
+250600;7;61;4;3;1731;Martyr's Legplates
+250601;5;61;4;3;1732;Breastplate of Salvation
 250602;13;21;2;1101;152;Brass Knuckles
 250603;17;25;2;1031;152;Bronze Dory
 250604;13;31;2;1101;152;Iron Fists
 250605;17;37;2;1031;152;Steel Spear
 250606;21;38;2;1115;152;Iron Morningstar
 250607;13;41;2;1501;152;Mithril Shortsword
-250608;17;43;2;1091;1731,1732;Mithril Warhammer
+250608;17;43;2;1091;1733,1734;Mithril Warhammer
 250609;13;45;2;1101;152;Mithril Claws
 250610;17;45;2;7;152;Mithril Claymore
 250611;13;47;2;1501;152;Mithril Stiletto
 250612;17;48;2;71;152;Charged Mithril Battleaxe
-250613;17;55;3;1091;1720,1721;Thorium Greatmace
-250614;13;55;3;1101;1720,1721;Thorium Cestus
-250615;17;57;3;1031;1733;Thorium Poleaxe
-250616;13;57;2;1501;1734;Bold Dirk
+250613;17;55;3;1091;1722,1723;Thorium Greatmace
+250614;13;55;3;1101;1722,1723;Thorium Cestus
+250615;17;57;3;1031;1735;Thorium Poleaxe
+250616;13;57;2;1501;1736;Bold Dirk
 250617;17;63;3;71;152;Stormcarver
 250618;13;63;3;1101;152;Bagh Nakh
-250619;17;63;3;1031;1726,1727;Legionite Glaive
+250619;17;63;3;1031;1728,1729;Legionite Glaive
 250620;8;15;3;71;152;Gemmed Copper Boots
 250621;8;15;3;71;152;Strange Copper Boots
-251485;13;24;2;1501;1735,1736;Edward's Knife
-251486;9;24;2;;1735,1736;Tabitha's Cuffs
-251533;17;24;3;71;1737,1738;Forsaken Greataxe
-251534;17;24;3;1493;1737,1738;Gnarled Necromancer's Staff
+251485;13;24;2;1501;1737,1738;Edward's Knife
+251486;9;24;2;;1737,1738;Tabitha's Cuffs
+251533;17;24;3;71;1739,1740;Forsaken Greataxe
+251534;17;24;3;1493;1739,1740;Gnarled Necromancer's Staff
 251960;17;10;2;71;;Yngwe's Axe
-251962;6;36;2;;1739,1740;Violet Sash
-251963;8;36;2;1103;1741,1742;Gravewalker Boots
-251965;9;36;2;71;1741,1742;Undead Knight's Bracers
-252424;8;15;3;1103;1743,1744;Black Whelp Slippers
-252425;8;15;3;1103;1743,1744;Dark Leather Boots
-252426;8;15;3;1103;1743,1744;Murloc Scale Shoes
-252427;8;15;3;1103;1743,1744;Moonglow Boots
-252428;6;17;3;1103;1745,1746;Brawler's Leather Belt
-252429;6;17;3;1103;1745,1746;Trapper's Leather Belt
-252430;6;17;3;1103;1745,1746;Defender's Leather Belt
-252431;6;17;3;1103;1745,1746;Totemic Leather Belt
-252432;6;17;3;1103;1745,1746;Stormrider's Leather Belt
-252433;6;17;3;1103;1745,1746;Wisdom's Leather Belt
-252434;5;20;3;1103;1747,1748;Defender's Leather Armor
-252435;5;20;3;1103;1747,1748;Totemic Leather Armor
-252439;8;22;3;1103;1749,1750;Brawler's Leather Boots
-252440;8;22;3;1103;1749,1750;Trapper's Leather Boots
-252441;8;22;3;1103;1749,1750;Defender's Leather Boots
-252442;8;22;3;1103;1749,1750;Totemic Leather Boots
-252443;8;22;3;1103;1749,1750;Stormrider's Leather Boots
-252444;8;22;3;1103;1749,1750;Wisdom's Leather Boots
-252445;7;25;3;1103;1751,1752;Defender's Leather Pants
-252446;7;25;3;1103;1751,1752;Totemic Leather Pants
-252447;1;25;3;1103;1753,1754;Defender's Leather Hood
-252448;1;25;3;1103;1753,1754;Totemic Leather Hood
+251962;6;36;2;;1741,1742;Violet Sash
+251963;8;36;2;1103;1743,1744;Gravewalker Boots
+251965;9;36;2;71;1743,1744;Undead Knight's Bracers
+252424;8;15;3;1103;1745,1746;Black Whelp Slippers
+252425;8;15;3;1103;1745,1746;Dark Leather Boots
+252426;8;15;3;1103;1745,1746;Murloc Scale Shoes
+252427;8;15;3;1103;1745,1746;Moonglow Boots
+252428;6;17;3;1103;1747,1748;Brawler's Leather Belt
+252429;6;17;3;1103;1747,1748;Trapper's Leather Belt
+252430;6;17;3;1103;1747,1748;Defender's Leather Belt
+252431;6;17;3;1103;1747,1748;Totemic Leather Belt
+252432;6;17;3;1103;1747,1748;Stormrider's Leather Belt
+252433;6;17;3;1103;1747,1748;Wisdom's Leather Belt
+252434;5;20;3;1103;1749,1750;Defender's Leather Armor
+252435;5;20;3;1103;1749,1750;Totemic Leather Armor
+252439;8;22;3;1103;1751,1752;Brawler's Leather Boots
+252440;8;22;3;1103;1751,1752;Trapper's Leather Boots
+252441;8;22;3;1103;1751,1752;Defender's Leather Boots
+252442;8;22;3;1103;1751,1752;Totemic Leather Boots
+252443;8;22;3;1103;1751,1752;Stormrider's Leather Boots
+252444;8;22;3;1103;1751,1752;Wisdom's Leather Boots
+252445;7;25;3;1103;1753,1754;Defender's Leather Pants
+252446;7;25;3;1103;1753,1754;Totemic Leather Pants
+252447;1;25;3;1103;1755,1756;Defender's Leather Hood
+252448;1;25;3;1103;1755,1756;Totemic Leather Hood
 252449;8;27;2;1103;115;Hillman's Leather Boots
-252450;5;27;3;1103;1755,1756;Defender's Leather Tunic
-252451;5;27;3;1103;1755,1756;Totemic Leather Tunic
-252455;1;30;3;1103;1757,1758;Defender's Leather Helm
-252456;1;30;3;1103;1757,1758;Totemic Leather Helm
-252457;7;30;3;1103;1759,1760;Defender's Leather Kilt
-252458;7;30;3;1103;1759,1760;Totemic Leather Leggings
-252459;6;35;3;1103;1761,1762;Prowler's Leather Belt
-252460;6;35;3;1103;1761,1762;Warden's Leather Belt
-252461;6;35;3;1103;1761,1762;Skirmisher's Leather Belt
-252465;8;45;3;1103;1763;Prowler's Leather Shoes
-252466;8;45;3;1103;1763;Warden's Leather Shoes
+252450;5;27;3;1103;1757,1758;Defender's Leather Tunic
+252451;5;27;3;1103;1757,1758;Totemic Leather Tunic
+252455;1;30;3;1103;1759,1760;Defender's Leather Helm
+252456;1;30;3;1103;1759,1760;Totemic Leather Helm
+252457;7;30;3;1103;1761,1762;Defender's Leather Kilt
+252458;7;30;3;1103;1761,1762;Totemic Leather Leggings
+252459;6;35;3;1103;1763,1764;Prowler's Leather Belt
+252460;6;35;3;1103;1763,1764;Warden's Leather Belt
+252461;6;35;3;1103;1763,1764;Skirmisher's Leather Belt
+252465;8;45;3;1103;1765;Prowler's Leather Shoes
+252466;8;45;3;1103;1765;Warden's Leather Shoes
 252467;8;52;2;1103;115;Blue Suede Shoes
-252468;8;52;3;1103;1764,1765;Prowler's Leather Boots
-252469;8;52;3;1103;1764,1765;Skulker's Leather Boots
-252470;8;52;3;1103;1764,1765;Warden's Leather Boots
-252471;8;52;3;1103;1764,1765;Skycaller's Leather Boots
-252472;8;52;3;1103;1764,1765;Mender's Leather Boots
-252473;6;55;3;1103;1766,1767;Prowler's Leather Waistguard
-252474;6;55;3;1103;1766,1767;Skulker's Leather Waistguard
-252475;6;55;3;1103;1766,1767;Warden's Leather Waistguard
-252476;6;55;3;1103;1766,1767;Skycaller's Leather Waistguard
-252477;6;55;3;1103;1766,1767;Mender's Leather Waistguard
+252468;8;52;3;1103;1766,1767;Prowler's Leather Boots
+252469;8;52;3;1103;1766,1767;Skulker's Leather Boots
+252470;8;52;3;1103;1766,1767;Warden's Leather Boots
+252471;8;52;3;1103;1766,1767;Skycaller's Leather Boots
+252472;8;52;3;1103;1766,1767;Mender's Leather Boots
+252473;6;55;3;1103;1768,1769;Prowler's Leather Waistguard
+252474;6;55;3;1103;1768,1769;Skulker's Leather Waistguard
+252475;6;55;3;1103;1768,1769;Warden's Leather Waistguard
+252476;6;55;3;1103;1768,1769;Skycaller's Leather Waistguard
+252477;6;55;3;1103;1768,1769;Mender's Leather Waistguard
 252478;7;56;2;1103;115;Blue Suede Pants
 252479;8;57;2;1103;115;Wicked Leather Boots
 252480;5;58;2;1103;115;Blue Suede Armor
 252481;6;59;2;1103;115;Blue Suede Belt
 252482;1;61;2;1103;115;Blue Suede Hat
 252483;5;61;4;1103;115;Dawn Armor
-252484;5;61;4;1103;1768;Timbermaw Tunic
-252485;1;61;4;1103;1769;Warbear Helm
-252486;7;61;4;1103;1770;Ironfeather Leggings
-252490;5;20;3;1103;1747,1748;Brawler's Leather Armor
-252491;5;20;3;1103;1747,1748;Trapper's Leather Armor
-252492;5;20;3;1103;1747,1748;Stormrider's Leather Armor
-252493;5;20;3;1103;1747,1748;Wisdom's Leather Armor
-252494;10;20;3;1103;1771,1772;Brawler's Leather Gloves
-252495;10;20;3;1103;1771,1772;Trapper's Leather Gloves
-252496;10;20;3;1103;1771,1772;Defender's Leather Gloves
-252497;10;20;3;1103;1771,1772;Totemic Leather Gloves
-252498;10;20;3;1103;1771,1772;Stormrider's Leather Gloves
-252499;10;20;3;1103;1771,1772;Wisdom's Leather Gloves
-252500;7;25;3;1103;1751,1752;Brawler's Leather Pants
-252501;7;25;3;1103;1751,1752;Trapper's Leather Pants
-252502;7;25;3;1103;1751,1752;Stormrider's Leather Pants
-252503;7;25;3;1103;1751,1752;Wisdom's Leather Pants
-252504;1;25;3;1103;1753,1754;Brawler's Leather Hood
-252505;1;25;3;1103;1753,1754;Trapper's Leather Hood
-252506;1;25;3;1103;1753,1754;Stormrider's Leather Hood
-252507;1;25;3;1103;1753,1754;Wisdom's Leather Hood
-252508;5;27;3;1103;1755,1756;Brawler's Leather Tunic
-252509;5;27;3;1103;1755,1756;Trapper's Leather Tunic
-252510;5;27;3;1103;1755,1756;Stormrider's Leather Tunic
-252511;5;27;3;1103;1755,1756;Wisdom's Leather Tunic
+252484;5;61;4;1103;1770;Timbermaw Tunic
+252485;1;61;4;1103;1771;Warbear Helm
+252486;7;61;4;1103;1772;Ironfeather Leggings
+252490;5;20;3;1103;1749,1750;Brawler's Leather Armor
+252491;5;20;3;1103;1749,1750;Trapper's Leather Armor
+252492;5;20;3;1103;1749,1750;Stormrider's Leather Armor
+252493;5;20;3;1103;1749,1750;Wisdom's Leather Armor
+252494;10;20;3;1103;1773,1774;Brawler's Leather Gloves
+252495;10;20;3;1103;1773,1774;Trapper's Leather Gloves
+252496;10;20;3;1103;1773,1774;Defender's Leather Gloves
+252497;10;20;3;1103;1773,1774;Totemic Leather Gloves
+252498;10;20;3;1103;1773,1774;Stormrider's Leather Gloves
+252499;10;20;3;1103;1773,1774;Wisdom's Leather Gloves
+252500;7;25;3;1103;1753,1754;Brawler's Leather Pants
+252501;7;25;3;1103;1753,1754;Trapper's Leather Pants
+252502;7;25;3;1103;1753,1754;Stormrider's Leather Pants
+252503;7;25;3;1103;1753,1754;Wisdom's Leather Pants
+252504;1;25;3;1103;1755,1756;Brawler's Leather Hood
+252505;1;25;3;1103;1755,1756;Trapper's Leather Hood
+252506;1;25;3;1103;1755,1756;Stormrider's Leather Hood
+252507;1;25;3;1103;1755,1756;Wisdom's Leather Hood
+252508;5;27;3;1103;1757,1758;Brawler's Leather Tunic
+252509;5;27;3;1103;1757,1758;Trapper's Leather Tunic
+252510;5;27;3;1103;1757,1758;Stormrider's Leather Tunic
+252511;5;27;3;1103;1757,1758;Wisdom's Leather Tunic
 252512;1;30;3;1103;679;Brawler's Leather Helm
-252513;1;30;3;1103;1773,1774;Trapper's Leather Helm
-252514;1;30;3;1103;135,1775;Stormrider's Leather Helm
+252513;1;30;3;1103;1775,1776;Trapper's Leather Helm
+252514;1;30;3;1103;135,1777;Stormrider's Leather Helm
 252515;1;30;3;1103;23;Wisdom's Leather Helm
-252516;7;30;3;1103;1759,1760;Brawler's Leather Legguards
-252517;7;30;3;1103;1759,1760;Trapper's Leather Legguards
-252518;7;30;3;1103;1759,1760;Stormrider's Leather Kilt
-252519;7;30;3;1103;1759,1760;Wisdom's Leather Leggings
-252520;6;35;3;1103;1761,1762;Skulker's Leather Belt
-252521;6;35;3;1103;1761,1762;Stalker's Leather Belt
-252522;6;35;3;1103;1761,1762;Skycaller's Leather Belt
-252523;6;35;3;1103;1761,1762;Mender's Leather Belt
-252524;10;40;3;1103;1776,1777;Prowler's Leather Gloves
-252525;10;40;3;1103;1776,1777;Skulker's Leather Gloves
-252526;10;40;3;1103;1776,1777;Stalker's Leather Gloves
-252527;10;40;3;1103;1776,1777;Warden's Leather Gloves
-252528;10;40;3;1103;1776,1777;Skirmisher's Leather Gloves
-252529;10;40;3;1103;1776,1777;Skycaller's Leather Gloves
-252530;10;40;3;1103;1776,1777;Mender's Leather Gloves
-252531;8;45;3;1103;1763;Skulker's Leather Shoes
-252532;8;45;3;1103;1763;Skycaller's Leather Shoes
-252533;8;45;3;1103;1763;Mender's Leather Shoes
-252534;3;47;3;1103;1778,1779;Prowler's Leather Shoulders
-252535;3;47;3;1103;1778,1779;Skulker's Leather Shoulder
-252536;3;47;3;1103;1778,1779;Warden's Leather Shoulders
-252537;3;47;3;1103;1778,1779;Skycaller's Leather Shoulders
-252538;3;47;3;1103;1778,1779;Mender's Leather Shoulders
-252539;9;50;3;1103;1780,1781;Prowler's Leather Bracers
-252540;9;50;3;1103;1780,1781;Skulker's Leather Bracers
-252541;9;50;3;1103;1780,1781;Warden's Leather Bracers
-252542;9;50;3;1103;1780,1781;Skycaller's Leather Bracers
-252543;9;50;3;1103;1780,1781;Mender's Leather Bracers
+252516;7;30;3;1103;1761,1762;Brawler's Leather Legguards
+252517;7;30;3;1103;1761,1762;Trapper's Leather Legguards
+252518;7;30;3;1103;1761,1762;Stormrider's Leather Kilt
+252519;7;30;3;1103;1761,1762;Wisdom's Leather Leggings
+252520;6;35;3;1103;1763,1764;Skulker's Leather Belt
+252521;6;35;3;1103;1763,1764;Stalker's Leather Belt
+252522;6;35;3;1103;1763,1764;Skycaller's Leather Belt
+252523;6;35;3;1103;1763,1764;Mender's Leather Belt
+252524;10;40;3;1103;1778,1779;Prowler's Leather Gloves
+252525;10;40;3;1103;1778,1779;Skulker's Leather Gloves
+252526;10;40;3;1103;1778,1779;Stalker's Leather Gloves
+252527;10;40;3;1103;1778,1779;Warden's Leather Gloves
+252528;10;40;3;1103;1778,1779;Skirmisher's Leather Gloves
+252529;10;40;3;1103;1778,1779;Skycaller's Leather Gloves
+252530;10;40;3;1103;1778,1779;Mender's Leather Gloves
+252531;8;45;3;1103;1765;Skulker's Leather Shoes
+252532;8;45;3;1103;1765;Skycaller's Leather Shoes
+252533;8;45;3;1103;1765;Mender's Leather Shoes
+252534;3;47;3;1103;1780,1781;Prowler's Leather Shoulders
+252535;3;47;3;1103;1780,1781;Skulker's Leather Shoulder
+252536;3;47;3;1103;1780,1781;Warden's Leather Shoulders
+252537;3;47;3;1103;1780,1781;Skycaller's Leather Shoulders
+252538;3;47;3;1103;1780,1781;Mender's Leather Shoulders
+252539;9;50;3;1103;1782,1783;Prowler's Leather Bracers
+252540;9;50;3;1103;1782,1783;Skulker's Leather Bracers
+252541;9;50;3;1103;1782,1783;Warden's Leather Bracers
+252542;9;50;3;1103;1782,1783;Skycaller's Leather Bracers
+252543;9;50;3;1103;1782,1783;Mender's Leather Bracers
 252544;6;52;2;1103;115;Tooled Leather Belt
 252545;8;53;2;1103;115;Tooled Leather Boots
 252546;10;53;2;1103;115;Blue Suede Gloves
-252547;10;55;3;1103;1782;Prowler's Leather Gauntlets
-252548;10;55;3;1103;1782;Skulker's Leather Gauntlets
-252549;10;55;3;1103;1782;Warden's Leather Gauntlets
-252550;10;55;3;1103;1782;Skycaller's Leather Gauntlets
-252551;10;55;3;1103;1782;Mender's Leather Gauntlets
-252552;5;56;2;1103;1783;Tooled Leather Armor
+252547;10;55;3;1103;1784;Prowler's Leather Gauntlets
+252548;10;55;3;1103;1784;Skulker's Leather Gauntlets
+252549;10;55;3;1103;1784;Warden's Leather Gauntlets
+252550;10;55;3;1103;1784;Skycaller's Leather Gauntlets
+252551;10;55;3;1103;1784;Mender's Leather Gauntlets
+252552;5;56;2;1103;1785;Tooled Leather Armor
 252553;10;57;2;1103;115;Tooled Leather Gauntlets
 252554;3;57;2;1103;115;Blue Suede Shoulders
 252555;1;58;2;1103;115;Tooled Leather Crown
@@ -10498,37 +10501,37 @@ RG.ITEM_INDEX = {
 252558;3;60;2;1103;115;Tooled Leather Epaulets
 252559;9;60;2;1103;115;Blue Suede Bracers
 252560;7;61;2;1103;115;Tooled Leather Pants
-252561;1;61;4;1103;1784;Living Crown
-252562;8;45;3;71;1763;Stalker's Mail Boots
-252563;8;45;3;71;1763;Skycaller's Mail Boots
-252564;8;45;3;71;1763;Skirmisher's Mail Boots
-252565;8;45;3;71;1763;Mender's Mail Boots
-252566;3;47;3;71;1778,1779;Stalker's Mail Shoulders
-252567;3;47;3;71;1778,1779;Skycaller's Mail Shoulders
-252568;3;47;3;71;1778,1779;Skirmisher's Mail Shoulders
-252569;3;47;3;71;1778,1779;Mender's Mail Shoulders
-252570;9;50;3;71;1780,1781;Stalker's Mail Bracers
-252571;9;50;3;71;1780,1781;Skycaller's Mail Bracers
-252572;9;50;3;71;1780,1781;Skirmisher's Mail Bracers
-252573;9;50;3;71;1780,1781;Mender's Mail Bracers
+252561;1;61;4;1103;1786;Living Crown
+252562;8;45;3;71;1765;Stalker's Mail Boots
+252563;8;45;3;71;1765;Skycaller's Mail Boots
+252564;8;45;3;71;1765;Skirmisher's Mail Boots
+252565;8;45;3;71;1765;Mender's Mail Boots
+252566;3;47;3;71;1780,1781;Stalker's Mail Shoulders
+252567;3;47;3;71;1780,1781;Skycaller's Mail Shoulders
+252568;3;47;3;71;1780,1781;Skirmisher's Mail Shoulders
+252569;3;47;3;71;1780,1781;Mender's Mail Shoulders
+252570;9;50;3;71;1782,1783;Stalker's Mail Bracers
+252571;9;50;3;71;1782,1783;Skycaller's Mail Bracers
+252572;9;50;3;71;1782,1783;Skirmisher's Mail Bracers
+252573;9;50;3;71;1782,1783;Mender's Mail Bracers
 252574;8;51;2;71;115;Supple Scorpid Boots
 252575;6;51;2;71;115;Charged Scorpid Belt
-252576;8;52;3;71;1764,1765;Stalker's Mail Sabatons
-252577;8;52;3;71;1764,1765;Skycaller's Mail Sabatons
-252578;8;52;3;71;1764,1765;Skirmisher's Mail Sabatons
-252579;8;52;3;71;1764,1765;Mender's Mail Sabatons
+252576;8;52;3;71;1766,1767;Stalker's Mail Sabatons
+252577;8;52;3;71;1766,1767;Skycaller's Mail Sabatons
+252578;8;52;3;71;1766,1767;Skirmisher's Mail Sabatons
+252579;8;52;3;71;1766,1767;Mender's Mail Sabatons
 252580;7;53;2;71;115;Supple Scorpid Leggings
 252581;1;53;2;71;115;Charged Scorpid Helm
 252582;9;55;2;71;115;Supple Scorpid Bracers
 252583;3;55;2;71;115;Charged Scorpid Shoulders
-252584;10;55;3;71;1782;Stalker's Mail Gauntlets
-252585;10;55;3;71;1782;Skycaller's Mail Gauntlets
-252586;10;55;3;71;1782;Skirmisher's Mail Gauntlets
-252587;10;55;3;71;1782;Mender's Mail Gauntlets
-252588;6;55;3;71;1766,1767;Stalker's Mail Belt
-252589;6;55;3;71;1766,1767;Skycaller's Mail Belt
-252590;6;55;3;71;1766,1767;Skirmisher's Mail Belt
-252591;6;55;3;71;1766,1767;Mender's Mail Belt
+252584;10;55;3;71;1784;Stalker's Mail Gauntlets
+252585;10;55;3;71;1784;Skycaller's Mail Gauntlets
+252586;10;55;3;71;1784;Skirmisher's Mail Gauntlets
+252587;10;55;3;71;1784;Mender's Mail Gauntlets
+252588;6;55;3;71;1768,1769;Stalker's Mail Belt
+252589;6;55;3;71;1768,1769;Skycaller's Mail Belt
+252590;6;55;3;71;1768,1769;Skirmisher's Mail Belt
+252591;6;55;3;71;1768,1769;Mender's Mail Belt
 252592;3;56;2;71;115;Supple Scorpid Shoulders
 252593;9;56;2;71;115;Charged Scorpid Bracers
 252594;8;56;2;71;115;Heavy Scorpid Boots
@@ -10536,71 +10539,71 @@ RG.ITEM_INDEX = {
 252596;10;56;2;71;115;Charged Scorpid Gauntlets
 252597;1;57;2;71;115;Supple Scorpid Helm
 252598;5;57;2;71;115;Charged Scorpid Vest
-252599;5;59;2;71;1785;Supple Scorpid Vest
+252599;5;59;2;71;1787;Supple Scorpid Vest
 252600;7;59;2;71;115;Charged Scorpid Leggings
 252601;8;61;2;71;115;Supple Scorpid Sabatons
 252602;8;61;2;71;115;Charged Scorpid Boots
 252603;7;61;4;71;1275;Red Dragonscale Leggings
 252604;1;61;4;71;115;Blue Dragonscale Helm
-252605;1;61;4;71;1786;Black Dragonscale Helm
+252605;1;61;4;71;1788;Black Dragonscale Helm
 252606;7;61;4;71;1271;Pristine Scorpid Leggings
 253884;5;55;2;;;Template Item
 253885;6;15;3;;125;Novice Arcanist's Sash
 253887;6;15;3;;125;Novice Ardent's Sash
-253889;8;17;3;;1787,1788;Pristine Boots
-253891;8;17;3;;1787,1788;Silky Boots
-253893;8;17;3;;1787,1788;Flame Boots
-253895;8;17;3;;1787,1788;Shadow Boots
-253897;8;17;3;;1787,1788;Pearly Boots
-253899;8;17;3;;1787,1788;Shining Boots
-253901;20;20;3;;1789,1790;Filigreed Pristine Gown
-253903;5;20;3;;1789,1790;Filigreed Silky Gown
-253905;5;20;3;;1789,1790;Filigreed Flame Gown
-253907;5;20;3;;1791,1790;Filigreed Shadow Gown
-253909;5;20;3;;1789,1790;Filigreed Pearly Gown
-253911;5;20;3;;1789,1790;Filigreed Shining Gown
-253913;10;20;3;;1792,1793;Pristine Gloves
-253915;10;20;3;;1792,1793;Silky Gloves
-253917;10;20;3;;1792,1793;Flame Gloves
-253919;10;20;3;;1792,1793;Shadow Gloves
-253921;10;20;3;;1792,1793;Pearly Gloves
-253923;10;20;3;;1792,1793;Shining Gloves
-253925;6;22;3;;1794,1795;Pristine Sash
-253927;6;22;3;;1794,1795;Silky Sash
-253929;6;22;3;;1794,1795;Flame Sash
-253931;6;22;3;;1794,1795;Shadow Sash
-253933;6;22;3;;1794,1795;Pearly Sash
-253935;6;22;3;;1794,1795;Shining Sash
-253937;7;25;3;;1796,1797;Filigreed Pristine Leggings
-253939;7;25;3;;1796,1797;Filigreed Silky Leggings
-253941;7;25;3;;1796,1797;Filigreed Flame Leggings
-253943;7;25;3;;1796,1797;Filigreed Shadow Leggings
-253945;7;25;3;;1796,1797;Filigreed Pearly Leggings
-253947;7;25;3;;1796,1797;Filigreed Shining Leggings
-253949;1;25;3;;1798,1799;Pristine Circlet
-253951;1;25;3;;1798,1799;Silky Circlet
-253953;1;25;3;;1798,1799;Flame Circlet
-253955;1;25;3;;1798,1799;Shadow Circlet
-253957;1;25;3;;1798,1799;Pearly Circlet
-253959;1;25;3;;1798,1799;Shining Circlet
-253961;5;27;3;;1800,1801;Pristine Gown
-253963;5;27;3;;1800,1801;Silky Gown
-253965;5;27;3;;1800,1801;Flame Gown
-253967;5;27;3;;1800,1801;Shadow Gown
-253969;5;27;3;;1800,1801;Pearly Gown
-253971;5;27;3;;1800,1801;Shining Gown
-253975;1;30;3;;1802,1803;Filigreed Pristine Circlet
-253977;1;30;3;;1802,1803;Filigreed Silky Circlet
-253979;1;30;3;;1802,1803;Filigreed Flame Circlet
-253981;1;30;3;;1802,1804;Filigreed Shadow Circlet
-253983;1;30;3;;1802,1803;Filigreed Pearly Circlet
-253985;1;30;3;;1802,1803;Filigreed Shining Circlet
-253987;7;30;3;;1805,1806;Pristine Leggings
-253989;7;30;3;;1805,1806;Silky Leggings
-253991;7;30;3;;1805,1806;Flame Leggings
-253993;7;30;3;;1805,1806;Shadow Leggings
-253995;7;30;3;;1805,1806;Pearly Leggings
-253997;7;30;3;;1805,1806;Shining Leggings
+253889;8;17;3;;1789,1790;Pristine Boots
+253891;8;17;3;;1789,1790;Silky Boots
+253893;8;17;3;;1789,1790;Flame Boots
+253895;8;17;3;;1789,1790;Shadow Boots
+253897;8;17;3;;1789,1790;Pearly Boots
+253899;8;17;3;;1789,1790;Shining Boots
+253901;20;20;3;;1791,1792;Filigreed Pristine Gown
+253903;5;20;3;;1791,1792;Filigreed Silky Gown
+253905;5;20;3;;1791,1792;Filigreed Flame Gown
+253907;5;20;3;;1793,1792;Filigreed Shadow Gown
+253909;5;20;3;;1791,1792;Filigreed Pearly Gown
+253911;5;20;3;;1791,1792;Filigreed Shining Gown
+253913;10;20;3;;1794,1795;Pristine Gloves
+253915;10;20;3;;1794,1795;Silky Gloves
+253917;10;20;3;;1794,1795;Flame Gloves
+253919;10;20;3;;1794,1795;Shadow Gloves
+253921;10;20;3;;1794,1795;Pearly Gloves
+253923;10;20;3;;1794,1795;Shining Gloves
+253925;6;22;3;;1796,1797;Pristine Sash
+253927;6;22;3;;1796,1797;Silky Sash
+253929;6;22;3;;1796,1797;Flame Sash
+253931;6;22;3;;1796,1797;Shadow Sash
+253933;6;22;3;;1796,1797;Pearly Sash
+253935;6;22;3;;1796,1797;Shining Sash
+253937;7;25;3;;1798,1799;Filigreed Pristine Leggings
+253939;7;25;3;;1798,1799;Filigreed Silky Leggings
+253941;7;25;3;;1798,1799;Filigreed Flame Leggings
+253943;7;25;3;;1798,1799;Filigreed Shadow Leggings
+253945;7;25;3;;1798,1799;Filigreed Pearly Leggings
+253947;7;25;3;;1798,1799;Filigreed Shining Leggings
+253949;1;25;3;;1800,1801;Pristine Circlet
+253951;1;25;3;;1800,1801;Silky Circlet
+253953;1;25;3;;1800,1801;Flame Circlet
+253955;1;25;3;;1800,1801;Shadow Circlet
+253957;1;25;3;;1800,1801;Pearly Circlet
+253959;1;25;3;;1800,1801;Shining Circlet
+253961;5;27;3;;1802,1803;Pristine Gown
+253963;5;27;3;;1802,1803;Silky Gown
+253965;5;27;3;;1802,1803;Flame Gown
+253967;5;27;3;;1802,1803;Shadow Gown
+253969;5;27;3;;1802,1803;Pearly Gown
+253971;5;27;3;;1802,1803;Shining Gown
+253975;1;30;3;;1804,1805;Filigreed Pristine Circlet
+253977;1;30;3;;1804,1805;Filigreed Silky Circlet
+253979;1;30;3;;1804,1805;Filigreed Flame Circlet
+253981;1;30;3;;1804,1806;Filigreed Shadow Circlet
+253983;1;30;3;;1804,1805;Filigreed Pearly Circlet
+253985;1;30;3;;1804,1805;Filigreed Shining Circlet
+253987;7;30;3;;1807,1808;Pristine Leggings
+253989;7;30;3;;1807,1808;Silky Leggings
+253991;7;30;3;;1807,1808;Flame Leggings
+253993;7;30;3;;1807,1808;Shadow Leggings
+253995;7;30;3;;1807,1808;Pearly Leggings
+253997;7;30;3;;1807,1808;Shining Leggings
 253999;7;35;2;;125;Earthen Leggings
 254001;8;35;3;;125;Gilded Slippers
 254003;8;35;3;;125;Frothing Slippers
@@ -10613,55 +10616,55 @@ RG.ITEM_INDEX = {
 254017;10;39;2;;125;Earthen Silk Gloves
 254019;9;40;2;;125;Earthen Silk Cuffs
 254021;10;40;3;;125;Gilded Handwraps
-254023;10;40;3;;1807,1808;Frothing Handwraps
-254025;10;40;3;;1807,1808;Fiery Handwraps
-254027;10;40;3;;1807,1808;Black Handwraps
-254029;10;40;3;;1807,1808;Golden Handwraps
-254031;10;40;3;;1807,1808;Radiant Handwraps
+254023;10;40;3;;1809,1810;Frothing Handwraps
+254025;10;40;3;;1809,1810;Fiery Handwraps
+254027;10;40;3;;1809,1810;Black Handwraps
+254029;10;40;3;;1809,1810;Golden Handwraps
+254031;10;40;3;;1809,1810;Radiant Handwraps
 254033;3;41;2;;125;Earthen Silk Shoulders
-254037;6;45;3;;1809;Gilded Cord
-254039;6;45;3;;1809;Frothing Cord
-254041;6;45;3;;1809;Fiery Cord
-254043;6;45;3;;1809;Black Cord
-254045;6;45;3;;1809;Golden Cord
-254047;6;45;3;;1809;Radiant Cord
-254049;3;47;3;;1810,1811;Nethergeld Shoulders
-254051;3;47;3;;1810,1811;Netherfroth Shoulders
-254053;3;47;3;;1810,1811;Netherflame Shoulders
-254055;3;47;3;;1810,1811;Netherpearl Shoulders
-254057;3;47;3;;1810,1811;Nethershine Shoulders
-254059;3;47;3;;1810,1811;Netherlight Shoulders
-254061;9;50;3;;1812,1813;Nethergeld Cuffs
-254063;9;50;3;;1812,1813;Netherfroth Cuffs
-254065;9;50;3;;1812,1813;Netherflame Cuffs
-254067;9;50;3;;1812,1813;Netherpearl Cuffs
-254069;9;50;3;;1812,1813;Nethershine Cuffs
-254071;9;50;3;;1812,1813;Netherlight Cuffs
+254037;6;45;3;;1811;Gilded Cord
+254039;6;45;3;;1811;Frothing Cord
+254041;6;45;3;;1811;Fiery Cord
+254043;6;45;3;;1811;Black Cord
+254045;6;45;3;;1811;Golden Cord
+254047;6;45;3;;1811;Radiant Cord
+254049;3;47;3;;1812,1813;Nethergeld Shoulders
+254051;3;47;3;;1812,1813;Netherfroth Shoulders
+254053;3;47;3;;1812,1813;Netherflame Shoulders
+254055;3;47;3;;1812,1813;Netherpearl Shoulders
+254057;3;47;3;;1812,1813;Nethershine Shoulders
+254059;3;47;3;;1812,1813;Netherlight Shoulders
+254061;9;50;3;;1814,1815;Nethergeld Cuffs
+254063;9;50;3;;1814,1815;Netherfroth Cuffs
+254065;9;50;3;;1814,1815;Netherflame Cuffs
+254067;9;50;3;;1814,1815;Netherpearl Cuffs
+254069;9;50;3;;1814,1815;Nethershine Cuffs
+254071;9;50;3;;1814,1815;Netherlight Cuffs
 254073;6;52;2;;125;Ghostweave Cord
 254075;10;52;2;;125;Earthenweave Gloves
 254077;6;52;2;;125;Earthenweave Cord
-254081;6;52;3;;1814,1815;Gilded Waistcord
-254083;6;52;3;;1814,1815;Frothing Waistcord
-254085;6;52;3;;1814,1815;Fiery Waistcord
-254087;6;52;3;;1814,1815;Black Waistcord
-254089;6;52;3;;1814,1815;Golden Waistcord
-254091;6;52;3;;1814,1815;Radiant Waistcord
+254081;6;52;3;;1816,1817;Gilded Waistcord
+254083;6;52;3;;1816,1817;Frothing Waistcord
+254085;6;52;3;;1816,1817;Fiery Waistcord
+254087;6;52;3;;1816,1817;Black Waistcord
+254089;6;52;3;;1816,1817;Golden Waistcord
+254091;6;52;3;;1816,1817;Radiant Waistcord
 254093;8;54;2;;125;Earthenweave Boots
-254095;10;55;3;;1816;Gilded Gloves
-254097;10;55;3;;1816;Frothing Gloves
-254099;10;55;3;;1816;Fiery Gloves
-254101;10;55;3;;1816;Black Gloves
-254103;10;55;3;;1816;Golden Gloves
-254105;10;55;3;;1816;Radiant Gloves
-254107;8;55;3;;1817,1818;Gilded Sandals
-254109;8;55;3;;1817,1818;Frothing Sandals
-254111;8;55;3;;1817,1818;Fiery Sandals
-254113;8;55;3;;1817,1818;Black Sandals
-254115;8;55;3;;1817,1818;Golden Sandals
-254117;8;55;3;;1817,1818;Radiant Sandals
+254095;10;55;3;;1818;Gilded Gloves
+254097;10;55;3;;1818;Frothing Gloves
+254099;10;55;3;;1818;Fiery Gloves
+254101;10;55;3;;1818;Black Gloves
+254103;10;55;3;;1818;Golden Gloves
+254105;10;55;3;;1818;Radiant Gloves
+254107;8;55;3;;1819,1820;Gilded Sandals
+254109;8;55;3;;1819,1820;Frothing Sandals
+254111;8;55;3;;1819,1820;Fiery Sandals
+254113;8;55;3;;1819,1820;Black Sandals
+254115;8;55;3;;1819,1820;Golden Sandals
+254117;8;55;3;;1819,1820;Radiant Sandals
 254119;3;57;2;;125;Earthenweave Mantle
 254121;5;59;2;;125;Earthenweave Vest
-254123;9;57;2;;1819;Runecloth Cuffs
+254123;9;57;2;;1821;Runecloth Cuffs
 254125;7;58;2;;125;Earthenweave Leggings
 254127;3;59;2;;125;Ghostweave Mantle
 254129;8;60;2;;125;Ghostweave Boots
@@ -10669,122 +10672,122 @@ RG.ITEM_INDEX = {
 254135;1;61;2;;125;Ghostweave Hood
 254137;1;61;2;;125;Earthenweave Crown
 254779;13;12;2;399;;A'sharahm, the Roiling Tempest
-257255;14;8;2;67;1820;Highlands Defender's Shield
-257342;7;13;2;71;1821;Elite Peacekeeper's Leggings
-257343;17;13;2;1493;1822;Balanced Quarterstaff
-257344;5;13;2;1103;1821;Skywatcher's Vestments
-257345;17;13;2;1091;1822;Honed Greathammer
-257346;13;13;2;1501;1822;Quickblade's Dagger
-257943;16;8;2;;1820;Hunter's Simple Cloak
+257255;14;8;2;67;1822;Highlands Defender's Shield
+257342;7;13;2;71;1823;Elite Peacekeeper's Leggings
+257343;17;13;2;1493;1824;Balanced Quarterstaff
+257344;5;13;2;1103;1823;Skywatcher's Vestments
+257345;17;13;2;1091;1824;Honed Greathammer
+257346;13;13;2;1501;1824;Quickblade's Dagger
+257943;16;8;2;;1822;Hunter's Simple Cloak
 259846;1;48;2;;;Wide-Brimmed Fishing Hat
-259890;8;48;2;;1823,1824;Deep-Sea Waders
+259890;8;48;2;;1825,1826;Deep-Sea Waders
 259891;26;48;2;13;;Berdun's Trusty Rifle
-259892;2;52;2;;1825;Feardred's Cleansed Amulet
-260166;17;52;2;1091;1825;Rageroar's Best Club
-260167;8;52;2;1103;1826;Adventurer's Lost Boots
-260168;16;52;2;;1825;Mourner's Shroud
-260169;3;52;2;;1825;Amice of Sorrow
-260171;2;52;2;;1825;Timbermaw Prayer Beads
-260172;13;52;2;1501;1825;Assassin's Dagger
-260178;5;52;2;3;1825;Honor Guard's Plate
-260179;6;52;2;1103;1825;Barkwoven Belt
-260180;13;52;2;1501;1827,1828;Scout's Dagger
-260181;5;52;2;3;1827,1828;Sentinel's Plate
-260182;6;52;2;1103;1827,1828;Elunar Belt
-260183;9;55;3;1103;1829;Sacred Bangle
-260184;6;55;3;3;1829;Cliff Walker's Cinch
-260185;8;55;3;71;1829;Hippogryph Hide Boots
-260186;17;55;2;7;1830,1831;Darkblade
-260195;1;55;2;;1830,1831;Headdress of the Damned
-260196;6;55;2;1103;1830,1831;Belt of Shadows
-260201;23;55;2;;1832,1833;Highborne Memory Crystal
-260205;12;55;2;;1832,1833;Highborne Research Tablet
-260207;17;55;2;1493;1832,1833;Staff of Archmage Selwyn
-260208;23;55;2;;1834,1835;Prelate's Orb
-260209;21;55;2;1115;1834,1835;Truesong's Hammer
-260210;14;56;3;67;1836;A Bigger Shield
-260211;10;56;3;1103;1836;Panic Hands
-260212;1;56;3;;1836;Bad Hat
-260213;13;60;2;1101;1837;Great Bear Claw
-260214;17;60;2;1493;1837;Staff of Wild Beasts
-260215;17;60;2;1091;1837;Wild Malleus
-260216;11;62;3;;1838;Ouroboros Ring
-260217;11;62;3;;1838;Eagle's Head Signet
-260218;11;62;3;;1839;Malefactor's End
-260219;11;62;3;;1838;Engraved Band
-260308;12;58;2;;1840;Hyjal Postal Clasp
-260819;12;60;2;;1841;EZ-Thro Field Transporter: Gadgetzan
-260820;12;60;2;;1511;SAF-T Emergency Ripper: Everlook
-260821;12;60;2;;1842;EZ and SAF Field Transporter: Mt. Hyjal
-260824;12;60;3;;1843,1844;Gnomish Poultryizer
+259892;2;52;2;;1827;Feardred's Cleansed Amulet
+260166;17;52;2;1091;1827;Rageroar's Best Club
+260167;8;52;2;1103;1828;Adventurer's Lost Boots
+260168;16;52;2;;1827;Mourner's Shroud
+260169;3;52;2;;1827;Amice of Sorrow
+260171;2;52;2;;1827;Timbermaw Prayer Beads
+260172;13;52;2;1501;1827;Assassin's Dagger
+260178;5;52;2;3;1827;Honor Guard's Plate
+260179;6;52;2;1103;1827;Barkwoven Belt
+260180;13;52;2;1501;1829,1830;Scout's Dagger
+260181;5;52;2;3;1829,1830;Sentinel's Plate
+260182;6;52;2;1103;1829,1830;Elunar Belt
+260183;9;55;3;1103;1831;Sacred Bangle
+260184;6;55;3;3;1831;Cliff Walker's Cinch
+260185;8;55;3;71;1831;Hippogryph Hide Boots
+260186;17;55;2;7;1832,1833;Darkblade
+260195;1;55;2;;1832,1833;Headdress of the Damned
+260196;6;55;2;1103;1832,1833;Belt of Shadows
+260201;23;55;2;;1834,1835;Highborne Memory Crystal
+260205;12;55;2;;1834,1835;Highborne Research Tablet
+260207;17;55;2;1493;1834,1835;Staff of Archmage Selwyn
+260208;23;55;2;;1836,1837;Prelate's Orb
+260209;21;55;2;1115;1836,1837;Truesong's Hammer
+260210;14;56;3;67;1838;A Bigger Shield
+260211;10;56;3;1103;1838;Panic Hands
+260212;1;56;3;;1838;Bad Hat
+260213;13;60;2;1101;1839;Great Bear Claw
+260214;17;60;2;1493;1839;Staff of Wild Beasts
+260215;17;60;2;1091;1839;Wild Malleus
+260216;11;62;3;;1840;Ouroboros Ring
+260217;11;62;3;;1840;Eagle's Head Signet
+260218;11;62;3;;1841;Malefactor's End
+260219;11;62;3;;1840;Engraved Band
+260308;12;58;2;;1842;Hyjal Postal Clasp
+260819;12;60;2;;1843;EZ-Thro Field Transporter: Gadgetzan
+260820;12;60;2;;1512;SAF-T Emergency Ripper: Everlook
+260821;12;60;2;;1844;EZ and SAF Field Transporter: Mt. Hyjal
+260824;12;60;3;;1845,1846;Gnomish Poultryizer
 260828;6;60;2;;379;SAF-T Nitro Boosts
 260829;6;60;2;;379;EZ-Thro Magnetic Displacer
-263005;5;8;2;71;1845;Thendal Watcher's Vest
-263006;5;8;2;1103;1845;Scout Ranger's Tunic
-263007;5;8;2;;1845;Skyseer's Vest
-263015;7;14;2;;1845;Skyseer's Pants
-263016;7;14;2;1103;1845;Scout Ranger's Leggings
-263017;7;14;2;71;1845;Thendal Watcher's Leggings
-263305;14;10;2;67;1846,1847;Windshaped Shield
-263306;10;11;2;1103;1848;Nightclaw Gloves
-263307;7;11;2;;1848;Shadowgale Pants
-263308;8;11;2;71;1848;Cult Hunter's Boots
-263309;8;11;2;1103;1849;Freedom Walkers
-263310;10;11;2;;1849;Sorrowsong Gloves
-263311;9;11;2;71;1849;Scuffed Cuffs
-263312;17;10;2;1091;1850;Planting Shovel
-263313;13;10;2;1115;1850;Trusty Wrench
-263314;13;10;2;1115;1850;Roofing Hammer
-263329;13;9;2;1115;1851;Flutterfly Swatter
-263330;7;13;2;1103;1852;Tracker's Pants
-263332;20;13;2;;1852;Elder's Tunic
-263333;5;13;2;71;1852;Peacekeeper's Mail
-263335;6;13;2;1103;1853;Hunter's Cord
-263336;9;13;2;;1853;Windsong Bangles
-263337;10;13;2;71;1853;Breaker's Gauntlets
-263338;9;13;2;1103;1854;Defender's Bracers
-263339;8;13;2;;1854;Windswept Slippers
-263340;7;13;2;71;1854;Peacekeeper's Legguards
-263401;5;11;2;1103;1855,1856;Martyr's Armor
-263402;6;11;2;;1855,1856;Sash of Sorrow
-263403;6;11;2;71;1855,1856;Cilice of Regret
-263404;15;13;2;13;1857,1858;Bow of Hours
-263405;6;15;2;1103;1859;Belt of Blades
-263406;8;15;2;;1859;Empyrean Shoes
-263407;17;15;2;7;1859;Empyrean Greatsword
+263005;5;8;2;71;1847;Thendal Watcher's Vest
+263006;5;8;2;1103;1847;Scout Ranger's Tunic
+263007;5;8;2;;1847;Skyseer's Vest
+263015;7;14;2;;1847;Skyseer's Pants
+263016;7;14;2;1103;1847;Scout Ranger's Leggings
+263017;7;14;2;71;1847;Thendal Watcher's Leggings
+263305;14;10;2;67;1848,1849;Windshaped Shield
+263306;10;11;2;1103;1850;Nightclaw Gloves
+263307;7;11;2;;1850;Shadowgale Pants
+263308;8;11;2;71;1850;Cult Hunter's Boots
+263309;8;11;2;1103;1851;Freedom Walkers
+263310;10;11;2;;1851;Sorrowsong Gloves
+263311;9;11;2;71;1851;Scuffed Cuffs
+263312;17;10;2;1091;1852;Planting Shovel
+263313;13;10;2;1115;1852;Trusty Wrench
+263314;13;10;2;1115;1852;Roofing Hammer
+263329;13;9;2;1115;1853;Flutterfly Swatter
+263330;7;13;2;1103;1854;Tracker's Pants
+263332;20;13;2;;1854;Elder's Tunic
+263333;5;13;2;71;1854;Peacekeeper's Mail
+263335;6;13;2;1103;1855;Hunter's Cord
+263336;9;13;2;;1855;Windsong Bangles
+263337;10;13;2;71;1855;Breaker's Gauntlets
+263338;9;13;2;1103;1856;Defender's Bracers
+263339;8;13;2;;1856;Windswept Slippers
+263340;7;13;2;71;1856;Peacekeeper's Legguards
+263401;5;11;2;1103;1857,1858;Martyr's Armor
+263402;6;11;2;;1857,1858;Sash of Sorrow
+263403;6;11;2;71;1857,1858;Cilice of Regret
+263404;15;13;2;13;1859,1860;Bow of Hours
+263405;6;15;2;1103;1861;Belt of Blades
+263406;8;15;2;;1861;Empyrean Shoes
+263407;17;15;2;7;1861;Empyrean Greatsword
 263411;28;16;2;1024;1370;Idol of Shifting Tides
-263412;28;10;2;64;1860;Totem of Charged Flames
-263430;26;10;2;128;1861,1862;Windbough Wand
+263412;28;10;2;64;1862;Totem of Charged Flames
+263430;26;10;2;128;1863,1864;Windbough Wand
 263431;14;10;2;67;;Defender's Aegis
 263432;13;10;2;1501;;Skulker's Shiv
 263434;17;10;2;1493;;Winged Beast Staff
 263435;28;10;2;1024;;Mark of Urs'endris
 263436;28;10;2;64;;Firestorm Totem
-263935;17;15;2;1493;1845;Elunar Longstaff
-263936;13;15;2;1501;1845;Windforged Shortblade
-263937;17;15;2;1493;1845;Skyseeker's Greatstaff
-264501;13;13;2;399;1863;Ancient Skyborne Blade
-267090;2;44;2;;1864,1865;Semblance of Twilight
-267369;17;31;3;2;1866,1867;Wolfsbane
-268484;17;31;2;2;1868,1869;Moonsilver Blade
-268873;12;62;4;;1870;Defender of the Barkskin
+263935;17;15;2;1493;1847;Elunar Longstaff
+263936;13;15;2;1501;1847;Windforged Shortblade
+263937;17;15;2;1493;1847;Skyseeker's Greatstaff
+264501;13;13;2;399;1865;Ancient Skyborne Blade
+267090;2;44;2;;1866,1867;Semblance of Twilight
+267369;17;31;3;2;1868,1869;Wolfsbane
+268484;17;31;2;2;1870,1871;Moonsilver Blade
+268873;12;62;4;;1872;Defender of the Barkskin
 269501;9;60;2;;;Elven Chain Wristguards
 269502;5;58;2;3;;Dwarven Plate
 269503;8;60;2;1103;;Poacher Boots
-269716;21;18;2;1501;1871,1872;Keen Skinning Knife
-269717;17;18;2;7;1871,1872;Wildgore Greatsword
-269741;12;58;2;;1873;Scented Runewood Brooch
-269742;26;18;2;13;1871,1872;Walton's Second-Favorite Gun
+269716;21;18;2;1501;1873,1874;Keen Skinning Knife
+269717;17;18;2;7;1873,1874;Wildgore Greatsword
+269741;12;58;2;;1875;Scented Runewood Brooch
+269742;26;18;2;13;1873,1874;Walton's Second-Favorite Gun
 270000;5;13;2;;561,562;Apprentice Wizard's Gown
-270001;13;15;2;399;1874;Rusty Cutlass
-270002;8;15;2;1103;1874;Midshipman's Worn Boots
+270001;13;15;2;399;1876;Rusty Cutlass
+270002;8;15;2;1103;1876;Midshipman's Worn Boots
 270003;9;18;2;71;1297,1298;Garrison Cuffs
 270004;10;14;2;1103;1288,1289;Murloc-hide Gloves
 270005;21;19;2;1115;102,103;Monastic Hammer
 270006;8;17;2;1103;61,62;Boots of the People's Militia
 270007;6;18;2;;95,96;Worn Miner's Waistcord
-270008;10;20;2;1103;1875,1876;Heat Resistant Mitts
-270009;8;20;2;71;1875,1876;Safety Boots
+270008;10;20;2;1103;1877,1878;Heat Resistant Mitts
+270009;8;20;2;71;1877,1878;Safety Boots
 270010;9;20;2;71;49,50;Raptorcrest Bracers
 270011;7;21;2;;485,486;Embroidered Leggings
 270012;10;20;2;;71,72;Miner's Workgloves
@@ -10801,7 +10804,7 @@ RG.ITEM_INDEX = {
 270024;3;27;2;71;217,218;Bronzed Shoulderguards
 270025;10;27;2;71;699,700;Silvered Gauntlets
 270027;17;27;2;1091;51,52;Ursine Hammer
-270028;9;27;2;;1401,1402;Harpy Bangles
+270028;9;27;2;;1402,1403;Harpy Bangles
 270029;10;28;2;;92,93;Town Clerk's Mittens
 270030;10;28;2;;396,397;Tattered Mittens
 270031;7;29;3;1103;701;Dark Ritual Leggings
@@ -10814,7 +10817,7 @@ RG.ITEM_INDEX = {
 270038;10;30;2;71;952,953;Runed Gauntlets
 270039;3;29;2;1103;239,240;Raptorclaw Shoulders
 270042;9;32;2;1103;861;Technician's Bracers
-270043;5;32;3;1103;1391,1392;Dreamer's Chestguard
+270043;5;32;3;1103;1392,1393;Dreamer's Chestguard
 270044;3;35;2;1103;247,248;Darkshire Shoulderguards
 270045;10;32;2;1103;874,875;Operator's Gloves
 270046;3;30;2;;275,276;Ethereal Mantle
@@ -10825,7 +10828,7 @@ RG.ITEM_INDEX = {
 270051;11;35;2;;88,89;Ladimore Heirloom Ring
 270052;11;35;2;;465;Swamp Ring
 270053;11;35;2;;100,101;Ring of Ruin
-270054;5;38;2;1103;1415,1416;Cultist's Chestguard
+270054;5;38;2;1103;1416,1417;Cultist's Chestguard
 270055;9;38;2;1103;858;Charged Leather Bracers
 270056;7;37;2;;413,414;Stromgarde Librarian Leggings
 270057;7;37;2;1103;413,414;Stromgarde Operative Pants
@@ -10833,8 +10836,8 @@ RG.ITEM_INDEX = {
 270060;10;40;2;71;457,458;Excavator Gauntlets
 270065;14;38;2;67;1319;Farseer's Forgotten Shield
 270066;8;39;2;1103;450,451;Tower Boots
-270067;1;39;2;1103;1877;Wild Headdress
-270068;9;39;2;71;1877;Stromgarde Bracers
+270067;1;39;2;1103;1879;Wild Headdress
+270068;9;39;2;71;1879;Stromgarde Bracers
 270069;21;41;2;1501;856,857;Mindslicer
 270070;21;40;2;1501;331,332;Madman's Blade
 270071;17;40;2;1091;331,332;Dark Hearted Hammer
@@ -10846,12 +10849,12 @@ RG.ITEM_INDEX = {
 270077;7;40;2;71;318,319;Undertow Legguards
 270078;17;42;2;1493;878,879;Guardian Staff
 270079;5;41;2;;452,453;Witchdoctor's Dress
-270080;9;40;2;1103;1877;Arathi Armbands
+270080;9;40;2;1103;1879;Arathi Armbands
 270081;11;44;3;;995,996;Purified Ring
-270082;5;42;2;;1877;Ceremonial Gown
-270083;7;42;2;1103;1877;Blooded Pants
-270084;26;43;2;400;1421;Master Hunter's Wand
-270085;17;43;2;7;1421;Master Hunter's Spellsword
+270082;5;42;2;;1879;Ceremonial Gown
+270083;7;42;2;1103;1879;Blooded Pants
+270084;26;43;2;400;1422;Master Hunter's Wand
+270085;17;43;2;7;1422;Master Hunter's Spellsword
 270086;10;43;2;;959,960;Oversized Ogre's Mittens
 270087;6;43;2;71;959,960;Thick Ogre's Belt
 270088;21;45;2;1115;462,463;Thane's Hammer
@@ -10861,7 +10864,7 @@ RG.ITEM_INDEX = {
 270092;13;45;2;399;345;Blackwater Scimitar
 270093;1;45;2;;345;Blackwater Cap
 270094;8;45;2;1103;957,958;Black Whelp Boots
-270095;2;47;2;;1878,634;Medal of Valor
+270095;2;47;2;;1880,634;Medal of Valor
 270096;5;46;2;3;327,328;Rebel Breastplate
 270097;7;46;2;71;327,328;Archer's Leggings
 270098;3;48;2;1103;859;Dank Shoulderpads
@@ -10872,14 +10875,14 @@ RG.ITEM_INDEX = {
 270103;9;51;2;71;887;Reloading Assist Armbands
 270104;8;50;2;1103;904,905;Stonewalker's Slippers
 270105;9;50;2;3;904,905;Protector's Armguards
-270106;25;50;2;13;1552,1553;Vicious Throwing Stars
-270107;15;50;2;13;1552,1553;Bloodstained Longbow
-270108;17;50;2;1091;1552,1553;Bloodied Longmace
+270106;25;50;2;13;1553,1554;Vicious Throwing Stars
+270107;15;50;2;13;1553,1554;Bloodstained Longbow
+270108;17;50;2;1091;1553,1554;Bloodied Longmace
 270109;11;50;2;;;Smotts' Pinky Ring
 270110;9;50;2;71;335;First Mate's Armguards
-270111;7;51;2;1103;1548,1549;Forest Troll Leggings
+270111;7;51;2;1103;1549,1550;Forest Troll Leggings
 270112;23;53;2;;892,893;Gryphon Rider's Crop
-270113;5;50;2;;1879;Singed Cloth Robe
+270113;5;50;2;;1881;Singed Cloth Robe
 270114;7;51;2;1103;975;Dragonscale Pants
 270115;7;55;3;1103;1001;Leggings of Freedom and Sorrow
 270117;1;54;3;1103;980;Shapeshifter's Helm
@@ -10889,209 +10892,209 @@ RG.ITEM_INDEX = {
 270121;9;55;3;3;1053;Private Rocknot's Spare Bracers
 270122;7;55;2;1103;1070;Yesterday's Pants
 270123;1;55;2;1103;1076,1077;Ragnar's Favorite Hat
-270124;9;57;3;1103;1498;Warpwood Bracers
-270125;9;57;3;71;1498;Satyrhide Armbands
+270124;9;57;3;1103;1499;Warpwood Bracers
+270125;9;57;3;71;1499;Satyrhide Armbands
 270126;2;58;3;;;Conqueror's Pendant
-270127;7;57;2;;1483;Incanter's Pantaloons
-270225;12;51;2;;1880;Jewel of the Guard Captain
+270127;7;57;2;;1484;Incanter's Pantaloons
+270225;12;51;2;;1882;Jewel of the Guard Captain
 270226;12;50;2;;316;Golden Banana
-270227;2;18;3;;1881;Ephemeral Choker
-270228;17;18;3;1493;1882;Golemheart Stave
-270229;8;18;3;71;1882;Treads of the Protector Golem
-270230;6;18;3;71;1883;Kindlegem Girdle
-270231;10;18;3;1103;1883;Flamefist Grips
-270256;21;18;3;79;1884;Durgen's Crescent Axe
-270260;7;18;3;1103;1884;Direhammer Leggings
-270261;20;18;3;;1884;Robes of the Disgraced Thane
+270227;2;18;3;;1883;Ephemeral Choker
+270228;17;18;3;1493;1884;Golemheart Stave
+270229;8;18;3;71;1884;Treads of the Protector Golem
+270230;6;18;3;71;1885;Kindlegem Girdle
+270231;10;18;3;1103;1885;Flamefist Grips
+270256;21;18;3;79;1886;Durgen's Crescent Axe
+270260;7;18;3;1103;1886;Direhammer Leggings
+270261;20;18;3;;1886;Robes of the Disgraced Thane
 270270;14;38;2;67;;Scale of the Tidebender
 270275;12;51;2;;892,893;Cleansed Vilebranch Medallion
 270276;12;51;2;;892,893;Cleansed Vilebranch Icon
-271095;21;18;3;1501;1883;Fang of Magmatus
-271096;9;18;3;;1881;Aetherwisp Bracers
-271097;16;18;3;;1881;Spiritwraith Drape
-271098;5;18;3;71;1882;Golemguard Chest
-271201;6;20;3;71;1885,1886;Atrophic Girdle
-271202;9;20;3;1103;1885,1886;Witherbite Bracers
-271203;17;20;3;1493;1885,1886;Segmented Spider Leg
-271204;13;20;3;1501;1887,1888;Meathook Slicer
-271205;5;20;3;71;1887,1888;Abomination Bones
-271206;5;20;3;;1887,1888;Leftover Abomination Skin
-271207;7;22;3;;1889,1890;Rotmender's Leggings
-271208;10;22;3;71;1889,1890;Grip of Fear
-271209;7;21;3;71;1891,1892;Bonerust Leggings
-271210;6;21;3;;1891,1892;Tuskwrap Belt
-271211;8;22;3;71;1893,1894;Vilewalkers
-271212;5;22;3;1103;1893,1894;Bloodied Chestwraps
-271213;14;24;3;67;1895,1896;Mirror of Rath'mael
-271214;8;24;3;;1895,1896;Rotmender's Treads
-271215;17;24;3;1493;1895,1896;Coldspire Staff
-271216;21;22;3;1115;1889,1890;Scepter of the Abandoned
-271217;17;21;3;71;1891,1892;Corpse Chopper
-271218;13;22;3;399;1893,1894;Vileblood Scimitar
-271664;13;33;2;79;1897,1898;Hornbeam Heft
-271667;17;33;2;1091;1897,1898;Ironwood Destroyer
-271670;11;33;2;;1897,1898;Curl of Life
-271716;16;33;3;;1899,1900;Explorer's League Dustcover
-271718;8;38;3;71;1901;Linken's Boots of Iron
-271719;16;33;3;;1902,1903;Furs of the Earthen Ring
+271095;21;18;3;1501;1885;Fang of Magmatus
+271096;9;18;3;;1883;Aetherwisp Bracers
+271097;16;18;3;;1883;Spiritwraith Drape
+271098;5;18;3;71;1884;Golemguard Chest
+271201;6;20;3;71;1887,1888;Atrophic Girdle
+271202;9;20;3;1103;1887,1888;Witherbite Bracers
+271203;17;20;3;1493;1887,1888;Segmented Spider Leg
+271204;13;20;3;1501;1889,1890;Meathook Slicer
+271205;5;20;3;71;1889,1890;Abomination Bones
+271206;5;20;3;;1889,1890;Leftover Abomination Skin
+271207;7;22;3;;1891,1892;Rotmender's Leggings
+271208;10;22;3;71;1891,1892;Grip of Fear
+271209;7;21;3;71;1893,1894;Bonerust Leggings
+271210;6;21;3;;1893,1894;Tuskwrap Belt
+271211;8;22;3;71;1895,1896;Vilewalkers
+271212;5;22;3;1103;1895,1896;Bloodied Chestwraps
+271213;14;24;3;67;1897,1898;Mirror of Rath'mael
+271214;8;24;3;;1897,1898;Rotmender's Treads
+271215;17;24;3;1493;1897,1898;Coldspire Staff
+271216;21;22;3;1115;1891,1892;Scepter of the Abandoned
+271217;17;21;3;71;1893,1894;Corpse Chopper
+271218;13;22;3;399;1895,1896;Vileblood Scimitar
+271664;13;33;2;79;1899,1900;Hornbeam Heft
+271667;17;33;2;1091;1899,1900;Ironwood Destroyer
+271670;11;33;2;;1899,1900;Curl of Life
+271716;16;33;3;;1901,1902;Explorer's League Dustcover
+271718;8;38;3;71;1903;Linken's Boots of Iron
+271719;16;33;3;;1904,1905;Furs of the Earthen Ring
 271720;16;30;3;;;Crocolisk Skin Gaiter
-271732;9;33;2;1103;1904,1905;Dirt-Heavy Bracers
-271740;9;33;2;;1904,1905;Knife-Polishing Rag
-271766;17;33;3;1091;1902,1900;Heavehammer
-271767;17;33;3;1493;1902,1900;Healer's Staff
-271768;6;33;2;71;1906,1907;Songblade Stabilizer
-271769;6;33;2;;1908;Daewyn's Girdle
-271794;17;38;2;1031;1909;Centaur Spear
-271795;17;38;2;7;1909;Wanderer's Broadsword
-271796;13;38;2;399;1910;Blade of the Magram Clan
-271797;17;38;2;1493;1910;Staff of Revelations
-271798;14;38;2;67;1910;Desperate Barrier
-271799;21;38;2;1501;1909;Desert Crawler's Claw
-271800;17;42;3;1031;1911;Scavenged Magram Armament
-271801;17;42;3;71;1911;Abandoned Ferocity
-271802;13;42;3;1115;1911;Bludgeon of Betrayed Virtues
-271803;17;42;3;1493;1910;Greatstaff of the Necrokhans
-271804;21;42;3;1115;1911;Soulsplatter Mace
-271805;23;42;3;;1911;Thrice-Damned Effigy
+271732;9;33;2;1103;1906,1907;Dirt-Heavy Bracers
+271740;9;33;2;;1906,1907;Knife-Polishing Rag
+271766;17;33;3;1091;1904,1902;Heavehammer
+271767;17;33;3;1493;1904,1902;Healer's Staff
+271768;6;33;2;71;1908,1909;Songblade Stabilizer
+271769;6;33;2;;1910;Daewyn's Girdle
+271794;17;38;2;1031;1911;Centaur Spear
+271795;17;38;2;7;1911;Wanderer's Broadsword
+271796;13;38;2;399;1912;Blade of the Magram Clan
+271797;17;38;2;1493;1912;Staff of Revelations
+271798;14;38;2;67;1912;Desperate Barrier
+271799;21;38;2;1501;1911;Desert Crawler's Claw
+271800;17;42;3;1031;1913;Scavenged Magram Armament
+271801;17;42;3;71;1913;Abandoned Ferocity
+271802;13;42;3;1115;1913;Bludgeon of Betrayed Virtues
+271803;17;42;3;1493;1912;Greatstaff of the Necrokhans
+271804;21;42;3;1115;1913;Soulsplatter Mace
+271805;23;42;3;;1913;Thrice-Damned Effigy
 271806;2;43;2;;;Survivor's Amulet
 271807;2;43;2;;;Weathered Necklace
 271808;11;43;2;;;Scavenger's Ring
 271809;11;43;2;;;Desolate Band
-271810;16;43;3;;1910;Corpsefeeder's Shedding
-271811;3;43;3;71;1910;Clacking Carapace Spaulders
-271812;1;43;3;;1910;Discarded Circlet
-271903;12;53;3;;1912;Enriched Seal
-271904;12;38;3;;1912;Volunteer's Lucky Seal
-271905;12;38;3;;1912;Enriched Seal
-271906;12;53;3;;1912;Volunteer's Lucky Seal
-271907;16;63;3;;1870;Expeditionary's Cape
-271908;11;63;3;;1912;Theramore Signet
-271909;11;53;3;;1912;Theramore Signet
-271910;11;43;3;;1912;Theramore Signet
-271911;11;33;3;;1912;Theramore Signet
-271913;11;63;3;;1912;Militant's Band
-271914;11;53;3;;1912;Militant's Band
-271915;11;43;3;;1912;Militant's Band
-271916;11;33;3;;1912;Militant's Band
-271917;2;63;3;;1912;Seal of the Expedition
-271918;2;53;3;;1912;Seal of the Expedition
-271919;2;43;3;;1912;Seal of the Expedition
-271920;2;33;3;;1912;Seal of the Expedition
-271921;16;53;3;;1870;Expeditionary's Cape
-271922;16;43;3;;1870;Expeditionary's Cape
-271924;17;63;3;71;1870;Rebels' Rugged Reaper
-271925;17;53;3;71;1870;Rebels' Rugged Reaper
-271926;17;43;3;71;1870;Rebels' Rugged Reaper
-271928;21;63;3;1501;1870;Clever Expeditionary's Spellblade
-271929;21;53;3;1501;1870;Clever Expeditionary's Spellblade
-271930;21;43;3;1501;1870;Clever Expeditionary's Spellblade
-271932;23;63;3;;1870;Insurgent's Manifesto
-271933;23;53;3;;1870;Insurgent's Manifesto
-271934;23;43;3;;1870;Insurgent's Manifesto
-271936;21;63;3;1115;1870;Guerrilla's Jagged Mace
-271937;21;53;3;1115;1870;Guerrilla's Jagged Mace
-271938;21;43;3;1115;1870;Guerrilla's Jagged Mace
-271940;10;65;4;3;1912;Theramore Gauntlets
-271941;10;55;4;3;1912;Theramore Gauntlets
-271945;10;65;4;;1912;Theramore Handwraps
-271946;10;55;4;;1912;Theramore Handwraps
-271948;10;65;4;1103;1870;Theramore Gloves
-271949;10;55;4;1103;1870;Theramore Gloves
-271950;10;65;4;71;1870;Theramore Handguards
-271951;10;55;4;71;1870;Theramore Handguards
-271953;3;65;4;;1870;Theramore Shoulderpads
-271954;3;65;4;1103;1870;Theramore Shoulders
-271955;3;65;4;1103;1912;Theramore Pauldrons
-271956;3;65;4;71;1870;Theramore Epaulets
-271957;3;65;4;3;1870;Theramore Mantle
-271959;3;65;4;3;1870;Theramore Spaulders
-272059;12;38;3;;1913;Darkspear Voodoo Seal
-272060;12;53;3;;1913;Relentless Raider's Seal
-272061;12;53;3;;1913;Darkspear Voodoo Seal
-272062;12;38;3;;1913;Relentless Raider's Seal
-272063;16;63;3;;1870;Darkspear Raider's Cloak
-272064;11;63;3;;1913;Insurgent's Band
-272065;11;53;3;;1913;Insurgent's Band
-272066;11;43;3;;1913;Insurgent's Band
-272067;11;33;3;;1913;Insurgent's Band
-272068;11;63;3;;1913;Darkspear Signet
-272069;11;53;3;;1913;Darkspear Signet
-272070;11;43;3;;1913;Darkspear Signet
-272071;11;33;3;;1913;Darkspear Signet
-272072;2;63;3;;1913;Darkspear Warding Pendant
-272073;2;53;3;;1913;Darkspear Warding Pendant
-272074;2;43;3;;1913;Darkspear Warding Pendant
-272075;2;33;3;;1913;Darkspear Warding Pendant
-272076;16;53;3;;1870;Darkspear Raider's Cloak
-272077;16;43;3;;1870;Darkspear Raider's Cloak
-272079;17;63;3;71;1870;Darkspear Raider's Reaper
-272080;17;53;3;71;1870;Darkspear Raider's Reaper
-272081;17;43;3;71;1870;Darkspear Raider's Reaper
-272083;21;63;3;1501;1870;Darkspear Insurgent's Spellblade
-272084;21;53;3;1501;1870;Darkspear Insurgent's Spellblade
-272085;21;43;3;1501;1870;Darkspear Insurgent's Spellblade
-272087;23;63;3;;1870;Tome of the Darkspear Prophecy
-272088;23;53;3;;1870;Tome of the Darkspear Prophecy
-272089;23;43;3;;1870;Tome of the Darkspear Prophecy
-272091;21;63;3;1115;1870;Darkspear Skirmisher's Bludgeon
-272092;21;53;3;1115;1870;Darkspear Skirmisher's Bludgeon
-272093;21;43;3;1115;1870;Darkspear Skirmisher's Bludgeon
-272095;10;65;4;3;1913;Raider Gauntlets
-272096;10;55;4;3;1913;Raider Gauntlets
-272097;10;65;4;;1913;Raider Handwraps
-272098;10;55;4;;1913;Raider Handwraps
-272099;10;65;4;1103;1870;Raider Gloves
-272100;10;55;4;1103;1870;Raider Gloves
-272101;10;65;4;71;1870;Raider Handguards
-272102;10;55;4;71;1870;Raider Handguards
-272103;3;65;4;;1870;Darkspear Shoulderpads
-272104;3;65;4;1103;1870;Darkspear Shoulders
-272105;3;65;4;1103;1913;Darkspear Pauldrons
-272106;3;65;4;71;1870;Darkspear Epaulets
-272107;3;65;4;3;1870;Darkspear Mantle
-272108;3;65;4;3;1870;Darkspear Spaulders
-272179;17;43;2;7;1914;Greatsword of Great Pasts
-272180;13;43;2;399;1914;Spectral Magister's Commission
-272181;21;43;2;1501;1914;Phantasmal Shiv
-272184;2;43;2;;1910;Amulet of Vengeance
-272185;2;43;2;;1910;Amulet of Forgiveness
-272186;9;43;3;1103;1915;Overgrown Cuffs
-272187;6;43;3;3;1915;Thornplated Cord
-272393;6;60;4;;1672;Magician's Cord
-272394;6;60;4;16;1672;Penitent's Cinch
-272395;6;60;4;8;1672;Assassin's Waistguard
-272396;6;60;4;1024;1672;Shifter's Belt
-272397;6;60;4;4;1672;Ranger's Belt
-272398;6;60;4;1024;1672;Caretaker's Cord
-272399;6;60;4;64;1672;Stormseeker's Girdle
-272401;6;60;4;1024;1672;Elunite Cord
-272402;6;60;4;64;1672;Prophet's Waistcord
-272403;6;60;4;1;1916;Valiant's Waistguard
-272404;6;60;4;2;1672;Vindicator's Belt
-272405;6;60;4;2;1672;Redeemer's Waistcord
-272406;11;65;3;;1672;Channeler's Ring
-272407;11;65;3;;1672;Blessed Band of Light
-272408;11;65;3;;1672;Cutthroat's Signet
-272409;11;65;3;;1672;Ring of Awareness
-272410;6;60;4;64;1672;Windseeker's Belt
-272411;16;65;3;;1672;Arcanoweave Cloak
-272413;16;65;3;;1672;Drape of Recovery
-272414;16;65;3;;1672;Howler's Furs
-272415;16;65;3;;1672;Stalwart Cloak
-272427;28;65;3;1024;1672;Howling Idol
-272428;28;65;3;1024;1672;Enraged Idol
-272429;28;65;3;1024;1672;Idol of Synthesis
-272430;28;65;3;1024;1672;Swarming Idol
-272431;28;65;3;64;1672;Tidal Totem
-272432;28;65;3;64;1672;Totem of the Storm
-272433;28;65;3;64;1672;Burning Totem
-272434;28;65;3;2;1672;Sentinel's Libram
-272435;28;65;3;2;1672;Libram of Law
-272436;28;65;3;2;1672;Libram of Economy
-272437;12;65;3;;1672;Adaptive Combat Assistant
-272438;12;65;3;;1672;Weakness Analyzer
-272439;12;65;3;;1672;Serenity Field
-272440;12;65;3;;1672;Defender's Grip Stabilizer
+271810;16;43;3;;1912;Corpsefeeder's Shedding
+271811;3;43;3;71;1912;Clacking Carapace Spaulders
+271812;1;43;3;;1912;Discarded Circlet
+271903;12;53;3;;1914;Enriched Seal
+271904;12;38;3;;1914;Volunteer's Lucky Seal
+271905;12;38;3;;1914;Enriched Seal
+271906;12;53;3;;1914;Volunteer's Lucky Seal
+271907;16;63;3;;1872;Expeditionary's Cape
+271908;11;63;3;;1914;Theramore Signet
+271909;11;53;3;;1914;Theramore Signet
+271910;11;43;3;;1914;Theramore Signet
+271911;11;33;3;;1914;Theramore Signet
+271913;11;63;3;;1914;Militant's Band
+271914;11;53;3;;1914;Militant's Band
+271915;11;43;3;;1914;Militant's Band
+271916;11;33;3;;1914;Militant's Band
+271917;2;63;3;;1914;Seal of the Expedition
+271918;2;53;3;;1914;Seal of the Expedition
+271919;2;43;3;;1914;Seal of the Expedition
+271920;2;33;3;;1914;Seal of the Expedition
+271921;16;53;3;;1872;Expeditionary's Cape
+271922;16;43;3;;1872;Expeditionary's Cape
+271924;17;63;3;71;1872;Rebels' Rugged Reaper
+271925;17;53;3;71;1872;Rebels' Rugged Reaper
+271926;17;43;3;71;1872;Rebels' Rugged Reaper
+271928;21;63;3;1501;1872;Clever Expeditionary's Spellblade
+271929;21;53;3;1501;1872;Clever Expeditionary's Spellblade
+271930;21;43;3;1501;1872;Clever Expeditionary's Spellblade
+271932;23;63;3;;1872;Insurgent's Manifesto
+271933;23;53;3;;1872;Insurgent's Manifesto
+271934;23;43;3;;1872;Insurgent's Manifesto
+271936;21;63;3;1115;1872;Guerrilla's Jagged Mace
+271937;21;53;3;1115;1872;Guerrilla's Jagged Mace
+271938;21;43;3;1115;1872;Guerrilla's Jagged Mace
+271940;10;65;4;3;1914;Theramore Gauntlets
+271941;10;55;4;3;1914;Theramore Gauntlets
+271945;10;65;4;;1914;Theramore Handwraps
+271946;10;55;4;;1914;Theramore Handwraps
+271948;10;65;4;1103;1872;Theramore Gloves
+271949;10;55;4;1103;1872;Theramore Gloves
+271950;10;65;4;71;1872;Theramore Handguards
+271951;10;55;4;71;1872;Theramore Handguards
+271953;3;65;4;;1872;Theramore Shoulderpads
+271954;3;65;4;1103;1872;Theramore Shoulders
+271955;3;65;4;1103;1914;Theramore Pauldrons
+271956;3;65;4;71;1872;Theramore Epaulets
+271957;3;65;4;3;1872;Theramore Mantle
+271959;3;65;4;3;1872;Theramore Spaulders
+272059;12;38;3;;1915;Darkspear Voodoo Seal
+272060;12;53;3;;1915;Relentless Raider's Seal
+272061;12;53;3;;1915;Darkspear Voodoo Seal
+272062;12;38;3;;1915;Relentless Raider's Seal
+272063;16;63;3;;1872;Darkspear Raider's Cloak
+272064;11;63;3;;1915;Insurgent's Band
+272065;11;53;3;;1915;Insurgent's Band
+272066;11;43;3;;1915;Insurgent's Band
+272067;11;33;3;;1915;Insurgent's Band
+272068;11;63;3;;1915;Darkspear Signet
+272069;11;53;3;;1915;Darkspear Signet
+272070;11;43;3;;1915;Darkspear Signet
+272071;11;33;3;;1915;Darkspear Signet
+272072;2;63;3;;1915;Darkspear Warding Pendant
+272073;2;53;3;;1915;Darkspear Warding Pendant
+272074;2;43;3;;1915;Darkspear Warding Pendant
+272075;2;33;3;;1915;Darkspear Warding Pendant
+272076;16;53;3;;1872;Darkspear Raider's Cloak
+272077;16;43;3;;1872;Darkspear Raider's Cloak
+272079;17;63;3;71;1872;Darkspear Raider's Reaper
+272080;17;53;3;71;1872;Darkspear Raider's Reaper
+272081;17;43;3;71;1872;Darkspear Raider's Reaper
+272083;21;63;3;1501;1872;Darkspear Insurgent's Spellblade
+272084;21;53;3;1501;1872;Darkspear Insurgent's Spellblade
+272085;21;43;3;1501;1872;Darkspear Insurgent's Spellblade
+272087;23;63;3;;1872;Tome of the Darkspear Prophecy
+272088;23;53;3;;1872;Tome of the Darkspear Prophecy
+272089;23;43;3;;1872;Tome of the Darkspear Prophecy
+272091;21;63;3;1115;1872;Darkspear Skirmisher's Bludgeon
+272092;21;53;3;1115;1872;Darkspear Skirmisher's Bludgeon
+272093;21;43;3;1115;1872;Darkspear Skirmisher's Bludgeon
+272095;10;65;4;3;1915;Raider Gauntlets
+272096;10;55;4;3;1915;Raider Gauntlets
+272097;10;65;4;;1915;Raider Handwraps
+272098;10;55;4;;1915;Raider Handwraps
+272099;10;65;4;1103;1872;Raider Gloves
+272100;10;55;4;1103;1872;Raider Gloves
+272101;10;65;4;71;1872;Raider Handguards
+272102;10;55;4;71;1872;Raider Handguards
+272103;3;65;4;;1872;Darkspear Shoulderpads
+272104;3;65;4;1103;1872;Darkspear Shoulders
+272105;3;65;4;1103;1915;Darkspear Pauldrons
+272106;3;65;4;71;1872;Darkspear Epaulets
+272107;3;65;4;3;1872;Darkspear Mantle
+272108;3;65;4;3;1872;Darkspear Spaulders
+272179;17;43;2;7;1916;Greatsword of Great Pasts
+272180;13;43;2;399;1916;Spectral Magister's Commission
+272181;21;43;2;1501;1916;Phantasmal Shiv
+272184;2;43;2;;1912;Amulet of Vengeance
+272185;2;43;2;;1912;Amulet of Forgiveness
+272186;9;43;3;1103;1917;Overgrown Cuffs
+272187;6;43;3;3;1917;Thornplated Cord
+272393;6;60;4;;1674;Magician's Cord
+272394;6;60;4;16;1674;Penitent's Cinch
+272395;6;60;4;8;1674;Assassin's Waistguard
+272396;6;60;4;1024;1674;Shifter's Belt
+272397;6;60;4;4;1674;Ranger's Belt
+272398;6;60;4;1024;1674;Caretaker's Cord
+272399;6;60;4;64;1674;Stormseeker's Girdle
+272401;6;60;4;1024;1674;Elunite Cord
+272402;6;60;4;64;1674;Prophet's Waistcord
+272403;6;60;4;1;1918;Valiant's Waistguard
+272404;6;60;4;2;1674;Vindicator's Belt
+272405;6;60;4;2;1674;Redeemer's Waistcord
+272406;11;65;3;;1674;Channeler's Ring
+272407;11;65;3;;1674;Blessed Band of Light
+272408;11;65;3;;1674;Cutthroat's Signet
+272409;11;65;3;;1674;Ring of Awareness
+272410;6;60;4;64;1674;Windseeker's Belt
+272411;16;65;3;;1674;Arcanoweave Cloak
+272413;16;65;3;;1674;Drape of Recovery
+272414;16;65;3;;1674;Howler's Furs
+272415;16;65;3;;1674;Stalwart Cloak
+272427;28;65;3;1024;1674;Howling Idol
+272428;28;65;3;1024;1674;Enraged Idol
+272429;28;65;3;1024;1674;Idol of Synthesis
+272430;28;65;3;1024;1674;Swarming Idol
+272431;28;65;3;64;1674;Tidal Totem
+272432;28;65;3;64;1674;Totem of the Storm
+272433;28;65;3;64;1674;Burning Totem
+272434;28;65;3;2;1674;Sentinel's Libram
+272435;28;65;3;2;1674;Libram of Law
+272436;28;65;3;2;1674;Libram of Economy
+272437;12;65;3;;1674;Adaptive Combat Assistant
+272438;12;65;3;;1674;Weakness Analyzer
+272439;12;65;3;;1674;Serenity Field
+272440;12;65;3;;1674;Defender's Grip Stabilizer
 272451;16;50;3;;;Sergeant's Cloak
 272452;13;65;4;399;1278;Premier High Warlord's Blade
 272453;8;60;3;128;1278;Premier Magus Footwraps
@@ -11255,14 +11258,14 @@ RG.ITEM_INDEX = {
 272648;3;60;3;64;1278;Premier Mail Pauldrons
 272649;1;60;3;16;1278;Premier Silken Hood
 272650;3;60;3;16;1278;Premier Silken Mantle
-272656;7;60;3;1024;1870;Premier Lunarhide Leggings
-272657;7;60;3;256;1870;Premier Dreadweave Legguards
+272656;7;60;3;1024;1872;Premier Lunarhide Leggings
+272657;7;60;3;256;1872;Premier Dreadweave Legguards
 272663;7;60;3;16;1278;Premier Silken Legguards
-272669;1;60;3;1024;1870;Premier Lunarhide Headguard
-272670;3;60;3;1024;1870;Premier Lunarhide Shoulders
-272671;1;60;3;256;1870;Premier Dreadweave Cowl
-272677;1;60;3;16;1870;Premier Mooncloth Hood
-272678;3;60;3;16;1870;Premier Mooncloth Mantle
+272669;1;60;3;1024;1872;Premier Lunarhide Headguard
+272670;3;60;3;1024;1872;Premier Lunarhide Shoulders
+272671;1;60;3;256;1872;Premier Dreadweave Cowl
+272677;1;60;3;16;1872;Premier Mooncloth Hood
+272678;3;60;3;16;1872;Premier Mooncloth Mantle
 272680;3;60;3;128;1278;Premier Magus Mantle
 272681;21;65;4;1115;1278;Premier High Warlord's Battle Mace
 272682;17;65;4;1091;1278;Premier High Warlord's Destroyer
@@ -11270,54 +11273,54 @@ RG.ITEM_INDEX = {
 272684;13;65;4;399;1278;Premier High Warlord's Quickblade
 272685;23;65;4;;1278;Premier High Warlord's Tome of Destruction
 272686;23;65;4;;1278;Premier High Warlord's Tome of Mending
-272693;13;65;4;399;1870;Premier Grand Marshal's Longsword
-272698;16;60;3;;1870;Premier Sergeant's Cloak
-272699;16;60;3;;1870;Premier Sergeant's Cape
-272700;6;60;3;128;1870;Premier Silk Sash
-272701;8;60;3;128;1870;Premier Silk Boots
-272702;9;60;3;128;1870;Premier Silk Cuffs
-272703;10;60;3;128;1870;Premier Silk Gloves
-272704;8;60;3;8;1870;Premier Leather Boots
-272705;8;60;3;1024;1870;Premier Beasthide Footwraps
-272706;9;60;3;8;1870;Premier Leather Bracers
-272707;9;60;3;1024;1870;Premier Beasthide Armsplints
-272708;10;60;3;8;1870;Premier Leather Gauntlets
-272709;10;60;3;1024;1870;Premier Beasthide Gloves
-272710;6;60;3;8;1870;Premier Leather Belt
-272711;6;60;3;1024;1870;Premier Beasthide Girdle
-272712;6;60;3;4;1870;Premier Chainmail Girdle
-272713;8;60;3;4;1870;Premier Chainmail Boots
-272715;10;60;3;4;1870;Premier Chainmail Gauntlets
-272716;8;60;3;1;1870;Premier Plate Boots
-272717;10;60;3;1;1870;Premier Plate Gauntlets
-272718;8;60;3;2;1870;Premier Chevalier Sabatons
-272719;10;60;3;2;1870;Premier Chevalier Gauntlets
-272720;6;60;3;2;1870;Premier Chevalier Cinch
-272721;9;60;3;2;1870;Premier Chevalier Armsplints
-272722;20;60;3;128;1870;Premier Silk Raiment
-272723;7;60;3;128;1870;Premier Silk Leggings
-272724;3;60;3;128;1870;Premier Silk Spaulders
-272725;1;60;3;128;1870;Premier Silk Crown
-272726;5;60;3;8;1870;Premier Leather Armor
-272727;1;60;3;8;1870;Premier Leather Veil
-272728;7;60;3;8;1870;Premier Leather Legguards
-272729;3;60;3;8;1870;Premier Leather Spaulders
-272730;5;60;3;1024;1870;Premier Beasthide Tunic
-272731;7;60;3;1024;1870;Premier Beasthide Leggings
-272732;3;60;3;1024;1870;Premier Beasthide Epaulets
-272733;1;60;3;1024;1870;Premier Beasthide Shroud
-272734;5;60;3;4;1870;Premier Chainmail Hauberk
-272735;7;60;3;4;1870;Premier Chainmail Leggings
-272736;3;60;3;4;1870;Premier Chainmail Pauldrons
-272737;1;60;3;4;1870;Premier Chainmail Helmet
-272738;1;60;3;1;1870;Premier Plate Helm
-272739;5;60;3;1;1870;Premier Plate Chestguard
-272740;7;60;3;1;1870;Premier Plate Leggings
-272741;3;60;3;1;1870;Premier Plate Pauldrons
-272742;5;60;3;2;1870;Premier Chevalier Breastplate
-272743;1;60;3;2;1870;Premier Chevalier Headguard
-272744;7;60;3;2;1870;Premier Chevalier Leggings
-272745;3;60;3;2;1870;Premier Chevalier Shoulders
+272693;13;65;4;399;1872;Premier Grand Marshal's Longsword
+272698;16;60;3;;1872;Premier Sergeant's Cloak
+272699;16;60;3;;1872;Premier Sergeant's Cape
+272700;6;60;3;128;1872;Premier Silk Sash
+272701;8;60;3;128;1872;Premier Silk Boots
+272702;9;60;3;128;1872;Premier Silk Cuffs
+272703;10;60;3;128;1872;Premier Silk Gloves
+272704;8;60;3;8;1872;Premier Leather Boots
+272705;8;60;3;1024;1872;Premier Beasthide Footwraps
+272706;9;60;3;8;1872;Premier Leather Bracers
+272707;9;60;3;1024;1872;Premier Beasthide Armsplints
+272708;10;60;3;8;1872;Premier Leather Gauntlets
+272709;10;60;3;1024;1872;Premier Beasthide Gloves
+272710;6;60;3;8;1872;Premier Leather Belt
+272711;6;60;3;1024;1872;Premier Beasthide Girdle
+272712;6;60;3;4;1872;Premier Chainmail Girdle
+272713;8;60;3;4;1872;Premier Chainmail Boots
+272715;10;60;3;4;1872;Premier Chainmail Gauntlets
+272716;8;60;3;1;1872;Premier Plate Boots
+272717;10;60;3;1;1872;Premier Plate Gauntlets
+272718;8;60;3;2;1872;Premier Chevalier Sabatons
+272719;10;60;3;2;1872;Premier Chevalier Gauntlets
+272720;6;60;3;2;1872;Premier Chevalier Cinch
+272721;9;60;3;2;1872;Premier Chevalier Armsplints
+272722;20;60;3;128;1872;Premier Silk Raiment
+272723;7;60;3;128;1872;Premier Silk Leggings
+272724;3;60;3;128;1872;Premier Silk Spaulders
+272725;1;60;3;128;1872;Premier Silk Crown
+272726;5;60;3;8;1872;Premier Leather Armor
+272727;1;60;3;8;1872;Premier Leather Veil
+272728;7;60;3;8;1872;Premier Leather Legguards
+272729;3;60;3;8;1872;Premier Leather Spaulders
+272730;5;60;3;1024;1872;Premier Beasthide Tunic
+272731;7;60;3;1024;1872;Premier Beasthide Leggings
+272732;3;60;3;1024;1872;Premier Beasthide Epaulets
+272733;1;60;3;1024;1872;Premier Beasthide Shroud
+272734;5;60;3;4;1872;Premier Chainmail Hauberk
+272735;7;60;3;4;1872;Premier Chainmail Leggings
+272736;3;60;3;4;1872;Premier Chainmail Pauldrons
+272737;1;60;3;4;1872;Premier Chainmail Helmet
+272738;1;60;3;1;1872;Premier Plate Helm
+272739;5;60;3;1;1872;Premier Plate Chestguard
+272740;7;60;3;1;1872;Premier Plate Leggings
+272741;3;60;3;1;1872;Premier Plate Pauldrons
+272742;5;60;3;2;1872;Premier Chevalier Breastplate
+272743;1;60;3;2;1872;Premier Chevalier Headguard
+272744;7;60;3;2;1872;Premier Chevalier Leggings
+272745;3;60;3;2;1872;Premier Chevalier Shoulders
 272746;8;65;4;128;1278;Premier Knight-Champion's Silk Footwraps
 272747;9;65;4;128;1278;Premier Knight-Captain's Silk Bracers
 272748;6;65;4;128;1278;Premier Knight-Captain's Silk Sash
@@ -11366,12 +11369,12 @@ RG.ITEM_INDEX = {
 272791;6;65;4;1;1278;Premier Knight-Captain's Plate Girdle
 272792;8;65;4;1;1278;Premier Knight-Champion's Plate Boots
 272793;10;65;4;1;1278;Premier Lieutenant Commander's Plate Gauntlets
-272794;8;60;3;256;1870;Premier Dreadweave Boots
-272795;9;60;3;256;1870;Premier Dreadweave Bracers
-272796;10;60;3;256;1870;Premier Dreadweave Gloves
-272797;6;60;3;256;1870;Premier Dreadweave Belt
-272800;20;60;3;256;1870;Premier Dreadweave Robe
-272801;3;60;3;256;1870;Premier Dreadweave Mantle
+272794;8;60;3;256;1872;Premier Dreadweave Boots
+272795;9;60;3;256;1872;Premier Dreadweave Bracers
+272796;10;60;3;256;1872;Premier Dreadweave Gloves
+272797;6;60;3;256;1872;Premier Dreadweave Belt
+272800;20;60;3;256;1872;Premier Dreadweave Robe
+272801;3;60;3;256;1872;Premier Dreadweave Mantle
 272802;1;65;4;256;1278;Premier Field Marshal's Dreadweave Coronal
 272803;7;65;4;256;1278;Premier Marshal's Dreadweave Leggings
 272804;3;65;4;256;1278;Premier Marshal's Dreadweave Shoulders
@@ -11380,14 +11383,14 @@ RG.ITEM_INDEX = {
 272807;8;65;4;256;1278;Premier Knight-Champion's Dreadweave Boots
 272808;10;65;4;256;1278;Premier Lieutenant Commander's Dreadweave Gloves
 272809;6;65;4;256;1278;Premier Knight-Captain's Dreadweave Sash
-272810;8;60;3;16;1870;Premier Voidcloth Boots
-272811;9;60;3;16;1870;Premier Voidcloth Cuffs
-272812;10;60;3;16;1870;Premier Voidcloth Gloves
-272813;6;60;3;16;1870;Premier Voidcloth Cord
-272814;1;60;3;16;1870;Premier Voidcloth Diadem
-272815;7;60;3;16;1870;Premier Voidcloth Leggings
-272816;20;60;3;16;1870;Premier Voidcloth Robes
-272817;3;60;3;16;1870;Premier Voidcloth Amice
+272810;8;60;3;16;1872;Premier Voidcloth Boots
+272811;9;60;3;16;1872;Premier Voidcloth Cuffs
+272812;10;60;3;16;1872;Premier Voidcloth Gloves
+272813;6;60;3;16;1872;Premier Voidcloth Cord
+272814;1;60;3;16;1872;Premier Voidcloth Diadem
+272815;7;60;3;16;1872;Premier Voidcloth Leggings
+272816;20;60;3;16;1872;Premier Voidcloth Robes
+272817;3;60;3;16;1872;Premier Voidcloth Amice
 272818;1;65;4;16;1278;Premier Field Marshal's Voidcloth Headdress
 272819;7;65;4;16;1278;Premier Marshal's Voidcloth Pants
 272820;3;65;4;16;1278;Premier Marshal's Voidcloth Mantle
@@ -11396,73 +11399,73 @@ RG.ITEM_INDEX = {
 272823;8;65;4;16;1278;Premier Knight-Champion's Voidcloth Sandals
 272824;10;65;4;16;1278;Premier Lieutenant Commander's Voidcloth Gloves
 272825;6;65;4;16;1278;Premier Knight-Captain's Voidcloth Sash
-272828;9;60;3;1;1870;Premier Plate Wristguards
-272830;9;60;3;4;1870;Premier Chainmail Armguards
-272834;9;60;3;1024;1870;Premier Dreamhide Armsplints
-272835;9;60;3;1024;1870;Premier Lunarhide Armsplints
-272838;14;65;4;67;1870;Premier Grand Marshal's Aegis
-272839;13;65;4;79;1870;Premier Grand Marshal's Handaxe
-272840;17;65;4;71;1870;Premier Grand Marshal's Sunderer
-272841;15;65;4;13;1870;Premier Grand Marshal's Bullseye
-272842;26;65;4;13;1870;Premier Grand Marshal's Repeater
-272843;13;65;4;1501;1870;Premier Grand Marshal's Dirk
-272844;21;65;4;1101;1870;Premier Grand Marshal's Right Hand Blade
-272845;22;65;4;1101;1870;Premier Grand Marshal's Left Hand Blade
-272846;26;65;4;13;1870;Premier Grand Marshal's Hand Cannon
-272847;13;65;4;1115;1870;Premier Grand Marshal's Punisher
-272848;17;65;4;1091;1870;Premier Grand Marshal's Battle Hammer
-272849;17;65;4;1031;1870;Premier Grand Marshal's Glaive
-272850;17;65;4;1493;1870;Premier Grand Marshal's Stave
-272851;17;65;4;7;1870;Premier Grand Marshal's Claymore
-272852;5;60;3;2;1870;Premier Luminous Breastplate
-272853;7;60;3;2;1870;Premier Luminous Leggings
-272854;1;60;3;2;1870;Premier Luminous Headguard
-272855;3;60;3;2;1870;Premier Luminous Shoulders
-272856;21;65;4;1501;1870;Premier Grand Marshal's Mageblade
-272857;21;65;4;1115;1870;Premier Grand Marshal's Warhammer
-272858;17;65;4;1091;1870;Premier Grand Marshal's Demolisher
-272859;13;65;4;399;1870;Premier Grand Marshal's Swiftblade
-272957;3;65;4;71;1870;Theramore Shoulderguards
-272958;3;65;4;71;1870;Darkspear Shoulderguards
-272996;21;18;3;1115;1917,1918;Trogg Scepter
-272998;21;18;3;1101;1917,1918;Bone Knuckles
-272999;26;18;3;13;1917,1918;Barbaric Crossbow
-273003;21;18;3;1501;1919,1920;Searing Dagger
-273005;16;18;3;;1919,1920;Satyrskin Cloak
-273007;8;18;3;1103;1919,1920;Chasm Walkers
-273022;7;31;3;1103;1921;Supple Bellyskin Leggings
-273023;6;31;3;71;1921;Saltscale Girdle
-273024;8;31;3;;1921;Glinteye Slippers
-273025;8;31;3;71;1922;Raptorclaw Greaves
-273026;5;31;3;1103;1922;Garb of Florid Feathers
-273027;23;31;3;;1922;Raptor's Gaze
-273028;3;33;3;71;1923;Reliquary Mantle
-273029;26;33;3;13;1923;Golemsight Long Gun
-273030;11;33;3;;1923;Ring of Power Regulation
-273031;11;32;3;;1924;Runemender's Seal
-273032;11;31;3;;1925;Bonebinder's Signet
-273033;26;31;3;13;1925;Gravespike Repeater
-273034;10;32;3;;1924;Ephemeral Grips
-273035;5;32;3;71;1924;Mana-Warped Chain Shirt
-273036;9;31;3;;1925;Graveweave Bindings
-273037;17;34;3;1031;1926;Felbough Arm
-273038;5;34;3;1103;1926;Garb of Fallen Felbark
-273039;6;34;3;;1926;Blightleaf Rope
-273040;17;33;3;1493;1927;Spine of the Devourer
-273041;6;33;3;1103;1927;Slitherwrap Girdle
-273042;8;33;3;71;1927;Manascale Treads
-273043;26;32;3;400;1928;Wand of Mana Concentration
-273044;20;32;3;;1928;Violet Sorcerer's Robes
-273045;16;32;3;;1928;Drape of Shifting Energy
-273046;17;33;3;71;1929;Guardian's Dualblade
-273047;3;33;3;1103;1929;Unstable Crystalline Shoulderpads
-273048;7;33;3;71;1929;Refractory Scaleguards
-273049;2;35;3;;1930;Archmagister's Faceted Pendant
-273051;3;35;3;;1930;Violet Sorcerer's Mantle
-273052;23;35;3;;1930;Ponderous Orb
-273053;21;33;3;1501;1931;Tendonscraper Dagger
-273054;10;33;3;1103;1931;Cartilage Shapers
-273055;14;33;3;67;1931;Bonepile Gaze
+272828;9;60;3;1;1872;Premier Plate Wristguards
+272830;9;60;3;4;1872;Premier Chainmail Armguards
+272834;9;60;3;1024;1872;Premier Dreamhide Armsplints
+272835;9;60;3;1024;1872;Premier Lunarhide Armsplints
+272838;14;65;4;67;1872;Premier Grand Marshal's Aegis
+272839;13;65;4;79;1872;Premier Grand Marshal's Handaxe
+272840;17;65;4;71;1872;Premier Grand Marshal's Sunderer
+272841;15;65;4;13;1872;Premier Grand Marshal's Bullseye
+272842;26;65;4;13;1872;Premier Grand Marshal's Repeater
+272843;13;65;4;1501;1872;Premier Grand Marshal's Dirk
+272844;21;65;4;1101;1872;Premier Grand Marshal's Right Hand Blade
+272845;22;65;4;1101;1872;Premier Grand Marshal's Left Hand Blade
+272846;26;65;4;13;1872;Premier Grand Marshal's Hand Cannon
+272847;13;65;4;1115;1872;Premier Grand Marshal's Punisher
+272848;17;65;4;1091;1872;Premier Grand Marshal's Battle Hammer
+272849;17;65;4;1031;1872;Premier Grand Marshal's Glaive
+272850;17;65;4;1493;1872;Premier Grand Marshal's Stave
+272851;17;65;4;7;1872;Premier Grand Marshal's Claymore
+272852;5;60;3;2;1872;Premier Luminous Breastplate
+272853;7;60;3;2;1872;Premier Luminous Leggings
+272854;1;60;3;2;1872;Premier Luminous Headguard
+272855;3;60;3;2;1872;Premier Luminous Shoulders
+272856;21;65;4;1501;1872;Premier Grand Marshal's Mageblade
+272857;21;65;4;1115;1872;Premier Grand Marshal's Warhammer
+272858;17;65;4;1091;1872;Premier Grand Marshal's Demolisher
+272859;13;65;4;399;1872;Premier Grand Marshal's Swiftblade
+272957;3;65;4;71;1872;Theramore Shoulderguards
+272958;3;65;4;71;1872;Darkspear Shoulderguards
+272996;21;18;3;1115;1919,1920;Trogg Scepter
+272998;21;18;3;1101;1919,1920;Bone Knuckles
+272999;26;18;3;13;1919,1920;Barbaric Crossbow
+273003;21;18;3;1501;1921,1922;Searing Dagger
+273005;16;18;3;;1921,1922;Satyrskin Cloak
+273007;8;18;3;1103;1921,1922;Chasm Walkers
+273022;7;31;3;1103;1923;Supple Bellyskin Leggings
+273023;6;31;3;71;1923;Saltscale Girdle
+273024;8;31;3;;1923;Glinteye Slippers
+273025;8;31;3;71;1924;Raptorclaw Greaves
+273026;5;31;3;1103;1924;Garb of Florid Feathers
+273027;23;31;3;;1924;Raptor's Gaze
+273028;3;33;3;71;1925;Reliquary Mantle
+273029;26;33;3;13;1925;Golemsight Long Gun
+273030;11;33;3;;1925;Ring of Power Regulation
+273031;11;32;3;;1926;Runemender's Seal
+273032;11;31;3;;1927;Bonebinder's Signet
+273033;26;31;3;13;1927;Gravespike Repeater
+273034;10;32;3;;1926;Ephemeral Grips
+273035;5;32;3;71;1926;Mana-Warped Chain Shirt
+273036;9;31;3;;1927;Graveweave Bindings
+273037;17;34;3;1031;1928;Felbough Arm
+273038;5;34;3;1103;1928;Garb of Fallen Felbark
+273039;6;34;3;;1928;Blightleaf Rope
+273040;17;33;3;1493;1929;Spine of the Devourer
+273041;6;33;3;1103;1929;Slitherwrap Girdle
+273042;8;33;3;71;1929;Manascale Treads
+273043;26;32;3;400;1930;Wand of Mana Concentration
+273044;20;32;3;;1930;Violet Sorcerer's Robes
+273045;16;32;3;;1930;Drape of Shifting Energy
+273046;17;33;3;71;1931;Guardian's Dualblade
+273047;3;33;3;1103;1931;Unstable Crystalline Shoulderpads
+273048;7;33;3;71;1931;Refractory Scaleguards
+273049;2;35;3;;1932;Archmagister's Faceted Pendant
+273051;3;35;3;;1932;Violet Sorcerer's Mantle
+273052;23;35;3;;1932;Ponderous Orb
+273053;21;33;3;1501;1933;Tendonscraper Dagger
+273054;10;33;3;1103;1933;Cartilage Shapers
+273055;14;33;3;67;1933;Bonepile Gaze
 273084;16;22;3;;584;Cloak of Hermitic Bliss
 273088;2;22;3;;513;Snake Eye Kaleidoscope
 273089;6;22;3;;591;Slither Cord
@@ -11472,7 +11475,7 @@ RG.ITEM_INDEX = {
 273297;21;23;3;1115;24;Goblin Hammer
 273298;12;23;3;;470;Lookie's Spyglass
 273324;6;60;3;1;1278;Premier Mortarplate Girdle
-273325;6;60;3;1;1870;Premier Plate Girdle
+273325;6;60;3;1;1872;Premier Plate Girdle
 273327;9;65;4;2;1278;Premier Knight-Captain's Luminous Armguards
 273328;6;65;4;2;1278;Premier Knight-Captain's Luminous Belt
 273329;10;65;4;2;1278;Premier Lieutenant Commander's Luminous Gloves
@@ -11507,23 +11510,23 @@ RG.ITEM_INDEX = {
 273360;3;60;3;64;1278;Premier Ringmail Pauldrons
 273361;9;60;3;64;1278;Premier Ringmail Wristguards
 273362;6;60;3;64;1278;Premier Ringmail Girdle
-273363;10;60;3;2;1870;Premier Luminous Gauntlets
-273364;9;60;3;2;1870;Premier Luminous Armsplints
-273365;8;60;3;2;1870;Premier Luminous Sabatons
-273366;6;60;3;2;1870;Premier Luminous Cinch
+273363;10;60;3;2;1872;Premier Luminous Gauntlets
+273364;9;60;3;2;1872;Premier Luminous Armsplints
+273365;8;60;3;2;1872;Premier Luminous Sabatons
+273366;6;60;3;2;1872;Premier Luminous Cinch
 273367;6;60;3;1024;1278;Premier Kodohide Waistband
-273368;10;60;3;1024;1870;Premier Lunarhide Gloves
-273369;6;60;3;1024;1870;Premier Lunarhide Girdle
-273370;8;60;3;1024;1870;Premier Lunarhide Footwraps
-273371;5;60;3;1024;1870;Premier Lunarhide Tunic
+273368;10;60;3;1024;1872;Premier Lunarhide Gloves
+273369;6;60;3;1024;1872;Premier Lunarhide Girdle
+273370;8;60;3;1024;1872;Premier Lunarhide Footwraps
+273371;5;60;3;1024;1872;Premier Lunarhide Tunic
 273372;6;60;3;64;1278;Premier Mail Girdle
-273373;7;60;3;1024;1870;Premier Dreamhide Leggings
-273374;1;60;3;1024;1870;Premier Dreamhide Headguard
-273375;3;60;3;1024;1870;Premier Dreamhide Shoulders
-273377;10;60;3;1024;1870;Premier Dreamhide Gloves
-273378;6;60;3;1024;1870;Premier Dreamhide Girdle
-273379;8;60;3;1024;1870;Premier Dreamhide Footwraps
-273380;5;60;3;1024;1870;Premier Dreamhide Tunic
+273373;7;60;3;1024;1872;Premier Dreamhide Leggings
+273374;1;60;3;1024;1872;Premier Dreamhide Headguard
+273375;3;60;3;1024;1872;Premier Dreamhide Shoulders
+273377;10;60;3;1024;1872;Premier Dreamhide Gloves
+273378;6;60;3;1024;1872;Premier Dreamhide Girdle
+273379;8;60;3;1024;1872;Premier Dreamhide Footwraps
+273380;5;60;3;1024;1872;Premier Dreamhide Tunic
 273381;9;60;3;1024;1278;Premier Wyrmhide Armguards
 273382;10;60;3;1024;1278;Premier Wyrmhide Gauntlets
 273383;8;60;3;1024;1278;Premier Wyrmhide Treads
@@ -11580,12 +11583,12 @@ RG.ITEM_INDEX = {
 273434;1;65;4;16;1278;Premier Warlord's Silken Cowl
 273435;20;65;4;16;1278;Premier Warlord's Silken Robes
 273436;7;65;4;16;1278;Premier General's Silken Leggings
-273443;8;60;3;16;1870;Premier Mooncloth Boots
-273444;9;60;3;16;1870;Premier Mooncloth Cuffs
-273445;10;60;3;16;1870;Premier Mooncloth Gloves
-273447;7;60;3;16;1870;Premier Mooncloth Leggings
-273448;20;60;3;16;1870;Premier Mooncloth Robes
-273449;6;60;3;16;1870;Premier Mooncloth Cord
+273443;8;60;3;16;1872;Premier Mooncloth Boots
+273444;9;60;3;16;1872;Premier Mooncloth Cuffs
+273445;10;60;3;16;1872;Premier Mooncloth Gloves
+273447;7;60;3;16;1872;Premier Mooncloth Leggings
+273448;20;60;3;16;1872;Premier Mooncloth Robes
+273449;6;60;3;16;1872;Premier Mooncloth Cord
 273450;9;60;3;16;1278;Premier Silken Cuffs
 273456;21;22;3;1101;185;Cell Keeper's Claws
 273457;2;22;3;;185;Sorcerer Collar
@@ -11594,124 +11597,124 @@ RG.ITEM_INDEX = {
 273645;1;26;3;;192;Blindwatcher's Sight
 273646;8;27;3;71;209;Half-Eaten Boots
 273647;7;26;3;1103;274;Worgpelt Leggings
-273654;16;29;2;;1932;Crystal Thread Cloak
-273800;11;58;2;;1873;Thomas's Ring
-273804;3;26;3;1103;1933,1934;Executioner Mantle
-273805;5;26;3;1103;1933,1934;Blackrock Harness
-273806;11;26;3;;1933,1934;Dark Horde Band
-273807;6;29;3;1103;1935,110;Demolition Girdle
-273808;9;29;3;;1935,110;Bridgebreaker Bindings
-273809;21;30;3;79;1936,1937;Hamhock's Cleaver
-273810;10;30;3;71;1936,1937;Ogre Grips
-273811;14;30;3;67;1936,1937;Repurposed Rack
-273817;17;28;3;1091;1938,1939;Graverobber's Shovel
-273819;17;28;3;1031;1938,1939;Boneslicer
-273820;11;28;3;;1938,1939;Nightskulker Ring
-273824;10;31;3;1103;1940,1775;Defias Jailbreakers
-273825;16;31;3;;1940,1775;Red Wool Cloak
-273827;21;31;3;399;1940,1775;Debt Collector
-273829;26;31;3;13;1940,1775;Concealed Hand Crossbow
+273654;16;29;2;;1934;Crystal Thread Cloak
+273800;11;58;2;;1875;Thomas's Ring
+273804;3;26;3;1103;1935,1936;Executioner Mantle
+273805;5;26;3;1103;1935,1936;Blackrock Harness
+273806;11;26;3;;1935,1936;Dark Horde Band
+273807;6;29;3;1103;1937,110;Demolition Girdle
+273808;9;29;3;;1937,110;Bridgebreaker Bindings
+273809;21;30;3;79;1938,1939;Hamhock's Cleaver
+273810;10;30;3;71;1938,1939;Ogre Grips
+273811;14;30;3;67;1938,1939;Repurposed Rack
+273817;17;28;3;1091;1940,1941;Graverobber's Shovel
+273819;17;28;3;1031;1940,1941;Boneslicer
+273820;11;28;3;;1940,1941;Nightskulker Ring
+273824;10;31;3;1103;1942,1777;Defias Jailbreakers
+273825;16;31;3;;1942,1777;Red Wool Cloak
+273827;21;31;3;399;1942,1777;Debt Collector
+273829;26;31;3;13;1942,1777;Concealed Hand Crossbow
 273839;11;27;3;;678;Spiked Shell Band
 273840;12;29;3;;677;Cursed Murloc Eye
-273841;17;28;3;1091;1941;Twilight Maul
-273842;8;28;3;71;1941;Treacherous Treads
-273843;15;28;3;13;1941;Fallenroot Longbow
+273841;17;28;3;1091;1943;Twilight Maul
+273842;8;28;3;71;1943;Treacherous Treads
+273843;15;28;3;13;1943;Fallenroot Longbow
 273846;6;30;3;71;23;Twilight Lord Girdle
-273875;8;15;2;1103;1859;Empyrean Treads
-273876;10;13;2;;1821;Broken Cultist Gloves
-273884;7;61;4;1103;1942;Grovekeeper Trousers
-273885;10;61;4;1103;1942;Grovekeeper Grips
-273886;3;61;4;1103;1942;Grovekeeper Shoulderpads
-273887;8;61;4;1103;1942;Grovekeeper Stompers
-273888;7;61;4;1103;1942;Grovekeeper Kilt
-273889;10;61;4;1103;1942;Grovekeeper Mitts
-273890;3;61;4;1103;1942;Grovekeeper Mantle
-273891;8;61;4;1103;1942;Grovekeeper Sandals
-273892;7;61;4;1103;1942;Grovekeeper Legguards
-273893;10;61;4;1103;1942;Grovekeeper Handguards
-273894;3;61;4;1103;1942;Grovekeeper Pauldrons
-273895;8;61;4;1103;1942;Grovekeeper Boots
-273896;7;61;4;1103;1942;Grovekeeper Leggings
-273897;10;61;4;1103;1942;Grovekeeper Gauntlets
-273898;3;61;4;1103;1942;Grovekeeper Spaulders
-273899;8;61;4;1103;1942;Grovekeeper Treads
-273900;7;61;4;71;1942;Wildstalker's Legguards
-273901;10;61;4;71;1942;Wildstalker's Gauntlets
-273902;3;61;4;71;1942;Wildstalker's Spaulders
-273903;8;61;4;71;1942;Wildstalker's Greaves
-273904;7;61;4;;1943;Manaflare Pants
-273905;10;61;4;;1943;Manaflare Gloves
-273906;3;61;4;;1943;Manaflare Mantle
-273907;8;61;4;;1943;Manaflare Boots
-273908;7;61;4;3;1944;Justice Leggings
-273909;10;61;4;3;1944;Justice Gauntlets
-273910;3;61;4;3;1944;Justice Spaulders
-273911;8;61;4;3;1944;Justice Greaves
-273912;7;61;4;3;1944;Justice Legplates
-273913;10;61;4;3;1944;Justice Gloves
-273914;3;61;4;3;1944;Justice Epaulets
-273915;8;61;4;3;1944;Justice Treads
-273916;7;61;4;3;1944;Justice Legguards
-273917;10;61;4;3;1944;Justice Handguards
-273918;3;61;4;3;1944;Justice Pauldrons
-273919;8;61;4;3;1944;Justice Sabatons
-273920;7;61;4;;1943;Pants of Conviction
-273921;10;61;4;;1943;Gloves of Conviction
-273922;3;61;4;;1943;Mantle of Conviction
-273923;8;61;4;;1943;Treads of Conviction
-273924;7;61;4;;1943;Leggings of Conviction
-273925;10;61;4;;1943;Handguards of Conviction
-273926;3;61;4;;1943;Pauldrons of Conviction
-273927;8;61;4;;1943;Boots of Conviction
-273928;7;61;4;1103;1942;Grimstitch Pants
-273929;10;61;4;1103;1942;Grimstitch Gloves
-273930;3;61;4;1103;1942;Grimstitch Spaulders
-273931;8;61;4;1103;1942;Grimstitch Boots
-273932;7;61;4;71;1942;Spiritcaller Leggings
-273933;10;61;4;71;1942;Spiritcaller Grips
-273934;3;61;4;71;1942;Spiritcaller Spaulders
-273935;8;61;4;71;1942;Spiritcaller Treads
-273936;7;61;4;71;1942;Spiritcaller Pants
-273937;10;61;4;71;1942;Spiritcaller Gauntlets
-273938;3;61;4;71;1942;Spiritcaller Epaulets
-273939;8;61;4;71;1942;Spiritcaller Greaves
-273940;7;61;4;;1943;Demonheart Leggings
-273941;10;61;4;;1943;Demonheart Gloves
-273942;3;61;4;;1943;Demonheart Spaulders
-273943;8;61;4;;1943;Demonheart Boots
-273944;7;61;4;3;1944;Legplates of Glory
-273945;10;61;4;3;1944;Gauntlets of Glory
-273946;3;61;4;3;1944;Shoulders of Glory
-273947;8;61;4;3;1944;Greaves of Glory
-273948;7;61;4;3;1944;Legguards of Glory
-273949;10;61;4;3;1944;Handguards of Glory
-273950;3;61;4;3;1944;Pauldrons of Glory
-273951;8;61;4;3;1944;Sabatons of Glory
-274021;1;1;3;;1945;Barrens Headband
-274022;1;1;3;;1946;Tough Guy's Eyepatch
-274023;1;1;3;;1947;Stolen Wastewander Cowl
-274024;1;1;3;;1948;Fizzbolt's Fashionable Fedora
-274035;16;57;2;;1949;Staghide Drape
+273875;8;15;2;1103;1861;Empyrean Treads
+273876;10;13;2;;1823;Broken Cultist Gloves
+273884;7;61;4;1103;1944;Grovekeeper Trousers
+273885;10;61;4;1103;1944;Grovekeeper Grips
+273886;3;61;4;1103;1944;Grovekeeper Shoulderpads
+273887;8;61;4;1103;1944;Grovekeeper Stompers
+273888;7;61;4;1103;1944;Grovekeeper Kilt
+273889;10;61;4;1103;1944;Grovekeeper Mitts
+273890;3;61;4;1103;1944;Grovekeeper Mantle
+273891;8;61;4;1103;1944;Grovekeeper Sandals
+273892;7;61;4;1103;1944;Grovekeeper Legguards
+273893;10;61;4;1103;1944;Grovekeeper Handguards
+273894;3;61;4;1103;1944;Grovekeeper Pauldrons
+273895;8;61;4;1103;1944;Grovekeeper Boots
+273896;7;61;4;1103;1944;Grovekeeper Leggings
+273897;10;61;4;1103;1944;Grovekeeper Gauntlets
+273898;3;61;4;1103;1944;Grovekeeper Spaulders
+273899;8;61;4;1103;1944;Grovekeeper Treads
+273900;7;61;4;71;1944;Wildstalker's Legguards
+273901;10;61;4;71;1944;Wildstalker's Gauntlets
+273902;3;61;4;71;1944;Wildstalker's Spaulders
+273903;8;61;4;71;1944;Wildstalker's Greaves
+273904;7;61;4;;1945;Manaflare Pants
+273905;10;61;4;;1945;Manaflare Gloves
+273906;3;61;4;;1945;Manaflare Mantle
+273907;8;61;4;;1945;Manaflare Boots
+273908;7;61;4;3;1946;Justice Leggings
+273909;10;61;4;3;1946;Justice Gauntlets
+273910;3;61;4;3;1946;Justice Spaulders
+273911;8;61;4;3;1946;Justice Greaves
+273912;7;61;4;3;1946;Justice Legplates
+273913;10;61;4;3;1946;Justice Gloves
+273914;3;61;4;3;1946;Justice Epaulets
+273915;8;61;4;3;1946;Justice Treads
+273916;7;61;4;3;1946;Justice Legguards
+273917;10;61;4;3;1946;Justice Handguards
+273918;3;61;4;3;1946;Justice Pauldrons
+273919;8;61;4;3;1946;Justice Sabatons
+273920;7;61;4;;1945;Pants of Conviction
+273921;10;61;4;;1945;Gloves of Conviction
+273922;3;61;4;;1945;Mantle of Conviction
+273923;8;61;4;;1945;Treads of Conviction
+273924;7;61;4;;1945;Leggings of Conviction
+273925;10;61;4;;1945;Handguards of Conviction
+273926;3;61;4;;1945;Pauldrons of Conviction
+273927;8;61;4;;1945;Boots of Conviction
+273928;7;61;4;1103;1944;Grimstitch Pants
+273929;10;61;4;1103;1944;Grimstitch Gloves
+273930;3;61;4;1103;1944;Grimstitch Spaulders
+273931;8;61;4;1103;1944;Grimstitch Boots
+273932;7;61;4;71;1944;Spiritcaller Leggings
+273933;10;61;4;71;1944;Spiritcaller Grips
+273934;3;61;4;71;1944;Spiritcaller Spaulders
+273935;8;61;4;71;1944;Spiritcaller Treads
+273936;7;61;4;71;1944;Spiritcaller Pants
+273937;10;61;4;71;1944;Spiritcaller Gauntlets
+273938;3;61;4;71;1944;Spiritcaller Epaulets
+273939;8;61;4;71;1944;Spiritcaller Greaves
+273940;7;61;4;;1945;Demonheart Leggings
+273941;10;61;4;;1945;Demonheart Gloves
+273942;3;61;4;;1945;Demonheart Spaulders
+273943;8;61;4;;1945;Demonheart Boots
+273944;7;61;4;3;1946;Legplates of Glory
+273945;10;61;4;3;1946;Gauntlets of Glory
+273946;3;61;4;3;1946;Shoulders of Glory
+273947;8;61;4;3;1946;Greaves of Glory
+273948;7;61;4;3;1946;Legguards of Glory
+273949;10;61;4;3;1946;Handguards of Glory
+273950;3;61;4;3;1946;Pauldrons of Glory
+273951;8;61;4;3;1946;Sabatons of Glory
+274021;1;1;3;;1947;Barrens Headband
+274022;1;1;3;;1948;Tough Guy's Eyepatch
+274023;1;1;3;;1949;Stolen Wastewander Cowl
+274024;1;1;3;;1950;Fizzbolt's Fashionable Fedora
+274035;16;57;2;;1951;Staghide Drape
 274042;6;34;3;1103;580;Skullduggery Belt
 274043;14;34;3;67;580;Irradiated Shield
 274068;2;34;3;;464;Thermaplugg Medal of Honor
 274078;11;32;2;;649;Boar Signet
 274084;26;36;3;13;346,191;Quilboar Blaster
-274092;25;26;3;13;1950,1951;Sharpened Cutlery
-274149;16;30;3;;1952;Thornweaver Drape
-274152;12;30;3;;1952;Roogug's Severed Head
-274155;1;30;3;1103;1952;Geomancer Headdress
+274092;25;26;3;13;1952,1953;Sharpened Cutlery
+274149;16;30;3;;1954;Thornweaver Drape
+274152;12;30;3;;1954;Roogug's Severed Head
+274155;1;30;3;1103;1954;Geomancer Headdress
 274158;17;31;3;1493;621;Death Prophet Spine
 274159;10;33;3;1103;621;Thorncursed Grips
 274160;25;36;3;13;624;Quilrager Throwing Axe
 274161;7;34;3;71;622;Quillord Mail Leggings
-274176;8;60;3;64;1870;Premier Scalemail Walkers
-274177;10;60;3;64;1870;Premier Flatmail Grips
-274178;1;60;3;64;1870;Premier Scalemail Helm
-274179;5;60;3;64;1870;Premier Scalemail Chestpiece
-274180;7;60;3;64;1870;Premier Flatmail Leggings
-274181;3;60;3;64;1870;Premier Flatmail Shoulders
-274182;9;60;3;64;1870;Premier Flatmail Wristguards
+274176;8;60;3;64;1872;Premier Scalemail Walkers
+274177;10;60;3;64;1872;Premier Flatmail Grips
+274178;1;60;3;64;1872;Premier Scalemail Helm
+274179;5;60;3;64;1872;Premier Scalemail Chestpiece
+274180;7;60;3;64;1872;Premier Flatmail Leggings
+274181;3;60;3;64;1872;Premier Flatmail Shoulders
+274182;9;60;3;64;1872;Premier Flatmail Wristguards
 274183;8;65;4;64;1278;Premier Knight-Champion's Flatmail Boots
 274184;10;65;4;64;1278;Premier Lieutenant Commander's Flatmail Gauntlets
 274185;6;65;4;64;1278;Premier Knight-Captain's Flatmail Waistband
@@ -11720,12 +11723,12 @@ RG.ITEM_INDEX = {
 274188;1;65;4;64;1278;Premier Field Marshal's Flatmail Helm
 274189;7;65;4;64;1278;Premier Marshal's Flatmail Leggings
 274190;3;65;4;64;1278;Premier Marshal's Flatmail Spaulders
-274192;8;60;3;64;1870;Premier Flatmail Greaves
-274193;10;60;3;64;1870;Premier Scalemail Vices
-274194;5;60;3;64;1870;Premier Flatmail Hauberk
-274195;7;60;3;64;1870;Premier Scalemail Legguards
-274196;1;60;3;64;1870;Premier Flatmail Headguard
-274197;3;60;3;64;1870;Premier Scalemail Pauldrons
+274192;8;60;3;64;1872;Premier Flatmail Greaves
+274193;10;60;3;64;1872;Premier Scalemail Vices
+274194;5;60;3;64;1872;Premier Flatmail Hauberk
+274195;7;60;3;64;1872;Premier Scalemail Legguards
+274196;1;60;3;64;1872;Premier Flatmail Headguard
+274197;3;60;3;64;1872;Premier Scalemail Pauldrons
 274198;8;65;4;64;1278;Premier Knight-Champion's Scalemail Boots
 274199;10;65;4;64;1278;Premier Lieutenant Commander's Scalemail Gauntlets
 274200;6;65;4;64;1278;Premier Knight-Captain's Scalemail Waistband
@@ -11742,17 +11745,17 @@ RG.ITEM_INDEX = {
 274211;1;65;4;64;1278;Premier Field Marshal's Linkmail Helm
 274212;7;65;4;64;1278;Premier Marshal's Linkmail Leggings
 274213;3;65;4;64;1278;Premier Marshal's Linkmail Spaulders
-274214;6;60;3;64;1870;Premier Flatmail Girdle
-274215;9;60;3;64;1870;Premier Scalemail Wristguards
-274217;8;60;3;64;1870;Premier Linkmail Walkers
-274218;1;60;3;64;1870;Premier Linkmail Helm
-274219;5;60;3;64;1870;Premier Linkmail Chestpiece
-274220;10;60;3;64;1870;Premier Linkmail Vices
-274221;7;60;3;64;1870;Premier Linkmail Legguards
-274222;3;60;3;64;1870;Premier Linkmail Pauldrons
-274223;9;60;3;64;1870;Premier Linkmail Wristguards
-274224;6;60;3;64;1870;Premier Linkmail Girdle
-274225;6;60;3;64;1870;Premier Scalemail Girdle
+274214;6;60;3;64;1872;Premier Flatmail Girdle
+274215;9;60;3;64;1872;Premier Scalemail Wristguards
+274217;8;60;3;64;1872;Premier Linkmail Walkers
+274218;1;60;3;64;1872;Premier Linkmail Helm
+274219;5;60;3;64;1872;Premier Linkmail Chestpiece
+274220;10;60;3;64;1872;Premier Linkmail Vices
+274221;7;60;3;64;1872;Premier Linkmail Legguards
+274222;3;60;3;64;1872;Premier Linkmail Pauldrons
+274223;9;60;3;64;1872;Premier Linkmail Wristguards
+274224;6;60;3;64;1872;Premier Linkmail Girdle
+274225;6;60;3;64;1872;Premier Scalemail Girdle
 274226;8;60;3;2;1278;Premier Scaled Sabatons
 274227;10;60;3;2;1278;Premier Scaled Gauntlets
 274228;6;60;3;2;1278;Premier Scaled Cinch
@@ -11785,9 +11788,9 @@ RG.ITEM_INDEX = {
 274257;9;60;3;2;1278;Premier Lamellar Armsplints
 274258;8;60;3;2;1278;Premier Lamellar Sabatons
 274259;6;60;3;2;1278;Premier Lamellar Cinch
-274265;13;57;2;79;1953;Brush Cutter
-274270;17;57;2;71;1953;Weed Whacker
-274271;13;57;2;1501;1953;Deadhead Blade
+274265;13;57;2;79;1955;Brush Cutter
+274270;17;57;2;71;1955;Weed Whacker
+274271;13;57;2;1501;1955;Deadhead Blade
 274290;14;34;3;67;773;Painwalker Buckler
 274291;1;36;3;71;774;Polished Skullcap
 274292;25;36;3;13;778;Houndmaster Boomerang
@@ -11796,163 +11799,163 @@ RG.ITEM_INDEX = {
 274295;11;42;3;;780;Band of Crimson Light
 274380;9;42;3;;982;Decaying Flesh Bands
 274381;17;43;3;1493;983;Coldbringer Spine
-274383;13;58;2;1501;1873;Kanai's Knife
-274384;2;58;2;;1873;Illegible Dogtags
+274383;13;58;2;1501;1956;Kanai's Knife
+274384;2;58;2;;1956;Illegible Dogtags
 274385;2;42;3;;985;Abomination Chain
-274386;12;58;2;;1873;Toy Soldier
-274417;23;58;3;;1870;Barkskin Baubles
-274418;14;58;3;67;1870;Burrow Barricade
-274419;17;58;3;1031;1870;Bear Poking Stick
-274420;17;58;3;1493;1870;Wisepaw Totem
-274425;26;44;3;400;1954;White Obsidian Wand
-274428;5;44;3;3;1954;Dark Golem Breastplate
-274430;17;44;3;71;1954;Rock Sentinel Slicer
+274386;12;58;2;;1956;Toy Soldier
+274417;23;58;3;;1872;Barkskin Baubles
+274418;14;58;3;67;1872;Burrow Barricade
+274419;17;58;3;1031;1872;Bear Poking Stick
+274420;17;58;3;1493;1872;Wisepaw Totem
+274425;26;44;3;400;1957;White Obsidian Wand
+274428;5;44;3;3;1957;Dark Golem Breastplate
+274430;17;44;3;71;1957;Rock Sentinel Slicer
 274431;17;46;3;1493;848;Sandstorm Staff
 274432;17;49;3;1493;849;Stone Keeper Spire
-274444;12;1;3;;1870;Greater Insignia of the Horde
-274445;12;1;3;;1870;Greater Insignia of the Alliance
+274444;12;1;3;;1872;Greater Insignia of the Horde
+274445;12;1;3;;1872;Greater Insignia of the Alliance
 274484;17;42;3;71;847;Axe of Inevitable Ruin
-274485;17;44;3;71;1954;Axe of Lingering Dread
-274490;8;40;2;1103;837;Centaur Hoofwarmers
-274517;13;56;2;399;1955;Unerring Purpose
-274598;13;39;3;79;1956;Bloodslash Axe
-274599;9;39;3;1103;1956;Oathbound Bracers
-274600;9;39;3;71;1956;Berserker Shackles
-274601;17;40;3;1031;1957;Harpoon of Command
-274602;7;40;3;1103;1957;Brinebelly Leggings
-274603;21;40;3;399;1958;Dreadfrost Saber
-274604;26;40;3;13;1958;Frosty Blunderbuss
-274605;6;40;3;;1958;Briny Sash
-274606;17;41;3;1493;1959;Bloodspine Staff
-274607;3;41;3;71;1959;Viscera Spaulders
-274608;14;42;3;67;1901;Maw of Min'loth
-274609;1;42;3;71;1901;Serpentbane Crown
-274610;10;42;3;1103;1901;Ritual-Binder's Gloves
-274611;5;40;3;;1960;Robe of the Drowned
-274612;16;40;3;;1960;Waterlogged Burial Shroud
-274613;16;40;3;;1957;Priestess Cloak
-274614;11;41;3;;1959;Knucklebone Ring
-274615;12;40;3;;1960;Heart of the Primeval
+274485;17;44;3;71;1957;Axe of Lingering Dread
+274490;8;40;2;1103;115;Centaur Hoofwarmers
+274517;13;56;2;399;1958;Unerring Purpose
+274598;13;39;3;79;1959;Bloodslash Axe
+274599;9;39;3;1103;1959;Oathbound Bracers
+274600;9;39;3;71;1959;Berserker Shackles
+274601;17;40;3;1031;1960;Harpoon of Command
+274602;7;40;3;1103;1960;Brinebelly Leggings
+274603;21;40;3;399;1961;Dreadfrost Saber
+274604;26;40;3;13;1961;Frosty Blunderbuss
+274605;6;40;3;;1961;Briny Sash
+274606;17;41;3;1493;1962;Bloodspine Staff
+274607;3;41;3;71;1962;Viscera Spaulders
+274608;14;42;3;67;1903;Maw of Min'loth
+274609;1;42;3;71;1903;Serpentbane Crown
+274610;10;42;3;1103;1903;Ritual-Binder's Gloves
+274611;5;40;3;;1963;Robe of the Drowned
+274612;16;40;3;;1963;Waterlogged Burial Shroud
+274613;16;40;3;;1960;Priestess Cloak
+274614;11;41;3;;1962;Knucklebone Ring
+274615;12;40;3;;1963;Heart of the Primeval
 274638;3;47;3;71;97;Sandfury Pauldrons
 274639;5;47;3;71;97;Sacrificial Chain Vest
 274641;12;47;3;;97;Theka's Last Breath
-274642;11;48;3;;1458;Blood Ritual Ring
+274642;11;48;3;;1459;Blood Ritual Ring
 274643;25;48;3;13;1247;Gutcutter Hatchet
 274644;1;48;3;71;1247;Undying Headdress
 274645;16;48;3;;1247;Desert Ziggurat Drape
-274646;15;47;3;13;1961;Arch of the Covenant
-274647;21;47;3;1501;1961;Farraki Kris
-274648;12;47;3;;1961;The Desert Rose
+274646;15;47;3;13;1964;Arch of the Covenant
+274647;21;47;3;1501;1964;Farraki Kris
+274648;12;47;3;;1964;The Desert Rose
 274651;5;48;3;3;58;Zealot Plate
 274652;14;48;3;67;58;Wall of Water
 274653;6;48;3;71;58;Deep Ritual Girdle
-274654;17;47;3;71;1962;Sandfury Guillotine
-274655;26;48;3;400;1962;Peacekeeper Wand
+274654;17;47;3;71;1965;Sandfury Guillotine
+274655;26;48;3;400;1965;Peacekeeper Wand
 274657;7;48;3;1103;851;Hydra Leather Legs
 274658;21;47;3;79;1119;Dune Hacker
-274659;6;47;3;3;1963;Bloodsand Belt
-274660;3;47;3;71;1963;Sandarr's Shoulders
-274718;8;57;2;3;1873;Lost Veteran's Sabatons
-274719;8;57;2;1103;1873;Forgotten Trompers
-274720;8;57;2;71;1873;Abandoned Boots
-274721;8;57;2;;1873;Tattered Sandals
-274740;16;25;2;;1945;Quilted Cloak
-274741;7;25;2;;1945;Rumpled Kilt
-274742;9;25;2;1103;1945;Ratchet Wristwraps
-274743;23;25;3;;1945;Defective Samophlange
-274744;21;25;3;1115;1945;Barrens Basher
-274745;10;35;2;71;1946;Deckswabber's Mitts
-274746;11;35;2;;1946;Sea Giant's Toe Ring
-274747;8;35;2;;1946;Soggy Boots
-274748;26;35;3;13;1946;Booty Bay Bruiser's Buckshot
-274749;2;35;3;;1946;Souvenir Sea Shell
-274750;9;45;2;3;1947;Reflective Wristguards
-274751;3;45;2;1103;1947;Sunburn Spaulders
-274752;16;45;2;;1947;Sandstorm Cover
-274753;13;45;3;1501;1947;Jhordy's Misplaced Screwdriver
-274754;11;45;3;;1947;Suspicious Spare Part
-274755;10;55;2;;1948;Steamwheedle Grips
-274756;1;55;2;1103;1948;Impractical Headwarmer
-274757;6;55;2;71;1948;Substandard Belt Chain
-274758;5;55;2;3;1948;Coldmetal Guard
-274759;12;55;3;;1948;Everlook Pathcarver
-274760;12;55;3;;1948;Everlook Delivery Bot
-274761;12;55;3;;1948;Parachute-Priest Pager
-274915;11;38;2;;1964,1965;Sacristan Band
-274916;8;38;2;71;1964,1965;Verger Greaves
-274919;26;40;2;400;1966,1967;Neophyte's Wand
-274920;13;40;2;399;1966,1967;Twilight Carver
-274928;13;39;2;79;1968,1969;Curly's Chopper
-274929;17;39;2;71;1968,1969;Hurley's Felling Axe
-274931;9;38;2;1103;1970,1971;Fur-Lined Bracers
-274932;9;38;2;1103;1970,1971;Coyote Hide Wraps
-274938;5;40;2;1103;1972,1973;Gnollhide Tunic
-274939;7;40;2;71;1972,1973;Southern Watch Leggings
-274940;17;40;2;1031;1972,1973;Unbalanced Fighting Stick
-274941;20;40;2;;1972,1973;Bristle Hills Mystic Robe
-274942;5;40;2;1103;1974;Bristlepelt Vest
-274943;7;40;2;71;1974;Gnoll Crusher Leggings
-274944;17;40;2;1031;1974;Bloodsnout Striker
-274946;20;40;2;;1974;Gnollblood Robe
-274948;21;42;2;1501;1975;Bottle of Powderfuse Port
-274952;13;42;2;1501;1976,1977;Jom-jom's Gabbar
-274955;2;42;2;;1974;Clobrok's Block Rock
-274957;10;38;2;1103;1978,1979;Lumber Luggers
-274959;1;39;2;71;1980,1981;Farholde Horns
-274961;11;39;2;;1980,1981;Brute Slayer Band
-274962;7;42;2;1103;1982;Crocskin Waders
-274963;17;42;2;1031;1983;Rot-Covered Harpoon
+274659;6;47;3;3;1966;Bloodsand Belt
+274660;3;47;3;71;1966;Sandarr's Shoulders
+274718;8;57;2;3;1875;Lost Veteran's Sabatons
+274719;8;57;2;1103;1875;Forgotten Trompers
+274720;8;57;2;71;1875;Abandoned Boots
+274721;8;57;2;;1875;Tattered Sandals
+274740;16;25;2;;1947;Quilted Cloak
+274741;7;25;2;;1947;Rumpled Kilt
+274742;9;25;2;1103;1947;Ratchet Wristwraps
+274743;23;25;3;;1947;Defective Samophlange
+274744;21;25;3;1115;1947;Barrens Basher
+274745;10;35;2;71;1948;Deckswabber's Mitts
+274746;11;35;2;;1948;Sea Giant's Toe Ring
+274747;8;35;2;;1948;Soggy Boots
+274748;26;35;3;13;1948;Booty Bay Bruiser's Buckshot
+274749;2;35;3;;1948;Souvenir Sea Shell
+274750;9;45;2;3;1949;Reflective Wristguards
+274751;3;45;2;1103;1949;Sunburn Spaulders
+274752;16;45;2;;1949;Sandstorm Cover
+274753;13;45;3;1501;1949;Jhordy's Misplaced Screwdriver
+274754;11;45;3;;1949;Suspicious Spare Part
+274755;10;55;2;;1950;Steamwheedle Grips
+274756;1;55;2;1103;1950;Impractical Headwarmer
+274757;6;55;2;71;1950;Substandard Belt Chain
+274758;5;55;2;3;1950;Coldmetal Guard
+274759;12;55;3;;1950;Everlook Pathcarver
+274760;12;55;3;;1950;Everlook Delivery Bot
+274761;12;55;3;;1950;Parachute-Priest Pager
+274915;11;38;2;;1967,1968;Sacristan Band
+274916;8;38;2;71;1967,1968;Verger Greaves
+274919;26;40;2;400;1969,1970;Neophyte's Wand
+274920;13;40;2;399;1969,1970;Twilight Carver
+274928;13;39;2;79;1971,1972;Curly's Chopper
+274929;17;39;2;71;1971,1972;Hurley's Felling Axe
+274931;9;38;2;1103;1973,1974;Fur-Lined Bracers
+274932;9;38;2;1103;1973,1974;Coyote Hide Wraps
+274938;5;40;2;1103;1975,1976;Gnollhide Tunic
+274939;7;40;2;71;1975,1976;Southern Watch Leggings
+274940;17;40;2;1031;1975,1976;Unbalanced Fighting Stick
+274941;20;40;2;;1975,1976;Bristle Hills Mystic Robe
+274942;5;40;2;1103;1977;Bristlepelt Vest
+274943;7;40;2;71;1977;Gnoll Crusher Leggings
+274944;17;40;2;1031;1977;Bloodsnout Striker
+274946;20;40;2;;1977;Gnollblood Robe
+274948;21;42;2;1501;1978;Bottle of Powderfuse Port
+274952;13;42;2;1501;1979,1980;Jom-jom's Gabbar
+274955;2;42;2;;1977;Clobrok's Block Rock
+274957;10;38;2;1103;1981,1982;Lumber Luggers
+274959;1;39;2;71;1983,1984;Farholde Horns
+274961;11;39;2;;1983,1984;Brute Slayer Band
+274962;7;42;2;1103;1985;Crocskin Waders
+274963;17;42;2;1031;1986;Rot-Covered Harpoon
 274968;2;60;3;;1278;Premier Senior Sergeant's Insignia
-274969;2;60;3;;1870;Premier Master Sergeant's Insignia
-274995;13;44;3;1115;1984,1985;Slavecrusher Scepter
-274996;3;44;3;71;1984,1985;Resistance Breaker Spaulder
-274997;6;44;3;71;1984,1985;Chain of Binding
-274998;21;45;3;1501;1986,1987;Shadowlight Athame
-274999;7;45;3;;1986,1987;Shadecaster's Leggings
-275000;11;45;3;;1986,1987;Zarmok's Plated Signet
-275001;17;45;3;7;1988,1989;Bloodied Gutslicer
-275002;1;45;3;1103;1988,1989;War Handler's Gaze
-275003;8;45;3;3;1988,1989;Worgbinder's Treads
-275004;2;46;3;;1990,1991;Chain of the Corruptor
-275005;5;46;3;3;1990,1991;Krol'dok Warplate Chest
-275006;1;46;3;3;1990,1991;Krol'dok Warplate Helmet
-275007;13;47;3;1101;1992,1993;Mugg's Jabber
-275008;13;47;3;1101;1992,1993;Mugg's Crosser
-275009;12;47;3;;1992,1993;Emblem of Slamming
-275010;1;47;3;;1992,1993;Strongly Scented Hood
-275011;17;46;2;1091;1994,1995;Thud Hammer
-275021;10;44;3;;1996,1997;Prisoner Handwraps
-275023;7;44;3;;1996,1997;Bolder'ok Loincloth
-275025;13;44;3;1115;1996,1997;Dunston's Ogre Duster
-275028;1;45;2;;1998,1999;Twilight Mine Light
-275036;3;45;2;3;2000,2001;Pauldron of Order
-275040;26;45;2;13;2002,2003;Head-Harvest Crossbow
-275041;6;45;2;;2002,2003;Bloodied Sash
-275043;11;45;3;;2004,2005;Bloodmaster's Ring
-275044;11;45;3;;1974;Bloodsport Band
-275045;11;45;3;;1974;Ogre Horn Ring
-275046;16;46;2;;2006,2007;Twilight Overlord Drape
-275049;14;46;2;67;2006,2007;Farholde Bastion
-275050;16;46;2;;1974;Cloak of the Cult
-275051;14;46;2;67;2007,2008;Twilight Barrier
-275052;15;39;2;13;2009,2010;Orc Bone Bow
-275290;14;14;2;1;2011;Stormforged Protector
-275291;17;58;2;1493;1873;Staff of the Deeproar
-275293;21;58;2;1115;1873;Barkskin Scepter
-275296;26;58;2;13;1873;Deadwood Boomstick
-275347;12;59;2;;2012,2013;Lichbane
-275390;9;59;2;;1873;Shallow Bindings
-275434;6;59;2;71;1873;Murkborn Girdle
+274969;2;60;3;;1872;Premier Master Sergeant's Insignia
+274995;13;44;3;1115;1987,1988;Slavecrusher Scepter
+274996;3;44;3;71;1987,1988;Resistance Breaker Spaulder
+274997;6;44;3;71;1987,1988;Chain of Binding
+274998;21;45;3;1501;1989,1990;Shadowlight Athame
+274999;7;45;3;;1989,1990;Shadecaster's Leggings
+275000;11;45;3;;1989,1990;Zarmok's Plated Signet
+275001;17;45;3;7;1991,1992;Bloodied Gutslicer
+275002;1;45;3;1103;1991,1992;War Handler's Gaze
+275003;8;45;3;3;1991,1992;Worgbinder's Treads
+275004;2;46;3;;1993,1994;Chain of the Corruptor
+275005;5;46;3;3;1993,1994;Krol'dok Warplate Chest
+275006;1;46;3;3;1993,1994;Krol'dok Warplate Helmet
+275007;13;47;3;1101;1995,1996;Mugg's Jabber
+275008;13;47;3;1101;1995,1996;Mugg's Crosser
+275009;12;47;3;;1995,1996;Emblem of Slamming
+275010;1;47;3;;1995,1996;Strongly Scented Hood
+275011;17;46;2;1091;1997,1998;Thud Hammer
+275021;10;44;3;;1999,2000;Prisoner Handwraps
+275023;7;44;3;;1999,2000;Bolder'ok Loincloth
+275025;13;44;3;1115;1999,2000;Dunston's Ogre Duster
+275028;1;45;2;;2001,2002;Twilight Mine Light
+275036;3;45;2;3;2003,2004;Pauldron of Order
+275040;26;45;2;13;2005,2006;Head-Harvest Crossbow
+275041;6;45;2;;2005,2006;Bloodied Sash
+275043;11;45;3;;2007,2008;Bloodmaster's Ring
+275044;11;45;3;;1977;Bloodsport Band
+275045;11;45;3;;1977;Ogre Horn Ring
+275046;16;46;2;;2009,2010;Twilight Overlord Drape
+275049;14;46;2;67;2009,2010;Farholde Bastion
+275050;16;46;2;;1977;Cloak of the Cult
+275051;14;46;2;67;2010,2011;Twilight Barrier
+275052;15;39;2;13;2012,2013;Orc Bone Bow
+275290;14;14;2;1;2014;Stormforged Protector
+275291;17;58;2;1493;1875;Staff of the Deeproar
+275293;21;58;2;1115;1875;Barkskin Scepter
+275296;26;58;2;13;1875;Deadwood Boomstick
+275347;12;59;2;;2015,2016;Lichbane
+275390;9;59;2;;1875;Shallow Bindings
+275434;6;59;2;71;1875;Murkborn Girdle
 275437;6;60;3;16;1278;Premier Silken Sash
-275438;8;58;2;3;2014,2015;Greaves of Mourning
-275439;15;57;2;13;2016,2017;Blunderflame Bone Bow
-275441;15;57;2;13;1873;Cremation Longbow
-275604;10;58;3;;2018;Venomspew Gloves
-275605;6;58;3;;2019;Venomspew Cord
-275606;8;58;3;;2020;Venomspew Footpads
-275607;10;58;3;;2018;Swarmtender's Gloves
-275608;6;58;3;;2019;Swarmtender's Cord
-275609;8;58;3;;2020;Swarmtender's Footpads
+275438;8;58;2;3;2017,2018;Greaves of Mourning
+275439;15;57;2;13;2019,2020;Blunderflame Bone Bow
+275441;15;57;2;13;1875;Cremation Longbow
+275604;10;58;3;;2021;Venomspew Gloves
+275605;6;58;3;;2022;Venomspew Cord
+275606;8;58;3;;2023;Venomspew Footpads
+275607;10;58;3;;2021;Swarmtender's Gloves
+275608;6;58;3;;2022;Swarmtender's Cord
+275609;8;58;3;;2023;Swarmtender's Footpads
 275610;10;58;3;1103;115;Bileblister Claws
 275611;6;58;3;1103;115;Bileblister Girdle
 275612;8;58;3;1103;115;Bileblister Boots
@@ -11965,149 +11968,149 @@ RG.ITEM_INDEX = {
 275619;10;58;3;71;115;Broodwatcher's Clenchers
 275620;6;58;3;71;115;Broodwatcher's Belt
 275621;8;58;3;71;115;Broodwatcher's Treaders
-275622;10;58;3;3;2021;Goregasher Grips
-275623;6;58;3;3;2022;Goregasher Support
-275624;8;58;3;3;2023;Goregasher Stompers
-275625;10;58;3;3;2021;Clutchlord's Grips
-275626;6;58;3;3;2022;Clutchlord's Support
-275627;8;58;3;3;2023;Clutchlord's Stompers
-275630;23;58;2;;2024;Depleted Eye of Influence
-275645;17;59;2;1031;2025;Reforged Spear
-275647;21;59;2;1501;2025;Cleansed Ritual Kris
-275648;17;59;2;1493;2025;Purified Gnarlybark Staff
-275649;14;59;2;67;2026;Bramblebark Barrier
-275666;3;59;2;1103;2027;Whitemane's Plateau
-275668;16;59;2;;2027;Summit Drape
-275669;10;59;2;1103;2028,2029;Punchy's Punchers
-275671;23;59;2;;2028,2029;Field Agent Beverage
-275685;11;59;2;;2028,2029;Stormwind Intelligence Seal
-275698;21;58;2;1115;2030;Yaely's Mending Tool
-275700;13;58;2;1115;2030;Glaive Thrower Muffler
-275701;17;58;2;1493;2030;Copper Plated Pipe
-275708;5;61;3;1103;2031;Ghansurok Hide Tunic
-275711;16;61;3;;2031;Chimaera Wing Cape
-275715;10;57;2;;2032,2033;Rocket Pilot Gloves
-275721;7;57;2;1103;2032,2033;Rocketeer Leggings
-275729;17;57;2;7;2032,2033;Rusty Propeller Blade
-275736;2;61;3;;2034;Horn of Ve'han
-275737;3;61;3;71;2034;Hermit's Pauldron
-275738;11;61;3;;2035;Jereman's Bauble
-275739;9;61;3;1103;2034;Wild Wristguards
-275740;11;61;3;;2034;Ring of Nature's Cycles
-275741;6;61;3;71;2034;Ketharas' Linked Belt
-275742;17;59;2;1031;1873;Demonbane Blade
+275622;10;58;3;3;2024;Goregasher Grips
+275623;6;58;3;3;2025;Goregasher Support
+275624;8;58;3;3;2026;Goregasher Stompers
+275625;10;58;3;3;2024;Clutchlord's Grips
+275626;6;58;3;3;2025;Clutchlord's Support
+275627;8;58;3;3;2026;Clutchlord's Stompers
+275630;23;58;2;;2027;Depleted Eye of Influence
+275645;17;59;2;1031;2028;Reforged Spear
+275647;21;59;2;1501;2028;Cleansed Ritual Kris
+275648;17;59;2;1493;2028;Purified Gnarlybark Staff
+275649;14;59;2;67;2029;Bramblebark Barrier
+275666;3;59;2;1103;2030;Whitemane's Plateau
+275668;16;59;2;;2030;Summit Drape
+275669;10;59;2;1103;2031,2032;Punchy's Punchers
+275671;23;59;2;;2031,2032;Field Agent Beverage
+275685;11;59;2;;2031,2032;Stormwind Intelligence Seal
+275698;21;58;2;1115;2033;Yaely's Mending Tool
+275700;13;58;2;1115;2033;Glaive Thrower Muffler
+275701;17;58;2;1493;2033;Copper Plated Pipe
+275708;5;61;3;1103;2034;Ghansurok Hide Tunic
+275711;16;61;3;;2034;Chimaera Wing Cape
+275715;10;57;2;;2035,2036;Rocket Pilot Gloves
+275721;7;57;2;1103;2035,2036;Rocketeer Leggings
+275729;17;57;2;7;2035,2036;Rusty Propeller Blade
+275736;2;61;3;;2037;Horn of Ve'han
+275737;3;61;3;71;2037;Hermit's Pauldron
+275738;11;61;3;;2038;Jereman's Bauble
+275739;9;61;3;1103;2037;Wild Wristguards
+275740;11;61;3;;2037;Ring of Nature's Cycles
+275741;6;61;3;71;2037;Ketharas' Linked Belt
+275742;17;59;2;1031;1875;Demonbane Blade
 275824;17;48;3;71;;Wardcleaver
-275827;6;56;2;;2036,2037;Wool-Stitched Waistband
-275831;11;58;2;;1873;Highfeather Bangle
-275832;5;57;2;1103;2038;Crowfeather Tunic
-275833;16;57;2;;2038;Bristlecone Cloak
-275836;21;57;2;1501;2039;Acolyte Blade
-275837;26;58;2;400;2040;Felflick's Fire Flicker
-275838;2;58;2;;2040;Dirtwalker Pendant
-275864;14;50;3;67;1436;Putridus Wall
-275968;11;63;3;;2041;Initiate's Signet of Ferocity
-275969;11;63;3;;2041;Initiate's Signet of Brilliance
-275970;11;63;3;;2041;Initiate's Signet of Resolve
-275971;11;63;3;;2041;Initiate's Signet of Vigilance
-275972;11;68;3;;2041;Tracker's Signet of Ferocity
-275973;11;68;3;;2041;Tracker's Signet of Brilliance
-275974;11;68;3;;2041;Tracker's Signet of Resolve
-275975;11;68;3;;2041;Tracker's Signet of Vigilance
-275976;11;60;4;;2041;Watcher's Signet of Ferocity
-275977;11;60;4;;2041;Watcher's Signet of Brilliance
-275979;11;60;4;;2041;Watcher's Signet of Resolve
-275980;11;60;4;;2041;Watcher's Signet of Vigilance
-275981;11;65;4;;2041;Warden's Signet of Ferocity
-275982;11;65;4;;2041;Warden's Signet of Brilliance
-275983;11;65;4;;2041;Warden's Signet of Resolve
-275984;11;65;4;;2041;Warden's Signet of Vigilance
+275827;6;56;2;;2039,2040;Wool-Stitched Waistband
+275831;11;58;2;;1875;Highfeather Bangle
+275832;5;57;2;1103;2041;Crowfeather Tunic
+275833;16;57;2;;2041;Bristlecone Cloak
+275836;21;57;2;1501;2042;Acolyte Blade
+275837;26;58;2;400;2043;Felflick's Fire Flicker
+275838;2;58;2;;2043;Dirtwalker Pendant
+275864;14;50;3;67;1437;Putridus Wall
+275968;11;63;3;;2044;Initiate's Signet of Ferocity
+275969;11;63;3;;2044;Initiate's Signet of Brilliance
+275970;11;63;3;;2044;Initiate's Signet of Resolve
+275971;11;63;3;;2044;Initiate's Signet of Vigilance
+275972;11;68;3;;2045;Tracker's Signet of Ferocity
+275973;11;68;3;;2045;Tracker's Signet of Brilliance
+275974;11;68;3;;2045;Tracker's Signet of Resolve
+275975;11;68;3;;2045;Tracker's Signet of Vigilance
+275976;11;60;4;;2045;Watcher's Signet of Ferocity
+275977;11;60;4;;2045;Watcher's Signet of Brilliance
+275979;11;60;4;;2045;Watcher's Signet of Resolve
+275980;11;60;4;;2045;Watcher's Signet of Vigilance
+275981;11;65;4;;2045;Warden's Signet of Ferocity
+275982;11;65;4;;2045;Warden's Signet of Brilliance
+275983;11;65;4;;2045;Warden's Signet of Resolve
+275984;11;65;4;;2045;Warden's Signet of Vigilance
 276069;17;59;3;1091;1240;Gravetoll Gavel
 276071;1;59;3;3;1240;The Black Helm
 276072;16;61;3;;1241;Soulwoven Drape
 276073;11;61;3;;1241;Band of the Damned
-276102;17;42;2;7;1974;Bladewind
-276105;1;43;2;1103;1974;Scoutmaster's Eyepatch
-276188;13;15;2;399;2042;Eluvi'ana
-276199;1;1;3;;2043;Haughty Fellow's Monocle
-276200;10;45;2;3;2043;Crawler's Clackers
-276201;7;45;2;71;2043;Misplaced Pantaloons
-276202;11;45;2;;2043;Disengagement Ring
-276203;17;45;3;1031;2043;Primitive Fishing Pole
-276204;14;45;3;67;2043;Thrash's Trash
-276272;1;1;3;;2044;Master Angler's Fishing Hat
-276273;23;1;3;;2044;Empty Fish Bucket
-276274;8;25;3;;2044;Surfer Shoes
-276332;26;57;2;13;2045,2046;Abigail's Hope
-276333;11;57;2;;2045,2046;Sawyer Family Seal
-276334;14;57;2;67;2045,2046;Hand-Hewn Buckler
-276335;17;60;2;7;1873;Polished Doomguard Edge
-276336;23;60;2;;1873;Yashiro's Spirit Bead
-276337;12;59;2;;1873;Thaelemaches' Talisman
-276338;13;57;2;1101;2047;Claw of Shalla'kal
-276339;7;57;2;1103;1873;Cured Staghide Leggings
+276102;17;42;2;7;1977;Bladewind
+276105;1;43;2;1103;1977;Scoutmaster's Eyepatch
+276188;13;15;2;399;2046;Eluvi'ana
+276199;1;1;3;;2047;Haughty Fellow's Monocle
+276200;10;45;2;3;2047;Crawler's Clackers
+276201;7;45;2;71;2047;Misplaced Pantaloons
+276202;11;45;2;;2047;Disengagement Ring
+276203;17;45;3;1031;2047;Primitive Fishing Pole
+276204;14;45;3;67;2047;Thrash's Trash
+276272;1;1;3;;2048;Master Angler's Fishing Hat
+276273;23;1;3;;2048;Empty Fish Bucket
+276274;8;25;3;;2048;Surfer Shoes
+276332;26;57;2;13;2049,2050;Abigail's Hope
+276333;11;57;2;;2049,2050;Sawyer Family Seal
+276334;14;57;2;67;2049,2050;Hand-Hewn Buckler
+276335;17;60;2;7;2051;Polished Doomguard Edge
+276336;23;60;2;;2051;Yashiro's Spirit Bead
+276337;12;59;2;;1875;Thaelemaches' Talisman
+276338;13;57;2;1101;2052;Claw of Shalla'kal
+276339;7;57;2;1103;2053;Cured Staghide Leggings
 276340;7;60;2;1103;;Blademaster Hakama
-276341;8;58;2;3;1873;Plaguecrusher Greaves
-276394;20;59;3;;2048;Luxurious Smoking Jacket
-276395;10;59;3;;2048;Grimm's Packing Gloves
-276396;11;59;3;;2048;Ezra's Seal of Authenticity
-276397;17;60;3;1091;2049;Hand of the Zealous
-276398;13;60;3;1115;2049;Scarlet Malice
-276399;5;60;3;3;2049;Plate of the Scarlet Bastion
-276403;17;60;3;1091;2050;Scarlet Bonebreaker
-276404;21;60;3;1115;2050;Masterwork Crimson Hammer
-276419;13;60;3;1115;2050;Lightcrest Hammer
-276434;1;60;3;71;2051;Black Guard Skullcap
-276455;10;60;3;1103;2051;Swordsmith Mitts
-276456;14;60;3;67;2051;Plague Defiled Buckler
-276538;7;61;4;64;1942;Spiritcaller Kilt
-276539;10;61;4;64;1942;Spiritcaller Gloves
-276540;3;61;4;64;1942;Spiritcaller Mantle
-276541;8;61;4;64;1942;Spiritcaller Boots
-276631;21;29;3;399;2052;Coldflame Saber
-276632;21;65;3;399;2053;Wit's Edge
-276685;15;14;2;13;1679,1680;Militia Bow
-276694;26;15;2;13;1874;Captain Sander's Lucky Shooter
+276341;8;58;2;3;1875;Plaguecrusher Greaves
+276394;20;59;3;;2054;Luxurious Smoking Jacket
+276395;10;59;3;;2054;Grimm's Packing Gloves
+276396;11;59;3;;2054;Ezra's Seal of Authenticity
+276397;17;60;3;1091;2055;Hand of the Zealous
+276398;13;60;3;1115;2055;Scarlet Malice
+276399;5;60;3;3;2055;Plate of the Scarlet Bastion
+276403;17;60;3;1091;2056;Scarlet Bonebreaker
+276404;21;60;3;1115;2056;Masterwork Crimson Hammer
+276419;13;60;3;1115;2056;Lightcrest Hammer
+276434;1;60;3;71;2057;Black Guard Skullcap
+276455;10;60;3;1103;2057;Swordsmith Mitts
+276456;14;60;3;67;2057;Plague Defiled Buckler
+276538;7;61;4;64;1944;Spiritcaller Kilt
+276539;10;61;4;64;1944;Spiritcaller Gloves
+276540;3;61;4;64;1944;Spiritcaller Mantle
+276541;8;61;4;64;1944;Spiritcaller Boots
+276631;21;29;3;399;2058;Coldflame Saber
+276632;21;65;3;399;2059;Wit's Edge
+276685;15;14;2;13;1681,1682;Militia Bow
+276694;26;15;2;13;1876;Captain Sander's Lucky Shooter
 276695;15;15;2;13;68,69;Harvester's Pestslayer
 276719;1;10;2;71;;DNT HEAD
-276720;3;22;2;71;2054,2055;Criminal's Pauldrons
+276720;3;22;2;71;2060,2061;Criminal's Pauldrons
 276721;5;10;2;71;;DNT CHEST
 276722;9;24;2;71;229,230;Gnoll Shackles
 276723;10;18;2;71;223,224;Wise Gauntlets
 276724;6;24;2;71;105,106;Trophy Belt
 276725;7;10;2;71;;DNT LEGS
 276727;8;30;2;71;272,273;Glistening Stompers
-276732;17;52;3;1091;2056;Alcaz Willcrusher
-276733;10;52;3;3;2056;Grips of Control
-276734;11;52;3;;2056;Wrex's Pinky Ring
-276735;26;52;3;400;2057;Tidesong Wand
-276736;9;52;3;71;2057;Seascale Bracers
-276737;16;52;3;;2057;Cloak of the Tidemistress
-276738;13;54;3;1501;2058;Katerina's Shanker
-276739;5;54;3;71;2058;Cutthroat Chestguard
-276740;2;54;3;;2058;Sentimental Locket
-276741;3;53;3;1103;2059;Defias Enforcer's Shoulderpads
-276742;6;53;3;3;2059;Girdle of Extracted Answers
-276743;12;53;3;;2059;Fingerbreaker Stamp
-276744;12;55;3;;2060;Zarla's Snack Pouch
-276745;20;55;3;;2060;Beastbond Robe
-276746;7;55;3;1103;2060;Defias Enforcer's Legguards
-276754;14;55;3;67;2061;Sunderbark Vigil
+276732;17;52;3;1091;2062;Alcaz Willcrusher
+276733;10;52;3;3;2062;Grips of Control
+276734;11;52;3;;2062;Wrex's Pinky Ring
+276735;26;52;3;400;2063;Tidesong Wand
+276736;9;52;3;71;2063;Seascale Bracers
+276737;16;52;3;;2063;Cloak of the Tidemistress
+276738;13;54;3;1501;2064;Katerina's Shanker
+276739;5;54;3;71;2064;Cutthroat Chestguard
+276740;2;54;3;;2064;Sentimental Locket
+276741;3;53;3;1103;2065;Defias Enforcer's Shoulderpads
+276742;6;53;3;3;2065;Girdle of Extracted Answers
+276743;12;53;3;;2065;Fingerbreaker Stamp
+276744;12;55;3;;2066;Zarla's Snack Pouch
+276745;20;55;3;;2066;Beastbond Robe
+276746;7;55;3;1103;2066;Defias Enforcer's Legguards
+276754;14;55;3;67;2067;Sunderbark Vigil
 276877;1;55;3;;1154;Brewmancer Nightcap
 276879;14;56;3;67;1031;Backroom Bulwark
 276884;9;56;3;;1034;Verek's Loyal Wraps
-276886;21;24;2;399;2062;Chol'aruk's Trophy Sword
-276887;17;24;2;1091;2062;Big Bad Basher
-276888;21;24;2;1501;2062;Quilboar Toothpick
-276889;14;24;2;67;2062;Thornwoven Shield
-276895;12;30;2;;2063,2064;Transformative Cocoon
+276886;21;24;2;399;2068;Chol'aruk's Trophy Sword
+276887;17;24;2;1091;2068;Big Bad Basher
+276888;21;24;2;1501;2068;Quilboar Toothpick
+276889;14;24;2;67;2068;Thornwoven Shield
+276895;12;30;2;;2069,2070;Transformative Cocoon
 276897;23;38;3;;;A Lesson in Destruction
-276898;23;38;3;;2065,2066;Salve and Salvation
-276899;11;38;3;;2065,2066;Knucklebound Thimble
-276900;2;54;2;;2067;Denric's Dog Tags
-276901;16;54;2;;2067;Uncle's Heroism
-276902;15;54;2;13;2067;Youngster's First Bow
-276903;21;52;2;1501;2068,2069;Shimmerwine Shanker
-276904;23;52;2;;2068,2069;Shimmerwine Spirits
+276898;23;38;3;;2071,2072;Salve and Salvation
+276899;11;38;3;;2071,2072;Knucklebound Thimble
+276900;2;54;2;;2073;Denric's Dog Tags
+276901;16;54;2;;2073;Uncle's Heroism
+276902;15;54;2;13;2073;Youngster's First Bow
+276903;21;52;2;1501;2074,2075;Shimmerwine Shanker
+276904;23;52;2;;2074,2075;Shimmerwine Spirits
 276992;5;12;2;71;152;Cloudy Skyforged Chainmail
 276993;9;10;2;71;152;Cloudy Skyforged Wristguards
 276994;10;11;2;71;152;Cloudy Skyforged Gauntlets
@@ -12172,66 +12175,66 @@ RG.ITEM_INDEX = {
 277053;3;35;2;1103;115;Azure Windraveled Drapes
 277054;1;35;2;;125;Azure Stormsewn Cowl
 277055;3;35;2;;125;Azure Stormsewn Epaulets
-277056;5;11;2;71;1845;Al'Aketh Chainmail
-277057;9;9;2;71;2070;Al'Aketh Wristguards
-277058;10;10;2;71;1845;Al'Aketh Gauntlets
-277059;6;9;2;71;1845;Al'Aketh Chain
-277060;7;11;2;71;1845;Al'Aketh Legguards
-277061;8;10;2;71;1845;Al'Aketh Greaves
-277062;5;11;2;1103;2071;Al'Aketh Harness
-277063;9;9;2;1103;2072;Al'Aketh Bracers
-277064;10;10;2;1103;1845;Al'Aketh Gloves
-277065;6;9;2;1103;1845;Al'Aketh Belt
-277066;7;11;2;1103;1845;Al'Aketh Trousers
-277067;8;10;2;1103;1845;Al'Aketh Boots
-277068;5;11;2;1103;1845;Al'Aketh Jerkin
-277069;9;9;2;1103;1845;Al'Aketh Armguards
-277070;10;10;2;1103;2072;Al'Aketh Mitts
-277071;6;9;2;1103;1845;Al'Aketh Strap
-277072;7;11;2;1103;2070;Al'Aketh Pants
-277073;8;10;2;1103;1845;Al'Aketh Footwraps
-277074;5;11;2;;2073;Al'Aketh Vestments
-277075;9;9;2;;1845;Al'Aketh Cuffs
-277076;10;10;2;;1845;Al'Aketh Handwraps
-277077;6;9;2;;1845;Al'Aketh Cord
-277078;7;11;2;;1845;Al'Aketh Leggings
-277079;8;10;2;;2074;Al'Aketh Shoes
+277056;5;11;2;71;1847;Al'Aketh Chainmail
+277057;9;9;2;71;2076;Al'Aketh Wristguards
+277058;10;10;2;71;1847;Al'Aketh Gauntlets
+277059;6;9;2;71;1847;Al'Aketh Chain
+277060;7;11;2;71;1847;Al'Aketh Legguards
+277061;8;10;2;71;1847;Al'Aketh Greaves
+277062;5;11;2;1103;2077;Al'Aketh Harness
+277063;9;9;2;1103;2078;Al'Aketh Bracers
+277064;10;10;2;1103;1847;Al'Aketh Gloves
+277065;6;9;2;1103;1847;Al'Aketh Belt
+277066;7;11;2;1103;1847;Al'Aketh Trousers
+277067;8;10;2;1103;1847;Al'Aketh Boots
+277068;5;11;2;1103;1847;Al'Aketh Jerkin
+277069;9;9;2;1103;1847;Al'Aketh Armguards
+277070;10;10;2;1103;2078;Al'Aketh Mitts
+277071;6;9;2;1103;1847;Al'Aketh Strap
+277072;7;11;2;1103;2076;Al'Aketh Pants
+277073;8;10;2;1103;1847;Al'Aketh Footwraps
+277074;5;11;2;;2079;Al'Aketh Vestments
+277075;9;9;2;;1847;Al'Aketh Cuffs
+277076;10;10;2;;1847;Al'Aketh Handwraps
+277077;6;9;2;;1847;Al'Aketh Cord
+277078;7;11;2;;1847;Al'Aketh Leggings
+277079;8;10;2;;2080;Al'Aketh Shoes
 277117;3;57;3;71;1028;Savage Gladiator Shoulders
-277202;2;58;3;;2075;Artifact Seeker's Pendant
-277203;2;23;2;;2076;Scholarly Pendant
-277204;2;23;2;;2076;Erudite's Amulet
-277205;16;35;3;2;2077,2078;Cloak of the Divine Storm
-277206;16;41;2;;2079;Brilliant Cloak
-277207;16;40;2;;2080;Well-Weathered Cloak
-277208;11;45;2;;2081;Determined Band
-277209;11;40;2;;2080;Ponderous Loop
-277210;11;25;3;8;2082;Pyrewood Signet Ring
-277211;1;46;2;;2083;Dudd's Thinkin' Cap
+277202;2;58;3;;2081;Artifact Seeker's Pendant
+277203;2;23;2;;2082;Scholarly Pendant
+277204;2;23;2;;2082;Erudite's Amulet
+277205;16;35;3;2;2083,2084;Cloak of the Divine Storm
+277206;16;41;2;;2085;Brilliant Cloak
+277207;16;40;2;;2086;Well-Weathered Cloak
+277208;11;45;2;;2087;Determined Band
+277209;11;40;2;;2086;Ponderous Loop
+277210;11;25;3;8;2088;Pyrewood Signet Ring
+277211;1;46;2;;2089;Dudd's Thinkin' Cap
 277212;3;45;2;;;Soulwoven Epaulets
-277213;5;25;3;;2084,2085;Dro'zem's Tunic
-277214;9;35;2;;2083;Crusty Cuffs
-277215;10;58;2;;1873;Plain Handwraps
-277216;6;45;2;;2086,2087;Cross-Stitched Cord
+277213;5;25;3;;2090,2091;Dro'zem's Tunic
+277214;9;35;2;;2089;Crusty Cuffs
+277215;10;58;2;;1875;Plain Handwraps
+277216;6;45;2;;2092,2093;Cross-Stitched Cord
 277217;7;45;2;;;Patchy Pants
-277218;8;28;2;;2088,2089;Incinerator's Boots
+277218;8;28;2;;2094,2095;Incinerator's Boots
 277219;1;30;2;1103;;Solomon's Comfortable Hat
-277220;3;45;2;1103;2086,2087;Shabby Spaulders
-277221;5;45;2;1103;2086,2087;Grimtotem Naturalist's Tunic
-277222;9;58;2;1103;1873;War Painted Cuffs
-277223;10;45;2;1103;2081;Traveled Gloves
-277224;6;35;2;1103;2083;Kurzen Headshrinker's Cinch
+277220;3;45;2;1103;2092,2093;Shabby Spaulders
+277221;5;45;2;1103;2092,2093;Grimtotem Naturalist's Tunic
+277222;9;58;2;1103;1875;War Painted Cuffs
+277223;10;45;2;1103;2087;Traveled Gloves
+277224;6;35;2;1103;2089;Kurzen Headshrinker's Cinch
 277225;7;45;2;1103;;Feathered Leggings
-277226;8;28;2;1103;2088,2089;Disjointed Shoes
+277226;8;28;2;1103;2094,2095;Disjointed Shoes
 277227;1;30;2;71;;Magistrate's Chain Hood
 277228;3;45;2;71;;Snakescale Pauldrons
 277229;5;45;2;71;;Enduring Chain Vest
 277230;9;45;2;71;;Grayscale Bracers
 277231;10;45;2;71;;Conductive Gauntlets
-277232;6;35;2;71;2090;Jailer's Discarded Chain
+277232;6;35;2;71;2096;Jailer's Discarded Chain
 277233;7;45;2;71;;Clinking Mail Legguards
-277234;8;28;2;71;2088,2089;Alacritous Treads
-277235;1;45;2;3;2081;Soldier's Visor
-277236;3;45;3;2;2091;Pauldrons of Vindication
+277234;8;28;2;71;2094,2095;Alacritous Treads
+277235;1;45;2;3;2087;Soldier's Visor
+277236;3;45;3;2;2097;Pauldrons of Vindication
 277237;5;45;2;3;;Inspiring Chestplate
 277238;9;45;2;3;;Shimmering Bracers
 277239;10;45;2;3;;Bejeweled Punchers
@@ -12241,51 +12244,51 @@ RG.ITEM_INDEX = {
 277243;13;45;3;79;;Silverbane Slicer
 277244;13;45;3;1101;;Guardian's Maulers
 277245;13;45;3;1115;;Swampspine Crusher
-277246;13;36;3;8;2092;Ruby-Adorned Blade
-277247;21;12;2;1115;2093,2094;Mug of Muddled Memories
+277246;13;36;3;8;2098;Ruby-Adorned Blade
+277247;21;12;2;1115;2099,2100;Mug of Muddled Memories
 277248;21;45;3;1501;;Notched Ritual Rib
 277250;17;45;3;1091;;The Skullcracker
-277253;17;43;2;1493;2095;Staff of Brutal Cunning
-277254;15;45;3;13;2096;Truthseeker's Bow
-277255;26;12;2;13;2093,2094;Misplaced Shooter
-277256;26;45;2;400;2083;Dudd's Second-Favorite Wand
+277253;17;43;2;1493;1658;Staff of Brutal Cunning
+277254;15;45;3;13;2101;Truthseeker's Bow
+277255;26;12;2;13;2099,2100;Misplaced Shooter
+277256;26;45;2;400;2089;Dudd's Second-Favorite Wand
 277257;14;29;3;67;;Raven Hill Crest
-277258;14;45;3;67;2096;Crest of Elucidation
+277258;14;45;3;67;2101;Crest of Elucidation
 277259;23;45;3;;;Fermented Restoration Potion
-277260;23;45;3;;2096;Researcher's Night Light
-277286;17;23;2;71;2097,2098;Encroacher's Claim
-277288;21;23;2;79;2097,2098;Pathfinder's Clearway
-277289;16;23;2;;2097,2098;Traveler's Shawl
-277514;5;33;2;;2099;Aka'rai's Tattered Vestments
-277515;13;33;2;1501;2099;Dagger of Deals
-277556;12;60;2;;2100;Razza's Heart
-277557;12;60;2;;2100;Skarr's Broken Gauntlet
-277558;12;60;2;;2100;Mushgog's Crown of Thorns
+277260;23;45;3;;2101;Researcher's Night Light
+277286;17;23;2;71;2102,2103;Encroacher's Claim
+277288;21;23;2;79;2102,2103;Pathfinder's Clearway
+277289;16;23;2;;2102,2103;Traveler's Shawl
+277514;5;33;2;;2104;Aka'rai's Tattered Vestments
+277515;13;33;2;1501;2104;Dagger of Deals
+277556;12;60;2;;2105;Razza's Heart
+277557;12;60;2;;2105;Skarr's Broken Gauntlet
+277558;12;60;2;;2105;Mushgog's Crown of Thorns
 277559;12;60;3;;;Shen'dralar Relic
-277672;8;10;2;71;2101,2102;Rough Copper Chain Boots
-277844;12;40;2;;2103;Mirage Mirror
+277672;8;10;2;71;2106,2107;Rough Copper Chain Boots
+277844;12;40;2;;2108;Mirage Mirror
 277910;12;40;2;;;Mysticbloom Seed
 277950;12;40;2;;;Wastewanderer Rations
-277979;13;44;2;1115;2104,2105;Mauler's Mutton
-277980;23;44;2;;2104,2105;Ogre Bone
-277981;2;44;2;;2104,2105;Souvenir Ogre Tooth
-277988;13;11;2;1089;2106,2107;Hoof-Holstered Blade
-278002;21;11;2;1089;2106,2107;Valley Cosh
-278017;11;35;2;;2108;Refunded Ring
-278018;11;35;2;;2108;Renegotiated Ring
-278019;11;35;2;;2108;Apology Ring
-278157;23;65;4;;1870;Premier Grand Marshal's Tome of Restoration
-278158;23;65;4;;1870;Premier Grand Marshal's Tome of Power
-278468;14;65;4;67;1870;Premier Grand Marshal's Barricade
+277979;13;44;2;1115;2109,2110;Mauler's Mutton
+277980;23;44;2;;2109,2110;Ogre Bone
+277981;2;44;2;;2109,2110;Souvenir Ogre Tooth
+277988;13;11;2;1089;2111,2112;Hoof-Holstered Blade
+278002;21;11;2;1089;2111,2112;Valley Cosh
+278017;11;35;2;;2113;Refunded Ring
+278018;11;35;2;;2113;Renegotiated Ring
+278019;11;35;2;;2113;Apology Ring
+278157;23;65;4;;1872;Premier Grand Marshal's Tome of Restoration
+278158;23;65;4;;1872;Premier Grand Marshal's Tome of Power
+278468;14;65;4;67;1872;Premier Grand Marshal's Barricade
 278469;14;65;4;67;1278;Premier High Warlord's Barricade
-278567;1;39;2;;2109,2110;Stromgarde Hood
-278570;9;63;3;;2111;Mardenholde Armbands
-279246;26;65;4;400;1654;Torch of Light
-279247;28;65;4;2;1654;Steadfast Libram
-279248;28;65;4;2;1654;Libram of Infusion
-279249;28;65;4;64;1654;Totem of Urgency
-279250;28;65;4;1024;1654;Idol of Swiftness
-279251;28;65;4;1024;1654;Idol of the Ursine Twins
+278567;1;39;2;;2114,2115;Stromgarde Hood
+278570;9;63;3;;2116;Mardenholde Armbands
+279246;26;65;4;400;1655;Torch of Light
+279247;28;65;4;2;1655;Steadfast Libram
+279248;28;65;4;2;1655;Libram of Infusion
+279249;28;65;4;64;1655;Totem of Urgency
+279250;28;65;4;1024;1655;Idol of Swiftness
+279251;28;65;4;1024;1655;Idol of the Ursine Twins
 279252;6;65;4;1103;115;Elderwild Waistcord
 279253;1;65;4;1103;115;Outlaw's Collar
 279254;7;65;4;1103;115;Elderwild Pants
@@ -12305,251 +12308,251 @@ RG.ITEM_INDEX = {
 279269;16;65;4;;125;Fel Cape
 279270;16;65;4;1088;125;Cloak of Earth and Sky
 279273;26;65;4;13;379;Hyper Deluxe Sniper Rifle Mk XVII
-279388;9;25;2;71;2112,2113;Brewer's Bracers
+279388;9;25;2;71;2117,2118;Brewer's Bracers
 279392;13;30;3;399;;Glimmer
 279393;13;30;3;399;;Frostfall
-279448;1;55;2;1103;2114,2115;Bloodsplattered Bandana
-279473;6;55;2;;2114,2115;Makeshift Belt
-279474;13;55;3;1501;2116,2117;Dustwallow Dirk
-279480;17;47;3;1091;2118;Bigger Rock on Bigger Stick
-279824;10;55;2;3;2119,2120;Kor'kron Battle Gauntlets
-279825;10;55;2;3;2121,2122;Theramore Defender's Gauntlets
-279826;7;55;2;;2119,2122;Marshdweller's Pants
-279829;3;55;2;71;2119,2122;Naga Scale Spaulders
-279831;14;55;3;67;2116,2117;Fatebound Buckler
-279833;2;55;3;;2116,2117;Courier's Clasp
-279835;16;36;2;;2123,2124;Vine Pruner's Cloak
-279836;6;36;2;71;2123,2124;Thorn Protecting Girdle
-279837;2;36;2;;2125,2126;Fallen Guard's Pendant
-279838;23;36;2;;2125,2126;Arcane Infused Rod
-279839;3;36;3;71;2127,2128;Spellguard Pauldrons
-279840;8;36;3;1103;2127,2128;Renewing Footpads
-279841;17;36;3;1091;2127,2128;Defender of Dalaran
-279842;3;36;3;71;2128,2129;Battle Spaulders
-279843;8;36;3;;2128,2129;Enchanted Sandals
-279844;17;36;3;1493;2128,2129;Striking Staff
-279845;11;36;2;;2130,2131;Solid Gold Band
-279846;6;36;2;1103;2130,2131;Larcenist's Belt
-279847;26;36;2;400;2132,2133;Unstable Power Core
-279848;16;36;2;;2132,2133;Construct Cloak
-279849;10;36;2;1103;1739,1740;Runebound Gloves
-279850;2;44;3;;2134,2135;Curio-Adorned Necklace
-279852;13;47;3;1115;2118;Rock on Stick
-279853;17;47;3;1493;2118;Stick No Rock
-279854;6;46;2;1103;2136,2137;Twilight Initiate's Belt
-279855;16;46;2;;2136,2137;Torn Cultist Cloak
-279857;13;43;3;1501;2138;Kroog's Backscratcher
-279859;2;46;2;;2137,2139;Indoctrinated Choker
-279860;9;46;2;;2137,2139;Convert's Bindings
-279863;2;43;3;;2138;Black Horn Necklace
-279864;17;23;2;7;2140,2141;Monstrous Cleaver
-279865;16;23;2;;2140,2141;Grave Shroud
-279867;11;23;2;;2140,2141;Slain Baron's Signet
-279868;7;24;2;1103;2142,2143;Duty Bound Leggings
-279869;5;24;2;71;2142,2143;Remembrance Armor
-279870;2;24;2;;2144,2145;Tarnished Locket
-279874;21;24;2;1115;2146,2147;The Stitcher
-279875;9;24;2;1103;2146,2147;Spare Part Bindings
-279876;13;24;2;399;2148,2149;Plaguefang
-279877;10;24;2;;2148,2149;Blight Gloves
-279878;7;41;3;;2150,2151;Apprentice Sorcerer's Slacks
-279879;3;41;3;1103;2150,2151;Rune-Etched Epaulets
-279880;23;42;3;;2152,2153;Ancient Voodoo Pouch
-279881;5;42;3;71;2152,2153;Intrepid Explorer's Chainmail
-279882;6;42;2;71;2154;Rusted Troll War Belt
-279883;9;42;2;;2155;Mutinous Cuffs
-279884;16;42;2;;2155;South Seas Shroud
-279885;17;42;3;1091;2156,2157;Ceremonial Mallet
-279886;21;42;3;399;2156,2157;Sacrificial Sword
-279887;13;42;3;79;2156,2157;I'lalai Flayer
-279888;7;40;2;1103;2158,2159;Tidesoaked Leggings
-279889;3;40;2;;2158,2159;Naga Priestess's Mantle
-279891;16;57;2;;2160;Guidance of Ursoc
-279892;16;57;2;;2160;Wisdom of Ursol
-279893;2;57;2;;1838;Nama's Cherished Necklace
-279894;26;18;3;13;2161,2162;Calibrated Blunderbuss
-279895;17;18;3;1091;2161,2162;Ironforge Greathammer
-279896;26;18;3;400;2161,2162;Deepblaze
-279897;6;17;2;1103;2163,2164;Dusty Belt
-279898;23;17;2;;2165;Dwarven Tome
-279899;16;17;2;;2166;Catacomb Cloak
-279900;7;17;2;1103;2166;Deepgrave Trousers
-279901;7;62;3;3;2167;Expeditionary Legplates
-279902;7;62;3;3;2168,2169;Reinforced Muck Protectors
-279903;3;62;3;71;2170,2171;Diemetradon Scale Spaulders
-279904;3;62;3;71;2172,2173;Crystalline Pauldrons
-279905;8;62;3;1103;2170,2171;Ravasaur Hide Footpads
-279906;8;62;3;1103;2172,2173;Potent Treads
-279908;13;62;3;79;2174,2175;Crystal-Infused Cleaver
-279910;17;62;3;1031;2174,2175;Beastslayer's Trident
-279912;23;62;3;;2174,2175;Faintly Glowing Orb
-279930;1;42;2;1103;2154;Saltseer's Helm
-279931;1;62;3;;2167;Lost Researcher's Hood
-279932;1;62;3;;2168,2169;Slime-Resistant Shroud
-280009;2;63;3;;2176;Titanosaur Scale Pendant
-280010;9;63;3;3;2176;Gargantuan Wristguards
-280011;6;63;3;;2176;Deeproar Cord
-280012;13;63;3;399;2177;Talon of Tor'Rel
-280013;5;63;3;71;2177;Frostfang Mail Vest
-280014;14;63;3;67;2177;Raptorscale Bulwark
-280015;11;63;3;;2178;Venomvessel Ring
-280016;5;63;3;1103;2178;Spiderchitin Wrap
-280017;8;63;3;71;2178;Octoclaw Chain Boots
-280018;17;63;3;1091;2179;Hammer of Thundering Hooves
-280019;1;63;3;71;2179;Dinofrill Casque
-280020;26;63;3;13;2179;Deep Jungle Rifle
-280021;13;63;3;1501;2180;Tooth of the Matriarch
-280022;13;63;3;399;2180;Scaleguard Scimitar
-280023;17;63;3;1493;2181;Nanaya's Control Spire
-280024;7;63;3;3;2181;Legplates of Reinforced Crystal
-280025;7;63;3;;2181;Leggings of Curation
-280026;10;63;3;71;2182;Albinofur Grips
-280027;5;63;3;3;2182;Crownroar Chestplate
-280028;10;63;3;3;2183;Heartflame Gauntlets
-280029;13;63;3;79;2183;Cinderedge Crescent
-280031;26;63;3;400;2184;Sparklance Wand
-280032;12;63;3;;2184;Bolt's Charged Eyeball
-280045;16;63;3;;2180;Regal Direhorn Drape
-280056;17;59;3;71;2185;Flameslash Crescent
-280057;20;59;3;;2185;Robes of Dark Summons
-280058;1;59;3;71;2185;Impish Chain Hood
-280059;17;60;3;1031;2186;Tuskblade Halberd
-280060;12;60;3;;2186;Lucky Shovelnose Tuft
-280061;9;60;3;3;2186;Spike Crested Bracers
-280062;16;60;3;;2187;Cloak of the Fleshborer
-280063;14;60;3;67;2187;Bloodfur Bulwark
-280064;10;60;3;1103;2187;Withering Grips
-280065;12;61;3;;2188;Behemoth Bones
-280066;7;61;3;;2188;Trousers of the Ebon Giant
-280067;6;61;3;71;2188;Blackmaw Chain Belt
-280068;13;61;3;1101;2189;Bloody Claws of Attack
-280069;9;61;3;71;2189;Shamanic Wristguards
-280070;6;61;3;1103;2189;Veilpiercer Girdle
-280071;12;61;3;;2190;Flamebreak Talisman
-280072;1;61;3;;2190;Cowl of Dark Ambition
-280073;5;61;3;3;2190;Burnished Pridescales
-280074;12;62;3;;2191;Scalding Flamehoof
-280075;3;62;3;3;2191;Bleak Eye Shoulderplates
-280076;1;62;3;1103;2191;Horns of Varrox
-280077;13;57;3;1101;2192;Fist of Revelation
-280078;8;57;3;1103;2192;Apprentice's Protective Treads
-280079;5;57;3;1103;2193;Lunarlight Robe
-280080;17;57;3;7;2193;Claymore of Two Moons
-280081;8;57;3;;2194;Sad-Sack Sandals
-280082;17;57;3;1493;2194;Staff of Sorrow
-280083;26;57;3;13;2195;Truesight Rifle
-280084;5;57;3;71;2195;Furbolg Rib Protector
-280085;13;57;3;1501;2196;Tunnelweb Pincer
-280086;10;57;3;3;2196;Octofinger Gauntlets
-280095;9;17;2;71;2163,2164;Cryptwalker Bracers
-280096;10;17;2;;2165;Tomb Robber's Gloves
+279448;1;55;2;1103;2119,2120;Bloodsplattered Bandana
+279473;6;55;2;;2119,2120;Makeshift Belt
+279474;13;55;3;1501;2121,2122;Dustwallow Dirk
+279480;17;47;3;1091;2123;Bigger Rock on Bigger Stick
+279824;10;55;2;3;2124,2125;Kor'kron Battle Gauntlets
+279825;10;55;2;3;2126,2127;Theramore Defender's Gauntlets
+279826;7;55;2;;2124,2127;Marshdweller's Pants
+279829;3;55;2;71;2124,2127;Naga Scale Spaulders
+279831;14;55;3;67;2121,2122;Fatebound Buckler
+279833;2;55;3;;2121,2122;Courier's Clasp
+279835;16;36;2;;2128,2129;Vine Pruner's Cloak
+279836;6;36;2;71;2128,2129;Thorn Protecting Girdle
+279837;2;36;2;;2130,2131;Fallen Guard's Pendant
+279838;23;36;2;;2130,2131;Arcane Infused Rod
+279839;3;36;3;71;2132,2133;Spellguard Pauldrons
+279840;8;36;3;1103;2132,2133;Renewing Footpads
+279841;17;36;3;1091;2132,2133;Defender of Dalaran
+279842;3;36;3;71;2133,2134;Battle Spaulders
+279843;8;36;3;;2133,2134;Enchanted Sandals
+279844;17;36;3;1493;2133,2134;Striking Staff
+279845;11;36;2;;2135,2136;Solid Gold Band
+279846;6;36;2;1103;2135,2136;Larcenist's Belt
+279847;26;36;2;400;2137,2138;Unstable Power Core
+279848;16;36;2;;2137,2138;Construct Cloak
+279849;10;36;2;1103;1741,1742;Runebound Gloves
+279850;2;44;3;;2139,2140;Curio-Adorned Necklace
+279852;13;47;3;1115;2123;Rock on Stick
+279853;17;47;3;1493;2123;Stick No Rock
+279854;6;46;2;1103;2141,2142;Twilight Initiate's Belt
+279855;16;46;2;;2141,2142;Torn Cultist Cloak
+279857;13;43;3;1501;2143;Kroog's Backscratcher
+279859;2;46;2;;2142,2144;Indoctrinated Choker
+279860;9;46;2;;2142,2144;Convert's Bindings
+279863;2;43;3;;2143;Black Horn Necklace
+279864;17;23;2;7;2145,2146;Monstrous Cleaver
+279865;16;23;2;;2145,2146;Grave Shroud
+279867;11;23;2;;2145,2146;Slain Baron's Signet
+279868;7;24;2;1103;2081;Duty Bound Leggings
+279869;5;24;2;71;2081;Remembrance Armor
+279870;2;24;2;;2147,2148;Tarnished Locket
+279874;21;24;2;1115;2149,2150;The Stitcher
+279875;9;24;2;1103;2149,2150;Spare Part Bindings
+279876;13;24;2;399;2151,2152;Plaguefang
+279877;10;24;2;;2151,2152;Blight Gloves
+279878;7;41;3;;2153,2154;Apprentice Sorcerer's Slacks
+279879;3;41;3;1103;2153,2154;Rune-Etched Epaulets
+279880;23;42;3;;2155,2156;Ancient Voodoo Pouch
+279881;5;42;3;71;2155,2156;Intrepid Explorer's Chainmail
+279882;6;42;2;71;2157;Rusted Troll War Belt
+279883;9;42;2;;2158;Mutinous Cuffs
+279884;16;42;2;;2158;South Seas Shroud
+279885;17;42;3;1091;2159,2160;Ceremonial Mallet
+279886;21;42;3;399;2159,2160;Sacrificial Sword
+279887;13;42;3;79;2159,2160;I'lalai Flayer
+279888;7;40;2;1103;2161,2162;Tidesoaked Leggings
+279889;3;40;2;;2161,2162;Naga Priestess's Mantle
+279891;16;57;2;;2163;Guidance of Ursoc
+279892;16;57;2;;2163;Wisdom of Ursol
+279893;2;57;2;;1840;Nama's Cherished Necklace
+279894;26;18;3;13;2164,2165;Calibrated Blunderbuss
+279895;17;18;3;1091;2164,2165;Ironforge Greathammer
+279896;26;18;3;400;2164,2165;Deepblaze
+279897;6;17;2;1103;2166,2167;Dusty Belt
+279898;23;17;2;;2168;Dwarven Tome
+279899;16;17;2;;2169;Catacomb Cloak
+279900;7;17;2;1103;2169;Deepgrave Trousers
+279901;7;62;3;3;2170;Expeditionary Legplates
+279902;7;62;3;3;2171,2172;Reinforced Muck Protectors
+279903;3;62;3;71;2173,2174;Diemetradon Scale Spaulders
+279904;3;62;3;71;2175,2176;Crystalline Pauldrons
+279905;8;62;3;1103;2173,2174;Ravasaur Hide Footpads
+279906;8;62;3;1103;2175,2176;Potent Treads
+279908;13;62;3;79;2177,2178;Crystal-Infused Cleaver
+279910;17;62;3;1031;2177,2178;Beastslayer's Trident
+279912;23;62;3;;2177,2178;Faintly Glowing Orb
+279930;1;42;2;1103;2157;Saltseer's Helm
+279931;1;62;3;;2170;Lost Researcher's Hood
+279932;1;62;3;;2171,2172;Slime-Resistant Shroud
+280009;2;63;3;;2179;Titanosaur Scale Pendant
+280010;9;63;3;3;2179;Gargantuan Wristguards
+280011;6;63;3;;2179;Deeproar Cord
+280012;13;63;3;399;2180;Talon of Tor'Rel
+280013;5;63;3;71;2180;Frostfang Mail Vest
+280014;14;63;3;67;2180;Raptorscale Bulwark
+280015;11;63;3;;2181;Venomvessel Ring
+280016;5;63;3;1103;2181;Spiderchitin Wrap
+280017;8;63;3;71;2181;Octoclaw Chain Boots
+280018;17;63;3;1091;2182;Hammer of Thundering Hooves
+280019;1;63;3;71;2182;Dinofrill Casque
+280020;26;63;3;13;2182;Deep Jungle Rifle
+280021;13;63;3;1501;2183;Tooth of the Matriarch
+280022;13;63;3;399;2183;Scaleguard Scimitar
+280023;17;63;3;1493;2184;Nanaya's Control Spire
+280024;7;63;3;3;2184;Legplates of Reinforced Crystal
+280025;7;63;3;;2184;Leggings of Curation
+280026;10;63;3;71;2185;Albinofur Grips
+280027;5;63;3;3;2185;Crownroar Chestplate
+280028;10;63;3;3;2186;Heartflame Gauntlets
+280029;13;63;3;79;2186;Cinderedge Crescent
+280031;26;63;3;400;2187;Sparklance Wand
+280032;12;63;3;;2187;Bolt's Charged Eyeball
+280045;16;63;3;;2183;Regal Direhorn Drape
+280056;17;59;3;71;2188;Flameslash Crescent
+280057;20;59;3;;2188;Robes of Dark Summons
+280058;1;59;3;71;2188;Impish Chain Hood
+280059;17;60;3;1031;2189;Tuskblade Halberd
+280060;12;60;3;;2189;Lucky Shovelnose Tuft
+280061;9;60;3;3;2189;Spike Crested Bracers
+280062;16;60;3;;2190;Cloak of the Fleshborer
+280063;14;60;3;67;2190;Bloodfur Bulwark
+280064;10;60;3;1103;2190;Withering Grips
+280065;12;61;3;;2191;Behemoth Bones
+280066;7;61;3;;2191;Trousers of the Ebon Giant
+280067;6;61;3;71;2191;Blackmaw Chain Belt
+280068;13;61;3;1101;2192;Bloody Claws of Attack
+280069;9;61;3;71;2192;Shamanic Wristguards
+280070;6;61;3;1103;2192;Veilpiercer Girdle
+280071;12;61;3;;2193;Flamebreak Talisman
+280072;1;61;3;;2193;Cowl of Dark Ambition
+280073;5;61;3;3;2193;Burnished Pridescales
+280074;12;62;3;;2194;Scalding Flamehoof
+280075;3;62;3;3;2194;Bleak Eye Shoulderplates
+280076;1;62;3;1103;2194;Horns of Varrox
+280077;13;57;3;1101;2195;Fist of Revelation
+280078;8;57;3;1103;2195;Apprentice's Protective Treads
+280079;5;57;3;1103;2196;Lunarlight Robe
+280080;17;57;3;7;2196;Claymore of Two Moons
+280081;8;57;3;;2197;Sad-Sack Sandals
+280082;17;57;3;1493;2197;Staff of Sorrow
+280083;26;57;3;13;2198;Truesight Rifle
+280084;5;57;3;71;2198;Furbolg Rib Protector
+280085;13;57;3;1501;2199;Tunnelweb Pincer
+280086;10;57;3;3;2199;Octofinger Gauntlets
+280095;9;17;2;71;2166,2167;Cryptwalker Bracers
+280096;10;17;2;;2168;Tomb Robber's Gloves
 280304;13;1;4;1501;;Invisible Dagger
-280306;6;35;2;;2197,2198;Whimsical Waistwrap
-280307;6;35;2;1103;2197,2198;Gizmo Girdle
-280308;6;35;2;71;2197,2198;Clanking Cord
-280310;1;45;2;;2199,2200;Floppy Goggles
-280311;1;45;2;1103;2199,2200;Bent Goggles
-280312;1;45;2;71;2199,2200;Stuckbutton Goggles
-280313;1;45;2;3;2199,2200;Dented Goggles
-280363;3;20;2;;2201;Nightclaw Mantle
-280505;5;39;2;1103;2109,2110;Old Leather Jacket
-280604;17;40;3;64;2202;Rage of the Storm
-280605;21;40;3;64;2202,2203;Tidebringer's Claw
-280607;21;40;3;64;2202,2203;Lightning's Grasp
-280696;14;40;3;64;1877;Elementalist's Guard
-280766;12;33;2;;2204,2205;Satchel of Potions
-280805;13;33;2;1501;2204,2206;Serrated Raptor Claw
-281250;16;11;2;;2207,2208;Forest Oracle's Cloak
-281251;9;24;2;1103;2209,2210;Courier's Wristguards
-281252;11;26;2;;2211,2212;Harpy Claw Ring
-281253;17;17;2;71;2213,2214;Mountaineer's Greataxe
-281254;13;17;2;1115;2213,2214;Invader's Mace
-281256;9;20;2;;2215,2216;Repurposed Hair Band
-281257;13;16;2;1501;2217,2218;Daggerfang's Daggerfang
+280306;6;35;2;;2200,2201;Whimsical Waistwrap
+280307;6;35;2;1103;2200,2201;Gizmo Girdle
+280308;6;35;2;71;2200,2201;Clanking Cord
+280310;1;45;2;;2202,2203;Floppy Goggles
+280311;1;45;2;1103;2202,2203;Bent Goggles
+280312;1;45;2;71;2202,2203;Stuckbutton Goggles
+280313;1;45;2;3;2202,2203;Dented Goggles
+280363;3;20;2;;2204;Nightclaw Mantle
+280505;5;39;2;1103;2114,2115;Old Leather Jacket
+280604;17;40;3;64;2205;Rage of the Storm
+280605;21;40;3;64;2205,2206;Tidebringer's Claw
+280607;21;40;3;64;2205,2206;Lightning's Grasp
+280696;14;40;3;64;1879;Elementalist's Guard
+280766;12;33;2;;2207,2208;Satchel of Potions
+280805;13;33;2;1501;2207,2209;Serrated Raptor Claw
+281250;16;11;2;;2210,2211;Forest Oracle's Cloak
+281251;9;24;2;1103;2212,2213;Courier's Wristguards
+281252;11;26;2;;2214,2215;Harpy Claw Ring
+281253;17;17;2;71;2216,2217;Mountaineer's Greataxe
+281254;13;17;2;1115;2216,2217;Invader's Mace
+281256;9;20;2;;2218,2219;Repurposed Hair Band
+281257;13;16;2;1501;2220,2221;Daggerfang's Daggerfang
 281258;2;33;2;;;Essene's Hope
-281259;8;50;2;3;2219;Stonard Stompers
-281260;6;50;2;;2219;Ancestral Waistcord
-281261;6;55;2;1103;2220;Crystal-flecked Cord
-281262;6;55;2;71;2220;Crystal-flecked Waistguard
+281259;8;50;2;3;2222;Stonard Stompers
+281260;6;50;2;;2222;Ancestral Waistcord
+281261;6;55;2;1103;2223;Crystal-flecked Cord
+281262;6;55;2;71;2223;Crystal-flecked Waistguard
 281263;26;29;2;400;;Wicked Lich's Finger
 281264;15;29;2;13;;Ghastly Bow
-281265;2;20;2;;2221,2222;Roadwatcher's Confidence
-281267;7;8;2;71;2223,2224;Raptorscale Pants
-281269;9;10;2;;2225,2226;Mogra's Friendship Bracelet
-281270;9;10;2;1103;2225,2226;Thra's Friendship Bracelet
-281271;9;10;2;1103;2225,2226;Puk's Friendship Bracelet
-281272;9;10;2;71;2225,2226;Brog's Friendship Bracelet
-281273;9;10;2;71;2225,2226;Migi's Friendship Bracelet
-281274;17;11;2;1493;2227,2228;Makeshift Stormcaller
-281275;3;50;2;;2229,2230;Mantle of Scaleslaying
-281276;3;50;2;1103;2229,2230;Pauldrons of Scaleslaying
-281277;3;50;2;71;2229,2230;Shoulders of Scaleslaying
-281278;3;50;2;3;2229,2230;Shoulderplates of Scaleslaying
-281279;10;60;2;3;2231;Hailgiant's Fists
-281280;10;60;2;71;2231;Mountain Climbers
-281281;2;60;2;;2231;Frost's Whisper Pendant
-281283;7;11;2;;2232,2233;Patchwing Pants
-281284;5;11;2;1103;2232,2233;Howlhide Vest
-281285;8;11;2;71;2232,2233;Finscale Soles
-281286;2;57;2;;2234,2235;High Order Pendant
-281287;2;57;2;;2236,2237;Windshaper Pendant
-281288;11;57;2;;2236,2237;Shen'dorei Signet
-281289;16;13;2;;2238,2239;Swordfeather Cloak
-281290;2;26;2;;2240;Replica Crescent Necklace
-281291;23;21;3;;2241,2242;Mathystra Channeling Orb
-281292;23;21;3;;2241,2242;Onu's Patience
-281293;13;25;2;399;2243,2244;Weathered Deathstalker's Blade
-281294;23;25;2;;2243,2244;Expended Apothecary Vial
-281295;7;29;2;1103;2245,2246;Pelt Pants
-281296;17;25;2;1031;2247,2248;Knight's Lance
-281297;21;25;2;1501;2247,2248;Royal Dagger
-281298;7;49;2;;1880;Ti'ik's Tattered Trousers
-281299;5;49;2;1103;1880;Profane Ritual Robes
-281301;9;49;2;3;1880;Sacrificial Shackles
-281302;2;44;2;;2249;Whelpscale Necklace
-281303;5;44;2;71;2249;Bleached Scale Vest
-281304;11;31;2;;2250,2251;Prospector's Signet
-281305;16;31;2;;2250,2251;Excavation Cloak
+281265;2;20;2;;2224,2225;Roadwatcher's Confidence
+281267;7;8;2;71;2226,2227;Raptorscale Pants
+281269;9;10;2;;2228,2229;Mogra's Friendship Bracelet
+281270;9;10;2;1103;2228,2229;Thra's Friendship Bracelet
+281271;9;10;2;1103;2228,2229;Puk's Friendship Bracelet
+281272;9;10;2;71;2228,2229;Brog's Friendship Bracelet
+281273;9;10;2;71;2228,2229;Migi's Friendship Bracelet
+281274;17;11;2;1493;2230,2231;Makeshift Stormcaller
+281275;3;50;2;;2232,2233;Mantle of Scaleslaying
+281276;3;50;2;1103;2232,2233;Pauldrons of Scaleslaying
+281277;3;50;2;71;2232,2233;Shoulders of Scaleslaying
+281278;3;50;2;3;2232,2233;Shoulderplates of Scaleslaying
+281279;10;60;2;3;2234;Hailgiant's Fists
+281280;10;60;2;71;2234;Mountain Climbers
+281281;2;60;2;;2234;Frost's Whisper Pendant
+281283;7;11;2;;2235,2236;Patchwing Pants
+281284;5;11;2;1103;2235,2236;Howlhide Vest
+281285;8;11;2;71;2235,2236;Finscale Soles
+281286;2;57;2;;2237,2238;High Order Pendant
+281287;2;57;2;;2239,2240;Windshaper Pendant
+281288;11;57;2;;2239,2240;Shen'dorei Signet
+281289;16;13;2;;2241,2242;Swordfeather Cloak
+281290;2;26;2;;2243;Replica Crescent Necklace
+281291;23;21;3;;2244,2245;Mathystra Channeling Orb
+281292;23;21;3;;2244,2245;Onu's Patience
+281293;13;25;2;399;2246,2247;Weathered Deathstalker's Blade
+281294;23;25;2;;2246,2247;Expended Apothecary Vial
+281295;7;29;2;1103;2248,2249;Pelt Pants
+281296;17;25;2;1031;2250,2251;Knight's Lance
+281297;21;25;2;1501;2250,2251;Royal Dagger
+281298;7;49;2;;1882;Ti'ik's Tattered Trousers
+281299;5;49;2;1103;1882;Profane Ritual Robes
+281301;9;49;2;3;1882;Sacrificial Shackles
+281302;2;44;2;;2252;Whelpscale Necklace
+281303;5;44;2;71;2252;Bleached Scale Vest
+281304;11;31;2;;2253,2254;Prospector's Signet
+281305;16;31;2;;2253,2254;Excavation Cloak
 281306;23;31;2;;170;Flamescarred Spellbook
 281307;14;31;2;67;170;Dragonmaw Buckler
-281308;17;42;2;7;2252,2253;Jameson's Backup Sword
-281309;7;30;2;1103;2254,2255;Razormaw Shorts
-281310;7;30;2;1103;2254,2255;Carnage Trousers
-281312;17;32;3;1493;2256,2257;Fallen Dragon's Scepter
-281313;17;32;3;7;2256,2257;Trusty Sword
-281314;13;32;3;1501;2256,2257;Subdued Dragon's Fang
+281308;17;42;2;7;2255,2256;Jameson's Backup Sword
+281309;7;30;2;1103;2257,2258;Razormaw Shorts
+281310;7;30;2;1103;2257,2258;Carnage Trousers
+281312;17;32;3;1493;2259,2260;Fallen Dragon's Scepter
+281313;17;32;3;7;2259,2260;Trusty Sword
+281314;13;32;3;1501;2259,2260;Subdued Dragon's Fang
 281315;10;16;2;;254,255;Foulfur Gloves
 281316;7;51;2;71;;Glimmerchain Trousers
 281317;8;51;2;3;;Redstone Boots
-281318;23;29;2;;2258,2259;Bouquet of Auberdine Flowers
-281319;16;32;3;;2260,2261;Golem War Cloak
-281320;11;32;3;;2260,2261;Rune-Etched Ring
-281321;2;32;3;;2260,2261;Giantstone Medallion
+281318;23;29;2;;2261,2262;Bouquet of Auberdine Flowers
+281319;16;32;3;;2263,2264;Golem War Cloak
+281320;11;32;3;;2263,2264;Rune-Etched Ring
+281321;2;32;3;;2263,2264;Giantstone Medallion
 281323;6;27;2;71;;Spirit-buckle Belt
 281324;5;17;2;;;Sailing Tunic
-281538;3;59;2;1103;2262,2263;Matriarch's Mantle
-281539;1;59;2;;2262,2263;Bear Fur Cowl
-281586;21;60;3;1115;1873;Elderwild Construction Hammer
-281587;13;60;3;399;1873;Greatflank Flayer
-281588;17;60;3;1031;1873;Nature's Cull
-281598;2;57;2;;1955;Rusthowl's Worn Collar
+281538;3;59;2;1103;2265,2266;Matriarch's Mantle
+281539;1;59;2;;2265,2266;Bear Fur Cowl
+281586;21;60;3;1115;1875;Elderwild Construction Hammer
+281587;13;60;3;399;1875;Greatflank Flayer
+281588;17;60;3;1031;1875;Nature's Cull
+281598;2;57;2;;1958;Rusthowl's Worn Collar
 281599;16;60;2;;;Ragged Colors
-281600;26;61;2;400;1955;Wail of Death
+281600;26;61;2;400;1958;Wail of Death
 281628;13;52;3;2;;Blade of Bandarion
-281634;11;35;3;;2096;Field Researcher's Loop
-281635;11;35;3;;2096;Philanthropist's Ring
-281636;2;58;3;;2075;Museum Keeper's Chain
-281637;14;58;3;67;2075;Antique Bulwark
-281648;17;49;3;1091;2264;Gul'gash's Greathammer
-281650;14;43;3;67;2264;Dragonscale Buckler
-281657;2;41;3;;2264;Corrupted Riverglades Pendant
-281660;25;27;2;13;2265;Iron Star
-281661;17;38;2;1031;2264;Well-Worn Pitchfork
-281665;13;46;3;1115;2264;Twilight Forgehammer
-281666;20;46;2;;2264;Robes of the Blind Cultist
-281673;11;28;2;;2266,2267;Loop of Sacrifice
+281634;11;35;3;;2101;Field Researcher's Loop
+281635;11;35;3;;2101;Philanthropist's Ring
+281636;2;58;3;;2081;Museum Keeper's Chain
+281637;14;58;3;67;2081;Antique Bulwark
+281648;17;49;3;1091;2267;Gul'gash's Greathammer
+281650;14;43;3;67;2267;Dragonscale Buckler
+281657;2;41;3;;2267;Corrupted Riverglades Pendant
+281660;25;27;2;13;2268;Iron Star
+281661;17;38;2;1031;2267;Well-Worn Pitchfork
+281665;13;46;3;1115;2267;Twilight Forgehammer
+281666;20;46;2;;2267;Robes of the Blind Cultist
+281673;11;28;2;;2269,2270;Loop of Sacrifice
 281675;1;30;2;;;Lakeshire Firefighter's Headband
-281676;3;41;2;1103;2264;Rog'mar Trainee Shoulderpads
+281676;3;41;2;1103;2267;Rog'mar Trainee Shoulderpads
 281685;1;1;2;;;Restored Cloth Helm
 281686;3;1;2;;;Restored Cloth Shoulders
 281687;5;1;2;;;Restored Cloth Vest
@@ -12598,377 +12601,377 @@ RG.ITEM_INDEX = {
 281731;14;1;2;67;;Restored Buckler
 281732;15;1;2;13;;Restored Bow
 281733;26;1;2;400;;Restored Wand
-281746;16;42;2;;2268;Kurmokk's Pelt
-281750;13;37;2;1501;2269;Murloc Oracle's Dagger
-281891;5;46;2;71;2270;Fishscale Hauberk
-281896;10;44;2;1103;2271;Surveyor's Gloves
-281925;26;20;2;400;2272,2273;Whelpfire Wand
-281926;9;23;2;;2274,2275;Bound Bracers
-281927;11;27;2;;2276,2277;Boulderheart Band
-281993;8;14;2;1103;2278,2279;Gnoll Hide Boots
-282003;17;41;2;7;2280;Lost Chieftain's Greatsword
-282004;3;45;2;71;2281;Flesheater's Scales
-282005;16;45;2;;2282;Saltwater Shawl
-282007;17;49;3;1493;2283;Emerald Watcher's Dreamstaff
-282008;5;47;3;3;2284;Wyrmak's Cuirass
-282009;7;53;2;1103;2285;Ravaged Leather Leggings
-282010;13;52;2;1501;2286;Tusk of Grunter
-282012;10;54;2;;2287;Corsepickers
-282014;17;50;2;1493;2288;Twisted Shadow Staff
-282019;2;56;2;;2289;Braided Seer Stones
-282020;26;51;2;400;2290;Stonegaze Wand
-282021;3;59;2;3;2291;Dreadscorn's Spaulders
+281746;16;42;2;;2271;Kurmokk's Pelt
+281750;13;37;2;1501;2272;Murloc Oracle's Dagger
+281891;5;46;2;71;2273;Fishscale Hauberk
+281896;10;44;2;1103;2274;Surveyor's Gloves
+281925;26;20;2;400;2275,2276;Whelpfire Wand
+281926;9;23;2;;2277,2278;Bound Bracers
+281927;11;27;2;;2279,2280;Boulderheart Band
+281993;8;14;2;1103;2281,2282;Gnoll Hide Boots
+282003;17;41;2;7;2283;Lost Chieftain's Greatsword
+282004;3;45;2;71;2284;Flesheater's Scales
+282005;16;45;2;;2285;Saltwater Shawl
+282007;17;49;3;1493;2286;Emerald Watcher's Dreamstaff
+282008;5;47;3;3;2287;Wyrmak's Cuirass
+282009;7;53;2;1103;2288;Ravaged Leather Leggings
+282010;13;52;2;1501;2289;Tusk of Grunter
+282012;10;54;2;;2290;Corsepickers
+282014;17;50;2;1493;2291;Twisted Shadow Staff
+282019;2;56;2;;2292;Braided Seer Stones
+282020;26;51;2;400;2293;Stonegaze Wand
+282021;3;59;2;3;2294;Dreadscorn's Spaulders
 282023;13;55;2;1101;;Clack's Claw
-282026;11;58;2;;2292;Unyielding Battle Signet
+282026;11;58;2;;2295;Unyielding Battle Signet
 282027;5;62;3;71;;Scales of the Devourer
-282029;26;58;2;13;2293;Reaver's Repeater
-282048;9;59;2;1103;2294;Ragged Dark Iron Cuffs
-282049;1;55;2;1103;2295;Deathmaw's Guise
-282064;21;12;2;1501;2093,2094;Tim's Lost Rib
-282070;17;61;2;1091;2296;Gruklash's Basher
-282071;8;56;2;3;2297;Shin Slicers
-282074;6;56;2;;2298;Ogre Sorcerer Belt
-282080;11;57;2;;2299;Flame Seared Signet
-282085;17;62;3;7;2300;Dragonblood Greatsword
-282088;23;52;2;;2301;Heart of Smoldar
-282094;5;52;2;1103;2302;Blackheart's Vest
-282097;10;48;2;3;2303;Unbreakable Golem Grips
-282283;11;32;3;;2304;Malignant Root
-282284;13;10;2;1501;2305,2306;Webwood Slicer
-282550;13;43;2;1115;2307;Combat Tuning Wrench
-282551;13;38;2;1101;2308;Golem Fist
-282555;14;42;2;67;2309;Shadowforge Shield
-282556;9;47;2;3;2310;Groundshaker's Bindings
-282557;5;39;2;1103;2311;Broken Tooth's Flayed Hide
-282558;1;58;3;;2312;Firebird's Cowl
-282560;3;47;3;71;2313;Earth-Infused Rockguards
-282561;26;42;3;13;2314;Siegebreaker's Blaster
-282568;10;50;2;;2315;Fireflare Handwraps
-282631;8;49;2;;2316;Xorothian Footwraps
-282632;17;51;2;1493;2317;Scalding Staff
-282633;20;53;3;;2318;Mastrogonde's Sinister Gown
-282636;10;21;2;;2319,2320;Silkspun Gloves
-282639;13;21;3;79;2321,2322;Emogg's "Crusher"
-282642;8;27;2;1103;2323;Feather-Stitched Moccasins
-282653;2;32;2;;2324;Dissolved Locket
-282654;23;26;2;;2325;Gnawed Bone
-282655;10;27;2;;2326;Bog Pickers
-282658;16;32;2;;2327;Dragonmaw Battle Shroud
+282029;26;58;2;13;2296;Reaver's Repeater
+282048;9;59;2;1103;2297;Ragged Dark Iron Cuffs
+282049;1;55;2;1103;2298;Deathmaw's Guise
+282064;21;12;2;1501;2099,2100;Tim's Lost Rib
+282070;17;61;2;1091;2299;Gruklash's Basher
+282071;8;56;2;3;2300;Shin Slicers
+282074;6;56;2;;2301;Ogre Sorcerer Belt
+282080;11;57;2;;2302;Flame Seared Signet
+282085;17;62;3;7;2303;Dragonblood Greatsword
+282088;23;52;2;;2304;Heart of Smoldar
+282094;5;52;2;1103;2305;Blackheart's Vest
+282097;10;48;2;3;2306;Unbreakable Golem Grips
+282283;11;32;3;;2307;Malignant Root
+282284;13;10;2;1501;2308,2309;Webwood Slicer
+282550;13;43;2;1115;2310;Combat Tuning Wrench
+282551;13;38;2;1101;2311;Golem Fist
+282555;14;42;2;67;2312;Shadowforge Shield
+282556;9;47;2;3;2313;Groundshaker's Bindings
+282557;5;39;2;1103;2314;Broken Tooth's Flayed Hide
+282558;1;58;3;;2315;Firebird's Cowl
+282560;3;47;3;71;2316;Earth-Infused Rockguards
+282561;26;42;3;13;2317;Siegebreaker's Blaster
+282568;10;50;2;;2318;Fireflare Handwraps
+282631;8;49;2;;2319;Xorothian Footwraps
+282632;17;51;2;1493;2320;Scalding Staff
+282633;20;53;3;;2321;Mastrogonde's Sinister Gown
+282636;10;21;2;;2322,2323;Silkspun Gloves
+282639;13;21;3;79;2324,2325;Emogg's "Crusher"
+282642;8;27;2;1103;2326;Feather-Stitched Moccasins
+282653;2;32;2;;2327;Dissolved Locket
+282654;23;26;2;;2328;Gnawed Bone
+282655;10;27;2;;2329;Bog Pickers
+282658;16;32;2;;2330;Dragonmaw Battle Shroud
 282700;13;42;2;79;;Shadow Scalper
-282702;17;41;2;1091;2328;Molok's Masher
-282703;13;37;2;1501;2329;Needletooth's Needletooth
-282704;3;41;3;;2330;Shadow Council Apprentice's Mantle
-282705;11;41;3;;2331;Ruul's Secondstone
-282706;23;44;3;;2332;Rotting Meat
-282710;26;30;3;13;2333;Dun Garok Rifle
-282711;5;35;2;;2334;Naga Maiden's Gown
-282713;7;36;2;1103;2335;Bloodstained Pants
-282716;9;32;2;71;2336;Imbued Scaled Cuffs
-282717;3;29;2;1103;2337;Durable Bearhide Pauldrons
-282721;17;30;2;1493;2338;Gnoll Shaman's Staff
-282778;12;46;3;;2339;Mark of the Red Flight
-283253;16;37;2;;2340;Denmother's Hide
-283254;23;39;2;;2341;Heart of Alterac
-283255;21;38;2;399;2342;Syndicate Executioner's Slicer
-283259;10;16;2;1103;2343,2344;Bearhide Vicegrips
-283361;8;16;2;1103;2345,2346;Gorefang's Runners
-283460;6;12;2;1103;2347,2348;Decaying Flesh Belt
-283462;13;12;2;1501;2349,2350;Bayne's Bite
-283471;9;14;2;;2351,2352;Fellicent's Bindings
-283473;9;13;2;1103;2353,2354;Batwing Bindings
-283480;5;15;2;71;2355,2356;Cracked Carapace Hauberk
-283545;1;46;2;1103;2357;Moonchaser's Headdress
-284040;8;44;2;1103;2358;Cliff Jumpers
-284041;11;53;2;;2359;Ironback Signet
-284043;7;51;2;71;2360;Dissolved Link Legguards
-284046;13;47;2;1501;2361;Witherheart's Stabber
-284050;15;51;2;13;2362;High Elf's Recurve
-284061;5;50;2;1103;2363;Berserker's Wraps
-284063;17;45;2;71;2364;Witherbark Hatecleaver
-284064;3;52;3;3;2365;Cliffbreaker's Pauldrons
-284065;1;58;2;;2366;Crown of Maldazzar
-284066;14;64;2;67;2367;Husk of the Husk
-284067;2;54;2;;2368;Rusted Family Memento
+282702;17;41;2;1091;2331;Molok's Masher
+282703;13;37;2;1501;2332;Needletooth's Needletooth
+282704;3;41;3;;2333;Shadow Council Apprentice's Mantle
+282705;11;41;3;;2334;Ruul's Secondstone
+282706;23;44;3;;2335;Rotting Meat
+282710;26;30;3;13;2336;Dun Garok Rifle
+282711;5;35;2;;2337;Naga Maiden's Gown
+282713;7;36;2;1103;2338;Bloodstained Pants
+282716;9;32;2;71;2339;Imbued Scaled Cuffs
+282717;3;29;2;1103;2340;Durable Bearhide Pauldrons
+282721;17;30;2;1493;2341;Gnoll Shaman's Staff
+282778;12;46;3;;2342;Mark of the Red Flight
+283253;16;37;2;;2343;Denmother's Hide
+283254;23;39;2;;2344;Heart of Alterac
+283255;21;38;2;399;2345;Syndicate Executioner's Slicer
+283259;10;16;2;1103;2346,2347;Bearhide Vicegrips
+283361;8;16;2;1103;2348,2349;Gorefang's Runners
+283460;6;12;2;1103;2350,2351;Decaying Flesh Belt
+283462;13;12;2;1501;2352,2353;Bayne's Bite
+283471;9;14;2;;2354,2355;Fellicent's Bindings
+283473;9;13;2;1103;2356,2357;Batwing Bindings
+283480;5;15;2;71;2358,2359;Cracked Carapace Hauberk
+283545;1;46;2;1103;2360;Moonchaser's Headdress
+284040;8;44;2;1103;2361;Cliff Jumpers
+284041;11;53;2;;2362;Ironback Signet
+284043;7;51;2;71;2363;Dissolved Link Legguards
+284046;13;47;2;1501;2364;Witherheart's Stabber
+284050;15;51;2;13;2365;High Elf's Recurve
+284061;5;50;2;1103;2366;Berserker's Wraps
+284063;17;45;2;71;2367;Witherbark Hatecleaver
+284064;3;52;3;3;2368;Cliffbreaker's Pauldrons
+284065;1;58;2;;2369;Crown of Maldazzar
+284066;14;64;2;67;2370;Husk of the Husk
+284067;2;54;2;;2371;Rusted Family Memento
 284070;26;60;2;400;;Dreadwhisper's Touch
-284079;11;65;3;;2369;High Clerist's Seal
-284086;1;62;3;1103;2370;Scarlet Executioner's Guise
-284091;9;64;3;3;2371;Scarlet Forgemaster's Bindings
-284097;2;60;3;;2372;Everstaring Abomination Eye
+284079;11;65;3;;2372;High Clerist's Seal
+284086;1;62;3;1103;2373;Scarlet Executioner's Guise
+284091;9;64;3;3;2374;Scarlet Forgemaster's Bindings
+284097;2;60;3;;2375;Everstaring Abomination Eye
 284100;16;62;3;;;Horseman's Unyielding Shroud
 284101;21;62;3;399;;Blade of Senseless Slaughter
 284102;11;62;3;;;Signet of the Soulless Rider
-284104;9;58;2;;2373;Cultist's Cuffs
-284105;3;57;2;1103;2374;Wildhammer Soldier's Spaulders
-284154;8;58;2;3;2375;Unmovable Sabatons
-284157;13;62;2;399;2376;Ranger Lord's Longsword
-284158;6;60;2;71;2377;Mossflayer Warlord's Girdle
-284161;8;59;2;;2378;Treads of Rotting Flesh
-284162;5;61;2;;2379;Mossflayer Witchdoctor's Robe
-284165;5;11;2;1103;2380,2381;Duskstalker's Hide
-284166;17;13;2;1493;2382,2383;Gnarlpine War Staff
-284167;20;15;2;;2384,2385;Blackmoss Robes
-284173;17;16;2;1493;2386,2387;Impcaster's Staff
-284174;13;15;2;1501;2388,2389;Serrated Shadowclaw
+284104;9;58;2;;2376;Cultist's Cuffs
+284105;3;57;2;1103;2377;Wildhammer Soldier's Spaulders
+284154;8;58;2;3;2378;Unmovable Sabatons
+284157;13;62;2;399;2379;Ranger Lord's Longsword
+284158;6;60;2;71;2380;Mossflayer Warlord's Girdle
+284161;8;59;2;;2381;Treads of Rotting Flesh
+284162;5;61;2;;2382;Mossflayer Witchdoctor's Robe
+284165;5;11;2;1103;2383,2384;Duskstalker's Hide
+284166;17;13;2;1493;2385,2386;Gnarlpine War Staff
+284167;20;15;2;;2387,2388;Blackmoss Robes
+284173;17;16;2;1493;2389,2390;Impcaster's Staff
+284174;13;15;2;1501;2391,2392;Serrated Shadowclaw
 284177;13;18;2;1115;199,200;Sinslayer's Smasher
-284185;10;18;2;71;2390,2391;Greymist Gauntlets
+284185;10;18;2;71;2393,2394;Greymist Gauntlets
 284187;16;21;2;;920,921;Crazed Firecaller's Cloak
-284192;7;18;2;;2392,2393;Furbolg Loincloth
-284193;26;19;2;400;2394,2395;Moongazer's Wand
-284197;16;52;2;;2396;Hide of Mongress
-284199;1;51;2;1103;2397;Death Howl's Guise
-284215;5;58;3;1103;2398;Ancient Lichen Vestments
-284218;10;53;2;;2399;Slime-Coated Gloves
-284228;23;56;2;;2400;Vial of Vile Liquid
-284230;21;53;2;1101;2401;Rage Paw
-284231;12;63;3;;2402;Sayaad Charm
-284253;11;62;3;;2403;Eternally Frozen Band
-284257;17;59;3;71;2404;Icesworn Decapitator
-284261;7;61;3;3;2405;Magically Fortified Legguards
-284262;16;57;2;;2406;Howling Hide
-284266;10;59;2;;2407;Wintersaber Hide Lined Gloves
-284268;6;61;2;1103;2408;Furbolg Shaman's Girdle
+284192;7;18;2;;2395,2396;Furbolg Loincloth
+284193;26;19;2;400;2397,2398;Moongazer's Wand
+284197;16;52;2;;2399;Hide of Mongress
+284199;1;51;2;1103;2400;Death Howl's Guise
+284215;5;58;3;1103;2401;Ancient Lichen Vestments
+284218;10;53;2;;2402;Slime-Coated Gloves
+284228;23;56;2;;2403;Vial of Vile Liquid
+284230;21;53;2;1101;2404;Rage Paw
+284231;12;63;3;;2405;Sayaad Charm
+284253;11;62;3;;2406;Eternally Frozen Band
+284257;17;59;3;71;2407;Icesworn Decapitator
+284261;7;61;3;3;2408;Magically Fortified Legguards
+284262;16;57;2;;2409;Howling Hide
+284266;10;59;2;;2410;Wintersaber Hide Lined Gloves
+284268;6;61;2;1103;2411;Furbolg Shaman's Girdle
 284270;1;56;3;3;;Ancient Giant's Gaze
-284272;7;50;2;1103;2409;Chimaera Hide Legs
-284282;11;50;3;;2410;Queen Guard's Royal Seal
-284283;13;52;2;1501;2411;Horn of Antilos
+284272;7;50;2;1103;2412;Chimaera Hide Legs
+284282;11;50;3;;2413;Queen Guard's Royal Seal
+284283;13;52;2;1501;2414;Horn of Antilos
 284285;10;54;2;71;;Feardred's Gauntlets
-284286;17;13;2;71;2412,2413;Battleguard Captain's Sticker
-284287;17;13;2;1493;2414,2415;Felweaver's Staff
-284320;9;13;2;1103;2416,2417;Flayed Scorpid Bands
-284321;13;11;2;79;2418,2419;Centaur Raider's Axe
-284322;14;11;2;67;2420,2421;Invading Marine's Shield
-284323;10;11;2;;2422,2423;Geolord's Mitts
-284361;7;13;2;71;2424,2425;Venture Company Legguards
-284382;6;32;2;1103;2426;Budding Leaf Belt
-284383;16;32;3;;2427;Faerie Dragon's Skin
-284386;13;24;3;1501;2428;Whipfang's Skinsearer
-284399;3;30;3;;2429;Seared Grove Shoulderpads
-284400;1;26;3;71;2430;Foreman's Helm
-284401;1;29;3;;2431;Sorrow's Shroud
-284403;8;29;3;1103;2432;Shapeshifting Sentinel's Strides
-284459;17;31;3;1091;2433;Dendweller's Hammer
-284573;10;33;2;1103;2434;Ursol'lok's Paws
-284574;26;27;2;400;2435;Snapped Branch Wand
-284587;25;63;4;13;2436;Ankle Slicers
-284667;13;28;3;399;2437;Flame Seared Sword
-284668;23;24;2;;2438;Apothecary's Concoction
-284696;25;29;2;13;2439;Carved Furbolg Tooth
-284697;5;34;2;;2440;Arcane Charged Robes
-284699;11;29;2;;;Still Water Band
-284700;17;27;2;1091;2441;Den Guardian's Crusher
-284702;13;25;2;399;2442;Slimy Sword
-284704;17;24;2;1493;2443;Frostbitten Staff
-284707;6;39;2;1103;2444;Basilisk Sinew Belt
-284708;2;42;2;;2445;Demonstrike Emblem
-284712;1;36;2;1103;2446;Hyena Hide Helm
-284713;7;37;2;71;2447;Accursed Legguards
+284286;17;13;2;71;2415,2416;Battleguard Captain's Sticker
+284287;17;13;2;1493;2417,2418;Felweaver's Staff
+284320;9;13;2;1103;2419,2420;Flayed Scorpid Bands
+284321;13;11;2;79;2421,2422;Centaur Raider's Axe
+284322;14;11;2;67;2423,2424;Invading Marine's Shield
+284323;10;11;2;;2425,2426;Geolord's Mitts
+284361;7;13;2;71;2427,2428;Venture Company Legguards
+284382;6;32;2;1103;2429;Budding Leaf Belt
+284383;16;32;3;;2430;Faerie Dragon's Skin
+284386;13;24;3;1501;2431;Whipfang's Skinsearer
+284399;3;30;3;;2432;Seared Grove Shoulderpads
+284400;1;26;3;71;2433;Foreman's Helm
+284401;1;29;3;;2434;Sorrow's Shroud
+284403;8;29;3;1103;2435;Shapeshifting Sentinel's Strides
+284459;17;31;3;1091;2436;Dendweller's Hammer
+284573;10;33;2;1103;2437;Ursol'lok's Paws
+284574;26;27;2;400;2438;Snapped Branch Wand
+284587;25;63;4;13;2439;Ankle Slicers
+284667;13;28;3;399;2440;Flame Seared Sword
+284668;23;24;2;;2441;Apothecary's Concoction
+284696;25;29;2;13;2442;Carved Furbolg Tooth
+284697;5;34;2;;2443;Arcane Charged Robes
+284699;11;29;2;;2444;Still Water Band
+284700;17;27;2;1091;2445;Den Guardian's Crusher
+284702;13;25;2;399;2446;Slimy Sword
+284704;17;24;2;1493;2447;Frostbitten Staff
+284707;6;39;2;1103;2448;Basilisk Sinew Belt
+284708;2;42;2;;2449;Demonstrike Emblem
+284712;1;36;2;1103;2450;Hyena Hide Helm
+284713;7;37;2;71;2451;Accursed Legguards
 284715;11;22;3;;468;First Mate Band
 284716;11;70;4;;;Band of the Better Half
-284717;13;35;2;79;2448;Royal Satyr Slicer
-284843;7;45;2;1103;2449;Sturdy Bearhide Legguards
-284847;7;50;2;;2450;Hippogryph Down Leggings
+284717;13;35;2;79;2452;Royal Satyr Slicer
+284843;7;45;2;1103;2453;Sturdy Bearhide Legguards
+284847;7;50;2;;2454;Hippogryph Down Leggings
 284848;6;47;2;3;;Diamond Studded Belt
-284850;17;48;2;1493;2451;Naga Caster's Staff
-284859;26;49;2;13;2452;Silithid Sinew Crossbow
-284866;16;51;2;;2453;Windserpent Scaled Cloak
-285043;13;47;2;1501;2454;Snarling Fang
-285047;8;50;2;1103;2455;Yeti Hide Stompers
-285063;8;47;3;3;2456;Black Brood Battleguards
-285066;10;59;3;;2457;Ooze Rummagers
-285088;5;44;2;;2458;Ooze Dripping Robes
-285089;11;39;2;;2459;Swamp Roamer's Band
+284850;17;48;2;1493;2455;Naga Caster's Staff
+284859;26;49;2;13;2456;Silithid Sinew Crossbow
+284866;16;51;2;;2457;Windserpent Scaled Cloak
+285043;13;47;2;1501;2458;Snarling Fang
+285047;8;50;2;1103;2459;Yeti Hide Stompers
+285063;8;47;3;3;2460;Black Brood Battleguards
+285066;10;59;3;;2461;Ooze Rummagers
+285088;5;44;2;;2462;Ooze Dripping Robes
+285089;11;39;2;;2463;Swamp Roamer's Band
 285093;9;41;2;1103;;Ripscaled Cuffs
-285095;2;40;2;;2460;Twitching Eye
-285100;25;40;2;13;2461;Serrated Raptor Teeth
-285101;8;45;2;71;2461;Rot-Fused Greaves
-285102;13;42;2;1501;2462;Darkmist Dirk
-285103;6;43;2;71;2463;Marsh Serpent's Scales
-285177;7;37;3;1103;2464;Nature's Sting Legguards
-285190;11;34;3;;2465;Wyvern Heart Band
-285191;3;33;2;71;2466;Banished Centaur's Pauldrons
-285192;23;30;2;;2467;Kobold Firestarter
-285212;13;29;2;1115;2468;Foulmountain Family Hammer
-285228;16;15;2;;1845;Mystmane's Pelt
-285236;13;8;2;1501;1845;Worn Ranger's Dagger
-285238;17;8;2;1493;1845;Chipped Spellstaff
-285239;21;8;2;399;1845;Explorer's Shortsword
-285253;10;11;2;;1845;Skyseer's Gloves
-285254;10;11;2;1103;1845;Scout Ranger's Gloves
-285255;10;11;2;71;1845;Thendal Watcher's Gloves
-285264;8;10;2;;1845;Skyseer's Slippers
-285268;8;10;2;1103;1845;Scout Ranger's Boots
-285269;8;10;2;71;1845;Thendal Watcher's Boots
-285272;6;10;2;;1845;Skyseer's Belt
-285273;6;10;2;1103;1845;Scout Ranger's Belt
-285274;6;10;2;71;1845;Thendal Watcher's Belt
-285275;25;18;2;13;2469,2470;Satchel of Copper Bombs
-285276;25;33;2;13;2471,2472;Satchel of Bronze Bombs
-285277;25;46;2;13;2473,2474;Satchel of Iron Bombs
-285278;25;57;2;13;2475,2476;Satchel of Dark Iron Bombs
-285279;25;22;2;13;1707,1708;Cracked Blacksmith Hammer
+285095;2;40;2;;2464;Twitching Eye
+285100;25;40;2;13;2465;Serrated Raptor Teeth
+285101;8;45;2;71;2465;Rot-Fused Greaves
+285102;13;42;2;1501;2466;Darkmist Dirk
+285103;6;43;2;71;2467;Marsh Serpent's Scales
+285177;7;37;3;1103;2468;Nature's Sting Legguards
+285190;11;34;3;;2469;Wyvern Heart Band
+285191;3;33;2;71;2470;Banished Centaur's Pauldrons
+285192;23;30;2;;2471;Kobold Firestarter
+285212;13;29;2;1115;2472;Foulmountain Family Hammer
+285228;16;15;2;;1847;Mystmane's Pelt
+285236;13;8;2;1501;1847;Worn Ranger's Dagger
+285238;17;8;2;1493;1847;Chipped Spellstaff
+285239;21;8;2;399;1847;Explorer's Shortsword
+285253;10;11;2;;1847;Skyseer's Gloves
+285254;10;11;2;1103;1847;Scout Ranger's Gloves
+285255;10;11;2;71;1847;Thendal Watcher's Gloves
+285264;8;10;2;;1847;Skyseer's Slippers
+285268;8;10;2;1103;1847;Scout Ranger's Boots
+285269;8;10;2;71;1847;Thendal Watcher's Boots
+285272;6;10;2;;1847;Skyseer's Belt
+285273;6;10;2;1103;1847;Scout Ranger's Belt
+285274;6;10;2;71;1847;Thendal Watcher's Belt
+285275;25;18;2;13;2473,2474;Satchel of Copper Bombs
+285276;25;33;2;13;2475,2476;Satchel of Bronze Bombs
+285277;25;46;2;13;2477,2478;Satchel of Iron Bombs
+285278;25;57;2;13;2479,2480;Satchel of Dark Iron Bombs
+285279;25;22;2;13;1709,1710;Cracked Blacksmith Hammer
 285280;25;39;2;13;152;Mithril Blacksmith Hammer
 285281;25;54;3;13;152;Arcanite Blacksmith Hammer
-285282;25;18;2;13;2477;Jagged Knives
+285282;25;18;2;13;2481;Jagged Knives
 285283;25;38;2;13;;Serrated Axes
-285284;25;56;2;13;1517;Balanced Knives
+285284;25;56;2;13;1518;Balanced Knives
 285292;25;21;3;13;81;Dull Sawblade
-285328;17;28;3;71;2478;Taurenbane's Family Cleaver
-285329;16;21;3;;2479;Raptor Hide Cloak
+285328;17;28;3;71;2482;Taurenbane's Family Cleaver
+285329;16;21;3;;2483;Raptor Hide Cloak
 285330;11;23;3;;1283;Signet of the Zhevra
-285331;2;25;3;;2480;Mark of the Pack Leader
-285332;17;24;3;1031;2481;Puncturing Spear
+285331;2;25;3;;2484;Mark of the Pack Leader
+285332;17;24;3;1031;2485;Puncturing Spear
 285338;7;29;3;1103;1166;Kodohide Legguards
-285339;6;19;3;71;2482;Centaur War Chain
-285344;14;29;3;67;2483;Guard Captain's Barrier
-285345;8;21;3;;2484;Feather Padded Treads
-285346;13;27;3;399;2485;Alliance Outrunner's Sword
-285347;15;27;3;13;2486;Alliance Outrunner Bow
-285348;23;26;3;;2487;Alliance Outrunner Healing Rod
-285350;17;26;3;1493;2488;Alliance Outrunner Staff
-285351;10;21;2;1103;2489;Foreman's Enforcers
+285339;6;19;3;71;2486;Centaur War Chain
+285344;14;29;3;67;2487;Guard Captain's Barrier
+285345;8;21;3;;2488;Feather Padded Treads
+285346;13;27;3;399;2489;Alliance Outrunner's Sword
+285347;15;27;3;13;2490;Alliance Outrunner Bow
+285348;23;26;3;;2491;Alliance Outrunner Healing Rod
+285350;17;26;3;1493;2492;Alliance Outrunner Staff
+285351;10;21;2;1103;2493;Foreman's Enforcers
 285353;16;1;3;;;Eternal Explorer's Backpack
-286408;17;58;3;2;2490;Sword of Mourning
-286426;16;15;2;;2491,2492;Honorbound Cloak
-286427;16;15;2;;2493,2494;Cloak of the Honored Guest
-286428;11;45;3;;2495,2496;Band of Bossman
-286429;6;45;3;;2495,2496;Big-Belly Belt
-286430;13;45;3;1115;2495,2496;Toofbreaker
-286533;10;15;2;1103;2497;Cheetah Hide Grips
-286534;13;26;2;1501;2498;Silithid Piercer
-286535;11;21;2;;2499;Sludge-Stained Band
-286536;5;19;2;1103;2500;Heckler's Hide
-286537;13;26;2;1115;2501;Thunderstomp's Horn
-286540;17;27;3;7;2502;The Skyblade
-286541;23;27;2;;2503;Bael'dun Tankard
-286552;3;48;3;;2504;Sandcaster's Mantle
-286554;11;47;3;;2505;Warleader's Signet
+286408;17;58;3;2;2494;Sword of Mourning
+286426;16;15;2;;2495,2496;Honorbound Cloak
+286427;16;15;2;;2497,2498;Cloak of the Honored Guest
+286428;11;45;3;;2499,2500;Band of Bossman
+286429;6;45;3;;2499,2500;Big-Belly Belt
+286430;13;45;3;1115;2499,2500;Toofbreaker
+286533;10;15;2;1103;2501;Cheetah Hide Grips
+286534;13;26;2;1501;2502;Silithid Piercer
+286535;11;21;2;;2503;Sludge-Stained Band
+286536;5;19;2;1103;2504;Heckler's Hide
+286537;13;26;2;1115;2505;Thunderstomp's Horn
+286540;17;27;3;7;2506;The Skyblade
+286541;23;27;2;;2507;Bael'dun Tankard
+286552;3;48;3;;2508;Sandcaster's Mantle
+286554;11;47;3;;2509;Warleader's Signet
 286556;12;53;3;;;Winds of Tanaris
-286568;2;45;2;;2506;Blisterpaw Bones
-286569;7;48;2;;2507;Firebird Leggings
-286570;9;52;2;1103;2508;Silithid Flesh Bindings
-286571;5;52;2;71;2509;Silithid Hauberk
-286572;16;51;2;;2510;Ogre Casting Cloak
-286590;5;61;3;3;2511;Silithid Queen's Husk
-286597;11;60;2;;2512;Calm Air Band
-286609;14;58;2;67;2513;Krellack's Carapace
-286612;6;59;2;;2514;Sand-Covered Silk Sash
-286613;13;62;3;1501;2515;King Mosh's Tooth
-286614;2;59;3;;2516;Gruff's Tough Tongue
-286616;8;52;2;1103;2517;Matriarch's Prowlers
-286618;10;56;2;3;2518;Clutchmother's Guards
-286619;6;54;2;1103;2519;Big Basher's Belt
-286639;5;38;3;;2520;Ambassador's Bloodrobes
-286640;7;59;3;;2521;High Priestess's Kilt
+286568;2;45;2;;2510;Blisterpaw Bones
+286569;7;48;2;;2511;Firebird Leggings
+286570;9;52;2;1103;2512;Silithid Flesh Bindings
+286571;5;52;2;71;2513;Silithid Hauberk
+286572;16;51;2;;2514;Ogre Casting Cloak
+286590;5;61;3;3;2515;Silithid Queen's Husk
+286597;11;60;2;;2516;Calm Air Band
+286609;14;58;2;67;2517;Krellack's Carapace
+286612;6;59;2;;2518;Sand-Covered Silk Sash
+286613;13;62;3;1501;2519;King Mosh's Tooth
+286614;2;59;3;;2520;Gruff's Tough Tongue
+286616;8;52;2;1103;2521;Matriarch's Prowlers
+286618;10;56;2;3;2522;Clutchmother's Guards
+286619;6;54;2;1103;2523;Big Basher's Belt
+286639;5;38;3;;2524;Ambassador's Bloodrobes
+286640;7;59;3;;2525;High Priestess's Kilt
 286641;17;50;3;71;;Cannibal's Cleaver
 286645;17;50;3;1031;837;Reforged Atal'ai Spear
-286646;12;40;3;;2522;Gill's Gills
-286649;21;40;3;1501;2522;Tidebound Dagger
-286650;13;40;3;1115;2523;Pyromancer's Baton
-286651;11;40;3;;2523;Flamestarter's Signet
-286658;6;40;3;71;2524;Umbral Scaled Belt
-286662;10;40;3;;2524;Deep-Dweller's Grips
-286730;13;12;2;1501;2525,2526;Pristine Orcish Dagger
-286731;6;12;2;71;2525,2526;Aggor's Refitted Belt
-286742;17;13;2;71;2527,2528;Riptear's Cleaver
-286743;26;13;2;400;2527,2528;Riptear's Spare Arm
-286744;16;13;2;;2527,2528;Thrice-Stitched Flesh
-286745;11;14;2;;2529,2530;Furlfeather Ring
-286746;16;11;2;;2531,2532;Shal'ma's Shawl
-286748;15;12;2;13;2533,2534;Bristlebark Bow
-286749;17;10;2;1493;2535,2536;Wrathroot
-286750;26;12;2;400;2537,2538;Wisesight Wand
-286751;8;12;2;;2539,2540;Ghostfang's Steps
-286752;7;14;2;1103;2541,2542;Igleggings
-286753;26;12;2;13;2543,2544;Snarlsnout Shooter
-286754;17;14;2;1493;2545,2546;Ukta's Conduit
-286755;13;13;2;399;2547,2548;Helm Splitter
-286977;17;23;3;7;2549,2550;Sword of the Fallen
-286978;5;23;3;;2551,2552;Rotmender's Garb
-286979;10;22;3;;2551,2552;Rotmender's Gloves
-286980;6;22;3;;2551,2552;Rotmender's Sash
-286981;9;21;3;71;2553,2554;Death Bindings
-286982;14;32;3;67;2555;Unearthed Barrier
-286983;17;33;3;71;2555;Ancient Cleaver
+286646;12;40;3;;2526;Gill's Gills
+286649;21;40;3;1501;2526;Tidebound Dagger
+286650;13;40;3;1115;2527;Pyromancer's Baton
+286651;11;40;3;;2527;Flamestarter's Signet
+286658;6;40;3;71;2528;Umbral Scaled Belt
+286662;10;40;3;;2528;Deep-Dweller's Grips
+286730;13;12;2;1501;2529,2530;Pristine Orcish Dagger
+286731;6;12;2;71;2529,2530;Aggor's Refitted Belt
+286742;17;13;2;71;2531,2532;Riptear's Cleaver
+286743;26;13;2;400;2531,2532;Riptear's Spare Arm
+286744;16;13;2;;2531,2532;Thrice-Stitched Flesh
+286745;11;14;2;;2533,2534;Furlfeather Ring
+286746;16;11;2;;2535,2536;Shal'ma's Shawl
+286748;15;12;2;13;2537,2538;Bristlebark Bow
+286749;17;10;2;1493;2539,2540;Wrathroot
+286750;26;12;2;400;2541,2542;Wisesight Wand
+286751;8;12;2;;2543,2544;Ghostfang's Steps
+286752;7;14;2;1103;2545,2546;Igleggings
+286753;26;12;2;13;2547,2548;Snarlsnout Shooter
+286754;17;14;2;1493;2549,2550;Ukta's Conduit
+286755;13;13;2;399;2551,2552;Helm Splitter
+286977;17;23;3;7;2553,2554;Sword of the Fallen
+286978;5;23;3;;2555,2556;Rotmender's Garb
+286979;10;22;3;;2555,2556;Rotmender's Gloves
+286980;6;22;3;;2555,2556;Rotmender's Sash
+286981;9;21;3;71;2557,2558;Death Bindings
+286982;14;32;3;67;2559;Unearthed Barrier
+286983;17;33;3;71;2559;Ancient Cleaver
 286984;2;33;3;;;Mark of the Marsh
-286985;9;31;3;1103;2555;Thicket Bindings
-286986;7;31;3;;2555;Abandoned Leggings
-286987;8;33;3;;2556;Violet Sorcerer's Sandals
-286988;7;34;3;;2556;Violet Sorcerer's Leggings
-286989;10;33;3;;2556;Violet Sorcerer's Wraps
-286990;7;33;3;1103;2556;Arcane Remnant Leggings
-286991;8;32;3;1103;2556;Roused Nature Footwraps
-286992;10;33;3;71;2557;Construct's Grips
-286993;6;32;3;71;2556;Suffused Bindings
-286994;16;33;3;;2556;Tattered Kirin Tor Cloak
-286995;2;33;3;;2556;Guardian's Emblem
-286996;13;34;3;399;2556;City Guard's Tarnished Blade
-286997;7;40;3;;2558;Depth-Risen Leggings
-286998;9;39;3;;2558;Deep Flora Bindings
-286999;5;40;3;1103;2558;Deathcrawler's Chest
-287000;8;39;3;1103;2558;Skin-Flayed Footguards
-287001;3;41;3;1103;2558;Waterlogged Shoulderpads
-287002;7;40;3;71;2559;Risen Sentry's Links
-287003;10;39;3;71;2558;Corroded Handguards
-287004;26;40;3;400;2558;Touch of the Depths
-287005;17;42;3;7;2558;Sword of Dismemberment
-287006;13;40;3;79;2558;Resurged Axe
-287007;8;44;3;;2560,2561;Stretched Footpads
-287008;3;45;3;;2560,2561;Ogre Magi's Mantle
-287009;7;44;3;1103;2560,2561;Twilight Enforcer's Legs
-287010;10;44;3;1103;2562,2563;Outrider's Gloves
-287011;1;45;3;71;2560,2561;Guise of Battle
-287012;10;45;3;3;2138;Krol'dok Warplate Gauntlets
-287013;7;46;3;3;2560,2561;Krol'dok Warplate Legplates
-287014;3;46;3;3;2560,2561;Krol'dok Warplate Pauldrons
-287015;17;47;3;1091;2560,2561;Supreme Smasher
-287016;23;45;3;;2138;Shadow-Seer Orb
-287017;1;53;3;;2564;Chaplain's Mitre
-287018;10;52;3;;2564;Compound Gloves
-287019;1;53;3;1103;2564;Defias Enforcer's Mask
-287020;5;54;3;1103;2564;Defias Enforcer's Chest
-287021;8;53;3;1103;2564;Defias Enforcer's Prowlers
-287022;3;52;3;71;2564;Spaulders of Containment
-287023;9;53;3;3;2564;Iron-Wrought Cuffs
-287024;2;52;3;;2564;Mark of Captivity
-287025;17;54;3;1493;2565;Enchantresses' Spire
-287026;26;54;3;13;2564;Escape Plan
+286985;9;31;3;1103;2559;Thicket Bindings
+286986;7;31;3;;2559;Abandoned Leggings
+286987;8;33;3;;2560;Violet Sorcerer's Sandals
+286988;7;34;3;;2560;Violet Sorcerer's Leggings
+286989;10;33;3;;2560;Violet Sorcerer's Wraps
+286990;7;33;3;1103;2560;Arcane Remnant Leggings
+286991;8;32;3;1103;2560;Roused Nature Footwraps
+286992;10;33;3;71;2561;Construct's Grips
+286993;6;32;3;71;2560;Suffused Bindings
+286994;16;33;3;;2560;Tattered Kirin Tor Cloak
+286995;2;33;3;;2560;Guardian's Emblem
+286996;13;34;3;399;2560;City Guard's Tarnished Blade
+286997;7;40;3;;2562;Depth-Risen Leggings
+286998;9;39;3;;2562;Deep Flora Bindings
+286999;5;40;3;1103;2562;Deathcrawler's Chest
+287000;8;39;3;1103;2562;Skin-Flayed Footguards
+287001;3;41;3;1103;2562;Waterlogged Shoulderpads
+287002;7;40;3;71;2563;Risen Sentry's Links
+287003;10;39;3;71;2562;Corroded Handguards
+287004;26;40;3;400;2562;Touch of the Depths
+287005;17;42;3;7;2562;Sword of Dismemberment
+287006;13;40;3;79;2562;Resurged Axe
+287007;8;44;3;;2564,2565;Stretched Footpads
+287008;3;45;3;;2564,2565;Ogre Magi's Mantle
+287009;7;44;3;1103;2564,2565;Twilight Enforcer's Legs
+287010;10;44;3;1103;2566,2567;Outrider's Gloves
+287011;1;45;3;71;2564,2565;Guise of Battle
+287012;10;45;3;3;2143;Krol'dok Warplate Gauntlets
+287013;7;46;3;3;2143;Krol'dok Warplate Legplates
+287014;3;46;3;3;2564,2565;Krol'dok Warplate Pauldrons
+287015;17;47;3;1091;2564,2565;Supreme Smasher
+287016;23;45;3;;2143;Shadow-Seer Orb
+287017;1;53;3;;2568;Chaplain's Mitre
+287018;10;52;3;;2568;Compound Gloves
+287019;1;53;3;1103;2568;Defias Enforcer's Mask
+287020;5;54;3;1103;2568;Defias Enforcer's Chest
+287021;8;53;3;1103;2568;Defias Enforcer's Prowlers
+287022;3;52;3;71;2568;Spaulders of Containment
+287023;9;53;3;3;2568;Iron-Wrought Cuffs
+287024;2;52;3;;2568;Mark of Captivity
+287025;17;54;3;1493;2569;Enchantresses' Spire
+287026;26;54;3;13;2568;Escape Plan
 287028;9;58;3;;;Tormented Cuffs
 287029;7;57;3;1103;;Nature Guardian's Legguards
-287030;9;59;3;71;2566;Blackmaw Bindings
+287030;9;59;3;71;2570;Blackmaw Bindings
 287031;7;58;3;71;;Spearfisher's Waders
-287032;6;57;3;3;2567;Den Champion's Binding
-287033;8;58;3;3;2568;Furbolg Berserker's Boots
+287032;6;57;3;3;;Den Champion's Binding
+287033;8;58;3;3;2571;Furbolg Berserker's Boots
 287034;13;60;3;1501;;Grove Subjugator's Blade
 287035;2;59;3;;;Demon Worshipper's Necklace
-287036;26;59;3;400;2566;Satyr's Touch
-287037;5;60;3;;2569;Shaper's Robe
-287038;8;59;3;;2569;Naturopathy Footpads
-287039;9;60;3;1103;2569;Tattered Explorer's Cuffs
-287040;6;61;3;1103;2569;Dinosaur Hide Belt
-287041;9;60;3;71;2569;Time-Forgotten Bindings
-287042;3;61;3;3;2569;Pauldrons of the Stone Guardian
-287043;11;60;3;;2569;Predaceous Band
-287044;16;60;3;;2569;Predator's Shroud
-287045;13;61;3;79;2569;Ancient Mattock
-287046;17;61;3;1493;2569;Pylon Poker
-287059;25;10;2;13;2570,2571;Footman's Pocketknife
-287060;25;11;2;13;2227,2228;Rezlak's Spare Knife
+287036;26;59;3;400;2570;Satyr's Touch
+287037;5;60;3;;2572;Shaper's Robe
+287038;8;59;3;;2572;Naturopathy Footpads
+287039;9;60;3;1103;2572;Tattered Explorer's Cuffs
+287040;6;61;3;1103;2572;Dinosaur Hide Belt
+287041;9;60;3;71;2572;Time-Forgotten Bindings
+287042;3;61;3;3;2572;Pauldrons of the Stone Guardian
+287043;11;60;3;;2572;Predaceous Band
+287044;16;60;3;;2572;Predator's Shroud
+287045;13;61;3;79;2572;Ancient Mattock
+287046;17;61;3;1493;2572;Pylon Poker
+287059;25;10;2;13;2573,2574;Footman's Pocketknife
+287060;25;11;2;13;2230,2231;Rezlak's Spare Knife
 287061;25;12;2;13;55,56;Cheese Knife
-287062;25;14;2;13;2572;Darnassian Knife
+287062;25;14;2;13;2575;Darnassian Knife
 287063;25;17;2;13;1007,1008;Serrated Knife
-287064;25;23;2;13;2573,2574;Beastculler's Knife
+287064;25;23;2;13;2576,2577;Beastculler's Knife
 287066;25;30;2;13;1307,1308;Wizlo's Tuning Wrench
 287067;25;32;2;13;170;Dragonmaw Skinflayer
-287068;25;33;3;13;2555;Excavated Dagger
+287068;25;33;3;13;2559;Excavated Dagger
 287069;25;34;2;13;133,134;Yeti Skinner
 287070;25;45;3;13;;Skypierce Javelin
 287071;25;41;2;13;333;Goblin Switchblade
-287072;25;42;2;13;2575,2576;Bladewhisper's Namesake
+287072;25;42;2;13;2578,2579;Bladewhisper's Namesake
 287073;25;43;2;13;898,899;Orwin's Axe
-287074;25;49;2;13;2577,2578;Lard's Lunch Slicer
-287075;25;55;2;13;2579,2580;Belgrom's Revenge
+287074;25;49;2;13;2580,2581;Lard's Lunch Slicer
+287075;25;55;2;13;2582,2583;Belgrom's Revenge
 287076;25;58;2;13;;Noggle's Razorblade
-287077;25;59;2;13;2581,2582;Demonbane Knife
+287077;25;59;2;13;2584,2585;Demonbane Knife
 288900;17;30;4;1091;5;Earthshaker
 288926;2;30;4;;5;Choker of the Fire Lord
 288927;11;30;4;;5;Quick Strike Ring
@@ -12977,11 +12980,11 @@ RG.ITEM_INDEX = {
 288930;11;30;4;;5;Cauterizing Band
 288931;11;30;4;;5;Ring of Spell Power
 289292;21;35;4;1115;;Hammer of Bestial Fury
-289294;13;45;5;399;2583,2584;Thunderfury, Blessed Blade of the Windseeker
-289295;17;45;5;1091;2583,2584;Sulfuras, Hand of Ragnaros
+289294;13;45;5;399;2586,2587;Thunderfury, Blessed Blade of the Windseeker
+289295;17;45;5;1091;2586,2587;Sulfuras, Hand of Ragnaros
 289296;17;40;4;16;;Benediction
 289297;17;40;4;16;;Anathema
-289303;15;40;4;4;2583,2584;Rhok'delar, Longbow of the Ancient Keepers
-290333;26;48;2;13;2585;Berdun's Trusty Rifle
+289303;15;40;4;4;2586,2587;Rhok'delar, Longbow of the Ancient Keepers
+290333;26;48;2;13;2588;Berdun's Trusty Rifle
 ]=],
 }

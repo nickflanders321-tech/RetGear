@@ -876,6 +876,7 @@ RG.ARCADE_PLACE_FILE = {
   ["Scholomance"] = { 131868, 0 },
   ["Shadowfang Keep"] = { 131869, 0 },
   ["Stratholme"] = { 131871, 0 },
+  ["The Barrow Deeps"] = { 7963774, 1 },
   ["The Deadmines"] = { 131833, 0 },
   ["The Hall of Thanes"] = { 7963781, 1 },
   ["The Stockade"] = { 131870, 0 },
