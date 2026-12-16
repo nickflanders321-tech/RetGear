@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.92.1
+- Quest, gear, map and profession data updated from WoW Forever's latest game data.
+
 ## v1.92.0
 - **Raids show what their bosses drop.** WoW Forever's own loot data now covers 257 boss drops in The Barrow Deeps, Hyjal Summit and Onyxia's Lair (it was 25). Most of it only exists on the game's servers, so a name can show "Loading..." for a moment the first time.
 - **A raid's page is redone.** Its bosses' faces sit on one row that slides (the arrows at the ends or the mouse wheel), ticked when killed this week. Click one for that boss large on the left and everything it drops as item squares: hover for the tooltip, your gain over what you wear in green in the corner, upgrades first. Click an item for it in the panel, right-click to add it to a gear set. A boss's model shows once you've targeted it.
