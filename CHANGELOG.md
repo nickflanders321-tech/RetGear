@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.93.0
+- **Raid packs give their bosses again.** Every card from a Barrow Deeps or Hyjal Summit pack was the raid's own card: the boss cards had been held back until they had a model. They're back in the packs, and show their model once the game has it (six Hyjal Summit bosses still wait: the game has no creature for them yet).
+- **The arrow walks round things.** When a mountain, cliff or wall stands between you and your pin, the arrow now leads you round it over walkable ground, with no other add-on needed. It works it out a little each frame, so it doesn't hitch. Not used in the layered capitals, instances or on flights, and it doesn't know caves or bridges. Switch it off with Settings > Walk round obstacles.
+- The walking data comes from Shortest Path Forever by cjber (GPL-3.0-or-later). With that add-on installed it still gives the directions.
+
+## v1.92.1
+- Quest, gear, map and profession data updated from WoW Forever's latest game data.
+
 ## v1.92.0
 - **Raids show what their bosses drop.** WoW Forever's own loot data now covers 257 boss drops in The Barrow Deeps, Hyjal Summit and Onyxia's Lair (it was 25). Most of it only exists on the game's servers, so a name can show "Loading..." for a moment the first time.
 - **A raid's page is redone.** Its bosses' faces sit on one row that slides (the arrows at the ends or the mouse wheel), ticked when killed this week. Click one for that boss large on the left and everything it drops as item squares: hover for the tooltip, your gain over what you wear in green in the corner, upgrades first. Click an item for it in the panel, right-click to add it to a gear set. A boss's model shows once you've targeted it.

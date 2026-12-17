@@ -3,7 +3,7 @@
 --   python3 tools/nav/unpack.py "<the ShortestPathForever add-on folder>" 1     (once: the grid, in the harness cache)
 --   lua5.1 tools/nav/demo.lua OUT.json
 --   python3 tools/nav/draw.py OUT.json OUT.png
-local NAV = dofile("tools/nav/navcore.lua")
+local NAV = dofile("NavCore.lua")
 local data = dofile("tools/harness/.cache/nav/nav1.lua")
 local maps = dofile("tools/harness/.cache/maps.lua")
 local out = arg[1] or "nav-demo.json"

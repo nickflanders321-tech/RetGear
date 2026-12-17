@@ -5249,13 +5249,11 @@ RG.ArcadeScanModels = scanModels
 -- each really suits. Display id -> { names it is right for }
 RG.ARCADE_STAND_IN = { [2424] = { ["Tunnelweb Matriarch"] = true }, [7029] = {}, [140469] = {} }
 -- Creature cards no pack gives out until they have a model: the client has none to draw (Ragnaros, Hakkar, Dream Fog), the game
--- gives only a stand-in look for them, or their raid hasn't opened so its creatures aren't in the files. A card you already
+-- gives only a stand-in look for them. Not a raid boss that has a creature number: with its bosses held, a raid's pack had nothing to give but the
+-- raid's own card (they stand on scenery until the client has their model; six Hyjal bosses have no number yet). A card you already
 -- have stays yours, and any card can still be crafted. tools/harness/checks/cardaudit.lua lists any other model-less creature.
 RG.ARCADE_HELD = (function() local t = {}
-for _, n in ipairs({ "Dream Fog", "Hakkar", "Ragnaros", "Spirit of the Damned", "Gnarl Leafbrother", "Petrified Treant", "Primeval Elemental",
-  "Anara Chillwind", "Ancient of Decay", "Bandalar", "Kathris the Haunted", "Legion Hulk", "The Wild King", "Tracker Stillwind",
-  "Mosh'gra", "Sonya Darkhallow", "Elder Tangleclaw", "Khalith the Dreadspinner", "Amethrax", "Well of Sorrow", "Del'lynar Songwood", "Chillhowl", "Ravus and Darlissa",
-  "Vessel of Rebirth", "Time-Lost Battalion", "Sylvestris Dusksong", "Gharalis the Abyssal", "Elder Minderel", "Council of Thorns", "Nythus the Dreambound" }) do t[n] = true end; return t end)()
+for _, n in ipairs({ "Dream Fog", "Hakkar", "Ragnaros", "Spirit of the Damned", "Gnarl Leafbrother", "Petrified Treant", "Primeval Elemental", "Legion Hulk", "Time-Lost Battalion", "Sylvestris Dusksong", "Gharalis the Abyssal", "Elder Minderel", "Council of Thorns", "Nythus the Dreambound", "Mosh'gra", "Vessel of Rebirth" }) do t[n] = true end; return t end)()
 function RG.ArcadeStandIn(name, disp)
   local s = RG.ARCADE_STAND_IN[disp]
   return s ~= nil and not s[name]

@@ -2,14 +2,16 @@
 -- Path Forever's baked walking grid (github.com/cjber/shortest-path-forever, by cjber, GPL-3.0-or-later; Waypath+ is
 -- GPL-3.0 too), with Waypath+'s own corrections on top: ground the bake left open that you can't get through (a fence,
 -- a cliff's lip, a wall) and steps it missed (a jump down it didn't see). Written to move into the add-on as it is:
--- no io, no os, no bit library.
+-- no io, no os, no bit library. Walk.lua is the add-on's side of it.
 --
 -- The grid (format 4): a continent is cut into ADT tiles (1600/3 yards), each into cells x cells cells (67: about
 -- 8 yards a cell). A cell is blocked (0), ground (1), water (2) or steep ground (3), with the steps out of it that the
 -- bake's walk of the game's navmesh allows, a bit a direction: +x, -x, +y, -y, +x+y, +x-y, -x+y, -x-y. Positions are
 -- in UnitPosition's frame (x north, y west), in yards. Left out for now: floors (caves, buildings, bridges over
 -- ground), drops and ceilings; the route walks the base ground only.
+local _, RG = ...
 local NAV = {}
+if RG then RG.NAV = NAV end
 local floor, abs, min, byte = math.floor, math.abs, math.min, string.byte
 local TILE = 1600 / 3
 local DIAG = 1.41421356
@@ -197,7 +199,8 @@ end
 
 --- A walking route from (ax, ay) to (bx, by): { { x, y }, ... } from start to goal (each cell's middle), its length
 --- in yards and how many cells it looked at; or nil and why ("outside", "no way", "too far").
---- opts: water (true: may swim, at the swim cost), maxCells (give up after this many; 400000 by default).
+--- opts: water (true: may swim, at the swim cost), maxCells (give up after this many; 400000 by default), pause
+--- (called every few hundred cells: in the game it yields the coroutine when the frame's time is used up).
 function NAV.FindPath(st, ax, ay, bx, by, opts)
   opts = opts or {}
   local sgx, sgy = NAV.Snap(st, ax, ay)
@@ -221,6 +224,7 @@ function NAV.FindPath(st, ax, ay, bx, by, opts)
       closed[cur] = true
       looked = looked + 1
       if looked > most then return nil, "too far", looked end
+      if opts.pause and looked % 100 == 0 then opts.pause() end
       local gx, gy = floor(cur / GY), cur % GY
       local v, steps = cellAt(st, gx, gy)
       local gc = g[cur]

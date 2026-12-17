@@ -1,6 +1,6 @@
 -- tools/nav/test.lua: navcore.lua on a small made-up grid (no Shortest Path Forever data needed).
 --   lua5.1 tools/nav/test.lua      (prints PASS or the failures, and exits 1 on a failure)
-local NAV = dofile("tools/nav/navcore.lua")
+local NAV = dofile("NavCore.lua")
 local A = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
 local function sym(n) return A:sub(n + 1, n + 1) end
 -- a tile's text as the bundle has it: palette { blocked, ground with every step }, then a symbol a cell
