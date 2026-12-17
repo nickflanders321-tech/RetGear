@@ -4,6 +4,9 @@
 - **Journeyman Engineering is trained by Graham Van Talen in Undercity**, not Franklin Lloyd, who only trains Expert. In Orgrimmar, Journeyman is Thund and Expert is Nogg.
 
 ## v1.93.3
+- **Need for a Cure leads you to the Venomtail Scorpids.** With Finding the Antidote taken, the arrow no longer pulls you back to Kor'ghan, and while the quest's clock is running its steps come first. Finding the Antidote is now picked up and handed in for you like other quests (with auto quests on), and the quest's note says what to do.
+- Other timed quests now come first in the guide too, while their clock is running.
+
 - Quest, gear, map and profession data updated from WoW Forever's latest game data.
 - Card packs updated from WoW Forever's latest game data (new bosses, loot, rares, models or pictures).
 

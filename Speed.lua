@@ -60,10 +60,31 @@ local told = {}
 local function manualHandIn(title)
   if title and not told[title] then told[title] = true; RG.Notify((title or "This quest") .. " can be handed in again and again: hand it in yourself") end
 end
+-- A quest that's only there to get another quest's item (Finding the Antidote gets Need for a Cure's antidote from
+-- Kor'ghan): parent = that quest. Such a one is taken and handed in like any other while the item is still to get, even
+-- though the game lets you repeat it.
+local function feeds(sub, parent)
+  local s, p = RG.QDATA and RG.QDATA[sub], RG.QDATA and RG.QDATA[parent]
+  if not (s and p and s.pa == parent and s.e and s.e[4]) then return false end
+  for _, o in ipairs(p.o or {}) do
+    if o[1] == "i" then
+      for _, src in ipairs(o[3] or {}) do if src == s.e[4] then return true end end
+    end
+  end
+  return false
+end
+RG.QuestFeeds = feeds
+local function neededNow(id)
+  local d = RG.QDATA and RG.QDATA[id]
+  local pa = d and d.pa
+  if not (pa and feeds(id, pa) and C_QuestLog and C_QuestLog.IsOnQuest and C_QuestLog.IsOnQuest(pa)) then return false end
+  return not (C_QuestLog.IsComplete and C_QuestLog.IsComplete(pa))
+end
 -- the quest window that's open now (accept / progress / reward): one you can repeat, or not in your log?
 local function repeatHandIn()
   local id = GetQuestID and GetQuestID()
   if not (id and id > 0) then return false end
+  if neededNow(id) then return false end
   if C_QuestLog and C_QuestLog.IsRepeatableQuest and C_QuestLog.IsRepeatableQuest(id) then return true end
   if IsQuestRepeatable and IsQuestRepeatable(id) then return true end
   return inLogByID(id) == false
@@ -79,12 +100,12 @@ local function onGossip()
   if not auto() or not C_GossipInfo then return end
   for _, q in ipairs((not qTurnin()) and C_GossipInfo.GetActiveQuests and C_GossipInfo.GetActiveQuests() or {}) do
     if q.isComplete then
-      if q.repeatable or (q.frequency and q.frequency > 0) or inLogByID(q.questID) == false then manualHandIn(q.title)
+      if not neededNow(q.questID) and (q.repeatable or (q.frequency and q.frequency > 0) or inLogByID(q.questID) == false) then manualHandIn(q.title)
       else C_GossipInfo.SelectActiveQuest(q.questID); return end
     end
   end
   for _, q in ipairs((not qAccept()) and C_GossipInfo.GetAvailableQuests and C_GossipInfo.GetAvailableQuests() or {}) do
-    if not q.isTrivial and not q.repeatable then C_GossipInfo.SelectAvailableQuest(q.questID); return end
+    if neededNow(q.questID) or (not q.isTrivial and not q.repeatable) then C_GossipInfo.SelectAvailableQuest(q.questID); return end
   end
 end
 local function onGreeting()
@@ -106,7 +127,7 @@ local function onGreeting()
 end
 local function onDetail()
   if not auto() or qAccept() then return end
-  do local id = GetQuestID and GetQuestID(); if id and id > 0 and C_QuestLog and C_QuestLog.IsRepeatableQuest and C_QuestLog.IsRepeatableQuest(id) then return end end
+  do local id = GetQuestID and GetQuestID(); if id and id > 0 and C_QuestLog and C_QuestLog.IsRepeatableQuest and C_QuestLog.IsRepeatableQuest(id) and not neededNow(id) then return end end
   if QuestGetAutoAccept and QuestGetAutoAccept() then if AcknowledgeAutoAcceptQuest then AcknowledgeAutoAcceptQuest() end return end
   AcceptQuest()
 end
@@ -359,6 +380,13 @@ local function buildQuestSpots()
         -- (by text, or by position on clients in other languages)
         local game = RG.MatchObjective(objs, qd.o, k)
         local skipArea = false
+        -- (an item another quest you're on is getting for you: go and do that one, not back to whoever gives the item)
+        if d[1] == "i" then
+          for _, other in ipairs(RG.LogQuestInfos()) do
+            local o = other.questID
+            if o ~= qid and RG.QuestFeeds(o, qid) and not (C_QuestLog.IsComplete and C_QuestLog.IsComplete(o)) then skipArea = true end
+          end
+        end
         -- (one the game counts, "free five captives 2/5", shows until it's done; one it doesn't, the moonwell before Winna,
         -- until you've been there, and only once you've been to the places before it)
         if d[1] == "e" and not game then
