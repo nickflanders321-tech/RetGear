@@ -157,7 +157,7 @@ function RG.QuestObjectiveWords(id)
     if i > 4 then break end
     local label = type(o[2]) == "string" and (o[2]:gsub("^%b[]%s*Kill Credit:%s*", "")) or nil
     if label and label ~= "" and not label:find("^%[") then
-      local text = (RG.ObjectiveLine and RG.ObjectiveLine(o[1], label, nil, nil, o[3])) or label
+      local text = (RG.ObjectiveLine and RG.ObjectiveLine(o[1], label, nil, nil, o[3], o)) or label
       local from = o[1] == "i" and type(o[3]) == "table" and #o[3] > 0 and #o[3] <= 3 and (" (from " .. table.concat(o[3], ", ") .. ")") or ""
       out[#out + 1] = { text = text .. from }
     end
@@ -928,5 +928,10 @@ function RG.PrepStepText(it, keep)
   -- (an object's words as what you do with it, "Bury Samuel's Remains": RG.ObjectDeed)
   local deed = it.okind == "o" and RG.ObjectDeed and RG.ObjectDeed(label)
   if deed then verb, label = nil, deed end
+  -- (a creature you do something else to than kill, its row in the quest data: "Use Executor's Motivator on
+  -- Deathguard 1/5", not "Kill ? 1/5"; RG.ObjectiveLine)
+  local row = it.okind == "k" and it.label and RG.ObjectiveRow and RG.ObjectiveRow(it.id, it.label, "k")
+  local own = it.okind == "k" and RG.OBJ_VERB and RG.OBJ_VERB[label]
+  if own then verb = own elseif row and row.w then verb, label = nil, row.w elseif row and row.v then verb = row.v end
   return (verb and (verb .. " ") or "") .. label .. ((it.need and it.need > 0) and ("  " .. (it.have or 0) .. "/" .. it.need) or "")
 end

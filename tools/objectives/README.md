@@ -22,6 +22,17 @@ all objects and that needs one such item that drops (not the one its giver hands
 10th value `{item, name, mobs, spots, mob IDs, drop %}`, and the add-on sends you for the item while it isn't in your
 bags. Today: Marla's Last Wish, Saving Sharpbeak, The Angry Scytheclaws, The Demon Seed.
 
+Creatures you don't kill: QuestieDB marks a creature you use, cast or do something on with Questie's interact icon (17),
+and it is still a kill objective (the quest log counts it as a creature). The objective gets `v`, what you do before the
+creatures ("Use Executor's Motivator on": "Use Executor's Motivator on 5 Deathguards"), or `w`, the whole line. From, in
+order: `interact.json` (hand-checked, each with its source), the item the quest gives you (Polestar's guide line
+`use ITEM quest Q`, else cMaNGOS `SrcItemId`), a talk (kind `t`) when a forever-db fix or Polestar's guide talks to it,
+else "Interact with" (the run lists those at the end). A kill credit with no words gets what its creatures' names share
+("Deathguard") or its one creature's name.
+
+Skills to raise: a forever-db fix whose only objectives are "Raise your <profession> skill to 20" (Camping 101) replaces
+the data's creature objective (the trainer you hand it in to, which read "Kill Nurse Neela") with an event with no spot.
+
 Made items: `made.json` holds hand-checked quest items nothing drops that you make from one that does (Coagulated
 Rot: 7 Living Rot ground with the Mortar and Pestle). The objective keeps the quest's item name, so it matches the
 quest log, but its mobs, spots and drop rates are the looted item's, and an 8th value

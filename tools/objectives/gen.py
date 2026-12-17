@@ -140,6 +140,8 @@ DROP = {}
 # Read before the cMaNGOS tables: it knows Forever's own items too. SURE_DROP: the same as tools/routes/gen.py's.
 CHANCE = {}
 REQ = {}   # quest -> {item: how many} (cMaNGOS quest_template, with --sql)
+SRC_ITEM = {}   # quest -> the item its giver hands you to use (cMaNGOS quest_template's SrcItemId, with --sql)
+ITEM_NAME = {}  # item -> its name (cMaNGOS item_template, with --sql; Polestar forever-db's items, with --fixes)
 BOND = {}  # item -> 1 bound when picked up, 4 a quest item... (cMaNGOS item_template with --sql; the client's, with --wago): only 0, 2, 3 can be bought
 SURE_DROP = 90
 OBJ_USED = set()   # every object a quest starts from, asks you to use or is handed in at
@@ -216,12 +218,16 @@ if SQL:
     # have the items (see bi below)
     qc = _cols('quest_template'); qe = qc.index('entry')
     qi = [(qc.index('ReqItemId%d' % n), qc.index('ReqItemCount%d' % n)) for n in range(1, 5)]
+    qs_ = qc.index('SrcItemId')
     for r in _rows('quest_template'):
         try: REQ[int(r[qe])] = {int(r[a]): int(r[b]) for a, b in qi if int(r[a]) > 0}
         except Exception: pass
-    ic = _cols('item_template'); ii, ib = ic.index('entry'), ic.index('bonding')
+        try:
+            if int(r[qs_]) > 0: SRC_ITEM[int(r[qe])] = int(r[qs_])
+        except Exception: pass
+    ic = _cols('item_template'); ii, ib, inm = ic.index('entry'), ic.index('bonding'), ic.index('name')
     for r in _rows('item_template'):
-        try: BOND[int(r[ii])] = int(r[ib])
+        try: BOND[int(r[ii])] = int(r[ib]); ITEM_NAME.setdefault(int(r[ii]), r[inm])
         except Exception: pass
     # what each object looks like (its display), and what kind it is (chest, quest giver, book...): ObjectModels.lua
     gc = _cols('gameobject_template'); ge, gd, gt = gc.index('entry'), gc.index('displayId'), gc.index('type')
@@ -261,6 +267,16 @@ def lstr(s): return '"' + s.replace('\\', '\\\\').replace('"', '\\"') + '"'
 # 10 classes, 11 all-of prerequisites, 12 any-of prerequisites, 13 exclusive with, 17 next, 19 breadcrumb for)
 # ---------------------------------------------------------------------------
 FIXED = 0
+TALK_FIX = set()      # (quest, NPC) a fix calls someone to talk to, applied or not (a creature you interact with, below)
+SKILL_EVENTS = {}     # quest -> its objectives' words, when they are only a skill to raise ("Raise your first aid skill to 20")
+SKILL_RAISE = re.compile(r'Raise your [\w ]+ skill to \d+$')
+def _arr(v): return [] if v is None else [v[x] for x in sorted(v, key=int)] if isinstance(v, dict) else list(v)
+if FIXES and os.path.exists(os.path.join(FIXES, 'data', 'item.jsonl')):
+    for _line in open(os.path.join(FIXES, 'data', 'item.jsonl'), encoding='utf-8'):
+        try:
+            _j = json.loads(_line)
+            if _j.get('name'): ITEM_NAME.setdefault(int(_j['id']), _j['name'])
+        except (ValueError, KeyError): pass
 if FIXES and os.path.exists(os.path.join(FIXES, 'corrections', 'quests.json')):
     corr = json.load(open(os.path.join(FIXES, 'corrections', 'quests.json'), encoding='utf-8'))
     Q = D['quests']
@@ -292,13 +308,34 @@ if FIXES and os.path.exists(os.path.join(FIXES, 'corrections', 'quests.json')):
             e_ = st['end']; put(3, [e_.get('npc') or [], e_.get('object') or []])
         if 'objectives' in st:
             objs = st['objectives']
+            for o in objs:
+                if o.get('type') == 'talk' and o.get('id'): TALK_FIX.add((int(k), int(o['id'])))
             have = [o for o in objs if o.get('type') in ('kill', 'object', 'item')]
-            # (talking to someone or an event has no spot to show: those fixes keep the objectives the map can show)
-            if have or not objs:
+            # (a profession quest's one objective, raising the skill: Camping 101's "Raise your first aid skill to 20".
+            # The data's creature objective was the trainer you hand it in to, and the add-on said "Kill Nurse Neela".
+            # It has no spot: the objective goes, and the skill to raise is written as an event of its own, below)
+            skill = [o.get('text') for o in objs if o.get('type') == 'event' and SKILL_RAISE.match(o.get('text') or '')]
+            if not have and objs and len(skill) == len(objs):
                 old = qlist(q[6]) if q[6] else [None] * 24
+                put(7, [None, None, None, old[3], None])
+                SKILL_EVENTS[k] = skill
+            # (talking to someone or an event has no spot to show: those fixes keep the objectives the map can show)
+            elif have or not objs:
+                old = qlist(q[6]) if q[6] else [None] * 24
+                # (a creature the data marks with Questie's interact icon, 17, keeps it: you use something on it, not
+                # kill it. Kodo Roundup's Aged Kodo, tamed with the Kodo Kombobulator)
+                icon = {}
+                for c in _arr(old[0]):
+                    c = L(c)
+                    if c[2] == 17: icon[c[0]] = 17
+                for c in _arr(old[4]):
+                    c = L(c)
+                    if c[3] == 17:
+                        for i in _arr(c[0]): icon[i] = 17
                 # (someone to talk to among them keeps its place, with Questie's talk icon, 5, as QuestieDB marks its own:
                 # it was dropped, Aamelia Windfield's in 92693 among five)
-                kills = [[o['id'], o.get('text')] + ([5] if o.get('type') == 'talk' else []) for o in objs if o.get('type') in ('kill', 'talk')]
+                kills = [[o['id'], o.get('text')] + ([5] if o.get('type') == 'talk' else [icon[o['id']]] if o['id'] in icon else [])
+                         for o in objs if o.get('type') in ('kill', 'talk')]
                 obs = [[o['id'], o.get('text')] for o in objs if o.get('type') == 'object']
                 its = [[o['id'], o.get('text')] for o in objs if o.get('type') == 'item']
                 put(7, [kills or None, obs or None, its or None, old[3], None])
@@ -347,6 +384,24 @@ def giver_point(q, prefer_zone):
         if p: return p[0]
     return None
 # Hand-checked quest items you make from another item that drops (made.json): Coagulated Rot from 7 Living Rot
+INTERACT = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'interact.json'), encoding='utf-8'))
+INTERACT = {int(k): v for k, v in INTERACT.items() if not k.startswith('_')}
+UNSURE = []   # creatures to interact with whose deed no source says: "Interact with" (listed when the run ends)
+def common_name(names):
+    """The words every one of these names shares at its start or its end: "Deathguard" for Deathguard Linnea, Deathguard
+    Dillinger..., "Devilsaur" for Devilsaur, Ironhide Devilsaur and Tyrant Devilsaur. None when they share none."""
+    ws = [n.split() for n in names if n]
+    if not ws: return None
+    def lead(lists):
+        got = []
+        for words in zip(*lists):
+            if len(set(words)) > 1: break
+            got.append(words[0])
+        return got
+    start = lead(ws)
+    if start: return ' '.join(start)
+    end = lead([w[::-1] for w in ws])
+    return ' '.join(reversed(end)) if end else None
 MADE = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'made.json'), encoding='utf-8'))
 MADE = {int(k): v for k, v in MADE.items() if not k.startswith('_')}
 # PvP quests (pvp.json: the ones the server database calls PvP; and every quest of a battleground zone): marked
@@ -378,6 +433,9 @@ def places(spawn, prefer_zone):
 # objective (quest N.k) and a note ("-- fill the gourd"). Guides on other coordinates ("coords era": exploration and
 # professions) are left out, and so are items you bring rather than go somewhere for ("in your bags", "made by", "bought").
 PS = {}
+# (and, spot or none, the item a quest's line says to use and the NPCs it says to talk to: for creatures you do
+# something to rather than kill, below)
+PS_USE, PS_TALK = {}, {}   # quest -> {item IDs} / {NPC IDs}
 PS_VERBS = ('complete', 'use', 'interact', 'explore', 'kill', 'collect', 'talk')
 PS_SKIP = re.compile(r'in your bags|made by|bought|\bbuy\b|vendor|auction house|raid of|play (a )?games?|\binside\b|\braid\b', re.I)
 PS_BRING = re.compile(r'\s*(Bring|Obtain|Acquire|Deliver|Turn in|Earn|Gain)\b')
@@ -437,6 +495,8 @@ if GUIDES and os.path.isdir(GUIDES):
                 verb = s.split(' ', 1)[0]
                 if verb not in PS_VERBS: continue
                 code, _, note = s.partition('--')
+                mu = re.match(r'(use|talk) (\d+) .*?\bquest (\d+)', code)
+                if mu: (PS_USE if mu.group(1) == 'use' else PS_TALK).setdefault(int(mu.group(3)), set()).add(int(mu.group(2)))
                 pos = re.search(r'@([\d.]+),([\d.]+)', code)
                 if not pos or PS_SKIP.search(note): continue
                 qs = [(int(a), int(b) if b else 0) for a, b in re.findall(r'quest (\d+)(?:\.(\d+))?', code)]
@@ -534,10 +594,31 @@ for qid, q in sorted(D['quests'].items(), key=lambda kv: int(kv[0])):
         if pts or mobs:
             each = item and (RATES.get(int(item)) or {}).get('each')
             objs.append((kind, label, mobs, pts[:8], ids, thing, chances if item and any(chances) else None, made, each))
+    how = {}   # objective's place in objs -> what you do to its creatures, when it isn't killing them (the add-on's v / w)
+    def interact(npcs):
+        """A creature objective with Questie's interact icon (17): you use, cast or do something on them, and the add-on
+        said "Kill" (Discipline's "Kill 5 ?s": the Executor's Motivator, used on idle Deathguards). (kind, what you do):
+        the hand-checked deed (interact.json), else a talk when a fix or Polestar's guide talks to them, else "Use <item>
+        on" with the item the quest gives you (Polestar's guide line, else cMaNGOS), else "Interact with"."""
+        h = INTERACT.get(int(qid))
+        if h: return 'kill', ({'w': h['line']} if h.get('line') else {'v': h['do']})
+        # (the item first: Kodo Roundup's kodos are tamed with the Kodo Kombobulator, then talked to at the camp)
+        used = PS_USE.get(int(qid)) or set()
+        it = next(iter(used)) if len(used) == 1 else SRC_ITEM.get(int(qid))
+        iname = it and (at(D['items'].get(str(it)) or [], 1) or ITEM_NAME.get(it))
+        if iname: return 'kill', {'v': 'Use %s on' % iname}
+        if any((int(qid), int(n)) in TALK_FIX or int(n) in PS_TALK.get(int(qid), ()) for n in npcs): return 'talk', None
+        # (no source says: what Questie's icon says, which "Kill" never was)
+        UNSURE.append('%s %s' % (qid, name))
+        return 'kill', {'v': 'Interact with'}
     for o in map(L, at(objectives, 1) or []):          # kill, or someone to talk to
         # (QuestieDB's creature objective with its talk icon, 5: Lady Katrana Prestor, Kharan Mighthammer. The quest log
         # counts them as creatures; the add-on said "Kill" them)
-        n, _ = spawns_of('npc', o[0]); add('talk' if o[2] == 5 else 'kill', (o[1] if len(o) > 1 and o[1] else n) or '?', [('npc', o[0])])
+        kind, h = ('talk' if o[2] == 5 else 'kill'), None
+        if o[2] == 17: kind, h = interact([o[0]])
+        n, _ = spawns_of('npc', o[0]); n0 = len(objs)
+        add(kind, (o[1] if len(o) > 1 and o[1] else n) or '?', [('npc', o[0])])
+        if h and len(objs) > n0: how[n0] = h
     for o in map(L, at(objectives, 2) or []):          # use / interact with an object
         n, _ = spawns_of('obj', o[0]); add('object', (o[1] if len(o) > 1 and o[1] else n) or '?', [('obj', o[0])], thing=o[0])
     for o in map(L, at(objectives, 3) or []):          # loot an item
@@ -580,7 +661,18 @@ for qid, q in sorted(D['quests'].items(), key=lambda kv: int(kv[0])):
         add('item', iname or '?', srcs, thing=loot, item=loot, more=more, made=made)
     for o in map(L, at(objectives, 5) or []):          # kill credit (several mobs count)
         ids = o[0] if isinstance(o[0], list) else []
-        add('kill', (o[2] if len(o) > 2 and o[2] else '?'), [('npc', i) for i in ids])
+        kind, h = ('talk' if o[3] == 5 else 'kill'), None   # (Questie's talk icon: A Taste of Flame's Cyrus Therepentous)
+        if o[3] == 17: kind, h = interact(ids)
+        n0 = len(objs)
+        add(kind, (o[2] if len(o) > 2 and o[2] else '?'), [('npc', i) for i in ids])
+        if len(objs) > n0:
+            if h: how[n0] = h
+            # (no words for them in the data: what their names share, "Deathguard", not "?"; or the one mob's name)
+            mobs = objs[n0][2]
+            if objs[n0][1] == '?':
+                objs[n0] = (objs[n0][0], common_name(mobs) or (mobs[0] if len(mobs) == 1 else '?')) + objs[n0][2:]
+    # (a profession quest whose only objective is a skill to raise: no spot, its words as the game says them)
+    for text in SKILL_EVENTS.get(str(qid), []): objs.append(('event', text, [], [], [], None, None))
     # An item to loot before the objects can be used, which the quest log doesn't count (QuestieDB's requiredSourceItems):
     # Samuel's Remains from Samuel Fipps, then buried at Marla's Grave. Only for a quest whose objectives are all objects
     # and that needs one such item, one that drops and isn't the item its giver hands you: each object objective gets
@@ -630,7 +722,8 @@ for qid, q in sorted(D['quests'].items(), key=lambda kv: int(kv[0])):
     # scout the mine). In the order they're done: what to do first (QuestieDB's extraObjectives, only for a quest with
     # no other spot to show), then the place the quest's event ends (triggerEnd). A hand-checked place replaces them.
     hand = PLACES.get(str(qid))
-    if hand:
+    if str(qid) in SKILL_EVENTS: pass   # (a skill to raise is done anywhere: no place, the trainer is where it's handed in)
+    elif hand:
         for h in hand['o']:
             pts = [(int(h['map']), round(float(x), 1), round(float(y), 1), 0) for x, y in h['pts']][:8]
             objs.append(('event', h['text'], [], pts, [], h.get('item'), None)); npts += len(pts)
@@ -814,7 +907,7 @@ for qid, q in sorted(D['quests'].items(), key=lambda kv: int(kv[0])):
     if zone in HOLIDAYS: parts.append('ho=%s' % lstr(HOLIDAYS[zone]))   # only while that world event is on
     if objs:
         os_ = []
-        for ob in objs:
+        for oi, ob in enumerate(objs):
             kind, label, mobs, pts, ids, thing, chances = ob[:7]
             made = ob[7] if len(ob) > 7 else None
             each = ob[8] if len(ob) > 8 else None
@@ -832,6 +925,9 @@ for qid, q in sorted(D['quests'].items(), key=lambda kv: int(kv[0])):
                     extra += ',{%d,%s,{%s},{%s},{%s},{%s}}' % (int(f_thing), lstr(fetch[1]), ','.join(lstr(m) for m in f_mobs),
                              ','.join('{%d,%.1f,%.1f,%d}' % p for p in f_pts), ','.join(str(i) for i in f_ids),
                              ','.join('%g' % round(c, 1) for c in (f_ch or [])))
+            # (what you do to the creatures, when it isn't killing them: v goes before them, w is the whole line)
+            h = how.get(oi)
+            if h: extra += ''.join(',%s=%s' % (key, lstr(h[key])) for key in ('v', 'w') if h.get(key))
             os_.append('{%s,%s,{%s},{%s}%s}' % (lstr(kind[0]), lstr(label), ','.join(lstr(m) for m in mobs),
                        ','.join('{%d,%.1f,%.1f,%d}' % p for p in pts), extra))
         parts.append('o={' + ','.join(os_) + '}')
@@ -855,7 +951,10 @@ head = ['-- Waypath+ quest objectives: where to finish each quest and where its 
         '--   (e and s: a 5th value is the NPC\'s ID), eo = the object you hand it in at (its ID),',
         '--   o = { {kind k/o/i, label, {mob names}, {{uiMapID, x, y, mob#}, ...}, {mob NPC IDs}, item or object ID, {drop % per mob}}, ... },',
         '--     (kind t: someone to talk to, as k: the quest log counts them as a creature)',
-        '--     (kind e: an event or a place to reach, its label says what to do there; done in the order listed)',
+        '--     (kind k, v = what you do to them when it isn\'t killing them, "Use Executor\'s Motivator on": "Use Executor\'s',
+        '--     Motivator on 5 Deathguards"; w = the whole line instead. tools/objectives/interact.json)',
+        '--     (kind e: an event or a place to reach, its label says what to do there; done in the order listed.',
+        '--     With no spots: something done anywhere, "Raise your first aid skill to 20")',
         '--     (kind i, an 8th value: the item is made from another, {item looted, how many, item used to make it, their names}:',
         '--     the item ID and drop rates are the looted one\'s. tools/objectives/made.json)',
         '--     (kind i, a 9th value: how many one drop gives on average, when it is more than one: tools/objectives/rates.json)',
@@ -878,6 +977,7 @@ tail += ['  {%d,%.1f,%.1f,%s,"%s"},' % (p[0], p[1], p[2], lstr(n), fac) for (p, 
 tail.append('}')
 open(RET + 'Objectives.lua', 'w', encoding='utf-8').write('\n'.join(head) + '\n' + ',\n'.join(out) + '\n}\n' + '\n'.join(tail) + '\n')
 print(f'{nq} quests, {nobj} objectives, {npts} points', file=sys.stderr)
+if UNSURE: print('creatures to interact with that only say "Interact with" (nothing says what you do; interact.json): ' + ', '.join(sorted(set(UNSURE), key=lambda x: int(x.split()[0]))), file=sys.stderr)
 
 # ObjectModels.lua: what the objects quests use look like, for the current step's picture (StepView.lua). Only written
 # when both the display table (--sql) and the client's model files (--wago) were read: otherwise the last one stays.

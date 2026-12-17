@@ -1,0 +1,15 @@
+{
+  "_about": "What you do to the creatures of a quest that QuestieDB marks with Questie's interact icon (17): you use, cast or do something on them instead of killing them. gen.py finds most by itself: the item the quest gives you (cMaNGOS SrcItemId, or Polestar's guide line 'use ITEM quest Q') makes 'Use <item> on', and a fix or guide line that calls the creature someone to talk to makes it a talk. These are the ones neither says, checked by hand: 'do' goes before the creatures ('Heal and fortify Grunt Kor'ja'), 'line' replaces the whole line (the label stays the creature, so the quest log's line is still found). Every entry names where it was checked (src).",
+  "_format": {"<quest ID>": {"name": "quest name, to read the file by", "do": "what you do, before the creatures", "line": "or the whole line", "src": "where it was checked"}},
+  "2460": {"name": "The Shattered Salute", "do": "Perform the Shattered Salute on", "src": "cMaNGOS quest_template objective: 'Perform the Shattered Salute on Shenthul.'"},
+  "5621": {"name": "Garments of the Moon", "do": "Heal and fortify", "src": "cMaNGOS quest_template objective: 'heal her wounds using Lesser Heal (Rank 2). Afterwards, grant her Power Word: Fortitude'"},
+  "5624": {"name": "Garments of the Light", "do": "Heal and fortify", "src": "cMaNGOS quest_template objective: 'heal his wounds using Lesser Heal (Rank 2). Afterwards, grant him Power Word: Fortitude'"},
+  "5625": {"name": "Garments of the Light", "do": "Heal and fortify", "src": "cMaNGOS quest_template objective: 'heal his wounds using Lesser Heal (Rank 2). Afterwards, grant him Power Word: Fortitude'"},
+  "5648": {"name": "Garments of Spirituality", "do": "Heal and fortify", "src": "cMaNGOS quest_template objective: 'heal her wounds using Lesser Heal (Rank 2). Afterwards, grant her Power Word: Fortitude'"},
+  "5650": {"name": "Garments of Darkness", "do": "Heal and fortify", "src": "cMaNGOS quest_template objective: 'heal his wounds using Lesser Heal (Rank 2). Afterwards, grant him Power Word: Fortitude'"},
+  "90902": {"name": "Rediscovering the Light", "do": "Heal", "src": "Polestar guides class/paladin/tyrs-watch and horde/undead/01-tirisfal-glades: 'Heal 5 Injured Deathguard with Holy Light'"},
+  "92643": {"name": "The Turncoat", "do": "Search", "src": "Polestar guides 01-zephras-isle (both sides): 'search the dead cultist in the house'"},
+  "94013": {"name": "Taming the Beast", "do": "Use Taming Rod on", "src": "Polestar guides class/hunter/taming-the-beast-*: 'Tame Vuldren Alpha -- Use the Taming Rod on a living alpha'"},
+  "94489": {"name": "The Wounds of Betrayal", "line": "Heal the injured druids in the Nightfang Den", "src": "Polestar guides alliance/skyborne/01-zephras-isle and reputation/nightclaw-druids: 'Heal the injured druids in the Nightfang Den'"},
+  "94979": {"name": "Taming the Beast", "do": "Use Taming Rod on", "src": "Polestar guides class/hunter/taming-the-beast-*: 'Tame Ornery Galestrider -- Use the Taming Rod on a living galestrider'"}
+}

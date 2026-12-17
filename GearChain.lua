@@ -871,7 +871,7 @@ local function needsOf(qid, d, lines, t0)
     else
       local c = { kind = "task" }
       local l = byLabel[label]
-      c.text = (l and l.text) or (RG.ObjectiveLine and RG.ObjectiveLine(kind, label, nil, nil, o[3])) or label
+      c.text = (l and l.text) or (RG.ObjectiveLine and RG.ObjectiveLine(kind, label, nil, nil, o[3], o)) or label
       if l then c.prog, c.done = l.prog, l.done end
       tasks[#tasks + 1] = c
     end

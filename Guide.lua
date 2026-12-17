@@ -169,7 +169,11 @@ function RG.QuestRequirements(id)
   elseif d.o then
     for _, o in ipairs(d.o) do
       local verb = (o[1] == "k" and "Kill ") or (o[1] == "t" and "Talk to ") or (o[1] == "i" and "Collect ") or "Find "
-      out[#out + 1] = { text = verb .. (o[2] or "?"), ok = nil, kind = "obj" }
+      local text = verb .. (o[2] or "?")
+      -- (a creature you do something else to, "Use Executor's Motivator on Deathguard", and an event, whose words say
+      -- what to do: "Raise your first aid skill to 20", not "Find Raise...")
+      if (o[1] == "k" and (o.v or o.w)) or o[1] == "e" then text = RG.ObjectiveLine(o[1], o[2], nil, nil, o[3], o) end
+      out[#out + 1] = { text = text, ok = nil, kind = "obj" }
     end
   end
   return out
@@ -209,9 +213,20 @@ function RG.ObjectDeed(label)
   if first and OBJ_DO[first:lower()] then return label end
   return nil
 end
+-- A quest's objective in our data (Objectives.lua) by its label (and kind): what its creatures are to you, when it
+-- isn't killing them, is on it (v, w: RG.ObjectiveLine). nil when the quest or the label isn't known.
+function RG.ObjectiveRow(qid, label, okind)
+  local d = qid and RG.QDATA and RG.QDATA[qid]
+  for _, o in ipairs((d and d.o) or {}) do
+    if o[2] == label and (not okind or o[1] == okind) then return o end
+  end
+end
 -- One objective as the current step says it: "Kill 15 Hillsbrad Farmers", "9/15" (the progress nil when there's none).
--- mobs: the creatures a kill objective counts (Objectives.lua), when known
-function RG.ObjectiveLine(okind, label, have, need, mobs)
+-- mobs: the creatures a kill objective counts (Objectives.lua), when known. row: the objective's row there, for a
+-- creature you do something else to (its v, "Use Executor's Motivator on": "Use Executor's Motivator on 5
+-- Deathguards"; its w, the whole line: "Heal the injured druids in the Nightfang Den"). The database counts them as
+-- kills, and the step said "Kill 5 ?s" (tools/objectives/interact.json)
+function RG.ObjectiveLine(okind, label, have, need, mobs, row)
   -- (an event or a place: the label already says what to do, "Release Winna's kitten at the corrupted moonwell")
   if okind == "e" then return tostring(label or "?"), (have and need and need > 0) and (have .. "/" .. need) or nil end
   label = tostring(label or "?")
@@ -219,7 +234,8 @@ function RG.ObjectiveLine(okind, label, have, need, mobs)
   if okind == "t" then return "Talk to " .. label, (have and need and need > 0) and (have .. "/" .. need) or nil end
   local deed = okind == "o" and RG.ObjectDeed(label)
   if deed then return deed, (have and need and need > 0) and (have .. "/" .. need) or nil end
-  local verb = (okind == "k" and RG.OBJ_VERB[label]) or ({ k = "Kill", i = "Collect", o = "Use" })[okind or ""] or "Get"
+  if okind == "k" and row and row.w and not RG.OBJ_VERB[label] then return row.w, (have and need and need > 0) and (have .. "/" .. need) or nil end
+  local verb = (okind == "k" and (RG.OBJ_VERB[label] or (row and row.v))) or ({ k = "Kill", i = "Collect", o = "Use" })[okind or ""] or "Get"
   -- (the game counts meeting or freeing someone as a creature: its own description is shown as it is)
   if okind == "k" and described(label, mobs) then return label, (have and need and need > 0) and (have .. "/" .. need) or nil end
   local many = need and need > 1
@@ -237,9 +253,9 @@ function RG.QuestObjectiveLines(id)
   local qd = RG.QDATA and RG.QDATA[id]
   for _, o in ipairs(objs) do
     if o.text and o.text ~= "" then
-      local okind, label, made, mobs, item
+      local okind, label, made, mobs, item, row
       for k, d in ipairs((qd and qd.o) or {}) do
-        if RG.MatchObjective(objs, qd.o, k) == o then okind, label, made, mobs, item = d[1], d[2], RG.MadeObjective(d, o), d[3], d[1] == "i" and d[6] or nil break end
+        if RG.MatchObjective(objs, qd.o, k) == o then okind, label, made, mobs, item, row = d[1], d[2], RG.MadeObjective(d, o), d[3], d[1] == "i" and d[6] or nil, d break end
       end
       if not label then
         -- (an event the quest data has no objective for, Jail Break!'s escort: its words and its count apart, as others)
@@ -258,7 +274,7 @@ function RG.QuestObjectiveLines(id)
       local text, prog
       -- (an item made from another, Coagulated Rot: "Collect 7 Living Rot 3/7", then "Use the Mortar and Pestle...")
       if made then text, prog = RG.ObjectiveLine(made.okind, made.label, made.have, made.need)
-      elseif okind then text, prog = RG.ObjectiveLine(okind, label, o.numFulfilled, o.numRequired, mobs) else text = o.text end
+      elseif okind then text, prog = RG.ObjectiveLine(okind, label, o.numFulfilled, o.numRequired, mobs, row) else text = o.text end
       out[#out + 1] = { text = text, prog = prog, done = o.finished and true or false, label = made and made.label or label, okind = made and made.okind or okind,
         item = (not made) and item or nil, have = o.numFulfilled, need = o.numRequired }
     end
@@ -2053,7 +2069,8 @@ local function buildObjective()
     if it.act == "turnin" then obj.qline = "Hand in" .. ((it.label and it.label ~= "") and (" to " .. it.label) or "")
     elseif it.act == "pickup" then obj.qline = "Pick up" .. ((it.label and it.label ~= "") and (" from " .. it.label) or "")
     else
-      local text, prog = RG.ObjectiveLine(it.okind, it.label or it.title, it.have, it.need)
+      local text, prog = RG.ObjectiveLine(it.okind, it.label or it.title, it.have, it.need, nil,
+        it.okind == "k" and RG.ObjectiveRow(it.id, it.label, "k") or nil)
       obj.qline = text .. (prog and ("  " .. prog) or "")
     end
     obj.id = it.id

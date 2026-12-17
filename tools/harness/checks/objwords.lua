@@ -40,6 +40,48 @@ return {
     end,
   },
   {
+    name = "obj-interact",
+    about = "a creature you use, cast or do something on (QuestieDB's interact icon; the data's v and w, tools/objectives/interact.json) says what you do: Discipline's \"Use Executor's Motivator on 5 Deathguards\", not \"Kill 5 ?s\", on the card, in the quest log and in the steps list; The Wounds of Betrayal's whole line",
+    race = "Undead", class = "WARRIOR", level = 6,
+    run = function(T)
+      local RG = T.RG
+      local o = RG.QDATA[99134] and RG.QDATA[99134].o and RG.QDATA[99134].o[1]
+      T.ok(o and o[1] == "k" and o[2] == "Deathguard" and o.v == "Use Executor's Motivator on",
+        "Discipline's objective: the Deathguards, with the Executor's Motivator (" .. tostring(o and o[2]) .. ", " .. tostring(o and o.v) .. ")")
+      T.eq((RG.ObjectiveLine("k", "Deathguard", 1, 5, nil, o)), "Use Executor's Motivator on 5 Deathguards", "the step card's line")
+      T.eq(RG.PrepStepText({ act = "doing", okind = "k", label = "Deathguard", id = 99134, have = 1, need = 5 }),
+        "Use Executor's Motivator on Deathguard  1/5", "the steps list's line")
+      local said
+      for _, r in ipairs(RG.QuestRequirements(99134)) do if r.kind == "obj" then said = r.text end end
+      T.eq(said, "Use Executor's Motivator on Deathguard", "before you take it")
+      local ok, why = T.accept(99134)
+      T.ok(ok, "taken from Executor Zygand (" .. tostring(why) .. ")")
+      local l = RG.QuestObjectiveLines(99134)[1]
+      T.ok(l and tostring(l.text):find("^Use Executor's Motivator on"), "in your quest log (" .. tostring(l and l.text) .. ")")
+      local w = RG.ObjectiveRow(94489, "Naaleos Leafwhisper", "k")
+      T.eq((RG.ObjectiveLine("k", "Naaleos Leafwhisper", 2, 7, nil, w)), "Heal the injured druids in the Nightfang Den", "The Wounds of Betrayal: the whole line")
+      T.eq((RG.ObjectiveLine("k", "Mottled Boar", 2, 10, nil, RG.ObjectiveRow(99134, "Mottled Boar", "k"))), "Kill 10 Mottled Boars", "other creatures are still killed")
+    end,
+  },
+  {
+    name = "obj-skill-raise",
+    about = "Camping 101's objective is raising the profession to 20, then handing it in to the trainer (Polestar forever-db, from live client data): \"Raise your first aid skill to 20\", not \"Kill Nurse Neela\", and no spot",
+    race = "Undead", class = "WARRIOR", level = 6,
+    run = function(T)
+      local RG = T.RG
+      for _, q in ipairs({ { 97955, "first aid", "Nurse Neela" }, { 97951, "alchemy", "Carolai Anise" } }) do
+        local d = RG.QDATA[q[1]]
+        local o = d and d.o and d.o[1]
+        T.ok(o and o[1] == "e" and o[2] == "Raise your " .. q[2] .. " skill to 20" and #(o[4] or {}) == 0 and #d.o == 1,
+          "Camping 101 (" .. q[1] .. "): one objective, the skill, with no spot (" .. tostring(o and o[1]) .. " " .. tostring(o and o[2]) .. ")")
+        T.ok(d and d.e and d.e[4] == q[3], "handed in to " .. q[3])
+        local said
+        for _, r in ipairs(RG.QuestRequirements(q[1])) do if r.kind == "obj" then said = r.text end end
+        T.eq(said, "Raise your " .. q[2] .. " skill to 20", "before you take it (not \"Find Raise...\")")
+      end
+    end,
+  },
+  {
     name = "obj-described-kills",
     about = "a kill objective that is the game's own words for what you do (\"Ysida Freed\" in Dead Man's Plea, freeing Ysida Harmon) reads as it is, not \"Kill Ysida Freed\"; a creature whose name ends the same way is still killed",
     race = "Orc", class = "MAGE", level = 60,
