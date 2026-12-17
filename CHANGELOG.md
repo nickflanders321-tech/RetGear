@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.93.1
+- **Marla's Last Wish sends you to Samuel Fipps first.** The guide went straight to Marla's Grave, but the remains come from Samuel Fipps: until Samuel's Remains are in your bags the step says to collect them where he is, then to bury them at the grave. Saving Sharpbeak (Hexx's Key), The Angry Scytheclaws (Sunscale Feather) and The Demon Seed (Flawed Power Stone) send you for their item first the same way.
+- Steps for things to use say what to do: "Bury Samuel's Remains", "Destroy Egg of Onyxia", "Open Sharpbeak's Cage" instead of "Use Samuel's Remains Buried" or "Use Open Sharpbeak's Cage".
+
 ## v1.93.0
 - **Raid packs give their bosses again.** Every card from a Barrow Deeps or Hyjal Summit pack was the raid's own card: the boss cards had been held back until they had a model. They're back in the packs, and show their model once the game has it (six Hyjal Summit bosses still wait: the game has no creature for them yet).
 - **The arrow walks round things.** When a mountain, cliff or wall stands between you and your pin, the arrow now leads you round it over walkable ground, with no other add-on needed. It works it out a little each frame, so it doesn't hitch. Not used in the layered capitals, instances or on flights, and it doesn't know caves or bridges. Switch it off with Settings > Walk round obstacles.
