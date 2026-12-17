@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.93.2
+- **Steps say what you do to a creature instead of "Kill".** Discipline read "Kill 5 ?s": it now says "Use Executor's Motivator on 5 Deathguards". The same goes for every quest where you use, cast or do something on a creature: Taming the Beast ("Use Taming Rod on Large Crag Boar"), Deeprun Rat Roundup, Kodo Roundup, Curing the Sick, Kyle's Gone Missing!, the priest Garments quests ("Heal and fortify Grunt Kor'ja") and more. Creatures you only talk to say "Talk to".
+- **Camping 101 no longer tells you to kill the trainer.** The objective is raising the profession to 20 ("Raise your first aid skill to 20"), then handing the quest in to the trainer. Every Camping 101 quest, for every profession and race.
+
 ## v1.93.1
 - **Marla's Last Wish sends you to Samuel Fipps first.** The guide went straight to Marla's Grave, but the remains come from Samuel Fipps: until Samuel's Remains are in your bags the step says to collect them where he is, then to bury them at the grave. Saving Sharpbeak (Hexx's Key), The Angry Scytheclaws (Sunscale Feather) and The Demon Seed (Flawed Power Stone) send you for their item first the same way.
 - Steps for things to use say what to do: "Bury Samuel's Remains", "Destroy Egg of Onyxia", "Open Sharpbeak's Cage" instead of "Use Samuel's Remains Buried" or "Use Open Sharpbeak's Cage".
