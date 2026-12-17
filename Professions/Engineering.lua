@@ -6,8 +6,8 @@ G.source = "wow-professions.com WoW Forever guide (checked against the game's re
 G.train = {
   start = { O = "Mukdrak in Razor Hill", R = "Mukdrak in Razor Hill", T = "Thund in Orgrimmar", U = "Graham Van Talen in Undercity", S = "Thund in Orgrimmar" },
   apprentice = "Thund (Orgrimmar), Graham Van Talen (Undercity)",
-  journeyman = "Nogg (Orgrimmar), Franklin Lloyd (Undercity)",
-  expert = "Roxxik (Orgrimmar)",
+  journeyman = "Thund (Orgrimmar), Graham Van Talen (Undercity)",
+  expert = "Nogg (Orgrimmar), Franklin Lloyd (Undercity), Roxxik (Orgrimmar)",
   artisan = "Buzzek Bracketswing (Gadgetzan, Tanaris)",
 }
 
