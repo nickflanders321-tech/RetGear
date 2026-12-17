@@ -2576,7 +2576,6 @@ RG.ITEM_INDEX = {
     "Dungeon: Several bosses (Alcaz Prison)",
     "Dungeon: Strashaz Enchantress (Alcaz Prison)",
     "Drops in Blackmaw Hold",
-    "Dungeon: Several mobs (Blackmaw Hold)",
     "Dungeon: Several mobs (The Shaper's Terrace)",
     "Alliance: Quest: Riverpaw Gnoll Bounty · Elwynn Forest",
     "Quest: Riverpaw Gnoll Bounty · Elwynn Forest",
@@ -12940,38 +12939,38 @@ RG.ITEM_INDEX = {
 287030;9;59;3;71;2570;Blackmaw Bindings
 287031;7;58;3;71;;Spearfisher's Waders
 287032;6;57;3;3;;Den Champion's Binding
-287033;8;58;3;3;2571;Furbolg Berserker's Boots
+287033;8;58;3;3;;Furbolg Berserker's Boots
 287034;13;60;3;1501;;Grove Subjugator's Blade
 287035;2;59;3;;;Demon Worshipper's Necklace
 287036;26;59;3;400;2570;Satyr's Touch
-287037;5;60;3;;2572;Shaper's Robe
-287038;8;59;3;;2572;Naturopathy Footpads
-287039;9;60;3;1103;2572;Tattered Explorer's Cuffs
-287040;6;61;3;1103;2572;Dinosaur Hide Belt
-287041;9;60;3;71;2572;Time-Forgotten Bindings
-287042;3;61;3;3;2572;Pauldrons of the Stone Guardian
-287043;11;60;3;;2572;Predaceous Band
-287044;16;60;3;;2572;Predator's Shroud
-287045;13;61;3;79;2572;Ancient Mattock
-287046;17;61;3;1493;2572;Pylon Poker
-287059;25;10;2;13;2573,2574;Footman's Pocketknife
+287037;5;60;3;;2571;Shaper's Robe
+287038;8;59;3;;2571;Naturopathy Footpads
+287039;9;60;3;1103;2571;Tattered Explorer's Cuffs
+287040;6;61;3;1103;2571;Dinosaur Hide Belt
+287041;9;60;3;71;2571;Time-Forgotten Bindings
+287042;3;61;3;3;2571;Pauldrons of the Stone Guardian
+287043;11;60;3;;2571;Predaceous Band
+287044;16;60;3;;2571;Predator's Shroud
+287045;13;61;3;79;2571;Ancient Mattock
+287046;17;61;3;1493;2571;Pylon Poker
+287059;25;10;2;13;2572,2573;Footman's Pocketknife
 287060;25;11;2;13;2230,2231;Rezlak's Spare Knife
 287061;25;12;2;13;55,56;Cheese Knife
-287062;25;14;2;13;2575;Darnassian Knife
+287062;25;14;2;13;2574;Darnassian Knife
 287063;25;17;2;13;1007,1008;Serrated Knife
-287064;25;23;2;13;2576,2577;Beastculler's Knife
+287064;25;23;2;13;2575,2576;Beastculler's Knife
 287066;25;30;2;13;1307,1308;Wizlo's Tuning Wrench
 287067;25;32;2;13;170;Dragonmaw Skinflayer
 287068;25;33;3;13;2559;Excavated Dagger
 287069;25;34;2;13;133,134;Yeti Skinner
 287070;25;45;3;13;;Skypierce Javelin
 287071;25;41;2;13;333;Goblin Switchblade
-287072;25;42;2;13;2578,2579;Bladewhisper's Namesake
+287072;25;42;2;13;2577,2578;Bladewhisper's Namesake
 287073;25;43;2;13;898,899;Orwin's Axe
-287074;25;49;2;13;2580,2581;Lard's Lunch Slicer
-287075;25;55;2;13;2582,2583;Belgrom's Revenge
+287074;25;49;2;13;2579,2580;Lard's Lunch Slicer
+287075;25;55;2;13;2581,2582;Belgrom's Revenge
 287076;25;58;2;13;;Noggle's Razorblade
-287077;25;59;2;13;2584,2585;Demonbane Knife
+287077;25;59;2;13;2583,2584;Demonbane Knife
 288900;17;30;4;1091;5;Earthshaker
 288926;2;30;4;;5;Choker of the Fire Lord
 288927;11;30;4;;5;Quick Strike Ring
@@ -12980,11 +12979,11 @@ RG.ITEM_INDEX = {
 288930;11;30;4;;5;Cauterizing Band
 288931;11;30;4;;5;Ring of Spell Power
 289292;21;35;4;1115;;Hammer of Bestial Fury
-289294;13;45;5;399;2586,2587;Thunderfury, Blessed Blade of the Windseeker
-289295;17;45;5;1091;2586,2587;Sulfuras, Hand of Ragnaros
+289294;13;45;5;399;2585,2586;Thunderfury, Blessed Blade of the Windseeker
+289295;17;45;5;1091;2585,2586;Sulfuras, Hand of Ragnaros
 289296;17;40;4;16;;Benediction
 289297;17;40;4;16;;Anathema
-289303;15;40;4;4;2586,2587;Rhok'delar, Longbow of the Ancient Keepers
-290333;26;48;2;13;2588;Berdun's Trusty Rifle
+289303;15;40;4;4;2585,2586;Rhok'delar, Longbow of the Ancient Keepers
+290333;26;48;2;13;2587;Berdun's Trusty Rifle
 ]=],
 }

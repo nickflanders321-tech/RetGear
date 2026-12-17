@@ -38,7 +38,7 @@ RG.DUNGEON_DATA = {
     { "Mopes", 0, 0, 0, 247412, { 280082, 0 } },
     { "Sabella No-Eyes", 0, 0, 0, 269151, { 280084, 0, 280083, 0 } },
     { "Tunnelweb Matriarch", 0, 0, 0, 250034, { 280086, 0, 280085, 0 } },
-  }, o = { 647, "Blackmaw Headhunter", 287033, "Several mobs" } },
+  }, o = { 647, "Blackmaw Headhunter" } },
   ["Blackrock Depths"] = { m = 230, b = {
     { "High Interrogator Gerstahn", 52, 8761, 0, 0, { 11626, 25, 11625, 25, 22240, 25, 11624, 25 } },
     { "Lord Roccor", 51, 5781, 0, 0, { 11632, 25, 22397, 25, 22234, 25, 11631, 25, 11630, 16 } },
@@ -1804,7 +1804,6 @@ RG.DUNGEON_ITEMS = {
   [287010] = { "Outrider's Gloves", 3 },
   [287022] = { "Spaulders of Containment", 3 },
   [287025] = { "Enchantresses' Spire", 3 },
-  [287033] = { "Furbolg Berserker's Boots", 3 },
 }
 RG.DUNGEON_QUEST_REWARDS = {
   [17] = { 9030, 0 },

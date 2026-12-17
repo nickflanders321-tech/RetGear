@@ -1606,7 +1606,7 @@ RG.GEN_STEPS = {
       { t = "Legashi Cauldron (level 53): Felfire Burn, Cauldron Bubble (starts from Legashi Cauldron), Running Firewater (starts from Legashi Cauldron).", q = { 86926, 86927 }, w = { 1447, 57.7, 21.0, "Legashi Cauldron" } },
       { t = "Elder Bramblesnap (level 53): Transmuted Tincture, Potential Panacea.", q = { 86812, 86813 }, w = { 1447, 41.7, 19.5, "Elder Bramblesnap" } },
       { t = "Ag'tor Bloodfist (level 53): Betrayed.", q = { 3505 }, w = { 1447, 22.3, 51.5, "Ag'tor Bloodfist" } },
-      { t = "Sin'dorei Tome of Summoning (levels 53-55): Seals of the Sin'dorei, An Explosive Gambit, Sin'dorei Tome of Summoning.", q = { 91497, 91500, 91538 }, w = { 1447, 59.5, 31.3, "Sin'dorei Tome of Summoning" } },
+      { t = "Sin'dorei Tome of Summoning (levels 53-55): Seals of the Sin'dorei, Sin'dorei Tome of Summoning, An Explosive Gambit.", q = { 91497, 91538, 91500 }, w = { 1447, 59.5, 31.3, "Sin'dorei Tome of Summoning" } },
       { t = "Fallen Hero of the Horde (level 57): A Tale of Sorrow, The Stones That Bind Us, Heroes of Old.", q = { 2801, 2681, 2702 }, w = { 1435, 34.3, 66.1, "Fallen Hero of the Horde" } },
       { t = "Graal (level 54): Later, Satyr.", q = { 86796 }, w = { 1447, 66.6, 14.6, "Graal" } },
       { t = "Gatekeeper Rageroar (level 55): Timbermaw Reinforcements.", q = { 86798 }, w = { 1447, 42.3, 20.1, "Gatekeeper Rageroar" } },
