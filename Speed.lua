@@ -167,12 +167,14 @@ local function questTargets()
         for _, o in ipairs(objs) do
           if not o.finished and o.text and o.type ~= "monster" then
             for k, d in ipairs(qd.o) do
-              if d[1] == "i" and RG.MatchObjective(objs, qd.o, k) == o then
-                -- (an item made from another: the mobs drop that one, Living Rot, counted in your bags)
+              if (d[1] == "i" or (d[1] == "o" and d[10])) and RG.MatchObjective(objs, qd.o, k) == o then
+                -- (an item made from another: the mobs drop that one, Living Rot, counted in your bags; an object used
+                -- with an item you loot first, Samuel's Remains: its mobs until it's in your bags, then none)
                 local made = RG.MadeObjective(d, o)
                 local have, need, drop = o.numFulfilled, o.numRequired, d[2]
                 if made and made.need then have, need, drop = made.have, made.need, made.label end
-                for _, mob in ipairs((made and made.ready) and {} or d[3]) do
+                local mobs = (made and made.fetch and made.fetch[3]) or ((made and made.ready) and {}) or d[3]
+                for _, mob in ipairs(mobs) do
                   if not seen[mob] then
                     seen[mob] = true
                     names[#names + 1] = { name = mob, have = have, need = need, quest = info.title, drop = drop }
@@ -365,31 +367,36 @@ local function buildQuestSpots()
           -- spots let go of beside Questie (memory, below): Questie's own spawns for this objective
           -- (the database's spawn points of an objective never change while you play: their tables are made once and reused, only the
           -- progress on them is refreshed; this was most of the memory garbage of every quest-log update)
-          local mk = qid * 64 + k
+          -- (an item made from another, Coagulated Rot: the one you loot, counted in your bags, then the tool to make it.
+          -- An object used with an item you loot first, Samuel's Remains: where that drops until it's in your bags)
+          local made = RG.MadeObjective(d, game)
+          local f = made and made.fetch
+          local mk = (qid * 64 + k) * (f and -1 or 1)
           local memo = dbSpots[mk]
           if not (memo and memo.title == info.title) then
-            local list = d[4] or (RG.QuestieObjectiveSpots and RG.QuestieObjectiveSpots(qid, d[2])) or {}
+            local list = (f and f[4]) or d[4] or (RG.QuestieObjectiveSpots and RG.QuestieObjectiveSpots(qid, d[2])) or {}
+            local mobs, name = (f and f[3]) or d[3], (f and f[2]) or d[2]
             memo = { title = info.title, n = #list }
             for _, p in ipairs(list) do
-              local src = (type(p[4]) == "number" and d[3][p[4]]) or (type(p[4]) == "string" and p[4]) or d[2]
-              memo[#memo + 1] = { quest = info.title, label = d[2], src = src, okind = d[1],
-                wp = { p[1], p[2], p[3], (d[1] == "i" and (((d[8] and d[8][4]) or d[2]) .. " (" .. src .. ")") or d[2]) } }
+              local src = (type(p[4]) == "number" and mobs[p[4]]) or (type(p[4]) == "string" and p[4]) or name
+              local wl = d[2]
+              if f then wl = (src ~= name) and (name .. " (" .. src .. ")") or name
+              elseif d[1] == "i" then wl = ((d[8] and d[8][4]) or d[2]) .. " (" .. src .. ")" end
+              memo[#memo + 1] = { quest = info.title, label = name, src = src, okind = f and "i" or d[1], wp = { p[1], p[2], p[3], wl } }
             end
             if #memo > 0 then dbSpots[mk] = memo end   -- (an empty answer may only mean Questie has not loaded yet: asked again)
           end
           local have, need = game and game.numFulfilled, game and game.numRequired
-          -- (an item made from another, Coagulated Rot: the one you loot, counted in your bags, then the tool to make it)
           local label, okind = d[2], d[1]
-          local made = RG.MadeObjective(d, game)
           if made then label, okind, have, need = made.label, made.okind, made.have, made.need end
           for _, sp in ipairs(memo) do
             sp.have, sp.need, sp.label, sp.okind = have, need, label, okind
             spots[#spots + 1] = sp
           end
-          -- and where players actually got it done
+          -- and where players actually got it done (not while the item is still to get: that was done elsewhere)
           if game and game.text then
             local key = objKey(game.text); used[key] = true
-            for _, p in ipairs(twice[key] and {} or learnedFor(qid, key)) do
+            for _, p in ipairs((twice[key] or f) and {} or learnedFor(qid, key)) do
               spots[#spots + 1] = { quest = info.title, label = label, src = d[2], have = have, need = need, okind = okind, learned = true,
                 wp = { p[1], p[2], p[3], d[2] } }
             end

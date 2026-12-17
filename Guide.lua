@@ -189,6 +189,26 @@ local function described(label, mobs)
   for _, m in ipairs(mobs) do if m == label then return false end end
   return true
 end
+-- An object to use, as what you do with it. The quest log's words are often the deed done ("Samuel's Remains Buried",
+-- "Egg of Onyxia destroyed") or already what to do ("Open Sharpbeak's Cage", "Burn the Highvale Notes"), and "Use" went
+-- in front of either: "Use Samuel's Remains Buried". The deed is said as what to do ("Bury Samuel's Remains"), words
+-- that start with what to do stay as they are, and only an object's own name gets "Use". nil: an object's name.
+local OBJ_DEED = { buried = "Bury", destroyed = "Destroy", planted = "Plant", charged = "Charge", fired = "Fire",
+  recovered = "Recover", extinguished = "Extinguish", opened = "Open", burned = "Burn", placed = "Place", freed = "Free" }
+local OBJ_DO = { burn = 1, check = 1, destroy = 1, extinguish = 1, find = 1, free = 1, gather = 1, open = 1, read = 1,
+  rescue = 1, shut = 1, test = 1, view = 1, visit = 1, bury = 1, place = 1, plant = 1, search = 1 }
+function RG.ObjectDeed(label)
+  label = tostring(label or "")
+  local thing, last = label:match("^(.-)%s+(%a+)$")
+  if thing and thing ~= "" then
+    local verb = OBJ_DEED[last:lower()]
+    if verb then return verb .. " " .. thing end
+    if last:lower() == "ablaze" then return "Set " .. thing .. " ablaze" end
+  end
+  local first = label:match("^(%a+)%s")
+  if first and OBJ_DO[first:lower()] then return label end
+  return nil
+end
 -- One objective as the current step says it: "Kill 15 Hillsbrad Farmers", "9/15" (the progress nil when there's none).
 -- mobs: the creatures a kill objective counts (Objectives.lua), when known
 function RG.ObjectiveLine(okind, label, have, need, mobs)
@@ -197,6 +217,8 @@ function RG.ObjectiveLine(okind, label, have, need, mobs)
   label = tostring(label or "?")
   -- (someone to talk to: "Talk to Kharan Mighthammer", whatever the count)
   if okind == "t" then return "Talk to " .. label, (have and need and need > 0) and (have .. "/" .. need) or nil end
+  local deed = okind == "o" and RG.ObjectDeed(label)
+  if deed then return deed, (have and need and need > 0) and (have .. "/" .. need) or nil end
   local verb = (okind == "k" and RG.OBJ_VERB[label]) or ({ k = "Kill", i = "Collect", o = "Use" })[okind or ""] or "Get"
   -- (the game counts meeting or freeing someone as a creature: its own description is shown as it is)
   if okind == "k" and described(label, mobs) then return label, (have and need and need > 0) and (have .. "/" .. need) or nil end
@@ -1565,8 +1587,9 @@ local function scanProgress()
       -- an item made from another (Coagulated Rot): the game's count only moves once it's made, so a Living Rot looted
       -- is you working on it too
       local qd = RG.QDATA and RG.QDATA[qid]
+      -- (and an item to loot before an object is used, Samuel's Remains: its looting moves the step on)
       for k, d in ipairs(qd and qd.o or {}) do
-        if d[8] then
+        if d[8] or d[10] then
           madeNow = true
           local made = RG.MadeObjective(d, RG.MatchObjective(objs, qd.o, k))
           if made and made.have then

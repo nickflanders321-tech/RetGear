@@ -581,6 +581,26 @@ for qid, q in sorted(D['quests'].items(), key=lambda kv: int(kv[0])):
     for o in map(L, at(objectives, 5) or []):          # kill credit (several mobs count)
         ids = o[0] if isinstance(o[0], list) else []
         add('kill', (o[2] if len(o) > 2 and o[2] else '?'), [('npc', i) for i in ids])
+    # An item to loot before the objects can be used, which the quest log doesn't count (QuestieDB's requiredSourceItems):
+    # Samuel's Remains from Samuel Fipps, then buried at Marla's Grave. Only for a quest whose objectives are all objects
+    # and that needs one such item, one that drops and isn't the item its giver hands you: each object objective gets
+    # it as a 10th value, and the add-on sends you for the item while it isn't in your bags. (The Rescue needs two keys
+    # for its two cages, and the data doesn't say which is whose: left as it was.)
+    fetchIds = [int(i) for i in vals(at(q, 28)) if i and int(i) != (at(q, 29) or 0)]
+    fetchIds = [i for i in fetchIds if (at(D['items'].get(str(i)) or [], 2) or at(D['items'].get(str(i)) or [], 3))]
+    if len(fetchIds) == 1 and objs and all(ob[0] == 'object' for ob in objs):
+        fi = fetchIds[0]
+        it = D['items'][str(fi)]
+        n = len(objs)
+        add('item', at(it, 1) or '?', [('npc', i) for i in (at(it, 2) or [])] + [('obj', i) for i in (at(it, 3) or [])], thing=fi, item=fi)
+        if len(objs) > n:
+            fetch = objs.pop()
+            # (the same spot once: The Demon Seed's Flawed Power Stone is three objects in one place)
+            fpts = []
+            for p in fetch[3]:
+                if not any(r[0] == p[0] and abs(r[1] - p[1]) < 0.5 and abs(r[2] - p[2]) < 0.5 for r in fpts): fpts.append(p)
+            fetch = fetch[:3] + (fpts,) + fetch[4:]
+            objs = [ob[:7] + (None, None, fetch) for ob in objs]
     # Spots that aren't this quest's, though its objectives' data names them. "own": the maps the quest is given and
     # handed in on, the giver's first.
     gp = giver_point(q, zone)
@@ -798,13 +818,20 @@ for qid, q in sorted(D['quests'].items(), key=lambda kv: int(kv[0])):
             kind, label, mobs, pts, ids, thing, chances = ob[:7]
             made = ob[7] if len(ob) > 7 else None
             each = ob[8] if len(ob) > 8 else None
+            fetch = ob[9] if len(ob) > 9 else None
             extra = ''
-            if ids or thing or chances or made or each:
+            if ids or thing or chances or made or each or fetch:
                 extra = ',{%s},%s' % (','.join(str(i) for i in ids), str(int(thing)) if thing else 'nil')
-                if chances or made or each: extra += (',{%s}' % ','.join('%g' % round(c, 1) for c in chances)) if chances else ',nil'
+                if chances or made or each or fetch: extra += (',{%s}' % ','.join('%g' % round(c, 1) for c in chances)) if chances else ',nil'
                 if made: extra += ',{%d,%d,%d,%s,%s}' % (made[0], made[1], made[2], lstr(made[3]), lstr(made[4]))
-                elif each: extra += ',nil'
+                elif each or fetch: extra += ',nil'
                 if each: extra += ',%g' % float(each)
+                elif fetch: extra += ',nil'
+                if fetch:
+                    f_mobs, f_pts, f_ids, f_thing, f_ch = fetch[2], fetch[3], fetch[4], fetch[5], fetch[6]
+                    extra += ',{%d,%s,{%s},{%s},{%s},{%s}}' % (int(f_thing), lstr(fetch[1]), ','.join(lstr(m) for m in f_mobs),
+                             ','.join('{%d,%.1f,%.1f,%d}' % p for p in f_pts), ','.join(str(i) for i in f_ids),
+                             ','.join('%g' % round(c, 1) for c in (f_ch or [])))
             os_.append('{%s,%s,{%s},{%s}%s}' % (lstr(kind[0]), lstr(label), ','.join(lstr(m) for m in mobs),
                        ','.join('{%d,%.1f,%.1f,%d}' % p for p in pts), extra))
         parts.append('o={' + ','.join(os_) + '}')
@@ -832,6 +859,8 @@ head = ['-- Waypath+ quest objectives: where to finish each quest and where its 
         '--     (kind i, an 8th value: the item is made from another, {item looted, how many, item used to make it, their names}:',
         '--     the item ID and drop rates are the looted one\'s. tools/objectives/made.json)',
         '--     (kind i, a 9th value: how many one drop gives on average, when it is more than one: tools/objectives/rates.json)',
+        '--     (kind o, a 10th value: an item to loot first, which the quest log doesn\'t count, {item ID, its name, {mob names},',
+        '--     {{uiMapID, x, y, mob#}, ...}, {mob NPC IDs}, {drop % per mob}}: Samuel\'s Remains, before Marla\'s Grave)',
         '--   si = {o/i, object or item that starts it, {mob names}, {{uiMapID, x, y, mob#}, ...}, 1 = always drops there / 0 = only sometimes,',
         '--         {mob NPC IDs}, item or object ID, {drop % per mob}} }',
         'local _, RG = ...', 'RG.QDATA = {']

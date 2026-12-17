@@ -1780,13 +1780,34 @@ end
 -- for it now comes from your bags: { okind = "i", label = "Living Rot", have = 3, need = 7 } while you collect, then
 -- { okind = "e", label = "Use the Mortar and Pestle to make Coagulated Rot", ready = true }. nil for any other objective,
 -- or once the quest log's line (game) is done.
+-- An object used with an item you loot first, which the quest log doesn't count (an object objective's 10th value,
+-- tools/objectives/gen.py: Samuel's Remains from Samuel Fipps, then buried at Marla's Grave) is the same kind of thing:
+-- { okind = "i", label = "Samuel's Remains", have = 0, need = 1, fetch = that value } until it's in your bags, then nil
+-- (the objective as it is: bury them at the grave).
 function RG.MadeObjective(d, game)
-  local mk = d and d[1] == "i" and d[8]
-  if not mk or (game and game.finished) then return nil end
+  if not d or (game and game.finished) then return nil end
   local count = (C_Item and C_Item.GetItemCount) or GetItemCount
+  local f = d[1] == "o" and d[10]
+  if f then
+    if not count or (tonumber(count(f[1])) or 0) > 0 then return nil end
+    return { okind = "i", label = tostring(f[2]), have = 0, need = 1, fetch = f }
+  end
+  local mk = d[1] == "i" and d[8]
+  if not mk then return nil end
   local have = count and tonumber(count(mk[1])) or 0
   if have >= mk[2] then return { okind = "e", label = "Use the " .. tostring(mk[5]) .. " to make " .. tostring(d[2]), ready = true } end
   return { okind = "i", label = tostring(mk[4]), have = have, need = mk[2] }
+end
+-- An object objective's item to loot first (its 10th value) as an item objective of its own, for what reads those (the
+-- step card's picture and drop table): { "i", "Samuel's Remains", {"Samuel Fipps"}, spots, {1919}, 16333, {100} }. nil
+-- for any other objective. Made once per objective.
+local fetchAsItem = setmetatable({}, { __mode = "k" })
+function RG.FetchAsItem(o)
+  local f = o and o[1] == "o" and o[10]
+  if not f then return nil end
+  local x = fetchAsItem[o]
+  if not x then x = { "i", f[2], f[3], f[4], f[5], f[1], (f[6] and #f[6] > 0) and f[6] or nil }; fetchAsItem[o] = x end
+  return x
 end
 -- Do we know a flight path whose name contains this text? nil = never seen a flight master yet.
 local fpMemo, fpMemoFor, fpMemoVer

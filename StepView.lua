@@ -78,6 +78,8 @@ function RG.DropInfo(id, label)
   if not d then return {} end
   local out, want = {}, label and label:lower()
   for _, o in ipairs(d.o or {}) do
+    -- (an item to loot before an object is used, Samuel's Remains from Samuel Fipps: as an item objective of its own)
+    o = (RG.FetchAsItem and RG.FetchAsItem(o)) or o
     -- (no chances: only when the item's sources are mobs, o[5] their NPC ids; an item from a chest isn't "dropped")
     if o[1] == "i" and (o[7] or (o[5] and #o[5] > 0)) then
       -- (an item made from another, Coagulated Rot: the one that drops, Living Rot)
@@ -148,6 +150,9 @@ local function objectiveOf(d, okind, label)
     -- (an item made from another: the step says "Living Rot", or "Use the Mortar and Pestle to make Coagulated Rot")
     local mk = o[8] and o[1] == "i" and want
     if mk and (want:find(tostring(o[8][4]):lower(), 1, true) or want:find(tostring(o[2] or "?"):lower(), 1, true)) then return o end
+    -- (an item to loot before the object is used: the step says "Samuel's Remains", the card shows Samuel Fipps)
+    local fx = want and RG.FetchAsItem and RG.FetchAsItem(o)
+    if fx and (not okind or okind == "i") and want == tostring(fx[2]):lower() then return fx end
   end
   return first
 end

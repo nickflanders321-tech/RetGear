@@ -322,6 +322,9 @@ function Inv.install(w, wd, items)
     if id == nil then id = I.id(o.label) or false; o.itemID = id end
     if id then stats.questItems = stats.questItems + 1; Inv.add(id, n, "loot") end
   end
+  -- an item looted before an object is used (Samuel's Remains), and used up there
+  Wd.hooks.fetch = function(id) stats.questItems = stats.questItems + 1; Inv.add(id, 1, "loot") end
+  Wd.hooks.fetchUsed = function(id) Inv.remove(id, 1) end
   Wd.hooks.pickReward = function(qid)
     -- the add-on didn't pick: take the choice it scores best (its "your call" cases), else the first
     local best, bestD = 1, nil

@@ -310,8 +310,12 @@ local function addToLog(id)
       else need = kind == "i" and 6 or 1 end
     end
     -- (the add-on's "t": someone to talk to, as the facts' own talk)
+    -- (an object used with an item looted first, o[10]: Samuel's Remains from Samuel Fipps, then Marla's Grave. The
+    -- object does nothing until the item is in the bags, Wd.work)
+    local fx = kind == "o" and o[10]
     e.objs[#e.objs + 1] = { kind = kind, label = o[2] or "?", mobs = o[3] or {}, ids = o[5] or {}, spots = o[4] or {}, chances = o[7],
-      each = o[9], thing = o[6], need = need, have = 0, talk = (kind == "t" or (f and f.talk)) or nil }
+      each = o[9], thing = o[6], need = need, have = 0, talk = (kind == "t" or (f and f.talk)) or nil,
+      fetch = fx and { item = fx[1], label = fx[2], mobs = fx[3] or {}, spots = fx[4] or {}, ids = fx[5] or {} } or nil }
   end
   -- (a dungeon's quest the add-on's data has no objective for, while the facts have one: an item from inside, Knowledge
   -- in the Deeps' Lorgalis Manuscript. Without it the quest was done the moment it was taken; only a run does it now,
@@ -550,8 +554,31 @@ function Wd.work(id)
   -- (and in numbers, for the tape: each camp fought, { spawns, kills, mobs = { { lvl, rank, killed }, ... } }; the
   -- seconds that weren't kills are Wd.lastOther; what the player wouldn't fight here, Wd.lastHard = { lvl, elite })
   Wd.lastPools, Wd.lastOther, Wd.lastHard = {}, 0, nil
+  -- an object used with an item looted first (Samuel's Remains): while it isn't in the bags, the item where it drops
+  -- (its mob killed, or picked up), and the object does nothing. true while it's still to get. (Only with the bags
+  -- modelled, inventory.lua: the add-on counts the item there)
+  local function fetchFirst(o)
+    local fx = o.fetch
+    if not (fx and not fx.got and Wd.hooks.fetch) then return false end
+    for _, sp in ipairs(fx.spots) do
+      if near(sp, NEAR_OBJ) then
+        local mob = sp[4] and sp[4] > 0 and fx.mobs[sp[4]]
+        if mob then
+          local lvl, rank = mobFacts(fx.ids[sp[4]], e.level)
+          kinds.kill = kinds.kill + killSeconds(lvl, me.level, rank)
+          kill(mob, lvl, rank, touched)
+        else kinds.gather = kinds.gather + M.object end
+        fx.got = true
+        Wd.hooks.fetch(fx.item)
+        moved = moved + 1
+        Wd.lastWork[#Wd.lastWork + 1] = "looted " .. tostring(fx.label) .. (mob and (" from " .. mob) or "")
+        break
+      end
+    end
+    return true
+  end
   for _, o in ipairs(e.objs) do
-    if o.have < o.need and not o.inside then
+    if o.have < o.need and not o.inside and not fetchFirst(o) then
       local here, mobAt = #o.spots == 0, nil
       for _, sp in ipairs(o.spots) do if near(sp, NEAR_OBJ) then here, mobAt = true, sp[4] break end end
       -- (one of its mobs lives here by another objective's spots, of this quest or another in the log: The Flawless
@@ -616,6 +643,8 @@ function Wd.work(id)
           local n = math.ceil(o.need - o.have - EPS)
           kinds.gather = kinds.gather + (o.kind == "e" and (e.escort and M.escort or M.event) or n * M.object)
           progress(e, o, o.need - o.have, touched)
+          -- (the item looted first is used up: Samuel's Remains, buried)
+          if o.fetch and o.fetch.got and Wd.hooks.fetchUsed then Wd.hooks.fetchUsed(o.fetch.item) end
         end
         if not (gaveUp and o.have < o.need) then moved = moved + 1 end
       end

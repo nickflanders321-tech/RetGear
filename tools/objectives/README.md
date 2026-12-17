@@ -16,6 +16,12 @@ QuestieDB's `extraObjectives` (what to do first, only for a quest with no other 
 before. `places.json` holds hand-checked places for quests QuestieDB has none for, each with the page that
 confirms it (Wowhead or warcraft.wiki.gg); an entry there replaces QuestieDB's places for that quest.
 
+Items to loot first: an object you use with an item the quest log doesn't count (QuestieDB's `requiredSourceItems`,
+quest field 21): Samuel's Remains from Samuel Fipps, then buried at Marla's Grave. Only for a quest whose objectives are
+all objects and that needs one such item that drops (not the one its giver hands you): each object objective gets a
+10th value `{item, name, mobs, spots, mob IDs, drop %}`, and the add-on sends you for the item while it isn't in your
+bags. Today: Marla's Last Wish, Saving Sharpbeak, The Angry Scytheclaws, The Demon Seed.
+
 Made items: `made.json` holds hand-checked quest items nothing drops that you make from one that does (Coagulated
 Rot: 7 Living Rot ground with the Mortar and Pestle). The objective keeps the quest's item name, so it matches the
 quest log, but its mobs, spots and drop rates are the looted item's, and an 8th value

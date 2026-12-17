@@ -40,7 +40,8 @@ local f = io.open(out, "w")
 local Q = {}
 for id, q in pairs(quests) do Q[id] = { q[1], q[2], q[3], q[4], q[5], q[6], q[10], q[17], q[24], q[7], q[12], q[13], q[16],
   q[18], q[19], q[20], q[22], q[25], q[27], q[30], q[32], q[33], q[34], q[36],
-  q[9], q[29], q[8] } end   -- (the last three: triggerEnd, a place to reach; extraObjectives, events with a place; objectivesText)
+  q[9], q[29], q[8], q[21], q[11] } end   -- (then triggerEnd, a place to reach; extraObjectives, events with a place;
+  -- objectivesText; requiredSourceItems, items the objectives are done with; sourceItemId, the item the giver hands you)
 local I = {}
 -- (name, NPCs and objects that drop it, its class, the NPCs that sell it: every item, for what a quest asks you to bring)
 for id, it in pairs(items) do I[id] = { it[1], it[2], it[3], it[12], it[14] } end

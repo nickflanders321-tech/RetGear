@@ -925,5 +925,8 @@ function RG.PrepStepText(it, keep)
   -- capitalised word, so one that ends in a lower-case word is the game's own description, shown as it is; as
   -- RG.ObjectiveLine does for the card)
   if it.okind == "k" and it.label and label:match("%s%l[%l%-']*$") then verb = nil end
+  -- (an object's words as what you do with it, "Bury Samuel's Remains": RG.ObjectDeed)
+  local deed = it.okind == "o" and RG.ObjectDeed and RG.ObjectDeed(label)
+  if deed then verb, label = nil, deed end
   return (verb and (verb .. " ") or "") .. label .. ((it.need and it.need > 0) and ("  " .. (it.have or 0) .. "/" .. it.need) or "")
 end
