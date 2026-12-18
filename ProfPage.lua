@@ -1198,6 +1198,11 @@ function PP.actions()
   end
   if known[sel] and (known[sel].rank or 0) < 300 then
     list[#list + 1] = { "Follow on the tracker", function() if RG.ProfPick then RG.ProfPick(sel) end; if RG.SetTrackerView then RG.SetTrackerView("prof"); RG.RefreshUI() end end, "The tracker's Professions view lists the same errands, in order." }
+    -- (the route is kept between price checks: this works it out again from today's prices)
+    if RG.ProfReplan and RG.db and RG.db.profLock and RG.db.profLock[sel] then
+      list[#list + 1] = { "Re-plan", function() RG.ProfReplan(sel); RG.RefreshUINow() end,
+        "Work the route out again from the prices you have now.\nThe route is kept until its step is done, so a visit to the Auction House doesn't change what you're making; it changes by itself only when another way would save at least a fifth of what's left." }
+    end
   end
   return list
 end

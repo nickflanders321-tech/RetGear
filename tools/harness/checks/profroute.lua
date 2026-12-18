@@ -58,7 +58,7 @@ return {
   },
   {
     name = "prof-route-not-slow",
-    about = "Cooking 225 with Rockscale Cod known and its fish nearly free: the route doesn't make ~77 Rockscale Cod (green to grey) for 5 points when Filet of Redgill is orange there; past 3 crafts a point a recipe counts only when nothing gives the point faster",
+    about = "Cooking 225 with Rockscale Cod known and its fish nearly free: the route doesn't make ~77 Rockscale Cod (green to grey) for 5 points when Filet of Redgill is orange there; past 2 crafts a point a recipe counts only when nothing gives the point faster",
     race = "Orc", class = "MAGE", level = 45,
     run = function(T)
       local RG, G = T.RG, T.W.G
@@ -600,6 +600,100 @@ return {
       T.ok(not s.profStep, "another tab puts the step away")
       T.ok(not page(T):find("This page hit an error", 1, true), "every tab draws")
       s.profSub = {}
+      undo()
+    end,
+  },
+  {
+    name = "prof-route-kept",
+    about = "The route is kept between Auction House visits: Engineering 75 said Make 15 Coarse Blasting Powder, a visit moved prices a tenth and it said Make 31 Coarse Dynamite; three points of the same recipe did it too (the user, 2026-12-18). Kept until the step is done, a recipe can't be had, or another way saves a fifth; Re-plan works it out again",
+    race = "Orc", class = "MAGE", level = 30,
+    run = function(T)
+      local RG, G = T.RG, T.W.G
+      local undo = setup(T, { Engineering = { rank = 75, max = 150 } })
+      local now = G.time()
+      local P = { [2835] = 15, [2840] = 60, [2589] = 40, [2836] = 60, [2841] = 250, [2592] = 120, [2838] = 150, [2842] = 300,
+        [3576] = 250, [2770] = 20, [2771] = 60, [2772] = 150, [774] = 100, [818] = 200, [1210] = 300, [4306] = 300, [2318] = 40,
+        [2319] = 120, [4234] = 300, [3575] = 600, [2457] = 200 }
+      local function prices(f) for id, p in pairs(P) do RG.db.prices[id] = { price = math.floor(p * f(id)), t = now, seen = now, n = 20 } end end
+      local function rank(n) RG.Professions = function() return { Engineering = { rank = n, max = 150 } } end end
+      local function first()
+        for _, st in ipairs((RG.ProfRoute("Engineering") or {}).steps or {}) do if st.craft then return st end end
+      end
+      local function txt(st) return st and (st.from .. "-" .. st.to .. " " .. st.craft .. " x" .. st.n) or "none" end
+      prices(function() return 1 end); RG.ProfRouteReset()
+      local a = first()
+      T.ok(a and RG.db.profLock and RG.db.profLock.Engineering, "the route is kept (" .. txt(a) .. ")")
+      -- a visit to the Auction House: a third of the prices 10% up, a third 8% down
+      prices(function(id) return (id % 3 == 0 and 1.1) or (id % 3 == 1 and 0.92) or 1 end); RG.ProfRouteReset()
+      local b = first()
+      T.ok(a and b and b.craft == a.craft and b.to == a.to and b.n == a.n, "new prices a tenth off don't change the step (" .. txt(b) .. ")")
+      -- three points made: the same recipe, fewer to make
+      rank(78); RG.ProfRouteReset()
+      local c = first()
+      T.ok(a and c and c.craft == a.craft and c.from == 78 and c.to == a.to and c.n < a.n, "three points on, the same recipe with fewer to make (" .. txt(c) .. ")")
+      -- (and what the route would be afresh, from there)
+      local lock = RG.db.profLock.Engineering
+      RG.db.profLock.Engineering = nil; RG.ProfRouteReset()
+      local fresh = first()
+      RG.db.profLock.Engineering = lock; RG.ProfRouteReset()
+      -- the kept recipe's first material forty times dearer: another way saves far more than
+      -- a fifth, so it's worked out again, the same as afresh
+      prices(function() return 1 end)
+      local saved = RG.MatUnitCost
+      RG.MatUnitCost = function(id, ...) local u, src = saved(id, ...); if a and id == RG.Recipe(a.craft).r[1][1] and u then return u * 40, src end return u, src end
+      RG.ProfRouteReset()
+      local d = first()
+      local keptNow = RG.db.profLock.Engineering
+      RG.db.profLock.Engineering = nil; RG.ProfRouteReset()
+      local d2 = first()
+      RG.db.profLock.Engineering = keptNow; RG.ProfRouteReset()
+      RG.MatUnitCost = saved
+      T.ok(a and d and d2 and d.craft ~= a.craft and d.craft == d2.craft and d.n == d2.n, "a much cheaper way works it out again (" .. txt(d) .. "; afresh " .. txt(d2) .. ")")
+      -- the step done: worked out afresh from there
+      prices(function() return 1 end)
+      rank(a and a.to or 89); RG.ProfRouteReset()
+      local e = first()
+      T.ok(e and e.from == (a and a.to) and RG.db.profLock.Engineering.stepTo == e.to, "the step done, the next one is kept from there (" .. txt(e) .. ")")
+      -- Re-plan
+      RG.ProfReplan("Engineering")
+      T.ok(not RG.db.profLock.Engineering, "Re-plan lets the kept route go")
+      T.ok(fresh, "(afresh from 78: " .. txt(fresh) .. ")")
+      undo()
+    end,
+  },
+  {
+    name = "prof-route-no-slow-greens",
+    about = "Greens at a 35-40% chance were picked over orange or yellow ones for a few coppers (the user, 2026-12-18): no point of the route takes more than 2 crafts while another recipe there gives it in fewer",
+    race = "Orc", class = "MAGE", level = 30,
+    run = function(T)
+      local RG, G = T.RG, T.W.G
+      local undo = setup(T, { Alchemy = { rank = 1, max = 300 }, Engineering = { rank = 1, max = 300 } })
+      local now = G.time()
+      local P = { [2835] = 15, [2840] = 60, [2589] = 40, [2836] = 60, [2841] = 250, [2592] = 120, [2838] = 150, [2842] = 300,
+        [3576] = 250, [2770] = 20, [2771] = 60, [2772] = 150, [774] = 100, [818] = 200, [1210] = 300, [4306] = 300, [2318] = 40,
+        [2319] = 120, [4234] = 300, [3575] = 600, [2457] = 200,
+        [2447] = 20, [765] = 15, [2449] = 40, [2450] = 80, [785] = 60, [2453] = 90, [2452] = 70, [3820] = 60, [3821] = 150,
+        [3355] = 150, [3357] = 200, [3356] = 300, [3818] = 120, [3369] = 80, [3358] = 200, [3819] = 250, [6370] = 100, [6371] = 300 }
+      for id, p in pairs(P) do RG.db.prices[id] = { price = p, t = now, seen = now, n = 20 } end
+      RG.ProfRouteReset()
+      for _, prof in ipairs({ "Engineering", "Alchemy" }) do
+        local r = RG.ProfRoute(prof)
+        local bad = {}
+        for _, st in ipairs(r and r.steps or {}) do
+          if st.route and st.craft and st.colour then
+            for s = st.from, st.to - 1 do
+              local p = RG.SkillUpChance(st.colour[1], st.colour[2], s)
+              if p < 0.5 - 1e-9 then
+                -- was there a recipe in the route's candidates that gave this point in fewer crafts?
+                for _, c in ipairs(r.cands) do
+                  if s >= c.l and s < c.g and RG.SkillUpChance(c.y, c.g, s) > p + 1e-9 then bad[#bad + 1] = st.craft .. " at " .. s; break end
+                end
+              end
+            end
+          end
+        end
+        T.ok(r and #bad == 0, prof .. ": no slow green while a faster recipe is there (" .. (bad[1] or "none") .. ")")
+      end
       undo()
     end,
   },
