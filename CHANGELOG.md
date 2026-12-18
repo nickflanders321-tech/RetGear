@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.93.4
+- **Journeyman Engineering is trained by Graham Van Talen in Undercity**, not Franklin Lloyd, who only trains Expert. In Orgrimmar, Journeyman is Thund and Expert is Nogg.
+
 ## v1.93.3
 - Quest, gear, map and profession data updated from WoW Forever's latest game data.
 - Card packs updated from WoW Forever's latest game data (new bosses, loot, rares, models or pictures).
