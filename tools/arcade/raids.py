@@ -177,6 +177,10 @@ L.append("-- the attunement: { key item, { quests that give it }, card }")
 L.append("RG.ARCADE_RAID_KEYS = {")
 for n, (item, quests, kn) in keys.items(): L.append("  [%s] = { %d, { %s }, %s }," % (q(n), item, ", ".join(str(x) for x in quests), q(kn)))
 L.append("}")
+# a boss whose fixed display number draws nothing in this client (Onyxia: an empty card) is asked of the game by her creature number
+UNDRAWN = {"Onyxia": 10184}
+for nm, cid in UNDRAWN.items():
+    if nm in displays: displays.pop(nm); creatures[nm] = cid
 L.append("RG.ARCADE_RAID_NPC = {")
 for nm in sorted(displays): L.append("  [%s] = %d," % (q(nm), displays[nm]))
 L.append("}")
@@ -192,6 +196,7 @@ L += ["-- join the lists: raids after the dungeons, each new card after every ot
       "for n, d in pairs(owner) do RG.ARCADE_DUNGEON_OF[n] = RG.ARCADE_DUNGEON_OF[n] or d end",
       "for _, r in ipairs(RG.ARCADE_RAID_ROWS) do r[6] = owner[r[2]]; r[7] = onlyWorld[r[2]]; RG.ARCADE_DATA[#RG.ARCADE_DATA + 1] = r end",
       "RG.ARCADE_NPC = RG.ARCADE_NPC or {}",
+      *["RG.ARCADE_NPC[%s] = nil" % q(n) for n in sorted(UNDRAWN)],
       "for k, v in pairs(RG.ARCADE_RAID_NPC) do if not RG.ARCADE_NPC[k] then RG.ARCADE_NPC[k] = v end end",
       "RG.ARCADE_DUNGEON_CREATURE = RG.ARCADE_DUNGEON_CREATURE or {}",
       "for k, v in pairs(RG.ARCADE_RAID_CREATURE) do if not RG.ARCADE_DUNGEON_CREATURE[k] then RG.ARCADE_DUNGEON_CREATURE[k] = v end end"]

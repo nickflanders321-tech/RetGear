@@ -56,7 +56,6 @@ RG.ARCADE_RAID_KEYS = {
   ["Onyxia's Lair"] = { 16309, { 6502, 6602 }, "Drakefire Amulet" },
 }
 RG.ARCADE_RAID_NPC = {
-  ["Onyxia"] = 8570,
   ["Onyxian Warder"] = 8711,
 }
 RG.ARCADE_RAID_CREATURE = {
@@ -69,6 +68,7 @@ RG.ARCADE_RAID_CREATURE = {
   ["Elder Tangleclaw"] = 259904,
   ["Kathris the Haunted"] = 250077,
   ["Khalith the Dreadspinner"] = 259902,
+  ["Onyxia"] = 10184,
   ["Ravus and Darlissa"] = 259905,
   ["Sonya Darkhallow"] = 259912,
   ["The Wild King"] = 250079,
@@ -83,6 +83,7 @@ RG.ARCADE_DUNGEON_OF = RG.ARCADE_DUNGEON_OF or {}
 for n, d in pairs(owner) do RG.ARCADE_DUNGEON_OF[n] = RG.ARCADE_DUNGEON_OF[n] or d end
 for _, r in ipairs(RG.ARCADE_RAID_ROWS) do r[6] = owner[r[2]]; r[7] = onlyWorld[r[2]]; RG.ARCADE_DATA[#RG.ARCADE_DATA + 1] = r end
 RG.ARCADE_NPC = RG.ARCADE_NPC or {}
+RG.ARCADE_NPC["Onyxia"] = nil
 for k, v in pairs(RG.ARCADE_RAID_NPC) do if not RG.ARCADE_NPC[k] then RG.ARCADE_NPC[k] = v end end
 RG.ARCADE_DUNGEON_CREATURE = RG.ARCADE_DUNGEON_CREATURE or {}
 for k, v in pairs(RG.ARCADE_RAID_CREATURE) do if not RG.ARCADE_DUNGEON_CREATURE[k] then RG.ARCADE_DUNGEON_CREATURE[k] = v end end
