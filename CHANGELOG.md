@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.93.6
+- **The Onyxia card asks for her by creature number when her display number draws nothing.** The first fix still left her picture empty in the game: the add-on had marked her display number as undrawable and fell back to scenery. A creature the game also knows by its creature number is now drawn by that instead.
+
 ## v1.93.5
 - **Need for a Cure leads you to the Venomtail Scorpids.** With Finding the Antidote taken, the arrow no longer pulls you back to Kor'ghan, and while the quest's clock is running its steps come first. Finding the Antidote is now picked up and handed in for you like other quests (with auto quests on), and the quest's note says what to do.
 - Other timed quests now come first in the guide too, while their clock is running.
