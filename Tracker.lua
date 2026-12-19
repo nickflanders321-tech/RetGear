@@ -1231,7 +1231,14 @@ function RG.AlsoInLog(zone, stops, quests, view)
         local qd = q.id and RG.QDATA and RG.QDATA[q.id]
         local ez = qd and qd.e and RG.MapZone and RG.MapZone(qd.e[1])
         why = "hand in" .. ((ez and not RG.ZoneIs(ez, zone)) and (" in " .. ez) or "")
-        if ez and not RG.ZoneIs(ez, zone) then away = ez end
+        if ez and not RG.ZoneIs(ez, zone) then away = ez
+        else
+          local wait = view == "guide" and RG.HandInWaits and RG.HandInWaits(q.id)
+          if wait then
+            why = "at " .. wait
+            plan = "Handed in among mobs well above your level: the guide does it at level " .. wait .. "."
+          end
+        end
       else
         local z = spotZone[q.title]
         if z and not RG.ZoneIs(z, zone) then why = "in " .. z; away = z

@@ -257,9 +257,12 @@ RG.QuestEventOn = eventOn
 --                  Tirisfal: Return the Book handed in, Proving Allegiance taken and done, The Prodigal Lich Returns
 --                  taken (the user, 2026-12-18). With ripe's rule. On at 200 (the user's call, 2026-12-19): the bot's
 --                  sixteen characters are 60 in 0.24 hours more of about 115, each within the runs' own noise
+--   danger         a quest ready in your log whose hand-in is among mobs well above you waits for the level written
+--                  for it (RG.HAND_IN_LATER, RG.HandInWaits): The Hidden Niche, handed in in Fenris Keep beside Thule
+--                  Ravenclaw (elite, 24), waits until 21. On (the user, 2026-12-19)
 --   rare = N, late = N, early = N   tried and not worth having on (off)
 RG.TRY_DEFAULT = { wide = true, sameMob = true, stay = 3, gate = 4, soloElite = 3, leave = true, fit = true, focus = true, dungeons = true,
-  reach = true, slow = true, list = true, here = 200 }
+  reach = true, slow = true, list = true, here = 200, danger = true }
 RG.TRY = RG.TRY or {}
 for k, v in pairs(RG.TRY_DEFAULT) do if RG.TRY[k] == nil then RG.TRY[k] = v end end
 -- Leaving a quest for later, or out, is the Ordered Guide's alone: it's the quickest route to 60 and needn't do
@@ -297,6 +300,20 @@ function RG.QuestForLater(id, level)
     if n and n.g and n.g:find("e", 1, true) and lvl < level + t.soloElite then return level + t.soloElite end
   end
   return nil
+end
+-- A quest ready in your log whose hand-in is among mobs well above you: the level to hand it in at, checked against the
+-- mobs there (Polestar's forever-db levels). Written by hand: worked out from the levels of other quests' kill spots
+-- near each hand-in, 450 of 2648 quests waited at a level above their own (towns hold kill spots too), and of the 101
+-- handed in at an object 6 did, 5 of them wrongly (Myzrael, there only once summoned; an event's summon; a rare; a drop
+-- quest's level above its mobs'). The add-on has no mob levels of its own.
+--   461 The Hidden Niche: a Dusty Shelf in Fenris Keep, beside Thule Ravenclaw (elite, 24), among Rot Hide gnolls of
+--       18-19; the guide sent a 16 there (the user, 2026-12-19). At 21, with Assault on Fenris Isle's quests near.
+RG.HAND_IN_LATER = { [461] = 21 }
+-- The level to come back at, or nil (TRY.danger; the Ordered Guide's alone).
+function RG.HandInWaits(id)
+  local at = RG.TRY.danger and id and RG.HAND_IN_LATER[id]
+  if not at or not forGuide(id) then return nil end
+  return (UnitLevel("player") or 1) < at and at or nil
 end
 -- A quest the Ordered Guide leaves out, and with it what follows it. TRY.leave is true for the measured list
 -- (Routes/NotWorth.lua, RG.NOT_WORTH: the quests that cost its route more time than their XP is worth by the bot's own

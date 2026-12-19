@@ -523,6 +523,8 @@ local function buildTasks(narrow)
     -- (the Ordered Guide's own, RG.TRY: a quest in your log that's for later, well above you or an elite one alone,
     -- isn't planned yet; nor one whose items hardly ever drop)
     if mode ~= "log" and not (q and q.complete) and id and ((RG.QuestForLater and RG.QuestForLater(id, q and q.level)) or (RG.QuestRareDrop and RG.QuestRareDrop(id))) then return false end
+    -- (and one ready to hand in among mobs well above you: The Hidden Niche in Fenris Keep, RG.HandInWaits)
+    if mode == "guide" and q and q.complete and id and RG.HandInWaits and RG.HandInWaits(id) then return false end
     return true
   end
   local function pt(wp)
@@ -2708,6 +2710,7 @@ SlashCmdList.WAYPATH = function(msg)
       { "list", "list", "the guide's zones come in the order planned for your race and class (Routes/ZoneLists.lua), not from the zone ranking" },
       { "ripe", "ripe", "a quest of the planned order at or below your level isn't held for the level the plan does it at" },
       { "here", "here", "a quest at or below your level with a giver, objective or hand-in within N yards of you is done though the planned order is elsewhere", true },
+      { "danger", "danger", "a ready quest whose hand-in is among mobs well above you waits for its level (Profile.lua RG.HAND_IN_LATER)" },
     }
     local name, val = rest:lower():match("^(%S*)%s*(%S*)")
     local DEF = RG.TRY_DEFAULT or {}

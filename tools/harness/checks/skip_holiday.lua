@@ -79,6 +79,7 @@ return {
         if (d.s and d.s[1] == 1420) or (d.e and d.e[1] == 1420) then T.Wd.state.done[id] = true end
       end
       T.Wd.state.done[1884] = true   -- (the Mage's class quest in Undercity: an errand on the way)
+      RG.TRY.danger = nil   -- (its hand-in among mobs above you waits by itself: hand-in-waits-among-mobs-above-you)
       T.go({ 1421, 50, 40 })
       RG.SetRouteMode("guide", true); T.step(1)
       local at
@@ -123,6 +124,33 @@ return {
       local o0 = RG.Objective(true)   -- (the card worked out once, empty; nothing after it but time)
       T.step(6)
       T.ok(RG.ListZone() ~= "Tirisfal Glades", "after a few seconds standing still the guide is on the next zone (" .. tostring(RG.ListZone()) .. ")")
+    end,
+  },
+  {
+    name = "hand-in-waits-among-mobs-above-you",
+    about = "the Ordered Guide: a quest ready to hand in among mobs well above you (The Hidden Niche, at a Dusty Shelf in Fenris Keep beside Assault on Fenris Isle's elite at 24) waits, says when under Also in your log, and is handed in once you're the level",
+    race = "Scourge", class = "MAGE", level = 16,
+    run = function(T)
+      local RG = T.RG
+      T.Wd.state.done[460] = true
+      T.go({ 1421, 67.9, 24.9 }); T.accept(461)
+      T.go({ 1421, 50, 40 })
+      RG.SetRouteMode("guide", true); T.step(1)
+      for i = 1, #RG.ZONE_LIST do if RG.ZONE_LIST[i] == "Silverpine Forest" then RG.db.listAt = i break end end
+      RG.Touch(); T.step(2)
+      T.eq(RG.HandInWaits(461), 21, "at 16 The Hidden Niche waits until 21")
+      local o = RG.Objective(true)
+      T.ok(not (o and o.key == "q:turnin:461:Dusty Shelf"), "the card isn't its hand-in (" .. tostring(o and (o.qtitle or o.text)) .. ")")
+      local plan = RG.GuidePlan()
+      local planned = false
+      for _, st in ipairs(plan and plan.stops or {}) do for _, it in ipairs(st.items) do if it.id == 461 then planned = true end end end
+      T.ok(not planned, "nor any stop of the plan")
+      local why
+      for _, r in ipairs(RG.AlsoInLog("Silverpine Forest", plan and plan.stops, RG.MyQuests(), "guide")) do if r.q.id == 461 then why = r.why end end
+      T.eq(why, "at 21", "Also in your log says when")
+      T.eq(RG.HandInWaits(460), nil, "Resting in Pieces, handed in at the Shallow Grave outside the keep, doesn't wait")
+      T.setLevel(21); RG.Touch(); T.step(2)
+      T.eq(RG.HandInWaits(461), nil, "at 21 it doesn't wait")
     end,
   },
 }
