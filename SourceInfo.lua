@@ -142,7 +142,7 @@ local function describe(src, lvl)
     line("Dungeon", "|cffA58BD8" .. (src.zone or "?") .. "|r")
     line("Drops from", WHITE .. (src.src or "?") .. "|r" .. (src.bl and (GREY .. "  ·  level " .. src.bl .. "|r") or ""))
     local dq = RG.DUNGEON_QUESTS and RG.DUNGEON_QUESTS[dun]
-    if dq and dq.go then line("Run it from", (myLvl >= dq.go and GREEN or GOLD) .. "level " .. dq.go .. "|r" .. ((dq.quests and #dq.quests > 0) and (GREY .. "  ·  " .. #dq.quests .. " quest" .. (#dq.quests > 1 and "s" or "") .. " for you there (Route tab)|r") or "")) end
+    if dq and dq.go then line("Run it from", (myLvl >= dq.go and GREEN or GOLD) .. "level " .. dq.go .. "|r" .. ((dq.quests and #dq.quests > 0) and (GREY .. "  ·  " .. #dq.quests .. " quest" .. (#dq.quests > 1 and "s" or "") .. " for you there (Journey > Quests)|r") or "")) end
     local ew = RG.WAYPOINTS and RG.WAYPOINTS.dungeons and RG.WAYPOINTS.dungeons[dun]
     if ew then line("Entrance", GREY .. at(ew) .. "|r"); out.wp = ew; out.wpText = "Show the " .. dun .. " entrance on my map" end
     if dq and dq.prep and dq.prep < (dq.go or 0) then line("Get ready", GREY .. "pick up its quests from level " .. dq.prep .. "|r") end

@@ -14,7 +14,7 @@ for _, o in ipairs({
   { key = "arrow",         label = "Arrow to my map pin (/wp way 45 60)", default = true },
   { key = "spf",           label = "Let Shortest Path Forever give walking directions (when it is installed)", default = true },
   { key = "walkRoutes",    label = "The arrow leads round mountains, cliffs and walls", default = true },
-  { key = "routeGuide",    label = "Leveling route: step-by-step zone route on the Route tab and in the tracker, and the arrow follows its steps", default = true },
+  { key = "routeGuide",    label = "Leveling route: step-by-step zone route on Journey > Quests and in the tracker, and the arrow follows its steps", default = true },
   { key = "autoArrow",     label = "Arrow follows my next route step automatically", default = true },
   { key = "smartStepOrder", label = "Within a zone, do the step with quests I already have, or the one I'm standing at, first (otherwise the guide's order)", default = true },
   -- (off unless you turn it on in Settings: the guide still picks up the quests it wants on the way, see

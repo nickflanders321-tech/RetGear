@@ -666,6 +666,36 @@ end
 -- The card was worked out: work = it has something for the list's zone. Moves the list on when it hasn't for a
 -- while; true when the list changed (the card is then worked out again).
 local emptySince, probeGen, probeAt
+-- (the list moves on from the zone it's on: to the next, or it waits for a level when the next is too far above you)
+local function listOn(L, db, lvl)
+  if db.listAt >= #L then db.listOff = "over"
+  else
+    local nl = L.level[db.listAt + 1]
+    if nl and nl > lvl + LIST_AHEAD then db.listHold = lvl
+    else
+      db.listAt = db.listAt + 1
+      if nl and lvl - nl >= (RG.LIST_DROP or LIST_DROP) then db.listOff = "ahead" end
+    end
+  end
+  if RG.Touch then RG.Touch() end
+end
+-- Skip on the zone's last stop (StepView.lua): the list moves on now, as it would once the card is empty. Returns where
+-- it was ({ at, hold, off }, for RG.ListBack: Unskip), or nil when the list isn't followed now.
+function RG.ListLeave()
+  if not (RG.ListZone and RG.ListZone()) then return nil end
+  local L, db = RG.ZONE_LIST, RG.db
+  local was = { at = db.listAt, hold = db.listHold, off = db.listOff }
+  emptySince = nil
+  listOn(L, db, UnitLevel and UnitLevel("player") or 1)
+  return was
+end
+function RG.ListBack(was)
+  local db = RG.db
+  if not (was and db) then return end
+  db.listAt, db.listHold, db.listOff = was.at, was.hold, was.off
+  emptySince = nil
+  if RG.Touch then RG.Touch() end
+end
 local LIST_PROBE = 15
 function RG.ListTick(work, now)
   if not (RG.TRY and RG.TRY.list and RG.db and RG.db.smart ~= false) then return false end
@@ -699,19 +729,21 @@ function RG.ListTick(work, now)
   if (IsInInstance and IsInInstance()) or (RG.SafeCall and (RG.SafeCall(UnitOnTaxi, "player") or RG.SafeCall(UnitIsDeadOrGhost, "player")))
     or (InCombatLockdown and InCombatLockdown()) then emptySince = nil return false end
   now = now or (GetTime and GetTime()) or 0
-  if not emptySince or now < emptySince then emptySince = now return false end
+  if not emptySince or now < emptySince then
+    emptySince = now
+    -- (asked again once the wait is up: standing still the card isn't worked out for minutes, and the tracker said "All
+    -- done here" with nothing to do and nowhere to go until a click made it again. Tirisfal Glades, all done, after
+    -- Silverpine at 16; the user, 2026-12-19)
+    if C_Timer and C_Timer.After then
+      C_Timer.After(LIST_WAIT + 0.2, function()
+        if emptySince and RG.MarkObjectiveDirty and not (RG.CardsOnly and RG.CardsOnly()) then RG.MarkObjectiveDirty(); if RG.RefreshTracker then RG.RefreshTracker() end end
+      end)
+    end
+    return false
+  end
   if now - emptySince < LIST_WAIT then return false end
   emptySince = nil
-  if db.listAt >= #L then db.listOff = "over"
-  else
-    local nl = L.level[db.listAt + 1]
-    if nl and nl > lvl + LIST_AHEAD then db.listHold = lvl
-    else
-      db.listAt = db.listAt + 1
-      if nl and lvl - nl >= (RG.LIST_DROP or LIST_DROP) then db.listOff = "ahead" end
-    end
-  end
-  if RG.Touch then RG.Touch() end
+  listOn(L, db, lvl)
   return true
 end
 -- The pick for the tracker; nil when the smart zone order is off or nothing fits (the route's order then decides).

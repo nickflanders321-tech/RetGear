@@ -270,7 +270,34 @@ local function skipNow()
       local r = RG.TrackerView and RG.TrackerView() == "guide" and RG.CurrentRouteEntry and RG.CurrentRouteEntry()
       local cur = r and RG.NextStep and RG.NextStep(r)
       local key = r and (r.zone .. "|" .. r.from)
-      if r and RG.GuideWide and RG.GuideWide() and RG.TickStep then
+      local zone = RG.ListZone and RG.ListZone()
+      local was = zone and RG.ListLeave and RG.ListLeave()
+      if was then
+        -- (...when that gives the card something else: the next zone too far above you, the ranking can bring back the
+        -- same zone and stop, and the route step is ticked below as before: Sarkoth, at level 1 in the Valley of Trials)
+        -- (and on past a zone with nothing for you, as the list does by itself once the card has been empty a moment:
+        -- standing still that wait was minutes, on "All done here" with no card and no Unskip. Tirisfal Glades, all
+        -- done, after Silverpine at 16; the user, 2026-12-19)
+        local moved = RG.Objective(true)
+        for _ = 1, 20 do
+          local work = moved ~= nil and (moved.stop ~= nil or (moved.kind ~= nil and moved.kind ~= "route"))
+          if work or not (RG.ListZone and RG.ListZone()) then break end
+          RG.ListLeave()
+          moved = RG.Objective(true)
+        end
+        if moved and moved.key == obj.key then RG.ListBack(was); was = nil; RG.Objective(true) end
+      end
+      if was then
+        -- (the Ordered Guide on its planned order of zones: this stop was all the zone had left, so the guide moves on to
+        -- the next zone now, as it does once a zone is done, and the stop stays skipped for its hour. A route step ticked
+        -- here kept a hand-in ready in your log all the same: The Hidden Niche on Fenris Isle, among mobs above you, came
+        -- straight back. The user's report, 2026-12-19. Unskip brings back the stop and the zone.)
+        if RG.lastStopSkip then RG.lastStopSkip.list = was end
+        local nowZone = RG.ListZone and RG.ListZone()
+        afterSkip((obj.qtitle or "this stop") .. " for an hour")
+        RG.Print("Nothing else to do in " .. tostring(zone) .. " for now"
+          .. ((nowZone and nowZone ~= zone) and (", so on to " .. nowZone) or ", so on to the next zone") .. ". Unskip brings it back.")
+      elseif r and RG.GuideWide and RG.GuideWide() and RG.TickStep then
         -- (the guide plans its whole zone: this stop was all that's left of it, so the route step its quests belong
         -- to is skipped, each of them if they're from more than one, and the guide moves on to the next zone)
         local ids, ticked = {}, false

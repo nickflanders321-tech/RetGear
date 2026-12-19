@@ -20,7 +20,7 @@ RG.ALT_STEPS = {
 -- Only if you want it to level (not needed for a bank alt).
 RG.ALT_LEVELING = {
   "You don't have to level a bank alt: the Auction House, bank and mail all work at level 1.",
-  "If you want a few levels (for example to carry more or to quest later): do the Deathknell quests to level 5 (about 20 minutes), then Brill to 10. The Route tab on your main shows the same path.",
+  "If you want a few levels (for example to carry more or to quest later): do the Deathknell quests to level 5 (about 20 minutes), then Brill to 10. Journey > Quests on your main shows the same path.",
   "Logging out in the Undercity inn earns rested XP the whole time, so a parked bank alt levels twice as fast later.",
 }
 
@@ -40,7 +40,7 @@ if ALLY then
   }
   RG.ALT_LEVELING = {
     "You don't have to level a bank alt: the Auction House, bank and mail all work at level 1.",
-    "If you want a few levels (for example to carry more or to quest later): do the Northshire quests to level 5, then Goldshire to 10. The Route tab on your main shows the same path.",
+    "If you want a few levels (for example to carry more or to quest later): do the Northshire quests to level 5, then Goldshire to 10. Journey > Quests on your main shows the same path.",
     "Logging out in the Stormwind inn earns rested XP the whole time, so a parked bank alt levels twice as fast later.",
   }
 end

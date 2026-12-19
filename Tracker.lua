@@ -389,11 +389,11 @@ function RG.TrackerNextZones(n, y, item, skip)
         tip = "|cffffffff" .. z .. "|r\n" .. GREY .. tostring(o.why or "") .. "|r\n\n" .. GOLD .. "Click:|r how to get there",
         onClick = function()
           local t = RG.TravelSummary and RG.TravelSummary(z)
-          RG.Print(z .. ": " .. (t or "see the Route tab for the way there."))
+          RG.Print(z .. ": " .. (t or "see Journey > Quests for the way there."))
         end })
     end
   end
-  if shown == 0 then n = n + 1; y = item(n, y, GREY .. "The Route tab has zones for your level.|r", { single = true, indent = 2, onClick = function() if RG.ShowTab then RG.ShowTab("route") end end }) end
+  if shown == 0 then n = n + 1; y = item(n, y, GREY .. "Journey > Quests has zones for your level.|r", { single = true, indent = 2, onClick = function() if RG.ShowTab then RG.ShowTab("route") end end }) end
   RG.trackerN = n
   return y
 end
@@ -1406,7 +1406,7 @@ function RG.RefreshTracker()
         (lat == "ahead" and "\nYou've outgrown the planned order of zones; the smart zone order picks from here." or "") ..
         "\nSettings > Guide switches the smart zone order." ..
         (noDungeons and ("\n\n|cffff6060No dungeons: the way to 60 is significantly longer.|r " .. (RG.WeaveOffCost and RG.WeaveOffCost() or "") .. "\nSettings > Guide > Dungeons in the guide brings them back.") or "") ..
-        "\n\n" .. GOLD .. "Click:|r the Route tab"
+        "\n\n" .. GOLD .. "Click:|r Journey > Quests"
     elseif view == "zone" then
       local zn, picked = RG.FollowZone()
       local r = RG.CurrentRouteEntry and RG.CurrentRouteEntry()
@@ -1625,7 +1625,7 @@ function RG.RefreshTracker()
       n = n + 1
       y = item(n, y, "|cffffffff" .. z .. "|r", { single = true, indent = 8, right = GREY .. RG.NextZoneLevels(row) .. "|r",
         tip = "|cffffffff" .. z .. "|r\n" .. GREY .. tostring(row.why or "") .. "|r\n\n" .. GOLD .. "Click:|r how to get there",
-        onClick = function() local t = RG.TravelSummary and RG.TravelSummary(z); RG.Print(z .. ": " .. (t or "see the Route tab for the way there.")) end })
+        onClick = function() local t = RG.TravelSummary and RG.TravelSummary(z); RG.Print(z .. ": " .. (t or "see Journey > Quests for the way there.")) end })
     end
     y = gap(y)
   end
@@ -1866,14 +1866,17 @@ function RG.RefreshTracker()
       end
       afterSteps()
     elseif #steps == 0 then
-      n = n + 1; y = item(n, y, GOLD .. "New zone: steps are coming.|r " .. GREY .. "Take the quests you find here. The Route tab has other zones for your level.|r", { onClick = function() if RG.ShowTab then RG.ShowTab("route") end end })
+      n = n + 1; y = item(n, y, GOLD .. "New zone: steps are coming.|r " .. GREY .. "Take the quests you find here. Journey > Quests has other zones for your level.|r", { onClick = function() if RG.ShowTab then RG.ShowTab("route") end end })
     elseif view == "zone" then
       n = n + 1; y = item(n, y, GREEN .. "All done in " .. r.zone .. ".|r", { single = true, onClick = function() if RG.ShowTab then RG.ShowTab("route") end end,
-        tip = "Zone Quests keeps to one zone, so it won't send you elsewhere. Go to the next zone yourself (below), or pick one at the top of the tracker, and it follows you there.\n\n" .. GOLD .. "Click:|r the Route tab" })
+        tip = "Zone Quests keeps to one zone, so it won't send you elsewhere. Go to the next zone yourself (below), or pick one at the top of the tracker, and it follows you there.\n\n" .. GOLD .. "Click:|r Journey > Quests" })
       y = RG.TrackerNextZones and RG.TrackerNextZones(n, y, item, r) or y
       n = RG.trackerN or n
     else
-      n = n + 1; y = item(n, y, GREEN .. "All done here. The Route tab has your next zone.|r", { single = true, onClick = function() if RG.ShowTab then RG.ShowTab("route") end end })
+      -- (the Ordered Guide on its planned order of zones moves on by itself in a few seconds: Smart.lua RG.ListTick)
+      local onList = RG.ListZone and RG.ListZone()
+      n = n + 1; y = item(n, y, GREEN .. (onList and "All done here: on to the next zone in a moment." or "All done here. Journey > Quests has your next zone.") .. "|r",
+        { single = true, onClick = function() if onList and RG.MarkObjectiveDirty then RG.MarkObjectiveDirty(); RG.RefreshTracker() elseif RG.ShowTab then RG.ShowTab("route") end end })
     end
     local u = lastTick(key .. "#")
     if u then
@@ -2142,7 +2145,7 @@ function RG.RefreshTracker()
           local wp = RG.StepWaypoint and RG.StepWaypoint(pr, firstI)
           n = n + 1
           y = item(n, y, (isTarget(wp) and ARROW or (wp and RG.PIN or "")) .. first, { box = false, wp = wp,
-            tip = GOLD .. "Shift-click:|r tick this off" .. (wp and ("\n" .. GOLD .. "Click:|r arrow on / off\n" .. GOLD .. "Right-click:|r show " .. wp[4] .. " on the map") or "") .. "\nThe Route tab has the whole chain.",
+            tip = GOLD .. "Shift-click:|r tick this off" .. (wp and ("\n" .. GOLD .. "Click:|r arrow on / off\n" .. GOLD .. "Right-click:|r show " .. wp[4] .. " on the map") or "") .. "\nJourney > Quests has the whole chain.",
             onClick = function() if IsShiftKeyDown and IsShiftKeyDown() then RG.TickStep(sk, first) end end, onRightClick = wp and function() RG.Follow(wp) end or nil })
         end
         y = gap(y)
@@ -2195,7 +2198,7 @@ function RG.RefreshTracker()
             tip = "|cffffffff" .. q[1] .. "|r\n" .. GREY .. q[2] .. ", " .. q[3] .. "|r" .. (gw and ("\n\n" .. GOLD .. "Click:|r show " .. q[2] .. " on the map\n" .. GOLD .. "Click:|r arrow on / off") or ""),
             onClick = gw and function() RG.PinWaypoint(gw) end or nil, onRightClick = gw and function() RG.Follow(gw) end or nil })
         end
-        if #missing > 3 then n = n + 1; y = item(n, y, GREY .. "+" .. (#missing - 3) .. " more on the Route tab|r", { single = true, onClick = function() if RG.ShowTab then RG.ShowTab("route") end end }) end
+        if #missing > 3 then n = n + 1; y = item(n, y, GREY .. "+" .. (#missing - 3) .. " more on Journey > Quests|r", { single = true, onClick = function() if RG.ShowTab then RG.ShowTab("route") end end }) end
       end
       -- what it drops for you
       local drops = RG.DungeonDrops and RG.DungeonDrops(dr.zone, 2) or {}

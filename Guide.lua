@@ -2384,6 +2384,8 @@ function RG.UnskipStop()
   if not l then return nil end
   for _, k in ipairs(l.keys) do skipUntil[k] = nil end
   RG.lastStopSkip = nil
+  -- (the skip moved the planned order of zones on, StepView.lua: back to the zone it was on)
+  if l.list and RG.ListBack then RG.ListBack(l.list) end
   cache.obj = nil; cache.dirty = true
   if RG.RefreshTracker then RG.RefreshTracker() end
   return l.text

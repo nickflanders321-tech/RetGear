@@ -64,4 +64,65 @@ return {
       end
     end,
   },
+  {
+    name = "skip-last-stop-moves-list-on",
+    about = "the Ordered Guide on its planned order of zones: Skip on the zone's last stop (The Hidden Niche, handed in on Fenris Isle among mobs above you) moves on to the next zone; Unskip brings the stop and the zone back",
+    race = "Scourge", class = "MAGE", level = 16,
+    run = function(T)
+      local RG = T.RG
+      T.Wd.state.done[460] = true   -- (Resting in Pieces starts from an item: done is enough)
+      T.go({ 1421, 67.9, 24.9 }); T.accept(461)   -- (from the Shallow Grave: ready to hand in at once)
+      -- (everything else of Silverpine's done: the hand-in is all the zone has, as in the user's report, 2026-12-19)
+      for id, d in pairs(RG.QDATA) do
+        if id ~= 461 and ((d.s and d.s[1] == 1421) or (d.e and d.e[1] == 1421)) then T.Wd.state.done[id] = true end
+        -- (and Tirisfal Glades, the list's next zone, all done too: Skip goes on past it to a zone with something to do)
+        if (d.s and d.s[1] == 1420) or (d.e and d.e[1] == 1420) then T.Wd.state.done[id] = true end
+      end
+      T.Wd.state.done[1884] = true   -- (the Mage's class quest in Undercity: an errand on the way)
+      T.go({ 1421, 50, 40 })
+      RG.SetRouteMode("guide", true); T.step(1)
+      local at
+      for i = 1, #RG.ZONE_LIST do if RG.ZONE_LIST[i] == "Silverpine Forest" then at = i break end end
+      if not T.ok(at, "the Undead's list comes to Silverpine Forest") then return end
+      RG.db.listAt = at; RG.Touch(); T.step(2)
+      local o = RG.Objective(true)
+      if not T.eq(o and o.key, "q:turnin:461:Dusty Shelf", "the card: hand in The Hidden Niche") then return end
+      RG.StepViewSkip(); T.step(2)
+      local a = RG.Objective(true)
+      T.ok(RG.ListZone() ~= "Silverpine Forest" and RG.ListZone() ~= "Tirisfal Glades", "after Skip the guide is on the next zone with something to do (" .. tostring(RG.ListZone()) .. ")")
+      T.ok(a and (a.stop or (a.kind and a.kind ~= "route")), "the card has a stop to go to (" .. tostring(a and a.kind) .. ")")
+      T.ok(a and a.key ~= o.key, "and the card isn't the same stop (" .. tostring(a and (a.qtitle or a.text)) .. ")")
+      T.ok(not (RG.db.stepsDone and next(RG.db.stepsDone)), "no route step was ticked for it")
+      RG.RefreshStepView(); T.step(1)
+      local f = T.W.G.WaypathStepView
+      T.ok(f and f.unskip and f.unskip:IsShown(), "there's an Unskip button")
+      if f and f.unskip and f.unskip:IsShown() then
+        f.unskip:Click(); T.step(2)
+        T.eq(RG.ListZone(), "Silverpine Forest", "Unskip: back on Silverpine Forest")
+        local b = RG.Objective(true)
+        T.eq(b and b.key, o.key, "and the hand-in is the card again")
+      end
+    end,
+  },
+  {
+    name = "list-empty-zone-moves-on-standing-still",
+    about = "the Ordered Guide's planned zone with nothing left for you (Tirisfal Glades, all done, at 16): standing still, the guide moves on to the next zone in a few seconds, not 'All done here' until a click",
+    race = "Scourge", class = "MAGE", level = 16,
+    run = function(T)
+      local RG = T.RG
+      for id, d in pairs(RG.QDATA) do
+        if (d.s and d.s[1] == 1420) or (d.e and d.e[1] == 1420) then T.Wd.state.done[id] = true end
+      end
+      T.Wd.state.done[1884] = true   -- (the Mage's class quest in Undercity: an errand on the way)
+      T.go({ 1420, 60, 50 })
+      RG.SetRouteMode("guide", true); T.step(31)   -- (past the half minute after the loading screen, when the list never moves)
+      local at
+      for i = 1, #RG.ZONE_LIST do if RG.ZONE_LIST[i] == "Tirisfal Glades" and (RG.ZONE_LIST.level[i] or 0) >= 15 then at = i break end end
+      if not T.ok(at, "the Undead's list comes back to Tirisfal Glades at 15") then return end
+      RG.db.listAt = at; RG.Touch(); T.step(1)
+      local o0 = RG.Objective(true)   -- (the card worked out once, empty; nothing after it but time)
+      T.step(6)
+      T.ok(RG.ListZone() ~= "Tirisfal Glades", "after a few seconds standing still the guide is on the next zone (" .. tostring(RG.ListZone()) .. ")")
+    end,
+  },
 }
