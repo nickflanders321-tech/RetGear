@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.94.3
+- Quest, gear, map and profession data updated from WoW Forever's latest game data.
+
 ## v1.94.2
 - Quest, gear, map and profession data updated from WoW Forever's latest game data.
 - Card packs updated from WoW Forever's latest game data (new bosses, loot, rares, models or pictures).

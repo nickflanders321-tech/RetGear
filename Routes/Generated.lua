@@ -6,20 +6,20 @@ local _, RG = ...
 RG.GEN_STEPS = {
   A = {
     ["Zephras Isle|1"] = {
-      { t = "At the starting grove (levels 1-4): Coming of Age, Falling With Style, The Anchors of Zephras, Elemental Unrest, Agitators, Harmony in Balance, Infestation Investigation, The Cirrusfly Queen, Harvesting Windstones. From Ailee Farheart, Myriaal Mistwake, Halaan Hawk-Eye and others.", q = { 92460, 92474, 94414, 92464, 92465, 92461, 92462, 92463, 93552, 92481, 92482, 92483, 92484, 92485, 92532 }, w = { 2521, 42.0, 23.5, "the starting grove" } },
-      { t = "At the starting grove (levels 4-5): Return to Rorian, Al'Aketh Thugs. From Yala Windwatcher, Hanaa Nightwind.", q = { 92469, 92544, 92597 }, w = { 2521, 42.0, 23.5, "the starting grove" } },
+      { t = "At the starting grove (levels 1-4): Coming of Age, Falling With Style, The Anchors of Zephras, Elemental Unrest, Agitators, Harmony in Balance, Infestation Investigation, The Cirrusfly Queen, Reading the Leylines, Harvesting Windstones. From Ailee Farheart, Myriaal Mistwake, Halaan Hawk-Eye and others.", q = { 92460, 92474, 94414, 92464, 92465, 92461, 92462, 92463, 92597, 93552, 92481, 92482, 92483, 92484, 92485, 92532 }, w = { 2521, 42.0, 23.5, "the starting grove" } },
       { t = "Ancient Hilt (level 1): The Ancient Hilt (starts from Ancient Hilt).", q = { 93161 }, w = { 2521, 58.2, 24.0, "Ancient Hilt" } },
       { t = "At Valanaar (level 1): Eluvi'ana. From Ealaane Nimbuswalker.", q = { 97029 }, w = { 2521, 66.1, 76.7, "Valanaar" } },
       { t = "At Shen'dar Village (level 6): The High Order, Welcome to Shen'dar Village, The Great Outdoors, The Problem With Prideclaws, Restocking the Larders, A Magical Affront, Camping 101: Cooking, Alchemy, Blacksmithing, First Aid, Fishing, Herbalism, Leatherworking, Mining. From Rathiril Sunlance, Constable Aonda, Raan Wildwind and others.", q = { 92596, 93461, 96101, 92515, 92553, 94413, 96646, 97963, 97964, 97965, 97967, 97968, 97969, 97970 }, w = { 2521, 45.7, 45.5, "Shen'dar Village" } },
-      { t = "At Shen'dar Village (levels 6-8): Camping 101: Skinning, Tailoring, Enchanting, Hippogryph Harassment, The Criminal Element, Pilfered Windstones, A Little Beauty, Infiltrating the Cult, Falaath Village. From Raan Wildwind, Teeri Wellwind, Constable Aonda and others.", q = { 97971, 97973, 98286, 92516, 92517, 93319, 93951, 93036, 92529 }, w = { 2521, 45.7, 45.5, "Shen'dar Village" } },
-      { t = "At the starting grove (levels 4-6): Aetheen of the Gales, Aggressive Encroachment, Foul Matriarch, The Next Step, The Adventurer. From Rorian the Dayseeker, Valreaa Valewind, Aetheen of the Gales.", q = { 92471, 92473, 92470, 92472, 96638 }, w = { 2521, 42.0, 23.5, "the starting grove" } },
+      { t = "At Shen'dar Village (level 6): Camping 101: Skinning, Tailoring, Enchanting. From Raan Wildwind.", q = { 97971, 97973, 98286 }, w = { 2521, 45.7, 45.5, "Shen'dar Village" } },
+      { t = "At the starting grove (levels 4-6): Aetheen of the Gales, Return to Rorian, Al'Aketh Thugs, Aggressive Encroachment, Foul Matriarch, The Next Step, The Adventurer. From Rorian the Dayseeker, Yala Windwatcher, Hanaa Nightwind and others.", q = { 92471, 92469, 92544, 92473, 92470, 92472, 96638 }, w = { 2521, 42.0, 23.5, "the starting grove" } },
+      { t = "At Shen'dar Village (levels 7-9): Hippogryph Harassment, The Criminal Element, Pilfered Windstones, A Little Beauty, WANTED: Vulgara the Insatiable (starts from Bounty Available: Vulgara the Insatiable!), Infiltrating the Cult, Falaath Village. From Teeri Wellwind, Constable Aonda, Taleen Shimmerthread and others.", q = { 92516, 92517, 93319, 93951, 93318, 93036, 92529 }, w = { 2521, 45.7, 45.5, "Shen'dar Village" } },
       { t = "At Valanaar (level 9): Blood Tithe, Crab Season. From Alvarion Windfield, Nyalah Brightfire.", q = { 92679, 93317, 93791, 93797, 94003, 94006 }, w = { 2521, 66.1, 76.7, "Valanaar" } },
       { t = "Strange Hermit (level 6): Camping 101: Engineering.", q = { 98285 }, w = { 2521, 54.0, 38.9, "Strange Hermit" } },
       { t = "Aamelia Windfield (level 9): Make Yourself Useful, Flutterfly Dust, Ornery Ornery Galestriders, The Hills Have Eyes, Standing Our Ground, Deliver the News.", q = { 92682, 92683, 92684, 92685, 92693, 92703 }, w = { 2521, 46.7, 82.0, "Aamelia Windfield" } },
       { t = "At Valanaar (level 11): Unnerving Silence, Aid For The Refugees, The Fate of a Loved One. From Lotheluum Starbreeze, Ealaane Nimbuswalker.", q = { 94484, 94896, 94897 }, w = { 2521, 66.1, 76.7, "Valanaar" } },
       { t = "Malfunctioning Cyclone Construct (level 9): What Is My Purpose?.", q = { 92698 }, w = { 2521, 48.9, 78.2, "Malfunctioning Cyclone Construct" } },
       { t = "At Falaath Village (level 8): Among the Faithful. From Missionary Jasaan.", q = { 92528 }, w = { 2521, 46.9, 56.2, "Falaath Village" } },
-      { t = "At Shen'dar Village (levels 8-9): Havoc in the Highlands, Stolen Supplies, The Western Watch, WANTED: Vulgara the Insatiable (starts from Bounty Available: Vulgara the Insatiable!). From Constable Aonda, Danarii Bellowveil, Bounty Available: Vulgara the Insatiable!.", q = { 92550, 92551, 93926, 93318, 94007 }, w = { 2521, 45.7, 45.5, "Shen'dar Village" } },
+      { t = "At Shen'dar Village (level 8): Havoc in the Highlands, Stolen Supplies, The Western Watch. From Constable Aonda, Danarii Bellowveil.", q = { 92550, 92551, 93926, 94007 }, w = { 2521, 45.7, 45.5, "Shen'dar Village" } },
       { t = "At Falaath Village (level 8): A Last Request. From Peacekeeper Vaaniel.", q = { 93927 }, w = { 2521, 46.9, 56.2, "Falaath Village" } },
       { t = "At Shen'dar Village (level 9): To Valanaar, Deliver the Signet. From Constable Aonda.", q = { 92701, 93948 }, w = { 2521, 45.7, 45.5, "Shen'dar Village" } },
       { t = "At Valanaar (levels 8-13): Bugged, The Supreme Magister, The Missing Scholar, A Grand Adventure, Unwelcome Visitors. From Valennia Stormfist, Dondallion Whisperwind, Elaadrin Evengale and others.", q = { 93949, 92699, 92727, 92709, 92741 }, w = { 2521, 66.1, 76.7, "Valanaar" } },
@@ -1046,20 +1046,20 @@ RG.GEN_STEPS = {
   },
   S = {
     ["Zephras Isle|1"] = {
-      { t = "At the starting grove (levels 1-4): Coming of Age, Falling With Style, The Anchors of Zephras, Elemental Unrest, Agitators, Harmony in Balance, Infestation Investigation, The Cirrusfly Queen, Harvesting Windstones. From Ailee Farheart, Myriaal Mistwake, Halaan Hawk-Eye and others.", q = { 92460, 92474, 94414, 92464, 92465, 92461, 92462, 92463, 93552, 92481, 92482, 92483, 92484, 92485, 92532 }, w = { 2521, 42.0, 23.5, "the starting grove" } },
-      { t = "At the starting grove (levels 4-5): Return to Rorian, Al'Aketh Thugs. From Yala Windwatcher, Hanaa Nightwind.", q = { 92469, 92544, 92466, 92467, 92468, 92598 }, w = { 2521, 42.0, 23.5, "the starting grove" } },
+      { t = "At the starting grove (levels 1-4): Coming of Age, Falling With Style, The Anchors of Zephras, Elemental Unrest, Agitators, The Gift of Skysight, Harmony in Balance, Infestation Investigation, The Cirrusfly Queen, Harvesting Windstones. From Ailee Farheart, Myriaal Mistwake, Halaan Hawk-Eye and others.", q = { 92460, 92474, 94414, 92464, 92465, 92598, 92461, 92462, 92463, 93552, 92481, 92482, 92483, 92484, 92485, 92532 }, w = { 2521, 42.0, 23.5, "the starting grove" } },
       { t = "Ancient Hilt (level 1): The Ancient Hilt (starts from Ancient Hilt).", q = { 93161 }, w = { 2521, 58.2, 24.0, "Ancient Hilt" } },
       { t = "At Valanaar (level 1): Eluvi'ana. From Ealaane Nimbuswalker.", q = { 97029 }, w = { 2521, 66.1, 76.7, "Valanaar" } },
       { t = "At Shen'dar Village (level 6): Welcome to Shen'dar Village, The Windshapers, The Great Outdoors, The Problem With Prideclaws, Restocking the Larders, Meddlesome Mages, Camping 101: Cooking, Alchemy, Blacksmithing, First Aid, Fishing, Herbalism, Leatherworking, Mining. From Constable Aonda, Illaya Amberwind, Raan Wildwind and others.", q = { 92514, 92595, 96101, 92515, 92553, 94411, 96646, 97963, 97964, 97965, 97967, 97968, 97969, 97970 }, w = { 2521, 45.7, 45.5, "Shen'dar Village" } },
-      { t = "At Shen'dar Village (levels 6-8): Camping 101: Skinning, Tailoring, Enchanting, Hippogryph Harassment, The Criminal Element, Pilfered Windstones, A Little Beauty, Infiltrating the Cult, Falaath Village. From Raan Wildwind, Teeri Wellwind, Constable Aonda and others.", q = { 97971, 97972, 98284, 92516, 92517, 93319, 93951, 93036, 92529 }, w = { 2521, 45.7, 45.5, "Shen'dar Village" } },
-      { t = "At the starting grove (levels 4-6): Aetheen of the Gales, Aggressive Encroachment, Foul Matriarch, The Next Step, The Adventurer. From Rorian the Dayseeker, Valreaa Valewind, Aetheen of the Gales.", q = { 92471, 92473, 92470, 92472, 96638 }, w = { 2521, 42.0, 23.5, "the starting grove" } },
+      { t = "At Shen'dar Village (level 6): Camping 101: Skinning, Tailoring, Enchanting. From Raan Wildwind.", q = { 97971, 97972, 98284 }, w = { 2521, 45.7, 45.5, "Shen'dar Village" } },
+      { t = "At the starting grove (levels 4-6): Aetheen of the Gales, Return to Rorian, Al'Aketh Thugs, Aggressive Encroachment, Foul Matriarch, The Next Step, The Adventurer. From Rorian the Dayseeker, Yala Windwatcher, Hanaa Nightwind and others.", q = { 92471, 92469, 92544, 92473, 92470, 92472, 96638, 92466, 92467, 92468 }, w = { 2521, 42.0, 23.5, "the starting grove" } },
+      { t = "At Shen'dar Village (levels 7-9): Hippogryph Harassment, The Criminal Element, Pilfered Windstones, A Little Beauty, WANTED: Vulgara the Insatiable (starts from Bounty Available: Vulgara the Insatiable!), Infiltrating the Cult, Falaath Village. From Teeri Wellwind, Constable Aonda, Taleen Shimmerthread and others.", q = { 92516, 92517, 93319, 93951, 93318, 93036, 92529 }, w = { 2521, 45.7, 45.5, "Shen'dar Village" } },
       { t = "At Valanaar (level 9): Blood Tithe, Crab Season. From Alvarion Windfield, Nyalah Brightfire.", q = { 92679, 93317, 94003, 94006, 94013, 94050, 94978, 94979, 97243 }, w = { 2521, 66.1, 76.7, "Valanaar" } },
       { t = "Strange Hermit (level 6): Camping 101: Engineering.", q = { 98285 }, w = { 2521, 54.0, 38.9, "Strange Hermit" } },
       { t = "Aamelia Windfield (level 9): Make Yourself Useful, Flutterfly Dust, Ornery Ornery Galestriders, The Hills Have Eyes, Standing Our Ground, Deliver the News.", q = { 92682, 92683, 92684, 92685, 92693, 92703 }, w = { 2521, 46.7, 82.0, "Aamelia Windfield" } },
       { t = "At Valanaar (level 11): Unnerving Silence, Aid For The Refugees, The Fate of a Loved One. From Lotheluum Starbreeze, Ealaane Nimbuswalker.", q = { 94484, 94896, 94897 }, w = { 2521, 66.1, 76.7, "Valanaar" } },
       { t = "Malfunctioning Cyclone Construct (level 9): What Is My Purpose?.", q = { 92698 }, w = { 2521, 48.9, 78.2, "Malfunctioning Cyclone Construct" } },
       { t = "At Falaath Village (level 8): Among the Faithful. From Missionary Jasaan.", q = { 92528 }, w = { 2521, 46.9, 56.2, "Falaath Village" } },
-      { t = "At Shen'dar Village (levels 8-9): Havoc in the Highlands, Stolen Supplies, The Western Watch, WANTED: Vulgara the Insatiable (starts from Bounty Available: Vulgara the Insatiable!). From Constable Aonda, Danarii Bellowveil, Bounty Available: Vulgara the Insatiable!.", q = { 92550, 92551, 93926, 93318, 94007 }, w = { 2521, 45.7, 45.5, "Shen'dar Village" } },
+      { t = "At Shen'dar Village (level 8): Havoc in the Highlands, Stolen Supplies, The Western Watch. From Constable Aonda, Danarii Bellowveil.", q = { 92550, 92551, 93926, 94007 }, w = { 2521, 45.7, 45.5, "Shen'dar Village" } },
       { t = "At Falaath Village (level 8): A Last Request. From Peacekeeper Vaaniel.", q = { 93927 }, w = { 2521, 46.9, 56.2, "Falaath Village" } },
       { t = "At Shen'dar Village (levels 8-9): To Valanaar, Deliver the Signet. From Constable Aonda.", q = { 92579, 93948 }, w = { 2521, 45.7, 45.5, "Shen'dar Village" } },
       { t = "At Valanaar (levels 8-12): Bugged, The Grand Skyseer, The Broken Construct, Unwelcome Spirits, A Grand Adventure, A Firm Response, In Service of Zephras, Blood for Blood, Tower Defense. From Valennia Stormfist, Ayessa Dawnsinger, Endaria Mistgaze and others.", q = { 93949, 92700, 93735, 93736, 92708, 93737, 93738, 93746, 92871, 93740, 93320 }, w = { 2521, 66.1, 76.7, "Valanaar" } },
@@ -1751,7 +1751,7 @@ RG.GEN_STEPS = {
       { t = "Renalard (level 59): Ashes of the Legion Ascent, To Outfox a Demon.", q = { 92335, 96971 }, w = { 2482, 60.0, 49.4, "Renalard" } },
       { t = "Ketharas (level 57): The Staff of the Mountain.", q = { 90647 }, w = { 2482, 73.3, 81.9, "Ketharas" } },
       { t = "Tiala Whitemane (levels 59-60): Paying Back the Pact, A Thorn in the Paw, Summit Sentries, A Thorny Solution, Ve'han's Fall, Work Well Done, Return to Jereman.", q = { 92169, 93407, 93127, 93547, 92833, 93848, 99670 }, w = { 2482, 68.8, 50.6, "Tiala Whitemane" } },
-      { t = "Marn Euhorn (levels 59-60): Cleansing Winds, Rootwork, Arch Absolution.", q = { 92017, 92016, 96302, 98969, 98970, 98974 }, w = { 2482, 68.3, 46.7, "Marn Euhorn" } },
+      { t = "Marn Euhorn (levels 59-60): Cleansing Winds, Rootwork, Arch Absolution.", q = { 92017, 92016, 96302, 98969, 98970, 98974, 98979, 98981, 99004, 99008, 99010, 99015, 99019, 99020, 99025, 99027, 99030, 99033, 99036, 99039, 99042 }, w = { 2482, 68.3, 46.7, "Marn Euhorn" } },
       { t = "At Toron Rockhoof (level 60): Twisted Tools, Cult Closure. From Toron Rockhoof, Thisalee Crow.", q = { 92533, 93584 }, w = { 2482, 68.9, 47.3, "Toron Rockhoof" } },
       { t = "Fayran Elthas (level 60): Bait the Beast.", q = { 93444 }, w = { 2482, 68.6, 44.1, "Fayran Elthas" } },
       { t = "Marn Euhorn (level 60): Power Wash.", q = { 96301 }, w = { 2482, 68.3, 46.7, "Marn Euhorn" } },
@@ -1768,10 +1768,10 @@ RG.GEN_STEPS = {
 -- RG.GEN_AUTO[X = Horde, F = Alliance] = zones found in the quest data that no hand-written route entry lists yet
 RG.GEN_AUTO = {
   X = {
-    { zone = "Darkspear Islands", from = 39, to = 60, n = 13, hub = "Undercity" },
+    { zone = "Darkspear Islands", from = 39, to = 60, n = 14, hub = "Undercity" },
   },
   F = {
-    { zone = "Darkspear Islands", from = 39, to = 60, n = 13, hub = "Stormwind City" },
+    { zone = "Darkspear Islands", from = 39, to = 60, n = 14, hub = "Stormwind City" },
   },
 }
 RG.GEN_STEPS.X["Darkspear Islands|39"] = {
@@ -1782,7 +1782,7 @@ RG.GEN_STEPS.X["Darkspear Islands|39"] = {
   { t = "Nizook Boof (level 49): The Battle for Darkspear Islands!.", q = { 98907 }, w = { 1413, 65.0, 34.9, "Nizook Boof" } },
   { t = "Creeg Bothunk (level 49): Darkspear's Standard Care Package.", q = { 98911 }, w = { 1413, 65.0, 34.6, "Creeg Bothunk" } },
   { t = "At Undercity (level 59): Conflict at Darkspear Islands. From Horde Warbringer.", q = { 98891 }, w = { 1458, 58.3, 97.9, "Undercity" } },
-  { t = "Nizook Boof (level 60): The Battle for Darkspear Islands!, Take Full Control, Conquering the Island.", q = { 98908, 98916, 98919, 96918 }, w = { 1413, 65.0, 34.9, "Nizook Boof" } },
+  { t = "Nizook Boof (level 60): The Battle for Darkspear Islands!, Take Full Control, Conquering the Island.", q = { 98908, 98916, 98919 }, w = { 1413, 65.0, 34.9, "Nizook Boof" } },
   { t = "At Undercity (level 60): Conflict at Darkspear Islands. From Horde Warbringer.", q = { 98893 }, w = { 1458, 58.3, 97.9, "Undercity" } },
   { t = "Creeg Bothunk (level 60): Darkspear's Advanced Care Package.", q = { 98912 }, w = { 1413, 65.0, 34.6, "Creeg Bothunk" } },
 }
@@ -1791,7 +1791,7 @@ RG.GEN_STEPS.F["Darkspear Islands|39"] = {
   { t = "Brelinda McFarry (level 39): The Battle for Darkspear Islands!.", q = { 98903 }, w = { 1413, 63.3, 58.8, "Brelinda McFarry" } },
   { t = "At Stormwind City (level 49): Darkspear Islands Clash. From Alliance Brigadier General.", q = { 98897 }, w = { 1453, 81.2, 38.2, "Stormwind City" } },
   { t = "Brelinda McFarry (level 49): The Battle for Darkspear Islands!.", q = { 98904 }, w = { 1413, 63.3, 58.8, "Brelinda McFarry" } },
-  { t = "At Stormwind City (level 59): Darkspear Islands Clash. From Alliance Brigadier General.", q = { 98899, 96918 }, w = { 1453, 81.2, 38.2, "Stormwind City" } },
+  { t = "At Stormwind City (level 59): Darkspear Islands Clash. From Alliance Brigadier General.", q = { 98899 }, w = { 1453, 81.2, 38.2, "Stormwind City" } },
   { t = "Brelinda McFarry (level 60): The Battle for Darkspear Islands!, Darkspear Island Domination, Conquering the Isles.", q = { 98905, 98917, 98918 }, w = { 1413, 63.3, 58.8, "Brelinda McFarry" } },
   { t = "At Stormwind City (level 60): Darkspear Islands Clash. From Alliance Brigadier General.", q = { 98901 }, w = { 1453, 81.2, 38.2, "Stormwind City" } },
   { t = "Bryanna Embreeze (level 60): Darkspear's Advanced Care Package.", q = { 98915 }, w = { 1413, 63.4, 58.8, "Bryanna Embreeze" } },
