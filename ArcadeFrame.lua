@@ -849,7 +849,6 @@ RG.ARCADE_SHAPE = {
   ["Theldren"] = 1.39,
   ["Theradrim Guardian"] = 0.77,
   ["Thora Feathermoon"] = 2.8,
-  ["Thorn Eater Ghoul"] = 0.68,
   ["Thrall"] = 1.43,
   ["Threggil"] = 0.67,
   ["Thunderstomp"] = 0.49,
