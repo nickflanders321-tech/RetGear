@@ -330,20 +330,27 @@ end
 local function nextZones(skip, max)
   local out, seen = {}, {}
   local lvl = UnitLevel("player") or 1
-  local function add(r, why)
+  local function add(r, why, at)
     if #out < max and r ~= skip and r.kind == "zone" and not seen[r.zone] and not (skip and r.zone == skip.zone) then
-      seen[r.zone] = true; out[#out + 1] = { r = r, why = why }
+      seen[r.zone] = true; out[#out + 1] = { r = r, why = why, at = at }
     end
   end
   -- (RG.TRY.list, Smart.lua: the zones the planned order comes to next, those the route has an entry for; not the
   -- ranking's, which isn't where the guide goes)
   if RG.ListZone and RG.TrackerView and RG.TrackerView() == "guide" and RG.ListZone() and RG.ZONE_LIST then
     local L = RG.ZONE_LIST
+    -- (each with the level the plan comes to it at, row.at: the zone's first entry's levels, "Tirisfal Glades 1-6", read
+    -- as a step back for a character of 13 whom the plan brings back there at 15. The entry is the one of that level)
     for k = (RG.db.listAt or 1) + 1, #L do
       if #out >= max then break end
+      local at, pick = L.level and L.level[k], nil
       for _, r in ipairs(RG.ROUTE or {}) do
-        if r.kind == "zone" and RG.ZoneIs(L[k], r.zone) then add(r, "next in the order planned for your race and class") break end
+        if r.kind == "zone" and RG.ZoneIs(L[k], r.zone) then
+          pick = pick or r
+          if at and r.from <= at and r.to >= at then pick = r break end
+        end
       end
+      if pick then add(pick, "next in the order planned for your race and class" .. (at and (", at level " .. at) or ""), at) end
     end
     return out
   end
@@ -358,6 +365,9 @@ local function nextZones(skip, max)
   end
   return out
 end
+-- the levels a coming-up zone is shown with: the level the planned order comes to it at, else its route entry's
+local function nextLevels(o) return o.at and ("at " .. o.at) or (o.r.from .. "-" .. o.r.to) end
+RG.NextZoneLevels = nextLevels
 function RG.TrackerBestNext(skip) local z = nextZones(skip, 1)[1]; return z and z.r.zone end
 -- "Stay" mode, nothing left here: the best zones to go to next (from the smart route's ranking). Returns the new y;
 -- RG.trackerN is the row count after them. Clicking one shows the way there in your chat (no arrow is set).
@@ -368,7 +378,7 @@ function RG.TrackerNextZones(n, y, item, skip)
       shown = shown + 1
       n = n + 1
       local z = o.r.zone
-      y = item(n, y, GOLD .. "Next: |r|cffffffff" .. z .. "|r" .. GREY .. "  ·  " .. o.r.from .. "-" .. o.r.to .. "|r", { single = true, indent = 2,
+      y = item(n, y, GOLD .. "Next: |r|cffffffff" .. z .. "|r" .. GREY .. "  ·  " .. nextLevels(o) .. "|r", { single = true, indent = 2,
         tip = "|cffffffff" .. z .. "|r\n" .. GREY .. tostring(o.why or "") .. "|r\n\n" .. GOLD .. "Click:|r how to get there",
         onClick = function()
           local t = RG.TravelSummary and RG.TravelSummary(z)
@@ -1532,50 +1542,9 @@ function RG.RefreshTracker()
     for _, row in ipairs(rows) do
       local z = row.r.zone
       n = n + 1
-      y = item(n, y, "|cffffffff" .. z .. "|r", { single = true, indent = 8, right = GREY .. row.r.from .. "-" .. row.r.to .. "|r",
+      y = item(n, y, "|cffffffff" .. z .. "|r", { single = true, indent = 8, right = GREY .. RG.NextZoneLevels(row) .. "|r",
         tip = "|cffffffff" .. z .. "|r\n" .. GREY .. tostring(row.why or "") .. "|r\n\n" .. GOLD .. "Click:|r how to get there",
         onClick = function() local t = RG.TravelSummary and RG.TravelSummary(z); RG.Print(z .. ": " .. (t or "see the Route tab for the way there.")) end })
-    end
-    y = gap(y)
-  end
-  -- the ordered guide never sends you into a dungeon: it recommends the ones for your level here (Smart.lua,
-  -- RG.RecommendedDungeons). A click switches the tracker to Dungeons for that dungeon.
-  local function recommendedDungeons()
-    local rec = RG.RecommendedDungeons and RG.RecommendedDungeons()
-    if not rec or (#rec.list == 0 and #rec.skipped == 0) then return end
-    local isFolded
-    n = n + 1; y, isFolded = section(n, y, "Recommended dungeons", "recdungeons")
-    if isFolded then y = gap(y) return end
-    local SHOW = 4
-    for i, e in ipairs(rec.list) do
-      if i > SHOW then break end
-      local name, go = e.name, e.dq.go or e.from
-      -- (and how many of your upgrades it drops: GearTrack.lua)
-      local ups = RG.GearDungeonCount and RG.GearDungeonCount(name) or 0
-      n = n + 1
-      y = item(n, y, "|cffffffff" .. name .. "|r" .. GREY .. "  ·  " .. e.left .. " quest" .. (e.left == 1 and "" or "s") .. "|r", { single = true, indent = 8,
-        -- (its upgrades for you: the green arrow quests with an upgrade for a reward carry, and how many)
-        right = (ups > 0 and ("|TInterface\\Buttons\\UI-MicroStream-Green:10:10:0:0|t" .. GREEN .. ups .. "|r ") or "") .. GREY .. e.from .. "-" .. e.to .. "|r",
-        tip = "|cffffffff" .. name .. "|r  (dungeon, levels " .. e.from .. "-" .. e.to .. ")\n" ..
-          GREY .. e.left .. " of its quests left for you: " .. e.have .. " in your log, " .. e.pickup .. " to pick up now.\n" ..
-          (lvl >= go and "You're the level to run it." or ("Worth running from level " .. go .. ": collect its quests on the way.")) .. "|r" ..
-          (ups > 0 and ("\n" .. GREEN .. ups .. (ups == 1 and " upgrade" or " upgrades") .. " for you drop here|r" .. GREY .. " (the Gear Guide view lists them).|r") or "") .. "\n\n" ..
-          GOLD .. "Click:|r collect its quests before the run (Dungeons)\n" .. GOLD .. "Right-click:|r skip it (not running it)",
-        onClick = function() if RG.SetPrepDungeon then RG.SetPrepDungeon(name, true) end end,
-        onRightClick = function() RG.SkipDungeon(name) end })
-    end
-    if #rec.list > SHOW then
-      n = n + 1
-      y = item(n, y, GREY .. "+" .. (#rec.list - SHOW) .. " more in Dungeons|r", { single = true, indent = 8,
-        tip = "Every dungeon, with its quests, bosses and loot.\n\n" .. GOLD .. "Click:|r Journey > Dungeons",
-        onClick = function() if RG.ShowTab then RG.ShowTab("dungeons") end end })
-    end
-    if #rec.skipped > 0 then
-      local names = rec.skipped
-      n = n + 1
-      y = item(n, y, GREY .. #names .. " skipped  ·  show|r", { single = true, indent = 8,
-        tip = "You skipped " .. table.concat(names, ", ") .. ".\n\n" .. GOLD .. "Click:|r recommend " .. (#names == 1 and "it" or "them") .. " again",
-        onClick = function() for _, nm in ipairs(names) do RG.SkipDungeon(nm, true) end end })
     end
     y = gap(y)
   end
@@ -1863,7 +1832,9 @@ function RG.RefreshTracker()
         onClick = function() RG.UndoTick() end })
     end
     y = gap(y)
-    if view == "guide" then recommendedDungeons(); comingUp(r) end
+    -- (no "Recommended dungeons" section: the Ordered Guide's dungeons are woven into its plan, DungeonWeave.lua, and a
+    -- list beside it read as more to do; the user, 2026-12-19)
+    if view == "guide" then comingUp(r) end
   end
   if view == "guide" or view == "zone" then routeSection() end
   -- 2b. at 60, Pix Xizzix's weekly quest until you've picked it up this week (Weekly.lua; the user's pick, 2026-12-06):

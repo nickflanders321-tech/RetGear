@@ -1784,12 +1784,37 @@ end
 -- tools/objectives/gen.py: Samuel's Remains from Samuel Fipps, then buried at Marla's Grave) is the same kind of thing:
 -- { okind = "i", label = "Samuel's Remains", have = 0, need = 1, fetch = that value } until it's in your bags, then nil
 -- (the objective as it is: bury them at the grave).
+-- A creature summoned with an item (a kill objective's 10th value from RG.LinkSummons: Lillith Nefara, for Proving
+-- Allegiance) is the same kind of thing: { okind = "i", label = "Candle of Beckoning", fetch = that value } until it's
+-- in your bags, then { okind = "e", label = "Click Lillith's Dinner Table to summon Lillith Nefara" }, and once she's
+-- summoned (the summoning quest handed in, within SUMMON_STAYS seconds) nil: kill her.
+local SUMMON_STAYS = 300
+local summonedAt = {}   -- [summoning quest ID] = GetTime() when it was handed in
+do
+  local f = CreateFrame("Frame")
+  pcall(f.RegisterEvent, f, "QUEST_TURNED_IN")
+  f:SetScript("OnEvent", function(_, _, qid)
+    if qid and RG.SUMMON_OF and RG.SUMMON_OF[qid] and RG.SUMMON_OF[qid].role == "summon" then
+      summonedAt[qid] = GetTime and GetTime() or 0
+      if RG.ForgetQuestSpots then RG.ForgetQuestSpots() end
+      if RG.Touch then RG.Touch() end
+    end
+  end)
+end
+local function summonedNow(sid)
+  local t, now = summonedAt[sid], GetTime and GetTime() or 0
+  return t and now >= t and now - t < SUMMON_STAYS or false
+end
 function RG.MadeObjective(d, game)
   if not d or (game and game.finished) then return nil end
   local count = (C_Item and C_Item.GetItemCount) or GetItemCount
-  local f = d[1] == "o" and d[10]
+  local f = (d[1] == "o" or d[1] == "k") and d[10]
   if f then
-    if not count or (tonumber(count(f[1])) or 0) > 0 then return nil end
+    if f.summon and summonedNow(f.summon) then return nil end
+    if not count or (tonumber(count(f[1])) or 0) > 0 then
+      if f.summon then return { okind = "e", label = "Click " .. tostring(f.at) .. " to summon " .. tostring(d[2]) } end
+      return nil
+    end
     return { okind = "i", label = tostring(f[2]), have = 0, need = 1, fetch = f }
   end
   local mk = d[1] == "i" and d[8]
@@ -1803,7 +1828,7 @@ end
 -- for any other objective. Made once per objective.
 local fetchAsItem = setmetatable({}, { __mode = "k" })
 function RG.FetchAsItem(o)
-  local f = o and o[1] == "o" and o[10]
+  local f = o and (o[1] == "o" or o[1] == "k") and o[10]
   if not f then return nil end
   local x = fetchAsItem[o]
   if not x then x = { "i", f[2], f[3], f[4], f[5], f[1], (f[6] and #f[6] > 0) and f[6] or nil }; fetchAsItem[o] = x end

@@ -15,5 +15,6 @@
   "5462": {"name": "The Dying, Ras Frostwhisper (from Magistrate Marduke)", "n": "Magistrate Marduke is a ghost: equip the Spectral Essence (reward from Kirtonos the Herald) to see and talk to him in Caer Darrow.", "src": ["the user's report, 2026-12-11; Wowhead item 13544 Spectral Essence"]},
   "5465": {"name": "Soulbound Keepsake (to Magistrate Marduke)", "n": "Magistrate Marduke is a ghost: equip the Spectral Essence (reward from Kirtonos the Herald) to see and talk to him in Caer Darrow.", "src": ["the user's report, 2026-12-11; Wowhead item 13544 Spectral Essence"]},
   "5466": {"name": "The Lich, Ras Frostwhisper (Magistrate Marduke)", "n": "Magistrate Marduke is a ghost: equip the Spectral Essence (reward from Kirtonos the Herald) to see and talk to him in Caer Darrow.", "src": ["the user's report, 2026-12-11; Wowhead item 13544 Spectral Essence"]},
-  "812": {"n": "Take Finding the Antidote from Kor'ghan in Orgrimmar: 4 Venomtail Poison Sacs from the scorpids, back to him, then the antidote to Rhinag."}
+  "812": {"n": "Take Finding the Antidote from Kor'ghan in Orgrimmar: 4 Venomtail Poison Sacs from the scorpids, back to him, then the antidote to Rhinag."},
+  "409": {"name": "Proving Allegiance", "n": "Click the Crate of Candles beside Gunther for a Candle of Beckoning, then click Lillith's Dinner Table with it in your bags to summon Lillith.", "src": ["the user's report, 2026-12-18, done in game: crate (Candles of Beckoning, 431), then the table (The Dormant Shade, 410), then kill Lillith"]}
 }

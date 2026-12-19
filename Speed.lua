@@ -75,6 +75,17 @@ local function feeds(sub, parent)
 end
 RG.QuestFeeds = feeds
 local function neededNow(id)
+  -- (a creature summoned with an item, Profile.lua RG.LinkSummons: the Crate of Candles' quest while you've no Candle
+  -- of Beckoning, Lillith's Dinner Table's once you have one, while Proving Allegiance's kill is still to do)
+  local sm = RG.SUMMON_OF and RG.SUMMON_OF[id]
+  if sm then
+    if not (C_QuestLog and C_QuestLog.IsOnQuest and C_QuestLog.IsOnQuest(sm.parent)) then return false end
+    if C_QuestLog.IsComplete and C_QuestLog.IsComplete(sm.parent) then return false end
+    local count = (C_Item and C_Item.GetItemCount) or GetItemCount
+    local have = count and (tonumber(count(sm.f[1])) or 0) > 0
+    if sm.role == "item" then return not have end
+    return have and true or false
+  end
   local d = RG.QDATA and RG.QDATA[id]
   local pa = d and d.pa
   if not (pa and feeds(id, pa) and C_QuestLog and C_QuestLog.IsOnQuest and C_QuestLog.IsOnQuest(pa)) then return false end

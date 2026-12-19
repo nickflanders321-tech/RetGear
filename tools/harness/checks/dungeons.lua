@@ -451,7 +451,7 @@ return {
   },
   {
     name = "guide-recommends-dungeons",
-    about = "the ordered guide never makes a dungeon its step: it recommends the ones for your level in a section; a click opens Preobtain Dungeon Quests for it, with a line back; right-click skips one",
+    about = "the ordered guide never makes a dungeon its step, and has no Recommended dungeons section (the ones worth it are woven into its plan); the dungeon menu skips one and brings it back",
     race = "Orc", class = "WARRIOR", level = 15,
     run = function(T)
       local RG = T.RG
@@ -472,32 +472,12 @@ return {
       local e
       for _, x in ipairs(rec.list) do if x.name == "Ragefire Chasm" then e = x end end
       T.ok(e and e.left > 0, "Ragefire Chasm is recommended at 15, with quests left (" .. tostring(e and e.left) .. ")")
+      -- (no section of its own: the dungeons worth it are woven into the plan, DungeonWeave.lua; the user, 2026-12-19)
       RG.RefreshTracker(); T.step(1)
-      T.ok(T.trackerFind("Recommended dungeons"), "the tracker has the section (" .. table.concat(T.tracker(), " | ") .. ")")
+      T.ok(not T.trackerFind("Recommended dungeons"), "the tracker has no Recommended dungeons section (" .. table.concat(T.tracker(), " | ") .. ")")
       T.ok(not T.trackerFind("Find a group for"), "and no find-a-group step")
-      local row = trackerLine(T, "Ragefire Chasm")
-      T.ok(row and row.onClick, "with a line for Ragefire Chasm")
-      if not (row and row.onClick) then return end
-      -- a click: the dungeon's quests, and a way back
-      row.onClick(); T.step(2)
-      T.eq(RG.TrackerView(), "dungeon", "clicking it switches to Preobtain Dungeon Quests")
-      T.eq(RG.PrepDungeon(), "Ragefire Chasm", "for that dungeon")
-      T.ok(not RG.DungeonQuestHidden(id), "where its quests show")
-      local back = trackerLine(T, "Back to the ordered guide")
-      T.ok(back and back.onClick, "with a line back to the guide (" .. table.concat(T.tracker(), " | ") .. ")")
-      if back and back.onClick then back.onClick(); T.step(2) end
-      T.eq(RG.TrackerView(), "guide", "which goes back to the ordered guide")
-      T.eq(RG.db.prepBack, nil, "and is forgotten")
-      -- picked from the menu instead: no line back
-      RG.SetPrepDungeon("Ragefire Chasm"); T.step(2)
-      T.ok(not trackerLine(T, "Back to the ordered guide"), "no line back when you picked the dungeon view yourself")
-      RG.SetRouteMode("guide", true); T.step(2)
-      -- right-click: skipped
-      row = trackerLine(T, "Ragefire Chasm")
-      if row and row.onRightClick then row.onRightClick(); T.step(2) end
-      T.ok(RG.DungeonSkipped("Ragefire Chasm"), "right-click skips it")
-      T.ok(not trackerLine(T, "Ragefire Chasm"), "it's no longer recommended")
-      T.ok(T.trackerFind("1 skipped"), "a line says one is skipped (" .. table.concat(T.tracker(), " | ") .. ")")
+      -- the dungeon menu still skips one and brings it back
+      RG.SkipDungeon("Ragefire Chasm"); T.step(1)
       local shown
       local was = RG.ShowMenu
       RG.ShowMenu = function(m) shown = m end
@@ -508,10 +488,6 @@ return {
       T.ok(pick and clean(pick[1]):find("skipped", 1, true), "the dungeon menu says it's skipped")
       if pick and pick[2] then pick[2]() end
       T.ok(not RG.DungeonSkipped("Ragefire Chasm"), "picking it there brings it back")
-      RG.SkipDungeon("Ragefire Chasm"); RG.SetRouteMode("guide", true); T.step(2)
-      local show = trackerLine(T, "1 skipped")
-      if show and show.onClick then show.onClick(); T.step(2) end
-      T.ok(not RG.DungeonSkipped("Ragefire Chasm"), "and so does the skipped line")
     end,
   },
   {

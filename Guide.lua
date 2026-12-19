@@ -407,7 +407,14 @@ local function buildTasks(narrow)
   local listAt = listZone and RG.ZONE_LIST and RG.ZONE_LIST.at or nil
   local listWork = listZone and RG.ZONE_LIST and RG.ZONE_LIST.work or nil
   local listLvl = (listAt or listWork) and ((UnitLevel and UnitLevel("player") or 1) + (RG.ZONE_LIST.early or 1)) or nil
-  local function listEarly(id, t) local L = t and id and t[id]; return (L and listLvl < L) and true or false end
+  -- (RG.TRY.ripe: not a quest at or below your level, which waiting only makes greyer; RG.TRY.here, below, too)
+  local listRipe = listLvl and (RG.TRY.ripe or RG.TRY.here) and (UnitLevel and UnitLevel("player") or 1) or nil
+  local function listEarly(id, t)
+    local L = t and id and t[id]
+    if not (L and listLvl < L) then return false end
+    local d = listRipe and RG.QDATA and RG.QDATA[id]
+    return not (d and d.l and d.l <= listRipe)
+  end
   -- (and off the list: the Ordered Guide with a log this full hands a finished quest in on a trip whichever zone's it
   -- is, and takes nothing more at five from full. A list that ends, or is given up, leaves finished quests of zones it
   -- never came back to: the Undead Warlock's log was at 40 when the ranking brought it to Mount Hyjal at 57.)
@@ -530,6 +537,19 @@ local function buildTasks(narrow)
       return p
     end
   end
+  -- (RG.TRY.here = yards: on the list, a quest at or below your level whose giver, objective or hand-in is this close to
+  -- you is planned though the list's zone is another: you're there. Gunther Arcanus's island in Tirisfal: Return the
+  -- Book handed in, then Proving Allegiance taken, done and handed in, and The Prodigal Lich Returns taken, all within
+  -- a hundred yards; the Undead's list does them at 30, when it next comes to Tirisfal. The user, 2026-12-18)
+  local hereR = listZone and tonumber(RG.TRY.here) or nil
+  local function hereP(p, id)
+    if not (hereR and listRipe and p and id and px) then return false end
+    local d = RG.QDATA and RG.QDATA[id]
+    if not (d and d.l and d.l <= listRipe) then return false end
+    local dx, dy = p.x - px, p.y - py
+    return dx * dx + dy * dy <= hereR * hereR
+  end
+  local function here(wp, id) return hereR and wp and hereP(pt(wp), id) or false end
   -- objectives still to do (kill, collect, use): one task per objective, any of its spots will do
   -- (grouping every known quest spot and turning each into world coordinates made most of this function's garbage and none of it
   -- depends on where you stand: it is kept for as long as the list of spots is the same one, on the same continent)
@@ -566,7 +586,7 @@ local function buildTasks(narrow)
     local pts = g.pts
     if zoneName and #pts > 0 then
       pts = {}
-      for _, p in ipairs(g.pts) do if inZone(p.wp) then pts[#pts + 1] = p end end
+      for _, p in ipairs(g.pts) do if inZone(p.wp) or hereP(p, q and q.id) then pts[#pts + 1] = p end end
     elseif visitEntry and #pts > 0 then
       -- (the step planned alone, anywhere on the continent: not the spots that wait for a visit)
       pts = {}
@@ -601,7 +621,7 @@ local function buildTasks(narrow)
     local ewp
     if qd and qd.e and qd.e[1] then ewp = { qd.e[1], qd.e[2], qd.e[3], (qd.e[4] and qd.e[4] ~= "") and qd.e[4] or q.title }
     elseif q.complete and q.wp then ewp = q.wp end   -- not in our data: where the game says to hand it in
-    if ewp and wanted(q) and inZone(ewp) and not (prep and q.id and prep.keep[q.id]) and not (weave and q.id and weave.keep[q.id]) and not waits(ewp, q.id) then
+    if ewp and wanted(q) and (inZone(ewp) or here(ewp, q.id)) and not (prep and q.id and prep.keep[q.id]) and not (weave and q.id and weave.keep[q.id]) and not waits(ewp, q.id) then
       local p = pt(ewp)
       if p and (q.complete or objOf[q.title]) then
         tasks[#tasks + 1] = { act = "turnin", title = q.title, id = q.id, label = ewp[4], pts = { p }, level = q.level, group = q.group,
@@ -674,8 +694,8 @@ local function buildTasks(narrow)
         for i = 1, #(RG.STEPS[key2] or {}) do
           if not RG.StepIsDone(r2, i) then
             for _, l in ipairs(RG.StepQuestLines(r2, i, quests) or {}) do
-              if (l.act == "pickup" or l.bi) and l.wp and not picked[l.id] and not logged(l.id, l.name) and inZone(l.wp) and (l.bi or not listNoRoom)
-                and (not listKeep or (listKeep[l.id] and not listEarly(l.id, listAt))) then
+              if (l.act == "pickup" or l.bi) and l.wp and not picked[l.id] and not logged(l.id, l.name) and (inZone(l.wp) or here(l.wp, l.id))
+                and (l.bi or not listNoRoom) and (not listKeep or (listKeep[l.id] and not listEarly(l.id, listAt))) then
                 picked[l.id] = true
                 local p = pt(l.wp)
                 if p then tasks[#tasks + 1] = { act = l.bi and "turnin" or "pickup", title = l.name, id = l.id, label = l.npc, pts = { p }, level = l.level }
@@ -2671,6 +2691,8 @@ SlashCmdList.WAYPATH = function(msg)
       { "early", "early", "a quest held for later is picked up where the plan goes anyway when it opens within N levels", true },
       { "dungeons", "dungeons", "the guide collects the quests of the dungeons worth running and sends you to run each at its level (DungeonWeave.lua)" },
       { "list", "list", "the guide's zones come in the order planned for your race and class (Routes/ZoneLists.lua), not from the zone ranking" },
+      { "ripe", "ripe", "a quest of the planned order at or below your level isn't held for the level the plan does it at" },
+      { "here", "here", "a quest at or below your level with a giver, objective or hand-in within N yards of you is done though the planned order is elsewhere", true },
     }
     local name, val = rest:lower():match("^(%S*)%s*(%S*)")
     local DEF = RG.TRY_DEFAULT or {}

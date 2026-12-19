@@ -248,9 +248,18 @@ RG.QuestEventOn = eventOn
 --                  still picks while the list waits for a level, past its end, for a character who has outgrown it
 --                  (rested XP) and for one with no list. On (the user, 2026-12-08): the bot's sixteen characters are
 --                  60 in 12 to 14 hours less of about 129 (tools/harness/README.md, "Zone by zone")
+--   ripe           a quest of the list's plan at or below your level isn't held back for the level the plan took
+--                  it or worked on it at (RG.ZONE_LIST.at / .work, Guide.lua): waiting only makes it greyer. The
+--                  Undead's plan held Proving Allegiance (level 12) and The Prodigal Lich Returns until 30, though
+--                  Gunther gives them where the guide goes at 13 to 15 (the user, 2026-12-18)
+--   here = N       on the list, such a quest whose giver, objective or hand-in is within N yards of you is planned
+--                  though the list's zone is another (Guide.lua buildTasks): you're there. Gunther's island in
+--                  Tirisfal: Return the Book handed in, Proving Allegiance taken and done, The Prodigal Lich Returns
+--                  taken (the user, 2026-12-18). With ripe's rule. On at 200 (the user's call, 2026-12-19): the bot's
+--                  sixteen characters are 60 in 0.24 hours more of about 115, each within the runs' own noise
 --   rare = N, late = N, early = N   tried and not worth having on (off)
 RG.TRY_DEFAULT = { wide = true, sameMob = true, stay = 3, gate = 4, soloElite = 3, leave = true, fit = true, focus = true, dungeons = true,
-  reach = true, slow = true, list = true }
+  reach = true, slow = true, list = true, here = 200 }
 RG.TRY = RG.TRY or {}
 for k, v in pairs(RG.TRY_DEFAULT) do if RG.TRY[k] == nil then RG.TRY[k] = v end end
 -- Leaving a quest for later, or out, is the Ordered Guide's alone: it's the quickest route to 60 and needn't do
@@ -726,6 +735,53 @@ if not RG.KEEP_ALL_DATA then
   collectgarbage("collect")
 end
 
+-- A creature that only turns up when a repeatable quest is handed in at an object where it stands, with an item in
+-- your bags: Proving Allegiance's Lillith Nefara. Click the Crate of Candles beside Gunther (Candles of Beckoning, 431:
+-- a Candle of Beckoning), then Lillith's Dinner Table (The Dormant Shade, 410: she's summoned). The quest log counts
+-- only the kill, and the data says only where she stands. This gives that kill objective a 10th value, as an object's
+-- item to loot first has (RG.MadeObjective, Core.lua): { item ID, its name, {}, {{uiMapID, x, y, where}, ...}, {},
+-- summon = the summoning quest, at = the object it's handed in at, from = the quest that gives the item, if one does }.
+-- RG.SUMMON_OF[quest ID] = { parent = quest ID, f = that value, role = "summon" / "item" }: those two quests, which
+-- the add-on takes and hands in for you while they're needed (Speed.lua), though the game lets you repeat them.
+function RG.LinkSummons()
+  local Q = RG.QDATA
+  if not Q then return end
+  RG.SUMMON_OF = RG.SUMMON_OF or {}
+  local function near(a, m, x, y, r) return a and a[1] == m and math.abs(a[2] - x) < r and math.abs(a[3] - y) < r end
+  for sid, s in pairs(Q) do
+    local p = s.pa and Q[s.pa]
+    if p and s.eo and s.e and s.bi and #s.bi == 1 then
+      local item = s.bi[1][1]
+      for _, d in ipairs(p.o or {}) do
+        local here = false
+        for _, sp in ipairs(d[1] == "k" and not d[10] and d[4] or {}) do if near(s.e, sp[1], sp[2], sp[3], 2) then here = true break end end
+        if here then
+          -- (where the item comes from: the summoning quest's own row for it, each spot named for the object there that
+          -- hands it out: another quest of the same parent handed in there, the Crate of Candles)
+          local pts, name, from = {}, nil, nil
+          for _, o in ipairs(s.o or {}) do
+            if o[1] == "i" and o[6] == item then
+              name = o[2]
+              for _, sp in ipairs(o[4] or {}) do
+                local where = nil
+                for gid, g in pairs(Q) do
+                  if gid ~= sid and g.pa == s.pa and g.eo and near(g.e, sp[1], sp[2], sp[3], 1) then where, from = g.e[4], gid break end
+                end
+                pts[#pts + 1] = { sp[1], sp[2], sp[3], where or 0 }
+              end
+            end
+          end
+          if #pts > 0 then
+            local f = { item, name or "?", {}, pts, {}, summon = sid, at = s.e[4] or "?", from = from }
+            d[10] = f
+            RG.SUMMON_OF[sid] = { parent = s.pa, f = f, role = "summon" }
+            if from then RG.SUMMON_OF[from] = { parent = s.pa, f = f, role = "item" } end
+          end
+        end
+      end
+    end
+  end
+end
 -- Quests another race or class can never take (about a third of the quest table).
 function RG.PruneQuests()
   if not RG.QDATA then return end
@@ -736,6 +792,7 @@ function RG.PruneQuests()
       for _, f in ipairs(d.sf) do if f[1] == side then d.s = { f[2], f[3], f[4], f[5], f[6] } end end
     end
   end
+  RG.LinkSummons()
   if RG.KEEP_ALL_DATA then return end
   for id, d in pairs(RG.QDATA) do
     if (d.ra and not d.ra:find(RG.RACE_LETTER, 1, true)) or (d.cl and not d.cl:find(RG.CLASS_LETTER, 1, true)) then RG.QDATA[id] = nil end

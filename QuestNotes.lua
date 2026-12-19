@@ -68,7 +68,7 @@ RG.QNOTE = {
   [387] = { g = "e", n = "All targets are elites in a dungeon, so you need a group." },
   [388] = { g = "e", n = "The bandanas drop from elite mobs in The Stockade dungeon, so bring a group." },
   [391] = { g = "e", n = "This is a dungeon quest, and all the inmates inside are elites, so bring a group." },
-  [409] = { n = "Lillith has no static spawn. She shows up only after you light the candle at the altar." },
+  [409] = { n = "Click the Crate of Candles beside Gunther for a Candle of Beckoning, then click Lillith's Dinner Table with it in your bags to summon Lillith. Lillith has no static spawn. She shows up only after you light the candle at the altar." },
   [420] = { w = "Accept from Thalos at the Coldridge Valley tunnel; he gives you Grelin's Report." },
   [421] = { n = "On Forever this quest requires level 12, not 9." },
   [429] = { n = "On Forever only 3 hearts are needed instead of 6, and the potion and recipe rewards were removed." },
