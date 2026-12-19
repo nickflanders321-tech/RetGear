@@ -1077,6 +1077,23 @@ end
 -- 3. Waypoint arrow (points at your map pin)
 -- ===========================================================================
 local lastAuto, lastPlaced, lastLabel
+-- A pin or a clear asked for in a fight or with the world map open waits to reach the game (RG.PinWaypoint, below).
+-- deferredPin = { wp, quiet, game's-pin-shaped copy for the arrow }; deferredClear = true.
+local deferredPin, deferredClear, deferredStand
+-- What the arrow follows meanwhile: the waiting place, not the game's pin. The game's pin stayed on the step before,
+-- and the arrow with it: at the Sepulcher with the map open, Return to Podrig's step card said Podrig and the arrow
+-- "Fly from The Sepulcher to Undercity", back to the bat master it was taken from (seen in play, 2026-12-19).
+-- Returns the pin (game's shape) and its label, or false while a clear waits, or nil when nothing waits.
+local function waitingPin()
+  if deferredClear then return false end
+  local d = deferredPin
+  if not d then return nil end
+  if not d[3] then
+    local wp = d[1]
+    d[3] = { uiMapID = wp[1], position = CreateVector2D and CreateVector2D(wp[2] / 100, wp[3] / 100) or { x = wp[2] / 100, y = wp[3] / 100 } }
+  end
+  return d[3], d[1][4]
+end
 local function samePin(a, b) return a and b and a.map == b.map and math.abs(a.x - b.x) < 0.2 and math.abs(a.y - b.y) < 0.2 end
 -- counts the pins placed: arriving lets go of the pin you reached a moment later, but not of one placed since (the
 -- next step, pinned as soon as you'd picked up or handed in, often at the very same NPC)
@@ -1292,7 +1309,9 @@ local function buildArrow()
     -- changed, and nothing is built to be thrown away: this made a string and three tables twenty times a second)
     acc = acc + dt; if acc < 0.1 then return end
     local step = acc; acc = 0
-    local wp = C_Map.GetUserWaypoint and C_Map.GetUserWaypoint()
+    local wp, waitLabel = waitingPin()
+    if wp == false then self.wang = nil; self:Hide(); return end   -- (a clear waits: the arrow is off already)
+    if not wp then wp = C_Map.GetUserWaypoint and C_Map.GetUserWaypoint() end
     local mapID = C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
     local ppos = mapID and C_Map.GetPlayerMapPosition and C_Map.GetPlayerMapPosition(mapID, "player")
     -- some maps (a new zone, a small sub-area) give no position: ask the pin's own map, then the maps above yours
@@ -1321,7 +1340,7 @@ local function buildArrow()
     -- (the pin as a number: its map and its place to a thousandth of the map)
     local key = wm * 1e8 + math.floor(wx * 1000) * 1e4 + math.floor(wy * 1000)
     if key ~= lastKey then lastKey = key; self.pulse = 1; pinMap, pinC = nil, nil end
-    local label = lastPlaced and wm == lastPlaced.map and math.abs(wx * 100 - lastPlaced.x) < 0.2 and math.abs(wy * 100 - lastPlaced.y) < 0.2 and lastLabel or nil
+    local label = waitLabel or lastPlaced and wm == lastPlaced.map and math.abs(wx * 100 - lastPlaced.x) < 0.2 and math.abs(wy * 100 - lastPlaced.y) < 0.2 and lastLabel or nil
     if not label and C_Map.GetMapInfo then
       -- (the map's name, asked once per pin)
       if pinMap == nil then local info = C_Map.GetMapInfo(wm); pinMap = info and info.name or false end
@@ -1474,7 +1493,9 @@ refreshArrow = function()
   local corpseRun = RG.CorpseRun and RG.CorpseRun()
   if not RG.Opt("arrow") and not corpseRun and spfStandDown then spfStandDown() end
   if not (RG.Opt("arrow") or corpseRun) or (RG.IsAlt and RG.IsAlt() and not (RG.AltGuideActive and RG.AltGuideActive())) then if arrow then arrow:Hide() end return end
-  local has = C_Map and C_Map.HasUserWaypoint and C_Map.HasUserWaypoint()
+  -- (a pin waiting for the fight to end or the map to close: the arrow shows it already; a waiting clear: it's off)
+  local waiting = waitingPin()
+  local has = waiting or (waiting == nil and C_Map and C_Map.HasUserWaypoint and C_Map.HasUserWaypoint())
   if has and spfActive() then if arrow then arrow:Hide() end return end
   if has then buildArrow(); arrow:Show() elseif arrow then arrow:Hide() end
 end
@@ -1526,6 +1547,13 @@ local function ourPin(cur)
 end
 -- Where the arrow is headed: the game's pin, or the place we handed Shortest Path Forever while it moves that pin about.
 local function headed()
+  -- (a pin still waiting for the fight to end or the map to close is where the arrow already points; a waiting clear: nowhere)
+  if deferredClear then return nil end
+  local d = deferredPin
+  if d then
+    if not d[4] then d[4] = { map = d[1][1], x = d[1][2], y = d[1][3] } end
+    return d[4]
+  end
   if spfActive() and placed() then return lastPlaced end
   return currentPin()
 end
@@ -1539,7 +1567,7 @@ end
 -- We never "super-track" the pin: the game answers that at once by rebuilding its objective tracker, and doing that
 -- from add-on code taints the tracker (the "Waypath has been blocked from an action only available to the Blizzard
 -- UI" pop-up at login, and "Auras cannot be accessed when secret" errors). Our own arrow doesn't need it.
-local deferredPin, deferredClear, deferredStand
+-- (deferredPin, deferredClear and deferredStand are declared with the arrow, above: it follows a waiting pin)
 local function inCombat() return InCombatLockdown and InCombatLockdown() end
 local function mapOpen()
   for _, m in ipairs({ WorldMapFrame, BattlefieldMapFrame }) do
@@ -1600,10 +1628,17 @@ local function nearHere(wp)
 end
 function RG.PinWaypoint(wp, quiet)
   if not (wp and C_Map and C_Map.SetUserWaypoint and UiMapPoint) then RG.Print("This client doesn't support map pins.") return end
-  if inCombat() then deferredPin = { wp, quiet }; deferredClear = nil; if not quiet then RG.Notify("Pin for " .. wp[4] .. " is set as soon as combat ends") end return end
+  -- (waiting, the arrow points there already: refreshArrow shows it, though the game's pin is the old one or none)
+  if inCombat() then
+    deferredPin = { wp, quiet }; deferredClear = nil
+    if not quiet then RG.Notify("Pin for " .. wp[4] .. " is set as soon as combat ends") end
+    refreshArrow()
+    return
+  end
   if mapOpen() then
     deferredPin = { wp, quiet }; deferredClear = nil; watchMap()
     if not quiet then RG.Notify("Pin for " .. wp[4] .. " is set when you close the map") end
+    refreshArrow()
     return
   end
   local api = spfApi()
@@ -1623,8 +1658,9 @@ function RG.PinWaypoint(wp, quiet)
   if not quiet then RG.Notify("Pinned " .. wp[4] .. ": follow the arrow") end
 end
 function RG.ClearWaypoint()
-  if inCombat() then deferredClear = true; return end
-  if mapOpen() then deferredClear = true; watchMap(); return end
+  -- (waiting, the arrow is off already)
+  if inCombat() then deferredClear = true; if arrow then arrow:Hide() end return end
+  if mapOpen() then deferredClear = true; watchMap(); if arrow then arrow:Hide() end return end
   local api = spfApi()
   if api and api.Cancel then pcall(api.Cancel, "Waypath+") end
   if C_Map and C_Map.ClearUserWaypoint then pcall(C_Map.ClearUserWaypoint) end
