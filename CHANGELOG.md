@@ -1,9 +1,18 @@
 # Changelog
 
+## v1.93.6
+- **The Onyxia card asks for her by creature number when her display number draws nothing.** The first fix still left her picture empty in the game: the add-on had marked her display number as undrawable and fell back to scenery. A creature the game also knows by its creature number is now drawn by that instead.
+
+## v1.93.5
+- **Need for a Cure leads you to the Venomtail Scorpids.** With Finding the Antidote taken, the arrow no longer pulls you back to Kor'ghan, and while the quest's clock is running its steps come first. Finding the Antidote is now picked up and handed in for you like other quests (with auto quests on), and the quest's note says what to do.
+- Other timed quests now come first in the guide too, while their clock is running.
+- **The Onyxia card shows her model.** The card asked the game for her by a fixed look that this client draws as nothing, leaving an empty picture. It now asks by her creature number, as the Hyjal bosses do, and shows her model once the game has loaded her (a minute or so after login); until then it shows scenery.
+
 ## v1.93.4
 - **Journeyman Engineering is trained by Graham Van Talen in Undercity**, not Franklin Lloyd, who only trains Expert. In Orgrimmar, Journeyman is Thund and Expert is Nogg.
 
 ## v1.93.3
+
 - Quest, gear, map and profession data updated from WoW Forever's latest game data.
 - Card packs updated from WoW Forever's latest game data (new bosses, loot, rares, models or pictures).
 

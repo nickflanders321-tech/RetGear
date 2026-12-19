@@ -1771,6 +1771,35 @@ local function shoppingStop()
   return { key = key, zone = r.zone, list = list, wp = best and { best[1], best[2], best[3], best[4] } or nil, dist = bestD }
 end
 
+-- A quest with a clock running (Need for a Cure's 45 minutes) can't wait its turn: its stops, and those of the quest
+-- that gets its item (Finding the Antidote), go to the front of the plan.
+function RG.QuestClockRunning(id)
+  if not (C_QuestLog and C_QuestLog.GetTimeAllowed) then return false end
+  local ok, total, elapsed = pcall(C_QuestLog.GetTimeAllowed, id)
+  return ok and type(total) == "number" and type(elapsed) == "number" and not (RG.IsSecret and (RG.IsSecret(total) or RG.IsSecret(elapsed)))
+    and total > 0 and elapsed < total
+end
+local function timedFirst(stops)
+  if not RG.LogQuestInfos then return end
+  local log, urgent = RG.LogQuestInfos(), nil
+  for _, q in ipairs(log) do
+    if RG.QuestClockRunning(q.questID) then
+      urgent = urgent or {}
+      urgent[q.questID] = true
+      for _, o in ipairs(log) do if RG.QuestFeeds and RG.QuestFeeds(o.questID, q.questID) then urgent[o.questID] = true end end
+    end
+  end
+  if not urgent then return end
+  local first, rest = {}, {}
+  for _, st in ipairs(stops) do
+    local hit
+    for _, it in ipairs(st.items or {}) do if it.id and urgent[it.id] then hit = true end end
+    st.urgent = hit and not st._sk or nil
+    if st.urgent then first[#first + 1] = st else rest[#rest + 1] = st end
+  end
+  for i, st in ipairs(first) do stops[i] = st end
+  for i, st in ipairs(rest) do stops[#first + i] = st end
+end
 local function buildObjective()
   local obj = { }
   local plan = { stops = {}, total = 0, elsewhere = 0 }
@@ -1873,6 +1902,7 @@ local function buildObjective()
     for i = #front, 1, -1 do table.insert(plan.stops, 1, front[i]) end
     weaveFirst = #front
   end
+  timedFirst(plan.stops)
   cache.plan = plan
   -- in a dungeon the arrow rests; the quest log carries the objectives
   if IsInInstance and select(2, IsInInstance()) and (select(2, IsInInstance()) == "party" or select(2, IsInInstance()) == "raid") then
@@ -2015,7 +2045,7 @@ local function buildObjective()
     local pick = 1
     -- keep the stop you were already heading to unless another is clearly closer (one you can do now: not a hand-in
     -- still waiting on its objectives)
-    if cache.obj and cache.obj.stopKey then
+    if cache.obj and cache.obj.stopKey and not (stops[1] and stops[1].urgent) then
       for i, s in ipairs(stops) do
         for _, it in ipairs(s.items) do
           if taskKey(it) == cache.obj.stopKey and not it.deps then

@@ -142,7 +142,7 @@ RG.QNOTE = {
   [762] = { g = "e" },
   [763] = { n = "Keep the Totem of Hawkwind from the quest giver; you hand it in to Baine." },
   [793] = { g = "e" },
-  [812] = { g = "t", n = "There is a 45-minute quest timer covering the whole chain." },
+  [812] = { g = "t", n = "Take Finding the Antidote from Kor'ghan in Orgrimmar: 4 Venomtail Poison Sacs from the scorpids, back to him, then the antidote to Rhinag. There is a 45-minute quest timer covering the whole chain." },
   [836] = { g = "s" },
   [853] = { g = "t" },
   [863] = { g = "s" },

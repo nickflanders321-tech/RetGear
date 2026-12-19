@@ -2012,7 +2012,12 @@ local function dressCreature(w, c)
   if cid and not (npcDisp and npcDisp[cid] == -1) then cid = nil end
   if not id and not cid then return false end
   local mem = WaypathDB and WaypathDB.arcade and WaypathDB.arcade.badModel
-  if (mem and mem[id]) or (id and RG.ARCADE_BAD_MODEL[id]) then return false end     -- the art check found that this client cannot draw it: scenery instead
+  if (mem and mem[id]) or (id and RG.ARCADE_BAD_MODEL[id]) then     -- the art check found that this client cannot draw that display number
+    -- (a creature the game also knows by its creature number is asked for by that instead: Onyxia's display number draws nothing here)
+    cid = RG.ARCADE_DUNGEON_CREATURE and RG.ARCADE_DUNGEON_CREATURE[c.name]
+    if not cid then return false end     -- scenery instead
+    id = nil
+  end
   local m = ensureModel(w)
   if not m then return false end
   m.creature = true
