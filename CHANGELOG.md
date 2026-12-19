@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.94.0
+- **Journey > Quests looks like the tracker now.** Its three buttons are still the tracker's modes, and the page shows that mode in the tracker's own rows, with more room. Ordered Guide: the stop you're at step by step ("stop 3 of 120"), then the next few stops of the planned order and what you do at each, so you can see when a quest in your log gets handed in. Zone Quests: the zone's steps. My Quest Log: your log by zone. Click a step to see its card: the NPC, the objectives, why it's on the plan, and Follow the Arrow / Open in Quest Log. Right-click a step to put the arrow on it. The zone cards and the long route list are gone.
+- **Also in your log says when.** A quest you'll hand in on a later stop says so ("Undercity at 15") instead of "left out", and Coming up shows the city stops of the planned order. A quest here that the plan does later says the level ("at 18"), or "rare drop", or "not planned". Click one to see it on the Quests page; right-click opens your quest log.
+- **Proving Allegiance is guided all the way:** the Crate of Candles for the Candle of Beckoning, Lillith's Dinner Table to summon her, then Lillith herself.
+- **Quests near you get done on the way.** A quest at or below your level, or one whose giver, objective or hand-in is close by, is no longer put off until the planned order reaches it.
+- The Ordered Guide no longer has a Recommended dungeons section, and Coming up shows the level the plan comes to each zone at.
+- **The arrow no longer points at the step before** while a new pin waits for the map to close or a fight to end.
+
 ## v1.93.7
 - **Your profession route no longer changes under you.** The route to 300 used to be worked out again every time prices, your bags or your skill changed, so a trip to the Auction House could turn "Make 15" into "Make 42". The route is now kept: you go on making the same recipe, and its count only goes down as you craft. It is worked out again when the step is done, when a recipe can't be had any more, when another way would save at least a fifth of what's left, when you pick another recipe, or when you press the new **Re-plan** button on the Professions page.
 - **Fewer slow green recipes.** The route no longer picks a recipe that takes more than 2 crafts a point (a green at a 35-40% chance) when another recipe gives that point faster.
