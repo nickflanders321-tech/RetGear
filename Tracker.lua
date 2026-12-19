@@ -1736,11 +1736,34 @@ function RG.RefreshTracker()
                 local rep = false
                 for _, o in ipairs(q.objs or {}) do if o.type == "reputation" and not o.finished then rep = true end end
                 why = rep and "reputation" or "no place known"
-              else why = "left out" end
+              else
+                -- (here, but not on the plan: why, as Guide.lua's wanted() has it. A quest you took is never left out as
+                -- not worth it, RG.QuestLeftOut: that's for quests still to be picked up. "left out" said none of this)
+                local me = UnitLevel("player") or 1
+                local listed = view == "guide" and RG.ListLater and RG.ListLater(q.id)
+                local gate = not listed and RG.QuestForLater and RG.QuestForLater(q.id, q.level)
+                if listed then
+                  why = "at " .. listed
+                  plan = "The planned order does it at level " .. listed .. ", on a later visit to " .. r.zone .. "."
+                elseif gate then
+                  local qd = q.id and RG.QDATA and RG.QDATA[q.id]
+                  local lv = q.level or (qd and qd.l) or 0
+                  local elite = not (RG.TRY.gate and lv > me + RG.TRY.gate)
+                  why = "at " .. gate
+                  plan = elite and ("An elite quest: the guide does it at level " .. gate .. ", when you can take it alone.")
+                    or ("Well above your level: the guide does it at level " .. gate .. ".")
+                elseif RG.QuestRareDrop and RG.QuestRareDrop(q.id) then
+                  why = "rare drop"
+                  plan = "Its items hardly ever drop: the guide doesn't send you for them. Pick them up if you pass by."
+                else
+                  why = "not planned"
+                  plan = "The guide's plan has no stop for it here right now."
+                end
+              end
             end
             -- (another zone the planned order comes to later: it's done there then, "Undercity at 15". Not "hand in in
             -- Undercity at 15": a right-hand text that long cuts the quest's name short; the tip says hand in)
-            local lv = away and RG.ListVisit and RG.ListVisit(away)
+            local lv = view == "guide" and away and RG.ListVisit and RG.ListVisit(away)
             if lv then
               local me = UnitLevel("player") or 1
               why = away .. (lv > me and (" at " .. lv) or " later")
@@ -1752,7 +1775,7 @@ function RG.RefreshTracker()
         end
         if #rest > 0 then
           n = n + 1; y = item(n, y, "|cffc9a54aAlso in your log|r", { single = true, indent = 2, right = "|cff9a8a6a" .. #rest .. "|r",
-            tip = "Your " .. r.zone .. " quests the plan doesn't do here: their objectives or the one to hand them in to are in another zone (a level after it: the planned order goes there then), there's no known place for them, or what's left is a reputation. Hover one for more; click to open it." })
+            tip = "Your " .. r.zone .. " quests the plan doesn't do now: their objectives or the one to hand them in to are in another zone, it does them at a later level (\"at 17\"), their items hardly ever drop, there's no known place for them, or what's left is a reputation. Hover one for more; click to open it." })
           for i, e in ipairs(rest) do
             if i > 5 then n = n + 1; y = item(n, y, GREY .. "+" .. (#rest - 5) .. " more in your quest log|r", { single = true, indent = 12 }) break end
             local q = e.q

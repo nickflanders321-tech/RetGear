@@ -133,6 +133,15 @@ return {
       local txt = table.concat(T.tracker(), "\n")
       local cu = txt:find("Coming up", 1, true) or txt:find("COMING UP", 1, true)
       T.ok(cu and txt:find("Undercity", cu, true), "Coming up names the Undercity stop")
+      -- (a quest the plan first works on levels from now is held back to then: "at 18", not "left out")
+      local far, near
+      for id, w in pairs(RG.ZONE_LIST.work) do
+        local d = RG.QDATA[id]
+        if d and d.l and d.l > 14 and w >= 17 and not far then far = id end
+        if w <= 15 and not near then near = id end
+      end
+      T.eq(far and RG.ListLater(far), far and RG.ZONE_LIST.work[far], "a quest the plan works on at " .. tostring(far and RG.ZONE_LIST.work[far]) .. ": held back to then")
+      T.eq(near and RG.ListLater(near), nil, "one it works on within a level: not held back")
     end,
   },
   {

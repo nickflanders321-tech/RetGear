@@ -510,6 +510,21 @@ function RG.ListVisit(zone)
   end
   return nil
 end
+-- The level the list's plan first works on a quest in your log at, when the guide holds it back until then (nil: it
+-- doesn't). The same rule as Guide.lua's listEarly(id, listWork): within ZONE_LIST.early levels it's done, and with
+-- RG.TRY.ripe / here not one at or below your level either. (The tracker's "Also in your log": "at 17", not "left out")
+function RG.ListLater(id)
+  if not (id and RG.ListZone and RG.ListZone()) then return nil end
+  local L = RG.ZONE_LIST
+  local w = L.work and L.work[id]
+  local lvl = UnitLevel and UnitLevel("player") or 1
+  if not w or w <= lvl + (L.early or 1) then return nil end
+  if RG.TRY.ripe or RG.TRY.here then
+    local d = RG.QDATA and RG.QDATA[id]
+    if d and d.l and d.l <= lvl then return nil end
+  end
+  return w
+end
 -- The list as the tracker says it: the zone, its place, how many; or why it isn't followed now ("hold": until your
 -- next level, "ahead": you've outgrown the plan, "over": it's finished). nil: no list for this character, or the rule off.
 function RG.ListState()
