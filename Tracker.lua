@@ -331,7 +331,7 @@ local function nextZones(skip, max)
   local out, seen = {}, {}
   local lvl = UnitLevel("player") or 1
   local function add(r, why, at)
-    if #out < max and r ~= skip and r.kind == "zone" and not seen[r.zone] and not (skip and r.zone == skip.zone) then
+    if #out < max and r ~= skip and (r.kind == "zone" or r.kind == "stop") and not seen[r.zone] and not (skip and r.zone == skip.zone) then
       seen[r.zone] = true; out[#out + 1] = { r = r, why = why, at = at }
     end
   end
@@ -350,7 +350,13 @@ local function nextZones(skip, max)
           if at and r.from <= at and r.to >= at then pick = r break end
         end
       end
-      if pick then add(pick, "next in the order planned for your race and class" .. (at and (", at level " .. at) or ""), at) end
+      if pick then add(pick, "next in the order planned for your race and class" .. (at and (", at level " .. at) or ""), at)
+      -- (a city the plan stops in, which has no route entry: Undercity at 15 between Tirisfal and the Barrens, to hand in
+      -- what Silverpine sent there. Left out, the quests for it looked dropped)
+      elseif L[k] and L[k] ~= "" then
+        add({ zone = L[k], kind = "stop" }, "a stop in the order planned for your race and class" .. (at and (", at level " .. at) or "") ..
+          ": quests to hand in and pick up", at)
+      end
     end
     return out
   end
@@ -366,7 +372,7 @@ local function nextZones(skip, max)
   return out
 end
 -- the levels a coming-up zone is shown with: the level the planned order comes to it at, else its route entry's
-local function nextLevels(o) return o.at and ("at " .. o.at) or (o.r.from .. "-" .. o.r.to) end
+local function nextLevels(o) return o.at and ("at " .. o.at) or (o.r.from and (o.r.from .. "-" .. o.r.to)) or "" end
 RG.NextZoneLevels = nextLevels
 function RG.TrackerBestNext(skip) local z = nextZones(skip, 1)[1]; return z and z.r.zone end
 -- "Stay" mode, nothing left here: the best zones to go to next (from the smart route's ranking). Returns the new y;
@@ -1717,32 +1723,42 @@ function RG.RefreshTracker()
         end
         for _, q in ipairs(quests) do
           if ofZone(q) and not inPlan[q.title] and not q.failed and not (RG.DungeonQuestHidden and RG.DungeonQuestHidden(q.id, q.zone)) then
-            local why
+            local why, away, plan
             if q.complete then
               local qd = q.id and RG.QDATA and RG.QDATA[q.id]
               local ez = qd and qd.e and RG.MapZone and RG.MapZone(qd.e[1])
               why = "hand in" .. ((ez and not RG.ZoneIs(ez, r.zone)) and (" in " .. ez) or "")
+              if ez and not RG.ZoneIs(ez, r.zone) then away = ez end
             else
               local z = spotZone[q.title]
-              if z and not RG.ZoneIs(z, r.zone) then why = "in " .. z
+              if z and not RG.ZoneIs(z, r.zone) then why = "in " .. z; away = z
               elseif z == nil then
                 local rep = false
                 for _, o in ipairs(q.objs or {}) do if o.type == "reputation" and not o.finished then rep = true end end
                 why = rep and "reputation" or "no place known"
               else why = "left out" end
             end
-            rest[#rest + 1] = { q = q, why = why }
+            -- (another zone the planned order comes to later: it's done there then, "Undercity at 15". Not "hand in in
+            -- Undercity at 15": a right-hand text that long cuts the quest's name short; the tip says hand in)
+            local lv = away and RG.ListVisit and RG.ListVisit(away)
+            if lv then
+              local me = UnitLevel("player") or 1
+              why = away .. (lv > me and (" at " .. lv) or " later")
+              plan = "The planned order comes to " .. away .. (lv > me and (" at level " .. lv) or " later") ..
+                (q.complete and ": you hand it in then." or ": you do it then.")
+            end
+            rest[#rest + 1] = { q = q, why = why, plan = plan }
           end
         end
         if #rest > 0 then
           n = n + 1; y = item(n, y, "|cffc9a54aAlso in your log|r", { single = true, indent = 2, right = "|cff9a8a6a" .. #rest .. "|r",
-            tip = "Your " .. r.zone .. " quests the plan can't take you to here: their objectives are in another zone, there's no known place for them, or what's left is a reputation. Hover one for more; click to open it." })
+            tip = "Your " .. r.zone .. " quests the plan doesn't do here: their objectives or the one to hand them in to are in another zone (a level after it: the planned order goes there then), there's no known place for them, or what's left is a reputation. Hover one for more; click to open it." })
           for i, e in ipairs(rest) do
             if i > 5 then n = n + 1; y = item(n, y, GREY .. "+" .. (#rest - 5) .. " more in your quest log|r", { single = true, indent = 12 }) break end
             local q = e.q
             n = n + 1
             y = item(n, y, RG.LevelTag(q.level) .. "|cff9a8a6a" .. q.title .. "|r", { single = true, indent = 12, right = "|cff9a8a6a" .. e.why .. "|r", wp = q.wp,
-              tip = questTip(q), onClick = function() RG.OpenQuest(q.title, q.id) end })
+              tip = questTip(q) .. (e.plan and ("\n\n" .. GOLD .. e.plan .. "|r") or ""), onClick = function() RG.OpenQuest(q.title, q.id) end })
           end
         end
       end

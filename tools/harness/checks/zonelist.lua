@@ -109,6 +109,33 @@ return {
     end,
   },
   {
+    name = "list-later-stops",
+    about = "a quest handed in in a city the planned order stops in later (Silverpine's Ride to the Undercity, at 15): under Also in your log with the level it's handed in at, and Coming up names the city stop, which has no route entry",
+    race = "Scourge", class = "MAGE", level = 14,
+    run = function(T)
+      local RG = T.RG
+      T.step(35)
+      RG.SetRouteMode("guide", true)
+      RG.ListState()
+      local at
+      for i = 1, 8 do if RG.ZONE_LIST[i] == "Silverpine Forest" then at = i break end end
+      if not T.ok(at, "an Undead's list comes to Silverpine early") then return end
+      RG.db.listAt = at; RG.TryChanged(); T.step(1)
+      local uc = RG.ListVisit("Undercity")
+      if not T.ok(uc, "and to Undercity after it") then return end
+      T.complete(6321)   -- (Supplying the Sepulcher: then Ride to the Undercity, handed in to Gordon Wendham in Undercity)
+      T.accept(6323); T.work(6323)
+      T.go({ 1421, 43.2, 41.3 }); RG.RefreshTracker(); T.step(3)
+      T.ok(T.trackerFind("Also in your log"), "Also in your log is shown")
+      T.ok(T.trackerFind("Ride to the Undercity"), "Ride to the Undercity is there")
+      local want = "Undercity " .. (uc > 14 and ("at " .. uc) or "later")
+      T.ok(T.trackerFind("^" .. want:gsub("%p", "%%%0") .. "$"), "its row says when: " .. want)
+      local txt = table.concat(T.tracker(), "\n")
+      local cu = txt:find("Coming up", 1, true) or txt:find("COMING UP", 1, true)
+      T.ok(cu and txt:find("Undercity", cu, true), "Coming up names the Undercity stop")
+    end,
+  },
+  {
     name = "list-moves-on",
     about = "with nothing left for the card in the list's zone the list moves on after a few seconds, not sooner; it waits when its next zone is for a later level (the ranking picks, until the next level), and it's given up for a character levels above its plan",
     race = "Orc", class = "MAGE", level = 12,

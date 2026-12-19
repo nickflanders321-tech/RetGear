@@ -499,6 +499,17 @@ function RG.ListComes(zone, n)
   end
   return false
 end
+-- The level the list comes to this zone at next (past its place now), and that place; nil when it isn't followed now
+-- or doesn't come back there. (The tracker's "Also in your log": a quest handed in in Undercity is the plan's stop
+-- there at 15, not left out.)
+function RG.ListVisit(zone)
+  if not (zone and RG.ListZone and RG.ListZone()) then return nil end
+  local L, at = RG.ZONE_LIST, RG.db.listAt or 1
+  for k = at + 1, #L do
+    if L[k] == zone or RG.ZoneIs(L[k], zone) or RG.ZoneIs(zone, L[k]) then return L.level[k], k end
+  end
+  return nil
+end
 -- The list as the tracker says it: the zone, its place, how many; or why it isn't followed now ("hold": until your
 -- next level, "ahead": you've outgrown the plan, "over": it's finished). nil: no list for this character, or the rule off.
 function RG.ListState()
