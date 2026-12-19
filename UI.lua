@@ -108,7 +108,7 @@ for _, sec in ipairs(SECTIONS) do GROUPS[sec.key] = sec.tabs; for _, t in ipairs
 -- old section names still work (/wp money, minimap menu entries...)
 local ALIAS = { money = "economy", spec2 = "equip", group = "journey" }
 -- (a tab's name: every word with its capital)
-local SUBLABEL = { route = "Questing", dungeons = "Dungeons", raidprep = "Raid Prep", raids = "Raids", flights = "Flight Paths", misc = "Misc",
+local SUBLABEL = { route = "Quests", dungeons = "Dungeons", raidprep = "Raid Prep", raids = "Raids", flights = "Flight Paths", misc = "Misc",
   gear = "Current Gear", bis = "Gear Sets", tiers = "Tier Sets", raid = "Raid & Tier",
   prof = "Professions", camp = "Camping", gold = "Gold",
   cards = "Cards", settings = "Settings", character = "Overview", chargains = "What Adds the Most", charguild = "Guild", chareveryone = "Everyone" }
@@ -642,13 +642,12 @@ end
 -- Professions > Professions: ProfPage.lua draws it (and its panel and buttons, at the end of this file)
 function RENDER.prof() return RG.ProfPage and RG.ProfPage.render() or 0 end
 
--- Journey > Questing. Its three buttons are what the tracker follows (QuestPage.lua), and the page under them is that
--- guide's overview, what the small tracker has no room for: the route a line a zone (the Ordered Guide), the zones as
--- cards to pick one (Zone Quests), your quest log zone by zone (My Quest Log).
+-- Journey > Quests. Its three buttons are what the tracker follows (QuestPage.lua), and the page under them is that
+-- guide's stops in the tracker's step rows: the stop it's on and the next ones of the planned order (the Ordered
+-- Guide), the zone's (Zone Quests), your quest log zone by zone (My Quest Log).
 -- A zone found by the search for everything: Zone Quests follows it.
 function RG.ShowRouteZone(zone)
   if RG.QuestPage then RG.QuestPage.followZone(zone) end
-  state.zoneShow = zone   -- (its band of levels is the one the cards open on)
   RG.ShowTab("route")
   if scroll then scroll:SetVerticalScroll(0) end
   RG.RefreshUINow()
@@ -656,79 +655,11 @@ end
 
 local function renderRoute()
   local QP = RG.QuestPage
-  local lvl = UnitLevel("player")
-  -- (Journey > Questing is the three quest guides only, at 60 too: the level 60 page, its keys and the card game's
+  -- (Journey > Quests is the three quest guides only, at 60 too: the level 60 page, its keys and the card game's
   -- dungeon week went, and the reminders are in Settings > Reminders: the user's call, 2026-12-04)
   local n = QP.modeChips(0)
-  local mode = RG.RouteMode()
-  state.scZone = nil
-  -- My Quest Log (and the leveling route switched off, an old setting): your quests, zone by zone
-  if mode == "log" then return QP.renderLog(n) end
-  RG.db.stepsDone = RG.db.stepsDone or {}
-  local list = {}
-  for i, r in ipairs(RG.ROUTE) do list[i] = r end
-  for _, t in ipairs(RG.TRAVEL or {}) do list[#list + 1] = { from = t.lvl, to = t.lvl, kind = "travel", zone = "Travel", hub = "", notes = t.text, fp = t.fp, travel = true } end
-  local ORDER = { pala = 0, travel = 1, zone = 2, dungeon = 3 }
-  table.sort(list, function(a, b) if a.from ~= b.from then return a.from < b.from end return (ORDER[a.kind] or 9) < (ORDER[b.kind] or 9) end)
-
-  -- work out each entry: its steps, which are done, and where it belongs (now / next / later / done)
-  local entries = {}
-  for _, r in ipairs(list) do
-    local e = { r = r, key = r.zone .. "|" .. r.from }
-    e.steps = RG.STEPS and RG.STEPS[e.key]
-    -- a new zone whose quests aren't in WoW Forever's data yet has an empty step list: that's "steps coming", not "done"
-    if e.steps and #e.steps == 0 then e.steps, e.pending = nil, true end
-    e.past = lvl > r.to
-    e.dq = r.kind == "dungeon" and RG.DUNGEON_QUESTS[r.zone]
-    e.dqDone = e.dq and RG.DungeonQuestsDone and RG.DungeonQuestsDone(e.dq)
-    e.auto, e.doneN = {}, 0
-    if e.steps then
-      for i, text in ipairs(e.steps) do
-        local ok, why
-        if RG.StepAuto then ok, why = RG.StepAuto(r, text) end
-        if not ok and e.dqDone then ok, why = true, "all of this dungeon's quests are turned in" end
-        if ok then e.auto[i] = why end
-        if ok or RG.db.stepsDone[e.key .. "#" .. i] or e.past then e.doneN = e.doneN + 1 end
-      end
-    end
-    if r.kind == "travel" then
-      local k = r.fp and RG.KnowsFP(r.fp)
-      e.done = (k == true) or lvl > r.from + 2
-    elseif e.dq then
-      e.done = e.dqDone or e.past
-    elseif e.steps then
-      e.done = e.doneN >= #e.steps
-    else
-      e.done = e.past
-    end
-    if e.done then e.where = "done"
-    elseif lvl >= r.from and lvl <= r.to then e.where = "now"
-    elseif r.from <= lvl + 5 then e.where = "next"
-    else e.where = "later" end
-    -- a dungeon you're collecting quests for counts as "now"
-    if e.dq and not e.done and lvl >= e.dq.prep and lvl <= r.to then e.where = "now" end
-    entries[#entries + 1] = e
-  end
-
-  local function count(where) local c = 0; for _, e in ipairs(entries) do if e.where == where then c = c + 1 end end; return c end
-
-  -- nothing at your exact level (a new character that ticked its starting zone, say): the next zone is "Now"
-  if count("now") == 0 then
-    for _, e in ipairs(entries) do if e.where == "next" then e.where = "now"; e.upNext = true; break end end
-  end
-
-  -- Zone Quests: every zone of the route as a card, a band of levels at a time (UIPages.lua). A click makes the tracker
-  -- follow that zone; the panel shows the one it follows.
-  if mode == "zone" then
-    local fz = RG.FollowZone()
-    for _, e in ipairs(entries) do
-      if e.r.kind == "zone" and e.r.zone == fz and (not state.scZone or (state.scZone.done and not e.done)) then state.scZone = e end
-    end
-    return RG.Pages and RG.Pages.zones(n, entries, function(zone) QP.followZone(zone) end) or n
-  end
-
-  -- The Ordered Guide: the route, a line a zone (QuestPage.lua draws it)
-  return QP.renderGuide(n, entries, lvl)
+  -- the page for the tracker's mode, in the tracker's step rows (QuestPage.lua; the user's pick C, 2026-12-19)
+  return QP.render(n)
 end
 
 local function ago(t)
@@ -2680,7 +2611,7 @@ local TITLES = {
   chargains = { "What Adds the Most", "Everything still to do for this character, the most first, and how much of the whole each is worth" },
   charguild = { "Guild leaderboard", "How complete your guildmates with Waypath+ are, and your characters in the guild" },
   chareveryone = { "Everyone leaderboard", "How complete every Waypath+ player your add-on has heard of is" },
-  route = { "Questing", "The ordered guide, the zones' quests and your quest log" },
+  route = { "Quests", "The ordered guide, the zones' quests and your quest log" },
   gear  = { "Current Gear", "What you wear, slot by slot: where each slot stands, and every upgrade for it with where it comes from" },
   prof  = { "Professions", "Where you are in each profession, what you still need, and where to go for it" },
   settings = { "Settings", "How Waypath+ looks and what it does for you, by category" },
@@ -3203,6 +3134,54 @@ function SET.banner(s, spec, w, y)
   b:Show(); s.iconBox:Hide(); s.title:Hide(); s.sub:Hide()
   return y + h + 12
 end
+-- (spec.model = { npc = NPC ID } or { display = display ID }: the creature in a box across the panel, under the name;
+-- Journey > Quests' step card. Not inside an instance, where models aren't asked for, as the tracker's card does. One
+-- that doesn't load is left out.) Returns the new y, or nil with no model.
+function SET.model(s, spec, w, y)
+  local m = spec.model
+  local inInst = IsInInstance and select(1, IsInInstance())
+  if not (m and (m.npc or m.display)) or inInst then
+    if s.mdlBox then s.mdlBox:Hide() end
+    return nil
+  end
+  if not s.mdlBox then
+    local b = CreateFrame("Frame", nil, s, "BackdropTemplate")
+    local ok, mf = pcall(CreateFrame, "DressUpModel", nil, b)
+    if not (ok and mf) then return nil end
+    mf:SetPoint("TOPLEFT", 1, -1); mf:SetPoint("BOTTOMRIGHT", -1, 1)
+    -- (the whole creature, at the size it has once loaded: the game fixes a model's camera at its frame's size then)
+    local function fit(self)
+      pcall(function()
+        if self.SetPortraitZoom then self:SetPortraitZoom(0) end
+        if self.SetPosition then self:SetPosition(0, 0, 0) end
+        if self.SetFacing then self:SetFacing(0.45) end
+        if self.SetCamDistanceScale then
+          local fid = self.GetModelFileID and self:GetModelFileID()
+          self:SetCamDistanceScale((fid and RG.MODEL_CAM and RG.MODEL_CAM[fid]) or 1)
+        end
+      end)
+    end
+    mf:SetScript("OnModelLoaded", fit)
+    b.mf, b.fit = mf, fit
+    s.mdlBox = b
+  end
+  local b = s.mdlBox
+  local h = sz(150)
+  b:ClearAllPoints(); b:SetPoint("TOPLEFT", s, "TOPLEFT", SPAD, -y); b:SetSize(w, h)
+  tile(b, T.box, T.edge)
+  local key = m.display and ("d" .. m.display) or ("n" .. m.npc)
+  if b.cur ~= key then
+    b.cur = key
+    if b.mf.ClearModel then pcall(b.mf.ClearModel, b.mf) end
+    local ok
+    if m.display and b.mf.SetDisplayInfo then ok = pcall(b.mf.SetDisplayInfo, b.mf, m.display)
+    else ok = pcall(b.mf.SetCreature, b.mf, m.npc) end
+    if not ok then b.cur = nil; b:Hide() return nil end
+    b.fit(b.mf)
+  end
+  b:Show()
+  return y + h + 12
+end
 -- the lines of a box from y down; each { text, right, dot = "ring" | "disc" | "bell", fn, tip }. Returns the new y.
 -- A card (Current Gear's upgrades): { card = true, itemID, icon, quality, sel, text, right, fn, rightFn, tip, line }; once
 -- one doesn't fit, none after it shows (the page brings the rest: fillShowcase's footer).
@@ -3481,6 +3460,7 @@ local function fillShowcase(spec, acts)
     else s.sub:Hide() end
     y = math.max(y + 40, by) + 12
   end
+  y = SET.model(s, spec, w, y) or y
   -- (spec.bis: a gold "BiS" box beside the badge: best in slot for your spec, the user's ask 2026-12-04)
   if not s.bis then
     s.bis = CreateFrame("Frame", nil, s, "BackdropTemplate"); s.bis:SetHeight(16)
@@ -4648,61 +4628,16 @@ end)
 -- ---------------------------------------------------------------------------
 -- What the panel on the right and the action bar show on each page (filled after the page draws)
 -- ---------------------------------------------------------------------------
-local ROUTE_ICON = { zone = 134269, dungeon = 136058, pala = 135920, travel = "Interface\\Icons\\Ability_Mount_Wyvern_01" }
-SHOWCASE.route = function()
-  local mode = RG.RouteMode()
-  -- (My Quest Log: the quest picked, QuestPage.lua)
-  if mode == "log" then return RG.QuestPage and RG.QuestPage.panel() or nil end
-  local spec = {}
-  local e = state.scZone
-  if not e then
-    if mode == "zone" then
-      -- (Zone Quests in a place that isn't one of the route's zones: a city, a zone of the other side)
-      spec.icon, spec.title, spec.sub = 134269, (RG.FollowZone()) or "Zone Quests", "Not a zone of your route"
-    else
-      spec.icon, spec.title, spec.sub = 134269, "Your route", "Nothing left at your level right now: your next zones are under Coming up."
-    end
-    return spec
-  end
-  local r = e.r
-  -- (its levels in the box, as on its line of the route: the same map or key on every one said nothing)
-  if RG.QuestPage and RG.QuestPage.rangeOf then spec.iconText, spec.iconTextColor = RG.QuestPage.rangeOf(e)
-  else spec.icon = ROUTE_ICON[r.kind] or ROUTE_ICON.zone end
-  spec.title = r.zone or ""
-  local range = r.from == r.to and ("level " .. r.from) or ("levels " .. r.from .. "-" .. r.to)
-  spec.sub = ((r.hub and r.hub ~= "") and (r.hub .. "  \194\183  ") or "") .. range
-  if e.steps and #e.steps > 0 then
-    spec.bar = { e.doneN or 0, #e.steps, (e.doneN or 0) .. " / " .. #e.steps }
-    local lines = {}
-    RG.db.stepsDone = RG.db.stepsDone or {}
-    for i, text in ipairs(e.steps) do
-      if not (e.auto[i] or RG.db.stepsDone[e.key .. "#" .. i]) then
-        -- (a step made from quests: where it is and how many of its quests are done, not the paragraph naming them all)
-        local ql, qd, qt, place, levels
-        if RG.StepQuestLines then ql, qd, qt, place, levels = RG.StepQuestLines(r, i, nil, mode == "zone") end
-        local right
-        if ql and place then text, right = place .. (levels and (" (" .. levels .. ")") or ""), GREY .. qd .. "/" .. qt .. "|r" end
-        lines[#lines + 1] = { text = text, right = right, dot = "ring", dotDim = #lines > 0,
-          tip = right and (qd .. " of this step's " .. qt .. " quests done") or nil }
-        if #lines >= 5 then break end
-      end
-    end
-    if #lines > 0 then spec.label, spec.lines = "Next steps", lines end
-  end
-  return spec
-end
--- (no strip over Questing: where you're heading, and its buttons, are the tracker's)
+SHOWCASE.route = function() return RG.QuestPage and RG.QuestPage.panel() or nil end
+-- (no strip over Quests: where you're heading, and its buttons, are the tracker's)
 HERO.cards = function()
   local waiting = packsWaiting()
   local price = RG.ArcadePackPrice or 25
   return { label = "Cards", title = waiting > 0 and (waiting .. (waiting == 1 and " pack waiting" or " packs waiting")) or "Waypath cards",
     sub = waiting > 0 and "Earned while you level. Five cards in each." or ("A pack costs " .. price .. " coins. You earn coins as you play.") }
 end
--- (only My Quest Log's quest has buttons)
-ACTIONS.route = function()
-  if RG.RouteMode() == "log" and RG.QuestPage then return RG.QuestPage.actions() end
-  return nil
-end
+-- (the step picked: Follow the arrow, Open in quest log)
+ACTIONS.route = function() return RG.QuestPage and RG.QuestPage.actions() or nil end
 
 -- (Gear > Current Gear's panel is the Gear Guide: WearPage.lua's panel and buttons, further down)
 

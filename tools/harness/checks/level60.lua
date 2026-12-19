@@ -1,5 +1,5 @@
 -- Level 60: dungeon keys (Keys.lua, Journey > Dungeons' panel), quests that start from an item, the search's short
--- names, Questing at 60 and pre-raid gear (Endgame.lua), quieter upgrade counts and first-login windows one at a time.
+-- names, Quests at 60 and pre-raid gear (Endgame.lua), quieter upgrade counts and first-login windows one at a time.
 local function clean(s) return (tostring(s or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", "")) end
 local function frame(T) return T.W.G.WaypathFrame end
 local function page(T) return clean(table.concat(T.W.visibleTexts(frame(T)), "\n")) end
@@ -121,13 +121,13 @@ return {
   },
   {
     name = "questing-at-60",
-    about = "at 60 Journey > Questing is the three quest guides, as below 60: no keys, card game dungeon week or reminders (the user's call, 2026-12-04); the reminders are in Settings > Reminders; pre-raid gear is Gear > Gear Sets",
+    about = "at 60 Journey > Quests is the three quest guides, as below 60: no keys, card game dungeon week or reminders (the user's call, 2026-12-04); the reminders are in Settings > Reminders; pre-raid gear is Gear > Gear Sets",
     race = "Human", class = "PALADIN", faction = "Alliance", level = 60,
     run = function(T)
       local RG = T.RG
       RG.ShowTab("route"); T.step(2); RG.RefreshUINow()
       local txt = page(T)
-      T.ok(txt:find("Questing", 1, true) and not txt:find("Level 60\n", 1, true), "the tab is Questing")
+      T.ok(txt:find("Quests", 1, true) and not txt:find("Level 60\n", 1, true), "the tab is Quests")
       T.ok(txt:find("Ordered Guide", 1, true) and txt:find("Zone Quests", 1, true) and txt:find("My Quest Log", 1, true), "the three guides")
       for _, gone in ipairs({ "KEYS TO COLLECT", "THIS WEEK IN DUNGEONS", "DUNGEONS WORTH RUNNING", "REMINDERS", "Back to the level 60 page" }) do
         T.ok(not txt:upper():find(gone:upper(), 1, true), "no " .. gone)

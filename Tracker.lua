@@ -374,6 +374,7 @@ end
 -- the levels a coming-up zone is shown with: the level the planned order comes to it at, else its route entry's
 local function nextLevels(o) return o.at and ("at " .. o.at) or (o.r.from and (o.r.from .. "-" .. o.r.to)) or "" end
 RG.NextZoneLevels = nextLevels
+RG.NextZones = nextZones   -- (Journey > Quests: the zones after this one, when the planned order isn't followed)
 function RG.TrackerBestNext(skip) local z = nextZones(skip, 1)[1]; return z and z.r.zone end
 -- "Stay" mode, nothing left here: the best zones to go to next (from the smart route's ranking). Returns the new y;
 -- RG.trackerN is the row count after them. Clicking one shows the way there in your chat (no arrow is set).
@@ -1203,6 +1204,80 @@ local function upTag(id) return (id and RG.QuestUpgradeTag and RG.QuestUpgradeTa
 -- before the name, for one-line rows that cut long names short
 local function upFront(id) local t = upTag(id); return t ~= "" and (t:gsub("^%s+", "") .. " ") or "" end
 local function upTip(id) return (id and RG.QuestUpgradeTip and RG.QuestUpgradeTip(id)) or "" end
+-- A zone's quests in your log that its plan doesn't do there now, and why: their objectives or the one to hand them
+-- in to are in another zone ("Undercity at 15" when the planned order goes there then), the plan does them at a later
+-- level, their items hardly ever drop, there's no known place for them, or what's left is a reputation. The tracker's
+-- "Also in your log" and Journey > Quests show them. zone: the plan's; stops: its stops (RG.GuidePlan's); quests:
+-- RG.MyQuests(); view: the tracker's. Returns { { q, why (a few words), plan (a sentence, or nil) }, ... }.
+function RG.AlsoInLog(zone, stops, quests, view)
+  local inPlan = {}
+  for _, st in ipairs(stops or {}) do for _, it in ipairs(st.items) do inPlan[it.title] = true end end
+  local spotZone = {}
+  for _, sp in ipairs(RG.QuestSpots and RG.QuestSpots() or {}) do
+    if not sp.turnin and not spotZone[sp.quest] and sp.wp and RG.MapZone then spotZone[sp.quest] = RG.MapZone(sp.wp[1]) or false end
+  end
+  local rest = {}
+  -- (the zone's: under its heading in your quest log, or given or handed in there)
+  local function ofZone(q)
+    if RG.ZoneIs(q.zone, zone) then return true end
+    local qd = q.id and RG.QDATA and RG.QDATA[q.id]
+    if not (qd and RG.MapZone) then return false end
+    return (qd.s and RG.ZoneIs(RG.MapZone(qd.s[1]), zone)) or (qd.e and RG.ZoneIs(RG.MapZone(qd.e[1]), zone)) or false
+  end
+  for _, q in ipairs(quests) do
+    if ofZone(q) and not inPlan[q.title] and not q.failed and not (RG.DungeonQuestHidden and RG.DungeonQuestHidden(q.id, q.zone)) then
+      local why, away, plan
+      if q.complete then
+        local qd = q.id and RG.QDATA and RG.QDATA[q.id]
+        local ez = qd and qd.e and RG.MapZone and RG.MapZone(qd.e[1])
+        why = "hand in" .. ((ez and not RG.ZoneIs(ez, zone)) and (" in " .. ez) or "")
+        if ez and not RG.ZoneIs(ez, zone) then away = ez end
+      else
+        local z = spotZone[q.title]
+        if z and not RG.ZoneIs(z, zone) then why = "in " .. z; away = z
+        elseif z == nil then
+          local rep = false
+          for _, o in ipairs(q.objs or {}) do if o.type == "reputation" and not o.finished then rep = true end end
+          why = rep and "reputation" or "no place known"
+        else
+          -- (here, but not on the plan: why, as Guide.lua's wanted() has it. A quest you took is never left out as
+          -- not worth it, RG.QuestLeftOut: that's for quests still to be picked up. "left out" said none of this)
+          local me = UnitLevel("player") or 1
+          local listed = view == "guide" and RG.ListLater and RG.ListLater(q.id)
+          local gate = not listed and RG.QuestForLater and RG.QuestForLater(q.id, q.level)
+          if listed then
+            why = "at " .. listed
+            plan = "The planned order does it at level " .. listed .. ", on a later visit to " .. zone .. "."
+          elseif gate then
+            local qd = q.id and RG.QDATA and RG.QDATA[q.id]
+            local lv = q.level or (qd and qd.l) or 0
+            local elite = not (RG.TRY.gate and lv > me + RG.TRY.gate)
+            why = "at " .. gate
+            plan = elite and ("An elite quest: the guide does it at level " .. gate .. ", when you can take it alone.")
+              or ("Well above your level: the guide does it at level " .. gate .. ".")
+          elseif RG.QuestRareDrop and RG.QuestRareDrop(q.id) then
+            why = "rare drop"
+            plan = "Its items hardly ever drop: the guide doesn't send you for them. Pick them up if you pass by."
+          else
+            why = "not planned"
+            plan = "The guide's plan has no stop for it here right now."
+          end
+        end
+      end
+      -- (another zone the planned order comes to later: it's done there then, "Undercity at 15". Not "hand in in
+      -- Undercity at 15": a right-hand text that long cuts the quest's name short; the tip says hand in)
+      local lv = view == "guide" and away and RG.ListVisit and RG.ListVisit(away)
+      if lv then
+        local me = UnitLevel("player") or 1
+        why = away .. (lv > me and (" at " .. lv) or " later")
+        plan = "The planned order comes to " .. away .. (lv > me and (" at level " .. lv) or " later") ..
+          (q.complete and ": you hand it in then." or ": you do it then.")
+      end
+      rest[#rest + 1] = { q = q, why = why, plan = plan }
+    end
+  end
+  return rest
+end
 local function questTip(q)
   local t = RG.LevelTag(q.level) .. "|cffffffff" .. q.title .. "|r"
   if q.zone then t = t .. "\n" .. GREY .. q.zone .. "|r" end
@@ -1707,81 +1782,18 @@ function RG.RefreshTracker()
       -- the zone's quests in your log the plan can't take you to here, and why (their mobs are in another zone, there's no
       -- known place for them, or what's left is a reputation), so the list doesn't look cut short
       do
-        local inPlan = {}
-        for _, st in ipairs(zstops) do for _, it in ipairs(st.items) do inPlan[it.title] = true end end
-        local spotZone = {}
-        for _, sp in ipairs(RG.QuestSpots and RG.QuestSpots() or {}) do
-          if not sp.turnin and not spotZone[sp.quest] and sp.wp and RG.MapZone then spotZone[sp.quest] = RG.MapZone(sp.wp[1]) or false end
-        end
-        local rest = {}
-        -- (the zone's: under its heading in your quest log, or given or handed in there)
-        local function ofZone(q)
-          if RG.ZoneIs(q.zone, r.zone) then return true end
-          local qd = q.id and RG.QDATA and RG.QDATA[q.id]
-          if not (qd and RG.MapZone) then return false end
-          return (qd.s and RG.ZoneIs(RG.MapZone(qd.s[1]), r.zone)) or (qd.e and RG.ZoneIs(RG.MapZone(qd.e[1]), r.zone)) or false
-        end
-        for _, q in ipairs(quests) do
-          if ofZone(q) and not inPlan[q.title] and not q.failed and not (RG.DungeonQuestHidden and RG.DungeonQuestHidden(q.id, q.zone)) then
-            local why, away, plan
-            if q.complete then
-              local qd = q.id and RG.QDATA and RG.QDATA[q.id]
-              local ez = qd and qd.e and RG.MapZone and RG.MapZone(qd.e[1])
-              why = "hand in" .. ((ez and not RG.ZoneIs(ez, r.zone)) and (" in " .. ez) or "")
-              if ez and not RG.ZoneIs(ez, r.zone) then away = ez end
-            else
-              local z = spotZone[q.title]
-              if z and not RG.ZoneIs(z, r.zone) then why = "in " .. z; away = z
-              elseif z == nil then
-                local rep = false
-                for _, o in ipairs(q.objs or {}) do if o.type == "reputation" and not o.finished then rep = true end end
-                why = rep and "reputation" or "no place known"
-              else
-                -- (here, but not on the plan: why, as Guide.lua's wanted() has it. A quest you took is never left out as
-                -- not worth it, RG.QuestLeftOut: that's for quests still to be picked up. "left out" said none of this)
-                local me = UnitLevel("player") or 1
-                local listed = view == "guide" and RG.ListLater and RG.ListLater(q.id)
-                local gate = not listed and RG.QuestForLater and RG.QuestForLater(q.id, q.level)
-                if listed then
-                  why = "at " .. listed
-                  plan = "The planned order does it at level " .. listed .. ", on a later visit to " .. r.zone .. "."
-                elseif gate then
-                  local qd = q.id and RG.QDATA and RG.QDATA[q.id]
-                  local lv = q.level or (qd and qd.l) or 0
-                  local elite = not (RG.TRY.gate and lv > me + RG.TRY.gate)
-                  why = "at " .. gate
-                  plan = elite and ("An elite quest: the guide does it at level " .. gate .. ", when you can take it alone.")
-                    or ("Well above your level: the guide does it at level " .. gate .. ".")
-                elseif RG.QuestRareDrop and RG.QuestRareDrop(q.id) then
-                  why = "rare drop"
-                  plan = "Its items hardly ever drop: the guide doesn't send you for them. Pick them up if you pass by."
-                else
-                  why = "not planned"
-                  plan = "The guide's plan has no stop for it here right now."
-                end
-              end
-            end
-            -- (another zone the planned order comes to later: it's done there then, "Undercity at 15". Not "hand in in
-            -- Undercity at 15": a right-hand text that long cuts the quest's name short; the tip says hand in)
-            local lv = view == "guide" and away and RG.ListVisit and RG.ListVisit(away)
-            if lv then
-              local me = UnitLevel("player") or 1
-              why = away .. (lv > me and (" at " .. lv) or " later")
-              plan = "The planned order comes to " .. away .. (lv > me and (" at level " .. lv) or " later") ..
-                (q.complete and ": you hand it in then." or ": you do it then.")
-            end
-            rest[#rest + 1] = { q = q, why = why, plan = plan }
-          end
-        end
+        local rest = RG.AlsoInLog(planZone or r.zone, zstops, quests, view)
         if #rest > 0 then
           n = n + 1; y = item(n, y, "|cffc9a54aAlso in your log|r", { single = true, indent = 2, right = "|cff9a8a6a" .. #rest .. "|r",
-            tip = "Your " .. r.zone .. " quests the plan doesn't do now: their objectives or the one to hand them in to are in another zone, it does them at a later level (\"at 17\"), their items hardly ever drop, there's no known place for them, or what's left is a reputation. Hover one for more; click to open it." })
+            tip = "Your " .. r.zone .. " quests the plan doesn't do now: their objectives or the one to hand them in to are in another zone, it does them at a later level (\"at 17\"), their items hardly ever drop, there's no known place for them, or what's left is a reputation. Hover one for more; click to see it in Journey > Quests." })
           for i, e in ipairs(rest) do
             if i > 5 then n = n + 1; y = item(n, y, GREY .. "+" .. (#rest - 5) .. " more in your quest log|r", { single = true, indent = 12 }) break end
             local q = e.q
             n = n + 1
             y = item(n, y, RG.LevelTag(q.level) .. "|cff9a8a6a" .. q.title .. "|r", { single = true, indent = 12, right = "|cff9a8a6a" .. e.why .. "|r", wp = q.wp,
-              tip = questTip(q) .. (e.plan and ("\n\n" .. GOLD .. e.plan .. "|r") or ""), onClick = function() RG.OpenQuest(q.title, q.id) end })
+              tip = questTip(q) .. (e.plan and ("\n\n" .. GOLD .. e.plan .. "|r") or "") .. "\n\n" .. GOLD .. "Click:|r show it in Journey > Quests\n" .. GOLD .. "Right-click:|r open it in your quest log",
+              onClick = function() if RG.ShowQuestInPlan then RG.ShowQuestInPlan(q.id) else RG.OpenQuest(q.title, q.id) end end,
+              onRightClick = function() RG.OpenQuest(q.title, q.id) end })
           end
         end
       end

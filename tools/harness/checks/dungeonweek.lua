@@ -213,7 +213,7 @@ return {
       RG.ShowTab("cards"); T.step(1.5); RG.RefreshUINow()
       T.ok(page():find("THIS WEEK IN DUNGEONS", 1, true) and page():find("Dungeon of the week: Scholomance", 1, true), "the Cards page names it")
       RG.ShowTab("route"); T.step(1); RG.RefreshUINow()
-      T.ok(not page():find("THIS WEEK IN DUNGEONS", 1, true), "Questing doesn't")
+      T.ok(not page():find("THIS WEEK IN DUNGEONS", 1, true), "Quests doesn't")
       RG.ShowTab("cards"); T.step(1); RG.RefreshUINow()
       T.ok(page():find("Dungeon tour: 0 of 7", 1, true), "and the tour")
       RG.ShowDungeon("Scholomance"); T.step(1)

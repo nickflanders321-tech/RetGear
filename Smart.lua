@@ -525,6 +525,121 @@ function RG.ListLater(id)
   end
   return w
 end
+-- The next n stops of the planned order after the one it's on, each with what the guide will do there, as Journey >
+-- Quests shows them: { { zone, level, at (its place in the list), items = { { act = "turnin" | "pickup" | "doing",
+-- id, title, level, mine (in your log), wp, why } } } }. nil: the list isn't followed now.
+-- The list keeps the zones and, for each of its quests, the level it was taken at and first worked on; not the stop
+-- each was handed in at. That is worked out here the way the guide plays a zone (everything that can be done there):
+--   - a quest in your log is handed in at the first stop in the zone of the one who takes it, once its objectives are
+--     done: it's ready, or its objectives are in the zone the list is on now (done before the list moves on), or in a
+--     zone of an earlier stop here (done there: "doing");
+--   - a quest of the plan that isn't done or in your log is picked up at the first stop in its giver's zone from the
+--     level the plan took it at (less ZONE_LIST.early), once what comes before it is done, in your log or picked up at
+--     an earlier stop; it's handed in at the first stop in its finisher's zone from there on (the same stop, when the
+--     finisher is in the giver's zone: one line, "Pick up").
+-- Kept until your quest log, level or place in the list changes (RG.StateGen).
+local stopsMemo, stopsKey
+function RG.ListStops(n)
+  if not (RG.ListZone and RG.ListZone()) then return nil end
+  local L, db = RG.ZONE_LIST, RG.db
+  local at = db.listAt or 1
+  n = n or 5
+  local key = tostring(RG.StateGen and RG.StateGen() or 0) .. ":" .. at .. ":" .. n
+  if stopsMemo and stopsKey == key then return stopsMemo end
+  local Q = RG.QDATA or {}
+  local function zoneOf(p) return p and p[1] and RG.MapZone and RG.MapZone(p[1]) or nil end
+  local function same(a, b) return a and b and (a == b or RG.ZoneIs(a, b) or RG.ZoneIs(b, a)) end
+  local stops = {}
+  for k = at + 1, math.min(#L, at + n) do stops[#stops + 1] = { zone = L[k], level = L.level[k], at = k, items = {} } end
+  if #stops == 0 then stopsMemo, stopsKey = stops, key return stops end
+  -- the first stop from index `from` on in zone z (and, with lvl, at that level or later)
+  local function stopIn(z, from, lvl)
+    if not z then return nil end
+    for i = from or 1, #stops do
+      local s = stops[i]
+      if same(s.zone, z) and (not lvl or (s.level or 0) + (L.early or 1) >= lvl) then return i end
+    end
+  end
+  local function add(i, it) local s = stops[i]; s.items[#s.items + 1] = it end
+  local function isDone(id) return RG.QuestDone and RG.QuestDone(id) or false end
+  local here = L[at]
+  local inLog, has = {}, {}
+  -- where each quest in your log is done: the objectives' zone (the first spot of each that isn't its hand-in)
+  local spotZone = {}
+  for _, sp in ipairs(RG.QuestSpots and RG.QuestSpots() or {}) do
+    if not sp.turnin and sp.quest and spotZone[sp.quest] == nil and sp.wp then spotZone[sp.quest] = zoneOf(sp.wp) or false end
+  end
+  for _, q in ipairs(RG.MyQuests and RG.MyQuests() or {}) do
+    if q.id then
+      inLog[q.id], has[q.id] = true, true
+      local d = Q[q.id]
+      local ez = d and zoneOf(d.e)
+      if not q.failed and ez and not same(ez, here) then
+        local doneBy = 0   -- (the stop its objectives are done by: 0, before the list moves on)
+        if not q.complete then
+          local z = spotZone[q.title]
+          if z and not same(z, here) then
+            local i = stopIn(z, 1)
+            if i then add(i, { act = "doing", id = q.id, title = q.title, level = q.level, mine = true }); doneBy = i
+            else doneBy = nil end
+          elseif not z then doneBy = nil end
+        end
+        local i = doneBy and stopIn(ez, math.max(1, doneBy))
+        if i then add(i, { act = "turnin", id = q.id, title = q.title, level = q.level, mine = true }) end
+      end
+    end
+  end
+  -- the plan's own quests, in the order of the level it took them at
+  local plan = {}
+  for id, lv in pairs(L.at or {}) do
+    local d = Q[id]
+    if not inLog[id] and d and not isDone(id) and RG.QuestForMe(d) then
+      -- (not one you can never take now: the other branch taken, past its last level)
+      local never = false
+      if RG.QuestBlocked then never = select(2, RG.QuestBlocked(id, d, isDone, function(q) return inLog[q] or false end, true)) end
+      if not never then plan[#plan + 1] = { id = id, lv = lv } end
+    end
+  end
+  table.sort(plan, function(a, b) if a.lv ~= b.lv then return a.lv < b.lv end return a.id < b.id end)
+  local gotAt = {}   -- (picked up at a stop here: quest id -> its stop)
+  local function ready(d, i)
+    local function ok(p) return isDone(p) or has[p] or (gotAt[p] and gotAt[p] <= i) end
+    for _, p in ipairs(d.pg or {}) do if not ok(p) then return false end end
+    if d.ps and #d.ps > 0 then
+      local any = false
+      for _, p in ipairs(d.ps) do if ok(p) then any = true break end end
+      if not any then return false end
+    end
+    return true
+  end
+  for _ = 1, 2 do   -- (twice: a quest whose earlier one is picked up at a later stop is found the second time round)
+    for _, p in ipairs(plan) do
+      local d = Q[p.id]
+      if not gotAt[p.id] then
+        local sz = zoneOf(d.s)
+        local i = stopIn(sz, 1, math.max(p.lv, d.r or 0))
+        if i and ready(d, i) then
+          gotAt[p.id] = i
+          local ez = zoneOf(d.e)
+          add(i, { act = "pickup", id = p.id, title = d.n, level = d.l, wp = d.s, why = (ez and not same(ez, sz)) and ez or nil })
+          local j = ez and not same(ez, sz) and stopIn(ez, i + 1)
+          if j then add(j, { act = "turnin", id = p.id, title = d.n, level = d.l, wp = d.e }) end
+        end
+      end
+    end
+  end
+  -- hand-ins first, then what's picked up, then what's done there
+  local ORDER = { turnin = 1, pickup = 2, doing = 3 }
+  for _, s in ipairs(stops) do
+    for i, it in ipairs(s.items) do it.n = i end
+    table.sort(s.items, function(a, b)
+      if ORDER[a.act] ~= ORDER[b.act] then return ORDER[a.act] < ORDER[b.act] end
+      return a.n < b.n
+    end)
+  end
+  stopsMemo, stopsKey = stops, key
+  return stops
+end
 -- The list as the tracker says it: the zone, its place, how many; or why it isn't followed now ("hold": until your
 -- next level, "ahead": you've outgrown the plan, "over": it's finished). nil: no list for this character, or the rule off.
 function RG.ListState()

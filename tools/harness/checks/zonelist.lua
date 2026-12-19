@@ -68,44 +68,46 @@ return {
   },
   {
     name = "list-questing-page",
-    about = "Journey > Questing on the planned order of zones: the list's zone under Now, and under Coming up the zones the list comes to next, in its order; by the next five levels without the list",
+    about = "Journey > Quests on the planned order of zones: the stop the list is on first, then the next stops of the list, in its order, each with what's done there; without the list, the next zones",
     race = "Orc", class = "MAGE", level = 26,
     run = function(T)
       local RG = T.RG
       local function clean(s) return (tostring(s or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", "")) end
-      local function page() return clean(table.concat(T.W.visibleTexts(T.W.G.WaypathFrame), "\n")) end
+      -- the stops' names on the page, top to bottom
+      local subs
+      local function stops()
+        local out = {}
+        for _, r in ipairs(T.W.frames()) do
+          local c = rawget(r, "ctl") and rawget(r.ctl, "qstop")
+          if r:IsVisible() and rawget(r, "kind") == "qstop" and c and c.title then out[#out + 1] = { name = clean(c.title:GetText()), sub = clean(c.sub:GetText()), top = r:GetTop() or 0 } end
+        end
+        table.sort(out, function(a, b) return a.top > b.top end)
+        local names = {}
+        subs = {}
+        for i, e in ipairs(out) do names[i], subs[i] = e.name, e.sub end
+        return names
+      end
       T.step(35)
       RG.SetRouteMode("guide", true); T.step(0.5)
       RG.ShowTab("route"); T.step(2)
       local zone, at, n = RG.ListState()
       if not T.ok(zone, "a level 26 Orc is on its list") then return end
-      -- the route's zones the list comes to next, in its order (a capital has no line)
-      local want, seen = {}, { [zone] = true }
-      for i = at + 1, n do
-        local z = RG.ZONE_LIST[i]
-        if not seen[z] then
-          seen[z] = true
-          for _, r in ipairs(RG.ROUTE) do if r.kind == "zone" and r.zone == z then want[#want + 1] = z break end end
-        end
-        if #want >= 3 then break end
-      end
-      local txt = page()
-      local up = txt:upper()
-      T.ok(up:find("COMING UP", 1, true) and up:find("PLANNED ORDER", 1, true), "Coming up is in the planned order, and says so")
-      T.ok(not up:find("NEXT 5 LEVELS", 1, true), "not by the next five levels")
-      local nowAt = up:find("NOW", 1, true)
-      local comingAt = up:find("COMING UP", 1, true)
-      local zoneAt = txt:find(zone, nowAt or 1, true)
-      T.ok(nowAt and comingAt and zoneAt and zoneAt < comingAt, "the list's zone (" .. zone .. ") is the line under Now")
-      local last, inOrder = comingAt or 1, #want >= 2
-      for _, z in ipairs(want) do
-        local p = txt:find(z, comingAt or 1, true)
-        if not p or p < last then inOrder = false end
-        last = p or last
-      end
-      T.ok(inOrder, "then the zones the list comes to next, in its order (" .. table.concat(want, ", ") .. ")")
+      local got = stops()
+      T.eq(got[1], zone, "the list's zone is the first stop")
+      T.ok(subs[1] and subs[1]:find("stop " .. at .. " of " .. n, 1, true), "headed with its place in the list (" .. tostring(subs[1]) .. ")")
+      local want = {}
+      for i = at + 1, math.min(n, at + 5) do want[#want + 1] = RG.ZONE_LIST[i] end
+      local rest = {}
+      for i = 2, #got do rest[#rest + 1] = got[i] end
+      T.eq(table.concat(rest, ", "), table.concat(want, ", "), "then the list's next five stops, in its order")
+      local ls = RG.ListStops(5)
+      local any = 0
+      for _, st in ipairs(ls or {}) do any = any + #st.items end
+      T.ok(any > 0, "with what's done at them (" .. any .. " steps)")
       RG.TRY.list = nil; RG.TryChanged(); RG.RefreshUINow(); T.step(2)
-      T.ok(page():upper():find("NEXT 5 LEVELS", 1, true), "without the list: the next five levels, as before")
+      local cur = RG.CurrentRouteEntry()
+      got = stops()
+      T.ok(cur and got[1] == cur.zone and #got > 1, "without the list: the zone the guide is on, then the next zones (" .. table.concat(got, ", ") .. ")")
     end,
   },
   {
@@ -133,6 +135,19 @@ return {
       local txt = table.concat(T.tracker(), "\n")
       local cu = txt:find("Coming up", 1, true) or txt:find("COMING UP", 1, true)
       T.ok(cu and txt:find("Undercity", cu, true), "Coming up names the Undercity stop")
+      -- Journey > Quests: the Undercity stop, with the hand-in; the tracker's row opens it there
+      local ls = RG.ListStops(5) or {}
+      local found
+      for _, st in ipairs(ls) do
+        for _, it in ipairs(st.items) do if it.id == 6323 and it.act == "turnin" then found = st end end
+      end
+      T.ok(found and found.zone == "Undercity" and found.level == uc, "the planned stops hand it in at Undercity at " .. tostring(uc))
+      RG.ShowQuestInPlan(6323); T.step(1)
+      local s = RG.UIState
+      T.eq(s.tab, "route", "a click on the tracker's row opens Journey > Quests")
+      T.ok(s.qpPick and s.qpPick.id == 6323 and s.qpPick.card and s.qpPick.card.act == "turnin", "on its hand-in, in the panel")
+      local show = table.concat(T.W.visibleTexts(T.W.G.WaypathFrame.show), "\n")
+      T.ok(show:find("Ride to the Undercity", 1, true) and show:find("Gordon Wendham", 1, true), "the card names it and who takes it")
       -- (a quest the plan first works on levels from now is held back to then: "at 18", not "left out")
       local far, near
       for id, w in pairs(RG.ZONE_LIST.work) do
