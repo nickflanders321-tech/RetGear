@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.93.7
+- **Your profession route no longer changes under you.** The route to 300 used to be worked out again every time prices, your bags or your skill changed, so a trip to the Auction House could turn "Make 15" into "Make 42". The route is now kept: you go on making the same recipe, and its count only goes down as you craft. It is worked out again when the step is done, when a recipe can't be had any more, when another way would save at least a fifth of what's left, when you pick another recipe, or when you press the new **Re-plan** button on the Professions page.
+- **Fewer slow green recipes.** The route no longer picks a recipe that takes more than 2 crafts a point (a green at a 35-40% chance) when another recipe gives that point faster.
+
 ## v1.93.6
 - **The Onyxia card asks for her by creature number when her display number draws nothing.** The first fix still left her picture empty in the game: the add-on had marked her display number as undrawable and fell back to scenery. A creature the game also knows by its creature number is now drawn by that instead.
 
