@@ -550,6 +550,19 @@ local function buildTasks(narrow)
     return dx * dx + dy * dy <= hereR * hereR
   end
   local function here(wp, id) return hereR and wp and hereP(pt(wp), id) or false end
+  -- (...but not an objective another quest of your log still has to give you: beside Questie, Need for a Cure's
+  -- Venomtail Antidote has a spot at Kor'ghan, who gives it for Finding the Antidote's sacs; standing there, the
+  -- antidote came before the scorpids)
+  local function hereObj(p, id)
+    if not hereP(p, id) then return false end
+    if RG.QuestFeeds and RG.LogQuestInfos then
+      for _, o in ipairs(RG.LogQuestInfos()) do
+        if o.questID ~= id and RG.QuestFeeds(o.questID, id)
+          and not (C_QuestLog and C_QuestLog.IsComplete and C_QuestLog.IsComplete(o.questID)) then return false end
+      end
+    end
+    return true
+  end
   -- objectives still to do (kill, collect, use): one task per objective, any of its spots will do
   -- (grouping every known quest spot and turning each into world coordinates made most of this function's garbage and none of it
   -- depends on where you stand: it is kept for as long as the list of spots is the same one, on the same continent)
@@ -586,7 +599,7 @@ local function buildTasks(narrow)
     local pts = g.pts
     if zoneName and #pts > 0 then
       pts = {}
-      for _, p in ipairs(g.pts) do if inZone(p.wp) or hereP(p, q and q.id) then pts[#pts + 1] = p end end
+      for _, p in ipairs(g.pts) do if inZone(p.wp) or hereObj(p, q and q.id) then pts[#pts + 1] = p end end
     elseif visitEntry and #pts > 0 then
       -- (the step planned alone, anywhere on the continent: not the spots that wait for a visit)
       pts = {}
