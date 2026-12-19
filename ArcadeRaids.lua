@@ -27,6 +27,12 @@ RG.ARCADE_RAID_ROWS = {
   { 2, "Tracker Stillwind", 4, 7, "Raid boss, level 63" },
   { 2, "Council of Thorns", 4, 7, "Raid boss, level 63" },
   { 2, "Nythus the Dreambound", 4, 7, "Raid boss, level 63" },
+  { 2, "(DNT) Blood Ritual Stalker", 2, 7, "Raid elite, level 60" },
+  { 2, "(DNT) Saltseer Cultist Stalker", 2, 7, "Raid elite, level 60" },
+  { 2, "(DNT) Saltseer Pyromancer Stalker", 2, 7, "Raid elite, level 60" },
+  { 2, "Abomination", 2, 6, "Raid elite, level 60 undead" },
+  { 2, "Abyssal Bubble", 2, 7, "Raid elite, level 60" },
+  { 2, "Al'Akir the Windlord", 2, 7, "Raid elite, level 60" },
   { 3, "Onyxia's Lair", 4, 0, "Raid, 40 players, level 60, Dustwallow Marsh" },
   { 1, "Deathbringer", 4, 17068, "Epic raid drop, item level 75" },
   { 1, "Vis'kag the Bloodletter", 4, 17075, "Epic raid drop, item level 74" },
@@ -37,7 +43,7 @@ RG.ARCADE_RAID_ROWS = {
 -- { name, instance (0 until the client has it), level, level, { cards }, raid = { size, opens, frame, { bosses }, { encounter ids }, where } }
 RG.ARCADE_RAIDS = {
   { "The Barrow Deeps", 3052, 60, 60, { "The Barrow Deeps", "Sonya Darkhallow", "Elder Tangleclaw", "Khalith the Dreadspinner", "Amethrax", "Well of Sorrow", "Del'lynar Songwood", "Chillhowl", "Ravus and Darlissa" }, raid = { size = 10, opens = "2026-12-09", frame = "RaidBarrow", bosses = { "Sonya Darkhallow", "Elder Tangleclaw", "Khalith the Dreadspinner", "Amethrax", "Well of Sorrow", "Del'lynar Songwood", "Chillhowl", "Ravus and Darlissa" }, encounters = { [3483] = "Well of Sorrow", [3484] = "Amethrax", [3485] = "Torment of the Sayaad", [3486] = "Elder Tangleclaw", [3487] = "Del'lynar Songwood", [3488] = "Umbrinoth", [3489] = "Khalith the Dreadspinner", [3490] = "Sonya Darkhallow", [3491] = "Chillhowl" }, where = "Mount Hyjal" } },
-  { "Hyjal Summit", 2981, 60, 60, { "Hyjal Summit", "The Wild King", "Bandalar", "Ancient of Decay", "Time-Lost Battalion", "Sylvestris Dusksong", "Gharalis the Abyssal", "Kathris the Haunted", "Anara Chillwind", "Elder Minderel", "Tracker Stillwind", "Council of Thorns", "Nythus the Dreambound" }, raid = { size = 20, opens = "2026-12-09", frame = "RaidHyjal", bosses = { "The Wild King", "Bandalar", "Ancient of Decay", "Time-Lost Battalion", "Sylvestris Dusksong", "Old Gloomlurker", "Gharalis the Abyssal", "Kathris the Haunted", "Anara Chillwind", "Elder Minderel", "Tracker Stillwind", "Council of Thorns", "Nythus the Dreambound" }, encounters = { [3337] = "Bandalar, Summit Guardian", [3338] = "Old Gloomlurker", [3339] = "Time-Lost Battalion", [3340] = "Sylvestris and Stormwraith", [3341] = "Priestess of the Eclipse", [3342] = "The Restoration of Ala'ro", [3343] = "Tracker Stillwind", [3344] = "Ancient of Decay", [3345] = "Gharalis the Abyssal", [3346] = "Kathris the Haunted", [3347] = "Council of Thorns", [3348] = "Nythus the Dreambound", [3349] = "The Wild King" }, where = "Mount Hyjal" } },
+  { "Hyjal Summit", 2981, 60, 60, { "Hyjal Summit", "The Wild King", "Bandalar", "Ancient of Decay", "Time-Lost Battalion", "Sylvestris Dusksong", "Gharalis the Abyssal", "Kathris the Haunted", "Anara Chillwind", "Elder Minderel", "Tracker Stillwind", "Council of Thorns", "Nythus the Dreambound", "(DNT) Blood Ritual Stalker", "(DNT) Saltseer Cultist Stalker", "(DNT) Saltseer Pyromancer Stalker", "Abomination", "Abyssal Bubble", "Al'Akir the Windlord" }, raid = { size = 20, opens = "2026-12-09", frame = "RaidHyjal", bosses = { "The Wild King", "Bandalar", "Ancient of Decay", "Time-Lost Battalion", "Sylvestris Dusksong", "Old Gloomlurker", "Gharalis the Abyssal", "Kathris the Haunted", "Anara Chillwind", "Elder Minderel", "Tracker Stillwind", "Council of Thorns", "Nythus the Dreambound" }, encounters = { [3337] = "Bandalar, Summit Guardian", [3338] = "Old Gloomlurker", [3339] = "Time-Lost Battalion", [3340] = "Sylvestris and Stormwraith", [3341] = "Priestess of the Eclipse", [3342] = "The Restoration of Ala'ro", [3343] = "Tracker Stillwind", [3344] = "Ancient of Decay", [3345] = "Gharalis the Abyssal", [3346] = "Kathris the Haunted", [3347] = "Council of Thorns", [3348] = "Nythus the Dreambound", [3349] = "The Wild King" }, where = "Mount Hyjal" } },
   { "Onyxia's Lair", 249, 60, 60, { "Onyxia's Lair", "Onyxia", "Deathbringer", "Vis'kag the Bloodletter", "Shard of the Scale", "Onyxian Warder", "Drakefire Amulet" }, raid = { size = 40, opens = "2026-12-09", frame = "RaidOnyxia", bosses = { "Onyxia" }, encounters = { [1084] = "Onyxia" }, where = "Dustwallow Marsh" } },
 }
 -- each boss's Conqueror criterion: { achievement id, criteria id } (a boss already beaten counts, even from before)
@@ -59,6 +65,12 @@ RG.ARCADE_RAID_NPC = {
   ["Onyxian Warder"] = 8711,
 }
 RG.ARCADE_RAID_CREATURE = {
+  ["(DNT) Blood Ritual Stalker"] = 268473,
+  ["(DNT) Saltseer Cultist Stalker"] = 260354,
+  ["(DNT) Saltseer Pyromancer Stalker"] = 260478,
+  ["Abomination"] = 276781,
+  ["Abyssal Bubble"] = 260150,
+  ["Al'Akir the Windlord"] = 252758,
   ["Amethrax"] = 259907,
   ["Anara Chillwind"] = 249787,
   ["Ancient of Decay"] = 250076,

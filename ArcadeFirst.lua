@@ -3,8 +3,14 @@
 -- weeks after it are First Edition prints; until someone in your guild finds one, its Album slot shows "???".
 local _, RG = ...
 RG.ARCADE_FIRST = {
+  ["(DNT) Blood Ritual Stalker"] = "2026-12-19",
+  ["(DNT) Saltseer Cultist Stalker"] = "2026-12-19",
+  ["(DNT) Saltseer Pyromancer Stalker"] = "2026-12-19",
+  ["Abomination"] = "2026-12-19",
   ["Abomination Bones"] = "2026-11-12",
+  ["Abyssal Bubble"] = "2026-12-19",
   ["Aetherwisp Bracers"] = "2026-11-12",
+  ["Al'Akir the Windlord"] = "2026-12-19",
   ["Alcaz Chaplain"] = "2026-11-29",
   ["Alcaz Jailer"] = "2026-11-29",
   ["Alcaz Prison"] = "2026-11-13",
