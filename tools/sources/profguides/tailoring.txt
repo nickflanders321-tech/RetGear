@@ -19,14 +19,15 @@ This WoW Forever Tailoring leveling guide will show you the fastest and cheapest
 108x Red Dye
 98x Silken Thread
 44x Heavy Silken Thread
-225-280
-This list stops at 280, because the recipe for 280-300 depends on which pattern you can get.
-1440x Runecloth
+225-270
+This list stops at 270, because the recipe for 270-300 depends on which pattern you can get. The materials for 250-270 are for the Runecloth Headband, so you will need different amounts if you make another recipe there.
+885x Runecloth
 44x Rugged Leather
-39x Ironweb Spider Silk
-74x Rune Thread
+42x Ironweb Spider Silk
+56x Rune Thread
 Pattern: Runecloth Gloves (230) - (Binds when picked up)
-Pattern: Runecloth Cuffs (250) - (Binds when picked up)
+Pattern: Runecloth Headband (250)
+Pattern: Runecloth Shoulders (260)
 Apprentice Tailoring (1-55)
 You will need these for the 1-55 part:
 28x Coarse Thread
@@ -68,7 +69,7 @@ Artisan Tailoring (200-300)
 You will need these for the 200-300 part:
 44x Heavy Silken Thread
 34x Red Dye
-132x Rune Thread
+124x Rune Thread
 200-205
 5x Black Mageweave Shoulders - 15 Bolt of Mageweave, 10 Heavy Silken Thread
 205-215
@@ -81,17 +82,18 @@ You will need these for the 200-300 part:
 240-250
 11x Runecloth Gloves - 44 Bolt of Runecloth, 44 Rugged Leather, 11 Rune Thread
 11x Brightcloth Cloak - 44 Bolt of Runecloth, 22 Gold Bar, 11 Rune Thread
-250-280
-39x Runecloth Cuffs - 195 Bolt of Runecloth, 39 Ironweb Spider Silk, 39 Rune Thread
-19x Runecloth Gloves - 76 Bolt of Runecloth, 76 Rugged Leather, 19 Rune Thread
-21x Runecloth Shoulders - 147 Bolt of Runecloth, 42 Ironweb Spider Silk, 84 Rugged Leather, 21 Rune Thread
-280-300
-280-300
-58x Runecloth Shoulders
-406x Bolt of Runecloth , 116x Ironweb Spider Silk , 232x Rugged Leather , 58x Rune Thread
-280-300
-58x Wizardweave Turban
-348x Bolt of Runecloth , 232x Dream Dust , 58x Star Ruby , 58x Rune Thread
+250-270
+21x Runecloth Headband
+21x Runecloth Cuffs
+250-260: 19x Runecloth Gloves
+260-270: 10x Runecloth Shoulders
+270-300
+270-300
+68x Runecloth Shoulders
+476x Bolt of Runecloth , 136x Ironweb Spider Silk , 272x Rugged Leather , 68x Rune Thread
+270-300
+68x Wizardweave Turban
+408x Bolt of Runecloth , 272x Dream Dust , 68x Star Ruby , 68x Rune Thread
 285-290
 5x Swarmtender's Gloves or Venomspew Gloves
 20x Bolt of Runecloth , 5x Small Brilliant Shard , 15x Essence of Water or Essence of Air , 30x Rune Thread
