@@ -7,12 +7,12 @@ RG.ARCADE_DUNGEONS = RG.ARCADE_DUNGEONS or {}
 RG.ARCADE_RAID_ROWS = {
   { 3, "The Barrow Deeps", 4, 0, "Raid, 10 players, level 60, Mount Hyjal" },
   { 2, "Sonya Darkhallow", 5, 7, "Raid boss, level 63" },
-  { 2, "Elder Tangleclaw", 4, 7, "Raid boss, level 63" },
-  { 2, "Khalith the Dreadspinner", 4, 7, "Raid boss, level 63" },
-  { 2, "Amethrax", 4, 7, "Raid boss, level 63" },
-  { 2, "Well of Sorrow", 4, 7, "Raid boss, level 63" },
+  { 2, "Elder Tangleclaw", 4, 7, "Raid boss, level 63 humanoid" },
+  { 2, "Khalith the Dreadspinner", 4, 7, "Raid boss, level 63 humanoid" },
+  { 2, "Amethrax", 4, 7, "Raid boss, level 63 humanoid" },
+  { 2, "Well of Sorrow", 4, 7, "Raid boss, level 63 humanoid" },
   { 2, "Del'lynar Songwood", 4, 7, "Raid boss, level 63" },
-  { 2, "Chillhowl", 4, 7, "Raid boss, level 63" },
+  { 2, "Chillhowl", 4, 7, "Raid boss, level 63 humanoid" },
   { 2, "Ravus and Darlissa", 4, 7, "Raid boss, level 63" },
   { 3, "Hyjal Summit", 4, 0, "Raid, 20 players, level 60, Mount Hyjal" },
   { 2, "The Wild King", 5, 7, "Raid boss, level 63" },
@@ -27,6 +27,7 @@ RG.ARCADE_RAID_ROWS = {
   { 2, "Tracker Stillwind", 4, 7, "Raid boss, level 63" },
   { 2, "Council of Thorns", 4, 7, "Raid boss, level 63" },
   { 2, "Nythus the Dreambound", 4, 7, "Raid boss, level 63" },
+  { 2, "Jereman", 2, 7, "Raid elite, level 60" },
   { 3, "Onyxia's Lair", 4, 0, "Raid, 40 players, level 60, Dustwallow Marsh" },
   { 1, "Deathbringer", 4, 17068, "Epic raid drop, item level 75" },
   { 1, "Vis'kag the Bloodletter", 4, 17075, "Epic raid drop, item level 74" },
@@ -37,12 +38,12 @@ RG.ARCADE_RAID_ROWS = {
 -- { name, instance (0 until the client has it), level, level, { cards }, raid = { size, opens, frame, { bosses }, { encounter ids }, where } }
 RG.ARCADE_RAIDS = {
   { "The Barrow Deeps", 3052, 60, 60, { "The Barrow Deeps", "Sonya Darkhallow", "Elder Tangleclaw", "Khalith the Dreadspinner", "Amethrax", "Well of Sorrow", "Del'lynar Songwood", "Chillhowl", "Ravus and Darlissa" }, raid = { size = 10, opens = "2026-12-09", frame = "RaidBarrow", bosses = { "Sonya Darkhallow", "Elder Tangleclaw", "Khalith the Dreadspinner", "Amethrax", "Well of Sorrow", "Del'lynar Songwood", "Chillhowl", "Ravus and Darlissa" }, encounters = { [3483] = "Well of Sorrow", [3484] = "Amethrax", [3485] = "Torment of the Sayaad", [3486] = "Elder Tangleclaw", [3487] = "Del'lynar Songwood", [3488] = "Umbrinoth", [3489] = "Khalith the Dreadspinner", [3490] = "Sonya Darkhallow", [3491] = "Chillhowl" }, where = "Mount Hyjal" } },
-  { "Hyjal Summit", 2981, 60, 60, { "Hyjal Summit", "The Wild King", "Bandalar", "Ancient of Decay", "Time-Lost Battalion", "Sylvestris Dusksong", "Gharalis the Abyssal", "Kathris the Haunted", "Anara Chillwind", "Elder Minderel", "Tracker Stillwind", "Council of Thorns", "Nythus the Dreambound" }, raid = { size = 20, opens = "2026-12-09", frame = "RaidHyjal", bosses = { "The Wild King", "Bandalar", "Ancient of Decay", "Time-Lost Battalion", "Sylvestris Dusksong", "Old Gloomlurker", "Gharalis the Abyssal", "Kathris the Haunted", "Anara Chillwind", "Elder Minderel", "Tracker Stillwind", "Council of Thorns", "Nythus the Dreambound" }, encounters = { [3337] = "Bandalar, Summit Guardian", [3338] = "Old Gloomlurker", [3339] = "Time-Lost Battalion", [3340] = "Sylvestris and Stormwraith", [3341] = "Priestess of the Eclipse", [3342] = "The Restoration of Ala'ro", [3343] = "Tracker Stillwind", [3344] = "Ancient of Decay", [3345] = "Gharalis the Abyssal", [3346] = "Kathris the Haunted", [3347] = "Council of Thorns", [3348] = "Nythus the Dreambound", [3349] = "The Wild King" }, where = "Mount Hyjal" } },
+  { "Hyjal Summit", 2981, 60, 60, { "Hyjal Summit", "The Wild King", "Bandalar", "Ancient of Decay", "Time-Lost Battalion", "Sylvestris Dusksong", "Gharalis the Abyssal", "Kathris the Haunted", "Anara Chillwind", "Elder Minderel", "Tracker Stillwind", "Council of Thorns", "Nythus the Dreambound", "Jereman" }, raid = { size = 20, opens = "2026-12-09", frame = "RaidHyjal", bosses = { "The Wild King", "Bandalar", "Ancient of Decay", "Time-Lost Battalion", "Sylvestris Dusksong", "Old Gloomlurker", "Gharalis the Abyssal", "Kathris the Haunted", "Anara Chillwind", "Elder Minderel", "Tracker Stillwind", "Council of Thorns", "Nythus the Dreambound" }, encounters = { [3337] = "Bandalar, Summit Guardian", [3338] = "Old Gloomlurker", [3339] = "Time-Lost Battalion", [3340] = "Sylvestris and Stormwraith", [3341] = "Priestess of the Eclipse", [3342] = "The Restoration of Ala'ro", [3343] = "Tracker Stillwind", [3344] = "Ancient of Decay", [3345] = "Gharalis the Abyssal", [3346] = "Kathris the Haunted", [3347] = "Council of Thorns", [3348] = "Nythus the Dreambound", [3349] = "The Wild King" }, where = "Mount Hyjal" } },
   { "Onyxia's Lair", 249, 60, 60, { "Onyxia's Lair", "Onyxia", "Deathbringer", "Vis'kag the Bloodletter", "Shard of the Scale", "Onyxian Warder", "Drakefire Amulet" }, raid = { size = 40, opens = "2026-12-09", frame = "RaidOnyxia", bosses = { "Onyxia" }, encounters = { [1084] = "Onyxia" }, where = "Dustwallow Marsh" } },
 }
 -- each boss's Conqueror criterion: { achievement id, criteria id } (a boss already beaten counts, even from before)
 RG.ARCADE_RAID_LEGACY = {
-  ["The Barrow Deeps"] = { { 62035, 116061 }, { 62035, 116062 }, { 62035, 116063 }, { 62035, 116064 }, { 62035, 116065 }, { 62035, 116066 }, { 62035, 116067 }, { 62035, 116068 }, { 64020, 119840 }, { 64020, 119836 }, { 64020, 119833 }, { 64020, 119837 }, { 64020, 119834 }, { 64020, 119838 }, { 64020, 119835 }, { 64020, 119839 } },
+  ["The Barrow Deeps"] = { { 62035, 119840 }, { 62035, 116062 }, { 62035, 116063 }, { 62035, 116064 }, { 62035, 116065 }, { 62035, 119838 }, { 62035, 116067 }, { 62035, 116068 }, { 64020, 119840 }, { 64020, 119836 }, { 64020, 119833 }, { 64020, 119837 }, { 64020, 119834 }, { 64020, 119838 }, { 64020, 119835 }, { 64020, 119839 } },
   ["Hyjal Summit"] = { { 62034, 116081 }, { 62034, 116079 }, { 62034, 116084 }, { 62034, 119832 }, { 62034, 116076 }, { 62034, 119831 }, { 62034, 116073 }, { 62034, 116078 }, { 62034, 119830 }, { 62034, 116080 }, { 62034, 119828 }, { 62034, 119829 }, { 62034, 116070 }, { 64019, 117762 }, { 64019, 117763 }, { 64019, 117764 }, { 64019, 117765 }, { 64019, 117766 }, { 64019, 117767 }, { 64019, 117768 }, { 64019, 117769 }, { 64019, 117770 }, { 64019, 117771 }, { 64019, 117772 }, { 64019, 117773 }, { 64019, 117774 } },
   ["Onyxia's Lair"] = { { 684, 3271 }, { 64030, 117792 } },
 }
@@ -64,13 +65,12 @@ RG.ARCADE_RAID_CREATURE = {
   ["Ancient of Decay"] = 250076,
   ["Bandalar"] = 249790,
   ["Chillhowl"] = 259867,
-  ["Del'lynar Songwood"] = 259911,
   ["Elder Tangleclaw"] = 259904,
+  ["Jereman"] = 278025,
   ["Kathris the Haunted"] = 250077,
   ["Khalith the Dreadspinner"] = 259902,
   ["Onyxia"] = 10184,
   ["Ravus and Darlissa"] = 259905,
-  ["Sonya Darkhallow"] = 259912,
   ["The Wild King"] = 250079,
   ["Tracker Stillwind"] = 250074,
   ["Well of Sorrow"] = 259866,

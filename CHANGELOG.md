@@ -1,5 +1,16 @@
 # Changelog
 
+## v1.94.3
+- Quest, gear, map and profession data updated from WoW Forever's latest game data.
+
+## v1.94.2
+- Quest, gear, map and profession data updated from WoW Forever's latest game data.
+- Card packs updated from WoW Forever's latest game data (new bosses, loot, rares, models or pictures).
+
+## v1.94.1
+- Quest, gear, map and profession data updated from WoW Forever's latest game data.
+- Card packs updated from WoW Forever's latest game data (new bosses, loot, rares, models or pictures).
+
 ## v1.94.0
 - **Journey > Quests looks like the tracker now.** Its three buttons are still the tracker's modes, and the page shows that mode in the tracker's own rows, with more room. Ordered Guide: the stop you're at step by step ("stop 3 of 120"), then the next few stops of the planned order and what you do at each, so you can see when a quest in your log gets handed in. Zone Quests: the zone's steps. My Quest Log: your log by zone. Click a step to see its card: the NPC, the objectives, why it's on the plan, and Follow the Arrow / Open in Quest Log. Right-click a step to put the arrow on it. The zone cards and the long route list are gone.
 - **Also in your log says when.** A quest you'll hand in on a later stop says so ("Undercity at 15") instead of "left out", and Coming up shows the city stops of the planned order. A quest here that the plan does later says the level ("at 18"), or "rare drop", or "not planned". Click one to see it on the Quests page; right-click opens your quest log.
