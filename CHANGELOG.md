@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.95.2
+- **Fixed: Train Expert Engineering sent you to Nogg, who doesn't teach it.** In WoW Forever each rank is taught by the trainer titled one rank above it: Expert Engineers teach Journeyman, Artisan Engineers teach Expert and Master Engineers teach Artisan. The guide now sends you to Roxxik for Expert Engineering, and to Nogg or Franklin Lloyd for Journeyman. The same mistake was fixed in every profession that had it. Alliance Alchemy, Blacksmithing, Enchanting, Engineering, Leatherworking and Tailoring all sent you to the trainer one rank too low (Artisan Enchanting is Annora in Uldaman, Artisan Blacksmithing is Brikk Keencraft in Booty Bay). Horde Journeyman Alchemy is Yelmak, Doctor Marsh or Serge Hinott, not Bena Winterhoof.
+- **Fixed: a recipe that makes two at a time listed half the materials.** Fire Oil makes 2 a craft, and the shopping list only counted materials for half the crafts. The step now says how many times to make it and how many that makes: "Make Fire Oil 15 times (30 made)".
+
 ## v1.95.1
 - **Fixed Journey > Quests showing "This page hit an error".** The list of the next planned stops used a way of lining up text that WoW Forever doesn't support, so the whole page failed to draw.
 
