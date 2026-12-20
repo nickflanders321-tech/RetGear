@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.95.0
+- **Quests you picked up that the guide leaves out only get done on the way.** In the Ordered Guide, a quest in your log that the guide wouldn't have had you take keeps its steps only where they're close to stops the guide makes anyway, and those steps are marked "extra". If a step would take you out of the way, the quest goes under Also in your log as "not worth it", and you can abandon it or finish it when you pass by. A quest that's ready to hand in is still handed in. A quest one of the guide's own quests needs (Finding the Antidote, for Need for a Cure) is treated as the guide's.
+- **Skip on a zone's last stop moves the guide on to the next zone.** A zone with nothing left also moves on by itself after a few seconds, even if you're standing still, instead of showing "All done here" until you click.
+- **A hand-in among mobs well above your level waits for the level.** The Hidden Niche (a Dusty Shelf in Fenris Keep) now waits until 21, and Also in your log says so.
+
 ## v1.94.3
 - Quest, gear, map and profession data updated from WoW Forever's latest game data.
 
