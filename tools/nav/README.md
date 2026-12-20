@@ -4,9 +4,10 @@ Waypath+'s own walking routes: a path over the walkable ground from one spot to 
 corrections on top of it, so a spot the route can't really get through (a fence, a cliff's lip, a wall) can be fixed
 once and stays fixed.
 
-In the add-on: `NavCore.lua` (the search), `Walk.lua` (the arrow's side) and `WalkData0.lua` / `WalkData1.lua`
-(the grid). To refresh the data after a game patch, clone Shortest Path Forever and run
-`python3 tools/nav/pack.py <the clone> <commit>`. Never run anything from the clone.
+In the add-on: `NavCore.lua` (the search), `Walk.lua` (the arrow's side), `WalkData0.lua` / `WalkData1.lua`
+(the grid) and `CityWalk.lua` (the cities built in layers, below). To refresh the data after a game patch, clone Shortest Path Forever and run
+`python3 tools/nav/pack.py <the clone> <commit>`, and `sh tools/nav/cities.sh` (below). Never run anything from the clone but
+the one grid decoder `cities.lua` runs in its sandbox.
 
 ## Where the ground comes from
 
@@ -39,3 +40,26 @@ python3 tools/nav/unpack.py "<WoW>/_forever_/Interface/AddOns/ShortestPathForeve
 sh tools/harness/maps.sh                                                                  # once: the map art table
 lua5.1 tools/nav/demo.lua OUT/routes.json && python3 tools/nav/draw.py OUT/routes.json OUT/durotar.png
 ```
+
+## The cities built in layers (`CityWalk.lua`)
+
+The grid above is the base ground only: under the Ruins of Lordaeron that's the ruins, in Ironforge the mountain's top,
+so in those cities the arrow pointed straight through walls. `CityWalk.lua` is each city's own walking graph with its
+floors: every surface (a cell's ground or a floor above or below it), the steps between them that the bake's navmesh
+walk allows, the stairs and drops between floors, and the lifts. The game gives no height, so `Walk.lua` takes the floor
+you're on to be the one joined to the floors you walked on a moment before, and the target's floor to be whichever the
+shortest walk reaches.
+
+```sh
+sh tools/nav/cities.sh "<WoW>/_forever_/Interface/AddOns/ShortestPathForever" <its version or commit>
+```
+
+`cities.py` decompresses Shortest Path Forever's data for the map tiles under each city (into
+`tools/harness/.cache/nav/city<uiMap>.lua`, never committed) and reads its lifts. `cities.lua` then runs its grid
+decoder (`Routing/PathGrid.lua`: its floor format is involved) in a sandbox with nothing but `math`, `string`, `table`
+and `coroutine`: no io, no os, no loading. It keeps each city's biggest connected piece and writes `CityWalk.lua`.
+`CITY_DUMP=DIR` also writes each city's surfaces and steps to `DIR/kept<uiMap>.txt`, to draw on the map and look at.
+
+In: the Undercity, Ironforge, Orgrimmar. Out for now: Thunder Bluff, where the bake has no rope bridge to the Elder Rise
+(a 50-yard gap): a route there would lead down to the ground under it. Its bridge ends need walking in the game, then a
+hand link in `cities.lua`.

@@ -234,6 +234,58 @@ return {
     end,
   },
   {
+    name = "city-skips-shortest-path",
+    about = "in the Undercity (a city built in layers with Waypath+'s own floors, CityWalk.lua) a place across the city "
+      .. "isn't handed to Shortest Path Forever either: our arrow leads the whole way",
+    race = "Undead", class = "MAGE", level = 20,
+    run = function(T)
+      local RG = T.RG
+      local spf = shortestPath(T)
+      T.go({ 1458, 73.1, 32.9 }); T.step(2)
+      local across = { 1458, 47.0, 70.0, "the Apothecarium" }
+      RG.ArrowTo(across); T.step(2)
+      T.ok(spf.route == nil, "not handed to Shortest Path Forever (it leads to " .. at(spf.route) .. ")")
+      T.ok(T.near(T.arrow(), across, 0.05), "the game's pin is on the place itself (it's at " .. at(T.arrow()) .. ")")
+      RG.db.walkRoutes = false
+      local far = { 1458, 46.0, 69.0, "the Apothecarium, again" }
+      RG.ArrowTo(far); T.step(2)
+      T.ok(spf.route and T.near(spf.route, far, 0.5), "with the walking routes off, Shortest Path Forever guides it as before")
+      RG.db.walkRoutes = nil
+    end,
+  },
+  {
+    name = "shortest-path-hands-back-near",
+    about = "Shortest Path Forever leads to a place far off, its arrow alone on screen; near the place it hands it back and "
+      .. "our arrow measures to the place itself (seen in play, Undercity, 2026-12-20: our arrow beside its arrow said "
+      .. "62 yd, to the bend its route had moved the pin to, while you stood at the quest giver)",
+    race = "Orc", class = "MAGE", level = 58,
+    run = function(T)
+      local RG = T.RG
+      local spf = shortestPath(T)
+      T.go(KALATH); T.step(2)
+      local far = { HYJAL, 45.0, 60.0, "far off" }
+      RG.ArrowTo(far); T.step(2)
+      T.ok(spf.route and T.near(spf.route, far, 0.5), "a place far off goes to Shortest Path Forever")
+      T.ok(not T.near(T.arrow(), far, 0.5), "which moved the game's pin to a bend of its route (" .. at(T.arrow()) .. ")")
+      local A = T.G.WaypathArrow
+      T.ok(not (A and A:IsShown()), "its arrow leads: ours is off")
+      -- (shown by something else meanwhile, ours puts itself away again: it would point at the bend)
+      if A then A:Show(); T.step(0.5); T.ok(not A:IsShown(), "our arrow, shown while it leads, goes away by itself") end
+      -- walk up to the place: about 60 yards off
+      local _, x0, y0 = RG.ToWorld(HYJAL, far[2], far[3])
+      local _, x1, y1 = RG.ToWorld(HYJAL, far[2] + 1, far[3])
+      local perPct = math.sqrt((x1 - x0) ^ 2 + (y1 - y0) ^ 2)
+      T.go({ HYJAL, far[2] - 60 / perPct, far[3] }); T.step(2)
+      T.ok(spf.route == nil, "near the place, Shortest Path Forever's guide there has ended")
+      T.ok(T.near(T.arrow(), far, 0.05), "the game's pin is on the place itself (it's at " .. at(T.arrow()) .. ")")
+      A = T.G.WaypathArrow
+      T.ok(A and A:IsShown(), "and our arrow is on")
+      local yd = A and tonumber((A.dist:GetText() or ""):match("(%d+) yd"))
+      T.ok(yd and yd > 45 and yd < 75, "measuring to the place itself (" .. tostring(A and A.dist:GetText()) .. ")")
+      T.eq(A and A.label:GetText(), "far off", "named for it, not for the map")
+    end,
+  },
+  {
     name = "arrow-off-ends-shortest-path",
     about = "the Arrow switch off ends the guide Shortest Path Forever runs for our pin (seen in play, Winterspring, 2026-12-09: " ..
       "its \"Cast Teleport: Thunder Bluff\" prompt stayed on screen with the arrow off); back on, the place is handed over again",

@@ -176,6 +176,7 @@ Path.lua
 NavCore.lua
 WalkData0.lua
 WalkData1.lua
+CityWalk.lua
 Walk.lua
 Paths.lua
 Speed.lua

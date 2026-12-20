@@ -1077,6 +1077,7 @@ end
 -- 3. Waypoint arrow (points at your map pin)
 -- ===========================================================================
 local lastAuto, lastPlaced, lastLabel
+local spfLeads       -- (below: is Shortest Path Forever leading the way to our place now, or has it handed it back?)
 -- A pin or a clear asked for in a fight or with the world map open waits to reach the game (RG.PinWaypoint, below).
 -- deferredPin = { wp, quiet, game's-pin-shaped copy for the arrow }; deferredClear = true.
 local deferredPin, deferredClear, deferredStand
@@ -1311,6 +1312,10 @@ local function buildArrow()
     local step = acc; acc = 0
     local wp, waitLabel = waitingPin()
     if wp == false then self.wang = nil; self:Hide(); return end   -- (a clear waits: the arrow is off already)
+    -- Shortest Path Forever leading the way to our place: the game's pin is its next bend, and its arrow is the one on
+    -- screen (near the place it hands it back: then the pin is ours, or waits for the fight to end)
+    if not wp and spfLeads and spfLeads() then self.wang = nil; self:Hide(); return end
+    if not wp then wp, waitLabel = waitingPin() end
     if not wp then wp = C_Map.GetUserWaypoint and C_Map.GetUserWaypoint() end
     local mapID = C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
     local ppos = mapID and C_Map.GetPlayerMapPosition and C_Map.GetPlayerMapPosition(mapID, "player")
@@ -1496,7 +1501,7 @@ refreshArrow = function()
   -- (a pin waiting for the fight to end or the map to close: the arrow shows it already; a waiting clear: it's off)
   local waiting = waitingPin()
   local has = waiting or (waiting == nil and C_Map and C_Map.HasUserWaypoint and C_Map.HasUserWaypoint())
-  if has and spfActive() then if arrow then arrow:Hide() end return end
+  if has and not waiting and spfLeads() then if arrow then arrow:Hide() end return end
   if has then buildArrow(); arrow:Show() elseif arrow then arrow:Hide() end
 end
 -- ---------------------------------------------------------------------------
@@ -1617,11 +1622,14 @@ spfStandDown = function()
 end
 -- A place on your own map within this many yards (straight line) isn't handed to Shortest Path Forever: our own arrow
 -- points there. Where walkways stack (the Undercity's canals under its rings) SPF can't tell which one you or the place
--- are on (the game gives no height), and sent you round the city to an NPC you were standing beside.
+-- are on (the game gives no height), and sent you round the city to an NPC you were standing beside. Nor is a place in
+-- the city you're in, where it's one built in layers and Waypath+ has its floors (Walk.lua's city routes): our arrow
+-- leads the whole way there.
 local SPF_NEAR = 100
 local function nearHere(wp)
   local here = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
   if not here or here ~= wp[1] then return false end
+  if RG.CITY_WALK and RG.CITY_WALK[here] and RG.Opt("walkRoutes") then return true end
   local c, px, py = playerWorld()
   local c2, x, y = wpWorld(wp)
   return c ~= nil and c == c2 and px ~= nil and x ~= nil and ((x - px) ^ 2 + (y - py) ^ 2) <= SPF_NEAR * SPF_NEAR
@@ -1656,6 +1664,43 @@ function RG.PinWaypoint(wp, quiet)
   if not quiet and RG.db and not RG.Opt("arrow") then RG.db.arrow = true end
   if RG.RefreshArrow then RG.RefreshArrow() end
   if not quiet then RG.Notify("Pinned " .. wp[4] .. ": follow the arrow") end
+end
+-- Shortest Path Forever guiding the place we handed it from afar: its arrow leads, and the game's pin is its route's
+-- next bend, not our place. Once you're near that place (or in the same city built in layers), it hands it back:
+-- its guide ends and the pin is ours again, so the arrow is ours and measures to the place itself. Our arrow showed
+-- beside its arrow before, pointing at that bend with the map's name for a label: in the Undercity "62 yd" through a
+-- wall while you stood at the quest giver (seen in play, 2026-12-20).
+local handing = false
+local lpKey, lpWp
+local spfWatch = CreateFrame("Frame")
+spfWatch:Hide()
+spfLeads = function()
+  if not spfActive() then spfWatch:Hide() return false end
+  local lp = placed()
+  if lp and not handing then
+    if lp ~= lpKey then lpKey, lpWp = lp, { lp.map, lp.x, lp.y, lastLabel or "Waypoint" } end
+    if nearHere(lpWp) then
+      handing = true
+      local ok, err = pcall(RG.PinWaypoint, { lp.map, lp.x, lp.y, lastLabel or "Waypoint" }, true)
+      handing = false
+      if not ok and RG.RecordError then RG.RecordError("Arrow hand-back: " .. tostring(err)) end
+      -- (in a fight or with the map open the pin waits, and the arrow points at the waiting place meanwhile)
+      if not spfActive() or waitingPin() then spfWatch:Hide() return false end
+    end
+  end
+  -- (while it leads, looked at once a second: walking up to the place moves no pin, so no event says you're near)
+  spfWatch:Show()
+  return true
+end
+do
+  local acc = 0
+  spfWatch:SetScript("OnUpdate", RG.PerfWrap("arrow: hand-back watch", function(self, dt)
+    acc = acc + (dt or 0)
+    if acc < 1 then return end
+    acc = 0
+    if not RG.Opt("arrow") then self:Hide() return end
+    if not spfLeads() then self:Hide(); refreshArrow() end
+  end))
 end
 function RG.ClearWaypoint()
   -- (waiting, the arrow is off already)

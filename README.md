@@ -141,7 +141,7 @@ Quest, zone, profession and spell names are matched in English, so Waypath+ is m
 ## License and credits
 Waypath+ is free software under the GNU General Public License v3 (see `LICENSE`).
 
-- Walking data (`WalkData0.lua`, `WalkData1.lua`): the walking grid of [Shortest Path Forever](https://github.com/cjber/shortest-path-forever) by cjber (GPL-3.0-or-later).
+- Walking data (`WalkData0.lua`, `WalkData1.lua`, and the city floors in `CityWalk.lua`): the walking grid of [Shortest Path Forever](https://github.com/cjber/shortest-path-forever) by cjber (GPL-3.0-or-later).
 - Quest, objective and spawn data: [QuestieDB](https://github.com/Questie/QuestieDB) (GPL-3.0), WoW Forever data merged by the Questie team.
 - Quest tags and notes (elite, escort, timed, and "the sacks are objects you click") and hand-checked quest fixes (who can take a quest, what comes first, givers, turn-ins, objectives, quests not in the game): [Polestar forever-db](https://github.com/fitzforge/polestar/tree/main/forever-db) by the Polestar authors, its mechanic, step and corrections layers (CC BY 4.0). Its fixes cite their own sources, among them EG Link live client data by [Efficient Games](https://efficient.games) (CC BY 4.0).
 - Where quests' events and places are done when no quest data says (fill the gourd at the waterfall, light the bonfires): [Polestar](https://github.com/fitzforge/polestar)'s guides by the Polestar authors (GPL-3.0).
