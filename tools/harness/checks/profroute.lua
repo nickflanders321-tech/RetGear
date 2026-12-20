@@ -719,8 +719,8 @@ return {
       RG.db.profLock.Engineering = nil; RG.ProfRouteReset()
       local fresh = first()
       RG.db.profLock.Engineering = lock; RG.ProfRouteReset()
-      -- the kept recipe's first material forty times dearer: another way saves far more than
-      -- a fifth, so it's worked out again, the same as afresh
+      -- the kept recipe's first material forty times dearer: another way saves far more than a fifth, but the step you're
+      -- on stays (you may have bought its materials already: the user, 2026-12-20); Re-plan takes the cheaper way
       prices(function() return 1 end)
       local saved = RG.MatUnitCost
       RG.MatUnitCost = function(id, ...) local u, src = saved(id, ...); if a and id == RG.Recipe(a.craft).r[1][1] and u then return u * 40, src end return u, src end
@@ -731,7 +731,7 @@ return {
       local d2 = first()
       RG.db.profLock.Engineering = keptNow; RG.ProfRouteReset()
       RG.MatUnitCost = saved
-      T.ok(a and d and d2 and d.craft ~= a.craft and d.craft == d2.craft and d.n == d2.n, "a much cheaper way works it out again (" .. txt(d) .. "; afresh " .. txt(d2) .. ")")
+      T.ok(a and d and d2 and d.craft == a.craft and d.to == a.to and d2.craft ~= a.craft, "a much cheaper way doesn't move the step you're on (" .. txt(d) .. "; afresh " .. txt(d2) .. ")")
       -- the step done: worked out afresh from there
       prices(function() return 1 end)
       rank(a and a.to or 89); RG.ProfRouteReset()
@@ -741,6 +741,52 @@ return {
       RG.ProfReplan("Engineering")
       T.ok(not RG.db.profLock.Engineering, "Re-plan lets the kept route go")
       T.ok(fresh, "(afresh from 78: " .. txt(fresh) .. ")")
+      undo()
+    end,
+  },
+  {
+    name = "prof-route-step-stays",
+    about = "Alchemy 161, told to make 42 Greater Discolored Healing Potion and its materials bought: an Auction House visit later it said Make 16 Elixir of Lesser Agility, because a drop recipe further on (Magic Resistance Potion, 236) was no longer listed and the whole route was worked out again with the herbs still in the mailbox (the user, 2026-12-20). A later recipe gone re-plans only past the step; the step's own recipe gone re-plans it all",
+    race = "Undead", class = "MAGE", level = 22,
+    run = function(T)
+      local RG, G = T.RG, T.W.G
+      local undo = setup(T, { Alchemy = { rank = 161, max = 225 } })
+      local now = G.time()
+      local P = { [2447] = 20, [765] = 15, [2449] = 40, [2450] = 80, [785] = 60, [2453] = 90, [2452] = 70, [3820] = 60, [3821] = 150,
+        [3355] = 50, [3357] = 200, [3356] = 130, [3818] = 120, [3369] = 80, [3358] = 200, [3819] = 250, [6370] = 100, [6371] = 300,
+        [8831] = 300, [8836] = 300, [8838] = 300, [8839] = 400, [8845] = 500, [8846] = 400, [8925] = 500, [13466] = 900, [3372] = 40,
+        [730] = 2000 }   -- (Murloc Eyes dear: afresh, the route doesn't make Greater Discolored Healing Potions)
+      for id, p in pairs(P) do RG.db.prices[id] = { price = p, t = now, seen = now, n = 20 } end
+      RG.db.profLock = {}
+      RG.ProfRouteReset()
+      local function first()
+        for _, st in ipairs((RG.ProfRoute("Alchemy") or {}).steps or {}) do if st.craft then return st end end
+      end
+      local function txt(st) return st and (st.from .. "-" .. st.to .. " " .. st.craft .. " x" .. st.n) or "none" end
+      local GDHP = "Greater Discolored Healing Potion"
+      local fresh = first()
+      T.ok(fresh and fresh.craft ~= GDHP, "afresh, another recipe (" .. txt(fresh) .. ")")
+      -- the kept route: the potions to 195, and a drop recipe at 236 that isn't on the Auction House any more
+      local function keptRoute()
+        RG.db.profLock = { Alchemy = { stepTo = 195, segs = { { a = 161, b = 195, craft = GDHP }, { a = 195, b = 236, craft = "Elixir of Fortitude" },
+          { a = 236, b = 240, craft = "Magic Resistance Potion" } } } }
+        RG.ProfRouteReset()
+      end
+      keptRoute()
+      local a = first()
+      local L = RG.db.profLock.Alchemy
+      local mrp = false
+      for _, s in ipairs(L and L.segs or {}) do if s.craft == "Magic Resistance Potion" then mrp = true end end
+      T.ok(a and a.craft == GDHP and a.from == 161 and a.to == 195 and a.n == 42, "a later recipe gone, the step stays (" .. txt(a) .. ")")
+      T.ok(L and L.stepTo == 195 and L.segs[1].craft == GDHP and not mrp, "and the rest is kept afresh, without it (" .. tostring(L and L.segs[2] and L.segs[2].craft) .. ")")
+      -- the step's own recipe can't be had: worked out afresh, all of it
+      local only = RG.RECIPE_TRAINERS[GDHP]
+      RG.RECIPE_TRAINERS[GDHP] = {}
+      keptRoute()
+      local b = first()
+      RG.RECIPE_TRAINERS[GDHP] = only
+      T.ok(b and b.craft ~= GDHP and RG.db.profLock.Alchemy and RG.db.profLock.Alchemy.segs[1].craft == b.craft, "the step's recipe gone, the route is worked out again (" .. txt(b) .. ")")
+      RG.db.profLock = {}
       undo()
     end,
   },

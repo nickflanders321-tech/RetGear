@@ -425,9 +425,13 @@ local function rankCapAfter(skill) return (skill < 75 and 150) or (skill < 150 a
 -- a tenth, two recipes a few coppers apart swap, and "Make 15" became "Make 42" the moment the Auction House closed;
 -- three points of the same recipe could do it too, at the same prices (the user, leveling Engineering and Alchemy,
 -- 2026-12-18). So the route is worked out once and kept (RG.db.profLock[name] = { segs = { { a, b, craft }, ... },
--- stepTo }): the same recipes over the same stretches, the counts going down as you craft. It's worked out afresh when
--- the step you were on is done (stepTo), when a kept recipe can't be had any more, when the best way now costs at
--- least a fifth less than the rest of the kept one (and 50 silver), on a recipe you pick, and on Re-plan.
+-- stepTo }): the same recipes over the same stretches, the counts going down as you craft.
+-- The step you're on (up to stepTo) stays until it's done: only Re-plan, a recipe you pick, or its own recipe no longer
+-- to be had changes it. The rest of the route, past the step, is worked out again when one of its recipes can't be had
+-- any more or another way costs at least a fifth less than it (and 50 silver). Re-planning the step itself for those
+-- threw away what you'd bought for it: "Make 42 Greater Discolored Healing Potion" became "Make 16 Elixir of Lesser
+-- Agility" after the Auction House visit that bought its herbs, when a drop recipe at skill 236 was no longer listed
+-- and the herbs were still in the mailbox (the user, 2026-12-20).
 -- ---------------------------------------------------------------------------
 RG.PROF_REPLAN_SAVES, RG.PROF_REPLAN_MIN = 0.20, 5000
 local function locks()
@@ -442,18 +446,31 @@ local function withLock(picks, lock)
   for _, s in ipairs(picks or {}) do out[#out + 1] = s end
   return out
 end
--- the kept route of a profession, while it's still worth following from `skill`; dropped when it isn't
+-- the kept step alone (the kept stretches up to stepTo), and whether the kept route goes on past it
+local function headOf(lock)
+  local segs, tail = {}, false
+  for _, s in ipairs(lock.segs) do
+    if s.a < lock.stepTo then segs[#segs + 1] = { a = s.a, b = min(s.b, lock.stepTo), craft = s.craft } end
+    if s.b > lock.stepTo then tail = true end
+  end
+  return { segs = segs, stepTo = lock.stepTo }, tail
+end
+-- the kept route of a profession from `skill`: nil once its step is done; just the step when the rest is no longer
+-- worth following (and `true`: the rest is to be kept afresh)
 local function lockFor(name, cands, skill, picks)
   local L = locks()
   local lock = L and L[name]
-  if type(lock) ~= "table" or type(lock.segs) ~= "table" then return nil end
-  local keep = skill < (lock.stepTo or 0)
-  if keep then
+  if type(lock) ~= "table" or type(lock.segs) ~= "table" or type(lock.stepTo) ~= "number" then return nil end
+  if skill >= lock.stepTo then L[name] = nil; return nil end
+  local head, tail = headOf(lock)
+  if tail then
     local _, lr, lc = solve(cands, skill, 300, false, withLock(picks, lock))
-    local _, fr, fc = solve(cands, skill, 300, false, picks)
-    if fr > lr or (fr == lr and fc and lc and lc - fc >= max(RG.PROF_REPLAN_MIN, fc * RG.PROF_REPLAN_SAVES)) then keep = false end
+    local _, fr, fc = solve(cands, skill, 300, false, withLock(picks, head))
+    if fr > lr or (fr == lr and fc and lc and lc - fc >= max(RG.PROF_REPLAN_MIN, fc * RG.PROF_REPLAN_SAVES)) then
+      L[name] = head
+      return head, true
+    end
   end
-  if not keep then L[name] = nil; return nil end
   return lock
 end
 -- does the route still make the kept recipe at every skill the kept route had it (up to where the route gets)?
@@ -569,11 +586,12 @@ function RG.ProfRoute(name, skill)
   -- the cheapest at market prices, and (when you own some of the materials) the cheapest with them free: each priced
   -- with what you really have, used up step by step, and the one that costs you less is the route
   local picks = RG.db and RG.db.profRecipe and RG.db.profRecipe[name]
-  -- The route from where you are is kept (lockFor): its recipes are followed until its step is done, one of them can't
-  -- be had, or the best way now saves a fifth of what's left. Priced at market both ways, so what's in your bags
+  -- The route from where you are is kept (lockFor): its step is followed until it's done; the rest until one of its
+  -- recipes can't be had or the best way now saves a fifth of it. Priced at market both ways, so what's in your bags
   -- doesn't move it.
   local mine = k and skill == (k.rank or 1)
-  local lock = mine and lockFor(name, cands, skill, picks)
+  local lock, relock
+  if mine then lock, relock = lockFor(name, cands, skill, picks) end
   local use = lock and withLock(picks, lock) or picks
   local function route()
     local r = build(solve(cands, skill, 300, false, use))
@@ -586,12 +604,20 @@ function RG.ProfRoute(name, skill)
     return r
   end
   local r = route()
-  -- (a kept recipe that's no longer followed, one you can't get now: worked out afresh)
+  -- (a kept recipe that's no longer followed, one you can't get now: past the step, the rest is worked out afresh; the
+  -- step's own, all of it)
   if lock and r and not followsLock(r, lock, skill) then
-    lock, use = nil, picks
+    local head = headOf(lock)
+    if #head.segs > 0 and followsLock(r, head, skill) then
+      lock, relock = head, true
+      locks()[name] = head
+    else
+      lock = nil
+    end
+    use = lock and withLock(picks, lock) or picks
     r = route()
   end
-  if mine and not lock and r then keepLock(name, r) end
+  if mine and (relock or not lock) and r then keepLock(name, r) end
   cache[key] = { t = t, r = r }
   return r
 end
