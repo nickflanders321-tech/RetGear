@@ -1036,6 +1036,13 @@ G.GetQuestLogTitle = function() return nil end
 G.GetQuestMoneyToGet = function() return 0 end
 G.GetNumSkillLines = function() return 0 end
 G.GetProfessions = function() return nil end
+-- the trainer window (no trainer open: an empty list; checks put their own in)
+G.IsTradeskillTrainer = function() return false end
+G.GetNumTrainerServices = function() return 0 end
+G.GetTrainerServiceInfo = function() return nil end
+G.GetTrainerServiceCost = function() return 0 end
+G.GetTrainerServiceSkillReq = function() return nil end
+G.GetTrainerServiceLevelReq = function() return 0 end
 G.GetSpellInfo = function() return nil end
 G.IsSpellKnown = function() return false end
 G.IsPlayerSpell = function() return false end

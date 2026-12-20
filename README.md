@@ -116,6 +116,7 @@ Esc > Options > Keybindings > AddOns > Waypath+: open the guide, pin your neares
 | `/wp gear 2` · `/wp gear 1` | Equip your 2nd spec's set / put your main gear back on |
 | `/wp spec holy` (any spec name) | Make that spec your 2nd spec |
 | `/wp errors` · `/wp errors clear` | Waypath+'s caught errors, in a window you can copy from · clear them |
+| `/wp trainers` | Recipes the profession trainers you've opened teach that Waypath+'s data doesn't know, in a window you can copy from (post them on the issue tracker) |
 | `/wp setup` | Run the setup wizard again |
 | `/wp tracker` · `/wp tooltip` | Show or hide the tracker / tooltip line / welcome screen |
 | `/wp main` | Make this character your main (the one bank alts buy for) |

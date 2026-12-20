@@ -198,6 +198,7 @@ ProfGuide.lua
 ProfNudge.lua
 ProfPlus.lua
 ProfRoute.lua
+TrainerLog.lua
 WeaponSkill.lua
 Levels.lua
 UI.lua

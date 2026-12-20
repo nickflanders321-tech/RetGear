@@ -34,6 +34,8 @@ local NEEDS = {
   { "Putting on an upgrade from the tracker", { "EquipItemByName|C_Item.EquipItemByName", "InCombatLockdown" } },
   { "Gear Sets: Shift-click an item into a slot", { "ChatEdit_InsertLink|ChatFrameUtil.InsertLink", "hooksecurefunc" } },
   { "/wp perf: Waypath+'s time per frame from the game's add-on profiler", { "C_AddOnProfiler.GetAddOnMetric" } },
+  { "Trainer log: recipes WoW Forever's trainers teach (/wp trainers)", { "GetNumTrainerServices", "GetTrainerServiceInfo", "GetTrainerServiceCost",
+    "GetTrainerServiceSkillReq", "GetTrainerServiceLevelReq", "UnitGUID" } },
   { "Working Overtime (Legacy perk) in profession routes", { "C_Traits.GetConfigIDByTreeID", "C_Traits.GetTreeNodes", "C_Traits.GetNodeInfo", "C_Traits.GetEntryInfo", "C_Traits.GetDefinitionInfo" } },
 }
 

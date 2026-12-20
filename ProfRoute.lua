@@ -174,6 +174,14 @@ function RG.RecipeLearn(recipe, prof)
   local rec = RG.RECIPES and RG.RECIPES[recipe]
   local known = RG.RecipeKnown and RG.RecipeKnown(recipe, prof)
   if known == true then return { how = "known", cost = 0 } end
+  -- (a recipe the data thinks comes from an item, but a trainer you've opened teaches it: TrainerLog.lua)
+  local seen = not (rec and rec.t) and RG.TrainersSeen and RG.TrainersSeen(recipe)
+  if seen then
+    local spot = nearest(seen)
+    if spot and (spot.lvl or 0) <= level() then
+      return { how = "trainer", cost = spot.cost or 0, wp = wpOf(spot), who = plainName(spot[4]), unsure = known == nil }
+    end
+  end
   if rec and rec.t then
     if (rec.tl or 0) > level() then return nil end
     -- (a WoW Forever recipe only its own trainers teach, Apothecary Renferrel's potions: one of them, or none of yours)

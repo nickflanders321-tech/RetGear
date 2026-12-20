@@ -279,6 +279,49 @@ return {
     end,
   },
   {
+    name = "prof-trainer-log",
+    about = "TrainerLog.lua: an opened trainer window is kept (not its rank lines); a recipe the data thinks comes from an item (Elixir of Ogre Strength) is then learned from that trainer, and /wp trainers lists what the data lacks (Expert Campfire)",
+    race = "Undead", class = "PRIEST", level = 30,
+    run = function(T)
+      local RG, G = T.RG, T.W.G
+      local undo = setup(T, { Alchemy = { rank = 160, max = 225 } })
+      local services = {
+        { "Journeyman Alchemy", "available", 500, "Alchemy", 50, 10 },
+        { "Elixir of Ogre Strength", "available", 1800, "Alchemy", 150, 0 },
+        { "Expert Campfire", "unavailable", 2000, "Cooking", 205, 0 },
+      }
+      local saved = {}
+      local function set(k, v) saved[k] = G[k]; G[k] = v end
+      set("IsTradeskillTrainer", function() return true end)
+      set("GetNumTrainerServices", function() return #services end)
+      set("GetTrainerServiceInfo", function(i) return services[i][1], "", services[i][2] end)
+      set("GetTrainerServiceCost", function(i) return services[i][3] end)
+      set("GetTrainerServiceSkillReq", function(i) return services[i][4], services[i][5], true end)
+      set("GetTrainerServiceLevelReq", function(i) return services[i][6] end)
+      set("UnitGUID", function(u) if u == "npc" then return "Creature-0-0-0-0-1937-0000000001" end return saved.UnitGUID(u) end)
+      set("UnitName", function(u) if u == "npc" then return "Apothecary Renferrel" end return saved.UnitName(u) end)
+      local book = G.WaypathDB.trainerLog
+      G.WaypathDB.trainerLog = nil
+      T.ok(RG.RecipeLearn("Elixir of Ogre Strength", "Alchemy") == nil or RG.RecipeLearn("Elixir of Ogre Strength", "Alchemy").how ~= "trainer",
+        "before: Ogre Strength's recipe is an item")
+      T.W.fire("TRAINER_SHOW"); T.W.fire("TRAINER_UPDATE"); T.step(1)
+      local seen = G.WaypathDB.trainerLog and G.WaypathDB.trainerLog[1937]
+      T.ok(seen and seen.r and seen.r["Elixir of Ogre Strength"] and seen.r["Elixir of Ogre Strength"].c == 1800, "the window's recipe and price are kept")
+      T.ok(seen and seen.r and not seen.r["Journeyman Alchemy"], "not the rank")
+      T.ok(seen and seen.m ~= nil and seen.n == "Apothecary Renferrel", "with the trainer's name and map")
+      local learn = RG.RecipeLearn("Elixir of Ogre Strength", "Alchemy")
+      T.eq(learn and learn.how, "trainer", "after: learned from the trainer")
+      T.eq(learn and learn.cost, 1800, "for the price the window showed")
+      local lines = RG.TrainerLogExport()
+      local all = table.concat(lines, "\n")
+      T.ok(all:find('"name": "Expert Campfire"', 1, true) and all:find('"trainers": [1937]', 1, true), "/wp trainers lists what the data lacks (" .. all .. ")")
+      T.ok(not all:find("Greater Discolored", 1, true), "and not what it has a trainer for")
+      for k, v in pairs(saved) do G[k] = v end
+      G.WaypathDB.trainerLog = book
+      undo()
+    end,
+  },
+  {
     name = "prof-page-and-tracker",
     about = "the Professions page has a tab a profession (maxed ones too, the unlearned ones under Learn), shows the open one's step with its parts in one table, a click on a part shows it in the panel, and the tracker's Professions view lists the errands",
     race = "Orc", class = "WARRIOR", level = 36,
