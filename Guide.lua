@@ -15,22 +15,23 @@ local ACT_RANK = { turnin = 1, pickup = 2, doing = 3 }
 local function opt(k) return RG.Opt and RG.Opt(k) end
 local function dist(ax, ay, bx, by) local dx, dy = ax - bx, ay - by; return math.sqrt(dx * dx + dy * dy) end
 local function isDone(id) return C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted and C_QuestLog.IsQuestFlaggedCompleted(id) end
--- Is a point within 40 yards of one of the plan's spots? The spots are filed in 40-yard cells, so a point is only
--- compared with the spots in its own cell and the ones around it. Returns the question as a function of a point.
-local function nearPlanOf(tasks)
+-- Is a point within 40 yards (or r) of one of the plan's spots? The spots are filed in cells that size, so a point is
+-- only compared with the spots in its own cell and the ones around it. Returns the question as a function of a point.
+local function nearPlanOf(tasks, r)
+  r = r or 40
   local cells = {}
   for _, t in ipairs(tasks) do
     for _, u in ipairs(t.pts) do
-      local k = math.floor(u.x / 40) * 65536 + math.floor(u.y / 40)
+      local k = math.floor(u.x / r) * 65536 + math.floor(u.y / r)
       local c = cells[k]; if not c then c = {}; cells[k] = c end
       c[#c + 1] = u
     end
   end
   return function(p)
-    local cx, cy = math.floor(p.x / 40), math.floor(p.y / 40)
+    local cx, cy = math.floor(p.x / r), math.floor(p.y / r)
     for dx = -1, 1 do
       for dy = -1, 1 do
-        for _, u in ipairs(cells[(cx + dx) * 65536 + (cy + dy)] or {}) do if dist(p.x, p.y, u.x, u.y) <= 40 then return true end end
+        for _, u in ipairs(cells[(cx + dx) * 65536 + (cy + dy)] or {}) do if dist(p.x, p.y, u.x, u.y) <= r then return true end end
       end
     end
   end
@@ -938,6 +939,44 @@ local function buildTasks(narrow)
       end
     end
   end
+  end
+  -- (RG.TRY.extra = yards, the Ordered Guide's: a quest you took that its plan leaves out, RG.QuestOffPlan, is done only
+  -- on the way: each of its steps within that many yards of a stop the plan makes anyway, the spots farther off dropped.
+  -- One with a step nowhere near is left out, "not worth it" under Also in your log. Picking it up is behind you, but
+  -- going out of the way for the rest is what the plan left it out for. One ready to hand in is still handed in: only
+  -- the walk is left. The user's pick, 2026-12-20)
+  local extraR = mode == "guide" and tonumber(RG.TRY.extra)
+  if extraR and RG.QuestOffPlan then
+    local isExtra, anyExtra = {}, false
+    for _, q in ipairs(quests) do
+      if q.id and not q.complete and not (weave and (weave.keep[q.id] or weave.visitOf[q.id])) and RG.QuestOffPlan(q.id) then
+        isExtra[q.id] = true; anyExtra = true
+      end
+    end
+    if anyExtra then
+      local planned = {}
+      for _, t in ipairs(tasks) do if not (t.id and isExtra[t.id]) then planned[#planned + 1] = t end end
+      local near = nearPlanOf(planned, extraR)
+      local drop = {}
+      for _, t in ipairs(tasks) do
+        if t.id and isExtra[t.id] and not drop[t.id] then
+          local pts = {}
+          for _, p in ipairs(t.pts) do if near(p) then pts[#pts + 1] = p end end
+          if #pts == 0 then drop[t.id] = true else t.pts = pts; t.extra = true end
+        end
+      end
+      if next(drop) then
+        local kept = {}
+        for _, t in ipairs(tasks) do if not (t.id and drop[t.id]) then kept[#kept + 1] = t end end
+        tasks = kept
+      end
+    end
+  end
+  -- (...and one ready to hand in that it leaves out says so too)
+  if mode == "guide" and RG.QuestOffPlan then
+    for _, t in ipairs(tasks) do
+      if t.act == "turnin" and not t.extra and t.id and logIds[t.id] and not (weave and (weave.keep[t.id] or weave.visitOf[t.id])) and RG.QuestOffPlan(t.id) then t.extra = true end
+    end
   end
   -- What a quest you're finishing opens on the spot (A Fitting End: Amalgamated Marrow from the Bone Pile where you
   -- hand it in, then A Revenge Now Bitter from Felflick): its next quests are in the plan too, each waiting on the one
@@ -2711,6 +2750,7 @@ SlashCmdList.WAYPATH = function(msg)
       { "ripe", "ripe", "a quest of the planned order at or below your level isn't held for the level the plan does it at" },
       { "here", "here", "a quest at or below your level with a giver, objective or hand-in within N yards of you is done though the planned order is elsewhere", true },
       { "danger", "danger", "a ready quest whose hand-in is among mobs well above you waits for its level (Profile.lua RG.HAND_IN_LATER)" },
+      { "extra", "extra", "a quest you took that the guide leaves out is done only where its steps are within N yards of the plan's stops; else it's \"not worth it\"", true },
     }
     local name, val = rest:lower():match("^(%S*)%s*(%S*)")
     local DEF = RG.TRY_DEFAULT or {}

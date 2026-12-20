@@ -260,9 +260,14 @@ RG.QuestEventOn = eventOn
 --   danger         a quest ready in your log whose hand-in is among mobs well above you waits for the level written
 --                  for it (RG.HAND_IN_LATER, RG.HandInWaits): The Hidden Niche, handed in in Fenris Keep beside Thule
 --                  Ravenclaw (elite, 24), waits until 21. On (the user, 2026-12-19)
+--   extra = N      a quest you took that the guide leaves out (RG.QuestOffPlan: on the list, not one of its plan's;
+--                  off it, one not worth it) is done only where each of its steps is within N yards of a stop the plan
+--                  makes anyway, and marked "extra" there; one with a step farther off is left out, "not worth it"
+--                  under Also in your log (Guide.lua buildTasks). One ready to hand in is handed in. On at 200 (the
+--                  user's pick, 2026-12-20). The bot takes only the guide's quests, so its runs don't measure it
 --   rare = N, late = N, early = N   tried and not worth having on (off)
 RG.TRY_DEFAULT = { wide = true, sameMob = true, stay = 3, gate = 4, soloElite = 3, leave = true, fit = true, focus = true, dungeons = true,
-  reach = true, slow = true, list = true, here = 200, danger = true }
+  reach = true, slow = true, list = true, here = 200, danger = true, extra = 200 }
 RG.TRY = RG.TRY or {}
 for k, v in pairs(RG.TRY_DEFAULT) do if RG.TRY[k] == nil then RG.TRY[k] = v end end
 -- Leaving a quest for later, or out, is the Ordered Guide's alone: it's the quickest route to 60 and needn't do
@@ -319,8 +324,47 @@ end
 -- (Routes/NotWorth.lua, RG.NOT_WORTH: the quests that cost its route more time than their XP is worth by the bot's own
 -- runs, tools/routes/worth.py), or a list of the harness's own ({ [quest id] = true }). A quest of the measured list
 -- that rewards something in your gear guide is kept, with its chain (the bot only counts XP). One you took yourself
--- is still seen through.
+-- isn't left out by this: TRY.extra decides about it (RG.QuestOffPlan).
 local keepRoot, keepAt
+local gearQ, gearAt
+-- A quest the Ordered Guide wouldn't have had you take, for TRY.extra (Guide.lua buildTasks): following the planned
+-- order of zones, one that isn't the list's plan's (RG.ListKeep, with every class quest); without the list, one left
+-- out as not worth it (RG.QuestLeftOut). Not one that rewards something in your gear guide, nor one the plan's quests
+-- need: one a quest of the plan follows on from (however far down its chain), or one that gives what a quest of the
+-- plan in your log asks for (Finding the Antidote's antidote, for Need for a Cure: the Orc's plan has only the latter).
+local before = setmetatable({}, { __mode = "k" })   -- (a list's plan -> every quest that comes before one of it)
+local function beforeOf(raw)
+  local b = before[raw]
+  if b then return b end
+  b = {}
+  local todo = {}
+  for k in pairs(raw) do todo[#todo + 1] = k end
+  while #todo > 0 do
+    local d = RG.QDATA and RG.QDATA[table.remove(todo)]
+    for _, list in ipairs(d and { d.pg or {}, d.ps or {} } or {}) do
+      for _, p in ipairs(list) do if not b[p] and not raw[p] then b[p] = true; todo[#todo + 1] = p end end
+    end
+  end
+  before[raw] = b
+  return b
+end
+function RG.QuestOffPlan(id)
+  if not (id and RG.TRY.extra) or not forGuide(id) then return false end
+  if not gearQ or gearAt ~= RG.guideBuilt then
+    gearQ, gearAt = {}, RG.guideBuilt
+    for _, g in ipairs(RG.GUIDE or {}) do if g.q then gearQ[g.q] = true end end
+  end
+  if gearQ[id] then return false end
+  local keep = RG.ListZone and RG.ListZone() and RG.ListKeep and RG.ListKeep()
+  local off
+  if keep then off = not keep[id] and not beforeOf(RG.ZONE_LIST.keep)[id]
+  else off = RG.QuestLeftOut(id) end
+  if not off then return false end
+  for _, q in ipairs(RG.QuestFeeds and RG.MyQuests and RG.MyQuests() or {}) do
+    if q.id and q.id ~= id and not q.complete and RG.QuestFeeds(id, q.id) and (keep and keep[q.id] or not (keep or RG.QuestLeftOut(q.id))) then return false end
+  end
+  return true
+end
 function RG.QuestLeftOut(id)
   local t = RG.TRY.leave
   if not t then return false end

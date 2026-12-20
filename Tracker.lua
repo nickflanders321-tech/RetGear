@@ -4,6 +4,9 @@
 local _, RG = ...
 local GOLD, GREEN, GREY = RG.COLORS.GOLD, RG.COLORS.GREEN, RG.COLORS.GREY
 local WHITE = "Interface\\Buttons\\WHITE8X8"
+-- a step of a quest you took that the guide leaves out, done because it's on the way (RG.TRY.extra, Guide.lua buildTasks)
+local EXTRA_TAG = "|cff9a8a6a  · extra|r"
+local EXTRA_TIP = "\n\n|cff9a8a6aExtra:|r the guide leaves this quest out (it costs more time than it gives). You have it, and this is on the way to the guide's stops or only its hand-in is left, so it's done here."
 -- the tracker's gold: a bronze, not the game's pure yellow (#FFD100) it was until 2026-12-05 (the user: "where does all
 -- the yellow come from... shouldn't it be more of a bronze?"). Fixed: the restyle doesn't follow the accent setting.
 -- (P.light is its lighter bronze, for titles; StepView.lua and TrackerExtras.lua have their own copy of GOLDC.)
@@ -1265,6 +1268,10 @@ function RG.AlsoInLog(zone, stops, quests, view)
           elseif RG.QuestRareDrop and RG.QuestRareDrop(q.id) then
             why = "rare drop"
             plan = "Its items hardly ever drop: the guide doesn't send you for them. Pick them up if you pass by."
+          elseif view == "guide" and RG.QuestOffPlan and RG.QuestOffPlan(q.id) then
+            -- (RG.TRY.extra: one the guide leaves out, with a step away from the plan's stops: Guide.lua buildTasks)
+            why = "not worth it"
+            plan = "The guide leaves this quest out: it costs more time than it gives. It isn't on the way to the plan's stops, so the guide doesn't send you for it. Abandon it, or finish it if you pass by."
           else
             why = "not planned"
             plan = "The guide's plan has no stop for it here right now."
@@ -1756,10 +1763,11 @@ function RG.RefreshTracker()
           local isCur = (curStop and st == curStop) or (not curStop and not picked and i == 1)
           local text = RG.PrepStepText(it)
           n = n + 1
-          y = item(n, y, (isTarget(st.wp) and ARROW or "") .. (isCur and "|cffffffff" or "|cffd6d6d6") .. text .. "|r",
+          y = item(n, y, (isTarget(st.wp) and ARROW or "") .. (isCur and "|cffffffff" or "|cffd6d6d6") .. text .. "|r" .. (it.extra and EXTRA_TAG or ""),
             { single = true, indent = 22, step = { n = i, state = isCur and "cur" or "todo" }, band = isCur, wp = st.wp,
               right = st.pd and (GREY .. RG.FormatYards(math.floor(st.pd)) .. "|r") or nil,
               tip = "|cffffffff" .. text .. "|r\n" .. GREY .. tostring(it.title) .. (st.wp and st.wp[4] and st.wp[4] ~= it.title and (", " .. st.wp[4]) or "") .. "|r" ..
+                (it.extra and EXTRA_TIP or "") ..
                 (RG.DropTip and it.act ~= "turnin" and RG.DropTip(it.id, it.act == "doing" and it.label or nil) or "") ..
                 "\n\n" .. GOLD .. "Click:|r arrow on / off\n" .. GOLD .. "Right-click:|r skip this stop for an hour (/wp undo brings it back)",
               onRightClick = function() if RG.SkipStop then RG.SkipStop(st); if RG.SyncObjective then RG.SyncObjective(RG.Objective(true)) end; RG.RefreshTracker() end end })
@@ -1769,9 +1777,9 @@ function RG.RefreshTracker()
             local x = st.items[k]
             local xt = RG.PrepStepText(x)
             n = n + 1
-            y = item(n, y, GREY .. xt .. "|r" .. ((x.act == "doing" and x.title ~= it.title) and (GREY .. "  ·  " .. tostring(x.title) .. "|r") or ""),
+            y = item(n, y, GREY .. xt .. "|r" .. ((x.act == "doing" and x.title ~= it.title) and (GREY .. "  ·  " .. tostring(x.title) .. "|r") or "") .. (x.extra and EXTRA_TAG or ""),
               { single = true, indent = 30, band = isCur, noArrow = true,
-                tip = "|cffffffff" .. xt .. "|r\n" .. GREY .. tostring(x.title) .. "|r" ..
+                tip = "|cffffffff" .. xt .. "|r\n" .. GREY .. tostring(x.title) .. "|r" .. (x.extra and EXTRA_TIP or "") ..
                   (RG.DropTip and x.act ~= "turnin" and RG.DropTip(x.id, x.act == "doing" and x.label or nil) or "") ..
                   "\n\n" .. GOLD .. "Click:|r make it the current step (arrow on)",
                 onClick = st.wp and function() RG.Follow(st.wp, { id = x.id, act = x.act }) end or nil })
@@ -1792,7 +1800,7 @@ function RG.RefreshTracker()
         local rest = RG.AlsoInLog(planZone or r.zone, zstops, quests, view)
         if #rest > 0 then
           n = n + 1; y = item(n, y, "|cffc9a54aAlso in your log|r", { single = true, indent = 2, right = "|cff9a8a6a" .. #rest .. "|r",
-            tip = "Your " .. r.zone .. " quests the plan doesn't do now: their objectives or the one to hand them in to are in another zone, it does them at a later level (\"at 17\"), their items hardly ever drop, there's no known place for them, or what's left is a reputation. Hover one for more; click to see it in Journey > Quests." })
+            tip = "Your " .. r.zone .. " quests the plan doesn't do now: their objectives or the one to hand them in to are in another zone, it does them at a later level (\"at 17\"), the guide leaves them out and they aren't on its way (\"not worth it\"), their items hardly ever drop, there's no known place for them, or what's left is a reputation. Hover one for more; click to see it in Journey > Quests." })
           for i, e in ipairs(rest) do
             if i > 5 then n = n + 1; y = item(n, y, GREY .. "+" .. (#rest - 5) .. " more in your quest log|r", { single = true, indent = 12 }) break end
             local q = e.q

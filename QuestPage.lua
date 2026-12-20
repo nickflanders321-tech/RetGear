@@ -257,13 +257,15 @@ local function currentStop(n, mode, log)
     local isCur = (curStop and st == curStop) or (not curStop and si == 1)
     for ii, it in ipairs(st.items) do
       local q = it.id and log[it.id]
-      local text = RG.PrepStepText(it)
+      local text = RG.PrepStepText(it) .. (it.extra and "|cff9a8a6a  · extra|r" or "")
       local tag = (ii == 1 and st.pd) and RG.FormatYards(floor(st.pd)) or ""
       if ii > 1 and it.act == "doing" and it.title then tag = it.title end
+      -- (an extra: a quest you took that the guide leaves out, done here because it's on the way; RG.TRY.extra)
+      local extra = it.extra and " The guide leaves this quest out (it costs more time than it gives), but you have it and this is on the way." or ""
       n = stepLine(n, { key = "c:" .. tostring(it.act) .. ":" .. tostring(it.id) .. ":" .. tostring(it.label or ""), id = it.id, text = text, tag = tag,
         level = qlevel(it.id, q and q.level), ready = it.act == "turnin", now = isCur, wp = st.wp,
         card = { act = it.act, id = it.id, title = it.title, label = it.label, okind = it.okind, q = q, wp = st.wp, zone = zone,
-          why = isCur and (first and "Next on the plan." or "At the stop the plan is on now.") or ("On the plan here, " .. (st.pd and (RG.FormatYards(floor(st.pd)) .. " away") or "in " .. zone) .. ".") } })
+          why = (isCur and (first and "Next on the plan." or "At the stop the plan is on now.") or ("On the plan here, " .. (st.pd and (RG.FormatYards(floor(st.pd)) .. " away") or "in " .. zone) .. ".")) .. extra } })
       first = false
     end
   end
