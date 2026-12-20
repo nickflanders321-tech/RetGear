@@ -65,9 +65,9 @@ B.train = {
 B.trainA = {
   start = { H = "Smith Argus in Goldshire", D = "Tognus Flintfire in Kharanos", G = "Tognus Flintfire in Kharanos", N = "Dane Lindgren in Stormwind", A = "Dane Lindgren in Stormwind" },
   apprentice = "Smith Argus (Goldshire), Dane Lindgren (Stormwind), Groum Stonebeard (Ironforge), Tognus Flintfire (Dun Morogh)",
-  journeyman = "Dane Lindgren (Stormwind), Groum Stonebeard (Ironforge)",
-  expert = "Therum Deepforge (Stormwind), Rotgath Stonebeard (Ironforge)",
-  artisan = "Bengus Deepforge (Ironforge)",
+  journeyman = "Therum Deepforge (Stormwind), Rotgath Stonebeard (Ironforge)",
+  expert = "Bengus Deepforge (Ironforge)",
+  artisan = "Brikk Keencraft (Booty Bay, Stranglethorn Vale)",
 }
 B.suppliesA = "Blacksmith Hammer and Weak Flux: the Blacksmithing Supply vendor next to each capital trainer (Stormwind, Ironforge, Darnassus). Green Dye: a Blacksmithing or dye vendor in your capital."
 B.supplies = "Blacksmith Hammer and Weak Flux: the Blacksmithing Supply vendor next to each capital trainer. Green Dye: Tamar (Orgrimmar), Millie Gregorian (Undercity), Mahu (Thunder Bluff)."

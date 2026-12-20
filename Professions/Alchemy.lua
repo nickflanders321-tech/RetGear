@@ -7,7 +7,7 @@ A.source = "wow-professions.com WoW Forever guide (checked against the game's re
 A.train = {
   start = { O = "a capital trainer: Yelmak in Orgrimmar", R = "a capital trainer: Yelmak in Orgrimmar", T = "Bena Winterhoof in Thunder Bluff", U = "Doctor Marsh in Undercity", S = "a Zephras Isle trainer, or any capital" },
   apprentice = "Yelmak (Orgrimmar), Doctor Marsh (Undercity), Bena Winterhoof (Thunder Bluff)",
-  journeyman = "Yelmak (Orgrimmar), Doctor Marsh (Undercity), Bena Winterhoof (Thunder Bluff)",
+  journeyman = "Yelmak (Orgrimmar), Doctor Marsh (Undercity), Serge Hinott (Tarren Mill, Hillsbrad Foothills)",
   expert = "Doctor Herbert Halsey (Undercity)",
   artisan = "Rogvar (Stonard, Swamp of Sorrows)",
 }
@@ -16,9 +16,9 @@ A.train = {
 A.trainA = {
   start = { H = "Alchemist Mallory in Goldshire", D = "Vosur Brakthel in Ironforge", G = "Vosur Brakthel in Ironforge", N = "Cyndra Kindwhisper in Dolanaar", A = "Tel'Athir in Stormwind" },
   apprentice = "Alchemist Mallory (Goldshire), Tel'Athir (Stormwind), Vosur Brakthel (Ironforge), Milla Fairancora (Darnassus)",
-  journeyman = "Tel'Athir (Stormwind), Vosur Brakthel (Ironforge), Milla Fairancora (Darnassus)",
-  expert = "Lilyssia Nightbreeze (Stormwind), Tally Berryfizz (Ironforge)",
-  artisan = "Ainethil (Darnassus)",
+  journeyman = "Lilyssia Nightbreeze (Stormwind), Tally Berryfizz (Ironforge), Sylvanna Forestmoon (Darnassus)",
+  expert = "Ainethil (Darnassus)",
+  artisan = "Kylanna Windwhisper (Feathermoon Stronghold, Feralas)",
 }
 A.supplies = "Empty, Leaded and Crystal Vials: Alchemy and Trade Supply vendors (not in the shopping counts)."
 A.plan = {

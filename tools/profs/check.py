@@ -12,9 +12,10 @@ For every craft step { from, to, craft, n, mats }:
     yellow and green less often: chance = (grey - skill) / (grey - yellow))
   * the materials text names the game's reagents, with the game's counts
 For every training step: the rank is trained at the skill the game needs (Journeyman 50, Expert 125, Artisan 200).
+With --trainers <classic.sql>: every trainer named for Journeyman, Expert or Artisan teaches that rank (cMaNGOS).
 
 Errors (wrong for the current game) fail the run, so the hourly watcher opens a "needs-claude" issue instead of
-releasing; warnings are printed. Usage: python3 tools/profs/check.py <wago folder> [Waypath+ folder] [--json out.json]
+releasing; warnings are printed. Usage: python3 tools/profs/check.py <wago folder> [Waypath+ folder] [--json out.json] [--trainers classic.sql]
   --fix-n   set n to the crafts the game's chances need, plus 10%, on new steps (n = 0) and steps asking for too few
 """
 import csv, glob, gzip, io, json, math, os, re, sys
@@ -184,6 +185,51 @@ for path in sorted(glob.glob(ADDON + 'Professions/*.lua')):
                 for nm, (i, k) in game.items():
                     if nm not in said and nm + 's' not in said and not any(nm in s or s in nm for s in said):
                         warnings.append('%s: %s also takes %d %s (not in the materials text)' % (where, r0['name'], k, item_name.get(i, i)))
+
+# --trainers <classic.sql>: every trainer a crafting profession's train/trainA line names for Journeyman, Expert or
+# Artisan teaches that rank (cMaNGOS npc_trainer and its templates). Each rank is taught by the trainers titled one
+# rank up (Expert Engineers teach Journeyman, Artisans teach Expert), so going by the title sends you to the wrong one
+# (Nogg for Expert Engineering, 2026-12-20). A rank no trainer in the data teaches (Artisan Tailoring) only warns.
+if '--trainers' in sys.argv:
+    sql = open(sys.argv[sys.argv.index('--trainers') + 1], encoding='utf-8', errors='replace').read()
+    RANK_OF = {50: 'journeyman', 125: 'expert', 200: 'artisan'}
+    def trainer_rows(tbl):
+        for m in re.finditer(r"INSERT INTO `%s` VALUES (.*?);\n" % tbl, sql, re.S):
+            for t in re.findall(r"\(([^()]*)\)", m.group(1)):
+                f = t.split(',')
+                sk, val, lvl = int(f[3]), int(f[4]), int(f[5])
+                if sk in LINE_PROF and lvl > 0 and val in RANK_OF: yield int(f[0]), (LINE_PROF[sk], RANK_OF[val])
+    direct, tmpl = {}, {}
+    for e, pr in trainer_rows('npc_trainer'): direct.setdefault(e, set()).add(pr)
+    for e, pr in trainer_rows('npc_trainer_template'): tmpl.setdefault(e, set()).add(pr)
+    m = re.search(r"CREATE TABLE `creature_template` \((.*?)\) ENGINE", sql, re.S)
+    cols = [c.strip().split('`')[1] for c in m.group(1).split('\n') if c.strip().startswith('`')]
+    i_tmpl = cols.index('TrainerTemplateId')
+    teaches = {}   # creature name -> {(profession, rank)}
+    for m in re.finditer(r"INSERT INTO `creature_template` VALUES (.*?);\n", sql, re.S):
+        for tup in re.finditer(r"\(((?:'(?:[^'\\]|\\.)*'|[^()'])*)\)", m.group(1)):
+            f = next(csv.reader(io.StringIO(tup.group(1)), quotechar="'", escapechar='\\'))
+            got = direct.get(int(f[0]), set()) | tmpl.get(int(f[i_tmpl] or 0), set())
+            if got: teaches.setdefault(f[1], set()).update(got)
+    anyone = set().union(*teaches.values())
+    checked = 0
+    for path in sorted(glob.glob(ADDON + 'Professions/*.lua')):
+        src = open(path, encoding='utf-8').read()
+        m = re.search(r'name\s*=\s*"([^"]+)"', src)
+        if not m or m.group(1) not in SKILL: continue
+        prof = m.group(1)
+        for tbl, body in re.findall(r'^\w+\.(train\w*) = \{(.*?)^\}', src, re.S | re.M):
+            for rank in ('journeyman', 'expert', 'artisan'):
+                rm = re.search(r'\b%s = "([^"]*)"' % rank, body)
+                if not rm or rm.group(1).startswith(('any ', 'the ')): continue
+                if re.search(r'quest = \{[^}]*\b%s =' % rank, body): continue   # a quest, not a trainer (Artisan Cooking)
+                for nm in re.findall(r"([A-Z][\w' ]+?) \(", rm.group(1)):
+                    checked += 1
+                    if (prof, rank) in teaches.get(nm, set()): continue
+                    who = sorted(n for n, s in teaches.items() if (prof, rank) in s)
+                    msg = '%s %s.%s: %s does not teach %s %s (who does: %s)' % (prof, tbl, rank, nm, rank.capitalize(), prof, ', '.join(who) or 'nobody in the data')
+                    (errors if (prof, rank) in anyone else warnings).append(msg)
+    print('%d rank trainers checked against cMaNGOS npc_trainer' % checked)
 
 for path, fx in fixes.items():
     s = open(path, encoding='utf-8').read()

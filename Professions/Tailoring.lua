@@ -16,8 +16,8 @@ T.train = {
 T.trainA = {
   start = { H = "Eldrin in Elwynn Forest", D = "Uthrar Threx in Ironforge", G = "Uthrar Threx in Ironforge", N = "Trianna in Darnassus", A = "Lawrence Schneider in Stormwind" },
   apprentice = "Eldrin (Elwynn Forest), Lawrence Schneider (Stormwind), Uthrar Threx (Ironforge), Trianna (Darnassus)",
-  journeyman = "Lawrence Schneider (Stormwind), Uthrar Threx (Ironforge), Trianna (Darnassus)",
-  expert = "Sellandus (Stormwind), Jormund Stonebrow (Ironforge), Me'lynn (Darnassus)",
+  journeyman = "Sellandus (Stormwind), Jormund Stonebrow (Ironforge), Me'lynn (Darnassus)",
+  expert = "Georgio Bolero (Stormwind)",
   artisan = "Timothy Worthington (Theramore Isle, Dustwallow Marsh)",
 }
 T.supplies = "Threads and dyes: the Tailoring Supply vendor by each trainer (Brill: Abigail Shiel)."

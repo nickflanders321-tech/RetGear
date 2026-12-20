@@ -6,18 +6,20 @@ G.source = "wow-professions.com WoW Forever guide (checked against the game's re
 G.train = {
   start = { O = "Mukdrak in Razor Hill", R = "Mukdrak in Razor Hill", T = "Thund in Orgrimmar", U = "Graham Van Talen in Undercity", S = "Thund in Orgrimmar" },
   apprentice = "Thund (Orgrimmar), Graham Van Talen (Undercity)",
-  journeyman = "Thund (Orgrimmar), Graham Van Talen (Undercity)",
-  expert = "Nogg (Orgrimmar), Franklin Lloyd (Undercity), Roxxik (Orgrimmar)",
+  journeyman = "Nogg (Orgrimmar), Franklin Lloyd (Undercity)",
+  expert = "Roxxik (Orgrimmar)",
   artisan = "Buzzek Bracketswing (Gadgetzan, Tanaris)",
 }
 
 -- Alliance: the same trainers, in Stormwind, Ironforge, Darnassus and the starting zones (Profile.lua uses this one for Alliance characters).
+-- Each rank is taught by the trainer titled one rank up (Expert Engineers teach Journeyman, Artisans teach Expert,
+-- Masters teach Artisan): cMaNGOS npc_trainer, and Roxxik teaching Expert in game (2026-12-20).
 G.trainA = {
   start = { H = "Sprite Jumpsprocket in Stormwind", D = "Bronk Guzzlegear in Kharanos", G = "Bronk Guzzlegear in Kharanos", N = "Sprite Jumpsprocket in Stormwind", A = "Sprite Jumpsprocket in Stormwind" },
   apprentice = "Sprite Jumpsprocket (Stormwind), Jemma Quikswitch (Ironforge), Bronk Guzzlegear (Dun Morogh)",
-  journeyman = "Sprite Jumpsprocket (Stormwind), Jemma Quikswitch (Ironforge)",
-  expert = "Lilliam Sparkspindle (Stormwind), Trixie Quikswitch (Ironforge)",
-  artisan = "Springspindle Fizzlegear (Ironforge)",
+  journeyman = "Lilliam Sparkspindle (Stormwind), Trixie Quikswitch (Ironforge)",
+  expert = "Springspindle Fizzlegear (Ironforge)",
+  artisan = "Buzzek Bracketswing (Gadgetzan, Tanaris)",
 }
 G.supplies = "Blacksmith Hammer and Weak Flux: the Engineering or Blacksmithing Supply vendor by the trainer."
 G.plan = {

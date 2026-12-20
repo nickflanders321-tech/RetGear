@@ -48,12 +48,15 @@ changed guide, update the plan, then run `check.py`.
 ```sh
 python3 tools/profs/check.py /tmp/wago .            # report; exits 1 on an error
 python3 tools/profs/check.py /tmp/wago . --fix-n    # after editing a plan: fill in n for new steps (n = 0)
+python3 tools/profs/check.py /tmp/wago . --trainers /tmp/classic.sql   # also: each rank's trainers teach that rank
 ```
 
 Checks every craft step of every plan against WoW Forever's own tables: the craft is a recipe of that profession,
 you can learn it by the step's start, it doesn't turn grey before the step ends, `n` covers what the game's
 skill-up chances need (orange always gives a point, then `(grey - skill) / (grey - yellow)`), the materials text
-matches the game's reagents, and ranks are trained at 50, 125 and 200. `tools/watch/regenerate.sh` runs it every
+matches the game's reagents, and ranks are trained at 50, 125 and 200. With `--trainers`, every trainer a `train`/`trainA`
+line names for Journeyman, Expert or Artisan must teach that rank in cMaNGOS `npc_trainer`. Each rank is taught by the
+trainers titled one rank up (Expert Engineers teach Journeyman, Artisan Engineers teach Expert), so don't go by titles. `tools/watch/regenerate.sh` runs it every
 hour, so a game patch that moves a recipe's range stops the release and opens a `needs-claude` issue.
 
 WoW Forever's ranges differ from Classic's past about 200: in Blacksmithing, Leatherworking and Tailoring most

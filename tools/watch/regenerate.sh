@@ -64,8 +64,9 @@ WGP=""; [ -s "$T/wago/SpellReagents.csv.gz" ] && WGP="--wago $T/wago"
 python3 tools/profs/gen.py "$T/classic.sql" "$T/forever_gear.json" "$T/qdb" "$T/npcs.tsv" "$T/objects.tsv" . "$T/items.tsv" $WGP
 # where to learn each profession (the starting areas' junior trainers too) and who sells its tool (ProfStart.lua)
 $LUA tools/profs/start.lua "$T/qdb" .
-# every profession plan against WoW Forever's own recipe ranges and reagents (an error stops the release and asks Claude)
-[ -s "$T/wago/SkillLineAbility.csv.gz" ] && python3 tools/profs/check.py "$T/wago" .
+# every profession plan against WoW Forever's own recipe ranges and reagents, and each rank's trainers against cMaNGOS
+# (an error stops the release and asks Claude)
+[ -s "$T/wago/SkillLineAbility.csv.gz" ] && python3 tools/profs/check.py "$T/wago" . --trainers "$T/classic.sql"
 $LUA tools/fishloot/dump.lua "$C" "$T/fl_obj.tsv" "$T/fl_items.tsv"
 python3 tools/fishloot/gen.py "$T/classic.sql" "$T/qdb" "$T/fl_obj.tsv" "$T/fl_items.tsv" .
 python3 tools/flights/gen.py "$T/classic.sql" "$T/qdb" "$T/npcs.tsv" .

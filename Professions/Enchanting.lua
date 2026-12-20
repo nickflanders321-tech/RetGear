@@ -16,9 +16,9 @@ E.train = {
 E.trainA = {
   start = { H = "Betty Quin in Stormwind", D = "Thonys Pillarstone in Ironforge", G = "Thonys Pillarstone in Ironforge", N = "Alanna Raveneye in Dolanaar", A = "Betty Quin in Stormwind" },
   apprentice = "Betty Quin (Stormwind), Thonys Pillarstone (Ironforge), Lalina Summermoon (Darnassus), Alanna Raveneye (Dolanaar)",
-  journeyman = "Betty Quin (Stormwind), Thonys Pillarstone (Ironforge), Lalina Summermoon (Darnassus)",
-  expert = "Lucan Cordell (Stormwind), Gimble Thistlefuzz (Ironforge), Taladan (Darnassus)",
-  artisan = "Kitta Firewind (Elwynn Forest, Eastvale Logging Camp: learn every recipe from her)",
+  journeyman = "Lucan Cordell (Stormwind), Gimble Thistlefuzz (Ironforge), Taladan (Darnassus)",
+  expert = "Kitta Firewind (Elwynn Forest, Eastvale Logging Camp)",
+  artisan = "Annora (Uldaman, back entrance: bring a group; learn every recipe from her)",
 }
 E.supplies = "Copper Rod and Mote of Magic: the Enchanting Supply vendor near each capital trainer."
 E.plan = {

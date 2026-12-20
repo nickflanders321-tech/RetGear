@@ -432,12 +432,27 @@ end
 -- The trainer (with a map pin) for a rank: "Yelmak (Orgrimmar), Doctor Marsh (Undercity)"
 -- The trainers a train text names, as pins: "Name (Place)" and "Name in Place". A capture can carry words before the
 -- name ("Expert Cookbook from Wulan (Shadowprey Village...)"): its last words are tried too, longest first.
+-- A name the generated pins don't have yet (they are made from the plans at the next data run) is looked up among
+-- every trainer of every profession (RG.PROF_TRAINER_SPOTS: "Telonis (Darnassus)").
+local spotPins
+local function spotPin(nm)
+  if not spotPins then
+    spotPins = {}
+    for _, list in pairs(RG.PROF_TRAINER_SPOTS or {}) do
+      for _, w in ipairs(list) do
+        local who = tostring(w[4]):match("^(.-) %(") or tostring(w[4])
+        if not spotPins[who] then spotPins[who] = { w[1], w[2], w[3], who } end
+      end
+    end
+  end
+  return spotPins[nm]
+end
 function RG.TrainerPins(text)
   local list = {}
   if not (text and RG.PROF_TRAINERS) then return list end
   local function add(nm)
     while nm do
-      local w = RG.PROF_TRAINERS[nm]
+      local w = RG.PROF_TRAINERS[nm] or spotPin(nm)
       if w then list[#list + 1] = w return end
       nm = nm:match("^%S+ (.+)$")
     end
