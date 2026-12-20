@@ -222,6 +222,17 @@ function RG.StepCraftsLeft(st, skill)
   return math.max(1, math.ceil(st.n * (st.to - skill) / (st.to - st.from)))
 end
 
+-- The words for `crafts` crafts of a recipe, after "Make": "15 Linen Bandage", or for one that makes more than one a
+-- craft "Fire Oil 15 times (30 made)". The second answer is what they make ("30 Fire Oil"), for "for ..." lines.
+function RG.MakeTitle(recipeName, crafts)
+  crafts = crafts or 0
+  local rec = RG.Recipe(recipeName)
+  local y = rec and rec.y or ((RG.RECIPES or {})[recipeName] or {}).y or 1
+  if y <= 1 then local t = crafts .. " " .. tostring(recipeName); return t, t end
+  local made = crafts * y
+  return tostring(recipeName) .. " " .. crafts .. (crafts == 1 and " time" or " times") .. " (" .. made .. " made)", made .. " " .. tostring(recipeName)
+end
+
 -- Materials for `crafts` crafts of a recipe: { {id, name, need, have, short, via?}, ... }
 -- Short crafted reagents (bolts, bars, elixirs) add the materials to make them.
 function RG.MatsFor(recipeName, crafts)

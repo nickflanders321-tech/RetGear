@@ -849,7 +849,7 @@ local function partPanel(sel, p, mk)
   spec.icon = itemIcon(p.id)
   if p.id then spec.quality = select(3, RG.ItemInfo(p.id)) end
   spec.title = tostring(p.name)
-  spec.sub = "for " .. tostring(mk.title or sel)
+  spec.sub = "for " .. tostring(mk.made or mk.title or sel)
   local bank = max(0, (p.have or 0) - (p.bags or 0))
   if not p.recipe then
     spec.stats = { { "Bags", tostring(p.bags or 0) }, { "Bank", tostring(bank) }, { "Need", tostring(p.need or 0) } }
@@ -985,7 +985,7 @@ local function stepNowPanel(sel, known, pl)
   local made = rec and (rec.i or ((RG.RECIPES or {})[now.craft] or {}).i)
   if made and made > 0 then spec.icon, spec.quality = itemIcon(made), select(3, RG.ItemInfo(made)) else spec.icon = P.icon or 134400 end
   local left = now.leftWithMisses or now.left or 0
-  spec.title = GREEN .. "Make|r " .. left .. " " .. now.craft
+  spec.title = GREEN .. "Make|r " .. (RG.MakeTitle(now.craft, left))
   local bits = {}
   -- (the colour's word only, "Orange": the whole "Orange: a point every craft" wrapped in the panel; it's in the tip)
   local col = RG.ColourText and RG.ColourText(now.colour)

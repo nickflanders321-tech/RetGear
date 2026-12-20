@@ -2822,7 +2822,7 @@ function RG.ProfFocus()
     local function short(x) return (x.state == "bank" and "Bank" or x.verb or "Get") .. " " .. (x.recipe and "" or (((x.state == "get" and x.n) or x.need) .. " ")) .. tostring(x.name) end
     return { verb = (p.state == "bank" and "Bank") or p.verb or "Get", title = (short(p):gsub("^%S+ ", "", 1)), line = #bits > 0 and table.concat(bits, GREY .. "  ·  |r") or nil,
       wp = p.state == "get" and p.wp or nil, where = (p.state == "get" and p.wp) and tostring(p.wp[4]) or nil,
-      why = tostring(e.prof) .. ": for " .. tostring(e.title) .. ".",
+      why = tostring(e.prof) .. ": for " .. tostring(e.made or e.title) .. ".",
       next = after and short(after) or (e.verb .. " " .. tostring(e.title)) }
   end
   local _, sub = RG.ErrandText(e)

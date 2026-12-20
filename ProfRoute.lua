@@ -938,7 +938,8 @@ buildFor = function(name, known)
         end
       end
     end
-    local mk = { verb = "Make", title = (nowS.leftWithMisses or nowS.left or 0) .. " " .. nowS.craft, sub = name .. " " .. k.rank .. " → " .. st.to, prof = name, kind = "make", step = true }
+    local mkTitle, mkMade = RG.MakeTitle(nowS.craft, nowS.leftWithMisses or nowS.left or 0)
+    local mk = { verb = "Make", title = mkTitle, made = mkMade, sub = name .. " " .. k.rank .. " → " .. st.to, prof = name, kind = "make", step = true }
     -- (the tracker lists the step's parts under it, in place of the errands above that get them: `part`)
     mk.parts, mk.todo, mk.toBuy = stepParts(name, nowS, learn)
     if short == 0 and (nowS.known == true or not learn or learn.how == "known" or learn.how == "auto") then ready[#ready + 1] = mk else makes[#makes + 1] = mk end
