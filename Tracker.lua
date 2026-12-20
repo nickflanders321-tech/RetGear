@@ -1802,13 +1802,25 @@ function RG.RefreshTracker()
           n = n + 1; y = item(n, y, "|cffc9a54aAlso in your log|r", { single = true, indent = 2, right = "|cff9a8a6a" .. #rest .. "|r",
             tip = "Your " .. r.zone .. " quests the plan doesn't do now: their objectives or the one to hand them in to are in another zone, it does them at a later level (\"at 17\"), the guide leaves them out and they aren't on its way (\"not worth it\"), their items hardly ever drop, there's no known place for them, or what's left is a reputation. Hover one for more; click to see it in Journey > Quests." })
           for i, e in ipairs(rest) do
-            if i > 5 then n = n + 1; y = item(n, y, GREY .. "+" .. (#rest - 5) .. " more in your quest log|r", { single = true, indent = 12 }) break end
+            if i > 5 and not RG.trackerAllLog then
+              n = n + 1
+              y = item(n, y, GREY .. "+" .. (#rest - 5) .. " more in your quest log|r", { single = true, indent = 12, noArrow = true,
+                tip = "Show all of them (until you log out).",
+                onClick = function() RG.trackerAllLog = true; RG.RefreshTracker() end })
+              break
+            end
             local q = e.q
             n = n + 1
             y = item(n, y, RG.LevelTag(q.level) .. "|cff9a8a6a" .. q.title .. "|r", { single = true, indent = 12, right = "|cff9a8a6a" .. e.why .. "|r", wp = q.wp,
               tip = questTip(q) .. (e.plan and ("\n\n" .. GOLD .. e.plan .. "|r") or "") .. "\n\n" .. GOLD .. "Click:|r show it in Journey > Quests\n" .. GOLD .. "Right-click:|r open it in your quest log",
               onClick = function() if RG.ShowQuestInPlan then RG.ShowQuestInPlan(q.id) else RG.OpenQuest(q.title, q.id) end end,
               onRightClick = function() RG.OpenQuest(q.title, q.id) end })
+          end
+          if RG.trackerAllLog and #rest > 5 then
+            n = n + 1
+            y = item(n, y, GREY .. "Show fewer|r", { single = true, indent = 12, noArrow = true,
+              tip = "Fold the list back to 5 quests.",
+              onClick = function() RG.trackerAllLog = false; RG.RefreshTracker() end })
           end
         end
       end
