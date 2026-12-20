@@ -22,14 +22,15 @@ This WoW Forever Leatherworking leveling guide will show you the fastest and che
 224x Thick Leather
 64x Silken Thread (vendor)
 288x Rugged Leather
-36x Blue Dye (vendor)
+36x Blue, Black or Orange Dye (vendor), depends on the recipe
 36x Rune Thread (vendor)
 265-300
-This part has a few alternatives, so I recommend buying the materials when you get there. You will need 410 to 688 Rugged Leather and up to 490 Runecloth , depending on which recipe you pick.
+This part has a few alternatives, so I recommend buying the materials when you get there. You will need 410 to 686 Rugged Leather , depending on which recipe you pick.
 Pattern: Barbaric Leggings (145) - (Binds when picked up)
-Pattern: Blue Suede Shoes (235)
+Pattern: Blue Suede Shoes (235) OR
+Pattern: Tooled Leather Boots (240)
 Pattern: Wicked Leather Gauntlets (235) - (Binds when picked up)
-Pattern: Runic Leather Headband (265) - (Binds when picked up)
+I didn't list any patterns for 265-300, you can pick your recipe when you get there.
 Apprentice Leatherworking (1-70)
 1-30
 35x Light Leather - 105 Ruined Leather Scraps
@@ -56,7 +57,7 @@ If you didn't make the Cured Medium Hides at 80-95, make Dark Leather Pants unti
 8x Heavy Leather - 40 Medium Leather
 130-143
 25x Cured Heavy Hide - 25 Heavy Hide, 75 Salt
-If Heavy Hides are hard to get or cost more than that leather, skip them and make Hillman's Leather Gloves from 130 to 150 instead:
+If Heavy Hides are hard to get or cost more than the leather they save, skip them and make Hillman's Leather Gloves from 130 to 150 instead:
 21x Hillman's Leather Gloves - 294 Medium Leather, 84 Fine Thread
 143-150
 8x Hillman's Leather Gloves - 112 Medium Leather, 32 Fine Thread
@@ -77,16 +78,17 @@ Artisan Leatherworking (205-300)
 205-235
 36x Nightscape Pants - 504 Thick Leather, 144 Silken Thread
 235-265
-36x Blue Suede Shoes - 288 Rugged Leather, 36 Blue Dye, 36 Rune Thread
-36x Wicked Leather Gauntlets - 288 Rugged Leather, 36 Black Dye, 36 Rune Thread
+36x Blue Suede Shoes
+235-240: 5x Wicked Leather Gauntlets
+240-265: 27x Tooled Leather Boots
+36x Wicked Leather Gauntlets
 265-300
-265-300: 49x Chimeric Vest
+49x Chimeric Vest
+49x Tooled Leather Crown
 265-270: 5x Runic Leather Headband
 270-300: 36x Tooled Leather Bracers
 265-275: 10x Runic Leather Headband
 275-300: 27x Blue Suede Bracers
-265-290: 31x Blue Suede Shoulders
-290-300: 27x Runic Leather Headband
-265-300: 49x Runic Leather Headband
+49x Runic Leather Headband
 265-280: 15x Runic Leather Headband
 280-300: 20x Blue Suede Hat
