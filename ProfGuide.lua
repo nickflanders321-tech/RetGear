@@ -233,7 +233,9 @@ function RG.MatsFor(recipeName, crafts)
     if e then e.need = e.need + need
     else e = { id = id, name = matName(id), need = need, via = via }; idx[id] = e; out[#out + 1] = e end
   end
-  local runs = math.ceil(crafts / math.max(1, rec.y or 1))
+  -- (`crafts` are casts: each skill-up is one cast, however many it makes. Fire Oil makes 2 a cast, so dividing by that
+  -- left half the materials of the step's 15 crafts on the list)
+  local runs = math.ceil(crafts)
   for _, r in ipairs(rec.r) do add(r[1], r[2] * runs) end
   -- one level down: make the reagents you're short of (bolts, bars, elixirs:
   -- things you craft, not leather you'd rather skin)

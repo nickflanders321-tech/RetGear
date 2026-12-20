@@ -479,7 +479,7 @@ function RG.ProfShopping(name, scope)
       local rec = recipe and RG.Recipe(recipe)
       if rec and crafts > 0 then
         steps = steps + 1
-        local runs = math.ceil(crafts / math.max(1, rec.y or 1))
+        local runs = math.ceil(crafts)   -- (casts: a step counts casts, not what they make)
         for _, r in ipairs(rec.r) do add(r[1], r[2] * runs) end
         -- what you make sells back at a vendor
         local made = rec.i or ((RG.RECIPES or {})[recipe] or {}).i
