@@ -61,6 +61,11 @@ RAIDS = [
     ("Hyjal Summit", 20, "Mount Hyjal", "Conqueror of the Wilds", "2026-12-09", None, "RaidHyjal", []),
     ("Onyxia's Lair", 40, "Dustwallow Marsh", "Conqueror of the Lair", "2026-12-09", (16309, [6502, 6602]), "RaidOnyxia", []),
 ]
+# bosses whose Conqueror criterion names an encounter, not a creature: since client build 1.60.2 Sonya Darkhallow and
+# Del'lynar Songwood are only "defeat encounter" in it, so the achievement no longer gives their creature, and their
+# cards had no model (cardaudit). The numbers are the client's own: its creature-kill criteria 116061 and 116066 still
+# hold them, no longer in any achievement. A creature the achievement names again wins over these.
+KNOWN_CREATURE = {"Sonya Darkhallow": 259912, "Del'lynar Songwood": 259911}
 ach = tab("Achievement"); crit = {r["ID"]: r for r in tab("Criteria")}; tree = tab("CriteriaTree")
 kids = collections.defaultdict(list)
 for r in tree: kids[r["Parent"]].append(r)
@@ -101,7 +106,7 @@ for name, size, where, title, opens, key, art, alias in RAIDS:
             crits.append((int(a["ID"]), int(r["CriteriaID"])))
             nm = clean(r["Description_lang"])
             if nm and nm not in [b[0] for b in bosses]:
-                bosses.append((nm, int(c["Asset"]) if c["Type"] == "0" else 0, int(c["Asset"]) if c["Type"] == "165" else 0))
+                bosses.append((nm, int(c["Asset"]) if c["Type"] == "0" else KNOWN_CREATURE.get(nm, 0), int(c["Asset"]) if c["Type"] == "165" else 0))
     if not bosses: print("no bosses for", name, file=sys.stderr); continue
     last = stat_boss.get(name) or (alias and stat_boss.get(alias[0]))
     bosses.sort(key=lambda b: 0 if (last and b[1] == last) else 1)   # (the top card first; the rest in the achievement's order)

@@ -6,6 +6,9 @@
 local HYJAL = 2482
 local PREY, BONE = 93617, 96957          -- Prey and Predator (Kala'th), Bone Sweet Bone (Marrosis)
 local KALATH, MARROSIS = { HYJAL, 28.7, 43.0, "Kala'th" }, { HYJAL, 27.1, 50.0, "Marrosis" }
+-- a spot away from every quest giver (a pickup or hand-in beside you comes before your click: Guide.lua GRAB_YD;
+-- Marrosis, 60 yards from where the check first stood, took the arrow off the stags you clicked)
+local AWAY = { HYJAL, 32.0, 38.0 }
 
 local function zone(T)
   local RG = T.RG
@@ -139,7 +142,7 @@ return {
       local RG = T.RG
       zone(T)
       T.ok(T.accept(PREY), "Prey and Predator accepted")
-      T.go({ HYJAL, 28.0, 48.0 }); T.step(3)
+      T.go(AWAY); T.step(3)
       -- the arrow is on the stags, by your own click, when you /reload
       local sp = T.Wd.objectiveSpot(PREY)
       RG.Follow({ sp[1], sp[2], sp[3], "Predatory Hyjal Stag" }, { id = PREY, act = "doing" }); T.step(3)
@@ -163,6 +166,14 @@ return {
       local RG = T.RG
       local spf = shortestPath(T)
       zone(T)
+      -- (no stags beside Kala'th: the data has a herd within 100 yards of him, which our own arrow guides since
+      -- 2026-12-05, not Shortest Path Forever (Speed.lua SPF_NEAR); this check is about the ones further out)
+      for _, o in ipairs(RG.QDATA[PREY].o or {}) do
+        local keep = {}
+        for _, p in ipairs(o[4] or {}) do if math.abs(p[2] - KALATH[2]) + math.abs(p[3] - KALATH[3]) > 3 then keep[#keep + 1] = p end end
+        o[4] = keep
+      end
+      RG.Touch()
       T.ok(T.accept(PREY), "Prey and Predator accepted")
       T.step(4)
       RG.SyncObjective(RG.Objective(true)); T.step(1)

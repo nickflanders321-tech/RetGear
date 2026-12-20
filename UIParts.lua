@@ -79,6 +79,7 @@ local ART_AS = {
   ["Stratholme Living"] = "Stratholme", ["Stratholme Undead"] = "Stratholme",
   ["Scarlet Enclave"] = "Tyr's Hand",   -- (the raid announced for later: the Scarlet town it stands by, until it has a picture)
   ["Mount Hyjal"] = "Hyjal Summit", ["Alterac Valley"] = "Alterac Mountains", ["Riverglades"] = "Redridge Mountains", ["Shen'dralas"] = "Feralas", ["Zephras Isle"] = "Teldrassil",
+  ["Darkspear Islands"] = "Durotar",   -- (WoW Forever's island zone off Kalimdor: the Darkspear trolls' home coast, as for the Echo Isles)
   -- the card game's other sets
   ["Beast bosses"] = "Wailing Caverns", ["Beast rares"] = "Razorfen Kraul", ["Demon bosses"] = "Ragefire Chasm", ["Demon rares"] = "Dire Maul",
   ["Dragonkin bosses"] = "Onyxia's Lair", ["Dragonkin rares"] = "The Temple of Atal'Hakkar", ["Elemental bosses"] = "Blackrock Depths",

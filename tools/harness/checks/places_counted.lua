@@ -14,6 +14,12 @@ local function setup(T)
   RG.db.routeGuide = true
   RG.SetRouteMode("log", true)
   T.Wd.state.done[95568] = true
+  -- Celastrus the Bitter at the Ballista, as in play: the data's spawns have since moved about 100 yards north
+  -- (v1.94.2), which makes his quest a stop of its own and these checks a test of nothing
+  local q = RG.QDATA and RG.QDATA[91923]
+  local o = q and q.o and q.o[1]
+  if o and o[4] then o[4] = { { BALLISTA[1], BALLISTA[2] + 0.3, BALLISTA[3] - 0.3, 1 } } end
+  RG.Touch()
   local ok1, why1 = T.accept(93747)   -- Violence Into Verdure
   local ok2, why2 = T.accept(91923)   -- Celastrus the Bitter: its frond drops at the Ballista too
   T.ok(ok1 and ok2, "both quests accepted (" .. tostring(why1) .. ", " .. tostring(why2) .. ")")
