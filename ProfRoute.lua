@@ -176,6 +176,13 @@ function RG.RecipeLearn(recipe, prof)
   if known == true then return { how = "known", cost = 0 } end
   if rec and rec.t then
     if (rec.tl or 0) > level() then return nil end
+    -- (a WoW Forever recipe only its own trainers teach, Apothecary Renferrel's potions: one of them, or none of yours)
+    local only = RG.RECIPE_TRAINERS and RG.RECIPE_TRAINERS[recipe]
+    if only then
+      local spot = nearest(only)
+      if not spot then return nil end
+      return { how = "trainer", cost = rec.t, wp = wpOf(spot), who = plainName(spot[4]), unsure = known == nil }
+    end
     local spot = nearest(RG.PROF_TRAINER_SPOTS and RG.PROF_TRAINER_SPOTS[prof], function(w) return (w[6] or 0) >= (rec.l or 0) end)
     return { how = "trainer", cost = rec.t, wp = wpOf(spot), who = spot and plainName(spot[4]), unsure = known == nil }
   end

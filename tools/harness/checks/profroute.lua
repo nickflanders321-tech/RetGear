@@ -239,6 +239,46 @@ return {
     end,
   },
   {
+    name = "prof-forever-trainer-recipe",
+    about = "Alchemy 161: WoW Forever's Greater Discolored Healing Potion (Apothecary Renferrel teaches it, 15s at 155; tools/profs/forever_trainers.json) is a route recipe, learned from Renferrel, not from an Alchemy trainer; with Murloc Eyes cheap it beats Elixir of Ogre Strength",
+    race = "Undead", class = "PRIEST", level = 20,
+    run = function(T)
+      local RG, G = T.RG, T.W.G
+      local undo = setup(T, { Alchemy = { rank = 161, max = 225 } })
+      local now = G.time()
+      local function price(id, p) RG.db.prices[id] = { price = p, t = now, seen = now, n = 20 } end
+      price(3356, 100); price(2449, 30); price(730, 27); price(3372, 40); price(6211, 7000)   -- Kingsblood, Earthroot, Murloc Eye, vial, Ogre Strength's recipe
+      RG.ProfRouteReset()
+      local learn = RG.RecipeLearn("Greater Discolored Healing Potion", "Alchemy")
+      T.eq(learn and learn.how, "trainer", "a trainer teaches it")
+      T.eq(learn and learn.who, "Apothecary Renferrel (Silverpine Forest)", "Renferrel, a Horde character's nearest who does")
+      T.eq(learn and learn.cost, 1500, "for 15s")
+      local r = RG.ProfRoute("Alchemy")
+      local dis
+      for _, st in ipairs(r and r.steps or {}) do if st.craft == "Greater Discolored Healing Potion" then dis = st end end
+      T.ok(dis ~= nil, "the route makes Greater Discolored Healing Potions from 161")
+      local learnErr
+      for _, e in ipairs(RG.ProfErrands("Alchemy")) do
+        if e.kind == "learn" and e.title == "Greater Discolored Healing Potion" then learnErr = e end
+      end
+      T.ok(learnErr and learnErr.wp and learnErr.wp[4] == "Apothecary Renferrel (Silverpine Forest)", "its Learn errand points at Renferrel ("
+        .. tostring(learnErr and learnErr.wp and learnErr.wp[4]) .. ")")
+      undo()
+    end,
+  },
+  {
+    name = "prof-forever-trainer-recipe-alliance",
+    about = "An Alliance alchemist learns the Discolored Healing Potions from Odd Child in Westfall (Renferrel is Horde)",
+    race = "Human", class = "MAGE", level = 20,
+    run = function(T)
+      local RG = T.RG
+      local undo = setup(T, { Alchemy = { rank = 161, max = 225 } })
+      local learn = RG.RecipeLearn("Greater Discolored Healing Potion", "Alchemy")
+      T.eq(learn and learn.who, "Odd Child (Westfall)", "Odd Child teaches it")
+      undo()
+    end,
+  },
+  {
     name = "prof-page-and-tracker",
     about = "the Professions page has a tab a profession (maxed ones too, the unlearned ones under Learn), shows the open one's step with its parts in one table, a click on a part shows it in the panel, and the tracker's Professions view lists the errands",
     race = "Orc", class = "WARRIOR", level = 36,

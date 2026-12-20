@@ -14,6 +14,10 @@ you somewhere (double-click a place and the arrow takes you there):
   pays for one of what it makes).
 - `RG.PROF_TRAINER_SPOTS`: every trainer of each profession, with their faction and the highest skill
   a recipe they teach needs (so a recipe's errand points at a trainer who teaches it).
+- `RG.RECIPE_TRAINERS`: recipes only their own trainers teach, WoW Forever's new ones that the Classic trainer
+  tables don't know (Apothecary Renferrel's and Odd Child's Discolored Healing Potions). They come from
+  `forever_trainers.json`, by hand: the craft spell (Forever's SkillLineAbility), the trainers' NPC ids, and the fee
+  and skill the trainer window shows. Without an entry there such a recipe is left out as "nothing teaches it".
 - `RG.MAT_INFO`, `RG.MAT_SPOTS`, `RG.MAT_VENDORS`, `RG.MAT_NODES`, `RG.MAT_FISH`: what kind of material
   each reagent is and where it comes from: mobs (loot tables, Horde-safe, not elite, not in dungeons),
   vendors of both factions (each spot ends with its faction; the add-on keeps yours), herb and ore nodes,

@@ -1,0 +1,25 @@
+{
+  "_about": [
+    "Recipes WoW Forever's own trainers teach that the Classic trainer tables (cMaNGOS npc_trainer) don't know.",
+    "Hand-written: tools/profs/gen.py adds each as a trainer recipe (fee t, skill l) and writes who teaches it to",
+    "RG.RECIPE_TRAINERS, so the Professions route can pick it and send you to that trainer, not a profession trainer.",
+    "spell: the craft spell in Forever's SkillLineAbility (data/wago). trainers: NPC ids in QuestieDB's Forever data.",
+    "fee (copper) and skill: the trainer window's price and required skill. Base price: a trainer of your own side",
+    "with a reputation discount asks up to 20% less.",
+    "Check an entry in the game's trainer window before adding it."
+  ],
+  "recipes": [
+    {"spell": 4508, "name": "Minor Discolored Healing Potion", "fee": 10, "skill": 1, "trainers": [1937, 249713],
+     "seen": "trainer windows of Apothecary Renferrel (9c, 10% off) and Odd Child (10c), players' reports, 2026-12"},
+    {"spell": 1244645, "name": "Lesser Discolored Healing Potion", "fee": 100, "skill": 55, "trainers": [1937, 249713],
+     "seen": "Renferrel 90c (10% off), Odd Child 1s"},
+    {"spell": 1244646, "name": "Discolored Healing Potion", "fee": 500, "skill": 110, "trainers": [1937, 249713],
+     "seen": "Renferrel 4s 50c (10% off), Odd Child 5s"},
+    {"spell": 1244647, "name": "Greater Discolored Healing Potion", "fee": 1500, "skill": 155, "trainers": [1937, 249713],
+     "seen": "Renferrel 13s 50c (10% off), Odd Child 15s"},
+    {"spell": 1244648, "name": "Superior Discolored Healing Potion", "fee": 5000, "skill": 215, "trainers": [1937, 249713],
+     "seen": "Renferrel 45s (10% off), Odd Child 50s"},
+    {"spell": 1231583, "name": "Major Discolored Healing Potion", "fee": 10000, "skill": 270, "trainers": [1937, 249713],
+     "seen": "Renferrel 90s (10% off), Odd Child 1g"}
+  ]
+}

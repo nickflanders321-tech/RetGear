@@ -309,6 +309,28 @@ for cid, c in creatures.items():
     for row in tmpl_rows.get(tid, []): _train_row(row, cid)
 for rl in tmpl_rows.values():
     for row in rl: _train_row(row)
+# WoW Forever's own trainer recipes, which the Classic tables don't know (tools/profs/forever_trainers.json, by hand:
+# Apothecary Renferrel's Discolored Healing Potions). They count as trainer recipes, and only their own trainers teach
+# them: those go to RG.RECIPE_TRAINERS, not to the profession's trainer list (a profession trainer doesn't teach them).
+FOREVER_TRAINERS = {}              # craft spell -> [(map, point, label, faction)]
+_ft = os.path.join(os.path.dirname(os.path.abspath(__file__)), "forever_trainers.json")
+for e in json.load(open(_ft, encoding="utf-8"))["recipes"]:
+    sp = int(e["spell"])
+    trainer_taught.add(sp)
+    old = TRAIN.get(sp)
+    if not old or e["fee"] < old[0]: TRAIN[sp] = (int(e["fee"]), int(e["skill"]), int(e.get("level") or 0))
+    spots = []
+    for nid in e["trainers"]:
+        s = npc_spawns.get(nid)
+        if not s or nid not in npc_name:
+            print("forever_trainers.json: NPC %d (%s) has no spawn in QuestieDB's Forever data" % (nid, e["name"]), file=sys.stderr)
+            continue
+        fac = "AH" if s[1] in ("AH", "") else s[1]
+        for z, pts in sorted(s[0].items()):
+            if z in ui and z not in DUNGEON_AREAS:
+                spots.append((ui[z], pts[0], "%s (%s)" % (npc_name[nid], AREA.get(z, "?")), fac))
+                break
+    FOREVER_TRAINERS[sp] = spots
 recipe_items = defaultdict(list)   # craft spell -> recipe items
 for iid, it in items.items():
     if int(it["class"]) != 9: continue
@@ -770,6 +792,13 @@ for nm in sorted(TRAINERS): t = TRAINERS[nm]; L.append("  [%s] = %s," % (lua_str
 L.append("}"); L.append("-- { map, x, y, label, faction, the highest skill a recipe they teach needs }"); L.append("RG.PROF_TRAINER_SPOTS = {")
 for p in sorted(PROF_TRAINERS_ALL):
     L.append("  [%s] = { %s }," % (lua_str(p), ", ".join(wp(o[0], o[1], o[2], ", %s, %d" % (lua_str(o[3]), o[4])) for o in PROF_TRAINERS_ALL[p])))
+L.append("}"); L.append("-- recipes only their own trainers teach (WoW Forever's, tools/profs/forever_trainers.json): { map, x, y, label, faction }")
+L.append("RG.RECIPE_TRAINERS = {")
+for nm in sorted(RECIPES):
+    spots = FOREVER_TRAINERS.get(RECIPES[nm]["s"])
+    if spots: L.append("  [%s] = { %s }," % (lua_str(nm), ", ".join(wp(o[0], o[1], o[2], ", %s" % lua_str(o[3])) for o in spots)))
+_lost = set(FOREVER_TRAINERS) - {r["s"] for r in RECIPES.values()}
+if _lost: print("forever_trainers.json: not a recipe in the game's tables (needs --wago): %s" % sorted(_lost), file=sys.stderr)
 L.append("}"); L.append("RG.RECIPE_SRC = {")
 for nm in sorted(RECIPE_SRC):
     x = RECIPE_SRC[nm]
