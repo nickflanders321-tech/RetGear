@@ -334,8 +334,15 @@ function Methods:GetID() return S[self].id or 0 end
 function Methods:SetAttribute(k, v) S[self].attrs[k] = v end
 function Methods:GetAttribute(k) return S[self].attrs[k] end
 -- geometry
+-- (the client errors on a point it doesn't have, BASELINE among them: "Invalid region point BASELINE")
+local ANCHOR_POINTS = { TOPLEFT = true, TOP = true, TOPRIGHT = true, LEFT = true, CENTER = true, RIGHT = true,
+  BOTTOMLEFT = true, BOTTOM = true, BOTTOMRIGHT = true }
 function Methods:SetPoint(point, a, b, c, d)
   if type(point) ~= "string" then error("Usage: SetPoint(\"point\" [, relativeTo [, \"relativePoint\"]] [, x, y])", 2) end
+  if not ANCHOR_POINTS[point:upper()] then error(self:GetObjectType() .. ":SetPoint(): Invalid region point " .. point, 2) end
+  if type(b) == "string" and not ANCHOR_POINTS[b:upper()] then
+    error(self:GetObjectType() .. ":SetPoint(): Invalid region point " .. b, 2)
+  end
   table.insert(S[self].points, { point, a, b, c, d })
 end
 function Methods:SetAllPoints(rel) S[self].points = { { "TOPLEFT", rel }, { "BOTTOMRIGHT", rel } } end

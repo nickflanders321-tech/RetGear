@@ -158,6 +158,22 @@ W.phase = "loading"
 for _, f in ipairs(luaFiles) do
   if W.loadFile(ROOT, f, "Waypath", RG) then loaded = loaded + 1 end
 end
+-- every error the add-on logs for /wp errors, kept here too: a /wp reset or the error window's Clear button later in
+-- the drive empties WaypathDB.errors, and a page that hit an error early ("This page hit an error") still has to fail
+local recorded = {}
+if type(RG.RecordError) == "function" then
+  local record = RG.RecordError
+  RG.RecordError = function(msg, ...)
+    local m = tostring(msg)
+    local e = recorded[m]
+    if e then e.count = e.count + 1
+    else
+      e = { msg = m, count = 1, stack = W.short(debug.traceback("", 2)) }
+      recorded[m] = e; recorded[#recorded + 1] = e
+    end
+    return record(msg, ...)
+  end
+end
 if opts.play then Wd.attach(RG); if withItems then Inv.attach(RG) end end
 -- The Ordered Guide's rules (Profile.lua's RG.TRY) are on as they are in the game. To measure the guide with one
 -- changed, or a new one, against the guide as it is:
@@ -702,6 +718,9 @@ end
 local logged, shown = {}, {}
 for _, e in ipairs(W.errors) do shown[e.raw] = true end
 local db = W.getSaved("WaypathDB")
+for _, e in ipairs(recorded) do
+  if not shown[e.msg] then shown[e.msg] = true; logged[#logged + 1] = e end
+end
 for _, e in ipairs(type(db) == "table" and type(db.errors) == "table" and db.errors or {}) do
   local m = tostring(e.msg)
   if (e.count or 1) > (errorsBefore[m] or 0) and not shown[m] then logged[#logged + 1] = e end
