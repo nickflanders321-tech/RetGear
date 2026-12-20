@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.95.1
+- **Fixed Journey > Quests showing "This page hit an error".** The list of the next planned stops used a way of lining up text that WoW Forever doesn't support, so the whole page failed to draw.
+
 ## v1.95.0
 - **Quests you picked up that the guide leaves out only get done on the way.** In the Ordered Guide, a quest in your log that the guide wouldn't have had you take keeps its steps only where they're close to stops the guide makes anyway, and those steps are marked "extra". If a step would take you out of the way, the quest goes under Also in your log as "not worth it", and you can abandon it or finish it when you pass by. A quest that's ready to hand in is still handed in. A quest one of the guide's own quests needs (Finding the Antidote, for Need for a Cure) is treated as the guide's.
 - **Skip on a zone's last stop moves the guide on to the next zone.** A zone with nothing left also moves on by itself after a few seconds, even if you're standing still, instead of showing "All done here" until you click.
