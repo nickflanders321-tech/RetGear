@@ -887,4 +887,93 @@ return {
       rawset(E, "Keyring", wasKR)
     end,
   },
+  {
+    name = "prep-in-the-run",
+    about = "in a dungeon, its quests kept for the run show their objectives under them and the header how many are done; a finished one is handed in (To do now: hand in, the planner's step), the dungeon menu lists it under Quests to hand in",
+    race = "Undead", class = "WARRIOR", level = 22,
+    run = function(T)
+      local RG, G = T.RG, T.G
+      RG.SetPrepDungeon("Ruins of Lordaeron"); T.step(2)
+      local pl = RG.PrepPlan("Ruins of Lordaeron")
+      local ids = {}
+      for _, t in ipairs(pl.quests) do
+        if t.state == "pickup" and #t.chain == 1 then ids[#ids + 1] = t.id end
+      end
+      T.ok(#ids >= 2, "Ruins of Lordaeron has quests to pick up at 22 (" .. #ids .. ")")
+      for _, id in ipairs(ids) do T.accept(id) end
+      RG.PrepForget()
+      -- (the ones kept for the run, with objectives: a quest with a step outside the dungeon is something to do now)
+      local kept, why = {}, {}
+      for _, id in ipairs(ids) do
+        local r = prepRow(RG, id)
+        local w = RG.QuestObjectiveWords(id)
+        if r and r.g == "have" and w[1] and w[1].text then kept[#kept + 1] = id
+        else why[#why + 1] = T.quest(id).n .. " " .. tostring(r and r.g) .. " " .. #w end
+      end
+      -- (one the game gives no objectives, a delivery, reads as complete from the start: still kept for the run)
+      for _, id in ipairs(ids) do
+        local w = RG.QuestObjectiveWords(id)
+        if not w[1] then T.eq(prepRow(RG, id) and prepRow(RG, id).g, "have", T.quest(id).n .. ", no objectives, is kept for the run") end
+      end
+      T.ok(#kept >= 1, "one or more is kept for the run, with objectives (" .. #kept .. "; not: " .. table.concat(why, ", ") .. ")")
+      if #kept < 1 then return end
+      local accepted = ids
+      ids = kept
+      local r
+      local name1 = T.quest(ids[1]).n
+      local obj1 = RG.QuestObjectiveWords(ids[1])[1].text
+      -- outside, before the run: no objective lines
+      RG.RefreshTracker(); T.step(1)
+      T.ok(not trackerLine(T, obj1), "outside, its objective isn't under it (" .. table.concat(T.tracker(), " | ") .. ")")
+      -- inside the dungeon
+      local was = rawget(G, "IsInInstance")
+      rawset(G, "IsInInstance", function() return true, "party" end)
+      RG.RefreshTracker(); T.step(1)
+      local all = table.concat(T.tracker(), " | ")
+      T.ok(trackerLine(T, obj1), "in the run, its objective is under it (" .. all .. ")")
+      pl = RG.PrepPlan("Ruins of Lordaeron")
+      local before = pl.handin
+      T.ok(all:find(before .. "/" .. pl.obtained .. " done", 1, true), "the header says how many are done")
+      T.ok(not all:find("Ready for Ruins", 1, true), "and not that you're ready for the run")
+      -- one done
+      T.work(ids[1]); T.step(2)
+      RG.PrepForget()
+      pl = RG.PrepPlan("Ruins of Lordaeron")
+      r = prepRow(RG, ids[1])
+      T.eq(r and r.s.state, "ready", name1 .. ", done, is ready")
+      T.eq(r and r.g, "now", "and something to do now")
+      T.ok(r and clean(RG.PrepRowAction(r)) == "hand in", "which is to hand it in (" .. clean(r and RG.PrepRowAction(r)) .. ")")
+      T.eq(pl.handin, before + 1, "the plan counts one more to hand in")
+      T.ok(RG.PrepWork().full[ids[1]], "the planner hands it in")
+      RG.RefreshTracker(); T.step(1)
+      all = table.concat(T.tracker(), " | ")
+      T.ok(all:find((before + 1) .. "/" .. pl.obtained .. " done", 1, true), "the header says one more is done (" .. all .. ")")
+      -- all done, outside again
+      for _, id in ipairs(accepted) do if id ~= ids[1] then T.work(id) end end
+      rawset(G, "IsInInstance", was)
+      T.step(2); RG.PrepForget(); RG.RefreshTracker(); T.step(1)
+      all = table.concat(T.tracker(), " | ")
+      for _, id in ipairs(ids) do
+        T.ok(all:find(T.quest(id).n .. " | hand in", 1, true), "out of the dungeon, " .. T.quest(id).n .. " is to hand in (" .. all .. ")")
+      end
+      -- (the planner has a step for each, with somewhere to point the arrow)
+      local turn = {}
+      for _, st in ipairs((RG.GuidePlan() or {}).stops or {}) do
+        for _, it in ipairs(st.items or {}) do if it.act == "turnin" and it.id and st.wp then turn[it.id] = true end end
+      end
+      for _, id in ipairs(ids) do T.ok(turn[id], "the plan has a step to hand in " .. T.quest(id).n) end
+      pl = RG.PrepPlan("Ruins of Lordaeron")
+      local shown
+      local wasMenu = RG.ShowMenu
+      RG.ShowMenu = function(e) shown = e end
+      RG.TrackerDungeonMenu()
+      RG.ShowMenu = wasMenu
+      local menu = {}
+      for _, e in ipairs(shown or {}) do menu[#menu + 1] = clean(e[1]) .. (e.right and (" [" .. clean(e.right) .. "]") or "") end
+      local m = table.concat(menu, " | ")
+      T.ok(m:find("Quests to hand in", 1, true) and m:find("Ruins of Lordaeron [" .. pl.handin .. " to hand in]", 1, true),
+        "the dungeon menu lists it under Quests to hand in (" .. m .. ")")
+      RG.SetRouteMode("guide", true)
+    end,
+  },
 }

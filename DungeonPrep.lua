@@ -386,7 +386,7 @@ end
 --   step   = { id, name, level, state, why, pre = { earlier quest ids }, target = true for the dungeon's own quest,
 --     key = the key its chain gives, other = the other dungeon it's done inside (picked up and kept for that run) }
 --   target.waitsFor = the other dungeon a quest of its chain is done inside; plan.otherRuns = those dungeons' names
--- state: "have" (in your log), "ready" (in your log, done: hand it in), "pickup", "wait" (an earlier quest first),
+-- state: "have" (in your log), "ready" (in your log, done: hand it in; plan.handin counts the dungeon's own), "pickup", "wait" (an earlier quest first),
 --   "level", "after" (comes after the run), "inside" (picked up in the dungeon, or from an item that drops), "skipped"
 -- (each dungeon's plan kept until the guide's state moves or 45 seconds pass, RG.Epoch: the Dungeons page asks for
 -- every dungeon's on every redraw, the tracker for one several times a second)
@@ -402,7 +402,7 @@ function RG.PrepPlan(name)
   return plan
 end
 function RG.PrepPlanNow(name)
-  local plan = { name = name, quests = {}, obtained = 0, total = 0, skipped = 0, after = 0, inside = 0, waiting = 0, can = 0, otherRuns = {} }
+  local plan = { name = name, quests = {}, obtained = 0, handin = 0, total = 0, skipped = 0, after = 0, inside = 0, waiting = 0, can = 0, otherRuns = {} }
   local dq = name and RG.DUNGEON_QUESTS and RG.DUNGEON_QUESTS[name]
   if not dq then return plan end
   local inLog = {}
@@ -454,7 +454,10 @@ function RG.PrepPlanNow(name)
         else s.state = "pickup" end
         if s.state ~= "ready" and s.state ~= "never" then t.waitsFor = t.waitsFor or other end
       elseif inLog[x] then
-        s.state = inLog[x].complete and not s.target and "ready" or "have"
+        -- (the dungeon's own quest done, in the run or after it: handed in like any other. One the game gives no
+        -- objectives, a delivery or a word with someone inside (Mother's Milk), reads as complete from the moment you
+        -- take it: kept for the run)
+        s.state = inLog[x].complete and (not s.target or #(inLog[x].objs or {}) > 0) and "ready" or "have"
         if inside and not inLog[x].complete then afterRun = true end
       elseif not pickupWp(xd) and (not nv or (why and why:find("^starts from"))) then
         -- nowhere outside to pick it up: it starts inside the dungeon (or from an item that drops there); one above
@@ -533,11 +536,12 @@ function RG.PrepPlanNow(name)
         plan.quests[#plan.quests + 1] = t
         plan.total = plan.total + 1
         if t.state == "have" then plan.obtained = plan.obtained + 1
+        elseif t.state == "ready" then plan.obtained, plan.handin = plan.obtained + 1, plan.handin + 1
         elseif t.state == "skipped" then plan.skipped = plan.skipped + 1
         elseif t.state == "after" then plan.after = plan.after + 1
         elseif t.state == "inside" then plan.inside = plan.inside + 1
         elseif t.state == "level" or t.state == "wait" then plan.waiting = plan.waiting + 1 end
-        if t.waitsFor and t.state ~= "skipped" and t.state ~= "have" then
+        if t.waitsFor and t.state ~= "skipped" and t.state ~= "have" and t.state ~= "ready" then
           local known = false
           for _, o in ipairs(plan.otherRuns) do if o == t.waitsFor then known = true end end
           if not known then plan.otherRuns[#plan.otherRuns + 1] = t.waitsFor end
@@ -566,7 +570,8 @@ function RG.PrepPlanNow(name)
     return a.name < b.name
   end)
   plan.can = plan.total - plan.skipped - plan.after - plan.inside
-  plan.ready = plan.total > 0 and plan.obtained == plan.can
+  -- (ready to run: every quest you can get is in your log and none of them is done yet)
+  plan.ready = plan.total > 0 and plan.obtained == plan.can and plan.handin == 0
   return plan
 end
 
@@ -648,6 +653,7 @@ end
 function RG.PrepSummary(plan)
   plan = plan or RG.PrepPlan()
   if plan.total == 0 then return "Nothing to collect for " .. tostring(plan.name or "this dungeon") end
+  if (plan.handin or 0) > 0 then return plan.handin .. " of " .. plan.obtained .. " done: hand " .. (plan.handin == 1 and "it" or "them") .. " in" end
   if plan.ready then return "Ready for " .. plan.name .. ": " .. plan.obtained .. " quest" .. (plan.obtained == 1 and "" or "s") .. " in your log" end
   return plan.obtained .. " of " .. plan.can .. " in your log"
 end
@@ -658,7 +664,7 @@ function RG.PrepWaitText(plan)
   local runs = plan.otherRuns or {}
   if #runs > 0 then
     local n = 0
-    for _, t in ipairs(plan.quests) do if t.waitsFor and t.state ~= "skipped" and t.state ~= "have" then n = n + 1 end end
+    for _, t in ipairs(plan.quests) do if t.waitsFor and t.state ~= "skipped" and t.state ~= "have" and t.state ~= "ready" then n = n + 1 end end
     local rest = plan.waiting - n
     return n .. (n == 1 and " waits for " or " wait for ") .. table.concat(runs, " and ") .. "."
       .. (rest > 0 and (" " .. rest .. (rest == 1 and " waits" or " wait") .. " for a level or an earlier quest.") or "")
@@ -671,11 +677,13 @@ end
 -- { { key, title, fold (folded until you open it), rows = { { name, from, to, plan, left, right, key, now } } }, ... }
 -- (right: the words at the right end, for a dungeon whose quests you're collecting how many are in your log of the
 -- ones you can get; key: the key you're missing, in a few words; now: how many have something to go and do right now)
--- "collect": your level fits (or one of its quests is in your log) and there are quests still to get; "nokey": every
+-- "handin": some of its quests are done (in the run): hand them in; "collect": your level fits (or one of its quests is
+-- in your log) and there are quests still to get; "nokey": every
 -- quest you can get before the run is in your log, but you don't have the key that lets you in; "ready": the same, with
 -- nothing in the way; "above" / "below": your level is under its first / over its last and it has quests left; "done":
 -- nothing left; "none": it has no quests to collect
 local MENU_GROUPS = {
+  { key = "handin", title = "Quests to hand in" },
   { key = "collect", title = "Quests to collect" },
   { key = "nokey", title = "Ready to run (missing key)" },
   { key = "ready", title = "Ready to run" },
@@ -709,6 +717,7 @@ function RG.PrepMenuGroups()
       if row.left == 0 then
         g = "done"
         if pl.skipped > 0 then row.right = pl.skipped .. " skipped" end
+      elseif pl.handin > 0 then g, row.now, row.right = "handin", pl.handin, pl.handin .. " to hand in"
       elseif pl.obtained == 0 and lvl < first then g, row.right = "above", quests(row.left)
       elseif pl.obtained == 0 and lvl > d.to then g, row.right = "below", quests(row.left)
       elseif pl.ready then

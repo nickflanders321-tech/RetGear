@@ -2266,8 +2266,14 @@ function RG.RefreshTracker()
     if curObj and curObj.stop then for _, it in ipairs(curObj.stop.items or {}) do if it.id then curIds[it.id] = true end end end
     if curObj and curObj.id then curIds[curObj.id] = true end
     local rows, skipped = RG.PrepList(pl, stops, work)
-    local nowN = 0
-    for _, r in ipairs(rows) do if r.g == "now" then nowN = nowN + 1 end end
+    local nowN, handN = 0, 0
+    for _, r in ipairs(rows) do
+      if r.g == "now" then nowN = nowN + 1 end
+      if r.g == "now" and r.s.state == "ready" then handN = handN + 1 end
+    end
+    -- in a dungeon: the quests kept for the run show their objectives, and the header how many are done
+    local inRun = false
+    if IsInInstance then local inst, kind = IsInInstance(); inRun = inst and (kind == "party" or kind == "raid") or false end
     if RG.db.prepBack then
       n = n + 1
       y = item(n, y, GOLD .. "<  Back to the ordered guide|r", { single = true, indent = 2,
@@ -2277,11 +2283,13 @@ function RG.RefreshTracker()
     end
     local isFolded
     n = n + 1; y, isFolded = section(n, y, "Quests · " .. tostring(pl.name or "no dungeon"), "prepquests",
-      pl.total > 0 and (GREY .. (nowN > 0 and (nowN .. " to do now") or (pl.obtained .. "/" .. pl.can .. " in your log")) .. "|r") or nil)
+      pl.total > 0 and (GREY .. ((inRun and pl.obtained > 0 and (pl.handin .. "/" .. pl.obtained .. " done"))
+        or (nowN > 0 and nowN == handN and (handN .. " to hand in")) or (nowN > 0 and (nowN .. " to do now"))
+        or (pl.obtained .. "/" .. pl.can .. " in your log")) .. "|r") or nil)
     if not isFolded then
       if pl.total == 0 then
         n = n + 1; y = item(n, y, GREY .. "Nothing to collect for " .. tostring(pl.name or "this dungeon") .. ". Pick another dungeon above.|r", { onClick = function() if RG.ShowTab then RG.ShowTab("dungeons") end end })
-      elseif nowN == 0 then
+      elseif nowN == 0 and not (inRun and pl.ready) then
         n = n + 1
         y = item(n, y, pl.ready and (GREEN .. "Ready for " .. pl.name .. ": every quest you can get before the run is in your log.|r")
           or (GREY .. "Nothing to go and do right now. " .. RG.PrepWaitText(pl):gsub("^Nothing to go and do right now%.$", "") .. "|r"), { indent = 2 })
@@ -2340,7 +2348,7 @@ function RG.RefreshTracker()
           local isCur = curIds[st.id] and r.g == "now"
           local goal = RG.PrepRowGoal(r, rows)
           local wp = goal and goal.stop and goal.stop.stop.wp
-          local col = (r.g == "now" and "|cffffffff") or (r.g == "have" and "|cffc9b88f") or "|cff9a9a9a"
+          local col = (st.state == "ready" and "|cff1eff00") or (r.g == "now" and "|cffffffff") or (r.g == "have" and "|cffc9b88f") or "|cff9a9a9a"
           local zone = r.stop and r.stop.stop.wp and RG.MapZone and RG.MapZone(r.stop.stop.wp[1])
           -- the tooltip: what's next for it, or why it waits
           local lines = { "|cffffffff" .. st.name .. "|r" .. (st.level and (GREY .. "  (level " .. st.level .. ")|r") or "") }
@@ -2383,7 +2391,7 @@ function RG.RefreshTracker()
           end
           if st.other and r.g ~= "other" then
             lines[#lines + 1] = GREY .. "Done inside " .. st.other .. ": pick it up and keep it for that run.|r"
-          elseif (work.keep[st.id] or st.target) and r.g ~= "have" and r.g ~= "after" and r.g ~= "inside" and r.g ~= "key" and r.g ~= "other" then
+          elseif (work.keep[st.id] or st.target) and st.state ~= "ready" and r.g ~= "have" and r.g ~= "after" and r.g ~= "inside" and r.g ~= "key" and r.g ~= "other" then
             lines[#lines + 1] = GREY .. "One of " .. tostring(pl.name) .. "'s quests: pick it up and keep it for the run.|r"
           end
           lines[#lines + 1] = ""
@@ -2413,6 +2421,19 @@ function RG.RefreshTracker()
                 elseif RG.ShowDungeon then RG.ShowDungeon(pl.name, "quests", { quest = r.t and r.t.id or st.id }) end   -- (the rest: read it on the dungeon's page)
               end,
               onRightClick = function() RG.PrepSkipMenu(r.t, st) end })
+          -- (one kept for the run: its objectives under it while you're in a dungeon, or once it's under way)
+          if r.g == "have" and RG.QuestObjectiveWords then
+            local objs = RG.QuestObjectiveWords(st.id)
+            local open = inRun
+            for _, o in ipairs(objs) do if o.done or (o.prog and not tostring(o.prog):find("^0%s*/")) then open = true end end
+            for _, o in ipairs(open and objs or {}) do
+              n = n + 1
+              y = item(n, y, (o.done and GREY or "|cffe6e6e6") .. o.text .. "|r", { single = true, indent = 24, tickAt = o.done and 10 or nil,
+                right = o.prog and ((o.done and GREEN or "|cffffffff") .. o.prog .. "|r") or nil,
+                tip = "|cffffffff" .. st.name .. "|r\n" .. (o.done and GREEN or "|cffffffff") .. o.text .. (o.prog and ("  " .. o.prog) or "") .. "|r\n\n" .. GOLD .. "Click:|r open it in your quest log",
+                onClick = function() if RG.OpenQuest then RG.OpenQuest(st.name, st.id) end end })
+            end
+          end
         end
       end
       -- what to carry in (RG.DUNGEON_NOTES): a line a quest, the items in its tooltip
@@ -2774,7 +2795,7 @@ function RG.TrackerDungeonMenu(anchor)
     if RG.PrepForget then RG.PrepForget() end
     if RG.TrackerView() ~= "dungeon" then RG.SetTrackerView("dungeon") elseif RG.RouteChanged then RG.RouteChanged() end
   end }
-  -- every dungeon, whatever your level, by where you stand with it (RG.PrepMenuGroups): quests to collect, ready to
+  -- every dungeon, whatever your level, by where you stand with it (RG.PrepMenuGroups): quests to hand in, to collect, ready to
   -- run (with and without its key), then above your level, below it, done and without quests, which stay folded to
   -- one line until you click it (remembered). A folded group still shows the dungeon you picked.
   local folds = RG.db.prepMenuFold or {}
@@ -2798,7 +2819,7 @@ function RG.TrackerDungeonMenu(anchor)
           local skipped = RG.DungeonSkipped and RG.DungeonSkipped(d.name)
           e[#e + 1] = { (on and DOT or RING) .. (on and GOLD or (g.key == "done" and GREY or "|cffffffff")) .. d.name .. "|r" .. GREY .. range .. (d.key and ("   " .. d.key) or "") .. (skipped and "   skipped" or "") .. "|r",
             function() if skipped then RG.SkipDungeon(d.name, true) end; RG.SetPrepDungeon(d.name) end,
-            right = d.right and (((g.key == "collect" and (d.now or 0) > 0 and "|cffffffff") or (g.key == "ready" and GREEN) or GREY) .. d.right .. "|r") or nil,
+            right = d.right and (((g.key == "collect" and (d.now or 0) > 0 and "|cffffffff") or ((g.key == "ready" or g.key == "handin") and GREEN) or GREY) .. d.right .. "|r") or nil,
             now = d.now }
         end
       end

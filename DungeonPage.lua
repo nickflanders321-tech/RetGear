@@ -846,7 +846,8 @@ local function nextStep(t)
       local wp = RG.PrepPickupWp(d)
       if wp then return st, wp end
     end
-    if (st.state == "ready" or st.state == "have") and not st.target and d and d.e then return st, { d.e[1], d.e[2], d.e[3], d.e[4] } end
+    -- (a quest of the chain to hand in, or one that isn't the dungeon's own: whoever takes it)
+    if (st.state == "ready" or (st.state == "have" and not st.target)) and d and d.e then return st, { d.e[1], d.e[2], d.e[3], d.e[4] } end
   end
 end
 DP.nextStep = nextStep
