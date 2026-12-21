@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.98.1
+- Quest, gear, map and profession data updated from WoW Forever's latest game data.
+
 ## v1.98.0
 - **The Wide-Brimmed Fishing Hat's source is known.** It's the reward of Summer Frontier Fishery, a Horde fishing quest in Azshara (level 48). The fishing gear list says so.
 - **Gold tips: twice the herbs, and Black Lotus on the side.** Since the December 17 hotfix herb nodes give twice as many herbs, and high-level herbs (Gromsblood, Golden Sansam, Dreamfoil, Mountain Silversage, Plaguebloom, Icecap, Demonsage, Marefoil) have a 1-3% chance of a bonus Black Lotus. A new Herbalism tip for 45-60 shows their prices.
