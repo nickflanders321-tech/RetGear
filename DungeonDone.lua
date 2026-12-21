@@ -31,17 +31,30 @@ local WING_STAT = {
 -- (the route's name for a dungeon, where the game's list has another)
 local WHOLE = { ["Excavation Site"] = "Excavation Site: Wetlands" }
 
+-- Only this character's: the achievements are the account's, so an alt had every dungeon your other characters ran and
+-- the guide left out every dungeon run (2026-12-20). The game says who ticked a criterion (the 6th value) and whether
+-- this character earned the whole challenge (GetAchievementInfo's wasEarnedByMe); without a name it isn't taken as
+-- this character's. (The card game's packs, ArcadeRewards.lua, still count the account's.)
+local function me() return UnitName and UnitName("player") or nil end
 local function criterionDone(ach, crit)
   if GetAchievementCriteriaInfoByID then
-    local ok, _, _, done = pcall(GetAchievementCriteriaInfoByID, ach, crit)
-    if ok and done == true then return true end
+    local ok, _, _, done, _, _, who = pcall(GetAchievementCriteriaInfoByID, ach, crit)
+    if ok and done == true and type(who) == "string" and who ~= "" and who:match("^[^%-]+") == me() then return true end
   end
-  -- (the whole challenge finished: every dungeon in it is done)
+  -- (the whole challenge finished by this character: every dungeon in it is done)
   if GetAchievementInfo then
-    local ok, _, _, _, done = pcall(GetAchievementInfo, ach)
-    if ok and done == true then return true end
+    local ok, _, _, _, done, _, _, _, _, _, _, _, _, mine = pcall(GetAchievementInfo, ach)
+    if ok and done == true and mine == true then return true end
   end
   return false
+end
+-- a dungeon not split into wings: its criteria in the Legacy challenges, or its last boss's kill statistic (this
+-- character's own)
+local function wholeRan(name)
+  for _, e in ipairs((RG.ARCADE_DUNGEON_LEGACY or {})[name] or {}) do
+    if criterionDone(e[1], e[2]) then return true end
+  end
+  return RG.ArcadeDungeonKills and (RG.ArcadeDungeonKills(name) or 0) > 0 or false
 end
 
 -- (asked for every card each time the page is drawn: kept until the next RG.Epoch, and for good once it's true)
@@ -60,8 +73,8 @@ function RG.DungeonRan(name)
     if not ran and RG.ArcadeStatKills then
       for _, id in ipairs(WING_STAT[name] or {}) do if (RG.ArcadeStatKills(id) or 0) > 0 then ran = true break end end
     end
-  elseif RG.ArcadeLegacyCleared then
-    local ok, v = pcall(RG.ArcadeLegacyCleared, WHOLE[name] or name)
+  else
+    local ok, v = pcall(wholeRan, WHOLE[name] or name)
     ran = ok and v and true or false
   end
   ranMemo[name] = ran

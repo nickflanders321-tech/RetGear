@@ -76,11 +76,37 @@ return {
       T.ok(said and not st.complete, "and says it's still to get")
       -- Lower Blackrock Spire's criterion done (Master Spelunker, 62033 / 18534): the Lower Spire is run, the Upper isn't
       T.ok(not RG.DungeonRan("Dire Maul East"), "no record: not run")
-      T.W.G.GetAchievementCriteriaInfoByID = function(ach, crit) return "x", 0, ach == 62033 and crit == 18534 end
+      local me = T.W.G.UnitName("player")
+      T.W.G.GetAchievementCriteriaInfoByID = function(ach, crit) return "x", 0, ach == 62033 and crit == 18534, 1, 1, me end
       RG.Touch()
       T.ok(RG.DungeonRan("Lower Blackrock Spire"), "the Lower Spire's criterion: run")
       T.ok(not RG.DungeonRan("Upper Blackrock Spire"), "the Upper Spire isn't")
       T.ok(RG.db.dungeonRan and RG.db.dungeonRan["Lower Blackrock Spire"], "and it's remembered")
+    end,
+  },
+  {
+    name = "dungeon-ran-is-this-characters",
+    about = "the Legacy challenges are the account's: a dungeon another character of yours ran isn't run for this one, so the guide still weaves it in (a level 22 alt had every dungeon, 2026-12-20)",
+    race = "Scourge", class = "PRIEST", level = 20,
+    run = function(T)
+      local RG = T.RG
+      -- every criterion ticked, by another character; the whole challenges done, not by this one
+      T.W.G.GetAchievementCriteriaInfoByID = function() return "x", 0, true, 1, 1, "Mymain" end
+      T.W.G.GetAchievementInfo = function(id) return id, "x", 10, true, 1, 1, 26, "", 0, 0, "", false, false, "Mymain" end
+      RG.db.dungeonRan = nil
+      RG.Touch()
+      T.ok(not RG.DungeonRan("Wailing Caverns"), "Wailing Caverns, ticked by another character: not run")
+      T.ok(not RG.DungeonRan("Scarlet Monastery Graveyard"), "a wing, ticked by another character: not run")
+      T.ok(not (RG.db.dungeonRan and next(RG.db.dungeonRan)), "and nothing remembered")
+      local due = false
+      for _, v in ipairs(RG.WeaveVisits()) do if RG.WeaveName(v) == "Wailing Caverns" then due = true end end
+      T.ok(due, "Wailing Caverns is one of the guide's dungeons")
+      -- the same criterion ticked by this character
+      local me = T.W.G.UnitName("player")
+      T.W.G.GetAchievementCriteriaInfoByID = function() return "x", 0, true, 1, 1, me end
+      RG.Touch()
+      T.ok(RG.DungeonRan("Wailing Caverns"), "ticked by this character: run")
+      T.ok(RG.db.dungeonRanMine, "the flags of before (the account's) were forgotten at login, once")
     end,
   },
   {

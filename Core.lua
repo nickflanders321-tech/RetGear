@@ -331,6 +331,10 @@ local function InitDB()
   RG.ApplyAccent(db.accent)
   -- the DPS coach was removed: drop its saved fight history
   db.fights, db.spellAvg, db.coach, db.coachChat = nil, nil, nil, nil
+  -- The dungeons "run at least once" were read from the account's achievements, so an alt had every dungeon your other
+  -- characters ran (a level 22 had Scholomance, and the guide never sent it to Wailing Caverns): forget them once, and
+  -- DungeonDone.lua reads this character's own record again.
+  if not db.dungeonRanMine then db.dungeonRan, db.dungeonRanMine = nil, true end
   if db.stepsDone then
     for old, new in pairs(MOVED_STEPS) do
       for k, v in pairs(db.stepsDone) do
