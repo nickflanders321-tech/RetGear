@@ -10,7 +10,7 @@
 local _, RG = ...
 
 RG.GOLD = {
-  updated = "2026-12-14",
+  updated = "2026-12-21",
   note = "Forever's economy is brand new (launched Nov 4 2026). Prices are still settling, so the live AH prices next to each tip matter more than any guide.",
   tips = {
     -- Every level
@@ -31,6 +31,7 @@ RG.GOLD = {
     -- Herbalism
     { cat = "Herbalism", from = 1, to = 30, prof = "Herbalism", title = "Early herbs for the alchemist rush", text = "Peacebloom, Silverleaf, Briarthorn and Mageroyal feed every new alchemist's first 120 points, and Forever's 77 new Alchemy recipes add more demand. Sell in stacks of 20.", ids = { 2447, 765, 2450, 785 } },
     { cat = "Herbalism", from = 30, to = 60, prof = "Herbalism", title = "Kingsblood, Liferoot and up", text = "Mid-level herbs (Kingsblood, Liferoot, Sungrass) are mana and protection potion staples. Your herb alerts point you to patches you can still learn from.", ids = { 3356, 3357, 8838 } },
+    { cat = "Herbalism", from = 45, to = 60, prof = "Herbalism", title = "Twice the herbs, and Black Lotus on the side", text = "Since the December 17 hotfix every herb node gives twice as many herbs on average (not the rare or quest-only ones), so herb prices are falling: sell often rather than hoarding. Gromsblood, Golden Sansam, Dreamfoil, Mountain Silversage, Plaguebloom, Icecap, Demonsage and Marefoil nodes also have a 1-3% chance of a bonus Black Lotus.", ids = { 8846, 13464, 13463, 13465, 13466, 13467, 13468 } },
     -- Skinning
     { cat = "Skinning", from = 5, to = 60, prof = "Skinning", title = "Skin everything you kill", text = "Leather sells steadily because leatherworkers need hundreds of pieces. In Forever each beast can be skinned once, so skin your own kills right away.", ids = { 2318, 2319, 4234, 4304, 8170 } },
     -- Crafting
@@ -62,6 +63,7 @@ RG.GOLD = {
     "Blizzard WoW Forever launch notes (November 2, 2026)",
     "Blizzard WoW Forever hotfixes (November 10, 2026)",
     "Blizzard WoW Forever hotfixes (December 8, 2026)",
+    "Blizzard WoW Forever hotfixes (December 17, 2026), via warcrafttavern.com/forever/news",
   },
 }
 

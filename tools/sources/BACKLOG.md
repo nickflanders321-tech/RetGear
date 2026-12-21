@@ -270,6 +270,9 @@ cross-check warnings, or from players' bug reports). Keep entries short and conc
    2026-12-07 (v1.86.0): **Ravaged Fishing Pole done:** QuestieDB's Forever item data now has it dropping from Lord Angler
    (14236, level 44 rare, Dustwallow Marsh 57.8, 61.6), and outof.games' item page agrees; Fish.lua says so. Still no source
    for the Wide-Brimmed Fishing Hat (259846) or the lure 268880 (not in QuestieDB's Forever item data at all).
+   2026-12-21 (v1.98.0): **Wide-Brimmed Fishing Hat done:** outof.games and RankedBoost (December 18) both name it the reward of Summer
+   Frontier Fishery (Horde, Azshara, level 48); QuestieDB's Forever data only has the Winter version (91610, Kurll), whose reward is the
+   Deep-Sea Waders (ForeverDB). Fish.lua says so. Still open: the lure 268880, and the Summer quest's ID once a data source has it.
 5. **Route steps without a map pin:** 46 of 82 hand-written steps have one (v1.4.0). Most
    of the rest are steps inside a dungeon, where a pin wouldn't help; still open: Old Fire Eye
    (Paladin Wolf's Bane finale, not in the Forever NPC data) and Olric Frostvale.
@@ -340,6 +343,11 @@ cross-check warnings, or from players' bug reports). Keep entries short and conc
   2026-12-14 (v1.91.0): 341 pass, 14 fail on main as it was, the same 14 with v1.91.0's changes: bake (ArcadeCreatures),
   arrow-follows-after-reload, arrow-beside-shortest-path, route-flights-gear, card-pictures, stop-quests-own-rows and
   raidprep-emberstrife-amulet have joined the list since 2026-12-07.
+  2026-12-21 (v1.98.0): 381 pass, 10 fail: bake, gearchain-walk-horde / -alliance, gearchain-strange-request-prices,
+  gearchain-ghost-revealer, misc-tab-sleeping-bag, route-flights-gear, raidprep-emberstrife-amulet, route-stays-in-zone and
+  list-in-a-capital (the card's stop is Durotar, not Orgrimmar). item-start-sometimes-drops only fails without
+  tools/harness/.cache/starters.lua (`python3 tools/harness/starters.py /tmp/qdb /tmp/forever.json tools/harness/.cache/starters.lua`
+  after regenerate.sh builds it); arrow-follows-after-reload, arrow-beside-shortest-path, card-pictures and stop-quests-own-rows pass.
 
 ## Open questions
 
@@ -350,6 +358,13 @@ cross-check warnings, or from players' bug reports). Keep entries short and conc
 - Raid tier tokens (2026-12-11): LibItemDB v1.16.0 lists the raid bosses' Corrupted Helm/Pauldrons/Boots of the
   Warden/Sentinel/Harbinger and the Barrow Deeps' Corrupted Shards, but not what they turn into. The raid tier sets join
   Gear > Tier Sets once a verified token -> piece list exists (Wowhead or a later LibItemDB).
+  2026-12-21: ConquestCapped (updated December 20) has the whole token list: Onyxia the helms, Kathris the Haunted the
+  pauldrons, The Wild King the chests, Ravus the gloves, the Cache of the Warden after Sonya Darkhallow the leggings, Tracker
+  Stillwind the boots (the Raids page's drops agree), each turned in to Loren Ravenlock (Mount Hyjal 68.6, 47.6) with a quest
+  that also wants dungeon items: The Eyes of the Spire (98969), The Weight of the World (98979), Heart of Flesh, Heart of Stone
+  (99025), Blood Pact (99010), The Path of Frost (99036), all in QuestieDB's Forever data with no rewards, and A Kingly
+  Tribute (not in the data). Only one reward ID is published (Demonheart Skullcap, 280887, the warlock helm), and the
+  pieces aren't in the game client's tables (the server sends them), so still no verified token -> piece list.
 
 - Mount Hyjal raids (2026-11-30): expcarry's Hyjal guide (updated November 26) says Hyjal Summit and the Barrow Deeps open on
   December 9, 2026. **Confirmed (Blizzard, 2026-12-04):** The Barrow Deeps (10 players, 8 bosses), Hyjal Summit (20, 13
@@ -376,7 +391,9 @@ cross-check warnings, or from players' bug reports). Keep entries short and conc
 - Blizzard's October 8 beta notes raise the Desolace Valley of Bones Gelkis and Magram quests to level 35 (was 30); QuestieDB's Forever data still says 30 (2026-10-19). The Desolace route note mentions it; follow the quest data until it changes.
 - Searing Gorge (guides 43-53, ours 48-54) and Horde Azshara (guides 45-55, ours 50-58): Forever's own quest data backs our windows (Searing Gorge quests: a quarter below 48, median 50; Azshara median 57), so they stay (2026-10-19).
 - Shen'dralas: Leprestore 40-50 (2026-10-14), Skycoach 40-45 (2026-09-30, "40+, not confirmed"), Eternadex's route window 41-43 (2026-10-18), Mmonster no range yet (2026-10-21); ours is 38-43. Guides agree it starts around 40, so it may move up 2 levels; wait for launch quest data before moving it (2026-11-02).
-- Ruins of Lordaeron: Blizzard's November 2 launch notes say every dungeon quest needs level 15; QuestieDB's Forever data still has 16 for The New Plague, Crest of Lordaeron and Unending Torment (2026-11-05). The route note says 15, the route entry stays at 16; drop the entry to 15 (with MOVED_STEPS) once the quest data agrees. 2026-11-07: Blizzard's November 6 hotfix had to lower Unending Torment (Horde) from 16 to 15 on the live realms, so the launch notes' "15" wasn't live for every quest; QuestieDB still says 16 for all three. The Paladin step says 15 for Unending Torment; the entry stays at 16.
+- ~~Ruins of Lordaeron~~ **Settled 2026-12-21:** QuestieDB's Forever data now gives level 15 for The New Plague, Crest of
+  Lordaeron and every Unending Torment, and the route entry is at 15 already (MOVED_STEPS has "Ruins of Lordaeron|16").
+  Before: Blizzard's November 2 launch notes say every dungeon quest needs level 15; QuestieDB's Forever data still has 16 for The New Plague, Crest of Lordaeron and Unending Torment (2026-11-05). The route note says 15, the route entry stays at 16; drop the entry to 15 (with MOVED_STEPS) once the quest data agrees. 2026-11-07: Blizzard's November 6 hotfix had to lower Unending Torment (Horde) from 16 to 15 on the live realms, so the launch notes' "15" wasn't live for every quest; QuestieDB still says 16 for all three. The Paladin step says 15 for Unending Torment; the entry stays at 16.
 - Shen'dralas, 2026-11-06: eXputer (2026-10-28) reports guides split between 40-45 and 45-53. Ours stays 38-43
   until launch quest data is in QuestieDB.
 - Mount Hyjal: guides 55-60 (Mmonster, wowforeverleveling.com), 56-60 (ForeverChanges quest levels, minimum 54), 60 (Skycoach); ours
@@ -400,6 +417,13 @@ cross-check warnings, or from players' bug reports). Keep entries short and conc
 - Add guide disagreements here (what each source says, and the date).
 
 ## Done
+
+- 2026-12-21 (v1.98.0): **Hyjal Summit's Time-Lost Battalion lost its whole loot list on the Raids page** (found this run, in
+  the regenerated data): ForeverDB's December 21 counts credit the battalion's pieces to Vaelorian, one of the creatures inside
+  Hyjal Summit, as well, and tools/gear/gen.py dropped any item a creature outside the raid's bosses drops. A creature whose
+  zone is the raid's now counts as inside it (it isn't listed itself): the battalion's 16 pieces are back, and Ravus and
+  Darlissa list their Corrupted Gloves of the Harbinger. The Wide-Brimmed Fishing Hat's source (item 4) is in Fish.lua;
+  the Ruins of Lordaeron's level question is settled.
 
 - 2026-12-14 (v1.91.0): **Gear scoring flip-flop fixed** (the Dwarf Hunter's Craftsman's Dagger, found 2026-12-06). It
   wasn't the score: the Thelsamar Axe took the dagger's main hand and the add-on then offered the dagger for the off

@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.98.0
+- **The Wide-Brimmed Fishing Hat's source is known.** It's the reward of Summer Frontier Fishery, a Horde fishing quest in Azshara (level 48). The fishing gear list says so.
+- **Gold tips: twice the herbs, and Black Lotus on the side.** Since the December 17 hotfix herb nodes give twice as many herbs, and high-level herbs (Gromsblood, Golden Sansam, Dreamfoil, Mountain Silversage, Plaguebloom, Icecap, Demonsage, Marefoil) have a 1-3% chance of a bonus Black Lotus. A new Herbalism tip for 45-60 shows their prices.
+- **Paladins: free Apprentice Riding if you're missing it.** If you have your Forsaken Warhorse but not the riding skill, Danitha Morr in Bandarion Keep teaches it for free (December 18 hotfix). The level 40 class step says so.
+- **Raids: Hyjal Summit's Time-Lost Battalion has its loot again.** Its 16 pieces had dropped off the Raids page after new loot data credited them to one of its members too. Ravus and Darlissa in the Barrow Deeps now list the Corrupted Gloves of the Harbinger.
+- Drop rates for many quest items and raid pieces updated from WoW Forever players' newest loot counts.
+
 ## v1.97.0
 - **Ordered Guide: the tracker shows where you are on the plan.** A strip under the header shows the stop you're on, with a mark for each of its steps, and the next dungeon is a purple card with a tick for each of its quests (its x hides it).
 - **Ordered Guide: Catch up when you've outlevelled a stop.** Once you're 2 or more levels past a stop's planned level, a box offers to leave out the rest of it. Anything needed later is kept: a dungeon's quests, class quests, hand-ins and chains that lead on. See what goes lists what would be left out, and Undo puts it back for a minute after.

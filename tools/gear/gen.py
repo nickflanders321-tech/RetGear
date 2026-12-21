@@ -1300,10 +1300,19 @@ def forever_raid_drops():
     # file (the server sends it), so it has no name here and the add-on asks the game for it. A drop counts when the item
     # is in WoW Forever's client, isn't a Classic item LibItemDB doesn't have (Classic Onyxia's loot, from the old
     # servers' tables) and no creature outside that raid drops it (world drops, Season of Discovery's recipe plans).
+    # A creature inside the raid that isn't one of its bosses (an encounter's other members, the raid's trash: Vaelorian
+    # with the Time-Lost Battalion's loot, ForeverDB 2026-12-21) is in that raid, not outside it; it isn't listed itself.
+    _raid_zone = {}
+    for _n, (_r, _b) in F_RAID_BOSS_ID.items():
+        _z = (FN.get(str(_n)) or {}).get("zone")
+        if _z: _raid_zone[int(_z)] = _r
+    def _raid_of(n):
+        if n in F_RAID_BOSS_ID: return F_RAID_BOSS_ID[n][0]
+        return _raid_zone.get(int((FN.get(str(n)) or {}).get("zone") or 0))
     for _iid, _ds in fdb_drops().items():
         if _iid not in client or (_iid in CLASSIC_IDS and _iid not in names): continue
-        _raids = {F_RAID_BOSS_ID[_n][0] if _n in F_RAID_BOSS_ID else None for _n, _c in _ds}
-        if len(_raids) != 1 or None in _raids: continue
+        _raids = {_raid_of(_n) for _n, _c in _ds}
+        if len(_raids) != 1 or None in _raids or not any(_n in F_RAID_BOSS_ID for _n, _c in _ds): continue
         for _n, _c in _ds: add(_iid, _n, round(_c / 100.0, 1) if _c > 0 else None, named=False)
     for bosses in out.values():
         for lst in bosses.values(): lst.sort(key=lambda e: e[0])
