@@ -170,7 +170,9 @@ rank and number of spawns. With it the bots' world (`world.lua`) is no longer ma
   a second per level of yours (the fight, the loot, getting to the next one, food and drink), more for a mob above
   you, a little less below, 3.5 times as long for an elite. More kills than the camp has spawns wait on respawns.
 - Getting around (`travel.lua`): on foot at 7 yards a second (11.2 from level 40), by flight between flight
-  masters the bot has walked up to, by zeppelin or boat between continents (4 minutes for the wait and the crossing).
+  masters the bot has walked up to, by zeppelin or boat between continents (4 minutes for the wait and the crossing),
+  and by teleport between your side's capitals (1 minute: on WoW Forever one is easy to find in any capital, the
+  user's word of 2026-12-20; `travel.lua` T.HUBS, `--model "portal=0"` for the world without them).
   So what a trip costs depends on where the route has already been.
 
 The numbers are `Wd.MODEL` in `world.lua`: round figures for a player who knows the game, not measurements. They are

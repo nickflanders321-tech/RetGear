@@ -48,6 +48,7 @@ def ints(s): return [int(v) for v in s.split(',') if v]
 # ---------------------------------------------------------------------------------------------------------------------
 # the tape
 M, XPMAX, FL, RIDES, Q, WHO = {}, [], [], [], {}, []
+HUBS = []   # (the capitals a teleport goes between: P lines, travel.lua T.HUBS)
 blocks, cur, tail = [], [], []
 WORKOPS = ('work', 'dungeon', 'farm', 'buy', 'fill', 'grind', 'xp')
 for line in open(path, encoding='utf-8', errors='replace'):
@@ -58,6 +59,7 @@ for line in open(path, encoding='utf-8', errors='replace'):
     if op == 'M': M[f[1]] = float(f[2])
     elif op == 'X': XPMAX = [int(v) for v in f[1].split(',')]
     elif op == 'F': FL.append((int(f[2]), float(f[3]), float(f[4]), f[1]))
+    elif op == 'P': HUBS.append((int(f[1]), float(f[2]), float(f[3])))
     elif op == 'R': RIDES.append(((int(f[1]), float(f[2]), float(f[3])), (int(f[4]), float(f[5]), float(f[6]))))
     elif op == 'Q': Q[int(f[1])] = dict(r=int(f[2]), l=int(f[3]), pg=ints(f[4]), ps=ints(f[5]), x=ints(f[6]), nx=int(f[7]), cq=f[8] == '1', dq=f[9] == '1', n=f[10])
     elif op == 'C': WHO = f[1:]
@@ -98,6 +100,7 @@ def level_of(xp):
 # ---------------------------------------------------------------------------------------------------------------------
 # getting around (travel.lua, on world yards)
 RUN, MOUNT, MOUNTLVL, PATHF, FLY, FLYFIX, RIDE, FAR = M.get('run', 7), M.get('mount', 11.2), M.get('mountLevel', 40), M.get('path', 1.15), M.get('fly', 28), M.get('flyFixed', 25), M.get('ride', 240), M.get('far', 600)
+PORTAL = M.get('portal', 0)
 LEARN = 120.0
 def dist(a, b): return math.hypot(a[1] - b[1], a[2] - b[2])
 FP_BY_C = collections.defaultdict(list)
@@ -137,18 +140,29 @@ def travel(a, b, lvl, known, kid):
     key = (a, b, sp, kid)
     v = memo.get(key)
     if v is not None: return v
-    if a[0] < 0 or b[0] < 0: v = FAR
-    elif a[0] == b[0]: v = overland(a, b, sp, known)
-    else:
-        v = None
-        for e1, e2 in RIDES:
-            for x, y in ((e1, e2), (e2, e1)):
-                if x[0] == a[0] and y[0] == b[0]:
-                    t = overland(a, x, sp, known) + RIDE + overland(y, b, sp, known)
-                    if v is None or t < v: v = t
-        if v is None: v = FAR
+    v = direct(a, b, sp, known)
+    # a teleport from one capital to another (travel.lua T.seconds): get into one, PORTAL seconds, out of another
+    if HUBS and PORTAL > 0 and a[0] >= 0 and b[0] >= 0:
+        for h1 in HUBS:
+            t1 = direct(a, h1, sp, known)
+            if t1 >= FAR or t1 + PORTAL >= v: continue
+            for h2 in HUBS:
+                if h2 == h1: continue
+                t2 = direct(h2, b, sp, known)
+                if t2 < FAR and t1 + PORTAL + t2 < v: v = t1 + PORTAL + t2
     memo[key] = v
     return v
+def direct(a, b, sp, known):
+    if a == b: return 0.0
+    if a[0] < 0 or b[0] < 0: return FAR
+    if a[0] == b[0]: return overland(a, b, sp, known)
+    v = None
+    for e1, e2 in RIDES:
+        for x, y in ((e1, e2), (e2, e1)):
+            if x[0] == a[0] and y[0] == b[0]:
+                t = overland(a, x, sp, known) + RIDE + overland(y, b, sp, known)
+                if v is None or t < v: v = t
+    return FAR if v is None else v
 
 # ---------------------------------------------------------------------------------------------------------------------
 # a sequence, weighed: the seconds getting from turn to turn, and what each turn finds (level, flight paths, log)

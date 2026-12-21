@@ -108,6 +108,14 @@ local RIDES = {
   { "Stormwind City", "Ironforge", "Deeprun Tram from Stormwind to Ironforge", "A" },
   { "Ironforge", "Stormwind City", "Deeprun Tram from Ironforge to Stormwind", "A" },
 }
+-- Teleports between your side's capitals: on WoW Forever one is easy to find, cheap or free, whenever you're in a
+-- capital (the user, 2026-12-20), so a trip between two of them is about a minute; the bot's clock has them too
+-- (tools/harness/travel.lua T.HUBS) and the zone orders were planned with them.
+local HUBS = {
+  H = { "Orgrimmar", "Undercity", "Thunder Bluff" },
+  A = { "Stormwind City", "Ironforge", "Darnassus" },
+}
+RG.TRAVEL_HUBS = HUBS
 -- Dungeons and combined route names -> the zone you travel to.
 local DESTINATION = {
   ["Ragefire Chasm"] = "Orgrimmar", ["The Hall of Thanes"] = "Ironforge", ["Ruins of Lordaeron"] = "Tirisfal Glades", ["Excavation Site: Wetlands"] = "Wetlands", ["Wailing Caverns"] = "The Barrens", ["Shadowfang Keep"] = "Silverpine Forest", ["Blackfathom Deeps"] = "Ashenvale",
@@ -138,6 +146,12 @@ local function buildEdges()
   local ally = RG.PLAYER_FACTION == "Alliance"
   for _, r in ipairs(RIDES) do
     if not r[4] or (r[4] == "A") == ally then add(r[1], r[2], 7, "ride", r[3]) end
+  end
+  local hubs = HUBS[ally and "A" or "H"]
+  for _, h1 in ipairs(hubs) do
+    for _, h2 in ipairs(hubs) do
+      if h1 ~= h2 then add(h1, h2, 1, "portal", "Teleport from " .. h1 .. " to " .. h2) end
+    end
   end
 end
 local function knows(z)

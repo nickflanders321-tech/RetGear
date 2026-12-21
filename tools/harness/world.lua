@@ -27,6 +27,8 @@ Wd.MODEL = {
   path = 1.15,                               -- the ground is never a straight line
   fly = 28, flyFixed = 25,                   -- a flight: yards per second as the crow flies; the flight master, taking off and landing
   ride = 240,                                -- a zeppelin or a boat: waiting for it, and the crossing
+  portal = 60,                               -- a teleport from one of your capitals to another (travel.lua T.HUBS; --model "portal=0":
+                                             -- without them, the route as it was planned before 2026-12-20)
   far = 600,                                 -- somewhere no known way leads to (and any other zone, without the maps cache)
   -- fighting
   kill = 12, killPerLevel = 0.5,             -- seconds for a mob of your level, at level 0, and more per level of yours (17 at 10, 27 at 30, 42 at 60):

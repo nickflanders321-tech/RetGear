@@ -91,9 +91,35 @@ local function overland(a, b)
   return best, how, walked
 end
 
--- From a to b, anywhere: seconds, how ("walk", "fly", "ride": by zeppelin or boat, "far": no way known, a flat
--- M.far seconds), and the yards walked on the way.
+-- Teleports between your side's capitals (the user, 2026-12-20: on WoW Forever a portal from one capital to another is
+-- easy to find, cheap or free, whenever you're in one): you get into one capital, a hop of M.portal seconds, and you're
+-- in another. Each is at its flight master (Darnassus has none: its middle).
+T.HUBS = {
+  H = { { 1454, 45.1, 63.9, "Orgrimmar" }, { 1458, 63.2, 48.6, "Undercity" }, { 1456, 47.0, 49.8, "Thunder Bluff" } },
+  A = { { 1453, 71.3, 72.2, "Stormwind City" }, { 1455, 55.5, 47.7, "Ironforge" }, { 1457, 42.0, 50.0, "Darnassus" } },
+}
+
+-- From a to b, anywhere: seconds, how ("walk", "fly", "ride": by zeppelin or boat, "portal": through a capital's
+-- teleport, "far": no way known, a flat M.far seconds), and the yards walked on the way.
+local direct
 function T.seconds(a, b)
+  local t, how, walked = direct(a, b)
+  local hubs = (M.portal or 0) > 0 and T.HUBS[side()]
+  if not hubs then return t, how, walked end
+  for _, h1 in ipairs(hubs) do
+    local t1, h1how, w1 = direct(a, h1)
+    if h1how ~= "far" and t1 + M.portal < t then
+      for _, h2 in ipairs(hubs) do
+        if h2 ~= h1 then
+          local t2, h2how, w2 = direct(h2, b)
+          if h2how ~= "far" and t1 + M.portal + t2 < t then t, how, walked = t1 + M.portal + t2, "portal", w1 + w2 end
+        end
+      end
+    end
+  end
+  return t, how, walked
+end
+direct = function(a, b)
   local t, how, walked = overland(a, b)
   if t then return t, how, walked end
   local ca, cb = continentOf(a), continentOf(b)

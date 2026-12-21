@@ -498,7 +498,8 @@ if played then
     local function h(v) return string.format("%.1f h", (v or 0) / 3600) end
     local tr = played.trips or {}
     out:write(string.format("Time: %s. Walking %s, travel to other zones %s (%d flights, %d on foot, %d by zeppelin or boat%s), kills %s, gathering %s, talking %s%s, the rest %s.\n",
-      h(st.seconds), h(t.walk), h(t.travel), tr.fly or 0, tr.walk or 0, tr.ride or 0, (tr.far or 0) > 0 and (", " .. tr.far .. " with no way known") or "",
+      h(st.seconds), h(t.walk), h(t.travel), tr.fly or 0, tr.walk or 0, tr.ride or 0,
+      ((tr.portal or 0) > 0 and (", " .. tr.portal .. " by a capital's teleport") or "") .. ((tr.far or 0) > 0 and (", " .. tr.far .. " with no way known") or ""),
       h(t.kill), h(t.gather), h(t.talk), ((t.grind or 0) > 0 and (", grinding " .. h(t.grind)) or "") .. ((t.wasted or 0) > 0 and (", finding things too hard " .. h(t.wasted)) or ""),
       h(math.max(0, st.seconds - known))))
     local marks = {}

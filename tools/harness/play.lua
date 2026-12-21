@@ -1155,6 +1155,11 @@ function P.run(W, Wd, RG, opts, Inv, I)
         if c1 and c2 then h("R", c1, string.format("%.1f", x1), string.format("%.1f", y1), c2, string.format("%.1f", x2), string.format("%.1f", y2), r[4]) end
       end
     end
+    -- (the capitals a teleport goes between: travel.lua T.HUBS)
+    for _, p in ipairs((Wd.travel.HUBS or {})[side] or {}) do
+      local c, wx, wy = Wd.worldPos(p[1], p[2] / 100, p[3] / 100)
+      if c then h("P", c, string.format("%.1f", wx), string.format("%.1f", wy), p[4]) end
+    end
     local seen = {}
     for _, line in ipairs(tape) do
       local op, id = line:match("^(%a+)\t(%d+)")

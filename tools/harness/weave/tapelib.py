@@ -16,6 +16,7 @@ class Tape:
     def __init__(self, path):
         self.path = path
         self.M, self.XPMAX, self.FL, self.RIDES, self.Q, self.WHO = {}, [], [], [], {}, []
+        self.HUBS = []   # (the capitals a teleport goes between: P lines, travel.lua T.HUBS)
         self.head, self.blocks, self.tail = [], [], []
         cur = []
         for line in open(path, encoding='utf-8', errors='replace'):
@@ -23,7 +24,8 @@ class Tape:
             if not line: continue
             f = line.split('\t')
             op = f[0]
-            if op in ('C', 'M', 'X', 'F', 'R', 'Q'): self.head.append(line)
+            if op in ('C', 'M', 'X', 'F', 'R', 'P', 'Q'): self.head.append(line)
+            if op == 'P': self.HUBS.append((int(f[1]), float(f[2]), float(f[3])))
             if op == 'M': self.M[f[1]] = float(f[2])
             elif op == 'X': self.XPMAX = [int(v) for v in f[1].split(',')]
             elif op == 'F': self.FL.append((int(f[2]), float(f[3]), float(f[4]), f[1]))
@@ -153,7 +155,7 @@ class Travel:
         M = tape.M
         self.RUN, self.MOUNT, self.MOUNTLVL, self.PATHF = M.get('run', 7), M.get('mount', 11.2), M.get('mountLevel', 40), M.get('path', 1.15)
         self.FLY, self.FLYFIX, self.RIDE, self.FAR = M.get('fly', 28), M.get('flyFixed', 25), M.get('ride', 240), M.get('far', 600)
-        self.FL, self.RIDES = tape.FL, tape.RIDES
+        self.FL, self.RIDES, self.HUBS, self.PORTAL = tape.FL, tape.RIDES, tape.HUBS, M.get('portal', 0)
         self.by_c = collections.defaultdict(list)
         for i, fp in enumerate(self.FL): self.by_c[fp[0]].append(i)
         self.HOP = {}
@@ -212,6 +214,21 @@ class Travel:
         key = (a, b, sp, self.kid(known))
         v = self.memo.get(key)
         if v is not None: return v
+        v = self.direct(a, b, sp, known)
+        # a teleport from one capital to another (travel.lua T.seconds): get into one, PORTAL seconds, out of another
+        if self.HUBS and self.PORTAL > 0 and a[0] >= 0 and b[0] >= 0:
+            for h1 in self.HUBS:
+                t1 = self.direct(a, h1, sp, known)
+                if t1 >= self.FAR or t1 + self.PORTAL >= v: continue
+                for h2 in self.HUBS:
+                    if h2 == h1: continue
+                    t2 = self.direct(h2, b, sp, known)
+                    if t2 < self.FAR and t1 + self.PORTAL + t2 < v: v = t1 + self.PORTAL + t2
+        self.memo[key] = v
+        return v
+
+    def direct(self, a, b, sp, known):
+        if a == b: return 0.0
         if a[0] < 0 or b[0] < 0: v = self.FAR
         elif a[0] == b[0]: v = self.overland(a, b, sp, known)
         else:
@@ -222,5 +239,4 @@ class Travel:
                         t = self.overland(a, x, sp, known) + self.RIDE + self.overland(y, b, sp, known)
                         if v is None or t < v: v = t
             if v is None: v = self.FAR
-        self.memo[key] = v
         return v
