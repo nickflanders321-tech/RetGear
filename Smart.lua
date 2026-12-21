@@ -436,9 +436,13 @@ end
 --     or dead: the card is empty then for other reasons);
 --   - not to a zone the plan came to more than LIST_AHEAD levels above you: the list waits (RG.db.listHold) and the
 --     zone ranking picks, until the list's own zone has something again or your next level;
---   - and when you come to a zone LIST_DROP levels or more above the level the plan came to it at, the list is given
---     up for good (RG.db.listOff): a character with rested XP outgrows its plan, and played in the list's order it was
---     slower than the ranking from a quarter more XP (the user, 2026-12-08: dropping back to the ranking is fine).
+--   - and when you come to a zone LIST_DROP levels or more above the level the plan came to it at, the list goes on to
+--     the place its plan was at your level (RG.TRY.jump, listOn). A character who stays in a zone while it has work
+--     falls behind its plan: an Undead Priest's list was still on the Barrens (planned for 15) at 22, moved on to
+--     Undercity (18) and was given up, and the ranking sent the Priest back to the Barrens (the user, 2026-12-20).
+--     With jump off, the list is given up for good there (RG.db.listOff = "ahead"): a character with rested XP
+--     outgrows its plan, and played in the list's order it was slower than the ranking from a quarter more XP (the
+--     user, 2026-12-08: dropping back to the ranking was fine then).
 -- Past the list's end the ranking picks too. Zone Quests and My Quest Log never ask the list.
 local LIST_WAIT, LIST_AHEAD, LIST_DROP = 3, 2, 4
 RG.LIST_DROP = LIST_DROP
@@ -482,10 +486,19 @@ local function listStart(L, lvl)
   end
   return #L
 end
+-- (RG.TRY.jump: a list given up as outgrown, by a version without the rule or with it off, is taken up again at the
+-- place its plan was at your level)
+local function listRevive(L, db)
+  if db.listOff == "ahead" and RG.TRY.jump then
+    db.listOff, db.listHold = nil, nil
+    db.listAt = math.max(db.listAt or 1, listStart(L, UnitLevel and UnitLevel("player") or 1))
+  end
+end
 function RG.ListZone()
   if not (RG.TRY and RG.TRY.list and RG.db and RG.db.smart ~= false) then return nil end
   listInstall()
   local L, db = RG.ZONE_LIST, RG.db
+  if L then listRevive(L, db) end
   if not L or db.listOff or db.listHold then return nil end
   if not db.listAt then db.listAt = listStart(L, UnitLevel and UnitLevel("player") or 1) end
   return L[db.listAt]
@@ -591,9 +604,15 @@ function RG.ListStops(n)
   end
   -- the plan's own quests, in the order of the level it took them at
   local plan = {}
+  -- (not one you abandoned for good: Profile.lua RG.QuestAbandoned. One dropped as too hard comes back in a level or two)
+  local function dropped(id)
+    if not RG.QuestAbandoned then return false end
+    local ab, back = RG.QuestAbandoned(id)
+    return ab and not back
+  end
   for id, lv in pairs(L.at or {}) do
     local d = Q[id]
-    if not inLog[id] and d and not isDone(id) and RG.QuestForMe(d) then
+    if not inLog[id] and d and not isDone(id) and RG.QuestForMe(d) and not dropped(id) then
       -- (not one you can never take now: the other branch taken, past its last level)
       local never = false
       if RG.QuestBlocked then never = select(2, RG.QuestBlocked(id, d, isDone, function(q) return inLog[q] or false end, true)) end
@@ -674,7 +693,11 @@ local function listOn(L, db, lvl)
     if nl and nl > lvl + LIST_AHEAD then db.listHold = lvl
     else
       db.listAt = db.listAt + 1
-      if nl and lvl - nl >= (RG.LIST_DROP or LIST_DROP) then db.listOff = "ahead" end
+      if nl and lvl - nl >= (RG.LIST_DROP or LIST_DROP) then
+        -- (outgrown: on to where the plan was at your level, or given up with RG.TRY.jump off)
+        if RG.TRY.jump then db.listAt = math.max(db.listAt, listStart(L, lvl))
+        else db.listOff = "ahead" end
+      end
     end
   end
   if RG.Touch then RG.Touch() end

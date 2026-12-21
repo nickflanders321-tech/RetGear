@@ -518,7 +518,8 @@ function P.run(W, Wd, RG, opts, Inv, I)
   --                       than --zone-early N levels (1; "off": whenever) before its plan did
   local zlLast
   R.zoneList = nil
-  -- (--list-drop N: the list is given up for a character N levels above its plan on coming to a zone; the add-on's: 4)
+  -- (--list-drop N: a character N levels above its plan on coming to a zone goes on to where the plan was at its level,
+  -- or with --try jump=off the list is given up; the add-on's: 4)
   if opts.list_drop then RG.LIST_DROP = tonumber(opts.list_drop) end
   if opts.zone_list and opts.card then
     local zlist = { level = {} }

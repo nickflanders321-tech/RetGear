@@ -874,6 +874,14 @@ function RG.MyQuests()
   return out
 end
 function RG.ForgetMyQuests() myqCache = nil end
+-- A quest seen failed in your log this session (an escort, a timed quest): one you drop then is to take again, not an
+-- abandon (Guide.lua). Asked once, and forgotten then.
+local failedSeen = {}
+function RG.QuestFailedSeen(id)
+  local v = failedSeen[id]
+  failedSeen[id] = nil
+  return v == true
+end
 -- Your quest log as two numbers, to tell whether it changed (the game sends QUEST_LOG_UPDATE many times for nothing):
 -- the first follows which quests you have and which are ready or failed (RG.Epoch), the second every objective's
 -- count and words too (the plan, Guide.lua). The same whatever order the list is in.
@@ -948,7 +956,10 @@ buildMyQuests = function()
           n = { dist = d, wp = lw, label = lw[4] }
         end
       end
-      out[#out + 1] = { id = info.questID, idx = i, title = info.title, level = level, complete = complete, failed = info.isFailed,
+      -- (C_QuestLog.GetInfo has no isFailed on WoW Forever: C_QuestLog.IsFailed says it, as Questie reads it)
+      local failed = info.isFailed or (C_QuestLog.IsFailed and C_QuestLog.IsFailed(info.questID)) or nil
+      if failed then failedSeen[info.questID] = true end
+      out[#out + 1] = { id = info.questID, idx = i, title = info.title, level = level, complete = complete, failed = failed,
         prog = prog, objs = objs, zone = zone, dist = n and n.dist, wp = n and n.wp, label = n and n.label,
         group = (info.suggestedGroup or 0) > 1 }
     end

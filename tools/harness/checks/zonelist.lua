@@ -1,7 +1,8 @@
 -- The Ordered Guide's planned order of zones (RG.TRY.list, Smart.lua; Routes/ZoneLists.lua has a list for each race and
 -- class the bot planned). The plan the card comes from is the list's zone and nothing takes you out of it; the add-on
 -- moves the list on by itself when the card has had nothing for a few seconds, waits when the next zone is for a
--- later level, and gives the list up for a character who has outgrown it. Zone Quests never asks the list.
+-- later level, and for a character who has outgrown it goes on to where its plan was at that level (RG.TRY.jump).
+-- Zone Quests never asks the list.
 local function settle(T, RG, n)
   -- (the card is looked at as the tracker does, a second at a time)
   for _ = 1, n or 8 do RG.MarkObjectiveDirty(); RG.Objective(); T.step(1) end
@@ -161,7 +162,7 @@ return {
   },
   {
     name = "list-moves-on",
-    about = "with nothing left for the card in the list's zone the list moves on after a few seconds, not sooner; it waits when its next zone is for a later level (the ranking picks, until the next level), and it's given up for a character levels above its plan",
+    about = "with nothing left for the card in the list's zone the list moves on after a few seconds, not sooner; it waits when its next zone is for a later level (the ranking picks, until the next level), and for a character levels above its plan it goes on to the place its plan was at that level (given up with /wp try jump off)",
     race = "Orc", class = "MAGE", level = 12,
     run = function(T)
       local RG = T.RG
@@ -187,15 +188,29 @@ return {
       T.eq(why, "hold", "it waits")
       T.eq(RG.db.listAt, 5, "where it was")
       T.ok(RG.SmartEntry() ~= nil, "and the zone ranking picks")
-      -- (outgrown: a character four levels above what its plan had on coming to a zone)
-      give(RG, { "Teldrassil", "The Barrens", "Stonetalon Mountains" }, { 1, 2, 30 })
+      -- (outgrown: a character four levels above what its plan had on coming to a zone goes on to the place its plan
+      -- was at its level, RG.TRY.jump: past Durotar and Mulgore, planned for 2 and 3, to the Barrens, planned for 10)
+      give(RG, { "Teldrassil", "Durotar", "Mulgore", "The Barrens", "Stonetalon Mountains" }, { 1, 2, 3, 10, 30 })
       RG.db.listAt = 1; RG.TryChanged()
       settle(T, RG, 8)
       zone, why = RG.ListState()
-      T.eq(why, "ahead", "ten levels above the plan on coming to the Barrens: the list is given up")
+      T.eq(zone, "The Barrens", "ten levels above the plan on coming to Durotar: on to where the plan was at 12")
+      T.eq(RG.db.listAt, 4, "its fourth place")
+      T.eq(RG.db.listOff, nil, "the list isn't given up")
+      -- (with the rule off: given up, the ranking picks)
+      RG.TRY.jump = nil
+      RG.db.listAt = 1; RG.TryChanged()
+      settle(T, RG, 8)
+      zone, why = RG.ListState()
+      T.eq(why, "ahead", "with /wp try jump off the list is given up")
       T.ok(RG.SmartEntry() ~= nil, "the zone ranking picks from here")
       RG.ListMove(0)
-      T.eq((RG.ListState()), "The Barrens", "a step by hand (/wp list) takes it up again where it was")
+      T.eq((RG.ListState()), "Durotar", "a step by hand (/wp list) takes it up again where it was")
+      -- (a list given up so, by an older version: taken up again with the rule on, where the plan was at your level)
+      RG.db.listAt, RG.db.listOff = 1, "ahead"
+      RG.TRY.jump = true; RG.TryChanged()
+      zone = RG.ListState()
+      T.eq(zone, "The Barrens", "a list given up before the rule is taken up again at the place for your level")
     end,
   },
 }

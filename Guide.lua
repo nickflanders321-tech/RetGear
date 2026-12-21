@@ -2621,6 +2621,78 @@ ev:SetScript("OnEvent", function(_, event, a1, a2, a3, a4)
 end)
 do local h = ev:GetScript("OnEvent"); if h and RG.PerfWrap then ev:SetScript("OnEvent", RG.PerfWrap("guide events", h)) end end
 
+-- Quests you abandoned (RG.db.abandoned = { [quest id] = your level then }): the Ordered Guide doesn't offer them and
+-- the zone ranking doesn't count them (Profile.lua RG.QuestAbandoned): one dropped green or grey not again until you
+-- take it again yourself, one dropped as too hard (yellow or above) at your next level. To the guide a quest you
+-- dropped was one not taken yet: abandoning Kolkar Leaders, Echeyakee and five more green Barrens quests at 22 made them
+-- the Barrens' first pick-ups, and the guide sent you back there (the user, 2026-12-20). Zone Quests still lists them:
+-- it goes for everything.
+-- Told from a hand-in as Questie tells it on WoW Forever: the server flags a quest handed in by the time it leaves the
+-- log, and QUEST_TURNED_IN can come late or not at all. So a second after it leaves the log, a quest that isn't
+-- flagged done, wasn't handed in, isn't back in your log and hadn't failed (an escort dropped to take it again) was
+-- abandoned. A late hand-in takes it back off.
+do
+  local turned = {}   -- quest id -> GetTime() of its QUEST_TURNED_IN
+  local af = CreateFrame("Frame")
+  for _, e in ipairs({ "PLAYER_LOGIN", "QUEST_REMOVED", "QUEST_TURNED_IN", "QUEST_ACCEPTED" }) do pcall(af.RegisterEvent, af, e) end
+  local function forget(id)
+    local a = RG.db and RG.db.abandoned
+    if not (a and a[id]) then return end
+    a[id] = nil
+    if next(a) == nil then RG.db.abandoned = nil end
+    if RG.Touch then RG.Touch() end
+  end
+  local function check(id)
+    local db = RG.db
+    if not db then return end
+    local t = turned[id]
+    turned[id] = nil
+    local failed = RG.QuestFailedSeen and RG.QuestFailedSeen(id)
+    if t and (GetTime() - t) < 120 then return end
+    if C_QuestLog.IsQuestFlaggedCompleted and C_QuestLog.IsQuestFlaggedCompleted(id) then return end
+    if C_QuestLog.IsOnQuest and C_QuestLog.IsOnQuest(id) then return end
+    if failed then return end
+    db.abandoned = db.abandoned or {}
+    db.abandoned[id] = UnitLevel and UnitLevel("player") or 1
+    RG.Log("abandon", id)
+    if RG.RefreshTracker then RG.RefreshTracker() end   -- (which calls RG.Touch: the guide's kept answers are asked again)
+  end
+  -- (once a character: what it abandoned before this was kept, from its run of the play log, PlayLog.lua: an "X" event
+  -- with no "A" or "T" of the same quest after it. The Priest's seven Barrens quests were dropped the day before)
+  local function fromPlayLog()
+    local db = RG.db
+    if not db or db.abandonRead then return end
+    db.abandonRead = true
+    local L = WaypathDB and WaypathDB.learn
+    local run = L and L.runs and db.learnRun and L.runs[db.learnRun]
+    local open = {}
+    for _, e in ipairs(run and run.ev or {}) do
+      local k, q, _, lvl = tostring(e):match("^(%a),([^,]*),([^,]*),([^,]*)")
+      local id = (k == "X" or k == "A" or k == "T") and tonumber(q, 36) or nil
+      if id then
+        if k == "X" then open[id] = tonumber(lvl) or 1 else open[id] = nil end
+      end
+    end
+    if next(open) == nil then return end
+    db.abandoned = db.abandoned or {}
+    for id, lvl in pairs(open) do if not db.abandoned[id] then db.abandoned[id] = lvl end end
+    if RG.Touch then RG.Touch() end
+  end
+  local function onEvent(_, event, a1, a2)
+    if event == "PLAYER_LOGIN" then
+      C_Timer.After(2, fromPlayLog)
+    elseif event == "QUEST_REMOVED" then
+      if type(a1) == "number" then C_Timer.After(1, function() check(a1) end) end
+    elseif event == "QUEST_TURNED_IN" then
+      if type(a1) == "number" then turned[a1] = GetTime(); forget(a1) end
+    else
+      local id = a2 or a1   -- (questLogIndex, questID) on this client; questID alone on others
+      if type(id) == "number" then forget(id) end
+    end
+  end
+  af:SetScript("OnEvent", (RG.PerfWrap and RG.PerfWrap("abandoned quests", onEvent)) or onEvent)
+end
+
 -- a slow heartbeat: re-plan as you move, reach goals, keep the arrow honest
 local beatSig   -- (what the plan looked like at the last beat: the tracker is redrawn when it changes)
 local function beat()
@@ -2747,6 +2819,7 @@ SlashCmdList.WAYPATH = function(msg)
       { "early", "early", "a quest held for later is picked up where the plan goes anyway when it opens within N levels", true },
       { "dungeons", "dungeons", "the guide collects the quests of the dungeons worth running and sends you to run each at its level (DungeonWeave.lua)" },
       { "list", "list", "the guide's zones come in the order planned for your race and class (Routes/ZoneLists.lua), not from the zone ranking" },
+      { "jump", "jump", "the planned order of zones, outgrown, goes on to where its plan was at your level; off: it's given up and the zone ranking picks" },
       { "ripe", "ripe", "a quest of the planned order at or below your level isn't held for the level the plan does it at" },
       { "here", "here", "a quest at or below your level with a giver, objective or hand-in within N yards of you is done though the planned order is elsewhere", true },
       { "danger", "danger", "a ready quest whose hand-in is among mobs well above you waits for its level (Profile.lua RG.HAND_IN_LATER)" },

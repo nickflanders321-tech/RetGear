@@ -265,9 +265,13 @@ RG.QuestEventOn = eventOn
 --                  makes anyway, and marked "extra" there; one with a step farther off is left out, "not worth it"
 --                  under Also in your log (Guide.lua buildTasks). One ready to hand in is handed in. On at 200 (the
 --                  user's pick, 2026-12-20). The bot takes only the guide's quests, so its runs don't measure it
+--   jump           the list, moving on to a zone its plan came to RG.LIST_DROP levels or more below you, goes on to
+--                  the place its plan was at your level (Smart.lua listOn) instead of being given up for good. Left
+--                  on the Barrens (planned for 15) until 22, an Undead Priest's list moved on to Undercity (18) and
+--                  was dropped: the ranking sent it back to the Barrens (the user, 2026-12-20). Off: given up, as before
 --   rare = N, late = N, early = N   tried and not worth having on (off)
 RG.TRY_DEFAULT = { wide = true, sameMob = true, stay = 3, gate = 4, soloElite = 3, leave = true, fit = true, focus = true, dungeons = true,
-  reach = true, slow = true, list = true, here = 200, danger = true, extra = 200 }
+  reach = true, slow = true, list = true, here = 200, danger = true, extra = 200, jump = true }
 RG.TRY = RG.TRY or {}
 for k, v in pairs(RG.TRY_DEFAULT) do if RG.TRY[k] == nil then RG.TRY[k] = v end end
 -- Leaving a quest for later, or out, is the Ordered Guide's alone: it's the quickest route to 60 and needn't do
@@ -365,6 +369,30 @@ function RG.QuestOffPlan(id)
   end
   return true
 end
+-- A quest you abandoned (RG.db.abandoned = { [quest id] = your level then }, recorded in Guide.lua): the Ordered Guide
+-- doesn't offer it, and the zone ranking doesn't count it. Dropped while it was green or grey to you, it wasn't worth it:
+-- not again, until you take it again yourself. Dropped while yellow, orange or red, it was too hard then: again once
+-- you're ABANDON_BACK levels higher. Never again for every drop cost the bot's Horde characters 2 to 3 hours of about
+-- 115: it drops a quest whose mobs are too much for it, as a player does, and the guide used to offer it a level
+-- later; without it the chains after those were lost too, and the guide reached for more elites (the user's call,
+-- 2026-12-20). Back 2 levels later still cost the Orc Mage and Troll Hunter 4 hours each; 1, as the guide did before,
+-- is every one of the sixteen characters to the minute. Zone Quests still lists it. Returns whether it's left out, and
+-- the level it comes back at (nil: never).
+local ABANDON_BACK = 1
+function RG.QuestAbandoned(id)
+  local a = id and RG.db and RG.db.abandoned
+  local at = a and a[id]
+  if not at or not forGuide(id) then return false end
+  local d = RG.QDATA and RG.QDATA[id]
+  local ql = d and d.l
+  -- (yellow or harder when you dropped it: the game's own colours, RG.QuestColor)
+  if type(at) == "number" and ql and ql > 0 and ql - at >= -2 then
+    local back = at + ABANDON_BACK
+    if (UnitLevel("player") or 1) >= back then return false end
+    return true, back
+  end
+  return true
+end
 function RG.QuestLeftOut(id)
   local t = RG.TRY.leave
   if not t then return false end
@@ -450,6 +478,9 @@ local function blockedNow(guide, id, d, isDone, inLog, quick, depth)
   if d.uk then return why(quick, d.uk), true end
   -- (the Ordered Guide's own: a quest it leaves out, with what follows it; one you took yourself is seen through)
   if guide and not inLog(id) then
+    local dropped, back = RG.QuestAbandoned(id)
+    if dropped and back then return why(quick, "you abandoned it: again at level ", back) end
+    if dropped then return why(quick, "you abandoned it: take it again yourself to have it back"), true end
     if RG.QuestRareDrop(id) then return why(quick, "its items hardly ever drop: collect them on the way"), true end
     if RG.QuestLeftOut(id) then return why(quick, "left out of the Ordered Guide: more time than it's worth"), true end
   end
