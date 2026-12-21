@@ -42,19 +42,22 @@ return {
       if not T.ok(w, "the plan's place is known") then return end
       T.eq(w.zone, "The Barrens", "on the Barrens")
       T.eq(w.you, 22, "you're 22")
-      T.ok(T.trackerFind("The Barrens.*stop " .. at .. " of "), "the tracker's top line names the stop and its place")
-      T.ok(T.trackerFind("steps done here"), "how much of the stop is done")
-      T.ok(T.trackerFind("plan " .. tostring(w.plan)), "the level the plan came to it at, beside yours")
+      local F = T.G.WaypathTracker.planF
+      T.ok(F and F:IsVisible() and F.where:IsVisible(), "the plan strip is over the step card")
+      T.ok(F and F.where.zone:GetText() == "The Barrens" and T.trackerFind("^stop " .. at .. " of "), "it names the stop and its place")
+      T.ok(T.trackerFind("^%d+ of %d+ steps$"), "how much of the stop is done")
+      T.ok(T.trackerFind("^plan " .. tostring(w.plan) .. " · you 22$"), "the level the plan came to it at, beside yours")
+      T.ok(not T.G.WaypathTracker.ctx:IsVisible(), "in place of the line under the header")
       -- the next dungeon
       local m = RG.PlanMilestones(1)[1]
       T.eq(m and m.name, "Wailing Caverns", "the next dungeon on the plan is Wailing Caverns")
-      local box = line(T, "Next: Wailing Caverns")
-      T.ok(box, "the tracker has its box")
-      local xb = box and rawget(box, "xb")
+      local card = F and F.dun
+      T.ok(card and card:IsVisible() and card.title:GetText() == "Wailing Caverns", "the strip has its card")
+      local xb = card and card.x
       T.ok(xb and xb:IsVisible(), "with an x")
-      if xb then xb:GetScript("OnClick")(xb); T.step(1) end
+      if xb then xb:GetScript("OnClick")(xb, "LeftButton"); T.step(1) end
       T.eq(RG.db.planBoxOff, true, "the x hides it")
-      T.ok(not T.trackerFind("Next: Wailing Caverns"), "and it's gone from the tracker")
+      T.ok(not card:IsVisible(), "and it's gone from the tracker")
       RG.db.planBoxOff = nil; RG.RefreshTracker(); T.step(1)
       -- the catch-up offer, 2 levels past the plan
       local sp = RG.CatchUpSplit()
@@ -64,7 +67,9 @@ return {
       end
       if w.you - (w.plan or w.you) >= 2 and sp and #sp.drop > 0 then
         T.ok(T.trackerFind("levels? past The Barrens"), "the tracker offers a catch up")
-        RG.CatchUp(); T.step(2)
+        local go = F.offer.go
+        T.ok(go:IsVisible() and go.t:GetText() == "Catch up", "with a Catch up button")
+        go:GetScript("OnClick")(go, "LeftButton"); T.step(2)
         local dropped = RG.db.caughtUp or {}
         T.ok(next(dropped) ~= nil, "a catch up leaves quests out")
         local back = false
@@ -72,7 +77,7 @@ return {
           for _, it in ipairs(st.items) do if it.id and dropped[it.id] and it.act ~= "turnin" then back = it.title end end
         end
         T.ok(not back, "none of them is planned any more" .. (back and (" (" .. tostring(back) .. ")") or ""))
-        T.ok(T.trackerFind("Caught up in The Barrens"), "the tracker says so, with its Undo")
+        T.ok(T.trackerFind("^Caught up: %d+ dropped, %d+ kept$") and F.done.undo:IsVisible(), "the tracker says so, with its Undo")
         T.ok(not T.trackerFind("levels? past The Barrens"), "and the offer is gone")
         T.slash("/wp undo")
         T.eq(RG.db.caughtUp, nil, "/wp undo brings them back")
@@ -94,7 +99,7 @@ return {
       if T.ok(row, "a step row to right-click") then
         row.onRightClick(); T.step(0.5)
         local menu = table.concat(T.W.visibleTexts(T.G.WaypathMenu), "\n")
-        T.ok(menu:find("Skip this step for an hour", 1, true), "the menu skips the step")
+        T.ok(menu:find("Skip this step", 1, true) and menu:find("for an hour", 1, true), "the menu skips the step")
         T.ok(menu:find("Skip the rest of The Barrens", 1, true), "or the rest of the stop")
         T.G.WaypathMenu:Hide()
       end

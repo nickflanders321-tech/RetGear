@@ -1611,7 +1611,7 @@ function RG.RefreshStepView()
   f.wp, f.prof, f.act, f.actTip, f.gear = info.wp, info.prof, info.act, info.actTip, info.gear and true or nil
   f.tipTitle, f.tipText = info.tipTitle or info.title, info.whyFull
   if frozen and lastH and lastH > 0 then h = lastH end
-  local headH = (RG.TrackerHeadH and RG.TrackerHeadH() or 50) + 4
+  local headH = RG.TrackerCardTop and RG.TrackerCardTop() or ((RG.TrackerHeadH and RG.TrackerHeadH() or 50) + 4)   -- (under the plan strip, when it shows)
   if moved(f, headH, h) then
     f:ClearAllPoints(); f:SetPoint("TOPLEFT", t, "TOPLEFT", 8, -headH); f:SetPoint("TOPRIGHT", t, "TOPRIGHT", -8, -headH)
     f:SetHeight(h)

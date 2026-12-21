@@ -29,9 +29,13 @@ return function(T, opts)
   end
   RG.MarkObjectiveDirty(); RG.Objective(true); RG.RefreshTracker(); T.step(3)
   T.shoot("tracker")
+  -- (the menu opens at the mouse: put it by the step, as the game would)
+  local wasCursor = T.G.GetCursorPosition
+  rawset(T.G, "GetCursorPosition", function() return 1500, 520 end)
   for _, f in ipairs(T.W.frames()) do
     if f:IsVisible() and rawget(f, "_step") and f.onRightClick then f.onRightClick(); break end
   end
+  rawset(T.G, "GetCursorPosition", wasCursor)
   T.step(0.5)
   T.shoot("menu")
   if T.G.WaypathMenu then T.G.WaypathMenu:Hide() end

@@ -297,12 +297,14 @@ function RG.CatchUpMenu(anchor)
     if i > 14 then e[#e + 1] = { "+" .. (#sp.drop - 14) .. " more", off = true } break end
     e[#e + 1] = { d.title, nil, off = true, right = d.mine and "in your log" or nil }
   end
-  e[#e + 1] = { "Stays (" .. #sp.keep .. ")", head = true, gap = true }
+  e[#e + 1] = { sep = true }
+  e[#e + 1] = { "Stays (" .. #sp.keep .. ")", head = true }
   for i, k in ipairs(sp.keep) do
     if i > 14 then e[#e + 1] = { "+" .. (#sp.keep - 14) .. " more", off = true } break end
     e[#e + 1] = { k.title, nil, off = true, right = k.why }
   end
-  e[#e + 1] = { GOLD .. "Catch up now|r", function() RG.CatchUp() end, gap = true }
+  e[#e + 1] = { sep = true }
+  e[#e + 1] = { GOLD .. "Catch up now|r", function() RG.CatchUp() end }
   RG.ShowMenu(e, "Catch up in " .. tostring(sp.zone), anchor)
 end
 

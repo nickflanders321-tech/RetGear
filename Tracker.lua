@@ -653,6 +653,8 @@ function RG.ShowMenu(entries, title, anchor)
       b.t:SetTextColor(P.ink[1], P.ink[2], P.ink[3]); b.r:SetTextColor(P.muted[1], P.muted[2], P.muted[3])
       b:RegisterForClicks("LeftButtonUp")
       b:SetScript("OnClick", function(self) menuFrame:Hide(); if self.fn then pcall(self.fn) end end)
+      b:SetScript("OnEnter", function(self) if self.fn then self.t:SetTextColor(P.light[1], P.light[2], P.light[3]) end end)
+      b:SetScript("OnLeave", function(self) self.t:SetTextColor(P.ink[1], P.ink[2], P.ink[3]) end)
       menuFrame.btns[i] = b
     end
     local right, note, fold, mid = e and e.right, e and e.note, e and e.fold, e and e.mid
@@ -683,15 +685,28 @@ function RG.ShowMenu(entries, title, anchor)
     y = y + h
   end
   local i = 0
+  menuFrame.seps = menuFrame.seps or {}
+  for _, t in ipairs(menuFrame.seps) do t:Hide() end
+  local nsep = 0
   if title then i = i + 1; row(i, GREY .. title .. "|r", nil, true) end
   -- (an entry { text, fn }; { text, head = true } is a heading, { text, off = true } a greyed-out line,
   -- { text, fn, fold = true } a heading you can click, in its own colours)
   for _, e in ipairs(entries) do
+    if e.sep then
+      -- (a hairline between groups of lines)
+      nsep = nsep + 1
+      local t = menuFrame.seps[nsep]
+      if not t then t = menuFrame:CreateTexture(nil, "ARTWORK"); t:SetHeight(1); menuFrame.seps[nsep] = t end
+      t:SetColorTexture(P.line[1], P.line[2], P.line[3], 1)
+      t:ClearAllPoints(); t:SetPoint("TOPLEFT", 4, -(y + 4)); t:SetPoint("TOPRIGHT", -4, -(y + 4)); t:Show()
+      y = y + 9
+    else
     i = i + 1
     if e.fold then row(i, e[1], e[2], true, e)
     elseif e.head then row(i, GREY .. e[1] .. "|r", nil, true, e)
     elseif e.off then row(i, "|cff6a6a6a" .. e[1] .. "|r", nil, true, e)
     else row(i, e[1], e[2], nil, e) end
+    end
   end
   for n = 1, i do
     local b = menuFrame.btns[n]
@@ -992,9 +1007,264 @@ local function folded(key)
 end
 local function fontSize(base) return math.floor(base * ((RG.db.textSize or 1.2) / 1.2) + 0.5) end
 -- How far down the list starts: under the header (what it follows, and the line under that) and the current step.
+-- ---------------------------------------------------------------------------
+-- The plan strip (the Ordered Guide on its planned order: the user's picks of the mockups T-A, T-B and T-C,
+-- 2026-12-21; PlanView.lua). Between the header and the step card, in place of the line under the header:
+--   where you are: the stop, a segment for each of its steps (the ones done lit), the steps done and the plan's level
+--     against yours (T-A);
+--   past the stop's level: the catch-up offer in its own box, Catch up / See what goes / x; after it, what it did and
+--     Undo (T-C);
+--   the next dungeon in a purple card, what's left before its run, and a tick for each of its quests (T-B; its x
+--     hides it).
+-- ---------------------------------------------------------------------------
+local PLAN_Y = 38   -- (where the line under the header would be)
+local planH = 0
+local stripDun   -- (the dungeon on the strip's card: Coming up leaves it out)
+local function hexc(h) return { tonumber(h:sub(1, 2), 16) / 255, tonumber(h:sub(3, 4), 16) / 255, tonumber(h:sub(5, 6), 16) / 255 } end
+local PC = { where = hexc("211810"), whereEdge = hexc("3a2c1c"), seg = hexc("b8893a"), segOff = hexc("3a2c1c"), dim = hexc("a8987a"),
+  planGold = hexc("e0b85a"), offer = hexc("2b2015"), offerEdge = hexc("b8893a"), offerText = hexc("d8c9a8"), title = hexc("f0c75e"),
+  hot = hexc("3a2a14"), btn = hexc("231a10"), btnEdge = hexc("4a3822"), done = hexc("1b2414"), doneEdge = hexc("4f7a3a"), doneText = hexc("9fe08a"),
+  dun = hexc("241a2e"), dunEdge = hexc("6b4f8f"), dunMark = hexc("c79bff"), dunTitle = hexc("e2cfff"), dunSub = hexc("b9a9d4"), white = { 1, 1, 1 } }
+local function ptext(parent, col)
+  local fs = parent:CreateFontString(nil, "OVERLAY"); fs:SetJustifyH("LEFT"); fs:SetJustifyV("TOP"); fs:SetWordWrap(false)
+  if col then fs:SetTextColor(col[1], col[2], col[3]) end
+  return fs
+end
+local function pfont(fs, size, weight) if RG.Font then RG.Font(fs, weight or "medium", fontSize(size)) else fs:SetFont(ARIAL, fontSize(size), "") end end
+local function tipOn(f)
+  f:SetScript("OnEnter", function(self)
+    if self.tip then GameTooltip:SetOwner(self, "ANCHOR_LEFT"); GameTooltip:SetText(self.tip, 1, 1, 1, 1, true); GameTooltip:Show() end
+  end)
+  f:SetScript("OnLeave", function() GameTooltip:Hide() end)
+end
+local function pbutton(parent)
+  local b = CreateFrame("Button", nil, parent)
+  b.t = ptext(b); b.t:SetPoint("CENTER", 0, 0); b.t:SetJustifyH("CENTER")
+  b.hl = b:CreateTexture(nil, "HIGHLIGHT"); b.hl:SetPoint("TOPLEFT", 1, -1); b.hl:SetPoint("BOTTOMRIGHT", -1, 1); b.hl:SetColorTexture(1, 1, 1, 0.06)
+  b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  b:SetScript("OnClick", function(self, btn)
+    if btn == "RightButton" then if self.rfn then self.rfn(self) end return end
+    if self.fn then self.fn(self) end
+  end)
+  tipOn(b)
+  return b
+end
+local function buildPlan()
+  local F = CreateFrame("Frame", nil, tr)
+  F:SetPoint("TOPLEFT", 8, -PLAN_Y); F:SetPoint("TOPRIGHT", -8, -PLAN_Y); F:SetHeight(10)
+  -- T-A: where you are
+  local wb = pbutton(F); wb.t:Hide()
+  wb.zone, wb.stop, wb.steps, wb.lv = ptext(wb, PC.white), ptext(wb, PC.dim), ptext(wb, PC.dim), ptext(wb, PC.planGold)
+  wb.stop:SetJustifyH("RIGHT"); wb.lv:SetJustifyH("RIGHT")
+  wb.segs = {}
+  F.where = wb
+  -- T-C: the offer, and what a catch up did
+  local ob = CreateFrame("Frame", nil, F)
+  ob.title, ob.body = ptext(ob, PC.title), ptext(ob, PC.offerText)
+  ob.body:SetWordWrap(true)
+  ob.go, ob.see, ob.no = pbutton(ob), pbutton(ob), pbutton(ob)
+  F.offer = ob
+  local db2 = CreateFrame("Frame", nil, F)
+  db2.text = ptext(db2, PC.doneText)
+  db2.undo = pbutton(db2)
+  F.done = db2
+  -- T-B: the next dungeon
+  local nb = pbutton(F); nb.t:Hide()
+  nb.mark = nb:CreateTexture(nil, "ARTWORK"); nb.mark:SetColorTexture(PC.dunMark[1], PC.dunMark[2], PC.dunMark[3], 1)
+  if nb.mark.SetRotation then pcall(nb.mark.SetRotation, nb.mark, math.pi / 4) end
+  nb.title, nb.sub, nb.lv, nb.count = ptext(nb, PC.dunTitle), ptext(nb, PC.dunSub), ptext(nb, PC.dunTitle), ptext(nb, PC.dunSub)
+  nb.lv:SetJustifyH("RIGHT"); nb.count:SetJustifyH("RIGHT")
+  nb.x = pbutton(nb)
+  nb.ticks = {}
+  F.dun = nb
+  tr.planF = F
+  return F
+end
+-- segments in a row (a stop's steps, a dungeon's quests): n of them, `lit` lit; one bar when there are too many
+local function segments(owner, list, x, y, width, n, lit, on, off, h)
+  local one = n > 24 or n < 1
+  local count = one and 2 or n
+  for i = 1, math.max(#list, count) do
+    local s = list[i]
+    if i <= count then
+      if not s then s = owner:CreateTexture(nil, "ARTWORK"); list[i] = s end
+      s:ClearAllPoints(); s:SetHeight(h)
+      if one then
+        local f = n > 0 and lit / n or 0
+        local fw = math.floor(width * f + 0.5)
+        if i == 1 then s:SetPoint("TOPLEFT", x, -y); s:SetWidth(math.max(1, fw)); s:SetColorTexture(on[1], on[2], on[3], 1); s:SetShown(fw > 0)
+        else s:SetPoint("TOPLEFT", x + fw, -y); s:SetWidth(math.max(1, width - fw)); s:SetColorTexture(off[1], off[2], off[3], 1); s:SetShown(width - fw > 0) end
+      else
+        local gapW = 2
+        local sw = (width - gapW * (n - 1)) / n
+        s:SetPoint("TOPLEFT", x + (i - 1) * (sw + gapW), -y); s:SetWidth(math.max(1, sw))
+        local c = i <= lit and on or off
+        s:SetColorTexture(c[1], c[2], c[3], 1); s:Show()
+      end
+    elseif s then s:Hide() end
+  end
+end
+-- Lays the strip out; its height (0: nothing to show, the line under the header shows instead)
+local function planStrip()
+  local w = RG.TrackerView and RG.TrackerView() == "guide" and RG.PlanWhere and RG.PlanWhere() or nil
+  if not w then
+    if tr.planF then tr.planF:Hide() end
+    planH, stripDun = 0, nil
+    return 0
+  end
+  local F = tr.planF or buildPlan()
+  local fw = W - 16
+  local y = 0
+  -- T-A
+  do
+    local b = F.where
+    framed(b, PC.where, PC.whereEdge)
+    pfont(b.zone, 13, "semibold"); pfont(b.stop, 11.5); pfont(b.steps, 11.5); pfont(b.lv, 11.5)
+    -- (the guide's dungeons switched off in Settings: said here, as the line under the header says it)
+    local noD = RG.GuideDungeons and not RG.GuideDungeons()
+    b.stop:SetText("stop " .. w.at .. " of " .. w.total .. (noD and "  |cffff6060no dungeons|r" or ""))
+    b.zone:SetText(w.zone or "")
+    b.steps:SetText(w.all > 0 and (w.done .. " of " .. w.all .. " steps") or "no steps left here")
+    b.lv:SetText("plan " .. tostring(w.plan or "?") .. " · you " .. w.you)
+    local th = fontSize(13) + 2
+    b.zone:ClearAllPoints(); b.zone:SetPoint("TOPLEFT", 10, -8); b.zone:SetWidth(fw - 20 - (b.stop:GetStringWidth() or 60) - 8)
+    b.stop:ClearAllPoints(); b.stop:SetPoint("TOPRIGHT", -10, -9)
+    local barY = 8 + th + 5
+    segments(b, b.segs, 10, barY, fw - 20, w.all, w.done, PC.seg, PC.segOff, 5)
+    b.steps:ClearAllPoints(); b.steps:SetPoint("TOPLEFT", 10, -(barY + 5 + 6))
+    b.lv:ClearAllPoints(); b.lv:SetPoint("TOPRIGHT", -10, -(barY + 5 + 6))
+    local h = barY + 5 + 6 + fontSize(11.5) + 9
+    b:ClearAllPoints(); b:SetPoint("TOPLEFT", 0, -y); b:SetSize(fw, h); b:Show()
+    b.tip = "|cffffffff" .. tostring(w.zone) .. "|r: stop " .. w.at .. " of " .. w.total .. " in the order planned for your race and class.\n" ..
+      GREY .. "The plan came here at level " .. tostring(w.plan) .. (w.nextLevel and (" and moves on at " .. w.nextLevel) or "") .. "; you're " .. w.you .. ".|r\n\n" ..
+      GOLD .. "Click:|r the whole plan in Journey > Quests"
+    b.fn = function() if RG.ShowTab then RG.ShowTab("route") end end
+    b.rfn = nil
+    y = y + h + 6
+  end
+  -- T-C
+  local offer = RG.CatchUpOffer and RG.CatchUpOffer()
+  local u = RG.PlanUndoable and RG.PlanUndoable()
+  if offer then
+    local o, sp = F.offer, offer.split
+    framed(o, PC.offer, PC.offerEdge)
+    pfont(o.title, 13, "semibold"); pfont(o.body, 12)
+    o.title:SetText("You're " .. offer.past .. " level" .. (offer.past == 1 and "" or "s") .. " past " .. tostring(w.zone))
+    local duns, seen = {}, {}
+    for _, k in ipairs(sp.keep) do if k.dungeon and not seen[k.dungeon] then seen[k.dungeon] = true; duns[#duns + 1] = k.dungeon end end
+    local nd, nk = #sp.drop, #sp.keep
+    local body = "Catch up drops " .. nd .. " quest" .. (nd == 1 and "" or "s") .. " here"
+    if nk == 0 then body = body .. " and moves on to the next stop."
+    else
+      body = body .. " and keeps the " .. (nk == 1 and "one" or tostring(nk)) .. " that " ..
+        (#duns > 0 and (table.concat(duns, ", ") .. " and later stops need") or "later stops need") .. "."
+    end
+    o.body:SetText(body)
+    o.title:ClearAllPoints(); o.title:SetPoint("TOPLEFT", 10, -10); o.title:SetWidth(fw - 20)
+    o.body:ClearAllPoints(); o.body:SetPoint("TOPLEFT", 10, -(10 + fontSize(13) + 8)); o.body:SetWidth(fw - 20)
+    local bh = math.ceil(o.body:GetStringHeight() or fontSize(12) * 2)
+    local by = 10 + fontSize(13) + 8 + bh + 9
+    local btnH = fontSize(12) + 14
+    local xw = 34
+    local half = math.floor((fw - 20 - xw - 16) / 2)
+    local function btn(b, x, width, label, fill, edge, col, weight)
+      framed(b, fill, edge)
+      pfont(b.t, 12, weight); b.t:SetText(label); b.t:SetTextColor(col[1], col[2], col[3])
+      b:ClearAllPoints(); b:SetPoint("TOPLEFT", x, -by); b:SetSize(width, btnH); b:Show()
+    end
+    btn(o.go, 10, half, "Catch up", PC.hot, PC.offerEdge, PC.title, "semibold")
+    btn(o.see, 10 + half + 8, half, "See what goes", PC.btn, PC.btnEdge, PC.offerText)
+    btn(o.no, 10 + 2 * half + 16, xw, "x", PC.btn, PC.btnEdge, PC.dim)
+    o.go.fn = function() RG.CatchUp() end
+    o.go.tip = "Leave out " .. nd .. " of " .. tostring(w.zone) .. "'s quests for good and keep " .. nk .. ".\n" .. GREY .. "Undo brings them back.|r"
+    o.see.fn = function(self) RG.CatchUpMenu(self) end
+    o.see.tip = "The quests a catch up leaves out, and the ones it keeps and why."
+    o.no.fn = function() RG.CatchUpNo() end
+    o.no.tip = "Not now: not offered again for this stop."
+    local h = by + btnH + 10
+    o:ClearAllPoints(); o:SetPoint("TOPLEFT", 0, -y); o:SetSize(fw, h); o:Show()
+    y = y + h + 6
+  else F.offer:Hide() end
+  if u and not offer then
+    local d = F.done
+    framed(d, PC.done, PC.doneEdge)
+    pfont(d.text, 12.5)
+    local what = (u.kind == "catchup" and ("Caught up: " .. tostring(u.dropped) .. " dropped, " .. tostring(u.kept) .. " kept"))
+      or (u.kind == "skip" and ("Skipped the rest of " .. tostring(u.zone)))
+      or ("Skipped " .. tostring(u.zone) .. ((u.dropped or 1) > 1 and (" and " .. (u.dropped - 1) .. " after it") or ""))
+    d.text:SetText(what)
+    pfont(d.undo.t, 12.5, "semibold"); d.undo.t:SetText("Undo"); d.undo.t:SetTextColor(PC.title[1], PC.title[2], PC.title[3])
+    local uw = (d.undo.t:GetStringWidth() or 30) + 16
+    local h = fontSize(12.5) + 16
+    d.undo:ClearAllPoints(); d.undo:SetPoint("TOPRIGHT", -2, 0); d.undo:SetSize(uw, h); d.undo:Show()
+    d.undo.fn = function() local t = RG.PlanUndo(); if t then RG.Print("Back: " .. t .. ".") end end
+    d.undo.tip = "Undo it (/wp undo does the same)."
+    d.text:ClearAllPoints(); d.text:SetPoint("LEFT", 10, 0); d.text:SetWidth(fw - 20 - uw)
+    d:ClearAllPoints(); d:SetPoint("TOPLEFT", 0, -y); d:SetSize(fw, h); d:Show()
+    y = y + h + 6
+  else F.done:Hide() end
+  -- T-B
+  local m = not RG.db.planBoxOff and RG.PlanMilestones and RG.PlanMilestones(1)[1] or nil
+  if m and (UnitLevel("player") or 1) < m.at - (RG.WEAVE_TUNE and RG.WEAVE_TUNE.early or 8) then m = nil end
+  local nb = F.dun
+  stripDun = m and m.name or nil
+  if m then
+    local have, all = RG.PlanMilestoneCount(m)
+    framed(nb, PC.dun, PC.dunEdge)
+    pfont(nb.title, 13, "semibold"); pfont(nb.sub, 12); pfont(nb.lv, 13, "semibold"); pfont(nb.count, 12)
+    nb.title:SetText(m.name); nb.sub:SetText(RG.PlanMilestoneText(m))
+    nb.lv:SetText("level " .. m.at); nb.count:SetText(all > 0 and (have .. " of " .. all) or "")
+    local ms = fontSize(9)
+    nb.mark:SetSize(ms, ms)
+    nb.sub:SetWordWrap(true); if nb.sub.SetMaxLines then nb.sub:SetMaxLines(2) end
+    nb.mark:ClearAllPoints(); nb.mark:SetPoint("LEFT", 12, 0)
+    local rx = 22   -- (room for the x)
+    local rw = math.max(nb.lv:GetStringWidth() or 40, nb.count:GetStringWidth() or 30)
+    nb.lv:ClearAllPoints(); nb.lv:SetPoint("TOPRIGHT", -rx, -9)
+    nb.count:ClearAllPoints(); nb.count:SetPoint("TOPRIGHT", -rx, -(9 + fontSize(13) + 4))
+    nb.title:ClearAllPoints(); nb.title:SetPoint("TOPLEFT", 12 + ms + 10, -9); nb.title:SetWidth(fw - (12 + ms + 10) - rw - rx - 8)
+    nb.sub:ClearAllPoints(); nb.sub:SetPoint("TOPLEFT", 12 + ms + 10, -(9 + fontSize(13) + 4)); nb.sub:SetWidth(fw - (12 + ms + 10) - rw - rx - 8)
+    local subH = math.min(2 * (fontSize(12) + 3), math.max(fontSize(12), math.ceil(nb.sub:GetStringHeight() or fontSize(12))))
+    local h = 9 + fontSize(13) + 4 + subH + 9
+    local x = nb.x
+    framed(x, nil, nil)
+    pfont(x.t, 12); x.t:SetText("x"); x.t:SetTextColor(PC.dunSub[1], PC.dunSub[2], PC.dunSub[3])
+    x:ClearAllPoints(); x:SetPoint("TOPRIGHT", -3, -3); x:SetSize(16, 16); x:Show()
+    x.fn = function()
+      RG.db.planBoxOff = true
+      RG.Print("The next-dungeon card is hidden. Right-click a step for \"Show the next dungeon\" to bring it back.")
+      RG.RefreshTracker()
+    end
+    x.tip = "Hide the next-dungeon card"
+    nb.tip = "|cffe2cfff" .. m.name .. "|r\n" .. GREY .. "The next dungeon on the guide's way: run it at level " .. m.at .. ", about " .. tostring(m.mins) ..
+      " minutes inside with a group.|r\n\n" .. GOLD .. "Click:|r its page in Journey > Dungeons\n" .. GOLD .. "Right-click:|r not now, or never"
+    nb.fn = function() if RG.ShowDungeon then RG.ShowDungeon(m.visit[1]) elseif RG.ShowTab then RG.ShowTab("route") end end
+    nb.rfn = function()
+      RG.ShowMenu({
+        { m.name .. ": not now", function() RG.WeaveLater(m.visit); RG.RefreshTracker() end, right = "back at " .. ((UnitLevel("player") or 1) + (RG.WEAVE_LATER or 3)) },
+        { m.name .. ": never", function() RG.WeaveSkip(m.visit); RG.RefreshTracker() end },
+        { sep = true },
+        { "Hide this card", x.fn },
+      }, m.name)
+    end
+    nb:ClearAllPoints(); nb:SetPoint("TOPLEFT", 0, -y); nb:SetSize(fw, h); nb:Show()
+    y = y + h + 6
+    -- a tick for each of its quests: the ones in your log lit
+    segments(F, nb.ticks, 0, y, fw, all, have, PC.dunMark, PC.segOff, 4)
+    y = y + 4 + 6
+  else
+    nb:Hide()
+    for _, s in ipairs(nb.ticks) do s:Hide() end
+  end
+  F:SetHeight(math.max(1, y)); F:Show()
+  planH = y
+  return y
+end
+-- Where the step card begins: under the plan strip, or under the header
+function RG.TrackerCardTop() if planH > 0 then return PLAN_Y + planH end return HEAD_H + 4 end
 function RG.TrackerTop()
   local h = RG.StepCardHeight and RG.StepCardHeight() or 0
-  return HEAD_H + 4 + (h > 0 and (h + 6) or 0) + 4
+  return RG.TrackerCardTop() + (h > 0 and (h + 6) or 0) + 4
 end
 -- The sections under Quests (new quests, route, class quests, dungeon, upgrade, professions, reminders) share one
 -- "More" row until you open it, so the side bar stays short: the first thing it shows is what to do now.
@@ -1520,6 +1790,10 @@ function RG.RefreshTracker()
     cx.boxF:SetShown(has and true or false)
     cx:SetWidth(has and ((cx.left:GetWidth() or 0) + 16 + (drop and 15 or 0)) or 1)
   end
+  -- the plan strip (the Ordered Guide on its planned order), in place of the line under the header
+  local okP = pcall(planStrip)
+  if not okP then planH = 0; if tr.planF then tr.planF:Hide() end end
+  tr.ctx:SetShown(planH == 0)
   -- the current step under the header (it knows whether the tracker is folded)
   if RG.RefreshStepView then RG.stepCardFromTracker = true; pcall(RG.RefreshStepView); RG.stepCardFromTracker = nil end
   local top = RG.TrackerTop()
@@ -1649,14 +1923,13 @@ function RG.RefreshTracker()
   -- 2. the route (the ordered guide and zone quests): the zone's steps, one line each, the step you're on opened up into
   -- its quests; then what comes after (the guide: the next zones and dungeons; zone quests: where to go when it's done)
   local function oneLine(t) return (plain(t or ""):gsub("%s+", " "):gsub("^ ", "")) end
-  -- the dungeons coming up on the plan (PlanView.lua): one being collected for or run now is the box's (planTop), not
+  -- the dungeons coming up on the plan (PlanView.lua): one being collected for or run now is the strip's card, not
   -- "coming up"
   local DUN = RG.DUNGEON_COLOR or "|cffb48cff"
-  local boxShown   -- (the dungeon in the box at the top: planTop)
   local function soonDungeons()
     local out = {}
     for _, m in ipairs(view == "guide" and RG.PlanMilestones and RG.PlanMilestones(4) or {}) do
-      if not m.st.phase and m.name ~= boxShown then out[#out + 1] = m end
+      if not m.st.phase and m.name ~= stripDun then out[#out + 1] = m end
     end
     return out
   end
@@ -1689,129 +1962,76 @@ function RG.RefreshTracker()
     if duns[di] and (di == 1 or duns[di].at <= lvl + 4) then dungeonRow(duns[di]) end
     y = gap(y)
   end
-  -- The top of the Ordered Guide's list (the user's picks, 2026-12-21; PlanView.lua): the catch-up offer when you're
-  -- past the stop's level (T-C), then the next dungeon and what's left before its run (T-B, with an x to hide it)
-  local function planTop()
-    boxShown = nil
-    if view ~= "guide" then return end
-    y = y + 3   -- (a little room under the step card: these come before the first section's line)
-    -- what a catch up or a skip just did, with its Undo
-    local u = RG.PlanUndoable and RG.PlanUndoable()
-    if u then
-      local what = (u.kind == "catchup" and ("Caught up in " .. tostring(u.zone) .. ": " .. tostring(u.dropped) .. " left out, " .. tostring(u.kept) .. " kept"))
-        or (u.kind == "skip" and ("Skipped the rest of " .. tostring(u.zone)))
-        or ("Skipped " .. tostring(u.zone) .. ((u.dropped or 1) > 1 and (" and " .. (u.dropped - 1) .. " after it") or ""))
-      n = n + 1
-      y = item(n, y, GREY .. what .. "|r", { single = true, indent = 2, right = GOLD .. "Undo|r", noArrow = true,
-        tip = what .. ".\n\n" .. GOLD .. "Click:|r undo it (/wp undo does the same)",
-        onClick = function() local t = RG.PlanUndo(); if t then RG.Print("Back: " .. t .. ".") end end })
-    end
-    local offer = RG.CatchUpOffer and RG.CatchUpOffer()
-    if offer then
-      local w, sp = offer.where, offer.split
-      n = n + 1
-      y = item(n, y, GOLD .. offer.past .. " level" .. (offer.past == 1 and "" or "s") .. " past " .. w.zone .. "|r",
-        { single = true, indent = 2, noArrow = true,
-          close = function() RG.CatchUpNo() end, closeTip = "Not for this stop",
-          tip = "The plan came to " .. w.zone .. " at level " .. w.plan .. "; you're " .. w.you .. ".\n\n" ..
-            GOLD .. "Catch up|r leaves out the rest of it, but for what's needed later: a dungeon's quests, class quests, hand-ins and quests that lead on to a later stop. The guide goes on with what stays, then the next zone." })
-      n = n + 1
-      y = item(n, y, "|cffffffffCatch up|r" .. GREY .. ": " .. #sp.drop .. " go, " .. #sp.keep .. " stay|r", { single = true, indent = 12, noArrow = true,
-        tip = "Leave out " .. #sp.drop .. " of " .. w.zone .. "'s quests for good; keep " .. #sp.keep .. ".\n" .. GREY .. "Undo brings them back.|r\n\n" ..
-          GOLD .. "Click:|r catch up\n" .. GOLD .. "Right-click:|r see what goes",
-        onClick = function() RG.CatchUp() end, onRightClick = function() RG.CatchUpMenu() end })
-      n = n + 1
-      y = item(n, y, GREY .. "See what goes|r", { single = true, indent = 12, noArrow = true,
-        tip = "The quests a catch up leaves out, and the ones it keeps and why.", onClick = function() RG.CatchUpMenu() end })
-      y = y + 4
-    end
-    if RG.db.planBoxOff then return end
-    local m = RG.PlanMilestones and RG.PlanMilestones(1)[1]
-    -- (only once it's near: within the levels the guide collects for it)
-    if not m or (UnitLevel("player") or 1) < m.at - (RG.WEAVE_TUNE and RG.WEAVE_TUNE.early or 8) then return end
-    local have, all = RG.PlanMilestoneCount(m)
-    local hide = function() RG.db.planBoxOff = true; RG.Print("The next-dungeon box is hidden. Right-click a step for \"Show the next dungeon\" to bring it back."); RG.RefreshTracker() end
-    local tip = DUN .. m.name .. "|r\n" .. GREY .. "The next dungeon on the guide's way: run it at level " .. m.at .. ", about " .. tostring(m.mins) .. " minutes inside with a group.|r\n\n" ..
-      RG.PlanMilestoneText(m) .. "\n\n" .. GOLD .. "Click:|r its page in Journey > Dungeons\n" .. GOLD .. "Right-click:|r not now, or never"
-    local menu = function()
-      RG.ShowMenu({
-        { m.name .. ": not now (back at level " .. ((UnitLevel("player") or 1) + (RG.WEAVE_LATER or 3)) .. ")", function() RG.WeaveLater(m.visit); RG.RefreshTracker() end },
-        { m.name .. ": never", function() RG.WeaveSkip(m.visit); RG.RefreshTracker() end },
-        { "Hide this box", hide, gap = true },
-      }, "Next dungeon")
-    end
-    local open = function() if RG.ShowDungeon then RG.ShowDungeon(m.visit[1]) elseif RG.ShowTab then RG.ShowTab("route") end end
-    boxShown = m.name
-    n = n + 1
-    y = item(n, y, GREY .. "Next: |r" .. DUN .. m.name .. "|r", { single = true, indent = 2, right = GREY .. "level " .. m.at .. "|r", noArrow = true,
-      close = hide, closeTip = "Hide the next-dungeon box", tip = tip, onClick = open, onRightClick = menu })
-    n = n + 1
-    y = item(n, y, "|cffd6d6d6" .. RG.PlanMilestoneText(m) .. "|r", { single = true, indent = 12, noArrow = true,
-      right = all > 0 and (GREY .. have .. " of " .. all .. "|r") or nil, progress = all > 0 and (have / all) or nil, tip = tip, onClick = open, onRightClick = menu })
-    y = y + 4
-  end
   -- Right-click on a step of the Ordered Guide (T-D): skip it, its quest's chain, the rest of the stop, catch up, the
   -- dungeon it's for
   local function stepMenu(st)
     local e = {}
     local refresh = function() if RG.SyncObjective then RG.SyncObjective(RG.Objective(true)) end; RG.RefreshTracker() end
-    e[#e + 1] = { "Skip this step for an hour", function() RG.SkipStop(st); refresh() end }
-    local seen, dn, first = {}, {}, nil
+    e[#e + 1] = { "Skip this step", function() RG.SkipStop(st); refresh() end, right = "for an hour" }
+    local seen, dn, first, quests = {}, {}, nil, {}
     for _, it in ipairs(st.items or {}) do
       if it.id and not seen[it.id] then
         seen[it.id] = true
         first = first or it.id
-        if it.act ~= "turnin" and RG.DropChain then
-          local more = RG.QuestFollowers and #RG.QuestFollowers(it.id) or 0
-          e[#e + 1] = { "Skip " .. tostring(it.title) .. (more > 0 and " and its chain" or "") .. " for good", function() RG.DropChain(it.id) end }
-        end
+        if it.act ~= "turnin" then quests[#quests + 1] = it end
         local v = it.dungeon or (RG.WeaveQuestVisit and RG.WeaveQuestVisit(it.id))
         if v and not dn[v] then dn[#dn + 1] = v; dn[v] = true end
       end
     end
+    for _, it in ipairs(quests) do
+      local more = RG.QuestFollowers and #RG.QuestFollowers(it.id) or 0
+      e[#e + 1] = { #quests == 1 and "Skip this quest" or ("Skip " .. tostring(it.title)), function() RG.DropChain(it.id) end,
+        right = more > 0 and "and its chain" or "for good" }
+    end
     local w = RG.PlanWhere and RG.PlanWhere()
     if w then
-      e[#e + 1] = { "Skip the rest of " .. w.zone .. " (" .. w.left .. " step" .. (w.left == 1 and "" or "s") .. ")", function() RG.SkipRestOfStop() end, gap = true }
+      e[#e + 1] = { sep = true }
+      e[#e + 1] = { "Skip the rest of " .. w.zone, function() RG.SkipRestOfStop() end, right = w.left .. " step" .. (w.left == 1 and "" or "s") }
       local sp = RG.CatchUpSplit and RG.CatchUpSplit()
-      if sp and #sp.drop > 0 then e[#e + 1] = { "Catch up here (keeps " .. #sp.keep .. ")", function() RG.CatchUp() end } end
+      if sp and #sp.drop > 0 then e[#e + 1] = { "Catch up here", function() RG.CatchUp() end, right = "keeps " .. #sp.keep } end
     end
-    for i, v in ipairs(dn) do
-      e[#e + 1] = { v .. ": not now (back at level " .. ((UnitLevel("player") or 1) + (RG.WEAVE_LATER or 3)) .. ")", function() RG.WeaveLater(v); refresh() end, gap = i == 1 }
+    if #dn > 0 then e[#e + 1] = { sep = true } end
+    for _, v in ipairs(dn) do
+      e[#e + 1] = { v .. ": not now", function() RG.WeaveLater(v); refresh() end, right = "back at " .. ((UnitLevel("player") or 1) + (RG.WEAVE_LATER or 3)) }
       e[#e + 1] = { v .. ": never", function() RG.WeaveSkip(v); refresh() end }
     end
-    if first and RG.ShowQuestInPlan then e[#e + 1] = { "Show in the plan", function() RG.ShowQuestInPlan(first) end, gap = true } end
-    if RG.db.planBoxOff then e[#e + 1] = { "Show the next dungeon", function() RG.db.planBoxOff = nil; RG.RefreshTracker() end, gap = not first } end
-    RG.ShowMenu(e, "Step")
+    if first and RG.ShowQuestInPlan then
+      e[#e + 1] = { sep = true }
+      e[#e + 1] = { "Show in the plan", function() RG.ShowQuestInPlan(first) end }
+    end
+    if RG.db.planBoxOff then e[#e + 1] = { "Show the next dungeon", function() RG.db.planBoxOff = nil; RG.RefreshTracker() end } end
+    RG.ShowMenu(e, RG.PrepStepText and RG.PrepStepText(st.items[1]) or "Step")
   end
   -- A dungeon's quests the guide is collecting (T-A's group under the steps): what's in your log, what's still to pick up
   local function forDungeon()
     if view ~= "guide" then return end
     local m = RG.PlanMilestones and RG.PlanMilestones(1)[1]
-    if not (m and m.st.phase) then return end
+    if not m or (not m.st.phase and (UnitLevel("player") or 1) < m.at) then return end
     local have, all = RG.PlanMilestoneCount(m)
     if all == 0 then return end
-    n = n + 1
-    y = item(n, y, DUN .. "For " .. m.name .. "|r", { single = true, indent = 2, right = DUN .. have .. " of " .. all .. "|r", noArrow = true,
-      tip = "The quests the guide collects for " .. m.name .. ": in your log, and still to pick up." })
+    local isFolded
+    n = n + 1; y, isFolded = section(n, y, DUN .. "For " .. m.name .. "|r", "fordungeon", GREY .. have .. " of " .. all .. "|r")
+    if isFolded then y = gap(y) return end
     local shown = 0
-    for _, q in ipairs(m.mine.done) do
-      if shown < 6 then shown = shown + 1; n = n + 1
-        y = item(n, y, GREY .. q.title .. "|r", { single = true, indent = 12, tickAt = 2, right = GREEN .. "ready|r", noArrow = true }) end
+    local function row(level, title, why, opts)
+      if shown >= 6 then return end
+      shown = shown + 1
+      opts.single, opts.indent, opts.right = true, 8, GREY .. why .. "|r"
+      n = n + 1
+      y = item(n, y, RG.LevelTag(level) .. "|cffd8c9a8" .. tostring(title) .. "|r", opts)
     end
+    for _, q in ipairs(m.mine.done) do row(q.level, q.title, "ready", { noArrow = true, onClick = function() RG.OpenQuest(q.title, q.id) end }) end
     for _, q in ipairs(m.mine.left) do
-      if shown < 6 then shown = shown + 1; n = n + 1
-        y = item(n, y, "|cffd6d6d6" .. q.title .. "|r", { single = true, indent = 12, tickAt = 2, right = GREY .. "in your log|r", noArrow = true,
-          tip = "|cffffffff" .. q.title .. "|r\nIn your quest log: done in the run.", onClick = function() RG.OpenQuest(q.title, q.id) end }) end
+      row(q.level, q.title, "in your log", { noArrow = true, tip = "|cffffffff" .. q.title .. "|r\nIn your quest log: done in the run.", onClick = function() RG.OpenQuest(q.title, q.id) end })
     end
     for _, p in ipairs(m.picks) do
-      if shown < 6 then shown = shown + 1; n = n + 1
-        local z = p.wp and RG.MapZone and RG.MapZone(p.wp[1])
-        y = item(n, y, "|cffffffff" .. tostring(p.name) .. "|r", { single = true, indent = 12, tickAt = 2, tickState = "todo", wp = p.wp,
-          right = GREY .. (z or "pick up") .. "|r",
-          tip = "|cffffffff" .. tostring(p.name) .. "|r\nTo pick up" .. (z and (" in " .. z) or "") .. (p.label and (", from " .. p.label) or "") .. ".\n\n" .. GOLD .. "Click:|r arrow on / off" }) end
+      local z = p.wp and RG.MapZone and RG.MapZone(p.wp[1])
+      local d = p.id and RG.QDATA and RG.QDATA[p.id]
+      row(p.level or (d and d.l), p.name, z or "pick up", { wp = p.wp,
+        tip = "|cffffffff" .. tostring(p.name) .. "|r\nTo pick up" .. (z and (" in " .. z) or "") .. (p.label and (", from " .. p.label) or "") .. ".\n\n" .. GOLD .. "Click:|r arrow on / off" })
     end
-    if all > shown and shown >= 6 then n = n + 1; y = item(n, y, GREY .. "+" .. (all - shown) .. " more|r", { single = true, indent = 12, noArrow = true }) end
-    y = y + 4
+    if all > shown then n = n + 1; y = item(n, y, GREY .. "+" .. (all - shown) .. " more|r", { single = true, indent = 8, noArrow = true }) end
+    y = gap(y)
   end
   local function routeSection()
     local r = currentEntry()
@@ -1850,22 +2070,8 @@ function RG.RefreshTracker()
     local planZone = view == "guide" and RG.ListZone and RG.ListZone() or nil
     -- (not when the entry is that zone's own, or an area of it with no map of its own: the Valley of Trials is Durotar's)
     if planZone and (RG.ZoneIs(planZone, r.zone) or (RG.GuideEntryZone and RG.GuideEntryZone(r) == planZone)) then planZone = nil end
-    planTop()
     n = n + 1; y, isFolded = section(n, y, (zstops and "Steps · " or "Route · ") .. (planZone or r.zone), "route", right)
     if isFolded then y = gap(y) return end
-    -- where you are on the planned order (T-A): how much of the stop is done, the plan's level for it and yours
-    local where = view == "guide" and RG.PlanWhere and RG.PlanWhere()
-    if where and where.all > 0 then
-      local past = where.plan and where.you - where.plan >= (RG.CATCH_UP_AT or 2)
-      n = n + 1
-      y = item(n, y, GREY .. where.done .. " of " .. where.all .. " steps done here|r", { single = true, indent = 2, noArrow = true,
-        right = GREY .. "plan " .. tostring(where.plan) .. " · you |r" .. (past and GOLD or GREY) .. where.you .. "|r",
-        progress = where.done / where.all,
-        tip = "|cffffffff" .. where.zone .. "|r: stop " .. where.at .. " of " .. where.total .. " in the order planned for your race and class.\n" ..
-          GREY .. "The plan came here at level " .. tostring(where.plan) .. (where.nextLevel and (" and moves on at " .. where.nextLevel) or "") .. "; you're " .. where.you .. ".|r\n\n" ..
-          GOLD .. "Click:|r the whole plan in Journey > Quests",
-        onClick = function() if RG.ShowTab then RG.ShowTab("route") end end })
-    end
     -- the smart zone order's other good zones (the ordered guide)
     if view == "guide" and RG.SmartAlternatives and RG.db.smart ~= false then
       local ok, alts = pcall(RG.SmartAlternatives, r)
@@ -1989,7 +2195,6 @@ function RG.RefreshTracker()
             tip = RG.trackerAllSteps and "Fold the list back to the next 6 stops." or "Show every stop in the list (until you log out).",
             onClick = function() RG.trackerAllSteps = not RG.trackerAllSteps; RG.RefreshTracker() end })
       end
-      forDungeon()
       -- the zone's quests in your log the plan can't take you to here, and why (their mobs are in another zone, there's no
       -- known place for them, or what's left is a reputation), so the list doesn't look cut short
       do
@@ -2111,7 +2316,7 @@ function RG.RefreshTracker()
     y = gap(y)
     -- (no "Recommended dungeons" section: the Ordered Guide's dungeons are woven into its plan, DungeonWeave.lua, and a
     -- list beside it read as more to do; the user, 2026-12-19)
-    if view == "guide" then comingUp(r) end
+    if view == "guide" then forDungeon(); comingUp(r) end
   end
   if view == "guide" or view == "zone" then routeSection() end
   -- 2b. at 60, Pix Xizzix's weekly quest until you've picked it up this week (Weekly.lua; the user's pick, 2026-12-06):
