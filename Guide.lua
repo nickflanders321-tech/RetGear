@@ -648,7 +648,7 @@ local function buildTasks(narrow)
       local p = pt(ewp)
       if p and (q.complete or objOf[q.title]) then
         tasks[#tasks + 1] = { act = "turnin", title = q.title, id = q.id, label = ewp[4], pts = { p }, level = q.level, group = q.group,
-          deps = (not q.complete) and objOf[q.title] or nil }
+          deps = objOf[q.title] }   -- (complete, someone still to talk to first: after them, RG.QuestTalksLeft)
       elseif not p and q.complete then elsewhere = elsewhere + 1 end
       if not p and tripIds and q.complete then off[#off + 1] = { act = "turnin", title = q.title, id = q.id, label = ewp[4], wp = ewp, level = q.level, group = q.group, step = tripIds[q.id] } end
       if not p and prep and (q.complete or objOf[q.title] or offOf[q.title]) then off[#off + 1] = { act = "turnin", title = q.title, id = q.id, label = ewp[4], wp = ewp, level = q.level, group = q.group } end

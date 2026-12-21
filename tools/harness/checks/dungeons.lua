@@ -269,8 +269,44 @@ return {
       local r = prepRow(RG, 6981)
       T.ok(not r or r.g ~= "now", "before it drops, The Glowing Shard isn't something to do now (" .. tostring(r and r.g) .. ")")
       T.ok(T.accept(6981), "The Glowing Shard accepted")
+      -- (as the game has it: no objectives, so complete from the moment it drops; talking to Sputtervalve is ours)
+      for _, e in ipairs(T.Wd.state.log or {}) do if e.id == 6981 then e.objs = {} end end
+      T.ok(RG.QuestTalksLeft(6981) ~= nil, "complete, with Sputtervalve still to talk to")
+      if RG.ForgetQuestSpots then RG.ForgetQuestSpots() end
       if RG.PrepForget then RG.PrepForget() end
       T.step(3)
+      local function shardStops()
+        local talk, hand
+        for i, st in ipairs((RG.GuidePlan() or {}).stops or {}) do
+          for _, it in ipairs(st.items or {}) do
+            if it.id == 6981 and it.act == "doing" and it.okind == "t" and not talk then talk = i end
+            if it.id == 6981 and it.act == "turnin" and not hand then hand = i end
+          end
+        end
+        return talk, hand
+      end
+      local talk, hand = shardStops()
+      T.ok(talk ~= nil, "the plan has Talk to Sputtervalve")
+      T.ok(talk and (not hand or hand > talk), "before the hand-in to Falla Sagewind (talk " .. tostring(talk) .. ", hand-in " .. tostring(hand) .. ")")
+      -- (at Sputtervalve: the step card says what to pick in his chat window)
+      T.go({ 1413, 63.0, 37.2 }); RG.MarkObjectiveDirty(); RG.RefreshTracker(); T.step(2)
+      -- (Trouble at the Docks is picked up on the same dock: the stop may have both)
+      local o = RG.Objective(true)
+      local it
+      for _, x in ipairs(o and o.stop and o.stop.items or {}) do if x.id == 6981 then it = x end end
+      T.ok(it and it.id == 6981 and it.okind == "t", "at Ratchet, the step is Talk to Sputtervalve (" .. tostring(o and (o.qtitle or o.text)) .. ")")
+      T.ok(T.trackerFind and T.trackerFind("Tell me about the Glowing Shard") ~= nil, "the card says to pick \"Tell me about the Glowing Shard.\"")
+      -- (his chat window opened: talked to, and the hand-in is next)
+      local G, guid = T.G, T.G.UnitGUID
+      G.UnitGUID = function(u) if u == "npc" then return "Creature-0-0-0-0-3442-0000000001" end return guid(u) end
+      T.W.fire("GOSSIP_SHOW")
+      G.UnitGUID = guid
+      T.ok(RG.QuestTalksLeft(6981) == nil, "talked to Sputtervalve")
+      if RG.ForgetQuestSpots then RG.ForgetQuestSpots() end
+      if RG.PrepForget then RG.PrepForget() end
+      T.step(3)
+      talk, hand = shardStops()
+      T.ok(not talk and hand ~= nil, "then only the hand-in (talk " .. tostring(talk) .. ", hand-in " .. tostring(hand) .. ")")
       r = prepRow(RG, 6981)
       T.ok(r and r.g == "now", "in your log: something to do now, not kept for the run (" .. tostring(r and r.g) .. ")")
       T.ok(r and r.stop, "and the plan has a step for it")

@@ -360,6 +360,65 @@ function RG.LogQuestInfos()
   end
   return out
 end
+-- Someone to talk to that the game doesn't count: a quest it gives no objectives reads as complete the moment you take
+-- it, though our data says to talk to someone before the hand-in (The Glowing Shard: Sputtervalve in Ratchet, "Tell me
+-- about the Glowing Shard.", then Falla Sagewind above Wailing Caverns). Its talk objectives (kind t) you haven't had
+-- yet, { [objective number] = true }, or nil: none (one with the person you hand it in to is the hand-in itself). Had:
+-- you opened their chat window with the quest in your log (RG.db.areaSeen, like the places reached; dropped at the
+-- hand-in)
+RG.TALK_SAY = {   -- what to pick in their chat window (hand-written): [quest id] = "the option's words"
+  [6981] = "Tell me about the Glowing Shard.",   -- Sputtervalve, Ratchet (the user's screenshot, 2026-12-21)
+}
+local function npcIn(list, id)
+  for _, n in ipairs(type(list) == "table" and list or {}) do if n == id then return true end end
+  return false
+end
+-- (only a quest whose one objective is the talk: several are often "one of them", Your First Horse's four horses)
+local function talksLeft(qid, qd, objs)
+  if not (qd and qd.o) or #qd.o ~= 1 or #(objs or {}) > 0 then return nil end
+  local seen = RG.db and RG.db.areaSeen and RG.db.areaSeen[qid]
+  local out
+  for k, d in ipairs(qd.o) do
+    if d[1] == "t" and d[4] and #d[4] > 0 and not (seen and seen[k]) and not (qd.e and qd.e[5] and npcIn(d[5], qd.e[5])) then
+      out = out or {}
+      out[k] = true
+    end
+  end
+  return out
+end
+RG.QuestTalksLeft = function(qid)
+  local qd = qid and RG.QDATA and RG.QDATA[qid]
+  if not (qd and C_QuestLog and C_QuestLog.IsComplete and C_QuestLog.IsComplete(qid)) then return nil end
+  return talksLeft(qid, qd, C_QuestLog.GetQuestObjectives and C_QuestLog.GetQuestObjectives(qid) or {})
+end
+do   -- (their chat window, or a quest window of theirs, opened: had)
+  local f = CreateFrame("Frame")
+  for _, e in ipairs({ "GOSSIP_SHOW", "QUEST_GREETING", "QUEST_DETAIL", "QUEST_PROGRESS" }) do pcall(f.RegisterEvent, f, e) end
+  f:SetScript("OnEvent", function()
+    if RG.CardsOnly and RG.CardsOnly() then return end
+    local guid = UnitGUID and UnitGUID("npc")
+    local npc = guid and tonumber((select(6, strsplit("-", guid))))
+    if not (npc and RG.db and RG.LogQuestInfos) then return end
+    local got = false
+    for _, info in ipairs(RG.LogQuestInfos()) do
+      local qid = info.questID
+      local left = RG.QuestTalksLeft(qid)
+      for k in pairs(left or {}) do
+        if npcIn(RG.QDATA[qid].o[k][5], npc) then
+          RG.db.areaSeen = RG.db.areaSeen or {}
+          RG.db.areaSeen[qid] = RG.db.areaSeen[qid] or {}
+          RG.db.areaSeen[qid][k] = true
+          got = true
+        end
+      end
+    end
+    if got then
+      if RG.ForgetQuestSpots then RG.ForgetQuestSpots() end
+      if RG.MarkObjectiveDirty then RG.MarkObjectiveDirty() end
+      if RG.RefreshTracker then RG.RefreshTracker() end
+    end
+  end)
+end
 local dbSpots = {}   -- [questId * 64 + objective number] = the spots the database gives for it (see below)
 local function buildQuestSpots()
   local spots = {}
@@ -367,7 +426,9 @@ local function buildQuestSpots()
   for _, info in ipairs(RG.LogQuestInfos()) do
     local qid = info.questID
     local qd = qid and RG.QDATA[qid]
-    if qd and C_QuestLog.IsComplete and C_QuestLog.IsComplete(qid) then
+    local complete = qd and C_QuestLog.IsComplete and C_QuestLog.IsComplete(qid)
+    local talks = complete and RG.QuestTalksLeft(qid)
+    if complete and not talks then
       if qd.e then spots[#spots + 1] = { turnin = true, quest = info.title, label = qd.e[4], wp = { qd.e[1], qd.e[2], qd.e[3], qd.e[4] ~= "" and qd.e[4] or info.title } } end
     elseif qid then
       local objs = C_QuestLog.GetQuestObjectives and C_QuestLog.GetQuestObjectives(qid) or {}
@@ -390,7 +451,8 @@ local function buildQuestSpots()
       for k, d in ipairs((qd and qd.o) or {}) do
         -- (by text, or by position on clients in other languages)
         local game = RG.MatchObjective(objs, qd.o, k)
-        local skipArea = false
+        -- (complete, someone still to talk to: only them)
+        local skipArea = talks and not talks[k] or false
         -- (an item another quest you're on is getting for you: go and do that one, not back to whoever gives the item)
         if d[1] == "i" then
           for _, other in ipairs(RG.LogQuestInfos()) do

@@ -1493,6 +1493,13 @@ function RG.RefreshStepView()
       if not (taker and taker ~= "" and qn.n:find(taker, 1, true)) then qn = nil end
     end
     if qn and qn.n then body[#body + 1] = "|cffff9f43" .. qn.n .. "|r" end
+    -- (someone to talk to, any of the stop's: what to pick in their chat window, RG.TALK_SAY. Sputtervalve is on the
+    -- dock where Trouble at the Docks is picked up)
+    local stopItems = (info.obj and info.obj.stop and info.obj.stop.items) or (info.it and { info.it }) or {}
+    for _, x in ipairs(RG.TALK_SAY and stopItems or {}) do
+      local say = x.okind == "t" and x.id and RG.TALK_SAY[x.id]
+      if say then body[#body + 1] = "|cffff9f43Talk to " .. tostring(x.label or "them") .. " and pick \"" .. say .. "\"|r" end
+    end
     -- (the picture's place never changes: set when the card is built)
     if itm then
       local nm = itm.name or (itm.link and itm.link:match("%[(.-)%]")) or "the quest item"

@@ -57,6 +57,16 @@ RG.DUNGEON_NOTES = {
   },
 }
 RG.DUNGEON_NOTES[5519] = RG.DUNGEON_NOTES[5518]   -- (the suit again, the same items)
+-- The Glowing Shard (https://www.wowhead.com/classic/quest=6981): the shard drops from Mutanus the Devourer, the last
+-- boss; Sputtervalve in Ratchet sends you on (the game doesn't count talking to him: Speed.lua RG.TALK_SAY), and Falla
+-- Sagewind, on the hill above the caverns, takes it (the user's screenshots, 2026-12-21)
+RG.DUNGEON_NOTES[6981] = {
+  how = {
+    "Kill Mutanus the Devourer, the last boss: he drops the Glowing Shard, which starts the quest.",
+    "Ratchet: talk to Sputtervalve and pick \"Tell me about the Glowing Shard.\"",
+    "Hand it in to Falla Sagewind, on top of the hill above Wailing Caverns.",
+  },
+}
 -- Free Knot! (https://www.wowhead.com/classic/quest=5525): the Gordok Shackle Key drops from Dire Maul North's ogres
 -- (the quest data: a Gordok Bushwacker about one time in four, the guards about one in eight), and Knot Thimblejack
 -- takes it as you talk to him (it's a quest you take by handing the key in)
