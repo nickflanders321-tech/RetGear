@@ -41,7 +41,7 @@ local function weekFor(RG, name, want)
   for w = 1, 40 do week(RG, w); if (RG.DungeonWeek.featured().name == name) == want then return w end end
 end
 
-return {
+local CHECKS = {
   {
     name = "dungeon-runs-counted",
     about = "each run counts: the same dungeon twice in a row, and each wing of Blackrock Spire; the game's two events for a kill count once; a repeat boss starts a new run",
@@ -228,3 +228,7 @@ return {
     end,
   },
 }
+-- (rewards are counted a day at a time and these play up to 40 minutes of runs: each starts at noon, so one run after
+-- 23:30 doesn't cross midnight halfway: run.lua's `noon`)
+for _, c in ipairs(CHECKS) do c.noon = true end
+return CHECKS

@@ -67,6 +67,9 @@ if opts.check_one then
   opts.race, opts.class, opts.faction, opts.level = opts.race or check.race, opts.class or check.class, opts.faction or check.faction, opts.level or check.level
   for _, a in ipairs(check.addons or {}) do W.otherAddons[a] = true end
   if check.questie then opts.questie = true end
+  -- (noon = true: the game begins at noon today, not now. The clock is the real time plus the time played, so a check
+  -- that plays half an hour of something counted a day at a time crossed midnight when run after 23:30)
+  if check.noon and not opts.date then opts.date = os.date("%Y-%m-%d") end
 end
 
 -- --screen 2560x1440 --ui-scale 0.64: a real player's screen (UIParent's size in UI units follows from them)

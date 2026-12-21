@@ -889,7 +889,9 @@ A check gets a `T` with:
 - **Reading the screen:** `T.tracker()` and `T.trackerFind(pattern)` (the tracker's text), `T.arrow()` (where the
   map pin is).
 - **Commands:** `T.slash("/wp ...")`.
-- **Time:** `T.step(seconds)`.
+- **Time:** `T.step(seconds)`. The game's clock is the real time plus the time played. A check that plays a while
+  through something counted by the day (once a day, today's runs) sets `noon = true`, which starts it at noon today.
+  Otherwise, run after about 23:30, it crosses midnight partway through.
 - **Assertions:** `T.ok(cond, msg)`, `T.eq(got, want, msg)`.
 - **The internals:** `T.RG`, `T.Wd` (the world) and `T.Inv` (bags and gear), for anything else.
 
