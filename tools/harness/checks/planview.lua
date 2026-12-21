@@ -1,6 +1,6 @@
 -- The Ordered Guide's plan, shown (PlanView.lua; the user's picks of 2026-12-21: the tracker's T-A to T-D, Journey >
 -- Quests' J-B). An Undead Priest at 22 on the Barrens stop the plan came to at 20, Wailing Caverns next: the tracker
--- says where on the stop you are and the plan's level against yours, has a box for the next dungeon (with an x that
+-- has a box for the next dungeon (with an x that
 -- hides it), offers a catch up, and a step's right-click has the skips; Journey > Quests has the ruler and the plan in
 -- its panel.
 local function clean(s) return (tostring(s or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", "")) end
@@ -32,7 +32,7 @@ end
 return {
   {
     name = "plan-on-the-tracker",
-    about = "an Undead Priest at 22 on the Barrens stop the plan came to at 20: the tracker names the stop, how much of it is done and the plan's level against yours, the next dungeon in a box an x hides, the catch-up offer (Catch up leaves out what isn't needed later and Undo brings it back), Skip the rest of the stop and its Undo, and a step's right-click menu",
+    about = "an Undead Priest at 22 on the Barrens stop the plan came to at 20: the tracker has the next dungeon in a box an x hides, the catch-up offer (Catch up leaves out what isn't needed later and Undo brings it back), Skip the rest of the stop and its Undo, and a step's right-click menu",
     race = "Scourge", class = "PRIEST", level = 22,
     run = function(T)
       local RG = T.RG
@@ -43,11 +43,9 @@ return {
       T.eq(w.zone, "The Barrens", "on the Barrens")
       T.eq(w.you, 22, "you're 22")
       local F = T.G.WaypathTracker.planF
-      T.ok(F and F:IsVisible() and F.where:IsVisible(), "the plan strip is over the step card")
-      T.ok(F and F.where.zone:GetText() == "The Barrens" and T.trackerFind("^stop " .. at .. " of "), "it names the stop and its place")
-      T.ok(T.trackerFind("^%d+ of %d+ steps$"), "how much of the stop is done")
-      T.ok(T.trackerFind("^plan " .. tostring(w.plan) .. " · you 22$"), "the level the plan came to it at, beside yours")
-      T.ok(not T.G.WaypathTracker.ctx:IsVisible(), "in place of the line under the header")
+      T.ok(F and F:IsVisible() and F.dun:IsVisible(), "the plan strip is over the step card")
+      T.ok(not rawget(F, "where"), "with no where-you-are box (the user: the tracker got too tall, 2026-12-21)")
+      T.ok(T.G.WaypathTracker.ctx:IsVisible() and T.trackerFind("^The Barrens  ·  stop " .. at .. " of "), "under the line under the header, which names the stop")
       -- the next dungeon
       local m = RG.PlanMilestones(1)[1]
       T.eq(m and m.name, "Wailing Caverns", "the next dungeon on the plan is Wailing Caverns")
@@ -78,6 +76,12 @@ return {
         end
         T.ok(not back, "none of them is planned any more" .. (back and (" (" .. tostring(back) .. ")") or ""))
         T.ok(T.trackerFind("^Caught up: %d+ dropped, %d+ kept$") and F.done.undo:IsVisible(), "the tracker says so, with its Undo")
+        -- (for a minute: the user, "does this banner never go away?", 2026-12-21)
+        local t0 = RG.db.planUndo.t
+        RG.db.planUndo.t = t0 - 61; RG.RefreshTracker(); T.step(1)
+        T.ok(not F.done:IsVisible(), "a minute on, the line has gone")
+        T.ok(RG.PlanUndoable(), "and /wp undo still undoes it")
+        RG.db.planUndo.t = t0; RG.RefreshTracker(); T.step(1)
         T.ok(not T.trackerFind("levels? past The Barrens"), "and the offer is gone")
         T.slash("/wp undo")
         T.eq(RG.db.caughtUp, nil, "/wp undo brings them back")

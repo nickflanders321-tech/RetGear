@@ -1009,16 +1009,17 @@ local function fontSize(base) return math.floor(base * ((RG.db.textSize or 1.2) 
 -- How far down the list starts: under the header (what it follows, and the line under that) and the current step.
 -- ---------------------------------------------------------------------------
 -- The plan strip (the Ordered Guide on its planned order: the user's picks of the mockups T-A, T-B and T-C,
--- 2026-12-21; PlanView.lua). Between the header and the step card, in place of the line under the header:
---   where you are: the stop, a segment for each of its steps (the ones done lit), the steps done and the plan's level
---     against yours (T-A);
+-- 2026-12-21; PlanView.lua). Between the header and the step card:
+--   (T-A, where you are on the stop, was dropped 2026-12-21: the user found the tracker too tall. The line under the
+--     header says the zone and "stop N of M")
 --   past the stop's level: the catch-up offer in its own box, Catch up / See what goes / x; after it, what it did and
 --     Undo (T-C);
 --   the next dungeon in a purple card, what's left before its run, and a tick for each of its quests (T-B; its x
 --     hides it).
 -- ---------------------------------------------------------------------------
-local PLAN_Y = 38   -- (where the line under the header would be)
+local PLAN_Y = HEAD_H + 2   -- (under the header and its line, which says the zone, the stop and "no dungeons")
 local planH = 0
+local BANNER_S = 60   -- (how long "Caught up..." and its Undo stay on the tracker)
 local stripDun   -- (the dungeon on the strip's card: Coming up leaves it out)
 local function hexc(h) return { tonumber(h:sub(1, 2), 16) / 255, tonumber(h:sub(3, 4), 16) / 255, tonumber(h:sub(5, 6), 16) / 255 } end
 local PC = { where = hexc("211810"), whereEdge = hexc("3a2c1c"), seg = hexc("b8893a"), segOff = hexc("3a2c1c"), dim = hexc("a8987a"),
@@ -1052,12 +1053,6 @@ end
 local function buildPlan()
   local F = CreateFrame("Frame", nil, tr)
   F:SetPoint("TOPLEFT", 8, -PLAN_Y); F:SetPoint("TOPRIGHT", -8, -PLAN_Y); F:SetHeight(10)
-  -- T-A: where you are
-  local wb = pbutton(F); wb.t:Hide()
-  wb.zone, wb.stop, wb.steps, wb.lv = ptext(wb, PC.white), ptext(wb, PC.dim), ptext(wb, PC.dim), ptext(wb, PC.planGold)
-  wb.stop:SetJustifyH("RIGHT"); wb.lv:SetJustifyH("RIGHT")
-  wb.segs = {}
-  F.where = wb
   -- T-C: the offer, and what a catch up did
   local ob = CreateFrame("Frame", nil, F)
   ob.title, ob.body = ptext(ob, PC.title), ptext(ob, PC.offerText)
@@ -1115,33 +1110,6 @@ local function planStrip()
   local F = tr.planF or buildPlan()
   local fw = W - 16
   local y = 0
-  -- T-A
-  do
-    local b = F.where
-    framed(b, PC.where, PC.whereEdge)
-    pfont(b.zone, 13, "semibold"); pfont(b.stop, 11.5); pfont(b.steps, 11.5); pfont(b.lv, 11.5)
-    -- (the guide's dungeons switched off in Settings: said here, as the line under the header says it)
-    local noD = RG.GuideDungeons and not RG.GuideDungeons()
-    b.stop:SetText("stop " .. w.at .. " of " .. w.total .. (noD and "  |cffff6060no dungeons|r" or ""))
-    b.zone:SetText(w.zone or "")
-    b.steps:SetText(w.all > 0 and (w.done .. " of " .. w.all .. " steps") or "no steps left here")
-    b.lv:SetText("plan " .. tostring(w.plan or "?") .. " · you " .. w.you)
-    local th = fontSize(13) + 2
-    b.zone:ClearAllPoints(); b.zone:SetPoint("TOPLEFT", 10, -8); b.zone:SetWidth(fw - 20 - (b.stop:GetStringWidth() or 60) - 8)
-    b.stop:ClearAllPoints(); b.stop:SetPoint("TOPRIGHT", -10, -9)
-    local barY = 8 + th + 5
-    segments(b, b.segs, 10, barY, fw - 20, w.all, w.done, PC.seg, PC.segOff, 5)
-    b.steps:ClearAllPoints(); b.steps:SetPoint("TOPLEFT", 10, -(barY + 5 + 6))
-    b.lv:ClearAllPoints(); b.lv:SetPoint("TOPRIGHT", -10, -(barY + 5 + 6))
-    local h = barY + 5 + 6 + fontSize(11.5) + 9
-    b:ClearAllPoints(); b:SetPoint("TOPLEFT", 0, -y); b:SetSize(fw, h); b:Show()
-    b.tip = "|cffffffff" .. tostring(w.zone) .. "|r: stop " .. w.at .. " of " .. w.total .. " in the order planned for your race and class.\n" ..
-      GREY .. "The plan came here at level " .. tostring(w.plan) .. (w.nextLevel and (" and moves on at " .. w.nextLevel) or "") .. "; you're " .. w.you .. ".|r\n\n" ..
-      GOLD .. "Click:|r the whole plan in Journey > Quests"
-    b.fn = function() if RG.ShowTab then RG.ShowTab("route") end end
-    b.rfn = nil
-    y = y + h + 6
-  end
   -- T-C
   local offer = RG.CatchUpOffer and RG.CatchUpOffer()
   local u = RG.PlanUndoable and RG.PlanUndoable()
@@ -1185,8 +1153,15 @@ local function planStrip()
     o:ClearAllPoints(); o:SetPoint("TOPLEFT", 0, -y); o:SetSize(fw, h); o:Show()
     y = y + h + 6
   else F.offer:Hide() end
-  if u and not offer then
+  -- (what a catch up or a skip did: for a minute, then it goes by itself; /wp undo still works for 10. The user: "does
+  -- this banner never go away?", 2026-12-21, when it stayed the whole 10 minutes and until the next redraw)
+  local bannerLeft = u and (BANNER_S - ((time and time() or 0) - (u.t or 0))) or 0
+  if u and not offer and bannerLeft > 0 then
     local d = F.done
+    if d.timerFor ~= u.t and C_Timer and C_Timer.After then
+      d.timerFor = u.t
+      C_Timer.After(bannerLeft + 0.5, function() if RG.RefreshTracker then RG.RefreshTracker() end end)
+    end
     framed(d, PC.done, PC.doneEdge)
     pfont(d.text, 12.5)
     local what = (u.kind == "catchup" and ("Caught up: " .. tostring(u.dropped) .. " dropped, " .. tostring(u.kept) .. " kept"))
@@ -1256,7 +1231,8 @@ local function planStrip()
     nb:Hide()
     for _, s in ipairs(nb.ticks) do s:Hide() end
   end
-  F:SetHeight(math.max(1, y)); F:Show()
+  if y == 0 then F:Hide(); planH = 0; return 0 end
+  F:SetHeight(y); F:Show()
   planH = y
   return y
 end
@@ -1702,7 +1678,8 @@ function RG.RefreshTracker()
       if lz then left = "|cffffffff" .. lz .. "|r" .. GREY .. "  ·  stop " .. lat .. " of " .. ln .. "|r" end
       -- (the guide's dungeons switched off in Settings: said here for as long as they stay off)
       local noDungeons = RG.GuideDungeons and not RG.GuideDungeons()
-      right = noDungeons and "|cffff6060no dungeons|r" or (RG.db.smart == false and "in order" or (lz and "planned order" or "smart order"))
+      -- (on the planned order nothing: "stop N of M" says it, and "planned order" beside it cut that to "stop 13 of...")
+      right = noDungeons and "|cffff6060no dungeons|r" or (RG.db.smart == false and "in order" or (not lz and "smart order" or nil))
       click = function() if RG.ShowTab then RG.ShowTab("route") end end
       tip = GOLD .. "Ordered Guide|r: the route, zone by zone" .. (RG.db.smart == false and ", in its order."
         or (lz and ". The zones come in the order planned for your race and class: everything you can do in a zone, then the next. What's left elsewhere is done when the order comes back to it."
@@ -1793,7 +1770,6 @@ function RG.RefreshTracker()
   -- the plan strip (the Ordered Guide on its planned order), in place of the line under the header
   local okP = pcall(planStrip)
   if not okP then planH = 0; if tr.planF then tr.planF:Hide() end end
-  tr.ctx:SetShown(planH == 0)
   -- the current step under the header (it knows whether the tracker is folded)
   if RG.RefreshStepView then RG.stepCardFromTracker = true; pcall(RG.RefreshStepView); RG.stepCardFromTracker = nil end
   local top = RG.TrackerTop()
