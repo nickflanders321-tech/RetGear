@@ -334,8 +334,7 @@ local function InitDB()
   -- The dungeons "run at least once" were read from the account's achievements, so an alt had every dungeon your other
   -- characters ran (a level 22 had Scholomance, and the guide never sent it to Wailing Caverns): forget them once, and
   -- DungeonDone.lua reads this character's own record again.
-  -- (and again once the kill statistics, the account's too on Forever, were no longer read as this character's, 2026-12-21)
-  if not db.dungeonRanMine2 then db.dungeonRan, db.dungeonRanMine, db.dungeonRanMine2 = nil, true, true end
+  if not db.dungeonRanMine then db.dungeonRan, db.dungeonRanMine = nil, true end
   if db.stepsDone then
     for old, new in pairs(MOVED_STEPS) do
       for k, v in pairs(db.stepsDone) do

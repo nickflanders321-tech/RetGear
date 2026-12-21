@@ -23,6 +23,11 @@ local WING = {
   ["Dire Maul North"] = { { 62033, 18535 }, { 64018, 117758 } },
   ["Dire Maul West"] = { { 62033, 546 }, { 64018, 117759 } },
 }
+-- the game's kill statistic for a wing's last boss (the same tables: "General Drakkisath kills (Upper Blackrock Spire)")
+local WING_STAT = {
+  ["Upper Blackrock Spire"] = { 1096 }, ["Lower Blackrock Spire"] = { 6145 }, ["Scarlet Monastery Cathedral"] = { 1093, 6786 },
+  ["Stratholme Undead"] = { 1097, 15031 }, ["Dire Maul North"] = { 6146 },
+}
 -- (the route's name for a dungeon, where the game's list has another)
 local WHOLE = { ["Excavation Site"] = "Excavation Site: Wetlands" }
 
@@ -43,15 +48,14 @@ local function criterionDone(ach, crit)
   end
   return false
 end
--- a dungeon not split into wings: its criteria in the Legacy challenges. Not its last boss's kill statistic: on WoW
--- Forever the statistics are the account's too (the user's level 23, who had never been in Wailing Caverns, read 1 kill
--- of its last boss with the challenge not earned by them, 2026-12-21), and the guide skipped the run as done. A boss
--- falling in front of this character counts (bossDown, below).
+-- a dungeon not split into wings: its criteria in the Legacy challenges, or its last boss's kill statistic (this
+-- character's own: on WoW Forever the statistics are kept per character, unlike the achievements. The user's level 23,
+-- just back from Wailing Caverns, read 1 kill while the account's challenge was done by another, 2026-12-21)
 local function wholeRan(name)
   for _, e in ipairs((RG.ARCADE_DUNGEON_LEGACY or {})[name] or {}) do
     if criterionDone(e[1], e[2]) then return true end
   end
-  return false
+  return RG.ArcadeDungeonKills and (RG.ArcadeDungeonKills(name) or 0) > 0 or false
 end
 
 -- (asked for every card each time the page is drawn: kept until the next RG.Epoch, and for good once it's true)
@@ -67,6 +71,9 @@ function RG.DungeonRan(name)
   local wing = WING[name]
   if wing then
     for _, e in ipairs(wing) do if criterionDone(e[1], e[2]) then ran = true break end end
+    if not ran and RG.ArcadeStatKills then
+      for _, id in ipairs(WING_STAT[name] or {}) do if (RG.ArcadeStatKills(id) or 0) > 0 then ran = true break end end
+    end
   else
     local ok, v = pcall(wholeRan, WHOLE[name] or name)
     ran = ok and v and true or false

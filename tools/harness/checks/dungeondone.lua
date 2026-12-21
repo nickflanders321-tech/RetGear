@@ -101,18 +101,12 @@ return {
       local due = false
       for _, v in ipairs(RG.WeaveVisits()) do if RG.WeaveName(v) == "Wailing Caverns" then due = true end end
       T.ok(due, "Wailing Caverns is one of the guide's dungeons")
-      -- (a kill statistic is the account's on Forever: the user's level 23 read 1 for Wailing Caverns, never there)
-      local wasStat = T.W.G.GetStatistic
-      rawset(T.W.G, "GetStatistic", function() return "1" end)
-      RG.Touch()
-      T.ok(not RG.DungeonRan("Wailing Caverns"), "a kill statistic alone: not run")
-      rawset(T.W.G, "GetStatistic", wasStat)
       -- the same criterion ticked by this character
       local me = T.W.G.UnitName("player")
       T.W.G.GetAchievementCriteriaInfoByID = function() return "x", 0, true, 1, 1, me end
       RG.Touch()
       T.ok(RG.DungeonRan("Wailing Caverns"), "ticked by this character: run")
-      T.ok(RG.db.dungeonRanMine2, "the flags of before (the account's) were forgotten at login, once")
+      T.ok(RG.db.dungeonRanMine, "the flags of before (the account's) were forgotten at login, once")
     end,
   },
   {
