@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.97.0
+- **Ordered Guide: the tracker shows where you are on the plan.** A strip under the header shows the stop you're on, with a mark for each of its steps, and the next dungeon is a purple card with a tick for each of its quests (its x hides it).
+- **Ordered Guide: Catch up when you've outlevelled a stop.** Once you're 2 or more levels past a stop's planned level, a box offers to leave out the rest of it. Anything needed later is kept: a dungeon's quests, class quests, hand-ins and chains that lead on. See what goes lists what would be left out, and Undo puts it back for a minute after.
+- **Right-click a step for more ways to skip.** You can skip the step, its quest's whole chain, the rest of the stop, or the dungeon it's for. The menu has the step's name at the top.
+- **Journey > Quests shows the plan as a level ruler.** It covers ten levels of stops and dungeons, with where you are and where the plan is. Click a stop to see its steps.
+- **Travel tips use the teleports between your side's capitals.** On WoW Forever they take about a minute, so a trip from Orgrimmar to Thunder Bluff or from Stormwind to Darnassus now goes that way.
+- **The step card is shorter for an item that always drops.** When one kill of a mob gets it for sure (Lok's Skull from Lok Orcbane), it's one line with the item, who drops it and the rate, instead of a table with "About 1 kill to go".
+- **The Glowing Shard: the guide sends you to Sputtervalve in Ratchet before the hand-in.** The step card says which option to pick in his chat window. The quest is listed as to do now once the shard drops, and Trouble at the Docks is done before the Wailing Caverns run.
+- Fixed: an alt counted every dungeon as already run, because the dungeon achievements are shared by the whole account. Now only this character's own boss kills and kill statistics count.
+
 ## v1.96.0
 - **The profession step you're on stays until it's done.** After you'd bought the materials for "Make 42 Greater Discolored Healing Potion", an Auction House visit could change the step to another recipe. This happened when a recipe further along the route stopped being listed, and auction buys still waiting in the mailbox didn't count as yours. Now only the Re-plan button, a recipe you pick yourself, or the step's own recipe no longer being available changes the step. A cheaper way, or a later recipe going missing, only changes the route after it.
 - **WoW Forever's Discolored Healing Potions are on the Alchemy route.** They're learned from Apothecary Renferrel (Silverpine Forest) or Odd Child (Westfall), and they're often the cheapest way to level Alchemy.
