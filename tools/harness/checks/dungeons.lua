@@ -258,6 +258,41 @@ return {
     end,
   },
   {
+    name = "prep-wc-glowing-shard-after-the-run",
+    about = "Wailing Caverns: The Glowing Shard starts from the shard Mutanus drops; in your log, it's something to do now (Ratchet, then Falla Sagewind), not kept for the run, and the plan has a step for it. Trouble at the Docks (Mad Magglish, outside the portal) is done before the run",
+    race = "Orc", class = "WARRIOR", level = 23,
+    run = function(T)
+      local RG = T.RG
+      RG.SetTrackerView("dungeon"); RG.db.prepDungeon = "Wailing Caverns"; if RG.PrepForget then RG.PrepForget() end
+      if RG.RouteChanged then RG.RouteChanged() end
+      T.step(3)
+      local r = prepRow(RG, 6981)
+      T.ok(not r or r.g ~= "now", "before it drops, The Glowing Shard isn't something to do now (" .. tostring(r and r.g) .. ")")
+      T.ok(T.accept(6981), "The Glowing Shard accepted")
+      if RG.PrepForget then RG.PrepForget() end
+      T.step(3)
+      r = prepRow(RG, 6981)
+      T.ok(r and r.g == "now", "in your log: something to do now, not kept for the run (" .. tostring(r and r.g) .. ")")
+      T.ok(r and r.stop, "and the plan has a step for it")
+      T.ok(not RG.PrepWork().keep[6981], "not kept")
+      -- (Trouble at the Docks: Mad Magglish is in the cave outside the portal, RG.DUNGEON_OUTSIDE: picked up, done and
+      -- handed in before the run, like any other quest)
+      T.ok(not RG.PrepWork().keep[959], "Trouble at the Docks isn't kept for the run")
+      T.ok(T.accept(959), "Trouble at the Docks accepted")
+      if RG.PrepForget then RG.PrepForget() end
+      T.step(3)
+      local d = prepRow(RG, 959)
+      T.ok(d and d.g == "now", "Trouble at the Docks in your log: something to do now (" .. tostring(d and d.g) .. ")")
+      T.ok(RG.PrepWork().full[959], "done and handed in")
+      -- (one of the dungeon's own quests done inside it is still kept: Deviate Hides, its hides from the run's mobs)
+      if T.accept(1486) then
+        if RG.PrepForget then RG.PrepForget() end
+        T.step(2)
+        T.ok(RG.PrepWork().keep[1486], "Deviate Hides is still kept for the run")
+      end
+    end,
+  },
+  {
     name = "prep-chain-steps-count-up",
     about = "Blackrock Depths, Kalaran Windblade's chain (to A Taste of Flame and on): as you work down it, each quest's step goes up by one and the total stays the same",
     race = "Orc", class = "WARRIOR", level = 57,

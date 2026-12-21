@@ -107,6 +107,13 @@ RG.DUNGEON_INSIDE = {
   -- Rookery of Upper Blackrock Spire; it leads to Egg Collection (Upper Blackrock Spire) and Dawn's Gambit (Scholomance)
   [4734] = "Upper Blackrock Spire",
 }
+-- A dungeon's own quests that are all done outside it, before the run: done and handed in like any other, not kept
+-- for the run (the data can't tell: a mob in the cave before the portal looks like one inside). RG.DUNGEON_OUTSIDE[id] = true
+RG.DUNGEON_OUTSIDE = {
+  -- Trouble at the Docks (https://www.wowhead.com/classic/quest=959): Mad Magglish, in the Wailing Caverns cave
+  -- outside the portal, drops the 99-Year-Old Port every time; handed in to Crane Operator Bigglefuzz in Ratchet
+  [959] = true,
+}
 -- what to do in this dungeon, for a quest that goes between dungeons
 function RG.PrepTrip(id, dungeon)
   local t = RG.PrepNote(id)
@@ -384,7 +391,9 @@ end
 --   target = { id, name, level, state, why, chain = { step, ... }, key = the key it gives }   (the chain: earlier quests
 --     first, the target last)
 --   step   = { id, name, level, state, why, pre = { earlier quest ids }, target = true for the dungeon's own quest,
---     key = the key its chain gives, other = the other dungeon it's done inside (picked up and kept for that run) }
+--     key = the key its chain gives, other = the other dungeon it's done inside (picked up and kept for that run),
+--     ran = the dungeon's own quest that starts inside it, in your log with nothing left to do in there (no longer a
+--     target: done and handed in like any other) }
 --   target.waitsFor = the other dungeon a quest of its chain is done inside; plan.otherRuns = those dungeons' names
 -- state: "have" (in your log), "ready" (in your log, done: hand it in; plan.handin counts the dungeon's own), "pickup", "wait" (an earlier quest first),
 --   "level", "after" (comes after the run), "inside" (picked up in the dungeon, or from an item that drops), "skipped"
@@ -435,7 +444,7 @@ function RG.PrepPlanNow(name)
     local skippedFrom, afterRun = false, false
     for _, x in ipairs(order) do
       local xd = qd(x)
-      local s = { id = x, name = xd and xd.n or "?", level = xd and xd.l, target = (x == id and not keyOnly) or nil, key = key, pre = prereqs(x) }
+      local s = { id = x, name = xd and xd.n or "?", level = xd and xd.l, target = (x == id and not keyOnly and not RG.DUNGEON_OUTSIDE[x]) or nil, key = key, pre = prereqs(x) }
       local why, nv = RG.QuestBlocked(x, xd)
       -- (an earlier quest that's itself done inside a dungeon: what comes after it waits for the run; inside another
       -- dungeon: it's picked up and kept for that one's run, and what comes after it waits for it like any earlier quest)
@@ -454,6 +463,10 @@ function RG.PrepPlanNow(name)
         else s.state = "pickup" end
         if s.state ~= "ready" and s.state ~= "never" then t.waitsFor = t.waitsFor or other end
       elseif inLog[x] then
+        -- (the dungeon's own quest that starts inside it, from an item that drops there, with nothing more to do in
+        -- there and handed in outside: in your log, the run's part of it is done. It's done and handed in like any
+        -- other, not kept for the run. The Glowing Shard, from Mutanus in Wailing Caverns, to Ratchet and Falla Sagewind)
+        if s.target and not pickupWp(xd) and xd and xd.e and xd.e[1] and not needsInside(x) then s.target, s.ran = nil, true end
         -- (the dungeon's own quest done, in the run or after it: handed in like any other. One the game gives no
         -- objectives, a delivery or a word with someone inside (Mother's Milk), reads as complete from the moment you
         -- take it: kept for the run)
