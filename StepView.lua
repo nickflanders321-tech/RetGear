@@ -956,9 +956,27 @@ end
 -- One item's table at y (down the card): returns where it ends. st = { line, rule }: the lines and rules used so far.
 -- title: what the column of names is called ("Drops from", or "Scavenger Paw from" when the quest has several items).
 -- short: the short table of an item the step isn't on.
+-- A sure drop that one kill finishes (Lok's Skull from Lok Orcbane, 100%, 0/1), none of them killed yet: drawTable
+-- gives it one line, the item, who drops it and the rate; no column titles, no kills to go.
+local function sureDrop(d, left)
+  local togo, rough = killsToGo(d, left)
+  if not (togo == 1 and not rough and d.kills == 0 and #d.rows <= 3) then return false end
+  for _, row in ipairs(d.rows) do if row.mine or not (row.rate and row.rate >= 100) then return false end end
+  return true
+end
 local function drawTable(d, title, left, y, st, short)
   local P = RG.TPAL
   local mine = not d.listed
+  if sureDrop(d, left) then
+    local who = {}
+    for _, row in ipairs(d.rows) do who[#who + 1] = row.name end
+    st.line = st.line + 1
+    local l = tableLine(st.line, "row", y, true)
+    setText(l.name, d.item .. "  |cff9a8a6afrom|r  " .. table.concat(who, ", ")); setColor(l.name, P.ink)
+    setText(l.k, ""); setText(l.d, "")
+    setText(l.r, pct(d.rows[1].rate) or "100%"); setColor(l.r, P.green)
+    return y + ROW_H, true
+  end
   st.line = st.line + 1
   local hd = tableLine(st.line, "head", y)
   setText(hd.name, title:upper()); setText(hd.k, "KILLS"); setText(hd.d, "DROPS"); setText(hd.r, mine and "YOUR %" or "RATE")   -- ("YOUR RATE" is wider than its column: it was always cut to "YOUR RA...")
@@ -1537,7 +1555,10 @@ function RG.RefreshStepView()
       local d = tb.d
       local title = (d.starts and (d.item .. " (starts the quest) from")) or (#tables > 1 and (d.item .. " from")) or "Drops from"
       local y0 = h - (i == 1 and 2 or 0)
-      h = drawTable(d, title, tb.left, y0, st, i > 1) + 7
+      -- (a sure drop's one line: the next one close under it, a list rather than tables)
+      local yEnd, one = drawTable(d, title, tb.left, y0, st, i > 1)
+      local nxt = tables[i + 1]
+      h = yEnd + ((one and nxt and sureDrop(nxt.d, nxt.left)) and 1 or 7)
       -- (the card's tooltip: every mob, also the ones the card has no room for)
       tipRows = tipRows or {}
       local first = #tipRows + 1
@@ -1551,7 +1572,7 @@ function RG.RefreshStepView()
       if l then
         local rows = {}
         for r = first + 1, #tipRows do rows[#rows + 1] = tipRows[r] end
-        hits[#hits + 1] = { x = 8, y0 = y0, y1 = h - 7, wp = l.wp, title = d.item, tip = l.placeTip, rows = rows }
+        hits[#hits + 1] = { x = 8, y0 = y0, y1 = yEnd, wp = l.wp, title = d.item, tip = l.placeTip, rows = rows }
       end
     end
     -- what it has you buy from a vendor that the quest data leaves out (Three Kings of Flame's Hallowed Brazier): its

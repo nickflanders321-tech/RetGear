@@ -123,6 +123,31 @@ return {
     end,
   },
   {
+    name = "step-view-sure-drop-line",
+    about = "an item that always drops and one kill gets is one line on the card (item, who, rate), not a table with kills to go (user, 2026-12-21)",
+    race = "Orc", class = "WARRIOR", level = 24,
+    run = function(T)
+      T.RG.SetRouteMode("log", true)
+      T.Wd.state.done[5052] = true   -- (Betrayal from Within needs Blood Shards of Agamaggan first)
+      local ok, why = T.accept(879)   -- Betrayal from Within: Kuz's, Nak's and Lok's Skull, 100% each
+      T.ok(ok, "Betrayal from Within accepted (" .. tostring(why) .. ")")
+      -- (one skull each, as in the game: without the facts cache the fake log asks for a few of every item)
+      for _, e in ipairs(T.Wd.state.log or {}) do if e.id == 879 then for _, o in ipairs(e.objs) do o.need = 1 end end end
+      T.go(T.Wd.objectiveSpot(879))
+      T.RG.Objective(true); T.RG.RefreshStepView(); T.step(1)
+      local f = T.W.G.WaypathStepView
+      T.ok(f and f:IsShown(), "the current step is on screen")
+      if not (f and f:IsShown()) then return end
+      local all = texts(T, f)
+      for _, x in ipairs({ { "Kuz's Skull", "Kuz" }, { "Nak's Skull", "Nak" }, { "Lok's Skull", "Lok Orcbane" } }) do
+        T.ok(all:find("\n" .. x[1] .. "  from  " .. x[2] .. "\n100%", 1, true), x[1] .. ": one line, who drops it and 100%")
+      end
+      T.ok(not all:find(" FROM\n", 1, true), "no table titles")
+      T.ok(not all:find("kills? to go"), "no kills to go")
+      T.ok(not all:find("KILLS", 1, true), "no kills or drops columns")
+    end,
+  },
+  {
     name = "step-view-ah-price",
     about = "an objective's item that can be bought on the Auction House says AH, with what the ones still to get cost there; a quest item doesn't",
     race = "Human", class = "MAGE", level = 12,
