@@ -15,6 +15,7 @@ local GOLD, GREEN, GREY = RG.COLORS.GOLD, RG.COLORS.GREEN, RG.COLORS.GREY
 local WHITE, RED = "|cffffffff", "|cffff6060"
 local GREENC = { 0.56, 0.9, 0.6 }
 local DOT = "  \194\183  "
+local DUN = "|cffb48cff"   -- (a dungeon's quests and marks: PlanView.lua's RG.DUNGEON_COLOR)
 local floor, ceil, min, max = math.floor, math.ceil, math.min, math.max
 local function K() return RG.UIKit end
 local function S() return RG.UIState end
@@ -261,6 +262,9 @@ local function currentStop(n, mode, log)
       local text = RG.PrepStepText(it) .. (it.extra and "|cff9a8a6a  · extra|r" or "")
       local tag = (ii == 1 and st.pd) and RG.FormatYards(floor(st.pd)) or ""
       if ii > 1 and it.act == "doing" and it.title then tag = it.title end
+      -- (a quest the guide collects for a dungeon: which, in the dungeon's colour)
+      local dv = mode == "guide" and (it.dungeon or (it.id and RG.WeaveQuestVisit and RG.WeaveQuestVisit(it.id)))
+      if dv then tag = DUN .. "for " .. dv .. "|r" .. (tag ~= "" and (GREY .. DOT .. tag) or "") end
       -- (an extra: a quest you took that the guide leaves out, done here because it's on the way; RG.TRY.extra)
       local extra = it.extra and " The guide leaves this quest out (it costs more time than it gives), but you have it and this is on the way." or ""
       n = stepLine(n, { key = "c:" .. tostring(it.act) .. ":" .. tostring(it.id) .. ":" .. tostring(it.label or ""), id = it.id, text = text, tag = tag,
@@ -431,19 +435,248 @@ local function pace(n)
   return n
 end
 
+-- ---------------------------------------------------------------------------------------------------------------------
+-- The plan as a level ruler (the user's pick J-B, 2026-12-21; PlanView.lua)
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Ten levels across, the planned order's stops as blocks in rows from the level the plan comes to each to the next
+-- one's, the dungeons as purple marks at their levels, a gold line at your level and a dashed one at the level the plan
+-- came to the stop it's on. < and > page ten levels; a click on a stop lists its steps under the ruler.
+local SPAN = 10
+local DUNC = { 0.71, 0.55, 1 }
+local function pool(c, key, make)
+  c[key] = c[key] or {}
+  local list, i = c[key], 0
+  return function()
+    i = i + 1
+    local f = list[i]
+    if not f then f = make(); list[i] = f; c.items[#c.items + 1] = f end
+    f:Show()
+    return f
+  end
+end
+local function ruler(n)
+  local L = RG.ZONE_LIST
+  local w = RG.PlanWhere and RG.PlanWhere()
+  if not (L and w) then return n end
+  local k = K()
+  local T, sz = k.T, k.sz
+  local s = S()
+  local lvl = UnitLevel("player") or 1
+  local maxL = RG.MAX_LEVEL or 60
+  local from = s.qpRulerFrom or max(1, min(lvl - 2, maxL - SPAN))
+  from = max(1, min(from, maxL - SPAN))
+  local to = from + SPAN
+  n = n + 1
+  local r = k.getRow(n)
+  local c = RG.UICustomRow(r, "qruler", "qruler")
+  local W = k.width() - 2 * (k.padx or 0)
+  local edge = sz(20)
+  local span = W - 2 * edge
+  local function xOf(l) return edge + (l - from) / SPAN * span end
+  -- (the frames: made once, each kept in the row's container and hidden by it between draws)
+  local fs = pool(c, "fsP", function() local f = c:CreateFontString(nil, "OVERLAY"); f:SetWordWrap(false); return f end)
+  local tex = pool(c, "texP", function() return c:CreateTexture(nil, "ARTWORK") end)
+  local btn = pool(c, "btnP", function()
+    local b = CreateFrame("Button", nil, c)
+    b.bg = b:CreateTexture(nil, "BACKGROUND"); b.bg:SetAllPoints()
+    b.e = {}
+    for i = 1, 4 do b.e[i] = b:CreateTexture(nil, "BORDER") end
+    b.e[1]:SetPoint("TOPLEFT"); b.e[1]:SetPoint("TOPRIGHT"); b.e[1]:SetHeight(1)
+    b.e[2]:SetPoint("BOTTOMLEFT"); b.e[2]:SetPoint("BOTTOMRIGHT"); b.e[2]:SetHeight(1)
+    b.e[3]:SetPoint("TOPLEFT"); b.e[3]:SetPoint("BOTTOMLEFT"); b.e[3]:SetWidth(1)
+    b.e[4]:SetPoint("TOPRIGHT"); b.e[4]:SetPoint("BOTTOMRIGHT"); b.e[4]:SetWidth(1)
+    b.t = b:CreateFontString(nil, "OVERLAY"); b.t:SetWordWrap(false); b.t:SetJustifyH("LEFT")
+    b.t:SetPoint("LEFT", 4, 0); b.t:SetPoint("RIGHT", -2, 0)
+    b:RegisterForClicks("LeftButtonUp")
+    b:SetScript("OnClick", function(self) if self.fn then self.fn() end end)
+    b:SetScript("OnEnter", function(self)
+      if self.tip then GameTooltip:SetOwner(self, "ANCHOR_RIGHT"); GameTooltip:SetText(self.tip, 1, 1, 1, 1, true); GameTooltip:Show() end
+    end)
+    b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    return b
+  end)
+  local function paint(b, bg, ed, a)
+    b.bg:SetColorTexture(bg[1], bg[2], bg[3], a or 1)
+    for i = 1, 4 do b.e[i]:SetColorTexture(ed[1], ed[2], ed[3], 1) end
+  end
+  local top = sz(18)
+  -- the scale: each level's number over a tick
+  for l = from, to do
+    local x = xOf(l)
+    local t = tex(); t:SetColorTexture(T.line[1], T.line[2], T.line[3], 1); t:SetSize(1, sz(5))
+    t:ClearAllPoints(); t:SetPoint("TOPLEFT", c, "TOPLEFT", x, -top + sz(4))
+    local f = fs(); RG.UIFont(f, sz(10)); f:SetText(tostring(l))
+    local tc = l == lvl and T.title or T.mute
+    f:SetTextColor(tc[1], tc[2], tc[3], 1)
+    f:ClearAllPoints(); f:SetPoint("BOTTOM", c, "TOPLEFT", x, -top + sz(2))
+  end
+  -- the stops in the levels shown, each in the first row it fits in
+  local laneEnd, LANES = {}, 3
+  local laneH = sz(22)
+  local blocks = {}
+  for i = 1, #L do
+    local a = L.level[i] or 1
+    local b2 = L.level[i + 1] or (a + 1)
+    if b2 <= a then b2 = a + 0.35 end   -- (several stops at one level: a short block each)
+    if b2 > from and a < to then
+      local x0, x1 = xOf(max(a, from)), xOf(min(b2, to))
+      if x1 - x0 < sz(46) then x1 = x0 + sz(46) end
+      local lane = 1
+      for j = 1, LANES do if (laneEnd[j] or -1e9) <= x0 - 2 then lane = j break end; lane = j end
+      laneEnd[lane] = max(laneEnd[lane] or -1e9, x1)
+      blocks[#blocks + 1] = { i = i, x0 = x0, x1 = min(x1, W - edge + sz(46)), lane = lane, a = L.level[i] }
+    end
+  end
+  local lanes = 1
+  for _, b in ipairs(blocks) do lanes = max(lanes, b.lane) end
+  for _, bk in ipairs(blocks) do
+    local b = btn()
+    local i = bk.i
+    local past, cur = i < w.at, i == w.at
+    local picked = s.qpStop == i
+    if cur then paint(b, T.gold, T.title, 0.22)
+    elseif past then paint(b, T.line, T.line, 0.6)
+    else paint(b, T.panel, picked and T.title or T.edge, 1) end
+    RG.UIFontSemi(b.t, sz(10.5))
+    local tc = (cur and T.title) or (past and T.mute) or T.ink
+    b.t:SetTextColor(tc[1], tc[2], tc[3], 1)
+    b.t:SetText(L[i])
+    b:ClearAllPoints()
+    b:SetPoint("TOPLEFT", c, "TOPLEFT", bk.x0 + 1, -(top + sz(6) + (bk.lane - 1) * (laneH + sz(3))))
+    b:SetSize(max(8, min(bk.x1, W) - bk.x0 - 2), laneH)
+    b.tip = WHITE .. L[i] .. "|r\nStop " .. i .. " of " .. #L .. ", at level " .. tostring(bk.a) .. "\n" ..
+      GREY .. (cur and "The stop the guide is on." or (past and "Done: the guide has been past it." or "Coming up.")) .. "|r\n\n" .. GOLD .. "Click:|r its steps under the ruler"
+    b.fn = function() s.qpStop = (s.qpStop == i or cur) and nil or i; RG.RefreshUINow() end
+  end
+  local lanesBottom = top + sz(6) + lanes * (laneH + sz(3))
+  -- the dungeons, at their levels (one run or skipped: dim)
+  local dy = lanesBottom + sz(4)
+  for _, v in ipairs(RG.WeaveVisits and RG.WeaveOn and RG.WeaveOn() and RG.WeaveVisits() or {}) do
+    local st = RG.WeaveStanding(v)
+    local at = st and st.from or v.at
+    if st and not st.skipped and at >= from and at <= to then
+      local x = xOf(at)
+      local d = tex(); d:SetTexture("Interface\\AddOns\\Waypath\\Media\\Disc"); d:SetSize(sz(9), sz(9))
+      d:SetVertexColor(DUNC[1], DUNC[2], DUNC[3], st.ran and 0.35 or 1)
+      if d.SetRotation then d:SetRotation(0) end
+      d:ClearAllPoints(); d:SetPoint("CENTER", c, "TOPLEFT", x, -(dy + sz(5)))
+      local f = fs(); RG.UIFontSemi(f, sz(10)); f:SetText(RG.DungeonShort(RG.WeaveName(v)) .. (st.ran and " (run)" or ""))
+      f:SetTextColor(DUNC[1], DUNC[2], DUNC[3], st.ran and 0.5 or 1)
+      f:ClearAllPoints(); f:SetPoint("LEFT", d, "RIGHT", 3, 0)
+    end
+  end
+  local bottom = dy + sz(14)
+  -- you (a solid gold line, at your level and how far into it you are) and the plan (dashed, the level it came to the
+  -- stop it's on)
+  local function vline(x, col, dashed, label)
+    if x < edge - 1 or x > W - edge + 1 then return end
+    local h = bottom - top
+    if dashed then
+      local seg = sz(4)
+      for yy = 0, h - seg, seg * 2 do
+        local t = tex(); t:SetColorTexture(col[1], col[2], col[3], 0.8); t:SetSize(1, seg)
+        t:ClearAllPoints(); t:SetPoint("TOPLEFT", c, "TOPLEFT", x, -(top + yy))
+      end
+    else
+      local t = tex(); t:SetColorTexture(col[1], col[2], col[3], 0.95); t:SetSize(2, h)
+      t:ClearAllPoints(); t:SetPoint("TOPLEFT", c, "TOPLEFT", x - 1, -top)
+    end
+    local f = fs(); RG.UIFontSemi(f, sz(10)); f:SetText(label); f:SetTextColor(col[1], col[2], col[3], 1)
+    f:ClearAllPoints(); f:SetPoint("TOP", c, "TOPLEFT", x, -(bottom + sz(2)))
+    return f
+  end
+  local xp, xpMax = UnitXP and UnitXP("player") or 0, UnitXPMax and UnitXPMax("player") or 0
+  local frac = (xpMax and xpMax > 0) and min(0.99, xp / xpMax) or 0
+  local youF = vline(xOf(lvl + frac), T.title, false, "you " .. lvl)
+  if w.plan and w.plan ~= lvl then
+    local pf = vline(xOf(w.plan), T.dim, true, "plan " .. w.plan)
+    -- (the two words apart when the lines are close)
+    if pf and youF and math.abs(xOf(lvl + frac) - xOf(w.plan)) < sz(44) then
+      pf:ClearAllPoints(); pf:SetPoint("TOPRIGHT", c, "TOPLEFT", xOf(w.plan) - 2, -(bottom + sz(2)))
+      youF:ClearAllPoints(); youF:SetPoint("TOPLEFT", c, "TOPLEFT", xOf(lvl + frac) + 2, -(bottom + sz(2)))
+    end
+  end
+  -- < and >: ten levels back or on
+  local function pager(text, dx, x, anchor)
+    local b = btn(); paint(b, T.raised, T.edge, 1)
+    RG.UIFontSemi(b.t, sz(12)); b.t:SetText(text); b.t:SetTextColor(T.subT[1], T.subT[2], T.subT[3], 1)
+    b.t:ClearAllPoints(); b.t:SetPoint("CENTER", 0, 0)
+    b:SetSize(sz(16), laneH)
+    b:ClearAllPoints(); b:SetPoint(anchor, c, "TOPLEFT", x, -(top + sz(6)))
+    local off = (dx < 0 and from <= 1) or (dx > 0 and to >= maxL)
+    b:SetAlpha(off and 0.35 or 1)
+    b.tip = dx < 0 and "Levels " .. max(1, from - SPAN) .. "-" .. max(1, from - SPAN) + SPAN or "Levels " .. min(maxL - SPAN, from + SPAN) .. "-" .. min(maxL, to + SPAN)
+    b.fn = not off and function() s.qpRulerFrom = from + dx; RG.RefreshUINow() end or nil
+  end
+  pager("<", -SPAN, 0, "TOPLEFT")
+  pager(">", SPAN, W, "TOPRIGHT")
+  r.h = bottom + sz(20)
+  r:Show()
+  return n
+end
+-- A stop picked on the ruler that isn't the one the guide is on: its steps, as the plan has them there
+local function pickedStop(n, log)
+  local s = S()
+  local L, at = RG.ZONE_LIST, RG.db.listAt or 1
+  local i = s.qpStop
+  if not (L and i and L[i]) or i == at then s.qpStop = nil return n, false end
+  if i < at then
+    n = stopHead(n, L[i], "stop " .. i .. DOT .. "at level " .. tostring(L.level[i]), "done", false)
+    n = n + 1
+    local r = K().getRow(n)
+    K().setItem(r, nil, nil, GREY .. "The guide has been past this stop.|r", "", "", "", nil, nil, true)
+    r.iconBorder:Hide(); r.icon:Hide(); r.hl:Hide()
+    return n, true
+  end
+  local list = RG.ListStops and RG.ListStops(i - at) or {}
+  local st = list[#list]
+  if not (st and st.at == i) then return n, false end
+  local lvl = UnitLevel("player") or 1
+  n = stopHead(n, st.zone, "stop " .. i .. DOT .. ((st.level and st.level > lvl) and ("at level " .. st.level) or "next"),
+    #st.items > 0 and (#st.items .. (#st.items == 1 and " step" or " steps")) or "on the way", false)
+  for _, it in ipairs(st.items) do
+    local q = log[it.id]
+    local dv = RG.WeaveQuestVisit and RG.WeaveQuestVisit(it.id)
+    n = stepLine(n, { key = "s" .. st.at .. ":" .. it.act .. ":" .. tostring(it.id), id = it.id, text = VERB[it.act] .. " " .. tostring(it.title),
+      tag = dv and (DUN .. "for " .. dv .. "|r") or (it.mine and "your log" or (it.why and ("to " .. it.why)) or ""),
+      level = qlevel(it.id, it.level), ready = it.act == "turnin" and q and q.complete, wp = it.wp or (q and q.wp),
+      card = { act = it.act, id = it.id, title = it.title, q = q, wp = it.wp or (q and q.wp), zone = st.zone, why = "On the plan at stop " .. i .. ", " .. st.zone .. "." } })
+  end
+  n = n + 1
+  local r = K().getRow(n)
+  K().setItem(r, nil, nil, GOLD .. "Back to the stop the guide is on|r", "", "", "", nil, nil, true)
+  r.iconBorder:Hide(); r.icon:Hide()
+  r.onClick = function() s.qpStop = nil; RG.RefreshUINow() end
+  return n, true
+end
+
 --- The page under the three buttons, for the tracker's mode. n: the rows so far; returns the new count.
 function QP.render(n)
   local s = S()
   local mode = RG.RouteMode and RG.RouteMode() or "guide"
   s.qpPick, s.qpFirst = nil, nil
   local log = logOf()
+  local plan = mode == "guide" and RG.PlanWhere and RG.PlanWhere()
   if mode == "log" then n = renderLog(n)
+  elseif plan then
+    -- (the Ordered Guide on its planned order: the ruler, then the stop picked on it or the one the guide is on, then
+    -- the next stops folded away: the ruler has them)
+    n = ruler(n)
+    local shown
+    n, shown = pickedStop(n, log)
+    if not shown then n = currentStop(n, mode, log) end
+    local open
+    n, open = K().fold(n, "routeFold", "nextstops", "The next stops, step by step", true)
+    if open then n = nextStops(n, log) end
+    n = pace(n)
   else
     n = currentStop(n, mode, log)
     if mode == "guide" then n = nextStops(n, log); n = pace(n) end
   end
-  -- (the step picked, while it's on the page; else the first: the one the plan does next)
-  if not s.qpPick then s.qpPick = s.qpFirst; if s.qpFirst then s.qpSel = s.qpFirst.key end end
+  -- (the step picked, while it's on the page; else the first: the one the plan does next. On the planned order, the
+  -- panel shows the plan itself until a step is picked)
+  if plan and not s.qpPick then s.qpSel = "plan"
+  elseif not s.qpPick then s.qpPick = s.qpFirst; if s.qpFirst then s.qpSel = s.qpFirst.key end end
   s.qpWant = nil
   if RG.PrepForget then RG.PrepForget() end
   return n
@@ -466,8 +699,38 @@ local function cardModel(c)
   end
   return npc(d.s) and { npc = npc(d.s) } or nil
 end
+-- The panel on the planned order with no step picked (J-B): where you are, the next dungeons, the stops after this one
+local function planPanel()
+  local w = RG.PlanWhere and RG.PlanWhere()
+  if not w then return nil end
+  local spec = { iconText = tostring(w.at), iconTextColor = GOLDC, title = w.zone,
+    sub = "Stop " .. w.at .. " of " .. w.total .. DOT .. "plan " .. tostring(w.plan) .. ", you " .. w.you }
+  if w.all > 0 then spec.bar = { w.done, w.all, w.done .. " of " .. w.all .. " steps" } end
+  local lines = {}
+  for _, m in ipairs(RG.PlanMilestones and RG.PlanMilestones(3) or {}) do
+    local have, all = RG.PlanMilestoneCount(m)
+    lines[#lines + 1] = { text = DUN .. m.name .. "|r" .. GREY .. DOT .. "level " .. m.at .. "|r\n" .. RG.PlanMilestoneText(m), dot = m.st.phase and "disc" or "ring",
+      right = all > 0 and (have .. "/" .. all) or nil,
+      tip = DUN .. m.name .. "|r\nAbout " .. tostring(m.mins) .. " minutes inside with a group.\n\n" .. GOLD .. "Click:|r its page in Journey > Dungeons",
+      fn = function() if RG.ShowDungeon then RG.ShowDungeon(m.visit[1]) end end }
+  end
+  if #lines > 0 then spec.label, spec.lines = "Next dungeons", lines
+  else spec.label, spec.lines = "Next dungeons", { { text = GREY .. "None coming up on the plan.|r" } } end
+  local L, nxt = RG.ZONE_LIST, {}
+  for i = w.at + 1, math.min(#L, w.at + 4) do
+    nxt[#nxt + 1] = { text = WHITE .. L[i] .. "|r" .. GREY .. DOT .. "level " .. tostring(L.level[i]) .. "|r", dot = "ring", dotDim = true,
+      fn = function() S().qpStop = i; RG.RefreshUINow() end, tip = GOLD .. "Click:|r its steps" }
+  end
+  if #nxt > 0 then spec.label2, spec.lines2 = "Then", nxt end
+  return spec
+end
 function QP.panel()
-  local e = S().qpPick
+  local s0 = S()
+  if s0.qpSel == "plan" and not s0.qpPick then
+    local p = planPanel()
+    if p then return p end
+  end
+  local e = s0.qpPick
   if not e then
     local mode = RG.RouteMode and RG.RouteMode() or "guide"
     return { iconText = "-", iconTextColor = GOLDC, title = RG.ModeName and RG.ModeName(mode) or "Quests", sub = mode == "log" and "No quests in your log" or "Nothing to do here right now" }
@@ -503,8 +766,29 @@ function QP.panel()
   if not spec.label and spec.label2 then spec.label, spec.lines, spec.label2, spec.lines2 = spec.label2, spec.lines2, nil, nil end
   return spec
 end
+-- the plan's buttons (J-B): catch up, see what goes, skip the rest of the stop, undo
+local function planActions()
+  local w = RG.PlanWhere and RG.PlanWhere()
+  if not w then return nil end
+  local sp = RG.CatchUpSplit and RG.CatchUpSplit()
+  local drops = sp and #sp.drop or 0
+  local u = RG.PlanUndoable and RG.PlanUndoable()
+  local acts = {
+    { "Catch up", function() RG.CatchUp() end,
+      drops > 0 and ("Leave out " .. drops .. " of " .. w.zone .. "'s quests and keep " .. #sp.keep .. ": what stays is what's needed later, a dungeon's quests, class quests, hand-ins and quests that lead on to a later stop.") or "Nothing here a catch up would leave out.", off = drops == 0 },
+    { "See what goes", function() RG.CatchUpMenu() end, "The quests a catch up leaves out, and the ones it keeps.", off = drops == 0 },
+    { "Skip the rest of " .. w.zone, function() RG.SkipRestOfStop() end, "On to the next zone of the plan now. /wp undo brings it back." },
+  }
+  if u then acts[#acts + 1] = { "Undo", function() RG.PlanUndo() end, "Undo the last catch up or skip." } end
+  return acts
+end
 function QP.actions()
-  local e = S().qpPick
+  local s0 = S()
+  if s0.qpSel == "plan" and not s0.qpPick then
+    local a = planActions()
+    if a then return a end
+  end
+  local e = s0.qpPick
   if not e then return nil end
   local c = e.card or {}
   local wp = c.wp or e.wp
@@ -512,6 +796,9 @@ function QP.actions()
     { "Follow the arrow", function() if wp then RG.Follow(wp) end end, wp and ("To " .. tostring(wp[4] or c.title) .. ".") or "No place known for this step yet.", off = not wp },
   }
   if c.q then acts[#acts + 1] = { "Open in quest log", function() RG.OpenQuest(c.q.title, c.q.id) end } end
+  if RG.RouteMode and RG.RouteMode() == "guide" and RG.PlanWhere and RG.PlanWhere() then
+    acts[#acts + 1] = { "Back to the plan", function() s0.qpSel, s0.qpPick = "plan", nil; RG.RefreshUINow() end, "Where you are, the next dungeons, catch up." }
+  end
   return acts
 end
 

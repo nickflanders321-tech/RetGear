@@ -37,7 +37,7 @@ return {
       local obj = RG.Objective(true)
       T.ok(obj and obj.stop, "the card has a stop")
       T.eq(obj and obj.wp and RG.MapZone(obj.wp[1]), "Durotar", "in the list's zone")
-      T.ok(T.trackerFind("Durotar.*zone 1 of " .. tostring(n)), "the tracker names the zone and its place in the order")
+      T.ok(T.trackerFind("Durotar.*stop 1 of " .. tostring(n)), "the tracker names the zone and its place in the order")
       T.ok(T.trackerFind("planned order"), "and says the order is planned")
       RG.SetRouteMode("zone", true); T.step(2)
       T.ok(not T.trackerFind("planned order"), "Zone Quests has nothing of it")
@@ -90,6 +90,8 @@ return {
       end
       T.step(35)
       RG.SetRouteMode("guide", true); T.step(0.5)
+      -- (the next stops are folded under the ruler, PlanView.lua's J-B: opened here)
+      RG.db.routeFold = RG.db.routeFold or {}; RG.db.routeFold.nextstops = false
       RG.ShowTab("route"); T.step(2)
       local zone, at, n = RG.ListState()
       if not T.ok(zone, "a level 26 Orc is on its list") then return end

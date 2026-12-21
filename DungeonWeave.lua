@@ -60,6 +60,7 @@ RG.WEAVE = {
 }
 local OUT = 5     -- levels past it that it's still recommended
 local LATER = 3   -- levels "Not now" puts it off
+RG.WEAVE_LATER = LATER
 -- How they're woven in: the bot's runs settled each number (tools/harness/README.md, "Measuring the dungeons"; the
 -- harness's --weave "collect=1" changes one for a run).
 --   early    levels before a dungeon's level that its quests are collected where the guide's zone has them
@@ -288,6 +289,17 @@ local function phase(v)
   local left = #inLog(v).left
   if (picks > 0 or leads > 0) and L < from + T.collect then return "collect" end
   if left > 0 then return "run" end
+end
+-- Where a visit stands, for the tracker's milestone and Journey > Quests (PlanView.lua): { phase ("collect", "run" or
+-- nil), picks (its quests still to pick up), leads (quests in your log that lead to one), have (its quests in your
+-- log), ready (of them, ready to hand in), skipped, ran, from (the level it's for, or "Not now"'s) }
+function RG.WeaveStanding(v)
+  if type(v) == "string" then v = RG.WeaveVisit(v) end
+  if not v then return nil end
+  local picks, leads = pending(v)
+  local mine = inLog(v)
+  return { phase = phase(v), picks = picks, leads = leads, have = #mine.left + #mine.done, ready = #mine.done,
+    skipped = skipped(v), ran = ran(v), from = math.max(v.at, laterAt(v)), out = v.at + OUT }
 end
 -- The visit to run now
 function RG.WeaveDue()

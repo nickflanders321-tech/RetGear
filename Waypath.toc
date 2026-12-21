@@ -184,6 +184,7 @@ MapPins.lua
 GPS.lua
 Guide.lua
 DungeonWeave.lua
+PlanView.lua
 Travel.lua
 NodeData.lua
 Nodes.lua

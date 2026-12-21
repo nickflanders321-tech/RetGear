@@ -304,6 +304,7 @@ local function questFollowers(id)
   end
   return followers[id] or {}
 end
+RG.QuestFollowers = questFollowers   -- (Catch up, PlanView.lua: a quest that leads on to the plan's later stops stays)
 
 -- quests handed in this session, for a couple of minutes (buildTasks: what they open on the spot)
 local recentTurnIns = {}
@@ -512,11 +513,17 @@ local function buildTasks(narrow)
     touchMemo[id] = yes
     return yes
   end
+  local dropped = mode ~= "log" and RG.db and RG.db.caughtUp or nil
+  local ignored = RG.db and RG.db.ignoredQuests or nil
   local function wanted(q, id, title)
     id = id or (q and q.id)
     if listKeep and not q and id and (not listKeep[id] or listEarly(id, listAt)) then return false end   -- (not one of the list's own plan, or not yet: not taken)
     if listWork and q and not q.complete and id and listEarly(id, listWork) then return false end           -- (in your log, for a later visit)
     if listNoRoom and not q and id then return false end                                                    -- (the log is all but full: nothing more is taken)
+    -- (left out by a catch up or a chain skip, PlanView.lua; one ready to hand in still is; and "Never suggest it again",
+    -- the card's Skip menu, which only the nearby new quests heeded)
+    if id and dropped and dropped[id] and not (q and q.complete) then return false end
+    if id and not q and ignored and ignored[id] then return false end
     if prep then return (id and (prep.full[id] or prep.keep[id])) and true or false end
     if routeIds and not (id and routeIds[id]) then return false end
     -- a dungeon quest: the guide and zone quests leave them out (one that's finished can still be handed in)
@@ -1084,6 +1091,19 @@ local function buildTasks(narrow)
   elseif weaveCollect then
     for _, t in ipairs(tasks) do if t.id then t.dungeon = weaveCollect.visit end end
     for _, t in ipairs(off) do if t.id then t.dungeon = weaveCollect.visit end end
+  end
+  -- (what a catch up or a chain skip left out, and "Never suggest it again", whichever way it came in: the route's
+  -- pick-ups don't ask wanted(). A hand-in of one in your log, ready, still stays)
+  if dropped or ignored then
+    local function keep(t)
+      if not t.id then return true end
+      if dropped and dropped[t.id] and t.act ~= "turnin" then return false end
+      if ignored and ignored[t.id] and t.act == "pickup" then return false end
+      return true
+    end
+    for _, list in ipairs({ tasks, off, errands }) do
+      for i = #list, 1, -1 do if not keep(list[i]) then table.remove(list, i) end end
+    end
   end
   return tasks, elsewhere, c, px, py, (prep or tripIds) and off or nil, tripIds ~= nil, zoneName, errands
 end

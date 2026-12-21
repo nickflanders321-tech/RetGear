@@ -1022,6 +1022,7 @@ local function section(n, y, label, key, right)
     b._tick, b._step = nil, nil
   end
   b.num:Hide(); b.band:Hide()
+  if rawget(b, "xb") then b.xb:Hide() end
   b.onClick, b.onRightClick, b.tip, b.onDoubleClick, b.menu, b.wpClick = nil, nil, nil, nil, nil, nil
   b.box:Hide(); b.check:Hide()
   local isFolded = folded(key)
@@ -1052,6 +1053,7 @@ end
 -- opts: onClick, onRightClick, tip, box (checkbox state), right (right-hand text), single (one line, cut with ...)
 local function item(n, y, text, opts)
   opts = opts or {}
+  if opts.close and not opts._xpad then opts.rpad, opts._xpad = (opts.rpad or 0) + 16, true end   -- (room for its x)
   local b = line(n)
   b.onClick, b.tip, b.onRightClick, b.menu = opts.onClick, opts.tip, opts.onRightClick, opts.menu
   b.onDoubleClick = nil
@@ -1067,6 +1069,25 @@ local function item(n, y, text, opts)
   local spacing = opts.tight and 1 or (RG.Opt("trackerRoomy") and 8 or 4)
   b._q, b._top = opts.quest, y
   b._live, b._timer, b._rbase, b.tipFn = opts.live, opts.timer, opts.rbase, opts.tipFn
+  -- opts.close: a small x at the right end that hides what the row is about (the next-dungeon box, the catch-up offer)
+  if opts.close then
+    local xb = rawget(b, "xb")
+    if not xb then
+      xb = CreateFrame("Button", nil, b); xb:SetSize(16, 16); xb:SetPoint("TOPRIGHT", 2, 1)
+      xb.t = xb:CreateFontString(nil, "OVERLAY"); xb.t:SetFont(ARIAL, 13, ""); xb.t:SetPoint("CENTER", 0, 1); xb.t:SetText("x")
+      xb.t:SetTextColor(P.muted[1], P.muted[2], P.muted[3])
+      xb:RegisterForClicks("LeftButtonUp")
+      xb:SetScript("OnClick", function(self) if self.fn then self.fn() end end)
+      xb:SetScript("OnEnter", function(self)
+        self.t:SetTextColor(1, 1, 1)
+        if self.tip then GameTooltip:SetOwner(self, "ANCHOR_LEFT"); GameTooltip:SetText(self.tip, 1, 1, 1, 1, true); GameTooltip:Show() end
+      end)
+      xb:SetScript("OnLeave", function(self) self.t:SetTextColor(P.muted[1], P.muted[2], P.muted[3]); GameTooltip:Hide() end)
+      b.xb = xb
+    end
+    xb.fn, xb.tip = opts.close, opts.closeTip or "Hide this"
+    xb:Show()
+  elseif rawget(b, "xb") then b.xb:Hide() end
   if b._sig == sig and b._h then
     b:ClearAllPoints(); b:SetPoint("TOPLEFT", 0, -y); b:Show()
     return y + b._h + spacing + (b._prog and 2 or 0)
@@ -1408,7 +1429,7 @@ function RG.RefreshTracker()
       -- or a zone the route has no entry for is named as it is)
       local lz, lat, ln = nil, nil, nil
       if RG.ListState and RG.db.smart ~= false then lz, lat, ln = RG.ListState() end
-      if lz then left = "|cffffffff" .. lz .. "|r" .. GREY .. "  ·  zone " .. lat .. " of " .. ln .. "|r" end
+      if lz then left = "|cffffffff" .. lz .. "|r" .. GREY .. "  ·  stop " .. lat .. " of " .. ln .. "|r" end
       -- (the guide's dungeons switched off in Settings: said here for as long as they stay off)
       local noDungeons = RG.GuideDungeons and not RG.GuideDungeons()
       right = noDungeons and "|cffff6060no dungeons|r" or (RG.db.smart == false and "in order" or (lz and "planned order" or "smart order"))
@@ -1628,20 +1649,169 @@ function RG.RefreshTracker()
   -- 2. the route (the ordered guide and zone quests): the zone's steps, one line each, the step you're on opened up into
   -- its quests; then what comes after (the guide: the next zones and dungeons; zone quests: where to go when it's done)
   local function oneLine(t) return (plain(t or ""):gsub("%s+", " "):gsub("^ ", "")) end
+  -- the dungeons coming up on the plan (PlanView.lua): one being collected for or run now is the box's (planTop), not
+  -- "coming up"
+  local DUN = RG.DUNGEON_COLOR or "|cffb48cff"
+  local boxShown   -- (the dungeon in the box at the top: planTop)
+  local function soonDungeons()
+    local out = {}
+    for _, m in ipairs(view == "guide" and RG.PlanMilestones and RG.PlanMilestones(4) or {}) do
+      if not m.st.phase and m.name ~= boxShown then out[#out + 1] = m end
+    end
+    return out
+  end
+  local function dungeonRow(m, indent)
+    n = n + 1
+    y = item(n, y, DUN .. m.name .. "|r", { single = true, indent = indent or 8, right = GREY .. "at " .. m.at .. "|r",
+      tip = DUN .. m.name .. "|r\n" .. GREY .. "A dungeon on the guide's way, about " .. tostring(m.mins) .. " minutes inside with a group.|r\n" ..
+        RG.PlanMilestoneText(m) .. "\n\n" .. GOLD .. "Click:|r its page in Journey > Dungeons",
+      onClick = function() if RG.ShowDungeon then RG.ShowDungeon(m.visit[1]) elseif RG.ShowTab then RG.ShowTab("route") end end })
+  end
   local function comingUp(r)
     local rows = nextZones(r, 3)
-    if #rows == 0 then return end
+    local duns = soonDungeons()
+    if #rows == 0 and #duns == 0 then return end
     local isFolded
     n = n + 1; y, isFolded = section(n, y, "Coming up", "next")
     if isFolded then y = gap(y) return end
+    -- (the zones in the plan's order, each dungeon put in at its level: "Thunder Bluff at 23, Wailing Caverns at 24")
+    local di = 1
     for _, row in ipairs(rows) do
+      while duns[di] and row.at and duns[di].at <= row.at do dungeonRow(duns[di]); di = di + 1 end
       local z = row.r.zone
       n = n + 1
       y = item(n, y, "|cffffffff" .. z .. "|r", { single = true, indent = 8, right = GREY .. RG.NextZoneLevels(row) .. "|r",
         tip = "|cffffffff" .. z .. "|r\n" .. GREY .. tostring(row.why or "") .. "|r\n\n" .. GOLD .. "Click:|r how to get there",
         onClick = function() local t = RG.TravelSummary and RG.TravelSummary(z); RG.Print(z .. ": " .. (t or "see Journey > Quests for the way there.")) end })
     end
+    -- (and the next one after them, when it's within a few levels)
+    local lvl = UnitLevel("player") or 1
+    if duns[di] and (di == 1 or duns[di].at <= lvl + 4) then dungeonRow(duns[di]) end
     y = gap(y)
+  end
+  -- The top of the Ordered Guide's list (the user's picks, 2026-12-21; PlanView.lua): the catch-up offer when you're
+  -- past the stop's level (T-C), then the next dungeon and what's left before its run (T-B, with an x to hide it)
+  local function planTop()
+    boxShown = nil
+    if view ~= "guide" then return end
+    y = y + 3   -- (a little room under the step card: these come before the first section's line)
+    -- what a catch up or a skip just did, with its Undo
+    local u = RG.PlanUndoable and RG.PlanUndoable()
+    if u then
+      local what = (u.kind == "catchup" and ("Caught up in " .. tostring(u.zone) .. ": " .. tostring(u.dropped) .. " left out, " .. tostring(u.kept) .. " kept"))
+        or (u.kind == "skip" and ("Skipped the rest of " .. tostring(u.zone)))
+        or ("Skipped " .. tostring(u.zone) .. ((u.dropped or 1) > 1 and (" and " .. (u.dropped - 1) .. " after it") or ""))
+      n = n + 1
+      y = item(n, y, GREY .. what .. "|r", { single = true, indent = 2, right = GOLD .. "Undo|r", noArrow = true,
+        tip = what .. ".\n\n" .. GOLD .. "Click:|r undo it (/wp undo does the same)",
+        onClick = function() local t = RG.PlanUndo(); if t then RG.Print("Back: " .. t .. ".") end end })
+    end
+    local offer = RG.CatchUpOffer and RG.CatchUpOffer()
+    if offer then
+      local w, sp = offer.where, offer.split
+      n = n + 1
+      y = item(n, y, GOLD .. offer.past .. " level" .. (offer.past == 1 and "" or "s") .. " past " .. w.zone .. "|r",
+        { single = true, indent = 2, noArrow = true,
+          close = function() RG.CatchUpNo() end, closeTip = "Not for this stop",
+          tip = "The plan came to " .. w.zone .. " at level " .. w.plan .. "; you're " .. w.you .. ".\n\n" ..
+            GOLD .. "Catch up|r leaves out the rest of it, but for what's needed later: a dungeon's quests, class quests, hand-ins and quests that lead on to a later stop. The guide goes on with what stays, then the next zone." })
+      n = n + 1
+      y = item(n, y, "|cffffffffCatch up|r" .. GREY .. ": " .. #sp.drop .. " go, " .. #sp.keep .. " stay|r", { single = true, indent = 12, noArrow = true,
+        tip = "Leave out " .. #sp.drop .. " of " .. w.zone .. "'s quests for good; keep " .. #sp.keep .. ".\n" .. GREY .. "Undo brings them back.|r\n\n" ..
+          GOLD .. "Click:|r catch up\n" .. GOLD .. "Right-click:|r see what goes",
+        onClick = function() RG.CatchUp() end, onRightClick = function() RG.CatchUpMenu() end })
+      n = n + 1
+      y = item(n, y, GREY .. "See what goes|r", { single = true, indent = 12, noArrow = true,
+        tip = "The quests a catch up leaves out, and the ones it keeps and why.", onClick = function() RG.CatchUpMenu() end })
+      y = y + 4
+    end
+    if RG.db.planBoxOff then return end
+    local m = RG.PlanMilestones and RG.PlanMilestones(1)[1]
+    -- (only once it's near: within the levels the guide collects for it)
+    if not m or (UnitLevel("player") or 1) < m.at - (RG.WEAVE_TUNE and RG.WEAVE_TUNE.early or 8) then return end
+    local have, all = RG.PlanMilestoneCount(m)
+    local hide = function() RG.db.planBoxOff = true; RG.Print("The next-dungeon box is hidden. Right-click a step for \"Show the next dungeon\" to bring it back."); RG.RefreshTracker() end
+    local tip = DUN .. m.name .. "|r\n" .. GREY .. "The next dungeon on the guide's way: run it at level " .. m.at .. ", about " .. tostring(m.mins) .. " minutes inside with a group.|r\n\n" ..
+      RG.PlanMilestoneText(m) .. "\n\n" .. GOLD .. "Click:|r its page in Journey > Dungeons\n" .. GOLD .. "Right-click:|r not now, or never"
+    local menu = function()
+      RG.ShowMenu({
+        { m.name .. ": not now (back at level " .. ((UnitLevel("player") or 1) + (RG.WEAVE_LATER or 3)) .. ")", function() RG.WeaveLater(m.visit); RG.RefreshTracker() end },
+        { m.name .. ": never", function() RG.WeaveSkip(m.visit); RG.RefreshTracker() end },
+        { "Hide this box", hide, gap = true },
+      }, "Next dungeon")
+    end
+    local open = function() if RG.ShowDungeon then RG.ShowDungeon(m.visit[1]) elseif RG.ShowTab then RG.ShowTab("route") end end
+    boxShown = m.name
+    n = n + 1
+    y = item(n, y, GREY .. "Next: |r" .. DUN .. m.name .. "|r", { single = true, indent = 2, right = GREY .. "level " .. m.at .. "|r", noArrow = true,
+      close = hide, closeTip = "Hide the next-dungeon box", tip = tip, onClick = open, onRightClick = menu })
+    n = n + 1
+    y = item(n, y, "|cffd6d6d6" .. RG.PlanMilestoneText(m) .. "|r", { single = true, indent = 12, noArrow = true,
+      right = all > 0 and (GREY .. have .. " of " .. all .. "|r") or nil, progress = all > 0 and (have / all) or nil, tip = tip, onClick = open, onRightClick = menu })
+    y = y + 4
+  end
+  -- Right-click on a step of the Ordered Guide (T-D): skip it, its quest's chain, the rest of the stop, catch up, the
+  -- dungeon it's for
+  local function stepMenu(st)
+    local e = {}
+    local refresh = function() if RG.SyncObjective then RG.SyncObjective(RG.Objective(true)) end; RG.RefreshTracker() end
+    e[#e + 1] = { "Skip this step for an hour", function() RG.SkipStop(st); refresh() end }
+    local seen, dn, first = {}, {}, nil
+    for _, it in ipairs(st.items or {}) do
+      if it.id and not seen[it.id] then
+        seen[it.id] = true
+        first = first or it.id
+        if it.act ~= "turnin" and RG.DropChain then
+          local more = RG.QuestFollowers and #RG.QuestFollowers(it.id) or 0
+          e[#e + 1] = { "Skip " .. tostring(it.title) .. (more > 0 and " and its chain" or "") .. " for good", function() RG.DropChain(it.id) end }
+        end
+        local v = it.dungeon or (RG.WeaveQuestVisit and RG.WeaveQuestVisit(it.id))
+        if v and not dn[v] then dn[#dn + 1] = v; dn[v] = true end
+      end
+    end
+    local w = RG.PlanWhere and RG.PlanWhere()
+    if w then
+      e[#e + 1] = { "Skip the rest of " .. w.zone .. " (" .. w.left .. " step" .. (w.left == 1 and "" or "s") .. ")", function() RG.SkipRestOfStop() end, gap = true }
+      local sp = RG.CatchUpSplit and RG.CatchUpSplit()
+      if sp and #sp.drop > 0 then e[#e + 1] = { "Catch up here (keeps " .. #sp.keep .. ")", function() RG.CatchUp() end } end
+    end
+    for i, v in ipairs(dn) do
+      e[#e + 1] = { v .. ": not now (back at level " .. ((UnitLevel("player") or 1) + (RG.WEAVE_LATER or 3)) .. ")", function() RG.WeaveLater(v); refresh() end, gap = i == 1 }
+      e[#e + 1] = { v .. ": never", function() RG.WeaveSkip(v); refresh() end }
+    end
+    if first and RG.ShowQuestInPlan then e[#e + 1] = { "Show in the plan", function() RG.ShowQuestInPlan(first) end, gap = true } end
+    if RG.db.planBoxOff then e[#e + 1] = { "Show the next dungeon", function() RG.db.planBoxOff = nil; RG.RefreshTracker() end, gap = not first } end
+    RG.ShowMenu(e, "Step")
+  end
+  -- A dungeon's quests the guide is collecting (T-A's group under the steps): what's in your log, what's still to pick up
+  local function forDungeon()
+    if view ~= "guide" then return end
+    local m = RG.PlanMilestones and RG.PlanMilestones(1)[1]
+    if not (m and m.st.phase) then return end
+    local have, all = RG.PlanMilestoneCount(m)
+    if all == 0 then return end
+    n = n + 1
+    y = item(n, y, DUN .. "For " .. m.name .. "|r", { single = true, indent = 2, right = DUN .. have .. " of " .. all .. "|r", noArrow = true,
+      tip = "The quests the guide collects for " .. m.name .. ": in your log, and still to pick up." })
+    local shown = 0
+    for _, q in ipairs(m.mine.done) do
+      if shown < 6 then shown = shown + 1; n = n + 1
+        y = item(n, y, GREY .. q.title .. "|r", { single = true, indent = 12, tickAt = 2, right = GREEN .. "ready|r", noArrow = true }) end
+    end
+    for _, q in ipairs(m.mine.left) do
+      if shown < 6 then shown = shown + 1; n = n + 1
+        y = item(n, y, "|cffd6d6d6" .. q.title .. "|r", { single = true, indent = 12, tickAt = 2, right = GREY .. "in your log|r", noArrow = true,
+          tip = "|cffffffff" .. q.title .. "|r\nIn your quest log: done in the run.", onClick = function() RG.OpenQuest(q.title, q.id) end }) end
+    end
+    for _, p in ipairs(m.picks) do
+      if shown < 6 then shown = shown + 1; n = n + 1
+        local z = p.wp and RG.MapZone and RG.MapZone(p.wp[1])
+        y = item(n, y, "|cffffffff" .. tostring(p.name) .. "|r", { single = true, indent = 12, tickAt = 2, tickState = "todo", wp = p.wp,
+          right = GREY .. (z or "pick up") .. "|r",
+          tip = "|cffffffff" .. tostring(p.name) .. "|r\nTo pick up" .. (z and (" in " .. z) or "") .. (p.label and (", from " .. p.label) or "") .. ".\n\n" .. GOLD .. "Click:|r arrow on / off" }) end
+    end
+    if all > shown and shown >= 6 then n = n + 1; y = item(n, y, GREY .. "+" .. (all - shown) .. " more|r", { single = true, indent = 12, noArrow = true }) end
+    y = y + 4
   end
   local function routeSection()
     local r = currentEntry()
@@ -1680,8 +1850,22 @@ function RG.RefreshTracker()
     local planZone = view == "guide" and RG.ListZone and RG.ListZone() or nil
     -- (not when the entry is that zone's own, or an area of it with no map of its own: the Valley of Trials is Durotar's)
     if planZone and (RG.ZoneIs(planZone, r.zone) or (RG.GuideEntryZone and RG.GuideEntryZone(r) == planZone)) then planZone = nil end
+    planTop()
     n = n + 1; y, isFolded = section(n, y, (zstops and "Steps · " or "Route · ") .. (planZone or r.zone), "route", right)
     if isFolded then y = gap(y) return end
+    -- where you are on the planned order (T-A): how much of the stop is done, the plan's level for it and yours
+    local where = view == "guide" and RG.PlanWhere and RG.PlanWhere()
+    if where and where.all > 0 then
+      local past = where.plan and where.you - where.plan >= (RG.CATCH_UP_AT or 2)
+      n = n + 1
+      y = item(n, y, GREY .. where.done .. " of " .. where.all .. " steps done here|r", { single = true, indent = 2, noArrow = true,
+        right = GREY .. "plan " .. tostring(where.plan) .. " · you |r" .. (past and GOLD or GREY) .. where.you .. "|r",
+        progress = where.done / where.all,
+        tip = "|cffffffff" .. where.zone .. "|r: stop " .. where.at .. " of " .. where.total .. " in the order planned for your race and class.\n" ..
+          GREY .. "The plan came here at level " .. tostring(where.plan) .. (where.nextLevel and (" and moves on at " .. where.nextLevel) or "") .. "; you're " .. where.you .. ".|r\n\n" ..
+          GOLD .. "Click:|r the whole plan in Journey > Quests",
+        onClick = function() if RG.ShowTab then RG.ShowTab("route") end end })
+    end
     -- the smart zone order's other good zones (the ordered guide)
     if view == "guide" and RG.SmartAlternatives and RG.db.smart ~= false then
       local ok, alts = pcall(RG.SmartAlternatives, r)
@@ -1762,15 +1946,26 @@ function RG.RefreshTracker()
           local it = st.items[1]
           local isCur = (curStop and st == curStop) or (not curStop and not picked and i == 1)
           local text = RG.PrepStepText(it)
+          -- (a quest the guide collects for a dungeon: the dungeon's short name, in its colour)
+          local dv
+          if view == "guide" then
+            for _, x in ipairs(st.items) do dv = dv or x.dungeon or (x.id and RG.WeaveQuestVisit and RG.WeaveQuestVisit(x.id)) end
+          end
+          local dtag = dv and (DUN .. RG.DungeonShort(dv) .. "|r") or nil
+          local yd = st.pd and (GREY .. RG.FormatYards(math.floor(st.pd)) .. "|r") or nil
           n = n + 1
           y = item(n, y, (isTarget(st.wp) and ARROW or "") .. (isCur and "|cffffffff" or "|cffd6d6d6") .. text .. "|r" .. (it.extra and EXTRA_TAG or ""),
             { single = true, indent = 22, step = { n = i, state = isCur and "cur" or "todo" }, band = isCur, wp = st.wp,
-              right = st.pd and (GREY .. RG.FormatYards(math.floor(st.pd)) .. "|r") or nil,
+              right = (dtag and yd) and (dtag .. "  " .. yd) or dtag or yd,
               tip = "|cffffffff" .. text .. "|r\n" .. GREY .. tostring(it.title) .. (st.wp and st.wp[4] and st.wp[4] ~= it.title and (", " .. st.wp[4]) or "") .. "|r" ..
                 (it.extra and EXTRA_TIP or "") ..
                 (RG.DropTip and it.act ~= "turnin" and RG.DropTip(it.id, it.act == "doing" and it.label or nil) or "") ..
-                "\n\n" .. GOLD .. "Click:|r arrow on / off\n" .. GOLD .. "Right-click:|r skip this stop for an hour (/wp undo brings it back)",
-              onRightClick = function() if RG.SkipStop then RG.SkipStop(st); if RG.SyncObjective then RG.SyncObjective(RG.Objective(true)) end; RG.RefreshTracker() end end })
+                (dv and ("\n" .. DUN .. "For " .. dv .. "|r") or "") ..
+                "\n\n" .. GOLD .. "Click:|r arrow on / off\n" .. GOLD .. "Right-click:|r " .. (view == "guide" and "skip it, its chain, the rest of the zone, or catch up" or "skip this stop for an hour (/wp undo brings it back)"),
+              onRightClick = function()
+                if view == "guide" and RG.ShowMenu then stepMenu(st) return end
+                if RG.SkipStop then RG.SkipStop(st); if RG.SyncObjective then RG.SyncObjective(RG.Objective(true)) end; RG.RefreshTracker() end
+              end })
           -- every quest at the stop, each on a line of its own (not only the current stop's: Violence Into Verdure's last
           -- wreck, where Celastrus also drops, showed only Celastrus, with nothing to click to get back to it)
           for k = 2, #st.items do
@@ -1794,6 +1989,7 @@ function RG.RefreshTracker()
             tip = RG.trackerAllSteps and "Fold the list back to the next 6 stops." or "Show every stop in the list (until you log out).",
             onClick = function() RG.trackerAllSteps = not RG.trackerAllSteps; RG.RefreshTracker() end })
       end
+      forDungeon()
       -- the zone's quests in your log the plan can't take you to here, and why (their mobs are in another zone, there's no
       -- known place for them, or what's left is a reputation), so the list doesn't look cut short
       do

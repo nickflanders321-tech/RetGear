@@ -606,6 +606,7 @@ function RG.ListStops(n)
   local plan = {}
   -- (not one you abandoned for good: Profile.lua RG.QuestAbandoned. One dropped as too hard comes back in a level or two)
   local function dropped(id)
+    if RG.CaughtUp and RG.CaughtUp(id) then return true end   -- (left out by a catch up: PlanView.lua)
     if not RG.QuestAbandoned then return false end
     local ab, back = RG.QuestAbandoned(id)
     return ab and not back
