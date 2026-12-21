@@ -1,5 +1,16 @@
 # Changelog
 
+## v1.96.0
+- **The profession step you're on stays until it's done.** After you'd bought the materials for "Make 42 Greater Discolored Healing Potion", an Auction House visit could change the step to another recipe. This happened when a recipe further along the route stopped being listed, and auction buys still waiting in the mailbox didn't count as yours. Now only the Re-plan button, a recipe you pick yourself, or the step's own recipe no longer being available changes the step. A cheaper way, or a later recipe going missing, only changes the route after it.
+- **WoW Forever's Discolored Healing Potions are on the Alchemy route.** They're learned from Apothecary Renferrel (Silverpine Forest) or Odd Child (Westfall), and they're often the cheapest way to level Alchemy.
+- **Waypath+ remembers what the profession trainers you open teach.** A recipe the data thought only came from a recipe item is now learned from a trainer you've seen teach it, at the price the trainer showed. `/wp trainers` lists the recipes the data doesn't know yet, so they can be added for everyone.
+- **The arrow finds its way through the Undercity, Ironforge and Orgrimmar.** It used to point straight through walls and floors in these cities. It now follows their floors, stairs and drops. With Shortest Path Forever installed, its guide hands back to the Waypath+ arrow when you're near the place, or anywhere in one of those cities, and the two arrows no longer show at the same time pointing different ways.
+- **Ordered Guide: a quest you abandon stays dropped.** A quest you abandon while it's green or grey isn't offered again unless you pick it up yourself. One you dropped as too hard comes back at your next level.
+- **Ordered Guide: falling behind the planned zone order no longer drops it.** When you're 4 or more levels behind the plan, the guide jumps ahead to where the plan is at your level, instead of giving the plan up.
+- **Dungeons view: quests show their objectives during the run.** Inside a dungeon, the quests for it list their objectives and the header says how many are done. A dungeon quest that's finished goes under To do now, ready to hand in, with the arrow. The dungeon menu has Quests to hand in.
+- The "+N more" under Also in your log opens the whole list (Show fewer folds it again).
+- Fixed: Sonya Darkhallow's and Del'lynar Songwood's cards had no model, and Darkspear Islands had no picture.
+
 ## v1.95.3
 - **Tailoring 250-300 follows the updated WoW Forever guide.** Make 21 Runecloth Headbands from 250 to 270 (the pattern is on the Auction House), or Runecloth Cuffs if you have that pattern, then 68 Runecloth Shoulders or Wizardweave Turbans from 270 to 300.
 - **Leatherworking 235-300 alternatives updated.** Tooled Leather Boots (after 5 Wicked Leather Gauntlets) are back as an option at 235-265, and Tooled Leather Crowns and Tooled Leather Bracers are new options at 265-300. Blue Suede Shoulders are no longer suggested.
