@@ -1283,6 +1283,11 @@ local function section(n, y, label, key, right)
   -- the bar: title in Marcellus gold on the left, what it counts on the right, then + or - (folded or open)
   b.secF:SetShown(true)
   b.fold:SetShown(key ~= nil); b.fold:SetText(isFolded and "+" or "-")
+  -- (its middle on the title's capitals. The game spreads a font's size over its ascent and descent, so Cinzel's
+  -- capitals' middle is 0.464 of the size below the title's top, and Arial Narrow 13's "-" 7.67 below its own top, its
+  -- "+" 6.63. At -4 the "-" sat on the title's baseline like an underscore and the count beside it looked high: the
+  -- user's screenshot of 2026-12-21, measured there)
+  b.fold:ClearAllPoints(); b.fold:SetPoint("TOPRIGHT", -2, -6 - 0.464 * fontSize(11.5) + (isFolded and 6.63 or 7.67))
   b.text:ClearAllPoints(); b.text:SetPoint("TOPLEFT", 0, -6); lfont(b.text, fontSize(11.5))
   b.text:SetWordWrap(false); if b.text.SetMaxLines then b.text:SetMaxLines(1) end
   b.text:SetShadowColor(0, 0, 0, 0)
