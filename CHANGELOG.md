@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.99.1
+- **Valuable Vantages (Hillsbrad) says what to do.** Its three steps read "Place Western vial", "Place Northern vial" and "Place Southern vial", not "Kill Credit". Eyes of the Sentinels (Darnassus) names its four places, and The Battle for Darkspear Islands says "Win in Darkspear Islands".
+- **Gear > Tier Sets at any level.** Tier 0 and Tier 0.5 were hidden below level 58 along with the raid sets. The tab and the tracker's "Going for:" sets are now there from level 1.
+- **More classes have full gear sets.** Shadow Priest, Balance and Feral Druid, Hunter, Retribution and Protection Paladin, Elemental and Enhancement Shaman, and every Rogue spec now follow wowsims's pre-raid and raid sets on Gear Sets and Best in Slot.
+- Fixed: 79 quest items that always drop showed a low drop chance (Head of Rend Blackhand said 4%). They show 100% again.
+
 ## v1.99.0
 - **WoW Forever's raid tier sets are on Tier Sets.** The 18 Forever raid sets show as "Tier 1": each piece comes from a Corrupted token that you take to Loren Ravenlock, and each piece says which token and quest. 176 more raid drops are in the gear lists.
 - **Raid BiS for every spec.** Gear Sets and the tracker's "Going for:" have a Raid BiS set: the best raid gear for your spec, with the drops of WoW Forever's raids.
