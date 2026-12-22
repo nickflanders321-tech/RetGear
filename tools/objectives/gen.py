@@ -175,6 +175,24 @@ if FDB:
             for _j in range(0, len(_v) - 1, 2):
                 if _v[_j + 1] > 0: FDB_CHANCE.setdefault(int(_m.group(1)), {})[(_tab, _v[_j])] = _v[_j + 1] / 100.0   # (per 10000)
     print('ForeverDB drop rates for %d items' % len(FDB_CHANCE), file=sys.stderr)
+# Which of those rates WoW Forever players counted (ForeverDB's `seen`, in its ForeverDB folder): {(item, 'npc' or
+# 'object', id)}. A counted rate is drops per corpse looted by anyone, with the quest or without, so a quest item that
+# only drops while you're on the quest comes out far too low (Head of Rend Blackhand 4%, 1 in 25): it never lowers a
+# rate. The others are the median of the server databases, which lower a 100 that is only a placeholder.
+FDB_COUNTED = set()
+if FDB:
+    _tab = None
+    for _f in sorted(glob.glob(os.path.join(FDB, 'ForeverDB', 'ForeverDB*.lua'))):
+        for _line in open(_f, encoding='utf-8'):
+            _m = re.search(r'local t = D\.(\w+)', _line)
+            if _m: _tab = _m.group(1) == 'seen'; continue
+            if not _tab: continue
+            _m = re.match(r't\["([co])(\d+)"\]=\{(.*)\}\s*$', _line)
+            if not _m: continue
+            for _i in re.findall(r'\[(\d+)\]=\{', _m.group(3)):
+                FDB_COUNTED.add((int(_i), 'npc' if _m.group(1) == 'c' else 'object', int(_m.group(2))))
+    print('ForeverDB counted rates: %d' % len(FDB_COUNTED), file=sys.stderr)
+    if not FDB_COUNTED: print('warning: ForeverDB has no counts (its ForeverDB folder): no 100% is lowered', file=sys.stderr)
 if SQL:
     print('reading drop chances...', file=sys.stderr)
     sqltxt = open(SQL, encoding='utf-8', errors='replace').read()
@@ -580,14 +598,17 @@ for qid, q in sorted(D['quests'].items(), key=lambda kv: int(kv[0])):
             if not sname: continue
             if skind == 'npc' and sname not in mobs:
                 mobs.append(sname); ids.append(int(sid))
+                # (a rate seen in play, rates.json, is kept as it is)
                 ch = item and seen_rate(item, sid)
-                if item and ch is None: ch = CHANCE.get((int(item), 'npc', int(sid)))
-                if item and ch is None: ch = DROP.get(sid, {}).get(int(item))
-                fdb = item and FDB_CHANCE.get(int(item), {}).get(('npc', int(sid)))
-                if item and ch is None: ch = fdb
-                # a 100% that ForeverDB (players' own counts, or the median of four databases) puts lower is a quest
-                # item's "always while on the quest" placeholder: Symbol of Ragnaros is 100 in Polestar and cMaNGOS, 15 there
-                elif item and ch is not None and ch >= 100 and fdb is not None and fdb < ch: ch = fdb
+                if item and ch is None:
+                    ch = CHANCE.get((int(item), 'npc', int(sid)))
+                    if ch is None: ch = DROP.get(sid, {}).get(int(item))
+                    fdb = FDB_CHANCE.get(int(item), {}).get(('npc', int(sid)))
+                    if ch is None: ch = fdb
+                    # a 100% that ForeverDB's median of the server databases puts lower is a quest item's "always while
+                    # on the quest" placeholder (Fire Tar: 100 in Polestar and cMaNGOS, 25 there); not a rate players
+                    # counted (FDB_COUNTED: corpses looted without the quest count too)
+                    elif ch >= 100 and fdb is not None and fdb < ch and FDB_COUNTED and (int(item), 'npc', int(sid)) not in FDB_COUNTED: ch = fdb
                 chances.append(ch or 0)
             if si >= 4: continue
             for p in cluster_points(sp, zone, 2, 4 if si == 0 else 2): pts.append(p + (len(mobs) if skind == 'npc' else 0,))

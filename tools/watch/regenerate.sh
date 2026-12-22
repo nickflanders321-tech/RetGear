@@ -29,9 +29,9 @@ if [ ! -s "$T/wago/SkillLineAbility.csv.gz" ] && [ ! -s "$T/wago/SkillLineAbilit
 fi
 WGO=""; [ -s "$T/wago/ItemSparse.csv.gz" ] && WGO="--wago $T/wago"
 # ForeverDB (foreverfraddons/forever-db, GPL-3.0; its Drop Tables counts CC BY-SA 4.0): drop rates, WoW Forever
-# players' own counts among them, for quest items the two sources above have no rate for
+# players' own counts among them (the ForeverDB folder says which), for quest items the two sources above have no rate for
 rm -rf "$T/fdb"
-git clone -q --depth 1 --filter=blob:none --sparse https://github.com/foreverfraddons/forever-db "$T/fdb" && git -C "$T/fdb" sparse-checkout set ForeverDB_Full || rm -rf "$T/fdb"
+git clone -q --depth 1 --filter=blob:none --sparse https://github.com/foreverfraddons/forever-db "$T/fdb" && git -C "$T/fdb" sparse-checkout set ForeverDB_Full ForeverDB || rm -rf "$T/fdb"
 FDB=""; [ -d "$T/fdb/ForeverDB_Full" ] && FDB="--foreverdb $T/fdb"
 python3 tools/objectives/gen.py "$T/qdb" "$T/forever.json" . --sql "$T/classic.sql" $FX $GD $WGO $FDB
 python3 tools/routes/gen.py "$T/qdb" "$T/forever.json" . $FX
