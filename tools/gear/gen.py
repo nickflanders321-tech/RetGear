@@ -52,19 +52,71 @@ if "--sims" in args:
 # and caster specs keep it, and so does any piece a damage or tank spec's own wowsims set (--sims) wears
 CASTER_SPECS = {("paladin", "holy"), ("shaman", "elemental"), ("shaman", "restoration"), ("druid", "balance"), ("druid", "restoration")}
 CASTER_CLASSES = {"priest", "mage", "warlock"}
-import glob, json, os
+import glob, json, os, re
 from collections import defaultdict
-SIM_LOW = defaultdict(set)   # class token -> item ids that a non-caster spec's sim set wears
-if SIMS:
-    for _f in glob.glob(os.path.join(SIMS, "ui", "specs", "*", "*", "gear_sets", "*.gear.json")):
-        _p = _f.replace("\\", "/").split("/")
-        _cls, _spec = _p[-4], _p[-3]
-        if _spec == "shared" or _cls in CASTER_CLASSES or (_cls, _spec) in CASTER_SPECS: continue
-        for _it in json.load(open(_f)).get("items", []):
-            if _it.get("id"): SIM_LOW[_cls.upper()].add(int(_it["id"]))
+
+# wowsims/forever's gear presets, in either of its formats: { cls, spec (its spec folder), stem, items }, items in the
+# order of SIM_SLOTS below (None for an empty slot). Its JSON presets (ui/specs/<class>/<spec>/gear_sets/**/*.gear.json,
+# the Rogue's a folder deeper since 2026-12) list items by id in that order. Its SIML ones (*.gear.siml, the hunter's,
+# Druids', Paladins' Protection and Retribution, Shadow's and the Shamans' since 2026-12) are rows of "<slot> <item>
+# [<suffix>] [+ <enchant>]", the item by name, which sim/siml/names.json's "items" turns into its id (the table
+# wowsims itself reads them with). A spec's defaults.siml has the gear its sim starts in, under "gear:" (stem "defaults":
+# Shadow's, Balance's and the Shamans' are their Phase 1 raid sets).
+SIML_SLOTS = ["head", "neck", "shoulder", "back", "chest", "wrist", "hands", "waist", "legs", "feet", "finger1", "finger2",
+              "trinket1", "trinket2", "main_hand", "off_hand", "ranged"]
+def _siml_items(path, names, section=None):
+    """a .siml file's gear rows as a list in SIML_SLOTS order; section: only the rows under that section ("gear")"""
+    items, inside = [None] * len(SIML_SLOTS), section is None
+    for line in open(path, encoding="utf-8"):
+        s = line.split("#")[0].split("//")[0].rstrip()
+        if not s.strip(): continue
+        if section is not None and not line[:1].isspace():
+            inside = s.strip() == section + ":"
+            continue
+        if not inside: continue
+        w = s.split()
+        if len(w) < 2 or w[0] not in SIML_SLOTS: continue
+        name, iid = w[1], None
+        if name.isdigit(): iid = int(name)
+        elif name.startswith("`"):
+            m = re.search(r'"id"\s*:\s*(\d+)', s)
+            iid = m and int(m.group(1))
+        else: iid = names.get(name)
+        if not iid:
+            print("wowsims: %s: no item id for %s (sim/siml/names.json)" % (path, name), file=sys.stderr)
+            continue
+        items[SIML_SLOTS.index(w[0])] = int(iid)
+    return items
+def sim_presets():
+    if not SIMS: return []
+    base = os.path.join(SIMS, "ui", "specs")
+    try: names = json.load(open(os.path.join(SIMS, "sim", "siml", "names.json"))).get("items", {})
+    except (OSError, ValueError): names = {}
+    out = []
+    for f in sorted(glob.glob(os.path.join(base, "*", "*", "**", "*.*"), recursive=True)):
+        rel = os.path.relpath(f, base).replace("\\", "/").split("/")
+        cls, spec, fn = rel[0], rel[1], rel[-1]
+        if spec == "shared": continue
+        if "gear_sets" in rel and fn.endswith(".gear.json"):
+            stem = fn[:-len(".gear.json")]
+            items = [int(it["id"]) if it.get("id") else None for it in json.load(open(f)).get("items", [])]
+        elif "gear_sets" in rel and fn.endswith(".gear.siml"):
+            if not names: print("wowsims: no sim/siml/names.json, %s left out" % f, file=sys.stderr); continue
+            stem, items = fn[:-len(".gear.siml")], _siml_items(f, names)
+        elif len(rel) == 3 and fn == "defaults.siml" and names:
+            stem, items = "defaults", _siml_items(f, names, "gear")
+            if not any(items): continue
+        else: continue
+        out.append({"cls": cls, "spec": spec, "stem": stem, "items": items})
+    return out
+SIM_PRESETS = sim_presets()
+
 # wowsims/forever's gear presets are its best in slot for a spec (its pre-raid sets and its raid sets): which of our specs
 # (Classes/Specs.lua keys) each preset is for. A preset that isn't here is reported and left out, so a new one gets its
-# spec before it counts. Rogue and Warlock presets are builds: each goes with the spec it's built in.
+# spec before it counts. Rogue and Warlock presets are builds: each goes with the spec it's built in. A key's second part
+# is the file's name, or "<spec folder>/<name>" where two spec folders use the same name (the Paladin's "default"s).
+# The Hunter's sets are play styles: Turret is BM's and MM's (wowsims's BM and MM builds wear it), Melee and Weave are
+# Survival's (its SV Melee and SV Weave builds).
 SIM_SPEC = {
     ("warrior", "prebis_arms"): "arms", ("warrior", "p1_arms"): "arms", ("warrior", "prebis_fury"): "fury", ("warrior", "prebis_fury_2h"): "fury",
     ("warrior", "p1_fury"): "fury", ("warrior", "preraid"): "prot", ("warrior", "prebis_balanced"): "prot", ("warrior", "prebis_offensive"): "prot",
@@ -73,16 +125,44 @@ SIM_SPEC = {
     ("warrior", "bis_balanced"): "prot", ("warrior", "bis_offensive"): "prot",
     ("mage", "preraid"): "arcane", ("mage", "preraidFire"): "fire", ("mage", "preraidFrost"): "frost",
     ("mage", "raidArcane"): "arcane", ("mage", "raidFire"): "fire", ("mage", "raidFrost"): "frost",
-    ("priest", "preraid"): "holy disc", ("paladin", "default"): "holy",
+    ("priest", "preraid"): "holy disc", ("priest", "dps/pre_raid"): "shadow", ("priest", "dps/defaults"): "shadow",
+    ("paladin", "holy/default"): "holy", ("paladin", "protection/default"): "prot", ("paladin", "balanced_bis"): "prot",
+    ("paladin", "offensive_bis"): "prot", ("paladin", "retribution/default"): "ret", ("paladin", "holy_shock"): "ret",
+    ("paladin", "p1_unsealed_wrath"): "ret",
     ("rogue", "muti"): "assassination", ("rogue", "sinister"): "combat", ("rogue", "backstab"): "combat", ("rogue", "hemo"): "subtlety",
+    ("rogue", "muti_preraid"): "assassination", ("rogue", "sinister_preraid"): "combat", ("rogue", "sinister_ar"): "combat",
+    ("rogue", "backstab_preraid"): "combat", ("rogue", "hemo_preraid"): "subtlety",
+    ("hunter", "prebis_turret"): "bm mm", ("hunter", "prebis_melee"): "sv", ("hunter", "prebis_weave"): "sv",
+    ("hunter", "bis_turret"): "bm mm", ("hunter", "bis_melee"): "sv", ("hunter", "bis_weave"): "sv",
+    ("druid", "balance/pre_raid"): "balance", ("druid", "balance/defaults"): "balance", ("druid", "bear"): "bear", ("druid", "cat"): "feral",
+    ("shaman", "elemental/pre_raid"): "ele", ("shaman", "elemental/defaults"): "ele",
+    ("shaman", "enhancement/pre_raid"): "enh", ("shaman", "enhancement/defaults"): "enh",
     ("warlock", "aff_wrack"): "aff", ("warlock", "sm_ruin"): "aff destro", ("warlock", "demo_fire_brand"): "demo", ("warlock", "demo_shadow_brand"): "demo",
     ("warlock", "destro"): "destro",
     ("warlock", "aff_wrack_preraid"): "aff", ("warlock", "demo_fire_brand_preraid"): "demo", ("warlock", "demo_shadow_brand_preraid"): "demo",
     ("warlock", "destro_preraid"): "destro",
 }
+# presets that aren't a spec's best: cheaper stand-ins (Hunter, Elemental), a bear-and-cat compromise (Druid), the one
+# weapon Retribution swaps to, a set wowsims itself doesn't offer (the Rogue's Venom set is commented out of its presets)
+SIM_SKIP = {("hunter", "prebis_melee_cheap"), ("hunter", "prebis_turret_cheap"), ("hunter", "prebis_weave_cheap"),
+            ("shaman", "pre_raid_budget"), ("druid", "hybrid"), ("paladin", "holy_shock_item_swap"), ("rogue", "sinister_venom")}
+def sim_spec(ps):
+    """the Classes/Specs.lua keys a preset is for ("" for one left out on purpose), None for one not mapped yet"""
+    if (ps["cls"], ps["stem"]) in SIM_SKIP: return ""
+    sp = SIM_SPEC.get((ps["cls"], ps["spec"] + "/" + ps["stem"])) or SIM_SPEC.get((ps["cls"], ps["stem"]))
+    if sp is None and ps["stem"] == "defaults": return ""   # (the gear a spec's sim starts in: only where it's mapped above)
+    return sp
+SIM_LOW = defaultdict(set)   # class token -> item ids that a non-caster spec's sim set wears
+for _ps in SIM_PRESETS:
+    if not sim_spec(_ps) or _ps["cls"] in CASTER_CLASSES or (_ps["cls"], _ps["spec"]) in CASTER_SPECS: continue
+    for _i in _ps["items"]:
+        if _i: SIM_LOW[_ps["cls"].upper()].add(_i)
 # a preset's own name for the Raid BiS menu, where a spec has more than one (Classes/RaidGear.lua RAID_BIS)
 SIM_LABEL = {("warrior", "bis_fury_2h"): "Two-handed", ("warrior", "bis_fury"): "Dual wield", ("warrior", "bis_balanced"): "Balanced",
-             ("warrior", "bis_offensive"): "Offensive", ("warlock", "demo_fire_brand"): "Fire", ("warlock", "demo_shadow_brand"): "Shadow"}
+             ("warrior", "bis_offensive"): "Offensive", ("warlock", "demo_fire_brand"): "Fire", ("warlock", "demo_shadow_brand"): "Shadow",
+             ("hunter", "bis_melee"): "Melee", ("hunter", "bis_weave"): "Weave", ("hunter", "bis_turret"): "Turret",
+             ("paladin", "balanced_bis"): "Balanced", ("paladin", "offensive_bis"): "Offensive",
+             ("rogue", "backstab"): "Backstab", ("rogue", "sinister_ar"): "Sinister Strike"}
 if "--wowsims" in args:
     i = args.index("--wowsims"); WOWSIMS = args[i + 1]; del args[i:i + 2]
 # --wowsims-bis <db.json>: the same, for the best-in-slot pieces of --sims's presets only (where they come from, when
@@ -106,25 +186,26 @@ SIM_BIS = defaultdict(lambda: defaultdict(set))   # class token -> item id -> th
 SIM_TAG = defaultdict(lambda: defaultdict(set))   # the same for its pre-raid sets only: the lists' "bis" mark (Pre-raid BiS)
 SIM_RAID = defaultdict(lambda: defaultdict(list)) # class token -> spec -> [(label, { inventory slot: item id })]: its raid sets (Raid BiS)
 SIM_SETS_SEEN = []
-if SIMS:
-    for _f in sorted(glob.glob(os.path.join(SIMS, "ui", "specs", "*", "*", "gear_sets", "*.gear.json"))):
-        _p = _f.replace("\\", "/").split("/")
-        _cls, _stem = _p[-4], _p[-1][:-len(".gear.json")]
-        _sp = SIM_SPEC.get((_cls, _stem))
-        if not _sp:
-            print("wowsims: no spec for the preset %s/%s (add it to SIM_SPEC in tools/gear/gen.py)" % (_cls, _stem), file=sys.stderr)
-            continue
-        _items = json.load(open(_f)).get("items", [])
-        _ids = [int(_it["id"]) for _it in _items if _it.get("id")]
-        _raid = sum(1 for _i in _ids if _i in WS_RAID_ITEMS) >= 3
-        SIM_SETS_SEEN.append("%s/%s%s" % (_cls, _stem, " (raid)" if _raid else ""))
-        for _i in _ids:
-            for _s in _sp.split():
-                SIM_BIS[_cls.upper()][_i].add(_s)
-                if not _raid: SIM_TAG[_cls.upper()][_i].add(_s)
-        if _raid:
-            _by = {SIM_SLOTS[_k]: int(_it["id"]) for _k, _it in enumerate(_items) if _it.get("id") and _k < len(SIM_SLOTS)}
-            for _s in _sp.split(): SIM_RAID[_cls.upper()][_s].append((SIM_LABEL.get((_cls, _stem)), _by))
+for _ps in SIM_PRESETS:
+    _cls, _stem = _ps["cls"], _ps["stem"]
+    _sp = sim_spec(_ps)
+    if _sp is None:
+        print("wowsims: no spec for the preset %s/%s/%s (add it to SIM_SPEC or SIM_SKIP in tools/gear/gen.py)" % (_cls, _ps["spec"], _stem), file=sys.stderr)
+        continue
+    if not _sp: continue
+    _items = _ps["items"]
+    _ids = [_i for _i in _items if _i]
+    _raid = sum(1 for _i in _ids if _i in WS_RAID_ITEMS) >= 3
+    # (the gear a spec's sim starts in counts only as a raid set: its pre-raid sets are in gear_sets)
+    if _stem == "defaults" and not _raid: continue
+    SIM_SETS_SEEN.append("%s/%s%s" % (_cls, _stem, " (raid)" if _raid else ""))
+    for _i in _ids:
+        for _s in _sp.split():
+            SIM_BIS[_cls.upper()][_i].add(_s)
+            if not _raid: SIM_TAG[_cls.upper()][_i].add(_s)
+    if _raid:
+        _by = {SIM_SLOTS[_k]: _i for _k, _i in enumerate(_items) if _i and _k < len(SIM_SLOTS)}
+        for _s in _sp.split(): SIM_RAID[_cls.upper()][_s].append((SIM_LABEL.get((_cls, _stem)), _by))
 BIS_ANY = set()
 for _b in SIM_BIS.values(): BIS_ANY.update(_b.keys())
 if "--wago" in args:
@@ -1552,10 +1633,10 @@ def raid_entries(C, model=None, ws=None):
     return out
 
 RAID_KEEP = set()
-if SIMS:
-    for _f in glob.glob(os.path.join(SIMS, "ui", "specs", "*", "*", "gear_sets", "*.gear.json")):
-        for _it in json.load(open(_f)).get("items", []):
-            if _it.get("id"): RAID_KEEP.add(int(_it["id"]))
+for _ps in SIM_PRESETS:
+    if sim_spec(_ps):
+        for _i in _ps["items"]:
+            if _i: RAID_KEEP.add(_i)
 RAID_OUT = {}
 RAID_SPECS = json.load(open(SPECS_JSON)) if SPECS_JSON else {}
 def prune_raid(lst):

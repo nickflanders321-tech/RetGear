@@ -29,7 +29,7 @@ local function know(T, id) T.G.GetItemInfo(id); T.step(0.5) end
 return {
   {
     name = "bis-checklist",
-    about = "a Warrior's pre-raid picks (Gear > Gear Sets) follow the Arms best-in-slot set; its pieces are marked best in slot; a Hunter (no set) gets the best of the gear lists",
+    about = "a Warrior's pre-raid picks (Gear > Gear Sets) follow the Arms best-in-slot set; its pieces are marked best in slot",
     race = "Orc", class = "WARRIOR", level = 60,
     run = function(T)
       local RG = T.RG
@@ -51,12 +51,35 @@ return {
     end,
   },
   {
-    name = "bis-none",
-    about = "a Hunter has no best-in-slot set (wowsims has none): the pre-raid picks are the best of the gear lists and nothing says best in slot",
-    race = "Orc", class = "HUNTER", level = 60,
+    name = "bis-shadow",
+    about = "a Shadow Priest's pre-raid picks follow wowsims/forever's Shadow set (a SIML preset, item names through sim/siml/names.json); the slots whose piece the lists have no source for (Master's Leggings and Boots, Tearfall Bracers: random-enchant drops) get the lists' best",
+    race = "Undead", class = "PRIEST", level = 60,
     run = function(T)
       local RG = T.RG
-      T.eq(RG.BisList(), nil, "no set for a Hunter")
+      T.eq(RG.MainSpec() and RG.MainSpec().key, "shadow", "a Priest's main spec is Shadow")
+      local list = RG.BisList()
+      T.ok(list and #list >= 12, "Shadow has a best-in-slot set on the gear lists (" .. tostring(list and #list) .. " pieces)")
+      local turban = RG.BisEntry(22267)
+      T.ok(turban and RG.IsBis(turban, "shadow") and not RG.IsBis(turban, "holy"), "Spellweaver's Turban is in it, for Shadow only")
+      local picks, _, source = RG.WaypathBis()
+      T.eq(source, "wowsims", "the picks come from the set")
+      T.eq(picks[1] and picks[1].id, 22267, "its head is the set's: Spellweaver's Turban")
+      T.ok(picks[7] and picks[8] and picks[9], "legs, feet and wrist, which the set's pieces leave empty, are the lists' best")
+      T.ok(not (picks[7] and RG.IsBis(picks[7], "shadow")), "and aren't marked best in slot")
+      RG.ShowBestInSlot("pre"); RG.RefreshUINow(); T.step(0.5)
+      T.ok(page(T):upper():find("WOWSIMS/FOREVER'S SHADOW SET", 1, true), "the title's label says whose set it is")
+      T.ok(chip(T, "Shadow") ~= nil and chip(T, "Holy") ~= nil and chip(T, "Discipline") ~= nil, "a chip for each spec with a set")
+      T.eq(T.RG.db.errors and T.RG.db.errors[1] and tostring(T.RG.db.errors[1].msg) or nil, nil, "no error")
+    end,
+  },
+  {
+    name = "bis-none",
+    about = "a Restoration Druid has no best-in-slot set (wowsims has none): the pre-raid picks are the best of the gear lists and nothing says best in slot",
+    race = "Tauren", class = "DRUID", level = 60,
+    run = function(T)
+      local RG = T.RG
+      RG.SetMainSpec("resto"); T.step(0.5)
+      T.eq(RG.BisList(), nil, "no set for a Restoration Druid")
       RG.ShowBestInSlot("pre"); RG.RefreshUINow(); T.step(0.5)
       local p = page(T)
       T.ok(p:upper():find("THE BEST FROM LEVEL 50 TO 60, OUTSIDE RAIDS", 1, true), "the picks are the best of the gear lists (the title's label says so)")
@@ -131,7 +154,7 @@ return {
   },
   {
     name = "bis-raid",
-    about = "Raid BiS (Gear > Gear Sets): a Mage's is wowsims/forever's raid set for its spec, read only, with a spec chip each; a Warrior's Fury has a set for each weapon setup; a Druid's (no wowsims set) is Waypath+'s own pick; the tracker can go for it",
+    about = "Raid BiS (Gear > Gear Sets): a Mage's is wowsims/forever's raid set for its spec, read only, with a spec chip each; a Warrior's Fury has a set for each weapon setup; a Restoration Druid's (no wowsims set) is Waypath+'s own pick; the tracker can go for it",
     race = "Orc", class = "MAGE", level = 60,
     run = function(T)
       local RG = T.RG
@@ -159,9 +182,12 @@ return {
       T.ok(info.total >= 15, "a target for each of its slots (" .. info.total .. ")")
       click(T, chip(T, "Fire"))
       T.eq(RG.RaidBisSpecKey(), "fire", "a spec chip shows that spec's set")
-      -- a Druid: no wowsims set, Waypath+'s own pick for each spec
+      -- a Druid: Balance has wowsims's raid set (its defaults.siml), the other specs Waypath+'s own pick
       local druid = RG.RAID_BIS.DRUID
-      T.ok(druid and druid.balance and druid.balance[1].src == "calc" and druid.bear and druid.resto and druid.feral, "every Druid spec has Waypath+'s own Raid BiS")
+      T.ok(druid and druid.balance and druid.balance[1].src == "wowsims", "a Balance Druid's Raid BiS is wowsims/forever's")
+      T.ok(druid and druid.resto and druid.resto[1].src == "calc" and druid.bear and druid.feral, "every other Druid spec has Waypath+'s own Raid BiS")
+      local sv = RG.RAID_BIS.HUNTER and RG.RAID_BIS.HUNTER.sv
+      T.ok(sv and #sv == 2 and sv[1].label and sv[2].label, "a Survival Hunter has wowsims's Melee and Weave raid sets")
       local fury = RG.RAID_BIS.WARRIOR and RG.RAID_BIS.WARRIOR.fury
       T.ok(fury and #fury == 2 and fury[1].label and fury[2].label, "a Warrior's Fury has a set for each weapon setup")
       T.ok(not page(T):find("This page hit an error", 1, true), "no error")

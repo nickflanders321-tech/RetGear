@@ -54,10 +54,15 @@ specs, which the add-on shows only to a caster main spec; a piece a non-caster s
 Hand-written entries in each class's `guide` table (Forever-only items, crafts) take
 priority over generated ones.
 
-**Best in slot (`--sims`, `--wowsims-bis`).** wowsims/forever's gear presets (`ui/specs/<class>/<spec>/gear_sets/*.gear.json`,
-MIT) are each spec's best in slot. With `--sims <checkout>` every piece of them is on the class's lists, marked
-`bis = "<spec keys>"` (`SIM_SPEC` in gen.py says which of our specs each preset is for; a preset it doesn't know is reported
-and left out until it has one). The add-on's pre-raid best in slot (Gear > Best in Slot) follows your main spec's set, and every list says
+**Best in slot (`--sims`, `--wowsims-bis`).** wowsims/forever's gear presets (MIT) are each spec's best in slot: its JSON
+presets (`ui/specs/<class>/<spec>/gear_sets/**/*.gear.json`, items by id), its SIML ones (`*.gear.siml`, rows of
+`<slot> <item> [<suffix>] [+ <enchant>]`, the item by name, turned into its id by the checkout's `sim/siml/names.json`) and
+the `gear:` section of a spec's `defaults.siml` (its sim's starting gear: counted only when it's a raid set). With
+`--sims <checkout>` every piece of them is on the class's lists, marked
+`bis = "<spec keys>"` (`SIM_SPEC` in gen.py says which of our specs each preset is for, by file name or, where two spec
+folders share one, `<spec folder>/<name>`; `SIM_SKIP` names the presets left out on purpose: cheap stand-ins, the Druids'
+hybrid set; a preset in neither is reported and left out until it has one). The add-on's pre-raid best in slot
+(Gear > Gear Sets) follows your main spec's set, a slot none of the set's listed pieces fills taking the lists' best, and every list says
 "(best in slot)" on its pieces. A piece the lists' rules find no source for still gets one: `--wowsims-bis <db.json>` adds
 the simulator's item database's sources for these pieces only (a summoned boss's dungeon too); crafted pieces whose plans
 are a rare drop or a reputation reward, Bind on Equip pieces, a battleground's reputation rewards and drops from many

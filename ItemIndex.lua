@@ -1850,8 +1850,8 @@ RG.ITEM_INDEX = {
     "Quest: The Head of the Serpent · Azshara",
     "Quest: Deadliest Catch · Azshara",
     "Quest: Claws That Rend, Tusks that Gore · Blackmaw Hold",
-    "A quest in Blackmaw Hold",
     "Quest: Blackmaw Reclamation · Blackmaw Hold",
+    "A quest in Blackmaw Hold",
     "Quest: Top of the Post · Mount Hyjal",
     "Crafted: Engineering 300 · Dungeon: Spectral Tutor (Scholomance)",
     "Crafted: Engineering 300 · Dungeon: Blackmaw Headhunter (Blackmaw Hold)",
@@ -8334,7 +8334,7 @@ RG.ITEM_INDEX = {
 18528;3;61;3;1103;1473;Cyclone Spaulders
 18529;6;61;3;3;2;Elemental Plate Girdle
 18530;5;62;3;71;1473;Ogre Forged Hauberk
-18531;17;62;3;1091;2;Unyielding Maul
+18531;17;62;3;1091;1504;Unyielding Maul
 18532;20;62;3;;2;Mindsurge Robe
 18533;9;63;3;3;1473;Gordok Bracers of Power
 18534;17;63;3;1493;2;Rod of the Ogre Magi
@@ -9577,7 +9577,7 @@ RG.ITEM_INDEX = {
 22336;14;63;3;67;1634;Draconian Aegis of the Legion
 22337;16;63;3;;1634;Shroud of Domination
 22339;11;63;3;;1638;Rune Band of Wizardry
-22340;2;63;3;;1634;Pendant of Celerity
+22340;2;63;3;;1638;Pendant of Celerity
 22342;7;63;3;;1638;Leggings of Torment
 22343;10;63;3;71;1634;Handguards of Savagery
 22345;28;62;3;64;1635;Totem of Tides
@@ -10758,9 +10758,9 @@ RG.ITEM_INDEX = {
 260214;17;60;2;1493;1844;Staff of Wild Beasts
 260215;17;60;2;1091;1844;Wild Malleus
 260216;11;62;3;;1845;Ouroboros Ring
-260217;11;62;3;;1845;Eagle's Head Signet
-260218;11;62;3;;1846;Malefactor's End
-260219;11;62;3;;1845;Engraved Band
+260217;11;62;3;;1846;Eagle's Head Signet
+260218;11;62;3;;1845;Malefactor's End
+260219;11;62;3;;1846;Engraved Band
 260308;12;58;2;;1847;Hyjal Postal Clasp
 260819;12;60;2;;1848;EZ-Thro Field Transporter: Gadgetzan
 260820;12;60;2;;1519;SAF-T Emergency Ripper: Everlook
@@ -12687,7 +12687,7 @@ RG.ITEM_INDEX = {
 279889;3;40;2;;2186,2187;Naga Priestess's Mantle
 279891;16;57;2;;2188;Guidance of Ursoc
 279892;16;57;2;;2188;Wisdom of Ursol
-279893;2;57;2;;1845;Nama's Cherished Necklace
+279893;2;57;2;;1846;Nama's Cherished Necklace
 279894;26;18;3;13;2189,2190;Calibrated Blunderbuss
 279895;17;18;3;1091;2189,2190;Ironforge Greathammer
 279896;26;18;3;400;2189,2190;Deepblaze

@@ -159,25 +159,49 @@ function RG.WaypathBis()
   local ck = tostring(RG.PLAYER_CLASS) .. ":" .. tostring(key) .. ":" .. tostring(setup) .. ":" .. tostring(RG.guideBuilt or 0) .. ":" .. tostring(UnitLevel and UnitLevel("player") or 0)
   local now = GetTime and GetTime() or 0
   if wb and wbKey == ck and now - wbT < 600 then return wb, wbSpare, wbSource end
-  local by = {}
-  local function add(g)
+  local by, filler = {}, {}
+  local function add(g, fill)
     if not usable(g, setup) then return end
     local l = by[g.slot] or {}
     by[g.slot] = l
     for _, x in ipairs(l) do if x.id == g.id then return end end
     l[#l + 1] = g
+    if fill then filler[g] = true end
   end
   local list = key and RG.BisList and RG.BisList(key)
   local source = list and "wowsims" or "lists"
-  if list then
-    for _, g in ipairs(list) do add(g) end
-  else
-    for _, l in ipairs({ RG.GUIDE or {}, RG.GUIDE_ALT or {} }) do
-      for _, g in ipairs(l) do if (g.lvl or 0) >= 50 and (g.lvl or 0) <= 60 then add(g) end end
+  local function fromLists(only)
+    -- (the spec's own list where it isn't your main spec's, else the guide's)
+    local own = key and key ~= mainKey() and (((RG.SPEC_GEAR or {})[RG.PLAYER_CLASS or ""] or {})[key])
+    for _, l in ipairs(own and { own } or { RG.GUIDE or {}, RG.GUIDE_ALT or {} }) do
+      for _, g in ipairs(l) do
+        if (g.lvl or 0) >= 50 and (g.lvl or 0) <= 60 and (not only or only[g.slot]) then add(g, only ~= nil) end
+      end
     end
   end
+  if list then
+    for _, g in ipairs(list) do add(g) end
+    -- a slot the set's pieces don't fill (a piece of it the lists have no source for: a random-enchant world drop like
+    -- Shadow's Master's Leggings) gets the lists' best, as a spec with no set has it
+    local need, any = {}, false
+    for _, gs in ipairs({ "Head", "Neck", "Shoulder", "Back", "Chest", "Wrist", "Hands", "Waist", "Legs", "Feet" }) do
+      if not by[gs] then need[gs], any = true, true end
+    end
+    if #(by.Ring or {}) < 2 then need.Ring, any = true, true end
+    if #(by.Trinket or {}) < 2 then need.Trinket, any = true, true end
+    if not (by["2H"] or by["Main Hand"]) then need["2H"], need["Main Hand"], need["Off Hand"], any = true, true, true, true end
+    if not (by.Ranged or by.Relic) then need.Ranged, need.Relic, any = true, true, true end
+    if any then fromLists(need) end
+  else
+    fromLists()
+  end
+  -- (the set's own pieces first: a ring or trinket from the lists only takes the place the set leaves)
   for _, l in pairs(by) do
-    table.sort(l, function(a, b) if (a.score or 0) ~= (b.score or 0) then return (a.score or 0) > (b.score or 0) end return a.id < b.id end)
+    table.sort(l, function(a, b)
+      if (filler[a] or false) ~= (filler[b] or false) then return not filler[a] end
+      if (a.score or 0) ~= (b.score or 0) then return (a.score or 0) > (b.score or 0) end
+      return a.id < b.id
+    end)
   end
   local out = {}
   for inv, gs in pairs(LIST_SLOT) do
