@@ -118,11 +118,23 @@ RG.DUNGEON_INSIDE = {
   [4734] = "Upper Blackrock Spire",
 }
 -- A dungeon's own quests that are all done outside it, before the run: done and handed in like any other, not kept
--- for the run (the data can't tell: a mob in the cave before the portal looks like one inside). RG.DUNGEON_OUTSIDE[id] = true
+-- for the run (the data can't tell: a mob in the cave before the portal looks like one inside). RG.DUNGEON_OUTSIDE[id] =
+-- true, or { at = where its objectives are, a word or two the list's row puts after them: "0/20 · cave" }
 RG.DUNGEON_OUTSIDE = {
   -- Trouble at the Docks (https://www.wowhead.com/classic/quest=959): Mad Magglish, in the Wailing Caverns cave
   -- outside the portal, drops the 99-Year-Old Port every time; handed in to Crane Operator Bigglefuzz in Ratchet
   [959] = true,
+  -- Blackfathom Deeps (Horde): The Essence of Aku'Mai (https://www.wowhead.com/classic/quest=6563), its sapphires on
+  -- the walls of the cave before the portal; Allegiance to the Old Gods (https://www.wowhead.com/classic/quest=6564),
+  -- complete from the Damp Note that the cave's Blackfathom Tide Priestesses drop. Both handed in to Je'neu Sancrea at
+  -- Zoram'gar, whose hand-in gives Allegiance to the Old Gods (6565, kill Lorgus Jett inside) for the run
+  [6563] = { at = "cave" },
+  [6564] = { at = "cave" },
+}
+-- A dungeon's quest giver at a camp by it, a place the zone's name doesn't say: the list's row says it after "pick up"
+-- or "hand in" ("hand in · Zoram'gar"). RG.PREP_GIVER_PLACE[npc name] = place
+RG.PREP_GIVER_PLACE = {
+  ["Je'neu Sancrea"] = "Zoram'gar",
 }
 -- what to do in this dungeon, for a quest that goes between dungeons
 function RG.PrepTrip(id, dungeon)
@@ -914,10 +926,16 @@ function RG.PrepRowAction(nd)
   if nd.g == "now" then
     local it = nd.stop and nd.stop.item
     local act = it and it.act or (s.state == "pickup" and "pickup") or (s.state == "ready" and "turnin") or "doing"
-    if act == "pickup" then return GOLD .. "pick up|r" end
-    if act == "turnin" then return GOLD .. "hand in|r" end
-    if it and it.need and it.need > 0 then return GOLD .. (it.have or 0) .. "/" .. it.need .. "|r" end
-    return GOLD .. "to do|r"
+    -- (where, when the zone's name doesn't say: a camp by the dungeon, or the cave before its portal)
+    local wp = nd.stop and nd.stop.stop and nd.stop.stop.wp
+    local out = RG.DUNGEON_OUTSIDE[s.id]
+    local place = (act == "pickup" or act == "turnin") and wp and RG.PREP_GIVER_PLACE[wp[4] or ""]
+      or (act == "doing" and type(out) == "table" and out.at) or nil
+    local at = place and (GREY .. " · " .. place .. "|r") or ""
+    if act == "pickup" then return GOLD .. "pick up|r" .. at end
+    if act == "turnin" then return GOLD .. "hand in|r" .. at end
+    if it and it.need and it.need > 0 then return GOLD .. (it.have or 0) .. "/" .. it.need .. "|r" .. at end
+    return GOLD .. "to do|r" .. at
   end
   if nd.g == "have" then return GREEN .. "in your log|r" end
   return RG.PrepStateText(s)

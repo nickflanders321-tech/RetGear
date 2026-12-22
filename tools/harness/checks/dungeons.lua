@@ -1076,4 +1076,37 @@ return {
       RG.SetRouteMode("guide", true)
     end,
   },
+  {
+    name = "prep-outside-the-portal",
+    about = "Blackfathom Deeps: The Essence of Aku'Mai and Allegiance to the Old Gods (the Damp Note) are done in the cave before the portal and handed in at Zoram'gar before the run (RG.DUNGEON_OUTSIDE), their rows say where (0/20 · cave, hand in · Zoram'gar), and the hand-in gives Lorgus Jett's quest, kept for the run",
+    race = "Orc", class = "WARRIOR", level = 23,
+    run = function(T)
+      local RG = T.RG
+      RG.SetPrepDungeon("Blackfathom Deeps"); T.step(2)
+      T.ok(T.accept(6563), "The Essence of Aku'Mai accepted")
+      -- (from the Damp Note in your bags, looted in the cave)
+      T.ok(T.Wd.accept(6564, true), "Allegiance to the Old Gods (the Damp Note) accepted"); T.step(1)
+      RG.PrepForget(); T.step(3)
+      local work = RG.PrepWork()
+      T.ok(not work.keep[6563] and not work.keep[6564], "neither is kept for the run")
+      T.ok(work.full[6563] and work.full[6564], "both are done and handed in")
+      local r = prepRow(RG, 6563)
+      T.eq(r and r.g, "now", "The Essence of Aku'Mai: something to do now")
+      local a = r and clean(RG.PrepRowAction(r)) or ""
+      T.ok(a:match("^%d+/%d+ · cave$"), "its row says the sapphires are in the cave (" .. a .. ")")
+      r = prepRow(RG, 6564)
+      T.eq(r and r.g, "now", "Allegiance to the Old Gods: something to do now")
+      T.eq(r and clean(RG.PrepRowAction(r)), "hand in · Zoram'gar", "its row says where to hand it in")
+      -- (handed in: Lorgus Jett's quest is picked up at Zoram'gar, then kept for the run)
+      T.ok(T.handIn(6564), "Allegiance to the Old Gods handed in")
+      RG.PrepForget(); T.step(3)
+      r = prepRow(RG, 6565)
+      T.eq(r and r.g, "now", "Allegiance to the Old Gods (Lorgus Jett): something to do now")
+      T.eq(r and clean(RG.PrepRowAction(r)), "pick up · Zoram'gar", "pick it up at Zoram'gar")
+      T.ok(T.accept(6565), "Lorgus Jett's quest accepted")
+      RG.PrepForget(); T.step(3)
+      T.ok(RG.PrepWork().keep[6565], "and kept for the run")
+      RG.SetRouteMode("guide", true)
+    end,
+  },
 }
