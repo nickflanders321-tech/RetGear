@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.98.2
+- **Your tier pieces stay on.** No upgrades are suggested for a slot where you wear a Tier 0, Tier 0.5 or raid tier piece, or that's in the set you're going for ("Going for:" on the tracker). This covers a dungeon's upgrades, quest upgrade marks, the quest reward window, the loot popup, bag arrows and the Gear Guide, and an item for such a slot shows no comparison on its tooltip. The set's own pieces, and any tier piece, still count.
+- The tracker's fold sign (- or +) sits level with its section's title, not on its bottom line.
+
 ## v1.98.1
 - Quest, gear, map and profession data updated from WoW Forever's latest game data.
 
