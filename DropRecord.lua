@@ -14,10 +14,6 @@ local _, RG = ...
 -- card game's Field Guide does (ArcadeFieldGuide.lua): your target, mouse-over or a nameplate that's dead and was yours
 -- (not tapped by someone else), or a corpse you loot. XP: the game's own "Wormwing Harpy dies, you gain 300 experience."
 -- line, by the mob's name (a kill whose corpse wasn't seen still counts there).
--- Each quest's own counts (RG.db.runs[quest].d[item][npc] = { kills, kills that dropped it, items looted }, made only
--- while that quest still needs the item, so it's the rate while on the quest) go into the play log when the quest
--- leaves your log (RG.LearnDrops, PlayLog.lua): they reach the owner with the rest of it, and tools/learn/drops.py
--- turns every player's counts into the quest data's rates (tools/objectives/counted.json).
 local MIN_KILLS = 5
 
 local function safe(fn, ...) local ok, v = pcall(fn, ...); if ok and v ~= nil and not (RG.IsSecret and RG.IsSecret(v)) then return v end end
@@ -31,9 +27,8 @@ end
 -- What to count: creature id -> { [item id] = true }, the items of quests in your log that you still need, where the
 -- quest data names the mobs (with a rate or without). For what each quest takes: creature id -> { [quest] = true } and
 -- mob name -> { [quest] = true }, the mobs of every objective you still need (to kill them or loot from them), and
--- quest -> { [item] = true }, its items. Rebuilt when the quest log changes. watchI: creature id -> { [item] = quest },
--- the quest a kill's item counts for (one quest only, the lowest id, when two need the same item: counted once).
-local watch, watchQ, watchName, objItem, watchI, any = {}, {}, {}, {}, {}, false
+-- quest -> { [item] = true }, its items. Rebuilt when the quest log changes.
+local watch, watchQ, watchName, objItem, any = {}, {}, {}, {}, false
 local function run(qid)
   local all = RG.db.runs or {}; RG.db.runs = all
   local r = all[qid]
@@ -50,7 +45,7 @@ local function tick(r)
   r.last = now
 end
 local function rebuild()
-  watch, watchQ, watchName, objItem, watchI, any = {}, {}, {}, {}, {}, false
+  watch, watchQ, watchName, objItem, any = {}, {}, {}, {}, false
   if not (RG.db and RG.QDATA and RG.LogQuestInfos) then return end
   if RG.CardsOnly and RG.CardsOnly() then return end
   local QL = C_QuestLog or {}
@@ -75,8 +70,6 @@ local function rebuild()
               if o[1] == "i" and type(o[6]) == "number" then
                 watch[nid] = watch[nid] or {}
                 watch[nid][o[6]] = true
-                watchI[nid] = watchI[nid] or {}
-                if not watchI[nid][o[6]] or qid < watchI[nid][o[6]] then watchI[nid][o[6]] = qid end
               end
               watchQ[nid] = watchQ[nid] or {}; watchQ[nid][qid] = true
               local nm = o[3] and o[3][i]
@@ -102,40 +95,26 @@ local function rec(item, nid)
   return r
 end
 
--- this quest's own counts of an item from a creature: { kills, kills that dropped it, items looted }
-local function recQ(qid, item, nid)
-  local r = run(qid)
-  r.d = r.d or {}
-  local byNpc = r.d[item] or {}; r.d[item] = byNpc
-  local c = byNpc[nid] or { 0, 0, 0 }; byNpc[nid] = c
-  return c
-end
-
 -- a corpse counts once (also across a /reload: the last few are remembered)
 local killed = {}     -- GUID -> { [item] = true }: what it was counted for
 local killedQ = {}    -- GUID -> { [quest] = true }: whose run it counted in
-local killedI = {}    -- GUID -> { [item] = quest }: whose own counts its items went in
 local function kill(nid, guid)
   if not (nid and guid and RG.db) then return nil end
   if killed[guid] then return killed[guid] end
   local items, quests = watch[nid], watchQ[nid]
   if not (items or quests) then return nil end
   local seen = RG.db.dropGuids or {}; RG.db.dropGuids = seen
-  for _, g in ipairs(seen) do if g == guid then killed[guid], killedQ[guid], killedI[guid] = {}, {}, {}; return killed[guid] end end
+  for _, g in ipairs(seen) do if g == guid then killed[guid], killedQ[guid] = {}, {}; return killed[guid] end end
   table.insert(seen, guid); while #seen > 40 do table.remove(seen, 1) end
-  local snap, qs, byItem = {}, {}, {}
-  for item in pairs(items or {}) do
-    snap[item] = true; local r = rec(item, nid); r[1] = r[1] + 1
-    local q = watchI[nid] and watchI[nid][item]
-    if q then byItem[item] = q; local c = recQ(q, item, nid); c[1] = c[1] + 1 end
-  end
+  local snap, qs = {}, {}
+  for item in pairs(items or {}) do snap[item] = true; local r = rec(item, nid); r[1] = r[1] + 1 end
   for qid in pairs(quests or {}) do
     qs[qid] = true
     local r = run(qid)
     r.k[nid] = (r.k[nid] or 0) + 1
     tick(r)
   end
-  killed[guid], killedQ[guid], killedI[guid] = snap, qs, byItem
+  killed[guid], killedQ[guid] = snap, qs
   return snap
 end
 
@@ -211,12 +190,6 @@ local function looted()
               local r = rec(item, nid)
               if first then r[2] = r[2] + 1 end
               r[3] = r[3] + more
-              local q = killedI[g] and killedI[g][item]
-              if q then
-                local c = recQ(q, item, nid)
-                if first then c[2] = c[2] + 1 end
-                c[3] = c[3] + more
-              end
             end
             local qs, sale = killedQ[g] or {}, nil
             for qid in pairs(qs) do
@@ -327,11 +300,7 @@ local function onEvent(_, event, unit)
   if event == "QUEST_REMOVED" then
     -- (handed in or abandoned: what it took is done with)
     local runs = RG.db and RG.db.runs
-    if runs and type(unit) == "number" then
-      -- (its own drop counts into the play log first)
-      if runs[unit] and runs[unit].d and RG.LearnDrops then pcall(RG.LearnDrops, unit, runs[unit].d) end
-      runs[unit] = nil
-    end
+    if runs and type(unit) == "number" then runs[unit] = nil end
     later()
   elseif event == "PLAYER_LOGIN" or event == "QUEST_LOG_UPDATE" or event == "QUEST_ACCEPTED" then later()
   elseif not any then return

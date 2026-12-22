@@ -133,30 +133,6 @@ not grouped or in a guild together, online at once, check that their copies hear
 
 A script can run this after the game closes and push the branch. Nobody pastes anything.
 
-## Drop rates from the logs (`tools/learn/drops.py`)
-
-No open database has a quest item's rate while you're on the quest on WoW Forever: cMaNGOS has Classic's (many quest
-items at a placeholder 80%), and ForeverDB's player counts take every corpse looted, with the quest or without (Head
-of Rend Blackhand at 4%). `DropRecord.lua` counts the right thing: kills of a quest's mobs only while that quest still
-needs the item, the kills that dropped it and the items looted. Each quest keeps its own counts
-(`RG.db.runs[quest].d`); when it leaves the log (handed in or abandoned) they go into the play log as one `I` event
-per item and creature: the 9 usual fields, then item, creature, kills, kills that dropped it, items looted (base 36).
-They travel with the rest of the log.
-
-```sh
-python3 tools/learn/ingest.py <collector's Waypath.lua> --out runs/
-python3 tools/learn/drops.py runs/            # -> tools/objectives/counted.json, then rebuild Objectives.lua
-```
-
-`drops.py` adds the counts up by item and creature: runs `report.py` calls insane are left out, an event whose
-numbers don't add up is left out, and one run counts for at most 100 kills of an item from a creature (past that, its
-own rate scaled down to 100). `tools/objectives/gen.py` uses a rate from 30 kills in 3 runs or more before Polestar's
-and cMaNGOS's (only `rates.json`, by hand, goes before it), and how many items one drop gives when that's 1.2 or more.
-
-Known limits: a kill is read from the corpse (no combat log), so a corpse you kill but never loot counts as a kill
-without a drop (a quest item's sparkle makes that rare); a run stops at the level cap, so quests done at 60 aren't
-counted; the counts reach the shipped data only when someone runs the two commands above and commits counted.json.
-
 ## 4. Turning logs into route changes (`tools/learn/report.py`)
 
 People following the guide only repeat our order, so the order alone teaches little. The report looks at:

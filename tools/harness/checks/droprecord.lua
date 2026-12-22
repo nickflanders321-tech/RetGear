@@ -113,56 +113,6 @@ return {
     end,
   },
   {
-    name = "drop-counts-into-play-log",
-    about = "a quest's own drop counts (only while it needs the item) go into the play log when it leaves the log, as one I event per item and mob",
-    race = "Human", class = "MAGE", level = 12,
-    run = function(T)
-      local RG, G = T.RG, T.W.G
-      local Q, PAW = 102, 725   -- Patrolling Westfall: Gnoll Paw
-      local o = T.quest(Q).o[1]
-      local gnoll = o[5][1]
-      RG.SetRouteMode("log", true)
-      T.ok(T.accept(Q), "Patrolling Westfall accepted")
-      T.W.fire("QUEST_LOG_UPDATE"); T.step(2)
-      local saved = { UnitGUID = G.UnitGUID, UnitIsDead = G.UnitIsDead, UnitIsTapDenied = G.UnitIsTapDenied,
-        GetNumLootItems = G.GetNumLootItems, GetLootSlotLink = G.GetLootSlotLink, GetLootSourceInfo = G.GetLootSourceInfo }
-      local target, loot, n
-      G.UnitGUID = function(u) if u == "target" then return target end return saved.UnitGUID(u) end
-      G.UnitIsDead = function(u) if u == "target" then return target ~= nil end return saved.UnitIsDead and saved.UnitIsDead(u) end
-      G.UnitIsTapDenied = function(u) if u == "target" then return false end return saved.UnitIsTapDenied and saved.UnitIsTapDenied(u) end
-      G.GetNumLootItems = function() return loot and 1 or 0 end
-      G.GetLootSlotLink = function() return loot and ("|cffffffff|Hitem:" .. PAW .. "::::::::12:::::|h[Gnoll Paw]|h|r") end
-      G.GetLootSourceInfo = function() return loot, n end
-      -- 7 kills, 3 drop paws (the third corpse has two), each looted twice: 7 kills, 3 drops, 4 paws
-      for i = 1, 7 do
-        target = string.format("Creature-0-1-2-3-%d-%010d", gnoll, 500 + i)
-        T.W.fire("PLAYER_TARGET_CHANGED")
-        n = (i == 3) and 2 or 1
-        if i <= 3 then loot = target; T.W.fire("LOOT_OPENED"); T.W.fire("LOOT_OPENED"); loot = nil end
-      end
-      target = nil
-      for k, v in pairs(saved) do G[k] = v end
-      local c = RG.db.runs and RG.db.runs[Q] and RG.db.runs[Q].d and RG.db.runs[Q].d[PAW] and RG.db.runs[Q].d[PAW][gnoll]
-      T.ok(c and c[1] == 7 and c[2] == 3 and c[3] == 4, "the quest's own counts: 7 kills, 3 drops, 4 paws (" ..
-        tostring(c and c[1]) .. ", " .. tostring(c and c[2]) .. ", " .. tostring(c and c[3]) .. ")")
-      -- abandoned: the counts are still the rate while on the quest, and go into the log
-      T.Wd.abandon(Q); T.step(2)
-      local L = T.db().learn
-      local run = L and L.runs and L.runs[RG.db.learnRun]
-      local B = RG.LearnB36
-      local want = "I," .. B(Q) .. ","
-      local tail = "," .. table.concat({ B(PAW), B(gnoll), B(7), B(3), B(4) }, ",")
-      local hit
-      for _, e in ipairs(run and run.ev or {}) do if e:sub(1, #want) == want then hit = e end end
-      T.ok(hit and hit:sub(-#tail) == tail, "the play log has the quest's I event: item, mob, 7 kills, 3 drops, 4 paws (" .. tostring(hit) .. ")")
-      local f = 0
-      for _ in ((hit or "") .. ","):gmatch("([^,]*),") do f = f + 1 end
-      T.eq(f, 14, "an I event has 9 fields and 5 more")
-      T.ok(hit and not hit:find("[^%w,;%.%-%+ ]"), "only characters the sharing passes on")
-      T.ok(not (RG.db.runs and RG.db.runs[Q]), "the quest's counts are done with")
-    end,
-  },
-  {
     name = "what-it-took",
     about = "one or two feathers a kill are counted as such, and at the hand-in the card says what the quest took: kills, XP, time, feathers a kill, coin and vendor value",
     race = "Orc", class = "MAGE", level = 57,
