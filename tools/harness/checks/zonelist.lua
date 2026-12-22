@@ -215,4 +215,38 @@ return {
       T.eq(zone, "The Barrens", "a list given up before the rule is taken up again at the place for your level")
     end,
   },
+  {
+    name = "list-planned-again",
+    about = "a list planned again (the Horde's for Razorfen Kraul at 30, 2026-12-22) has other zones at each place: a place kept in another list is found again for your level; one kept before lists were signed stays unless it's no place for your level",
+    race = "Orc", class = "MAGE", level = 30,
+    run = function(T)
+      local RG = T.RG
+      T.step(35)
+      RG.ListState()
+      local L, db = RG.ZONE_LIST, RG.db
+      if not T.ok(L and L.sig, "the add-on's list has a signature") then return end
+      T.eq(db.listSig, L.sig, "kept with the character's place")
+      local function fits(at) return at and L.level[at] <= 30 and (L.level[at + 1] or 99) > 30 end
+      T.ok(fits(db.listAt), "a character new to the list at 30: the place the plan was at 30 (" .. tostring(db.listAt) .. ")")
+      local start = db.listAt
+      -- (a place in another list: found again)
+      db.listSig, db.listAt, db.listHold = L.sig + 1, 2, 30
+      RG.ListState()
+      T.eq(db.listAt, start, "a place kept in another list: found again for your level")
+      T.eq(db.listHold, nil, "and its wait forgotten")
+      T.eq(db.listSig, L.sig, "and the signature is this list's")
+      -- (a place from before signatures)
+      local near
+      for i = start, 1, -1 do if L.level[i] <= 30 and 30 - L.level[i] < RG.LIST_DROP and L.level[i] < L.level[start] then near = i break end end
+      if near then
+        db.listSig, db.listAt = nil, near
+        RG.ListState()
+        T.eq(db.listAt, near, "a place from before signatures that fits your level stays (" .. near .. ", planned for " .. L.level[near] .. ")")
+      end
+      db.listSig, db.listAt = nil, 2
+      RG.ListState()
+      T.eq(db.listAt, start, "one far below your level is found again")
+      T.eq(db.listSig, L.sig, "and signed")
+    end,
+  },
 }

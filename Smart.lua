@@ -448,8 +448,18 @@ local LIST_WAIT, LIST_AHEAD, LIST_DROP = 3, 2, 4
 RG.LIST_DROP = LIST_DROP
 RG.ZONE_LIST = RG.ZONE_LIST or nil
 local listFor   -- (the character's list was looked for: once)
+local listSync   -- (below)
+-- (a list's signature, kept with the character's place in it: RG.db.listSig)
+local function listSig(z)
+  local h = #z
+  for i = 1, #z do h = (h * 31 + z:byte(i)) % 16777213 end
+  return h
+end
 local function listInstall()
-  if listFor then return end
+  if listFor then
+    if RG.ZONE_LIST and RG.db then listSync(RG.ZONE_LIST, RG.db) end
+    return
+  end
   listFor = true
   local all = RG.ZONE_LISTS
   RG.ZONE_LISTS = nil   -- (the other characters' lists: not kept)
@@ -463,7 +473,11 @@ local function listInstall()
     id = tonumber(id)
     L.keep[id], L.at[id], L.work[id] = true, tonumber(a), tonumber(w)
   end
-  if #L > 0 then RG.ZONE_LIST = L end
+  if #L > 0 then
+    L.sig = listSig(tostring(src.z or ""))
+    RG.ZONE_LIST = L
+    if RG.db then listSync(L, RG.db) end
+  end
 end
 -- (a class quest is the list's whatever its plan took: its trainer's quests aren't the plan's to leave out)
 local keepOf = setmetatable({}, { __mode = "k" })
@@ -485,6 +499,24 @@ local function listStart(L, lvl)
     if not nxt or nxt > lvl then return i end
   end
   return #L
+end
+-- A list planned again (Routes/ZoneLists.lua: the Horde's for Razorfen Kraul at 30, 2026-12-22) has other zones at each
+-- place, so RG.db.listAt is a place in the list its signature (RG.db.listSig) says. When the list isn't that one, the
+-- place is found again for your level, as for a character new to the list (a wait and a list given up as outgrown are
+-- forgotten; one finished stays so past the new list's last level). A place kept before there were signatures stays
+-- where it is unless it's no place for your level: a zone the plan came to more than LIST_AHEAD levels above you, or
+-- LIST_DROP or more below. (A list the bot gives, --zone-list, has no signature: nothing is moved.)
+function listSync(L, db)
+  if not L.sig or db.listSig == L.sig then return end
+  local had = db.listSig
+  db.listSig = L.sig
+  if not db.listAt then return end
+  local lvl = UnitLevel and UnitLevel("player") or 1
+  local pl = L.level[db.listAt]
+  if had == nil and pl and pl <= lvl + LIST_AHEAD and lvl - pl < LIST_DROP then return end
+  db.listAt, db.listHold = listStart(L, lvl), nil
+  if db.listOff and not (db.listOff == "over" and lvl >= (L.level[#L] or 0)) then db.listOff = nil end
+  if RG.Touch then RG.Touch() end
 end
 -- (RG.TRY.jump: a list given up as outgrown, by a version without the rule or with it off, is taken up again at the
 -- place its plan was at your level)
