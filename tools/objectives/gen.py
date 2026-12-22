@@ -287,6 +287,7 @@ def lstr(s): return '"' + s.replace('\\', '\\\\').replace('"', '\\"') + '"'
 FIXED = 0
 TALK_FIX = set()      # (quest, NPC) a fix calls someone to talk to, applied or not (a creature you interact with, below)
 SKILL_EVENTS = {}     # quest -> its objectives' words, when they are only a skill to raise ("Raise your first aid skill to 20")
+EVENT_WORDS = {}      # quest -> {the fix's words its "Credit" creature objectives took: the creature's name} (said as they are)
 SKILL_RAISE = re.compile(r'Raise your [\w ]+ skill to \d+$')
 def _arr(v): return [] if v is None else [v[x] for x in sorted(v, key=int)] if isinstance(v, dict) else list(v)
 if FIXES and os.path.exists(os.path.join(FIXES, 'data', 'item.jsonl')):
@@ -357,6 +358,26 @@ if FIXES and os.path.exists(os.path.join(FIXES, 'corrections', 'quests.json')):
                 obs = [[o['id'], o.get('text')] for o in objs if o.get('type') == 'object']
                 its = [[o['id'], o.get('text')] for o in objs if o.get('type') == 'item']
                 put(7, [kills or None, obs or None, its or None, old[3], None])
+            else:
+                # (the game's own words for creature objectives the data names only by a placeholder "Credit" creature:
+                # Valuable Vantages' three vials read "Kill Credit"; the log says "Western vial placed". Only when there
+                # are as many as the fix's lines, in their order; the creatures keep their spots)
+                old = qlist(q[6]) if q[6] else None
+                words = [o.get('text') for o in objs]
+                if old and all(words):
+                    slots = [(0, i, 1) for i in range(len(_arr(old[0])))] + [(4, i, 2) for i in range(len(_arr(old[4])))]
+                    def cname(f, i, t):
+                        c = L(_arr(old[f])[i])
+                        if c[t]: return c[t]
+                        ids = c[0] if isinstance(c[0], list) else [c[0]]
+                        return ' '.join(str(at(D['npcs'].get(str(x)) or [], 1) or '') for x in ids)
+                    if len(slots) == len(words) and all(re.search(r'credit', cname(*s), re.I) for s in slots):
+                        was = [cname(*s_) for s_ in slots]
+                        lists = {0: [L(c) for c in _arr(old[0])], 4: [L(c) for c in _arr(old[4])]}
+                        for (f, i, t), w in zip(slots, words): lists[f][i][t] = w
+                        old[0] = lists[0] or None; old[4] = lists[4] or None
+                        put(7, old)
+                        EVENT_WORDS[k] = dict(zip(words, was))
         Q[k] = q
         FIXED += 1
     # quests not in the game: nothing else waits for them
@@ -639,6 +660,7 @@ for qid, q in sorted(D['quests'].items(), key=lambda kv: int(kv[0])):
         if o[2] == 17: kind, h = interact([o[0]])
         n, _ = spawns_of('npc', o[0]); n0 = len(objs)
         add(kind, (o[1] if len(o) > 1 and o[1] else n) or '?', [('npc', o[0])])
+        if not h and o[1] in EVENT_WORDS.get(str(qid), ()): h = {'w': o[1]}   # (the game's words: "Western vial placed")
         if h and len(objs) > n0: how[n0] = h
     for o in map(L, at(objectives, 2) or []):          # use / interact with an object
         n, _ = spawns_of('obj', o[0]); add('object', (o[1] if len(o) > 1 and o[1] else n) or '?', [('obj', o[0])], thing=o[0])
@@ -686,6 +708,7 @@ for qid, q in sorted(D['quests'].items(), key=lambda kv: int(kv[0])):
         if o[3] == 17: kind, h = interact(ids)
         n0 = len(objs)
         add(kind, (o[2] if len(o) > 2 and o[2] else '?'), [('npc', i) for i in ids])
+        if not h and o[2] in EVENT_WORDS.get(str(qid), ()): h = {'w': o[2]}
         if len(objs) > n0:
             if h: how[n0] = h
             # (no words for them in the data: what their names share, "Deathguard", not "?"; or the one mob's name)
@@ -778,6 +801,15 @@ for qid, q in sorted(D['quests'].items(), key=lambda kv: int(kv[0])):
                 maps |= set(p[0] for p in (rep_points(spawns_of('npc', gi)[1] or {}, zone, 3) or []))
             for text, pts in ps_places(int(qid), name or '?', maps):
                 objs.append(('event', text, [], pts, [], None, None)); npts += len(pts)
+    # (an event of the quest's own with the same words, Destruction in Deadmines' "Explosives placed": the creature
+    # objective keeps its name, as before, so the game's one line isn't said twice)
+    ew = EVENT_WORDS.get(str(qid))
+    if ew:
+        evs = {o[1] for o in objs if o[0] == 'event'}
+        for i, o in enumerate(objs):
+            if o[0] != 'event' and o[1] in ew and o[1] in evs:
+                objs[i] = (o[0], ew[o[1]]) + o[2:]
+                how.pop(i, None)
     # who gives it (NPC only; item-started quests show up by themselves)
     start = None
     givers = at(starts, 1) or []

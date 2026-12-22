@@ -235,7 +235,8 @@ function RG.ObjectiveLine(okind, label, have, need, mobs, row)
   if okind == "t" then return "Talk to " .. label, (have and need and need > 0) and (have .. "/" .. need) or nil end
   local deed = okind == "o" and RG.ObjectDeed(label)
   if deed then return deed, (have and need and need > 0) and (have .. "/" .. need) or nil end
-  if okind == "k" and row and row.w and not RG.OBJ_VERB[label] then return row.w, (have and need and need > 0) and (have .. "/" .. need) or nil end
+  -- (the game's own words as the deed done, Valuable Vantages' "Western vial placed": "Place Western vial")
+  if okind == "k" and row and row.w and not RG.OBJ_VERB[label] then return RG.ObjectDeed(row.w) or row.w, (have and need and need > 0) and (have .. "/" .. need) or nil end
   local verb = (okind == "k" and (RG.OBJ_VERB[label] or (row and row.v))) or ({ k = "Kill", i = "Collect", o = "Use" })[okind or ""] or "Get"
   -- (the game counts meeting or freeing someone as a creature: its own description is shown as it is)
   if okind == "k" and described(label, mobs) then return label, (have and need and need > 0) and (have .. "/" .. need) or nil end

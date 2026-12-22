@@ -983,6 +983,6 @@ function RG.PrepStepText(it, keep)
   -- Deathguard 1/5", not "Kill ? 1/5"; RG.ObjectiveLine)
   local row = it.okind == "k" and it.label and RG.ObjectiveRow and RG.ObjectiveRow(it.id, it.label, "k")
   local own = it.okind == "k" and RG.OBJ_VERB and RG.OBJ_VERB[label]
-  if own then verb = own elseif row and row.w then verb, label = nil, row.w elseif row and row.v then verb = row.v end
+  if own then verb = own elseif row and row.w then verb, label = nil, RG.ObjectDeed(row.w) or row.w elseif row and row.v then verb = row.v end
   return (verb and (verb .. " ") or "") .. label .. ((it.need and it.need > 0) and ("  " .. (it.have or 0) .. "/" .. it.need) or "")
 end
