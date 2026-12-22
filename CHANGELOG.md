@@ -1,5 +1,17 @@
 # Changelog
 
+## v1.99.0
+- **WoW Forever's raid tier sets are on Tier Sets.** The 18 Forever raid sets show as "Tier 1": each piece comes from a Corrupted token that you take to Loren Ravenlock, and each piece says which token and quest. 176 more raid drops are in the gear lists.
+- **Raid BiS for every spec.** Gear Sets and the tracker's "Going for:" have a Raid BiS set: the best raid gear for your spec, with the drops of WoW Forever's raids.
+- **Ordered Guide: a dungeon counts as done without its last boss.** A run inside (a quarter of an hour, or 30 kills) with none of its quests left to do inside now counts. A group that stopped at Twilight Lord Kelris, every quest done, still had Blackfathom Deeps "coming up", and the guide kept collecting quests for it.
+- **Ordered Guide: catching up happens by itself when you're far ahead.** Once you're 4 or more levels past a stop's planned level, the guide catches up there for you: anything later zones, dungeons or class quests need stays, the rest is left out, and the guide moves on. The tracker says so with Undo for three minutes, and Undo stops it for that stop.
+- **The tracker's dungeon card leads to the entrance.** Once you have every quest you can get before the run, the card says "Go to" the dungeon and the arrow points at its entrance (it says if you still need the key to get in).
+- **Blackfathom Deeps (Horde): The Essence of Aku'Mai and the Damp Note's quest are done before the run.** Both are in the cave outside the portal and handed in at Zoram'gar. The dungeon list's rows say where.
+- Fixed: a dungeon's last boss dying in front of you counted only in a few dungeons. The check was waiting for the last boss on the dungeon's page, often a rare or side boss.
+- Fixed: Journey > Quests' level ruler piled the 50s' stops on top of each other and cut their names short. Stops at one level now share it in order, a name too long for its box goes beside it, and the ruler takes as many rows as it needs.
+- Fixed: the flight masters at Zoram'gar Outpost and Splintertree Post had each other's names.
+- Fixed: One Person's Trash (Mount Hyjal) sent you to the far west for the Loose Cog; it's now in the middle of where it lies.
+
 ## v1.98.3
 - **No more gear you can't get in WoW Forever.** Atiesh, Greatstaff of the Guardian, Thunderfury and Darkwater Robes are gone from the gear lists and upgrade suggestions. Their quest chains need drops from Naxxramas, Ahn'Qiraj, Molten Core or Blackwing Lair, which WoW Forever doesn't have. The next best piece takes their place.
 - **Corrupted Sabers (Felwood) leads you to the moonwell again.** The guide sends you to release the kitten at the Jadefire Satyrs' corrupted moonwell first, then back to Winna Hazzard, not straight to Winna.
