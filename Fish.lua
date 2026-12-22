@@ -66,7 +66,7 @@ RG.FISH_GEAR = {
   -- WoW Forever's own fishing items (beta reports; sources not published yet)
   { kind = "lure", id = 268880, bonus = 25, mins = 10, how = "WoW Forever lure; where to get it isn't published yet" },
   { kind = "lure", id = 286732, bonus = 30, mins = 30, how = "Quest reward: Bottles and Baubles (WoW Forever)" },
-  { kind = "gear", id = 259846, bonus = 25, mins = 10, how = "Worn hat: +25 for 10 min, usable every 10 min (WoW Forever; where to get it isn't published yet)" },
+  { kind = "gear", id = 259846, bonus = 25, mins = 10, how = "Worn hat: +25 for 10 min, usable every 10 min. Reward of Summer Frontier Fishery, a Horde fishing quest in Azshara (level 48). Kurll's Winter Frontier Fishery there gives Deep-Sea Waders instead" },
   { kind = "gear", id = 19972, bonus = 5, how = "Extravaganza: Keefer's Angelfish" },
   { kind = "gear", id = 19969, bonus = 5, how = "Extravaganza: Brownell's Blue Striped Racer" },
   { kind = "gear", id = 19971, bonus = 5, skill = 150, how = "Extravaganza: Dezian Queenfish (permanent pole upgrade)" },

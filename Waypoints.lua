@@ -17,6 +17,7 @@ RG.WAYPOINTS = {
     ["Paladin|1"] = { [1] = { 1420, 30.2, 71.7, "Deathknell" }, [2] = { 1420, 30.2, 71.7, "Deathknell" }, [3] = { 1420, 27.7, 63.8, "Frightened Paladin" }, [4] = { 1420, 61.7, 52.0, "Brill" } },
     ["Paladin|10"] = { [1] = { 1420, 22.1, 44.7, "Bandarion Keep" }, [3] = { 1420, 22.1, 44.7, "Bandarion Keep" } },
     ["Paladin|20"] = { [1] = { 1421, 65.7, 23.7, "Fenris Isle" }, [2] = { 1421, 44.8, 67.8, "Shadowfang Keep entrance" }, [3] = { 1440, 14.5, 14.2, "Blackfathom Deeps entrance" }, [4] = { 1436, 42.5, 71.7, "The Deadmines entrance" }, [5] = { 1424, 60.1, 18.6, "Tarren Mill" } },
+    ["Paladin|40"] = { [1] = { 1420, 22.1, 44.7, "Bandarion Keep" } },
     ["Paladin|60"] = { [1] = { 1420, 22.1, 44.7, "Bandarion Keep" } },
     ["Ragefire Chasm|13"] = { [2] = { 1454, 52.6, 49.0, "Ragefire Chasm entrance" } },
     ["Razorfen Downs|37"] = { [1] = { 1458, 74.0, 33.3, "Andrew Brownell" }, [2] = { 1413, 49.0, 93.9, "Razorfen Downs entrance" }, [5] = { 1458, 74.0, 33.3, "Andrew Brownell" } },

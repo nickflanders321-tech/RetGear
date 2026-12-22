@@ -127,7 +127,7 @@ P.steps = {
     "Finish by defeating Old Fire Eye near the Gilneas gates in south Silverpine. Wolf's Bane is yours: slow (3.4), +10 Strength, +9 Stamina and a holy blast that hits wolves and worgen three times as hard.",
   },
   ["Paladin|40"] = {
-    "A Trusty Steed: get your Forsaken Warhorse (riding training plus the class quest); travel gets much faster from here.",
+    "A Trusty Steed: get your Forsaken Warhorse (riding training plus the class quest); travel gets much faster from here. If you have the horse but no Apprentice Riding, Danitha Morr in Bandarion Keep teaches it for free once the class quest is done (December 18 hotfix).",
     "At Blacksmithing 250 you can specialize. Axesmith leads to Arcanite Reaper.",
   },
   ["Paladin|60"] = {
