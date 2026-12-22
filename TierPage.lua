@@ -1123,7 +1123,7 @@ end
 function TP.render()
   local k, s = K(), S()
   local n = 0
-  if not (RG.RaidShown and RG.RaidShown()) then return 0 end
+  if not (RG.TierShown and RG.TierShown()) then return 0 end
   local sel, set, list = picked()
   if not set then
     n = n + 1

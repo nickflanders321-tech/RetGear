@@ -52,6 +52,11 @@ function RG.RaidShown()
   if (UnitLevel("player") or 1) < MIN_LEVEL then return false end
   return #RG.RaidList() > 0 or #(RG.RAID_ORDER or {}) > 0 or #(((RG.TIER_SETS or {})[RG.PLAYER_CLASS]) or {}) > 0
 end
+--- Gear > Tier Sets (and its sets in the tracker's Going for list): at any level, for a class with tier sets (the
+--- user, 2026-12-22: a level 27 Priest saw no Tier 0 or 0.5 while the 58 rule hid the tab)
+function RG.TierShown()
+  return #(((RG.TIER_SETS or {})[RG.PLAYER_CLASS]) or {}) > 0
+end
 
 -- raid -> { size, bosses }
 local ORDER

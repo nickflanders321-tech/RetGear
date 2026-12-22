@@ -3988,8 +3988,8 @@ function RG.RefreshUINow()
   for _, r in pairs(rows) do r:Hide() end
   -- (a page that is part of another now: a saved last page, or one set by name)
   if MOVED[state.tab] then state.tab = landOn(state.tab) end
-  -- the Tier Sets page opens at level 58; below that (or with nothing for your class) its tab is hidden
-  if state.tab == "tiers" and not (RG.RaidShown and RG.RaidShown()) then state.tab = "bis" end
+  -- the Tier Sets page is there at any level; with nothing for your class its tab is hidden
+  if state.tab == "tiers" and not (RG.TierShown and RG.TierShown()) then state.tab = "bis" end
   if state.tab ~= "dungeons" then state.dp = nil end
   if not (state.tab == "raids" and state.raidSub == "attune") then state.raidShown = nil end
   if state.tab ~= "misc" then state.miscShown = nil end
@@ -4067,7 +4067,7 @@ function RG.RefreshUINow()
   if subs and #subs > 1 then
     state.lastSub[parentOf(state.tab)] = state.tab
     for _, sub in ipairs(subs) do
-      if not (sub == "tiers" and not (RG.RaidShown and RG.RaidShown())) then shownTabs[#shownTabs + 1] = sub end
+      if not (sub == "tiers" and not (RG.TierShown and RG.TierShown())) then shownTabs[#shownTabs + 1] = sub end
     end
     -- they must fit inside the window: in a narrow one they lose their gaps, then size, then share the room evenly
     -- (and the search gives up its place to them, last of all)
@@ -4561,7 +4561,7 @@ function RG.UIPages()
   local out = {}
   for _, sec in ipairs(SECTIONS) do
     for _, t in ipairs(sec.tabs) do
-      if t ~= "tiers" or (RG.RaidShown and RG.RaidShown()) then out[t] = { label = SUBLABEL[t] or sec.label, section = sec.label, title = TITLES[t] and TITLES[t][1] } end
+      if t ~= "tiers" or (RG.TierShown and RG.TierShown()) then out[t] = { label = SUBLABEL[t] or sec.label, section = sec.label, title = TITLES[t] and TITLES[t][1] } end
     end
   end
   out.settings = { label = "Settings", section = "Waypath+", title = "Settings" }

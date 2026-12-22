@@ -547,7 +547,7 @@ function RG.GearGoalList()
     local i = RG.GearGoalInfo("set:" .. s.id)
     out[#out + 1] = { key = "set:" .. s.id, name = s.name, right = i.have .. "/" .. i.total, group = "Gear sets" }
   end
-  if RG.RaidShown and RG.RaidShown() then
+  if RG.TierShown and RG.TierShown() then
     for _, s in ipairs(RG.TierList and RG.TierList() or {}) do
       local i = RG.GearGoalInfo("tier:" .. (s.key or s.tier))
       out[#out + 1] = { key = "tier:" .. (s.key or s.tier), name = s.tier .. "  \194\183  " .. s.name, right = i.have .. "/" .. i.total, group = "Tier sets" }
