@@ -43,9 +43,11 @@ RG.WEAVE = {
     { "Wailing Caverns", at = 20, mins = 71 },   -- even
     { "Shadowfang Keep", at = 20, mins = 39, off = true },   -- even, and across the sea for three races of four
     { "Blackfathom Deeps", at = 24, mins = 58 },   -- 0.5 h saved
-    -- (these two at 28 and 30, not 31: the Horde's route is thin from 27 to 30, and with Desolace left out of the
-    -- guide, Smart.lua RG.ZONES_LEFT, all eight characters were faster, by 2.6 hours; both at 29 was slower)
-    { "Razorfen Kraul", at = 28, mins = 35 },   -- 0.2 h saved (at 31)
+    -- (these two at 30, not 31: the Horde's route is thin from 27 to 30. Razorfen Kraul was at 28 (2026-12-07: 2.6 h
+    -- faster than both at 31, with Desolace left out of the guide, Smart.lua RG.ZONES_LEFT), but then A Vengeful Fate
+    -- (29) and Going, Going, Guano! (30) can't be taken yet and the run is two quests short: at 30 since 2026-12-22,
+    -- the user's call, with the Horde's zone lists planned again for it. Scarlet Monastery at 31 or 32 was slower)
+    { "Razorfen Kraul", at = 30, mins = 35 },   -- 0.2 h saved (at 31)
     { "Scarlet Monastery Graveyard", "Scarlet Monastery Library", name = "Scarlet Monastery: Graveyard and Library", at = 30, mins = 31 },   -- 0.3 h saved (at 31)
     { "Scarlet Monastery Armory", "Scarlet Monastery Cathedral", name = "Scarlet Monastery: Armory and Cathedral", at = 36, mins = 41, off = true },   -- 0.4 h lost
     { "Zul'Farrak", at = 44, mins = 42 },   -- 0.6 h saved

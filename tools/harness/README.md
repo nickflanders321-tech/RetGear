@@ -341,6 +341,12 @@ a mean of eight is good to about an hour: what counts is how many of the eight w
 - **The Horde's dungeons of 28 to 30** (DungeonWeave.lua; `--weave-at "Visit=N"` for a run). The Horde's route is thin
   from 27 to 30, and Razorfen Kraul and Scarlet Monastery's Graveyard and Library, both of those levels, were run at
   31. At 28 and 30: 1.8 h faster alone, and with Desolace left out 2.6 h, all eight faster (both at 29: 0.8 h slower).
+  2026-12-22: Razorfen Kraul at 30 (the user's call: at 28, A Vengeful Fate (29) and Going, Going, Guano! (30) can't be
+  taken yet). On the zone lists planned with it at 28 that was 3.0 h slower (Undead Warlock +9.2, Skyborne +8 to +10),
+  none grinding; Scarlet Monastery at 31 or 32 beside it was slower still (+4.1, +3.3). With the Horde's lists planned
+  again for it (`lists.sh`, two classes a race, each race's list the one best for both: Orc and Skyborne the Mage's,
+  Troll and Tauren the Hunter's, Undead the Priest's; the Alliance's left as they were): the eight -0.1 h against
+  the guide before, Skyborne +0.2 and +4.6, none grinding, every run with RFK's four quests from outside.
 - **Focus zones.** Mount Hyjal from 56 was 0.3 h slower than from 57 with the dungeons on: 57 stays. Riverglades from
   36, 37, 38, 39 came out 1.0, 0.9, 0.4 and 0.9 h slower (0.2 h at 38 on the second tree): the ranking already takes
   the guide there at 38 to 39 for 3.2 to 3.5 levels at 2.6 h a level, the best of the middle levels. From 38 it gets
