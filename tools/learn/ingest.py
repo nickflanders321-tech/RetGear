@@ -4,7 +4,8 @@
     python3 tools/learn/ingest.py WTF/Account/<ACCOUNT>/SavedVariables/Waypath.lua [more files] --out DIR
 
 Each run becomes DIR/<runId>.json: { "id", "v", "race", "class", "fac", "lvl", "realm", "day", "played",
-"events": [ { "kind", "quest", "dt", "level", "xp", "map", "x", "y", "guide" }, ... ] }.
+"events": [ { "kind", "quest", "dt", "level", "xp", "map", "x", "y", "guide" }, ... ] }; a quest's drop counts (kind I)
+also have "item", "npc", "kills", "drops", "looted" (tools/learn/drops.py adds them up).
 Running it again with newer saved variables only adds to what's there: a run keeps whichever copy has more
 events. The harness bot's saved variables work too (run.lua --play --save-sv FILE).
 See README.md in this folder for the design.
@@ -139,9 +140,10 @@ def b36(s):
 
 
 def parse_event(e):
-    f = (e.split(',') + [''] * 9)[:9]
+    parts = e.split(',')
+    f = (parts + [''] * 9)[:9]
     kind = f[0]
-    return {
+    out = {
         'kind': kind,
         'quest': f[1] if kind == 'V' else b36(f[1]),
         'dt': b36(f[2]) or 0,
@@ -152,6 +154,14 @@ def parse_event(e):
         'y': int(f[7]) if f[7] else None,
         'guide': f[8] or None,
     }
+    # a quest's drop counts (PlayLog.lua's I): item, creature, kills while the quest needed it, kills that dropped it, items
+    if kind == 'I':
+        d = (parts[9:] + [''] * 5)[:5]
+        try:
+            out.update(zip(('item', 'npc', 'kills', 'drops', 'looted'), (b36(x) or 0 for x in d)))
+        except ValueError:
+            out['kind'] = 'I?'   # (malformed: kept, never counted)
+    return out
 
 
 def carried_runs(learn):

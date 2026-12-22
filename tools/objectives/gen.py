@@ -392,6 +392,20 @@ def seen_rate(item, npc):
     r = RATES.get(int(item)) if item else None
     if not r or (r.get('npcs') and int(npc) not in r['npcs']): return None
     return float(r['chance'])
+# Waypath+ players' own counts while on the quest (counted.json, from the play logs: tools/learn/drops.py): item ->
+# creature -> [kills, kills that dropped it, items looted, runs]. From COUNTED_KILLS kills in COUNTED_RUNS runs or more,
+# the rate goes before Polestar's and cMaNGOS's (mostly Classic's: an 80% that always drops on WoW Forever).
+_cp = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'counted.json')
+COUNTED = json.load(open(_cp, encoding='utf-8')) if os.path.exists(_cp) else {}
+COUNTED_KILLS, COUNTED_RUNS = 30, 3
+def counted_rate(item, npc):
+    c = (COUNTED.get(str(int(item))) or {}).get(str(int(npc))) if item else None
+    if not c or c[0] < COUNTED_KILLS or c[3] < COUNTED_RUNS: return None
+    r = 100.0 * min(c[1], c[0]) / c[0]
+    return round(r) if r >= 10 else round(r, 1)   # (whole percents: a count that grows doesn't move every rate)
+print('players\' counts: %d of %d item and creature rates used' % (
+    sum(1 for k, v in COUNTED.items() if not k.startswith('_') for n, c in v.items() if c[0] >= COUNTED_KILLS and c[3] >= COUNTED_RUNS),
+    sum(len(v) for k, v in COUNTED.items() if not k.startswith('_'))), file=sys.stderr)
 # The capitals: a kill objective whose mobs are only there, for a quest given and handed in elsewhere, matched a
 # creature somewhere else entirely (Memory Mist's "Wisp" in Mount Hyjal took Darnassus's wisps)
 CAPITALS = {1453, 1454, 1455, 1456, 1457, 1458}   # Stormwind, Orgrimmar, Ironforge, Thunder Bluff, Darnassus, Undercity
@@ -598,8 +612,9 @@ for qid, q in sorted(D['quests'].items(), key=lambda kv: int(kv[0])):
             if not sname: continue
             if skind == 'npc' and sname not in mobs:
                 mobs.append(sname); ids.append(int(sid))
-                # (a rate seen in play, rates.json, is kept as it is)
+                # (a rate seen in play, rates.json, or counted by players on the quest, counted.json, is kept as it is)
                 ch = item and seen_rate(item, sid)
+                if item and ch is None: ch = counted_rate(item, sid)
                 if item and ch is None:
                     ch = CHANCE.get((int(item), 'npc', int(sid)))
                     if ch is None: ch = DROP.get(sid, {}).get(int(item))
@@ -614,6 +629,11 @@ for qid, q in sorted(D['quests'].items(), key=lambda kv: int(kv[0])):
             for p in cluster_points(sp, zone, 2, 4 if si == 0 else 2): pts.append(p + (len(mobs) if skind == 'npc' else 0,))
         if pts or mobs:
             each = item and (RATES.get(int(item)) or {}).get('each')
+            if item and not each:
+                # (players' counts: items looted per kill that dropped it, from the creatures with enough counts)
+                cs = [c for c in (COUNTED.get(str(int(item))) or {}).values() if c[0] >= COUNTED_KILLS and c[3] >= COUNTED_RUNS]
+                d, n = sum(c[1] for c in cs), sum(c[2] for c in cs)
+                if d >= 10 and n / d >= 1.2: each = round(n / d, 1)
             objs.append((kind, label, mobs, pts[:8], ids, thing, chances if item and any(chances) else None, made, each))
     how = {}   # objective's place in objs -> what you do to its creatures, when it isn't killing them (the add-on's v / w)
     def interact(npcs):

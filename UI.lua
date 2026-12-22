@@ -1687,7 +1687,7 @@ local SETTING_TEXT = {
   sounds = { "Sounds", "For pop-ups." },
   quietErrors = { "Catch errors quietly", "Waypath+ keeps its errors for you instead of showing them as they happen.", "/wp errors" },
   sharePrompt = { "Share reminders", "Now and then, when you have finds to share.", "/wp share" },
-  learnShare = { "Help improve the guide", "Shares your quest order and timing (no names) with other Waypath+ players." },
+  learnShare = { "Help improve the guide", "Shares your quest order and timing, and how often quest items dropped for you (no names), with other Waypath+ players." },
   shareCompletion = { "Share my completion", "Your level and how complete this character is, for the Character leaderboards of your guild and other Waypath+ players. Off: you still see theirs.", "/wp completion" },
   tooltipAH = { "Auction House prices", "On item tooltips: what an item goes for on the Auction House, from your scans." },
 }

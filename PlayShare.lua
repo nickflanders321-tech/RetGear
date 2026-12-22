@@ -290,7 +290,7 @@ if not (CreateFrame and C_ChatInfo) then return end
 -- The real client
 -- ---------------------------------------------------------------------------------------------------------------------
 RG.OPTIONS = RG.OPTIONS or {}
-RG.OPTIONS[#RG.OPTIONS + 1] = { key = "learnShare", label = "Help improve the guide: share your quest order and timing (no names) with other Waypath+ players", default = true }
+RG.OPTIONS[#RG.OPTIONS + 1] = { key = "learnShare", label = "Help improve the guide: share your quest order and timing, and how often quest items dropped for you (no names), with other Waypath+ players", default = true }
 
 local function store()
   if not WaypathDB then return {} end

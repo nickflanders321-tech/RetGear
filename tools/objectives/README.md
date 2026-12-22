@@ -35,6 +35,12 @@ else "Interact with" (the run lists those at the end). A kill credit with no wor
 Skills to raise: a forever-db fix whose only objectives are "Raise your <profession> skill to 20" (Camping 101) replaces
 the data's creature objective (the trainer you hand it in to, which read "Kill Nurse Neela") with an event with no spot.
 
+Drop rates of a quest's item, by creature, first match: `rates.json` (seen in play, by hand, each with who saw it),
+`counted.json` (Waypath+ players' own counts while on the quest, from the play logs: `tools/learn/drops.py`, used from
+30 kills in 3 runs), Polestar's forever-db item sources, the cMaNGOS loot tables (mostly Classic's rates), ForeverDB.
+ForeverDB's median of the server databases also lowers a placeholder 100% of the two before it; its players' counts
+never do (they count corpses looted without the quest too).
+
 Made items: `made.json` holds hand-checked quest items nothing drops that you make from one that does (Coagulated
 Rot: 7 Living Rot ground with the Mortar and Pestle). The objective keeps the quest's item name, so it matches the
 quest log, but its mobs, spots and drop rates are the looted item's, and an 8th value

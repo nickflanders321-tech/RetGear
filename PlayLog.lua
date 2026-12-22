@@ -11,7 +11,9 @@ local _, RG = ...
 -- An event is one string, fields joined by ",":
 --   kind, quest id (base 36), seconds since the last event (base 36), level, XP %, map (base 36), x, y, guide
 --   kind: A accepted, C objectives complete, T turned in, X abandoned (or failed), L level up, D died, H hearth,
---         F took a flight, Z entered a zone, V the add-on's version changed (the version in the quest field)
+--         F took a flight, Z entered a zone, V the add-on's version changed (the version in the quest field),
+--         I a quest's drop counts (when it leaves the log: one per item and creature, DropRecord.lua), with 5 more
+--         fields: item, creature, kills while the quest needed the item, kills that dropped it, items looted (base 36)
 --   x, y: 0-99 on the map (empty in instances); guide: R route, Q zone quests, L quest log, - tracker hidden
 -- Time is counted by the add-on itself (GetTime while logged in, not while away): never RequestTimePlayed, which
 -- prints "Total time played" in chat.
@@ -107,7 +109,7 @@ local function where()
   return b36(map), tostring(math.min(99, math.floor(x * 100))), tostring(math.min(99, math.floor(y * 100)))
 end
 
-local function add(kind, quest)
+local function add(kind, quest, extra)
   local r = current()
   if not r or #r.ev >= MAX_EVENTS then return end
   if r.done and kind ~= "V" then return end
@@ -121,11 +123,29 @@ local function add(kind, quest)
   local q = ""
   if kind == "V" then q = tostring(quest or "")
   elseif quest then q = b36(quest) end
-  r.ev[#r.ev + 1] = table.concat({ kind, q, b36(dt), lvl, pct, map, x, y, guideLetter() }, ",")
+  r.ev[#r.ev + 1] = table.concat({ kind, q, b36(dt), lvl, pct, map, x, y, guideLetter() }, ",") .. (extra and ("," .. extra) or "")
   -- at the level cap the run is finished: nothing more to learn about levelling from it
   if kind == "L" and lvl >= maxLevel() then r.done = true end
 end
 RG.LearnAdd = add   -- (for the harness checks)
+
+-- a quest's own drop counts, when it leaves the log (DropRecord.lua): { [item] = { [creature] = { kills, drops, items } } }
+function RG.LearnDrops(quest, counts)
+  if type(quest) ~= "number" or type(counts) ~= "table" then return end
+  local items = {}
+  for item in pairs(counts) do if type(item) == "number" then items[#items + 1] = item end end
+  table.sort(items)
+  for _, item in ipairs(items) do
+    local npcs = {}
+    for nid in pairs(counts[item]) do if type(nid) == "number" then npcs[#npcs + 1] = nid end end
+    table.sort(npcs)
+    for _, nid in ipairs(npcs) do
+      local c = counts[item][nid]
+      local k = type(c) == "table" and tonumber(c[1]) or 0
+      if k > 0 then add("I", quest, table.concat({ b36(item), b36(nid), b36(k), b36(c[2]), b36(c[3]) }, ",")) end
+    end
+  end
+end
 
 -- quests whose objectives are done: each one once per run (a quest you abandon and take again can count again)
 local complete = {}
