@@ -2407,6 +2407,16 @@ function RG.SyncObjective(obj)
   if RG.AutoPin then RG.AutoPin("obj:" .. obj.key .. (obj.kind == "route" and obj.act == "doing" and ":doing" or ""), obj.wp) end
 end
 
+-- (RG.TRY.list, Smart.lua RG.ListTick) Does the card have something for the list's zone? A route step doesn't (the plan
+-- has nothing there), and nor does a dungeon's Run step on its own: it isn't the zone's, and it comes along to the
+-- next zone as its first row. It held the list on Hillsbrad Foothills with the zone done, showing its old route steps,
+-- until Razorfen Kraul was run (the user's screenshot, 2026-12-22).
+local function listWork(obj, plan)
+  if obj == nil or obj.kind == nil or obj.kind == "route" then return obj ~= nil and obj.stop ~= nil end
+  if obj.kind == "run" then return plan ~= nil and plan.stops ~= nil and #plan.stops > 0 end
+  return true
+end
+
 -- The current objective (recomputed at most every couple of seconds, or at once after a change).
 -- Standing still (at a vendor, in a fight, away from the keys) it is kept for up to 10 seconds: what it depends on
 -- besides where you are comes with an event that marks it dirty, and each rebuild made over 100 KB of garbage.
@@ -2462,8 +2472,7 @@ function RG.Objective(force)
     -- (RG.TRY.list, Smart.lua: the card has nothing for the list's zone: after a moment the list moves on, and the card
     -- is worked out again. Not in the half minute after a loading screen, while the game is still sending the log.)
     if ok and RG.ListTick and now >= logEager then
-      local work = obj ~= nil and (obj.stop ~= nil or (obj.kind ~= nil and obj.kind ~= "route"))
-      if RG.ListTick(work, now) then cache.dirty = true end
+      if RG.ListTick(listWork(obj, cache.plan), now) then cache.dirty = true end
     end
   end
   return cache.obj
@@ -2477,8 +2486,9 @@ function RG.ListProbe()
   local hold, plan, key = db.listHold, cache.plan, db.smartKey
   db.listHold = nil
   local ok, obj = pcall(buildObjective)
+  local work = ok and listWork(obj, cache.plan)
   db.listHold, cache.plan, db.smartKey = hold, plan, key
-  return ok and obj ~= nil and (obj.stop ~= nil or (obj.kind ~= nil and obj.kind ~= "route")) or false
+  return work or false
 end
 -- The arrow's target is a hunting area (a kill, loot or use objective): how close counts as "there", in yards.
 function RG.ObjectiveArea(map, x, y)

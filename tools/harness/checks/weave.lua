@@ -108,6 +108,48 @@ return {
     end,
   },
   {
+    name = "weave-run-zone-done",
+    about = "on the planned order of zones, a Run step due with nothing left planned in the list's zone: the tracker says the zone's done under the Run row (not the route's old steps under the one before ticked \"done\"), and the list moves on with the Run step still the first row (Hillsbrad Foothills held by Run Razorfen Kraul: the user's screenshot, 2026-12-22)",
+    race = "Orc", class = "WARRIOR", level = 18,
+    run = function(T)
+      local RG = T.RG
+      on(T, "Ragefire Chasm")
+      T.step(31)   -- (past the half minute after the loading screen, when the list doesn't move)
+      for _, p in ipairs(RG.WeaveWork().pickups) do if p.visit == "Ragefire Chasm" then T.go(p.wp); T.accept(p.id) end end
+      T.step(2)
+      T.eq(RG.WeaveName(RG.WeaveDue()), "Ragefire Chasm", "Ragefire Chasm is the dungeon to run")
+      local lz = RG.ListZone()
+      T.ok(lz, "the guide follows its planned order of zones (" .. tostring(lz) .. ")")
+      if not (lz and RG.WeaveDue()) then return end
+      -- the zone done: every quest it plans handed in (as the world has it), until nothing's left (not the dungeon's)
+      local mine = {}
+      for _, q in ipairs(RG.WeaveInLog(RG.WeaveDue()).left) do mine[q.id] = true end
+      for _ = 1, 40 do
+        local plan = RG.GuidePlan()
+        if not (plan and plan.stops and plan.stops[1]) then break end
+        for _, s in ipairs(plan.stops) do
+          for _, it in ipairs(s.items) do if it.id and not mine[it.id] then T.Wd.state.done[it.id] = true end end
+        end
+        if RG.Touch then RG.Touch() end
+        card(T); T.step(1)
+      end
+      local plan = RG.GuidePlan()
+      T.eq(plan and plan.stops and #plan.stops, 0, "nothing is left planned in " .. lz)
+      T.eq(card(T).kind, "run", "the card is the Run step")
+      RG.RefreshTracker(); T.step(1)
+      local rows = table.concat(T.tracker(), " | ")
+      T.ok(T.trackerFind("^Run Ragefire Chasm"), "the tracker lists the Run step (" .. rows .. ")")
+      T.ok(T.trackerFind("^All done here"), "and says the zone's done (" .. rows .. ")")
+      T.ok(not T.trackerFind("^done$"), "with no route step ticked done (" .. rows .. ")")
+      -- the list moves on: a Run step isn't the zone's
+      for _ = 1, 3 do T.step(4); card(T) end
+      T.ok(RG.ListZone() ~= lz, "the list moves on from " .. lz .. " (now " .. tostring(RG.ListZone()) .. ")")
+      T.eq(RG.WeaveName(RG.WeaveDue()), "Ragefire Chasm", "and Ragefire Chasm is still to run")
+      RG.RefreshTracker(); T.step(1)
+      T.ok(T.trackerFind("^Run Ragefire Chasm"), "its Run row comes along (" .. table.concat(T.tracker(), " | ") .. ")")
+    end,
+  },
+  {
     name = "weave-skip-for-good",
     about = "skipping a dungeon for good leaves it and its quests out, and lists the quests of it in your log to abandon (nothing is abandoned)",
     race = "Orc", class = "WARRIOR", level = 18,

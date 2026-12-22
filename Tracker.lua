@@ -2042,9 +2042,14 @@ function RG.RefreshTracker()
     local planned = view == "zone" or (view == "guide" and RG.GuideWide and RG.GuideWide())
     local zstops = planned and RG.GuidePlan and (RG.GuidePlan() or {}).stops or nil
     if zstops and #zstops == 0 then zstops = nil end
+    -- (the Ordered Guide on its planned order of zones, with nothing left planned here: the zone's done, and the list
+    -- moves on in a moment. Not the route's own steps: the plan had left those quests out, and they read as more to do,
+    -- under the step before them ticked "done"; Hillsbrad Foothills, the user's screenshot, 2026-12-22)
+    local listDone = planned and view == "guide" and not zstops and RG.ListZone and RG.ListZone() ~= nil
     local right
     local runV = view == "guide" and (RG.GuidePlan and (RG.GuidePlan() or {}).run) or nil
     if zstops then right = GREY .. (#zstops + (runV and 1 or 0)) .. " to do|r"
+    elseif listDone then right = runV and (GREY .. "1 to do|r") or (GREEN .. "done|r")
     elseif #steps == 0 then right = GOLD .. "new zone|r"
     elseif cur then right = GREY .. "step " .. cur .. " of " .. #steps .. "|r"
     else right = GREEN .. "done|r" end
@@ -2258,7 +2263,7 @@ function RG.RefreshTracker()
         end
       end
       afterSteps()
-    elseif cur then
+    elseif cur and not listDone then
       -- the step done just before it (where you are in the zone)
       for i = cur - 1, 1, -1 do if RG.StepIsDone(r, i) then stepRow(i, "done") break end end
       local qlines, wp, sk, full = stepRow(cur, "cur")
@@ -2325,7 +2330,7 @@ function RG.RefreshTracker()
             onClick = function() RG.trackerAllSteps = not RG.trackerAllSteps; RG.RefreshTracker() end })
       end
       afterSteps()
-    elseif #steps == 0 then
+    elseif #steps == 0 and not listDone then
       n = n + 1; y = item(n, y, GOLD .. "New zone: steps are coming.|r " .. GREY .. "Take the quests you find here. Journey > Quests has other zones for your level.|r", { onClick = function() if RG.ShowTab then RG.ShowTab("route") end end })
     elseif view == "zone" then
       n = n + 1; y = item(n, y, GREEN .. "All done in " .. r.zone .. ".|r", { single = true, onClick = function() if RG.ShowTab then RG.ShowTab("route") end end,
