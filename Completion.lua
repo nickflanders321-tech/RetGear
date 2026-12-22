@@ -458,8 +458,18 @@ local function gearPart()
       end
     end
     if #slots > 0 then
-      sets[#sets + 1] = { tier = set.tier, name = set.half and "Class quest set" or set.name, slots = slots, have = h, total = #slots, set = set }
-      tierHave, tierTotal = tierHave + h, tierTotal + #slots
+      -- (a class with more than one set of a tier, WoW Forever's raid sets with one a role, counts the one it has the
+      -- most of: every class has the same number of pieces to get)
+      local at
+      for i, o in ipairs(sets) do if o.tier == set.tier then at = i end end
+      local e = { tier = set.tier, name = set.half and "Class quest set" or set.name, slots = slots, have = h, total = #slots, set = set }
+      if not at then
+        sets[#sets + 1] = e
+        tierHave, tierTotal = tierHave + h, tierTotal + #slots
+      elseif h > sets[at].have then
+        tierHave, tierTotal = tierHave - sets[at].have + h, tierTotal - sets[at].total + #slots
+        sets[at] = e
+      end
     end
   end
   local p = part("gear", bisHave + tierHave, #bis + tierTotal)

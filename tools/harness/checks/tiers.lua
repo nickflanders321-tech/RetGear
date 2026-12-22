@@ -61,19 +61,27 @@ end
 return {
   {
     name = "tier-sources",
-    about = "every class has Tier 0 and 0.5 and no other tier (their raids aren't in WoW Forever), and every piece of a Paladin's says where it comes from",
+    about = "every class has Tier 0 and 0.5 and WoW Forever's own raid sets (Tier 1), none of Classic's raid tiers (their raids aren't in WoW Forever), and every piece of a Paladin's says where it comes from; a raid set piece's token is handed in to Loren Ravenlock",
     race = "Human", class = "PALADIN", faction = "Alliance", level = 60,
     run = function(T)
       local RG = T.RG
-      local other, classes = {}, 0
+      local other, classes, forever = {}, 0, {}
+      -- (Classic's Tier 1 to 3 sets, Molten Core's to Naxxramas's)
+      local CLASSIC = { ["Lawbringer Armor"] = true, ["Judgement Armor"] = true, ["Arcanist Regalia"] = true, ["Netherwind Regalia"] = true,
+        ["Cenarion Raiment"] = true, ["Battlegear of Might"] = true, ["Redemption Armor"] = true }
       for class, sets in pairs(RG.TIER_SETS) do
         classes = classes + 1
         for _, set in ipairs(sets) do
-          if set.tier ~= "Tier 0" and set.tier ~= "Tier 0.5" then other[#other + 1] = class .. " " .. set.tier end
+          if set.tier == "Tier 1" and not CLASSIC[set.name] then forever[class] = (forever[class] or 0) + 1
+          elseif set.tier ~= "Tier 0" and set.tier ~= "Tier 0.5" then other[#other + 1] = class .. " " .. set.tier .. " " .. set.name end
         end
       end
       T.eq(classes, 9, "every class has its tier sets")
-      T.eq(table.concat(other, ", "), "", "and none but Tier 0 and 0.5")
+      T.eq(table.concat(other, ", "), "", "and none of Classic's raid tiers")
+      local n = 0
+      for _ in pairs(forever) do n = n + 1 end
+      T.eq(n, 9, "every class has WoW Forever's own raid set")
+      T.eq(forever.DRUID, 4, "a Druid one for each role")
       local tiers = {}
       for _, set in ipairs(RG.TierList()) do
         tiers[#tiers + 1] = set.tier
@@ -82,7 +90,36 @@ return {
           T.ok(where.places[1] ~= nil, set.tier .. " " .. id .. " has a place")
         end
       end
-      T.eq(table.concat(tiers, ", "), "Tier 0, Tier 0.5", "a Paladin's Tier Sets: Tier 0, then 0.5")
+      T.eq(table.concat(tiers, ", "), "Tier 0, Tier 0.5, Tier 1, Tier 1, Tier 1", "a Paladin's Tier Sets: Tier 0, then 0.5, then its three raid sets")
+      local keys, seen = {}, {}
+      for _, set in ipairs(RG.TierList()) do T.ok(not seen[set.key], "a key of its own: " .. tostring(set.key)); seen[set.key] = true end
+      -- a raid set piece: its boss drops a token, Loren Ravenlock takes it with two items from a dungeon
+      local helm
+      for _, set in ipairs(RG.TierList()) do
+        if set.name == "Justice Armor" then helm = set.ids[1] end
+      end
+      local where = helm and RG.TierWhere(helm)
+      T.ok(where and where.token and where.token:find("Corrupted Helm", 1, true), "a raid set's helm comes from a token: " .. tostring(where and where.token))
+      T.ok(where and where.places[1] and where.places[1].who == "Onyxia", "which Onyxia drops")
+    end,
+  },
+  {
+    name = "tier-forever-turnin",
+    about = "a WoW Forever raid set piece (Tier 1): its boss drops a token, Loren Ravenlock in Mount Hyjal takes it with two items from a dungeon (QuestieDB has his quests for the Horde only)",
+    race = "Orc", class = "WARRIOR", level = 60,
+    run = function(T)
+      local RG = T.RG
+      local helm
+      for _, set in ipairs(RG.TierList()) do if set.name == "Battlegear of Glory" then helm = set.ids[1] end end
+      local where = helm and RG.TierWhere(helm)
+      T.ok(where and where.token == "Corrupted Helm of the Harbinger", "the helm comes from a token: " .. tostring(where and where.token))
+      local t = where and where.turnin
+      T.ok(t and t.npc == "Loren Ravenlock" and t.wp ~= nil and t.title == "The Eyes of the Spire", "handed in to Loren Ravenlock, with the arrow: " .. tostring(t and t.npc))
+      local needs = {}
+      for _, nd in ipairs(t and t.needs or {}) do needs[#needs + 1] = nd[3] end
+      table.sort(needs)
+      T.eq(table.concat(needs, ", "), "Corrupted Helm of the Harbinger, Eye of Blackhand, Eye of Drakkisath", "with the Eyes of Blackhand and Drakkisath")
+      T.ok(t and t.forever, "WoW Forever's own data, not Classic's")
     end,
   },
   {
@@ -116,16 +153,16 @@ return {
   },
   {
     name = "tier-tabs",
-    about = "Gear > Tier Sets has a tab for Tier 0 and one for Tier 0.5, and no other tier; the tracker's Going for list the same",
+    about = "Gear > Tier Sets has a tab for Tier 0, one for Tier 0.5 and one for WoW Forever's raid set (Tier 1), none for Classic's other tiers; the tracker's Going for list the same",
     race = "Orc", class = "MAGE", level = 60,
     run = function(T)
       local RG = T.RG
       open(T, nil)
-      T.ok(chip(T, "Tier 0  ") ~= nil and chip(T, "Tier 0.5  ") ~= nil, "a tab for Tier 0 and one for Tier 0.5")
-      for _, t in ipairs({ "Tier 1  ", "Tier 2  ", "Tier 2.5  ", "Tier 3  " }) do T.eq(chip(T, t), nil, "none for " .. t) end
+      T.ok(chip(T, "Tier 0  ") ~= nil and chip(T, "Tier 0.5  ") ~= nil and chip(T, "Tier 1  ") ~= nil, "a tab for Tier 0, Tier 0.5 and Tier 1")
+      for _, t in ipairs({ "Tier 2  ", "Tier 2.5  ", "Tier 3  " }) do T.eq(chip(T, t), nil, "none for " .. t) end
       local tiers = {}
       for _, e in ipairs(RG.GearGoalList()) do if (e.key or ""):find("^tier:") then tiers[#tiers + 1] = e.key end end
-      T.eq(table.concat(tiers, ", "), "tier:Tier 0, tier:Tier 0.5", "the tracker can go for Tier 0 or 0.5")
+      T.eq(table.concat(tiers, ", "), "tier:Tier 0, tier:Tier 0.5, tier:Tier 1", "the tracker can go for Tier 0, 0.5 or 1")
       T.eq(broke(T), nil, "no error")
     end,
   },

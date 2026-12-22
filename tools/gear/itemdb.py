@@ -156,6 +156,32 @@ def att_sources(d):
             if key in inst: bosses[inst[key]] = [int(x) for x in m.group(3).split(":") if x.isdigit()]
     return drops, bosses, names
 
+SET_ROW = re.compile(r'^\[(\d+)\]=\{n="((?:[^"\\]|\\.)*)",i="([\d,]*)"(?:,b=\{(.*)\})?')
+SET_BONUS = re.compile(r'\[(\d+)\]="((?:[^"\\]|\\.)*)"')
+
+def sets(d):
+    """LibItemDB's item sets (Sets.lua, from the client's ItemSet table): { set id: {"name", "ids": [item ids],
+    "bonus": { pieces: { stat: value } }} }. A bonus that is a spell effect (a proc, a cheaper spell) has no stats here."""
+    path = os.path.join(_core(d), "Sets.lua")
+    out = {}
+    if not os.path.exists(path): return out
+    for line in open(path, encoding="utf-8"):
+        m = SET_ROW.match(line.strip())
+        if not m: continue
+        bonus = {}
+        for n, blob in SET_BONUS.findall(m.group(4) or ""):
+            # (Sets.lua's own names: attack power without _SHORT, written twice, melee and ranged, for the one stat an
+            # item's "+24 Attack Power" is, so the ranged copy is left out as the items' own stats leave it; and "healing
+            # by up to 26 and damage by up to 9" as HEALING_DONE_SHORT=26 beside SPELL_POWER=9, the healing the whole of it)
+            blob = _unesc(blob).replace("ITEM_MOD_ATTACK_POWER=", "ITEM_MOD_ATTACK_POWER_SHORT=")
+            st = {}
+            _stats(blob, st)
+            heal = re.search(r"ITEM_MOD_SPELL_HEALING_DONE_SHORT=([\d.]+)", blob)
+            if heal: st["HEAL"] = float(heal.group(1))
+            bonus[int(n)] = st
+        out[int(m.group(1))] = {"name": _unesc(m.group(2)), "ids": [int(x) for x in m.group(3).split(",") if x], "bonus": bonus}
+    return out
+
 if __name__ == "__main__":
     import sys
     it = load(sys.argv[1])

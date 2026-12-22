@@ -153,6 +153,8 @@ return function(T, opts)
   page("gear", "gear-gear", reset)
   page("bis", "gear-bis", reset)
   page("tiers", "gear-tiers", reset)
+  -- Raid BiS: wowsims/forever's raid set, or Waypath+'s pick for a spec it has none for
+  page("bis", "gear-bis-raid", function() reset(); S.bisWhere = "raid" end)
   -- your own gear set, naming it, the picker, the 2nd spec's views
   page("bis", "gear-bis-set", function() reset(); local sets = RG.GoalSets(); if sets[1] then S.bisWhere = sets[1].id end end)
   page("bis", "gear-bis-name", function() reset(); local sets = RG.GoalSets(); if sets[1] then S.bisWhere = sets[1].id; S.bisNaming, S.bisNameFresh = sets[1].id, true end end)

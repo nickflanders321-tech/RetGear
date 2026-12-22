@@ -225,6 +225,57 @@ function RG.BisTarget(inv)
   return nil, nil, false, "none"
 end
 
+-- ---------------------------------------------------------------------------
+-- Raid BiS (Classes/RaidGear.lua RG.RAID_BIS): each spec's best gear once the raids are open, wowsims/forever's raid set
+-- where it has one, else Waypath+'s own pick from the spec's weights. Read only: your own picks go in a gear set.
+-- ---------------------------------------------------------------------------
+--- the specs of your class that have a Raid BiS, in Settings' order
+function RG.RaidBisSpecs()
+  local out, all = {}, (RG.RAID_BIS or {})[RG.PLAYER_CLASS or ""] or {}
+  for _, sp in ipairs(RG.SpecList and RG.SpecList() or {}) do if all[sp.key] then out[#out + 1] = sp end end
+  return out
+end
+--- the spec whose Raid BiS is shown: the one picked on the tab, else Pre-raid's (your main spec)
+function RG.RaidBisSpecKey()
+  local all = (RG.RAID_BIS or {})[RG.PLAYER_CLASS or ""] or {}
+  local k = db() and db().raidBisSpec
+  if k and all[k] then return k end
+  k = RG.BisSpecKey and RG.BisSpecKey()
+  if k and all[k] then return k end
+  local m = RG.MainSpec and RG.MainSpec()
+  if m and all[m.key] then return m.key end
+  local first = RG.RaidBisSpecs()[1]
+  return first and first.key or nil
+end
+--- the spec's Raid BiS sets (more than one where wowsims has a set for each weapon setup: Dual wield, Two-handed)
+function RG.RaidBisSets(key)
+  key = key or RG.RaidBisSpecKey()
+  return key and ((RG.RAID_BIS or {})[RG.PLAYER_CLASS or ""] or {})[key] or nil
+end
+--- the set on show: the one picked, else the first
+function RG.RaidBisSet()
+  local sets = RG.RaidBisSets()
+  if not sets then return nil, 0 end
+  local i = db() and db().raidBisSet or 1
+  if not sets[i] then i = 1 end
+  return sets[i], i
+end
+function RG.SetRaidBis(key, index)
+  if not db() then return end
+  if key then db().raidBisSpec = key end
+  db().raidBisSet = index or nil
+  changed()
+end
+--- the Raid BiS piece for a slot (your side's: the Alliance's own pick where it differs), or nil
+function RG.RaidBisTarget(inv)
+  local set = RG.RaidBisSet()
+  if not set then return nil end
+  local id = set.items and set.items[inv]
+  if RG.PLAYER_FACTION == "Alliance" and set.a and set.a[inv] ~= nil then id = set.a[inv] end
+  if id == 0 then return nil end
+  return id
+end
+
 local function wornId(inv)
   local l = GetInventoryItemLink and GetInventoryItemLink("player", inv)
   return l and tonumber(l:match("item:(%d+)")) or nil
@@ -332,6 +383,7 @@ function RG.GoalSetItem(where, inv) local h = holder(where); return h and h[inv]
 
 -- a tier set by its tier ("Tier 0", "Tier 0.5"...)
 local function tierSet(tier)
+  for _, s in ipairs(RG.TierList and RG.TierList() or {}) do if s.key == tier then return s end end
   for _, s in ipairs(RG.TierList and RG.TierList() or {}) do if s.tier == tier then return s end end
   return nil
 end
@@ -362,6 +414,7 @@ function RG.GearGoalKey()
   local k = db() and db().gearGoal
   if not k or k == "now" then return "now" end
   if k == "pre" then return k end
+  if k == "raid" then return RG.RaidBisSet() and k or "now" end
   local sid = k:match("^set:(%d+)$")
   if sid then return RG.GoalSet(tonumber(sid)) and k or "now" end
   local tier = k:match("^tier:(.+)$")
@@ -393,6 +446,14 @@ function RG.GearGoalInfo(key)
     for _, inv in ipairs(ORDER) do
       local id, g, mine, why = RG.BisTarget(inv)
       if id then add(inv, id, g, mine) elseif why then info.open[inv] = why end
+    end
+    return info
+  end
+  if key == "raid" then
+    info.kind, info.name, info.line = "raid", "Raid BiS", "Raid BiS"
+    for _, inv in ipairs(ORDER) do
+      local id = RG.RaidBisTarget(inv)
+      if id then add(inv, id, nil, false) else info.open[inv] = "none" end
     end
     return info
   end
@@ -478,14 +539,18 @@ function RG.GearGoalList()
   local out = { { key = "now", name = "Upgrades now", right = nil, group = nil } }
   local pre = RG.GearGoalInfo("pre")
   out[#out + 1] = { key = "pre", name = "Pre-raid BiS", right = pre.have .. "/" .. pre.total, group = "Gear sets" }
+  if RG.RaidShown and RG.RaidShown() and RG.RaidBisSet() then
+    local r = RG.GearGoalInfo("raid")
+    out[#out + 1] = { key = "raid", name = "Raid BiS", right = r.have .. "/" .. r.total, group = "Gear sets" }
+  end
   for _, s in ipairs(RG.GoalSets()) do
     local i = RG.GearGoalInfo("set:" .. s.id)
     out[#out + 1] = { key = "set:" .. s.id, name = s.name, right = i.have .. "/" .. i.total, group = "Gear sets" }
   end
   if RG.RaidShown and RG.RaidShown() then
     for _, s in ipairs(RG.TierList and RG.TierList() or {}) do
-      local i = RG.GearGoalInfo("tier:" .. s.tier)
-      out[#out + 1] = { key = "tier:" .. s.tier, name = s.tier .. "  \194\183  " .. s.name, right = i.have .. "/" .. i.total, group = "Tier sets" }
+      local i = RG.GearGoalInfo("tier:" .. (s.key or s.tier))
+      out[#out + 1] = { key = "tier:" .. (s.key or s.tier), name = s.tier .. "  \194\183  " .. s.name, right = i.have .. "/" .. i.total, group = "Tier sets" }
     end
   end
   return out

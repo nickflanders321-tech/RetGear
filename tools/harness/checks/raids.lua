@@ -85,9 +85,13 @@ return {
     race = "Orc", class = "MAGE", level = 60,
     run = function(T)
       local RG = T.RG
-      -- (a raid none of whose loot is known: the Barrow Deeps with its drops taken away)
+      -- (a raid none of whose loot is known: the Barrow Deeps with its drops and the class's pieces from it taken away)
       local drops = RG.RAID_DROPS["The Barrow Deeps"]
+      local gear, other = RG.RAID_GEAR.MAGE, {}
+      for _, g in ipairs(gear) do if g.zone ~= "The Barrow Deeps" then other[#other + 1] = g end end
       RG.RAID_DROPS["The Barrow Deeps"] = nil
+      RG.RAID_GEAR.MAGE = other
+      RG.RaidDataReset()
       RG.ShowRaid("The Barrow Deeps", "bosses"); T.step(1)
       local p = page(T)
       T.ok(p:find("What it drops isn't known yet", 1, true), "what its boss drops isn't known yet")
@@ -103,8 +107,9 @@ return {
       end
       T.ok(p:find("Killed this week", 1, true) and p:find("0 / 8", 1, true), "the panel: none of its eight bosses killed this week")
       T.ok(p:find("Shards", 1, true) and p:find("0 / 5", 1, true), "and none of its five shards")
-      -- some of it known (a shard from five of its bosses): the first boss with loot is shown, with its drop
-      RG.RAID_DROPS["The Barrow Deeps"] = drops
+      -- some of it known (only the first boss's drops): the first boss with loot is shown, with its drop
+      RG.RAID_DROPS["The Barrow Deeps"] = { Chillhowl = drops.Chillhowl }
+      RG.RaidDataReset()
       RG.ShowRaid("The Barrow Deeps", "bosses"); T.step(1)
       p = page(T)
       T.eq(RG.UIState.raidBoss, "Chillhowl", "the first boss is shown")
@@ -116,6 +121,8 @@ return {
       T.ok(page(T):find("What it drops isn't known yet", 1, true), "a boss with nothing known says so")
       RG.ShowRaid(nil); T.step(0.5)
       T.ok(page(T):find("Some of its drops known", 1, true), "and its card says some of its drops are known")
+      RG.RAID_DROPS["The Barrow Deeps"], RG.RAID_GEAR.MAGE = drops, gear
+      RG.RaidDataReset()
       RG.ShowRaid("Hyjal Summit", "bosses"); T.step(0.5)
       for _, x in ipairs(RG.RAID_ORDER) do if x.raid == "Hyjal Summit" then r = x end end
       T.eq(r and #r.bosses, 13, "Hyjal Summit has thirteen")

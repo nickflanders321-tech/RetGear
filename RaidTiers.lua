@@ -40,6 +40,28 @@ local function entrance(place)
   return w and w[place] or nil
 end
 
+--- how a token piece is handed in: TierData.lua's { quest id, title, npc, where, rep, needs, wp } (Classic's tokens), else,
+--- for a raid list entry naming its token's quest (g.tq: WoW Forever's raid sets, Loren Ravenlock in Mount Hyjal), the
+--- same built from that quest's own data (Objectives.lua: who takes it, where, and every item it asks for); nil if neither
+local fromQuest = {}
+function RG.TierTurnin(id, g)
+  local info = id and RG.TIER_INFO and RG.TIER_INFO[id]
+  if info and info.turnin then return info.turnin end
+  local qid = g and g.tq
+  local q = qid and RG.QDATA and RG.QDATA[qid]
+  if not q then return nil end
+  if fromQuest[qid] then return fromQuest[qid] end
+  local e = q.e or q.s or {}
+  local needs = {}
+  for _, o in ipairs(q.o or {}) do
+    if o[1] == "i" and o[6] then needs[#needs + 1] = { o[6], 1, o[2] or ("item " .. o[6]) } end
+  end
+  local t = { qid, q.n or "", e[4] or "", (e[1] and RG.MapZone and RG.MapZone(e[1])) or "", needs = needs,
+    wp = e[1] and { e[1], e[2], e[3] } or nil, forever = true }
+  fromQuest[qid] = t
+  return t
+end
+
 --- Where a tier piece comes from: { places = { { place, who, chance, kind, wp, dungeon, boss, note }, ... },
 --- turnin = { quest, title, npc, where, wp, rep, needs } or nil, token = the token's name or nil }
 --- kind: "raid", "token", "trash", "dungeon", "quest", "vendor", "world", "ah", "other"
@@ -56,9 +78,9 @@ function RG.TierWhere(id, g)
     places[#places + 1] = p
     return p
   end
-  if info and info.turnin then
-    local t = info.turnin
-    out.turnin = { quest = t[1], title = t[2], npc = t[3], where = t[4], rep = t.rep, needs = t.needs, wp = t.wp }
+  local t = RG.TierTurnin(id, g)
+  if t then
+    out.turnin = { quest = t[1], title = t[2], npc = t[3], where = t[4], rep = t.rep, needs = t.needs, wp = t.wp, forever = t.forever }
     -- (a turn-in inside a raid: its entrance is the way there)
     if not out.turnin.wp then
       local raid = t[4]:match("^inside t?h?e? ?(.+)$")

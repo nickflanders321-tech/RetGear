@@ -74,7 +74,7 @@ local function openGoalPage(slot)
     if RG.ShowTab then RG.ShowTab("tiers") end
     return
   end
-  if RG.ShowBestInSlot then RG.ShowBestInSlot(key == "pre" and "pre" or tonumber(key:match("^set:(%d+)$")), slot) end
+  if RG.ShowBestInSlot then RG.ShowBestInSlot((key == "pre" or key == "raid") and key or tonumber(key:match("^set:(%d+)$")), slot) end
 end
 RG.GearOpenGoalPage = openGoalPage
 local function itemIcon(id)

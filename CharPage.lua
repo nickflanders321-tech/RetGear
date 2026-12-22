@@ -401,7 +401,7 @@ local function gearRow(n, g)
     local pieces = {}
     for _, sl in ipairs(s.slots) do
       local mark = sl.state == "equipped" and "equipped" or (sl.state == "upgraded" and "upgraded") or (sl.state == "owned" and "owned") or nil
-      pieces[#pieces + 1] = { id = sl.id, have = sl.have, mark = mark, fn = function() openTier(s.tier) end, note = TSTATE[sl.state] }
+      pieces[#pieces + 1] = { id = sl.id, have = sl.have, mark = mark, fn = function() openTier(s.set and s.set.key or s.tier) end, note = TSTATE[sl.state] }
     end
     y = group(0, s.tier, s.name .. "  \194\183  " .. s.have .. " / " .. s.total, pieces, W) + sz(10)
   end

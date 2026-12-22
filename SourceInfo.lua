@@ -43,6 +43,17 @@ function RG.ItemSourceEntry(id)
         end
       end
     end
+    -- (then a raid boss's drops by WoW Forever's data: a raid piece the game's client hasn't, which no list can score, a
+    -- piece of wowsims/forever's Raid BiS say, still says which boss drops it)
+    for raid, bosses in pairs(RG.RAID_DROPS or {}) do
+      for boss, drops in pairs(bosses) do
+        for _, d in ipairs(drops) do
+          if d[1] and ix[d[1]] == nil then
+            ix[d[1]] = { id = d[1], how = "Raid", src = boss, zone = raid, lvl = 60, name = d[2], gen = true, drop = true }
+          end
+        end
+      end
+    end
     index, ixGuide, ixN, ixSpec, ixBuilt, ixClass = ix, guide, #guide, spec, RG.guideBuilt, RG.PLAYER_CLASS
   end
   return index[id]
@@ -166,7 +177,7 @@ local function describe(src, lvl)
     line("Drops from", WHITE .. table.concat(here, ", ") .. "|r")
     if #elsewhere > 0 then line("Also from", WHITE .. table.concat(elsewhere, ", ") .. "|r") end
     if tok then line("Token", GOLD .. tok .. "|r" .. GREY .. "  ·  they drop this, which you hand in|r") end
-    local t = info and info.turnin
+    local t = RG.TierTurnin and RG.TierTurnin(src.id, src) or (info and info.turnin)
     if t then
       line("Hand in to", WHITE .. t[3] .. "|r" .. GREY .. (t[4] ~= "" and ("  ·  " .. t[4]) or "") .. "|r")
       if t.rep then line("Needs", GOLD .. t.rep[2] .. " " .. t.rep[4] .. "|r") end

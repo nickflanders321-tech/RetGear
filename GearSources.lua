@@ -300,7 +300,9 @@ end
 -- ---------------------------------------------------------------------------
 -- Best in slot: wowsims/forever's gear sets for a spec. tools/gear/gen.py marks every piece of them on the gear lists
 -- with the specs whose set wears it (g.bis = "arms fury"). The simulator has sets for Warriors, Rogues, Mages, Priests,
--- Warlocks and Holy Paladins; none for Hunters, Shamans, Druids or the other Paladin specs.
+-- Warlocks and Holy Paladins; none for Hunters, Shamans, Druids or the other Paladin specs. Raid BiS (RG.RAID_BIS,
+-- GearGoals.lua) is another thing: wowsims/forever's raid sets for Mages, Warlocks and Warriors, gen.py's own pick by the
+-- stat weights for every other spec.
 -- ---------------------------------------------------------------------------
 local function mainKey() local m = RG.MainSpec and RG.MainSpec(); return m and m.key end
 -- is this list entry in the set of a spec (default: your main spec)?

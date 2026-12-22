@@ -62,20 +62,49 @@ if SIMS:
         if _spec == "shared" or _cls in CASTER_CLASSES or (_cls, _spec) in CASTER_SPECS: continue
         for _it in json.load(open(_f)).get("items", []):
             if _it.get("id"): SIM_LOW[_cls.upper()].add(int(_it["id"]))
-# wowsims/forever's gear presets are its best in slot for a spec (its pre-raid sets and its phase 1 raid sets): which of
-# our specs (Classes/Specs.lua keys) each preset is for. A preset that isn't here is reported and left out, so a new one
-# gets its spec before it counts. Rogue and Warlock presets are builds: each goes with the spec it's built in.
+# wowsims/forever's gear presets are its best in slot for a spec (its pre-raid sets and its raid sets): which of our specs
+# (Classes/Specs.lua keys) each preset is for. A preset that isn't here is reported and left out, so a new one gets its
+# spec before it counts. Rogue and Warlock presets are builds: each goes with the spec it's built in.
 SIM_SPEC = {
     ("warrior", "prebis_arms"): "arms", ("warrior", "p1_arms"): "arms", ("warrior", "prebis_fury"): "fury", ("warrior", "prebis_fury_2h"): "fury",
     ("warrior", "p1_fury"): "fury", ("warrior", "preraid"): "prot", ("warrior", "prebis_balanced"): "prot", ("warrior", "prebis_offensive"): "prot",
     ("warrior", "p1_bis"): "prot",
+    ("warrior", "bis_arms"): "arms", ("warrior", "bis_fury"): "fury", ("warrior", "bis_fury_2h"): "fury",
+    ("warrior", "bis_balanced"): "prot", ("warrior", "bis_offensive"): "prot",
     ("mage", "preraid"): "arcane", ("mage", "preraidFire"): "fire", ("mage", "preraidFrost"): "frost",
+    ("mage", "raidArcane"): "arcane", ("mage", "raidFire"): "fire", ("mage", "raidFrost"): "frost",
     ("priest", "preraid"): "holy disc", ("paladin", "default"): "holy",
     ("rogue", "muti"): "assassination", ("rogue", "sinister"): "combat", ("rogue", "backstab"): "combat", ("rogue", "hemo"): "subtlety",
     ("warlock", "aff_wrack"): "aff", ("warlock", "sm_ruin"): "aff destro", ("warlock", "demo_fire_brand"): "demo", ("warlock", "demo_shadow_brand"): "demo",
     ("warlock", "destro"): "destro",
+    ("warlock", "aff_wrack_preraid"): "aff", ("warlock", "demo_fire_brand_preraid"): "demo", ("warlock", "demo_shadow_brand_preraid"): "demo",
+    ("warlock", "destro_preraid"): "destro",
 }
-SIM_BIS = defaultdict(lambda: defaultdict(set))   # class token -> item id -> the specs it's best in slot for
+# a preset's own name for the Raid BiS menu, where a spec has more than one (Classes/RaidGear.lua RAID_BIS)
+SIM_LABEL = {("warrior", "bis_fury_2h"): "Two-handed", ("warrior", "bis_fury"): "Dual wield", ("warrior", "bis_balanced"): "Balanced",
+             ("warrior", "bis_offensive"): "Offensive", ("warlock", "demo_fire_brand"): "Fire", ("warlock", "demo_shadow_brand"): "Shadow"}
+if "--wowsims" in args:
+    i = args.index("--wowsims"); WOWSIMS = args[i + 1]; del args[i:i + 2]
+# --wowsims-bis <db.json>: the same, for the best-in-slot pieces of --sims's presets only (where they come from, when
+# QuestieDB doesn't say)
+WS_BIS_ONLY = False
+if "--wowsims-bis" in args:
+    i = args.index("--wowsims-bis"); WOWSIMS = args[i + 1]; WS_BIS_ONLY = True; del args[i:i + 2]
+# WoW Forever's raids by wowsims's zone names (FOREVER_RAIDS below has the same three): a preset that wears three or more
+# pieces from them is a raid set, the rest are pre-raid sets
+WS_RAID_NAMES = {"The Barrow Deeps", "Hyjal Summit", "Onyxia's Lair"}
+WS_RAID_ITEMS = set()
+if WOWSIMS:
+    _w = json.load(open(WOWSIMS))
+    _rz = {int(z["id"]) for z in _w.get("zones", []) if z.get("name") in WS_RAID_NAMES}
+    for _it in _w.get("items", []):
+        if any((x.get("drop") or {}).get("zoneId") in _rz for x in _it.get("sources") or []): WS_RAID_ITEMS.add(int(_it["id"]))
+    del _w
+# wowsims's slots, in the order of a preset's items -> the game's inventory slots
+SIM_SLOTS = [1, 2, 3, 15, 5, 9, 10, 6, 7, 8, 11, 12, 13, 14, 16, 17, 18]
+SIM_BIS = defaultdict(lambda: defaultdict(set))   # class token -> item id -> the specs one of its sets (pre-raid or raid) wears it for: kept on the lists
+SIM_TAG = defaultdict(lambda: defaultdict(set))   # the same for its pre-raid sets only: the lists' "bis" mark (Pre-raid BiS)
+SIM_RAID = defaultdict(lambda: defaultdict(list)) # class token -> spec -> [(label, { inventory slot: item id })]: its raid sets (Raid BiS)
 SIM_SETS_SEEN = []
 if SIMS:
     for _f in sorted(glob.glob(os.path.join(SIMS, "ui", "specs", "*", "*", "gear_sets", "*.gear.json"))):
@@ -85,17 +114,17 @@ if SIMS:
         if not _sp:
             print("wowsims: no spec for the preset %s/%s (add it to SIM_SPEC in tools/gear/gen.py)" % (_cls, _stem), file=sys.stderr)
             continue
-        SIM_SETS_SEEN.append("%s/%s" % (_cls, _stem))
-        for _it in json.load(open(_f)).get("items", []):
-            if _it.get("id"):
-                for _s in _sp.split(): SIM_BIS[_cls.upper()][int(_it["id"])].add(_s)
-if "--wowsims" in args:
-    i = args.index("--wowsims"); WOWSIMS = args[i + 1]; del args[i:i + 2]
-# --wowsims-bis <db.json>: the same, for the best-in-slot pieces of --sims's presets only (where they come from, when
-# QuestieDB doesn't say)
-WS_BIS_ONLY = False
-if "--wowsims-bis" in args:
-    i = args.index("--wowsims-bis"); WOWSIMS = args[i + 1]; WS_BIS_ONLY = True; del args[i:i + 2]
+        _items = json.load(open(_f)).get("items", [])
+        _ids = [int(_it["id"]) for _it in _items if _it.get("id")]
+        _raid = sum(1 for _i in _ids if _i in WS_RAID_ITEMS) >= 3
+        SIM_SETS_SEEN.append("%s/%s%s" % (_cls, _stem, " (raid)" if _raid else ""))
+        for _i in _ids:
+            for _s in _sp.split():
+                SIM_BIS[_cls.upper()][_i].add(_s)
+                if not _raid: SIM_TAG[_cls.upper()][_i].add(_s)
+        if _raid:
+            _by = {SIM_SLOTS[_k]: int(_it["id"]) for _k, _it in enumerate(_items) if _it.get("id") and _k < len(SIM_SLOTS)}
+            for _s in _sp.split(): SIM_RAID[_cls.upper()][_s].append((SIM_LABEL.get((_cls, _stem)), _by))
 BIS_ANY = set()
 for _b in SIM_BIS.values(): BIS_ANY.update(_b.keys())
 if "--wago" in args:
@@ -338,8 +367,21 @@ if WOWSIMS:
     _w = json.load(open(WOWSIMS))
     WS_ZONE = {int(z["id"]): z["name"] for z in _w.get("zones", [])}
     WS_NPC = {int(n["id"]): n for n in _w.get("npcs", [])}
+    WS_SET = {}   # item id -> (item set id, set name): wowsims's, from the client's ItemSparse
+    WS_NAME = {int(_it["id"]): _it.get("name") for _it in _w.get("items", []) if _it.get("name")}
+    _cls_fixed = 0
     for _it in _w.get("items", []):
         WS[int(_it["id"])] = _it.get("sources") or []
+        if _it.get("setId"): WS_SET[int(_it["id"])] = (int(_it["setId"]), _it.get("setName") or "")
+        # (the classes a piece is for, where LibItemDB has none: its class list is from a client build older than the
+        # raids, so Forever's raid tier sets would be every cloth wearer's)
+        _d = items.get(int(_it["id"]))
+        if _d and _it.get("classAllowlist") and int(_d.get("AllowableClass") or -1) in (-1, 0):
+            _d["AllowableClass"] = str(sum(1 << (int(c) - 1) for c in _it["classAllowlist"]))
+            _cls_fixed += 1
+    print("wowsims: the classes of %d pieces LibItemDB has none for" % _cls_fixed, file=sys.stderr)
+else:
+    WS_SET, WS_NAME = {}, {}
 
 def L(v):
     """Questie lists can arrive as dicts with string keys."""
@@ -584,10 +626,23 @@ def raid_item(iid):
         if n and (n.get("zone") in RAID_ZONES or DUNGEON.get(n.get("zone")) in RAIDS): return True
     return False
 
+def classic_raid_item(iid):
+    """only raids WoW Forever lacks drop it (any other drop, or none known: no)"""
+    f = FI.get(str(iid))
+    drops = L(f and f.get("npcDrops"))
+    if not drops: return False
+    for nid in drops:
+        n = FN.get(str(nid))
+        if not n: return False
+        z = n.get("zone")
+        if not ((z in RAID_ZONES or DUNGEON.get(z) in RAIDS) and z != 2159 and DUNGEON.get(z) != "Onyxia's Lair"): return False
+    return True
+
 # quests that need a raid boss's drop to start or finish
 RAID_QUESTS = {"The Lord of Blackrock", "The Nightmare Manifests", "Victory for the Horde", "The Savior of Kalimdor",
                "For All To See", "Celebrating Good Times",   # (the last two: after the Head of Onyxia's turn-in, Onyxia Tooth Pendant)
                "The Wrath of Neptulon"}   # (Darkwater Robes: its chain needs Elementium Ore, which only Blackwing Lair drops)
+ANACHRONOS = 15192
 LEGENDARY = -344   # QuestieDB's "Legendary" quests: Atiesh (Naxxramas, Ahn'Qiraj) and Thunderfury (Molten Core), raids WoW Forever lacks
 HORDE = 2 | 16 | 32 | 128 | 8589934592   # Orc, Undead, Tauren, Troll, Skyborne (Horde)
 ALLY = 1 | 4 | 8 | 64 | 4294967296       # Human, Dwarf, Night Elf, Gnome, Skyborne (Alliance)
@@ -604,6 +659,12 @@ def horde_quest(qid, ally=False):
     if z == 1377 and (q.get("reqLevel") or 0) >= 60: return None  # Silithus: Ahn'Qiraj war quests
     givers, starters = givers_of(q)
     if any(raid_item(i) for i in starters): return None  # e.g. Head of Nefarian / Onyxia
+    # Anachronos (Tanaris): the Signet Ring of the Bronze Dragonflight's ranks need Brood of Nozdormu reputation, which only
+    # Ahn'Qiraj gives
+    if ANACHRONOS in givers: return None
+    # an objective item only a raid WoW Forever lacks drops (The Qiraji Conqueror's Qiraji Lord's Insignia, Ahn'Qiraj);
+    # Onyxia's Lair is one of WoW Forever's raids
+    if any(classic_raid_item(o[0] if isinstance(o, list) else o) for o in L(q.get("objItems"))): return None
     if givers:
         ok = False
         for g in givers:
@@ -947,6 +1008,41 @@ if ITEMDB:
             _nm = _att_names.get(_nid)
             if _nm not in _ours: _nm = _ours[_i] if len(_npcs) == len(_ours) else None
             if _nm: F_RAID_BOSS_ID[_nid] = (_raid, _nm)
+# wowsims/forever's item database (MIT): every raid boss's loot with its creature, or the chest a boss leaves. A creature
+# the achievement doesn't name is matched by its name ("Kathris" is Kathris the Haunted, "Ravus" Ravus and Darlissa).
+# A chest goes with its boss: "Del'lynar's Effects" with Del'lynar Songwood, and the Cache of the Warden with Sonya
+# Darkhallow (ForeverDB's drop table, 2026-12-22: the one container 651023 holds Sonya's Darkened Glaive, the Signet of
+# Darkhallow and the leggings tokens, the leggings wowsims lists under the Cache of the Warden).
+WS_CHEST = {"Cache of the Warden": "Sonya Darkhallow"}
+# a creature of an encounter the achievement names by the encounter (Vaelorian is one of the Time-Lost Battalion: the
+# Battalion's loot is his in ForeverDB, 2026-12-21). Umbrinoth (The Barrow Deeps, 259913) is in no other source: his six
+# pieces wait (BACKLOG.md open questions).
+WS_MEMBER = {"Vaelorian": "Time-Lost Battalion"}
+WS_RAID = defaultdict(list)   # item id -> [(raid, boss)]
+if WOWSIMS:
+    _unmatched = set()
+    def _ws_boss(raid, dr):
+        bosses = F_RAID_BOSSES.get(raid, [])
+        nid, other = int(dr.get("npcId") or 0), dr.get("otherName") or ""
+        if nid in F_RAID_BOSS_ID and F_RAID_BOSS_ID[nid][0] == raid: return F_RAID_BOSS_ID[nid][1]
+        name = (WS_NPC.get(nid) or {}).get("name") or ""
+        name = WS_MEMBER.get(name, name)
+        if other:
+            if other in WS_CHEST: name = WS_CHEST[other]
+            elif other.endswith("'s Effects"): name = other[:-len("'s Effects")]
+        if not name: return None
+        for b in bosses:
+            if b == name or b.startswith(name + " ") or b.endswith(" " + name): return b
+        _unmatched.add("%s: %s" % (raid, name))
+        return None
+    for _iid, _srcs in WS.items():
+        for _x in _srcs:
+            _dr = _x.get("drop") or {}
+            _raid = WS_ZONE.get(_dr.get("zoneId"))
+            if _raid not in WS_RAID_NAMES: continue
+            _b = _ws_boss(_raid, _dr)
+            if _b and (_raid, _b) not in WS_RAID[_iid]: WS_RAID[_iid].append((_raid, _b))
+    print("wowsims: %d raid drops%s" % (len(WS_RAID), (", bosses not matched: " + ", ".join(sorted(_unmatched))) if _unmatched else ""), file=sys.stderr)
 def craft_source(iid, ally=False):
     """The easiest way to learn to make this item, or None."""
     best = None
@@ -1226,6 +1322,7 @@ def entry(c):
     if c.get("real"): extra += ", real = %d" % c["real"]
     if c.get("alt"): extra += ", alt = true"
     if c.get("tk"): extra += ", tk = %d" % c["tk"]
+    if c.get("tq"): extra += ", tq = %d" % c["tq"]   # (the quest that takes the token: Objectives.lua has who and what else)
     if c.get("low"): extra += ", low = true"
     if c.get("ws"): extra += ", ws = %s" % lua_str(c["ws"])
     if c.get("bis"): extra += ", bis = %s" % lua_str(c["bis"])
@@ -1250,8 +1347,53 @@ TIER_SETS = {
                "PRIEST": ("Garb of Faith", 525), "SHAMAN": ("The Earthshatterer", 527), "MAGE": ("Frostfire Regalia", 526), "WARLOCK": ("Plagueheart Raiment", 529), "DRUID": ("Dreamwalker Raiment", 521)},
 }
 SET_TIER = {v[1]: t for t, cl in TIER_SETS.items() for v in cl.values()}
-FOREVER_TIERS = {"Tier 0"}   # the tier sets WoW Forever has (Tier 0.5 follows Tier 0); a raid set joins when its raid's data does
+FOREVER_TIERS = {"Tier 0"}   # the Classic tier sets WoW Forever has (Tier 0.5 follows Tier 0); its own raid sets are F_SETS below
 TIER_RAID = {"Tier 1": "Molten Core", "Tier 2": "Blackwing Lair", "Tier 2.5": "Temple of Ahn'Qiraj", "Tier 3": "Naxxramas"}
+
+# WoW Forever's own raid tier sets (the first, of the Barrow Deeps, Hyjal Summit and Onyxia's Lair): every item set one of
+# whose pieces drops in those raids by wowsims's data, with the pieces from them (one a slot: head from Onyxia; shoulders,
+# chest and boots from Hyjal Summit; gloves and legs from the Barrow Deeps) and its crafted versions of four of them.
+# "Tier 1" is Waypath+'s label (WoW Forever has given the sets no tier name).
+F_TIER = "Tier 1"
+F_SETS = {}     # item set id -> {"name", "raid": [piece ids], "other": [its other pieces: the crafted versions]}
+F_SET_OF = {}   # piece id -> item set id
+for _iid, (_sid, _sn) in sorted(WS_SET.items()):
+    if _iid in WS_RAID and _sid not in F_SETS: F_SETS[_sid] = {"name": _sn, "raid": [], "other": []}
+for _iid, (_sid, _sn) in sorted(WS_SET.items()):
+    if _sid in F_SETS and _iid in items:
+        F_SETS[_sid]["raid" if _iid in WS_RAID else "other"].append(_iid)
+# (a tier set has a piece for five or more slots: Onyxia's Spirit of Eskhandar and Scale of the Gods are two or four
+# pieces anyone can wear)
+F_SETS = {k: v for k, v in F_SETS.items() if len(v["raid"]) >= 5}
+F_SET_OF = {i: k for k, v in F_SETS.items() for i in v["raid"] + v["other"]}
+# A piece comes from a token (Corrupted Helm of the Warden, of the Sentinel, of the Harbinger: each for three classes) that
+# its raid boss drops, handed in to Loren Ravenlock in Mount Hyjal with two items from a level 60 dungeon. QuestieDB names
+# the quests, their classes and what they take, not what they give: the piece is the token's slot of the set of a class
+# the quest is for.
+F_SET_BONUS = {}   # item set id -> { pieces: { stat: value } } (LibItemDB's Sets.lua)
+if ITEMDB:
+    _sets = itemdb.sets(ITEMDB)
+    F_SET_BONUS = {sid: (_sets.get(sid) or {}).get("bonus") or {} for sid in F_SETS}
+TOKEN_SLOT = {"Helm": 1, "Pauldrons": 3, "Chestguard": 5, "Gloves": 10, "Leggings": 7, "Boots": 8}
+TOKEN_OF = {}   # piece id -> (token id, token name, quest id)
+if ITEMDB and F_SETS:
+    _names = itemdb.names(ITEMDB)
+    for _qid, _q in sorted(FQ.items(), key=lambda kv: int(kv[0])):
+        _bits = int(_q.get("classes") or 0)
+        if not _bits: continue
+        for _o in L(_q.get("objItems")):
+            _tid = int(L(_o)[0]) if L(_o) else 0
+            _m = re.match(r"^Corrupted (\w+) of the \w+$", _names.get(_tid) or "")
+            if not (_m and _m.group(1) in TOKEN_SLOT) or _tid in items: continue
+            _inv = TOKEN_SLOT[_m.group(1)]
+            for _sid, _st in F_SETS.items():
+                for _pid in _st["raid"]:
+                    _d = items[_pid]
+                    if not (int(_d.get("AllowableClass") or -1) & _bits) or int(_d.get("AllowableClass") or -1) in (-1, 0): continue
+                    if (5 if int(_d["InventoryType"]) == 20 else int(_d["InventoryType"])) != _inv: continue
+                    TOKEN_OF[_pid] = (_tid, _names[_tid], int(_qid))
+    print("WoW Forever's raid tier sets: %d sets, %d pieces from the raids (%d with their token's quest), %d other versions" % (
+        len(F_SETS), sum(len(v["raid"]) for v in F_SETS.values()), len(TOKEN_OF), sum(len(v["other"]) for v in F_SETS.values())), file=sys.stderr)
 
 F_RAID_SRC = None
 def forever_raid_loot():
@@ -1271,6 +1413,11 @@ def forever_raid_loot():
             if _k == "d": add(_iid, _x)
     for _iid, _ns in ATT_DROPS.items():
         for _n in _ns: add(_iid, _n)
+    for _iid, _rbs in WS_RAID.items():
+        d = items.get(_iid)
+        if not d or not d.get("_idb") or int(d.get("Quality") or 0) < 3: continue
+        for rb in _rbs:
+            if rb not in F_RAID_SRC[_iid]: F_RAID_SRC[_iid].append(rb)
     print("WoW Forever's raids: %d pieces of loot known" % len(F_RAID_SRC), file=sys.stderr)
     return F_RAID_SRC
 
@@ -1290,7 +1437,7 @@ def forever_raid_drops():
             if e[0] == iid:
                 if chance and not e[2]: lst[k] = (iid, e[1], chance)
                 return
-        lst.append((iid, names.get(iid), chance))
+        lst.append((iid, names.get(iid) or (WS_NAME.get(iid) if iid not in CLASSIC_IDS else None), chance))
     for _iid, _f in FI.items():
         for _n in L(_f.get("npcDrops")): add(_iid, _n)
     for _iid, _ps in IDB_PLACES.items():
@@ -1298,6 +1445,15 @@ def forever_raid_drops():
             if _k == "d": add(_iid, _x)
     for _iid, _ns in ATT_DROPS.items():
         for _n in _ns: add(_iid, _n)
+    # wowsims's raid loot (a tier piece is its token's: the boss drops the token, the piece is handed out for it)
+    _boss_n = {rb: n for n, rb in F_RAID_BOSS_ID.items()}
+    for _iid, _rbs in WS_RAID.items():
+        _t = TOKEN_OF.get(_iid)
+        for rb in _rbs:
+            n = _boss_n.get(rb)
+            if not n: continue
+            if _t: add(_t[0], n, named=False)
+            elif _iid not in F_SET_OF: add(_iid, n, named=False)
     # ForeverDB's drop table (WoW Forever players' loot counts and AllTheThings): most of the raids' loot is in no client
     # file (the server sends it), so it has no name here and the add-on asks the game for it. A drop counts when the item
     # is in WoW Forever's client, isn't a Classic item LibItemDB doesn't have (Classic Onyxia's loot, from the old
@@ -1353,8 +1509,10 @@ def fdb_drops():
             out[int(m.group(1))] = [(v[j], v[j + 1]) for j in range(0, len(v) - 1, 2)]
     return out
 def raid_sources(iid):
-    """(raid, boss, None, None) for every WoW Forever raid boss that drops it (forever_raid_loot)"""
-    return [(raid, boss, None, None) for raid, boss in forever_raid_loot().get(iid, [])]
+    """(raid, boss, token name, token id) for every WoW Forever raid boss that drops it (forever_raid_loot): a tier piece's
+    boss drops its token"""
+    t = TOKEN_OF.get(iid)
+    return [(raid, boss, t and t[1], t and t[0]) for raid, boss in forever_raid_loot().get(iid, [])]
 
 def raid_entries(C, model=None, ws=None):
     """Level 60 raid gear for the class (default weapon setup, or the weapons of another setup when ws is given)"""
@@ -1379,6 +1537,7 @@ def raid_entries(C, model=None, ws=None):
         raid, boss, tokn, tokid = srcs[0]
         tier = SET_TIER.get(int(d.get("itemset") or 0))
         if tier and TIER_SETS[tier].get(C["tok"], (None, 0))[1] != int(d["itemset"]): tier = None
+        if iid in F_SET_OF: tier = F_TIER
         also = []
         for r2, b2, t2, _t in srcs[1:4]:
             also.append({"how": "Raid", "src": (b2 or "Raid trash") + ((" (" + t2 + ")") if t2 else ""), "zone": r2})
@@ -1387,7 +1546,8 @@ def raid_entries(C, model=None, ws=None):
         if int(d["class"]) == 4 and int(d["subclass"]) in (1, 2, 3, 4) and slot in ARMOR_INV.values() and int(d["InventoryType"]) != 16:
             low = any(t > int(d["subclass"]) and (lv or 1) <= 60 for t, lv in C["armor"].items()) and int(d["entry"]) not in SIM_LOW.get(C["tok"], ())
         out.append({"id": iid, "name": d["name"], "slot": slot, "lvl": max(req, 58), "score": sc, "how": "Raid", "low": low or None,
-                    "src": (boss or "Raid trash") + ((" (" + tokn + ")") if tokn else ""), "zone": raid, "tier": tier, "also": also, "ws": ws, "alt": True, "tk": tokid})
+                    "src": (boss or "Raid trash") + ((" (" + tokn + ")") if tokn else ""), "zone": raid, "tier": tier, "also": also, "ws": ws, "alt": True, "tk": tokid,
+                    "tq": TOKEN_OF[iid][2] if iid in TOKEN_OF else None})
     out.sort(key=lambda c: (c["zone"], c["slot"], -c["score"]))
     return out
 
@@ -1413,8 +1573,9 @@ def prune_raid(lst):
     return keep
 
 def tag_bis(lst, tok):
-    """bis = the specs (Classes/Specs.lua keys) whose wowsims/forever best-in-slot set wears the piece"""
-    bis = SIM_BIS.get(tok) or {}
+    """bis = the specs (Classes/Specs.lua keys) whose wowsims/forever pre-raid best-in-slot set wears the piece (its raid
+    sets are Raid BiS: RAID_BIS in Classes/RaidGear.lua)"""
+    bis = SIM_TAG.get(tok) or {}
     for c in lst:
         if c["id"] in bis: c["bis"] = " ".join(sorted(bis[c["id"]]))
 
@@ -1431,7 +1592,7 @@ if SIM_BIS:
     _by_sig = defaultdict(list)
     for _iid, _d in items.items():
         if not int(_d.get("RandomProperty") or 0): _by_sig[twin_sig(_d)].append(_iid)
-    for _tok, _bis in SIM_BIS.items():
+    for _tok, _bis in list(SIM_BIS.items()) + list(SIM_TAG.items()):
         for _iid in list(_bis):
             _same = _by_sig.get(twin_sig(items[_iid]), []) if _iid in items else []
             if len(_same) == 2:
@@ -1440,6 +1601,112 @@ if SIM_BIS:
                     _bis[_other] = set(_bis[_iid]); TWINS.add((_tok, _other))
     BIS_ANY.update(i for _b in SIM_BIS.values() for i in _b)
     print("wowsims: %d best-in-slot pieces have a twin for the other side" % len(TWINS), file=sys.stderr)
+
+# ---------------------------------------------------------------------------
+# Raid BiS: each spec's best gear once the raids are open. wowsims/forever's raid sets where it has one (SIM_RAID);
+# else worked out here from the spec's weights: the best piece for each slot among the raid loot and the spec's own gear
+# list at 60 (dungeons, quests, reputation, crafts anyone can buy), then the tier set pieces that, with their set
+# bonuses, beat what they'd replace. Weights can't see a bonus that is an effect (a proc, a cheaper spell): only its
+# stats count.
+# ---------------------------------------------------------------------------
+SPEC_FROM = 30
+SPEC_PICKS = {}   # (class token, spec key, Alliance?) -> pick() of that spec: the 2nd-spec lists use the same
+def spec_dict(C, sp):
+    S = dict(C)
+    S["w"] = {k: float(v) for k, v in (sp.get("weights") or {}).items()}
+    S["model"] = sp.get("model") or C["model"]
+    if sp.get("weapons"): S["weapons"] = set(sp["weapons"])
+    S["shield"] = bool(sp.get("shield"))
+    S["kind"] = sp.get("kind")
+    return S
+def spec_pick(C, sp, ally):
+    k = (C["tok"], sp["key"], ally)
+    if k not in SPEC_PICKS: SPEC_PICKS[k] = pick(spec_dict(C, sp), SPEC_FROM, ally, alts=False)
+    return SPEC_PICKS[k]
+BIS_INV = {"Head": [1], "Neck": [2], "Shoulder": [3], "Back": [15], "Chest": [5], "Wrist": [9], "Hands": [10], "Waist": [6],
+           "Legs": [7], "Feet": [8], "Ring": [11, 12], "Trinket": [13, 14], "Ranged": [18], "Relic": [18]}
+def set_bonus_value(S, sid, n):
+    """what n pieces of a WoW Forever raid set add by their bonuses' stats, with the spec's weights"""
+    b = (F_SET_BONUS.get(sid) or {})
+    return sum(eff_weight(S["w"], k, 1.0, S.get("tok")) * v for at, st in b.items() if at <= n for k, v in st.items())
+def raid_bis(S, lists, ranged=None):
+    """{ inventory slot: item id } for spec S (spec_dict) from its gear lists' entries and the raid loot. ranged: (a spec
+    whose weapons include a bow, its lists) for a spec whose own have none (a Survival hunter's two-hander lists)"""
+    global RAID_RULE
+    pool = {}   # item id -> (slot, score)
+    def take(iid, S2=S, only=None):
+        d = items.get(iid)
+        if not d or iid in pool: return
+        RAID_RULE = True
+        try: slot = eligible(d, S2)
+        finally: RAID_RULE = False
+        if not slot or (only and slot != only): return
+        sc = score(d, slot, S2, 60)[0]
+        if sc > 0: pool[iid] = (slot, sc)
+    def usable(c):
+        if c.get("ws") or c["lvl"] < 45: return False
+        return not (c.get("prof") and not c.get("boe"))   # (made only by its crafter: not for everyone)
+    for lst in lists:
+        for c in lst:
+            if usable(c): take(c["id"])
+    for c in raid_entries(S):
+        if not c.get("ws"): take(c["id"])
+    if ranged:
+        R, rlists = ranged
+        R = dict(S, model=R["model"], weapons=R["weapons"])
+        for lst in rlists:
+            for c in lst:
+                if usable(c): take(c["id"], R, "Ranged")
+        for c in raid_entries(R):
+            if not c.get("ws"): take(c["id"], R, "Ranged")
+    by = defaultdict(list)
+    for iid, (slot, sc) in pool.items(): by[slot].append((sc, iid))
+    for l in by.values(): l.sort(key=lambda x: (-x[0], x[1]))
+    def best_for(slot, skip=(), only=None):
+        for sc, iid in by.get(slot, []):
+            if iid in skip: continue
+            if only is not None and iid not in only: continue
+            return sc, iid
+        return 0, None
+    # the tier set worth the most with its bonuses: for each of the class's sets, its pieces in the slots where they
+    # (with the bonus they bring) beat the best other piece
+    best = (0, None, ())
+    for sid, st in F_SETS.items():
+        mine = [i for i in st["raid"] + st["other"] if i in pool]
+        if not mine: continue
+        per = {}
+        for i in mine:
+            sl = pool[i][0]
+            if sl not in per or pool[i][1] > pool[per[sl]][1]: per[sl] = i
+        deltas = sorted(((pool[i][1] - best_for(sl, skip=set(st["raid"] + st["other"]))[0], sl, i) for sl, i in per.items()), reverse=True)
+        for n in range(1, len(deltas) + 1):
+            v = sum(x[0] for x in deltas[:n]) + set_bonus_value(S, sid, n)
+            if v > best[0]: best = (v, sid, tuple((sl, i) for _, sl, i in deltas[:n]))
+    out = {}
+    set_ids = set(F_SETS[best[1]]["raid"] + F_SETS[best[1]]["other"]) if best[1] else set()
+    for sl, i in best[2]: out[BIS_INV[sl][0]] = i
+    for slot, invs in BIS_INV.items():
+        if slot in ("Ranged", "Relic") and 18 in out: continue
+        used = set(out.values())
+        for inv in invs:
+            if inv in out: continue
+            sc, iid = best_for(slot, skip=used | set_ids)
+            if iid: out[inv] = iid; used.add(iid)
+    # weapons: a two-hander, or a main hand and an off hand (a one-hander's score as an off hand for two weapons), whichever is more
+    two = best_for("2H")
+    mh = best_for("Main Hand")
+    oh = best_for("Off Hand", skip={mh[1]})
+    if S["model"] == "DW":
+        for sc, iid in by.get("Main Hand", []):
+            if iid == mh[1] or int(items[iid]["InventoryType"]) != 13: continue
+            o = score(items[iid], "Off Hand", S, 60)[0]
+            if o > oh[0]: oh = (o, iid)
+    if two[1] and two[0] >= mh[0] + oh[0]: out[16] = two[1]
+    else:
+        if mh[1]: out[16] = mh[1]
+        if oh[1]: out[17] = oh[1]
+    return out
+RAID_BIS = {}   # class token -> spec key -> [ {"label", "src": "wowsims" | "calc", "items": { inv: id }, "a": { inv: id } (the Alliance's own)} ]
 
 CLASSES = {}
 LISTED = defaultdict(set)   # class token -> every item id its lists hold (for the report of best-in-slot pieces with no source)
@@ -1478,7 +1745,33 @@ for path in sorted(glob.glob(os.path.join(addon_dir, 'Classes', '*.lua'))):
     for lst in (picked, picked_a, RAID_OUT[C["tok"]]):
         tag_bis(lst, C["tok"])
         LISTED[C["tok"]].update(c["id"] for c in lst)
+    # Raid BiS for each spec: wowsims's sets where it has them, else worked out (raid_bis)
+    RAID_BIS[C["tok"]] = {}
+    for sp in RAID_SPECS.get(C["tok"], []):
+        sims = SIM_RAID.get(C["tok"], {}).get(sp["key"])
+        if sims:
+            RAID_BIS[C["tok"]][sp["key"]] = [{"label": lb, "src": "wowsims", "items": dict(by), "a": {}} for lb, by in sims]
+            continue
+        S = C if sp.get("main") else spec_dict(C, sp)
+        # (a hunter always has a bow: a spec whose lists have none takes the class's own lists' bows)
+        rng = C["tok"] == "HUNTER" and "Ranged" not in MODEL_SLOTS[S["model"]] and "Ranged" in MODEL_SLOTS[C["model"]]
+        h = raid_bis(S, [picked] if sp.get("main") else [spec_pick(C, sp, False)], (C, [picked]) if rng else None)
+        a = raid_bis(S, [picked_a] if sp.get("main") else [spec_pick(C, sp, True)], (C, [picked_a]) if rng else None)
+        RAID_BIS[C["tok"]][sp["key"]] = [{"label": None, "src": "calc", "items": h, "a": {k: v for k, v in a.items() if h.get(k) != v}}]
+        for inv in set(h) | set(a):
+            if inv not in a and inv in h: RAID_BIS[C["tok"]][sp["key"]][0]["a"][inv] = 0   # (the Alliance has nothing better there: none)
+    # the raid pieces those sets wear, on the raid list though its pruning left them out (scored with the class's weights)
+    have = {c["id"] for c in RAID_OUT[C["tok"]] if not c.get("ws")}
+    want = {i for sets in RAID_BIS[C["tok"]].values() for st in sets for m in (st["items"], st["a"]) for i in m.values() if i}
+    want |= {i for st in F_SETS.values() for i in st["raid"]}
+    for c in raid:
+        if not c.get("ws") and c["id"] in want and c["id"] not in have:
+            RAID_OUT[C["tok"]].append(c); have.add(c["id"])
+    RAID_OUT[C["tok"]].sort(key=lambda c: (c["zone"], c["slot"], -c["score"]))
     print("%-8s raid pieces %d of %d" % (C["name"], len(RAID_OUT[C["tok"]]), len(raid)), file=sys.stderr)
+    for _k, _sets in RAID_BIS[C["tok"]].items():
+        for _st in _sets:
+            print("%-8s Raid BiS %-14s %-8s %2d slots%s" % (C["name"], _k, _st["src"], len(_st["items"]), (" (Alliance: %d differ)" % len(_st["a"])) if _st["a"] else ""), file=sys.stderr)
     cnt = defaultdict(int)
     for c in picked: cnt[c["slot"]] += 1
     print("%-8s %-14s picked %3d (Alliance %3d): %s" % (C["name"], C["spec"], len(picked), len(picked_a), dict(sorted(cnt.items()))), file=sys.stderr)
@@ -1504,9 +1797,10 @@ for path in sorted(glob.glob(os.path.join(addon_dir, 'Classes', '*.lua'))):
 if not ONLY:
     SLOT_ORDER = ["Head", "Shoulder", "Chest", "Wrist", "Hands", "Waist", "Legs", "Feet", "Ring"]
     out = ["-- GENERATED by tools/gear/gen.py: do not edit by hand.",
-           "-- WoW Forever's raids (their bosses from the game client's achievements), what their bosses drop for every class (once",
-           "-- WoW Forever's own data has it), the raids announced for later, and each class's tier sets (Tier 0 and 0.5: Tiers 1 to 3",
-           "-- are from raids WoW Forever doesn't have).",
+           "-- WoW Forever's raids (their bosses from the game client's achievements), what their bosses drop for every class (WoW",
+           "-- Forever's own data and wowsims/forever's), the raids announced for later, each class's tier sets (Tier 0 and 0.5, and",
+           "-- WoW Forever's own raid sets, Waypath+'s \"Tier 1\": Classic's Tiers 1 to 3 are from raids WoW Forever doesn't have) and",
+           "-- each spec's Raid BiS.",
            "-- Scored with Classes/<Class>.lua's weights; the same list serves both factions.",
            "local _, RG = ...",
            "RG.RAID_ORDER = {"]
@@ -1552,7 +1846,32 @@ if not ONLY:
                 p5.sort(key=lambda i: (SLOT_ORDER.index(ARMOR_INV.get(int(items[i]["InventoryType"]), "Ring")) if ARMOR_INV.get(int(items[i]["InventoryType"])) in SLOT_ORDER else 99, i))
                 if p5:
                     out.append("  { tier = \"Tier 0.5\", name = %s, chain = true, ids = { %s } }," % (lua_str(T05_SET_NAME[tok]), ", ".join(str(i) for i in p5)))
+        # WoW Forever's own raid sets for the class (a hybrid has one for each role): the raid pieces, then a crafted
+        # version of a slot where the class's lists say where it comes from
+        bit = CLASSES[tok]["bit"]
+        for sid, st in sorted(F_SETS.items()):
+            if not any(int(items[i].get("AllowableClass") or -1) not in (-1, 0) and int(items[i]["AllowableClass"]) & bit for i in st["raid"]): continue
+            ps = list(st["raid"]) + [i for i in st["other"] if i in LISTED.get(tok, ())]
+            ps.sort(key=lambda i: (SLOT_ORDER.index(ARMOR_INV.get(int(items[i]["InventoryType"]), "Ring")) if ARMOR_INV.get(int(items[i]["InventoryType"])) in SLOT_ORDER else 99, i not in st["raid"], i))
+            out.append("  { tier = %s, name = %s, raid = %s, ids = { %s } }," % (lua_str(F_TIER), lua_str(st["name"]),
+                       lua_str(", ".join(sorted({r for i in st["raid"] for r, _b in WS_RAID.get(i, [])}))), ", ".join(str(i) for i in ps)))
         out.append("}")
+    # Raid BiS: { [class] = { [spec] = { { label, src = "wowsims" | "calc", items = { [slot] = id }, a = { [slot] = id } } } } }
+    out.append("-- each spec's Raid BiS: wowsims/forever's raid sets (src = \"wowsims\"), else Waypath+'s own pick from the spec's weights")
+    out.append("-- (src = \"calc\"); items by inventory slot, a = the Alliance's own pick where it differs (0: none)")
+    out.append("RG.RAID_BIS = {")
+    for tok in sorted(RAID_BIS):
+        out.append("  %s = {" % tok)
+        for key in sorted(RAID_BIS[tok]):
+            parts = []
+            for st in RAID_BIS[tok][key]:
+                its = ", ".join("[%d] = %d" % (k, v) for k, v in sorted(st["items"].items()))
+                a = ", ".join("[%d] = %d" % (k, v) for k, v in sorted(st["a"].items()))
+                parts.append("{ %ssrc = %s, items = { %s }%s }" % (("label = %s, " % lua_str(st["label"])) if st["label"] else "", lua_str(st["src"]), its,
+                                                                   (", a = { %s }" % a) if a else ""))
+            out.append("    %s = { %s }," % (key, ", ".join(parts)))
+        out.append("  },")
+    out.append("}")
     with open(os.path.join(addon_dir, "Classes", "RaidGear.lua"), "w", encoding="utf-8") as f: f.write("\n".join(out) + "\n")
     print("wrote Classes/RaidGear.lua", file=sys.stderr)
 
@@ -1683,7 +2002,6 @@ if SIMS:
 # ---------------------------------------------------------------------------
 # 2nd specs: gear to collect from level 30 for every other spec
 # ---------------------------------------------------------------------------
-SPEC_FROM = 30
 if SPECS_JSON:
     specs = json.load(open(SPECS_JSON))
     out = ["-- GENERATED by tools/gear/gen.py --specs: do not edit by hand.",
@@ -1701,13 +2019,7 @@ if SPECS_JSON:
             out.append("%s.%s = {" % (var, tok))
             for sp in specs[tok]:
                 if sp.get("main"): continue
-                S = dict(C)
-                S["w"] = {k: float(v) for k, v in (sp.get("weights") or {}).items()}
-                S["model"] = sp.get("model") or C["model"]
-                if sp.get("weapons"): S["weapons"] = set(sp["weapons"])
-                S["shield"] = bool(sp.get("shield"))
-                S["kind"] = sp.get("kind")
-                picked = pick(S, SPEC_FROM, ally, alts=False)
+                picked = spec_pick(C, sp, ally)
                 tag_bis(picked, tok)
                 cnt = defaultdict(int)
                 for c in picked: cnt[c["slot"]] += 1

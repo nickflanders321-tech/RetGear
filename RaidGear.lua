@@ -253,7 +253,27 @@ function RG.TierList()
     end
     out[at] = chainSet
   elseif #half >= 3 then table.insert(out, 2, { tier = "Tier 0.5", name = "Class quest gear (Tier 0.5)", ids = half, half = true }) end
+  -- each set's key ("tier:" .. key is the goal): its tier, or its tier and name where the class has more than one set of
+  -- that tier (WoW Forever's raid sets: one for each role)
+  local n = {}
+  for _, s in ipairs(out) do n[s.tier] = (n[s.tier] or 0) + 1 end
+  for _, s in ipairs(out) do s.key = (n[s.tier] > 1) and (s.tier .. ": " .. s.name) or s.tier end
   return out
+end
+--- the index in a TierList of the set a key names ("Tier 1: Manaflare Regalia"), else of the first of a tier ("Tier 0")
+function RG.TierFind(list, want)
+  if not want then return nil end
+  for i, s in ipairs(list) do if s.key == want then return i end end
+  for i, s in ipairs(list) do if s.tier == want then return i end end
+  return nil
+end
+--- the key of the tier set an item is a piece of ("Tier 0", "Tier 1: Manaflare Regalia"), or nil
+function RG.TierKeyOfItem(id)
+  if not id then return nil end
+  for _, s in ipairs(RG.TierList()) do
+    for _, x in ipairs(s.ids or {}) do if x == id then return s.key end end
+  end
+  return nil
 end
 
 -- ---------------------------------------------------------------------------

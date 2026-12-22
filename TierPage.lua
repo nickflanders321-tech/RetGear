@@ -40,7 +40,7 @@ local function sets() return RG.TierList and RG.TierList() or {} end
 local function picked()
   local s, list = S(), sets()
   if s.tierWant then
-    for i, set in ipairs(list) do if set.tier == s.tierWant then s.tierSet = i end end
+    s.tierSet = RG.TierFind(list, s.tierWant) or s.tierSet
     s.tierWant, s.tierOpen = nil, nil
   end
   local sel = s.tierSet
@@ -1262,7 +1262,7 @@ end
 function TP.actions()
   local _, set = picked()
   if not set then return nil end
-  local key = "tier:" .. set.tier
+  local key = "tier:" .. (set.key or set.tier)
   local on = RG.GearGoalKey and RG.GearGoalKey() == key
   local list = { { on and ("Going for " .. set.tier) or ("Go for " .. set.tier), function()
     RG.SetGearGoal(key)

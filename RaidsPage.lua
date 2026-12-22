@@ -765,7 +765,7 @@ function RP.actions()
     list[1] = { "Add to a gear set", function() RP.addMenu(id) end, "Put it in one of your gear sets (it fills the slot it goes in), or in Pre-raid BiS as your pick." }
   end
   if g and g.tier and RG.SetGearGoal then
-    local key = "tier:" .. g.tier
+    local key = "tier:" .. ((RG.TierKeyOfItem and RG.TierKeyOfItem(id)) or g.tier)
     local on = RG.GearGoalKey and RG.GearGoalKey() == key
     list[#list + 1] = { on and ("Going for " .. g.tier) or ("Go for " .. g.tier), function() RG.SetGearGoal(key); if RG.SetTrackerView then RG.SetTrackerView("gear") end end,
       "The tracker's Gear Guide works toward its tier set, piece by piece.", off = on }

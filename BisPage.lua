@@ -73,20 +73,22 @@ end
 -- ---------------------------------------------------------------------------
 -- Which set, which slot
 -- ---------------------------------------------------------------------------
--- the set on show: "pre", or the ID of one of your sets
+-- the set on show: "pre", "raid" (Raid BiS) or the ID of one of your sets
+local function raidOn() return RG.RaidBisSet and RG.RaidBisSet() ~= nil end
 local function where()
   local s = S()
   local w = s.bisWhere
-  if w ~= "pre" and not (w and RG.GoalSet and RG.GoalSet(w)) then w = "pre"; s.bisWhere = w end
+  if w == "raid" and not raidOn() then w = nil end
+  if w ~= "pre" and w ~= "raid" and not (w and RG.GoalSet and RG.GoalSet(w)) then w = "pre"; s.bisWhere = w end
   return w
 end
-local function keyOf(w) return w == "pre" and "pre" or ("set:" .. tostring(w)) end
+local function keyOf(w) return (w == "pre" or w == "raid") and w or ("set:" .. tostring(w)) end
 local function infoOf(w) return RG.GearGoalInfo(keyOf(w)) end
 -- what a slot of the set holds: GearGoals.lua's { id, g, mine, have }, or { why } for a slot with no piece
 local function slotOf(w, inv, info)
   local t = info.targets[inv]
   if t then return t end
-  return { why = info.open[inv] or (w == "pre" and "none" or "empty") }
+  return { why = info.open[inv] or ((w == "pre" or w == "raid") and "none" or "empty") }
 end
 -- the slot picked: the one you clicked, else the first one to get (one in your bags or bank you have)
 local function selected(w, info)
@@ -389,11 +391,12 @@ local function tileOf(w, inv, info, sel)
     d.tips = { (t.why == "twohand" and "Your main hand is a two-hander, so nothing goes here.")
       or (t.why == "open" and "Your main hand is a one-hander: click to pick an off hand to go with it.")
       or (t.why == "empty" and "Nothing picked: the Gear Guide leaves this slot alone. Click to put a piece here.")
+      or (w == "raid" and "Raid BiS has nothing for this slot.")
       or "Waypath+ has nothing for this slot: click to put a piece here." }
     if t.why == "open" then d.tag, d.tagColor, d.edge = "To pick", AMBERC, { 0.42, 0.32, 0.149 } end
     -- (an empty slot has nothing to show in the panel: a click goes straight to what can go in it, one click a slot
     -- when you fill a set of your own. Not the off hand beside a two-hander, which takes nothing.)
-    if t.why ~= "twohand" then
+    if t.why ~= "twohand" and w ~= "raid" then
       d.pick = function()
         local s = S()
         if s.bisNaming and BP.endNaming then BP.endNaming(true) end
@@ -713,6 +716,10 @@ function BP.render()
   -- the sets: Pre-raid BiS, yours, and a new one
   local chips = { { "Pre-raid BiS", on = w == "pre", fn = function() RG.ShowBestInSlot("pre") end,
     tip = "Waypath+'s pick for every slot, with yours on top. Your pick is that slot's best in slot everywhere: the Gear Guide works toward it, and once you wear it, suggests nothing more for that slot." } }
+  if raidOn() then
+    chips[#chips + 1] = { "Raid BiS", on = w == "raid", fn = function() RG.ShowBestInSlot("raid") end,
+      tip = "The best for every slot once the raids are open: wowsims/forever's raid set where it has one for your spec, else Waypath+'s pick from your spec's stat weights. To change a piece, make a gear set of your own." }
+  end
   for _, set in ipairs(RG.GoalSets()) do
     local id = set.id
     chips[#chips + 1] = { set.name, on = w == id, fn = function() RG.ShowBestInSlot(id) end, tip = "Your own set: " .. set.name .. "." }
@@ -736,6 +743,27 @@ function BP.render()
       end
     end
   end
+  -- (Raid BiS: every spec of yours has one; a spec with a set for each weapon setup gets a chip each)
+  local raidSet, raidSpec
+  if w == "raid" and not s.bisPick then
+    local key = RG.RaidBisSpecKey()
+    for _, sp in ipairs(RG.SpecList and RG.SpecList() or {}) do if sp.key == key then raidSpec = sp.name end end
+    local specs = RG.RaidBisSpecs()
+    if #specs > 1 then
+      for _, sp in ipairs(specs) do
+        local sk = sp.key
+        chips[#chips + 1] = { sp.name, on = sk == key, side = true, fn = function() RG.SetRaidBis(sk, nil) end, tip = "Raid BiS for " .. sp.name .. "." }
+      end
+    end
+    local sets, at = RG.RaidBisSets() or {}, nil
+    raidSet, at = RG.RaidBisSet()
+    if #sets > 1 then
+      for i, st in ipairs(sets) do
+        chips[#chips + 1] = { st.label or ("Set " .. i), on = i == at, side = true, fn = function() RG.SetRaidBis(nil, i) end,
+          tip = "wowsims/forever's " .. tostring(raidSpec or "") .. " raid set: " .. (st.label or ("set " .. i)):lower() .. "." }
+      end
+    end
+  end
   n = n + 1; RG.UIChips(k.getRow(n), chips)
   if s.bisPick then return picker(n, w, s.bisPick) end
   local info = infoOf(w)
@@ -756,6 +784,10 @@ function BP.render()
       or "Waypath+'s picks: the best from level 50 to 60, outside raids"
     title.extra = picks > 0 and (picks .. " of yours") or nil
     title.name = "Pre-Raid Best in Slot"
+  elseif w == "raid" then
+    title.name = "Raid Best in Slot"
+    title.label = (raidSet and raidSet.src == "wowsims") and ("wowsims/forever's " .. tostring(raidSpec or "") .. " raid set")
+      or ("Waypath+'s pick for " .. tostring(raidSpec or "your spec") .. ": the best by its stat weights, raids and dungeons")
   else
     local set = RG.GoalSet(w)
     if s.bisNaming == w then n = nameRow(n, set) end
@@ -821,6 +853,7 @@ function BP.panel()
     local why = (t.why == "twohand" and "Your main hand is a two-hander, so nothing goes here.")
       or (t.why == "open" and "Your main hand is a one-hander: pick an off hand to go with it.")
       or (t.why == "empty" and "Nothing picked: the Gear Guide leaves this slot alone. Change item puts a piece here.")
+      or (w == "raid" and "Raid BiS has nothing for this slot.")
       or "Waypath+ has nothing for this slot: Change item puts a piece here."
     spec = { icon = emptyIcon(inv), flat = true, title = slot, sub = why }
   end
@@ -843,9 +876,12 @@ function BP.actions()
     local id = t.id
     list[#list + 1] = { "Equip now", function() RG.GearEquip({ id = id, link = select(2, RG.ItemInfo(id)) }, inv); refresh() end, "Put it on (out of combat)." }
   end
-  list[#list + 1] = { "Change item", function() s.bisPick, s.bisFind, s.bisTyping = inv, nil, true; if K().scrollTop then K().scrollTop() end; refresh() end,
-    "Put any item in your " .. slot:lower() .. ".", off = t.why == "twohand" }
-  if w == "pre" then
+  if w ~= "raid" then
+    list[#list + 1] = { "Change item", function() s.bisPick, s.bisFind, s.bisTyping = inv, nil, true; if K().scrollTop then K().scrollTop() end; refresh() end,
+      "Put any item in your " .. slot:lower() .. ".", off = t.why == "twohand" }
+  end
+  if w == "raid" then
+  elseif w == "pre" then
     list[#list + 1] = { "Reset", function() RG.GoalClear("pre", inv) end, "Put Waypath+'s pick back in your " .. slot:lower() .. ".", off = not t.mine }
   else
     list[#list + 1] = { "Clear", function() RG.GoalClear(w, inv) end, "Leave your " .. slot:lower() .. " out of the set: nothing is suggested for it.", off = not t.id }
@@ -855,7 +891,8 @@ function BP.actions()
     RG.SetGearGoal(keyOf(w))
     if RG.SetTrackerView then RG.SetTrackerView("gear") end
   end, goalOn and "The tracker's Gear Guide is working toward this set, slot by slot." or "The tracker's Gear Guide works toward this set, slot by slot.", off = goalOn }
-  if w == "pre" then
+  if w == "raid" then
+  elseif w == "pre" then
     list[#list + 1] = { "Reset all", function() RG.GoalClearAll("pre") end, "Put Waypath+'s pick back in every slot.", off = RG.BisPickCount() == 0 }
   else
     list[#list + 1] = { "Rename", function() s.bisNaming, s.bisNameText, s.bisNameFresh = w, nil, true; if K().scrollTop then K().scrollTop() end; refresh() end,

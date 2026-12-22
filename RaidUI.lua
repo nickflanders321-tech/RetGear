@@ -489,7 +489,7 @@ local function detail(K, n, pc, where)
     end
   end
   if turnin then
-    classic = true
+    if not turnin.forever then classic = true end
     line({ head = "Then hand it in" })
     local wp = turnin.wp
     line({ t = turnin.npc .. (turnin.where ~= "" and ("  \194\183  " .. turnin.where) or ""), r = wp and "|cfff0d080arrow|r" or "",
@@ -1055,7 +1055,7 @@ local function viewTiers(K, n, sc)
   local sel = state.tierSet
   -- (a tier asked for by name: the tracker going for a tier set; and no "All sets" now, a tab a tier: the user's pick)
   if state.tierWant then
-    for i, s in ipairs(sets) do if s.tier == state.tierWant then sel = i end end
+    sel = RG.TierFind(sets, state.tierWant) or sel
     state.tierWant, state.tierSet = nil, sel
   end
   if sel == "all" then sel = nil end

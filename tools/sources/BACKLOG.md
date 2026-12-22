@@ -365,6 +365,17 @@ cross-check warnings, or from players' bug reports). Keep entries short and conc
   (99025), Blood Pact (99010), The Path of Frost (99036), all in QuestieDB's Forever data with no rewards, and A Kingly
   Tribute (not in the data). Only one reward ID is published (Demonheart Skullcap, 280887, the warlock helm), and the
   pieces aren't in the game client's tables (the server sends them), so still no verified token -> piece list.
+  2026-12-22: resolved. wowsims/forever's db.json gives each raid piece its set id and classes, LibItemDB (data/itemdb
+  10395913) has the 18 sets (2098-2115) with their bonuses, and each quest's objective names the token: gen.py matches a
+  piece to its token by the token's slot and the classes it is for (Warden: Druid, Hunter, Mage; Sentinel: Rogue,
+  Paladin, Priest; Harbinger: Shaman, Warlock, Warrior). The sets are "Tier 1" on Gear > Tier Sets.
+- Loren Ravenlock (2026-12-22): QuestieDB's NPC data says he is friendly to the Horde only (friendlyToFaction "H"), so
+  Objectives.lua gives his 18 token quests Horde races and an Alliance character has no arrow or item list for the
+  turn-in (Tier Sets still names the token and its boss). Is there an Alliance quartermaster for the tokens, or does he
+  talk to both sides? Check in game or on Wowhead.
+- Umbrinoth (2026-12-22): wowsims/forever's db.json has a Barrow Deeps boss 259913 "Umbrinoth" with 6 drops, but no
+  Barrow Deeps boss of that name is in the client's encounter list or ForeverDB, so gen.py leaves his drops out. Which
+  boss (or trash, or chest) drops them?
 
 - Mount Hyjal raids (2026-11-30): expcarry's Hyjal guide (updated November 26) says Hyjal Summit and the Barrow Deeps open on
   December 9, 2026. **Confirmed (Blizzard, 2026-12-04):** The Barrow Deeps (10 players, 8 bosses), Hyjal Summit (20, 13

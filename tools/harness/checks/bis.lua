@@ -129,4 +129,42 @@ return {
       T.ok(not page(T):find("This page hit an error", 1, true), "no error")
     end,
   },
+  {
+    name = "bis-raid",
+    about = "Raid BiS (Gear > Gear Sets): a Mage's is wowsims/forever's raid set for its spec, read only, with a spec chip each; a Warrior's Fury has a set for each weapon setup; a Druid's (no wowsims set) is Waypath+'s own pick; the tracker can go for it",
+    race = "Orc", class = "MAGE", level = 60,
+    run = function(T)
+      local RG = T.RG
+      local set = RG.RaidBisSet()
+      T.ok(set and set.src == "wowsims", "a Mage's Raid BiS is wowsims/forever's raid set")
+      local n = 0
+      for _ in pairs(set and set.items or {}) do n = n + 1 end
+      T.ok(n >= 15, "with a piece for nearly every slot (" .. n .. ")")
+      RG.ShowBestInSlot("raid"); RG.RefreshUINow(); T.step(0.5)
+      local p = page(T)
+      T.ok(p:upper():find("RAID BEST IN SLOT", 1, true), "the page's title says Raid Best in Slot")
+      T.ok(p:upper():find("WOWSIMS/FOREVER'S FROST RAID SET", 1, true), "and whose set it is: a Mage's main spec, Frost")
+      T.ok(chip(T, "Raid BiS") ~= nil and chip(T, "Fire") ~= nil and chip(T, "Arcane") ~= nil, "a Raid BiS chip, and one for each spec")
+      local acts = {}
+      for _, a in ipairs(RG.BisPage.actions()) do acts[#acts + 1] = a[1] end
+      local words = table.concat(acts, ", ")
+      T.ok(not words:find("Change item", 1, true) and not words:find("Delete", 1, true), "read only: nothing to change or delete (" .. words .. ")")
+      T.ok(words:find("Go for it", 1, true), "but the tracker can go for it")
+      local listed = false
+      for _, e in ipairs(RG.GearGoalList()) do if e.key == "raid" then listed = true end end
+      T.ok(listed, "the tracker's Going for list has Raid BiS")
+      RG.SetGearGoal("raid"); T.step(0.2)
+      T.eq(RG.GearGoalKey(), "raid", "going for it")
+      local info = RG.GearGoalInfo("raid")
+      T.ok(info.total >= 15, "a target for each of its slots (" .. info.total .. ")")
+      click(T, chip(T, "Fire"))
+      T.eq(RG.RaidBisSpecKey(), "fire", "a spec chip shows that spec's set")
+      -- a Druid: no wowsims set, Waypath+'s own pick for each spec
+      local druid = RG.RAID_BIS.DRUID
+      T.ok(druid and druid.balance and druid.balance[1].src == "calc" and druid.bear and druid.resto and druid.feral, "every Druid spec has Waypath+'s own Raid BiS")
+      local fury = RG.RAID_BIS.WARRIOR and RG.RAID_BIS.WARRIOR.fury
+      T.ok(fury and #fury == 2 and fury[1].label and fury[2].label, "a Warrior's Fury has a set for each weapon setup")
+      T.ok(not page(T):find("This page hit an error", 1, true), "no error")
+    end,
+  },
 }
