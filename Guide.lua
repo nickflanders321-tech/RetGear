@@ -2213,6 +2213,22 @@ local function buildObjective()
     obj.text = RG.PrepSummary(pl)
     obj.why = pl.ready and ("Every quest for " .. tostring(pl.name) .. " you can get before the run is in your log.")
       or RG.PrepWaitText(pl)
+    -- ready (or nothing to collect): the arrow and the card lead to the dungeon's entrance, as the Dungeons page's
+    -- "Guide me to the entrance" does (it said ready and pointed nowhere: the user, 2026-12-21)
+    local ent = RG.WAYPOINTS and RG.WAYPOINTS.dungeons and pl.name and RG.WAYPOINTS.dungeons[pl.name]
+    if ent and (pl.ready or pl.total == 0 or (pl.can or 0) == 0) and not (IsInInstance and IsInInstance()) then
+      local keyNote
+      for _, k in ipairs(pl.keys or {}) do
+        if k.key and k.key.need == "enter" then keyNote = " You don't have the key that lets you in yet." end
+      end
+      obj.text = "Go to " .. pl.name
+      obj.why = (pl.ready and "Ready: every quest you can get before the run is in your log. " or (RG.PrepSummary(pl) .. ". "))
+        .. "The arrow points at the entrance." .. (keyNote or "")
+      obj.wp = ent
+      local c2, x2, y2
+      if RG.WpWorld then c2, x2, y2 = RG.WpWorld(ent) elseif RG.ToWorld then c2, x2, y2 = RG.ToWorld(ent[1], ent[2], ent[3]) end
+      if c2 and c and c2 == c and px and x2 then obj.dist = dist(px, py, x2, y2) end
+    end
     obj.reqs, obj.count, obj.index = {}, 0, 0
     return obj, plan
   end

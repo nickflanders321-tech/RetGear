@@ -208,6 +208,35 @@ return {
     end,
   },
   {
+    name = "prep-ready-goes-to-entrance",
+    about = "a dungeon whose quests are all in the log: the card says go there and the arrow points at its entrance",
+    race = "Undead", class = "WARRIOR", level = 24,
+    run = function(T)
+      local RG = T.RG
+      RG.SetTrackerView("dungeon"); RG.db.prepDungeon = "Shadowfang Keep"
+      local plan = RG.PrepPlan
+      local ready = true
+      RG.PrepPlan = function(name)
+        if name and name ~= "Shadowfang Keep" then return plan(name) end
+        return { name = "Shadowfang Keep", total = 3, obtained = 3, can = 3, handin = 0, skipped = 0, after = 0, inside = 0,
+          waiting = ready and 0 or 1, ready = ready, quests = {}, keys = {}, keyq = {}, otherRuns = {} }
+      end
+      RG.Touch(); T.step(1)
+      local obj = RG.Objective(true)
+      T.eq(obj and obj.kind, "prep", "the card is how the dungeon stands")
+      T.eq(obj and obj.text, "Go to Shadowfang Keep", "it says go there")
+      T.ok(obj and obj.wp and obj.wp[1] == 1421 and obj.wp[2] == 44.8, "with the entrance in Silverpine Forest as its spot (" .. tostring(obj and obj.wp and table.concat(obj.wp, ",")) .. ")")
+      -- not ready (an earlier quest still to come): no spot, how it stands
+      ready = false
+      RG.Touch(); T.step(1)
+      obj = RG.Objective(true)
+      T.ok(obj and obj.kind == "prep" and not obj.wp, "not ready: no spot (" .. tostring(obj and obj.text) .. ")")
+      RG.PrepPlan = plan
+      RG.db.prepDungeon = nil
+      RG.SetTrackerView("guide")
+    end,
+  },
+  {
     name = "prep-brd-from-orgrimmar",
     about = "Blackrock Depths from Orgrimmar (its quests on the other continent): Kargath's givers are one stop, the route's shopping trip doesn't take over, a level 60 quest isn't 'in the run', and a chain is one line in the tracker",
     race = "Orc", class = "WARRIOR", level = 52,
