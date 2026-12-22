@@ -2498,9 +2498,29 @@ do
           for _, p in ipairs(d and d.pg or {}) do walk(p, depth + 1) end
           for _, p in ipairs(d and d.ps or {}) do walk(p, depth + 1) end
         end
+        -- (...and the quests that come after them, and after every quest in your log: a storyline you're in goes on
+        -- past the level window. Unending Torment's last part, 97292, which Questie doesn't have, taken after login at
+        -- level 28 had no place, so it was never the nearest quest and a click on its objective opened the quest log:
+        -- the user's screenshot, 2026-12-22. The walk above only went back from the dungeon's list, which has its first part.)
+        local after = {}
+        for id, d in pairs(RG.QDATA) do
+          for _, key in ipairs({ "ps", "pg" }) do
+            for _, p in ipairs(d[key] or {}) do after[p] = after[p] or {}; table.insert(after[p], id) end
+          end
+          if d.nx then after[id] = after[id] or {}; table.insert(after[id], d.nx) end
+        end
+        local ahead = {}
+        local function forward(id, depth)
+          if ahead[id] or depth > 30 then return end
+          ahead[id] = true; chain[id] = true
+          for _, f in ipairs(after[id] or {}) do forward(f, depth + 1) end
+        end
         for _, dq in pairs(RG.DUNGEON_QUESTS or {}) do
-          for _, q in ipairs(dq.quests or {}) do if q.id then walk(q.id, 0) end end
-          for _, q in ipairs(dq.extra or {}) do if q.id then walk(q.id, 0) end end
+          for _, q in ipairs(dq.quests or {}) do if q.id then walk(q.id, 0); forward(q.id, 0) end end
+          for _, q in ipairs(dq.extra or {}) do if q.id then walk(q.id, 0); forward(q.id, 0) end end
+        end
+        for _, info in ipairs(RG.LogQuestInfos and RG.LogQuestInfos() or {}) do
+          if info.questID then forward(info.questID, 0) end
         end
         for id, d in pairs(RG.QDATA) do
           local soon = (d.l or d.r or 0) >= lvl - 3 and (d.r or 1) <= lvl + 6

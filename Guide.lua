@@ -2084,10 +2084,16 @@ local function buildObjective()
   -- with Noxious Lair Investigation on offer as you hand in Gadgetzan Water Survey, is in Sprinkle's stop 68 yards off)
   -- (the nearest of them: Selling Fish from Dockmaster Baren, where you stand, before Gath'Ilzogg's poster 44 yards off)
   local grabD
+  -- (and an objective that's one thing to click or one person to talk to: Unending Torment's Othmar's Head, a grey
+  -- quest's, 2 yards off in Faranell's Apothecarium, came after a trip to the auction house and back for the Elixir
+  -- of Agony storyline, because a grey quest counts for less than one of your level: the user's screenshot, 2026-12-22)
+  local function quick(it)
+    return it.act == "doing" and (it.okind == "o" or it.okind == "t") and ((it.need or 1) - (it.have or 0)) <= 1
+  end
   for i, s in ipairs(stops) do
     if s.pd and s.pd <= GRAB_YD + R_NEAR then
       for _, it in ipairs(s.items) do
-        if (it.act == "pickup" or it.act == "turnin") and not it.deps and not it._sk then
+        if (it.act == "pickup" or it.act == "turnin" or quick(it)) and not it.deps and not it._sk then
           local d = (not it.pts and s.pd <= GRAB_YD) and s.pd or nil
           for _, p in ipairs(px and it.pts or {}) do
             local pd = dist(px, py, p.x, p.y)
@@ -2105,7 +2111,7 @@ local function buildObjective()
     local s = stops[grab]
     local now, later = {}, {}
     for _, it in ipairs(s.items) do
-      if it.act ~= "doing" and not it.deps then now[#now + 1] = it else later[#later + 1] = it end
+      if (it.act ~= "doing" or quick(it)) and not it.deps then now[#now + 1] = it else later[#later + 1] = it end
     end
     -- (the one beside you first)
     if px and #now > 1 then

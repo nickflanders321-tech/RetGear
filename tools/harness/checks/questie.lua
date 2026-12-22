@@ -24,6 +24,31 @@ return {
     end,
   },
   {
+    name = "questie-spots-chain-ahead",
+    about = "beside Questie: the parts of a storyline after a dungeon's quest, and after a quest in your log at login, keep their own spots at any level (Unending Torment's last part, which Questie doesn't have: the user's screenshot, 2026-12-22)",
+    race = "Undead", class = "MAGE", level = 40, questie = true,
+    run = function(T)
+      local RG = T.RG
+      T.step(20)
+      local d = RG.QDATA[97292]
+      T.ok(d and d.o and d.o[1] and d.o[1][4] and #d.o[1][4] > 0, "Unending Torment's last part (after Ruins of Lordaeron's Unending Torment) keeps its spot")
+      local far = RG.QDATA[844]
+      T.ok(far and far.o and far.o[1] and far.o[1][4] == nil, "a quest far from your level, of no storyline of yours, still lets go")
+      -- (in the log at the next login: Elixir of Agony's first part, level 28, whose later parts are as far from 40)
+      T.ok(T.accept(509), "Elixir of Agony accepted")
+    end,
+    reload = function(T)
+      local RG = T.RG
+      T.step(20)
+      local function kept(id)
+        local d = RG.QDATA[id]
+        return d and d.o and d.o[1] and d.o[1][4] and #d.o[1][4] > 0 and true or false
+      end
+      T.ok(T.W.G.C_QuestLog.IsOnQuest(509), "Elixir of Agony is in the log")
+      T.ok(kept(515) and kept(517), "its third and fourth parts keep their spots (" .. tostring(kept(515)) .. ", " .. tostring(kept(517)) .. ")")
+    end,
+  },
+  {
     name = "questie-picked-up-after-login",
     about = "beside Questie: a quest away from your level, taken after its spots were let go of, still gets its step and progress from Questie (no /reload)",
     race = "Orc", class = "WARRIOR", level = 30, questie = true,
