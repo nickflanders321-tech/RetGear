@@ -586,7 +586,9 @@ def raid_item(iid):
 
 # quests that need a raid boss's drop to start or finish
 RAID_QUESTS = {"The Lord of Blackrock", "The Nightmare Manifests", "Victory for the Horde", "The Savior of Kalimdor",
-               "For All To See", "Celebrating Good Times"}   # (the last two: after the Head of Onyxia's turn-in, Onyxia Tooth Pendant)
+               "For All To See", "Celebrating Good Times",   # (the last two: after the Head of Onyxia's turn-in, Onyxia Tooth Pendant)
+               "The Wrath of Neptulon"}   # (Darkwater Robes: its chain needs Elementium Ore, which only Blackwing Lair drops)
+LEGENDARY = -344   # QuestieDB's "Legendary" quests: Atiesh (Naxxramas, Ahn'Qiraj) and Thunderfury (Molten Core), raids WoW Forever lacks
 HORDE = 2 | 16 | 32 | 128 | 8589934592   # Orc, Undead, Tauren, Troll, Skyborne (Horde)
 ALLY = 1 | 4 | 8 | 64 | 4294967296       # Human, Dwarf, Night Elf, Gnome, Skyborne (Alliance)
 CLASS_BIT = 2   # set per class below
@@ -598,7 +600,7 @@ def horde_quest(qid, ally=False):
     classes = q.get("classes") or 0
     if classes and not (int(classes) & CLASS_BIT): return None
     z = q.get("zone")
-    if z in RAID_ZONES or DUNGEON.get(z) in RAIDS: return None
+    if z in RAID_ZONES or DUNGEON.get(z) in RAIDS or z == LEGENDARY: return None
     if z == 1377 and (q.get("reqLevel") or 0) >= 60: return None  # Silithus: Ahn'Qiraj war quests
     givers, starters = givers_of(q)
     if any(raid_item(i) for i in starters): return None  # e.g. Head of Nefarian / Onyxia
