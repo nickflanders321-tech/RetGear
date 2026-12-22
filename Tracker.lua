@@ -2232,10 +2232,22 @@ function RG.RefreshTracker()
             end
             local q = e.q
             n = n + 1
-            y = item(n, y, RG.LevelTag(q.level) .. "|cff9a8a6a" .. q.title .. "|r", { single = true, indent = 12, right = "|cff9a8a6a" .. e.why .. "|r", wp = q.wp,
-              tip = questTip(q) .. (e.plan and ("\n\n" .. GOLD .. e.plan .. "|r") or "") .. "\n\n" .. GOLD .. "Click:|r show it in Journey > Quests\n" .. GOLD .. "Right-click:|r open it in your quest log",
-              onClick = function() if RG.ShowQuestInPlan then RG.ShowQuestInPlan(q.id) else RG.OpenQuest(q.title, q.id) end end,
-              onRightClick = function() RG.OpenQuest(q.title, q.id) end })
+            -- (click: do it now, RG.ChooseQuest: the plan takes it in until it's done and it's the card; the user's
+            -- pick, 2026-12-22. Not the row's own arrow click: that made the quest's spot a bare "Head to" pick)
+            local chosenQ = RG.QuestChosen and RG.QuestChosen(q.id)
+            y = item(n, y, RG.LevelTag(q.level) .. "|cff9a8a6a" .. q.title .. "|r", { single = true, indent = 12, right = "|cff9a8a6a" .. e.why .. "|r", wp = q.wp, noArrow = true,
+              tip = questTip(q) .. (e.plan and ("\n\n" .. GOLD .. e.plan .. "|r") or "") ..
+                (chosenQ and ("\n\n" .. GOLD .. "You chose to do it|r, but the guide has no place for it from here.") or "") ..
+                "\n\n" .. GOLD .. "Click:|r do it now (the guide plans it until it's done)\n" .. GOLD .. "Right-click:|r more",
+              onClick = function() if q.id and RG.ChooseQuest then RG.ChooseQuest(q.id, q.wp) else RG.OpenQuest(q.title, q.id) end end,
+              onRightClick = function()
+                local m = {}
+                if q.id and RG.ChooseQuest then m[#m + 1] = { "Do it now", function() RG.ChooseQuest(q.id, q.wp) end } end
+                if RG.ShowQuestInPlan then m[#m + 1] = { "Show in Journey > Quests", function() RG.ShowQuestInPlan(q.id) end } end
+                m[#m + 1] = { "Open in quest log", function() RG.OpenQuest(q.title, q.id) end }
+                if chosenQ then m[#m + 1] = { "Leave it out again", function() RG.UnchooseQuest(q.id); RG.RefreshTracker() end } end
+                if RG.ShowMenu then RG.ShowMenu(m, q.title) else RG.OpenQuest(q.title, q.id) end
+              end })
           end
           if RG.trackerAllLog and #rest > 5 then
             n = n + 1

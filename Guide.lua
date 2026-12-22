@@ -380,6 +380,14 @@ local function buildTasks(narrow)
   --   list: all of yours); your quest log: only your quests
   local mode = RG.RouteMode and RG.RouteMode() or "log"
   local zoneName = mode == "zone" and RG.FollowZone and RG.FollowZone() or nil
+  -- (quests of your log you clicked to do, RG.ChooseQuest: planned whatever the rules below say, wherever on the
+  -- continent they are; gone from the set once they leave your log)
+  local chosen = RG.db and RG.db.chosenQuests
+  if chosen and #quests > 0 then
+    for id in pairs(chosen) do if not logIds[id] then chosen[id] = nil end end
+    if next(chosen) == nil then RG.db.chosenQuests, chosen = nil, nil end
+  end
+  local function isChosen(id) return chosen and id and chosen[id] and (mode == "guide" or mode == "zone") or false end
   -- (the ordered guide, a zone at a time: planned like zone quests for the zone of its route entry)
   local wide = false
   if mode == "guide" and not narrow and RG.GuideWide() then
@@ -525,6 +533,7 @@ local function buildTasks(narrow)
     -- the card's Skip menu, which only the nearby new quests heeded)
     if id and dropped and dropped[id] and not (q and q.complete) then return false end
     if id and not q and ignored and ignored[id] then return false end
+    if q and isChosen(id) then return true end
     if prep then return (id and (prep.full[id] or prep.keep[id])) and true or false end
     if routeIds and not (id and routeIds[id]) then return false end
     -- a dungeon quest: the guide and zone quests leave them out (one that's finished can still be handed in)
@@ -608,7 +617,9 @@ local function buildTasks(narrow)
   for _, g in ipairs(order) do
     local q = byTitle[g.quest]
     local pts = g.pts
-    if zoneName and #pts > 0 then
+    if isChosen(q and q.id) then
+      -- (one you chose: every spot of it on this continent)
+    elseif zoneName and #pts > 0 then
       pts = {}
       for _, p in ipairs(g.pts) do if inZone(p.wp) or hereObj(p, q and q.id) then pts[#pts + 1] = p end end
     elseif visitEntry and #pts > 0 then
@@ -645,7 +656,7 @@ local function buildTasks(narrow)
     local ewp
     if qd and qd.e and qd.e[1] then ewp = { qd.e[1], qd.e[2], qd.e[3], (qd.e[4] and qd.e[4] ~= "") and qd.e[4] or q.title }
     elseif q.complete and q.wp then ewp = q.wp end   -- not in our data: where the game says to hand it in
-    if ewp and wanted(q) and (inZone(ewp) or here(ewp, q.id)) and not (prep and q.id and prep.keep[q.id]) and not (weave and q.id and weave.keep[q.id]) and not waits(ewp, q.id) then
+    if ewp and wanted(q) and (inZone(ewp) or here(ewp, q.id) or isChosen(q.id)) and not (prep and q.id and prep.keep[q.id]) and not (weave and q.id and weave.keep[q.id]) and (isChosen(q.id) or not waits(ewp, q.id)) then
       local p = pt(ewp)
       if p and (q.complete or objOf[q.title]) then
         tasks[#tasks + 1] = { act = "turnin", title = q.title, id = q.id, label = ewp[4], pts = { p }, level = q.level, group = q.group,
@@ -957,7 +968,7 @@ local function buildTasks(narrow)
   if extraR and RG.QuestOffPlan then
     local isExtra, anyExtra = {}, false
     for _, q in ipairs(quests) do
-      if q.id and not q.complete and not (weave and (weave.keep[q.id] or weave.visitOf[q.id])) and RG.QuestOffPlan(q.id) then
+      if q.id and not q.complete and not (weave and (weave.keep[q.id] or weave.visitOf[q.id])) and not isChosen(q.id) and RG.QuestOffPlan(q.id) then
         isExtra[q.id] = true; anyExtra = true
       end
     end
@@ -983,7 +994,7 @@ local function buildTasks(narrow)
   -- (...and one ready to hand in that it leaves out says so too)
   if mode == "guide" and RG.QuestOffPlan then
     for _, t in ipairs(tasks) do
-      if t.act == "turnin" and not t.extra and t.id and logIds[t.id] and not (weave and (weave.keep[t.id] or weave.visitOf[t.id])) and RG.QuestOffPlan(t.id) then t.extra = true end
+      if t.act == "turnin" and not t.extra and t.id and logIds[t.id] and not (weave and (weave.keep[t.id] or weave.visitOf[t.id])) and not isChosen(t.id) and RG.QuestOffPlan(t.id) then t.extra = true end
     end
   end
   -- What a quest you're finishing opens on the spot (A Fitting End: Amalgamated Marrow from the Bone Pile where you
@@ -1597,6 +1608,38 @@ function RG.PickManually(wp, task)
   -- (and the plan doesn't hold on to the stop you were heading to: a new pick, or back to what the plan says)
   cache.obj = nil; cache.dirty = true
 end
+-- A quest of your log the plan leaves out (Also in your log: for a later level, not worth it, a rare drop, in another
+-- zone), clicked to do now: planned whatever the guide's rules say until it's handed in or abandoned (or skipped:
+-- PlanView.lua's drop), and the current step. A click on Humbert's Sword, "at 33", opened Journey > Quests and left
+-- a bare "Head to Daggerspine Point" card (the user's screenshot and pick, 2026-12-22).
+function RG.ChooseQuest(id, wp)
+  if not (id and RG.db) then return end
+  RG.db.chosenQuests = RG.db.chosenQuests or {}
+  RG.db.chosenQuests[id] = true
+  if RG.db.caughtUp then RG.db.caughtUp[id] = nil end
+  if RG.Touch then RG.Touch() end
+  cache.dirty = true
+  -- (its first step in the plan: what you clicked is the card)
+  local plan = RG.GuidePlan and RG.GuidePlan()
+  local best, bestIt
+  for _, st in ipairs(plan and plan.stops or {}) do
+    for _, it in ipairs(st.items) do
+      if it.id == id and not it.deps and (not bestIt or (it.act == "doing" and bestIt.act ~= "doing")) then best, bestIt = st, it end
+    end
+    if bestIt and bestIt.act == "doing" then break end
+  end
+  if best and best.wp then RG.Follow(best.wp, { id = id, act = bestIt.act })
+  elseif wp then RG.Follow(wp, { id = id })
+  elseif RG.RefreshTracker then RG.RefreshTracker() end
+end
+function RG.QuestChosen(id) return (id and RG.db and RG.db.chosenQuests and RG.db.chosenQuests[id]) and true or false end
+function RG.UnchooseQuest(id)
+  if not (id and RG.db and RG.db.chosenQuests) then return end
+  RG.db.chosenQuests[id] = nil
+  if next(RG.db.chosenQuests) == nil then RG.db.chosenQuests = nil end
+  if RG.Touch then RG.Touch() end
+  cache.dirty = true
+end
 local function sameSpot(a, b) return a and b and a[1] == b[1] and math.abs((a[2] or 0) - (b[2] or 0)) < 0.15 and math.abs((a[3] or 0) - (b[3] or 0)) < 0.15 end
 -- the plan's stop you picked (its index), or nil and how far away it is (nil when there's no pick, or it has run out);
 -- false for a place that isn't a stop of the plan
@@ -2131,6 +2174,12 @@ local function buildObjective()
     obj.text = "Head to " .. tostring(m.wp[4] or "your pick")
     obj.wp, obj.dist, obj.reqs = m.wp, md, {}
     obj.why = "You picked it. The plan picks up again once you're there, or after a while if you go elsewhere"
+    -- (a quest you picked that the plan has no stop for: its name on the card, not the zone's twice)
+    if m.task and m.task.id then
+      for _, q in ipairs(RG.MyQuests and RG.MyQuests() or {}) do
+        if q.id == m.task.id then obj.qtitle, obj.id = q.title, q.id; break end
+      end
+    end
     obj.count, obj.index = #stops, 0
     if stops[1] then obj.nextText, obj.nextWp = stopText(stops[1], true), stops[1].wp end
     return obj, plan

@@ -66,6 +66,39 @@ return {
     end,
   },
   {
+    name = "extra-chosen-is-planned",
+    about = "a quest under Also in your log, clicked (RG.ChooseQuest): the plan takes it in whatever the rules say, it's the card (its name and objective, not a bare \"Head to\"), and it stays planned after the pick until it leaves the log; Leave it out again puts it back (Humbert's Sword at 33: the user, 2026-12-22)",
+    race = "Orc", class = "MAGE", level = 14,
+    run = function(T)
+      local RG = T.RG
+      RG.TRY.extra = 1
+      if not setup(T) then return end
+      local items, plan = planned(RG)
+      T.eq(#items, 0, "left out at first")
+      RG.ChooseQuest(ID); T.step(1)
+      items, plan = planned(RG)
+      T.ok(#items > 0, "chosen, the plan has it")
+      T.eq(why(RG, plan), nil, "and it's no longer under Also in your log")
+      -- (out of Ratchet, halfway to it: a pickup or hand-in beside you comes before any pick, and is over in a moment)
+      local st
+      for _, s in ipairs(plan.stops) do for _, it in ipairs(s.items) do if it.id == ID then st = st or s end end end
+      local me = RG.QDATA[ID].s   -- (T.accept left you at its giver)
+      T.ok(st and st.wp and me and me[1] == st.wp[1], "its stop and its giver are on one map")
+      if st and st.wp and me and me[1] == st.wp[1] then T.go({ st.wp[1], (me[2] + st.wp[2]) / 2, (me[3] + st.wp[3]) / 2 }) end
+      RG.ChooseQuest(ID); T.step(1)
+      local obj = RG.Objective(true)
+      T.eq(obj and obj.id, ID, "the card is it (" .. tostring(obj and obj.text) .. ")")
+      T.ok(obj and obj.kind ~= "pick" and obj.stop, "a stop of the plan, not a bare Head to")
+      RG.PickManually(nil); T.step(1)
+      items = planned(RG)
+      T.ok(#items > 0, "with the pick over, still planned")
+      RG.UnchooseQuest(ID); T.step(1)
+      items, plan = planned(RG)
+      T.eq(#items, 0, "Leave it out again: not planned")
+      T.eq(why(RG, plan), "not worth it", "and back under Also in your log")
+    end,
+  },
+  {
     name = "extra-ready-is-handed-in",
     about = "the Ordered Guide: a quest you took that its plan leaves out, ready to hand in, is handed in wherever its hand-in is in the zone (marked extra)",
     race = "Orc", class = "MAGE", level = 14,

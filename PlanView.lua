@@ -190,7 +190,7 @@ local function changed()
 end
 local function drop(ids)
   RG.db.caughtUp = RG.db.caughtUp or {}
-  for _, id in ipairs(ids) do RG.db.caughtUp[id] = true end
+  for _, id in ipairs(ids) do RG.db.caughtUp[id] = true; if RG.UnchooseQuest then RG.UnchooseQuest(id) end end
 end
 -- Is this quest left out by a catch up or a chain skip?
 function RG.CaughtUp(id) return id and RG.db and RG.db.caughtUp and RG.db.caughtUp[id] or false end
