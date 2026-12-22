@@ -14,7 +14,9 @@ Places (kind `e`): an event or somewhere to reach that the objectives above can'
 QuestieDB's `extraObjectives` (what to do first, only for a quest with no other spot) and `triggerEnd`
 (where the quest's event ends), in that order; the add-on shows the next one once you've been to the one
 before. `places.json` holds hand-checked places for quests QuestieDB has none for, each with the page that
-confirms it (Wowhead or warcraft.wiki.gg); an entry there replaces QuestieDB's places for that quest.
+confirms it (Wowhead or warcraft.wiki.gg); an entry there replaces QuestieDB's places for that quest. With
+`"replace": true` it replaces the quest's other objectives too: Corrupted Sabers' only objective became a cat to
+click at Winna Hazzard's own spot, which sent you to her before the moonwell.
 
 Items to loot first: an object you use with an item the quest log doesn't count (QuestieDB's `requiredSourceItems`,
 quest field 21): Samuel's Remains from Samuel Fipps, then buried at Marla's Grave. Only for a quest whose objectives are

@@ -724,6 +724,10 @@ for qid, q in sorted(D['quests'].items(), key=lambda kv: int(kv[0])):
     hand = PLACES.get(str(qid))
     if str(qid) in SKILL_EVENTS: pass   # (a skill to raise is done anywhere: no place, the trainer is where it's handed in)
     elif hand:
+        # ("replace": the entry is the whole quest, the data's own objectives go: Corrupted Sabers' "Common Kitten" to
+        # talk to, at Winna Hazzard's own spot, would have sent you to her before the moonwell)
+        if hand.get('replace'):
+            objs, how = [], {}
         for h in hand['o']:
             pts = [(int(h['map']), round(float(x), 1), round(float(y), 1), 0) for x, y in h['pts']][:8]
             objs.append(('event', h['text'], [], pts, [], h.get('item'), None)); npts += len(pts)

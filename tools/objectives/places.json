@@ -1,6 +1,12 @@
 {
   "_about": "Hand-checked places for quests whose objective is an event or somewhere to go, where QuestieDB has no spot. gen.py turns each into kind e objectives (done in the order listed) and they replace QuestieDB's triggerEnd and extraObjectives for that quest. Every entry names where it was checked (src): Wowhead or warcraft.wiki.gg. map is the uiMapID, pts are {x, y} on that map. Add only what a source confirms; leave a quest out rather than guess.",
-  "_format": {"<quest ID>": {"name": "quest name, to read the file by", "src": ["URL"], "o": [{"text": "what to do there", "map": 1448, "pts": [[32.3, 66.6]], "item": "optional item ID to use there"}]}},
+  "_format": {"<quest ID>": {"name": "quest name, to read the file by", "src": ["URL"], "replace": "optional, true: these places are the whole quest, QuestieDB's own objectives for it are dropped", "o": [{"text": "what to do there", "map": 1448, "pts": [[32.3, 66.6]], "item": "optional item ID to use there"}]}},
+  "4506": {"name": "Corrupted Sabers",
+           "src": ["https://www.wowhead.com/classic/quest=4506/corrupted-sabers",
+                   "QuestieDB Forever quest 4506 (2026-12-21): extraObjectives 'Release the kitten near the Jadefire Satyrs' corrupted moonwell.' at the Corrupted Moonwell Spell Focus (object 148501, Felwood 32.3, 66.6); its only objective is the Common Kitten (9937) to click, at Winna Hazzard's spot (34.3, 52.0), who takes the quest (9996, 34.2, 52.3). Until 2026-12-21 it had these two places as triggerEnd and extraObjectives."],
+           "replace": true,
+           "o": [{"text": "Release the kitten near the Jadefire Satyrs' corrupted moonwell.", "map": 1448, "pts": [[32.3, 66.6]], "item": "12565"},
+                 {"text": "Return the corrupted cat to Winna Hazzard", "map": 1448, "pts": [[34.3, 52.3]]}]},
   "98325": {"name": "Blood and Thunder (before Warlord's Command)",
             "src": ["QuestieDB Forever quest 98325: given and taken back by Warlord Goretooth (9077) in Kargath, no objective in the data", "In game, WoW Forever, 2026-12-01 (player report): once accepted, talk to Warlord Goretooth again and he takes it back"],
             "o": [{"text": "Talk to Warlord Goretooth", "map": 1418, "pts": [[5.8, 47.5]]}]}
