@@ -1350,6 +1350,22 @@ function RG.Compare(link, onlySlot)
   if not m then return nil end
   return m[1], m[2], m[3], m[4]
 end
+-- RG.Compare for "is it an upgrade?": a slot you keep (RG.KeptSlot, GearGoals.lua: a tier piece worn there, the set
+-- you're going for) gains nothing. A ring or trinket is compared with the other of its pair instead when only one is kept.
+-- Returns delta (0 when kept), slot, new score, old score, and why the slot is kept.
+local KEEP_PAIR = { [11] = 12, [12] = 11, [13] = 14, [14] = 13 }
+function RG.CompareFree(link, onlySlot)
+  local d, s, n, o = RG.Compare(link, onlySlot)
+  if not (d and s and RG.KeptSlot) then return d, s, n, o end
+  local why = RG.KeptSlot(s, link)
+  if not why then return d, s, n, o end
+  local other = not onlySlot and KEEP_PAIR[s]
+  if other and not RG.KeptSlot(other, link) then
+    local d2, s2, n2, o2 = RG.Compare(link, other)
+    if d2 then return d2, s2, n2, o2 end
+  end
+  return 0, s, n, n, why
+end
 do
   local f = CreateFrame("Frame")
   for _, e in ipairs({ "PLAYER_EQUIPMENT_CHANGED", "PLAYER_LEVEL_UP", "ACTIVE_TALENT_GROUP_CHANGED", "CHARACTER_POINTS_CHANGED", "PLAYER_TALENT_UPDATE", "SKILL_LINES_CHANGED" }) do pcall(f.RegisterEvent, f, e) end
@@ -1427,16 +1443,17 @@ local function OnTooltip(tooltip, data)
   local loc = RG.EquipLoc(link)
   if not loc or not RG.EQUIP_SLOTS[loc] then return end
   local score = RG.Score(link)
-  local delta = RG.Compare(link)
+  local delta, _, _, _, kept = RG.CompareFree(link)
   local icon = RG.LOGO_INLINE
   local right
-  if delta and delta > 0.5 then right = GREEN .. string.format("+%.0f upgrade", delta) .. "|r"
+  if kept then right = GREY .. "keeps " .. kept .. "|r"   -- (a slot you keep: not called an upgrade, RG.KeptSlot)
+  elseif delta and delta > 0.5 then right = GREEN .. string.format("+%.0f upgrade", delta) .. "|r"
   elseif delta and delta < -0.5 then right = RED .. string.format("%.0f", delta) .. "|r" .. GREY .. " vs worn|r"
   elseif delta then right = GREY .. "same as worn|r" end
   tooltip:AddLine(" ")
   if right then tooltip:AddDoubleLine(icon .. GOLD .. RG.SCORE_NAME .. "|r  " .. string.format("%.0f", score), right)
   else tooltip:AddLine(icon .. GOLD .. RG.SCORE_NAME .. "|r  " .. string.format("%.0f", score)) end
-  local why = delta and math.abs(delta) > 0.5 and RG.ScoreBreakdown and RG.ScoreBreakdown(link)
+  local why = not kept and delta and math.abs(delta) > 0.5 and RG.ScoreBreakdown and RG.ScoreBreakdown(link)
   if why then tooltip:AddLine(why, 1, 1, 1, true) end
   local id = tonumber(link:match("item:(%d+)"))
   if id then
@@ -1471,6 +1488,16 @@ function RG.GuideDelta(g, onlySlot)
     link = l
   elseif not GetItemInfo(link) then RG.RequestItem(g.id); return nil end
   return RG.Compare(link, onlySlot)   -- delta, slot, new score, old score
+end
+-- the same, with a slot you keep gaining nothing (RG.CompareFree)
+function RG.GuideDeltaFree(g, onlySlot)
+  local link = g.link
+  if not link then
+    local _, l = GetItemInfo(g.id)
+    if not l then RG.RequestItem(g.id); return nil end
+    link = l
+  elseif not GetItemInfo(link) then RG.RequestItem(g.id); return nil end
+  return RG.CompareFree(link, onlySlot)
 end
 
 -- The best upgrades for you that drop in a dungeon (from your class's gear guide).
@@ -1515,7 +1542,7 @@ function RG.DungeonDrops(routeZone, max)
         else here = wing == nil or wing == routeZone end
       end
       if here then
-        local d = RG.GuideDelta(g)
+        local d = RG.GuideDeltaFree(g)
         if d == nil then loading = true end
         if d and d > 0.5 then out[#out + 1] = { g = g, d = d } end
       end
@@ -2075,7 +2102,7 @@ f:SetScript("OnEvent", function(_, event, arg1)
     local found = {}
     for _, g in ipairs(RG.GUIDE) do
       if g.id and (g.lvl == lvl or (g.lvl < lvl and g.lvl >= lvl - 1)) then
-        local d = RG.GuideDelta(g)
+        local d = RG.GuideDeltaFree(g)
         if d and d > 0.5 and not RG.OwnState(g.id) then
           local _, link = GetItemInfo(g.id)
           found[#found + 1] = (link or ("item " .. g.id)) .. " " .. RG.FormatDelta(d) .. GREY .. " (" .. g.src .. ", " .. g.zone .. ")|r"

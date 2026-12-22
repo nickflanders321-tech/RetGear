@@ -292,7 +292,7 @@ local function checkUpgrades()
       local loc = (not hadIt) and RG.EquipLoc(link)
       local _, _, _, _, minLevel = RG.ItemInfo(link)
       if loc and RG.EQUIP_SLOTS[loc] and RG.Opt("upgradeToast") and (minLevel or 0) <= UnitLevel("player") then
-        local delta = RG.Compare(link)
+        local delta = RG.CompareFree(link)   -- (a slot you keep: no toast, RG.KeptSlot)
         if delta and delta >= 5 then
           local icon = select(5, (C_Item and C_Item.GetItemInfoInstant or GetItemInfoInstant)(link))
           RG.Toast("Upgrade!", link .. "\n" .. GREEN .. string.format("+%.0f %s", delta, RG.SCORE_NAME) .. "|r" .. GREY .. " over what you're wearing|r", icon, "Equip", function()

@@ -419,6 +419,58 @@ function RG.GearGoalInfo(key)
   return info
 end
 
+-- ---------------------------------------------------------------------------
+-- Kept slots: a slot whose piece stays on, whatever scores a little higher (the user's report of 2026-12-21: wearing
+-- Tier 0 and Tier 0.5, the dungeon's upgrades offered Funeral Cuffs at +1 for the Tier 0 bracers: "I'm not going to
+-- replace it with a random piece of gear"). A slot is kept when
+--   * you wear a tier set's piece there (Tier 0, Tier 0.5, a raid tier), or
+--   * the set you're going for (the tracker's "Going for:") has a piece for it: a tier set or one of your own sets
+--     always; Pre-raid BiS when its piece there is a tier piece or you have it already (Pre-raid fills every slot, and
+--     until you have its piece the best you can get meanwhile still counts).
+-- The goal's own piece for the slot and any tier piece are never held back. The dungeon's upgrades, the quest
+-- upgrade marks, the quest reward window, the item tooltip, the loot toast, bag arrows and the Gear Guide all ask.
+-- ---------------------------------------------------------------------------
+local tierIds, tierKey
+local function tierOf(id)
+  if not id then return nil end
+  local key = tostring(RG.guideBuilt) .. ":" .. tostring(RG.raidDataVer) .. ":" .. #(RG.GUIDE or {}) .. ":" .. #(RG.GUIDE_ALT or {}) .. ":" .. tostring(RG.PLAYER_CLASS)
+  if tierKey ~= key then
+    tierIds, tierKey = {}, key
+    for _, s in ipairs(RG.TierList and RG.TierList() or {}) do
+      for _, x in ipairs(s.ids or {}) do if not tierIds[x] then tierIds[x] = s.tier end end
+    end
+  end
+  return tierIds[id]
+end
+local goalMemo, goalMemoKey
+local function goalNow()
+  local key = RG.GearGoalKey()
+  if key == "now" then return nil end
+  local mk = key .. ":" .. stamp .. ":" .. tostring(RG.StateGen and RG.StateGen() or 0) .. ":" .. tostring(RG.BagGen and RG.BagGen() or 0)
+  if goalMemoKey ~= mk then
+    local ok, info = pcall(RG.GearGoalInfo, key)
+    goalMemo, goalMemoKey = ok and info or false, mk
+  end
+  return goalMemo or nil
+end
+--- why a slot keeps what's there ("your Tier 0 piece", "your Tier 0.5 set"), or nil. cand: the item that would go in
+--- (its id or link); the goal's own piece and tier pieces are never held back.
+function RG.KeptSlot(inv, cand)
+  if not inv or not RG.db then return nil end
+  local cid = idOf(cand)
+  if cid and tierOf(cid) then return nil end
+  local w = wornId(inv)
+  local t = w and tierOf(w)
+  if t then return "your " .. t .. " piece" end
+  local goal = goalNow()
+  local tg = goal and goal.targets and goal.targets[inv]
+  if tg and tg.id then
+    if cid and (tg.id == cid or (PAIR[inv] and goal.targets[PAIR[inv]] and goal.targets[PAIR[inv]].id == cid)) then return nil end
+    if goal.kind ~= "pre" or tierOf(tg.id) or tg.have then return "your " .. (goal.line or "goal") end
+  end
+  return nil
+end
+
 --- every goal, for the tracker's menu: { key, name, right (how many of its pieces you have: worn, bags or bank), group }. The groups are
 --- the Gear tab's: Gear sets (Pre-raid BiS, then your own) and Tier sets. (Your own were a group of their own at the
 --- end, "Your goal sets", and Pre-raid stood alone under "Best in slot": the user's review of 2026-12-05.)

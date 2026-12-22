@@ -61,7 +61,7 @@ function RG.ScoreRewards()
       if not minLevel then r.unknown = true end
       local loc = RG.EquipLoc(link)
       if loc and RG.EQUIP_SLOTS[loc] and (minLevel or 0) <= UnitLevel("player") + 1 then
-        local d = RG.Compare(link)
+        local d = RG.CompareFree(link)   -- (a slot you keep: no gain, RG.KeptSlot)
         if d and d > r.up then r.up, r.upI = d, i end
         if RG.HealDelta and RG.SecondSetOn and RG.SecondSetOn() and UnitLevel("player") >= 30 then
           local hd = RG.HealDelta(link)
@@ -86,7 +86,7 @@ local function markOthers(n, skip)
     local loc = RG.EquipLoc(link)
     if not (loc and RG.EQUIP_SLOTS[loc]) then return nil end
     local parts = {}
-    local d = RG.Compare(link)
+    local d = RG.CompareFree(link)
     if d and d > 0.5 then parts[#parts + 1] = GREEN .. string.format("+%.0f", d) .. "|r" end
     if s2 and RG.SpecDelta then
       local hd = RG.SpecDelta(link)

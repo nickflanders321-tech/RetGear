@@ -35,7 +35,7 @@ local function pickFor(slot, gs, cands, lvl, skip)
     if g.slot == gs and (g.lvl or 0) <= lvl + 6 and not (skip and skip[g.link or g.id]) then
       local own = not g.live and RG.OwnState(g.id)
       if not own then
-        local d = RG.GuideDelta(g, PAIR[slot] and slot or nil)
+        local d = RG.GuideDeltaFree(g, PAIR[slot] and slot or nil)   -- (a slot you keep gets nothing: RG.KeptSlot)
         if d == nil and not RG.ItemInfo(g.link or g.id) then statusLoading = true end
         if d and d > 0.5 then
           local soon = RG.GearNow(g, lvl)
@@ -83,7 +83,7 @@ local function statusBody(run)
       -- a pair: if the other slot would gain more from this piece, let it have it (decided once, for the first of the two)
       if PAIR[slot] and not picked[PAIR[slot]] and nowBest then
         local o = PAIR[slot]
-        local od = RG.GuideDelta(nowBest.g, o)
+        local od = RG.GuideDeltaFree(nowBest.g, o)
         if od and od > nowBest.d + 0.5 then
           local alt = pickFor(slot, gs, mine, lvl, { [nowBest.g.link or nowBest.g.id] = true })
           nowBest = alt
@@ -662,7 +662,7 @@ function RG.QuestUpgrade(qid)
   local lvl = UnitLevel("player") or 1
   for _, g in ipairs(qIndex[qid] or {}) do
     if not RG.OwnState(g.id) then
-      local d = RG.GuideDelta(g)
+      local d = RG.GuideDeltaFree(g)   -- (a slot you keep, a tier piece worn there or your goal's: no mark, RG.KeptSlot)
       local _, link = RG.ItemInfo(g.id)
       local d2 = link and RG.SecondSpecActive and RG.SecondSpecActive() and RG.SpecDelta and RG.SpecDelta(link) or nil
       if d2 and d2 <= 0 then d2 = nil end
@@ -748,7 +748,8 @@ end)
 -- ---------------------------------------------------------------------------
 -- Dungeon helper: inside a dungeon, the tracker lists your upgrades from it, by boss. Upgrades come from the gear
 -- lists (best per level window, and the best from each source) and from every blue or purple drop in the dungeon's
--- card pack (ArcadeDungeons.lua), each scored against what you wear. Only upgrades are listed.
+-- card pack (ArcadeDungeons.lua), each scored against what you wear. Only upgrades are listed, and none for a slot you
+-- keep (a tier piece worn there, or the set you're going for: RG.KeptSlot, GearGoals.lua).
 -- ---------------------------------------------------------------------------
 local cardByName
 local function dungeonHere()
@@ -780,7 +781,7 @@ function RG.DungeonUpgradesHere()
       if g.id and (g.how == "Dungeon" or g.how == "Chest") and g.zone and g.zone ~= ""
         and (dn:find(g.zone, 1, true) or g.zone:find(dn, 1, true) or (g.zone:find("Blackrock Spire", 1, true) and dn:find("Blackrock Spire", 1, true)))
         and not RG.OwnState(g.id) then
-        local delta, slot = RG.GuideDelta(g)
+        local delta, slot = RG.GuideDeltaFree(g)
         if delta == nil and not RG.ItemInfo(g.id) then upLoading = true end
         add(g.id, delta, slot, g.src, g, g.lvl)
       end
@@ -795,7 +796,7 @@ function RG.DungeonUpgradesHere()
         local _, link, _, _, minLvl = RG.ItemInfo(c.ref)
         if not link then upLoading = true; RG.RequestItem(c.ref)
         elseif RG.CanUse(link) then
-          local delta, slot = RG.Compare(link)
+          local delta, slot = RG.CompareFree(link)
           add(c.ref, delta, slot, nil, nil, minLvl)
         end
       end

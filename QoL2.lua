@@ -201,7 +201,7 @@ local function judge(link)
   if loc and RG.EQUIP_SLOTS and RG.EQUIP_SLOTS[loc] then
     local _, _, _, _, minLevel = RG.ItemInfo(link)
     if (minLevel or 0) <= (UnitLevel("player") or 1) then
-      local ok, d = pcall(RG.Compare, link)
+      local ok, d = pcall(RG.CompareFree, link)   -- (a slot you keep: no arrow, RG.KeptSlot)
       up = ok and d and d >= 1 or false
     end
     if RG.HealDelta and (UnitLevel("player") or 1) >= 30 then
