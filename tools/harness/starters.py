@@ -43,13 +43,15 @@ for qid, q in D['quests'].items():
         e = D['items'].get(str(it))
         if not e: continue
         item, kind = int(it), kind or 'i'
-        for n in (at(e, 2) or [])[:4]:          # the mobs that drop it
+        # the mobs that drop it, every one: the add-on sends you to the likeliest (Objectives.lua's si), which can come
+        # late in the list (Crystal Infused Scale: Fledgling Pterrordax, the 8th of 11, drops it every time)
+        for n in (at(e, 2) or []):
             ne = D['npcs'].get(str(n))
             if ne: where += spots(at(ne, 2), 40)
         for o in (at(e, 3) or [])[:4]:          # or the objects it's found in
             oe = D['objects'].get(str(o))
             if oe: where += spots(at(oe, 2), 40)
-    rows.append((int(qid), kind, item, where[:120]))
+    rows.append((int(qid), kind, item, where[:600]))
 
 rows.sort()
 with open(OUT, 'w', encoding='utf-8') as f:

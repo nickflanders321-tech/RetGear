@@ -246,6 +246,17 @@ def first_point(spawns, prefer):
             if pts: return int(z), pts[0][0], pts[0][1]
     return None
 
+def middle_point(spawns, prefer):
+    """first_point's zone, but of an object lying in several places the spawn nearest the middle of them: the spot
+    Objectives.lua's si shows (tools/objectives/gen.py rep_points), not whichever comes first (Loose Cog's first of six
+    is far west of the other five in Mount Hyjal)."""
+    p = first_point(spawns, prefer)
+    if not p: return None
+    pts = [q for q in spawns.get(str(p[0])) or [] if q and q[0] is not None and q[0] >= 0]
+    cx = sum(q[0] for q in pts) / len(pts); cy = sum(q[1] for q in pts) / len(pts)
+    x, y = min(pts, key=lambda q: (q[0] - cx) ** 2 + (q[1] - cy) ** 2)[:2]
+    return p[0], x, y
+
 def anchor_points(zones):
     out = []
     for z in zones:
@@ -279,7 +290,7 @@ def starter(q, zones):
     for oid in (at(starts, 2) or []):
         e = D['objects'].get(str(oid)) or []
         sp = at(e, 2)
-        p = isinstance(sp, dict) and first_point(sp, zones)
+        p = isinstance(sp, dict) and middle_point(sp, zones)
         if p: return dict(src=at(e, 1) or '?', point=p, item=at(e, 1) or '?', sure=True)
     for iid in (at(starts, 3) or []):
         it = D['items'].get(str(iid))
