@@ -116,6 +116,58 @@ local HUBS = {
   A = { "Stormwind City", "Ironforge", "Darnassus" },
 }
 RG.TRAVEL_HUBS = HUBS
+-- The same teleports offered to Shortest Path Forever, so the route it draws for a place we hand it takes a mage's
+-- portal between capitals too, not the zeppelin (seen in play, Undercity, 2026-12-22: it walked you round the city to
+-- the Tirisfal tower while our own travel line said to teleport). Each one starts and lands where the mage's own
+-- Teleport spell lands in that capital (classic-db spell_target_position for spells 3561-3567, as SPF ships them in
+-- its Data/Teleports.lua: world yards on map 0 Eastern Kingdoms, 1 Kalimdor); about a minute, as our planner counts it.
+-- Its walk to the start reads "Walk to Portal to Orgrimmar (ask a mage in chat)", then "Portal to Orgrimmar (...)".
+local LANDING = {
+  ["Stormwind City"] = { map = 0, x = -9003.46, y = 870.031, z = 29.621, name = "Stormwind" },
+  ["Ironforge"] = { map = 0, x = -4613.62, y = -915.38, z = 501.062, name = "Ironforge" },
+  ["Undercity"] = { map = 0, x = 1773.47, y = 61.121, z = -46.321, name = "Undercity" },
+  ["Darnassus"] = { map = 1, x = 9664.14, y = 2526.36, z = 1334.27, name = "Darnassus" },
+  ["Thunder Bluff"] = { map = 1, x = -964.98, y = 283.433, z = 111.187, name = "Thunder Bluff" },
+  ["Orgrimmar"] = { map = 1, x = 1469.85, y = -4221.52, z = 58.994, name = "Orgrimmar" },
+}
+local spfPortals = {}
+for side, hubs in pairs(HUBS) do
+  local list = {}
+  for _, h1 in ipairs(hubs) do
+    for _, h2 in ipairs(hubs) do
+      local a, b = LANDING[h1], LANDING[h2]
+      if h1 ~= h2 and a and b then
+        list[#list + 1] = { name = "Portal to " .. b.name .. " (ask a mage in chat)", kind = "portal", seconds = 60,
+          from = { map = a.map, x = a.x, y = a.y, z = a.z }, to = { map = b.map, x = b.x, y = b.y, z = b.z } }
+      end
+    end
+  end
+  spfPortals[side] = list
+end
+-- (the same tables every time while nothing changes: SPF keeps its plan's map of the world while the answer is the same)
+local NO_PORTALS = {}
+function RG.SPFPortals()
+  if not (RG.db and RG.Opt("spf")) then return NO_PORTALS end
+  if RG.CardsOnly and RG.CardsOnly() then return NO_PORTALS end
+  local faction = RG.PLAYER_FACTION
+  return faction == "Alliance" and spfPortals.A or faction == "Horde" and spfPortals.H or NO_PORTALS
+end
+-- (at login: Shortest Path Forever may load after us; it asks on every plan it makes, so a setting changed later counts
+-- from its next plan)
+function RG.SPFRegisterPortals()
+  local api = ShortestPathForever and ShortestPathForever.API
+  if api and type(api.RegisterPortalProvider) == "function" then
+    pcall(api.RegisterPortalProvider, "Waypath+", function() return RG.SPFPortals() end)
+  end
+end
+do
+  local reg = CreateFrame("Frame")
+  reg:RegisterEvent("PLAYER_LOGIN")
+  reg:SetScript("OnEvent", function(self)
+    self:UnregisterEvent("PLAYER_LOGIN")
+    RG.SPFRegisterPortals()
+  end)
+end
 -- Dungeons and combined route names -> the zone you travel to.
 local DESTINATION = {
   ["Ragefire Chasm"] = "Orgrimmar", ["The Hall of Thanes"] = "Ironforge", ["Ruins of Lordaeron"] = "Tirisfal Glades", ["Excavation Site: Wetlands"] = "Wetlands", ["Wailing Caverns"] = "The Barrens", ["Shadowfang Keep"] = "Silverpine Forest", ["Blackfathom Deeps"] = "Ashenvale",
@@ -150,7 +202,7 @@ local function buildEdges()
   local hubs = HUBS[ally and "A" or "H"]
   for _, h1 in ipairs(hubs) do
     for _, h2 in ipairs(hubs) do
-      if h1 ~= h2 then add(h1, h2, 1, "portal", "Teleport from " .. h1 .. " to " .. h2) end
+      if h1 ~= h2 then add(h1, h2, 1, "portal", "Ask in chat for a mage portal to " .. h2) end
     end
   end
 end
