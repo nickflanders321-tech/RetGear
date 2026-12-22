@@ -60,8 +60,8 @@ NODE = {352: "Stormwind", 523: "Sentinel Hill", 931: "Lakeshire", 1387: "Grom'go
   4317: "Freewind Post", 4319: "Thalanaar", 4321: "Theramore", 4407: "Stonetalon Peak", 4551: "Undercity", 6026: "Stonard", 6706: "Nijel's Point",
   6726: "Shadowprey Village", 7823: "Gadgetzan", 7824: "Gadgetzan", 8018: "Aerie Peak", 8019: "Feathermoon Stronghold", 8020: "Camp Mojache",
   8609: "Nethergarde Keep", 8610: "Valormok", 10378: "Camp Taurajo", 10583: "Marshal's Refuge", 10897: "Moonglade", 11138: "Everlook", 11139: "Everlook",
-  11899: "Brackenwall Village", 11900: "Bloodvenom Post", 11901: "Splintertree Post", 12577: "Talrendis Point", 12578: "Talonbranch Glade",
-  12596: "Chillwind Camp", 12616: "Zoram'gar Outpost", 12617: "Light's Hope", 12636: "Light's Hope", 12740: "Moonglade",
+  11899: "Brackenwall Village", 11900: "Bloodvenom Post", 11901: "Zoram'gar Outpost", 12577: "Talrendis Point", 12578: "Talonbranch Glade",
+  12596: "Chillwind Camp", 12616: "Splintertree Post", 12617: "Light's Hope", 12636: "Light's Hope", 12740: "Moonglade",
   13177: "Flame Crest", 15177: "Cenarion Hold", 15178: "Cenarion Hold", 16227: "Ratchet"}
 FAC = {}
 for f in (29, 68, 104): FAC[f] = "H"
