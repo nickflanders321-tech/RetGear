@@ -1446,7 +1446,7 @@ local function OnTooltip(tooltip, data)
   local delta, _, _, _, kept = RG.CompareFree(link)
   local icon = RG.LOGO_INLINE
   local right
-  if kept then right = GREY .. "keeps " .. kept .. "|r"   -- (a slot you keep: not called an upgrade, RG.KeptSlot)
+  if kept then right = nil   -- (a slot you keep: no comparison at all, the user's call of 2026-12-21, RG.KeptSlot)
   elseif delta and delta > 0.5 then right = GREEN .. string.format("+%.0f upgrade", delta) .. "|r"
   elseif delta and delta < -0.5 then right = RED .. string.format("%.0f", delta) .. "|r" .. GREY .. " vs worn|r"
   elseif delta then right = GREY .. "same as worn|r" end

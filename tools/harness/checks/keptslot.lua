@@ -18,7 +18,7 @@ end
 return {
   {
     name = "kept-slot-tier-worn",
-    about = "a Mage wearing Magister's Bindings (Tier 0) gets no Funeral Cuffs: not on the dungeon's upgrades, not as a tooltip upgrade, not on the Gear Guide; a trinket still counts (the user's screenshot of 2026-12-21)",
+    about = "a Mage wearing Magister's Bindings (Tier 0) gets no Funeral Cuffs: not on the dungeon's upgrades, no comparison on its tooltip, not on the Gear Guide; a trinket still counts (the user's screenshot of 2026-12-21)",
     race = "Orc", class = "MAGE", faction = "Horde", level = 60,
     run = function(T)
       local RG = T.RG
@@ -46,7 +46,7 @@ return {
       tip:SetOwner(T.G.UIParent, "ANCHOR_NONE"); tip:SetHyperlink(cuffs); T.step(0.2)
       local text = table.concat(T.W.visibleTexts(tip), " | ")
       T.ok(not text:find("upgrade", 1, true), "the tooltip doesn't call it an upgrade (" .. text .. ")")
-      T.ok(text:find("keeps your Tier 0 piece", 1, true), "it says the slot keeps your Tier 0 piece")
+      T.ok(not text:find("keeps", 1, true) and not text:find("vs worn", 1, true) and not text:find("same as worn", 1, true), "and says nothing about it at all")
       tip:Hide()
       -- the Gear Guide
       local st = RG.GearStatus and RG.GearStatus()
