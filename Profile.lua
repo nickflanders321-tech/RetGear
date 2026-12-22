@@ -269,9 +269,14 @@ RG.QuestEventOn = eventOn
 --                  the place its plan was at your level (Smart.lua listOn) instead of being given up for good. Left
 --                  on the Barrens (planned for 15) until 22, an Undead Priest's list moved on to Undercity (18) and
 --                  was dropped: the ranking sent it back to the Barrens (the user, 2026-12-20). Off: given up, as before
+--   catchup = N    on the list, N levels or more past the level its plan came to the stop you're on, the guide catches
+--                  up there by itself (PlanView.lua): what later stops, dungeons and class quests need stays, the rest
+--                  goes, once a stop, with Undo. An Undead Priest at 26 on the Barrens stop planned for 20, three
+--                  dungeons later and the offer closed, was still sent across it for a cloak (the user's pick,
+--                  2026-12-22). The bot follows its plan's levels, so its runs seldom come to it
 --   rare = N, late = N, early = N   tried and not worth having on (off)
 RG.TRY_DEFAULT = { wide = true, sameMob = true, stay = 3, gate = 4, soloElite = 3, leave = true, fit = true, focus = true, dungeons = true,
-  reach = true, slow = true, list = true, here = 200, danger = true, extra = 200, jump = true }
+  reach = true, slow = true, list = true, here = 200, danger = true, extra = 200, jump = true, catchup = 4 }
 RG.TRY = RG.TRY or {}
 for k, v in pairs(RG.TRY_DEFAULT) do if RG.TRY[k] == nil then RG.TRY[k] = v end end
 -- Leaving a quest for later, or out, is the Ordered Guide's alone: it's the quickest route to 60 and needn't do

@@ -134,8 +134,30 @@ local function skipped(v)
   for _, n in ipairs(v) do if RG.DungeonSkipped and RG.DungeonSkipped(n) then return true end end
   return false
 end
+-- Run: its last boss killed (RG.DungeonRan), or a real run inside at about its level with nothing of its quests left
+-- to do inside (RG.DungeonRanInside: a group that stopped at Twilight Lord Kelris, every quest done, still had
+-- Blackfathom Deeps coming up, and the plan kept collecting for it; the user's pick, 2026-12-22). One run each, as
+-- the estimate's: once run so, kept (RG.db.weaveRan), and what's in your log of it is handed in (RG.WeaveStops).
+local listedOf   -- (below)
+local function leftInside(v)
+  local vname = RG.WeaveName(v)
+  for _, q in ipairs(RG.MyQuests and RG.MyQuests() or {}) do
+    if q.id and not q.complete and listedOf(q.id) == vname and not (RG.DUNGEON_OUTSIDE and RG.DUNGEON_OUTSIDE[q.id])
+      and (not RG.PrepNeedsInside or RG.PrepNeedsInside(q.id)) then return true end
+  end
+  return false
+end
 local function ran(v)
-  for _, n in ipairs(v) do if not (RG.DungeonRan and RG.DungeonRan(n)) then return false end end
+  local vname = RG.WeaveName(v)
+  local kept = RG.db and RG.db.weaveRan
+  if kept and kept[vname] then return true end
+  local all = true
+  for _, n in ipairs(v) do if not (RG.DungeonRan and RG.DungeonRan(n)) then all = false break end end
+  if all then return true end
+  if not RG.DungeonRanInside then return false end
+  for _, n in ipairs(v) do if not RG.DungeonRanInside(n, v.at - 4) then return false end end
+  if leftInside(v) then return false end
+  if RG.db then RG.db.weaveRan = RG.db.weaveRan or {}; RG.db.weaveRan[vname] = true end
   return true
 end
 local function laterAt(v) local l = RG.db and RG.db.weaveLater; return l and l[RG.WeaveName(v)] or 0 end
@@ -228,7 +250,7 @@ function RG.WeaveForget() work, collKey = nil, nil end
 
 -- The quests of a visit's dungeons (their lists), for the hand-ins after the run: { [id] = visit name }
 local listed, listedFor
-local function listedOf(id)
+function listedOf(id)
   local vs = RG.WeaveVisits()
   if listedFor ~= vs then
     listed, listedFor = {}, vs

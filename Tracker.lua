@@ -1155,7 +1155,8 @@ local function planStrip()
   else F.offer:Hide() end
   -- (what a catch up or a skip did: for a minute, then it goes by itself; /wp undo still works for 10. The user: "does
   -- this banner never go away?", 2026-12-21, when it stayed the whole 10 minutes and until the next redraw)
-  local bannerLeft = u and (BANNER_S - ((time and time() or 0) - (u.t or 0))) or 0
+  -- (one the guide did by itself, RG.CatchUpAuto, stays three minutes: it may come in the middle of a fight's loot)
+  local bannerLeft = u and ((u.auto and BANNER_S * 3 or BANNER_S) - ((time and time() or 0) - (u.t or 0))) or 0
   if u and not offer and bannerLeft > 0 then
     local d = F.done
     if d.timerFor ~= u.t and C_Timer and C_Timer.After then
@@ -1164,7 +1165,8 @@ local function planStrip()
     end
     framed(d, PC.done, PC.doneEdge)
     pfont(d.text, 12.5)
-    local what = (u.kind == "catchup" and ("Caught up: " .. tostring(u.dropped) .. " dropped, " .. tostring(u.kept) .. " kept"))
+    local what = (u.kind == "catchup" and u.auto and ("Caught up, " .. tostring(u.auto) .. " levels past: " .. tostring(u.dropped) .. " dropped"))
+      or (u.kind == "catchup" and ("Caught up: " .. tostring(u.dropped) .. " dropped, " .. tostring(u.kept) .. " kept"))
       or (u.kind == "skip" and ("Skipped the rest of " .. tostring(u.zone)))
       or ("Skipped " .. tostring(u.zone) .. ((u.dropped or 1) > 1 and (" and " .. (u.dropped - 1) .. " after it") or ""))
     d.text:SetText(what)

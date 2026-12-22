@@ -2860,6 +2860,7 @@ SlashCmdList.WAYPATH = function(msg)
       { "here", "here", "a quest at or below your level with a giver, objective or hand-in within N yards of you is done though the planned order is elsewhere", true },
       { "danger", "danger", "a ready quest whose hand-in is among mobs well above you waits for its level (Profile.lua RG.HAND_IN_LATER)" },
       { "extra", "extra", "a quest you took that the guide leaves out is done only where its steps are within N yards of the plan's stops; else it's \"not worth it\"", true },
+      { "catchup", "catchup", "N levels or more past the level the planned order came to a zone at, the guide catches up there by itself (PlanView.lua)", true },
     }
     local name, val = rest:lower():match("^(%S*)%s*(%S*)")
     local DEF = RG.TRY_DEFAULT or {}

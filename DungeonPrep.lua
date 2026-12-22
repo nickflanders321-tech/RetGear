@@ -292,6 +292,7 @@ local function needsInside(id)
   end
   return not d.e and RG.IsDungeonQuest and RG.IsDungeonQuest(id) and true or false
 end
+RG.PrepNeedsInside = needsInside   -- (DungeonWeave.lua: is a quest of a dungeon run still left to do inside)
 -- The other dungeon a quest of a chain is done inside, when it isn't the one you're preparing for (Egg Freezing, in
 -- Upper Blackrock Spire, is on the way to Scholomance's Dawn's Gambit): by hand (RG.DUNGEON_INSIDE), from the dungeons'
 -- lists, or, for one in your log that the data has no place for, the dungeon the quest log files it under. nil: none

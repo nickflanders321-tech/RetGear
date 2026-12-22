@@ -82,10 +82,13 @@ end
 RG.DUNGEON_XP_TIP = "Since November 8 dungeon kills give 50% more XP: take every quest for a run first, and a second run is worth it with a quick group. Since November 14 an enemy gives no XP to anyone if a party member is more than 12 levels above it, so a high-level friend running you through costs you the kill XP."
 local run
 local function startRun()
-  local name, instType
-  if GetInstanceInfo then name, instType = GetInstanceInfo() end
+  local name, instType, map
+  if GetInstanceInfo then
+    local n, k, _, _, _, _, _, id = GetInstanceInfo()
+    name, instType, map = n, k, id
+  end
   if instType ~= "party" then return end
-  run = { name = name or "Dungeon", t = time(), start = GetTime(), xp = 0, kills = 0, deaths = 0, myDeaths = 0, loot = {}, size = GetNumGroupMembers and GetNumGroupMembers() or 1, level = UnitLevel("player") }
+  run = { name = name or "Dungeon", map = map, t = time(), start = GetTime(), xp = 0, kills = 0, deaths = 0, myDeaths = 0, loot = {}, size = GetNumGroupMembers and GetNumGroupMembers() or 1, level = UnitLevel("player") }
   RG.Print(GOLD .. run.name .. "|r: run started. Waypath+ will report when you leave.")
 end
 local function finishRun()
@@ -96,6 +99,14 @@ local function finishRun()
   r.xpHr = r.dur > 0 and r.xp / r.dur * 3600 or 0
   table.insert(db().runs, 1, r)
   for i = #RG.db.runs, 16, -1 do RG.db.runs[i] = nil end
+  -- (a real run, kept for good: the run log above keeps 15. The Ordered Guide counts a dungeon as run from it,
+  -- DungeonDone.lua RG.DungeonRanInside)
+  if RG.RealRun and RG.RealRun(r) then
+    local k = tostring(r.map or r.name)
+    RG.db.dungeonInside = RG.db.dungeonInside or {}
+    RG.db.dungeonInside[k] = math.max(RG.db.dungeonInside[k] or 0, r.level or 0)
+    if RG.Touch then RG.Touch() end
+  end
   RG.Print(string.format("%s%s|r run: %s, %d kills, %d deaths, %s XP (%.1fk/hr)",
     GOLD, r.name, RG.FormatDuration and RG.FormatDuration(r.dur) or (math.floor(r.dur / 60) .. "m"), r.kills, r.deaths, BreakUpLargeNumbers and BreakUpLargeNumbers(r.xp) or r.xp, r.xpHr / 1000))
   if #r.loot > 0 then RG.Print("  Loot: " .. table.concat(r.loot, " ")) end

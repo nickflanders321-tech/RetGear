@@ -196,8 +196,8 @@ end
 function RG.CaughtUp(id) return id and RG.db and RG.db.caughtUp and RG.db.caughtUp[id] or false end
 
 -- Catch up on the stop you're on: what goes is left out for good, the guide goes on with what stays (or, with nothing
--- staying, on to the next zone). Returns the split.
-function RG.CatchUp()
+-- staying, on to the next zone). Returns the split. auto: the levels you're past the stop, when it caught up by itself.
+function RG.CatchUp(auto)
   local sp = RG.CatchUpSplit()
   if not sp or #sp.drop == 0 then return nil end
   local ids, mine = {}, {}
@@ -208,9 +208,9 @@ function RG.CatchUp()
     if RG.MarkObjectiveDirty then RG.MarkObjectiveDirty() end
     was = leaveStop()
   end
-  RG.db.planUndo = { kind = "catchup", ids = ids, list = was, zone = sp.zone, kept = #sp.keep, dropped = #ids, t = now() }
-  if RG.Log then RG.Log("catchup", sp.zone .. ": " .. #ids .. " dropped, " .. #sp.keep .. " kept") end
-  RG.Print("Caught up in " .. tostring(sp.zone) .. ": " .. #ids .. " quest" .. (#ids == 1 and "" or "s") .. " left out, " .. #sp.keep .. " kept. " ..
+  RG.db.planUndo = { kind = "catchup", ids = ids, list = was, zone = sp.zone, kept = #sp.keep, dropped = #ids, t = now(), auto = auto }
+  if RG.Log then RG.Log("catchup", sp.zone .. ": " .. #ids .. " dropped, " .. #sp.keep .. " kept" .. (auto and " (by itself)" or "")) end
+  RG.Print((auto and ("You're " .. auto .. " levels past " .. tostring(sp.zone) .. ", so the guide caught up there") or ("Caught up in " .. tostring(sp.zone))) .. ": " .. #ids .. " quest" .. (#ids == 1 and "" or "s") .. " left out, " .. #sp.keep .. " kept. " ..
     GREY .. "(/wp undo, or Undo on the tracker, brings them back.)|r")
   if #mine > 0 then RG.Print("In your log and left out now (abandon them if you like): " .. table.concat(mine, ", ") .. ".") end
   changed()
@@ -286,6 +286,43 @@ function RG.CatchUpNo()
   local w = RG.PlanWhere()
   if w then RG.db.catchUpNo = { at = w.at, zone = w.zone } end
   if RG.RefreshTracker then RG.RefreshTracker() end
+end
+
+-- RG.TRY.catchup levels (4) or more past the stop, the catch up happens by itself (the user's pick, 2026-12-22: an
+-- Undead Priest at 26 on the Barrens stop planned for 20, three dungeons on and the offer closed, was still sent
+-- across the zone for an elite's quest and a cloak). Closing the offer doesn't stop it. Once a stop
+-- (RG.db.autoCatchUp): Undo brings back what went, and it isn't done again there. Asked on a level, after a loading
+-- screen and out of a fight: not in a dungeon or a fight, and only on the Ordered Guide.
+function RG.CatchUpAuto()
+  local db = RG.db
+  local past = RG.TRY and tonumber(RG.TRY.catchup)
+  if not (db and past and onList()) then return nil end
+  if RG.CardsOnly and RG.CardsOnly() then return nil end
+  if RG.TrackerView and RG.TrackerView() ~= "guide" then return nil end
+  if (IsInInstance and IsInInstance()) or (InCombatLockdown and InCombatLockdown()) then return nil end
+  -- (cheap first: the stop's planned level, and whether it was done here already)
+  local L, at = RG.ZONE_LIST, db.listAt or 1
+  if not (L.level[at] and level() - L.level[at] >= past) then return nil end
+  local a = db.autoCatchUp
+  if a and a.at == at and a.zone == L[at] then return nil end
+  local w = RG.PlanWhere()
+  if not (w and w.plan) or w.you - w.plan < past then return nil end
+  local sp = RG.CatchUpSplit()
+  if not sp or #sp.drop == 0 then return nil end
+  db.autoCatchUp = { at = w.at, zone = w.zone }
+  return RG.CatchUp(w.you - w.plan)
+end
+do
+  local f = CreateFrame("Frame")
+  local due = false
+  local ask = function() due = false; RG.CatchUpAuto() end
+  if RG.PerfWrap then ask = RG.PerfWrap("catchUpAuto", ask) end
+  for _, e in ipairs({ "PLAYER_LEVEL_UP", "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED" }) do f:RegisterEvent(e) end
+  f:SetScript("OnEvent", function()
+    if due or not (C_Timer and C_Timer.After) then return end
+    due = true
+    C_Timer.After(3, ask)
+  end)
 end
 
 -- What goes and what stays, as a menu (the tracker's "See what goes", Journey's)

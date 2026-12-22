@@ -83,9 +83,63 @@ function RG.DungeonRan(name)
   return ran
 end
 
--- A dungeon's last boss falling in front of you counts at once (and where the game keeps no record of its own): the
--- last boss its page lists that isn't a rare one.
-local function lastBoss(d)
+-- Have you been inside it for a real run (Group.lua's run log)? The Ordered Guide's dungeons (DungeonWeave.lua) count
+-- one run so, its last boss or not, once nothing of its quests is left to do inside: a Horde group in Blackfathom
+-- Deeps that stopped at Twilight Lord Kelris, every quest done, still had it "coming up" (the user, 2026-12-22).
+-- A real run: a quarter of an hour inside, or 30 kills (not a zone in and out, or a short second go after a wipe).
+function RG.RealRun(r)
+  return r and ((r.dur or 0) >= 900 or (r.kills or 0) >= 30) or false
+end
+-- (the game's name for an instance, where the route's is another: runs logged before they kept the instance's map)
+local INSTANCE_NAME = { ["Deadmines"] = "The Deadmines", ["Stormwind Stockade"] = "The Stockade", ["Sunken Temple"] = "The Temple of Atal'Hakkar" }
+local function sameDungeon(runName, name)
+  if not (runName and name) then return false end
+  if runName == name or INSTANCE_NAME[runName] == name or WHOLE[name] == runName then return true end
+  -- (a wing: "Scarlet Monastery" for "Scarlet Monastery Graveyard", "Blackrock Spire" for "Lower Blackrock Spire")
+  return name:find(runName, 1, true) ~= nil
+end
+-- name: the route's name for a dungeon; minLevel: a run below it doesn't count (Scarlet Monastery's wings are one
+-- instance: a Graveyard run at 30 isn't the Armory and Cathedral's at 36)
+function RG.DungeonRanInside(name, minLevel)
+  local db = RG.db
+  if not (name and db) then return false end
+  minLevel = minLevel or 0
+  local d = RG.DUNGEON_DATA and RG.DUNGEON_DATA[name]
+  local inside = db.dungeonInside
+  if inside then
+    local lvl = d and d.m and inside[tostring(d.m)]
+    if lvl and lvl >= minLevel then return true end
+    for k, lvl in pairs(inside) do
+      if lvl >= minLevel and not tonumber(k) and sameDungeon(k, name) then return true end
+    end
+  end
+  -- (the runs logged before the record above was kept)
+  for _, r in ipairs(db.runs or {}) do
+    if type(r) == "table" and (r.level or 0) >= minLevel and RG.RealRun(r)
+      and ((r.map and d and r.map == d.m) or (not r.map and sameDungeon(r.name, name))) then return true end
+  end
+  return false
+end
+
+-- A dungeon's last boss falling in front of you counts at once (and where the game keeps no record of its own). The
+-- last boss its page lists is often a rare or a side boss (Gelihast after Aku'mai in Blackfathom Deeps; the rare
+-- flag is never set), and in most dungeons only the kill statistics counted a run (2026-12-22): the final bosses by
+-- name, as the client's kill statistics ("Aku'mai kills (Blackfathom Deeps)") and DungeonEncounter table name them
+-- (the data/wago branch, build 1.60.1). The page's last boss for a dungeon not here.
+local FINAL = {
+  ["Blackfathom Deeps"] = "Aku'mai", ["Wailing Caverns"] = "Mutanus the Devourer", ["Shadowfang Keep"] = "Archmage Arugal",
+  ["The Stockade"] = "Bazil Thredd", ["Razorfen Kraul"] = "Charlga Razorflank", ["Gnomeregan"] = "Mekgineer Thermaplugg",
+  ["Razorfen Downs"] = "Amnennar the Coldbringer", ["Scarlet Monastery Graveyard"] = "Bloodmage Thalnos",
+  ["Scarlet Monastery Library"] = "Arcanist Doan", ["Scarlet Monastery Armory"] = "Herod",
+  ["Scarlet Monastery Cathedral"] = "High Inquisitor Whitemane", ["Uldaman"] = "Archaedas",
+  ["Zul'Farrak"] = "Chief Ukorz Sandscalp", ["Maraudon"] = "Princess Theradras", ["The Temple of Atal'Hakkar"] = "Shade of Eranikus",
+  ["Blackrock Depths"] = "Emperor Dagran Thaurissan", ["Lower Blackrock Spire"] = "Overlord Wyrmthalak",
+  ["Upper Blackrock Spire"] = "General Drakkisath", ["Dire Maul East"] = "Alzzin the Wildshaper",
+  ["Dire Maul West"] = "Prince Tortheldrin", ["Dire Maul North"] = "King Gordok", ["Stratholme Living"] = "Balnazzar",
+  ["Stratholme Undead"] = "Baron Rivendare", ["Scholomance"] = "Darkmaster Gandling",
+}
+local function lastBoss(d, name)
+  if name and FINAL[name] then return FINAL[name] end
   local b = d and d.b
   for i = #(b or {}), 1, -1 do if b[i][4] ~= 1 then return b[i][1] end end
 end
@@ -95,7 +149,7 @@ local function bossDown(encounter)
   if not inside or kind ~= "party" then return end
   local _, _, _, _, _, _, _, iid = GetInstanceInfo()
   for name, d in pairs(RG.DUNGEON_DATA or {}) do
-    if d.m == iid and lastBoss(d) == encounter then
+    if d.m == iid and lastBoss(d, name) == encounter then
       RG.db.dungeonRan = RG.db.dungeonRan or {}
       -- (the route's own name for it: the card's)
       for route, whole in pairs(WHOLE) do if whole == name then RG.db.dungeonRan[route] = true end end
