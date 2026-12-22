@@ -2043,7 +2043,8 @@ function RG.RefreshTracker()
     local zstops = planned and RG.GuidePlan and (RG.GuidePlan() or {}).stops or nil
     if zstops and #zstops == 0 then zstops = nil end
     local right
-    if zstops then right = GREY .. #zstops .. " to do|r"
+    local runV = view == "guide" and (RG.GuidePlan and (RG.GuidePlan() or {}).run) or nil
+    if zstops then right = GREY .. (#zstops + (runV and 1 or 0)) .. " to do|r"
     elseif #steps == 0 then right = GOLD .. "new zone|r"
     elseif cur then right = GREY .. "step " .. cur .. " of " .. #steps .. "|r"
     else right = GREEN .. "done|r" end
@@ -2122,11 +2123,47 @@ function RG.RefreshTracker()
         end
       end
     end
+    -- the Ordered Guide's dungeon to run now (DungeonWeave.lua, Guide.lua plan.run): the first step, a row of its own.
+    -- It's the card until you click another step or work on a quest; a click on it brings it back.
+    if runV then
+      local okR, ro = pcall(RG.Objective or function() end)
+      local isRun = okR and ro and ro.kind == "run"
+      local vname = RG.WeaveName(runV)
+      local mine = RG.WeaveInLog and RG.WeaveInLog(runV) or { left = {}, done = {} }
+      local ent = RG.WAYPOINTS and RG.WAYPOINTS.dungeons and RG.WAYPOINTS.dungeons[runV[1]]
+      local names = {}
+      for _, q in ipairs(mine.left) do names[#names + 1] = "  " .. q.title end
+      local refresh = function() if RG.SyncObjective then RG.SyncObjective(RG.Objective(true)) end; RG.RefreshTracker() end
+      n = n + 1
+      y = item(n, y, ((ent and isTarget(ent)) and ARROW or "") .. (isRun and "|cffffffff" or "|cffd6d6d6") .. "Run " .. DUN .. vname .. "|r",
+        { single = true, indent = 22, step = { n = 1, state = isRun and "cur" or "todo" }, band = isRun, noArrow = true,
+          right = GREY .. #mine.left .. " quest" .. (#mine.left == 1 and "" or "s") .. " inside|r",
+          tip = "|cffffffff" .. "Run " .. vname .. "|r\n" .. GREY .. "With a group: about " .. runV.mins .. " minutes inside|r" ..
+            (#names > 0 and ("\n\n" .. GOLD .. "To finish inside:|r\n" .. table.concat(names, "\n")) or "") ..
+            "\n\n" .. GOLD .. "Click:|r make it the current step (arrow to the entrance)\n" .. GOLD .. "Right-click:|r not now, or skip it for good",
+          onClick = function()
+            if RG.PickManually then RG.PickManually(nil) end
+            if ent then
+              if not RG.Opt("arrow") then RG.db.arrow = true end
+              RG.PinWaypoint(ent, true)
+              if RG.RefreshArrow then RG.RefreshArrow() end
+            end
+            refresh()
+          end,
+          onRightClick = function()
+            if not RG.ShowMenu then return end
+            RG.ShowMenu({
+              { vname .. ": not now", function() RG.WeaveLater(runV); refresh() end, right = "back at " .. ((UnitLevel("player") or 1) + (RG.WEAVE_LATER or 3)) },
+              { vname .. ": never", function() RG.WeaveSkip(runV); refresh() end },
+            })
+          end })
+    end
     if zstops then
       -- zone quests: the planner's stops, the one the current step shows opened up into everything at that stop
       local okO, o = pcall(RG.Objective or function() end)
       local curStop = okO and o and o.stop or nil
-      local picked = okO and o and o.kind == "pick"   -- (a place you picked that isn't a stop: none of these is current)
+      -- (a place you picked that isn't a stop, or the dungeon's Run row above: none of these is current)
+      local picked = okO and o and (o.kind == "pick" or o.kind == "run")
       local shownS = 0
       local limit = RG.trackerAllSteps and #zstops or 6
       for i, st in ipairs(zstops) do
@@ -2144,7 +2181,7 @@ function RG.RefreshTracker()
           local yd = st.pd and (GREY .. RG.FormatYards(math.floor(st.pd)) .. "|r") or nil
           n = n + 1
           y = item(n, y, (isTarget(st.wp) and ARROW or "") .. (isCur and "|cffffffff" or "|cffd6d6d6") .. text .. "|r" .. (it.extra and EXTRA_TAG or ""),
-            { single = true, indent = 22, step = { n = i, state = isCur and "cur" or "todo" }, band = isCur, wp = st.wp,
+            { single = true, indent = 22, step = { n = i + (runV and 1 or 0), state = isCur and "cur" or "todo" }, band = isCur, wp = st.wp,
               right = (dtag and yd) and (dtag .. "  " .. yd) or dtag or yd,
               tip = "|cffffffff" .. text .. "|r\n" .. GREY .. tostring(it.title) .. (st.wp and st.wp[4] and st.wp[4] ~= it.title and (", " .. st.wp[4]) or "") .. "|r" ..
                 (it.extra and EXTRA_TIP or "") ..

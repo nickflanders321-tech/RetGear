@@ -1997,6 +1997,9 @@ local function buildObjective()
     for i = #front, 1, -1 do table.insert(plan.stops, 1, front[i]) end
     weaveFirst = #front
   end
+  -- the dungeon to run now, once nothing of it is left to hand in first: the "Run" step below, and the first row of
+  -- the tracker's steps
+  plan.run = (weaveFirst == 0 and RG.WeaveDue and RG.WeaveDue()) or nil
   timedFirst(plan.stops)
   cache.plan = plan
   -- in a dungeon the arrow rests; the quest log carries the objectives
@@ -2055,16 +2058,6 @@ local function buildObjective()
     obj.why = "Bring these to " .. shop.zone .. ": " .. table.concat(why, "; ") .. ". Buy them on the auction house before you go, or skip."
     obj.wp, obj.dist = shop.wp, shop.dist
     obj.reqs, obj.count, obj.index = {}, 1, 1
-    local s1 = plan.stops and plan.stops[1]
-    if s1 then obj.nextText, obj.nextWp = stopText(s1, true), s1.wp end
-    return obj, plan
-  end
-  -- a dungeon you're the level for, with nothing of it left to fetch first: the "Run" step (Skip: not now)
-  if weaveFirst == 0 and RG.WeaveRun and RG.WeaveRun(obj) then
-    if obj.wp then
-      local c2, x2, y2 = RG.ToWorld(obj.wp[1], obj.wp[2], obj.wp[3])
-      if c2 and c and c2 == c and px then obj.dist = dist(px, py, x2, y2) end
-    end
     local s1 = plan.stops and plan.stops[1]
     if s1 then obj.nextText, obj.nextWp = stopText(s1, true), s1.wp end
     return obj, plan
@@ -2140,6 +2133,21 @@ local function buildObjective()
     obj.why = "You picked it. The plan picks up again once you're there, or after a while if you go elsewhere"
     obj.count, obj.index = #stops, 0
     if stops[1] then obj.nextText, obj.nextWp = stopText(stops[1], true), stops[1].wp end
+    return obj, plan
+  end
+  -- a dungeon you're the level for, with nothing of it left to fetch first: the "Run" step (Skip: not now). It's the
+  -- first step, a row of its own at the top of the tracker's steps (plan.run), not the card for good: a step you
+  -- click, the quest you're working on and a pickup beside you come first, and once that's done it's back. (It came
+  -- before all of them, so a click on Place Western vial in Hillsbrad left Run Razorfen Kraul on the card: the
+  -- user's screenshot, 2026-12-22.)
+  if not mi and plan.run and RG.WeaveRun(obj) then
+    if obj.wp then
+      local c2, x2, y2 = RG.ToWorld(obj.wp[1], obj.wp[2], obj.wp[3])
+      if c2 and c and c2 == c and px then obj.dist = dist(px, py, x2, y2) end
+    end
+    local s1 = stops[1]
+    if s1 then obj.nextText, obj.nextWp = stopText(s1, true), s1.wp end
+    obj.count, obj.index = #stops + 1, 1
     return obj, plan
   end
   if #stops > 0 then

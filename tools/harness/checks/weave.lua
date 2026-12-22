@@ -78,6 +78,24 @@ return {
       T.eq(obj and obj.kind, "run", "the card is the Run step (" .. tostring(obj and obj.text) .. ")")
       T.ok(obj and obj.wp and obj.wp[1], "with the way to the entrance")
       T.ok(obj and tostring(obj.qline):find("to finish inside", 1, true), "and how many quests are to finish inside (" .. tostring(obj and obj.qline) .. ")")
+      -- it's a step of the tracker's, the first, not the card for good: a step you click takes the card, and once your
+      -- pick is dropped (a click on the Run row) it's back (Place Western vial stayed under Run Razorfen Kraul: the
+      -- user's screenshot, 2026-12-22)
+      RG.RefreshTracker(); T.step(1)
+      T.ok(T.trackerFind("^Run Ragefire Chasm"), "the tracker lists the Run step (" .. table.concat(T.tracker(), " | ") .. ")")
+      local plan = RG.GuidePlan()
+      local st = plan and plan.stops and plan.stops[1]
+      if st and st.wp then
+        RG.ArrowTo(st.wp); T.step(1)
+        obj = card(T)
+        T.ok(obj and obj.kind ~= "run" and obj.stop, "a click on another step makes it the card (" .. tostring(obj and obj.text) .. ")")
+        T.ok(T.trackerFind("^Run Ragefire Chasm"), "and the Run step stays on the tracker")
+        RG.PickManually(nil); T.step(1)
+        obj = card(T)
+        T.eq(obj and obj.kind, "run", "with the pick dropped, the card is the Run step again (" .. tostring(obj and obj.text) .. ")")
+      else
+        T.ok(false, "the plan has a stop to click besides the Run step")
+      end
       -- Skip: not now
       if RG.StepViewSkip then RG.StepViewSkip() end
       T.step(1)
