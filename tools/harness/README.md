@@ -153,6 +153,10 @@ It reports:
 With it, it does what the step card says (`RG.Objective`: the plan's first stop), as a player following the arrow
 does, and falls back to the step's lines only where the card has no stop for them (said, and counted). It's the truer
 measure of the Ordered Guide: the plan's order, the "right beside you" grab and the storyline rule all take part.
+Without `--card` the bot also drops the planned order of zones (it plays the zone ranking's guide by its lines), so
+its guide problems aren't the guide players see: the Orc Mage grinds 28 and 29 there (a Stranglethorn trip at 28 and
+back, 36.8 h to 30), and none by the card, with the list (25.9 h) or `--try list=off` (27.0 h) (2026-12-22). Judge a
+guide problem by a `--card` run.
 
 ### The clock: how long things take, and what they give
 
