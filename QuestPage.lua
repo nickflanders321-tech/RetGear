@@ -479,14 +479,14 @@ local function ruler(n)
   local btn = pool(c, "btnP", function()
     local b = CreateFrame("Button", nil, c)
     b.bg = b:CreateTexture(nil, "BACKGROUND"); b.bg:SetAllPoints()
+    -- (the box is b.bg with its four edges; the button itself can be wider, to take clicks on a name beside the box)
     b.e = {}
     for i = 1, 4 do b.e[i] = b:CreateTexture(nil, "BORDER") end
-    b.e[1]:SetPoint("TOPLEFT"); b.e[1]:SetPoint("TOPRIGHT"); b.e[1]:SetHeight(1)
-    b.e[2]:SetPoint("BOTTOMLEFT"); b.e[2]:SetPoint("BOTTOMRIGHT"); b.e[2]:SetHeight(1)
-    b.e[3]:SetPoint("TOPLEFT"); b.e[3]:SetPoint("BOTTOMLEFT"); b.e[3]:SetWidth(1)
-    b.e[4]:SetPoint("TOPRIGHT"); b.e[4]:SetPoint("BOTTOMRIGHT"); b.e[4]:SetWidth(1)
+    b.e[1]:SetPoint("TOPLEFT", b.bg); b.e[1]:SetPoint("TOPRIGHT", b.bg); b.e[1]:SetHeight(1)
+    b.e[2]:SetPoint("BOTTOMLEFT", b.bg); b.e[2]:SetPoint("BOTTOMRIGHT", b.bg); b.e[2]:SetHeight(1)
+    b.e[3]:SetPoint("TOPLEFT", b.bg); b.e[3]:SetPoint("BOTTOMLEFT", b.bg); b.e[3]:SetWidth(1)
+    b.e[4]:SetPoint("TOPRIGHT", b.bg); b.e[4]:SetPoint("BOTTOMRIGHT", b.bg); b.e[4]:SetWidth(1)
     b.t = b:CreateFontString(nil, "OVERLAY"); b.t:SetWordWrap(false); b.t:SetJustifyH("LEFT")
-    b.t:SetPoint("LEFT", 4, 0); b.t:SetPoint("RIGHT", -2, 0)
     b:RegisterForClicks("LeftButtonUp")
     b:SetScript("OnClick", function(self) if self.fn then self.fn() end end)
     b:SetScript("OnEnter", function(self)
@@ -510,45 +510,63 @@ local function ruler(n)
     f:SetTextColor(tc[1], tc[2], tc[3], 1)
     f:ClearAllPoints(); f:SetPoint("BOTTOM", c, "TOPLEFT", x, -top + sz(2))
   end
-  -- the stops in the levels shown, each in the first row it fits in
-  local laneEnd, LANES = {}, 3
-  local laneH = sz(22)
-  local blocks = {}
-  for i = 1, #L do
+  -- the stops in the levels shown. Stops the plan comes to at one level share that level's width (up to the next stop's
+  -- level), in order, so no two boxes cover the same levels; a box too narrow for its name has the name beside it, and
+  -- each box (with its name) goes in the first row it fits in, as many rows as it takes (the 50s have up to nine stops
+  -- at a level)
+  local laneH, gap = sz(18), sz(2)
+  local laneEnd, lanes = {}, 1
+  local i = 1
+  while i <= #L do
     local a = L.level[i] or 1
-    local b2 = L.level[i + 1] or (a + 1)
-    if b2 <= a then b2 = a + 0.35 end   -- (several stops at one level: a short block each)
-    if b2 > from and a < to then
-      local x0, x1 = xOf(max(a, from)), xOf(min(b2, to))
-      if x1 - x0 < sz(46) then x1 = x0 + sz(46) end
-      local lane = 1
-      for j = 1, LANES do if (laneEnd[j] or -1e9) <= x0 - 2 then lane = j break end; lane = j end
-      laneEnd[lane] = max(laneEnd[lane] or -1e9, x1)
-      blocks[#blocks + 1] = { i = i, x0 = x0, x1 = min(x1, W - edge + sz(46)), lane = lane, a = L.level[i] }
+    local j = i
+    while j < #L and (L.level[j + 1] or a) <= a do j = j + 1 end
+    local e = L.level[j + 1] or (a + 1)
+    if e <= a then e = a + 1 end
+    local k = j - i + 1
+    for q = 0, k - 1 do
+      local s0, s1 = a + q * (e - a) / k, a + (q + 1) * (e - a) / k
+      if s1 > from and s0 < to then
+        local si = i + q
+        local b = btn(); b:SetAlpha(1)
+        local past, cur = si < w.at, si == w.at
+        local picked = s.qpStop == si
+        if cur then paint(b, T.gold, T.title, 0.22)
+        elseif past then paint(b, T.line, T.line, 0.6)
+        else paint(b, T.panel, picked and T.title or T.edge, 1) end
+        RG.UIFontSemi(b.t, sz(10.5))
+        local tc = (cur and T.title) or (past and T.mute) or T.ink
+        b.t:SetTextColor(tc[1], tc[2], tc[3], 1)
+        b.t:SetText(L[si])
+        local tw = (b.t.GetUnboundedStringWidth or b.t.GetStringWidth)(b.t) or 0
+        local x0, x1 = xOf(max(s0, from)) + 1, xOf(min(s1, to)) - 1
+        if x1 - x0 < sz(4) then x1 = x0 + sz(4) end
+        -- (the name: inside the box, else right of it, else left of it if the right runs off the ruler)
+        local side, h0, h1 = "in", x0, x1
+        if tw + sz(8) > x1 - x0 then
+          if x1 + sz(3) + tw <= W - sz(18) or x0 - sz(3) - tw < sz(18) then side, h1 = "right", x1 + sz(3) + tw
+          else side, h0 = "left", x0 - sz(3) - tw end
+        end
+        local lane = #laneEnd + 1
+        for r2 = 1, #laneEnd do if laneEnd[r2] <= h0 - sz(5) then lane = r2 break end end
+        laneEnd[lane] = h1
+        lanes = max(lanes, lane)
+        b:ClearAllPoints()
+        b:SetPoint("TOPLEFT", c, "TOPLEFT", h0, -(top + sz(6) + (lane - 1) * (laneH + gap)))
+        b:SetSize(h1 - h0, laneH)
+        b.bg:ClearAllPoints(); b.bg:SetPoint("TOPLEFT", b, "TOPLEFT", x0 - h0, 0); b.bg:SetSize(x1 - x0, laneH)
+        b.t:ClearAllPoints()
+        if side == "in" then b.t:SetPoint("LEFT", b.bg, "LEFT", 4, 0); b.t:SetPoint("RIGHT", b.bg, "RIGHT", -2, 0)
+        elseif side == "right" then b.t:SetPoint("LEFT", b.bg, "RIGHT", sz(3), 0)
+        else b.t:SetPoint("RIGHT", b.bg, "LEFT", -sz(3), 0) end
+        b.tip = WHITE .. L[si] .. "|r\nStop " .. si .. " of " .. #L .. ", at level " .. tostring(L.level[si]) .. "\n" ..
+          GREY .. (cur and "The stop the guide is on." or (past and "Done: the guide has been past it." or "Coming up.")) .. "|r\n\n" .. GOLD .. "Click:|r its steps under the ruler"
+        b.fn = function() s.qpStop = (s.qpStop == si or cur) and nil or si; RG.RefreshUINow() end
+      end
     end
+    i = j + 1
   end
-  local lanes = 1
-  for _, b in ipairs(blocks) do lanes = max(lanes, b.lane) end
-  for _, bk in ipairs(blocks) do
-    local b = btn()
-    local i = bk.i
-    local past, cur = i < w.at, i == w.at
-    local picked = s.qpStop == i
-    if cur then paint(b, T.gold, T.title, 0.22)
-    elseif past then paint(b, T.line, T.line, 0.6)
-    else paint(b, T.panel, picked and T.title or T.edge, 1) end
-    RG.UIFontSemi(b.t, sz(10.5))
-    local tc = (cur and T.title) or (past and T.mute) or T.ink
-    b.t:SetTextColor(tc[1], tc[2], tc[3], 1)
-    b.t:SetText(L[i])
-    b:ClearAllPoints()
-    b:SetPoint("TOPLEFT", c, "TOPLEFT", bk.x0 + 1, -(top + sz(6) + (bk.lane - 1) * (laneH + sz(3))))
-    b:SetSize(max(8, min(bk.x1, W) - bk.x0 - 2), laneH)
-    b.tip = WHITE .. L[i] .. "|r\nStop " .. i .. " of " .. #L .. ", at level " .. tostring(bk.a) .. "\n" ..
-      GREY .. (cur and "The stop the guide is on." or (past and "Done: the guide has been past it." or "Coming up.")) .. "|r\n\n" .. GOLD .. "Click:|r its steps under the ruler"
-    b.fn = function() s.qpStop = (s.qpStop == i or cur) and nil or i; RG.RefreshUINow() end
-  end
-  local lanesBottom = top + sz(6) + lanes * (laneH + sz(3))
+  local lanesBottom = top + sz(6) + lanes * (laneH + gap)
   -- the dungeons, at their levels (one run or skipped: dim)
   local dy = lanesBottom + sz(4)
   for _, v in ipairs(RG.WeaveVisits and RG.WeaveOn and RG.WeaveOn() and RG.WeaveVisits() or {}) do
@@ -603,6 +621,7 @@ local function ruler(n)
     b.t:ClearAllPoints(); b.t:SetPoint("CENTER", 0, 0)
     b:SetSize(sz(16), laneH)
     b:ClearAllPoints(); b:SetPoint(anchor, c, "TOPLEFT", x, -(top + sz(6)))
+    b.bg:ClearAllPoints(); b.bg:SetAllPoints(b)
     local off = (dx < 0 and from <= 1) or (dx > 0 and to >= maxL)
     b:SetAlpha(off and 0.35 or 1)
     b.tip = dx < 0 and "Levels " .. max(1, from - SPAN) .. "-" .. max(1, from - SPAN) + SPAN or "Levels " .. min(maxL - SPAN, from + SPAN) .. "-" .. min(maxL, to + SPAN)
