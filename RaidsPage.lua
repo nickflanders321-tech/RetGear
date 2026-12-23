@@ -489,14 +489,13 @@ local function bossBox(n, spec)
         -- body, in the middle, the camera as far back as its model needs (ModelCams.lua), as the step's picture does.
         pm:SetScript("OnModelLoaded", function(self)
           pcall(function()
-            -- (a model whose own middle isn't where it stands, Nythus's tree, was still at the box's left edge after
-            -- the reset: placed and turned by the middle of its body instead, where the game has that)
-            if self.UseModelCenterToTransform then self:UseModelCenterToTransform(true) end
             if self.SetPortraitZoom then self:SetPortraitZoom(0) end
             if self.SetPosition then self:SetPosition(0, 0, 0) end
-            if self.SetFacing then self:SetFacing(0.4) end
+            -- (the game turns a model about where it stands: one that stands well away from where its camera looks,
+            -- Nythus's tree, swung out to the box's left edge when turned. Those face the camera: ModelCams.lua)
+            local fid = self.GetModelFileID and self:GetModelFileID()
+            if self.SetFacing then self:SetFacing((fid and RG.MODEL_FAR and RG.MODEL_FAR[fid]) and 0 or 0.4) end
             if self.SetCamDistanceScale then
-              local fid = self.GetModelFileID and self:GetModelFileID()
               self:SetCamDistanceScale((fid and RG.MODEL_CAM and RG.MODEL_CAM[fid]) or 1)
             end
           end)
@@ -512,9 +511,7 @@ local function bossBox(n, spec)
     if pm.shown ~= e.d then
       pm.shown = e.d
       if pm.ClearModel then pcall(pm.ClearModel, pm) end
-      if pm.UseModelCenterToTransform then pcall(pm.UseModelCenterToTransform, pm, true) end
       pcall(pm.SetDisplayInfo, pm, e.d)
-      if pm.SetFacing then pcall(pm.SetFacing, pm, 0.4) end
     end
     -- (several creatures: each one's name under it)
     local fs = m.names[i]

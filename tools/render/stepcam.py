@@ -41,14 +41,23 @@ def main():
     for did, v in sorted(disp.items()):
         if v.get("file") and v["file"] not in by_file:
             by_file[v["file"]] = did
-    fixes, skipped = {}, 0
+    fixes, skipped, far = {}, 0, []
     for i, (fid, did) in enumerate(sorted(by_file.items())):
         try:
             m = model.load_model(fid)
         except Exception:
             skipped += 1
             continue
-        if any(c["type"] == 1 for c in m.cameras):
+        body = [c for c in m.cameras if c["type"] == 1]
+        if body:
+            # Its whole-body camera looks at a point well away from where the model stands (Nythus the Dreambound: 7
+            # in front of it, from 3.5 away): the game turns a model about where it stands, so a model frame that
+            # turns it (SetFacing) swings the creature out of the picture. Listed, to be shown as the camera was made.
+            c = body[0]
+            tx, ty = c["target"][0], c["target"][1]
+            dist = sum((a - b) ** 2 for a, b in zip(c["pos"], c["target"])) ** 0.5
+            if dist > 0 and (tx * tx + ty * ty) ** 0.5 > 0.3 * dist:
+                far.append(fid)
             continue
         try:
             if fits(framing(did, 1.0)):
@@ -84,8 +93,11 @@ def main():
     if row:
         lines.append("  " + ", ".join(row) + ",")
     lines.append("}")
+    lines += ["-- Models whose whole-body camera looks at a point away from where the model stands: turning one (SetFacing)",
+              "-- swings it out of the picture, so a model frame shows these as the camera was made (facing 0)."]
+    lines.append("RG.MODEL_FAR = { " + ", ".join("[%d]=true" % f for f in sorted(far)) + " }")
     open(out_path, "w", encoding="utf-8", newline="\n").write("\n".join(lines) + "\n")
-    print("%d models need the camera further back; %d skipped. Wrote %s" % (len(fixes), skipped, out_path))
+    print("%d models need the camera further back, %d stand away from their camera's aim; %d skipped. Wrote %s" % (len(fixes), len(far), skipped, out_path))
 
 
 if __name__ == "__main__":

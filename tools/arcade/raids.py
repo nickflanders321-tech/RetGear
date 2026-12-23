@@ -89,9 +89,8 @@ MEMBERS = {
     "Sylvestris Dusksong": ["Sylvestris Dusksong", "Stormwraith"],
     "Ravus and Darlissa": ["Ravus", "Darlissa"],
 }
-# ...and a member the quest data doesn't name. Ravus is the boss's own creature. Darlissa's number is A GUESS (the
-# user's go-ahead, 2026-12-23, to try it in game): the unused number beside Ravus's, in no source. If the game draws
-# someone else for it, or nothing, take her out again.
+# ...and a member the quest data doesn't name. Ravus is the boss's own creature; Darlissa's number is the unused one
+# beside his, tried in game by the user on 2026-12-23: it is her.
 MEMBER_ID = {"Ravus": 259905, "Darlissa": 259906}
 ach = tab("Achievement"); crit = {r["ID"]: r for r in tab("Criteria")}; tree = tab("CriteriaTree")
 kids = collections.defaultdict(list)
