@@ -65,11 +65,14 @@ RAIDS = [
 # Del'lynar Songwood are only "defeat encounter" in it, so the achievement no longer gives their creature, and their
 # cards had no model (cardaudit). The numbers are the client's own: its creature-kill criteria 116061 and 116066 still
 # hold them, no longer in any achievement. A creature the achievement names again wins over these.
-KNOWN_CREATURE = {"Sonya Darkhallow": 259912, "Del'lynar Songwood": 259911}
+KNOWN_CREATURE = {"Sonya Darkhallow": 259912, "Del'lynar Songwood": 259911,
+                  # (from the user, 2026-12-23; the quest data has 253861 in Hyjal Summit with no name, dropping the
+                  # Waistband of Ala'ro: his fight is the client's "The Restoration of Ala'ro")
+                  "Elder Minderel": 253861}
 # ...and a boss the achievement gives no creature for at all (seven of Hyjal Summit's are "defeat encounter" only): the
 # quest data's creature of exactly that name, when there is just one (Old Gloomlurker, Gharalis the Abyssal, Nythus the
 # Dreambound, Sylvestris Dusksong). A boss that is several creatures (Time-Lost Battalion, Council of Thorns) or isn't
-# in the quest data (Elder Minderel) still has none, so the raid page shows its skull.
+# nameless in the quest data (Elder Minderel: KNOWN_CREATURE) has none here; the several are in MEMBERS.
 _named = collections.defaultdict(list)
 for _k, _v in FN.items(): _named[clean(_v.get("name") or "")].append(_k)
 def creature_of(nm):
@@ -79,12 +82,17 @@ def creature_of(nm):
 # its DungeonEncounter table calls Sylvestris's fight "Sylvestris and Stormwraith"; the four Council creatures are titled
 # "... of Thorns" in the quest data; Vaelorian holds the Time-Lost Battalion's loot (ForeverDB) and Basaltus's spells sit
 # with his and the "Time-Lost" aura (his Seal is on the Battalion's list). Each must be one creature of that name in the
-# quest data. Not here: Darlissa (Ravus and Darlissa, The Barrow Deeps) and Elder Minderel are in no source yet.
+# quest data.
 MEMBERS = {
     "Time-Lost Battalion": ["Vaelorian", "Basaltus"],
     "Council of Thorns": ["Elder Sendariel", "Lady Starsong", "Baelin Ashleaf", "Mave Whisperwind"],
     "Sylvestris Dusksong": ["Sylvestris Dusksong", "Stormwraith"],
+    "Ravus and Darlissa": ["Ravus", "Darlissa"],
 }
+# ...and a member the quest data doesn't name. Ravus is the boss's own creature. Darlissa's number is A GUESS (the
+# user's go-ahead, 2026-12-23, to try it in game): the unused number beside Ravus's, in no source. If the game draws
+# someone else for it, or nothing, take her out again.
+MEMBER_ID = {"Ravus": 259905, "Darlissa": 259906}
 ach = tab("Achievement"); crit = {r["ID"]: r for r in tab("Criteria")}; tree = tab("CriteriaTree")
 kids = collections.defaultdict(list)
 for r in tree: kids[r["Parent"]].append(r)
@@ -214,7 +222,7 @@ L.append("}")
 members = {}
 for boss, names in MEMBERS.items():
     for nm in names:
-        ids = _named.get(nm, [])
+        ids = [MEMBER_ID[nm]] if nm in MEMBER_ID else _named.get(nm, [])
         if len(ids) != 1: print("no single creature named", nm, "for", boss, file=sys.stderr); continue
         members.setdefault(boss, []).append(nm)
         if nm not in displays: creatures.setdefault(nm, ids[0])

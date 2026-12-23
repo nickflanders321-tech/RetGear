@@ -489,6 +489,9 @@ local function bossBox(n, spec)
         -- body, in the middle, the camera as far back as its model needs (ModelCams.lua), as the step's picture does.
         pm:SetScript("OnModelLoaded", function(self)
           pcall(function()
+            -- (a model whose own middle isn't where it stands, Nythus's tree, was still at the box's left edge after
+            -- the reset: placed and turned by the middle of its body instead, where the game has that)
+            if self.UseModelCenterToTransform then self:UseModelCenterToTransform(true) end
             if self.SetPortraitZoom then self:SetPortraitZoom(0) end
             if self.SetPosition then self:SetPosition(0, 0, 0) end
             if self.SetFacing then self:SetFacing(0.4) end
@@ -509,6 +512,7 @@ local function bossBox(n, spec)
     if pm.shown ~= e.d then
       pm.shown = e.d
       if pm.ClearModel then pcall(pm.ClearModel, pm) end
+      if pm.UseModelCenterToTransform then pcall(pm.UseModelCenterToTransform, pm, true) end
       pcall(pm.SetDisplayInfo, pm, e.d)
       if pm.SetFacing then pcall(pm.SetFacing, pm, 0.4) end
     end

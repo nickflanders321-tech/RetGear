@@ -23,7 +23,7 @@ RG.ARCADE_RAID_ROWS = {
   { 2, "Gharalis the Abyssal", 4, 7, "Raid boss, level 63" },
   { 2, "Kathris the Haunted", 4, 7, "Raid boss, level 63" },
   { 2, "Anara Chillwind", 4, 7, "Raid boss, level 63" },
-  { 2, "Elder Minderel", 4, 7, "Raid boss, level 63" },
+  { 2, "Elder Minderel", 4, 7, "Raid boss, level 63 humanoid" },
   { 2, "Tracker Stillwind", 4, 7, "Raid boss, level 63" },
   { 2, "Council of Thorns", 4, 7, "Raid boss, level 63" },
   { 2, "Nythus the Dreambound", 4, 7, "Raid boss, level 63" },
@@ -62,6 +62,7 @@ RG.ARCADE_RAID_NPC = {
 -- a boss that is several creatures: { their names }, each with its number below
 RG.ARCADE_RAID_MEMBERS = {
   ["Council of Thorns"] = { "Elder Sendariel", "Lady Starsong", "Baelin Ashleaf", "Mave Whisperwind" },
+  ["Ravus and Darlissa"] = { "Ravus", "Darlissa" },
   ["Sylvestris Dusksong"] = { "Sylvestris Dusksong", "Stormwraith" },
   ["Time-Lost Battalion"] = { "Vaelorian", "Basaltus" },
 }
@@ -73,7 +74,9 @@ RG.ARCADE_RAID_CREATURE = {
   ["Bandalar"] = 249790,
   ["Basaltus"] = 250080,
   ["Chillhowl"] = 259867,
+  ["Darlissa"] = 259906,
   ["Del'lynar Songwood"] = 259911,
+  ["Elder Minderel"] = 253861,
   ["Elder Sendariel"] = 250082,
   ["Elder Tangleclaw"] = 259904,
   ["Gharalis the Abyssal"] = 250075,
@@ -85,6 +88,7 @@ RG.ARCADE_RAID_CREATURE = {
   ["Nythus the Dreambound"] = 250078,
   ["Old Gloomlurker"] = 250070,
   ["Onyxia"] = 10184,
+  ["Ravus"] = 259905,
   ["Ravus and Darlissa"] = 259905,
   ["Sonya Darkhallow"] = 259912,
   ["Stormwraith"] = 250071,
