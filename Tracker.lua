@@ -2310,7 +2310,9 @@ function RG.RefreshTracker()
             local nameCol = (l.act == "later" and GREY) or (l.act == "turnin" and "|cff8be0a4") or (l.act == "doing" and "|cff9fd4ff") or "|cffffffff"
             local rt
             if l.act == "turnin" then rt = GREEN .. "hand in|r"
-            elseif l.act == "pickup" then rt = GREY .. "pick up|r"
+            elseif l.act == "pickup" then
+              local sk = RG.PickupStart and RG.PickupStart(l.id, l.npc)
+              rt = GREY .. (sk == "loot" and "loot" or sk == "click" and "click" or "pick up") .. "|r"
             elseif l.act == "doing" then rt = l.prog and ("|cffffffff" .. l.prog .. "|r") or (GREY .. "in your log|r")
             else rt = GREY .. "later|r" end
             local tip

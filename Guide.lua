@@ -1551,9 +1551,52 @@ end
 -- ---------------------------------------------------------------------------
 -- Describing a stop
 -- ---------------------------------------------------------------------------
+-- How a quest with no giver starts (Objectives.lua's si): "loot" from a mob's drop (Shadumbra's Head, from Shadumbra),
+-- "click" on an object (Fetid Corruption, from a Corrupted Growth); kind, the mob or object, the item. nil for a giver,
+-- or an item lying about, which "Pick up" says right. ("Pick up Shadumbra's Head from Shadumbra" read as a quest from
+-- an NPC: the user, 2026-12-23.) label: the mob the plan goes to, when it's one of those that drop it.
+function RG.PickupStart(id, label)
+  local d = id and RG.QDATA and RG.QDATA[id]
+  local si = d and not d.s and d.si
+  if not si then return nil end
+  if si[1] == "i" and si[3] and si[3][1] then
+    for _, m in ipairs(si[3]) do if m == label then return "loot", m, si[2] end end
+    return "loot", si[3][1], si[2]
+  elseif si[1] == "o" and si[2] then
+    return "click", si[2]
+  end
+end
+-- (an object's name after "Click": "the Corrupted Growth", not "the Rolf's corpse" or "the A half-eaten body")
+local function theObject(name)
+  name = tostring(name)
+  if name:match("^[Tt]he ") or name:match("^[Aa]n? ") or name:find("'s ", 1, true) then return name end
+  return "the " .. name
+end
+-- The words for a quest to pick up: "Loot Shadumbra's Head from Shadumbra", "Click Corrupted Growth for Fetid
+-- Corruption", else nil (a giver: "Pick up X" as before)
+function RG.PickupText(it)
+  local kind, who = RG.PickupStart(it.id, it.label)
+  if kind == "loot" then return "Loot " .. tostring(it.title) .. " from " .. who end
+  if kind == "click" then return "Click " .. who .. " for " .. tostring(it.title) end
+end
+-- The card's line for one: "Kill Shadumbra and loot it: it starts the quest", "Click the Corrupted Growth: it starts
+-- the quest"
+function RG.PickupLine(id, label, title)
+  local kind, who, item = RG.PickupStart(id, label)
+  if kind == "loot" then
+    return "Kill " .. who .. " and loot " .. ((item and item ~= title) and item or "it") .. ": it starts the quest"
+  elseif kind == "click" then
+    return "Click " .. theObject(who) .. ": it starts the quest"
+  end
+end
+
 local function itemText(it, short)
   if it.act == "turnin" then return "Hand in " .. it.title .. ((not short and it.label and it.label ~= "") and (" to " .. it.label) or "") end
-  if it.act == "pickup" then return "Pick up " .. it.title .. ((not short and it.label and it.label ~= "") and (" from " .. it.label) or "") end
+  if it.act == "pickup" then
+    local own = RG.PickupText(it)
+    if own then return own end
+    return "Pick up " .. it.title .. ((not short and it.label and it.label ~= "") and (" from " .. it.label) or "")
+  end
   local prog = (it.have and it.need and it.need > 0) and (" (" .. it.have .. "/" .. it.need .. ")") or ""
   return tostring(it.label or it.title) .. prog .. (short and "" or (" for " .. it.title))
 end
@@ -1568,7 +1611,10 @@ local function stopWhy(stop, prev)
   local it = stop.items[1]
   local bits = {}
   if it.act == "turnin" then bits[#bits + 1] = "Quest complete: hand it in" .. ((it.label and it.label ~= "") and (" to " .. it.label) or "")
-  elseif it.act == "pickup" then bits[#bits + 1] = "Next quest on your route" .. ((it.label and it.label ~= "") and (", from " .. it.label) or "")
+  elseif it.act == "pickup" then
+    local kind, who = RG.PickupStart(it.id, it.label)
+    bits[#bits + 1] = "Next quest on your route" .. ((kind == "loot" and (": it drops from " .. who)) or (kind == "click" and (": click " .. theObject(who)))
+      or ((it.label and it.label ~= "") and (", from " .. it.label)) or "")
   else bits[#bits + 1] = "Closest spot to finish an objective in your log" end
   if #stop.items > 1 then
     local names = {}
@@ -2255,7 +2301,8 @@ local function buildObjective()
     -- the tracker's top line: the quest, and the one thing to do for it ("Kill 15 Hillsbrad Farmers  9/15")
     obj.qtitle = it.title
     if it.act == "turnin" then obj.qline = "Hand in" .. ((it.label and it.label ~= "") and (" to " .. it.label) or "")
-    elseif it.act == "pickup" then obj.qline = "Pick up" .. ((it.label and it.label ~= "") and (" from " .. it.label) or "")
+    elseif it.act == "pickup" then
+      obj.qline = RG.PickupLine(it.id, it.label, it.title) or ("Pick up" .. ((it.label and it.label ~= "") and (" from " .. it.label) or ""))
     else
       local text, prog = RG.ObjectiveLine(it.okind, it.label or it.title, it.have, it.need, nil,
         it.okind == "k" and RG.ObjectiveRow(it.id, it.label, "k") or nil)
@@ -2654,7 +2701,7 @@ function RG.WhatsNear(radius)
     if not seen[k] and q.wp then
       seen[k] = true
       local tag, col, note, rank = RG.QuestWorth(q.lvl, nil, q.id)
-      out[#out + 1] = { text = "Pick up " .. q.name .. (q.giver and (" from " .. q.giver) or ""), title = q.name, act = "pickup", wp = q.wp, dist = q.dist or 0, tag = tag, color = col, note = note, rank = rank or 0, level = q.lvl }
+      out[#out + 1] = { text = RG.PickupText({ id = q.id, title = q.name, label = q.giver }) or ("Pick up " .. q.name .. (q.giver and (" from " .. q.giver) or "")), title = q.name, act = "pickup", wp = q.wp, dist = q.dist or 0, tag = tag, color = col, note = note, rank = rank or 0, level = q.lvl }
     end
   end
   table.sort(out, function(a, b)

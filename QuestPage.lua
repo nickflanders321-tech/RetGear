@@ -134,6 +134,10 @@ end
 -- A click on a step shows its card in the panel; a right-click points the arrow at it.
 local NEXT_STOPS = 5
 local VERB = { turnin = "Hand in", pickup = "Pick up", doing = "Do" }
+-- (a quest from a mob's drop or an object you click: "Loot Shadumbra's Head from Shadumbra", Guide.lua's RG.PickupText)
+function QP.stepWords(it)
+  return (it.act == "pickup" and RG.PickupText and RG.PickupText(it)) or (VERB[it.act] .. " " .. tostring(it.title))
+end
 
 -- a stop's name over its steps: the zone, where it comes in the plan, and how many steps
 local function stopHead(n, title, sub, right, here)
@@ -326,7 +330,7 @@ local function nextStops(n, log)
         elseif it.act == "turnin" then why = "The plan picks it up at an earlier stop and hands it in here, " .. where .. "."
         elseif it.act == "pickup" then why = "The plan picks it up here, " .. where .. (it.why and (", and hands it in in " .. it.why) or "") .. "."
         else why = "Its objectives are here: the plan does it at this stop, " .. where .. "." end
-        n = stepLine(n, { key = "s" .. st.at .. ":" .. it.act .. ":" .. tostring(it.id), id = it.id, text = VERB[it.act] .. " " .. tostring(it.title), tag = tag,
+        n = stepLine(n, { key = "s" .. st.at .. ":" .. it.act .. ":" .. tostring(it.id), id = it.id, text = QP.stepWords(it), tag = tag,
           level = qlevel(it.id, it.level), ready = it.act == "turnin" and q and q.complete, wp = it.wp or (q and q.wp),
           card = { act = it.act, id = it.id, title = it.title, q = q, wp = it.wp or (q and q.wp), zone = st.zone, why = why } })
       end
@@ -656,7 +660,7 @@ local function pickedStop(n, log)
   for _, it in ipairs(st.items) do
     local q = log[it.id]
     local dv = RG.WeaveQuestVisit and RG.WeaveQuestVisit(it.id)
-    n = stepLine(n, { key = "s" .. st.at .. ":" .. it.act .. ":" .. tostring(it.id), id = it.id, text = VERB[it.act] .. " " .. tostring(it.title),
+    n = stepLine(n, { key = "s" .. st.at .. ":" .. it.act .. ":" .. tostring(it.id), id = it.id, text = QP.stepWords(it),
       tag = dv and (DUN .. "for " .. dv .. "|r") or (it.mine and "your log" or (it.why and ("to " .. it.why)) or ""),
       level = qlevel(it.id, it.level), ready = it.act == "turnin" and q and q.complete, wp = it.wp or (q and q.wp),
       card = { act = it.act, id = it.id, title = it.title, q = q, wp = it.wp or (q and q.wp), zone = st.zone, why = "On the plan at stop " .. i .. ", " .. st.zone .. "." } })
@@ -766,6 +770,9 @@ function QP.panel()
   elseif c.act == "pickup" then who = d and d.s and d.s[4] end
   local verb = c.act == "turnin" and "Hand in" or (c.act == "pickup" and "Pick up") or (q and "In your log" or "Do")
   spec.sub = verb .. (who and ((c.act == "turnin" and " to " or " from ") .. who) or "") .. (c.zone and (DOT .. c.zone) or "")
+  -- (no giver: "Kill Shadumbra and loot it: it starts the quest · Ashenvale")
+  local own = c.act == "pickup" and not who and RG.PickupLine and RG.PickupLine(c.id, nil, c.title)
+  if own then spec.sub = own .. (c.zone and (DOT .. c.zone) or "") end
   spec.model = cardModel(c)
   -- the objectives: the quest log's while it's in yours, else the quest data's
   local lines = {}

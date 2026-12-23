@@ -968,7 +968,10 @@ end
 -- What a step of the trip says: "Pick up Commander Gor'shak", "Kill Overmaster Pyron 0/1", "Hand in Disharmony of Flame"
 function RG.PrepStepText(it, keep)
   if it.act == "turnin" then return "Hand in " .. tostring(it.title) end
-  if it.act == "pickup" then return "Pick up " .. tostring(it.title) .. (keep and keep[it.id] and (GREY .. "  · keep|r") or "") end
+  if it.act == "pickup" then
+    -- (one from a mob's drop or an object: "Loot Shadumbra's Head from Shadumbra", Guide.lua's RG.PickupText)
+    return ((RG.PickupText and RG.PickupText(it)) or ("Pick up " .. tostring(it.title))) .. (keep and keep[it.id] and (GREY .. "  · keep|r") or "")
+  end
   local verb = ({ k = "Kill", t = "Talk to", i = "Collect", o = "Use" })[it.okind or ""] or "Do"
   if it.okind == "e" then verb = nil end   -- (an event or a place: its words already say what to do)
   local label = tostring(it.label or it.title)

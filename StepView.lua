@@ -782,6 +782,9 @@ local function cardInfo()
   local v = (it and VERB[it.act]) or (obj.kind == "route" and obj.act and VERB[obj.act]) or ((obj.kind == "route" or obj.kind == "pick") and { "Go", { 0.80, 0.60, 0.28 } }) or (obj.kind == "dungeon" and { "In", { 0.62, 0.83, 1 } }) or (obj.kind == "run" and { "Run", { 0.74, 0.68, 1 } })
     or (obj.kind == "goal" and { "Goal", { 0.80, 0.60, 0.28 } }) or (obj.kind == "prep" and { "Prep", { 0.74, 0.68, 1 } }) or (obj.kind == "raid" and { "Raid", { 0.74, 0.68, 1 } })
     or (obj.kind == "shop" and { "Buy", { 0.80, 0.60, 0.28 } }) or { "Next", { 0.80, 0.60, 0.28 } }
+  -- (a quest from a mob's drop or an object you click: Loot / Click, not Pick up, which reads as a giver's)
+  local startKind = it and it.act == "pickup" and RG.PickupStart and RG.PickupStart(it.id, it.label)
+  if startKind then v = { startKind == "loot" and "Loot" or "Click", v[2] } end
   -- (look: what the picture shows when the step isn't a guide stop: raid prep's quest, Attunement.lua)
   local info = { verb = v[1], col = v[2], obj = obj, it = it, look = (not it) and obj.look or nil, wp = obj.wp, dist = obj.dist }
   info.title = obj.qtitle or plain(obj.text)
@@ -811,6 +814,9 @@ local function cardInfo()
   local zone = obj.wp and zoneName(obj.wp[1])
   local place = obj.wp and obj.wp[4]
   if place and (place == info.title or place == zone or obj.kind == "route" or ("Head to " .. place) == info.title or (it and it.act == "doing")) then place = nil end
+  -- (nor a name the line above already says: "Kill Shadumbra and loot it" over "Ashenvale: Shadumbra", "Hand in to
+  -- Senani Thunderheart" over "Ashenvale: Senani Thunderheart")
+  if place and line and line:find(place, 1, true) then place = nil end
   info.where = zone and (zone .. (place and (": " .. place) or "")) or place
   -- what it says about the step: for a quest you're doing, how to do it (the game's own words); otherwise the reason
   -- only where it tells you something (a route step's town, your own goal, how the dungeon prep stands). Not what the
@@ -843,7 +849,8 @@ local function cardInfo()
     local names, seen = {}, { [info.title] = true }
     for i = 2, #obj.stop.items do
       local x = obj.stop.items[i]
-      local t = (x.act == "turnin" and "hand in " or (x.act == "pickup" and "pick up " or "")) .. tostring(x.title)
+      local own = x.act == "pickup" and RG.PickupText and RG.PickupText(x)
+      local t = own and (own:sub(1, 1):lower() .. own:sub(2)) or ((x.act == "turnin" and "hand in " or (x.act == "pickup" and "pick up " or "")) .. tostring(x.title))
       if not seen[t] and #names < 3 then seen[t] = true; names[#names + 1] = t end
     end
     if #names > 0 then info.also = "Also here: " .. table.concat(names, ", ") end
@@ -1488,7 +1495,9 @@ function RG.RefreshStepView()
       local doing = info.it.act == "doing"
       local on = doing and info.it.label and tostring(info.it.label):lower() or nil
       for _, d in ipairs(RG.DropInfo(info.it.id, (doing and not info.lines) and info.it.label or nil)) do
-        if not done[d.item:lower()] and (d.starts and true or false) == (not doing) and d.rows and #d.rows > 0 then
+        -- (the item that starts it, from one mob every time: the card's line already says to kill it and loot it)
+        local sure = d.starts and #(d.rows or {}) == 1 and (d.rows[1].rate or 0) >= 100
+        if not sure and not done[d.item:lower()] and (d.starts and true or false) == (not doing) and d.rows and #d.rows > 0 then
           -- (how many of it are still to get: its own line's, else the one line the card has)
           local need = left[d.item:lower()]
           if not need and not info.lines and info.prog and info.it.act == "doing" then
