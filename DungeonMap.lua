@@ -406,7 +406,7 @@ function RG.DungeonMapPane(frame)
       if all == 0 then P.text("No drops are recorded for this boss yet.", { color = T().dim })
       else P.items(list, 1) end
       local pin = d.pin
-      P.button(all > #list and ("See all " .. all .. " drops") or "See its loot", function() d.boss = pin; DP.setTab("bosses") end, true)
+      P.button(all > #list and ("See all " .. all .. " drops") or "See its loot", function() d.boss, d.piece, d.faceSeek = pin, nil, true; DP.setTab("bosses") end, true)
     end
   end
   P.finish()

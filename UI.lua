@@ -2657,8 +2657,9 @@ for _, sec in ipairs(SECTIONS) do SECLABEL[sec.key] = sec.label end
 local SHOWCASE, ACTIONS, HERO = {}, {}, {}
 -- the ones for the view the page is on
 local function panelFn()
-  -- (an open dungeon has a pane of its own at the right: the keys' panel is the cards' only)
-  if state.tab == "dungeons" and state.dp then return nil end
+  -- (an open dungeon has a pane of its own at the right: the keys' panel is the cards' only; its Bosses tab has the
+  -- window's panel, as a raid's page has: DungeonLoot.lua)
+  if state.tab == "dungeons" and state.dp then return state.dp.tab == "bosses" and RG.DungeonLootPanel or nil end
   return SHOWCASE[state.tab]
 end
 local function actsFn()
@@ -2678,7 +2679,9 @@ local function placeNav()
   if not frame or not scroll then return end
   local L = contentLeft()
   local fw, fh = frame:GetWidth() or W, frame:GetHeight() or H
-  local dp = state.tab == "dungeons" and state.dp and RG.DungeonPage
+  local dpOpen = state.tab == "dungeons" and state.dp and true or false
+  -- (a dungeon page's two columns, but its Bosses tab: that has the window's panel, as a raid's page has)
+  local dp = dpOpen and state.dp.tab ~= "bosses" and RG.DungeonPage
   -- the strip under the top bar: only on a page that shows one thing picked from many, with that thing's own tabs
   -- (the section's pages are tabs in the top bar itself)
   local stripFn = RG.UIStrips[state.tab]
@@ -2690,17 +2693,18 @@ local function placeNav()
   bn:ClearAllPoints()
   bn:SetPoint("TOPLEFT", frame, "TOPLEFT", L - LGAP, -HEAD_TOP); bn:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -2, -HEAD_TOP)
   bn:SetHeight(math.max(1, bh)); bn:SetShown(bh > 0)
-  local top = HEAD_TOP + bh + (dp and 10 or 0)
+  local top = HEAD_TOP + bh + (dpOpen and 10 or 0)
   -- A page that has a panel keeps it at every window size, 300 wide, so what is in it never moves about (or comes and
   -- goes) as the window is resized: the list gives up the room. The same goes for the strip over a page and the
   -- settings' list of categories. They always fit: the window can't be made narrower than leaves the list 300 beside
   -- the panel (700 wide, with the rail folded), and the rail folds below 860, where list, panel and rail fit.
   local showOn = panelFn() and true or false
   local acts = actsFn()
-  -- (the dungeon cards have no buttons; a dungeon's page draws its own in its pane, under what they act on)
-  if state.tab == "dungeons" then acts = nil end
+  -- (the dungeon cards have no buttons; a dungeon's page draws its own in its pane, under what they act on, but on its
+  -- Bosses tab, where they're the panel's)
+  if state.tab == "dungeons" and (dp or not dpOpen) then acts = nil end
   local right = PAD + (showOn and (SHOW_W + 8) or 0)
-  local heroOn = (HERO[state.tab] and not dp) and true or false
+  local heroOn = (HERO[state.tab] and not dpOpen) and true or false
   state.showOn, state.heroOn = showOn, heroOn
   state.actMode = acts and ((heroOn and "hero") or (showOn and "panel") or "foot") or nil
   local footActs = state.actMode == "foot"

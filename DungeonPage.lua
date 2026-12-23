@@ -1137,7 +1137,7 @@ local function paneOverview(frame)
     local faces = {}
     for i, boss in ipairs(bosses) do
       faces[i] = { display = RG.DungeonBossDisplay(boss), name = boss.n, tip = boss.n .. (boss.l and ("  \194\183  level " .. boss.l) or "") .. (boss.r and "  \194\183  rare" or ""),
-        fn = function() d.boss = i; DP.setTab("bosses") end }
+        fn = function() d.boss, d.piece, d.faceSeek = i, nil, true; DP.setTab("bosses") end }
     end
     P.faces(faces)
   end
@@ -1240,7 +1240,7 @@ end
 function DP.after(frame)
   local d = DP.state()
   if d.tab == "quests" then paneQuest(frame)
-  elseif d.tab == "bosses" and RG.DungeonLootPane then RG.DungeonLootPane(frame)
+  elseif d.tab == "bosses" then DP.hide(frame)   -- (the window's panel: DungeonLoot.lua's RG.DungeonLootPanel)
   elseif d.tab == "map" and RG.DungeonMapPane then RG.DungeonMapPane(frame)
   else paneOverview(frame) end
 end
@@ -1251,6 +1251,7 @@ end
 function DP.actions()
   local d = DP.state()
   if not d then return nil end
+  if d.tab == "bosses" then return RG.DungeonLootActions and RG.DungeonLootActions() or nil end
   if d.tab ~= "over" and d.tab ~= "quests" then return nil end
   local plan = RG.PrepPlan(d.name)
   local t

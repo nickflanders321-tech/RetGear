@@ -15,6 +15,35 @@ local function lines(T, key)
   return out
 end
 local function click(T, f, button) local fn = f:GetScript("OnClick"); if fn then fn(f, button or "LeftButton") end; T.step(0.5) end
+-- the Bosses tab (shown as a raid's: RaidsPage.lua's RP.faceStrip and RP.bossBox): the strip's faces by boss number,
+-- sliding the strip on to the one asked for; the item squares shown, by item id
+local function face(T, i)
+  local strip
+  for _ = 1, 20 do
+    for _, c in ipairs(T.W.frames()) do
+      local sp = rawget(c, "spec")
+      if type(sp) == "table" and sp.key == "dpfaces" and c:IsVisible() then strip = c end
+    end
+    if not strip then return nil end
+    for _, f in ipairs(strip.faces or {}) do if rawget(f, "id") == i and f:IsVisible() then return f, strip end end
+    if not (strip.arrRight and strip.arrRight:IsShown()) then return nil, strip end
+    click(T, strip.arrRight)
+  end
+end
+local function squares(T)
+  local out = {}
+  for _, c in ipairs(T.W.frames()) do
+    local sp = c.GetParent and c:GetParent() and rawget(c:GetParent(), "spec")
+    if rawget(c, "itemID") and type(sp) == "table" and sp.key == "dpboss" and c:IsVisible() then out[rawget(c, "itemID")] = c end
+  end
+  return out
+end
+local function textOn(T, words)
+  for _, c in ipairs(T.W.frames()) do
+    local t = rawget(c, "t")
+    if c:IsVisible() and type(t) == "table" and t.GetText and clean(t:GetText()):upper() == words:upper() and c:GetScript("OnClick") then return c end
+  end
+end
 
 local function everyDungeon(T)
   local RG = T.RG
@@ -124,7 +153,7 @@ return {
   },
   {
     name = "dungeon-bosses",
-    about = "the Bosses and loot tab: bosses in order with their loot, picking one reads it, the upgrades filter, other drops; rewards on quests",
+    about = "the Bosses and loot tab, shown as a raid's: a face a boss in order, the one picked large with its loot as squares, a square read in the panel, other drops; rewards on quests",
     race = "Human", class = "PALADIN", faction = "Alliance", level = 20,
     run = function(T)
       local RG = T.RG
@@ -141,30 +170,39 @@ return {
       T.eq(table.concat(missing, ", "), "", "every drop has a name and quality")
       RG.ShowDungeon("The Deadmines", "bosses"); T.step(1)
       local f = frame(T)
-      local rows = lines(T, "boss")
-      T.eq(#rows, #bosses, "a line for each boss")
-      click(T, rows[#rows])
-      local function pane() return clean(table.concat(T.W.visibleTexts(f.dpane), "\n")) end
-      T.ok(pane():find("Edwin VanCleef", 1, true) and pane():find("Cruel Barb", 1, true), "picking VanCleef shows his loot")
-      T.ok(pane():find("20% drop", 1, true), "with the drop chance")
-      T.ok(pane():find("Classic", 1, true), "and says whose chances those are")
-      local mine
-      for _, c in ipairs(T.W.frames()) do if rawget(c, "label") == "Upgrades for me" and c:IsVisible() then mine = c end end
-      click(T, mine)
-      T.ok(RG.UIState.dp.mine, "the upgrades filter turns on")
+      local first, strip = face(T, 1)
+      T.ok(first and #strip.spec.faces == #bosses + 1, "a face for each boss, and the other creatures' bag")
+      T.ok(page(T):upper():find("RHAHK'ZOR", 1, true) and page(T):upper():find("AT A GLANCE", 1, true), "it opens on the first, with the dungeon at a glance in the panel")
+      local last = face(T, #bosses)
+      T.ok(last, "the strip slides on to the last boss")
+      click(T, last)
+      T.eq(RG.UIState.dp.boss, #bosses, "a face picks its boss")
+      T.ok(page(T):upper():find("EDWIN VANCLEEF", 1, true), "picking VanCleef shows him large")
+      local barb = squares(T)[5191]
+      T.ok(barb, "with his loot as squares: Cruel Barb")
+      T.ok(barb and tostring(rawget(barb, "note")):find("20% drop chance", 1, true) and rawget(barb, "note"):find("Classic", 1, true),
+        "its tooltip has the drop chance, and says whose chances those are")
+      click(T, barb)
+      T.eq(RG.UIState.dp.piece, 5191, "a square picks the piece")
+      T.ok(page(T):upper():find("DROPS FROM", 1, true) and page(T):find("Edwin VanCleef", 1, true), "the panel says where it drops")
+      T.ok(textOn(T, "Show on the map"), "and has the boss's map button")
+      click(T, barb)
+      T.eq(RG.UIState.dp.piece, nil, "a second click puts it down")
       T.eq(broke(T), nil, "no error")
-      local other = lines(T, "other")
-      T.ok(other[1], "other drops have their own line")
-      click(T, other[1]); T.eq(broke(T), nil, "other drops draw")
+      local other = face(T, #bosses + 1)
+      T.ok(other, "other drops have their own face")
+      click(T, other); T.eq(broke(T), nil, "other drops draw")
+      T.ok(page(T):upper():find("ITS OTHER CREATURES", 1, true), "under the other creatures")
       local rw = RG.DungeonRewards(166)
       T.ok(#rw == 3 and rw[1][4], "The Defias Brotherhood offers a choice of three")
       RG.ShowDungeon("The Deadmines", "quests", { quest = 166 }); T.step(1)
+      local function pane() return clean(table.concat(T.W.visibleTexts(f.dpane), "\n")) end
       T.ok(pane():find("Chausses of Westfall", 1, true) and pane():upper():find("CHOOSE ONE", 1, true), "and the page shows them")
     end,
   },
   {
     name = "dungeon-upgrades",
-    about = "Upgrades for me weighs every drop you can wear against your gear, not only the gear list's picks; effects a score can't weigh are listed too; items for other classes are left out",
+    about = "the gain on a drop's square weighs every drop you can wear against your gear, not only the gear list's picks; effects a score can't weigh are said in the panel; items for other classes are left out",
     race = "Human", class = "PALADIN", faction = "Alliance", level = 20,
     run = function(T)
       local RG, DP = T.RG, T.RG.DungeonPage
@@ -184,16 +222,9 @@ return {
       T.ok(better > 10, "several drops beat what you wear (" .. better .. ")")
       T.eq(table.concat(lost, ", "), "", "every one of them is marked")
       T.eq(table.concat(wrong, ", "), "", "and nothing that isn't better")
-      RG.ShowDungeon("The Deadmines", "bosses"); T.step(1)
-      local f = frame(T)
-      local function pane() return clean(table.concat(T.W.visibleTexts(f.dpane), "\n")) end
-      local rows = lines(T, "boss")
-      click(T, rows[#rows])
-      local mine
-      for _, c in ipairs(T.W.frames()) do if rawget(c, "label") == "Upgrades for me" and c:IsVisible() then mine = c end end
-      click(T, mine)
-      T.ok(pane():find("Cruel Barb", 1, true), "VanCleef's Cruel Barb is under Upgrades for me")
-      T.ok(pane():find("your main spec", 1, true), "the pane says which spec the score is for")
+      RG.ShowDungeon("The Deadmines", "bosses", { boss = #RG.DungeonBosses("The Deadmines") }); T.step(1)
+      local barb = squares(T)[5191]
+      T.ok(barb and clean(barb.plus:GetText()):find("^%+%d"), "VanCleef's Cruel Barb has its gain in the corner")
       -- gear you wear counts: with a far better weapon the sword is no longer an upgrade
       local was = DP.upgrade(5191)
       local real = RG.Compare
@@ -204,7 +235,10 @@ return {
       T.W.fire("PLAYER_EQUIPMENT_CHANGED", 16, false)
       T.step(0.5); RG.RefreshUINow(); T.step(0.5)
       T.ok(was and not DP.upgrade(5191), "an item that scores lower isn't marked")
-      T.ok(pane():upper():find("WORTH A LOOK", 1, true) and pane():find("Wounds the target", 1, true), "but one with an effect the score can't weigh is still listed, in its own words")
+      barb = squares(T)[5191]
+      T.ok(barb and clean(barb.plus:GetText()) == "", "nor has a gain on its square")
+      click(T, barb)
+      T.ok(page(T):find("Not in the score: Chance on hit: Wounds the target", 1, true), "but an effect the score can't weigh is said in the panel, in its own words")
       RG.Compare, RG.UnscoredEffect = real, effect
       -- how a tooltip is read
       local function read(...) local t = { { leftText = "Item" } }; for _, l in ipairs({ ... }) do t[#t + 1] = { leftText = l } end return RG.ReadAside(t, "Paladin") end
@@ -364,10 +398,8 @@ return {
       for _, c in ipairs(T.W.frames()) do local t = rawget(c, "t"); if c:IsVisible() and type(t) == "table" and t.GetText and tostring(t:GetText()):find("DROPS", 1, true) then more = c end end
       for _, c in ipairs(T.W.frames()) do local t = rawget(c, "t"); if not more and c:IsVisible() and type(t) == "table" and t.GetText and t:GetText() == "SEE ITS LOOT" then more = c end end
       click(T, more)
-      T.ok(RG.UIState.dp.tab == "bosses" and pane():find("Edwin VanCleef", 1, true), "its button opens its loot")
-      local show
-      for _, c in ipairs(T.W.frames()) do local t = rawget(c, "t"); if c:IsVisible() and type(t) == "table" and t.GetText and t:GetText() == "SHOW ON THE MAP" then show = c end end
-      click(T, show)
+      T.ok(RG.UIState.dp.tab == "bosses" and page(T):upper():find("EDWIN VANCLEEF", 1, true), "its button opens its loot")
+      click(T, textOn(T, "Show on the map"))
       T.ok(RG.UIState.dp.tab == "map" and RG.UIState.dp.pin == #RG.DungeonBosses("The Deadmines"), "and Show on the map comes back to its face")
       local places
       for _, c in ipairs(T.W.frames()) do if rawget(c, "label") == "Quest places" and c:IsVisible() then places = c end end

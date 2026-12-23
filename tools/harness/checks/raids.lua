@@ -42,7 +42,7 @@ end
 -- a boss's face in the strip over a raid's page
 local function bossFace(T, boss)
   for _, f in ipairs(T.W.frames()) do
-    if rawget(f, "boss") == boss and f:IsVisible() and f:GetScript("OnClick") then return f end
+    if rawget(f, "id") == boss and f:IsVisible() and f:GetScript("OnClick") then return f end
   end
 end
 local function menuButton(T, text)

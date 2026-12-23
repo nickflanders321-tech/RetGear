@@ -101,100 +101,183 @@ local function cardLine(name)
 end
 
 -- ---------------------------------------------------------------------------
--- Bosses and loot: the list
+-- Bosses and loot: shown as a raid's bosses are (the user's pick of 2026-12-23): a strip of the bosses' faces with the
+-- other creatures' bag at its end, the boss picked large beside what it drops as item squares (RaidsPage.lua's
+-- RP.faceStrip and RP.bossBox), and the window's panel: the dungeon at a glance with a box a boss, or the piece picked.
+-- d.boss is the boss's number (one past the last: the other creatures), d.piece the item picked.
 -- ---------------------------------------------------------------------------
 local OTHER_ICON = "Interface\\Icons\\INV_Misc_Bag_10"
+local SKULL = "Interface\\Icons\\INV_Misc_Bone_HumanSkull_01"
+local GREENC, MUTE = { 0.56, 0.9, 0.6 }, { 0.69, 0.62, 0.48 }
+local GREY = RG.COLORS.GREY
 local function rows(name)
   local bosses = RG.DungeonBosses(name)
   local other = RG.DungeonOtherDrops(name)
   return bosses, other, #bosses + (#other > 0 and 1 or 0)
 end
+local function refresh() RG.RefreshUINow() end
+local function chanceWords(c) return c and (c < 1 and "under 1%" or (c .. "%")) or nil end
+-- a boss's loot, or the other creatures', as the squares want it: { id, name, c, note (its tooltip's line) }
+local function lootOf(b, other)
+  local out = {}
+  for i, it in ipairs(b and b.loot or other) do
+    local note = it[5] and ("From " .. it[5]) or (it[4] and (chanceWords(it[4]) .. " drop chance (Classic's; WoW Forever's may differ)")) or "Drop chance not known"
+    out[i] = { id = it[1], name = it[2], c = it[4], note = note }
+  end
+  return out
+end
+local function levelWords(b)
+  return (b.l and ("Level " .. b.l) or "Boss") .. (b.r and "  \194\183  rare" or "")
+end
+-- the bosses' numbers in the order you meet them, a rare's "R" (as on the Map tab)
+local function numbers(bosses)
+  local out, n = {}, 0
+  for i, b in ipairs(bosses) do if b.r then out[i] = "R" else n = n + 1; out[i] = tostring(n) end end
+  return out
+end
+local function picked(d, total)
+  if not d.boss or d.boss < 1 or d.boss > total then d.boss = 1 end
+  return d.boss
+end
+local function pickBoss(d, i, seek) d.boss, d.piece = i, nil; if seek then d.faceSeek = true end; refresh() end
+
 function RG.DungeonLootList(n)
   local d = DP.state()
+  local RP = RG.RaidsPage
   local bosses, other, total = rows(d.name)
-  if not d.boss or d.boss < 1 or d.boss > total then d.boss = 1 end
-  local function pick(i) return function() d.boss = i; DP.resetPane(); RG.RefreshUI() end end
+  if total == 0 or not RP then return n end
+  local sel = picked(d, total)
+  local faces = {}
   for i, b in ipairs(bosses) do
+    local known = #b.loot
     local mine = countFor(b.loot)
-    n = DP.line(n, { face = RG.DungeonBossDisplay(b) or false, title = b.n,
-      sub = (b.l and ("Level " .. b.l) or "Boss") .. (b.r and "  \194\183  rare" or ""),
-      right = mine > 0 and (mine .. " for you") or "", rightColor = { 0.56, 0.9, 0.6 },
-      picked = d.boss == i, dashed = b.r, key = "boss", fn = pick(i), tip = b.n .. "\n" .. #b.loot .. (#b.loot == 1 and " drop" or " drops") .. " listed." })
+    faces[i] = { id = i, label = b.n, display = RG.DungeonBossDisplay(b), dim = known == 0,
+      tip = b.n .. "\n" .. GREY .. levelWords(b) .. (b.r and ": not there every run" or "") .. "|r\n" .. GREY
+        .. (known > 0 and (known .. (known == 1 and " drop" or " drops") .. " listed") or "No drops recorded yet") .. "|r"
+        .. (mine > 0 and ("\n|cff8fe699" .. mine .. (mine == 1 and " upgrade" or " upgrades") .. " for you|r") or "") }
   end
   if #other > 0 then
     local mine = countFor(other)
-    n = DP.line(n, { icon = OTHER_ICON, title = "Other drops", sub = "From the dungeon's other creatures",
-      right = mine > 0 and (mine .. " for you") or "", rightColor = { 0.56, 0.9, 0.6 },
-      picked = d.boss == #bosses + 1, key = "other", fn = pick(#bosses + 1) })
+    faces[#faces + 1] = { id = #bosses + 1, label = "Its other creatures", bag = true,
+      tip = "Its other creatures\n" .. GREY .. #other .. (#other == 1 and " drop" or " drops") .. " from the dungeon's other creatures|r"
+        .. (mine > 0 and ("\n|cff8fe699" .. mine .. (mine == 1 and " upgrade" or " upgrades") .. " for you|r") or "") }
   end
-  return n
+  n = RP.faceStrip(n, { key = "dpfaces", faces = faces, sel = sel, st = d, off = "faceOff", seek = "faceSeek",
+    pick = function(i) pickBoss(d, i) end })
+  local b = bosses[sel]
+  return RP.bossBox(n, { key = "dpboss", label = b and b.n or "Its other creatures",
+    state = b and (levelWords(b) .. (b.r and ": not there every run" or "")) or "",
+    display = b and RG.DungeonBossDisplay(b) or nil, icon = b and SKULL or OTHER_ICON,
+    loot = lootOf(b, other), none = "No drops are recorded for this boss yet.",
+    piece = d.piece, setPiece = function(id) d.piece = id end })
 end
 
--- ---------------------------------------------------------------------------
--- Bosses and loot: the pane
--- ---------------------------------------------------------------------------
-function RG.DungeonLootPane(frame)
-  local d = DP.state()
-  local P = DP.P
+-- the piece picked on the tab, with the boss it's from: { id, name, c, note }, the boss (nil: the other creatures)
+local function pickedPiece(d)
+  if not d.piece then return nil end
   local bosses, other = rows(d.name)
-  local b = bosses[d.boss or 1]
-  P.begin(frame)
-  local loot
+  for i, b in ipairs(bosses) do
+    for _, e in ipairs(lootOf(b)) do if e.id == d.piece then return e, b, i end end
+  end
+  for _, e in ipairs(lootOf(nil, other)) do if e.id == d.piece then return e, nil, #bosses + 1 end end
+  d.piece = nil
+end
+
+-- the window's panel on the Bosses tab (UI.lua's panelFn): the dungeon at a glance, or the piece picked
+function RG.DungeonLootPanel()
+  local d = DP.state()
+  if not d then return nil end
+  local k = RG.UIKit
+  local bosses, other, total = rows(d.name)
+  if total == 0 then return nil end
+  local e, eb, ei = pickedPiece(d)
+  if e then
+    local id = e.id
+    local name, _, q = k.itemName(id)
+    if not select(2, RG.ItemInfo(id)) and e.name then name = e.name end
+    local plus = DP.upgrade(id)
+    local from = eb and eb.n or "Its other creatures"
+    local chance = chanceWords(e.c)
+    local lines = { { text = from .. GREY .. "  \194\183  " .. d.name .. "|r", right = chance,
+      fn = function() pickBoss(d, ei, true) end,
+      tip = "Click: the boss and everything it drops." .. (chance and "\nThe chance is Classic's; WoW Forever's may differ." or "") } }
+    local later = DP.laterLevel(id)
+    if later then lines[#lines + 1] = { text = GREY .. "Needs level " .. later .. "|r" } end
+    local effect = DP.effect(id)
+    if effect then lines[#lines + 1] = { text = GREY .. "Not in the score: " .. effect .. "|r" } end
+    local spec = { icon = RG.ItemIcon and RG.ItemIcon(id) or 134400, itemID = id, quality = q, title = name, sub = DP.itemType(id),
+      stats = { { "Gain", plus and string.format("+%.0f", plus) or "-", plus and GREENC or nil },
+        { "Chance", chance or "-" },
+        { "Boss", eb and numbers(bosses)[ei] or "+" } },
+      label = "Drops from", lines = lines }
+    local inSets = RG.RaidsPage and RG.RaidsPage.setLines(id) or {}
+    if #inSets > 0 then spec.label2, spec.count2, spec.lines2 = "In your gear sets", "", inSets end
+    return spec
+  end
+  -- the dungeon at a glance: its bosses, what's known to drop, the upgrades for you, its quests; a box a boss
+  local drops, ups, seen = 0, 0, {}
+  local function count(loot)
+    for _, it in ipairs(loot) do
+      if not seen[it[1]] then seen[it[1]] = true; drops = drops + 1; if DP.upgrade(it[1]) then ups = ups + 1 end end
+    end
+  end
+  for _, b in ipairs(bosses) do count(b.loot) end
+  count(other)
+  local st = RG.DungeonStanding and RG.DungeonStanding(d.name, RG.PrepPlan(d.name))
+  local tiles = {
+    { "Bosses", tostring(#bosses), nil, "Its bosses, in the order you meet them." },
+    { "Drops known", tostring(drops), nil, "What its bosses and other creatures are known to drop." },
+    { "Upgrades", tostring(ups), ups > 0 and GREENC or MUTE, "Upgrades for you: its drops that beat what you wear, scored with your stat weights." },
+    { "Quests", (st and st.total > 0) and (st.done .. " / " .. st.total) or "None", (st and st.total > 0 and st.done == st.total) and GREENC or ((not st or st.total == 0) and MUTE or nil),
+      "Its quests for you that you've done, of all of them (the Quests tab has them)." },
+  }
+  local sel = picked(d, total)
+  local num = numbers(bosses)
+  local pips = {}
+  for i, b in ipairs(bosses) do
+    local i2 = i
+    pips[i] = { text = num[i], dim = #b.loot == 0, sel = i == sel, fn = function() pickBoss(d, i2, true) end,
+      tip = b.n .. "\n" .. GREY .. levelWords(b) .. "|r" .. (#b.loot == 0 and ("\n" .. GREY .. "No drops recorded yet|r") or "") }
+  end
+  if #other > 0 then
+    pips[#pips + 1] = { text = "+", sel = sel == #bosses + 1, fn = function() pickBoss(d, #bosses + 1, true) end, tip = "Its other creatures" }
+  end
+  local entry = DP.entry(d.name)
+  local b = bosses[sel]
+  local spec = { banner = RG.PlaceArt and { RG.PlaceArt(d.name) } or nil, icon = "Interface\\Icons\\INV_Misc_Bone_HumanSkull_01",
+    title = d.name, titleFont = "body",
+    sub = (entry and entry.from and ("Level " .. entry.from .. "-" .. entry.to .. "  \194\183  ") or "") .. #bosses .. (#bosses == 1 and " boss" or " bosses"),
+    label = "At a glance", lines = { { tiles = tiles }, { pips = pips, gap = 4 } } }
+  -- the boss picked: its level, and its card in the card game when you have it
+  local l2 = {}
   if b then
+    l2[1] = { text = levelWords(b) .. (b.r and GREY .. ": not there every run|r" or "") }
+    if RG.DungeonBossAppears and RG.DungeonBossAppears(d.name, sel) then l2[#l2 + 1] = { text = GREY .. "Summoned or turns up in an event: not waiting there|r" } end
     local card, c, owned = cardLine(b.n)
-    P.creature(RG.DungeonBossDisplay(b), b.n, (b.l and ("Level " .. b.l) or "Boss") .. (b.r and "  \194\183  rare: not there every run" or ""), card)
-    loot = b.loot
-    if c and owned then   -- (only a card you've found: the card game never shows one you haven't)
-      P.chips({ { "All drops", not d.mine, function() d.mine = nil; RG.RefreshUINow() end },
-        { "Upgrades for me", d.mine and true, function() d.mine = true; RG.RefreshUINow() end },
-        { "See the card", false, function() if RG.ShowArcade then RG.ShowArcade() end; if RG.ArcadeOpenDetail then RG.ArcadeOpenDetail(c) end end } })
-    else
-      P.chips({ { "All drops", not d.mine, function() d.mine = nil; RG.RefreshUINow() end },
-        { "Upgrades for me", d.mine and true, function() d.mine = true; RG.RefreshUINow() end } })
+    if card then
+      l2[#l2 + 1] = { text = card, fn = (c and owned) and function() if RG.ShowArcade then RG.ShowArcade() end; if RG.ArcadeOpenDetail then RG.ArcadeOpenDetail(c) end end or nil,
+        tip = (c and owned) and "Click: see the card." or nil }
     end
   else
-    P.text("OTHER DROPS", { size = 15, head = true, color = T().title })
-    loot = other
-    P.chips({ { "All drops", not d.mine, function() d.mine = nil; RG.RefreshUINow() end },
-      { "Upgrades for me", d.mine and true, function() d.mine = true; RG.RefreshUINow() end } })
+    l2[1] = { text = #other .. (#other == 1 and " drop" or " drops") .. GREY .. " from the dungeon's other creatures|r" }
   end
-  local list, effects, rated, loading, unknown = {}, {}, false, 0, 0
-  for _, it in ipairs(loot) do
-    local id = it[1]
-    local plus = DP.upgrade(id)
-    local effect = DP.effect(id)
-    local _, why = DP.itemFacts(id)
-    if why == "loading" then loading = loading + 1 elseif why == "unknown" then unknown = unknown + 1 end
-    if plus or effect or not d.mine then
-      local note2 = it[5] and ("From " .. it[5]) or (it[4] and (it[4] < 1 and "under 1% drop" or (it[4] .. "% drop"))) or (b and "drop chance not known") or nil
-      local later = DP.laterLevel(id)
-      if later and (plus or effect) then note2 = (note2 and (note2 .. "  \194\183  ") or "") .. "needs level " .. later end
-      -- (an effect the score leaves out is said in the item's own words)
-      if effect then note2 = (note2 and (note2 .. "\n") or "") .. "Not in the score: " .. effect end
-      if it[4] then rated = true end
-      local e = { id = id, name = it[2], quality = it[3], note = DP.itemType(id), note2 = note2, plus = plus }
-      if d.mine and not plus then effects[#effects + 1] = e else list[#list + 1] = e end
-    end
+  spec.label2, spec.count2, spec.lines2 = b and b.n or "Its other creatures", "", l2
+  return spec
+end
+
+-- the panel's buttons on the Bosses tab: the piece's (Add to a gear set) and the boss's (Show on the map)
+function RG.DungeonLootActions()
+  local d = DP.state()
+  if not d then return nil end
+  local list = {}
+  local e, _, ei = pickedPiece(d)
+  if e and #(RG.GoalSlotsFor and RG.GoalSlotsFor(e.id) or {}) > 0 and RG.RaidsPage then
+    local id = e.id
+    list[#list + 1] = { "Add to a gear set", function() RG.RaidsPage.addMenu(id) end, "Put it in one of your gear sets (it fills the slot it goes in), or in Pre-raid BiS as your pick." }
   end
-  if loading > 0 then P.text("Still checking " .. loading .. (loading == 1 and " item" or " items") .. " the game hasn't sent yet. This updates itself.", { color = T().dim }) end
-  if unknown > 0 and d.mine then
-    P.text("The game has sent nothing about " .. unknown .. (unknown == 1 and " item" or " items") .. " here, so " .. (unknown == 1 and "it" or "they") .. " can't be compared. All drops lists " .. (unknown == 1 and "it" or "them") .. ".", { color = T().dim })
+  local at = ei or d.boss
+  if at and RG.DungeonBossPin and RG.DungeonBossPin(d.name, at) then
+    list[#list + 1] = { "Show on the map", function() d.pin = at; DP.setTab("map") end, "Where the boss stands, on the dungeon's map." }
   end
-  if #list > 0 then P.items(list, 2)
-  elseif d.mine then
-    if loading == 0 and unknown == 0 then P.text("Nothing here scores higher than what you wear.", { color = T().dim }) end
-  elseif #loot == 0 then P.text("No drops are recorded for this boss yet.", { color = T().dim }) end
-  if #effects > 0 then
-    P.label("Worth a look: effects a score can't weigh")
-    P.items(effects, 2)
-  end
-  P.space(4)
-  local spec = RG.MainSpec and RG.MainSpec()
-  P.text((rated and "Drop chances are Classic's; WoW Forever's may differ. " or "") .. "A green number is how much better than what you wear, scored for "
-    .. (spec and spec.name and (spec.name .. " (your main spec)") or "your class") .. ".", { size = 10.5, color = T().dim })
-  if b and RG.DungeonBossPin and RG.DungeonBossPin(d.name, d.boss) then
-    P.space(4)
-    P.button("Show on the map", function() d.pin = d.boss; DP.setTab("map") end, true)
-  end
-  P.finish()
+  return #list > 0 and list or nil
 end
