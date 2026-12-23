@@ -63,13 +63,14 @@ local function keys(first, last, scholo)
     T.ok(page(T):find("Skeleton Key", 1, true) and page(T):find("You have it", 1, true), "Scholomance's page says so")
     T.Wd.state.done[last] = nil
     RG.ShowDungeon("Scholomance"); T.step(1)
-    T.ok(page(T):find("One in the group needs it", 1, true), "and without it, that the group needs one")
+    T.ok(page(T):lower():find("one in the group needs it", 1, true), "and without it, that the group needs one")
     T.ok(not page(T):find("You're ready to run it", 1, true), "it doesn't say you're ready")
     RG.db.prepDungeon = "Blackrock Depths"
     local line
-    for _, f in ipairs(T.W.frames()) do local l = rawget(f, "line"); if type(l) == "table" and l.key == "key" and f:IsVisible() then line = f end end
+    -- (the Overview's Key tile, named after the key: the user's pick of 2026-12-23)
+    for _, f in ipairs(T.W.frames()) do if rawget(f, "label") == "Skeleton Key" and rawget(f, "fn") and f:IsVisible() then line = f end end
     click(T, line)
-    T.ok(RG.UIState.tab == "dungeons" and RG.PrepDungeon() == "Scholomance", "clicking the dungeon page's key line prepares it on the tracker")
+    T.ok(RG.UIState.tab == "dungeons" and RG.PrepDungeon() == "Scholomance", "clicking the dungeon page's key tile prepares it on the tracker")
     RG.ShowKey("crescent"); T.step(1)
     T.ok(RG.UIState.dp and RG.UIState.dp.name == "Dire Maul East" and RG.UIState.dp.tab == "bosses", "a key that drops opens the boss that has it")
     T.eq(broke(T), nil, "no error")

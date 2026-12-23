@@ -5,9 +5,11 @@ local _, RG = ...
 -- pane on the right (under the list in a narrow window), with its buttons under its name. UI.lua calls in here to lay
 -- the page out, fill the list and draw the pane. (It had a header of its own with a picture, tabs in boxes and a row
 -- of buttons at the foot: the review of 2026-12-09 gave it the window's own parts.)
---   Overview  your quests in pickup order, and the best the dungeon has for you
---   Quests    each quest with its chain and rewards (DungeonPrep.lua plans them)
---   Bosses and loot, Map: DungeonLoot.lua
+--   Overview  the place: its picture, levels, group, key, the way there, its bosses; beside them where you stand with it,
+--             its quests in a line and the best it has for you (D1 of the page mockup, the user's pick of 2026-12-23:
+--             the quest checklist that stood here is the Quests tab's)
+--   Quests    each quest with its chain and rewards (DungeonPrep.lua plans them), before the run and inside
+--   Bosses, Map: DungeonLoot.lua
 
 local DP = {}
 RG.DungeonPage = DP
@@ -109,12 +111,13 @@ local function go(wp)
   if RG.Follow then RG.Follow(wp) else RG.PinWaypoint(wp) end
 end
 
--- the tabs this dungeon has: Bosses and the Map only when there's something to show on them
+-- the tabs this dungeon has: Bosses and the Map only when there's something to show on them. (Quests had a count, of
+-- the quests to pick up before the run: it said 0/4 over a list of 5, with one that starts inside. The count is the
+-- list's own now: the user's call, 2026-12-23.)
 function DP.tabs(name)
-  local plan = RG.PrepPlan(name)
   local out = { { "over", "Overview" } }
-  if RG.DungeonBosses and #(RG.DungeonBosses(name) or {}) > 0 then out[#out + 1] = { "bosses", "Bosses and loot" } end
-  out[#out + 1] = { "quests", plan.can > 0 and ("Quests  " .. plan.obtained .. "/" .. plan.can) or "Quests" }
+  if RG.DungeonBosses and #(RG.DungeonBosses(name) or {}) > 0 then out[#out + 1] = { "bosses", "Bosses" } end
+  out[#out + 1] = { "quests", "Quests" }
   if RG.DungeonMap and RG.DungeonMap(name) then out[#out + 1] = { "map", "Map" } end
   return out
 end
@@ -123,7 +126,7 @@ end
 -- Layout: where the list and the pane stand
 -- ---------------------------------------------------------------------------
 local SPLIT = {   -- each tab: how wide the list is, or how wide the pane is
-  over = { pane = 330 }, bosses = { list = 260 }, quests = { pane = 330 }, map = { pane = 230 },
+  over = { pane = 360 }, bosses = { list = 260 }, quests = { pane = 330 }, map = { pane = 230 },
 }
 local STACK_BELOW = 560   -- a content area narrower than this puts the pane under the list
 --- g = { left, top, bottom, width (the window's), height, pad, scroll }; returns the list's width.
@@ -283,14 +286,18 @@ local function rowAt(n) return kit().getRow(n + 1), n + 1 end
 function DP.header(n, text) local r; r, n = rowAt(n); kit().setHeader(r, text); return n end
 function DP.line(n, e) local r; r, n = rowAt(n); drawLine(r, e); return n end
 function DP.custom(n, key) local r; r, n = rowAt(n); return custom(r, key), r, n end
---- A small heading over a group of lines: words on the left, something short on the right
-function DP.group(n, text, right, rightColor)
+--- A small heading over a group of lines: words on the left, something short on the right (fn: the heading opens
+--- something, as "All bosses and loot", its words in gold)
+function DP.group(n, text, right, rightColor, fn, tip)
   local c, r; c, r, n = DP.custom(n, "dgroup")
   local th = T()
   if not c.t then
     c.t = c:CreateFontString(nil, "OVERLAY"); c.r = c:CreateFontString(nil, "OVERLAY")
     c.rule = c:CreateTexture(nil, "ARTWORK")
+    c:SetScript("OnClick", function(self) if self.fn then self.fn() end end)
+    c:SetScript("OnEnter", tipOn); c:SetScript("OnLeave", tipOff)
   end
+  if fn and not rightColor then rightColor = th.title end
   c:SetBackdrop(nil)
   local W = kit().width()
   face(c.r, sz(11)); c.r:SetText(right or ""); c.r:ClearAllPoints(); c.r:SetPoint("BOTTOMRIGHT", -4, 5)
@@ -302,6 +309,20 @@ function DP.group(n, text, right, rightColor)
   r.h = ceilH(c.t, tw) + 12
   c.rule:SetColorTexture(0.42, 0.34, 0.19, 1); c.rule:ClearAllPoints()
   c.rule:SetPoint("BOTTOMLEFT", 0, 1); c.rule:SetPoint("BOTTOMRIGHT", 0, 1); c.rule:SetHeight(1)
+  c.fn, c.tip = fn, tip
+  r:Show()
+  return n
+end
+--- A quieter heading inside a group: "Before the run · 4"
+function DP.subhead(n, text)
+  local c, r; c, r, n = DP.custom(n, "dsubhead")
+  if not c.t then c.t = c:CreateFontString(nil, "OVERLAY") end
+  c:SetBackdrop(nil)
+  local W = kit().width()
+  local th = T()
+  face(c.t, sz(12.5), true); c.t:SetText(text); c.t:SetWidth(W - 8); c.t:SetJustifyH("LEFT"); c.t:SetWordWrap(true)
+  c.t:SetTextColor(th.dim[1], th.dim[2], th.dim[3], 1); c.t:ClearAllPoints(); c.t:SetPoint("BOTTOMLEFT", 4, 5)
+  r.h = ceilH(c.t, W - 8) + 16
   c.fn, c.tip = nil, nil
   r:Show()
   return n
@@ -317,6 +338,161 @@ function DP.words(n, text, color)
   local col = color or th.dim; c.t:SetTextColor(col[1], col[2], col[3], 1)
   r.h = ceilH(c.t, W - 8) + 8
   c.fn, c.tip = nil, nil
+  r:Show()
+  return n
+end
+--- A gap between blocks of the list
+function DP.gap(n, h)
+  local c, r; c, r, n = DP.custom(n, "dgap")
+  c:SetBackdrop(nil); c.fn, c.tip = nil, nil
+  r.h = h or 8
+  r:Show()
+  return n
+end
+
+-- A place's picture across the list, its name and a line on it (a dungeon's or a raid's Overview: the card game's
+-- painting or its loading screen, RG.PlaceArt's values)
+function DP.banner(n, art, title, sub)
+  local c, r; c, r, n = DP.custom(n, "dbanner")
+  c:SetBackdrop(nil); c.fn, c.tip = nil, nil
+  local th = T()
+  local b = c.bnr
+  if not b then
+    b = CreateFrame("Frame", nil, c, "BackdropTemplate"); c.bnr = b
+    b.art = b:CreateTexture(nil, "ARTWORK", nil, 0); b.fade = b:CreateTexture(nil, "ARTWORK", nil, 1)
+    b.st = b:CreateTexture(nil, "ARTWORK", nil, 2); b.st:SetPoint("TOPLEFT", 1, -1); b.st:SetPoint("TOPRIGHT", -1, -1)
+    b.sb = b:CreateTexture(nil, "ARTWORK", nil, 2); b.sb:SetPoint("BOTTOMLEFT", 1, 1); b.sb:SetPoint("BOTTOMRIGHT", -1, 1)
+    b.title = b:CreateFontString(nil, "OVERLAY"); b.sub = b:CreateFontString(nil, "OVERLAY")
+    b.title:SetJustifyH("LEFT"); b.sub:SetJustifyH("LEFT")
+  end
+  local W, h = kit().width(), sz(124)
+  b:ClearAllPoints(); b:SetPoint("TOPLEFT", c, "TOPLEFT", 0, 0); b:SetSize(W, h)
+  box(b, th.box, th.edge)
+  local pictured = RG.DrawCardArt and RG.DrawCardArt(b.art, b.fade, art, W - 2, h - 2, th.box) or false
+  if RG.CardShade then RG.CardShade(b.st, b.sb, h - 2, pictured and true or false) end
+  face(b.sub, sz(12.5)); b.sub:SetText(sub or ""); b.sub:SetWidth(W - 28); b.sub:SetWordWrap(false)
+  b.sub:SetTextColor(th.subT[1], th.subT[2], th.subT[3], 1)
+  b.sub:ClearAllPoints(); b.sub:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 14, 11)
+  local ts = sz(26)
+  face(b.title, ts, true); b.title:SetWidth(0); b.title:SetText(title or ""); b.title:SetWordWrap(false)
+  while ts > 14 and (b.title:GetStringWidth() or 0) > W - 28 do ts = ts - 1; face(b.title, ts, true) end
+  b.title:SetWidth(W - 28); b.title:SetTextColor(th.ink[1], th.ink[2], th.ink[3], 1)
+  b.title:ClearAllPoints(); b.title:SetPoint("BOTTOMLEFT", b.sub, "TOPLEFT", 0, 3)
+  b:Show()
+  r.h = h + 14
+  r:Show()
+  return n
+end
+
+-- Numbers in boxes across the list, up to `cols` a row: { { label, value, color, tip, fn }, ... }
+function DP.tiles(n, tiles, cols)
+  local c, r; c, r, n = DP.custom(n, "dtiles")
+  c:SetBackdrop(nil); c.fn, c.tip = nil, nil
+  local th = T()
+  c.tl = c.tl or {}
+  local W, gap, pad = kit().width(), 8, 10
+  cols = max(1, min(cols or 3, #tiles))
+  while cols > 1 and (W - (cols - 1) * gap) / cols < sz(118) do cols = cols - 1 end
+  local tw = floor((W - (cols - 1) * gap) / cols)
+  local thH = sz(11) + sz(19) + 2 * pad + 6
+  for i, d in ipairs(tiles) do
+    local b = c.tl[i]
+    if not b then
+      b = CreateFrame("Button", nil, c, "BackdropTemplate")
+      b.k = b:CreateFontString(nil, "OVERLAY"); b.v = b:CreateFontString(nil, "OVERLAY")
+      b.k:SetJustifyH("LEFT"); b.v:SetJustifyH("LEFT")
+      local hl = b:CreateTexture(nil, "HIGHLIGHT"); hl:SetPoint("TOPLEFT", 1, -1); hl:SetPoint("BOTTOMRIGHT", -1, 1); hl:SetColorTexture(1, 0.92, 0.65, 0.06)
+      b.hl = hl
+      b:SetScript("OnClick", function(self) if self.fn then self.fn() end end)
+      b:SetScript("OnEnter", tipOn); b:SetScript("OnLeave", tipOff)
+      c.tl[i] = b
+    end
+    box(b, th.panel, th.boxEdge)
+    face(b.k, sz(11)); b.k:SetText(d[1] or ""); b.k:SetWidth(tw - 2 * pad); b.k:SetWordWrap(false)
+    b.k:SetTextColor(th.mute[1], th.mute[2], th.mute[3], 1)
+    local vs = sz(19)
+    face(b.v, vs, true); b.v:SetWidth(0); b.v:SetText(d[2] or ""); b.v:SetWordWrap(false)
+    while vs > 10 and (b.v:GetStringWidth() or 0) > tw - 2 * pad do vs = vs - 1; face(b.v, vs, true) end
+    b.v:SetWidth(tw - 2 * pad)
+    local col = d[3] or th.ink
+    b.v:SetTextColor(col[1], col[2], col[3], 1)
+    b.k:ClearAllPoints(); b.k:SetPoint("TOPLEFT", b, "TOPLEFT", pad, -pad)
+    b.v:ClearAllPoints(); b.v:SetPoint("TOPLEFT", b.k, "BOTTOMLEFT", 0, -4)
+    b.tip, b.fn, b.label = d[4], d[5], d[1]
+    b.hl:SetShown(d[5] and true or false)
+    local cx, cy = (i - 1) % cols, floor((i - 1) / cols)
+    b:ClearAllPoints(); b:SetPoint("TOPLEFT", c, "TOPLEFT", cx * (tw + gap), -cy * (thH + gap)); b:SetSize(tw, thH)
+    b:Show()
+  end
+  for i = #tiles + 1, #c.tl do c.tl[i]:Hide() end
+  local rows = math.ceil(#tiles / cols)
+  r.h = rows * thH + max(0, rows - 1) * gap + 16
+  r:Show()
+  return n
+end
+
+-- Boxes in a grid, a face (or an icon), a name and a line under it; a click opens it (an Overview's bosses):
+-- { { display (a creature's), icon, title, sub, fn, tip, dim }, ... }
+function DP.cards(n, list, key)
+  local c, r; c, r, n = DP.custom(n, key or "dcards")
+  c:SetBackdrop(nil); c.fn, c.tip = nil, nil
+  local th = T()
+  c.cards = c.cards or {}
+  local W, gap = kit().width(), 8
+  local cols = max(1, min(4, #list))
+  while cols > 1 and (W - (cols - 1) * gap) / cols < sz(160) do cols = cols - 1 end
+  cols = math.ceil(#list / math.ceil(#list / cols))   -- (rows as even as they go: four in three columns is two and two)
+  local cw = floor((W - (cols - 1) * gap) / cols)
+  local fs, pad = sz(38), 8
+  local tw = cw - fs - 2 * pad - 10
+  local rowTop, rowH = 0, 0
+  for i, e in ipairs(list) do
+    local b = c.cards[i]
+    if not b then
+      b = CreateFrame("Button", nil, c, "BackdropTemplate")
+      b.p = DP.newPortrait(b)
+      b.icon = b:CreateTexture(nil, "ARTWORK")
+      b.t = b:CreateFontString(nil, "OVERLAY"); b.s = b:CreateFontString(nil, "OVERLAY")
+      b.t:SetJustifyH("LEFT"); b.s:SetJustifyH("LEFT"); b.t:SetJustifyV("TOP"); b.s:SetJustifyV("TOP")
+      local hl = b:CreateTexture(nil, "HIGHLIGHT"); hl:SetPoint("TOPLEFT", 1, -1); hl:SetPoint("BOTTOMRIGHT", -1, 1); hl:SetColorTexture(1, 0.92, 0.65, 0.07)
+      b:SetScript("OnClick", function(self) if self.fn then self.fn() end end)
+      b:SetScript("OnEnter", tipOn); b:SetScript("OnLeave", tipOff)
+      c.cards[i] = b
+    end
+    local col = (i - 1) % cols
+    if col == 0 and i > 1 then rowTop = rowTop + rowH + gap; rowH = 0 end
+    box(b, th.panel, th.boxEdge)
+    if e.icon then
+      b.p:Hide(); b.icon:SetTexture(e.icon); b.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93); b.icon:SetSize(fs, fs)
+      b.icon:ClearAllPoints(); b.icon:SetPoint("TOPLEFT", pad, -pad); b.icon:Show()
+    else
+      b.icon:Hide(); DP.setPortrait(b.p, e.display, fs); b.p:ClearAllPoints(); b.p:SetPoint("TOPLEFT", pad, -pad); b.p:Show()
+      b.p:SetFrameLevel(b:GetFrameLevel())
+    end
+    b.p:SetAlpha(e.dim and 0.5 or 1)
+    face(b.t, sz(12.5)); b.t:SetText(e.title or ""); b.t:SetWidth(tw); b.t:SetWordWrap(true)
+    local tc = e.dim and th.mute or th.ink; b.t:SetTextColor(tc[1], tc[2], tc[3], 1)
+    face(b.s, sz(11)); b.s:SetText(e.sub or ""); b.s:SetWidth(tw); b.s:SetWordWrap(true)
+    b.s:SetTextColor(th.dim[1], th.dim[2], th.dim[3], 1)
+    local h1 = ceilH(b.t, tw)
+    local h2 = (e.sub and e.sub ~= "") and ceilH(b.s, tw) or 0
+    local hText = h1 + (h2 > 0 and (h2 + 2) or 0)
+    local h = max(fs, hText) + 2 * pad
+    local ty = pad + floor((max(fs, hText) - hText) / 2)
+    b.t:ClearAllPoints(); b.t:SetPoint("TOPLEFT", fs + pad + 10, -ty)
+    b.s:ClearAllPoints(); b.s:SetPoint("TOPLEFT", b.t, "BOTTOMLEFT", 0, -2); b.s:SetShown(h2 > 0)
+    b:ClearAllPoints(); b:SetPoint("TOPLEFT", c, "TOPLEFT", col * (cw + gap), -rowTop)
+    b:SetSize(cw, h)
+    b.fn, b.tip, b.title, b.top = e.fn, e.tip, e.title, rowTop
+    rowH = max(rowH, h)
+    b:Show()
+  end
+  -- (the cards of a row as tall as its tallest)
+  local tallest = {}
+  for i = 1, #list do local b = c.cards[i]; tallest[b.top] = max(tallest[b.top] or 0, b:GetHeight() or 0) end
+  for i = 1, #list do local b = c.cards[i]; b:SetHeight(tallest[b.top]) end
+  for i = #list + 1, #c.cards do c.cards[i]:Hide() end
+  r.h = (#list > 0 and (rowTop + rowH) or 0) + 14
   r:Show()
   return n
 end
@@ -403,12 +579,40 @@ local function newText(parent) local f = parent:CreateFontString(nil, "OVERLAY")
 function P.begin(frame)
   local pane = DP.pane(frame)
   for kind, list in pairs(pane.pool) do for _, w in ipairs(list) do w:Hide() end; pane.used[kind] = 0 end
-  P.pane, P.y, P.w = pane, 0, max(160, (DP.paneW or 300) - 34)
+  P.pane, P.y, P.w, P.x0, P.boxes = pane, 0, max(160, (DP.paneW or 300) - 34), 0, {}
   box(pane, T().box, T().boxEdge)
   pane:Show()
 end
-function P.finish() P.pane.body:SetSize(P.w, max(10, P.y + 4)) end
+function P.finish() P.pane.body:SetSize(P.w + P.x0, max(10, P.y + 4)) end
 function P.space(n) P.y = P.y + n end
+--- No box round the pane: it holds boxes of its own (the Overview's)
+function P.bare() P.pane:SetBackdrop(nil) end
+--- A box round what's drawn until P.boxEnd: everything in it stands `pad` in from its edges
+function P.boxBegin(pad)
+  pad = pad or 14
+  P.boxes[#P.boxes + 1] = { y = P.y, pad = pad }
+  P.y = P.y + pad - 2
+  P.x0, P.w = P.x0 + pad, P.w - 2 * pad
+end
+function P.boxEnd()
+  local b = table.remove(P.boxes)
+  if not b then return end
+  P.x0, P.w = P.x0 - b.pad, P.w + 2 * b.pad
+  P.y = P.y + b.pad - 8   -- (what's in it left its usual gap under it)
+  local h = P.y - b.y
+  local function tex(layer) return function(parent) return parent:CreateTexture(nil, layer) end end
+  local bg = take(P.pane, "boxbg", tex("BACKGROUND"))
+  bg:SetPoint("TOPLEFT", P.pane.body, "TOPLEFT", P.x0, -b.y); bg:SetSize(P.w, h)
+  local th = T()
+  bg:SetColorTexture(th.panel[1], th.panel[2], th.panel[3], 1)
+  for i = 1, 4 do
+    local e = take(P.pane, "boxedge", tex("BORDER"))
+    e:SetColorTexture(th.boxEdge[1], th.boxEdge[2], th.boxEdge[3], 1)
+    if i <= 2 then e:SetSize(P.w, 1); e:SetPoint("TOPLEFT", bg, i == 1 and "TOPLEFT" or "BOTTOMLEFT", 0, i == 1 and 0 or 1)
+    else e:SetSize(1, h); e:SetPoint("TOPLEFT", bg, i == 3 and "TOPLEFT" or "TOPRIGHT", i == 3 and 0 or -1, 0) end
+  end
+  P.y = P.y + 14
+end
 --- A block of words. opt = { size, color, head, center, gap, x, width }
 function P.text(text, opt)
   opt = opt or {}
@@ -418,7 +622,7 @@ function P.text(text, opt)
   face(f, sz(opt.size or 12), opt.head)
   f:SetText(text); f:SetWidth(w); f:SetWordWrap(true); f:SetJustifyH(opt.center and "CENTER" or "LEFT")
   local c = opt.color or T().text; f:SetTextColor(c[1], c[2], c[3], 1)
-  f:SetPoint("TOPLEFT", P.pane.body, "TOPLEFT", x, -P.y)
+  f:SetPoint("TOPLEFT", P.pane.body, "TOPLEFT", x + P.x0, -P.y)
   local h = ceilH(f, w)
   if not opt.keep then P.y = P.y + h + (opt.gap or 6) end
   return h, f
@@ -439,7 +643,7 @@ function P.line(left, right, fn, tip, rightFn)
   local rw = (right and right ~= "") and (b.r:GetStringWidth() + 10) or 0
   face(b.t, sz(12)); b.t:SetText(left or ""); b.t:SetWidth(P.w - rw); b.t:SetWordWrap(true); b.t:ClearAllPoints(); b.t:SetPoint("TOPLEFT", 0, -1)
   local h = ceilH(b.t, P.w - rw) + 3
-  b:SetSize(P.w, h); b:SetPoint("TOPLEFT", P.pane.body, "TOPLEFT", 0, -P.y)
+  b:SetSize(P.w, h); b:SetPoint("TOPLEFT", P.pane.body, "TOPLEFT", P.x0, -P.y)
   b.fn, b.tip, b.rightFn, b.itemID = fn, tip, rightFn, nil
   b:EnableMouse((fn or tip or rightFn) and true or false)
   P.y = P.y + h + 3
@@ -459,7 +663,7 @@ function P.button(text, fn, primary, tip)
   if primary then box(b, { 0.914, 0.749, 0.306, 1 }, { 0.96, 0.84, 0.54, 1 }); b.t:SetTextColor(0.23, 0.165, 0.07, 1)
   else box(b, T().raised, BRASS); local c = T().subT; b.t:SetTextColor(c[1], c[2], c[3], 1) end
   b:SetSize(min(P.w, b.t:GetStringWidth() + 34), sz(24))
-  b:SetPoint("TOPLEFT", P.pane.body, "TOPLEFT", 0, -P.y)
+  b:SetPoint("TOPLEFT", P.pane.body, "TOPLEFT", P.x0, -P.y)
   b.fn, b.tip = fn, tip
   P.y = P.y + sz(24) + 6
   return b
@@ -483,7 +687,7 @@ function P.actions(list)
     else box(b, T().raised, T().edge); local c = T().subT; b.t:SetTextColor(c[1], c[2], c[3], 1) end
     local w = min(P.w, math.ceil(b.t:GetStringWidth() or 60) + sz(20))
     if x > 0 and x + w > P.w then x = 0; P.y = P.y + h + gap end
-    b:SetSize(w, h); b:SetPoint("TOPLEFT", P.pane.body, "TOPLEFT", x, -P.y)
+    b:SetSize(w, h); b:SetPoint("TOPLEFT", P.pane.body, "TOPLEFT", x + P.x0, -P.y)
     b.fn, b.tip, b.off = e[2], e[3], e.off
     b:SetAlpha(e.off and 0.45 or 1)
     x = x + w + gap
@@ -503,7 +707,7 @@ function P.chips(list)
     face(b.t, sz(11)); b.t:SetText(e[1])
     local w = b.t:GetStringWidth() + 20
     if x > 0 and x + w > P.w then x = 0; P.y = P.y + h + 4 end
-    b:SetSize(w, h); b:SetPoint("TOPLEFT", P.pane.body, "TOPLEFT", x, -P.y)
+    b:SetSize(w, h); b:SetPoint("TOPLEFT", P.pane.body, "TOPLEFT", x + P.x0, -P.y)
     local on = e[2]
     box(b, on and T().pick or T().panel, on and T().gold or EDGE)
     local c = on and T().title or T().text; b.t:SetTextColor(c[1], c[2], c[3], 1)
@@ -517,7 +721,7 @@ function P.creature(display, title, sub, extra, size)
   size = size or sz(60)
   local p = take(P.pane, "face", DP.newPortrait)
   DP.setPortrait(p, display, size)
-  p:SetPoint("TOPLEFT", P.pane.body, "TOPLEFT", 0, -P.y)
+  p:SetPoint("TOPLEFT", P.pane.body, "TOPLEFT", P.x0, -P.y)
   local x = size + 12
   local top = P.y
   P.y = P.y + 3
@@ -550,7 +754,7 @@ function P.faces(list)
     if x > 0 and x + s > P.w then x = 0; P.y = P.y + s + 5 end
     DP.setPortrait(b.p, e.display, s)
     b.p:SetFrameLevel(b:GetFrameLevel())
-    b:SetSize(s, s); b:SetPoint("TOPLEFT", P.pane.body, "TOPLEFT", x, -P.y)
+    b:SetSize(s, s); b:SetPoint("TOPLEFT", P.pane.body, "TOPLEFT", x + P.x0, -P.y)
     b.fn, b.tip, b.name = e.fn, e.tip or e.name, e.name
     x = x + s + 5
   end
@@ -680,7 +884,7 @@ function P.items(list, cols)
     put(b.n, e.note, 10.5, T().dim, tw)
     put(b.n2, e.note2, 10.5, T().subT, tw)
     local h = max(ic + 14, y + 5)
-    b:SetSize(w, h); b:SetPoint("TOPLEFT", P.pane.body, "TOPLEFT", col * (w + 6), -rowTop)
+    b:SetSize(w, h); b:SetPoint("TOPLEFT", P.pane.body, "TOPLEFT", col * (w + 6) + P.x0, -rowTop)
     b.itemID, b.fn, b.tip, b.item = e.id, e.fn, nil, e
     rowH = max(rowH, h)
   end
@@ -899,19 +1103,6 @@ local function pickedStep(stops, id)
   return first
 end
 DP.pickedStep = pickedStep
-local function stepWords(q)
-  if q.handIn then return "Hand in to " .. tostring(q.who) end
-  local how = RG.PrepStartHow(qd(q.id))
-  local from = tostring(q.who)
-  if how then from = (how.loot and ("Loot it from " .. how.who)) or (how.object and ("Click " .. how.item)) or from end
-  return from .. (q.opens and ("  \194\183  opens " .. q.opens) or "")
-end
-local function stepTip(q)
-  local how = not q.handIn and RG.PrepStartHow(qd(q.id))
-  local what = q.handIn and " to hand it in." or (how and (".\n" .. how.text)) or " to pick it up."
-  return "Click: the arrow to " .. tostring(q.who) .. what .. "\nThe arrow moves to the next one when you have."
-end
-
 -- the arrow to a line of the checklist, remembered so it can move on when you've done it
 local function goStep(dungeon, q)
   if not q then return end
@@ -985,73 +1176,118 @@ local function questCount(name, plan)
   return st.done .. "/" .. st.total .. " quests completed", st
 end
 
+-- what each quest of the plan is waiting on, counted: { pickup, earlier, ready, have, level, inside, after, skipped }
+local function questKinds(plan)
+  local k = { pickup = 0, earlier = 0, ready = 0, have = 0, level = 0, inside = 0, after = 0, skipped = 0 }
+  for _, t in ipairs(plan.quests) do
+    local s = t.state
+    if s == "pickup" and #(t.chain or {}) > 1 then s = "earlier" elseif s == "wait" then s = "earlier" end
+    if k[s] then k[s] = k[s] + 1 end
+  end
+  return k
+end
+-- the Overview's line about its quests: "5 for you: 3 to pick up, 1 after earlier quests, 1 that starts inside."
+local function questSentence(plan, st)
+  if not st or st.total == 0 then return "No quests here for you." end
+  local k = questKinds(plan)
+  local parts = {}
+  local function add(count, one, many) if count > 0 then parts[#parts + 1] = count .. " " .. (count == 1 and one or many) end end
+  add(k.have, "in your log", "in your log")
+  add(k.ready, "to hand in", "to hand in")
+  add(k.pickup, "to pick up", "to pick up")
+  add(k.earlier, "after earlier quests", "after earlier quests")
+  add(k.level, "at a higher level", "at a higher level")
+  add(k.inside, "that starts inside", "that start inside")
+  add(k.after, "after the run", "after the run")
+  add(k.skipped, "skipped", "skipped")
+  local head = st.total .. " for you" .. (st.done > 0 and (", " .. st.done .. " done") or "")
+  if #parts == 0 then return "All " .. st.total .. " done." end
+  return head .. ": " .. table.concat(parts, ", ") .. "."
+end
+DP.questSentence = questSentence
+
+local ARROW_ICON = "Interface\\AddOns\\Waypath\\Media\\Icons\\Arrow"
+-- how many different items its bosses and other creatures are known to drop
+function DP.dropsKnown(name)
+  local seen, n = {}, 0
+  local function count(loot) for _, it in ipairs(loot) do if not seen[it[1]] then seen[it[1]] = true; n = n + 1 end end end
+  for _, b in ipairs(RG.DungeonBosses and RG.DungeonBosses(name) or {}) do count(b.loot) end
+  count(RG.DungeonOtherDrops and RG.DungeonOtherDrops(name) or {})
+  return n
+end
+-- the key tile: none needed, or whether you have it (a click: how to get it, Journey > Keys)
+local function keyTile(name)
+  local keys = RG.KeysFor and RG.KeysFor(name) or {}
+  if #keys == 0 then return { "Key", "None needed", T().mute, "No key is needed for any of it." } end
+  local missing, lines = 0, {}
+  for _, k in ipairs(keys) do
+    local ks = RG.KeyState(k.id)
+    if not ks.have then missing = missing + 1 end
+    lines[#lines + 1] = k.name .. ": opens " .. k.opens .. (ks.have and "  (you have it)" or "")
+  end
+  local first = keys[1].id
+  -- (one key: the tile is named after it, "Skeleton Key")
+  return { #keys == 1 and keys[1].name or "Keys", missing == 0 and "You have it" or (#keys == 1 and "Not yet" or (missing .. " to get")),
+    missing == 0 and { 0.56, 0.9, 0.6 } or T().title,
+    table.concat(lines, "\n") .. "\n\n" .. GOLD .. "Click:|r how to get it", function() RG.ShowKey(first) end }
+end
+
+-- The Overview (D1 of the page mockup, the user's pick of 2026-12-23): the place. Its picture, its numbers, the way
+-- there and its bosses down the list; where you stand with it, its quests and the best it has for you in the pane.
 local function renderOverview(n)
   local d = DP.state()
-  local plan = RG.PrepPlan(d.name)
-  local stops, notes, others = DP.readyCheck(plan)
-  local picked = pickedStep(stops, d.step)
+  local e = DP.entry(d.name)
+  local bosses = RG.DungeonBosses and RG.DungeonBosses(d.name) or {}
+  local wp = DP.entrance(d.name)
+  local zone = wp and spotZone(wp)
   n = featuredRow(n, d.name)
-  n = DP.header(n, "Before you go")
-  local green = { 0.56, 0.9, 0.6 }
-  -- the key it asks for, whether you have it, and the way to it (Journey > Keys)
-  local locked
-  for _, k in ipairs(RG.KeysFor and RG.KeysFor(d.name) or {}) do
-    local ks = RG.KeyState(k.id)
-    local enter = k.need == "enter"
-    if enter and not ks.have then locked = k end
-    local kid = k.id
-    if RG.RequestItem then RG.RequestItem(k.item) end
-    n = DP.line(n, { icon = itemIcon(k.item), iconDim = not ks.have, title = k.name,
-      sub = ks.have and "You have it" or ((enter and "One in the group needs it to get in" or ("Opens " .. k.opens)) .. "  \194\183  " .. ks.words),
-      subColor = ks.have and green or nil, right = ks.have and "" or ks.short, key = "key",
-      fn = function() RG.ShowKey(kid) end,
-      tip = k.name .. "\nOpens " .. k.opens .. ".\n\n" .. GOLD .. "Click:|r how to get it" })
-  end
-  -- what to carry in for its quests (RG.DUNGEON_NOTES): a line an item, ticked when you have enough
-  for _, sh in ipairs(RG.PrepShopping and RG.PrepShopping(plan) or {}) do
-    local qid = sh.quest.id
-    n = DP.group(n, "Bring for " .. sh.quest.name, sh.got .. " of " .. #sh.items, sh.got == #sh.items and green or nil)
-    for _, b in ipairs(sh.items) do
-      if RG.RequestItem then RG.RequestItem(b.id) end
-      n = DP.line(n, { icon = itemIcon(b.id), iconDim = not b.done, title = b.count .. "  " .. b.name, sub = b.where,
-        subColor = b.done and green or nil, right = b.have .. " / " .. b.count, key = "bring",
-        fn = function() d.quest = qid; DP.setTab("quests") end,
-        tip = b.name .. "\n" .. b.where .. ".\n\n" .. GOLD .. "Click:|r read " .. sh.quest.name })
+  n = DP.banner(n, RG.PlaceArt and { RG.PlaceArt(d.name) } or nil, d.name, "Dungeon" .. (zone and ("  \194\183  " .. zone) or ""))
+  local toBosses = #bosses > 0 and function() DP.setTab("bosses") end or nil
+  local tiles = { { "Levels", e.from .. " \226\128\147 " .. e.to, nil, "The levels it's made for." } }
+  if e.dq and e.dq.go then tiles[#tiles + 1] = { "Best at", tostring(e.dq.go), nil, "The level the guide sends you in at." } end
+  tiles[#tiles + 1] = { "Group", "5 players" }
+  tiles[#tiles + 1] = { "Bosses", #bosses > 0 and tostring(#bosses) or "Not known", #bosses == 0 and T().mute or nil,
+    toBosses and "Click: every boss, with what it drops for you." or nil, toBosses }
+  tiles[#tiles + 1] = keyTile(d.name)
+  local drops = DP.dropsKnown(d.name)
+  tiles[#tiles + 1] = { "Drops known", tostring(drops), drops == 0 and T().mute or nil,
+    "What its bosses and other creatures are known to drop." .. (toBosses and "\nClick: see them." or ""), toBosses }
+  n = DP.tiles(n, tiles, 3)
+  -- the way there: the route's words for it, and its entrance
+  if e.notes or wp then
+    n = DP.group(n, "Getting there")
+    if e.notes then n = DP.words(n, e.notes, T().text) end
+    if wp then
+      n = DP.line(n, { icon = ARROW_ICON, iconSize = 20, title = tostring(wp[4] or "Entrance"),
+        sub = (zone and (zone .. "  ") or "") .. string.format("%.1f, %.1f", wp[2], wp[3]), right = "arrow", rightColor = T().title,
+        key = "entrance", fn = function() go(wp) end, tip = "Click: a map pin and the arrow to the entrance." })
     end
   end
-  if plan.total == 0 then
-    -- (the count, as on its card: it said "No quests left to collect"; the user's ask of 2026-12-05)
-    local words, st = questCount(d.name, plan)
-    n = DP.words(n, words .. "." .. ((st and st.complete) and " Nothing is left for you here." or (locked and "" or " You're ready to run it.")), T().text)
-  elseif #stops == 0 then
-    n = DP.words(n, "Nothing to pick up or hand in right now.", T().text)
-  end
-  local function doneLine(q)
-    local id = q.id
-    n = DP.line(n, { tick = true, title = q.name, titleColor = T().dim, sub = "In your log" .. (q.who and ("  \194\183  from " .. q.who) or ""),
-      key = "done", fn = function() d.quest = id; DP.setTab("quests") end, tip = "In your log. Click: read it on the Quests tab." })
-  end
-  for i, stop in ipairs(stops) do
-    local total = #stop.quests + #stop.done
-    n = DP.group(n, i .. "  \194\183  " .. stop.zone, #stop.done .. " of " .. total .. " in your log", #stop.done > 0 and green or nil)
-    for _, q in ipairs(stop.quests) do
-      local on = q == picked
-      n = DP.line(n, { tick = false, title = q.name, sub = stepWords(q), picked = on, key = "stop",
-        right = on and "arrow" or nil, rightColor = T().title,
-        fn = function() d.step = q.id; goStep(d.name, q); RG.RefreshUI() end,
-        tip = stepTip(q) })
+  -- its bosses, a box each: a click opens it on the Bosses tab
+  if #bosses > 0 then
+    n = DP.group(n, "Bosses", "All bosses and loot  \226\128\186", nil, toBosses, "Click: every boss, with what it drops for you.")
+    local cards = {}
+    for i, b in ipairs(bosses) do
+      local k = #b.loot
+      cards[i] = { display = RG.DungeonBossDisplay(b), title = b.n,
+        sub = (b.l and ("Level " .. b.l) or "Boss") .. (b.r and "  \194\183  rare" or "") .. "  \194\183  "
+          .. (k == 0 and "no drops known" or (k .. (k == 1 and " drop" or " drops"))),
+        fn = function() d.boss, d.piece, d.faceSeek = i, nil, true; DP.setTab("bosses") end,
+        tip = b.n .. "\n" .. GOLD .. "Click:|r it and what it drops" }
     end
-    for _, q in ipairs(stop.done) do doneLine(q) end
+    n = DP.cards(n, cards, "dbosscards")
   end
-  if #others > 0 then
-    n = DP.group(n, "In your log", #others .. (#others == 1 and " quest" or " quests"), green)
-    for _, q in ipairs(others) do doneLine(q) end
-  end
-  for _, note in ipairs(notes) do n = DP.words(n, note.text) end
   n = rewardRows(n, d.name)
   return n
 end
 
+-- The Quests tab: one count over the list (the tab has none), and the quests in the order you meet them: before the
+-- run, inside, after it, and the ones you skipped
+local GROUPS = { "Before the run", "Inside", "After the run", "Skipped" }
+local function groupOf(t)
+  if t.state == "inside" then return 2 elseif t.state == "after" then return 3 elseif t.state == "skipped" then return 4 end
+  return 1
+end
 local function renderQuests(n)
   local d = DP.state()
   local plan = RG.PrepPlan(d.name)
@@ -1063,17 +1299,42 @@ local function renderQuests(n)
     picked = picked or plan.quests[1]
     d.quest = picked and picked.id
   end
-  -- (every quest skipped, or only gotten once inside: "ready, 0 quests in your log" would read as a mistake)
-  n = DP.header(n, (plan.total == 0 or plan.can == 0) and (questCount(d.name, plan)) or RG.PrepSummary(plan))
-  for _, t in ipairs(plan.quests) do
-    local tid = t.id
-    n = DP.line(n, { icon = QICON[t.state] or "Interface\\GossipFrame\\AvailableQuestIcon",
-      iconDim = t.state ~= "pickup" and t.state ~= "ready" and t.state ~= "have",
-      title = t.name, right = stateWords(t) .. (t.level and ("    " .. GREY .. t.level .. "|r") or ""), rightColor = STATE_COLOR[t.state],
-      picked = t == picked, key = tid,
-      fn = function() d.quest = tid; DP.resetPane(); RG.RefreshUI() end,
-      rightFn = function() RG.PrepSkipMenu(t) end,
-      tip = t.name .. "\n" .. stateWords(t) .. ".\n\n" .. GOLD .. "Click:|r read it  \194\183  " .. GOLD .. "Right-click:|r " .. (t.state == "skipped" and "bring it back" or "skip it and its chain") })
+  local words, st = questCount(d.name, plan)
+  if not st or st.total == 0 or plan.total == 0 then
+    n = DP.group(n, words)
+  else
+    n = DP.group(n, st.total .. (st.total == 1 and " quest" or " quests") .. " for you", st.done .. " done  \194\183  " .. (plan.obtained or 0) .. " in your log")
+  end
+  local byGroup = { {}, {}, {}, {} }
+  for _, t in ipairs(plan.quests) do local g = byGroup[groupOf(t)]; g[#g + 1] = t end
+  for gi, list in ipairs(byGroup) do
+    if #list > 0 then
+      n = DP.subhead(n, GROUPS[gi] .. "  \194\183  " .. #list)
+      for _, t in ipairs(list) do
+        local tid = t.id
+        n = DP.line(n, { icon = QICON[t.state] or "Interface\\GossipFrame\\AvailableQuestIcon",
+          iconDim = t.state ~= "pickup" and t.state ~= "ready" and t.state ~= "have",
+          title = t.name, right = stateWords(t) .. (t.level and ("    " .. GREY .. t.level .. "|r") or ""), rightColor = STATE_COLOR[t.state],
+          picked = t == picked, key = tid,
+          fn = function() d.quest = tid; DP.resetPane(); RG.RefreshUI() end,
+          rightFn = function() RG.PrepSkipMenu(t) end,
+          tip = t.name .. "\n" .. stateWords(t) .. ".\n\n" .. GOLD .. "Click:|r read it  \194\183  " .. GOLD .. "Right-click:|r " .. (t.state == "skipped" and "bring it back" or "skip it and its chain") })
+      end
+    end
+  end
+  -- what to carry in for its quests (RG.DUNGEON_NOTES): a line an item, ticked when you have enough. (It was the
+  -- Overview's, before the run's checklist moved here.)
+  local green = { 0.56, 0.9, 0.6 }
+  for _, sh in ipairs(RG.PrepShopping and RG.PrepShopping(plan) or {}) do
+    local qid = sh.quest.id
+    n = DP.group(n, "Bring for " .. sh.quest.name, sh.got .. " of " .. #sh.items, sh.got == #sh.items and green or nil)
+    for _, b in ipairs(sh.items) do
+      if RG.RequestItem then RG.RequestItem(b.id) end
+      n = DP.line(n, { icon = itemIcon(b.id), iconDim = not b.done, title = b.count .. "  " .. b.name, sub = b.where,
+        subColor = b.done and green or nil, right = b.have .. " / " .. b.count, key = "bring",
+        fn = function() d.quest = qid; DP.resetPane(); RG.RefreshUI() end,
+        tip = b.name .. "\n" .. b.where .. ".\n\n" .. GOLD .. "Click:|r read " .. sh.quest.name })
+    end
   end
   return n
 end
@@ -1120,27 +1381,58 @@ function DP.slotsToImprove(name, best)
   return n
 end
 
+-- the Overview's pane: where you stand with it (the three things that make its card say Completed: DungeonDone.lua),
+-- its quests in a line with the way to them, and the best it has for you
+local TICK_ON = "|TInterface\\RaidFrame\\ReadyCheck-Ready:14:14:0:0|t  "
+local TICK_OFF = "|TInterface\\AddOns\\Waypath\\Media\\Ring:12:12:1:0|t   "
 local function paneOverview(frame)
   local d = DP.state()
-  P.begin(frame)
+  local th = T()
+  P.begin(frame); P.bare()
+  local plan = RG.PrepPlan(d.name)
+  local st = RG.DungeonStanding and RG.DungeonStanding(d.name, plan) or { ran = false, done = 0, total = 0, left = 0, keysMissing = 0 }
+  local green = { 0.56, 0.9, 0.6 }
+  local function check(ok, what, right, tip)
+    local b = P.line((ok and (GREEN .. TICK_ON) or TICK_OFF) .. what .. (ok and "|r" or ""), right, nil, tip)
+    b.r:SetTextColor(th.dim[1], th.dim[2], th.dim[3], 1)
+  end
+  P.boxBegin()
+  P.label("Your progress")
+  check(st.ran, "Run it once", st.ran and "done" or "not yet", "The game's own record: its Legacy challenge ticks a dungeon once you've finished it.")
+  if st.total > 0 then
+    check(st.left == 0, "Its quests", st.done .. " of " .. st.total .. " done" .. ((plan.skipped or 0) > 0 and (", " .. plan.skipped .. " skipped") or ""))
+  else check(true, "Its quests", "none for you") end
+  local keys = RG.KeysFor and RG.KeysFor(d.name) or {}
+  if #keys > 0 then
+    local enter
+    for _, k in ipairs(keys) do if k.need == "enter" and not RG.KeyState(k.id).have then enter = true end end
+    check(st.keysMissing == 0, #keys == 1 and "Its key" or "Its keys", st.keysMissing == 0 and "you have it" or (enter and "one in the group needs it" or "still to get"),
+      (enter and "One in the group needs it to get in.\n" or "") .. "Journey > Keys says how to get it.")
+  else check(true, "Its key", "none needed") end
+  P.space(2)
+  if st.complete then P.text("Completed: nothing is left for you here.", { size = 11.5, color = green })
+  else P.text("All three, and its card says Completed.", { size = 11.5, color = th.dim }) end
+  P.boxEnd()
+  -- its quests in a line; the tracker and the arrow take you through them
+  P.boxBegin()
+  local head = P.line("QUESTS", "Open Quests  \226\128\186", function() DP.setTab("quests") end, "Every quest, with its chain and rewards.")
+  face(head.t, sz(10.5), true); head.t:SetTextColor(th.gold[1], th.gold[2], th.gold[3], 1)
+  head.r:SetTextColor(th.title[1], th.title[2], th.title[3], 1)
+  P.space(2)
+  P.text(questSentence(plan, st), { size = 12.5, gap = 10 })
+  local acts = DP.actions() or {}
+  -- (the tracker first, as on the mockup; then the arrow, then sharing)
+  local order = {}
+  for _, a in ipairs(acts) do if a[1]:find("ollow", 1, true) then table.insert(order, 1, a) else order[#order + 1] = a end end
+  P.actions(order)
+  P.boxEnd()
+  -- the best it has for you
+  P.label("Best for you here")
   local best = bestForYou(d.name)
-  P.actions(DP.actions())
-  P.text("BEST FOR YOU HERE", { size = 12.5, head = true, color = T().title })
   local top = {}
   for i = 1, min(5, #best) do top[i] = best[i] end
-  if #top == 0 then P.text("Nothing here beats what you wear.", { color = T().dim })
+  if #top == 0 then P.text("Nothing here beats what you wear.", { color = th.dim })
   else P.items(top, 1) end
-  local bosses = RG.DungeonBosses and RG.DungeonBosses(d.name) or {}
-  if #bosses > 0 then
-    P.space(6)
-    P.text(#bosses .. (#bosses == 1 and " BOSS" or " BOSSES"), { size = 12.5, head = true, color = T().title })
-    local faces = {}
-    for i, boss in ipairs(bosses) do
-      faces[i] = { display = RG.DungeonBossDisplay(boss), name = boss.n, tip = boss.n .. (boss.l and ("  \194\183  level " .. boss.l) or "") .. (boss.r and "  \194\183  rare" or ""),
-        fn = function() d.boss, d.piece, d.faceSeek = i, nil, true; DP.setTab("bosses") end }
-    end
-    P.faces(faces)
-  end
   P.finish()
 end
 

@@ -213,7 +213,7 @@ local function cards(n)
       sub2 = status, sub2Color = (loot and shown and ups > 0) and GREENC or (soon and GOLDC) or MUTE,
       sub = att and (att.complete and "Attuned" or ("Attunement: " .. att.doneN .. " of " .. att.total .. " quests")) or (r.where or ""),
       subColor = att and (att.complete and GREENC or GOLDC) or MUTE,
-      fn = function() open(name, att and not att.complete and not (shown and loot) and "attune" or "bosses") end,
+      fn = function() open(name, att and not att.complete and not (shown and loot) and "attune" or "over") end,
       tip = name .. "\nClick: its bosses" .. (loot and " and what they drop for you" or "") .. (att and ", and its attunement" or "") .. "." }
   end
   -- (the raids WoW Forever has announced without a date: a card that says so)
@@ -578,6 +578,57 @@ local function attune(n)
   return n
 end
 
+-- the tab a raid's page is on: Overview unless Bosses, or Attunement for a raid with its chain, is asked for
+function RP.sub(r)
+  local sub = S().raidSub
+  if sub == "bosses" or (sub == "attune" and CHAIN[r.raid]) then return sub end
+  return "over"
+end
+
+-- A raid's Overview (R1 of the page mockup, the user's pick of 2026-12-23): its picture, its numbers, its ways in and its
+-- bosses down the list; the panel has your week and what to know before you go (RP.panel)
+local function overview(n, r)
+  local DP, s = DPg(), S()
+  local per = byBoss(r.raid)
+  local soon = opensText(r)
+  n = DP.banner(n, art(r.raid), r.raid, "Raid" .. (r.where and ("  \194\183  " .. r.where) or "") .. (soon and ("  \194\183  " .. soon) or ""))
+  local function toBosses(b) return function() s.raidSub, s.raidPiece = "bosses", nil; if b then s.raidBoss, s.raidFaceSeek = b, true end; toTop(); refresh() end end
+  local nb, drops = #(r.bosses or {}), #allLoot(r, per)
+  n = DP.tiles(n, {
+    { "Level", "60" },
+    { "Group", r.size .. " players" },
+    { "Bosses", nb > 0 and tostring(nb) or "Not known", nb == 0 and MUTE or nil, nb > 0 and "Click: every boss, with what it drops for you." or nil, nb > 0 and toBosses() or nil },
+    { "Drops known", tostring(drops), drops == 0 and MUTE or nil, "What its bosses are known to drop, from WoW Forever's data." .. (drops > 0 and "\nClick: see them." or ""), drops > 0 and toBosses() or nil },
+  }, 4)
+  -- its ways in: a click, the tracker and the arrow take you there
+  local ways = RG.RaidEntrances and RG.RaidEntrances(r.raid) or {}
+  if #ways > 0 then
+    n = DP.group(n, #ways == 1 and "Way in" or "Ways in")
+    local raid = r.raid
+    for _, e in ipairs(ways) do
+      local i = e.i
+      n = DP.line(n, { icon = ARROW, iconSize = 20, iconDim = not e.wp, title = e.label, sub = e.note,
+        right = e.yards and (math.floor(e.yards + 0.5) .. " yd") or (e.wp and "arrow" or "spot not known yet"), rightColor = e.wp and T().title or nil,
+        key = "raidway", fn = function() if RG.SetRaidGo then RG.SetRaidGo(raid, i) end end,
+        tip = e.wp and "Click: the tracker and the arrow take you there." or ("Click: the tracker heads for " .. tostring(e.zone) .. "; the exact spot isn't known yet.") })
+    end
+  end
+  -- its bosses, a box each: a click opens it on the Bosses tab
+  if nb > 0 then
+    n = DP.group(n, "Bosses", "All bosses and loot  \226\128\186", nil, toBosses(), "Click: every boss, with what it drops for you.")
+    local cards = {}
+    for i, b in ipairs(r.bosses) do
+      local killed = RG.RaidCleared and RG.RaidCleared(r.raid, b) or false
+      local k = #lootOf(r.raid, b, per)
+      cards[i] = { display = bossDisplay(b), title = b,
+        sub = killed and (GREEN .. "Killed this week|r") or (k == 0 and "Drops not known yet" or (k .. (k == 1 and " drop known" or " drops known"))),
+        fn = toBosses(b), tip = b .. "\n" .. GOLD .. "Click:|r it and what it drops" }
+    end
+    n = DP.cards(n, cards, "raidbosscards")
+  end
+  return n
+end
+
 function RP.render()
   local k, s = K(), S()
   local n = 0
@@ -588,14 +639,14 @@ function RP.render()
     s.raidOpen, s.raidTop, s.raidSlot = nil, nil, nil
     return cards(n)
   end
-  -- a raid's page: the way back, its tabs
-  local hasChain = CHAIN[r.raid]
-  local sub = s.raidSub
-  if not (sub == "attune" and hasChain) then sub = "bosses" end
+  -- a raid's page: the way back, its tabs (Overview, Bosses and, for a raid with an attunement chain, Attunement: the
+  -- page mockup's R1, the user's pick of 2026-12-23). A tab it hasn't (Best for each slot, gone) is its Overview.
+  local sub = RP.sub(r)
   s.raidSub = sub
   -- (the way back and the raid's tabs are in the strip over the page: RG.UIStrips.raids)
   if sub == "attune" then return attune(n) end
-  return bosses(n, r)
+  if sub == "bosses" then return bosses(n, r) end
+  return overview(n, r)
 end
 
 -- The strip over a raid's page (the window's own, UI.lua's SET.stripFill): the way back, the raid's name, and its tabs
@@ -605,17 +656,20 @@ RG.UIStrips.raids = function()
   local s = S()
   local r = s.raidOpen and raidOf(s.raidOpen)
   if not r then return nil end
-  local hasChain = CHAIN[r.raid]
-  local sub = (s.raidSub == "attune" and hasChain) and "attune" or "bosses"
-  local tabs = {}
-  if hasChain then
-    local plan = RG.AttunementPlan and RG.AttunementPlan()
-    tabs[1] = { key = "bosses", label = "Bosses", fn = function() s.raidSub, s.raidSlot = "bosses", nil; refresh() end, tip = "Boss by boss, every piece it drops for you." }
-    tabs[2] = { key = "attune", label = "Attunement" .. (plan and ("  " .. plan.doneN .. "/" .. plan.total) or ""),
-      fn = function() s.raidSub = "attune"; refresh() end, tip = "The quests that open it, in order." }
+  local sub = RP.sub(r)
+  local tabs = {
+    { key = "over", label = "Overview", fn = function() s.raidSub, s.raidPiece = "over", nil; toTop(); refresh() end, tip = "The raid: its ways in, its bosses and your week." },
+    { key = "bosses", label = "Bosses", fn = function() s.raidSub, s.raidSlot = "bosses", nil; toTop(); refresh() end, tip = "Boss by boss, every piece it drops for you." },
+  }
+  if CHAIN[r.raid] then
+    tabs[3] = { key = "attune", label = "Attunement", fn = function() s.raidSub = "attune"; toTop(); refresh() end, tip = "The quests that open it, in order." }
   end
+  -- (the way to it in the strip, as a dungeon's page has it: more than one entrance asks which, nearest first)
+  local name, ways = r.raid, RG.RaidEntrances and RG.RaidEntrances(r.raid) or {}
+  local button = #ways > 0 and { label = "Guide me to the entrance", short = "Entrance", fn = function() if RG.RaidEntranceMenu then RG.RaidEntranceMenu(name) end end,
+    tip = #ways > 1 and ("The tracker takes you to one of its " .. #ways .. " entrances: pick which, nearest first.") or "The tracker takes you to its entrance." } or nil
   return { back = { label = "All raids", fn = function() s.raidOpen, s.raidSub, s.raidPiece, s.raidSlot, s.raidBoss, s.raidFaceOff = nil, nil, nil, nil, nil, nil; toTop(); refresh() end, tip = "Back to every raid." },
-    pick = { label = r.raid }, tabs = tabs, sel = sub }
+    pick = { label = r.raid }, tabs = tabs, sel = sub, button = button }
 end
 
 local entranceLines
@@ -640,7 +694,7 @@ end
 -- the drop picked on a raid's page, with the boss it's from: { id, name, c, g (the raid list's piece, when it's one), boss }
 local function picked()
   local s = S()
-  if not (s.raidOpen and s.raidPiece) or s.raidSub == "attune" then return nil end
+  if not (s.raidOpen and s.raidPiece) or s.raidSub == "attune" or s.raidSub == "over" then return nil end
   local r = raidOf(s.raidOpen)
   if not r then return nil end
   local per = RP.byBoss(r.raid)
@@ -703,6 +757,35 @@ local function bossPips(r, per)
   return out
 end
 
+-- a raid's Overview in the panel (R1 of the page mockup): your week in four numbers, and what to know before you go:
+-- its attunement, its shards, when it opens, the pieces of it in your gear sets
+local function overviewPanel(r)
+  local s = S()
+  local per = RP.byBoss(r.raid)
+  local left = RG.RaidResetIn and RG.RaidResetIn(r.raid)
+  local before = {}
+  if CHAIN[r.raid] and RG.AttunementPlan then
+    local plan = RG.AttunementPlan()
+    local attuned = plan and (plan.complete or (RG.AttunementItemInBags and RG.AttunementItemInBags()))
+    before[#before + 1] = { text = "Drakefire Amulet" .. GREY .. "  \194\183  " .. (attuned and "attuned" or (plan and (plan.doneN .. " of " .. plan.total .. " quests") or "its attunement")) .. "|r",
+      fn = function() s.raidSub = "attune"; toTop(); refresh() end, tip = "It opens the raid. Click: its quests, in order." }
+  else before[#before + 1] = { text = "No attunement: anyone at level 60 can go in." } end
+  if SHARDS[r.raid] then before[#before + 1] = { text = "One Corrupted Shard drops from each of its first five bosses." } end
+  local soon = opensText(r)
+  if soon then before[#before + 1] = { text = soon .. "." } end
+  local sets, inSets, owned = setsWith(), 0, 0
+  for _, e in ipairs(RP.allLoot(r, per)) do
+    if sets[e.id] ~= nil then inSets = inSets + 1; if RG.ItemCount and RG.ItemCount(e.id, true) > 0 then owned = owned + 1 end end
+  end
+  before[#before + 1] = inSets > 0 and { text = "Your gear sets", right = inSets .. (inSets == 1 and " piece" or " pieces") .. "  \194\183  " .. owned .. " owned",
+      fn = function() s.raidSub = "bosses"; toTop(); refresh() end, tip = "Pieces of it in your gear sets and Pre-raid BiS picks. Click: its bosses." }
+    or { text = GREY .. "None of its pieces in your gear sets yet.|r" }
+  return { icon = "Interface\\Icons\\INV_Misc_PocketWatch_01", title = "This week", titleFont = "body",
+    sub = left and ("Your lockout ends in " .. timeWords(left) .. ".") or "You aren't saved to it this week.",
+    bare = true, lines = { { tiles = weekTiles(r, per) } },
+    label2 = "Before you go", count2 = "", lines2 = before }
+end
+
 function RP.panel()
   local s = S()
   local r = s.raidOpen and raidOf(s.raidOpen)
@@ -724,6 +807,7 @@ function RP.panel()
       return { icon = "Interface\\Icons\\INV_Misc_Head_Dragon_01", title = "Raids", titleFont = "body", sub = "Click a raid for its bosses and what they drop for you.",
         label = "Your gear sets", lines = lines, label2 = l2 and "Attunements" or nil, count2 = "", lines2 = l2 }
     end
+    if RP.sub(r) == "over" then return overviewPanel(r) end
     -- a raid's page (panel 2 of the raid page mockup, the user's pick of 2026-12-16): its picture with its name on it,
     -- Guide me there, the week in four numbers, a box for each boss, and its entrances
     local soon = opensText(r)
@@ -775,17 +859,8 @@ end
 
 function RP.actions()
   local e = picked()
-  if not e then
-    -- a raid's page without a piece picked: Guide me to its entrance (more than one: which, nearest first)
-    local s = S()
-    local r = s.raidOpen and raidOf(s.raidOpen)
-    if not (r and RG.RaidEntrances) then return nil end
-    local list = RG.RaidEntrances(r.raid)
-    if #list == 0 then return nil end
-    local name = r.raid
-    return { { "Guide me there", function() if RG.RaidEntranceMenu then RG.RaidEntranceMenu(name) end end,
-      #list > 1 and "The tracker takes you to one of its " .. #list .. " entrances: pick which, nearest first." or "The tracker takes you to its entrance." } }
-  end
+  -- (a raid's page without a piece picked has none: Guide me to the entrance is in the strip over the page)
+  if not e then return nil end
   local id, g = e.id, e.g
   local list = {}
   if #(RG.GoalSlotsFor and RG.GoalSlotsFor(id) or {}) > 0 then

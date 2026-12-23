@@ -65,18 +65,33 @@ return {
   { name = "dungeon-pages-horde", about = "every dungeon's page and tabs draw for a Horde character", race = "Orc", class = "WARRIOR", level = 20, run = everyDungeon },
   { name = "dungeon-pages-alliance", about = "every dungeon's page and tabs draw for an Alliance character", race = "Human", class = "PALADIN", faction = "Alliance", level = 60, run = everyDungeon },
   {
-    name = "dungeon-ready-check",
-    about = "the Overview lists the pickups in order with the arrow; the Quests tab reads a quest and its chain; the buttons work; the tab and back lead where expected",
+    name = "dungeon-overview",
+    about = "the Overview is the place (the page mockup's D1, the user's pick of 2026-12-23): its picture, levels, group, key, the way there and its bosses; the pane has your progress, its quests in a line with the tracker and the arrow, and the best for you; the tabs are Overview, Bosses, Quests (no count), Map; the Quests tab reads a quest and its chain",
     race = "Human", class = "PALADIN", faction = "Alliance", level = 20,
     run = function(T)
       local RG = T.RG
       RG.ShowDungeon("The Deadmines"); T.step(1)
-      T.ok(page(T):find("BEFORE YOU GO", 1, true), "the Overview opens on what to do before the run")
-      local stops = lines(T, "stop")
-      T.ok(#stops >= 2 and stops[1].line.picked, "numbered stops, the first picked (" .. #stops .. ")")
-      T.ok(page(T):find("Collecting Memories", 1, true) and page(T):find("Gryan Stoutmantle", 1, true), "with the quests and who gives them")
       local f = frame(T)
-      -- the arrow buttons put the arrow on the spot, and a second click leaves it on
+      local p = page(T):upper()
+      T.ok(not p:find("BEFORE YOU GO", 1, true) and #lines(T, "stop") == 0, "no quest checklist on the Overview")
+      T.ok(p:find("LEVELS", 1, true) and p:find("GROUP", 1, true) and p:find("5 PLAYERS", 1, true) and p:find("DROPS KNOWN", 1, true), "its numbers in boxes")
+      T.ok(p:find("GETTING THERE", 1, true) and #lines(T, "entrance") == 1, "the way there, with its entrance")
+      local labels = {}
+      for _, t in ipairs(RG.DungeonPage.tabs("The Deadmines")) do labels[#labels + 1] = t[2] end
+      T.eq(table.concat(labels, ", "), "Overview, Bosses, Quests, Map", "the tabs: no count on Quests, Bosses not Bosses and loot")
+      -- its bosses, a box each: a click opens the boss on the Bosses tab
+      local cards
+      for _, c in ipairs(T.W.frames()) do local cs = rawget(c, "cards"); if type(cs) == "table" and c:IsVisible() and cs[1] and cs[1]:IsVisible() then cards = cs end end
+      local nb = #RG.DungeonBosses("The Deadmines")
+      T.ok(cards and cards[nb] and cards[nb]:IsVisible() and cards[nb].title == "Edwin VanCleef", "a box for each boss, VanCleef last")
+      click(T, cards[nb])
+      T.ok(RG.UIState.dp.tab == "bosses" and RG.UIState.dp.boss == nb, "a click opens him on the Bosses tab")
+      RG.DungeonPage.setTab("over"); T.step(0.5)
+      local pane = clean(table.concat(T.W.visibleTexts(f.dpane), "\n"))
+      T.ok(pane:upper():find("YOUR PROGRESS", 1, true) and pane:find("Run it once", 1, true) and pane:find("Its quests", 1, true), "the pane: where you stand with it")
+      local st = RG.DungeonStanding("The Deadmines")
+      T.ok(pane:find(st.total .. " for you", 1, true), "its quests in a line (" .. st.total .. " for you)")
+      T.ok(pane:upper():find("BEST FOR YOU HERE", 1, true), "and the best for you")
       local function button(text)
         for _, c in ipairs(T.W.frames()) do
           local t = rawget(c, "t")
@@ -97,11 +112,12 @@ return {
       T.ok(RG.TrackerView() == "dungeon" and button("Stop following"), "Follow on the tracker takes the tracker over, and the button turns into the way back")
       click(T, button("Stop following"))
       T.ok(RG.TrackerView() ~= "dungeon" and button("Follow on the tracker"), "Stop following gives you your route again")
-      RG.DungeonPage.setTab("quests"); T.step(0.5)
+      for _, c in ipairs(T.W.frames()) do local t = rawget(c, "r"); if c:IsVisible() and type(t) == "table" and t.GetText and clean(t:GetText()):find("Open Quests", 1, true) then click(T, c) break end end
+      T.eq(RG.UIState.dp.tab, "quests", "Open Quests opens the Quests tab")
       local rows = lines(T, 166)
       T.ok(rows[1], "The Defias Brotherhood is in the quest list")
       click(T, rows[1])
-      local pane = clean(table.concat(T.W.visibleTexts(f.dpane), "\n"))
+      pane = clean(table.concat(T.W.visibleTexts(f.dpane), "\n"))
       T.ok(pane:find("The Defias Brotherhood", 1, true) and pane:upper():find("THE CHAIN", 1, true), "clicking it reads it, with its chain")
       T.ok(pane:find("Wiley the Black", 1, true), "the chain says who each step is with")
       -- the section's tab leaves the page for the cards
@@ -112,6 +128,32 @@ return {
       -- a narrow window stacks the pane under the list
       RG.ShowDungeon("The Deadmines", "quests"); f:SetSize(640, 480); RG.UIRelayout(); RG.RefreshUINow(); T.step(0.5)
       T.ok(RG.DungeonPage.stacked and f.dpane:IsShown() and (f.dpane:GetTop() or 0) < (f.strip:GetBottom() or 0), "in a narrow window the quest reads under the list")
+      RG.ShowDungeon("The Deadmines"); T.step(0.5)
+      T.eq(broke(T), nil, "no error, the Overview in a narrow window too")
+    end,
+  },
+  {
+    name = "dungeon-quests-count",
+    about = "the Quests tab has one count, over its list, and it's the Bosses panel's (Ragefire Chasm said Quests 0/4 on its tab over a list of 5 and 0 / 5 in the panel: the user's screenshot, 2026-12-23); the list is parted before the run and inside",
+    race = "Orc", class = "PRIEST", level = 15,
+    run = function(T)
+      local RG = T.RG
+      local plan = RG.PrepPlan("Ragefire Chasm")
+      local st = RG.DungeonStanding("Ragefire Chasm", plan)
+      T.ok(st.total >= 2, "Ragefire Chasm has quests for an Orc (" .. st.total .. ")")
+      RG.ShowDungeon("Ragefire Chasm", "quests"); T.step(1)
+      local p = page(T)
+      T.ok(p:upper():find(st.total .. " QUESTS FOR YOU", 1, true), "one count over the list: " .. st.total .. " quests for you")
+      local shown = 0
+      for _, t in ipairs(plan.quests) do if lines(T, t.id)[1] then shown = shown + 1 end end
+      T.eq(shown, plan.total, "a line for each quest left")
+      T.eq(st.total - st.done, plan.total, "and the count is the list's")
+      T.ok(p:find("Before the run", 1, true), "the list is parted: before the run")
+      local inside = 0
+      for _, t in ipairs(plan.quests) do if t.state == "inside" then inside = inside + 1 end end
+      T.ok(inside == 0 or p:find("Inside  \194\183  " .. inside, 1, true), "and inside (" .. inside .. ")")
+      RG.ShowDungeon("Ragefire Chasm", "bosses"); T.step(1)
+      T.ok(page(T):find(st.done .. " / " .. st.total, 1, true) and page(T):upper():find("QUESTS DONE", 1, true), "the Bosses panel's Quests done says the same")
       T.eq(broke(T), nil, "no error")
     end,
   },
@@ -133,11 +175,11 @@ return {
       local sh
       for _, s in ipairs(RG.PrepShopping(RG.PrepPlan("Dire Maul North"))) do if s.quest.id == 5518 then sh = s end end
       T.ok(sh and #sh.items == 4, "The Gordok Ogre Suit has four things to bring")
-      RG.ShowDungeon("Dire Maul North"); T.step(1)
-      T.ok(page(T):upper():find("BRING FOR THE GORDOK OGRE SUIT", 1, true) and #lines(T, "bring") == 4, "the Overview lists them before you go (" .. #lines(T, "bring") .. ")")
+      RG.ShowDungeon("Dire Maul North", "quests"); T.step(1)
+      T.ok(page(T):upper():find("BRING FOR THE GORDOK OGRE SUIT", 1, true) and #lines(T, "bring") == 4, "the Quests tab lists them under its quests (" .. #lines(T, "bring") .. ")")
       T.ok(page(T):find("Bolt of Runecloth", 1, true) and page(T):find("basket upstairs", 1, true), "with where each comes from")
       click(T, lines(T, "bring")[1])
-      T.ok(RG.UIState.dp.tab == "quests" and pane():upper():find("BRING WITH YOU", 1, true) and pane():find("0 / 4", 1, true), "clicking one reads the quest, with what you have")
+      T.ok(RG.UIState.dp.tab == "quests" and RG.UIState.dp.quest == 5518 and pane():upper():find("BRING WITH YOU", 1, true) and pane():find("0 / 4", 1, true), "clicking one reads the quest, with what you have")
       -- the tracker says the same
       RG.SetTrackerView("dungeon"); RG.ShowDungeon("Dire Maul North"); T.step(1)
       RG.RefreshTracker(); T.step(0.5)
@@ -153,7 +195,7 @@ return {
   },
   {
     name = "dungeon-bosses",
-    about = "the Bosses and loot tab, shown as a raid's: a face a boss in order, the one picked large with its loot as squares, a square read in the panel, other drops; rewards on quests",
+    about = "the Bosses tab, shown as a raid's: a face a boss in order, the one picked large with its loot as squares, a square read in the panel, other drops; rewards on quests",
     race = "Human", class = "PALADIN", faction = "Alliance", level = 20,
     run = function(T)
       local RG = T.RG
@@ -178,6 +220,8 @@ return {
       click(T, last)
       T.eq(RG.UIState.dp.boss, #bosses, "a face picks its boss")
       T.ok(page(T):upper():find("EDWIN VANCLEEF", 1, true), "picking VanCleef shows him large")
+      T.ok(page(T):find("Level 21", 1, true) and page(T):find("Always there", 1, true) and page(T):find("Its card", 1, true), "the panel has what's known of him: level, always there, his card (" .. page(T):gsub("\n", " | ") .. ")")
+      T.ok(page(T):find("The Defias Brotherhood", 1, true), "and the quest that sends you to him")
       local barb = squares(T)[5191]
       T.ok(barb, "with his loot as squares: Cruel Barb")
       T.ok(barb and tostring(rawget(barb, "note")):find("20% drop chance", 1, true) and rawget(barb, "note"):find("Classic", 1, true),
@@ -251,7 +295,7 @@ return {
   },
   {
     name = "dungeon-checklist",
-    about = "Before you go is a line a quest: a click puts the arrow on its giver, taking the quest ticks it and moves the arrow to the next one; an arrow you moved yourself is left alone",
+    about = "the Overview's Point the arrow goes to the first quest to pick up; taking it moves the arrow to the next one; an arrow you moved yourself is left alone",
     race = "Human", class = "PALADIN", faction = "Alliance", level = 20,
     run = function(T)
       local RG = T.RG
@@ -259,18 +303,12 @@ return {
       local stops = RG.DungeonPage.readyCheck(RG.PrepPlan("The Deadmines"))
       local list = {}
       for _, stop in ipairs(stops) do for _, q in ipairs(stop.quests) do list[#list + 1] = q end end
-      local rows = lines(T, "stop")
-      T.eq(#rows, #list, "a line for each quest to pick up")
-      T.ok(#list >= 3 and rows[1].line.picked and rows[1].line.tick == false, "unticked, the first one picked")
-      T.ok(page(T):find("0 of " .. #stops[1].quests .. " in your log", 1, true), "each place counts what you have")
+      T.ok(#list >= 3, "quests to pick up before the run (" .. #list .. ")")
       local first = list[1]
-      click(T, rows[1])
-      T.ok(T.near(T.arrow(), first.wp, 0.2), "a click puts the arrow on its giver")
+      click(T, textOn(T, "Point the arrow"))
+      T.ok(first and T.near(T.arrow(), first.wp, 0.2), "Point the arrow: on its giver (" .. tostring(first and first.who) .. ")")
       T.ok(T.accept(first.id), "taking " .. first.name)
       T.step(3)
-      local ticked
-      for _, r in ipairs(lines(T, "done")) do if r.line.title == first.name then ticked = r end end
-      T.ok(ticked and ticked.line.tick == true, "ticks it")
       local left = {}
       for _, stop in ipairs(RG.DungeonPage.readyCheck(RG.PrepPlan("The Deadmines"))) do
         for _, q in ipairs(stop.quests) do left[#left + 1] = q end
@@ -279,6 +317,7 @@ return {
       for _, q in ipairs(left) do if q.zone == first.zone then nextOne = nextOne or q end end
       nextOne = nextOne or left[1]
       T.ok(nextOne and T.near(T.arrow(), nextOne.wp, 0.2), "and the arrow moves to the next one (" .. tostring(nextOne and nextOne.name) .. ")")
+      T.ok(page(T):find((RG.DungeonStanding("The Deadmines").total) .. " for you", 1, true) and page(T):find("1 in your log", 1, true), "the Overview's line counts it in your log")
       -- an arrow you've put somewhere else stays there
       local away = { first.wp[1], 5, 5, "away" }
       RG.Follow(away); T.step(1)

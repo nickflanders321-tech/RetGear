@@ -369,7 +369,7 @@ function RG.PrepDungeons(all)
     local dq = r.kind == "dungeon" and RG.DUNGEON_QUESTS and RG.DUNGEON_QUESTS[r.zone]
     if r.kind == "dungeon" and not seen[r.zone] and (all or (dq and #(dq.quests or {}) > 0)) then
       seen[r.zone] = true
-      out[#out + 1] = { name = r.zone, from = r.from, to = r.to, dq = dq }
+      out[#out + 1] = { name = r.zone, from = r.from, to = r.to, dq = dq, notes = r.notes }
     end
   end
   -- dungeons kept off the leveling route but open to you (Hall of Thanes for the Horde): their list gives the levels

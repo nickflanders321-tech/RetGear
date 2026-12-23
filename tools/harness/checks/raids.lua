@@ -182,25 +182,54 @@ return {
   },
   {
     name = "raids-entrances-panel",
-    about = "a raid's page says where its entrances are in the panel and Guide me takes the tracker there; Barrow Deeps asks which of its three (the user's pick of 2026-12-09)",
+    about = "a raid's Overview lists its ways in and the strip's Guide me to the entrance takes the tracker there; Barrow Deeps asks which of its three (the user's pick of 2026-12-09); the Bosses tab's panel keeps them too",
     race = "Orc", class = "MAGE", level = 60,
     run = function(T)
       local RG = T.RG
-      RG.ShowRaid("Hyjal Summit", "bosses"); T.step(1)
-      T.ok(page(T):upper():find("ENTRANCES", 1, true) and page(T):find("Nordrassil, Mount Hyjal", 1, true), "Hyjal Summit's entrance is in the panel (" .. (page(T):gsub("\n", " | ")) .. ")")
-      local b = button(T, "Guide me there")
-      T.ok(b ~= nil, "with Guide me")
+      RG.ShowRaid("Hyjal Summit"); T.step(1)
+      T.eq(RG.UIState.raidSub, "over", "a raid opens on its Overview")
+      T.ok(page(T):upper():find("WAY IN", 1, true) and page(T):find("Nordrassil, Mount Hyjal", 1, true), "Hyjal Summit's way in is on it (" .. (page(T):gsub("\n", " | ")) .. ")")
+      local b = frame(T).strip.way
+      T.ok(b and b:IsShown(), "with Guide me to the entrance in the strip")
       click(T, b); T.step(1)
       local o = RG.Objective(true)
       T.ok(RG.TrackerView() == "raid" and o and o.wp and o.wp[1] == 2482, "Guide me: the tracker goes to its entrance (" .. tostring(o and o.text) .. ")")
       RG.ShowRaid("The Barrow Deeps", "bosses"); T.step(1)
-      T.ok(page(T):find("Winterspring", 1, true) and page(T):find("Tainted Foothills", 1, true) and not page(T):find("spot not known yet", 1, true), "the Barrow Deeps' entrances, each with its spot")
+      T.ok(page(T):upper():find("ENTRANCES", 1, true) and page(T):find("Winterspring", 1, true) and page(T):find("Tainted Foothills", 1, true) and not page(T):find("spot not known yet", 1, true), "the Bosses tab's panel has the Barrow Deeps' entrances, each with its spot")
       local shown
       local was = RG.ShowMenu
       RG.ShowMenu = function(e) shown = e end
-      click(T, button(T, "Guide me there"))
+      click(T, frame(T).strip.way)
       RG.ShowMenu = was
       T.ok(shown and #shown == 4, "Guide me asks which entrance")
+      T.eq(broke(T), nil, "no error")
+    end,
+  },
+  {
+    name = "raids-overview",
+    about = "a raid's Overview (the page mockup's R1, the user's pick of 2026-12-23): its picture, level, group, bosses and drops known, its ways in and a box a boss down the list; the panel has this week in numbers and what to know before you go; the tabs are Overview, Bosses (and Attunement for Onyxia)",
+    race = "Orc", class = "MAGE", level = 60,
+    run = function(T)
+      local RG = T.RG
+      RG.ShowRaid("The Barrow Deeps"); T.step(1)
+      local p = page(T)
+      T.ok(p:upper():find("10 PLAYERS", 1, true) and p:upper():find("DROPS KNOWN", 1, true), "its numbers in boxes")
+      T.eq(#(function() local o = {} for _, f in ipairs(T.W.frames()) do local l = rawget(f, "line"); if type(l) == "table" and l.key == "raidway" and f:IsVisible() then o[#o + 1] = f end end return o end)(), 3, "its three ways in")
+      T.ok(p:upper():find("THIS WEEK", 1, true) and p:find("Killed this week", 1, true) and p:find("0 / 8", 1, true), "the panel: this week in numbers")
+      T.ok(p:upper():find("BEFORE YOU GO", 1, true) and p:find("Corrupted Shard", 1, true), "and before you go: its shards")
+      local cards
+      for _, c in ipairs(T.W.frames()) do local cs = rawget(c, "cards"); if type(cs) == "table" and c:IsVisible() and cs[1] and cs[1]:IsVisible() then cards = cs end end
+      T.ok(cards and cards[8] and cards[8]:IsVisible(), "a box for each of its eight bosses")
+      click(T, cards[8])
+      T.ok(RG.UIState.raidSub == "bosses" and RG.UIState.raidBoss == cards[8].title, "a click opens that boss on the Bosses tab")
+      local keys = {}
+      for _, t in ipairs(RG.UIStrips.raids().tabs) do keys[#keys + 1] = t.label end
+      T.eq(table.concat(keys, ", "), "Overview, Bosses", "its tabs")
+      RG.ShowRaid("Onyxia's Lair"); T.step(1)
+      keys = {}
+      for _, t in ipairs(RG.UIStrips.raids().tabs) do keys[#keys + 1] = t.label end
+      T.eq(table.concat(keys, ", "), "Overview, Bosses, Attunement", "Onyxia's Lair has Attunement too")
+      T.ok(page(T):find("Drakefire Amulet", 1, true), "and its Overview says where the amulet stands")
       T.eq(broke(T), nil, "no error")
     end,
   },
@@ -224,11 +253,11 @@ return {
       end
       T.ok(n >= 3, "the raids have pictures (" .. n .. ")")
       RG.ShowRaid("Hyjal Summit", "best"); T.step(0.5)
-      T.eq(RG.UIState.raidSub, "bosses", "a raid's page has Bosses, and the old Best for each slot lands there")
+      T.eq(RG.UIState.raidSub, "over", "the old Best for each slot lands on the raid's Overview")
       T.ok(not chip(T, "Best for"), "with no Best for each slot tab")
       T.eq(broke(T), nil, "and draws")
       RG.ShowRaid("Hyjal Summit", "attune"); T.step(0.5)
-      T.eq(RG.UIState.raidSub, "bosses", "a raid without an attunement chain opens on its bosses")
+      T.eq(RG.UIState.raidSub, "over", "a raid without an attunement chain opens on its Overview")
       withLoot(T)
       RG.ShowRaid("The Barrow Deeps", "bosses"); T.step(0.5)
       T.eq(broke(T), nil, "with loot known, its bosses draw")
