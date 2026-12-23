@@ -100,4 +100,27 @@ return {
       T.ok(lines.DO and not lines.GO, "as one to do (DO, not GO): " .. all:gsub("\n", " | "))
     end,
   },
+  {
+    name = "also-in-log-buy-on-the-ah",
+    about = "Also in your log: a quest whose last objective is an item to buy at an auction house (Elixir of Agony's Lesser Troll's Blood Elixir, in Hillsbrad that has none) says \"buy on the AH\", not \"no place known\"",
+    race = "Scourge", class = "MAGE", level = 30,
+    run = function(T)
+      local RG = T.RG
+      -- (its two drops collected: only the elixir is left, and no spot on the map has it)
+      local q = { id = 515, title = "Elixir of Agony", zone = "Hillsbrad Foothills", level = 30, objs = {
+        { text = "Lesser Troll's Blood Elixir: 0/1", type = "item", finished = false },
+        { text = "Daggerspine Scale: 5/5", type = "item", finished = true },
+        { text = "Torn Fin Eye: 5/5", type = "item", finished = true } } }
+      local function row()
+        for _, r in ipairs(RG.AlsoInLog("Hillsbrad Foothills", {}, { q }, "guide")) do if r.q == q then return r end end
+      end
+      row(); T.step(1)   -- (the item's info arrives a moment after it's asked for, as in the game)
+      local r = row()
+      T.eq(r and r.why, "buy on the AH", "the reason on the right")
+      T.ok(r and tostring(r.plan):find("Lesser Troll's Blood Elixir", 1, true), "the tip names the item: " .. tostring(r and r.plan))
+      T.give(3388); RG.Touch(); T.step(1)
+      r = row()
+      T.ok(r and r.why ~= "buy on the AH", "bought: no longer to buy (" .. tostring(r and r.why) .. ")")
+    end,
+  },
 }

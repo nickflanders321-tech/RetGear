@@ -1522,7 +1522,33 @@ function RG.AlsoInLog(zone, stops, quests, view)
         elseif z == nil then
           local rep = false
           for _, o in ipairs(q.objs or {}) do if o.type == "reputation" and not o.finished then rep = true end end
-          why = rep and "reputation" or "no place known"
+          -- (what's left is an item to buy, Objectives.lua's br: no spot on the map, but not "no place known". Elixir
+          -- of Agony's Lesser Troll's Blood Elixir, an auction house buy, in Hillsbrad that has no auction house:
+          -- Guide.lua's buy step is only for an auction house in the plan's zone)
+          local buy
+          local qd = q.id and RG.QDATA and RG.QDATA[q.id]
+          local count = (C_Item and C_Item.GetItemCount) or GetItemCount
+          if not rep and qd and qd.br and count then
+            for _, b in ipairs(qd.br) do
+              local miss = (b[2] or 1) - (count(b[1]) or 0)
+              if miss > 0 then
+                local nm = RG.ItemName(b[1])
+                if not nm and RG.RequestItem then RG.RequestItem(b[1]) end   -- (named on the next redraw)
+                local what = (miss > 1 and (miss .. " ") or "") .. (nm or "the item")
+                if b[3] == "v" and b[7] then
+                  local vz = RG.MapZone and b[4] and RG.MapZone(b[4])
+                  buy = buy or { short = "buy from a vendor", plan = "What's left is to buy " .. what .. " from " .. tostring(b[7]) .. (vz and (" in " .. vz) or "") .. "." }
+                elseif b[3] == "a" then
+                  local ah = RG.GearNearestAH and RG.GearNearestAH()
+                  local town = ah and RG.MapZone and RG.MapZone(ah[1])
+                  buy = buy or { short = "buy on the AH", plan = "What's left is to buy " .. what .. " at an auction house" ..
+                    (town and (" (nearest: " .. town .. ")") or "") .. ": pick it up next time you're at one." }
+                end
+              end
+            end
+          end
+          if buy then why, plan = buy.short, buy.plan
+          else why = rep and "reputation" or "no place known" end
         else
           -- (here, but not on the plan: why, as Guide.lua's wanted() has it. A quest you took is never left out as
           -- not worth it, RG.QuestLeftOut: that's for quests still to be picked up. "left out" said none of this)
