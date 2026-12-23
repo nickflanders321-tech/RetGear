@@ -257,6 +257,17 @@ local function bossDisplay(name)
   local c = RG.ARCADE_RAID_CREATURE and RG.ARCADE_RAID_CREATURE[name]
   return RG.DungeonBossDisplay and RG.DungeonBossDisplay({ n = name, c = c }) or nil
 end
+-- every creature of a boss that is several to fight (the Council of Thorns' four: RG.ARCADE_RAID_MEMBERS), each with
+-- its model: { { d = display, n = its name } }. A boss of one creature: that one. The first is the boss's small face.
+local function bossDisplays(name)
+  local out = {}
+  for _, who in ipairs((RG.ARCADE_RAID_MEMBERS and RG.ARCADE_RAID_MEMBERS[name]) or { name }) do
+    local d = bossDisplay(who)
+    if d then out[#out + 1] = { d = d, n = who } end
+  end
+  return out
+end
+local function bossFace(name) local l = bossDisplays(name); return l[1] and l[1].d or nil end
 -- the bosses in the raid's order, and its other creatures last when anything is known to drop from them
 local function bossOrder(r, per)
   local out = {}
@@ -433,6 +444,7 @@ end
 
 -- the boss picked: its face large, and what it drops
 --   spec = { key (the row's), label, state (the line under the model), stateColor, display (nil: icon), icon,
+--            displays = { { d = display, n = name } } (a boss of several creatures: a model each, side by side, named),
 --            loot = { { id, name, note (a line for its tooltip) } }, piece (the item picked), setPiece(id) }
 local function bossBox(n, spec)
   local DP = DPg()
@@ -441,6 +453,14 @@ local function bossBox(n, spec)
   c.spec = spec
   local W = K().width()
   local mw, mh = sz(150), sz(200)
+  local shows = spec.displays or (spec.display and { { d = spec.display } }) or {}
+  if RG.WorldLoading and RG.WorldLoading() then shows = {} end
+  -- (several creatures: the box widens, a column each, but leaves the drops at least 45% of the row)
+  local colW = mw - 8
+  if #shows > 1 then
+    colW = math.min(sz(105), math.floor((W * 0.55 - 8) / #shows))
+    mw = colW * #shows + 8
+  end
   -- the face: its model when the game has told Waypath+ which it is, else a skull
   if not c.mbox then
     local m = CreateFrame("Frame", nil, c, "BackdropTemplate"); c.mbox = m
@@ -456,23 +476,54 @@ local function bossBox(n, spec)
   face(m.state, sz(10.5)); m.state:SetWidth(mw - 12); m.state:SetWordWrap(true); m.state:SetText(spec.state or "")
   local sc = spec.stateColor or T().mute
   m.state:SetTextColor(sc[1], sc[2], sc[3], 1)
-  local display = spec.display
-  if display and not (RG.WorldLoading and RG.WorldLoading()) then
-    if not m.model then
-      local ok, pm = pcall(CreateFrame, "PlayerModel", nil, m)
-      if ok and pm then m.model = pm; pm:SetPoint("TOPLEFT", 4, -sz(30)); pm:SetPoint("BOTTOMRIGHT", -4, sz(24)) end
-    end
-    if m.model and m.model.SetDisplayInfo then
-      m.tex:Hide(); m.model:Show()
-      if m.shown ~= display then
-        m.shown = display
-        pcall(m.model.SetDisplayInfo, m.model, display)
-        if m.model.SetFacing then pcall(m.model.SetFacing, m.model, 0.4) end
+  m.models, m.names = m.models or {}, m.names or {}
+  local drawn = 0
+  for i, e in ipairs(shows) do
+    local pm = m.models[i]
+    if not pm then
+      local ok, f = pcall(CreateFrame, "PlayerModel", nil, m)
+      if ok and f and f.SetDisplayInfo then
+        pm = f; m.models[i] = pm
+        -- The game sets a model's camera when the model has loaded, and a frame that showed another creature before
+        -- keeps that one's: a tree stood at the box's left edge, an imp small in its middle. So, once loaded: the whole
+        -- body, in the middle, the camera as far back as its model needs (ModelCams.lua), as the step's picture does.
+        pm:SetScript("OnModelLoaded", function(self)
+          pcall(function()
+            if self.SetPortraitZoom then self:SetPortraitZoom(0) end
+            if self.SetPosition then self:SetPosition(0, 0, 0) end
+            if self.SetFacing then self:SetFacing(0.4) end
+            if self.SetCamDistanceScale then
+              local fid = self.GetModelFileID and self:GetModelFileID()
+              self:SetCamDistanceScale((fid and RG.MODEL_CAM and RG.MODEL_CAM[fid]) or 1)
+            end
+          end)
+        end)
       end
-    else display = nil end
-  else display = nil end
-  if not display then
-    if m.model then m.model:Hide() end
+    end
+    if not pm then break end
+    drawn = i
+    local x = 4 + (i - 1) * colW
+    pm:ClearAllPoints()
+    pm:SetPoint("TOPLEFT", m, "TOPLEFT", x, -sz(30)); pm:SetPoint("BOTTOMRIGHT", m, "TOPLEFT", x + colW, -(mh - sz(#shows > 1 and 40 or 24)))
+    pm:Show()
+    if pm.shown ~= e.d then
+      pm.shown = e.d
+      if pm.ClearModel then pcall(pm.ClearModel, pm) end
+      pcall(pm.SetDisplayInfo, pm, e.d)
+      if pm.SetFacing then pcall(pm.SetFacing, pm, 0.4) end
+    end
+    -- (several creatures: each one's name under it)
+    local fs = m.names[i]
+    if not fs then fs = m:CreateFontString(nil, "OVERLAY"); fs:SetJustifyH("CENTER"); m.names[i] = fs end
+    face(fs, sz(9.5)); fs:SetWidth(colW - 2); fs:SetWordWrap(false)
+    fs:SetText(#shows > 1 and e.n or ""); fs:SetTextColor(T().text[1], T().text[2], T().text[3], 1)
+    fs:ClearAllPoints(); fs:SetPoint("TOP", m, "TOPLEFT", x + colW / 2, -(mh - sz(38)))
+    fs:SetShown(#shows > 1 and e.n ~= nil)
+  end
+  for i = drawn + 1, #m.models do m.models[i]:Hide() end
+  for i = drawn + 1, #m.names do m.names[i]:Hide() end
+  if drawn > 0 then m.tex:Hide()
+  else
     m.tex:SetTexture(spec.icon or SKULL); m.tex:SetTexCoord(0.07, 0.93, 0.07, 0.93)
     m.tex:SetSize(sz(64), sz(64)); m.tex:SetAlpha(0.55); m.tex:Show()
   end
@@ -545,7 +596,7 @@ local function bosses(n, r)
   for i, b in ipairs(order) do
     local known = #lootOf(r.raid, b, per)
     local killed = b ~= "Raid trash" and RG.RaidCleared and RG.RaidCleared(r.raid, b) or false
-    faces[i] = { id = b, label = bossLabel(b), bag = b == "Raid trash", display = b ~= "Raid trash" and bossDisplay(b) or nil,
+    faces[i] = { id = b, label = bossLabel(b), bag = b == "Raid trash", display = b ~= "Raid trash" and bossFace(b) or nil,
       tick = killed, dim = known == 0,
       tip = bossLabel(b) .. (killed and ("\n" .. GREEN .. "Killed this week|r") or "")
         .. "\n" .. GREY .. (known > 0 and (known .. (known == 1 and " drop known" or " drops known")) or "What it drops isn't known yet") .. "|r" }
@@ -555,7 +606,7 @@ local function bosses(n, r)
   local trash = sel == "Raid trash"
   local killed = not trash and RG.RaidCleared and RG.RaidCleared(r.raid, sel) or false
   return bossBox(n, { key = "raidboss", label = bossLabel(sel), state = trash and "" or (killed and "Killed this week" or "Not killed this week"),
-    stateColor = killed and T().green or T().mute, display = not trash and bossDisplay(sel) or nil, icon = trash and BAG or SKULL,
+    stateColor = killed and T().green or T().mute, displays = not trash and bossDisplays(sel) or nil, icon = trash and BAG or SKULL,
     loot = lootOf(r.raid, sel, per), piece = s.raidPiece, setPiece = function(id) S().raidPiece = id end })
 end
 -- what the panel needs of a raid's page: the bosses in order, what each drops, the boss picked (RP.panel)
@@ -620,7 +671,7 @@ local function overview(n, r)
     for i, b in ipairs(r.bosses) do
       local killed = RG.RaidCleared and RG.RaidCleared(r.raid, b) or false
       local k = #lootOf(r.raid, b, per)
-      cards[i] = { display = bossDisplay(b), title = b,
+      cards[i] = { display = bossFace(b), title = b,
         sub = killed and (GREEN .. "Killed this week|r") or (k == 0 and "Drops not known yet" or (k .. (k == 1 and " drop known" or " drops known"))),
         fn = toBosses(b), tip = b .. "\n" .. GOLD .. "Click:|r it and what it drops" }
     end

@@ -59,26 +59,39 @@ RG.ARCADE_RAID_KEYS = {
 RG.ARCADE_RAID_NPC = {
   ["Onyxian Warder"] = 8711,
 }
+-- a boss that is several creatures: { their names }, each with its number below
+RG.ARCADE_RAID_MEMBERS = {
+  ["Council of Thorns"] = { "Elder Sendariel", "Lady Starsong", "Baelin Ashleaf", "Mave Whisperwind" },
+  ["Sylvestris Dusksong"] = { "Sylvestris Dusksong", "Stormwraith" },
+  ["Time-Lost Battalion"] = { "Vaelorian", "Basaltus" },
+}
 RG.ARCADE_RAID_CREATURE = {
   ["Amethrax"] = 259907,
   ["Anara Chillwind"] = 249787,
   ["Ancient of Decay"] = 250076,
+  ["Baelin Ashleaf"] = 250084,
   ["Bandalar"] = 249790,
+  ["Basaltus"] = 250080,
   ["Chillhowl"] = 259867,
   ["Del'lynar Songwood"] = 259911,
+  ["Elder Sendariel"] = 250082,
   ["Elder Tangleclaw"] = 259904,
   ["Gharalis the Abyssal"] = 250075,
   ["Jereman"] = 278025,
   ["Kathris the Haunted"] = 250077,
   ["Khalith the Dreadspinner"] = 259902,
+  ["Lady Starsong"] = 250083,
+  ["Mave Whisperwind"] = 250085,
   ["Nythus the Dreambound"] = 250078,
   ["Old Gloomlurker"] = 250070,
   ["Onyxia"] = 10184,
   ["Ravus and Darlissa"] = 259905,
   ["Sonya Darkhallow"] = 259912,
+  ["Stormwraith"] = 250071,
   ["Sylvestris Dusksong"] = 257638,
   ["The Wild King"] = 250079,
   ["Tracker Stillwind"] = 250074,
+  ["Vaelorian"] = 250081,
   ["Well of Sorrow"] = 259866,
 }
 -- join the lists: raids after the dungeons, each new card after every other card (only in its raid's packs; a key is

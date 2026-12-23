@@ -75,6 +75,16 @@ for _k, _v in FN.items(): _named[clean(_v.get("name") or "")].append(_k)
 def creature_of(nm):
     ids = _named.get(nm, [])
     return KNOWN_CREATURE.get(nm) or (ids[0] if len(ids) == 1 else 0)
+# A boss that is several creatures to fight: the Raids page draws each of them. By hand, each checked against the client:
+# its DungeonEncounter table calls Sylvestris's fight "Sylvestris and Stormwraith"; the four Council creatures are titled
+# "... of Thorns" in the quest data; Vaelorian holds the Time-Lost Battalion's loot (ForeverDB) and Basaltus's spells sit
+# with his and the "Time-Lost" aura (his Seal is on the Battalion's list). Each must be one creature of that name in the
+# quest data. Not here: Darlissa (Ravus and Darlissa, The Barrow Deeps) and Elder Minderel are in no source yet.
+MEMBERS = {
+    "Time-Lost Battalion": ["Vaelorian", "Basaltus"],
+    "Council of Thorns": ["Elder Sendariel", "Lady Starsong", "Baelin Ashleaf", "Mave Whisperwind"],
+    "Sylvestris Dusksong": ["Sylvestris Dusksong", "Stormwraith"],
+}
 ach = tab("Achievement"); crit = {r["ID"]: r for r in tab("Criteria")}; tree = tab("CriteriaTree")
 kids = collections.defaultdict(list)
 for r in tree: kids[r["Parent"]].append(r)
@@ -200,6 +210,17 @@ for nm, cid in UNDRAWN.items():
     if nm in displays: displays.pop(nm); creatures[nm] = cid
 L.append("RG.ARCADE_RAID_NPC = {")
 for nm in sorted(displays): L.append("  [%s] = %d," % (q(nm), displays[nm]))
+L.append("}")
+members = {}
+for boss, names in MEMBERS.items():
+    for nm in names:
+        ids = _named.get(nm, [])
+        if len(ids) != 1: print("no single creature named", nm, "for", boss, file=sys.stderr); continue
+        members.setdefault(boss, []).append(nm)
+        if nm not in displays: creatures.setdefault(nm, ids[0])
+L.append("-- a boss that is several creatures: { their names }, each with its number below")
+L.append("RG.ARCADE_RAID_MEMBERS = {")
+for boss in sorted(members): L.append("  [%s] = { %s }," % (q(boss), ", ".join(q(x) for x in members[boss])))
 L.append("}")
 L.append("RG.ARCADE_RAID_CREATURE = {")
 for nm in sorted(creatures):
