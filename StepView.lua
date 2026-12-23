@@ -503,7 +503,12 @@ end
 -- the model: asked for once per NPC (or object model file), checked a moment later (the game may still be fetching it);
 -- the icon otherwise
 local modelTry = 0
+-- NPCs whose display is a druid form's customizable model (the client's ChrModel table: Ursangous has 2281, the Bear
+-- Form's): a model frame draws it with no skin, all white. Drawn instead as a plain creature display with the same model
+-- file and skin (client CreatureDisplayInfo, build 1.60.1).
+local LOOK_AS = { [12678] = 148717 }
 local function showModel(npc, icon, file, display)
+  if npc and LOOK_AS[npc] and not display then display = LOOK_AS[npc] end
   -- (a creature by its NPC ID, or by its display ID when that's what is known: a dungeon's boss; an object by its model
   -- file)
   local key = (display and ("display:" .. display)) or npc or (file and ("file:" .. file)) or nil

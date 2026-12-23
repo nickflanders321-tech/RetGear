@@ -32,19 +32,15 @@ local WING_STAT = {
 local WHOLE = { ["Excavation Site"] = "Excavation Site: Wetlands" }
 
 -- Only this character's: the achievements are the account's, so an alt had every dungeon your other characters ran and
--- the guide left out every dungeon run (2026-12-20). The game says who ticked a criterion (the 6th value) and whether
--- this character earned the whole challenge (GetAchievementInfo's wasEarnedByMe); without a name it isn't taken as
--- this character's. (The card game's packs, ArcadeRewards.lua, still count the account's.)
+-- the guide left out every dungeon run (2026-12-20). The game says who ticked a criterion (the 6th value); without a
+-- name it isn't taken as this character's. GetAchievementInfo's wasEarnedByMe isn't asked: on WoW Forever it says yes
+-- on an alt of another account of yours, which had Excavation Site run when it never was (the user, 2026-12-23).
+-- (The card game's packs, ArcadeRewards.lua, still count the account's.)
 local function me() return UnitName and UnitName("player") or nil end
 local function criterionDone(ach, crit)
   if GetAchievementCriteriaInfoByID then
     local ok, _, _, done, _, _, who = pcall(GetAchievementCriteriaInfoByID, ach, crit)
     if ok and done == true and type(who) == "string" and who ~= "" and who:match("^[^%-]+") == me() then return true end
-  end
-  -- (the whole challenge finished by this character: every dungeon in it is done)
-  if GetAchievementInfo then
-    local ok, _, _, _, done, _, _, _, _, _, _, _, _, mine = pcall(GetAchievementInfo, ach)
-    if ok and done == true and mine == true then return true end
   end
   return false
 end

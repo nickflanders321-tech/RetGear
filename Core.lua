@@ -335,6 +335,9 @@ local function InitDB()
   -- characters ran (a level 22 had Scholomance, and the guide never sent it to Wailing Caverns): forget them once, and
   -- DungeonDone.lua reads this character's own record again.
   if not db.dungeonRanMine then db.dungeonRan, db.dungeonRanMine = nil, true end
+  -- (and once more: the whole challenge "earned by me" was another account's on Forever, 2026-12-23; kill statistics
+  -- set them again)
+  if not db.dungeonRanMine2 then db.dungeonRan, db.dungeonRanMine2 = nil, true end
   if db.stepsDone then
     for old, new in pairs(MOVED_STEPS) do
       for k, v in pairs(db.stepsDone) do

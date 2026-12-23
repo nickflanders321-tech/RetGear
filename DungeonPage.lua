@@ -1397,7 +1397,7 @@ local function paneOverview(frame)
     b.r:SetTextColor(th.dim[1], th.dim[2], th.dim[3], 1)
   end
   P.boxBegin()
-  P.label("Your progress")
+  P.label("Completion Checklist")
   check(st.ran, "Run it once", st.ran and "done" or "not yet", "The game's own record: its Legacy challenge ticks a dungeon once you've finished it.")
   if st.total > 0 then
     check(st.left == 0, "Its quests", st.done .. " of " .. st.total .. " done" .. ((plan.skipped or 0) > 0 and (", " .. plan.skipped .. " skipped") or ""))
@@ -1408,10 +1408,8 @@ local function paneOverview(frame)
     for _, k in ipairs(keys) do if k.need == "enter" and not RG.KeyState(k.id).have then enter = true end end
     check(st.keysMissing == 0, #keys == 1 and "Its key" or "Its keys", st.keysMissing == 0 and "you have it" or (enter and "one in the group needs it" or "still to get"),
       (enter and "One in the group needs it to get in.\n" or "") .. "Journey > Keys says how to get it.")
-  else check(true, "Its key", "none needed") end
-  P.space(2)
-  if st.complete then P.text("Completed: nothing is left for you here.", { size = 11.5, color = green })
-  else P.text("All three, and its card says Completed.", { size = 11.5, color = th.dim }) end
+  end
+  if st.complete then P.space(2); P.text("Completed: nothing is left for you here.", { size = 11.5, color = green }) end
   P.boxEnd()
   -- its quests in a line; the tracker and the arrow take you through them
   P.boxBegin()

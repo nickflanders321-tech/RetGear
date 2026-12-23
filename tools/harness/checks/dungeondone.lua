@@ -101,6 +101,13 @@ return {
       local due = false
       for _, v in ipairs(RG.WeaveVisits()) do if RG.WeaveName(v) == "Wailing Caverns" then due = true end end
       T.ok(due, "Wailing Caverns is one of the guide's dungeons")
+      -- the whole challenge "earned by me", no name on the criterion: Forever says so on another account's alt (2026-12-23)
+      T.W.G.GetAchievementCriteriaInfoByID = function() return "x", 0, true, 1, 1, nil end
+      T.W.G.GetAchievementInfo = function(id) return id, "x", 10, true, 1, 1, 26, "", 0, 0, "", false, true, nil end
+      RG.Touch()
+      T.ok(not RG.DungeonRan("Excavation Site"), "Excavation Site, the challenge 'earned by me' but no name: not run")
+      T.ok(not RG.DungeonRan("Wailing Caverns"), "nor Wailing Caverns")
+      T.ok(RG.db.dungeonRanMine2, "the flags of before were forgotten at login once more")
       -- the same criterion ticked by this character
       local me = T.W.G.UnitName("player")
       T.W.G.GetAchievementCriteriaInfoByID = function() return "x", 0, true, 1, 1, me end
