@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.101.0
+- **Dungeon pages: an Overview of the place.** Each dungeon's Overview shows its picture, its levels, group size, key and drops, the way there, and a box for each boss with your progress. Its quests are in one line, with the best rewards for you beside them. The Completion Checklist says what's left: run it once, its quests, and its key (no key line where none is needed). The quest checklist and "Bring for" lines are on the Quests tab, grouped into before the run and inside.
+- **Dungeon bosses look like a raid's.** The Bosses tab has a strip of boss faces and the boss large beside its loot. The panel shows the dungeon at a glance, or the piece you picked.
+- **Raid pages: Overview and Bosses tabs** (and Attunement for Onyxia's Lair), with Guide me to the entrance.
+- **Quests that start from a drop say Loot, and from an object Click.** "Pick up Shadumbra's Head from Shadumbra" read like a quest from an NPC. It now has a LOOT badge and says "Kill Shadumbra and loot it: it starts the quest". Objects say "Click Corrupted Growth for Fetid Corruption".
+- **A quest down to an item you buy says where to buy it.** Elixir of Agony's Lesser Troll's Blood Elixir said "no place known". It now names the item and says to buy it on the auction house (the nearest one) or from a vendor.
+- Fixed: a dungeon counted as run on an alt because another account's character had finished its Legacy challenge (Excavation Site). Only this character's own record counts now, along with a real run inside or one of its quests done inside.
+- Fixed: Ursangous showed all white on the step card.
+
 ## v1.100.0
 - **Tracker: click a quest under "Also in your log" to do it now.** It becomes the current step, and the guide keeps it until it's done, even when the plan had it for later, in another zone or not worth it. Right-click it for Do it now, Journey > Quests or the quest log.
 - **Ordered Guide: a dungeon's Run step is the tracker's first row, not the card for good.** A step you click, the quest you're working on and a pickup beside you come before it. Right-click the Run row for "not now" or "never".
