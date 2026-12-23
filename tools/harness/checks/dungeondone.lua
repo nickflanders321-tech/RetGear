@@ -36,7 +36,7 @@ end
 return {
   {
     name = "dungeon-standing",
-    about = "a dungeon's quests are counted, done of all, and it's Completed with all three: run once, its key, every quest (upgrades don't count)",
+    about = "a dungeon's quests are counted, done of all, and it's Completed with all three: run once (a quest of it done inside counts), its key, every quest (upgrades don't count)",
     race = "Orc", class = "WARRIOR", level = 20,
     run = function(T)
       local RG = T.RG
@@ -49,7 +49,7 @@ return {
       st = RG.DungeonStanding(name, nil, {})
       T.eq(st.done, st.total, "every quest counts as done (" .. st.done .. "/" .. st.total .. ")")
       T.ok(st.total >= total and st.left == 0, "of the same quests, none left")
-      T.ok(not st.complete, "quests done but never run: not completed")
+      T.ok(st.ran and st.complete, "its quests done inside it handed in: run once, so completed (the user, 2026-12-23)")
       RG.db.dungeonRan = { [name] = true }
       T.ok(RG.DungeonRan(name), "a run remembered")
       local real = RG.DungeonPage and RG.DungeonPage.bestForYou

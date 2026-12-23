@@ -174,7 +174,13 @@ local function flagged(id) return C_QuestLog and C_QuestLog.IsQuestFlaggedComple
 --- lines, for a tooltip
 function RG.DungeonStanding(name, plan)
   plan = plan or (RG.PrepPlan and RG.PrepPlan(name)) or { total = 0, obtained = 0, can = 0, skipped = 0 }
-  local st = { ran = RG.DungeonRan(name) }
+  -- Run once: the game's record, a real run inside in this character's own run log (as the Ordered Guide counts it,
+  -- the user, 2026-12-23: Excavation Site and Forever's other new dungeons have no kill statistic), or one of its quests
+  -- done inside it handed in (below; a wing's quests are its own, so that one holds for wings too). Not a wing's: the
+  -- wings of an instance share its map, so a run of one would tick them all. (The Ordered Guide's own rule, in
+  -- DungeonWeave.lua, asks RG.DungeonRan and RG.DungeonRanInside apart: a run inside counts there only with nothing
+  -- of its quests left to do inside.)
+  local st = { ran = RG.DungeonRan(name) or (not WING[name] and RG.DungeonRanInside(name)) or false }
   -- its quests you've handed in (a breadcrumb to another of its quests isn't one of its own, as in the plan)
   local dq = RG.DUNGEON_QUESTS and RG.DUNGEON_QUESTS[name]
   local ids, seen = {}, {}
@@ -184,11 +190,18 @@ function RG.DungeonStanding(name, plan)
       if id and not seen[id] then seen[id] = true; ids[#ids + 1] = id end
     end
   end
-  local done = 0
+  local done, doneInside = 0, false
   for _, id in ipairs(ids) do
     local d = RG.QDATA and RG.QDATA[id]
-    if d and flagged(id) and (not RG.QuestForMe or RG.QuestForMe(d)) and not (d.bc and seen[d.bc]) then done = done + 1 end
+    if d and flagged(id) and (not RG.QuestForMe or RG.QuestForMe(d)) and not (d.bc and seen[d.bc]) then
+      done = done + 1
+      -- (one of its quests done inside it, handed in: you've been in it, before any run log; the user, 2026-12-23)
+      local by = RG.DUNGEON_INSIDE and RG.DUNGEON_INSIDE[id]
+      if not doneInside and not (by and by ~= name) and not (RG.DUNGEON_OUTSIDE and RG.DUNGEON_OUTSIDE[id])
+        and RG.PrepNeedsInside and RG.PrepNeedsInside(id) then doneInside = true end
+    end
   end
+  st.ran = st.ran or doneInside
   st.done, st.total = done, done + (plan.total or 0)
   st.left = (plan.total or 0) - (plan.skipped or 0)
   st.inLog = plan.obtained or 0

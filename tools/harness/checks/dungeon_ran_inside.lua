@@ -42,10 +42,12 @@ return {
       RG.db.runs = { { name = name, dur = 340, kills = 8, level = 25 } }
       RG.Touch()
       T.ok(coming(RG, name), "a five-minute go with 8 kills isn't a run")
+      T.ok(not RG.DungeonStanding(name).ran, "nor run once on its Journey page")
       -- the run, its last boss not killed, a quest of it still to do inside (Blackfathom Villainy: Kelris's head)
       RG.db.runs = { { name = name, dur = 2385, kills = 132, level = 25 }, { name = name, dur = 340, kills = 8, level = 25 } }
       T.ok(RG.DungeonRanInside(name, 20), "a 40-minute run with 132 kills was a real run inside")
-      T.ok(not RG.DungeonRan(name), "its last boss not killed: not 'run' for Journey > Dungeons")
+      T.ok(not RG.DungeonRan(name), "its last boss not killed: not the game's record")
+      T.ok(RG.DungeonStanding(name).ran, "but run once on its Journey page: a real run inside by this character (the user, 2026-12-23)")
       local okA = T.Wd.accept(6561)
       T.step(1)
       if T.ok(okA, "Blackfathom Villainy in the log") then
@@ -118,6 +120,40 @@ return {
       T.W.fire("PLAYER_LEVEL_UP", 26); T.step(5)
       T.ok(not (RG.db.caughtUp and next(RG.db.caughtUp)), "fewer levels past than the rule's: not by itself")
       RG.TRY.catchup = RG.TRY_DEFAULT.catchup
+    end,
+  },
+  {
+    name = "journey-ran-from-run-log",
+    about = "Journey's 'Run it once' counts this character's real run inside (Excavation Site has no kill statistic), or a quest of it done inside, never another account's Legacy challenge; a wing isn't ticked by a run of the instance (the user, 2026-12-23)",
+    race = "Scourge", class = "PRIEST", level = 30,
+    run = function(T)
+      local RG = T.RG
+      RG.db.dungeonRan, RG.db.dungeonInside, RG.db.runs = nil, nil, {}
+      RG.Touch()
+      T.ok(not RG.DungeonStanding("Excavation Site").ran, "never inside: not run")
+      RG.db.dungeonInside = { ["2998"] = 28 }
+      RG.Touch()
+      T.ok(RG.DungeonStanding("Excavation Site").ran, "a real run inside its map: run once")
+      RG.db.dungeonInside = { ["189"] = 30 }
+      RG.Touch()
+      T.ok(not RG.DungeonStanding("Scarlet Monastery Graveyard").ran and not RG.DungeonStanding("Scarlet Monastery Cathedral").ran,
+        "a run of Scarlet Monastery's map doesn't tick its wings")
+      RG.db.dungeonInside = nil
+      RG.Touch()
+      -- a quest done outside it (Trouble at the Docks, in the cave before Wailing Caverns) isn't a run; one done inside is
+      T.Wd.state.done[959] = true
+      RG.PrepForget(); RG.Touch()
+      T.ok(not RG.DungeonStanding("Wailing Caverns").ran, "Trouble at the Docks, done in the cave outside: not run")
+      local inside
+      for _, q in ipairs(RG.DUNGEON_QUESTS["Wailing Caverns"].quests or {}) do
+        if q.id and q.id ~= 959 and RG.PrepNeedsInside(q.id) and not RG.DUNGEON_OUTSIDE[q.id] then inside = q.id break end
+      end
+      if T.ok(inside, "Wailing Caverns has a quest done inside") then
+        T.Wd.state.done[inside] = true
+        RG.PrepForget(); RG.Touch()
+        T.ok(RG.DungeonStanding("Wailing Caverns").ran, "one of its quests done inside, handed in: run once")
+        T.ok(not RG.DungeonRan("Wailing Caverns"), "(the Ordered Guide's own record is left as it was)")
+      end
     end,
   },
 }

@@ -1398,7 +1398,7 @@ local function paneOverview(frame)
   end
   P.boxBegin()
   P.label("Completion Checklist")
-  check(st.ran, "Run it once", st.ran and "done" or "not yet", "The game's own record: its Legacy challenge ticks a dungeon once you've finished it.")
+  check(st.ran, "Run it once", st.ran and "done" or "not yet", "Its last boss killed, a real run inside it (a quarter of an hour, or 30 kills), or one of its quests done inside it, by this character.")
   if st.total > 0 then
     check(st.left == 0, "Its quests", st.done .. " of " .. st.total .. " done" .. ((plan.skipped or 0) > 0 and (", " .. plan.skipped .. " skipped") or ""))
   else check(true, "Its quests", "none for you") end
