@@ -572,22 +572,30 @@ local function ruler(n)
   end
   local lanesBottom = top + sz(6) + lanes * (laneH + gap)
   -- the dungeons, at their levels (one run or skipped: dim)
+  -- (two at one level, or names that would run into each other: the later one goes a row down)
   local dy = lanesBottom + sz(4)
+  local dunEnd, dunRows = {}, 1
   for _, v in ipairs(RG.WeaveVisits and RG.WeaveOn and RG.WeaveOn() and RG.WeaveVisits() or {}) do
     local st = RG.WeaveStanding(v)
     local at = st and st.from or v.at
     if st and not st.skipped and at >= from and at <= to then
       local x = xOf(at)
+      local f = fs(); RG.UIFontSemi(f, sz(10)); f:SetText(RG.DungeonShort(RG.WeaveName(v)) .. (st.ran and " (run)" or ""))
+      f:SetTextColor(DUNC[1], DUNC[2], DUNC[3], st.ran and 0.5 or 1)
+      local tw = (f.GetUnboundedStringWidth or f.GetStringWidth)(f) or 0
+      local x0, x1 = x - sz(5), x + sz(5) + 3 + tw
+      local row = #dunEnd + 1
+      for r2 = 1, #dunEnd do if dunEnd[r2] <= x0 - sz(4) then row = r2 break end end
+      dunEnd[row] = x1
+      dunRows = max(dunRows, row)
       local d = tex(); d:SetTexture("Interface\\AddOns\\Waypath\\Media\\Disc"); d:SetSize(sz(9), sz(9))
       d:SetVertexColor(DUNC[1], DUNC[2], DUNC[3], st.ran and 0.35 or 1)
       if d.SetRotation then d:SetRotation(0) end
-      d:ClearAllPoints(); d:SetPoint("CENTER", c, "TOPLEFT", x, -(dy + sz(5)))
-      local f = fs(); RG.UIFontSemi(f, sz(10)); f:SetText(RG.DungeonShort(RG.WeaveName(v)) .. (st.ran and " (run)" or ""))
-      f:SetTextColor(DUNC[1], DUNC[2], DUNC[3], st.ran and 0.5 or 1)
+      d:ClearAllPoints(); d:SetPoint("CENTER", c, "TOPLEFT", x, -(dy + sz(5) + (row - 1) * sz(13)))
       f:ClearAllPoints(); f:SetPoint("LEFT", d, "RIGHT", 3, 0)
     end
   end
-  local bottom = dy + sz(14)
+  local bottom = dy + sz(14) + (dunRows - 1) * sz(13)
   -- you (a solid gold line, at your level and how far into it you are) and the plan (dashed, the level it came to the
   -- stop it's on)
   local function vline(x, col, dashed, label)
