@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.100.0
+- **Tracker: click a quest under "Also in your log" to do it now.** It becomes the current step, and the guide keeps it until it's done, even when the plan had it for later, in another zone or not worth it. Right-click it for Do it now, Journey > Quests or the quest log.
+- **Ordered Guide: a dungeon's Run step is the tracker's first row, not the card for good.** A step you click, the quest you're working on and a pickup beside you come before it. Right-click the Run row for "not now" or "never".
+- **Ordered Guide (Horde): Razorfen Kraul at level 30, not 28.** A Vengeful Fate and Going, Going, Guano! come along with the run, and the Horde's zone order is planned around it.
+- **A one-click objective right beside you comes first.** Othmar's Head, two yards away, came after the auction house; a click or talk objective within 60 yards is now done before you walk off, like a pickup or hand-in there.
+- Fixed: Unending Torment's last part (Undercity) had no place beside Questie, and a click on its objective opened the quest log. Quests that follow a dungeon's quests, and those that follow any quest in your log, keep their spots beside Questie.
+- Fixed: a dungeon's Run step held the zone list on a zone you'd finished. A zone with nothing planned now says so instead of showing its old route steps.
+- Fixed: when the zone order is planned again in an update, the guide finds your place in it by your level, not by its old position.
+
 ## v1.99.1
 - **Valuable Vantages (Hillsbrad) says what to do.** Its three steps read "Place Western vial", "Place Northern vial" and "Place Southern vial", not "Kill Credit". Eyes of the Sentinels (Darnassus) names its four places, and The Battle for Darkspear Islands says "Win in Darkspear Islands".
 - **Gear > Tier Sets at any level.** Tier 0 and Tier 0.5 were hidden below level 58 along with the raid sets. The tab and the tracker's "Going for:" sets are now there from level 1.
