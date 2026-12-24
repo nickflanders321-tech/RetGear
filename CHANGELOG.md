@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.102.0
+- **Raid bosses: every Hyjal Summit boss has its model.** Old Gloomlurker, Gharalis the Abyssal, Nythus the Dreambound, Sylvestris Dusksong and Elder Minderel showed a skull. A new boss's model appears a little after you log in, out in the world.
+- **A boss that is several creatures shows each of them.** The Council of Thorns, the Time-Lost Battalion, Sylvestris and Stormwraith, and Ravus and Darlissa stand side by side in the boss box, each with its name.
+- Fixed: a boss's model could stand off to one side of its box (Nythus the Dreambound) or keep the camera of the boss shown before it.
+- Fixed: on Journey > Quests, dungeons at the same level wrote their names on top of each other on the ruler. Each gets its own row.
+
 ## v1.101.0
 - **Dungeon pages: an Overview of the place.** Each dungeon's Overview shows its picture, its levels, group size, key and drops, the way there, and a box for each boss with your progress. Its quests are in one line, with the best rewards for you beside them. The Completion Checklist says what's left: run it once, its quests, and its key (no key line where none is needed). The quest checklist and "Bring for" lines are on the Quests tab, grouped into before the run and inside.
 - **Dungeon bosses look like a raid's.** The Bosses tab has a strip of boss faces and the boss large beside its loot. The panel shows the dungeon at a glance, or the piece you picked.
