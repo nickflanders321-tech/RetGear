@@ -66,6 +66,38 @@ local function noteColour(name, kind, prof, rank)
   RG.db.recipeCol[name] = { c = kind, at = rank, p = prof }
   if RG.LearnColour then pcall(RG.LearnColour, name, kind, rank) end
 end
+-- A recipe learned without its window open (a recipe item used, a trainer): known from then on. Its colour comes when
+-- the window is next read (RG.RecipeColour uses the game's tables until then).
+local function noteKnown(name)
+  local r = name and (RG.RECIPES or {})[name]
+  if not (r and RG.db) then return false end
+  RG.db.recipeCol = RG.db.recipeCol or {}
+  if RG.db.recipeCol[name] then return false end
+  RG.db.recipeCol[name] = { p = r.p }
+  return true
+end
+local function spellKnown(id)
+  local new = C_SpellBook and C_SpellBook.IsSpellKnown
+  for _, fn in ipairs({ new or IsPlayerSpell or false, IsPlayerSpell or false, IsSpellKnown or false }) do
+    if fn then local ok, v = pcall(fn, id); if ok and v == true then return true end end
+  end
+  return false
+end
+-- Ask the game about every recipe of your professions not known yet. Only a yes counts: a no can be a client that
+-- doesn't answer for recipes. True when it found one.
+local function askKnown()
+  local mine, found = RG.Professions and RG.Professions() or {}, false
+  local col = RG.db.recipeCol or {}
+  for name, r in pairs(RG.RECIPES or {}) do
+    if r.s and r.s > 0 and mine[r.p] and not col[name] and spellKnown(r.s) then found = noteKnown(name) or found end
+  end
+  return found
+end
+local function recipesChanged()
+  if RG.ProfRouteReset then RG.ProfRouteReset() end
+  if RG.RefreshTracker then RG.RefreshTracker() end
+  if RG.RefreshUIQuiet then RG.RefreshUIQuiet() end
+end
 local function readWindow()
   if not RG.db then return end
   if GetNumTradeSkills and GetTradeSkillInfo and GetTradeSkillNumReagents then
@@ -596,9 +628,16 @@ end
 -- ---------------------------------------------------------------------------
 local lastSkill = {}
 local f = CreateFrame("Frame")
-for _, e in ipairs({ "TRADE_SKILL_SHOW", "TRADE_SKILL_UPDATE", "TRADE_SKILL_LIST_UPDATE", "CRAFT_SHOW", "CRAFT_UPDATE", "SKILL_LINES_CHANGED", "CHAT_MSG_SKILL", "PLAYER_LOGIN" }) do pcall(f.RegisterEvent, f, e) end
-f:SetScript("OnEvent", function(_, event)
+for _, e in ipairs({ "TRADE_SKILL_SHOW", "TRADE_SKILL_UPDATE", "TRADE_SKILL_LIST_UPDATE", "CRAFT_SHOW", "CRAFT_UPDATE", "SKILL_LINES_CHANGED", "CHAT_MSG_SKILL", "PLAYER_LOGIN",
+  "NEW_RECIPE_LEARNED", "LEARNED_SPELL_IN_SKILL_LINE", "LEARNED_SPELL_IN_TAB" }) do pcall(f.RegisterEvent, f, e) end
+f:SetScript("OnEvent", function(_, event, id)
   if not RG.db then return end
+  if event == "NEW_RECIPE_LEARNED" or event:find("^LEARNED_SPELL") then
+    canon("")   -- (builds bySpell)
+    if type(id) == "number" and noteKnown(bySpell[id]) then recipesChanged() end
+    RG.Debounce("profLearned", 0.5, function() if askKnown() then recipesChanged() end end)
+    return
+  end
   if event:find("^TRADE") or event:find("^CRAFT") then
     RG.Debounce("profRead", 0.5, function()
       readWindow()
@@ -619,6 +658,8 @@ f:SetScript("OnEvent", function(_, event)
   end
   if event == "PLAYER_LOGIN" then
     for n, p in pairs(RG.Professions()) do lastSkill[n] = p.rank end
+    -- (a recipe learned while Waypath+ wasn't looking)
+    C_Timer.After(5, function() if RG.db and askKnown() then recipesChanged() end end)
     return
   end
   -- a skill went up: tell you when a step is finished and what's next

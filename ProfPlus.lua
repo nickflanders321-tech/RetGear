@@ -134,7 +134,7 @@ end
 -- ---------------------------------------------------------------------------
 -- Recipes you learn from an item (patterns, plans, formulas): do you know it, and where to get it
 -- ---------------------------------------------------------------------------
--- true: your profession window showed it; false: the window was read and it wasn't there; nil: not read yet
+-- true: your profession window showed it, or the game said you learned it (ProfGuide.lua); false: the window was read and it wasn't there; nil: not read yet
 function RG.RecipeKnown(recipe, prof)
   if not (RG.db and recipe) then return nil end
   if RG.db.recipeCol and RG.db.recipeCol[recipe] then return true end
@@ -340,7 +340,7 @@ end
 -- tables say for your skill (nil when neither is known).
 function RG.RecipeColour(recipe, prof)
   local c = RG.db and RG.db.recipeCol and RG.db.recipeCol[recipe]
-  if not c then return tableColour(recipe, RG.Skill and RG.Skill(prof)) end
+  if not (c and c.c) then return tableColour(recipe, RG.Skill and RG.Skill(prof)) end   -- (learned, window not read since)
   local skill = RG.Skill and RG.Skill(prof or c.p)
   if c.at and skill and c.at ~= skill then
     -- read at another skill: grey stays grey, and orange is only trusted at the skill it was read at

@@ -554,6 +554,48 @@ return {
     end,
   },
   {
+    name = "prof-recipe-used",
+    about = "a recipe item used (Nature Protection Potion's, bought from Alchemist Pestlezugg) is learned without opening the Alchemy window: the tracker went back to telling you to buy it. One learned earlier is found by asking the game",
+    race = "Undead", class = "MAGE", level = 31,
+    run = function(T)
+      local RG, G = T.RG, T.W.G
+      local NPP, ITEM, SPELL = "Nature Protection Potion", 6057, 7259
+      local undo = setup(T, { Alchemy = { rank = 197, max = 225 } })
+      local savedNow, savedCol = RG.ProfNow, RG.db.recipeCol
+      -- (as WoW Forever's client leaves it: colours read, no profession name, so no book)
+      RG.db.recipeCol = { ["Healing Potion"] = { c = "easy", at = 197 } }
+      RG.db.profPick = "Alchemy"
+      RG.ProfNow = function(name, ...)
+        if name ~= "Alchemy" then return savedNow(name, ...) end
+        return { idx = 1, st = { from = 197, to = 225, craft = NPP, n = 32 }, skill = 197, max = 225, craft = NPP, left = 32,
+          leftWithMisses = 32, mats = RG.MatsFor(NPP, 32), known = RG.RecipeKnown(NPP, "Alchemy") }
+      end
+      local function redraw() RG.ProfRouteReset(); RG.SetTrackerView("prof"); T.step(1) end
+      local function recipe()
+        for _, e in ipairs(RG.ProfErrands("Alchemy")) do for _, p in ipairs(e.parts or {}) do if p.recipe then return p end end end
+      end
+      redraw()
+      T.eq(recipe() and recipe().state, "get", "not known: get the recipe")
+      T.give(ITEM, 1); redraw()
+      T.eq(recipe() and recipe().state, "use", "in the bags: use it")
+      T.give(ITEM, -1)
+      T.W.fire("NEW_RECIPE_LEARNED", SPELL); T.step(1)
+      T.eq(RG.RecipeKnown(NPP, "Alchemy"), true, "used: it's known")
+      T.eq(recipe() and recipe().state, "have", "and ticked, not to buy again")
+      T.ok(RG.RecipeColour(NPP, "Alchemy") ~= nil, "its colour comes from the tables until the window is read")
+      -- learned while Waypath+ wasn't listening: the game is asked
+      RG.db.recipeCol[NPP] = nil
+      local savedKnown = G.IsPlayerSpell
+      rawset(G, "IsPlayerSpell", function(id) return id == SPELL end)
+      T.W.fire("LEARNED_SPELL_IN_SKILL_LINE", 1); T.step(1)
+      T.eq(RG.RecipeKnown(NPP, "Alchemy"), true, "the game says you know it")
+      T.ok(RG.RecipeKnown("Greater Nature Protection Potion", "Alchemy") ~= true, "and one it doesn't know stays unknown")
+      rawset(G, "IsPlayerSpell", savedKnown)
+      RG.ProfNow, RG.db.recipeCol, RG.db.profPick = savedNow, savedCol, nil
+      undo()
+    end,
+  },
+  {
     name = "prof-working-overtime",
     about = "Working Overtime (the Legacy perk, 4% a rank, multiplied) is read from the Legacy tree: at 5/5 a yellow or green craft gives a point 1.2 times as often, so the route takes fewer crafts",
     race = "Orc", class = "WARRIOR", level = 36,

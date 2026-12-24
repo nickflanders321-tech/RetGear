@@ -14,7 +14,7 @@ local NEEDS = {
   { "Gear scores and upgrades", { "C_Item.GetItemInfoInstant|GetItemInfoInstant", "C_Item.GetItemInfo|GetItemInfo", "GetInventoryItemLink", "C_TooltipInfo.GetHyperlink|C_Item.GetItemStats|GetItemStats" } },
   { "Bags (sorting, junk, upgrade arrows)", { "C_Container.GetContainerNumSlots|GetContainerNumSlots", "C_Container.GetContainerItemInfo|GetContainerItemInfo" } },
   { "Auction House prices", { "C_AuctionHouse.ReplicateItems|C_AuctionHouse.SendBrowseQuery|GetNumAuctionItems" } },
-  { "Professions", { "GetProfessions|GetNumSkillLines", "GetProfessionInfo|GetSkillLineInfo" } },
+  { "Professions", { "GetProfessions|GetNumSkillLines", "GetProfessionInfo|GetSkillLineInfo", "C_SpellBook.IsSpellKnown|IsPlayerSpell|IsSpellKnown" } },
   { "Weapon skill tips and skills in Character completion", { "C_SkillInfo.GetNumSkillLines|GetNumSkillLines", "C_SkillInfo.GetSkillLineInfo|GetSkillLineInfo" } },
   { "Sim me: your talents for the simulator", { "C_ClassTalents.GetActiveConfigID", "C_Traits.GetConfigInfo", "C_Traits.GetTreeNodes", "C_Traits.GetNodeInfo", "C_Traits.GetEntryInfo" } },
   { "Fishing", { "UnitChannelInfo", "IsFishingLoot", "GetLootSlotInfo" } },
