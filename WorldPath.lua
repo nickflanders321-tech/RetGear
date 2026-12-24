@@ -188,6 +188,8 @@ local function make()
   strip.mark:SetTexture("Interface\\Minimap\\MinimapArrow"); strip.mark:SetVertexColor(1, 0.82, 0.12); strip.mark:SetSize(26, 26)
   strip.text = strip:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   strip.text:SetPoint("TOP", strip, "BOTTOM", 0, -12); strip.text:SetTextColor(1, 0.82, 0.12)
+  -- (placed like our other on-screen pieces: /wp move or the game's Edit Mode, drag it, right-click to put it back)
+  if RG.RegisterMover then pcall(RG.RegisterMover, strip, "compass", "Compass strip", { "TOP", "TOP", 0, -90 }) end
 end
 
 local stripSaid

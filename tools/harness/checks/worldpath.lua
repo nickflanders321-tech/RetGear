@@ -22,6 +22,10 @@ return {
       T.eq(RG.db.worldPath, "compass", "/wp path compass is kept")
       T.eq(shown, true, "the compass is on")
       T.ok(n >= 1, "the way ahead ends at the pin (" .. tostring(n) .. " points)")
+      local mover
+      for _, m in ipairs(RG.__movers) do if m.key == "compass" then mover = m end end
+      T.ok(mover, "the compass can be placed with /wp move")
+      T.slash("/wp move"); T.step(1); T.slash("/wp move"); T.step(1)
       T.slash("/wp path dots"); T.slash("/wp path")
       T.eq(RG.db.worldPath, "compass", "a view that is gone changes nothing")
       T.slash("/wp path off"); T.step(1)
