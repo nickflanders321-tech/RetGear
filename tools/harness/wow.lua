@@ -1186,7 +1186,7 @@ G.C_Timer_ = nil
 -- character at login. A name the add-on reads that is in neither list is reported as unknown (it reads nil, as an
 -- API the game doesn't have would).
 local GENERIC = [[
-AbandonQuest AcceptQuest AcknowledgeAutoAcceptQuest BuyMerchantItem BuybackItem CanMerchantRepair CanSendAuctionQuery
+SetRaidTarget GetRaidTargetIndex GetCameraZoom UnitPosition AbandonQuest AcceptQuest AcknowledgeAutoAcceptQuest BuyMerchantItem BuybackItem CanMerchantRepair CanSendAuctionQuery
 ChatEdit_ActivateChat ChatEdit_GetActiveWindow ChatEdit_InsertLink ChatFrame_AddMessageEventFilter ChatFrame_OpenChat
 ChatFrame_RemoveChannel ClearCursor ClearOverrideBindings ClickSendMailItemButton CompleteQuest CursorHasItem DeleteMacro
 DisableAddOn DoTradeSkill DressUpItemLink EquipItemByName ExpandQuestHeader GetAchievementCriteriaInfo

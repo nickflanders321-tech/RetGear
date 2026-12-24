@@ -183,6 +183,7 @@ Speed.lua
 MapPins.lua
 GPS.lua
 Guide.lua
+WorldPath.lua
 DungeonWeave.lua
 PlanView.lua
 Travel.lua
