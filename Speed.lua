@@ -1516,13 +1516,13 @@ local function buildArrow()
     end
     setText(self.dist, distText)
     -- in another zone: the first travel step
-    local hint = ""
+    local hint, portal = "", nil
     if wm ~= mapID and d > 600 and RG.TravelPlan and C_Map.GetMapInfo then
       if pinMap == nil then local info = C_Map.GetMapInfo(wm); pinMap = info and info.name or false end
       local legs = pinMap and RG.TravelPlan(pinMap)
-      if legs and legs[1] and legs[1].how ~= "walk" then hint = "Fastest: " .. legs[1].text end
+      if legs and legs[1] and legs[1].how ~= "walk" then hint = "Fastest: " .. legs[1].text; portal = legs[1].how == "portal" end
     end
-    if pathHint then hint = pathHint end
+    if pathHint and not portal then hint = pathHint end   -- (a portal to ask for: said, whatever the walk's hint is)
     if entHint and hint == "" then hint = entHint end
     if hint == "" and math.abs(rel) > 2.6 then hint = "It's behind you" end
     setText(self.hint, hint)
@@ -1698,8 +1698,15 @@ end
 -- are on (the game gives no height), and sent you round the city to an NPC you were standing beside. Nor is a place in
 -- the city you're in, where it's one built in layers and Waypath+ has its floors (Walk.lua's city routes): our arrow
 -- leads the whole way there.
+-- Nor is a place whose way there starts with a mage's portal, while you're in a capital: SPF has to start a portal
+-- somewhere, so it walked you across the Undercity to the Magic Quarter, where nothing stands (seen in play,
+-- 2026-12-23). Our arrow says to ask in chat instead; out of the capital, portalWatch hands the place over.
 local SPF_NEAR = 100
+local portalWait   -- the place kept back from SPF for a portal
+local portalWatch = CreateFrame("Frame")
+portalWatch:Hide()
 local function nearHere(wp)
+  if RG.PortalLeg and RG.PortalLeg(wp[1]) then return true end
   local here = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
   if not here or here ~= wp[1] then return false end
   if RG.CITY_WALK and RG.CITY_WALK[here] and RG.Opt("walkRoutes") then return true end
@@ -1732,6 +1739,8 @@ function RG.PinWaypoint(wp, quiet)
   if RG.db then RG.db.lastPin = { wp[1], wp[2], wp[3], wp[4] } end
   pinSerial = pinSerial + 1
   stoodDown = nil
+  portalWait = near and RG.PortalLeg and RG.PortalLeg(wp[1]) and wp or nil
+  portalWatch:SetShown(portalWait ~= nil)
   if api and not near then pcall(api.Navigate, "Waypath+", wp[1], wp[2] / 100, wp[3] / 100, wp[4]) end
   -- you asked for it (a click, not the route moving on by itself): if the arrow was switched off, it comes back on
   if not quiet and RG.db and not RG.Opt("arrow") then RG.db.arrow = true end
@@ -1773,6 +1782,22 @@ do
     acc = 0
     if not RG.Opt("arrow") then self:Hide() return end
     if not spfLeads() then self:Hide(); refreshArrow() end
+  end))
+end
+-- (once a second, only while a place is kept back for a portal: through the portal, or gone another way, it's pinned
+-- again, which hands it to Shortest Path Forever like any other)
+do
+  local acc = 0
+  portalWatch:SetScript("OnUpdate", RG.PerfWrap("arrow: portal watch", function(self, dt)
+    acc = acc + (dt or 0)
+    if acc < 1 then return end
+    acc = 0
+    if inCombat() or mapOpen() or deferredPin or deferredClear or not RG.Opt("arrow") then return end
+    if RG.WorldLoading and RG.WorldLoading() then return end
+    local wp, cur = portalWait, currentPin()
+    if not (wp and cur and samePin(cur, { map = wp[1], x = wp[2], y = wp[3] })) then portalWait = nil; self:Hide() return end
+    if not (C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")) or RG.ZoneName() == "" then return end
+    if not RG.PortalLeg(wp[1]) then RG.PinWaypoint(wp, true) end
   end))
 end
 function RG.ClearWaypoint()

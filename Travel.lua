@@ -236,6 +236,14 @@ function RG.TravelPlan(target)
   if not m then m = { plan(target, here) }; planMemo[target] = m end
   return m[1], m[2], m[3], m[4]
 end
+-- In a capital, and the way to a map (its uiMapID) starts with a mage's portal: that leg's words, "Ask in chat for a mage
+-- portal to Thunder Bluff"; else nil. There's nothing to walk to: a mage opens one where you both are.
+function RG.PortalLeg(uiMapID)
+  if not (uiMapID and C_Map and C_Map.GetMapInfo) or (RG.CorpseRun and RG.CorpseRun()) then return nil end
+  local info = C_Map.GetMapInfo(uiMapID)
+  local legs = info and info.name and RG.TravelPlan(info.name)
+  return legs and legs[1] and legs[1].how == "portal" and legs[1].text or nil
+end
 -- The zones on the way from where you are to a zone, in order ({ zone, how: how you come into it: "walk", "fly", "ride",
 -- "hearth" }), the last being the zone itself (a capital you fly from or
 -- walk through is one of them); nil when you're there or no way is known.

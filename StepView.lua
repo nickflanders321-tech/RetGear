@@ -1479,6 +1479,10 @@ function RG.RefreshStepView()
     -- how to do it (muted), the one thing people get wrong (orange)
     local body = {}
     if info.where then body[#body + 1] = "|cffc9b88f" .. info.where .. "|r" end
+    -- (in a capital, and the place is a mage's portal away: ask for one, there's no path to follow)
+    local to = (info.obj and info.obj.wp) or info.wp
+    local portal = to and RG.Opt("travelTips") and RG.PortalLeg and RG.PortalLeg(to[1])
+    if portal then body[#body + 1] = "|cffcc9947" .. portal .. "|r" end
     if info.reward then body[#body + 1] = info.reward end
     if info.it and info.it.act ~= "turnin" and RG.DropInfo then
       -- (several objectives: the drops of each one still to do; else the one the stop is for)
