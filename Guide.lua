@@ -526,6 +526,9 @@ local function buildTasks(narrow)
   local ignored = RG.db and RG.db.ignoredQuests or nil
   local function wanted(q, id, title)
     id = id or (q and q.id)
+    -- (one you chose to do now, RG.ChooseQuest: before every rule, the list's "at a later level" too. Bloody Bone
+    -- Necklaces, "at 34" on the Undead's list, clicked at 32: still under Also in your log and a bare "Go" card)
+    if q and isChosen(id) then return true end
     if listKeep and not q and id and (not listKeep[id] or listEarly(id, listAt)) then return false end   -- (not one of the list's own plan, or not yet: not taken)
     if listWork and q and not q.complete and id and listEarly(id, listWork) then return false end           -- (in your log, for a later visit)
     if listNoRoom and not q and id then return false end                                                    -- (the log is all but full: nothing more is taken)
@@ -533,7 +536,6 @@ local function buildTasks(narrow)
     -- the card's Skip menu, which only the nearby new quests heeded)
     if id and dropped and dropped[id] and not (q and q.complete) then return false end
     if id and not q and ignored and ignored[id] then return false end
-    if q and isChosen(id) then return true end
     if prep then return (id and (prep.full[id] or prep.keep[id])) and true or false end
     if routeIds and not (id and routeIds[id]) then return false end
     -- a dungeon quest: the guide and zone quests leave them out (one that's finished can still be handed in)

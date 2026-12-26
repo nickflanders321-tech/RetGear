@@ -114,4 +114,39 @@ return {
       T.ok(hand and hand.extra, "marked extra")
     end,
   },
+  {
+    name = "extra-chosen-beats-the-lists-level",
+    about = "a quest the planned order works on at a later level (Bloody Bone Necklaces, 'at 34' on the Undead's list at 32), clicked under Also in your log: the plan takes it in and the card is its objective, not a bare Go (the user, 2026-12-26)",
+    race = "Scourge", class = "MAGE", level = 32,
+    run = function(T)
+      local RG = T.RG
+      local Q = 596
+      T.accept(Q)
+      RG.SetRouteMode("guide", true); T.step(1)
+      local at
+      for i = 1, #RG.ZONE_LIST do if RG.ZONE_LIST[i] == "Stranglethorn Vale" then at = i break end end
+      if not T.ok(at, "the Undead's list has Stranglethorn Vale") then return end
+      RG.db.listAt = at
+      RG.Touch(); T.step(2)
+      if not T.ok(RG.ListLater(Q), "the list does it at a later level") then return end
+      local function has()
+        RG.Objective(true)
+        local plan = RG.GuidePlan()
+        for _, st in ipairs(plan and plan.stops or {}) do for _, it in ipairs(st.items) do if it.id == Q then return true end end end
+        return false
+      end
+      T.ok(not has(), "left out at first")
+      RG.ChooseQuest(Q); T.step(1)
+      T.ok(has(), "chosen, the plan has it")
+      -- (out of Grom'gol, halfway to it: a pickup beside you comes before any pick)
+      local st
+      for _, s in ipairs(RG.GuidePlan().stops) do for _, it in ipairs(s.items) do if it.id == Q then st = st or s end end end
+      local me = RG.QDATA[Q].s
+      if st and st.wp and me and me[1] == st.wp[1] then T.go({ st.wp[1], (me[2] + st.wp[2]) / 2, (me[3] + st.wp[3]) / 2 }) end
+      RG.ChooseQuest(Q); T.step(1)
+      local obj = RG.Objective(true)
+      T.eq(obj and obj.id, Q, "the card is it (" .. tostring(obj and obj.text) .. ")")
+      T.ok(obj and obj.kind ~= "pick" and obj.stop, "a stop of the plan, not a bare Go")
+    end,
+  },
 }
