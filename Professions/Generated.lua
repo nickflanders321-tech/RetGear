@@ -3129,6 +3129,7 @@ RG.ZONE_MAPS = {
   ["Thendal Village"] = 2521,
   ["Thousand Needles"] = 1441,
   ["Thunder Bluff"] = 1456,
+  ["Timbermaw Hold"] = 1448,
   ["Tirisfal Glades"] = 1420,
   ["Turners Logging Camp"] = 2548,
   ["Twilight Hollow"] = 2548,

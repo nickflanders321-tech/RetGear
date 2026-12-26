@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.102.2
+- Quest, gear, map and profession data updated from WoW Forever's latest game data.
+- Card packs updated from WoW Forever's latest game data (new bosses, loot, rares, models or pictures).
+
+## v1.102.1
+- Quest, gear, map and profession data updated from WoW Forever's latest game data.
+- Card packs updated from WoW Forever's latest game data (new bosses, loot, rares, models or pictures).
+
 ## v1.102.0
 - **Raid bosses: every Hyjal Summit boss has its model.** Old Gloomlurker, Gharalis the Abyssal, Nythus the Dreambound, Sylvestris Dusksong and Elder Minderel showed a skull. A new boss's model appears a little after you log in, out in the world.
 - **A boss that is several creatures shows each of them.** The Council of Thorns, the Time-Lost Battalion, Sylvestris and Stormwraith, and Ravus and Darlissa stand side by side in the boss box, each with its name.

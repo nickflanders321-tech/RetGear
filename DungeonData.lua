@@ -96,7 +96,7 @@ RG.DUNGEON_DATA = {
     { "Guard Fengus", 59, 11561, 0, 0, { 18459, 12 } },
     { "Guard Slip'kik", 59, 11561, 0, 0, { 18493, 8, 18494, 8, 18498, 8, 18496, 8, 18497, 8 } },
     { "Captain Kromcrush", 61, 11564, 0, 0, { 18507, 25, 18503, 25, 18502, 25, 18505, 25 } },
-    { "Cho'Rush the Observer", 60, 11537, 0, 0, { 18484, 25, 18490, 25, 18483, 25, 18485, 25 } },
+    { "Cho'Rush the Observer", 60, 11537, 0, 0, { 18484, 25, 18490, 25, 18483, 25, 18485, 25, 18531, 0 } },
     { "King Gordok", 62, 11583, 0, 0, { 18522, 25, 18520, 25, 18525, 25, 18523, 25, 18526, 25, 18521, 25, 18527, 25, 18524, 25, 18780, 9, 19258, 7 } },
   }, o = {  } },
   ["Dire Maul West"] = { m = 429, b = {
@@ -1322,6 +1322,7 @@ RG.DUNGEON_ITEMS = {
   [18525] = { "Bracers of Prosperity", 3 },
   [18526] = { "Crown of the Ogre King", 3 },
   [18527] = { "Harmonious Gauntlets", 3 },
+  [18531] = { "Unyielding Maul", 3 },
   [18535] = { "Milli's Shield", 3 },
   [18536] = { "Milli's Lexicon", 3 },
   [18680] = { "Ancient Bone Bow", 3 },
