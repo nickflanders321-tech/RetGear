@@ -1981,7 +1981,7 @@ local SETTING_CATS = {
   { "look", "Look & feel", { "#Colour", "@accent", "#Size", "@textSize", "@trackerSize", "@trackerAlpha", "@arrowSize",
     "#On screen", "@moveMode", "+trackerText", "#The add-on", "minimap", "sounds", "@resetLook" } },
   { "guide", "Guide", { "#How the guide leads you", "@routeStyle", "smart", "@guideDungeons", "smartStepOrder",
-    "#Quests", "autoQuest", "@rewards", "questUpgradeMarks", "newQuests", "nameplateAlert", "npcMark", "targetMacro",
+    "#Quests", "autoQuest", "@rewards", "questUpgradeMarks", "newQuests", "nameplateAlert", "targetMacro",
     "#Arrow", "@arrowFollows", "smartPlan", "mapClicks", "spf", "walkRoutes", "#Travel", "travelTips", "fpNudge" } },
   { "tracker", "Tracker", { "#What it shows", "tracker", "@objectives", "trackerItems", "dungeonHelper",
     "#How it behaves", "@length", "@fight", "trackerLocked", "@trackerReset" } },

@@ -103,10 +103,7 @@ function RG.WalkLead(c, px, py, tx, ty, mapID)
   if route and (route.c ~= c or (route.tx - tx) ^ 2 + (route.ty - ty) ^ 2 > 100) then route = nil end
   if job and (job.c ~= c or (job.tx - tx) ^ 2 + (job.ty - ty) ^ 2 > 100) then job = nil end
   -- close by with nothing in the way: the straight arrow
-  if (tx - px) ^ 2 + (ty - py) ^ 2 < 200 * 200 and clear(st, px, py, tx, ty) then
-    if route then route.aim = nil end   -- (WorldPath.lua draws the way from route.aim on)
-    return
-  end
+  if (tx - px) ^ 2 + (ty - py) ^ 2 < 200 * 200 and clear(st, px, py, tx, ty) then return end
   if not route then plan(c, st, px, py, tx, ty) return end
   local path = route.path
   if not path then
@@ -127,13 +124,12 @@ function RG.WalkLead(c, px, py, tx, ty, mapID)
   for i = math.min(#path, best + AHEAD), aim + 1, -1 do
     if clear(st, px, py, path[i][1], path[i][2]) then aim = i break end
   end
-  route.aim = aim
   if aim == #path then return end   -- (the end of the route: the pin itself)
   return path[aim][1] - px, path[aim][2] - py, "Going round: follow the arrow"
 end
 
---- (for the checks, and WorldPath.lua: is a search under way, the route found, and the route itself)
-function RG.WalkState() return job ~= nil, route and route.path, route end
+--- (for the checks: is a search under way, and the route found)
+function RG.WalkState() return job ~= nil, route and route.path end
 
 -- ---------------------------------------------------------------------------
 -- The cities built in layers (CityWalk.lua): the Undercity under the ruins, Ironforge under its mountain, Orgrimmar
@@ -404,7 +400,6 @@ cityLead = function(c, px, py, tx, ty, ui)
   r.at = best
   if r.straight then return end
   local aim = math.min(#path, best + CITY_AIM)
-  r.aim = aim
   if aim == #path then return end   -- (the end of the route: the pin itself)
   for i = best, math.min(#path, best + CITY_AIM + 2) do
     if path[i].lift then return path[i][1] - px, path[i][2] - py, "Take the lift" end
