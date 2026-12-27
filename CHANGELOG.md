@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.103.2
+- Quest, gear, map and profession data updated from WoW Forever's latest game data.
+- Card packs updated from WoW Forever's latest game data (new bosses, loot, rares, models or pictures).
+
+## v1.103.1
+- Quest, gear, map and profession data updated from WoW Forever's latest game data.
+- Card packs updated from WoW Forever's latest game data (new bosses, loot, rares, models or pictures).
+
 ## v1.103.0
 - **A trip that starts with a mage portal says so.** In a capital, when the quickest way is a mage's portal, there's no path to walk: the arrow and the step card now say to ask in chat for a portal (for example to Thunder Bluff). Shortest Path Forever gets the place once you're through.
 - **Professions: a recipe counts as learned at once.** A recipe you use from your bags or one a trainer teaches is ticked off straight away, without opening the profession window. Your recipes are also read when you log in.
