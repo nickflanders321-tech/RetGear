@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.103.3
+- **Mage portals: meet at the bank.** When a trip starts with a mage's portal, the arrow now leads to the bank in the middle of the capital, where mages open them, and waits there while you ask in chat. The path Shortest Path Forever draws goes there too. Before, it led to the spot where a mage's teleport lands (in Orgrimmar, the Valley of Spirits).
+
 ## v1.103.2
 - Quest, gear, map and profession data updated from WoW Forever's latest game data.
 - Card packs updated from WoW Forever's latest game data (new bosses, loot, rares, models or pictures).
