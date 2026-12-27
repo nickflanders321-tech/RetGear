@@ -1430,6 +1430,14 @@ local function buildArrow()
     if not pinC then pinC, pinX, pinY = worldPos(wm, wp.position) end
     local c2, tx, ty = pinC, pinX, pinY
     local entHint
+    -- in a capital, and the way there starts with a mage's portal: lead to the bank, where mages open them
+    local bank, bankText
+    if wm ~= mapID and RG.PortalBank and C_Map.GetMapInfo then
+      if pinMap == nil then local info = C_Map.GetMapInfo(wm); pinMap = info and info.name or false end
+      if pinMap then bank, bankText = RG.PortalBank(pinMap) end
+      if bank and bank.map ~= c1 then bank = nil end
+    end
+    if bank then c2, tx, ty = bank.map, bank.x, bank.y end
     if not (c1 and c2 and c1 == c2) and RG.DungeonEntrance then
       -- the target is inside a dungeon: lead to its door on the outside map
       local ent = RG.DungeonEntrance(wp.uiMapID)
@@ -1449,9 +1457,15 @@ local function buildArrow()
     end
     local dx, dy = tx - px, ty - py -- x = north, y = west
     local d = math.sqrt(dx * dx + dy * dy)
+    if bank and d < 25 then
+      -- (not "arrived": the place itself is still a portal away, and its pin stays)
+      self.wang = nil; self.tex:Hide(); self.check:Show()
+      setText(self.dist, GREEN .. "At the bank|r"); setText(self.hint, bankText)
+      return
+    end
     -- a hunting area (kill or loot objective): once you're in it, the arrow says so and waits instead of
     -- steering you to one exact spot; the guide moves on to the next area when this one is done
-    local area = RG.ObjectiveArea and RG.ObjectiveArea(wp.uiMapID, wp.position.x * 100, wp.position.y * 100)
+    local area = not bank and RG.ObjectiveArea and RG.ObjectiveArea(wp.uiMapID, wp.position.x * 100, wp.position.y * 100)
     if area and d < area then
       self.tex:Hide(); self.check:Show(); self.wang = nil
       setText(self.dist, GREEN .. "In the area|r"); setText(self.hint, GREY .. (label or "") .. "|r")
@@ -1476,13 +1490,14 @@ local function buildArrow()
     -- the game's next leg of the quest (a door, a cave mouth, a stair) comes first; then learned paths when you
     -- are not getting closer, or are going round in circles near a target above or below you
     local pathHint
-    local okg, gx, gy, gh, onWay = pcall(gameLeg, wp, key, c1, px, py, d, tx, ty)
+    local okg, gx, gy, gh, onWay
+    if not bank then okg, gx, gy, gh, onWay = pcall(gameLeg, wp, key, c1, px, py, d, tx, ty) end
     if not okg then gx = nil end
     local okw, wx2, wy2, wh
     if not (gx and onWay) and RG.WalkLead then okw, wx2, wy2, wh = pcall(RG.WalkLead, c1, px, py, tx, ty, mapID) end
     if gx and onWay then dx, dy = gx, gy; pathHint = gh
     elseif okw and wx2 then dx, dy = wx2, wy2; pathHint = wh
-    elseif RG.PathTick then
+    elseif RG.PathTick and not bank then
       local ok, ox, oy, h, stuck = pcall(RG.PathTick, c1, px, py, tx, ty, d, GetUnitSpeed and GetUnitSpeed("player") or 0, step, key)
       if ok then
         if ox then dx, dy = ox, oy end
@@ -1494,7 +1509,7 @@ local function buildArrow()
       end
     end
     -- close by: the quest's own note on where up or down it is
-    if d < 150 and (not pathHint or pathHint:find("^Above or below")) then
+    if d < 150 and not bank and (not pathHint or pathHint:find("^Above or below")) then
       local okw, w = pcall(whereNote, wp, key)
       if okw and w then pathHint = (pathHint and (pathHint .. ". ") or "") .. w end
     end
@@ -1516,13 +1531,13 @@ local function buildArrow()
     end
     setText(self.dist, distText)
     -- in another zone: the first travel step
-    local hint, portal = "", nil
-    if wm ~= mapID and d > 600 and RG.TravelPlan and C_Map.GetMapInfo then
+    local hint = bankText or ""
+    if not bank and wm ~= mapID and d > 600 and RG.TravelPlan and C_Map.GetMapInfo then
       if pinMap == nil then local info = C_Map.GetMapInfo(wm); pinMap = info and info.name or false end
       local legs = pinMap and RG.TravelPlan(pinMap)
-      if legs and legs[1] and legs[1].how ~= "walk" then hint = "Fastest: " .. legs[1].text; portal = legs[1].how == "portal" end
+      if legs and legs[1] and legs[1].how ~= "walk" then hint = "Fastest: " .. legs[1].text end
     end
-    if pathHint and not portal then hint = pathHint end   -- (a portal to ask for: said, whatever the walk's hint is)
+    if pathHint and not bank then hint = pathHint end   -- (a portal to ask for: said, whatever the walk's hint is)
     if entHint and hint == "" then hint = entHint end
     if hint == "" and math.abs(rel) > 2.6 then hint = "It's behind you" end
     setText(self.hint, hint)
@@ -1700,7 +1715,8 @@ end
 -- leads the whole way there.
 -- Nor is a place whose way there starts with a mage's portal, while you're in a capital: SPF has to start a portal
 -- somewhere, so it walked you across the Undercity to the Magic Quarter, where nothing stands (seen in play,
--- 2026-12-23). Our arrow says to ask in chat instead; out of the capital, portalWatch hands the place over.
+-- 2026-12-23). Our arrow leads to the bank and says to ask in chat; out of the capital, portalWatch hands the place
+-- over. (With SPF's own "follow map pins" on, it still draws a way to our pin: to the bank too, Travel.lua's BANK.)
 local SPF_NEAR = 100
 local portalWait   -- the place kept back from SPF for a portal
 local portalWatch = CreateFrame("Frame")

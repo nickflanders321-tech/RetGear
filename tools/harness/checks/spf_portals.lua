@@ -14,7 +14,7 @@ return {
       local legs = RG.TravelPlan("Orgrimmar")
       RG.ZoneName = zoneName
       T.ok(legs and legs[1], "a way from Undercity to Orgrimmar")
-      T.eq(legs and legs[1] and legs[1].text, "Ask in chat for a mage portal to Orgrimmar", "its first leg")
+      T.eq(legs and legs[1] and legs[1].text, "Ask in chat for a mage portal to Orgrimmar, by the bank", "its first leg")
     end,
   },
   {
@@ -35,6 +35,12 @@ return {
       for _, p in ipairs(list) do
         names[p.name] = true
         T.ok(p.kind == "portal" and p.seconds == 60 and p.from.map and p.to.map and p.from.x and p.to.y, "a whole route: " .. p.name)
+      end
+      -- (each starts by the bank, not where the mage's spell lands: seen in play, Orgrimmar, 2026-12-27)
+      for _, p in ipairs(list) do
+        if p.name:find("Portal to Undercity", 1, true) and p.from.x > 0 then
+          T.ok(math.abs(p.from.x - 1627) < 15 and math.abs(p.from.y + 4376) < 15, "Orgrimmar's starts at its bank")
+        end
       end
       T.ok(names["Portal to Orgrimmar (ask a mage in chat)"], "one to Orgrimmar, worded for asking in chat")
       T.ok(not names["Portal to Stormwind (ask a mage in chat)"], "none to an Alliance capital")
@@ -70,6 +76,13 @@ return {
       T.eq(calls, n, "and it isn't handed over again while you wait")
       local a = G.WaypathArrow
       T.ok(a and a:IsShown() and (a.hint:GetText() or ""):find("Ask in chat for a mage portal to Thunder Bluff", 1, true), "our arrow says to ask for a portal (" .. tostring(a and a.hint:GetText()) .. ")")
+      T.ok(a and (a.dist:GetText() or ""):find("%d+ yd"), "and leads to the bank (" .. tostring(a and a.dist:GetText()) .. ")")
+      T.go({ 1458, 84, 17 }); T.step(6)
+      local _, cr = RG.CityWalkState()
+      T.ok(cr and cr.path and math.abs(cr.tx - 1583.5) < 1, "from the Magic Quarter: a way through the city to the bank")
+      T.go({ 1458, 65.9, 45.6 }); T.step(2)
+      T.ok((a.dist:GetText() or ""):find("At the bank", 1, true), "at the bank it waits (" .. tostring(a.dist:GetText()) .. ")")
+      T.ok((a.hint:GetText() or ""):find("Ask in chat", 1, true) and G.C_Map.HasUserWaypoint(), "still says to ask, and the pin stays")
       T.ok(RG.PortalLeg(1456) and not RG.PortalLeg(1458) and not RG.PortalLeg(1420), "a portal's leg for Thunder Bluff only")
       -- (the step card for his quest says it too)
       RG.Follow({ 1456, 36.0, 59.9, "Auld Stonespire" }, { id = 1102, act = "pickup" }); T.step(3)

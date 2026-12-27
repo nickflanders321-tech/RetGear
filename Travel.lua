@@ -118,9 +118,10 @@ local HUBS = {
 RG.TRAVEL_HUBS = HUBS
 -- The same teleports offered to Shortest Path Forever, so the route it draws for a place we hand it takes a mage's
 -- portal between capitals too, not the zeppelin (seen in play, Undercity, 2026-12-22: it walked you round the city to
--- the Tirisfal tower while our own travel line said to teleport). Each one starts and lands where the mage's own
--- Teleport spell lands in that capital (classic-db spell_target_position for spells 3561-3567, as SPF ships them in
--- its Data/Teleports.lua: world yards on map 0 Eastern Kingdoms, 1 Kalimdor); about a minute, as our planner counts it.
+-- the Tirisfal tower while our own travel line said to teleport). Each one starts at the bank (BANK, below) and lands
+-- where the mage's own Teleport spell lands in that capital (classic-db spell_target_position for spells 3561-3567, as
+-- SPF ships them in its Data/Teleports.lua: world yards on map 0 Eastern Kingdoms, 1 Kalimdor); about a minute, as our
+-- planner counts it.
 -- Its walk to the start reads "Walk to Portal to Orgrimmar (ask a mage in chat)", then "Portal to Orgrimmar (...)".
 local LANDING = {
   ["Stormwind City"] = { map = 0, x = -9003.46, y = 870.031, z = 29.621, name = "Stormwind" },
@@ -130,12 +131,23 @@ local LANDING = {
   ["Thunder Bluff"] = { map = 1, x = -964.98, y = 283.433, z = 111.187, name = "Thunder Bluff" },
   ["Orgrimmar"] = { map = 1, x = 1469.85, y = -4221.52, z = 58.994, name = "Orgrimmar" },
 }
+-- Where mages open portals: by the bank, in the middle of each capital (the user, 2026-12-27: it led to the landing
+-- spot, off in the Valley of Spirits, where nobody is). World yards, on the floor in front of the bankers (classic-db
+-- creature spawns, the same places as QuestieDB's Forever data).
+local BANK = {
+  ["Stormwind City"] = { map = 0, x = -8928.1, y = 616.6, z = 99.606 },
+  ["Ironforge"] = { map = 0, x = -4882.8, y = -984.1, z = 504.024 },
+  ["Undercity"] = { map = 0, x = 1583.5, y = 241.2, z = -52.06 },
+  ["Darnassus"] = { map = 1, x = 9939.0, y = 2511.8, z = 1317.66 },
+  ["Thunder Bluff"] = { map = 1, x = -1257.8, y = 24.5, z = 128.27 },
+  ["Orgrimmar"] = { map = 1, x = 1619.7, y = -4378.4, z = 11.814 },
+}
 local spfPortals = {}
 for side, hubs in pairs(HUBS) do
   local list = {}
   for _, h1 in ipairs(hubs) do
     for _, h2 in ipairs(hubs) do
-      local a, b = LANDING[h1], LANDING[h2]
+      local a, b = BANK[h1], LANDING[h2]
       if h1 ~= h2 and a and b then
         list[#list + 1] = { name = "Portal to " .. b.name .. " (ask a mage in chat)", kind = "portal", seconds = 60,
           from = { map = a.map, x = a.x, y = a.y, z = a.z }, to = { map = b.map, x = b.x, y = b.y, z = b.z } }
@@ -202,7 +214,7 @@ local function buildEdges()
   local hubs = HUBS[ally and "A" or "H"]
   for _, h1 in ipairs(hubs) do
     for _, h2 in ipairs(hubs) do
-      if h1 ~= h2 then add(h1, h2, 1, "portal", "Ask in chat for a mage portal to " .. h2) end
+      if h1 ~= h2 then add(h1, h2, 1, "portal", "Ask in chat for a mage portal to " .. h2 .. ", by the bank") end
     end
   end
 end
@@ -237,12 +249,20 @@ function RG.TravelPlan(target)
   return m[1], m[2], m[3], m[4]
 end
 -- In a capital, and the way to a map (its uiMapID) starts with a mage's portal: that leg's words, "Ask in chat for a mage
--- portal to Thunder Bluff"; else nil. There's nothing to walk to: a mage opens one where you both are.
+-- portal to Thunder Bluff, by the bank"; else nil.
 function RG.PortalLeg(uiMapID)
   if not (uiMapID and C_Map and C_Map.GetMapInfo) or (RG.CorpseRun and RG.CorpseRun()) then return nil end
   local info = C_Map.GetMapInfo(uiMapID)
   local legs = info and info.name and RG.TravelPlan(info.name)
   return legs and legs[1] and legs[1].how == "portal" and legs[1].text or nil
+end
+-- The same for a zone's name: the bank to wait at ({ map, x, y }: continent, world yards) and the words; else nil.
+function RG.PortalBank(zone)
+  if RG.CorpseRun and RG.CorpseRun() then return nil end
+  local legs = RG.TravelPlan(zone)
+  local leg = legs and legs[1]
+  if not (leg and leg.how == "portal") then return nil end
+  return BANK[RG.ZoneName()], leg.text
 end
 -- The zones on the way from where you are to a zone, in order ({ zone, how: how you come into it: "walk", "fly", "ride",
 -- "hearth" }), the last being the zone itself (a capital you fly from or
