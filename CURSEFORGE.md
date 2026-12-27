@@ -31,7 +31,7 @@
 
 ## Fishing, gold and bags
 - **Fishing:** where to fish for your skill, poles and lures, a lure timer, fish per hour, and an immersive mode that fades your interface while you fish.
-- **Auction House prices** from a background scan that never blocks your searches, remembered after you leave (Auctionator and TSM prices are used too). Items worth more on the AH than at a vendor are flagged and kept.
+- **Auction House prices** from a background scan that never blocks your searches, remembered after you leave (Auctionator and TSM prices are used too).
 - **Bank alts, bag sorting, junk selling and repairs** at vendors in one click.
 
 ## The tracker

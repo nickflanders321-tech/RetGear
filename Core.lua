@@ -2238,7 +2238,6 @@ SlashCmdList.WAYPATH = function(msg)
       "|cffffd100Group|r  /wp lfg Scarlet Monastery",
       "|cffffd100Auction House|r  /wp scan  ·  /wp autoscan  ·  /wp track [item]  ·  /wp untrack [item]  ·  /wp alert [item] 25",
       "|cffffd100Bags|r  /wp sort  ·  /wp sort bank",
-      "|cffffd100Selling|r  /wp profit  ·  /wp profit min 25  ·  /wp profit ignore [item]",
       "|cffffd100" .. RG.SCORE_NAME .. "|r  /wp weight STR 2.5  ·  /wp hitcap 9  ·  /wp talenthit 3  ·  /wp reset  ·  /wp tooltip",
       "|cffffd100Characters|r  /wp main",
     }) do DEFAULT_CHAT_FRAME:AddMessage("   " .. line) end

@@ -330,17 +330,7 @@ local function atMerchant()
   local msgs = {}
   if RG.Opt("sellJunk") then
     local before = GetMoney()
-    -- Grey items worth more on the AH are left alone, so if any are in your
-    -- bags we sell junk one slot at a time instead of using "sell all".
-    local skip, kept = {}, 0
-    if RG.ProfitSkip then skip = RG.ProfitSkip() end
-    for k in pairs(skip) do
-      local b, sl = k:match("(%d+):(%d+)")
-      local info = C_Container and C_Container.GetContainerItemInfo(tonumber(b), tonumber(sl))
-      if info and info.quality == 0 then kept = kept + 1 end
-    end
-    if kept > 0 then msgs[#msgs + 1] = "kept " .. kept .. " grey item" .. (kept > 1 and "s" or "") .. " worth more on the AH" end
-    if kept == 0 and C_MerchantFrame and C_MerchantFrame.SellAllJunkItems then
+    if C_MerchantFrame and C_MerchantFrame.SellAllJunkItems then
       C_MerchantFrame.SellAllJunkItems()
       C_Timer.After(1, function() local got = GetMoney() - before; if got > 0 then RG.Print("Sold your junk for " .. RG.Money(got) .. ".") end end)
     else
@@ -349,7 +339,7 @@ local function atMerchant()
       for bag = 0, 4 do
         for slot = 1, ((C and C.GetContainerNumSlots or GetContainerNumSlots)(bag) or 0) do
           local info = C and C.GetContainerItemInfo and C.GetContainerItemInfo(bag, slot)
-          if info and info.quality == 0 and not info.hasNoValue and not skip[bag .. ":" .. slot] then
+          if info and info.quality == 0 and not info.hasNoValue then
             local price = select(11, RG.ItemInfo(info.itemID)) or 0
             value = value + price * (info.stackCount or 1); sold = sold + 1
             C.UseContainerItem(bag, slot)
@@ -446,7 +436,6 @@ function RG.ShowWelcome()
     .. GOLD .. "•|r Quests are " .. GOLD .. "accepted and turned in for you|r (hold Shift to pause), and the best reward is picked.\n"
     .. GOLD .. "•|r Tooltips show a " .. GOLD .. RG.SCORE_NAME .. "|r, and better gear pops up with an Equip button.\n"
     .. GOLD .. "•|r Make " .. GOLD .. "camp|r for an hour of buffs.\n"
-    .. GOLD .. "•|r Items worth more on the AH get a " .. GOLD .. "gold coin|r and are never vendored.\n"
     .. GOLD .. "•|r Everything else lives in " .. GOLD .. "/wp|r or the minimap button. Settings turns any of it off.")
   local function btn(label, x, fn, primary)
     local o = RG.ThemeButton(f); o:SetSize(150, 24); o:SetPoint("BOTTOM", x, 22); o:SetText(label)

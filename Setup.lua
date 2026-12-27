@@ -213,7 +213,6 @@ local HELPERS = {
   { "autoReward", "Pick quest rewards", "rewardPicker" },
   { "autoArrow", "Arrow follows my step" },
   { "sellJunk", "Sell junk and repair", "autoRepair" },
-  { "profitWatch", "Protect items worth more" },
   { "groupDuties", "Group helper", "groupAlerts" },
 }
 
