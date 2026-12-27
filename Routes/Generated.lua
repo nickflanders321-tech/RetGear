@@ -844,7 +844,7 @@ RG.GEN_STEPS = {
       { t = "Torn Scroll (level 60): Hameya's Plea (starts from Torn Scroll).", q = { 6024, 84332, 84414 }, w = { 1423, 22.9, 73.0, "Torn Scroll" } },
       { t = "Flint Shadowmore (level 60): The Eastern Plagues, The Blightcaller Cometh.", q = { 6185, 6186 }, w = { 1422, 43.6, 84.5, "Flint Shadowmore" } },
       { t = "At Stormwind City (level 60): Order Must Be Restored. From Highlord Bolvar Fordragon.", q = { 6187 }, w = { 1453, 80.2, 38.4, "Stormwind City" } },
-      { t = "Anthion Harmon (level 60): Anthion's Strange Request.", q = { 8947, 7621, 7622 }, w = { 1423, 26.1, 11.3, "Anthion Harmon" } },
+      { t = "Anthion Harmon (level 60): Anthion's Strange Request.", q = { 8947, 7621, 7622 }, w = { 1423, 26.1, 11.7, "Anthion Harmon" } },
       { t = "Mux Manascrambler (level 60): The Ectoplasmic Distiller, Hunting for Ectoplasm, A Portable Power Source, A Shifty Merchant, Return to Deliana.", q = { 8921, 8924, 8925, 8928, 8977, 84163 }, w = { 1446, 52.5, 27.2, "Mux Manascrambler" } },
     },
   },
@@ -1582,9 +1582,9 @@ RG.GEN_STEPS = {
       { t = "Nathanos Blightcaller (level 60): The Ranger Lord's Behest, Duskwing, Oh How I Hate Thee..., The Corpulent One, The Call to Command.", q = { 6133, 6135, 6136, 6144 }, w = { 1423, 22.2, 63.5, "Nathanos Blightcaller" } },
       { t = "At Undercity (level 60): The Crimson Courier. From Varimathras.", q = { 6145 }, w = { 1458, 56.2, 92.2, "Undercity" } },
       { t = "Nathanos Blightcaller (level 60): Nathanos' Ruse.", q = { 6146 }, w = { 1423, 22.2, 63.5, "Nathanos Blightcaller" } },
+      { t = "Anthion Harmon (level 60): Anthion's Strange Request.", q = { 8947, 7621, 7622 }, w = { 1423, 26.1, 11.7, "Anthion Harmon" } },
       { t = "Crusader Lord Valdelmar (level 60): Return to Nathanos.", q = { 6147 }, w = { 1423, 75.2, 71.2, "Crusader Lord Valdelmar" } },
       { t = "Nathanos Blightcaller (level 60): The Scarlet Oracle, Demetria.", q = { 6148 }, w = { 1423, 22.2, 63.5, "Nathanos Blightcaller" } },
-      { t = "Anthion Harmon (level 60): Anthion's Strange Request.", q = { 8947, 7621, 7622 }, w = { 1423, 26.1, 11.3, "Anthion Harmon" } },
     },
     ["Azshara|50"] = {
       { t = "Kurll (level 48): Home on the Range, Winter Frontier Fishery.", q = { 91488, 91610 }, w = { 1447, 21.8, 52.1, "Kurll" } },
@@ -2075,7 +2075,7 @@ RG.GEN_DUNGEONS = {
     { id = 5961, n = "The Champion of the Banshee Queen", g = "Lady Sylvanas Windrunner", at = "Undercity", w = { 1458, 58.0, 91.8, "Lady Sylvanas Windrunner" }, l = 56, r = 54 },
     { id = 6163, n = "Ramstein", g = "Nathanos Blightcaller", at = "Eastern Plaguelands", w = { 1423, 22.2, 63.5, "Nathanos Blightcaller" }, l = 60, r = 56 },
     { id = 5125, n = "Aurius' Reckoning", g = "", at = "Aurius, inside the dungeon", w = nil, l = 60, r = 55 },
-    { id = 8945, n = "Dead Man's Plea", g = "Anthion Harmon", at = "Eastern Plaguelands", w = { 1423, 26.1, 11.3, "Anthion Harmon" }, l = 60, r = 58 },
+    { id = 8945, n = "Dead Man's Plea", g = "Anthion Harmon", at = "Eastern Plaguelands", w = { 1423, 26.1, 11.7, "Anthion Harmon" }, l = 60, r = 58 },
     { id = 5463, n = "Menethil's Gift", g = "Leonid Barthalomew the Revered", at = "Eastern Plaguelands", w = { 1423, 71.9, 48.3, "Leonid Barthalomew the Revered" }, l = 60, r = 57 },
   },
   ["The Shaper's Terrace"] = {
@@ -2394,7 +2394,7 @@ RG.GEN_DUNGEONS_A = {
     { id = 5281, n = "The Restless Souls", g = "Caretaker Alen", at = "Eastern Plaguelands", w = { 1423, 69.9, 53.7, "Caretaker Alen" }, l = 60, r = 55 },
     { id = 5282, n = "The Restless Souls", g = "Egan", at = "Eastern Plaguelands", w = { 1423, 11.4, 26.6, "Egan" }, l = 60, r = 55 },
     { id = 5125, n = "Aurius' Reckoning", g = "", at = "Aurius, inside the dungeon", w = nil, l = 60, r = 55 },
-    { id = 8945, n = "Dead Man's Plea", g = "Anthion Harmon", at = "Eastern Plaguelands", w = { 1423, 26.1, 11.3, "Anthion Harmon" }, l = 60, r = 58 },
+    { id = 8945, n = "Dead Man's Plea", g = "Anthion Harmon", at = "Eastern Plaguelands", w = { 1423, 26.1, 11.7, "Anthion Harmon" }, l = 60, r = 58 },
     { id = 5463, n = "Menethil's Gift", g = "Leonid Barthalomew the Revered", at = "Eastern Plaguelands", w = { 1423, 71.9, 48.3, "Leonid Barthalomew the Revered" }, l = 60, r = 57 },
   },
   ["Upper Blackrock Spire"] = {

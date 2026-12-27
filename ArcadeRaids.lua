@@ -14,6 +14,12 @@ RG.ARCADE_RAID_ROWS = {
   { 2, "Del'lynar Songwood", 4, 7, "Raid boss, level 63" },
   { 2, "Chillhowl", 4, 7, "Raid boss, level 63 humanoid" },
   { 2, "Ravus and Darlissa", 4, 7, "Raid boss, level 63" },
+  { 2, "Crystal Revenant", 2, 7, "Raid elite, level 60" },
+  { 2, "Deathvenom Crawler", 2, 7, "Raid elite, level 60" },
+  { 2, "Deathvenom Spider", 2, 7, "Raid elite, level 60" },
+  { 2, "Deepfrost Matriarch", 2, 7, "Raid elite, level 60" },
+  { 2, "Deepfrost Weaver", 2, 7, "Raid elite, level 60" },
+  { 2, "Deepscar Brute", 2, 7, "Raid elite, level 60" },
   { 3, "Hyjal Summit", 4, 0, "Raid, 20 players, level 60, Mount Hyjal" },
   { 2, "The Wild King", 5, 7, "Raid boss, level 63" },
   { 2, "Bandalar", 4, 7, "Raid boss, level 63" },
@@ -37,7 +43,7 @@ RG.ARCADE_RAID_ROWS = {
 }
 -- { name, instance (0 until the client has it), level, level, { cards }, raid = { size, opens, frame, { bosses }, { encounter ids }, where } }
 RG.ARCADE_RAIDS = {
-  { "The Barrow Deeps", 3052, 60, 60, { "The Barrow Deeps", "Sonya Darkhallow", "Elder Tangleclaw", "Khalith the Dreadspinner", "Amethrax", "Well of Sorrow", "Del'lynar Songwood", "Chillhowl", "Ravus and Darlissa" }, raid = { size = 10, opens = "2026-12-09", frame = "RaidBarrow", bosses = { "Sonya Darkhallow", "Elder Tangleclaw", "Khalith the Dreadspinner", "Amethrax", "Well of Sorrow", "Del'lynar Songwood", "Chillhowl", "Ravus and Darlissa" }, encounters = { [3483] = "Well of Sorrow", [3484] = "Amethrax", [3485] = "Torment of the Sayaad", [3486] = "Elder Tangleclaw", [3487] = "Del'lynar Songwood", [3488] = "Umbrinoth", [3489] = "Khalith the Dreadspinner", [3490] = "Sonya Darkhallow", [3491] = "Chillhowl" }, where = "Mount Hyjal" } },
+  { "The Barrow Deeps", 3052, 60, 60, { "The Barrow Deeps", "Sonya Darkhallow", "Elder Tangleclaw", "Khalith the Dreadspinner", "Amethrax", "Well of Sorrow", "Del'lynar Songwood", "Chillhowl", "Ravus and Darlissa", "Crystal Revenant", "Deathvenom Crawler", "Deathvenom Spider", "Deepfrost Matriarch", "Deepfrost Weaver", "Deepscar Brute" }, raid = { size = 10, opens = "2026-12-09", frame = "RaidBarrow", bosses = { "Sonya Darkhallow", "Elder Tangleclaw", "Khalith the Dreadspinner", "Amethrax", "Well of Sorrow", "Del'lynar Songwood", "Chillhowl", "Ravus and Darlissa" }, encounters = { [3483] = "Well of Sorrow", [3484] = "Amethrax", [3485] = "Torment of the Sayaad", [3486] = "Elder Tangleclaw", [3487] = "Del'lynar Songwood", [3488] = "Umbrinoth", [3489] = "Khalith the Dreadspinner", [3490] = "Sonya Darkhallow", [3491] = "Chillhowl" }, where = "Mount Hyjal" } },
   { "Hyjal Summit", 2981, 60, 60, { "Hyjal Summit", "The Wild King", "Bandalar", "Ancient of Decay", "Time-Lost Battalion", "Sylvestris Dusksong", "Gharalis the Abyssal", "Kathris the Haunted", "Anara Chillwind", "Elder Minderel", "Tracker Stillwind", "Council of Thorns", "Nythus the Dreambound", "Jereman" }, raid = { size = 20, opens = "2026-12-09", frame = "RaidHyjal", bosses = { "The Wild King", "Bandalar", "Ancient of Decay", "Time-Lost Battalion", "Sylvestris Dusksong", "Old Gloomlurker", "Gharalis the Abyssal", "Kathris the Haunted", "Anara Chillwind", "Elder Minderel", "Tracker Stillwind", "Council of Thorns", "Nythus the Dreambound" }, encounters = { [3337] = "Bandalar, Summit Guardian", [3338] = "Old Gloomlurker", [3339] = "Time-Lost Battalion", [3340] = "Sylvestris and Stormwraith", [3341] = "Priestess of the Eclipse", [3342] = "The Restoration of Ala'ro", [3343] = "Tracker Stillwind", [3344] = "Ancient of Decay", [3345] = "Gharalis the Abyssal", [3346] = "Kathris the Haunted", [3347] = "Council of Thorns", [3348] = "Nythus the Dreambound", [3349] = "The Wild King" }, where = "Mount Hyjal" } },
   { "Onyxia's Lair", 249, 60, 60, { "Onyxia's Lair", "Onyxia", "Deathbringer", "Vis'kag the Bloodletter", "Shard of the Scale", "Onyxian Warder", "Drakefire Amulet" }, raid = { size = 40, opens = "2026-12-09", frame = "RaidOnyxia", bosses = { "Onyxia" }, encounters = { [1084] = "Onyxia" }, where = "Dustwallow Marsh" } },
 }
@@ -74,7 +80,13 @@ RG.ARCADE_RAID_CREATURE = {
   ["Bandalar"] = 249790,
   ["Basaltus"] = 250080,
   ["Chillhowl"] = 259867,
+  ["Crystal Revenant"] = 267834,
   ["Darlissa"] = 259906,
+  ["Deathvenom Crawler"] = 265694,
+  ["Deathvenom Spider"] = 260575,
+  ["Deepfrost Matriarch"] = 266605,
+  ["Deepfrost Weaver"] = 266586,
+  ["Deepscar Brute"] = 266598,
   ["Del'lynar Songwood"] = 259911,
   ["Elder Minderel"] = 253861,
   ["Elder Sendariel"] = 250082,
