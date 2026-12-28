@@ -1182,7 +1182,9 @@ local function planStrip()
   else F.done:Hide() end
   -- T-B
   local m = not RG.db.planBoxOff and RG.PlanMilestones and RG.PlanMilestones(1)[1] or nil
-  if m and (UnitLevel("player") or 1) < m.at - (RG.WEAVE_TUNE and RG.WEAVE_TUNE.early or 8) then m = nil end
+  -- (from 2 levels before it, or once one of its quests is in your log; until then it's a line under Coming up: the
+  -- user at 12, "why is the level 20 dungeon already pinned", 2026-12-27)
+  if m and m.st.have == 0 and (UnitLevel("player") or 1) < m.at - 2 then m = nil end
   local nb = F.dun
   stripDun = m and m.name or nil
   if m then

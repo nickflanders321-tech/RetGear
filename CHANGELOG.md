@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- **Ordered Guide: the next dungeon's purple card waits until it matters.** It shows on the tracker from 2 levels before the dungeon, or once you have one of its quests. Until then the dungeon is a line under Coming up. Before, the card was there from 8 levels before.
+
 ## v1.104.0
 - **The "worth more on the Auction House" warnings are gone.** No more pop-ups or chat lines at vendors about items to keep for the Auction House or sold "by mistake", no gold coins on bag slots, no "Sell this on the Auction House" tooltip line and no tracker reminder. Selling junk sells every grey item again. `/wp profit` and its setting are removed. (The warning when you sell a piece of your 2nd spec's set stays.)
 - **Mage portals: meet at the bank.** When a trip starts with a mage's portal, the arrow now leads to the bank in the middle of the capital, where mages open them, and waits there while you ask in chat. The path Shortest Path Forever draws goes there too. Before, it led to the spot where a mage's teleport lands (in Orgrimmar, the Valley of Spirits).

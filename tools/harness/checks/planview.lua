@@ -110,6 +110,47 @@ return {
     end,
   },
   {
+    name = "plan-dungeon-card-when",
+    about = "the next dungeon's card on the tracker: at 12 Wailing Caverns (level 20) is only a line under Coming up; the card comes once one of its quests is in the log, or 2 levels before it",
+    race = "Scourge", class = "ROGUE", level = 12,
+    run = function(T)
+      local RG = T.RG
+      T.step(35)
+      RG.SetRouteMode("guide", true); RG.RefreshTracker(); T.step(3)
+      local m = RG.PlanMilestones(1)[1]
+      if not T.eq(m and m.name, "Wailing Caverns", "the next dungeon is Wailing Caverns") then return end
+      local function card() local F = T.G.WaypathTracker.planF; return (F and F:IsVisible() and F.dun:IsVisible()) and true or false end
+      T.eq(m.st.have, 0, "none of its quests in the log")
+      T.eq(card(), false, "no card at 12")
+      T.ok(line(T, "^Wailing Caverns"), "it's a line under Coming up")
+      T.setLevel(17); RG.RefreshTracker(); T.step(2)
+      T.eq(card(), false, "no card at 17")
+      m = RG.PlanMilestones(1)[1]
+      local p = m and m.picks[1]
+      if T.ok(p, "a quest of it to pick up") then
+        T.accept(p.id); RG.RefreshTracker(); T.step(2)
+        m = RG.PlanMilestones(1)[1]
+        T.ok(m and m.st.have > 0, "one of its quests is in the log")
+        T.eq(card(), true, "with it, the card is there at 17")
+      end
+    end,
+  },
+  {
+    name = "plan-dungeon-card-level",
+    about = "2 levels before the next dungeon, none of its quests in the log: the card is on the tracker",
+    race = "Scourge", class = "ROGUE", level = 18,
+    run = function(T)
+      local RG = T.RG
+      T.step(35)
+      RG.SetRouteMode("guide", true); RG.RefreshTracker(); T.step(3)
+      local m = RG.PlanMilestones(1)[1]
+      if not T.eq(m and m.at, 20, "the next dungeon is at 20") then return end
+      T.eq(m.st.have, 0, "none of its quests in the log")
+      local F = T.G.WaypathTracker.planF
+      T.ok(F and F:IsVisible() and F.dun:IsVisible(), "the card is there at 18")
+    end,
+  },
+  {
     name = "plan-ruler-page",
     about = "Journey > Quests on the planned order: a ruler of ten levels with the stops as blocks, the Barrens the stop it's on; the panel shows the plan (the next dungeons, Catch up, Skip the rest) until a step is picked; a click on a later stop lists its steps",
     race = "Scourge", class = "PRIEST", level = 22,
