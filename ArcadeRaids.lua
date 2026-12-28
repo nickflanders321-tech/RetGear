@@ -13,7 +13,7 @@ RG.ARCADE_RAID_ROWS = {
   { 2, "Well of Sorrow", 4, 7, "Raid boss, level 63 humanoid" },
   { 2, "Del'lynar Songwood", 4, 7, "Raid boss, level 63" },
   { 2, "Chillhowl", 4, 7, "Raid boss, level 63 humanoid" },
-  { 2, "Ravus and Darlissa", 4, 7, "Raid boss, level 63" },
+  { 2, "Ravus and Darlissa", 4, 7, "Raid boss, level 63 humanoid" },
   { 2, "Crystal Revenant", 2, 7, "Raid elite, level 60" },
   { 2, "Deathvenom Crawler", 2, 7, "Raid elite, level 60" },
   { 2, "Deathvenom Spider", 2, 7, "Raid elite, level 60" },

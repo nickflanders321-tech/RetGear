@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.105.0
+- **Tier 0.5 quests: every item to bring is listed.** Final Preparations now asks for its Flask of Supreme Power (from the Auction House), Three Kings of Flame for its Hallowed Brazier (the Argent Dawn's quartermasters, at Honored) and A Shifty Merchant for its Fel Elemental Rod, with the arrow leading to Vi'el, the imp in the cave at Darkwhisper Gorge in Winterspring.
+- **Gold tips: Damaged Undermine Supply Crates.** Pix Xizzix in Booty Bay sells them for Tarnished Undermine Reals from level-60 dungeon bosses, and since the December 11 hotfix they hold far more materials, including Dark Rune and Death Lotus.
+- Quest, gear, map and profession data updated from WoW Forever's latest game data.
+
 ## v1.104.1
 - Quest, gear, map and profession data updated from WoW Forever's latest game data.
 

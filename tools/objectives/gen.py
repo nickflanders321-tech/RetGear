@@ -932,11 +932,17 @@ for qid, q in sorted(D['quests'].items(), key=lambda kv: int(kv[0])):
     br = []
     # (nor where the quest has you gather or fish them yourself: "Gather 10 Nightmare Moss in the Duskwood Nightmare
     # Incursions", "Fish up 10 Winter Squid"; nor quests no longer in the game)
-    gather = re.match(r'\s*(Gather|Fish|Collect|Mine|Loot|Kill|Recover|Search|Hunt|Slay)\b', otext) or 'no longer available' in otext
-    if not ((sflags or 0) & 1) and not gather and not re.match(r'(A Donation of|Additional Runecloth)', name or ''):
+    gather = re.match(r'\s*(Gather|Fish|Collect|Mine|Loot|Kill|Recover|Search|Hunt|Slay)\b', otext)
+    # (but an item the same text has you buy or bring besides still counts: "Gather 40 Blackrock Bracers and acquire a
+    # Flask of Supreme Power", "... along with a Hallowed Brazier", "Search for an imp ..., purchase a Fel Elemental Rod")
+    def bought(it):
+        nm = str(at(it, 1) or '')
+        return bool(nm) and re.search(r'\b(acquire|purchase|buy|along with)\s+(an?\s+|the\s+)?(\d+\s+)?' + re.escape(nm), otext, re.I)
+    if not ((sflags or 0) & 1) and 'no longer available' not in otext and not re.match(r'(A Donation of|Additional Runecloth)', name or ''):
         for i in bring:
             it = D['items'].get(str(i))
             if not it or at(it, 2) or at(it, 3): continue
+            if gather and not bought(it): continue
             n = REQ.get(int(qid), {}).get(int(i))
             if n is None:   # (a quest cMaNGOS doesn't have, WoW Forever's own: "Bring 2 Dense Sharpening Stones")
                 m = re.search(r'(\d+)\s+' + re.escape(str(at(it, 1) or '')[:12]), otext)
