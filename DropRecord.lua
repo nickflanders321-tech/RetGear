@@ -2,8 +2,9 @@ local _, RG = ...
 -- Waypath+ kills and drops you count yourself, and what each quest took.
 -- While you're on a quest whose item drops from mobs the quest data names, the add-on counts every one of those mobs
 -- you kill, every corpse that drops the item and how many of it you loot: the step card lists them beside each mob
--- (StepView.lua). The counts are account-wide (RG.db.drops[item][npc] = { kills, kills that dropped it, items looted }),
--- so an alt doing the quest adds to them. Where the data doesn't say how often the item drops (WoW Forever's own zones,
+-- (StepView.lua). The card's numbers are this character's, for this quest (RG.db.runs[quest].d[item][npc]): a quest
+-- just taken starts at 0. Behind them the counts are kept account-wide (RG.db.drops[item][npc] = { kills, kills that
+-- dropped it, items looted }), so an alt doing the quest adds to them: those are what a rate is worked out from. Where the data doesn't say how often the item drops (WoW Forever's own zones,
 -- mostly: no open loot table has them yet), a rate is worked out from them (RG.DropInfo, StepView.lua) once a mob has
 -- MIN_KILLS kills, marked as yours; a rate in the quest data always wins over a counted one.
 -- What a quest took (RG.QuestRunSummary): for every quest in your log, the kills of the mobs its objectives still need
@@ -14,6 +15,10 @@ local _, RG = ...
 -- card game's Field Guide does (ArcadeFieldGuide.lua): your target, mouse-over or a nameplate that's dead and was yours
 -- (not tapped by someone else), or a corpse you loot. XP: the game's own "Wormwing Harpy dies, you gain 300 experience."
 -- line, by the mob's name (a kill whose corpse wasn't seen still counts there).
+-- In a party: the party's kills count (a corpse the party tapped is yours), and a drop that went to someone else is
+-- read from the chat ("Bob receives loot: [Grizzled Bear Heart]."). The line doesn't say which corpse: it goes to the
+-- newest counted corpse that could drop the item and has no drop yet (or the next one counted, for a minute). An item
+-- the quest wants one of drops for everyone at once: only your own loot counts there.
 local MIN_KILLS = 5
 
 local function safe(fn, ...) local ok, v = pcall(fn, ...); if ok and v ~= nil and not (RG.IsSecret and RG.IsSecret(v)) then return v end end
@@ -29,6 +34,7 @@ end
 -- mob name -> { [quest] = true }, the mobs of every objective you still need (to kill them or loot from them), and
 -- quest -> { [item] = true }, its items. Rebuilt when the quest log changes.
 local watch, watchQ, watchName, objItem, any = {}, {}, {}, {}, false
+local watchItem, one = {}, {}   -- items still needed whose mobs are named; those the quest wants one of
 local function run(qid)
   local all = RG.db.runs or {}; RG.db.runs = all
   local r = all[qid]
@@ -46,6 +52,7 @@ local function tick(r)
 end
 local function rebuild()
   watch, watchQ, watchName, objItem, any = {}, {}, {}, {}, false
+  watchItem, one = {}, {}
   if not (RG.db and RG.QDATA and RG.LogQuestInfos) then return end
   if RG.CardsOnly and RG.CardsOnly() then return end
   local QL = C_QuestLog or {}
@@ -59,13 +66,14 @@ local function rebuild()
         if o[1] == "i" and type(o[6]) == "number" then objItem[qid] = objItem[qid] or {}; objItem[qid][o[6]] = true end
         if (o[1] == "i" or o[1] == "k") and o[5] and #o[5] > 0 then
           -- still needed: the quest log's line for it isn't finished (no line found: the quest isn't complete)
-          local need, name, found = true, tostring(o[2] or ""):lower(), false
+          local need, name, found, single = true, tostring(o[2] or ""):lower(), false, false
           for _, l in ipairs(objs) do
             local t = type(l.text) == "string" and l.text:lower()
-            if t and name ~= "" and t:find(name, 1, true) then found = true; need = not l.finished end
+            if t and name ~= "" and t:find(name, 1, true) then found = true; need = not l.finished; single = l.numRequired == 1 end
           end
           if not found and complete then need = false end
           if need then
+            if o[1] == "i" and type(o[6]) == "number" then watchItem[o[6]] = true; if single then one[o[6]] = true end end
             for i, nid in ipairs(o[5]) do
               if o[1] == "i" and type(o[6]) == "number" then
                 watch[nid] = watch[nid] or {}
@@ -95,9 +103,41 @@ local function rec(item, nid)
   return r
 end
 
+-- this character's count for a quest in its log: the same three numbers
+local function mine(r, item, nid)
+  r.d = r.d or {}
+  local byNpc = r.d[item] or {}; r.d[item] = byNpc
+  local m = byNpc[nid] or { 0, 0, 0 }; byNpc[nid] = m
+  return m
+end
+
 -- a corpse counts once (also across a /reload: the last few are remembered)
 local killed = {}     -- GUID -> { [item] = true }: what it was counted for
 local killedQ = {}    -- GUID -> { [quest] = true }: whose run it counted in
+local got = {}        -- GUID .. item (or "cu") -> how many were seen: a corpse opened twice counts once
+local recent = {}     -- { GUID, npc, when }: the last corpses counted, for a party member's drop
+local pending = {}    -- { item, how many, when }: a party member's drops no counted corpse fits yet
+-- a counted corpse gave the item: first = it hadn't before, more = how many
+local function drop(g, nid, item, first, more)
+  local r = rec(item, nid)
+  if first then r[2] = r[2] + 1 end
+  r[3] = r[3] + more
+  for qid in pairs(killedQ[g] or {}) do
+    if objItem[qid] and objItem[qid][item] then
+      local m = mine(run(qid), item, nid)
+      if first then m[2] = m[2] + 1 end
+      m[3] = m[3] + more
+    end
+  end
+end
+-- ...to someone else in the party: the quest's run counts the items too (what a kill gives)
+local function partyGot(g, nid, item, n)
+  got[g .. ":" .. item] = n
+  drop(g, nid, item, true, n)
+  for qid in pairs(killedQ[g] or {}) do
+    if objItem[qid] and objItem[qid][item] then local r = run(qid); r.items = r.items + n; tick(r) end
+  end
+end
 local function kill(nid, guid)
   if not (nid and guid and RG.db) then return nil end
   if killed[guid] then return killed[guid] end
@@ -112,9 +152,19 @@ local function kill(nid, guid)
     qs[qid] = true
     local r = run(qid)
     r.k[nid] = (r.k[nid] or 0) + 1
+    for item in pairs(items or {}) do
+      if objItem[qid] and objItem[qid][item] then local m = mine(r, item, nid); m[1] = m[1] + 1 end
+    end
     tick(r)
   end
   killed[guid], killedQ[guid] = snap, qs
+  recent[#recent + 1] = { guid, nid, time() }; while #recent > 40 do table.remove(recent, 1) end
+  -- (a party member's drop that was waiting for its corpse: one a corpse)
+  for i = #pending, 1, -1 do
+    local p = pending[i]
+    if time() - p[3] > 60 then table.remove(pending, i)
+    elseif snap[p[1]] then table.remove(pending, i); partyGot(guid, nid, p[1], p[2]); break end
+  end
   return snap
 end
 
@@ -151,7 +201,6 @@ end
 
 -- looting: the game says which corpse each item (and the coin) came from; a corpse you loot was yours
 local MONEY = (Enum and Enum.LootSlotType and Enum.LootSlotType.Money) or 2
-local got = {}        -- GUID .. item (or "cu") -> how many were seen: a corpse opened twice counts once
 local function looted()
   if not (any and GetNumLootItems and GetLootSourceInfo) then return end
   for i = 1, (safe(GetNumLootItems) or 0) do
@@ -186,11 +235,7 @@ local function looted()
           if more > 0 then
             local first = got[key] == nil
             got[key] = n
-            if item and snap[item] then
-              local r = rec(item, nid)
-              if first then r[2] = r[2] + 1 end
-              r[3] = r[3] + more
-            end
+            if item and snap[item] then drop(g, nid, item, first, more) end
             local qs, sale = killedQ[g] or {}, nil
             for qid in pairs(qs) do
               local r = run(qid)
@@ -206,6 +251,26 @@ local function looted()
     end
   end
 end
+
+-- "Bob receives loot: [Grizzled Bear Heart]." / "...[Wormwing Pinfeather]x2.": a party member's drop (yours is read
+-- from the loot window)
+local function partyLoot(text)
+  if type(text) ~= "string" or (RG.IsSecret and RG.IsSecret(text)) then return end
+  if text:find("^You ") or not text:find(" receives loot: ", 1, true) then return end
+  local item = tonumber(text:match("|Hitem:(%d+)"))
+  if not (item and watchItem[item]) or one[item] then return end
+  local n = tonumber(text:match("|h|rx(%d+)")) or 1
+  sweep()   -- (its corpse may not have been looked at yet)
+  local now = time()
+  for i = #recent, 1, -1 do
+    local k = recent[i]
+    if now - k[3] > 180 then break end
+    local g = k[1]
+    if killed[g] and killed[g][item] and got[g .. ":" .. item] == nil then partyGot(g, k[2], item, n); return end
+  end
+  pending[#pending + 1] = { item, n, now }; while #pending > 10 do table.remove(pending, 1) end
+end
+RG.DropRecordPartyLoot = partyLoot   -- (for the harness's checks)
 
 -- "Wormwing Harpy dies, you gain 300 experience." (COMBATLOG_XPGAIN_FIRSTPERSON, and with a rested or group bonus
 -- after it): the XP of a kill, by the mob's name
@@ -241,7 +306,7 @@ function RG.MyDropChances(item, npcs)
 end
 RG.DROP_MIN_KILLS = MIN_KILLS
 -- What you've counted so far for an item from these mobs, all of them together: kills, kills that dropped it, and the
--- items looted (0, 0, 0 when none). Shown from the first kill ("no drops in 4 kills yet", "1 in 6 kills so far") until
+-- items looted (0, 0, 0 when none), on every character of the account. Shown from the first kill ("no drops in 4 kills yet", "1 in 6 kills so far") until
 -- there are enough kills for a rate.
 function RG.MyDropCounts(item, npcs)
   local all = RG.db and RG.db.drops
@@ -254,6 +319,14 @@ function RG.MyDropCounts(item, npcs)
     end
   end
   return kills, drops, items
+end
+-- This character's count for a quest in its log, one mob: kills, kills that dropped the item, items (0, 0, 0 from the
+-- moment the quest is taken: the step card's numbers)
+function RG.QuestDropCounts(qid, item, nid)
+  local r = qid and RG.db and RG.db.runs and RG.db.runs[qid]
+  local m = r and r.d and r.d[item] and r.d[item][nid]
+  if not m then return 0, 0, 0 end
+  return m[1] or 0, m[2] or 0, m[3] or 0
 end
 
 -- What a quest has taken so far (RG.db.runs), or nil when nothing was counted for it: { kills, mobs = { { name, kills },
@@ -293,7 +366,7 @@ local function later()
   if C_Timer and C_Timer.After then C_Timer.After(0.5, go) else go() end
 end
 for _, e in ipairs({ "PLAYER_LOGIN", "QUEST_LOG_UPDATE", "QUEST_ACCEPTED", "QUEST_REMOVED", "PLAYER_TARGET_CHANGED",
-  "PLAYER_REGEN_ENABLED", "LOOT_OPENED", "LOOT_READY", "CHAT_MSG_COMBAT_XP_GAIN" }) do pcall(ev.RegisterEvent, ev, e) end
+  "PLAYER_REGEN_ENABLED", "LOOT_OPENED", "LOOT_READY", "CHAT_MSG_COMBAT_XP_GAIN", "CHAT_MSG_LOOT" }) do pcall(ev.RegisterEvent, ev, e) end
 -- (your target's flags only: every mob in a fight raises this)
 if ev.RegisterUnitEvent then pcall(ev.RegisterUnitEvent, ev, "UNIT_FLAGS", "target") else pcall(ev.RegisterEvent, ev, "UNIT_FLAGS") end
 local function onEvent(_, event, unit)
@@ -305,6 +378,7 @@ local function onEvent(_, event, unit)
   elseif event == "PLAYER_LOGIN" or event == "QUEST_LOG_UPDATE" or event == "QUEST_ACCEPTED" then later()
   elseif not any then return
   elseif event == "CHAT_MSG_COMBAT_XP_GAIN" then pcall(xpGain, unit)
+  elseif event == "CHAT_MSG_LOOT" then pcall(partyLoot, unit)
   elseif event == "PLAYER_TARGET_CHANGED" then pcall(sweep)
   elseif event == "UNIT_FLAGS" then if unit == "target" then pcall(sweep) end
   elseif event == "PLAYER_REGEN_ENABLED" then

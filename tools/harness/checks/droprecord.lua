@@ -102,6 +102,33 @@ return {
       T.ok(x and x.rate and row and row.kills == 5 and row.drops == 3, "its line has them")
       T.ok(row and row.rate == o[7][1] and not row.mine, "and the rate is still the data's, not one worked out from 5 kills (" .. tostring(row and row.rate) .. ")")
       T.ok(x and x.kills == 5 and x.drops == 3, "and they add up for the item (" .. tostring(x and x.kills) .. ", " .. tostring(x and x.drops) .. ")")
+      -- a party member's drop, from the chat: the 4th corpse (the newest with no paw yet) dropped it; your own line and
+      -- one for something else change nothing
+      local link = "|cffffffff|Hitem:" .. PAW .. "::::::::12:::::|h[Gnoll Paw]|h|r"
+      T.W.fire("CHAT_MSG_LOOT", "You receive loot: " .. link .. ".")
+      T.W.fire("CHAT_MSG_LOOT", "Bob receives loot: |cffffffff|Hitem:2589::::::::12:::::|h[Linen Cloth]|h|r.")
+      T.ok(r[2] == 3, "your own loot line and a party member's Linen Cloth aren't drops (" .. tostring(r[2]) .. ")")
+      T.W.fire("CHAT_MSG_LOOT", "Bob receives loot: " .. link .. ".")
+      T.W.fire("CHAT_MSG_LOOT", "Bob receives loot: " .. link .. "x2.")
+      T.ok(r[1] == 5 and r[2] == 5 and r[3] == 6, "two party drops (one of them two paws): 5 kills, 5 drops, 6 paws (" .. r[1] .. ", " .. r[2] .. ", " .. tostring(r[3]) .. ")")
+      -- no corpse left without a paw: the next drop waits for the next corpse counted
+      T.W.fire("CHAT_MSG_LOOT", "Bob receives loot: " .. link .. ".")
+      T.ok(r[1] == 5 and r[2] == 5, "a drop with no corpse to go to isn't counted alone")
+      G.UnitGUID = function(u) if u == "target" then return target end return saved.UnitGUID(u) end
+      G.UnitIsDead = function(u) if u == "target" then return target ~= nil end return saved.UnitIsDead and saved.UnitIsDead(u) end
+      G.UnitIsTapDenied = function(u) if u == "target" then return false end return saved.UnitIsTapDenied and saved.UnitIsTapDenied(u) end
+      target = string.format("Creature-0-1-2-3-%d-%010d", gnoll, 6)
+      T.W.fire("PLAYER_TARGET_CHANGED")
+      target = nil
+      for k, v in pairs(saved) do G[k] = v end
+      T.ok(r[1] == 6 and r[2] == 6, "the next corpse counted takes it (" .. r[1] .. ", " .. r[2] .. ")")
+      x = RG.DropInfo(Q, "Gnoll Paw")[1]
+      T.ok(x and x.kills == 6 and x.drops == 7, "the card counts the party's too (" .. tostring(x and x.kills) .. ", " .. tostring(x and x.drops) .. ")")
+      -- another character of the account takes the quest: its card starts at 0, the account's counts stay behind it
+      RG.db.runs[Q] = nil
+      x = RG.DropInfo(Q, "Gnoll Paw")[1]
+      T.ok(x and x.kills == 0 and x.drops == 0 and x.rows[1].kills == 0, "a quest just taken shows no kills or drops (" .. tostring(x and x.kills) .. ")")
+      T.ok(x and x.allKills == 6 and r[1] == 6, "the account's counts are kept for the rate")
       -- on the card
       T.go(T.Wd.objectiveSpot(Q))
       RG.Objective(true); RG.RefreshStepView(); T.step(1)
@@ -109,7 +136,7 @@ return {
       local out = {}
       for _, t in ipairs(T.W.visibleTexts(f)) do out[#out + 1] = (tostring(t):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
       local all = table.concat(out, "\n")
-      T.ok(row and all:find("\n" .. row.name .. "\n5\n3\n", 1, true), "the card: the mob, 5 kills, 3 drops, then its rate")
+      T.ok(row and all:find("\n" .. row.name .. "\n", 1, true) and not all:find("\n" .. row.name .. "\n6\n", 1, true), "the card: the mob, no kills of this character's")
     end,
   },
   {

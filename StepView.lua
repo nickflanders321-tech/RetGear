@@ -49,26 +49,31 @@ RG.DropPhrase = dropPhrase
 local ROUGH_KILLS = 30   -- a rate you counted from fewer kills than this is marked as rough
 -- The mobs that drop an item, one a row, for the step card's table, in the data's order (the quest zone's own mobs
 -- first, the likeliest of them first): { { name, npc, rate = percent or nil, mine = counted by you, rough = from few
--- kills, kills, dropped = kills that dropped it, drops = how many you looted (yours, DropRecord.lua) }, ... }, and all
--- their kills and drops together. A mob the data says never drops it is left out, and so are the client's placeholder
+-- kills, kills, dropped = kills that dropped it, drops = how many were looted }, ... }, all their kills and drops
+-- together, and the account's kills and drops behind the rate. The kills and drops are this character's on this quest
+-- (qid, RG.QuestDropCounts: 0 when it's just been taken); a rate of your own is from every character's (RG.db.drops,
+-- DropRecord.lua). A mob the data says never drops it is left out, and so are the client's placeholder
 -- names ("[DNT] ..."). The rate is how many kills drop it; a kill can drop more than one (Wormwing Pinfeathers).
-local function dropRows(mobs, npcs, chances, item)
-  local rows, kills, drops = {}, 0, 0
+local function dropRows(mobs, npcs, chances, item, qid)
+  local rows, kills, drops, allK, allD = {}, 0, 0, 0, 0
   local byNpc = item and RG.db and RG.db.drops and RG.db.drops[item]
   for i, name in ipairs(mobs or {}) do
     local c = chances and chances[i]
     if (not chances or (c and c > 0)) and not tostring(name):find("^%[DNT%]") then
       local nid = npcs and npcs[i]
       local r = byNpc and nid and byNpc[nid]
-      local row = { name = tostring(name), npc = nid, rate = c, kills = r and r[1] or 0, dropped = r and r[2] or 0, drops = r and (r[3] or r[2]) or 0 }
-      if not chances and row.kills >= (RG.DROP_MIN_KILLS or 10) and row.dropped > 0 then
-        row.rate, row.mine, row.rough = 100 * row.dropped / row.kills, true, row.kills < ROUGH_KILLS
+      local ak, ad = r and r[1] or 0, r and r[2] or 0
+      local row = { name = tostring(name), npc = nid, rate = c, kills = 0, dropped = 0, drops = 0 }
+      if qid and nid and RG.QuestDropCounts then row.kills, row.dropped, row.drops = RG.QuestDropCounts(qid, item, nid) end
+      if not chances and ak >= (RG.DROP_MIN_KILLS or 10) and ad > 0 then
+        row.rate, row.mine, row.rough = 100 * ad / ak, true, ak < ROUGH_KILLS
       end
       rows[#rows + 1] = row
       kills, drops = kills + row.kills, drops + row.drops
+      allK, allD = allK + ak, allD + (r and (r[3] or r[2]) or 0)
     end
   end
-  return rows, kills, drops
+  return rows, kills, drops, allK, allD
 end
 -- The quest's items and how they drop: { { item = name, text = phrase, rate = true when the chances are known,
 -- listed = true when they're the data's (not counted by you), rows, kills, drops = the table above }, ... } (objectives with known rates, or at least known mobs that drop them).
@@ -104,7 +109,7 @@ function RG.DropInfo(id, label)
         if text then
           -- (each: how many one drop gives on average, when it's more than one: Objectives.lua's 9th value)
           local x = { item = name, text = text, rate = chances and true or nil, mine = mine and true or nil, listed = o[7] and true or nil, each = tonumber(o[9]) }
-          x.rows, x.kills, x.drops = dropRows(o[3], o[5], o[7], o[6])
+          x.rows, x.kills, x.drops, x.allKills, x.allDrops = dropRows(o[3], o[5], o[7], o[6], id)
           out[#out + 1] = x
         end
       end
@@ -961,7 +966,8 @@ local function killsToGo(d, left)
       if not per or p > per then per = p end
     end
   end
-  if not per and d.kills >= (RG.DROP_MIN_KILLS or 10) and d.drops > 0 then per, rough = d.drops / d.kills, d.kills < ROUGH_KILLS end
+  local ak, ad = d.allKills or d.kills, d.allDrops or d.drops   -- (every character's: what a rate of your own is from)
+  if not per and ak >= (RG.DROP_MIN_KILLS or 10) and ad > 0 then per, rough = ad / ak, ak < ROUGH_KILLS end
   if not per or per <= 0 then return nil end
   return math.max(1, math.ceil(left / per - 0.001)), rough
 end
@@ -1026,7 +1032,7 @@ local function drawTable(d, title, left, y, st, short)
   local togo, rough
   if not short then togo, rough = killsToGo(d, left) end
   local note = togo and ("About " .. togo .. " kill" .. (togo == 1 and "" or "s") .. " to go" .. (rough and " (rough)" or ""))
-    or (mine and d.kills < (RG.DROP_MIN_KILLS or 10) and "No listed rate: counting yours") or nil
+    or (mine and (d.allKills or d.kills) < (RG.DROP_MIN_KILLS or 10) and "No listed rate: counting yours") or nil
   if not short and (note or d.kills > 0) then
     y = y + 1
     st.rule = st.rule + 1; tableRule(st.rule, y)
