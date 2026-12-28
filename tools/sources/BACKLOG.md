@@ -127,15 +127,16 @@ cross-check warnings, or from players' bug reports). Keep entries short and conc
   the Deadmines reached Stonetalon at another level and lost almost 3 hours in that one level, 5 long rides). The
   pick-up is in Stormwind, the work in Stonetalon, the hand-in back in Stormwind. Look at whether the route should
   take it on a Stormwind visit it makes anyway, or leave it out (tools/routes/worth.py).
-- Objectives.lua leaves out some of Tier 0.5's chain objectives that QuestieDB's WoW Forever data and Wowhead's WoW
-  Forever pages have (found 2026-12-05, building the chain's list on Tier Sets): Anthion's Parting Words (84189 and
-  its class versions) has Magister's Boots and Leggings but not the Mantle (16689); Final Preparations (8994) has no
-  Flask of Supreme Power (13512); Three Kings of Flame (8961) no Hallowed Brazier (22014, the Argent Dawn sells it at
-  Honored); A Shifty Merchant (8928) no Fel Elemental Rod (21939, an imp in Darkwhisper Gorge sells it). GearChain.lua
-  fills them in by hand for the Tier Sets chain (EXTRA, and a hand-in's Tier 0 pieces from HAND_IN), and its COUNT
-  table has the objectives' counts, which no data file has for a quest not in your log. To fix at the root: the
-  objectives generator's `br` and `o` filters, then drop EXTRA; counts could come from Polestar's forever-db (the
-  bot's facts).
+- Objectives.lua still leaves out Magister's Mantle (16689) from Anthion's Parting Words (84189 and its class versions):
+  QuestieDB's WoW Forever data has the item but no drop for it, so neither `o` nor `br` can say where it comes from.
+  GearChain.lua's HAND_IN covers it for the Tier Sets chain. Fill in when the data has its drop. GearChain.lua's COUNT
+  table (objective counts for a quest not in your log) could come from Polestar's forever-db. (The other three, the
+  Flask of Supreme Power, Hallowed Brazier and Fel Elemental Rod, are done: see Done, v1.105.0.)
+- crosscheck.py warns (seen 2026-12-28, the watcher's 06:24 run too): 42 Horde quests of QuestieDB's Forever data aren't
+  in Objectives.lua, among them the Hydraxian Waterlords' Poisoned Water (6804), Stormers and Rumblers (6805), Eye of the
+  Emberseer (6821), The Molten Core (6822) and Agent of Hydraxis (6823) from Duke Hydraxis (13278, Azshara, 'AH', 60).
+  Find which filter of tools/objectives/gen.py drops them (none of the race, level, class or giver-faction ones should)
+  and whether the rest of the 42 are left out on purpose.
 - Random enchants ("of the Bear") aren't read on this client (found 2026-12-05, from a player's saved data). An item
   link here is the retail kind, `item:15250::::::::29:1482:::1:12718::::::`: the suffix field (the 8th) is always empty
   and the random enchant is a bonus number near the end. `suffixOf` (Auction.lua) reads the 8th field and
@@ -348,9 +349,24 @@ cross-check warnings, or from players' bug reports). Keep entries short and conc
   list-in-a-capital (the card's stop is Durotar, not Orgrimmar). item-start-sometimes-drops only fails without
   tools/harness/.cache/starters.lua (`python3 tools/harness/starters.py /tmp/qdb /tmp/forever.json tools/harness/.cache/starters.lua`
   after regenerate.sh builds it); arrow-follows-after-reload, arrow-beside-shortest-path, card-pictures and stop-quests-own-rows pass.
+  2026-12-28 (v1.105.0): 405 pass, 12 fail. New since 2026-12-21 and failing on the untouched v1.104.1 too: drop-rate-counted
+  (the notes' quest data now has a rate), obj-described-kills (Dead Man's Plea's objective in the data) and
+  portal-leg-has-no-path (the bank leg from the Magic Quarter says "another continent"); list-in-a-capital, bake and the
+  rest as before. gearchain-walk-horde / -alliance now also list step 25, Final Preparations' Flask of Supreme Power (in
+  the quest data since v1.105.0), with the same missing Auction House arrow as steps 12 and 15: one fix for all three.
+  gearchain-three-kings-card was updated for the Brazier now being in the data.
 
 ## Open questions
 
+- PTR 1.60.2.71567 (December 19, ForeverChanges): Dark Iron Brazier takes 8 Arcanite Bars (was 12), Wisplight Lantern 8
+  Nexus Crystals (12), Moongazer's Lens 6 Delicate Arcanite Converters (12), Drums of Glory 8 Cured Rugged Hides (12),
+  Shroud of Stars 8 Mooncloth (12). PTR only on 2026-12-28; tools/profs/check.py reads the live client's tables, so the
+  plans follow once 1.60.2 goes live. Check that run.
+- The watcher's game build (2026-12-28): tools/watch/check.py keeps the highest Forever build of every product, so with
+  PTR 1.60.2.71567 out it records that and never sees the live 1.60.1 builds (71427 on December 14, 71542 on December 18, 71619 on
+  December 22; both diffed by hand this run against wow-ui-source: nothing Waypath+ uses). A live build won't trigger
+  the compatibility step until 1.60.2 ships. Changing the watcher is the owner's call: it could compare the `wowf`
+  product alone, or keep live and PTR builds apart in watch.json.
 - Nibbled-On Book (2026-12-11): since the v1.89.4 data update, Objectives.lua says Kobold Vermin always drop it (rates
   {100, 0, 0}, si[5] = 1), so its quest 91741 and the chain after it (Rascally Rodents, Follow That Kobold!, Rare Books)
   are no longer left out as a chance drop. 100% may be the "always while on the quest" placeholder (gen.py's note on
@@ -428,6 +444,17 @@ cross-check warnings, or from players' bug reports). Keep entries short and conc
 - Add guide disagreements here (what each source says, and the date).
 
 ## Done
+
+- 2026-12-28 (v1.105.0): **Tier 0.5's chain: three things to bring are back in the quest data** (backlog item "Objectives.lua
+  leaves out some of Tier 0.5's chain objectives"). tools/objectives/gen.py left out a quest's whole `br` list when its
+  text began "Gather", "Search" and the like, so Final Preparations (8994) lost its Flask of Supreme Power, Three Kings of
+  Flame (8961) its Hallowed Brazier and A Shifty Merchant (8928) its Fel Elemental Rod. An item the same text has you
+  "acquire", "purchase", "buy" or bring "along with" now still counts: the Flask at the Auction House, the Brazier at the
+  Argent Quartermaster in Brill, the Rod from Vi'el in Winterspring (the imp's real spot, so the arrow leads there).
+  Exactly those three quests changed. GearChain.lua keeps EXTRA for their price, reputation and wording and reads it
+  first, and no longer lists an item twice. Left: Magister's Mantle (no drop in the data).
+  Also this run: a Gold.lua tip for Damaged Undermine Supply Crates (Blizzard's December 11 notes), MetaBot's Horde ranges
+  in evidence.json, five new sources.
 
 - 2026-12-21 (v1.98.0): **Hyjal Summit's Time-Lost Battalion lost its whole loot list on the Raids page** (found this run, in
   the regenerated data): ForeverDB's December 21 counts credit the battalion's pieces to Vaelorian, one of the creatures inside

@@ -1,8 +1,15 @@
 # Changelog
 
-## Unreleased
+## v1.106.0
+- **Step card: kills and drops are this character's, for this quest.** A quest you've just taken starts with no kills or drops, whatever your other characters did. Their kills still count in the background, towards the drop rate where the game data has none.
+- **In a party, a drop that goes to someone else counts.** The add-on reads "Bob receives loot: [Grizzled Bear Heart]." from the chat, so the drops beside your party's kills add up. An item the quest wants one of, which drops for everyone, is counted from your own loot.
 - **Ordered Guide: the next dungeon's purple card waits until it matters.** It shows on the tracker from 2 levels before the dungeon, or once you have one of its quests. Until then the dungeon is a line under Coming up. Before, the card was there from 8 levels before.
 - Fixed: before you took Dead Man's Plea, the guide said to kill Ysida Harmon. It says "Ysida Freed" again: you free her.
+
+## v1.105.0
+- **Tier 0.5 quests: every item to bring is listed.** Final Preparations now asks for its Flask of Supreme Power (from the Auction House), Three Kings of Flame for its Hallowed Brazier (the Argent Dawn's quartermasters, at Honored) and A Shifty Merchant for its Fel Elemental Rod, with the arrow leading to Vi'el, the imp in the cave at Darkwhisper Gorge in Winterspring.
+- **Gold tips: Damaged Undermine Supply Crates.** Pix Xizzix in Booty Bay sells them for Tarnished Undermine Reals from level-60 dungeon bosses, and since the December 11 hotfix they hold far more materials, including Dark Rune and Death Lotus.
+- Quest, gear, map and profession data updated from WoW Forever's latest game data.
 
 ## v1.104.1
 - Quest, gear, map and profession data updated from WoW Forever's latest game data.

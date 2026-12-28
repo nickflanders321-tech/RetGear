@@ -10,7 +10,7 @@
 local _, RG = ...
 
 RG.GOLD = {
-  updated = "2026-12-21",
+  updated = "2026-12-28",
   note = "Forever's economy is brand new (launched Nov 4 2026). Prices are still settling, so the live AH prices next to each tip matter more than any guide.",
   tips = {
     -- Every level
@@ -48,6 +48,7 @@ RG.GOLD = {
     { cat = "Fishing", from = 1, to = 60, prof = "Fishing", title = "Fish while you wait", text = "Waiting on respawns, a group or a camp buff? Fish. It levels Fishing and Cooking for free and stocks your Fish Bowls and Well Fed food." },
     -- Forever-only
     { cat = "Forever", from = 1, to = 60, title = "Waylaid Crates", text = "Players turn in supply crates for Merchant's Favor and need set materials to fill them (Copper Bar showed up in the beta). Watch for crate materials spiking on the AH and sell into it. Since the November 9 hotfix, Waylaid Crates and Craftsman's Writs also drop inside dungeons." },
+    { cat = "Forever", from = 58, to = 60, title = "Damaged Undermine Supply Crates", text = "Pix Xizzix, the Undermine Trader in Booty Bay, sells Damaged Undermine Supply Crates for Tarnished Undermine Reals, which level-60 dungeon bosses drop (The Shaper's Terrace's since December 15). Since the December 11 hotfix a crate holds far more materials, weighted toward raiding herbs, has a much better chance at a rare bonus material and can hold Dark Rune and Death Lotus. It no longer gives Raw Winter Squid, Stonescale Eel, Devilsaur Leather or Huge Emerald." },
     { cat = "Forever", from = 10, to = 60, title = "Craftsman's Writs pay once each", text = "Since the December 8 hotfix each Craftsman's Writ is a one-time quest (they were daily) with more reputation and gold: Journeyman writs 175 reputation and up to 1 gold, Expert writs (level 20) 225 and up to 2.5 gold, Artisan writs (level 35) 300 and up to 6 gold. After Shipping Label, Dokimi and Marcy Baker give two more one-time quests: You're Hired! (3 more stocked Waylaid Crates: 3000 reputation, 25 Merchant's Favor and a Sealed Journeyman Writ) and then Special Deliveries (3 Craftsman's Writs: 4000 reputation, 30 Merchant's Favor and a Sealed Writ of your choice)." },
     { cat = "Forever", from = 46, to = 60, title = "Turn quests in as you go after 48", text = "Since the November 10 hotfix most quests of level 48 and up also pay gold on top of their XP, so there's no reason to hold them back until 60 for the gold. Quests with a valuable item reward, repeatables and quick throwaway quests don't get the extra gold." },
     { cat = "Forever", from = 1, to = 60, title = "Sell the mats for new recipes", text = "Forever adds 600+ new profession recipes, and some Blueprints drop from dungeon bosses. Mats those recipes need can jump in price, so check before vendoring anything that looks odd." },
@@ -63,6 +64,8 @@ RG.GOLD = {
     "Blizzard WoW Forever hotfixes (November 10, 2026)",
     "Blizzard WoW Forever hotfixes (December 8, 2026)",
     "Blizzard WoW Forever hotfixes (December 17, 2026), via warcrafttavern.com/forever/news",
+    "Blizzard WoW Forever hotfixes (December 11 and 15, 2026), via wowhead.com/forever/blue-tracker",
+    "leprestore.com/guides/world-of-warcraft-forever/wow-forever-gold-farm-december-hotfixes (December 27, 2026)",
   },
 }
 

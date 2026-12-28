@@ -310,12 +310,7 @@ local function objectivePlace(id, d, l)
   end
   -- something it has you bring that nothing drops: where to buy it
   if not data and l.okind == "i" then
-    local b = bringFor(d, l.label)
-    if b then
-      local wp, words, vendor = buyPlace(d, b[1])
-      if wp then return { verb = "Buy", wp = wp, where = words, buy = vendor and "vendor" or "ah", who = vendor and words or nil } end
-    end
-    -- (one the quest data doesn't list at all: the Hallowed Brazier)
+    -- (what EXTRA knows more about first: the Hallowed Brazier's three quartermasters, its price and the reputation it needs)
     for _, x in ipairs(EXTRA and EXTRA[d.n] or {}) do
       if x[3] == l.label or (RG.ItemInfo and RG.ItemInfo(x[1]) == l.label) then
         local list = SELLERS[x[1]]
@@ -326,6 +321,11 @@ local function objectivePlace(id, d, l)
           if ah then return { verb = "Buy", wp = ah, where = "the Auction House", buy = "ah", note = x[4] } end
         end
       end
+    end
+    local b = bringFor(d, l.label)
+    if b then
+      local wp, words, vendor = buyPlace(d, b[1])
+      if wp then return { verb = "Buy", wp = wp, where = words, buy = vendor and "vendor" or "ah", who = vendor and words or nil } end
     end
   end
   -- who drops it (or who to kill), and its nearest spot; inside a dungeon, the dungeon's entrance (the dungeon of what it
@@ -877,6 +877,7 @@ local function needsOf(qid, d, lines, t0)
     end
   end
   local seen = {}
+  for _, x in ipairs(EXTRA[d.n] or {}) do seen[x[1]] = true end   -- (EXTRA's own line for them, below: its price and words)
   for _, b in ipairs(d.br or {}) do
     if not seen[b[1]] then
       seen[b[1]] = true

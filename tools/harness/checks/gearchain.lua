@@ -604,12 +604,15 @@ return {
       local RG = T.RG
       local KINGS, BRAZIER = 8961, 22014
       realLog(T)
-      -- (the game lists the Hallowed Brazier as a fourth objective; neither the quest data nor the simulated world has it)
+      -- (the game lists the Hallowed Brazier as a fourth objective; the simulated world has it only when the quest data
+      -- does, its br since 2026-12-28: added here when it doesn't)
       local QL = T.W.apis.C_QuestLog
       local get = QL.GetQuestObjectives
       QL.GetQuestObjectives = function(id)
         local out = get(id) or {}
-        if id == KINGS and QL.IsOnQuest(id) then
+        local has = false
+        for _, o in ipairs(out) do if o.text and o.text:find("Hallowed Brazier", 1, true) then has = true end end
+        if id == KINGS and QL.IsOnQuest(id) and not has then
           local have = math.min(1, RG.ItemCount(BRAZIER))
           out[#out + 1] = { text = "Hallowed Brazier: " .. have .. "/1", type = "item", finished = have >= 1, numFulfilled = have, numRequired = 1 }
         end

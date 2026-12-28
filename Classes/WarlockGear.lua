@@ -931,7 +931,7 @@ RG.CLASS_GEAR_A.WARLOCK = {
   { id = 249453, slot = "2H", lvl = 45, how = "Crafted", src = "Enchanting", zone = "Bind on Pickup · Merchant's Favor: Alynsia (Redridge Mountains) · 120 favor at Friendly", score = 75, prof = "Enchanting", sk = 220, alt = true, name = "Radiant Staff", gen = true },
   { id = 282014, slot = "2H", lvl = 45, how = "Rare mob", src = "Mojo the Twisted", zone = "Blasted Lands", score = 65, bl = 48, alt = true, name = "Twisted Shadow Staff", gen = true },
   { id = 249454, slot = "2H", lvl = 45, how = "Crafted", src = "Enchanting", zone = "Bind on Pickup · Merchant's Favor: Alynsia (Redridge Mountains) · 120 favor at Friendly", score = 56, prof = "Enchanting", sk = 220, alt = true, name = "Dreamstaff", gen = true },
-  { id = 276901, slot = "Back", lvl = 45, how = "Quest", src = "Thicker Than Water (Sergeant Danneth)", zone = "City of Dalaran", score = 3, q = 96812, alt = true, name = "Uncle's Heroism", gen = true },
+  { id = 276901, slot = "Back", lvl = 45, how = "Quest", src = "Thicker Than Water (Sergeant Danneth)", zone = "Alterac Mountains", score = 3, q = 96812, alt = true, name = "Uncle's Heroism", gen = true },
   { id = 10629, slot = "Feet", lvl = 45, how = "BoE", src = "World drop", zone = "Auction House", score = 18, ah = true, name = "Mistwalker Boots", gen = true },
   { id = 282568, slot = "Hands", lvl = 45, how = "Rare mob", src = "Rekk'tilac", zone = "Searing Gorge", score = 20, bl = 48, alt = true, name = "Fireflare Handwraps", gen = true },
   { id = 10041, slot = "Head", lvl = 45, how = "Crafted", src = "Tailoring", zone = "Bind on Equip · Trainer", score = 31, prof = "Tailoring", sk = 250, boe = true, ah = true, alt = true, name = "Dreamweave Circlet", gen = true },

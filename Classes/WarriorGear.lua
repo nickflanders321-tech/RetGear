@@ -1240,7 +1240,7 @@ RG.CLASS_GEAR_A.WARRIOR = {
   { id = 9657, slot = "Waist", lvl = 44, how = "Quest", src = "Wandering Shay (Shay Leafrunner)", zone = "Feralas", score = 32, q = 2845, alt = true, name = "Vinehedge Cinch", gen = true },
   { id = 249454, slot = "2H", lvl = 45, how = "Crafted", src = "Enchanting", zone = "Bind on Pickup · Merchant's Favor: Alynsia (Redridge Mountains) · 120 favor at Friendly", score = 545, prof = "Enchanting", sk = 220, alt = true, name = "Dreamstaff", gen = true },
   { id = 249453, slot = "2H", lvl = 45, how = "Crafted", src = "Enchanting", zone = "Bind on Pickup · Merchant's Favor: Alynsia (Redridge Mountains) · 120 favor at Friendly", score = 543, prof = "Enchanting", sk = 220, alt = true, name = "Radiant Staff", gen = true },
-  { id = 276901, slot = "Back", lvl = 45, how = "Quest", src = "Thicker Than Water (Sergeant Danneth)", zone = "City of Dalaran", score = 23, q = 96812, alt = true, name = "Uncle's Heroism", gen = true },
+  { id = 276901, slot = "Back", lvl = 45, how = "Quest", src = "Thicker Than Water (Sergeant Danneth)", zone = "Alterac Mountains", score = 23, q = 96812, alt = true, name = "Uncle's Heroism", gen = true },
   { id = 284061, slot = "Chest", lvl = 45, how = "Rare mob", src = "Retherokk the Berserker", zone = "The Hinterlands", score = 44, bl = 48, name = "Berserker's Wraps", gen = true },
   { id = 8349, slot = "Chest", lvl = 45, how = "Crafted", src = "Leatherworking", zone = "Bind on Equip · Trainer", score = 2, prof = "Leatherworking", sk = 250, boe = true, ah = true, alt = true, name = "Feathered Breastplate", gen = true },
   { id = 10629, slot = "Feet", lvl = 45, how = "BoE", src = "World drop", zone = "Auction House", score = 2, ah = true, alt = true, name = "Mistwalker Boots", gen = true },
