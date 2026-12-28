@@ -13,8 +13,8 @@ return {
       local RG, G = T.RG, T.W.G
       local d = T.quest(QUEST)
       local o = d and d.o and d.o[1]
-      T.ok(o and o[1] == "i" and o[6] == ITEM and not o[7], "the quest data names who drops the notes, with no rate")
-      if not (o and o[1] == "i" and not o[7]) then return end
+      if not T.ok(o and o[1] == "i" and o[6] == ITEM, "the quest data names who drops the notes") then return end
+      o[7] = nil   -- (the data has a rate for them since 2026-12-27: this is about an item without one)
       T.ok(T.accept(QUEST), "Notation, Notation, Notation accepted")
       T.W.fire("QUEST_LOG_UPDATE"); T.step(2)
       local x = RG.DropInfo(QUEST)[1]

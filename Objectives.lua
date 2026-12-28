@@ -3961,7 +3961,7 @@ RG.QDATA = {
 [8928]={e={1446,52.5,27.2,"Mux Manascrambler",16014},s={1446,52.5,27.2,"Mux Manascrambler",16014},n="A Shifty Merchant",r=58,l=60,ps={8925}},
 [8929]={e={1423,26.1,11.7,"Anthion Harmon",16016},s={1455,43.6,52.6,"Deliana",230319},n="In Search of Anthion",r=58,l=60,ps={84163,84164,84165,84166,84167,84168,84169,84170},nx=8945,ra="HDNGA"},
 [8930]={e={1423,26.1,11.7,"Anthion Harmon",16016},s={1454,35.0,38.3,"Mokvar",230317},n="In Search of Anthion",r=58,l=60,ps={84171,84172,84173,84174,84175,84176,84177,84178,97412},nx=8945,ra="OUTRS"},
-[8945]={s={1423,26.1,11.7,"Anthion Harmon",16016},n="Dead Man's Plea",r=58,l=60,ps={8929,8930},nx=8946,o={{"k","Ysida Harmon",{"Ysida Harmon"},{},{16031},nil}}},
+[8945]={s={1423,26.1,11.7,"Anthion Harmon",16016},n="Dead Man's Plea",r=58,l=60,ps={8929,8930},nx=8946,o={{"k","Ysida Freed",{"Ysida Harmon"},{},{16031},nil}}},
 [8946]={e={1423,26.1,11.7,"Anthion Harmon",16016},n="Proof of Life",r=58,l=60,ps={8945},nx=8947},
 [8947]={e={1423,26.1,11.7,"Anthion Harmon",16016},s={1423,26.1,11.7,"Anthion Harmon",16016},n="Anthion's Strange Request",r=58,l=60,ps={8946},nx=8948,br={{11371,3,"a"},{12810,20,"a"},{14342,3,"a"},{15407,4,"a"}}},
 [8948]={s={1423,26.1,11.7,"Anthion Harmon",16016},n="Anthion's Old Friend",r=58,l=60,ps={8947},nx=8949},

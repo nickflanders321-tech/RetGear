@@ -643,7 +643,7 @@ for qid, q in sorted(D['quests'].items(), key=lambda kv: int(kv[0])):
         the hand-checked deed (interact.json), else a talk when a fix or Polestar's guide talks to them, else "Use <item>
         on" with the item the quest gives you (Polestar's guide line, else cMaNGOS), else "Interact with"."""
         h = INTERACT.get(int(qid))
-        if h: return 'kill', ({'w': h['line']} if h.get('line') else {'v': h['do']})
+        if h and (h.get('line') or h.get('do')): return 'kill', ({'w': h['line']} if h.get('line') else {'v': h['do']})
         # (the item first: Kodo Roundup's kodos are tamed with the Kodo Kombobulator, then talked to at the camp)
         used = PS_USE.get(int(qid)) or set()
         it = next(iter(used)) if len(used) == 1 else SRC_ITEM.get(int(qid))
@@ -653,13 +653,16 @@ for qid, q in sorted(D['quests'].items(), key=lambda kv: int(kv[0])):
         # (no source says: what Questie's icon says, which "Kill" never was)
         UNSURE.append('%s %s' % (qid, name))
         return 'kill', {'v': 'Interact with'}
+    # (the quest log's own words for its one creature objective, by hand, when QuestieDB has only the creature's name:
+    # "Ysida Freed", not "Kill Ysida Harmon")
+    label = (INTERACT.get(int(qid)) or {}).get('label')
     for o in map(L, at(objectives, 1) or []):          # kill, or someone to talk to
         # (QuestieDB's creature objective with its talk icon, 5: Lady Katrana Prestor, Kharan Mighthammer. The quest log
         # counts them as creatures; the add-on said "Kill" them)
         kind, h = ('talk' if o[2] == 5 else 'kill'), None
         if o[2] == 17: kind, h = interact([o[0]])
         n, _ = spawns_of('npc', o[0]); n0 = len(objs)
-        add(kind, (o[1] if len(o) > 1 and o[1] else n) or '?', [('npc', o[0])])
+        add(kind, label or (o[1] if len(o) > 1 and o[1] else n) or '?', [('npc', o[0])])
         if not h and o[1] in EVENT_WORDS.get(str(qid), ()): h = {'w': o[1]}   # (the game's words: "Western vial placed")
         if h and len(objs) > n0: how[n0] = h
     for o in map(L, at(objectives, 2) or []):          # use / interact with an object
@@ -707,7 +710,7 @@ for qid, q in sorted(D['quests'].items(), key=lambda kv: int(kv[0])):
         kind, h = ('talk' if o[3] == 5 else 'kill'), None   # (Questie's talk icon: A Taste of Flame's Cyrus Therepentous)
         if o[3] == 17: kind, h = interact(ids)
         n0 = len(objs)
-        add(kind, (o[2] if len(o) > 2 and o[2] else '?'), [('npc', i) for i in ids])
+        add(kind, label or (o[2] if len(o) > 2 and o[2] else '?'), [('npc', i) for i in ids])
         if not h and o[2] in EVENT_WORDS.get(str(qid), ()): h = {'w': o[2]}
         if len(objs) > n0:
             if h: how[n0] = h

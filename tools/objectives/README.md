@@ -29,7 +29,8 @@ and it is still a kill objective (the quest log counts it as a creature). The ob
 creatures ("Use Executor's Motivator on": "Use Executor's Motivator on 5 Deathguards"), or `w`, the whole line. From, in
 order: `interact.json` (hand-checked, each with its source), the item the quest gives you (Polestar's guide line
 `use ITEM quest Q`, else cMaNGOS `SrcItemId`), a talk (kind `t`) when a forever-db fix or Polestar's guide talks to it,
-else "Interact with" (the run lists those at the end). A kill credit with no words gets what its creatures' names share
+else "Interact with" (the run lists those at the end). An `interact.json` entry with a `label` gives the quest log's own
+words for a quest's one creature objective when QuestieDB has only the name ("Ysida Freed", not "Kill Ysida Harmon"). A kill credit with no words gets what its creatures' names share
 ("Deathguard") or its one creature's name.
 
 Skills to raise: a forever-db fix whose only objectives are "Raise your <profession> skill to 20" (Camping 101) replaces
