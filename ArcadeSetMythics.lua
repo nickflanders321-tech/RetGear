@@ -39,15 +39,28 @@ end
 -- The look: its dungeon's picture behind the creature, and an edge and glow that run through every colour
 -- ---------------------------------------------------------------------------
 local MEDIA = "Interface\\AddOns\\Waypath\\Media\\Arcade\\"
+-- loading screens with a creature painted in: the part of the picture that is clear of it
+local SIDE = {
+  ["Blackfathom Deeps"] = { 0.4, 0.95 }, ["Blackrock Spire"] = { 0.56, 0.98 }, ["Onyxia's Lair"] = { 0, 0.5 }, ["Razorfen Kraul"] = { 0.38, 0.92 },
+  ["Naxxramas"] = { 0.42, 1 }, ["Ruins of Ahn'Qiraj"] = { 0.46, 0.95 }, ["Temple of Ahn'Qiraj"] = { 0.4, 0.95 },
+}
 local live = setmetatable({}, { __mode = "k" })   -- card widgets showing a dungeon Mythic now
-local function placeBackdrop(w, dn)
+-- zoom, px, py: show only 1/zoom of the picture, at px, py (0 to 1) of what is left over
+local function placeBackdrop(w, dn, zoom, px, py)
   local pl = RG.ARCADE_PLACE and RG.ARCADE_PLACE[dn]
-  local scr = RG.ARCADE_PLACE_FILE and RG.ARCADE_PLACE_FILE[dn]
+  local scr = RG.ARCADE_PLACE_FILE and RG.ARCADE_PLACE_FILE[dn] or RG.ARCADE_HOME_FILE and RG.ARCADE_HOME_FILE[dn]
   local bg = rawget(w, "smBg")
   if not bg then
     bg = w.artClip:CreateTexture(nil, "BACKGROUND", nil, 7)
     bg:SetAllPoints(w.artClip)
     w.smBg = bg
+  end
+  local function cut(l, r, t, b)
+    if zoom then
+      local wd, ht = (r - l) / zoom, (b - t) / zoom
+      l, t = l + (r - l - wd) * px, t + (b - t - ht) * py; r, b = l + wd, t + ht
+    end
+    bg:SetTexCoord(l, r, t, b)
   end
   local aw, ah = w.aw or 1, w.ah or 1
   if rawget(w, "fullArt") then aw, ah = 248, 350 end   -- (a Full art print: the picture is the whole card)
@@ -56,26 +69,61 @@ local function placeBackdrop(w, dn)
   if tall then
     -- (the place's own tall painting, already the card's shape: ArcadePlacesTall.lua)
     local file, l, r, t, b = RG.PlaceCell(dn, true)
-    bg:SetTexCoord(l, r, t, b)
+    cut(l, r, t, b)
     bg:SetTexture(file)
   elseif pl then
     local file, x0, x1, y0, y1 = RG.PlaceCell(dn)
     local cw, ch = x1 - x0, y1 - y0
     local have = 120 / 84
-    if have > want then local cut = (cw - cw * want / have) / 2; bg:SetTexCoord(x0 + cut, x0 + cw - cut, y0, y0 + ch)
-    else local cut = (ch - ch * have / want) / 2; bg:SetTexCoord(x0, x0 + cw, y0 + cut, y0 + ch - cut) end
+    if have > want then local d = (cw - cw * want / have) / 2; cut(x0 + d, x0 + cw - d, y0, y0 + ch)
+    else local d = (ch - ch * have / want) / 2; cut(x0, x0 + cw, y0 + d, y0 + ch - d) end
     bg:SetTexture(file)
   elseif scr then
     bg:SetTexture(scr[1])
     -- (a loading screen's top carries the game's logo: the picture is cut from below it)
     -- (a wide screen is also clear below its picture)
-    local top, foot = 0.22, 1
+    local top, foot = 0.225, 0.795   -- (below that is the loading bar's empty wood)
     if scr[2] == 1 then top, foot = 0.17, 0.83 end
     local have = ((scr[2] == 1) and (16 / 9) or (4 / 3)) / (foot - top)
-    if have > want then local cut = (1 - want / have) / 2; bg:SetTexCoord(cut, 1 - cut, top, foot)
-    else local keep = (foot - top) * have / want; bg:SetTexCoord(0, 1, foot - keep, foot) end
+    if zoom and have > want * 1.05 then
+      -- (a home: any part of the wide picture, but not over the boss some of them have painted in)
+      local lo, hi = 0.02, 0.98
+      local side = SIDE[dn]; if side then lo, hi = side[1], side[2] end
+      local wd, ht = want / have / zoom, (foot - top) / zoom
+      local l, t = lo + math.max(0, hi - lo - wd) * px, top + (foot - top - ht) * py
+      bg:SetTexCoord(l, l + wd, t, t + ht)
+    elseif have > want then local d = (1 - want / have) / 2; cut(d, 1 - d, top, foot)
+    else local keep = (foot - top) * have / want; cut(0, 1, foot - keep, foot) end
   else bg:Hide(); return false end
   bg:SetVertexColor(1, 1, 1, 1); bg:Show()
+  return true
+end
+
+-- Every other creature stands in its own home (ArcadeHomes.lua): its zone's or dungeon's picture, a little dimmed so the
+-- creature stands out, and each creature in a part of the picture of its own (a dungeon's bosses share one picture)
+function RG.ArcadeHome(c)
+  if not c or c.kind ~= 2 or c.mythic then return nil end
+  local n = c.name or ""
+  local h = RG.ARCADE_HOME and RG.ARCADE_HOME[n]
+  if not h then
+    h = c.dun
+    if not h or not ((RG.ARCADE_PLACE and RG.ARCADE_PLACE[h]) or (RG.ARCADE_PLACE_FILE and RG.ARCADE_PLACE_FILE[h])) then return nil end
+  end
+  local s = 0
+  for i = 1, #n do s = (s * 31 + n:byte(i)) % 65521 end
+  return h, (s % 97) / 96, (s % 89) / 88
+end
+function RG.ArcadeHomeBackdrop(w, card)
+  local h, px, py = RG.ArcadeHome(card)
+  if not h or not placeBackdrop(w, h, rawget(w, "fullArt") and 1.08 or 1.3, px, 0.45 + 0.4 * py) then return false end
+  w.smBg:SetVertexColor(0.8, 0.8, 0.82, 1)
+  local sc = rawget(w, "scn")
+  if sc then   -- (a creature with no model keeps its drawn silhouette, in front of its home)
+    local shape = sc.cr:IsShown()
+    RG.ArcadeUI.hideScene(sc)
+    if shape then sc.cr:Show() end
+  end
+  if rawget(w, "floor") then w.floor:Hide() end
   return true
 end
 
@@ -86,6 +134,7 @@ table.insert(RG.ArcadeCardHooks, function(w, card, finish)
   if not dn then
     if bg then bg:Hide() end
     live[w] = nil
+    if card and finish and not (RG.ArcadeWinterVeilFull and RG.ArcadeWinterVeilFull(card, finish)) then RG.ArcadeHomeBackdrop(w, card) end
     return
   end
   local u = RG.ArcadeUI

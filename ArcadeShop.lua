@@ -133,7 +133,7 @@ local function medal(tex, title)
     pcall(tex.SetTexCoord, tex, l + side, r - side, t, b); return true
   elseif scr then
     tex:SetTexture(scr[1])
-    if scr[2] == 1 then pcall(tex.SetTexCoord, tex, 0.31, 0.69, 0.17, 0.83) else pcall(tex.SetTexCoord, tex, 0.22, 0.78, 0.25, 1) end
+    if scr[2] == 1 then pcall(tex.SetTexCoord, tex, 0.31, 0.69, 0.17, 0.83) else pcall(tex.SetTexCoord, tex, 0.286, 0.714, 0.225, 0.795) end
     return true
   end
   local u = U()
@@ -267,7 +267,7 @@ local function paintAisle(b, key, title, list, ctx)
   if scr then
     b.bd:SetTexture(scr[1]); b.bd:SetVertexColor(1, 1, 1, 1)
     -- (cut to the banner's shape, below the logo at the top of the loading screen)
-    local top, foot = 0.22, 1
+    local top, foot = 0.225, 0.795   -- (below that is the loading bar's empty wood)
     if scr[2] == 1 then top, foot = 0.17, 0.83 end
     local have = ((scr[2] == 1) and 16 / 9 or 4 / 3) / (foot - top)
     local want = (CW - 12) / (AH - 12)

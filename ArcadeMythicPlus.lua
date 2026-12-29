@@ -67,7 +67,7 @@ local function screenOf(dn, tex, w, h)
   local scr = RG.ARCADE_PLACE_FILE and RG.ARCADE_PLACE_FILE[dn]
   if scr then
     tex:SetTexture(scr[1])
-    local top, foot = 0.22, 1
+    local top, foot = 0.225, 0.795   -- (below that is the loading bar's empty wood)
     if scr[2] == 1 then top, foot = 0.17, 0.83 end
     local have = ((scr[2] == 1) and (16 / 9) or (4 / 3)) / (foot - top)
     if have > want then local cut = (1 - want / have) / 2; tex:SetTexCoord(cut, 1 - cut, top, foot)

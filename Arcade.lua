@@ -2052,9 +2052,9 @@ local function placeArt(w, c, full)
   else
     -- a dungeon or raid: its own loading screen from the game's files, cut to the painting's shape
     w.art:SetTexture(scr[1])
-    -- (the top of a loading screen carries the game's logo: the painting is cut from below it)
+    -- (the top of a loading screen carries the game's logo and its foot the loading bar: the painting is cut from between them)
     -- (a wide screen is clear above and below its picture: cut inside it, or the card showed an empty strip)
-    if scr[2] == 1 then l, r, t, b = 0.234, 0.766, 0.17, 0.83 else l, r, t, b = 0.071, 0.929, 0.22, 1 end
+    if scr[2] == 1 then l, r, t, b = 0.234, 0.766, 0.17, 0.83 else l, r, t, b = 0.195, 0.805, 0.225, 0.795 end
   end
   w.art:ClearAllPoints(); w.iconBack:ClearAllPoints(); w.iconEdge:ClearAllPoints()
   if full then
@@ -2498,6 +2498,7 @@ local function paint(w, card, finish, copies)
         m:Hide()
         if not rawget(w, "scn") then w.scn = newScene(w.artClip, w.aw, w.ah, w.pic) end
         setScene(w.scn, card, false); w.spot:Hide(); w.iconBack:Hide(); w.iconEdge:Hide(); w.art:Hide()
+        if RG.ArcadeHomeBackdrop and not RG.ARCADE_SET_MYTHIC_OF[card.key or ""] then RG.ArcadeHomeBackdrop(w, card) end
       end)
     end
   elseif card.kind == 2 then ownScene()
