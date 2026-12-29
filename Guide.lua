@@ -253,8 +253,11 @@ function RG.QuestObjectiveLines(id)
   if not (id and C_QuestLog and C_QuestLog.GetQuestObjectives) then return out end
   local objs = C_QuestLog.GetQuestObjectives(id) or {}
   local qd = RG.QDATA and RG.QDATA[id]
+  local join = RG.CombineStep and RG.CombineStep(id)   -- (pieces to put together: DungeonPrep.lua)
   for _, o in ipairs(objs) do
-    if o.text and o.text ~= "" then
+    if join and not o.finished and o.text and o.text:find(join.whole, 1, true) then
+      out[#out + 1] = { text = join.text, prog = join.ready and "0/1" or nil, done = false, label = join.text, okind = "e", have = 0, need = 1 }
+    elseif o.text and o.text ~= "" then
       local okind, label, made, mobs, item, row
       for k, d in ipairs((qd and qd.o) or {}) do
         if RG.MatchObjective(objs, qd.o, k) == o then okind, label, made, mobs, item, row = d[1], d[2], RG.MadeObjective(d, o), d[3], d[1] == "i" and d[6] or nil, d break end

@@ -32,6 +32,9 @@ local function inLog(d, id)
   local ok, r = pcall(RG.InLog, d.n, id)
   return ok and r or false
 end
+-- where someone stands when the map only says the continent: Bodley at Blackrock Mountain (QuestieDB's WoW Forever data
+-- puts his quests there)
+local PLACE_OF = { [16033] = "Blackrock Mountain" }
 -- (an objective's spot has a spawn count where a person's place has their name: Ash of Asharell's arrow read "1")
 local function wpOf(p, label)
   if not (p and p[1]) then return nil end
@@ -303,6 +306,9 @@ end
 local function objectivePlace(id, d, l)
   local data
   for _, o in ipairs(d.o or {}) do if o[2] == l.label then data = o break end end
+  -- (pieces to put together: whoever takes the whole, not the dungeon you're done in; one still to loot is there)
+  local join = RG.CombineStep and RG.CombineStep(id)
+  if join and join.text == l.label and not join.loot and d.e then return { wp = wpOf(d.e, d.n), where = d.e[4], place = PLACE_OF[d.e[5]] } end
   -- a piece of gear it wants (a Tier 0 piece for a Tier 0.5 hand-in): where that comes from
   local item = data and data[1] == "i" and data[6] or nil
   if not item and l.okind == "i" then item = tier0Named(l.label) end
@@ -735,9 +741,6 @@ local NAMES = { [22320] = "Mux's Quality Goods", [22150] = "Beads of Ogre Might"
   [16006] = "Delicate Arcanite Converter", [16203] = "Greater Eternal Essence", [13423] = "Stonescale Oil",
   [11371] = "Dark Iron Bar", [12810] = "Enchanted Leather", [14342] = "Mooncloth", [15407] = "Cured Rugged Hide",
   [14344] = "Large Brilliant Shard", [13512] = "Flask of Supreme Power", [22014] = "Hallowed Brazier" }
--- where someone stands when the map only says the continent: Bodley at Blackrock Mountain (QuestieDB's WoW Forever data
--- puts his quests there)
-local PLACE_OF = { [16033] = "Blackrock Mountain" }
 -- the dungeons a quest takes you into that neither its people nor its objectives say: The Challenge's Ring of Law is in
 -- Blackrock Depths; Three Kings of Flame's Lord Incendius is in Blackrock Depths, Pyroguard Emberseer in Upper
 -- Blackrock Spire

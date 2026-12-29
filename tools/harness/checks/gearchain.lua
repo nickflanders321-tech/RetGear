@@ -678,6 +678,58 @@ return {
     end,
   },
   {
+    name = "gearchain-amulet-pieces",
+    about = "The Right Piece of Lord Valthalak's Amulet wants the whole amulet (the user's report, 2026-12-29): with the ghosts dead the card says to combine the three pieces, not to use the brazier again, names a piece that's missing, and its button is the Right Piece",
+    race = "Orc", class = "MAGE", level = 60,
+    run = function(T)
+      local RG = T.RG
+      local Q, RIGHT, LEFT, TOP, WHOLE = 8991, 22046, 21984, 22047, 22048
+      local QL = T.W.apis.C_QuestLog
+      local get, complete = QL.GetQuestObjectives, QL.IsComplete
+      local killed = false
+      QL.GetQuestObjectives = function(id)
+        if id ~= Q or not QL.IsOnQuest(id) then return get(id) end
+        local n, h = killed and 1 or 0, math.min(1, RG.ItemCount(WHOLE))
+        return { { text = "Jarien slain: " .. n .. "/1", type = "monster", finished = killed, numFulfilled = n, numRequired = 1 },
+          { text = "Sothos slain: " .. n .. "/1", type = "monster", finished = killed, numFulfilled = n, numRequired = 1 },
+          { text = "Lord Valthalak's Amulet: " .. h .. "/1", type = "item", finished = h > 0, numFulfilled = h, numRequired = 1 } }
+      end
+      QL.IsComplete = function(id) if id == Q then return killed and RG.ItemCount(WHOLE) > 0 end return complete(id) end
+      for id = 8905, 8990 do if RG.QDATA[id] then T.Wd.state.done[id] = true end end
+      T.accept(Q)
+      gearView(T)
+      local f = T.G.WaypathStepView
+      local function look() T.W.fire("QUEST_LOG_UPDATE"); T.step(4); return clean(f.objs[3][1]:GetText()), clean(f.body:GetText()) end
+      local line, body = look()
+      T.eq(line, "Collect Lord Valthalak's Amulet", "the ghosts alive: the quest log's line")
+      T.ok(body:find("Brazier of Beckoning in his room", 1, true), "and where to summon them")
+      killed = true
+      line, body = look()
+      T.eq(line, "Get the Right Piece", "dead, not looted: the Right Piece")
+      T.ok(body:find("Brazier of Beckoning in his room", 1, true), "where they were summoned stays")
+      T.give(RIGHT); T.give(LEFT)
+      line, body = look()
+      T.eq(line, "Get the Top Piece", "one missing: which")
+      T.ok(body:find("Top Piece isn't in your bags or bank", 1, true) and not body:find("Left Piece", 1, true) and not body:find("Dathrohan", 1, true), "and the note is about it: " .. body)
+      T.give(TOP)
+      line, body = look()
+      T.eq(line, "Combine the 3 pieces", "all three: combine them")
+      T.ok(body:find("Use the Right Piece", 1, true) and not body:find("Dathrohan", 1, true), "how, and no more brazier: " .. body)
+      T.ok(body:find("Blackrock Mountain", 1, true), "and where to take it")
+      local now = RG.QuestNow(Q)
+      T.eq(now and now.where, "Bodley", "the arrow is to Bodley")
+      local it = RG.QuestItemFor({ id = Q, idx = 1 })
+      T.eq(it and it.id, RIGHT, "the card's button uses the Right Piece")
+      local b = RG.TrackerCardButton()
+      T.ok(b and b:IsShown() and b.id == RIGHT, "and it's on the card")
+      T.give(WHOLE)
+      look()
+      T.eq((RG.QuestNow(Q) or {}).verb, "Hand in", "made: hand it in")
+      T.eq(RG.CombineStep(Q), nil, "nothing left to combine")
+      T.eq(broke(T), nil, "no error")
+    end,
+  },
+  {
     name = "gearchain-three-kings-card",
     about = "Three Kings of Flame in your log (the user's report, 2026-12-15): the card has no quest text; under each of its four objectives where it's done (Lord Incendius in Blackrock Depths, Pyroguard Emberseer in Upper Blackrock Spire, Executor Asharell in the Burning Steppes, the Hallowed Brazier bought for 120g from an Argent Dawn quartermaster); the Brazier has a table with the drops' tables; a click on a line or a table is the arrow to that one's place, not all to Blackrock Depths",
     race = "Orc", class = "MAGE", level = 60,

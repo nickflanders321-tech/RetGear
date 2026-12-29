@@ -130,6 +130,46 @@ summon({ 8969, 8992 }, "Scholomance: kill Ras Frostwhisper.",
 summon({ 8995 }, "Upper Blackrock Spire: kill The Beast.",
   "Then use the Brazier of Beckoning in its room: Lord Valthalak appears. Once he's dead, use Lord Valthalak's Amulet on his corpse.")
 function RG.PrepNote(id) return id and RG.DUNGEON_NOTES[id] end
+-- The Right Piece quests want the whole Lord Valthalak's Amulet, which nothing drops: once the ghost is dead, using the
+-- Right Piece with the Left and Top Pieces in your bags makes it. The quest log only says "Lord Valthalak's Amulet: 0/1",
+-- and the card went on saying to use the brazier (the user's report, 2026-12-29).
+local AMULET = { whole = "Lord Valthalak's Amulet", use = 22046, parts = {
+  { 22046, "Right Piece" },
+  { 21984, "Left Piece", "Bodley gave it back to you when you took I See Alcaz Island In Your Future" },
+  { 22047, "Top Piece", "Bodley can give you another if you've lost it" },
+} }
+local COMBINE = { [8989] = AMULET, [8990] = AMULET, [8991] = AMULET, [8992] = AMULET }
+-- What's left of it, once it's all the quest still wants: { whole, text (the objective's words), ready (every piece is
+-- in your bags), note (how; nil: the quest's own note), use = the item to use }. nil before that and once it's made.
+function RG.CombineStep(id)
+  local c = id and COMBINE[id]
+  local QL = C_QuestLog
+  if not (c and QL and QL.GetQuestObjectives) or (QL.IsOnQuest and not QL.IsOnQuest(id)) then return nil end
+  local open = false
+  for _, o in ipairs(QL.GetQuestObjectives(id) or {}) do
+    if not o.finished then
+      if not (o.text and o.text:find(c.whole, 1, true)) then return nil end
+      open = true
+    end
+  end
+  if not open then return nil end
+  local first, notes = nil, {}
+  for _, p in ipairs(c.parts) do
+    if RG.ItemCount(p[1]) < 1 then
+      local bank = RG.ItemCount(p[1], true) > 0
+      first = first or { p = p, bank = bank }
+      if bank then notes[#notes + 1] = "The " .. p[2] .. " is in your bank: take it out."
+      elseif p[3] then notes[#notes + 1] = "The " .. p[2] .. " isn't in your bags or bank. " .. p[3] .. "." end
+    end
+  end
+  if first then
+    -- (the ghost's own piece still to loot: the quest's note, where to summon it, stays)
+    local loot = first.p[1] == c.use and not first.bank
+    return { whole = c.whole, text = "Get the " .. first.p[2], loot = loot, note = (not loot) and table.concat(notes, " ") or nil }
+  end
+  return { whole = c.whole, text = "Combine the " .. #c.parts .. " pieces", ready = true, use = c.use, useName = "Right Piece of " .. c.whole,
+    note = "Use the Right Piece in your bags: with the Left and Top Pieces, it makes the whole amulet. Then take it and the Brazier of Beckoning to Bodley in Blackrock Mountain." }
+end
 -- Quests done inside a dungeon that nothing else says so for: the quest data has no objective for them, they're handed
 -- in outside, and no dungeon's list has them (they only lead to one that is). RG.DUNGEON_INSIDE[quest id] = dungeon
 RG.DUNGEON_INSIDE = {

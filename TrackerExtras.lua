@@ -166,6 +166,11 @@ end
 -- ---------------------------------------------------------------------------------------------------------------------
 -- the usable item of a quest in your log (the same list the game's own tracker uses), or nil
 function RG.QuestItemFor(q)
+  -- (pieces to put together: the one that does it, not the item the quest log still shows, a brazier done with)
+  local join = q and q.id and RG.CombineStep and RG.CombineStep(q.id)
+  if join and join.use then
+    return { link = "item:" .. join.use, tex = GetItemIcon and GetItemIcon(join.use), id = join.use, name = RG.ItemName(join.use) or join.useName }
+  elseif join and not join.loot then return nil end
   if not (q and q.idx and GetQuestLogSpecialItemInfo) then return nil end
   local ok, link, tex, charges, showWhenComplete = pcall(GetQuestLogSpecialItemInfo, q.idx)
   if not ok or not link then return nil end

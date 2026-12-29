@@ -430,6 +430,9 @@ function RG.QuestNote(id, skipElite)
   local m = noteMemo[skipElite and true or false]
   local v = m[id]
   if v == nil then v = questNote(id, skipElite) or false; m[id] = v end
+  -- (all but one: pieces to put together, which goes by your bags)
+  local join = v and RG.CombineStep and RG.CombineStep(id)
+  if join and join.note then return { tag = v.tag, long = v.long, n = join.note } end
   return v or nil
 end
 questNote = function(id, skipElite)
