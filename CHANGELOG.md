@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.106.0
 - **Mages: the guide says to cast your own teleport.** Once you've learned a capital's teleport, the step card, the arrow and the travel line say Cast Teleport: Undercity instead of asking in chat for a portal. With no Rune of Teleportation in your bags, it says to buy one first.
 - **Tier 0.5: where to summon the ghosts.** Jarien and Sothos, Mor Grayhoof, Isalien, Kormok and Lord Valthalak: the tracker says which room to use the Brazier of Beckoning in, and which boss to kill there first.
 - **Gear Guide: going for Tier 0.5 lists the quests.** The tracker shows the chain's quests still to do, the one you're on first, with the set's pieces under the quests that really give them (the head and chest under quest 29, Saving the Best for Last). It shows the next six and the next quest that gives a piece; a click opens the rest. Before, a piece looked like the reward of the quest you were on. Going for anything else (Pre-Raid BiS, your own sets, Upgrades now), a Tier 0.5 piece's row names the quest that gives it too.
@@ -13,12 +13,10 @@
 - **Character: Gear counts tier pieces only.** The Gear part of your completion is now your class's Tier 0, Tier 0.5 and Tier 1 pieces. Pre-Raid BiS no longer counts, since which pieces are best is a matter of opinion. Your percentage and rank can change.
 - **Guild and Everyone: more about each player.** Click a player for their tier sets (pieces of each, with a tick on a whole one), their two main professions and their riding (Apprentice or Journeyman). It shows once they have this version too. Your own are shared the same way: Settings > This character > Share my completion turns it off.
 - **Dungeon bosses: rares and summoned bosses are marked.** Skul, Stonespine, Jed Runewatcher, Tsu'zee and the other rares say so and have an "R" for a number; summoned bosses such as Isalien and Theldren say they're summoned. Nearly all of them said "Always there". WoW Forever's new dungeons no longer say it either: nothing tells yet.
-- Fixed: Mor Grayhoof is on Lower Blackrock Spire's page, not Upper's, and Jarien and Sothos are on Stratholme's.
-
-## v1.106.0
 - **Step card: kills and drops are this character's, for this quest.** A quest you've just taken starts with no kills or drops, whatever your other characters did. Their kills still count in the background, towards the drop rate where the game data has none.
 - **In a party, a drop that goes to someone else counts.** The add-on reads "Bob receives loot: [Grizzled Bear Heart]." from the chat, so the drops beside your party's kills add up. An item the quest wants one of, which drops for everyone, is counted from your own loot.
 - **Ordered Guide: the next dungeon's purple card waits until it matters.** It shows on the tracker from 2 levels before the dungeon, or once you have one of its quests. Until then the dungeon is a line under Coming up. Before, the card was there from 8 levels before.
+- Fixed: Mor Grayhoof is on Lower Blackrock Spire's page, not Upper's, and Jarien and Sothos are on Stratholme's.
 - Fixed: before you took Dead Man's Plea, the guide said to kill Ysida Harmon. It says "Ysida Freed" again: you free her.
 
 ## v1.105.0
