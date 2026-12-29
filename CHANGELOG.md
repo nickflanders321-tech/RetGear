@@ -13,6 +13,14 @@
 - Fixed: rules ran into the attack and health on small Mythic and Camp cards, and the holly covered them on Winter Veil cards.
 - Fixed: some creatures summoned the wrong thing. Rippa the shark brings a Young Frenzy, not a Wolf Pup.
 - Fixed: a few cards said the same sentence twice.
+- **Also new since v1.106.0** (v1.107.0 to v1.111.0, all in this download):
+  - New pictures on all 382 place cards, and real pictures on the item cards.
+  - A front of its own for every pack, a new way to open them, and the boss hoard: 1 in 300 dungeon, raid and holiday packs holds only Holo cards or better.
+  - 54 dungeon bosses with a Full art scene that moves with your mouse, and bosses that attack and speak.
+  - A foil for every finish, frames that show a card's rarity, and side rails for each dungeon.
+  - Card history on the back, a display shelf, linked cards, and a line of story on every card.
+  - Hand-made abilities for 780 cards, and a way of playing for every dungeon set.
+- To play a guildmate, you both need this version. Restart WoW fully after updating, or the new pictures won't show.
 
 ## v1.111.0
 - **Living scenes.** The 54 boss Full art scenes have depth: the place, the boss and the sparks move apart as the card turns with your mouse, and the foil shines behind the boss instead of over it. The boss lunges at you when its card turns over and when you point at the big card. The bosses are drawn sharper too.
