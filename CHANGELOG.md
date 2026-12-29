@@ -1,5 +1,19 @@
 # Changelog
 
+## v1.109.0
+- **Every pack has its own front.** All 28 dungeons, the 3 raids and the 6 holidays show a boss and their own place, in a frame made of their own materials: planks and lanterns for The Deadmines, gears for Gnomeregan, coral for Blackfathom Deeps. The regular packs come in copper, silver and gold.
+- **A new way to open a pack.** The powder keg is gone. Tear the top off, and a dungeon's frame bursts into pieces with its boss as a dark shape in the light, before the cards come out. Raid packs are chained shut and holiday packs are tied with a ribbon.
+- **Gems on the card backs** show how good the card inside is, from one to six, as well as the colour of the glow.
+- **Mythics step out of their frame** under a gold crown. When you pull one, you see its dark shape and the name of its place first. Click to skip that.
+- **Every finish has its own foil:** runes on Holo, flowing ley lines on Full art, hammered gold leaf on Gilded, ice on Frostbound and cut crystal on Prismatic and dungeon Mythics. It lies behind the character and moves with your mouse on a big card.
+- **Dungeon cards have side rails** in their dungeon's materials, and rarity shows in the shape of the frame, not only in its colour.
+- **Turn a card over** in the big view to see who first pulled it, when, and from which pack. Cards you already have say they were pulled before this was kept.
+- **A display shelf** (the Shelf button on Sets, or /wp shelf). Own every card of a dungeon, raid or holiday in Gilded and its boss stands there for good. A holiday with no Gilded cards counts Holo or better.
+- The Shop shows the real packs everywhere.
+- Calm reveals (/wp cards calm) also turns off the burst, the dark shape and the moving foils.
+- Fixed: the Prismatic print's moving edge could disappear.
+- Fixed: the frames on raid and Winter Veil cards covered their cost, attack and health.
+
 ## v1.108.0
 - **Item cards show the item.** 361 weapons, shields, helms and shoulders are the game's own 3D models, lit and set in front of the place they come from: Sulfuras over the lava of Molten Core, the Butcher's Cleaver in Shadowfang Keep. Rings, trinkets and cloth keep their icon, with their dungeon, raid or zone behind it.
 - **Creatures stand at home.** Every creature card has its own zone, dungeon or raid behind it instead of a drawn sky.

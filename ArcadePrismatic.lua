@@ -33,7 +33,7 @@ end
 -- ---------------------------------------------------------------------------
 local live = setmetatable({}, { __mode = "k" })   -- card widgets showing a Prismatic now
 local function foilOf(w)
-  local f = rawget(w, "prism")
+  local f = rawget(w, "prismFilm")
   if f then return f end
   f = CreateFrame("Frame", nil, w); f:SetAllPoints(w)
   if RG.ArcadeLayer then RG.ArcadeLayer(w, f, 4) end
@@ -51,7 +51,7 @@ local function foilOf(w)
     end)
   end
   f.phase = math.random() * 6.28
-  rawset(w, "prism", f)
+  rawset(w, "prismFilm", f)
   return f
 end
 
@@ -91,13 +91,13 @@ tick:SetScript("OnUpdate", function(_, dt)
   acc = 0
   local t = GetTime and GetTime() or 0
   for w in pairs(live) do
-    local f = rawget(w, "prism")
+    local f = rawget(w, "prismFilm")
     if f and w:IsVisible() then pcall(setLook, w, f, t) end
   end
 end)
 
 local function show(w, on)
-  local f = rawget(w, "prism")
+  local f = rawget(w, "prismFilm")
   if on then
     f = foilOf(w); f:Show(); live[w] = true; setLook(w, f, GetTime and GetTime() or 0)
   elseif f then

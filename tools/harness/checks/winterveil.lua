@@ -119,7 +119,7 @@ return {
       T.ok(not (fr and fr:IsShown()), "a Gilded card of another set has no Winter Veil layer")
       T.ok(not rawget(w, "frostOn"), "and no ice")
       U.paint(w, other, 3, 1)
-      T.ok(w.foil:IsShown(), "another card's Holo keeps its rainbow foil")
+      T.ok(rawget(w, "foil2") and w.foil2.set and w.foil2.set.kind == "runes", "another card's Holo has its runes")
       -- the shimmer ticker runs without a fault
       U.paint(w, c, 5, 1); T.step(0.5)
       U.paint(w, c, 3, 1); T.step(0.5)

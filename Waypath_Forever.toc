@@ -139,6 +139,7 @@ ArcadeChanges.lua
 ArcadeSetMythics.lua
 ArcadeItems.lua
 ArcadeItemHomes.lua
+ArcadePackArt.lua
 Battle.lua
 Arcade.lua
 ArcadeRewards.lua
@@ -170,6 +171,9 @@ ArcadeReserveUI.lua
 ArcadeGilded.lua
 ArcadeWinterVeil.lua
 ArcadeWinterVeilArt.lua
+ArcadeFoils.lua
+ArcadeBorders.lua
+ArcadeKeepsake.lua
 ArcadeFit.lua
 ArcadeTextCheck.lua
 GateOn2.lua

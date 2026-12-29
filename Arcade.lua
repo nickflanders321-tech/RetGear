@@ -2625,7 +2625,8 @@ local function paint(w, card, finish, copies)
   local label = w.cw >= 150
   w.pill:SetShown(label)
   setfont(w.fin, "title", math.max(6, 7 * u))
-  w.fin:SetText(label and ((RG.ArcadeFinishName and RG.ArcadeFinishName(card, finish, FINISH[finish][1]) or FINISH[finish][1]):upper()) or "")
+  -- (a dungeon's Mythic is always a Full art: what matters about it is that it is a Mythic)
+  w.fin:SetText(label and ((card.tier == 7 and finish <= 4 and "Mythic" or RG.ArcadeFinishName and RG.ArcadeFinishName(card, finish, FINISH[finish][1]) or FINISH[finish][1]):upper()) or "")
   w.num:SetShown(w.cw >= 100)
   w.count:SetText(copies and copies > 1 and ("x" .. copies) or "")
   if a and a.showcase then for _, k in ipairs(a.showcase) do if k == (card.key or card.name) then w.pin:Show() end end end
@@ -2832,6 +2833,23 @@ local function makeCover(card)
   card.cover = c
   return c
 end
+-- how good the card inside is in gems along the back's foot, one to six: the glow's colour alone says nothing to a
+-- player who can't tell purple from blue
+function RG.ArcadeBackGems(c, n, col)
+  local gs = rawget(c, "gems")
+  if not gs then
+    gs = {}; c.gems = gs
+    for i = 1, 6 do
+      local g = c:CreateTexture(nil, "OVERLAY", nil, 2); g:SetTexture(MEDIA .. "Gem"); gs[i] = g
+    end
+  end
+  local w = c:GetWidth() or 136
+  local sz = math.max(9, w * 0.1)
+  for i, g in ipairs(gs) do
+    g:SetSize(sz, sz); g:ClearAllPoints(); g:SetPoint("BOTTOM", c, "BOTTOM", (i - (n + 1) / 2) * sz * 1.05, w * 0.07)
+    g:SetVertexColor(col[1], col[2], col[3], 1); g:SetShown(i <= n)
+  end
+end
 local function coverAnim(c, t)
   -- the glow says how good the card inside is, by the better of its rarity and its print: blue (Renowned or a Rare
   -- print), purple (Epic or Holo), gold (Legendary or Full art), red for a Raider, every colour for a Mythic
@@ -2839,6 +2857,7 @@ local function coverAnim(c, t)
   if c.prismatic then
     local r, g, b = hsv((t * 0.35 + c.phase) % 1, 0.55, 1)
     c.glow:SetVertexColor(r, g, b, 0.75 + 0.2 * math.sin(t * 4))
+    for i, gm in ipairs(rawget(c, "gems") or {}) do gm:SetVertexColor(hsv((t * 0.35 + c.phase + i * 0.1) % 1, 0.45, 1)) end
     return
   end
   local k = 0.5 + 0.5 * math.sin(t * (c.rare and 3 or 2) + c.phase * 5)
@@ -3029,6 +3048,7 @@ local function flip(i)
   end
   if spot then RG.ArcadeSpotlight(card, true) end
   c.flipping = true; anim[c] = nil
+  for _, gm in ipairs(rawget(c, "gems") or {}) do gm:Hide() end
   c.peel, c.lift, c.holding = 0, 0, false
   c.fold:Hide(); c.peek:Hide(); c:SetHeight(card.ch); c.tex:SetTexCoord(0, 1, 0, CARD_V)
   c:ClearAllPoints(); c:SetPoint("CENTER", 0, 0)
@@ -3137,7 +3157,7 @@ local function placeCard(c, x, y, sc)
 end
 
 local function startDeal()
-  reveal.phase = "deal"; reveal.dealT = 0
+  reveal.phase = "deal"; reveal.dealT = -(rawget(reveal, "dealWait") or 0)   -- (a dungeon pack: its boss stands in the light first)
   reveal.sealFade = 0.55; reveal.sealGlow:Hide()
   reveal.plaque:SetShown(false)
   if rawget(reveal, "setNextUp") then reveal.setNextUp(false) end
@@ -3164,7 +3184,7 @@ end
 -- the seal gives way: shards fly, the table jolts, the cards are dealt
 local function tearOpen()
   if reveal.phase ~= "seal" then return end
-  if not rawget(reveal, "sealOwn") then playSound(nil, nil, "crack"); if playFx then playFx("tear") end end   -- (a keg has its own bang)
+  playSound(nil, nil, "crack"); if playFx then playFx("tear") end
   local c = reveal.sealCol or { 1, 0.8, 0.5 }
   for _, sh in ipairs(reveal.shards) do
     local ang = math.random() * 6.283
@@ -3176,7 +3196,7 @@ local function tearOpen()
   reveal.shardT = 0.8
   reveal.shakeT, reveal.shakeK = 0.3, 1.5
   for _, fn in ipairs(RG.ArcadeSealHooks or {}) do pcall(fn, "open", reveal) end   -- (planks, broken chains, snow)
-  reveal.holding, reveal.tear, reveal.picks, reveal.sealAt = false, 0, 0, nil
+  reveal.holding, reveal.tear, reveal.picks = false, 0, 0
   startDeal()
 end
 
@@ -3260,13 +3280,7 @@ function RG.ArcadeShowPull(sender, card, finish)
 end
 
 -- the tear-off strip and its gold trim move together
-local function stripSet(r, sc, dx, dy, rot, alpha)
-  for _, t in ipairs({ r.strip, r.stripTrim }) do
-    t:SetSize(PKW * sc, PKW / 2 * sc); t:ClearAllPoints(); t:SetPoint("TOP", r.seal, "TOP", dx, dy)
-    if t.SetRotation then t:SetRotation(rot) end
-    t:SetAlpha(alpha)
-  end
-end
+local function stripSet(...) RG.PackStrip(...) end   -- (ArcadePackFx.lua)
 
 -- true while a pack is being opened and a card is still face down (or a Mythic's moment is playing): what the pack won
 -- (an achievement banner, say) waits for this to be over, or it would give the cards away before they are turned
@@ -3340,6 +3354,7 @@ function RG.ArcadeMythicMoment(g)
     m.flash = m.top:CreateTexture(nil, "OVERLAY", nil, 7); m.flash:SetAllPoints(m); m.flash:SetColorTexture(1, 0.93, 0.78, 1); m.flash:SetAlpha(0)   -- (a warm light, not a flat white sheet)
     m:SetScript("OnClick", function(self)
       local st = rawget(self, "st")
+      if st and st.now and st.t0 and st.now < st.t0 then st.t0 = st.now; return end   -- (the dark shape: on to the card)
       if st and st.now and st.t0 and st.now - st.t0 < st.endAt then st.t0 = st.now - st.endAt; return end   -- skip to the end
       anim[self] = nil; self:Hide()
       for _, l in ipairs(rawget(self.card, "ringGl") or {}) do l:SetAlpha(1) end
@@ -3409,14 +3424,50 @@ function RG.ArcadeMythicMoment(g)
   m.st = st
   m.card:SetScale(0.25)
   do local mdl = rawget(m.card, "model"); if mdl and mdl.creature and mdl.Hide then mdl:Hide() end end   -- (the creature waits for the landing)
+  -- a dungeon's or raid's Mythic keeps you guessing first: its boss is a dark shape in the light, then the place is named.
+  -- Whole the first time, shorter after that; a click goes on; none with calm reveals on
+  local pre, PRE = rawget(m, "prelude"), 0
+  local pf, pl, pr, pt, pb
+  if dunM and RG.BossCell and not (a and a.calm) then pf, pl, pr, pt, pb = RG.BossCell(dunM) end
+  if pf then
+    PRE = (a and a.mythSeen) and 1.3 or 2.4
+    if a then a.mythSeen = 1 end
+    if not pre then
+      pre = CreateFrame("Frame", nil, m); pre:SetAllPoints(m); pre:SetFrameLevel(lv(m) + 14); m.prelude = pre
+      pre.back = pre:CreateTexture(nil, "BACKGROUND"); pre.back:SetAllPoints(pre); pre.back:SetColorTexture(0.01, 0.01, 0.03, 1)
+      pre.glow = pre:CreateTexture(nil, "BORDER"); pre.glow:SetTexture(MEDIA .. "Glow"); pre.glow:SetBlendMode("ADD"); pre.glow:SetPoint("CENTER", 0, 10)
+      pre.rays = pre:CreateTexture(nil, "BORDER", nil, 1); pre.rays:SetTexture(MEDIA .. "Rays"); pre.rays:SetBlendMode("ADD"); pre.rays:SetPoint("CENTER", 0, 10)
+      pre.rim = pre:CreateTexture(nil, "BORDER", nil, 2); pre.rim:SetTexture(MEDIA .. "Glow"); pre.rim:SetBlendMode("ADD"); pre.rim:SetPoint("CENTER", 0, 10); pre.rim:SetVertexColor(1, 0.94, 0.8)
+      pre.boss = pre:CreateTexture(nil, "ARTWORK"); pre.boss:SetPoint("CENTER", 0, 10); pre.boss:SetVertexColor(0.02, 0.01, 0.03)
+      pre.name = fs(pre, "title", 22); pre.name:SetPoint("BOTTOM", 0, 92)
+      if pre.SetClipsChildren then pcall(pre.SetClipsChildren, pre, true) end
+    end
+    pre.boss:SetTexture(pf); pre.boss:SetTexCoord(pl, pr, pt, pb)
+    pre.glow:SetVertexColor(col[1], col[2], col[3]); pre.rays:SetVertexColor(col[1], col[2], col[3]); pre.name:SetTextColor(col[1] * 0.5 + 0.5, col[2] * 0.5 + 0.5, col[3] * 0.5 + 0.5)
+    pre.name:SetText(string.upper(dunM)); pre.name:SetAlpha(0); pre:Show()
+  elseif pre then pre:Hide() end
+  local function fanfare()
+    if prism then if not playFx("prismatic") then playFx("mythic") end else playFx(one and "ring" or "mythic") end
+    reveal.shakeT, reveal.shakeK = 0.35, (a and a.calm) and 0 or 4
+  end
   m:Show()
-  if prism then if not playFx("prismatic") then playFx("mythic") end else playFx(one and "ring" or "mythic") end
-  reveal.shakeT, reveal.shakeK = 0.35, 4
+  if PRE == 0 then fanfare() end
   local function clamp(v) return v < 0 and 0 or (v > 1 and 1 or v) end
   local function back(v) local c1 = 1.70158; return 1 + (c1 + 1) * (v - 1) ^ 3 + c1 * (v - 1) ^ 2 end
   anim[m] = function(self, t)
-    st.t0 = st.t0 or t; st.now = t
+    st.t0 = st.t0 or t + PRE; st.now = t
     local e = t - st.t0
+    if e < 0 then
+      local q = 1 + e / PRE   -- (0 to 1 through the prelude)
+      local z = 330 * (0.92 + 0.14 * q)
+      pre.boss:SetSize(z, z); pre.glow:SetSize(z * 2.3, z * 2.3); pre.rim:SetSize(z * 1.35, z * 1.35); pre.rays:SetSize(z * 2.4, z * 2.4)
+      if pre.rays.SetRotation then pre.rays:SetRotation(t * 0.12) end
+      pre.rays:SetAlpha(clamp(q / 0.4) * (0.2 + 0.25 * q)); pre.rim:SetAlpha(clamp((q - 0.1) / 0.5) * (0.65 + 0.1 * math.sin(t * 5)))
+      pre.boss:SetAlpha(clamp(q / 0.25)); pre.glow:SetAlpha(clamp(q / 0.25) * (0.7 + 0.3 * q))
+      pre.name:SetAlpha(clamp((q - 0.45) / 0.2))
+      self.veil:SetAlpha(1)
+      return
+    elseif PRE > 0 and not st.began then st.began = true; pre:Hide(); fanfare() end
     local k = clamp(e / 0.7)
     local done = e >= st.endAt
     -- flash, shockwaves (the third comes when the Ring's engraving is finished)
@@ -3437,7 +3488,10 @@ function RG.ArcadeMythicMoment(g)
     -- card is full size, with its camera set for that size (again at 0.9 s and 1.4 s, for a model that loaded late).
     -- Whatever the game does to a model's camera while its frame is growing, the boss is never seen half-zoomed.
     local model = rawget(self.card, "model")
-    if model and model.creature and model.Show then
+    local brk = rawget(self.card, "brk")   -- (ArcadeBorders.lua: its picture stands in for a model the client can't draw)
+    if brk and brk.pic then
+      if model and model:IsShown() then model:Hide() end
+    elseif model and model.creature and model.Show then
       local land = 0.75
       if e < land then
         if model:IsShown() then model:Hide() end
@@ -3625,7 +3679,7 @@ local function showReveal(got, notes, meta)
         reveal.picks, reveal.pickIdle = reveal.picks + 1, 0
         playSound(nil, nil, "pick")
         for _, fn in ipairs(RG.ArcadeSealHooks or {}) do pcall(fn, "pick", reveal, reveal.picks) end
-        if reveal.picks >= 3 and not rawget(reveal, "sealOwn") then tearOpen() end   -- (a seal with its own timing opens itself: ArcadePackFx.lua)
+        if reveal.picks >= 3 then tearOpen() end
       end
     end)
     reveal.share = gbtn(reveal, "Show off", 132, 30, function()
@@ -3710,7 +3764,9 @@ local function showReveal(got, notes, meta)
     nu.rows = {}
     for i, kk in ipairs(PACK_ORDER) do
       local r = {}
-      r.tex = nu:CreateTexture(nil, "ARTWORK"); r.tex:SetTexture(MEDIA .. "PackArt" .. i); r.tex:SetTexCoord(6 / 256, 250 / 256, 100 / 512, 468 / 512); r.tex:SetSize(27, 41)
+      r.tex = nu:CreateTexture(nil, "ARTWORK"); r.tex:SetSize(28, 42)
+      local file, x0, x1, y0, y1 = RG.PackCell(({ normal = "PACK", jumbo = "JUMBO", super = "SUPER JUMBO" })[kk])
+      if file then r.tex:SetTexture(file); r.tex:SetTexCoord(x0, x1, y0, y1) end
       r.name = fs(nu, "body", 13); r.name:SetTextColor(0.93, 0.89, 0.78); r.name:SetText(PACKS[kk].name)
       r.n = fs(nu, "head", 11); r.n:SetTextColor(0.769, 0.687, 0.522)
       nu.rows[i] = r
@@ -3776,11 +3832,7 @@ local function showReveal(got, notes, meta)
         elseif ins:IsShown() then ins:Hide(); ins.src = nil end
       end
       if self.phase == "seal" then
-        if rawget(self, "sealAt") then   -- (a lit fuse: the seal opens itself when it burns down)
-          self.sealAt = self.sealAt - dt
-          if self.sealAt <= 0 then self.sealAt = nil; tearOpen(); return end
-        end
-        if self.holding and not rawget(self, "sealOwn") then
+        if self.holding then
           self.holdT = self.holdT + dt
           local x, y = cursorXY()
           local d = math.sqrt((x - self.hx) ^ 2 + (y - self.hy) ^ 2)
@@ -3914,16 +3966,16 @@ local function showReveal(got, notes, meta)
     if meta.dungeon and meta.mythPityBefore then o.mythic = math.floor(1 / (RG.ARCADE_MYTH_RATE * (def.weight or 1)) + 0.5) end
     info[#info + 1] = { "Odds", "|cffffe58cMythic 1 in " .. o.mythic .. " packs|r   ·   holo or full art in " .. math.floor(o.holo * 100 + 0.5) .. "%   ·   full art in " .. math.floor(o.full * 100 + 0.5) .. "%   ·   |cffffd36bGilded 1 in " .. o.gilded .. "|r" }
   end
-  -- a plain pack, jumbo or super jumbo has its own wrapper (picture and colour); gifts, reward packs and several packs
-  -- at once keep the tinted foil
-  local artN = (not meta.gift and not meta.bonus and not meta.many and kind ~= "dungeon") and (kind == "normal" and 1 or (kind == "jumbo" and 2 or 3)) or nil
-  reveal.artPack = artN
-  if artN then col = ({ { 0.62, 0.52, 1 }, { 1, 0.62, 0.28 }, { 0.3, 0.92, 0.82 } })[artN] end
+  -- its front (ArcadePackArt.lua): its dungeon's, raid's or holiday's, or its size's; the level 60 gift keeps the tinted foil
+  local front = RG.PackFrontOf and RG.PackFrontOf(meta, kind)
+  local kit = front and RG.PACK_KIT and RG.PACK_KIT[front]
+  if kit then col = kit[3] end
   reveal.sealCol = col
-  reveal.sealTex:SetTexture(MEDIA .. (artN and ("PackArt" .. artN) or "PackBody")); reveal.strip:SetTexture(MEDIA .. (artN and ("PackArtTop" .. artN) or "PackTop"))
-  reveal.trim:SetShown(not artN); reveal.packName:SetShown(not artN)
-  if artN then reveal.sealTex:SetVertexColor(1, 1, 1, 1); reveal.strip:SetVertexColor(1, 1, 1, 1)
-  else reveal.sealTex:SetVertexColor(col[1], col[2], col[3], 1); reveal.strip:SetVertexColor(col[1], col[2], col[3], 1) end
+  if not front then
+    reveal.sealTex:SetTexture(MEDIA .. "PackBody"); reveal.strip:SetTexture(MEDIA .. "PackTop")
+    reveal.sealTex:SetVertexColor(col[1], col[2], col[3], 1); reveal.strip:SetVertexColor(col[1], col[2], col[3], 1)
+  end
+  reveal.trim:SetShown(not front); reveal.packName:SetShown(not front)
   -- a pack the Prismatic meter pays out in stands on a violet glow, so you can see it before you open it
   if meta and meta.chaseFired then reveal.floor:SetVertexColor(0.75, 0.55, 1, 1); reveal.floor:SetSize(470, 110)
   else reveal.floor:SetVertexColor(1, 1, 1, 1); reveal.floor:SetSize(330, 70) end
@@ -3933,6 +3985,7 @@ local function showReveal(got, notes, meta)
   -- the wrapper: tinted by pack type, the rune in the medallion; several packs fan out
   reveal.emb:Hide(); reveal.sealCount:SetText(""); reveal.ribbon:Hide(); reveal.ribbonText:SetText("")
   for _, bt in ipairs(reveal.packBack) do bt:SetVertexColor(col[1] * 0.7, col[2] * 0.7, col[3] * 0.7, 1); bt:SetShown(meta.many and true or false) end
+  RG.PackDress(reveal, front)
   reveal.packKind:SetText(meta.many and ("x" .. meta.many.count) or (meta.gift and "GIFT" or (def.size .. " CARDS")))
   do
     local label, size = "WAYPATH", 14
@@ -3944,7 +3997,7 @@ local function showReveal(got, notes, meta)
   end
   if meta.many then reveal.sealCount:SetText("x" .. meta.many.count)
   else reveal.emb:SetTexture(MEDIA .. "Rune"); reveal.emb:SetTexCoord(0, 1, 0, 1); reveal.emb:SetVertexColor(math.min(1, col[1] + 0.3), math.min(1, col[2] + 0.3), math.min(1, col[3] + 0.3), 0.95); reveal.emb:Show() end
-  if artN then reveal.emb:Hide() end   -- (the picture is on the wrapper)
+  if front then reveal.emb:Hide() end   -- (the picture is on the wrapper)
   reveal.sealFade = nil; reveal.seal:SetAlpha(1)
   reveal.setNextUp(true)
   setPlaque(info)
@@ -3954,7 +4007,7 @@ local function showReveal(got, notes, meta)
   do local a = store(); reveal.snd:SetText(a and a.mute and "Sound: off" or "Sound: on") end
   reveal.burst:Hide(); reveal.burstLeft = 0
   reveal.tear, reveal.picks, reveal.holding, reveal.shardT, reveal.shakeT = 0, 0, false, 0, 0
-  reveal.sealAt, reveal.sealOwn, reveal.pendingStage = nil, nil, nil
+  reveal.pendingStage = nil
   do local sb = rawget(reveal, "stageBanner"); if sb then sb:Hide() end end   -- (the last pack's set banner goes with it)
   for _, sh in ipairs(reveal.shards) do sh.tex:Hide() end
   do local sc = frame and frame.GetScale and frame:GetScale(); reveal:SetScale(type(sc) == "number" and sc > 0 and sc or 1) end
@@ -3962,7 +4015,7 @@ local function showReveal(got, notes, meta)
   reveal:Show()
   reveal.phase = "seal"
   reveal.seal:SetScale(reveal.baseK or 1); reveal.seal:ClearAllPoints(); reveal.seal:SetPoint("CENTER", 0, 20 / (reveal.baseK or 1))
-  reveal.seal:Show(); reveal.seal:SetSize(PKW, PKH); reveal.seal:SetAlpha(1)
+  reveal.seal:Show(); reveal.seal:SetAlpha(1)
   reveal.spot:ClearAllPoints(); reveal.spot:SetPoint("CENTER", reveal, "CENTER", 0, 24); reveal.spot:SetSize(640, 560)
   stripSet(reveal, 1, 0, 0, 0, 1); reveal.sealTex:SetAlpha(1)
   for i = 1, PACK_MAX do reveal.cards[i]:Hide() end
@@ -3981,6 +4034,7 @@ local function showReveal(got, notes, meta)
     c.glowCol = g.card.tier == 6 and { 1, 0.2, 0.35 } or (glowLv == 4 and { 1, 0.7, 0.15 } or (glowLv == 3 and { 0.7, 0.35, 0.95 } or { 0.3, 0.55, 1 }))
     if g.finish == 5 then c.glowCol = (RG.ArcadeCanFrost and RG.ArcadeCanFrost(g.card)) and { 0.62, 0.86, 1 } or { 1, 0.82, 0.35 } end   -- (a Gilded print: gold; a Frostbound one: ice)
     c.prismatic = g.card.tier == 7 or nil   -- a Mythic inside: the glow runs through every colour
+    RG.ArcadeBackGems(c, g.card.tier == 7 and 6 or (g.card.tier == 6 and 5 or glowLv), glowLv == 1 and g.card.tier < 6 and { 0.72, 0.72, 0.76 } or c.glowCol)
     c.peekCol = g.finish == 5 and ((RG.ArcadeCanFrost and RG.ArcadeCanFrost(g.card)) and { 0.62, 0.86, 1 } or { 1, 0.82, 0.35 }) or g.card.tier == 6 and { 1, 0.2, 0.35 } or (g.finish == 4 and { 1, 0.75, 0.2 } or (g.finish == 3 and { 0.7, 0.35, 0.95 } or (g.finish == 2 and { 0.3, 0.55, 1 } or { 0.691, 0.617, 0.469 })))
     if RG.CardBackName then c.tex:SetTexture(MEDIA .. RG.CardBackName()) end
     if g.finish == 5 then c.tex:SetTexture(MEDIA .. "GildedBack") end   -- (a Gilded print waits face down on its gold back)

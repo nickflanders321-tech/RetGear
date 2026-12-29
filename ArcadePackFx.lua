@@ -1,47 +1,86 @@
--- Waypath+ cards: the dungeon, raid and holiday packs' own seals, and a print that climbs as it turns (1.45).
--- A dungeon pack is a powder keg: a click lights its fuse, it burns down bead by bead throwing sparks and smoke, the keg
--- strains and glows at the seams, and it goes up in a fireball, staves and hoops flying, smoke rolling out.
--- A raid pack is bound in chains: each click heats the lock, the third snaps them in sparks.
--- A holiday pack is wrapped like a gift: each click loosens the bow, the third pops the lid in a puff of snow.
--- Ordinary packs keep the tear. Arcade.lua calls RG.ArcadeSealHooks ("setup", "pick", "tick", "open") and
--- RG.ArcadeUpgradeMoment when an upgraded card turns over. The art is tools/arcade/art_packfx.py's.
+-- Waypath+ cards: opening a pack, and a print that climbs as it turns (1.45, rebuilt in 1.109).
+-- Every pack wears its own front (ArcadePackArt.lua: its boss, its place, a frame of its own materials) and tears along
+-- the line under its top strip. A dungeon's or raid's frame bursts apart in its own pieces, its boss a dark shape in the
+-- light for a moment, and the cards come out of it. A raid pack is chained shut first: each click heats the lock, the
+-- third snaps it. A holiday pack is tied with a ribbon: each click loosens the bow, the third unwraps it.
+-- Arcade.lua calls RG.ArcadeSealHooks ("setup", "pick", "tick", "open") and RG.ArcadeUpgradeMoment when an upgraded card
+-- turns over.
 local _, RG = ...
 local MEDIA = "Interface\\AddOns\\Waypath\\Media\\Arcade\\"
+local PW, PH = 214, 321        -- a pack on the opening screen (its front is a 256 x 384 cell)
+local TEAR = 62 / 384          -- where its strip tears off, from the top
+local function calm() local u = RG.ArcadeUI; local a = u and u.store and u.store(); return a and a.calm and true or false end
 
--- which seal a pack gets: a raid's chains, a holiday's ribbon, any other dungeon's crate (nil: the ordinary tear)
+-- what holds a pack shut: a raid's chains, a holiday's ribbon (nil: only its own strip)
 local function sealKind(meta)
   if not (meta and meta.dungeon) or meta.many or meta.gift then return nil end
   for _, d in ipairs(RG.ARCADE_DUNGEONS or {}) do
-    if d[1] == meta.dungeon then return d.holiday and "gift" or (d.raid and "chains" or "crate") end
+    if d[1] == meta.dungeon then return d.holiday and "gift" or (d.raid and "chains") or nil end
   end
   return nil
 end
+-- the front a pack wears: a place's name, or its size (nil: the plain foil, for the level 60 gift)
+function RG.PackFrontOf(meta, kind)
+  if not RG.PackCell or (meta and meta.gift) then return nil end
+  local n = meta and not meta.many and meta.dungeon or ({ normal = "PACK", jumbo = "JUMBO", super = "SUPER JUMBO" })[kind or "normal"]
+  return n and RG.PackCell(n) and n or nil
+end
+local function cell(tex, l, r, t, b, k0, k1) tex:SetTexCoord(l, r, t + (b - t) * k0, t + (b - t) * k1) end
 
--- ---------------------------------------------------------------------------
--- The powder keg (a dungeon pack): art from tools/arcade/art_keg.py, drawn at the pack's own 160x320
--- ---------------------------------------------------------------------------
-local K = 160 / 256                       -- art pixels to the pack's
-local BURN, RUMBLE = 1.9, 0.85            -- seconds: the fuse burning down, then the keg straining before it goes
--- the fuse, from its curled tip back to the bung in the lid (art pixels)
-local FUSE = { { 186, 57 }, { 200, 54 }, { 210, 70 }, { 198, 88 }, { 178, 86 }, { 165, 100 }, { 160, 117 } }
-local BEADS = 26
-local function catmull(p, t)
-  local n = #p - 1
-  local s = math.min(n - 1e-6, math.max(0, t * n))
-  local i = math.floor(s) + 1
-  local u = s - (i - 1)
-  local p0, p1, p2, p3 = p[math.max(1, i - 1)], p[i], p[i + 1], p[math.min(#p, i + 2)]
-  local function c(k)
-    return 0.5 * ((2 * p1[k]) + (-p0[k] + p2[k]) * u + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * u * u + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * u * u * u)
+-- Dress the opening screen's pack: its front in two pieces (the strip above the tear line, the rest below), or, with no
+-- front of its own, the plain foil wrapper Arcade.lua tints
+function RG.PackDress(reveal, name)
+  reveal.artPack = name
+  local seal = reveal.seal
+  local w, h = PW, PH
+  if not name then w, h = 160, 320 end
+  reveal.packW, reveal.packH = w, h
+  seal:SetSize(w, h)
+  reveal.sealTex:ClearAllPoints(); reveal.sheen:ClearAllPoints()
+  local line = name and h * TEAR or 63
+  if name then
+    local file, l, r, t, b = RG.PackCell(name)
+    reveal.sealTex:SetTexture(file); cell(reveal.sealTex, l, r, t, b, TEAR, 1)
+    reveal.sealTex:SetPoint("TOPLEFT", seal, "TOPLEFT", 0, -line); reveal.sealTex:SetPoint("BOTTOMRIGHT", seal, "BOTTOMRIGHT", 0, 0)
+    reveal.strip:SetTexture(file); cell(reveal.strip, l, r, t, b, 0, TEAR)
+    reveal.sealTex:SetVertexColor(1, 1, 1, 1); reveal.strip:SetVertexColor(1, 1, 1, 1)
+    reveal.sheen:SetPoint("TOPLEFT", reveal.sheenF, "TOPLEFT", 5, -line); reveal.sheen:SetPoint("BOTTOMRIGHT", reveal.sheenF, "BOTTOMRIGHT", -5, 5)
+    for _, bt in ipairs(reveal.packBack) do bt:SetTexture(file); cell(bt, l, r, t, b, 0, 1); bt:SetSize(w, h); bt:SetVertexColor(0.62, 0.62, 0.68, 1) end
+  else
+    reveal.sealTex:SetTexCoord(0, 1, 0, 1); reveal.strip:SetTexCoord(0, 1, 0, 1); reveal.sealTex:SetAllPoints(seal)
+    reveal.sheen:SetPoint("TOPLEFT", reveal.sheenF, "TOPLEFT", 11, -68); reveal.sheen:SetPoint("BOTTOMRIGHT", reveal.sheenF, "BOTTOMRIGHT", -11, 30)
+    for _, bt in ipairs(reveal.packBack) do bt:SetTexture(MEDIA .. "PackBody"); bt:SetTexCoord(0, 1, 0, 1); bt:SetSize(w, h) end
   end
-  return c(1), c(2)
+  for i, bt in ipairs(reveal.packBack) do bt:ClearAllPoints(); bt:SetPoint("CENTER", seal, "CENTER", (i == 1 and -1 or 1) * (name and 26 or 22), -3) end
+  for i, d in ipairs(reveal.dashes) do d:ClearAllPoints(); d:SetPoint("CENTER", reveal.sheenF, "TOPLEFT", 14 + (i - 1) * (w - 28) / (#reveal.dashes - 1), -line) end
+  reveal.stripTrim:SetShown(not name)
+  reveal.packKind:SetShown(not name)
+  -- (the count on several packs at once sits on the middle of the pack)
+  reveal.sealCount:ClearAllPoints(); reveal.sealCount:SetPoint("CENTER", name and seal or reveal.emb, "CENTER", 0, 0)
+end
+-- the strip above the tear line, lifted by the tear and thrown off by the opening
+function RG.PackStrip(r, sc, dx, dy, rot, alpha)
+  local w = (r.packW or 160) * sc
+  local f = rawget(r, "packfx")
+  if r.phase == "seal" and f and rawget(f, "kind") then dx, dy, rot = 0, 0, 0 end   -- (chained or tied: the strip can't lift yet)
+  local h = rawget(r, "artPack") and (r.packH or PH) * TEAR * sc or w / 2
+  for _, t in ipairs({ r.strip, r.stripTrim }) do
+    t:SetSize(w, h); t:ClearAllPoints(); t:SetPoint("TOP", r.seal, "TOP", dx, dy)
+    if t.SetRotation then t:SetRotation(rot) end
+    t:SetAlpha(alpha)
+  end
 end
 
+-- ---------------------------------------------------------------------------
+-- What the opening draws: chains or a ribbon over the pack, and the burst
+-- ---------------------------------------------------------------------------
+local BITS, EMBERS = 18, 24
+local FLASH = 0.55              -- seconds the boss stands in the light before the cards come out
 local function fx(reveal)
   local f = rawget(reveal, "packfx")
   if f then return f end
   local seal = reveal.seal
-  f = CreateFrame("Frame", nil, seal); f:SetSize(160, 320); f:SetPoint("CENTER", seal, "CENTER", 0, 0)
+  f = CreateFrame("Frame", nil, seal); f:SetSize(PW, PH); f:SetPoint("CENTER", seal, "CENTER", 0, 0)
   f:SetFrameLevel((seal:GetFrameLevel() or 1) + 4)
   local function tex(parent, name, layer, sub, add)
     local t = parent:CreateTexture(nil, layer or "ARTWORK", nil, sub or 0)
@@ -49,77 +88,44 @@ local function fx(reveal)
     if add then t:SetBlendMode("ADD") end
     t:Hide(); return t
   end
-  -- the keg: its warm light, the keg, the heat in its seams, the name on its plate
-  f.kegLight = tex(f, "Glow", "BACKGROUND", 0, true); f.kegLight:SetSize(330, 420); f.kegLight:SetPoint("CENTER", f, "CENTER", 0, -10)
-  f.keg = tex(f, "PackKeg"); f.keg:SetAllPoints(f)
-  f.hot = tex(f, "PackKegHot", "ARTWORK", 3, true); f.hot:SetAllPoints(f); f.hot:SetVertexColor(1, 0.45, 0.1)
-  f.label = f:CreateFontString(nil, "OVERLAY")
-  pcall(f.label.SetFont, f.label, (RG.FONTS and (RG.FONTS.semibold or RG.FONTS.medium)) or "Fonts\\FRIZQT__.TTF", 8, "")   -- (two lines fit "EXCAVATION SITE: WETLANDS")
-  f.label:SetPoint("CENTER", f, "TOPLEFT", 80, -300 * K); f.label:SetWidth(90); f.label:SetTextColor(1, 0.86, 0.55)
-  if f.label.SetMaxLines then f.label:SetMaxLines(2) end
-  f.label:SetShadowColor(0, 0, 0, 1); f.label:SetShadowOffset(1, -1); f.label:Hide()
-  -- the fuse, bead by bead, and what burns at its end
-  f.beads = {}
-  for i = 1, BEADS do
-    local b = tex(f, "FuseBit", "ARTWORK", 4); b:SetSize(7, 7)
-    local x, y = catmull(FUSE, (i - 1) / (BEADS - 1))
-    b:SetPoint("CENTER", f, "TOPLEFT", x * K, -y * K); b.x, b.y = x * K, y * K
-    f.beads[i] = b
-  end
-  f.ember = tex(f, "Glow", "OVERLAY", 1, true); f.ember:SetSize(54, 54); f.ember:SetVertexColor(1, 0.55, 0.15)
-  f.flame = tex(f, "Flame", "OVERLAY", 2, true); f.flame:SetSize(11, 22)
-  f.spark = tex(f, "Spark", "OVERLAY", 3, true); f.spark:SetVertexColor(1, 0.9, 0.55)
-  f.sparks = {}   -- little sparks thrown off the burning end
-  for i = 1, 10 do local sp = tex(f, "Spark", "OVERLAY", 3, true); sp:SetVertexColor(1, 0.75, 0.3); f.sparks[i] = { t = sp, life = 0 } end
-  f.wisps = {}    -- a thread of smoke rising from it
-  for i = 1, 6 do local w = tex(f, "Smoke", "OVERLAY", 0); w:SetVertexColor(0.5, 0.47, 0.44); f.wisps[i] = { t = w, life = 0 } end
-  -- the chains (a raid pack) and the ribbon (a holiday pack)
-  f.chains = tex(f, "PackChains"); f.chains:SetAllPoints(f)
-  f.heat = tex(f, "Glow", "OVERLAY", 1, true); f.heat:SetSize(110, 110); f.heat:SetPoint("CENTER", f, "CENTER", 0, -5); f.heat:SetVertexColor(1, 0.45, 0.15)
-  f.lock = tex(f, "PackLock", "OVERLAY", 2); f.lock:SetSize(46, 46)
-  f.ribbon = tex(f, "PackRibbon"); f.ribbon:SetAllPoints(f)
-  f.bow = tex(f, "PackBow", "OVERLAY", 2); f.bow:SetSize(74, 37)
-  -- the blast lives on the reveal (it outlasts the keg)
-  local B = CreateFrame("Frame", nil, reveal); B:SetSize(10, 10); B:SetPoint("CENTER", reveal, "CENTER", 0, -12)
+  -- (the chains are drawn 256 x 512, the ribbon the size of a front)
+  f.chains = tex(f, "PackChains"); f.chains:SetSize(PW, PW * 2); f.chains:SetPoint("CENTER", f, "CENTER", 0, 8)
+  f.heat = tex(f, "Glow", "OVERLAY", 1, true); f.heat:SetSize(130, 130); f.heat:SetPoint("CENTER", f, "CENTER", 0, -5); f.heat:SetVertexColor(1, 0.45, 0.15)
+  f.lock = tex(f, "PackLock", "OVERLAY", 2); f.lock:SetSize(54, 54)
+  f.ribbon = tex(f, "PackRibbon2"); f.ribbon:SetAllPoints(f)
+  f.bow = tex(f, "PackBow2", "OVERLAY", 2); f.bow:SetSize(100, 100)
+  -- light leaking out along the tear
+  f.leak = tex(f, "Glow", "OVERLAY", 3, true); f.leak:SetPoint("CENTER", f, "TOP", 0, -PH * TEAR); f.leak:SetSize(PW * 1.25, 60); f.leak:SetVertexColor(1, 0.9, 0.65)
+  -- the burst lives on the reveal (it outlasts the pack)
+  local B = CreateFrame("Frame", nil, reveal); B:SetSize(10, 10); B:SetPoint("CENTER", reveal, "CENTER", 0, 20)
   B:SetFrameLevel((reveal:GetFrameLevel() or 1) + 46); B:Hide()
-  B.flash = tex(B, nil, "OVERLAY", 7, true); B.flash:SetPoint("TOPLEFT", reveal, "TOPLEFT"); B.flash:SetPoint("BOTTOMRIGHT", reveal, "BOTTOMRIGHT"); B.flash:SetColorTexture(1, 0.85, 0.6, 1)
-  B.light = tex(B, "Glow", "BACKGROUND", 0, true); B.light:SetPoint("CENTER"); B.light:SetVertexColor(1, 0.5, 0.15)
-  B.shock = tex(B, "Shock", "ARTWORK", 0, true); B.shock:SetPoint("CENTER"); B.shock:SetVertexColor(1, 0.75, 0.45)
-  B.ball = tex(B, "Blast", "ARTWORK", 2, true); B.ball:SetPoint("CENTER")
-  B.ball2 = tex(B, "Blast", "ARTWORK", 3, true); B.ball2:SetPoint("CENTER")
-  B.smoke, B.bits, B.embers = {}, {}, {}
-  for i = 1, 12 do B.smoke[i] = { t = tex(B, "Smoke", "BORDER", 0) } end
-  for i = 1, 14 do B.bits[i] = { t = tex(B, i <= 10 and "Stave" or "HoopBit", "ARTWORK", 5) } end
-  for i = 1, 22 do B.embers[i] = { t = tex(B, "Spark", "OVERLAY", 2, true) } end
+  B.light = tex(B, "Glow", "BACKGROUND", 0, true); B.light:SetPoint("CENTER")
+  B.core = tex(B, "Glow", "BACKGROUND", 1, true); B.core:SetPoint("CENTER"); B.core:SetVertexColor(1, 0.95, 0.82)
+  B.rays = tex(B, "Rays", "BORDER", 0, true); B.rays:SetPoint("CENTER")
+  B.shock = tex(B, "Shock", "ARTWORK", 0, true); B.shock:SetPoint("CENTER")
+  B.boss = tex(B, nil, "ARTWORK", 2); B.boss:SetPoint("CENTER"); B.boss:SetVertexColor(0.02, 0.01, 0.03)
+  B.bits, B.embers = {}, {}
+  for i = 1, BITS do B.bits[i] = { t = tex(B, nil, "ARTWORK", 5), life = 0 } end
+  for i = 1, EMBERS do B.embers[i] = { t = tex(B, "Spark", "OVERLAY", 2, true), life = 0 } end
   B:SetScript("OnUpdate", function(self, dt)
     self.t = self.t + dt
-    local t = self.t
-    self.flash:SetAlpha(math.max(0, 0.85 - t / 0.3) ^ 1.5)
-    local e = 1 - (1 - math.min(1, t / 0.45)) ^ 3
-    self.ball:SetSize(70 + 330 * e, 70 + 330 * e); self.ball:SetAlpha(math.max(0, 1 - math.max(0, t - 0.18) / 0.5))
-    if self.ball.SetRotation then self.ball:SetRotation(t * 0.6) end
-    local e2 = 1 - (1 - math.min(1, t / 0.7)) ^ 2
-    self.ball2:SetSize(40 + 240 * e2, 40 + 240 * e2); self.ball2:SetAlpha(math.max(0, 0.9 - t / 0.75))
-    if self.ball2.SetRotation then self.ball2:SetRotation(-t * 0.9 + 1.3) end
-    local es = math.min(1, t / 0.55)
-    self.shock:SetSize(60 + 700 * es, 60 + 700 * es); self.shock:SetAlpha(math.max(0, 0.9 * (1 - es)))
-    self.light:SetSize(500, 500); self.light:SetAlpha(math.max(0, 0.9 - t / 1.2))
-    for _, p in ipairs(self.smoke) do
-      local k = math.max(0, t - p.delay) / p.life
-      if k > 0 and k < 1 then
-        p.x, p.y = p.x + p.vx * dt, p.y + p.vy * dt; p.vx, p.vy = p.vx * (1 - 1.8 * dt), p.vy * (1 - 1.2 * dt) + 22 * dt
-        local z = p.z0 + p.z1 * (1 - (1 - k) ^ 2)
-        p.t:ClearAllPoints(); p.t:SetPoint("CENTER", self, "CENTER", p.x, p.y); p.t:SetSize(z, z)
-        local g = 0.22 + 0.5 * math.max(0, 1 - k * 4)   -- lit orange at first, then dark smoke
-        p.t:SetVertexColor(g + 0.35 * math.max(0, 1 - k * 5), g * 0.85, g * 0.7, 1)
-        p.t:SetAlpha(0.8 * math.min(1, k * 6) * (1 - k) ^ 1.3)
-        if p.t.SetRotation then p.t:SetRotation(p.r + k * p.vr) end
-        p.t:Show()
-      else p.t:Hide() end
+    local t, big = self.t, self.big
+    local out = big and FLASH + 0.35 or 0.4
+    local a = math.min(1, t / 0.07) * math.max(0, 1 - math.max(0, t - (big and FLASH - 0.1 or 0.05)) / (out - 0.1))
+    local grow = 1 + 0.35 * math.min(1, t / out)
+    self.light:SetSize(620 * grow, 620 * grow); self.light:SetAlpha((big and 0.8 or 0.5) * a)
+    self.core:SetSize(330 * grow, 330 * grow); self.core:SetAlpha((big and 0.8 or 0.45) * a)
+    self.rays:SetShown(big); self.rays:SetSize(720 * grow, 720 * grow); self.rays:SetAlpha(0.5 * a)
+    if self.rays.SetRotation then self.rays:SetRotation(t * 0.35) end
+    local es = math.min(1, t / 0.5)
+    self.shock:SetSize(60 + 640 * es, 60 + 640 * es); self.shock:SetAlpha((big and 0.7 or 0.35) * (1 - es))
+    if self.boss:IsShown() then
+      local z = 270 * (0.9 + 0.22 * math.min(1, t / (FLASH + 0.2)))
+      self.boss:SetSize(z, z); self.boss:SetAlpha(math.min(1, t / 0.1) * math.max(0, 1 - math.max(0, t - FLASH) / 0.22))
     end
     for _, p in ipairs(self.bits) do
       if t < p.life then
-        p.vy = p.vy - 950 * dt; p.x, p.y = p.x + p.vx * dt, p.y + p.vy * dt; p.r = p.r + p.vr * dt
+        p.vy = p.vy - 760 * dt; p.x, p.y = p.x + p.vx * dt, p.y + p.vy * dt; p.r = p.r + p.vr * dt
         p.t:ClearAllPoints(); p.t:SetPoint("CENTER", self, "CENTER", p.x, p.y)
         if p.t.SetRotation then p.t:SetRotation(p.r) end
         p.t:SetAlpha(math.min(1, (p.life - t) / 0.35)); p.t:Show()
@@ -127,12 +133,12 @@ local function fx(reveal)
     end
     for _, p in ipairs(self.embers) do
       if t < p.life then
-        p.vy = p.vy - 380 * dt; p.vx = p.vx * (1 - 0.8 * dt); p.x, p.y = p.x + p.vx * dt, p.y + p.vy * dt
+        p.vy = p.vy - 300 * dt; p.vx = p.vx * (1 - 0.8 * dt); p.x, p.y = p.x + p.vx * dt, p.y + p.vy * dt
         p.t:ClearAllPoints(); p.t:SetPoint("CENTER", self, "CENTER", p.x, p.y)
-        p.t:SetAlpha((0.55 + 0.45 * math.random()) * math.min(1, (p.life - t) / 0.4)); p.t:Show()
+        p.t:SetAlpha(0.8 * math.min(1, (p.life - t) / 0.4)); p.t:Show()
       else p.t:Hide() end
     end
-    if t > 2.4 then self:Hide() end
+    if t > 1.9 then self:Hide() end
   end)
   f.boom = B
   f.fade = 0
@@ -141,7 +147,7 @@ local function fx(reveal)
       self.fade = self.fade - dt
       local k = math.max(0, self.fade) / 0.45
       self:SetAlpha(k)
-      if self.kind == "gift" then self.bow:ClearAllPoints(); self.bow:SetPoint("CENTER", self, "CENTER", 0, 18 + 120 * (1 - k)) end
+      if self.kind == "gift" then self.bow:ClearAllPoints(); self.bow:SetPoint("CENTER", self, "CENTER", 0, -38 + 120 * (1 - k)) end
       if self.fade <= 0 then self:Hide(); self:SetAlpha(1) end
     end
   end)
@@ -149,205 +155,110 @@ local function fx(reveal)
   return f
 end
 
--- the keg's fuse, burnt back to k (0 none, 1 down to the bung)
-local function burnTo(f, k, t, dt)
-  local head = math.min(BEADS, math.floor(k * (BEADS - 1)) + 1)
-  for i, b in ipairs(f.beads) do
-    if i < head then b:Hide()
-    else b:Show(); local near = i - head; b:SetVertexColor(near < 2 and 1 or 1, near < 2 and 0.55 + near * 0.2 or 1, near < 2 and 0.3 + near * 0.2 or 1) end
-  end
-  local hb = f.beads[head]
-  local hx, hy = hb.x, hb.y
-  if f.lit then
-    local fl = 0.75 + 0.25 * math.sin(t * 31) * math.sin(t * 17)
-    f.flame:ClearAllPoints(); f.flame:SetPoint("BOTTOM", f, "TOPLEFT", hx, -hy - 2); f.flame:SetSize(10 * fl + 2, 20 * fl + 4); f.flame:SetAlpha(0.9)
-    f.spark:ClearAllPoints(); f.spark:SetPoint("CENTER", f, "TOPLEFT", hx, -hy); local z = 16 + 10 * math.random(); f.spark:SetSize(z, z)
-    if f.spark.SetRotation then f.spark:SetRotation(t * 7) end
-    f.ember:ClearAllPoints(); f.ember:SetPoint("CENTER", f, "TOPLEFT", hx, -hy); f.ember:SetAlpha(0.45 + 0.25 * fl)
-    -- sparks spit off the burning end, smoke threads up from it
-    for _, sp in ipairs(f.sparks) do
-      if sp.life <= 0 and math.random() < dt * 14 then
-        sp.life, sp.x, sp.y = 0.25 + math.random() * 0.3, hx, -hy
-        local a = math.random() * 6.283; local v = 30 + math.random() * 70
-        sp.vx, sp.vy = math.cos(a) * v, math.sin(a) * v + 30
-        local z = 3 + math.random() * 5; sp.t:SetSize(z, z)
-      end
-      if sp.life > 0 then
-        sp.life = sp.life - dt; sp.vy = sp.vy - 200 * dt; sp.x, sp.y = sp.x + sp.vx * dt, sp.y + sp.vy * dt
-        sp.t:ClearAllPoints(); sp.t:SetPoint("CENTER", f, "TOPLEFT", sp.x, sp.y); sp.t:SetAlpha(math.min(1, sp.life * 5)); sp.t:Show()
-      else sp.t:Hide() end
-    end
-    for _, w in ipairs(f.wisps) do
-      if w.life <= 0 and math.random() < dt * 4 then w.life, w.max, w.x, w.y, w.vx = 1.4, 1.4, hx, -hy, (math.random() - 0.3) * 10 end
-      if w.life > 0 then
-        w.life = w.life - dt; local k2 = 1 - w.life / w.max
-        w.x, w.y = w.x + (w.vx + math.sin(t * 2 + w.max) * 6) * dt, w.y + 26 * dt
-        w.t:ClearAllPoints(); w.t:SetPoint("CENTER", f, "TOPLEFT", w.x, w.y); local z = 8 + 26 * k2; w.t:SetSize(z, z)
-        w.t:SetAlpha(0.35 * math.sin(k2 * 3.1416)); w.t:Show()
-      else w.t:Hide() end
+-- The burst: the front's own frame in pieces, sparks in its colour, and behind them its boss as a dark shape (big:
+-- a dungeon, raid or holiday pack; a plain pack only throws its foil)
+local function burst(reveal, f)
+  local B = f.boom
+  local name = rawget(reveal, "artPack")
+  local kit = name and RG.PACK_KIT and RG.PACK_KIT[name]
+  local acc = kit and kit[3] or reveal.sealCol or { 1, 0.85, 0.5 }
+  local quiet = calm()
+  B.t, B.big = 0, f.big and not quiet
+  B.light:SetVertexColor(acc[1], acc[2] * 0.85, acc[3] * 0.7); B.rays:SetVertexColor(acc[1], acc[2], acc[3]); B.shock:SetVertexColor(1, 0.92, 0.75)
+  local file, l, r, t, b
+  if B.big and RG.BossCell then file, l, r, t, b = RG.BossCell(name) end
+  if file then B.boss:SetTexture(file); B.boss:SetTexCoord(l, r, t, b) end
+  B.boss:SetShown(file and true or false)
+  local n = quiet and 0 or (f.big and BITS or 9)
+  for i, p in ipairs(B.bits) do
+    local pf, pl, pr, pt, pb
+    if i <= n and name and RG.PackBit then pf, pl, pr, pt, pb = RG.PackBit(name, (i - 1) % 6 + 1) end
+    p.life = 0; p.t:Hide()
+    if pf then
+      p.t:SetTexture(pf); p.t:SetTexCoord(pl, pr, pt, pb)
+      -- each piece leaves from its own place on the frame and flies away from the middle
+      local a = (i / n) * 6.283 + math.random() * 0.3
+      local v = (f.big and 250 or 170) + math.random() * 260
+      p.x, p.y = math.cos(a) * PW * 0.42, math.sin(a) * PH * 0.42
+      p.vx, p.vy = math.cos(a) * v, math.sin(a) * v + 190
+      p.r, p.vr = math.random() * 6.283, (math.random() - 0.5) * 11
+      p.life = 1.0 + math.random() * 0.7
+      local z = (f.big and 46 or 30) * (0.7 + math.random() * 0.7); p.t:SetSize(z, z)
     end
   end
-end
-
-local function kegShow(f, on)
-  for _, t in ipairs({ f.keg, f.label, f.kegLight }) do t:SetShown(on) end
-  for _, b in ipairs(f.beads) do b:SetShown(on) end
-  if not on then
-    f.hot:Hide(); f.flame:Hide(); f.spark:Hide(); f.ember:Hide()
-    for _, sp in ipairs(f.sparks) do sp.t:Hide(); sp.life = 0 end
-    for _, w in ipairs(f.wisps) do w.t:Hide(); w.life = 0 end
+  for i, p in ipairs(B.embers) do
+    local a = math.random() * 6.283; local v = 110 + math.random() * 330
+    p.x, p.y, p.vx, p.vy = 0, 0, math.cos(a) * v, math.sin(a) * v + 120
+    p.life = (quiet or (not f.big and i > 10)) and 0 or 0.6 + math.random() * 0.9
+    p.t:Hide()
+    local z = 5 + math.random() * 10; p.t:SetSize(z, z); p.t:SetVertexColor(acc[1], acc[2] * 0.9, acc[3] * 0.75)
   end
-end
-
--- the pack's own wrapper hides under the keg (and comes back for every other pack)
-local function wrapper(reveal, on)
-  -- (Arcade.lua sets the trim, the name, the emblem and the stacked packs for every pack; the rest only this hides)
-  for _, k in ipairs({ "sealTex", "strip", "stripTrim", "sheenF", "packKind", "sealCount" }) do
-    local w = rawget(reveal, k); if w then w:SetShown(on) end
-  end
-  if not on then
-    for _, k in ipairs({ "trim", "packName", "emb" }) do local w = rawget(reveal, k); if w then w:Hide() end end
-    for _, bt in ipairs(rawget(reveal, "packBack") or {}) do bt:Hide() end
-  end
+  for _, x in ipairs({ B.light, B.core, B.rays, B.shock }) do x:SetAlpha(0); x:Show() end
+  B:Show()
+  reveal.dealWait = B.big and FLASH or 0
 end
 
 local hooks = {}
 local DEFAULT_HINT = "Drag across the top to rip it open   ·   or click it three times"
-function hooks.setup(reveal, meta)
+function hooks.setup(reveal, meta, kind)
   local f = fx(reveal)
-  local kind = sealKind(meta)
-  f.kind = kind
-  f.fade = 0; f:SetAlpha(1); f.lit = false; f.t0 = nil
-  f:ClearAllPoints(); f:SetPoint("CENTER", reveal.seal, "CENTER", 0, 0)
-  kegShow(f, false)
+  f.kind = sealKind(meta)
+  f.big = rawget(reveal, "artPack") and meta and meta.dungeon and not meta.many and true or false
+  f.fade = 0; f:SetAlpha(1); f:SetSize(reveal.packW or PW, reveal.packH or PH)
   for _, t in ipairs({ f.chains, f.heat, f.lock, f.ribbon, f.bow }) do t:Hide() end
-  f.boom:Hide()
-  reveal.sealHint:SetText(DEFAULT_HINT)   -- (every pack starts from the ordinary hint: no crate's left over)
-  local keg = kind == "crate"
-  wrapper(reveal, not keg)
-  if not kind then f:Hide(); return end
-  f:Show()
-  if keg then
-    reveal.sealOwn = true
-    kegShow(f, true); f.hot:Show(); f.hot:SetAlpha(0)
-    f.kegLight:SetVertexColor(1, 0.55, 0.2, 0.35)
-    f.label:SetText((meta.dungeon or ""):upper())
-    burnTo(f, 0, 0, 0)
-    reveal.sealHint:SetText("Click the keg to light the fuse")
-  elseif kind == "chains" then
+  f.leak:Show(); f.leak:SetAlpha(0)
+  for _, d in ipairs(reveal.dashes) do d:SetShown(not f.kind) end   -- (chained or tied, there is no tearing along the line)
+  f.boom:Hide(); reveal.dealWait = 0
+  reveal.sealHint:SetText(DEFAULT_HINT)
+  if f.kind == "chains" then
     f.chains:Show(); f.lock:Show(); f.heat:Show(); f.heat:SetAlpha(0)
     f.lock:ClearAllPoints(); f.lock:SetPoint("CENTER", f, "CENTER", 0, -5)
     f.chains:SetVertexColor(1, 1, 1); f.lock:SetVertexColor(1, 1, 1)
     reveal.sealHint:SetText("Click the lock three times to break the chains")
-  else
-    f.ribbon:Show(); f.bow:Show()
-    f.bow:ClearAllPoints(); f.bow:SetPoint("CENTER", f, "CENTER", 0, 18)
+  elseif f.kind == "gift" then
+    f.ribbon:SetAlpha(1); f.ribbon:Show(); f.bow:Show()
+    -- (each holiday ties its own colour: the front's accent)
+    local k = RG.PACK_KIT and RG.PACK_KIT[meta.dungeon]
+    local c = k and k[3] or { 1, 0.85, 0.5 }
+    f.ribbon:SetVertexColor(c[1], c[2], c[3]); f.bow:SetVertexColor(c[1], c[2], c[3])
+    f.bow:ClearAllPoints(); f.bow:SetPoint("CENTER", f, "CENTER", 0, -38)
     reveal.sealHint:SetText("Click the bow three times to unwrap it")
   end
+  f:Show()
 end
-function hooks.pick(reveal, n)
+function hooks.pick(reveal)
   local f = rawget(reveal, "packfx")
-  if not (f and rawget(f, "kind")) then return end
-  if f.kind == "crate" then
-    if not f.lit then
-      -- lit: it burns down by itself; clicking again fans it (a little faster), never past the last moment
-      f.lit = true; reveal.sealAt = BURN + RUMBLE
-      RG.ArcadeFx("fuse")
-      reveal.sealHint:SetText("Stand back...")
-    elseif (rawget(reveal, "sealAt") or 0) > RUMBLE + 0.25 then
-      reveal.sealAt = math.max(RUMBLE + 0.2, reveal.sealAt - 0.3)
-    end
-  elseif f.kind == "chains" then RG.ArcadeFx("clank") end
+  if f and rawget(f, "kind") == "chains" then RG.ArcadeFx("clank") end
 end
 function hooks.tick(reveal, t, tt)
   local f = rawget(reveal, "packfx")
-  if not (f and rawget(f, "kind")) then return end
-  if f.kind == "crate" then
-    local dt = rawget(f, "lastT") and math.min(0.1, t - f.lastT) or 0; f.lastT = t
-    local left = rawget(reveal, "sealAt")
-    local burnt = f.lit and left and math.min(1, (BURN + RUMBLE - left) / BURN) or 0
-    burnTo(f, burnt, t, dt)
-    -- the keg strains: the heat shows in its seams, it shakes harder and harder, its light pulses
-    local strain = (f.lit and left and left < RUMBLE) and (1 - left / RUMBLE) or 0
-    local h = 0.12 * burnt + 0.9 * strain
-    f.hot:SetAlpha(h * (0.75 + 0.25 * math.sin(t * (12 + 30 * strain))))
-    f.kegLight:SetVertexColor(1, 0.5, 0.15, 0.3 + 0.25 * burnt + 0.4 * strain)
-    local m = (f.lit and 0.6 or 0) + 4.5 * strain * strain
-    f:ClearAllPoints(); f:SetPoint("CENTER", reveal.seal, "CENTER", (math.random() - 0.5) * 2 * m, (math.random() - 0.5) * 2 * m)
-    if strain > 0 and not rawget(f, "rumbled") then f.rumbled = true; RG.ArcadeFx("rumble") end
-    if strain == 0 then f.rumbled = nil end
-    if burnt >= 1 then f.flame:Hide(); f.spark:SetSize(26 + 14 * math.random(), 26 + 14 * math.random()) else f.flame:SetShown(f.lit) end
-    f.spark:SetShown(f.lit); f.ember:SetShown(f.lit)
-  elseif f.kind == "chains" then
+  if not f then return end
+  f.leak:SetAlpha(f.kind and 0 or math.min(1, tt * 1.4) * (0.8 + 0.2 * math.sin(t * 13)))
+  if f.kind == "chains" then
     local h = math.min(1, tt / 0.85)
     f.heat:SetAlpha(h * (0.75 + 0.25 * math.sin(t * 9)))
     f.chains:SetVertexColor(1, 1 - 0.45 * h, 1 - 0.7 * h)
     f.lock:SetVertexColor(1, 1 - 0.35 * h, 1 - 0.6 * h)
     f.lock:ClearAllPoints(); f.lock:SetPoint("CENTER", f, "CENTER", math.sin(t * 50) * 1.5 * h, -5)
-  else
-    f.bow:ClearAllPoints(); f.bow:SetPoint("CENTER", f, "CENTER", math.sin(t * 6) * 2 * tt, 18 + 10 * tt)
+  elseif f.kind == "gift" then
+    f.bow:ClearAllPoints(); f.bow:SetPoint("CENTER", f, "CENTER", math.sin(t * 6) * 2 * tt, -38 + 12 * tt)
     f.ribbon:SetAlpha(1 - 0.35 * tt)
   end
 end
-
-local function blowUp(reveal, f)
-  local B = f.boom
-  B.t = 0
-  for _, p in ipairs(B.smoke) do
-    local a = math.random() * 6.283; local v = 60 + math.random() * 140
-    p.x, p.y, p.vx, p.vy = math.cos(a) * 12, math.sin(a) * 12, math.cos(a) * v, math.sin(a) * v * 0.7 + 30
-    p.z0, p.z1, p.delay, p.life = 40 + math.random() * 30, 120 + math.random() * 110, math.random() * 0.15, 1.5 + math.random() * 0.8
-    p.r, p.vr = math.random() * 6.283, (math.random() - 0.5) * 2
-  end
-  for i, p in ipairs(B.bits) do
-    local a = -0.3 + math.random() * 3.74   -- mostly up and out
-    local v = 260 + math.random() * 320
-    p.x, p.y = (math.random() - 0.5) * 70, (math.random() - 0.5) * 120
-    p.vx, p.vy = math.cos(a) * v * (p.x < 0 and -1 or 1) * (math.random() < 0.5 and 1 or -1), math.abs(math.sin(a)) * v + 120
-    p.r, p.vr = math.random() * 6.283, (math.random() - 0.5) * 18
-    p.life = 1.1 + math.random() * 0.5
-    local z = 0.65 + math.random() * 0.5
-    if i <= 10 then p.t:SetSize(16 * z, 64 * z) else p.t:SetSize(40 * z, 20 * z) end
-  end
-  for _, p in ipairs(B.embers) do
-    local a = math.random() * 6.283; local v = 120 + math.random() * 360
-    p.x, p.y, p.vx, p.vy = 0, 0, math.cos(a) * v, math.sin(a) * v + 140
-    p.life = 0.6 + math.random() * 0.9
-    local z = 5 + math.random() * 10; p.t:SetSize(z, z); p.t:SetVertexColor(1, 0.55 + math.random() * 0.4, 0.2)
-  end
-  B.flash:SetAlpha(0.85); B.flash:Show(); B.light:Show(); B.shock:Show(); B.ball:Show(); B.ball2:Show()
-  B:Show()
-end
-
 function hooks.open(reveal)
   local f = rawget(reveal, "packfx")
-  if not (f and rawget(f, "kind")) then return end
-  local sh = reveal.shards or {}
-  if f.kind == "crate" then
-    RG.ArcadeFx("boom")
-    reveal.shakeT, reveal.shakeK = 0.6, 5
-    for _, s in ipairs(sh) do s.tex:Hide() end
+  if not f then return end
+  if rawget(reveal, "artPack") then
+    for _, s in ipairs(reveal.shards or {}) do s.tex:Hide() end   -- (its own pieces fly, not the plain coloured chips)
     reveal.shardT = 0
-    kegShow(f, false)
-    blowUp(reveal, f)
-    f:SetAlpha(1); f.fade = 0.01
-    reveal.sealHint:SetText(DEFAULT_HINT)
-    return
-  elseif f.kind == "chains" then
-    RG.ArcadeFx("snap")
-    reveal.shakeT, reveal.shakeK = 0.35, 2
-    for i, s in ipairs(sh) do   -- links and sparks
-      if i % 2 == 0 then s.tex:SetColorTexture(0.75, 0.75, 0.8, 1); s.tex:SetSize(9, 5)
-      else s.tex:SetColorTexture(1, 0.6 + math.random() * 0.3, 0.2, 1); s.tex:SetSize(3, 3) end
-    end
-  else
-    RG.ArcadeFx("giftpop")
-    for _, s in ipairs(sh) do   -- snow
-      s.tex:SetColorTexture(1, 1, 1, 0.95); local z = 3 + math.random() * 4; s.tex:SetSize(z, z)
-      s.vx, s.vy = s.vx * 0.6, math.abs(s.vy) * 0.8 + 200
-    end
+    burst(reveal, f)
   end
-  f.heat:Hide()
+  if f.big and f.kind ~= "gift" then
+    RG.ArcadeFx("boom")
+    if calm() then reveal.shakeT = 0 else reveal.shakeT, reveal.shakeK = 0.45, 3 end
+  end
+  if f.kind == "chains" then RG.ArcadeFx("snap") elseif f.kind == "gift" then RG.ArcadeFx("giftpop") end
+  f.heat:Hide(); f.leak:SetAlpha(0)
   f.fade = 0.45
 end
 RG.ArcadeSealHooks = RG.ArcadeSealHooks or {}

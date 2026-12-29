@@ -371,15 +371,19 @@ local function newCard(c)
   return b
 end
 -- the card game's three packs, standing on the right of a card
+local PACKS = { "PACK", "JUMBO", "SUPER JUMBO" }
 local function drawPacks(b, on, h)
   if not on then for _, t in ipairs(b.packs or {}) do t:Hide() end return end
   if not b.packs then
     b.packs = {}
-    for i = 1, 3 do b.packs[i] = b:CreateTexture(nil, "ARTWORK", nil, 4); b.packs[i]:SetTexCoord(6 / 256, 250 / 256, 100 / 512, 468 / 512) end
+    for i = 1, 3 do b.packs[i] = b:CreateTexture(nil, "ARTWORK", nil, 4) end
   end
-  local ph = floor(h * 0.66); local pw = floor(ph * 84 / 127)
+  local ph = floor(h * 0.66); local pw = floor(ph * 2 / 3)
   for i, t in ipairs(b.packs) do
-    t:SetTexture(MEDIA .. "Arcade\\PackArt" .. i); t:SetSize(pw, ph); t:ClearAllPoints()
+    local file, l, r, top, bot
+    if RG.PackCell then file, l, r, top, bot = RG.PackCell(PACKS[i]) end
+    if file then t:SetTexture(file); t:SetTexCoord(l, r, top, bot) end
+    t:SetSize(pw, ph); t:ClearAllPoints()
     t:SetPoint("RIGHT", b, "RIGHT", -12 - (3 - i) * floor(pw * 0.72), i == 2 and 3 or -1)
     t:Show()
   end

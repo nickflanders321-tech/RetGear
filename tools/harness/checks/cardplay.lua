@@ -1,12 +1,13 @@
 -- Every card in the Arena engine: its playable form is complete (cost, attack, health, text) and it can be played without an
 -- error, in games of its own deck (30 copies, the rules of the deck builder aside) against random decks, with the built-in AI on
--- both sides. Writes CARDPLAY_OUT (default /tmp/cardplay.txt): errors, cards the AI never played in all its games, odd numbers.
---   CARDPLAY=1 CARDPLAY_GAMES=4 lua5.1 tools/harness/run.lua --check-one tools/harness/checks/cardplay.lua --name cardplay --phase run
-local OUT = os.getenv("CARDPLAY_OUT") or "/tmp/cardplay.txt"
-return { {
-  name = "cardplay", about = "every card derives to a complete Arena card and plays without an error (CARDPLAY=1)",
+-- both sides. Writes CARDPLAY_OUT (default /tmp/cardplay)-1.txt to -4.txt: errors, cards the AI never played in all its games, odd numbers.
+--   CARDPLAY=1 CARDPLAY_GAMES=4 lua5.1 tools/harness/run.lua --check-one tools/harness/checks/cardplay.lua --name cardplay-1 --phase run
+local OUT = os.getenv("CARDPLAY_OUT") or "/tmp/cardplay"
+-- In four parts, each a quarter of the cards' games, so they run side by side (in one it took five minutes).
+local PARTS, list = 4, {}
+for part = 1, PARTS do list[part] = {
+  name = "cardplay-" .. part, about = "every card derives to a complete Arena card and plays without an error (part " .. part .. " of " .. PARTS .. ")",
   race = "Human", class = "PALADIN", faction = "Alliance", level = 60,
-  skip = function() return not os.getenv("CARDPLAY") end,
   run = function(T)
     local RG = T.RG
     local B = RG.Battle
@@ -59,22 +60,23 @@ return { {
       end)
       if not ok then errs[deckKey] = tostring(e):sub(1, 200) end
     end
-    for _, e in ipairs(keys) do
-      for g = 1, games do
+    for i, e in ipairs(keys) do
+      for g = 1, (i % PARTS == part - 1) and games or 0 do
         local cls = classes[((g - 1) % #classes) + 1]
         if e.d.hclass then cls = e.d.hclass end
         play(e.k, cls, g)
         if errs[e.k] then break end
       end
     end
-    for _, e in ipairs(keys) do
+    for i, e in ipairs(keys) do if i % PARTS == part - 1 then
       if errs[e.k] then problems[#problems + 1] = e.c.name .. ": a game with it raised: " .. errs[e.k] end
       if not played[e.k] and not errs[e.k] then neverPlayed[#neverPlayed + 1] = e.c.name .. " (" .. e.d.type .. ", cost " .. tostring(e.d.cost) .. ")" end
-    end
-    local f = io.open(OUT, "w")
+    end end
+    local f = io.open(OUT .. "-" .. part .. ".txt", "w")
     f:write(string.format("%d cards in the engine, %d games each; %d problems; %d never played by the AI in its games\n", n, games, #problems, #neverPlayed))
     for _, p in ipairs(problems) do f:write("PROBLEM ", p, "\n") end
     for _, p in ipairs(neverPlayed) do f:write("NEVER ", p, "\n") end
     f:close()
-    T.eq(#problems, 0, #problems .. " Arena problems, listed in " .. OUT)
-  end } }
+    T.eq(#problems, 0, #problems .. " Arena problems, listed in " .. OUT .. "-" .. part .. ".txt")
+  end } end
+return list

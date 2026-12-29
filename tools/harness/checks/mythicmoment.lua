@@ -39,14 +39,14 @@ return {
       do local fn = reveal.all:GetScript("OnClick"); if fn then fn(reveal.all, "LeftButton") end end
       -- the moment starts as the card turns: watch its model
       local model, seen = nil, {}
-      for _ = 1, 60 do
+      for _ = 1, 90 do
         T.step(0.1)
         local m = rawget(reveal, "myth")
         local c = m and rawget(m, "card")
         model = c and rawget(c, "model")
         if m and m:IsShown() and model and model.creature then
           seen[#seen + 1] = { t = #seen * 0.1, shown = model:IsShown() }
-          if #seen >= 25 then break end
+          if #seen >= 45 then break end   -- (2.4 s of the dark shape, then the card springs up)
         end
       end
       T.ok(model and model.creature, "the moment's card shows the boss's model")

@@ -119,7 +119,7 @@ local CW, CH, CG = 230, 288, 16             -- a display case
 local AH = 112                              -- an aisle banner
 local RH, RP, ROWS = 46, 50, 8              -- a list row, its pitch, rows a page
 local AISLES = { { "dungeon", "Dungeons", "Dungeon packs" }, { "raid", "Raids", "Raid packs" }, { "holiday", "Holidays", "Holiday packs" } }
-local PACKCOL = { { 0.62, 0.52, 1 }, { 1, 0.62, 0.28 }, { 0.3, 0.92, 0.82 } }
+local PACKCOL = { { 1, 0.66, 0.36 }, { 0.66, 0.8, 1 }, { 1, 0.8, 0.36 } }
 local shop, setChips
 
 -- a place's picture in a round medallion: its painting, its loading screen (below the logo), or its first card's icon
@@ -152,9 +152,10 @@ local function roundMask(parent, tex)
     tex:AddMaskTexture(mk)
   end)
 end
--- a small foil pack tinted for its kind, with its place in the medallion
+-- a small pack: its own front (ArcadePackArt.lua), or the tinted foil with its place in the medallion
 local function miniPack(parent, w, h)
   local p = CreateFrame("Frame", nil, parent); p:SetSize(w, h)
+  p.front = p:CreateTexture(nil, "ARTWORK", nil, 3); p.front:SetPoint("CENTER"); p.front:SetSize(w * 1.04, w * 1.56); p.front:Hide()
   p.body = p:CreateTexture(nil, "ARTWORK", nil, 0); p.body:SetAllPoints(); p.body:SetTexture(MEDIA .. "PackBody"); p.body:SetTexCoord(6 / 256, 250 / 256, 100 / 512, 468 / 512)
   p.trim = p:CreateTexture(nil, "ARTWORK", nil, 1); p.trim:SetAllPoints(); p.trim:SetTexture(MEDIA .. "PackTrim"); p.trim:SetTexCoord(6 / 256, 250 / 256, 100 / 512, 468 / 512)
   p.emb = p:CreateTexture(nil, "ARTWORK", nil, 2); p.emb:SetSize(w * 0.46, w * 0.46); p.emb:SetPoint("CENTER", p, "TOPLEFT", w / 2, -h * 0.415)
@@ -162,6 +163,10 @@ local function miniPack(parent, w, h)
   return p
 end
 local function paintMini(p, title, col)
+  local file, l, r, t, b
+  if RG.PackCell then file, l, r, t, b = RG.PackCell(title) end
+  p.front:SetShown(file and true or false); p.body:SetShown(not file); p.trim:SetShown(not file)
+  if file then p.front:SetTexture(file); p.front:SetTexCoord(l, r, t, b); p.emb:Hide(); return end
   p.body:SetVertexColor(col[1], col[2], col[3], 1)
   p.emb:SetShown(medal(p.emb, title))
 end
@@ -190,8 +195,7 @@ local function makeCase(parent, u)
   c.glow = c:CreateTexture(nil, "BORDER"); c.glow:SetTexture(MEDIA .. "Glow"); c.glow:SetBlendMode("ADD"); c.glow:SetSize(220, 220); c.glow:SetPoint("CENTER", c, "BOTTOM", 0, 110)
   c.name = u.fs(c, "title", 15); c.name:SetPoint("TOP", 0, -18); c.name:SetTextColor(1, 0.94, 0.78)
   c.sub = u.fs(c, "body", 11); c.sub:SetPoint("TOP", c.name, "BOTTOM", 0, -3); c.sub:SetTextColor(0.86, 0.8, 0.86); c.sub:SetWidth(CW - 30)
-  c.pack = c:CreateTexture(nil, "ARTWORK"); c.pack:SetSize(84, 127); c.pack:SetPoint("BOTTOM", c, "BOTTOM", 0, CH * 0.142)
-  c.pack:SetTexCoord(6 / 256, 250 / 256, 100 / 512, 468 / 512)
+  c.pack = c:CreateTexture(nil, "ARTWORK"); c.pack:SetSize(90, 135); c.pack:SetPoint("BOTTOM", c, "BOTTOM", 0, CH * 0.142)
   c.shadow = c:CreateTexture(nil, "BORDER", nil, 1); c.shadow:SetTexture(MEDIA .. "Soft"); c.shadow:SetVertexColor(0, 0, 0, 0.75); c.shadow:SetSize(120, 18); c.shadow:SetPoint("CENTER", c.pack, "BOTTOM", 0, 2)
   c.badge = badge(c, u); c.badge:SetPoint("CENTER", c.pack, "TOPRIGHT", -2, -4); c.badge:SetFrameLevel(c:GetFrameLevel() + 3)
   -- what's in it at a glance (the tooltip has the rest), and the day's deal
@@ -208,7 +212,8 @@ local function makeCase(parent, u)
 end
 local function paintCase(c, e)
   c.entry = e
-  c.pack:SetTexture(MEDIA .. "PackArt" .. e.art)
+  local file, l, r, t, b = RG.PackCell(({ "PACK", "JUMBO", "SUPER JUMBO" })[e.art] or "PACK")
+  c.pack:SetTexture(file); if file then c.pack:SetTexCoord(l, r, t, b) end
   local col = PACKCOL[e.art] or { 1, 0.9, 0.6 }
   c.glow:SetVertexColor(col[1], col[2], col[3]); c.glow:SetAlpha(0.45)
   c.name:SetText(e.title)
@@ -218,7 +223,7 @@ local function paintCase(c, e)
   c.btn:SetText(e.label or ""); c.btn:SetEnabled(e.enabled and true or false)
   -- the bigger the pack, the bigger it stands in its case
   local k = ({ 1, 1.08, 1.16 })[e.art] or 1
-  c.pack:SetSize(84 * k, 127 * k)
+  c.pack:SetSize(90 * k, 135 * k)
   local o = e.tipKind and RG.ArcadePackOdds and select(2, pcall(RG.ArcadePackOdds, e.tipKind))
   -- (one line: a little smaller if it needs, so the deal's ribbon under it never sits on a second line)
   U().fitText(c.odds, type(o) == "table" and string.format("Holo or better %d%%  ·  Mythic 1 in %d", math.floor((o.holo or 0) * 100 + 0.5), o.mythic or 0) or "", CW - 24, 10.5, 8, "body")
@@ -474,7 +479,7 @@ table.insert(RG.ArcadeViewHooks, function(view, ctx)
     end
     local ready, buy = (e.count or 0) > 0, (e.enabled or e.unlocked) and (e.count or 0) == 0
     local col = e.col or COL.dungeon
-    grid[#grid + 1] = { title = e.shown or e.title, art = e.title, sub = table.concat(bits, "  ·  "),
+    grid[#grid + 1] = { title = e.shown or e.title, art = e.title, pack = e.title, sub = table.concat(bits, "  ·  "),
       tint = { col[1] * 0.16 + 0.04, col[2] * 0.16 + 0.035, col[3] * 0.16 + 0.03 },
       status = ready and (e.count .. " to open") or ((buy and e.enabled) and "" or (e.status or "")),
       color = ready and { 0.48, 0.88, 0.54 } or nil,
