@@ -1,6 +1,6 @@
 -- Character completion (Completion.lua, CharPage.lua; the user's picks of 2026-12-05): five parts a fifth each (level,
--- dungeons Completed, professions as skill and recipes a point each, gear as Pre-Raid BiS and tier pieces with a piece
--- in both counted twice, raids cleared once from the day they open), a rank from the whole and the Character section's page.
+-- dungeons Completed, professions as skill and recipes a point each, gear as tier pieces
+-- alone (not Pre-Raid BiS since 2026-12-28), raids cleared once from the day they open), a rank from the whole and the Character section's page.
 local function clean(s) return (tostring(s or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", "")) end
 local function page(T) return clean(table.concat(T.W.visibleTexts(T.W.G.WaypathFrame), "\n")) end
 local function open(T, tab) T.RG.ShowTab(tab); T.step(1) end
@@ -11,7 +11,7 @@ local function onDate(T, d) rawset(T.G, "date", function() return d end); fresh(
 return {
   {
     name = "completion-parts",
-    about = "six parts that each weigh a sixth: level, quests, dungeons, professions (skill and recipes), gear (BiS and tier) and raids once one is open",
+    about = "six parts that each weigh a sixth: level, quests, dungeons, professions (skill and recipes), gear (tier pieces) and raids once one is open",
     race = "Orc", class = "MAGE", level = 60,
     run = function(T)
       local RG = T.RG
@@ -149,26 +149,37 @@ return {
     end,
   },
   {
-    name = "completion-gear-counts-twice",
-    about = "gear counts Pre-Raid BiS owned and every tier piece you have; a piece in both (Sorcerer's Bindings) counts twice",
+    name = "completion-gear-tier-only",
+    about = "gear counts the pieces of Tier 0, 0.5 and 1 you have and no Pre-Raid BiS (the user, 2026-12-28: best in slot is debatable)",
     race = "Orc", class = "MAGE", level = 60,
     run = function(T)
       local RG = T.RG
       fresh(T)
       local g = RG.Completion().parts.gear
-      T.ok(#g.bis > 0 and #g.sets >= 2, "Pre-Raid BiS and the Mage's tier sets (" .. #g.bis .. " slots, " .. #g.sets .. " sets)")
-      T.eq(g.total, #g.bis + g.tierTotal, "the gear part is BiS slots and tier pieces")
-      local wrist
-      for _, b in ipairs(g.bis) do if b.inv == 9 then wrist = b.id end end
-      local inTier = false
-      for _, s in ipairs(g.sets) do for _, sl in ipairs(s.slots) do if sl.id == wrist then inTier = true end end end
-      T.ok(wrist and inTier, "the BiS wrist is a tier piece too (" .. tostring(wrist) .. ")")
+      local tiers, total, inTier, wrist = {}, 0, {}, nil
+      for _, s in ipairs(g.sets) do
+        tiers[#tiers + 1] = s.tier; total = total + s.total
+        for _, sl in ipairs(s.slots) do inTier[sl.id] = true; if sl.inv == 9 then wrist = wrist or sl.id end end
+      end
+      T.eq(table.concat(tiers, ", "), "Tier 0, Tier 0.5, Tier 1", "the Mage's sets")
+      T.eq(g.total, total, "the gear part is the tier pieces alone")
+      -- a best-in-slot piece that's in no tier set adds nothing
+      local other
+      for _, inv in ipairs({ 2, 11, 13, 15 }) do
+        local id = RG.BisTarget(inv)
+        if id and not inTier[id] then other = other or id end
+      end
+      T.ok(other, "a best-in-slot piece outside the tier sets to try (" .. tostring(other) .. ")")
       local before = g.have
+      T.give(other); T.step(1); fresh(T)
+      T.eq(RG.Completion().parts.gear.have, before, "owned, it doesn't count")
       T.give(wrist); T.equip(wrist); T.step(1)
       if RG.ClearScoreCache then RG.ClearScoreCache() end
       fresh(T)
-      g = RG.Completion().parts.gear
-      T.ok(g.have >= before + 2, "worn, it counts in both (" .. before .. " to " .. g.have .. ")")
+      T.eq(RG.Completion().parts.gear.have, before + 1, "a tier piece counts once")
+      for _, e in ipairs(RG.CompletionGains()) do
+        if e.kind == "item" then T.ok(e.tier and inTier[e.id], "what adds the most: only tier pieces (" .. tostring(e.sub) .. ")") end
+      end
       local gains = RG.CompletionGains()
       T.ok(#gains > 0 and gains[1].gain >= gains[#gains].gain, "what adds the most is sorted, the most first")
     end,
@@ -199,7 +210,7 @@ return {
         quests = { "done" },
         dungeons = { "completed" },
         profs = { "Skill", "Recipes" },
-        gear = { "Pre-Raid BiS" },
+        gear = { "Tier 0", "Tier 0.5", "Tier 1" },
         raids = { "Raids" },
       }
       for _, key in ipairs({ "level", "quests", "dungeons", "profs", "gear", "raids" }) do
@@ -208,7 +219,7 @@ return {
         RG.RefreshUINow(); T.step(0.5); RG.RefreshUINow(); T.step(0.5)
         txt = page(T)
         for _, w in ipairs(want[key]) do T.ok(txt:lower():find(w:lower(), 1, true), key .. " picked: the page has " .. w) end
-        if key ~= "gear" then T.ok(not txt:find("Pre-Raid BiS", 1, true), key .. " picked: no gear under it") end
+        T.ok(not txt:find("Pre-Raid BiS", 1, true), key .. " picked: no Pre-Raid BiS on the page")
         if key ~= "profs" then T.ok(not txt:find("Recipes", 1, true), key .. " picked: no professions under it") end
         noError(T, "the Character page with " .. key .. " picked")
       end

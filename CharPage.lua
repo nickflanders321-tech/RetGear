@@ -1,10 +1,10 @@
 -- Waypath+ Character: the section at the top of the rail and its page (the user's picks of 2026-12-05 on the "Waypath+
--- Character completion" canvas: N3's rank for the whole, page 6's banner with page 3's row of Pre-Raid BiS, and a
+-- Character completion" canvas: N3's rank for the whole, page 6's banner with page 3's rows of gear icons, and a
 -- Character section in the rail). The block over the satchel that showed the same at a glance is gone (the user, 2026-12-05:
 -- the rail had too much on it). The numbers are Completion.lua's. UI.lua's RENDER.character draws the page.
 -- The page (Character > Overview), top to bottom: a banner (your rank over a painting of the next place to go), then the
 -- six parts side by side as tabs (the user's ask of 2026-12-06), and under them only the picked part's content: Level
--- (your level and XP), Quests (a painting a zone), Dungeons, Professions, Gear (Pre-Raid BiS and each tier set, an icon a
+-- (your level and XP), Quests (a painting a zone), Dungeons, Professions, Gear (each tier set, an icon a
 -- piece) or Raids. A click on a piece or a place opens its own page. What adds the most is a tab of its own
 -- (CP.renderGains, at the end).
 local _, RG = ...
@@ -301,7 +301,7 @@ local function partsRow(n, c0)
     RG.UIFont(nx, sz(10.5)); color(nx, t.dim)
     local words
     if key == "profs" then words = "Skill " .. RG.CompletionNumber(p.skill or 0) .. "  \194\183  recipes " .. RG.CompletionNumber(p.rec or 0) .. " / " .. RG.CompletionNumber(p.recMax or 0)
-    elseif key == "gear" then words = "BiS " .. (p.bisHave or 0) .. " / " .. #(p.bis or {}) .. "  \194\183  tier " .. (p.tierHave or 0) .. " / " .. (p.tierTotal or 0)
+    elseif key == "gear" then words = "Tier pieces " .. (p.have or 0) .. " / " .. (p.total or 0)
     elseif key == "raids" then words = p.counted and "Raids cleared once" or "Counts once a raid opens"
     elseif key == "dungeons" then words = "Completed"
     else words = p.next or "" end
@@ -322,20 +322,15 @@ local function partsRow(n, c0)
 end
 
 -- ---------------------------------------------------------------------------
--- Gear: Pre-Raid BiS and each tier set, an icon a piece (lit when you have it)
+-- Gear: each tier set, an icon a piece (lit when you have it)
 -- ---------------------------------------------------------------------------
-local function openBis(inv)
-  local s = S()
-  s.bisWhere, s.bisSel = "pre", inv
-  if RG.ShowTab then RG.ShowTab("bis") end
-end
 local function openTier(tier)
   local s = S()
   s.tierWant = tier
   if RG.ShowTab then RG.ShowTab("tiers") end
 end
 -- (a piece you have is green, worn or in your bags or bank: the user's ask of 2026-12-06)
-local MARK = { worn = GREEN, equipped = GREEN, upgraded = COL.gear, bags = GREEN, bank = GREEN, owned = GREEN }
+local MARK = { equipped = GREEN, upgraded = COL.gear, owned = GREEN }
 local function pieceIcon(c, i, id, have, mark, x, y, size, fn, note)
   local b = pooled(c, "pieces", i)
   b:ClearAllPoints(); b:SetPoint("TOPLEFT", c, "TOPLEFT", x, -y); b:SetSize(size, size)
@@ -357,7 +352,6 @@ local function pieceIcon(c, i, id, have, mark, x, y, size, fn, note)
   b.hl:SetShown(false)
   return b
 end
-local WHERE = { worn = "You wear it", bags = "In your bags", bank = "In your bank" }
 local TSTATE = { equipped = "You wear it", owned = "You have it", upgraded = "Turned in for its Tier 0.5 piece", token = "Its token is in your bags", missing = "Still to get" }
 local function gearRow(n, g)
   local k = K()
@@ -390,12 +384,6 @@ local function gearRow(n, g)
     end
     return yy + size
   end
-  -- Pre-Raid BiS
-  local bisPieces = {}
-  for _, b in ipairs(g.bis or {}) do
-    bisPieces[#bisPieces + 1] = { id = b.id, have = b.have, mark = b.where, fn = function() openBis(b.inv) end, note = b.have and WHERE[b.where] or "Still to get" }
-  end
-  y = group(0, "Pre-Raid BiS", (g.bisHave or 0) .. " / " .. #bisPieces, bisPieces, W) + sz(10)
   -- the tier sets: each on its own line, however wide the window
   for _, s in ipairs(g.sets or {}) do
     local pieces = {}
@@ -407,7 +395,7 @@ local function gearRow(n, g)
   end
   for j = li + 1, #c.labels do c.labels[j]:Hide() end
   hidePool(c, "pieces", pi + 1)
-  c.line = { key = "chargear", title = "Pre-Raid BiS", right = (g.bisHave or 0) .. " / " .. #(g.bis or {}) }
+  c.line = { key = "chargear", title = "Tier sets", right = (g.have or 0) .. " / " .. (g.total or 0) }
   r.h = y
   r:Show()
   return n
@@ -418,8 +406,7 @@ end
 -- ---------------------------------------------------------------------------
 local function openGain(e)
   if e.kind == "zone" then openZone(e.zone)
-  elseif e.kind == "item" then
-    if e.tier and not e.sub:find("best in slot", 1, true) then openTier(e.tier) else openBis(e.inv) end
+  elseif e.kind == "item" then openTier(e.tier)
   elseif e.kind == "prof" or e.kind == "recipes" then if RG.ShowTab then RG.ShowTab("prof") end
   elseif e.kind == "skill" then if e.weapon and not e.learned and RG.WeaponMasterPin then RG.WeaponMasterPin(e.skill) end
   else openPlace(e) end

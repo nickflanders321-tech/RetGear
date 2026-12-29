@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- **Character: Gear counts tier pieces only.** The Gear part of your completion is now your class's Tier 0, Tier 0.5 and Tier 1 pieces. Pre-Raid BiS no longer counts, since which pieces are best is a matter of opinion. Your percentage and rank can change.
+
 ## v1.106.0
 - **Step card: kills and drops are this character's, for this quest.** A quest you've just taken starts with no kills or drops, whatever your other characters did. Their kills still count in the background, towards the drop rate where the game data has none.
 - **In a party, a drop that goes to someone else counts.** The add-on reads "Bob receives loot: [Grizzled Bear Heart]." from the chat, so the drops beside your party's kills add up. An item the quest wants one of, which drops for everyone, is counted from your own loot.

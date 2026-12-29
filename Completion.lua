@@ -7,8 +7,8 @@
 --   Professions   a point each skill point and each recipe known: your two main professions and Cooking, Fishing and
 --                 First Aid, each to 300, and every recipe of theirs in the data (Professions/Generated.lua, world drops
 --                 too). The recipes you know are the ones the profession's window has shown (ProfGuide.lua reads it)
---   Gear          a point each Pre-Raid BiS piece you own (Gear Sets: worn, in your bags or bank) and each piece of your
---                 class's tier sets you have (every set, more as raids add them). A piece in both counts twice
+--   Gear          a point each piece of your class's tier sets you have (Tier 0, 0.5 and 1; more as raids add them).
+--                 Not Pre-Raid BiS: which pieces are best is a matter of opinion (the user, 2026-12-28)
 --   Raids         each raid cleared once, every boss of it down at least once, counted from the day it opens
 -- A part with nothing in it yet (no raid open) is left out of the whole rather than counted as nothing. The whole gives a
 -- rank: Initiate, Adventurer (20%), Veteran (40%), Champion (70%), Legend (100%).
@@ -25,8 +25,8 @@ local LABEL = { level = "Level", quests = "Quests", dungeons = "Dungeons", profs
 local SIDE = { "Cooking", "Fishing", "First Aid" }
 local SIDE_SET = { Cooking = true, Fishing = true, ["First Aid"] = true }
 local CAP = 300
--- the Pre-Raid BiS slots, head to toe then the weapons (the character sheet's order)
-local BIS_SLOTS = { 1, 2, 3, 15, 5, 9, 10, 6, 7, 8, 11, 12, 13, 14, 16, 17, 18 }
+-- the gear slots, head to toe then the weapons (the character sheet's order)
+local GEAR_SLOTS = { 1, 2, 3, 15, 5, 9, 10, 6, 7, 8, 11, 12, 13, 14, 16, 17, 18 }
 local MONTH = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" }
 
 local function today() return (date and date("%Y-%m-%d")) or "" end
@@ -429,15 +429,6 @@ end
 
 local function haveTier(state) return state == "equipped" or state == "owned" or state == "upgraded" end
 local function gearPart()
-  local bis, bisHave = {}, 0
-  for _, inv in ipairs(BIS_SLOTS) do
-    local ok, id, g = pcall(RG.BisTarget, inv)
-    if ok and id then
-      local where = RG.GoalHave and RG.GoalHave(id, inv) or nil
-      bis[#bis + 1] = { inv = inv, id = id, g = g, have = where ~= nil, where = where }
-      if where then bisHave = bisHave + 1 end
-    end
-  end
   local sets, tierHave, tierTotal = {}, 0, 0
   for _, set in ipairs(RG.TierList and RG.TierList() or {}) do
     local okP, prog = pcall(RG.TierProgress, set)
@@ -450,7 +441,7 @@ local function gearPart()
       end
     end
     local slots, h = {}, 0
-    for _, inv in ipairs(BIS_SLOTS) do
+    for _, inv in ipairs(GEAR_SLOTS) do
       local pc = by[inv]
       if pc then
         slots[#slots + 1] = { inv = inv, id = pc.id, state = pc.state, have = haveTier(pc.state) }
@@ -472,10 +463,10 @@ local function gearPart()
       end
     end
   end
-  local p = part("gear", bisHave + tierHave, #bis + tierTotal)
-  p.bis, p.bisHave, p.sets, p.tierHave, p.tierTotal = bis, bisHave, sets, tierHave, tierTotal
+  local p = part("gear", tierHave, tierTotal)
+  p.sets = sets
   p.value = p.pct .. "%"
-  p.lines = { { "Pre-Raid BiS", bisHave .. " / " .. #bis } }
+  p.lines = {}
   for _, s in ipairs(sets) do p.lines[#p.lines + 1] = { s.tier, s.have .. " / " .. s.total } end
   return p
 end
@@ -593,7 +584,6 @@ end
 -- ---------------------------------------------------------------------------
 local SLOT = { [1] = "head", [2] = "neck", [3] = "shoulders", [15] = "back", [5] = "chest", [9] = "wrists", [10] = "hands", [6] = "waist",
   [7] = "legs", [8] = "feet", [11] = "ring", [12] = "ring", [13] = "trinket", [14] = "trinket", [16] = "main hand", [17] = "off hand", [18] = "ranged" }
-local HOW = { Quest = "quest", Dungeon = "dungeon drop", Crafted = "crafted", Vendor = "vendor", Reputation = "reputation", Raid = "raid drop", World = "world drop" }
 local function itemName(id)
   if RG.BisPage and RG.BisPage.itemTexts then return (RG.BisPage.itemTexts(id)) end
   local n = RG.ItemInfo and RG.ItemInfo(id)
@@ -605,23 +595,10 @@ function RG.CompletionGains(n)
   local c = RG.Completion()
   local out = {}
   local function worth(p, points) return (p.counted and c.counted > 0) and (points / p.total / c.counted * 100) or 0 end
-  -- gear: a missing piece of Pre-Raid BiS, and of each tier set (a piece in both is worth both)
+  -- gear: a missing piece of each tier set
   local g = c.parts.gear
   if g.counted then
-    local inTier = {}
-    for _, s in ipairs(g.sets or {}) do
-      for _, sl in ipairs(s.slots) do if not sl.have then inTier[sl.id] = s.tier end end
-    end
     local listed = {}
-    for _, b in ipairs(g.bis or {}) do
-      if not b.have then
-        local tier = inTier[b.id]
-        local how = b.g and HOW[b.g.how or ""]
-        local sub = "Gear: best in slot, " .. (SLOT[b.inv] or "slot") .. (tier and (" and " .. tier) or "") .. (how and ("  ·  " .. how) or "")
-        out[#out + 1] = { kind = "item", id = b.id, inv = b.inv, tier = tier, name = itemName(b.id), sub = sub, gain = worth(g, tier and 2 or 1), part = "gear" }
-        listed[b.id] = true
-      end
-    end
     for _, s in ipairs(g.sets or {}) do
       for _, sl in ipairs(s.slots) do
         if not sl.have and not listed[sl.id] then
