@@ -218,6 +218,8 @@ for nm, cid in UNDRAWN.items():
 L.append("RG.ARCADE_RAID_NPC = {")
 for nm in sorted(displays): L.append("  [%s] = %d," % (q(nm), displays[nm]))
 L.append("}")
+# a boss the raid's achievement leaves out: no card, only its model for the Raids page (tools/gear/gen.py F_RAID_OPTIONAL)
+for nm, cid in {"Umbrinoth": 259913}.items(): creatures.setdefault(nm, cid)
 members = {}
 for boss, names in MEMBERS.items():
     for nm in names:

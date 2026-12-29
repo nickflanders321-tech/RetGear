@@ -191,6 +191,10 @@ function RG.RaidGoLines()
         local k = RG.RaidCleared and RG.RaidCleared(r.raid, b)
         names[#names + 1] = (k and GREY or "|cffffffff") .. i .. ". " .. b .. (k and "  (killed)" or "") .. "|r"
       end
+      for _, b in ipairs(r.optional or {}) do
+        local k = RG.RaidCleared and RG.RaidCleared(r.raid, b)
+        names[#names + 1] = (k and GREY or "|cffffffff") .. "+ " .. b .. " (secret)" .. (k and "  (killed)" or "") .. "|r"
+      end
       out[#out + 1] = { text = GREY .. #(r.bosses or {}) .. " bosses  ·  " .. r.size .. " players|r",
         right = killed > 0 and (GREY .. killed .. " killed|r") or nil,
         tip = GOLD .. "Its bosses|r\n" .. table.concat(names, "\n") .. "\n\n" .. GOLD .. "Click:|r its page in Journey > Raids",

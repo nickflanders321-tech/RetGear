@@ -158,6 +158,41 @@ return {
     end,
   },
   {
+    name = "raids-secret-boss-and-trash",
+    about = "Umbrinoth, the Barrow Deeps' secret ninth boss, is on its page with its drops and how to reach the fight, but isn't one of its eight and isn't needed to clear it (the user, 2026-12-28); the raids' other creatures and the Council of Thorns have all their drops",
+    race = "Orc", class = "MAGE", level = 60,
+    run = function(T)
+      local RG = T.RG
+      local d, h = RG.RAID_DROPS["The Barrow Deeps"], RG.RAID_DROPS["Hyjal Summit"]
+      T.ok(#(d.Umbrinoth or {}) >= 23 and #(d["Raid trash"] or {}) >= 4 and #(h["Raid trash"] or {}) >= 7 and #(h["Council of Thorns"] or {}) >= 18, "the drops: "
+        .. #(d.Umbrinoth or {}) .. ", " .. #(d["Raid trash"] or {}) .. ", " .. #(h["Raid trash"] or {}) .. ", " .. #(h["Council of Thorns"] or {}))
+      RG.ShowRaid("The Barrow Deeps"); T.step(1)
+      T.ok(page(T):find("Umbrinoth", 1, true) and page(T):find("Secret boss", 1, true) and page(T):find("0 / 8", 1, true), "a box on the Overview, and still eight to kill")
+      RG.ShowRaid("The Barrow Deeps", "bosses"); T.step(1)
+      RG.RaidsPage.pickBoss("Umbrinoth"); T.step(0.5)
+      T.ok(itemRow(T, 278913) ~= nil and page(T):find("resurrect her", 1, true), "Umbrinoth's Heart on its list, and how to reach the fight")
+      RG.RaidsPage.pickBoss("Raid trash"); T.step(0.5)
+      T.ok(itemRow(T, 278991) ~= nil and not page(T):find("resurrect her", 1, true), "Ancient Verdict under the other creatures")
+      RG.ShowRaid("Hyjal Summit", "bosses"); T.step(0.5)
+      RG.RaidsPage.pickBoss("Council of Thorns"); T.step(0.5)
+      T.ok(itemRow(T, 278447) ~= nil, "Sacred Glade Talwar under the Council of Thorns")
+      -- all eight down and not Umbrinoth: cleared; Umbrinoth alone counts for nothing
+      local function deeps()
+        RG.CompletionForget(); RG.Touch()
+        for _, r in ipairs(RG.Completion().parts.raids.list) do if r.raid == "The Barrow Deeps" then return r end end
+      end
+      rawset(T.G, "date", function() return "2026-12-28" end)
+      RG.db.raidKills = { ["The Barrow Deeps"] = { Umbrinoth = true } }
+      T.ok(deeps().down == 0 and not deeps().cleared, "Umbrinoth alone: none of the eight")
+      local k = {}
+      for _, r in ipairs(RG.RAID_ORDER) do if r.raid == "The Barrow Deeps" then for _, b in ipairs(r.bosses) do k[b] = true end end end
+      RG.db.raidKills = { ["The Barrow Deeps"] = k }
+      T.ok(deeps().cleared, "the eight without Umbrinoth: cleared")
+      RG.db.raidKills = nil
+      T.eq(broke(T), nil, "no error")
+    end,
+  },
+  {
     name = "raids-no-stale-buttons",
     about = "a raid's page with no piece picked has no buttons in its panel: not the last page's left standing (the user's recording, 2026-12-04: Best in Slot's Change Item, the Cards page's Open Packs, Misc's Point the Arrow stayed up)",
     race = "Orc", class = "MAGE", level = 60,

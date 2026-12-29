@@ -389,16 +389,12 @@ cross-check warnings, or from players' bug reports). Keep entries short and conc
   Objectives.lua gives his 18 token quests Horde races and an Alliance character has no arrow or item list for the
   turn-in (Tier Sets still names the token and its boss). Is there an Alliance quartermaster for the tokens, or does he
   talk to both sides? Check in game or on Wowhead.
-- Raid loot gaps (2026-12-28, our RAID_DROPS against wowsims/forever 46742a7's db.json): **Umbrinoth** (259913) is a real
-  Barrow Deeps boss (wowsims has its fight from logs, and ForeverDB names it as the source of its drops); it isn't in
-  RAID_ORDER, which follows the raid achievement's 8 bosses, so it has no place on the Raids page and its 23 drops are missing.
-  Also missing: 13 of the Council of Thorns' pieces (we list 7), and the trash drops (7 in Hyjal Summit, 4 in the Barrow
-  Deeps). Every other boss's list has all of wowsims's pieces but the Tier 1 ones, which we show as their tokens. Still to
-  decide: whether Umbrinoth counts toward the Barrow Deeps being cleared.
-- Umbrinoth (2026-12-22): wowsims/forever's db.json has a Barrow Deeps boss 259913 "Umbrinoth" with 6 drops, but no
-  Barrow Deeps boss of that name is in the client's encounter list or ForeverDB, so gen.py leaves his drops out. Which
-  boss (or trash, or chest) drops them?
-
+- Raid loot gaps: done 2026-12-28 (the user: "add them all, Umbrinoth shouldn't be required for clear"). Umbrinoth (259913,
+  the Barrow Deeps' secret ninth boss: kill Sonya Darkhallow, then resurrect her; the achievement has the other eight) is
+  tools/gear/gen.py's F_RAID_OPTIONAL, RAID_ORDER's `optional`; the Council of Thorns' 13 missing pieces and the raids' trash
+  drops ("Raid trash") come from wowsims/forever and agree with ForeverDB's drop table. Still open: LibItemDB has no stats for
+  Umbrinoth's pieces, so gen.py's own Raid BiS (the 8 specs wowsims has no raid set for) can't
+  weigh them; the game compares them on the Raids page once it has sent them.
 - Mount Hyjal raids (2026-11-30): expcarry's Hyjal guide (updated November 26) says Hyjal Summit and the Barrow Deeps open on
   December 9, 2026. **Confirmed (Blizzard, 2026-12-04):** The Barrow Deeps (10 players, 8 bosses), Hyjal Summit (20, 13
   bosses) and Onyxia's Lair (40, Drakefire Amulet) open December 9, 2026, 3:00 PM PST, weekly lockouts; the Scarlet Enclave

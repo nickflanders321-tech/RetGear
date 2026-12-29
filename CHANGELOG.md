@@ -2,6 +2,7 @@
 
 ## Unreleased
 - **Raids: attunements and the raid key.** The panel beside the raids is now a checklist like Dungeon Keys: the Drakefire Amulet for Onyxia's Lair and the Brooch of the Wardens, which opens the Barrow Deeps' last three bosses. The Barrow Deeps' page has every step to the brooch, with what you have and where to go. Gear sets are gone from the raid panels.
+- **Raids: more loot, and the Barrow Deeps' secret boss.** Umbrinoth is on the page with 23 drops and how to reach the fight: kill Sonya Darkhallow, then resurrect her. The Barrow Deeps still counts as cleared without it. The Council of Thorns has its whole loot list, and what drops from the raids' other creatures is listed too.
 - **Dungeons: a new quest list.** Each quest is a card that says what to do next and where, with its state and level at the right, under a bar of how many you've done.
 - **Key quests stand apart.** A dungeon's Quests tab shows its key with every quest of its chain, what each one asks and how far along you are, or who drops it.
 - **Character: Gear counts tier pieces only.** The Gear part of your completion is now your class's Tier 0, Tier 0.5 and Tier 1 pieces. Pre-Raid BiS no longer counts, since which pieces are best is a matter of opinion. Your percentage and rank can change.

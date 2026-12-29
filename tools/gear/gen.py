@@ -1009,6 +1009,11 @@ FOREVER_RAIDS = [   # name, players, where, the client's achievement for beating
 RAIDS_LATER = [("Scarlet Enclave", "Confirmed for later: no date yet")]
 F_RAID_BOSSES = {"Onyxia's Lair": ["Onyxia"]}   # raid -> its bosses, in the achievement's order (the client's, with --wago)
 F_RAID_BOSS_ID = {10184: ("Onyxia's Lair", "Onyxia")}   # creature id -> (raid, boss)
+# a boss the achievement leaves out: shown on the Raids page with its loot (RAID_ORDER's `optional`), never asked for to
+# call the raid cleared (the user, 2026-12-28). Umbrinoth: wowsims/forever has the fight from logs and his 23 drops,
+# ForeverDB names him as their source.
+F_RAID_OPTIONAL = {"The Barrow Deeps": [(259913, "Umbrinoth")]}
+TRASH = "Raid trash"   # RAID_DROPS' key for what the raid's other creatures drop (RaidsPage.lua reads the same name)
 if WAGO:
     import csv, gzip
     def _wago(name):
@@ -1089,6 +1094,8 @@ if ITEMDB:
             _nm = _att_names.get(_nid)
             if _nm not in _ours: _nm = _ours[_i] if len(_npcs) == len(_ours) else None
             if _nm: F_RAID_BOSS_ID[_nid] = (_raid, _nm)
+for _raid, _l in F_RAID_OPTIONAL.items():
+    for _nid, _nm in _l: F_RAID_BOSS_ID[_nid] = (_raid, _nm)   # (after the match by place above, which counts the bosses)
 # wowsims/forever's item database (MIT): every raid boss's loot with its creature, or the chest a boss leaves. A creature
 # the achievement doesn't name is matched by its name ("Kathris" is Kathris the Haunted, "Ravus" Ravus and Darlissa).
 # A chest goes with its boss: "Del'lynar's Effects" with Del'lynar Songwood, and the Cache of the Warden with Sonya
@@ -1096,8 +1103,7 @@ if ITEMDB:
 # Darkhallow and the leggings tokens, the leggings wowsims lists under the Cache of the Warden).
 WS_CHEST = {"Cache of the Warden": "Sonya Darkhallow"}
 # a creature of an encounter the achievement names by the encounter (Vaelorian is one of the Time-Lost Battalion: the
-# Battalion's loot is his in ForeverDB, 2026-12-21). Umbrinoth (The Barrow Deeps, 259913) is in no other source: his six
-# pieces wait (BACKLOG.md open questions).
+# Battalion's loot is his in ForeverDB, 2026-12-21).
 WS_MEMBER = {"Vaelorian": "Time-Lost Battalion"}
 WS_RAID = defaultdict(list)   # item id -> [(raid, boss)]
 if WOWSIMS:
@@ -1106,11 +1112,13 @@ if WOWSIMS:
         bosses = F_RAID_BOSSES.get(raid, [])
         nid, other = int(dr.get("npcId") or 0), dr.get("otherName") or ""
         if nid in F_RAID_BOSS_ID and F_RAID_BOSS_ID[nid][0] == raid: return F_RAID_BOSS_ID[nid][1]
+        if other == "Trash": return TRASH
         name = (WS_NPC.get(nid) or {}).get("name") or ""
         name = WS_MEMBER.get(name, name)
         if other:
             if other in WS_CHEST: name = WS_CHEST[other]
             elif other.endswith("'s Effects"): name = other[:-len("'s Effects")]
+            elif not name: name = other   # (an encounter by its name: the Council of Thorns)
         if not name: return None
         for b in bosses:
             if b == name or b.startswith(name + " ") or b.endswith(" " + name): return b
@@ -1510,8 +1518,8 @@ def forever_raid_drops():
     qual = {int(r["ID"]): int(r.get("OverallQualityID") or 0) for r in _wago("ItemSparse")} if WAGO else {}
     client = {int(r["ID"]) for r in _wago("Item")} if WAGO else set()
     out = defaultdict(lambda: defaultdict(list))
-    def add(iid, nid, chance=None, named=True):
-        rb, iid = F_RAID_BOSS_ID.get(int(nid)), int(iid)
+    def add(iid, nid, chance=None, named=True, rb=None):
+        rb, iid = rb or F_RAID_BOSS_ID.get(int(nid)), int(iid)
         if not rb or (named and iid not in names) or qual.get(iid, 1) < 1: return
         lst = out[rb[0]][rb[1]]
         for k, e in enumerate(lst):
@@ -1527,14 +1535,12 @@ def forever_raid_drops():
     for _iid, _ns in ATT_DROPS.items():
         for _n in _ns: add(_iid, _n)
     # wowsims's raid loot (a tier piece is its token's: the boss drops the token, the piece is handed out for it)
-    _boss_n = {rb: n for n, rb in F_RAID_BOSS_ID.items()}
+    # (by the boss's name: the Council of Thorns has no creature of its own, nor has a raid's trash)
     for _iid, _rbs in WS_RAID.items():
         _t = TOKEN_OF.get(_iid)
         for rb in _rbs:
-            n = _boss_n.get(rb)
-            if not n: continue
-            if _t: add(_t[0], n, named=False)
-            elif _iid not in F_SET_OF: add(_iid, n, named=False)
+            if _t: add(_t[0], 0, named=False, rb=rb)
+            elif _iid not in F_SET_OF: add(_iid, 0, named=False, rb=rb)
     # ForeverDB's drop table (WoW Forever players' loot counts and AllTheThings): most of the raids' loot is in no client
     # file (the server sends it), so it has no name here and the add-on asks the game for it. A drop counts when the item
     # is in WoW Forever's client, isn't a Classic item LibItemDB doesn't have (Classic Onyxia's loot, from the old
@@ -1884,10 +1890,13 @@ if not ONLY:
            "-- each spec's Raid BiS.",
            "-- Scored with Classes/<Class>.lua's weights; the same list serves both factions.",
            "local _, RG = ...",
+           "-- (optional: a boss its achievement leaves out, not asked for to call the raid cleared)",
            "RG.RAID_ORDER = {"]
     for raid, size, where, _title, opens in FOREVER_RAIDS:
-        out.append("  { raid = %s, size = %d, where = %s, opens = %s, bosses = { %s } }," % (lua_str(raid), size, lua_str(where), lua_str(opens),
-                   ", ".join(lua_str(b) for b in F_RAID_BOSSES.get(raid, []))))
+        opt = [nm for _n, nm in F_RAID_OPTIONAL.get(raid, [])]
+        out.append("  { raid = %s, size = %d, where = %s, opens = %s, bosses = { %s }%s }," % (lua_str(raid), size, lua_str(where), lua_str(opens),
+                   ", ".join(lua_str(b) for b in F_RAID_BOSSES.get(raid, [])),
+                   (", optional = { %s }" % ", ".join(lua_str(b) for b in opt)) if opt else ""))
     out.append("}")
     out.append("-- raids WoW Forever has announced without a date")
     out.append("RG.RAID_LATER = {")
@@ -1899,7 +1908,7 @@ if not ONLY:
     out.append("RG.RAID_DROPS = {")
     for raid, bosses in sorted(forever_raid_drops().items()):
         out.append("  [%s] = {" % lua_str(raid))
-        for boss in F_RAID_BOSSES.get(raid, []):
+        for boss in F_RAID_BOSSES.get(raid, []) + [nm for _n, nm in F_RAID_OPTIONAL.get(raid, [])] + [TRASH]:
             if bosses.get(boss):
                 out.append("    [%s] = { %s }," % (lua_str(boss), ", ".join(
                     "{ %d%s%s%s }" % (i, (", " + lua_str(n)) if n else "", (", c = %g" % c) if c else "",
@@ -2013,7 +2022,7 @@ def index_where(iid, ally):
     rs = raid_sources(iid)
     if rs:
         raid, boss, _, _ = rs[0]
-        return "Raid: " + boss + " (" + raid + ")", True
+        return "Raid: " + ("trash" if boss == TRASH else boss) + " (" + raid + ")", True
     src = list(sources(iid, ally))
     craft = craft_source(iid, ally) if str(iid) in FI else None
     if craft: src.append(craft)

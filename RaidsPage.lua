@@ -268,10 +268,19 @@ local function bossDisplays(name)
   return out
 end
 local function bossFace(name) local l = bossDisplays(name); return l[1] and l[1].d or nil end
--- the bosses in the raid's order, and its other creatures last when anything is known to drop from them
+-- a boss the raid's achievement leaves out (RAID_ORDER's optional): on the page with its loot, never counted among the
+-- raid's bosses or asked for to call it cleared (the user, 2026-12-28). How to get to it, as the guides have it.
+local SECRET = { ["Umbrinoth"] = "Kill Sonya Darkhallow, then resurrect her: she opens the way. Not needed to clear the raid." }
+local function isOptional(r, boss)
+  for _, b in ipairs(r.optional or {}) do if b == boss then return true end end
+  return false
+end
+-- the bosses in the raid's order, an optional one after them, and its other creatures last when anything is known to drop
+-- from them
 local function bossOrder(r, per)
   local out = {}
   for _, b in ipairs(r.bosses or {}) do out[#out + 1] = b end
+  for _, b in ipairs(r.optional or {}) do out[#out + 1] = b end
   if per["Raid trash"] or (dropsOf(r.raid) or {})["Raid trash"] then out[#out + 1] = "Raid trash" end
   return out
 end
@@ -599,13 +608,14 @@ local function bosses(n, r)
     local killed = b ~= "Raid trash" and RG.RaidCleared and RG.RaidCleared(r.raid, b) or false
     faces[i] = { id = b, label = bossLabel(b), bag = b == "Raid trash", display = b ~= "Raid trash" and bossFace(b) or nil,
       tick = killed, dim = known == 0,
-      tip = bossLabel(b) .. (killed and ("\n" .. GREEN .. "Killed this week|r") or "")
+      tip = bossLabel(b) .. (isOptional(r, b) and ("\n" .. GOLD .. "Secret boss|r" .. (SECRET[b] and ("\n" .. SECRET[b]) or "")) or "") .. (killed and ("\n" .. GREEN .. "Killed this week|r") or "")
         .. "\n" .. GREY .. (known > 0 and (known .. (known == 1 and " drop known" or " drops known")) or "What it drops isn't known yet") .. "|r" }
   end
   n = faceStrip(n, { key = "raidfaces", faces = faces, sel = sel, st = s, off = "raidFaceOff", seek = "raidFaceSeek",
     pick = function(b) local s2 = S(); s2.raidBoss, s2.raidPiece = b, nil; refresh() end })
   local trash = sel == "Raid trash"
   local killed = not trash and RG.RaidCleared and RG.RaidCleared(r.raid, sel) or false
+  if isOptional(r, sel) and SECRET[sel] then n = note(n, GOLD .. "Secret boss|r  \194\183  " .. SECRET[sel]) end
   return bossBox(n, { key = "raidboss", label = bossLabel(sel), state = trash and "" or (killed and "Killed this week" or "Not killed this week"),
     stateColor = killed and T().green or T().mute, displays = not trash and bossDisplays(sel) or nil, icon = trash and BAG or SKULL,
     loot = lootOf(r.raid, sel, per), piece = s.raidPiece, setPiece = function(id) S().raidPiece = id end })
@@ -692,12 +702,16 @@ local function overview(n, r)
   if nb > 0 then
     n = DP.group(n, "Bosses", "All bosses and loot  \226\128\186", nil, toBosses(), "Click: every boss, with what it drops for you.")
     local cards = {}
-    for i, b in ipairs(r.bosses) do
+    local list = {}
+    for _, b in ipairs(r.bosses) do list[#list + 1] = b end
+    for _, b in ipairs(r.optional or {}) do list[#list + 1] = b end
+    for i, b in ipairs(list) do
+      local secret = isOptional(r, b)
       local killed = RG.RaidCleared and RG.RaidCleared(r.raid, b) or false
       local k = #lootOf(r.raid, b, per)
       cards[i] = { display = bossFace(b), title = b,
-        sub = killed and (GREEN .. "Killed this week|r") or (k == 0 and "Drops not known yet" or (k .. (k == 1 and " drop known" or " drops known"))),
-        fn = toBosses(b), tip = b .. "\n" .. GOLD .. "Click:|r it and what it drops" }
+        sub = killed and (GREEN .. "Killed this week|r") or (secret and (GOLD .. "Secret boss|r")) or (k == 0 and "Drops not known yet" or (k .. (k == 1 and " drop known" or " drops known"))),
+        fn = toBosses(b), tip = b .. "\n" .. (secret and SECRET[b] and (SECRET[b] .. "\n") or "") .. GOLD .. "Click:|r it and what it drops" }
     end
     n = DP.cards(n, cards, "raidbosscards")
   end

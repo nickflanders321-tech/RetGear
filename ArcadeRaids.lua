@@ -107,6 +107,7 @@ RG.ARCADE_RAID_CREATURE = {
   ["Sylvestris Dusksong"] = 257638,
   ["The Wild King"] = 250079,
   ["Tracker Stillwind"] = 250074,
+  ["Umbrinoth"] = 259913,
   ["Vaelorian"] = 250081,
   ["Well of Sorrow"] = 259866,
 }
