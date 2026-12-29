@@ -128,6 +128,8 @@ ArcadeRarity.lua
 ArcadeFirst.lua
 ArcadeArtFix.lua
 ArcadeCreatures.lua
+ArcadeLooks.lua
+ArcadeCloser.lua
 ArcadePlaces.lua
 ArcadeHomes.lua
 ArcadePlacesTall.lua
@@ -138,6 +140,7 @@ ArcadeClasses.lua
 ArcadeBalance.lua
 ArcadeSignatures.lua
 ArcadeSignaturesWild.lua
+ArcadeSignaturesItems.lua
 ArcadeChanges.lua
 ArcadeSetMythics.lua
 ArcadeItems.lua

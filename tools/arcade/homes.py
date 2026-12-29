@@ -28,6 +28,7 @@ MC, BWL, ZG, AQ20, AQ40, NAX, BRS, BRD = "Molten Core", "Blackwing Lair", "Zul'G
 HAND = {}
 def hand(place, *names):
     for n in names: HAND[n] = place
+hand("Plaguewood", "Gish the Unmoving")   # (grey on the grey chapel, you could not see him)
 hand(MC, "Ragnaros", "Majordomo Executus", "Baron Geddon", "Garr", "Gehennas", "Golemagg the Incinerator", "Lucifron", "Magmadar", "Shazzrah", "Sulfuron Harbinger")
 hand(BWL, "Nefarian", "Lord Victor Nefarius", "Chromaggus", "Ebonroc", "Firemaw", "Flamegor", "Broodlord Lashlayer", "Razorgore the Untamed", "Vaelastrasz the Corrupt")
 hand(ZG, "Hakkar", "Gahz'ranka", "Gri'lek", "Hazza'rah", "Renataki", "Wushoolay", "Ohgan", "Bloodlord Mandokir", "Jin'do the Hexxer", "High Priest Thekal", "High Priest Venoxis", "High Priestess Arlokk", "High Priestess Jeklik", "High Priestess Mar'li", "Swift Razzashi Raptor", "Swift Zulian Tiger")

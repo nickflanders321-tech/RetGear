@@ -2021,6 +2021,7 @@ function RG.ArcadeCamScale(c)
   local up = c and RG.ARCADE_SHAPE and RG.ARCADE_SHAPE[c.name]
   if up and up >= 1.5 and k > 1.5 then k = 1.5 end
   if c and RG.ARCADE_CAMFIX[c.name] then k = RG.ARCADE_CAMFIX[c.name] end
+  if c and RG.ARCADE_CLOSER and RG.ARCADE_CLOSER[c.name] then k = RG.ARCADE_CLOSER[c.name] end   -- (ArcadeCloser.lua: measured, so the creature fills its window)
   return k * ((RG.db and tonumber(RG.db.cardCam)) or 1)
 end
 function RG.ArcadeApplyCam(m, c)
@@ -2069,10 +2070,13 @@ local function dressCreature(w, c)
   if m.SetPortraitZoom then pcall(m.SetPortraitZoom, m, m.zoom) end
   -- (a Full art print's model window is the whole card, taller than the art window, and the game scales a model to its
   -- window's height: the camera sits back by as much, or the creature came out a third bigger and cut off: Plunder)
-  m.camMul = RG.ArcadeFullCam(w)
+  local twin = RG.ArcadeTwin and RG.ArcadeTwin(c.name)   -- (one of several with the same model: ArcadeLooks.lua)
+  local look = twin and RG.ARCADE_TWIN_LOOK[(twin - 1) % #RG.ARCADE_TWIN_LOOK + 1]
+  m.camMul = RG.ArcadeFullCam(w) * (look and look[2] or 1)
   RG.ArcadeApplyCam(m, c)
   if m.SetPosition then pcall(m.SetPosition, m, 0, 0, 0) end
-  m.face = (sharedModel(c) and seedOf(c.name) % 2 == 1) and -0.5 or 0.5
+  m.face = look and look[1] or 0.5
+  if RG.ArcadeLight then RG.ArcadeLight(m, c) end
   if m.SetFacing then pcall(m.SetFacing, m, m.face) end
   m:Show()
   return true
@@ -2204,6 +2208,7 @@ local function dressModel(w, c, finish)
   local ri = RG.ArcadeRaceInfo and RG.ArcadeRaceInfo(c.race)
   if not (ri and ri.id) then return false end
   m.cls = c.class; m.creature = false
+  if RG.ArcadeLight then RG.ArcadeLight(m, nil) end
   local _, gear = RG.ArcadeRaiderSet(c.name, c.class); m.gear = gear; m.face = RG.ArcadeRaiderFace(c.name)
   m:ClearAllPoints(); m:SetPoint("TOPLEFT", w.pic, "TOPLEFT", 2, -2); m:SetPoint("BOTTOMRIGHT", w.pic, "BOTTOMRIGHT", -2, 2)
   RG.ArcadeLayer(w, m, 2)
@@ -2293,11 +2298,12 @@ local function layoutText(w, big, name, text)
   end
   w.nameB:Show()
   local showType = w.cw >= 120
+  local typeH = math.max(7.5, 9 * u) + 3.5   -- (a line of its letters, whatever the card's size: in a strip of the card's own scale its lower half was cut off)
   local hasText = text and text ~= ""
   -- (a small card with rules, like a card in your Arena hand, has no room for both: the rules win)
   w.type:SetShown(w.cw >= 80 and (showType or not hasText))
   if showType and hasText then
-    w.type:ClearAllPoints(); w.type:SetPoint("TOPLEFT", w, "TOPLEFT", 14 * u, -252 * u); w.type:SetPoint("BOTTOMRIGHT", w, "TOPLEFT", 242 * u, -264 * u)
+    w.type:ClearAllPoints(); w.type:SetPoint("TOPLEFT", w, "TOPLEFT", 14 * u, -252 * u); w.type:SetPoint("BOTTOMRIGHT", w, "TOPLEFT", 242 * u, -(252 * u + typeH))
   elseif w.cw >= 80 and not hasText then
     -- a grid card has no room for rules: its type line sits in the middle of the panel, so the panel isn't blank
     showType = false
@@ -2320,7 +2326,7 @@ local function layoutText(w, big, name, text)
   if not (text and text ~= "") then w.text:SetText("") return end
   local fits = false
   if showType then
-    for _, tsz in ipairs({ 9, 8.5, 8 }) do if place(272, tsz) then fits = true break end end
+    for _, tsz in ipairs({ 9, 8.5, 8 }) do if place(math.max(270, 252 + typeH / u), tsz) then fits = true break end end
     if not fits then w.type:Hide() end
   end
   if not fits then
@@ -2371,8 +2377,16 @@ function RG.ArcadePaintMythic(w, card, copies, a)
   if w.cw >= 120 then
     setfont(w.mtext, "body", math.max(8, 10.5 * u))
     w.mtext:ClearAllPoints()
-    w.mtext:SetPoint("TOPLEFT", w, "TOPLEFT", 20 * u, -281 * u); w.mtext:SetPoint("BOTTOMRIGHT", w, "TOPLEFT", 236 * u, -(my.one and 333 or 335) * u)
+    -- (on a small card the attack and health numbers stand as high as the last lines: the rules keep between them)
+    local d = w.cw < 190 and RG.Battle and RG.Battle.defs and RG.Battle.defs[card.key or card.name]
+    local in_ = d and d.type == "minion" and 42 or 20
+    w.mtext:SetPoint("TOPLEFT", w, "TOPLEFT", in_ * u, -(in_ > 20 and 278 or 281) * u); w.mtext:SetPoint("BOTTOMRIGHT", w, "TOPLEFT", (256 - in_) * u, -(my.one and 333 or 335) * u)
     w.mtext:SetText(rules); w.mtext:Show()
+    local room = ((my.one and 333 or 335) - (in_ > 20 and 278 or 281)) * u
+    if RG.ArcadeFitMythic then
+      RG.ArcadeFitMythic(w, room)
+      if C_Timer and C_Timer.After then C_Timer.After(0, function() if w.card == card and w:IsVisible() then RG.ArcadeFitMythic(w, room) end end) end   -- (a text's height is only sure once it has been drawn)
+    end
     setfont(w.engr, "head", math.max(6, 7 * u))
     w.engr:SetText(engraved or ""); w.engr:SetShown(engraved ~= nil)
   else w.mtext:Hide(); w.engr:Hide() end
@@ -5363,12 +5377,10 @@ RG.ArcadeScanModels = scanModels
 -- looks the game gives for a creature it hasn't loaded (one spider, one demon, for many different bosses), and the one card
 -- each really suits. Display id -> { names it is right for }
 RG.ARCADE_STAND_IN = { [2424] = { ["Tunnelweb Matriarch"] = true }, [7029] = {}, [140469] = {} }
--- Creature cards no pack gives out until they have a model: the client has none to draw (Ragnaros, Hakkar, Dream Fog), the game
--- gives only a stand-in look for them. Not a raid boss that has a creature number: with its bosses held, a raid's pack had nothing to give but the
--- raid's own card (they stand on scenery until the client has their model; two Hyjal bosses are several creatures, with no number of their own). A card you already
--- have stays yours, and any card can still be crafted. tools/harness/checks/cardaudit.lua lists any other model-less creature.
-RG.ARCADE_HELD = (function() local t = {}
-for _, n in ipairs({ "Dream Fog", "Hakkar", "Ragnaros", "Spirit of the Damned", "Gnarl Leafbrother", "Petrified Treant", "Primeval Elemental", "Legion Hulk", "Time-Lost Battalion", "Council of Thorns", "Mosh'gra", "Vessel of Rebirth" }) do t[n] = true end; return t end)()
+-- Creature cards no pack gives out until they have a picture: name -> true. None since 1.112: the ones the client can't draw have a
+-- picture of their own (ArcadeItems.lua: Ragnaros, Hakkar) or borrow a look (ArcadeLooks.lua). A card you already have stays yours, and any
+-- card can still be crafted. tools/harness/checks/cardaudit.lua lists any creature without a look.
+RG.ARCADE_HELD = {}
 function RG.ArcadeStandIn(name, disp)
   local s = RG.ARCADE_STAND_IN[disp]
   return s ~= nil and not s[name]
@@ -5420,7 +5432,7 @@ function RG.ArcadeResolveCreatures()
         tries = tries + 1; if same and m.ClearModel then pcall(m.ClearModel, m) end; pcall(m.SetCreature, m, cur[2]); C_Timer.After(1, step) return
       end
       if disp and RG.ArcadeStandIn(cur[1], disp) then a.npcDisp[cur[2]] = -2; lastDisp = disp
-      elseif disp then a.npcDisp[cur[2]] = disp; RG.ARCADE_NPC[cur[1]] = disp; learned = learned + 1; lastDisp = disp
+      elseif disp then a.npcDisp[cur[2]] = disp; RG.ARCADE_NPC[cur[1]] = disp; learned = learned + 1; lastDisp = disp; if RG.ArcadeTwinsChanged then RG.ArcadeTwinsChanged() end
       elseif fid then a.npcDisp[cur[2]] = -1; learned = learned + 1 end
     end
     tries = 0; i = i + 1

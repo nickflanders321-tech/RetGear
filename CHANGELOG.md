@@ -1,5 +1,19 @@
 # Changelog
 
+## v1.112.0
+- **New rules for 1,029 item and place cards.** No two item or place cards are the same any more. Every weapon equips a weapon, cloaks often give Stealth, shields often give Armor, and a place plays like what it is: a graveyard raises the dead and The Dark Portal brings Felhounds.
+- **The Arena was balanced again** for the new rules. **Your decks will play differently,** so have a look at them. For two weeks, changed cards sell back for their full crafting value.
+- **No more black shadows.** 85 more creatures show their own model from the start, and 13 the game can't show properly have a look close to their own.
+- **Twelve cards are back in packs,** Ragnaros and Hakkar among them. They were held back until they had a picture.
+- **Creatures stand closer and brighter.** 386 fill more of their picture, and the dark ones have more light.
+- **Look-alikes are told apart.** Creatures that share a model, like Firemaw and Ebonroc, stand their own way in light of their own colour.
+- **Item pictures are brighter and closer,** so belts, gloves and bracers are easy to make out.
+- The Emperor's New Cape and Glaive of the Defender have a picture instead of an icon.
+- Fixed: the line with a card's kind and rarity was cut in half on medium-size cards.
+- Fixed: rules ran into the attack and health on small Mythic and Camp cards, and the holly covered them on Winter Veil cards.
+- Fixed: some creatures summoned the wrong thing. Rippa the shark brings a Young Frenzy, not a Wolf Pup.
+- Fixed: a few cards said the same sentence twice.
+
 ## v1.111.0
 - **Living scenes.** The 54 boss Full art scenes have depth: the place, the boss and the sparks move apart as the card turns with your mouse, and the foil shines behind the boss instead of over it. The boss lunges at you when its card turns over and when you point at the big card. The bosses are drawn sharper too.
 - **Boss hoard.** 1 in 300 dungeon, raid and holiday packs is a hoard: every card in it is a Holo or better. You see it as you open it, when light cracks through the front of the pack. The pack's screen and tips show the odds.

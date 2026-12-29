@@ -8,7 +8,7 @@ local old, id, note = arg[1], arg[2], arg[3] or "some cards changed"
 assert(old and id, "usage: changes.lua OLD_DIR PATCH_ID [NOTE]")
 local function load(base)
   local RG = {}
-  for _, f in ipairs({ "ArcadeCards.lua", "ArcadeMythic.lua", "ArcadeMythicMounts.lua", "ArcadeClasses.lua", "ArcadeDungeons.lua", "ArcadeField.lua", "ArcadeRaids.lua", "ArcadeHolidays.lua", "ArcadeRarity.lua", "ArcadeItemHomes.lua", "ArcadeBalance.lua", "ArcadeSignatures.lua", "ArcadeSignaturesWild.lua", "Battle.lua" }) do
+  for _, f in ipairs({ "ArcadeCards.lua", "ArcadeMythic.lua", "ArcadeMythicMounts.lua", "ArcadeClasses.lua", "ArcadeDungeons.lua", "ArcadeField.lua", "ArcadeRaids.lua", "ArcadeHolidays.lua", "ArcadeRarity.lua", "ArcadeItemHomes.lua", "ArcadeBalance.lua", "ArcadeSignatures.lua", "ArcadeSignaturesWild.lua", "ArcadeSignaturesItems.lua", "Battle.lua" }) do
     local chunk = loadfile(base .. "/" .. f)   -- (an older release has fewer files)
     if chunk then chunk("Waypath", RG) elseif f == "ArcadeCards.lua" or f == "Battle.lua" then error("missing " .. base .. "/" .. f) end
   end

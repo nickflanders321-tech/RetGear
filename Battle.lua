@@ -62,6 +62,17 @@ local function tok(kind, n, a, h, extra)
   return t
 end
 B.TOKENS = TOKENS
+-- a creature that calls its young calls its own kind (a shark's were wolf pups): name -> who comes, its icon
+local YOUNG = {
+  ["Leech Widow"] = { "Spiderling", "Ability_Hunter_Pet_Spider" }, ["Darkmist Widow"] = { "Darkmist Spiderling", "Ability_Hunter_Pet_Spider" },
+  ["Lord Condar"] = { "Buzzard", "Ability_Hunter_Pet_Vulture" }, ["Pridewing Patriarch"] = { "Pridewing Wyvern", "Ability_Mount_Wyvern_01" },
+  ["Thicket Lurker"] = { "Thicket Hatchling", "Ability_Hunter_Pet_Raptor" }, ["Ravasaur Matriarch"] = { "Ravasaur Hatchling", "Ability_Hunter_Pet_Raptor" },
+  ["Araga"] = { "Mountain Cub", "Ability_Hunter_Pet_Cat" }, ["Broken Tooth"] = { "Cougar Cub", "Ability_Hunter_Pet_Cat" },
+  ["Rippa"] = { "Young Frenzy", "INV_Misc_Fish_02" }, ["Matriarch Bristlefur"] = { "Bristlefur Cub", "Ability_Hunter_Pet_Bear" }, ["Lieutenant Skarresh"] = { "Salamander Hatchling", "Spell_Fire_Fire" },
+}
+local function rename(ops, y)
+  for _, o in ipairs(ops or {}) do if o.op == "summon" and o.tok and (o.tok.name == "Wolf Pup" or o.tok.name == "Hatchling") then o.tok.name, o.tok.icon = y[1], y[2] end end
+end
 
 -- ---------------------------------------------------------------------------
 -- Describing a card in words
@@ -74,7 +85,8 @@ local function plural(n)
   local head, tail = n:match("^(.-)( of .+)$")
   if head then return plural(head) .. tail end
   if n:find("olf$") then return n:sub(1, -2) .. "ves" end
-  if n:find("Sheep$") or n:find("Spawn$") or n:find("Brood$") or n:find("Undead$") then return n end
+  if n:find("Sheep$") or n:find("Spawn$") or n:find("Brood$") or n:find("Undead$") or n:find("Naga$") then return n end
+  if n:find("man$") and not n:find("[Hh]uman$") and not n:find("[Ss]haman$") then return n:sub(1, -3) .. "en" end
   if n:find("[^aeiou]y$") then return n:sub(1, -2) .. "ies" end
   return n .. "s"
 end
@@ -185,6 +197,8 @@ opsText = function(ops)
   while i <= #ops do
     local o, n = ops[i], ops[i + 1]
     if o.hide then i = i + 1
+    elseif o.op == "tutor" and n and n.op == "tutor" and n.pool == o.pool and not o.text then
+      parts[#parts + 1] = "Draw 2 " .. (B.TRIBE_PLURAL[o.pool] or (o.pool .. "s")) .. " from your deck"; i = i + 2
     elseif o.op == "kw" and n and n.op == "kw" and n.at == o.at then
       parts[#parts + 1] = opText(o, i == 1) .. " and " .. B.KW[n.k]; i = i + 2
     elseif o.op == "buff" and o.at == "t" and not o.temp and not o.text and n and n.op == "kw" and n.at == "t" and not n.text and not n.hide then
@@ -194,6 +208,13 @@ opsText = function(ops)
     else parts[#parts + 1] = opText(o, i == 1); i = i + 1 end
   end
   for i = 2, #parts do parts[i] = parts[i]:sub(1, 1):upper() .. parts[i]:sub(2) end
+  for i = #parts, 2, -1 do   -- (the same thing done twice is said once)
+    if parts[i]:lower() == parts[i - 1]:lower() then
+      local one = parts[i - 1]
+      local two = one:gsub("^([Dd]iscover) an? (%a+)$", "%1 two %2s"):gsub("^([Aa]dd) a Coin ", "%1 two Coins ")
+      parts[i - 1] = two ~= one and two or one .. " twice"; table.remove(parts, i)
+    end
+  end
   return table.concat(parts, ". ")
 end
 B.opsText = opsText
@@ -911,7 +932,8 @@ if RG.ARCADE_CAMP_RULES then
 end
 B.MYTHIC = MYTHIC
 -- the icons' own rules, by card key (ArcadeSignatures.lua)
-local SIG = RG.ARCADE_SIGNATURES and RG.ARCADE_SIGNATURES({ dmg = dmg, heal = heal, buff = buff, kw = kwop, draw = draw, armor = armor, summon = summon, freeze = freeze, T = T, IF = IF, txt = txt, hide = hide }) or {}
+B.HELPERS = { dmg = dmg, heal = heal, buff = buff, kw = kwop, draw = draw, armor = armor, summon = summon, freeze = freeze, T = T, IF = IF, txt = txt, hide = hide }
+local SIG = RG.ARCADE_SIGNATURES and RG.ARCADE_SIGNATURES(B.HELPERS) or {}
 B.SIGNATURES = SIG
 -- what kind of creature a card is ("Rare elite, level 40 beast"), or its dungeon's kind when it has none
 function B.creatureKind(c)
@@ -989,6 +1011,7 @@ function B.derive(c)
     if arch == nil or r(100) <= 25 then arch = table.concat(poolFor(cost), " ") end
     d = genSpell(c, r, cost, pickWord(r, arch))
   end
+  if kind == 2 and YOUNG[c.name] then rename(d.bc, YOUNG[c.name]); rename(d.dr, YOUNG[c.name]) end
   -- a dungeon's Mythic (ArcadeSetMythics.lua): its boss, a little stronger, one per deck like every Mythic
   if tier == 7 and not d.mythic then
     d.mythic = true

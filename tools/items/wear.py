@@ -5,7 +5,7 @@ Textures come from ItemDisplayInfoMaterialRes (which part of the body each belon
 that part is on the skin); shapes (sleeves, skirts, cuffs, boot tops) from ItemDisplayInfo's geoset groups, as tools/render does for NPCs."""
 import csv, gzip, io, json, math, os, re, sys
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFilter
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(HERE, "..", "..")); CACHE = os.path.join(ROOT, "tools", "harness", ".cache")
 sys.path[:0] = [os.path.join(ROOT, "tools", "arcade"), os.path.join(ROOT, "tools", "render")]
 import art_packmodels2 as A, modeldata as MD, model as R
@@ -15,8 +15,9 @@ GROUPS = {"chest": MD.CHEST, "belt": MD.BELT, "legs": MD.LEGS, "boots": MD.BOOTS
 # (an item lists more parts than the game draws for its slot)
 PARTS = {"chest": (0, 1, 3, 4, 5, 6), "belt": (4, 5), "legs": (5, 6), "boots": (6, 7), "wrist": (1,), "hands": (1, 2), "back": ()}
 #        crop of the standing figure (left, top, right, bottom of the square picture), which way it is turned
-VIEW = {"chest": ((.20, .10, .80, .62), .42), "robe": ((.06, .10, .94, .99), .42), "belt": ((.27, .24, .63, .60), .42), "legs": ((.18, .42, .82, 1.0), .42), "boots": ((.28, .68, .72, 1.01), .55),
-        "wrist": ((.20, .30, .48, .58), .42), "hands": ((.17, .42, .43, .68), .42), "back": ((.10, .10, .90, .98), math.pi + .45)}
+VIEW = {"chest": ((.20, .10, .80, .62), .42), "robe": ((.06, .10, .94, .99), .42), "belt": ((.345, .30, .605, .52), .42), "legs": ((.18, .42, .82, 1.0), .42), "boots": ((.31, .72, .69, 1.01), .55),
+        "wrist": ((.24, .32, .47, .55), .42), "hands": ((.205, .44, .425, .66), .42), "back": ((.10, .10, .90, .98), math.pi + .45), "bare": ((.24, .07, .76, .46), math.pi + .45)}
+SKIN = (.165, .172, .205); LIT = dict(amb=.56, key=(1.28, 1.18, 1.03), rim=(.85, .95, 1.25))      # the mannequin's own grey, and the light on it
 def newest(n): return A._newest(n)
 _c = {}
 def tab():
@@ -40,7 +41,7 @@ def tex(res, sex=0):
     return best and best[1]
 def body(d, sl):
     """The mannequin's skin with the item's own textures laid over it, 2048 x 1024"""
-    T = tab(); W = np.empty((1024, 2048, 4), np.float32); W[..., :3] = (.105, .11, .135); W[..., 3] = 1; n = 0
+    T = tab(); W = np.empty((1024, 2048, 4), np.float32); W[..., :3] = SKIN; W[..., 3] = 1; n = 0
     for sec, res in sorted(T["mr"].get(d, []), key=lambda s: s[0]):
         r = T["rect"][2].get(sec); f = tex(res)
         if not r or not f or sec not in PARTS[sl]: continue
@@ -68,17 +69,27 @@ def wear(i):
             if v: G[g] = 1 + v
     if sl == "boots": G[20] = num(row["GeosetGroup_1"]) or 2
     cape = tex(row["ModelMaterialResourcesID_0"]) if sl == "back" else None
-    if sl == "back" and not cape: return None
-    if sl == "back": G[15] = max(2, G.get(15, 2))
+    bare = i == 11930                                       # (The Emperor's New Cape: there is nothing to see, and that is the picture)
+    if sl == "back" and not cape and not bare: return None
+    if sl == "back" and cape: G[15] = max(2, G.get(15, 2))
     skin, n = body(d, sl)
-    if not n and not cape: return None
+    if not n and not cape and not bare: return None
     base = display(); K = 900000000 + i; D = R.data(); D["display"][K] = dict(base, extra=K); D["extra"][K] = dict(race=1, sex=0, geo={"0": 0}, tex={}, items=dict(geo=G, hide=[0, 1, 2, 3], att=[], cape=cape), hdbake="worn")
     D["texfile"]["worn"] = -K; R._tex[-K] = skin
-    robe = sl == "chest" and G.get(13, 0) > 1; box, yaw = VIEW["robe" if robe else sl]; size = int(np.clip(420 / (box[2] - box[0]), 640, 1100))
-    im = A.draw(str(K), size=size, yaw=yaw, pitch=.05, anim=0, fx=0, persp=.25, amb=.42, key=(1.2, 1.1, .96), rim=(.5, .6, .85)); R._tex.pop(-K)
+    robe = sl == "chest" and G.get(13, 0) > 1; box, yaw = VIEW["robe" if robe else "bare" if bare else sl]; size = int(np.clip(420 / (box[2] - box[0]), 640, 1100))
+    im = A.draw(str(K), size=size, yaw=yaw, pitch=.05, anim=0, fx=0, persp=.25, **LIT); R._tex.pop(-K)
     l, t, r, b = [q * size for q in box]; w = max(r - l, b - t); cx, cy = (l + r) / 2, (t + b) / 2; c = Image.new("RGBA", (int(w), int(w))); c.paste(im, (int(-(cx - w / 2)), int(-(cy - w / 2))))
-    c = np.asarray(c.resize((384, 384), Image.LANCZOS), np.float32).copy(); q = np.linspace(0, 1, 384); fade = np.clip(np.minimum(q, 1 - q) / .09, 0, 1); fade = fade * fade * (3 - 2 * fade)
-    v = np.ones(384) if robe or sl in ("back",) else fade.copy()
+    c = np.asarray(c.resize((384, 384), Image.LANCZOS), np.float32).copy()
+    if sl in ("wrist", "hands"):                            # (only the arm: the hip beside it is another piece of the picture)
+        m = Image.fromarray(np.where(c[..., 3] > 40, 255, 0).astype(np.uint8)); best = 0
+        for x, y in [(x, y) for y in (190, 150, 240) for x in range(60, 324, 12)]:
+            if m.getpixel((x, y)) != 255: continue
+            ImageDraw.floodfill(m, (x, y), 128); n = int((np.asarray(m)[60:324, 60:324] == 128).sum())
+            if n > best: best, arm = n, m.point(lambda v: 255 if v == 128 else 0)
+            m = m.point(lambda v: 0 if v == 128 else v)
+        if best: c[..., 3] *= np.asarray(arm.filter(ImageFilter.MaxFilter(5))) > 0
+    q = np.linspace(0, 1, 384); fade = np.clip(np.minimum(q, 1 - q) / .09, 0, 1); fade = fade * fade * (3 - 2 * fade)
+    v = np.ones(384) if robe or sl in ("back",) and not bare else fade.copy()
     if sl == "boots": v[200:] = 1
     if sl == "legs": v[200:] = 1
     c[..., 3] *= v[:, None] * fade[None, :]; return Image.fromarray(c.astype(np.uint8), "RGBA")

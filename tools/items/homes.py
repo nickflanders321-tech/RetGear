@@ -71,6 +71,10 @@ LET = {1: "head", 2: "neck", 3: "shoulder", 5: "chest", 20: "chest", 6: "waist",
 kind = {int(i): LET.get(int(t)) for i, t in rows("item_template", ["entry", "InventoryType"])}; sl = collections.defaultdict(set)
 for r in cards_:
     if kind.get(int(r["ref"])): sl[kind[int(r["ref"])]].add(r["name"])
+# (what the item table doesn't know, quest things and toys, keeps the slot it was given by hand: "toy" = nothing you wear)
+now = {n: k for k, l in re.findall(r'^  (\w+) = "((?:[^"\\]|\\.)*)",?$', open(os.path.join(addon, "ArcadeItemHomes.lua"), encoding="utf-8").read(), re.M) for n in l.replace('\\"', '"').split("|")}
+for r in cards_:
+    if not kind.get(int(r["ref"])) and now.get(r["name"]): sl[now[r["name"]]].add(r["name"])
 L += ["-- what each item is: the rules its card rolls follow it (Battle.lua)", "RG.ARCADE_ITEM_SLOT = {}", "for slot, l in pairs({"] + ['  %s = "%s",' % (k, "|".join(sorted(v)).replace('"', '\\"')) for k, v in sorted(sl.items())] + ["}) do for n in l:gmatch(\"[^|]+\") do RG.ARCADE_ITEM_SLOT[n] = slot end end"]
 open(os.path.join(addon, "ArcadeItemHomes.lua"), "w", encoding="utf-8", newline="\n").write("\n".join(L) + "\n")
 print(dict(how), len(out), "of", len(want), "over", len(pl), "places; without:", len(lost), lost)

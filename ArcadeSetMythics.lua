@@ -118,6 +118,11 @@ end
 function RG.ArcadeHomeBackdrop(w, card)
   local h, px, py = RG.ArcadeHome(card)
   if not h or not placeBackdrop(w, h, rawget(w, "fullArt") and 1.08 or 1.3, px, 0.45 + 0.4 * py) then return false end
+  local twin = card.kind == 2 and RG.ArcadeTwin and RG.ArcadeTwin(card.name)
+  if twin and twin % 2 == 0 and w.smBg.GetTexCoord then   -- (another card shows this same creature: its place is seen from the other side)
+    local a, b, _, d, e = w.smBg:GetTexCoord()
+    if a and e then w.smBg:SetTexCoord(e, a, b, d) end
+  end
   if card.kind == 1 then w.smBg:SetVertexColor(0.5, 0.5, 0.55, 1) else w.smBg:SetVertexColor(0.8, 0.8, 0.82, 1) end   -- (an item is small: its place stays well behind it)
   local sc = rawget(w, "scn")
   if sc then   -- (a creature with no model keeps its drawn silhouette, in front of its home)

@@ -648,7 +648,10 @@ def render(fid, disp, it, w, h, k=1.0, supersample=2):
     L = np.array(rules["light_dir"], np.float32)
     L = L / np.linalg.norm(L)
     Lw = L[0] * r + L[1] * u + L[2] * (-fw)
-    shade = rules["ambient"] + rules["diffuse"] * np.clip(n @ Lw, 0, 1)
+    lit = np.clip(n @ Lw, 0, 1)
+    shade = rules["ambient"] + rules["diffuse"] * lit
+    if it.get("light"):                                     # (the add-on's own: how strong and which colour, SetLight)
+        q = it["light"]; shade = rules["ambient"] * q[0] * np.array(q[1:4], np.float32) + (rules["diffuse"] * q[4] * lit)[:, None] * np.array(q[5:8], np.float32); shade = np.hstack([shade, np.ones((len(shade), 1))]).astype(np.float32)
     color = np.zeros((H, W, 3), np.float32)
     alpha = np.zeros((H, W), np.float32)
     zbuf = np.full((H, W), np.inf, np.float32)

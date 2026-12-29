@@ -75,9 +75,9 @@ def evergreen():
         d = ImageDraw.Draw(im)
         d.ellipse([x - 2.2, 6 - 2.2, x + 2.2, 6 + 2.2], fill=c + (255,))
     h = holly(64)
-    # (the corners hold the stat gems, so the sprigs sit where nothing is: top right, and the left edge by the text)
+    # (the corners hold the stat gems, so the sprigs sit where nothing is: top right, and the foot of the picture on the left, clear of the rules)
     im.alpha_composite(h.transpose(Image.FLIP_LEFT_RIGHT), (W - 70, 6))
-    im.alpha_composite(h.rotate(-90), (4, 238))
+    im.alpha_composite(h.rotate(-90), (4, 160))
     return im
 
 

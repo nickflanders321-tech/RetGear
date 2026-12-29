@@ -2,7 +2,7 @@
 local M = {}
 function M.load(dir)
   local RG = {}
-  for _, f in ipairs({ "ArcadeCards.lua", "ArcadeMythic.lua", "ArcadeMythicMounts.lua", "ArcadeClasses.lua", "ArcadeDungeons.lua", "ArcadeField.lua", "ArcadeRaids.lua", "ArcadeHolidays.lua", "ArcadeRarity.lua", "ArcadeItemHomes.lua", "ArcadeBalance.lua", "ArcadeSignatures.lua", "ArcadeSignaturesWild.lua", "Battle.lua" }) do assert(loadfile(dir .. "/" .. f))("Waypath", RG) end
+  for _, f in ipairs({ "ArcadeCards.lua", "ArcadeMythic.lua", "ArcadeMythicMounts.lua", "ArcadeClasses.lua", "ArcadeDungeons.lua", "ArcadeField.lua", "ArcadeRaids.lua", "ArcadeHolidays.lua", "ArcadeRarity.lua", "ArcadeItemHomes.lua", "ArcadeBalance.lua", "ArcadeSignatures.lua", "ArcadeSignaturesWild.lua", "ArcadeSignaturesItems.lua", "Battle.lua" }) do if not (NO_ITEM_RULES and f:find("Items%.lua")) then assert(loadfile(dir .. "/" .. f))("Waypath", RG) end end
   local B = RG.Battle
   local patch = os.getenv("BAL_PATCH")
   if patch then dofile(patch)(B, RG) end
