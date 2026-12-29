@@ -26,6 +26,27 @@ local function names(list)
   for i = 1, math.min(2, #list) do n[i] = list[i][1] end
   return table.concat(n, #list == 2 and " and " or ", ") .. (#list > 2 and (" and " .. (#list - 2) .. " more") or "")
 end
+-- A listed 100% is mostly the old Classic databases' way to say "only drops while you're on the quest", not a rate
+-- anybody measured (the user, 2026-12-28: the Brilliant Sword of Zealotry said 100% and didn't drop): not shown as a rate.
+-- The step card counts your own kills instead, as for an item with no listed rate. Kept: the ones seen in play to always
+-- drop (tools/objectives/rates.json's 100s; the harness checks that the two lists are the same).
+RG.DROP_SEEN_SURE = { [268997] = true }   -- Wormwing Pinfeather
+-- the mobs that drop an item, with the unproven 100s taken out: mobs, npcs, chances (nil when no rate is known; -1 for a
+-- mob whose rate isn't, beside others whose is), and how many of them were a listed 100%
+local function provenRates(mobs, npcs, chances, item)
+  if not chances or RG.DROP_SEEN_SURE[item or 0] then return mobs, npcs, chances, 0 end
+  local m, n, c, sure, known = {}, {}, {}, 0, 0
+  for i, name in ipairs(mobs or {}) do
+    local x = chances[i]
+    if x and x > 0 then
+      local k = #m + 1
+      m[k], n[k] = name, npcs and npcs[i] or false
+      if x >= 100 then c[k] = -1; sure = sure + 1 else c[k] = x; known = known + 1 end
+    end
+  end
+  if sure == 0 then return mobs, npcs, chances, 0 end
+  return m, n, known > 0 and c or nil, sure
+end
 local function dropPhrase(mobs, chances, rough)
   if not mobs then return nil end
   -- (a rate from few kills of your own: "~25%")
@@ -35,14 +56,14 @@ local function dropPhrase(mobs, chances, rough)
     for _, name in ipairs(mobs) do list[#list + 1] = { name } end
     return #list > 0 and ("from " .. names(list)) or nil
   end
-  for i, name in ipairs(mobs) do if chances[i] and chances[i] > 0 then list[#list + 1] = { name, chances[i] } end end
+  for i, name in ipairs(mobs) do if chances[i] and chances[i] ~= 0 then list[#list + 1] = { name, chances[i] } end end
   if #list == 0 then return nil end
   table.sort(list, function(a, b) return a[2] > b[2] end)
   local same = true
   for _, x in ipairs(list) do if pct(x[2]) ~= pct(list[1][2]) then same = false end end
-  if same then return "from " .. names(list) .. " · " .. pct(list[1][2]) end
+  if same then return "from " .. names(list) .. " · " .. (pct(list[1][2]) or "no rate yet") end
   local parts = {}
-  for i = 1, math.min(3, #list) do parts[i] = list[i][1] .. " · " .. pct(list[i][2]) end
+  for i = 1, math.min(3, #list) do parts[i] = list[i][1] .. " · " .. (pct(list[i][2]) or "no rate yet") end
   return "from " .. table.concat(parts, ", ") .. (#list > 3 and (", " .. (#list - 3) .. " more") or "")
 end
 RG.DropPhrase = dropPhrase
@@ -59,13 +80,13 @@ local function dropRows(mobs, npcs, chances, item, qid)
   local byNpc = item and RG.db and RG.db.drops and RG.db.drops[item]
   for i, name in ipairs(mobs or {}) do
     local c = chances and chances[i]
-    if (not chances or (c and c > 0)) and not tostring(name):find("^%[DNT%]") then
+    if (not chances or (c and c ~= 0)) and not tostring(name):find("^%[DNT%]") then
       local nid = npcs and npcs[i]
       local r = byNpc and nid and byNpc[nid]
       local ak, ad = r and r[1] or 0, r and r[2] or 0
-      local row = { name = tostring(name), npc = nid, rate = c, kills = 0, dropped = 0, drops = 0 }
+      local row = { name = tostring(name), npc = nid, rate = (c and c > 0) and c or nil, kills = 0, dropped = 0, drops = 0 }
       if qid and nid and RG.QuestDropCounts then row.kills, row.dropped, row.drops = RG.QuestDropCounts(qid, item, nid) end
-      if not chances and ak >= (RG.DROP_MIN_KILLS or 10) and ad > 0 then
+      if not row.rate and ak >= (RG.DROP_MIN_KILLS or 10) and ad > 0 then
         row.rate, row.mine, row.rough = 100 * ad / ak, true, ak < ROUGH_KILLS
       end
       rows[#rows + 1] = row
@@ -94,12 +115,14 @@ function RG.DropInfo(id, label)
         -- (no rate in the data: the one you counted yourself, DropRecord.lua, marked as yours: a rough one, "~25% (rough:
         -- 3 in 12 of your kills)", until ROUGH_KILLS; before there's a rate at all, what you've counted so far, from the
         -- first kill: "no drops in 4 kills yet", "1 in 6 kills so far")
-        local chances, mine = o[7], nil
-        if not chances and RG.MyDropChances then chances, mine = RG.MyDropChances(o[6], o[5]) end
+        -- (a listed 100% nobody measured is no rate: provenRates)
+        local mobs, npcs, listed, sure = provenRates(o[3], o[5], o[7], o[6])
+        local chances, mine = listed, nil
+        if not chances and RG.MyDropChances then chances, mine = RG.MyDropChances(o[6], npcs) end
         local kills, drops = 0, 0
-        if not o[7] and RG.MyDropCounts then kills, drops = RG.MyDropCounts(o[6], o[5]) end
+        if not listed and RG.MyDropCounts then kills, drops = RG.MyDropCounts(o[6], npcs) end
         local rough = mine and kills < ROUGH_KILLS
-        local text = dropPhrase(o[3], chances, rough)
+        local text = dropPhrase(mobs, chances, rough)
         if text and mine then
           text = text .. (rough and (" (rough: " .. drops .. " in " .. kills .. " of your kills)") or (" (your " .. kills .. " kills)"))
         elseif text and kills > 0 then
@@ -108,8 +131,9 @@ function RG.DropInfo(id, label)
         end
         if text then
           -- (each: how many one drop gives on average, when it's more than one: Objectives.lua's 9th value)
-          local x = { item = name, text = text, rate = chances and true or nil, mine = mine and true or nil, listed = o[7] and true or nil, each = tonumber(o[9]) }
-          x.rows, x.kills, x.drops, x.allKills, x.allDrops = dropRows(o[3], o[5], o[7], o[6], id)
+          local x = { item = name, text = text, rate = chances and true or nil, mine = mine and true or nil, listed = listed and true or nil, each = tonumber(o[9]),
+            unproven = (sure > 0 and sure == #mobs) and true or nil }   -- (every mob's rate was an unproven 100%)
+          x.rows, x.kills, x.drops, x.allKills, x.allDrops = dropRows(mobs, npcs, listed, o[6], id)
           out[#out + 1] = x
         end
       end
@@ -118,10 +142,11 @@ function RG.DropInfo(id, label)
   -- a quest that starts from an item: how often that drops
   local si = d.si
   if not label and si and si[1] == "i" and si[8] then
-    local text = dropPhrase(si[3], si[8])
+    local mobs, npcs, listed, sure = provenRates(si[3], si[6], si[8], si[7])
+    local text = dropPhrase(mobs, listed)
     if text then
-      local x = { item = tostring(si[2]), text = text, starts = true, listed = true }
-      x.rows, x.kills, x.drops = dropRows(si[3], si[6], si[8], si[7])
+      local x = { item = tostring(si[2]), text = text, starts = true, listed = true, unproven = (sure > 0 and sure == #mobs) and true or nil }
+      x.rows, x.kills, x.drops = dropRows(mobs, npcs, listed, si[7])
       out[#out + 1] = x
     end
   end
@@ -475,6 +500,7 @@ local function build()
   -- click: the arrow to it; right-click: skip, and more
   f:SetScript("OnClick", function(self, button)
     if button == "RightButton" then
+      if self.noSkip then return end
       if self.gear then if RG.GearSkipFocus then RG.GearSkipFocus() end return end
       if not self.prof then skipNow() end
       return
@@ -494,8 +520,9 @@ local function build()
       if r[2] then GameTooltip:AddDoubleLine(r[1], r[2], 0.9, 0.9, 0.9, r[3] and 0.94 or 0.12, r[3] and 0.78 or 1, r[3] and 0.37 or 0)
       else GameTooltip:AddLine(r[1], 0.80, 0.60, 0.28) end
     end
-    GameTooltip:AddLine("Click: " .. (self.actTip or "the arrow to it") .. (self.prof and "" or "  ·  Right-click: skip it"), 1, 1, 1, true)
-    if self.gear then
+    GameTooltip:AddLine("Click: " .. (self.actTip or "the arrow to it") .. ((self.prof or self.noSkip) and "" or "  ·  Right-click: skip it"), 1, 1, 1, true)
+    if self.noSkip then -- (nothing to skip)
+    elseif self.gear then
       GameTooltip:AddLine("A skipped slot comes back when you level up, put on something else there or a better piece turns up.", 0.8, 0.8, 0.8, true)
     elseif not self.prof then GameTooltip:AddLine("Skipped something by mistake? /wp undo brings back the last skip.", 0.8, 0.8, 0.8, true) end
     GameTooltip:Show()
@@ -723,11 +750,15 @@ local function gearQuestInfo(p)
   end
   if p.more then whyFull = (whyFull and (whyFull .. "\n\n") or "") .. p.more end
   -- (the quest that gives the piece comes later: which; "Bring ..." at the one that gives it is in its objectives)
-  local after = (not p.gives) and p.note and tostring(p.note):gsub("^Then ", "|cffcc9947Then|r ") or nil
+  -- (going for Tier 0.5 the tracker lists the chain's quests, with the pieces under the ones that give them: the card is
+  -- the quest's alone, no piece it doesn't give and no Skip, as a quest of a chain can't be skipped: the user, 2026-12-28)
+  local nextText, nextLabel = tostring(p.name or "") .. (p.slot and ("  |cff9a8a6a" .. tostring(p.slot) .. "|r") or ""), p.gives and "Gives" or "For"
+  if p.chain then nextText = p.givesText end
+  local after = (not p.gives) and (not p.chain) and p.note and tostring(p.note):gsub("^Then ", "|cffcc9947Then|r ") or nil
   return { verb = p.verb, col = { GOLDC[1], GOLDC[2], GOLDC[3] }, title = tostring(now.name), gear = p, questCard = true, wp = p.wp,
     lines = #lines > 0 and lines or nil, it = it, where = where, why = why or "", whyFull = whyFull, also = after, buys = buys,
-    skip = true, act = p.act, actTip = p.actTip or (p.wp and "the arrow to it") or p.page or "the Gear Guide page", tipTitle = tostring(now.name),
-    next = tostring(p.name or "") .. (p.slot and ("  |cff9a8a6a" .. tostring(p.slot) .. "|r") or ""), nextLabel = p.gives and "Gives" or "For" }
+    skip = not p.chain, act = p.act, actTip = p.actTip or (p.wp and "the arrow to it") or p.page or "the Gear Guide page", tipTitle = tostring(now.name),
+    next = nextText, nextLabel = nextLabel }
 end
 
 -- The Gear Guide's card when its piece drops from a boss (GearTrack.lua's p.drops: a dungeon's boss, a raid's): the
@@ -975,8 +1006,13 @@ end
 -- title: what the column of names is called ("Drops from", or "Scavenger Paw from" when the quest has several items).
 -- short: the short table of an item the step isn't on.
 -- A sure drop that one kill finishes (Lok's Skull from Lok Orcbane, 100%, 0/1), none of them killed yet: drawTable
--- gives it one line, the item, who drops it and the rate; no column titles, no kills to go.
+-- gives it one line, the item, who drops it and the rate; no column titles, no kills to go. One whose listed 100% isn't
+-- proven has the same line until you've killed one, with no rate on it.
 local function sureDrop(d, left)
+  if d.unproven and d.kills == 0 and #d.rows <= 3 and left and left > 0 and left <= (d.each or 1) then
+    for _, row in ipairs(d.rows) do if row.rate then return false end end
+    return true
+  end
   local togo, rough = killsToGo(d, left)
   if not (togo == 1 and not rough and d.kills == 0 and #d.rows <= 3) then return false end
   for _, row in ipairs(d.rows) do if row.mine or not (row.rate and row.rate >= 100) then return false end end
@@ -992,7 +1028,8 @@ local function drawTable(d, title, left, y, st, short)
     local l = tableLine(st.line, "row", y, true)
     setText(l.name, d.item .. "  |cff9a8a6afrom|r  " .. table.concat(who, ", ")); setColor(l.name, P.ink)
     setText(l.k, ""); setText(l.d, "")
-    setText(l.r, pct(d.rows[1].rate) or "100%"); setColor(l.r, P.green)
+    local rt = pct(d.rows[1].rate)
+    setText(l.r, rt or "–"); setColor(l.r, rt and P.green or P.muted)
     return y + ROW_H, true
   end
   st.line = st.line + 1
@@ -1100,7 +1137,7 @@ local function hitArea(n, h)
         if r[2] then GameTooltip:AddDoubleLine(r[1], r[2], 0.9, 0.9, 0.9, r[3] and 0.94 or 0.12, r[3] and 0.78 or 1, r[3] and 0.37 or 0)
         else GameTooltip:AddLine(r[1], 0.80, 0.60, 0.28) end
       end
-      GameTooltip:AddLine("Click: the arrow there  ·  Right-click: skip it", 1, 1, 1, true)
+      GameTooltip:AddLine("Click: the arrow there" .. (f.noSkip and "" or "  ·  Right-click: skip it"), 1, 1, 1, true)
       GameTooltip:Show()
     end)
     b:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -1506,7 +1543,7 @@ function RG.RefreshStepView()
       local on = doing and info.it.label and tostring(info.it.label):lower() or nil
       for _, d in ipairs(RG.DropInfo(info.it.id, (doing and not info.lines) and info.it.label or nil)) do
         -- (the item that starts it, from one mob every time: the card's line already says to kill it and loot it)
-        local sure = d.starts and #(d.rows or {}) == 1 and (d.rows[1].rate or 0) >= 100
+        local sure = d.starts and #(d.rows or {}) == 1 and (d.unproven or (d.rows[1].rate or 0) >= 100)
         if not sure and not done[d.item:lower()] and (d.starts and true or false) == (not doing) and d.rows and #d.rows > 0 then
           -- (how many of it are still to get: its own line's, else the one line the card has)
           local need = left[d.item:lower()]
@@ -1661,6 +1698,7 @@ function RG.RefreshStepView()
   setText(f.foot, footText)
   if f.pic:IsShown() ~= picShown then f.pic:SetShown(picShown) end
   f.wp, f.prof, f.act, f.actTip, f.gear = info.wp, info.prof, info.act, info.actTip, info.gear and true or nil
+  f.noSkip = (info.gear and info.gear.chain) and true or nil
   f.tipTitle, f.tipText = info.tipTitle or info.title, info.whyFull
   if frozen and lastH and lastH > 0 then h = lastH end
   local headH = RG.TrackerCardTop and RG.TrackerCardTop() or ((RG.TrackerHeadH and RG.TrackerHeadH() or 50) + 4)   -- (under the plan strip, when it shows)

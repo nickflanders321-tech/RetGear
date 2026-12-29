@@ -685,7 +685,8 @@ function RG.GearErrands()
   local fr = RG.db and RG.db.gearFirst and RG.db.gearFirst[goal.key or "now"]
   if fr then
     for i, x in ipairs(list) do
-      if x.slot == fr.slot and x.target == fr.id then
+      -- (not one of the chain's: its quests are the list, and the one you're on is always the step)
+      if x.slot == fr.slot and x.target == fr.id and not x.chainNow then
         if i > 1 then table.remove(list, i); table.insert(list, 1, x) end
         break
       end
@@ -807,9 +808,18 @@ function RG.GearFocus()
   if not e then return nil end
   -- (a quest chain's piece: the card's label is where you are in the chain, its line what to do for the quest the
   -- errand's line names, under it what the chain's hand-in wants or which quest gives the piece, GearChain.lua)
-  return { verb = e.chip or e.verb, slot = e.slotName, slotID = e.slot, name = e.name, plainName = e.plainName, quality = e.quality, icon = e.icon,
+  -- (Tier 0.5's chain: the card is the quest's; only the pieces this very quest gives are named on it, all of them)
+  local chain, givesText = list.chain and e.chainNow or nil, nil
+  if chain and e.step and e.step.gives then
+    local t = {}
+    local gives = list.chain.rows[1].gives or {}
+    -- (more than one: their names alone, the card's line has no room for the slots too; the list under it has them)
+    for _, g in ipairs(gives) do t[#t + 1] = tostring(g.name) .. (#gives == 1 and ("  |cff9a8a6a" .. tostring(g.slotName) .. "|r") or "") end
+    givesText = table.concat(t, ", ")
+  end
+  return { chain = chain, givesText = givesText, verb = e.chip or e.verb, slot = e.slotName, slotID = e.slot, name = e.name, plainName = e.plainName, quality = e.quality, icon = e.icon,
     link = e.link, id = e.id, how = e.how, line = e.cardLine or e.line, cost = e.cost, extra = e.extra, more = e.more, replaces = e.replaces, note = e.note,
-    gain = ((e.gain or 0) > 0.5) and gainText(e.gain) or nil, tag = e.tag, tagColor = e.tagColor, page = e.page,
+    gain = (not chain and (e.gain or 0) > 0.5) and gainText(e.gain) or nil, tag = e.tag, tagColor = e.tagColor, page = e.page,
     status = e.status, wp = e.wp, where = e.wp and e.wp[4] and tostring(e.wp[4]) or nil, act = e.act, actTip = e.actTip, actLabel = e.actLabel,
     kind = e.kind, quest = e.step and e.step.now, gives = e.step and e.step.gives, drops = e.drops }
 end
@@ -982,13 +992,57 @@ local function rowUnder(e)
   if e.rowLine then return (e.chanceText and ("\n" .. e.chanceText) or "") .. (e.killText and ("\n" .. e.killText) or "") end
   return e.status and (GREY .. " · " .. (e.status == "now" and GREEN or GREY) .. e.status .. "|r") or ""
 end
+-- Going for Tier 0.5: its chain's quests in order, the one you're on first, each with the set's pieces it gives under it
+-- (the user, 2026-12-28: a row a piece looked as if the piece came from the quest you're on). The next CHAIN_ROWS, and the
+-- next one that gives a piece; the rest behind a line that opens them. A click on any is the arrow to the step you're at.
+local CHAIN_ROWS = 6
+local function chainView(n, y, h, list, page, pageName)
+  local item, section, gap = h.item, h.section, h.gap
+  local ch = list.chain
+  local rows, all = ch.rows, RG.db and RG.db.gearChainAll
+  n = n + 1; y = section(n, y, "Quests", nil, GREY .. #rows .. " left|r")
+  local giver
+  for i, r in ipairs(rows) do if r.gives and not giver then giver = i end end
+  local shows = {}
+  for i = 1, #rows do if all or i <= CHAIN_ROWS or i == giver then shows[#shows + 1] = i end end
+  local hidden = #rows - #shows
+  if hidden == 1 then shows, hidden = {}, 0; for i = 1, #rows do shows[i] = i end end   -- (it takes the line's own place)
+  -- (another piece's row was made the step: a click on the quest you're on makes it the step again)
+  local away = list[1] and not list[1].chainNow
+  local wp = ch.now and ch.now.wp
+  for _, i in ipairs(shows) do
+    local r = rows[i]
+    local cur = i == 1 and not away
+    local text = (i == 1 and (h.isTarget and h.isTarget(wp)) and (h.arrow or "") or "") .. r.name
+    for _, g in ipairs(r.gives or {}) do text = text .. "\n" .. tostring(g.name) .. "  " .. GREY .. tostring(g.slotName) .. "|r" end
+    local back = i == 1 and away and function()
+      if RG.db.gearFirst and list.goal then RG.db.gearFirst[list.goal.key or "now"] = nil end
+      cache = nil
+      if wp and RG.Follow then RG.Follow(wp) end
+      if RG.RefreshTracker then RG.RefreshTracker() end
+    end or nil
+    n = n + 1
+    y = item(n, y, text, { indent = 22, step = { n = r.i, state = cur and "cur" or "todo" }, band = cur, wp = (not back) and wp or nil,
+      onClick = back or ((not wp) and page) or nil, onRightClick = page,
+      tip = r.tip .. "\n\n" .. GOLD .. "Click:|r " .. (wp and (i == 1 and "arrow on / off" or "arrow to the step you're at") or pageName) .. "\n" .. GOLD .. "Right-click:|r " .. pageName })
+  end
+  if hidden > 0 or (all and #rows > CHAIN_ROWS + 1) then
+    n = n + 1
+    y = item(n, y, GREY .. (hidden > 0 and ("+" .. hidden .. " more quests") or "Show fewer") .. "|r", { single = true, indent = 22, noArrow = true,
+      onClick = function() RG.db.gearChainAll = (hidden > 0) or nil; if RG.RefreshTracker then RG.RefreshTracker() end end })
+  end
+  return n, gap(y)
+end
 local function goalView(n, y, h, list)
   local item, section, gap = h.item, h.section, h.gap
   local isTarget, ARROW = h.isTarget or function() return false end, h.arrow or ""
   local goal = list.goal
   local pageName = (goal.kind == "tier") and "the Tier Sets tab" or "the Gear Sets tab"
   local function page() openGoalPage() end
-  n = n + 1; y = section(n, y, "To do", nil, GREY .. #list .. "|r")
+  local rest = 0
+  for _, e in ipairs(list) do if not (list.chain and e.chainNow) then rest = rest + 1 end end
+  if list.chain then n, y = chainView(n, y, h, list, page, pageName) end
+  if rest > 0 or not list.chain then n = n + 1; y = section(n, y, "To do", nil, GREY .. rest .. "|r") end
   if #list == 0 then
     local skipped = 0
     for slot, t in pairs(goal.targets) do if not t.have and goalSkipHolds(slot, t.id, goal.key) then skipped = skipped + 1 end end
@@ -999,16 +1053,20 @@ local function goalView(n, y, h, list)
     n = n + 1
     y = item(n, y, GREY .. text .. "|r", { onClick = page, tip = text .. "\n\n" .. GOLD .. "Click:|r " .. pageName })
   end
+  local shownAt = 0
   for i = 1, #list do
     local e = list[i]
+    if not (list.chain and e.chainNow) then
+    shownAt = shownAt + 1
     -- (a boss's piece: the boss on its line and the chance under the slot, where "group" was; the user's pick, 2026-12-10)
     local right = ((goal.kind == "pre" and e.tag) and (e.tagColor .. "your pick|r") or (GREY .. tostring(e.slotName) .. "|r")) ..
       rowUnder(e)
     n = n + 1
     y = item(n, y, (isTarget(e.wp) and ARROW or "") .. e.name .. "\n" .. (e.rowLine or e.line),
-      { indent = 22, step = { n = i, state = i == 1 and "cur" or "todo" }, band = i == 1, right = right,
+      { indent = 22, step = { n = shownAt, state = i == 1 and "cur" or "todo" }, band = i == 1, right = right,
         wp = (i == 1 and not e.act) and e.wp or nil, tip = (i == 1) and e.tip or laterTip(e, e.page or pageName),
         onClick = (i > 1 and function() RG.GearMakeFirst(e) end) or e.act or ((not e.wp) and page) or nil, onRightClick = page })
+    end
   end
   y = gap(y)
   -- every slot as a box

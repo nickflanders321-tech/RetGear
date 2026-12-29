@@ -19,6 +19,8 @@
 --   * RG.GearChainArrange(list, goal): going for Tier 0.5, the tracker's pieces in the order its 29-quest chain hands
 --     them out. The first names the chain's quest to do now (the card above it says what to do for it); the others
 --     which quest of the chain gives them. A click on any of them is the arrow to the chain's next step.
+--     The tracker draws list.chain instead of those pieces (the user, 2026-12-28: "it looks like the crown comes from
+--     the current quest when it doesnt"): the quests left, each with the pieces it gives under it (GearTrack.lua).
 local _, RG = ...
 local GOLD, GREY = RG.COLORS.GOLD, RG.COLORS.GREY
 
@@ -624,13 +626,15 @@ end
 --- all pointing at the chain's next step
 function RG.GearChainArrange(list, goal)
   local set = goal and goal.set
-  if not (set and set.chain and list) then return end
+  list = list or {}
+  list.chain = nil
+  if not (set and set.chain) then return end
   local ch = RG.T05Chain and RG.T05Chain()
   if not ch then return end
   local cur = ch.done + 1
   local now = ch.next and RG.QuestNow(ch.next.id)
   for _, e in ipairs(list) do
-    e.chainAt, e.chainQuest = nil, nil
+    e.chainAt, e.chainQuest, e.chainNow = nil, nil, nil
     -- (every piece you don't have yet comes from the chain's hand-ins, however the gear lists file it: a quest reward,
     -- or the version Mokvar and Deliana sell)
     if e.kind ~= "equip" and e.kind ~= "bank" and e.kind ~= "pick" then
@@ -666,7 +670,7 @@ function RG.GearChainArrange(list, goal)
         handedIn(e, ch, hname)
       else
         local label = "Quest " .. cur .. " of " .. ch.total
-        e.chip = label
+        e.chip, e.chainNow = label, true
         if first then
           -- (the chain's quest to do now; the card above says what to do for it)
           first = false
@@ -687,6 +691,7 @@ function RG.GearChainArrange(list, goal)
       if RG.GearErrandFinish then RG.GearErrandFinish(e) end
     end
   end
+  list.chain = now and RG.GearChainQuests(ch, now, list) or nil
 end
 
 -- ---------------------------------------------------------------------------
@@ -922,6 +927,41 @@ local function stageName(slots)
   end
   local txt = joinNames(words)
   return txt:sub(1, 1):upper() .. txt:sub(2)
+end
+
+--- the chain's quests still to do, for the tracker's Gear Guide going for Tier 0.5: { cur, total, now, rows = { { i, id,
+--- name, gives = { { slot, name } } (the set's pieces still to get that this quest hands out), tip } } }, up to the last
+--- one that gives a piece you still need; nil when none does (every one is yours, or skipped)
+function RG.GearChainQuests(ch, now, list)
+  local last, by = 0, {}
+  for _, e in ipairs(list) do
+    if e.chainNow then
+      last = math.max(last, e.chainAt)
+      by[e.chainAt] = by[e.chainAt] or {}
+      table.insert(by[e.chainAt], { slot = e.slot, slotName = e.slotName, name = e.name })
+    end
+  end
+  if last == 0 then return nil end
+  local out = { cur = ch.done + 1, total = ch.total, now = now, rows = {} }
+  for i = out.cur, last do
+    local id = ch.ids[i]
+    local d = Q()[id] or {}
+    local tip = { tostring(d.n or "?"), GREY .. "Quest " .. i .. " of " .. ch.total .. "|r" }
+    if i == out.cur then
+      tip[#tip + 1] = RG.COLORS.GOLD .. "Now:|r " .. nowWords(now)
+      if #(now.lines or {}) > 1 then objectiveLines(now, tip) end
+    else
+      local who, place = personOf(id, d, "s")
+      local from = (who and place) and (who .. ", " .. place) or who or place
+      if from then tip[#tip + 1] = GREY .. "From " .. from .. "|r" end
+    end
+    for _, g in ipairs(by[i] or {}) do
+      local t0 = tier0For(g.slot)
+      tip[#tip + 1] = RG.COLORS.GOLD .. "Gives:|r " .. tostring(g.name) .. (t0 and (GREY .. " for your " .. itemName(t0) .. (have(t0) and "" or ", which you don't have yet") .. "|r") or "")
+    end
+    out.rows[#out.rows + 1] = { i = i, id = id, name = d.n or "?", gives = by[i], tip = table.concat(tip, "\n") }
+  end
+  return out
 end
 
 --- Tier 0.5's chain as the Tier Sets page shows it: { total, done, rows = { { i, id, name, state ("done", "now", "todo"),

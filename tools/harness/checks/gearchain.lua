@@ -151,7 +151,7 @@ end
 return {
   {
     name = "gearchain-order",
-    about = "going for Tier 0.5: its eight pieces in the chain's order (wrist; hands, waist; shoulder, legs, feet; head, chest); the first names the chain's quest to do now (the card says to pick up An Earnest Proposition from Mokvar, and what it wants), the rest which quest of the chain gives them; a left click on a later one makes it the step, on the step it's the arrow to Mokvar, a right click the Tier Sets tab",
+    about = "going for Tier 0.5: its eight pieces in the chain's order (wrist; hands, waist; shoulder, legs, feet; head, chest); the first names the chain's quest to do now (the card says to pick up An Earnest Proposition from Mokvar, and what it wants), the rest which quest of the chain gives them; the tracker lists the chain's quests: a left click on any is the arrow to Mokvar, a right click the Tier Sets tab",
     race = "Orc", class = "MAGE", level = 60,
     run = function(T)
       local RG = T.RG
@@ -178,20 +178,17 @@ return {
       T.ok(e1 and clean(e1.tip):find("Now:  Pick up An Earnest Proposition from Mokvar", 1, true), "the tooltip says what to do now: " .. clean(e1 and e1.tip))
       T.ok(e1 and clean(e1.tip):find("Click: arrow on / off", 1, true), "the tooltip says a click is the arrow")
       T.ok(e1 and clean(e1.tip):find("Right-click: the Tier Sets tab", 1, true), "and a right click the Tier Sets tab")
-      -- the tracker itself
+      -- the tracker itself: the chain's quests, not the pieces
+      T.ok(line(T, "Quest 8 of 29") == nil, "no row a piece")
       RG.ClearWaypoint()
-      local b = e2 and line(T, tostring(e2.plainName))
-      T.ok(b ~= nil, "the hands' piece has its line (" .. tostring(e2 and e2.plainName) .. ")")
-      -- (a row that isn't the step: a left click makes it the step, the user's ask 2026-12-10; on the step it's the arrow)
+      local b = line(T, "A Supernatural Device")
+      T.ok(b ~= nil, "the chain's second quest has its line")
+      T.ok(b and not clean(b.text:GetText()):find("\n", 1, true), "with no piece under it: it gives none")
       click(T, b, "LeftButton")
-      T.eq(RG.GearFocus() and RG.GearFocus().slotID, e2 and e2.slot, "a left click on a later row makes it the step")
-      T.ok(T.arrow() == nil, "and doesn't put the arrow on")
-      b = e2 and line(T, tostring(e2.plainName))
-      click(T, b, "LeftButton")
-      T.ok(T.near(T.arrow(), MOKVAR), "a left click on the step puts the arrow on Mokvar (" .. tostring(T.arrow() and table.concat(T.arrow(), ",")) .. ")")
+      T.ok(T.near(T.arrow(), MOKVAR), "a left click on a later quest is the arrow to the step you're at (" .. where(T.arrow()) .. ")")
+      T.ok(RG.GearFocus().quest.name == "An Earnest Proposition", "and the step stays the quest you're on")
       T.ok(RG.UIState.tab ~= "tiers", "and doesn't open the Tier Sets tab")
-      RG.db.gearFirst = nil; RG.GearErrandsReset()
-      click(T, b, "RightButton")
+      click(T, line(T, "A Supernatural Device"), "RightButton")
       T.eq(RG.UIState.tab, "tiers", "a right click opens the Tier Sets tab")
       T.eq(broke(T), nil, "no error")
     end,
@@ -422,7 +419,7 @@ return {
   },
   {
     name = "gearchain-quest-card",
-    about = "the Gear Guide's card on a quest step is the quest's own card (the user's pick, 2026-12-06): the chain's quest in the strip, its objectives with their progress (or who to pick it up from or hand it in to), where, and the piece it leads to in the footer (\"Gives\" when this quest hands it out, \"For\" with the later quest under the lines when not); no item icon",
+    about = "the Gear Guide's card on a quest step is the quest's own card (the user's pick, 2026-12-06): the chain's quest in the strip, its objectives with their progress (or who to pick it up from or hand it in to), where, and the pieces it gives in the footer, none when it gives none (the user, 2026-12-28), with no Skip; no item icon",
     race = "Orc", class = "MAGE", level = 60,
     run = function(T)
       local RG = T.RG
@@ -454,9 +451,12 @@ return {
       f = sv()
       T.eq(clean(f.title:GetText()), "The Ectoplasmic Distiller", "quest 3 in the strip")
       T.ok(texts(f):find("Pick up from Mux Manascrambler", 1, true), "pick it up from Mux (" .. texts(f) .. ")")
-      T.ok(clean(f.foot:GetText()):find("^For  "), "the footer: the piece it's for (" .. clean(f.foot:GetText()) .. ")")
-      T.ok(clean(f.foot:GetText()):find("Hands", 1, true), "and its slot")
-      T.ok(clean(f.body:GetText()):find("Then Just Compensation, quest 8 of 29", 1, true), "the quest that gives it, under the lines (" .. clean(f.body:GetText()) .. ")")
+      T.ok(not (f.foot:IsShown() and clean(f.foot:GetText()) ~= ""), "no piece in the footer: this quest gives none (" .. clean(f.foot:GetText()) .. ")")
+      T.ok(not f.skip:IsShown(), "no Skip: a quest of a chain can't be skipped")
+      local first = RG.GearErrands()[1].slot
+      local fn = f:GetScript("OnClick"); fn(f, "RightButton"); T.step(0.5)
+      T.eq(RG.GearErrands()[1].slot, first, "nor with a right click")
+      T.ok(RG.GearFocus().gain == nil, "and no gain")
       -- in your log: each objective with its progress
       T.accept(DISTILLER)
       RG.GearErrandsReset(); RG.RefreshTracker(); T.step(1)
@@ -472,6 +472,57 @@ return {
       RG.GearErrandsReset(); RG.RefreshTracker(); T.step(1)
       f = sv()
       T.ok(texts(f):find("Hand in to Mux Manascrambler", 1, true), "done: hand it in to Mux (" .. texts(f) .. ")")
+      T.eq(broke(T), nil, "no error")
+    end,
+  },
+  {
+    name = "gearchain-quest-list",
+    about = "going for Tier 0.5 the tracker lists the chain's quests left, the pieces under the quests that give them (the user, 2026-12-28: at quest 23 the Crown looked like its reward): the next six and the next one that gives a piece, a line that opens the rest; nothing done is listed",
+    race = "Orc", class = "MAGE", level = 60,
+    run = function(T)
+      local RG = T.RG
+      local ch = RG.T05Chain()
+      local function doneTo(n) for i = 1, n do T.Wd.state.done[ch.ids[i]] = true end end
+      local function rows()
+        local out = {}
+        for _, b in pairs(T.G.WaypathTracker.rowList or {}) do
+          if b:IsShown() and b.num and b.num:IsShown() then out[#out + 1] = tonumber(b.num:GetText()) end
+        end
+        table.sort(out)
+        return table.concat(out, " ")
+      end
+      -- eight done, the first three pieces yours: 9 to 14, and 17, which gives the next pieces
+      doneTo(8)
+      for _, s in ipairs({ 9, 10, 6 }) do T.give(pieceFor(T, s)) end
+      gearView(T)
+      T.eq(rows(), "9 10 11 12 13 14 17", "the next six, and the next that gives a piece")
+      local b = line(T, "Anthion's Parting Words")
+      local _, lines = clean(b and b.text:GetText()):gsub("\n", "")
+      T.eq(lines, 3, "with its three pieces under it")
+      T.ok(line(T, "In Search of Anthion") and not line(T, "Just Compensation"), "the quests handed in aren't listed")
+      click(T, line(T, "+14 more quests"))
+      T.eq(rows(), "9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29", "opened: every one left")
+      click(T, line(T, "Show fewer"))
+      T.eq(rows(), "9 10 11 12 13 14 17", "and folded again")
+      -- the user's: quest 23, the head and chest left
+      doneTo(22)
+      for _, s in ipairs({ 3, 7, 8 }) do T.give(pieceFor(T, s)) end
+      gearView(T)
+      T.eq(rows(), "23 24 25 26 27 28 29", "one more than six: all of them, no line for one")
+      local cur, lastRow = clean(line(T, "More Components of Importance").text:GetText()), clean(line(T, "Saving the Best for Last").text:GetText())
+      T.ok(not cur:find("\n", 1, true), "quest 23 names no piece (" .. cur .. ")")
+      T.ok(lastRow:find("Head", 1, true) and lastRow:find("Chest", 1, true), "quest 29 names the head and the chest (" .. lastRow:gsub("\n", " / ") .. ")")
+      T.ok(not line(T, "Quest 29 of 29"), "no row a piece")
+      -- the last quest: the card names both pieces
+      doneTo(28)
+      gearView(T)
+      T.eq(rows(), "29", "only the last is left")
+      local p = RG.GearFocus()
+      T.ok(p and p.givesText and clean(p.givesText):find(RG.ItemName(pieceFor(T, 1)), 1, true) and clean(p.givesText):find(RG.ItemName(pieceFor(T, 5)), 1, true), "the card names both pieces it gives (" .. clean(p and p.givesText) .. ")")
+      -- (An older pick of a piece as the step doesn't hide the quest)
+      RG.db.gearFirst = { ["tier:Tier 0.5"] = { slot = 5, id = pieceFor(T, 5) } }
+      RG.GearErrandsReset()
+      T.eq(RG.GearFocus().verb, "Quest 29 of 29", "a piece picked before doesn't take the step")
       T.eq(broke(T), nil, "no error")
     end,
   },

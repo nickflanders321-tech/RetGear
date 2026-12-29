@@ -24,12 +24,12 @@ return {
   },
   {
     name = "item-start-drop-rate",
-    about = "a quest that starts from an item says how often that item drops",
+    about = "a quest that starts from an item says who drops it, and no unproven 100%",
     race = "Orc", class = "WARRIOR", level = 12,
     run = function(T)
-      local info = T.RG.DropInfo(832)   -- Burning Shadows: Eye of Burning Shadow, 100% from Gazz'uz
+      local info = T.RG.DropInfo(832)   -- Burning Shadows: Eye of Burning Shadow from Gazz'uz (a listed 100% nobody measured)
       local x = info[1]
-      T.ok(x and x.starts and x.text:find("100%", 1, true) and x.text:find("Gazz'uz", 1, true), "Eye of Burning Shadow: " .. tostring(x and x.text))
+      T.ok(x and x.starts and not x.text:find("%", 1, true) and x.text:find("Gazz'uz", 1, true), "Eye of Burning Shadow: " .. tostring(x and x.text))
     end,
   },
   {
@@ -124,7 +124,7 @@ return {
   },
   {
     name = "step-view-sure-drop-line",
-    about = "an item that always drops and one kill gets is one line on the card (item, who, rate), not a table with kills to go (user, 2026-12-21)",
+    about = "an item listed as always dropping that one kill gets is one line on the card (item, who), not a table with kills to go (user, 2026-12-21), and with no 100% nobody measured (user, 2026-12-28)",
     race = "Orc", class = "WARRIOR", level = 24,
     run = function(T)
       T.RG.SetRouteMode("log", true)
@@ -140,11 +140,49 @@ return {
       if not (f and f:IsShown()) then return end
       local all = texts(T, f)
       for _, x in ipairs({ { "Kuz's Skull", "Kuz" }, { "Nak's Skull", "Nak" }, { "Lok's Skull", "Lok Orcbane" } }) do
-        T.ok(all:find("\n" .. x[1] .. "  from  " .. x[2] .. "\n100%", 1, true), x[1] .. ": one line, who drops it and 100%")
+        T.ok(all:find("\n" .. x[1] .. "  from  " .. x[2] .. "\n–", 1, true), x[1] .. ": one line, who drops it, no rate")
       end
       T.ok(not all:find(" FROM\n", 1, true), "no table titles")
       T.ok(not all:find("kills? to go"), "no kills to go")
       T.ok(not all:find("KILLS", 1, true), "no kills or drops columns")
+    end,
+  },
+  {
+    name = "drop-rate-unproven-100",
+    about = "a listed 100% isn't shown until your own kills say so (the user, 2026-12-28: the Brilliant Sword of Zealotry); after five kills your own rate is, marked as yours; a listed rate under 100 and the ones seen in play stay",
+    race = "Orc", class = "MAGE", level = 60,
+    run = function(T)
+      local RG = T.RG
+      local Q, SWORD, PRAETORIAN = 8987, 22228, 9448
+      local o = RG.QDATA[Q].o[1]
+      T.ok(o[6] == SWORD and o[7][1] == 100, "the data still lists 100")
+      local function info() return RG.DropInfo(Q)[1] end
+      local x = info()
+      T.ok(x and not x.text:find("%", 1, true) and x.text:find("Scarlet Praetorian", 1, true), "no kills: who drops it, no rate (" .. tostring(x and x.text) .. ")")
+      T.ok(x and x.rows[1].rate == nil and not x.listed, "none in the table either")
+      RG.db.drops = { [SWORD] = { [PRAETORIAN] = { 4, 1, 1 } } }
+      T.eq(info().rows[1].rate, nil, "four kills: still none")
+      RG.db.drops[SWORD][PRAETORIAN] = { 8, 2, 2 }
+      x = info()
+      T.eq(x.rows[1].rate, 25, "two in eight: 25%")
+      T.ok(x.rows[1].mine and x.rows[1].rough and x.mine, "yours, and rough")
+      RG.db.drops = nil
+      -- some mobs at 100, others not: only the 100s go
+      local m, n, c = o[3], o[5], o[7]
+      o[3], o[5], o[7] = { "Scarlet Praetorian", "Scarlet Other", "Scarlet Never" }, { PRAETORIAN, 1, 2 }, { 100, 45, 0 }
+      x = info()
+      T.eq(#x.rows, 2, "a mob that never drops it is still left out")
+      T.ok(x.rows[1].rate == nil and x.rows[2].rate == 45, "the unproven one has no rate, the other keeps its own")
+      T.ok(x.text:find("45%", 1, true) and x.text:find("no rate yet", 1, true) and not x.text:find("100%", 1, true), "in words: " .. x.text)
+      o[3], o[5], o[7] = m, n, c
+      -- the ones seen in play are the generator's own list
+      local f = io.open("tools/objectives/rates.json")
+      local txt = f:read("*a"); f:close()
+      local want, have = {}, {}
+      for id, ch in txt:gmatch('"(%d+)":%s*{[^}]-"chance":%s*(%d+)') do if tonumber(ch) >= 100 then want[#want + 1] = id end end
+      for id in pairs(RG.DROP_SEEN_SURE) do have[#have + 1] = tostring(id) end
+      table.sort(want); table.sort(have)
+      T.eq(table.concat(have, " "), table.concat(want, " "), "RG.DROP_SEEN_SURE is rates.json's 100s")
     end,
   },
   {
