@@ -3,7 +3,7 @@
 -- Overview; R3, the top three on a podium, then a line a player; G3, your place shown nowhere else. Everyone shows the
 -- top nine, then the players around you (a click on the gap shows them all). The panel at the right is the player picked:
 -- you when the tab opens (your place on both boards, the one just above you, what adds the most), or another player
--- (their number against yours, and a button to whisper them).
+-- (their number against yours, a button to whisper them, their tier sets, two professions and riding).
 local _, RG = ...
 local CB = {}
 RG.CharBoard = CB
@@ -436,6 +436,47 @@ local function placeIn(list)
   for i, e in ipairs(list) do if e.me then return i end end
 end
 
+-- another player's tier sets, professions and riding, under their numbers (the user's ask of 2026-12-28): a green tick
+-- on a whole set, a profession at 300 and Journeyman Riding
+local function setName(class, t)
+  local n, name = 0, nil
+  for _, s in ipairs((RG.TIER_SETS or {})[class] or {}) do
+    if s.tier == "Tier " .. t.tier then n = n + 1; if n == t.nth then name = s.name end end
+  end
+  -- (a tier with a set for each role, and no piece of any: which one isn't known)
+  if n > 1 and t.have == 0 then return nil end
+  return name
+end
+local function detailLines(spec, e)
+  local t = T()
+  local GREY, GREEN = hex(t.dim), hex(t.green)
+  local d = e.d and RG.CompBoardDetails and RG.CompBoardDetails(e.d)
+  if not d then
+    spec.label = "Tier sets, professions, riding"
+    spec.lines = { { text = GREY .. "Not shared yet|r", tip = "Shown once your Waypath+ hears it from a player whose version shares it." } }
+    return
+  end
+  local lines = {}
+  local function add(text, right, full)
+    lines[#lines + 1] = { text = text, right = right and ((full and GREEN or GREY) .. right .. "|r") or nil, dot = full and "check" or "ring", dotDim = true }
+  end
+  for _, s in ipairs(d.tiers) do
+    local name = setName(e.c, s)
+    add("Tier " .. s.tier .. (name and ("\n" .. GREY .. name .. "|r") or ""), s.have .. " / " .. s.total, s.have >= s.total)
+  end
+  if #d.tiers > 0 then spec.label = "Tier sets"; lines[#lines + 1] = { head = "Professions" }
+  else spec.label = "Professions" end
+  for _, p in ipairs(d.profs) do add(p.name, p.skill .. " / 300", p.skill >= 300) end
+  if #d.profs == 0 then lines[#lines + 1] = { text = GREY .. "None learned|r" } end
+  if d.riding then
+    lines[#lines + 1] = { head = "Riding" }
+    if d.riding == 2 then add("Journeyman Riding", "Epic mount", true)
+    elseif d.riding == 1 then add("Apprentice Riding", "Normal mount")
+    else lines[#lines + 1] = { text = GREY .. "No riding yet|r" } end
+  end
+  spec.lines = lines
+end
+
 function CB.panel(which)
   local e, at, list = picked(which)
   if not e then return nil end
@@ -497,6 +538,7 @@ function CB.panel(which)
     { "Rank", rankOf(e.p) },
     { diff >= 0 and "Ahead of you" or "Behind you", abs(diff) .. "%" },
   }
+  detailLines(spec, e)
   return spec
 end
 

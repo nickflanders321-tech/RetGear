@@ -1,7 +1,11 @@
 # Changelog
 
 ## Unreleased
+- **Raids: attunements and the raid key.** The panel beside the raids is now a checklist like Dungeon Keys: the Drakefire Amulet for Onyxia's Lair and the Brooch of the Wardens, which opens the Barrow Deeps' last three bosses. The Barrow Deeps' page has every step to the brooch, with what you have and where to go. Gear sets are gone from the raid panels.
+- **Dungeons: a new quest list.** Each quest is a card that says what to do next and where, with its state and level at the right, under a bar of how many you've done.
+- **Key quests stand apart.** A dungeon's Quests tab shows its key with every quest of its chain, what each one asks and how far along you are, or who drops it.
 - **Character: Gear counts tier pieces only.** The Gear part of your completion is now your class's Tier 0, Tier 0.5 and Tier 1 pieces. Pre-Raid BiS no longer counts, since which pieces are best is a matter of opinion. Your percentage and rank can change.
+- **Guild and Everyone: more about each player.** Click a player for their tier sets (pieces of each, with a tick on a whole one), their two main professions and their riding (Apprentice or Journeyman). It shows once they have this version too. Your own are shared the same way: Settings > This character > Share my completion turns it off.
 
 ## v1.106.0
 - **Step card: kills and drops are this character's, for this quest.** A quest you've just taken starts with no kills or drops, whatever your other characters did. Their kills still count in the background, towards the drop rate where the game data has none.

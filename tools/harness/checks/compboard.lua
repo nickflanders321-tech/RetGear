@@ -200,6 +200,64 @@ return {
     end,
   },
   {
+    name = "compboard-details",
+    about = "tier sets, professions and riding go out after your numbers, are passed on to players who never met you, and are dropped when they can't be right (the user's ask, 2026-12-28)",
+    race = "Orc", class = "MAGE", level = 60,
+    run = function(T)
+      local RG = T.RG
+      local N = network(RG.__newCompBoard)
+      local D = "0:1:8:8/0.5:1:3:8/1:1:0:6_9:300/3:265_2"
+      local a = N.copy("Arin-Ashby", { c = "MAGE", l = 60, p = 463, d = D })
+      local b = N.copy("Bela-Vane", { c = "PRIEST", l = 60, p = 740 })
+      local function of(copy, name) for _, e in ipairs(copy.B.list("everyone")) do if e.name == name then return e end end end
+      a.B.announce("CHANNEL"); N.run(10)
+      T.eq(of(b, "Arin-Ashby").d, D, "b has a's details")
+      b.B.announce("CHANNEL"); N.run(10)
+      T.ok(of(a, "Bela-Vane") and not of(a, "Bela-Vane").d, "b, whose version sends none, has none")
+      -- c never hears a itself: a's numbers and details through b
+      a.away = true
+      local c = N.copy("Cosk-Hale", { c = "WARRIOR", l = 55, p = 300 })
+      c.B.onMessage(b.B.detailsText(), "Bela-Vane", "CHANNEL")
+      T.ok(not of(c, "Arin-Ashby"), "details alone put nobody on a board")
+      N.run(10)
+      c.B.onMessage(b.B.gossipText(), "Bela-Vane", "CHANNEL"); c.B.onMessage(b.B.detailsText(), "Bela-Vane", "CHANNEL")
+      T.eq(of(c, "Arin-Ashby").d, D, "c has a's details through b")
+      N.run(10)
+      T.ok(not c.B.onMessage("X|Arin-Ashby,5000,-_-_0", "Other-One", "CHANNEL"), "older ones don't replace newer ones")
+      for _, bad in ipairs({ "0:1:9:8_-_0", "0:1:8:8_9:301_0", "0:1:8:8_99:20_0", "0:1:8:8_1:5/2:5/3:5_0", "0:1:8:8_-_3", "|cffx_-_0", "", "-_-" }) do
+        T.ok(not RG.CompBoardDetails(bad), "dropped: " .. bad)
+      end
+      T.ok(RG.CompBoardDetails("-_-_-"), "nothing learned, riding not known")
+      a.sharing = false
+      local sent = #N.sent
+      a.B.announce("CHANNEL")
+      T.eq(#N.sent, sent, "with sharing off no details go out")
+      a.sharing = true; a.me.d = "0:1:8:8/0.5:1:4:8/1:1:0:6_9:300/3:265_2"
+      T.ok(a.B.noteMine(), "one more piece is a change to share")
+      -- this character's own, written from its completion
+      local real = RG.__compBoardWrite(RG.Completion(), "MAGE")
+      local r = RG.CompBoardDetails(real)
+      T.ok(r and #r.tiers == 3, "a Mage's three tiers: " .. tostring(real))
+      T.eq(RG.__compBoardWrite({ parts = { level = { skills = { { kind = "riding", rank = 75 } } },
+        profs = { list = { { name = "Mining", main = true, learned = true, skill = 120 }, { name = "Tailoring", main = true, learned = false, skill = 0 }, { name = "Cooking", skill = 50, learned = true } } },
+        gear = { sets = { { tier = "Tier 1", name = "Grovekeeper Eclipse", have = 2, total = 6 } } } } }, "DRUID"), "1:3:2:6_7:120_1", "a Druid's third Tier 1 set, one profession, Apprentice")
+      -- the panel
+      local B, now = RG.CompBoard, RG.CompBoardNow()
+      B.onMessage("B|2|7|60|990|" .. (now - 5000), "Squid Zero", "CHANNEL")
+      RG.UIState.cbPick = { everyone = "squid zero" }
+      open(T, "chareveryone")
+      T.ok(page(T):find("Not shared yet", 1, true), "a player whose version sends none: Not shared yet")
+      B.onMessage("D|1|" .. D, "Squid Zero", "CHANNEL"); RG.RefreshUINow(); T.step(0.5)
+      local txt = page(T)
+      for _, w in ipairs({ "TIER SETS", "Magister's Regalia", "8 / 8", "3 / 8", "PROFESSIONS", "Tailoring", "300 / 300", "265 / 300", "RIDING", "Journeyman Riding" }) do
+        T.ok(txt:find(w, 1, true), "the panel has " .. w)
+      end
+      noError(T, "the panel with details")
+      RG.UIState.cbPick = nil
+      if T.G.WaypathDB then T.G.WaypathDB.compBoard = nil end
+    end,
+  },
+  {
     name = "compboard-roster",
     about = "a guildmate whose numbers only came passed on by others is on Guild once the guild's roster says they're in it (the user's saved board, 2026-12-06: Squid Zero and Needmore Beers on Everyone, not on Guild)",
     run = function(T)

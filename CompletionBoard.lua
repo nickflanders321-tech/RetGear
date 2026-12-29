@@ -17,6 +17,11 @@ local _, RG = ...
 -- (Version 2 counts six parts, Quests among them: 2026-12-06. Version 1's B|1 and G| counted five, and are left alone, as
 -- are the players heard of in them: a board only compares players counted the same way.)
 --   Q|                                               "send me yours" (to the guild, at login)
+--   D|1|details                                      "my sets, professions and riding", right after a B| (2026-12-28)
+--   X|name,age,details;...                           the same, passed on for a few players heard of
+-- details = tiers_professions_riding: "0:1:8:8/0.5:1:3:8_9:300/3:265_2" = Tier 0, the class's first set of that tier,
+-- 8 of 8 pieces, ...; Tailoring (PROFS' 9th) at 300, ...; Riding 0 none, 1 Apprentice, 2 Journeyman; "-" = none, or not
+-- known. Copies from before v1.107.0 leave D| and X| alone, and send none: the panel says "Not shared yet".
 -- The numbers come from each player's own add-on, so the boards are an honour system. The only checks: 0 to 100%, a
 -- level from 1 to 60, and 100% (Legend) needs level 60. Someone not heard of for 30 days drops off.
 -- Settings > This character > Share my completion (or /wp completion off) stops yours being sent; you still see others.
@@ -25,6 +30,10 @@ local CLASSES = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "SHAMAN", "
 local CLASS_ID = {}
 for i, c in ipairs(CLASSES) do CLASS_ID[c] = i end
 local MAX_LEVEL = 60
+-- (the main professions by number, as the messages give them: add new ones at the end only)
+local PROFS = { "Alchemy", "Blacksmithing", "Enchanting", "Engineering", "Herbalism", "Leatherworking", "Mining", "Skinning", "Tailoring" }
+local PROF_ID = {}
+for i, p in ipairs(PROFS) do PROF_ID[p] = i end
 local KEEP = 30 * 86400          -- someone not heard of for this long drops off
 local KEEP_MINE = 90 * 86400     -- one of your characters not logged in for this long drops off your boards
 local MAX_ENTRIES = 1500
@@ -37,8 +46,58 @@ local floor, min, max = math.floor, math.min, math.max
 local function norm(s) return tostring(s or ""):lower() end
 local function validName(n) return type(n) == "string" and #n >= 2 and #n <= 48 and not n:find("[%c,;|]") end
 
+-- Details as text to { tiers = { { tier, nth, have, total } }, profs = { { name, skill } }, riding }; nil when they can't be right
+local function readDetails(d)
+  if type(d) ~= "string" or #d > 90 then return nil end
+  local ts, ps, rs = d:match("^([%d%.:/%-]+)_([%d:/%-]+)_([012%-])$")
+  if not ts then return nil end
+  local out = { tiers = {}, profs = {}, riding = tonumber(rs) }
+  if ts ~= "-" then
+    for part in ts:gmatch("[^/]+") do
+      local tier, nth, have, total = part:match("^(%d%.?%d?):(%d):(%d%d?):(%d%d?)$")
+      nth, have, total = tonumber(nth), tonumber(have), tonumber(total)
+      if not tier or total < 1 or total > 19 or have > total or #out.tiers >= 6 then return nil end
+      out.tiers[#out.tiers + 1] = { tier = tier, nth = nth, have = have, total = total }
+    end
+  end
+  if ps ~= "-" then
+    for part in ps:gmatch("[^/]+") do
+      local id, skill = part:match("^(%d+):(%d+)$")
+      id, skill = tonumber(id), tonumber(skill)
+      if not (id and PROFS[id]) or skill > 300 or #out.profs >= 2 then return nil end
+      out.profs[#out.profs + 1] = { name = PROFS[id], skill = skill }
+    end
+  end
+  return out
+end
+RG.CompBoardDetails = readDetails
+-- This character's details, from its completion (RG.Completion's parts)
+local function writeDetails(c, class)
+  local parts = c and c.parts or {}
+  local ts, ps, riding = {}, {}, "-"
+  for _, s in ipairs(parts.gear and parts.gear.sets or {}) do
+    local tier = tostring(s.tier or ""):match("^Tier (%d%.?%d?)$")
+    if tier then
+      local n, nth = 0, 1
+      for _, o in ipairs((RG.TIER_SETS or {})[class] or {}) do
+        if o.tier == s.tier then n = n + 1; if o.name == s.name then nth = n end end
+      end
+      ts[#ts + 1] = tier .. ":" .. nth .. ":" .. s.have .. ":" .. s.total
+    end
+  end
+  for _, p in ipairs(parts.profs and parts.profs.list or {}) do
+    if p.main and p.learned and PROF_ID[p.name] then ps[#ps + 1] = PROF_ID[p.name] .. ":" .. p.skill end
+  end
+  for _, s in ipairs(parts.level and parts.level.skills or {}) do
+    if s.kind == "riding" then riding = s.rank >= 150 and 2 or (s.rank >= 1 and 1 or 0) end
+  end
+  local d = (#ts > 0 and table.concat(ts, "/") or "-") .. "_" .. (#ps > 0 and table.concat(ps, "/") or "-") .. "_" .. riding
+  return readDetails(d) and d or nil
+end
+RG.__compBoardWrite = writeDetails   -- (the harness's checks)
+
 -- env: db() the account's store; now() server time; me() this character's name; id() its GUID (or nil); guild() its
--- guild's name or nil; sharing() whether its numbers go out; mine() { c = class, l = level, p = permille } or nil;
+-- guild's name or nil; sharing() whether its numbers go out; mine() { c = class, l = level, p = permille, d = details } or nil;
 -- send(msg, channel); after(seconds, fn); random(a, b)
 local function newBoard(env)
   local B = {}
@@ -175,12 +234,13 @@ local function newBoard(env)
       end
     end
     if o and o.name and #o.name > #nm and sameName(o.name, nm) then nm = o.name end
-    local changed = not o or o.p ~= m.p or o.l ~= m.l or o.c ~= m.c or o.name ~= nm
+    local changed = not o or o.p ~= m.p or o.l ~= m.l or o.c ~= m.c or o.name ~= nm or (m.d ~= nil and o.d ~= m.d)
     if not o then o = {} end
     d.mine[k] = o
     if o.p ~= m.p then o.s = now end
     o.name, o.c, o.l, o.p, o.g, o.t = nm, m.c, m.l, m.p, env.guild(), now
     o.s = o.s or now
+    o.d = m.d or o.d
     -- (and not among the players heard of: somebody passed you on)
     if changed or merged or not swept then
       swept = true
@@ -201,7 +261,33 @@ local function newBoard(env)
     local t = B.announceText()
     if not t then return false end
     env.send(t, channel)
+    local o = myRecord()
+    if o and o.d then env.send("D|1|" .. o.d, channel) end
     return true
+  end
+
+  -- another player's details: only for one whose numbers are here, and only when newer than what's kept
+  local function putDetails(name, d, seen)
+    local e = db().entries[norm(name)]
+    if not e or (e.dt or 0) >= seen or not readDetails(d) then return false end
+    local moved = e.d ~= d
+    e.d, e.dt = d, seen
+    return moved
+  end
+  -- the details of a few players heard of in the last week, picked at random
+  function B.detailsText()
+    local now, all = env.now(), {}
+    for _, e in pairs(db().entries) do
+      if e.v == FORMAT and e.d and now - (e.dt or 0) < 7 * 86400 then all[#all + 1] = e end
+    end
+    local text = "X|"
+    for n = 1, min(GOSSIP_MAX, #all) do
+      local e = table.remove(all, env.random(1, #all))
+      local part = table.concat({ e.name, floor(max(0, now - e.dt) / 60), e.d }, ",")
+      if #text + #part + 1 > 240 then break end
+      text = text .. (n > 1 and ";" or "") .. part
+    end
+    return #text > 2 and text or nil
   end
 
   -- a few of the players heard of in the last week: the three best, and others picked at random
@@ -263,6 +349,18 @@ local function newBoard(env)
         if full and put(full, c, l, p, s, now - min(tonumber(age) or 0, 99999) * 60, false, nil) then any = true end
       end
       return any
+    elseif kind == "D|" then
+      local d = text:match("^D|1|([^|]+)$")
+      return d ~= nil and putDetails(sender, d, now)
+    elseif kind == "X|" then
+      local n, any = 0, false
+      for part in text:sub(3):gmatch("[^;]+") do
+        n = n + 1
+        if n > GOSSIP_MAX then break end
+        local full, age, d = part:match("^([^,]+),(%d+),([^,]+)$")
+        if full and putDetails(full, d, now - min(tonumber(age) or 0, 99999) * 60) then any = true end
+      end
+      return any
     elseif kind == "Q|" then
       if channel == "GUILD" and env.sharing() and now - lastGuildAnswer > 20 then
         lastGuildAnswer = now
@@ -294,13 +392,13 @@ local function newBoard(env)
     local out, mineSet, me = {}, mineNames(), myName()
     for k, e in pairs(d.entries) do
       if e.v == FORMAT and not mineSet[canon(e.name)] and now - (e.t or 0) <= KEEP and (which ~= "guild" or (g and e.g == g)) and not sameName(e.name, me) then
-        out[#out + 1] = { key = k, name = e.name, c = e.c, l = e.l, p = e.p, s = e.s or LAUNCH, t = e.t, near = e.near, g = e.g }
+        out[#out + 1] = { key = k, name = e.name, c = e.c, l = e.l, p = e.p, s = e.s or LAUNCH, t = e.t, near = e.near, g = e.g, d = e.d }
       end
     end
     for k, m in pairs(d.mine) do
       local cur = k == mk
       if cur or which ~= "guild" or (g and m.g == g) then
-        out[#out + 1] = { key = k, name = m.name, c = m.c, l = m.l, p = m.p, s = m.s or LAUNCH, t = m.t, g = m.g, me = cur, mine = not cur }
+        out[#out + 1] = { key = k, name = m.name, c = m.c, l = m.l, p = m.p, s = m.s or LAUNCH, t = m.t, g = m.g, d = m.d, me = cur, mine = not cur }
       end
     end
     table.sort(out, function(a, b)
@@ -322,7 +420,7 @@ if not (CreateFrame and C_ChatInfo) then return end
 -- The real client
 -- ---------------------------------------------------------------------------------------------------------------------
 RG.OPTIONS = RG.OPTIONS or {}
-RG.OPTIONS[#RG.OPTIONS + 1] = { key = "shareCompletion", label = "Share this character's completion with my guild and other Waypath+ players", default = true }
+RG.OPTIONS[#RG.OPTIONS + 1] = { key = "shareCompletion", label = "Share this character's completion, tier sets, professions and riding with my guild and other Waypath+ players", default = true }
 
 local function clock() return (GetServerTime and GetServerTime()) or time() end
 local function safe(fn, ...)
@@ -359,7 +457,7 @@ function env.mine()
   local ok, c = pcall(RG.Completion)
   if not ok or type(c) ~= "table" then return nil end
   local _, cls = UnitClass("player")
-  mineKept, stale = { c = cls, l = UnitLevel("player") or 1, p = floor((c.frac or 0) * 1000 + 1e-9) }, false
+  mineKept, stale = { c = cls, l = UnitLevel("player") or 1, p = floor((c.frac or 0) * 1000 + 1e-9), d = writeDetails(c, cls) }, false
   return mineKept
 end
 function env.send(msg, channel)
@@ -457,6 +555,8 @@ function RG.CompBoardVisit()
   env.after(8 + math.random(0, 12), function()
     local t = B.gossipText()
     if t then env.send(t, "CHANNEL") end
+    local x = B.detailsText()
+    if x then env.send(x, "CHANNEL") end
   end)
 end
 

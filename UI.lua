@@ -1687,7 +1687,7 @@ local SETTING_TEXT = {
   quietErrors = { "Catch errors quietly", "Waypath+ keeps its errors for you instead of showing them as they happen.", "/wp errors" },
   sharePrompt = { "Share reminders", "Now and then, when you have finds to share.", "/wp share" },
   learnShare = { "Help improve the guide", "Shares your quest order and timing (no names) with other Waypath+ players." },
-  shareCompletion = { "Share my completion", "Your level and how complete this character is, for the Character leaderboards of your guild and other Waypath+ players. Off: you still see theirs.", "/wp completion" },
+  shareCompletion = { "Share my completion", "Your level, how complete this character is, its tier sets, two main professions and riding, for the Character leaderboards of your guild and other Waypath+ players. Off: you still see theirs.", "/wp completion" },
   tooltipAH = { "Auction House prices", "On item tooltips: what an item goes for on the Auction House, from your scans." },
 }
 local function refreshAll() if RG.RefreshTracker then RG.RefreshTracker() end; RG.RefreshUI() end
@@ -3185,7 +3185,8 @@ function SET.model(s, spec, w, y)
   b:Show()
   return y + h + 12
 end
--- the lines of a box from y down; each { text, right, dot = "ring" | "disc" | "bell", fn, tip }. Returns the new y.
+-- the lines of a box from y down; each { text, right, dot = "ring" | "disc" | "bell" | "check", fn, tip }, or { head = text },
+-- a small heading over the lines after it. Returns the new y.
 -- A card (Current Gear's upgrades): { card = true, itemID, icon, quality, sel, text, right, fn, rightFn, tip, line }; once
 -- one doesn't fit, none after it shows (the page brings the rest: fillShowcase's footer).
 local function fillLines(box, list, y, width, room)
@@ -3219,6 +3220,22 @@ local function fillLines(box, list, y, width, room)
         l:EnableMouse((e.fn or e.tip) and true or false)
         l:Show(); shown = shown + 1
         y = y + h + (e.gap or 9)
+      end
+    elseif e.head then
+      cardShow(l, false)
+      l.dot:Hide()
+      font(l.t, FONT_HEAD, sz(10.5))
+      l.t:SetText(string.format("|cff%02x%02x%02x%s|r", T.gold[1] * 255, T.gold[2] * 255, T.gold[3] * 255, e.head:upper()))
+      l.t:ClearAllPoints(); l.t:SetPoint("TOPLEFT", 0, 0)
+      local h = math.max(12, math.ceil(fitText(l.t, width)))
+      local top = y + (i > 1 and 10 or 0)
+      if room and top + h + 10 + fsz > room then l:Hide()   -- (no heading with no line under it)
+      else
+        l:SetSize(width, h); l:ClearAllPoints(); l:SetPoint("TOPLEFT", box, "TOPLEFT", SPAD, -top)
+        l.fn, l.tip = nil, nil
+        l:EnableMouse(false)
+        l:Show(); shown = shown + 1
+        y = top + h + 10
       end
     elseif e.card then
       cardParts(l)
@@ -3255,9 +3272,12 @@ local function fillLines(box, list, y, width, room)
     local th = math.ceil(fitText(l.t, width - indent - rw))
     l.dot:SetTexCoord(0, 1, 0, 1)
     if isz then l.dot:SetTexture(e.icon); l.dot:SetTexCoord(0.07, 0.93, 0.07, 0.93); l.dot:SetVertexColor(1, 1, 1, 1)
+    elseif e.dot == "check" then l.dot:SetTexture(MEDIA .. "Check"); l.dot:SetVertexColor(T.green[1], T.green[2], T.green[3], 1)
     elseif e.dot == "bell" then l.dot:SetTexture(MEDIA .. "Icons\\Bell"); l.dot:SetVertexColor(T.gold[1], T.gold[2], T.gold[3], 1)
     elseif e.dot then l.dot:SetTexture(MEDIA .. (e.dot == "disc" and "Disc" or "Ring")); l.dot:SetVertexColor(e.dotDim and T.edge[1] or T.gold[1], e.dotDim and T.edge[2] or T.gold[2], e.dotDim and T.edge[3] or T.gold[3], 1) end
-    l.dot:SetSize(isz or dsz, isz or dsz); l.dot:ClearAllPoints(); l.dot:SetPoint("TOPLEFT", l, "TOPLEFT", 0, isz and 0 or -dotTop)
+    local ds, off = isz or dsz, 0
+    if e.dot == "check" and not isz then ds = dsz + 6; off = 3 end   -- (a tick is thin: bigger than a dot, on the same centre)
+    l.dot:SetSize(ds, ds); l.dot:ClearAllPoints(); l.dot:SetPoint("TOPLEFT", l, "TOPLEFT", -off, isz and 0 or (off - dotTop))
     l.dot:SetShown((e.dot or isz) and true or false)
     if room and y + th > room then l:Hide()
     else
