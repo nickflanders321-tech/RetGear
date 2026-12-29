@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.106.1
+- **The Right Piece of Lord Valthalak's Amulet: the card says to combine the pieces.** The quest wants the whole amulet, not the Right Piece the ghosts drop. Once they're dead, the step card says to combine the three pieces, with a button that uses the Right Piece, and the arrow points to Bodley. If a piece isn't in your bags, it says which one and whether it's in your bank. Before, it stayed at 0/1 and went on telling you to use the Brazier of Beckoning.
+
 ## v1.106.0
 - **Mages: the guide says to cast your own teleport.** Once you've learned a capital's teleport, the step card, the arrow and the travel line say Cast Teleport: Undercity instead of asking in chat for a portal. With no Rune of Teleportation in your bags, it says to buy one first.
 - **Tier 0.5: where to summon the ghosts.** Jarien and Sothos, Mor Grayhoof, Isalien, Kormok and Lord Valthalak: the tracker says which room to use the Brazier of Beckoning in, and which boss to kill there first.
