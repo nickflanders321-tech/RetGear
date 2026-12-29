@@ -136,7 +136,7 @@ table.insert(RG.ArcadeCardHooks, function(w, card, finish)
   if not dn then
     if bg then bg:Hide() end
     live[w] = nil
-    if card and finish and not (RG.ArcadeWinterVeilFull and RG.ArcadeWinterVeilFull(card, finish)) then RG.ArcadeHomeBackdrop(w, card) end
+    if card and finish and not (RG.ArcadeWinterVeilFull and RG.ArcadeWinterVeilFull(card, finish)) and not (RG.ArcadeFullScene and RG.ArcadeFullScene(card, finish)) then RG.ArcadeHomeBackdrop(w, card) end
     return
   end
   local u = RG.ArcadeUI

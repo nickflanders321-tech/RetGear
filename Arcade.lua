@@ -1034,6 +1034,11 @@ function RG.ArcadeCraft(c, f)
 end
 
 -- after an Arena card update, a changed card sells back for its full crafting value for two weeks
+-- (what it sells back for: a card whose rarity came down, ArcadeRarity.lua, still pays what it cost at the old one)
+function RG.ArcadeRefundValue(c, f)
+  local was = RG.ARCADE_WAS_TIER and RG.ARCADE_WAS_TIER[c.key or c.name]
+  return RG.ArcadeCraftCost(was and setmetatable({ tier = was }, { __index = c }) or c, f)
+end
 function RG.ArcadeRefundOpen(a, key)
   local P = RG.ARCADE_PATCH
   return P and P.changed and P.changed[key] and a and a.refundPatch == P.id and (a.refundUntil or 0) > time() and true or false
@@ -1056,9 +1061,9 @@ function RG.ArcadeRefund(c, f)
   local slot = a.cards[key]
   if not (slot and (slot[f] or 0) > 0) then return false, "You have no copy of that print." end
   if RG.ArcadeGradeFree and RG.ArcadeGradeFree(a, key, f) < 1 then return false, "Your copies of that print are graded: a case can't be refunded." end
-  if not RG.ArcadeCraftCost(c, f) then return false, "That print can't be refunded." end
+  if not RG.ArcadeRefundValue(c, f) then return false, "That print can't be refunded." end
   if RG.ArcadeRefundable(a, key, f) < 1 then return false, "Only copies you owned when the card changed can be refunded." end
-  local v = RG.ArcadeCraftCost(c, f) or 0
+  local v = RG.ArcadeRefundValue(c, f) or 0
   slot[f] = slot[f] - 1
   RG.ArcadeUseRefund(a, key, f, 1)
   a.coins = (a.coins or 0) + v
@@ -1080,7 +1085,7 @@ function RG.ArcadeSellExtras()
         -- copies owned when the card changed sell at full value (the one you keep counts as one of them); the rest at
         -- the normal price
         local full = c and math.min(extra, math.max(0, RG.ArcadeRefundable(a, key, f) - 1)) or 0
-        local fv = full > 0 and RG.ArcadeCraftCost(c, f) or nil
+        local fv = full > 0 and RG.ArcadeRefundValue(c, f) or nil
         if not fv then full = 0 end
         if full > 0 then rn = rn + full; rc = rc + full * fv; RG.ArcadeUseRefund(a, key, f, full) end
         coins = coins + (extra - full) * (RG.ArcadeFinishValue and RG.ArcadeFinishValue(byKey[key], f, FINISH[f][4]) or FINISH[f][4])
@@ -1567,7 +1572,7 @@ U.HALO = { [4] = 0.3, [5] = 0.45, [6] = 0.38 }
 -- dark text on parchment, light text on a Full art print's dark fade (the keyword colour and the story's grey follow)
 function U.ink(w, s)
   if not w.fullArt or type(s) ~= "string" then return s end
-  return (s:gsub("|cff9a3a08", "|cffffe9a8"):gsub("|cff6b5a42", "|cff9a9fad"))
+  return (s:gsub("|cff9a3a08", "|cffffe9a8"):gsub("|cff6b5a42", "|cffc2c0b6"))
 end
 
 local function lv(f) local l = f.GetFrameLevel and f:GetFrameLevel(); return type(l) == "number" and l or 1 end
@@ -1854,9 +1859,12 @@ local function makeCard(parent, w)
         if mp and mp > 0 then GameTooltip:AddLine("Misprint x" .. mp .. ": printed off-centre, and rarer for it", 1, 0.6, 0.36) end end
       GameTooltip:AddLine(KIND[c.kind] .. "  ·  " .. TIER[c.tier][1] .. "  ·  " .. (RG.ArcadeFinishName and RG.ArcadeFinishName(c, self.finish, FINISH[self.finish][1]) or FINISH[self.finish][1]), 1, 1, 1)
       GameTooltip:AddLine(c.text, 0.75, 0.75, 0.75, true)
+      do local story = not c.mythic and RG.ARCADE_LORE and RG.ARCADE_LORE[c.key or c.name]
+        if story then GameTooltip:AddLine('"' .. story .. '"', 0.86, 0.72, 0.5, true) end end
       if c.mythic and RG.Battle and RG.Battle.MYTHIC and RG.Battle.MYTHIC[c.name] then GameTooltip:AddLine(RG.Battle.MYTHIC[c.name][2], 1, 0.91, 0.66, true) end
       if c.mythic then GameTooltip:AddLine(c.mythic.one and "The rarest card: about 1 pack in 5,000, one per account. It can't be crafted, traded or sold." or (c.mythic.camp and ("Earned at " .. c.mythic.prof .. " " .. c.mythic.skill .. ". It can't be crafted or traded.")) or (c.mythic.mount and ("A Mythic mount: about 1 pack in " .. groupDigits(math.floor(#RG.ARCADE_MOUNT_ORDER / RG.ARCADE_MOUNT_RATE + 0.5)) .. ". It can't be crafted or traded.")) or "A Mythic: about 1 pack in " .. math.floor(1 / TIER[7].rate + 0.5) .. ". It can't be crafted or traded.", 0.8, 0.8, 0.8, true) end
       GameTooltip:AddLine("Duel power " .. power(c, self.finish) .. "  (quick card duels; the Arena uses the card's own mana, attack and health)", 0.7, 0.9, 0.7, true)
+      if RG.ArcadeBondTip then pcall(RG.ArcadeBondTip, c) end
       if self.copies and self.copies > 1 then GameTooltip:AddLine("You own " .. self.copies, 0.7, 0.7, 0.7) end
     end
     GameTooltip:Show()
@@ -2604,13 +2612,13 @@ local function paint(w, card, finish, copies)
   local hl = RG.ArcadeHilite
   local rules = def and def.text or ""
   if hl and rules ~= "" then rules = hl(rules) end
-  local story = card.def and card.lore or (not card.def and card.text) or ""
+  local story = card.def and card.lore or (not card.def and (RG.ARCADE_LORE and RG.ARCADE_LORE[card.key or card.name] or card.text)) or ""
   w.text:SetShown(true)
   if big then
     layoutText(w, true)
     fitText(w.name, card.name, 164 * u, 16 * u, 8.5, "title")
     setfont(w.text, "body", 11.5 * u)
-    w.text:SetText(U.ink(w, rules .. (rules ~= "" and story ~= "" and "\n" or "") .. (story ~= "" and ("|cff6b5a42" .. story .. "|r") or "")))
+    w.text:SetText(U.ink(w, rules .. (rules ~= "" and story ~= "" and RG.ArcadeStoryGap(def and def.text, story) or "") .. (story ~= "" and ("|cff6b5a42" .. story .. "|r") or "")))
   else
     local short = rules:gsub("%s+", " ")
     layoutText(w, false, card.name, w.cw < 120 and "" or U.ink(w, short))   -- (the grid shows the name and the numbers; the rest is on the inspect card)
@@ -2655,6 +2663,7 @@ local SORTS = { "Owned", "Collection", "Rarity", "Name", "Power", "Graded", "Ful
 local FNAME = { "Common", "Rare", "Holo", "Full art", "Gilded" }
 -- what a pull is, as a player reads it: the card's rarity in its colour, then its print when that's more than a plain
 -- one ("Mythic", "Legendary  ·  Holo"). (A print's finish alone read as a rarity: a Mythic showed as "(Common)".)
+function RG.ArcadeStoryGap(rules, story) return #(rules or "") + #story < 105 and "\n \n" or "\n" end   -- (an empty line between a card's rules and its story, when there's room)
 function RG.ArcadePullLabel(tier, finish, card)   -- (on RG, not a local: this file's main chunk is at Lua's 200-local limit)
   local t = TIER[tier or 1] or TIER[1]
   local c = t[3]
@@ -4197,7 +4206,7 @@ local function refreshDetail()
   detail.craft:SetWidth(refund and 160 or 324)
   detail.craft:SetText(cost and (refund and ("Craft  ·  " .. cost) or ("Craft " .. FNAME[f] .. "  ·  " .. cost .. " coins")) or "Cannot be crafted")
   detail.craft:SetEnabled(cost ~= nil and (a.coins or 0) >= cost)
-  if refund then detail.refund:SetText("Refund  ·  " .. (cost or 0) .. " coins"); detail.refund:Show() else detail.refund:Hide() end
+  if refund then detail.refund:SetText("Refund  ·  " .. (RG.ArcadeRefundValue(c, f) or 0) .. " coins"); detail.refund:Show() else detail.refund:Hide() end
   if RG.ArcadeGradeDetailRefresh then pcall(RG.ArcadeGradeDetailRefresh, detail, c, f) end
   detail.pin:SetEnabled(owned(a, c.id) > 0); detail.duel:SetEnabled(owned(a, c.id) > 0)
   detail.pin:SetText(isPinned(a, c) and "Unpin from showcase" or "Pin to showcase")

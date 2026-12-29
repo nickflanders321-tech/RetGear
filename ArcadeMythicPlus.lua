@@ -97,6 +97,7 @@ local function liven(m)
   pcall(m.SetAnimation, m, pick)
   if C_Timer and C_Timer.After then C_Timer.After(1.9, function() if m.SetAnimation then pcall(m.SetAnimation, m, 0) end end) end
 end
+RG.ArcadeLiven = liven   -- (ArcadeVoice.lua)
 
 -- ---------------------------------------------------------------------------
 -- Who pulled each Mythic, and when (also the guild's toast, and the first-pull achievements)

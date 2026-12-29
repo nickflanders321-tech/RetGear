@@ -170,7 +170,7 @@ local function paintCard(w, key, owner, live)
     if w.cw >= 190 then
       U.layoutText(w, true)
       U.fitText(w.name, d.name, 212 * w.u, 16 * w.u, 8, "title")
-      w.text:SetText(U.ink(w, hilite(d.text or "") .. (d.lore and d.lore ~= "" and ("\n|cff6b5a42" .. d.lore .. "|r") or "")))
+      w.text:SetText(U.ink(w, hilite(d.text or "") .. (d.lore and d.lore ~= "" and (RG.ArcadeStoryGap(d.text, d.lore) .. "|cff6b5a42" .. d.lore .. "|r") or "")))
     else   -- hand and board cards: the name on the parchment in a readable size, the effect line under it
       w.name:SetText("")
       local t = (d.text or ""):gsub("%s+", " ")

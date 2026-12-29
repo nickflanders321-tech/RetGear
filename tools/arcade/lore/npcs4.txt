@@ -1,0 +1,470 @@
+Mutanus the Devourer|A nightmare murloc from somebody else's nightmare.
+Lord Pythas|Lord of storms, sleep and very bad skin.
+Verdan the Everliving|The biggest salad in the Barrens.
+Deviate Moccasin|It isn't footwear.
+Lord Serpentis|He tried to improve a dream and got snakes.
+Skum|A thunder lizard who fell in the wrong pool.
+Lord Cobrahn|First to fall into the Nightmare. First to like it.
+Deviate Faerie Dragon|Pretty, rare and it puts you to sleep.
+Kresh|He never hurt a soul. And yet, here you are.
+Deviate Dreadfang|Eats its own weight in druids.
+Deviate Venomwing|It drops in uninvited.
+Deviate Shambler|Wet leaves with a purpose.
+Deviate Viper|Longer on the inside.
+Disciple of Naralex|He's waited years to say "wake him up".
+Druid of the Fang|He was going to fix this place.
+Deviate Adder|It's bad at sums and good at venom.
+Deviate Guardian|It guards the puddle. All of it.
+Edwin VanCleef|None may challenge the Brotherhood!
+Captain Greenskin|No ship leaves without his say-so. No ship leaves.
+Cookie|The chef recommends the chef.
+Gilnid|His foundry has an excellent injury record.
+Mr. Smite|You landlubbers are tougher than he thought.
+Sneed|He's inside the shredder. He'll be out in a minute.
+Miner Johnson|He's down there somewhere. Nobody's seen him twice.
+Defias Blackguard|He's got a dagger where your map says "door".
+Defias Pirate|He's never been to sea. Don't bring it up.
+Defias Squallshaper|He practises on the ship's sails.
+Goblin Shipbuilder|He's building a ship in a cave. He has questions.
+Sneed's Shredder|Rated for oak, pine and adventurer.
+Defias Taskmaster|Work harder. The ship won't sail itself.
+Defias Wizard|He learned frostbolt from a book he couldn't return.
+Goblin Craftsman|Every part fits if you hit it enough.
+Archmage Arugal|He called the worgen in. They made themselves at home.
+Sever|A pile of parts with one good arm.
+Wolf Master Nandos|He whistles, and the hall fills up.
+Baron Silverlaine|He never stopped being the host.
+Commander Springvale|He died at his post, and kept it.
+Odo the Blindwatcher|He watches the tower stairs by ear.
+Razorclaw the Butcher|The kitchen is closed. For you, permanently.
+Arugal|Who dares interfere with the Sons of Arugal?
+Fenrus the Devourer|Arugal's favourite. The others know better than to ask.
+Blood Seeker|It found some. It was yours.
+Lupine Horror|Its cubs are only illusions. Sharp ones.
+Shadowfang Ragetooth|He howls in the ballroom.
+Tormented Officer|He hears the order to retreat, over and over.
+Vile Bat|The belfry's worst tenant.
+Wailing Guardsman|The night watch, and every night since.
+Bruegal Ironknuckle|He runs the Stockade from the last cell.
+Bazil Thredd|VanCleef's right hand, behind the wrong bars.
+Hamhock|An ogre who fits the cell, if he breathes out.
+Kam Deepfury|He blew up a bridge. He'd do it again.
+Defias Insurgent|He started the riot over the porridge.
+Dextren Ward|He robbed graves. The graves pressed charges.
+Defias Convict|He's innocent. They're all innocent.
+Defias Inmate|He's got a spoon and a plan.
+Defias Prisoner|He was a mason once, and was never paid.
+Aku'mai|She was a small pet once. The Old Gods fed her.
+Twilight Lord Kelris|Who dares disturb his meditation?
+Gelihast|He's the king of the murlocs. Mrgl to that.
+Ghamoo-ra|Very hard shell. Very soft underbelly. Good luck.
+Lady Sarevess|You should not be here. She'll fix that.
+Baron Aquanis|A baron of deep water, locked in a globe.
+Lorgus Jett|He sold his soul for gills.
+Aku'mai Snapjaw|Smaller jaws. Same family.
+Blackfathom Tide Priestess|She heals the ones you nearly killed.
+Cleansing Elemental|It cleans thoroughly. Hold your breath.
+Phantasmal Snapjaw|A turtle, or the memory of one.
+Twilight Elementalist|He bargains with fire at the bottom of the sea.
+Twilight Shadowmage|His candle gives off dark.
+Archaedas|Who dares awaken Archaedas?
+Galgann Firehammer|By Thaurissan's beard, he's going to be busy.
+Grimlok|Me Grimlok, king!
+Ancient Stone Keeper|He's kept these stones since they were sand.
+Baelog|He's lost his chest, his longboat and his patience.
+Eric "The Swift"|First in, first out, first to lose his boots.
+Olaf|He floats down. You should ask him how.
+Stone Keeper|It was a pillar until you walked past.
+Stonevault Flameweaver|She keeps a fire and a grudge going.
+Stonevault Mauler|He's the reason the statues have no arms.
+Vault Warder|Two of them, one door, no visitors.
+Shadowforge Archaeologist|It belongs in his bag.
+Shadowforge Darkcaster|His lamp makes the room darker.
+Shadowforge Sharpshooter|He marks finds on the map with bullets.
+Stone Steward|He dusts. Everything is dust now.
+Death Knight Darkreaver|His horse would rather work for you.
+Ras Frostwhisper|He traded a warm heart for a long career.
+Darkmaster Gandling|School is in session. Your next class is downstairs.
+Jandice Barov|Nine of her are lying.
+Rattlegore|Built from last year's students.
+Kirtonos the Herald|He comes when you light the brazier with blood. So don't.
+Lord Blackwood|He was a ranger. He still doesn't miss.
+Vectus|His lecture on dragons gets heated.
+Doctor Theolen Krastinov|The Butcher has a diploma. Nobody asked how.
+Lorekeeper Polkelt|He read one book too many. It read back.
+Scholomance Adept|Top of a class of three survivors.
+Scholomance Necromancer|His homework follows him home.
+Marduk Blackpool|He studies loyalty. His students don't leave.
+Blood Steward of Kirtonos|She sets the table. You're on it.
+Risen Construct|Graded C for effort.
+Risen Warrior|He failed the exam. He retakes it nightly.
+Spectral Teacher|He's been absent for forty years and never missed a class.
+Aspect of Banality|It's the small evils that get you.
+Aspect of Corruption|It starts with one small favour.
+Aspect of Malice|It means every word.
+Aspect of Shadow|Someone put out the light in it.
+Plunder|He collects what the dwarves left behind. All of it.
+Faldrim Anvilmar|A thane with an empty hall and a full temper.
+Magmatus|He's house-trained. The house isn't.
+Durgen Dirgehammer|He hammers out songs for funerals. Fresh ones.
+Enraged Apparition|He slams doors in a hall with none left.
+Tormented Soul|He's been lost here since the first war.
+Dark Iron Looter|If it's nailed down, he brought a claw hammer.
+Dark Iron Engineer|He tested it. On the last crew.
+Dark Iron Summoner|He called for an imp and got an argument.
+Lesser Stone Golem|Lesser to whom?
+Bloodhound Runt|Smallest of the litter. Meanest too.
+Rath'mael|He mirrors everything but mercy.
+Lordaeron Captain|He still guards a gate that's gone.
+Witherfang|She ate the royal cats first.
+The Baron|His title comes with a cellar and no key.
+The Abandoned|They promised to come back for him.
+Bjork|He was a very good guard dog. Is. Was.
+Viktor the Vile|He signed the Plague's guest book.
+Spider|It's in the corner. It was in the corner.
+Tarantula|Fuzzy, friendly, false.
+Skeleton|You had one inside you all along.
+Broodwidow|She's raising a hundred on her own.
+Shrieking Banshee|She has one note and it's yours.
+Ragged Ghoul|His best clothes, his last clothes.
+Mangled Cadaver|It got up on the wrong side of the slab.
+Skeletal Mage|His mind is empty. His hands remember.
+Relic Guardian|It has protected this pit since before pits.
+Dragonmaw Saboteur|He's cut every rope but his own.
+Thicket Lurker|The reeds are growling.
+Marsh Skulker|You'll hear one splash.
+Saltspine|A crocolisk pickled in his own temper.
+Shadetooth|Quiet feet, loud ending.
+Marsh Crocolisk|A log. A log. A log. Not a log.
+Elder Crocolisk|He's eaten two expeditions and a cook.
+Young Crocolisk|Small enough to be fast.
+Young Riptooth|It learned to bite yesterday.
+Thicket Hunter|Two raptors is a fight. Three is a plan.
+Thicket Matriarch|The clever one.
+Highland Lurker|It came down the hill for the smell of campfire.
+Highland Horror|The shepherds don't finish that story.
+Min'loth the Serpent|He drowned a city and moved in.
+Zul'Alai|He prays to whatever came up with the water.
+Var'Taka|Her spear has rust and a long memory.
+Captain Dreadrise|He went down with his ship. He's back up now.
+Deathless Marrow|You can break him. You can't stop him.
+Primeval Elemental|The first wave. It never broke.
+Gill|Nobody dares ask if it's short for something.
+"Pyromancer" Braxton|His fires go out. His pride doesn't.
+Umbra|The deep has a shadow of its own.
+Risen Sentry|Halt, who goes... glub.
+Bladetooth Frenzy|One fish is lunch. Thirty fish, you're lunch.
+Champion of the Deep|He won every fight below the waves.
+Brinescale Explorer|She maps the parts with no survivors.
+Brinescale Sorceress|She taught the current to pull.
+Chasm Crawler|It walks where the light gave up.
+Makrura Snapper|Butter won't help you here.
+Saltseer Murderer|He read your future and shortened it.
+Saltseer Cultist|She drinks sea water for the visions.
+Overlord Mugg|Two fists, one rule: bigger wins.
+Slavecrusher Grox|He counts to three with bones.
+Twilight Commander Zarmok|An ogre with a prophecy and a spelling problem.
+War Handler Ashka|The worgs listen. The orcs should.
+Nar'gurk|He bit a siege engine and it lost.
+Kroog|He's the door.
+Bossman Toof|One toof. All bossman.
+Twilight Outrider|He carries bad news and causes it.
+Krol'dok Centurion|He commands a hundred. He can count to six.
+Krol'dok Shaman|The spirits asked him to stop shouting.
+Redridge Prisoner|He was fishing in Lakeshire. Then ogres.
+Shadowhide Bully|He took your lunch. And the table.
+Shadowhide Curseweaver|She sews bad luck into your hem.
+Twilight Grunt|Doom, on an hourly wage.
+Twilight Warlock|He sold his soul and kept the receipt.
+Twilight Lieutenant|Second in line for the end of the world.
+Gul'gash|He eats what falls off the bridge.
+Kargra the Blind|She throws by smell.
+Blazeroar|The warden's idea of a night light.
+Overseer Wrex|He runs a tight prison and a loose temper.
+Tidemistress Ca'zass|The tide keeps her appointments.
+Katerina the Cleaner|No witnesses, no stains.
+The Questioner|He already knows. He just likes asking.
+Strashaz Enchantress|She sings the guards to sleep, then the prisoners.
+Alcaz Chaplain|He hears last words. He charges by the word.
+Slavering Hound|He's not drooling at your face.
+Defias Truthfinder|The truth is under the third fingernail.
+Defias Mercenary|Same red mask, better pay.
+Defias Bounty Hunter|You're worth more than you think.
+Renegade Conjurer|Expelled from three towers. Burned two.
+Alcaz Jailer|He lost a key and nobody dares tell him.
+Strashaz Soldier|He guards the beach nobody visits twice.
+Akkrilus|Bathran's old haunt has a fire that talks.
+Pridewing Patriarch|A wyvern too proud for riders.
+Rorgish Jowl|He keeps his supper in both cheeks.
+Darkslayer Mordenthal|He went in to kill the dark, and liked it there.
+Mugglefin|He'd give you a gurgle for your thoughts.
+Lady Vespia|The Zoram Strand is hers until high tide.
+Revered Champion|Someone still lights a candle for him.
+Lady Vespira|She came up the river to see who screamed.
+Licillin|An imp with a wood of its own.
+Strider Clutchmother|She runs faster with eggs to protect.
+Firecaller Radison|He calls it. It comes. He's as surprised as you.
+Carnivous the Breaker|The old gods whispered. He nodded.
+Shadowclaw|You're being followed by a patch of night.
+Flagglemurk the Cruel|He pushed another murloc off a pier.
+Lord Sinslayer|He slew sin. He missed it, so he started again.
+Bjarn|A bear with Ironforge written all over his diet.
+Hammerspine|The wendigo dwarves tell each other not to name.
+Ghostfang|White fur, white snow, red snow.
+Jorul|He's got the whole hill to himself. Now you know why.
+Soboz|He came for the ale cart.
+Timber|He's called that because the trees shake.
+Edan the Howler|He starts at sundown. The whole valley hates him.
+Dustwind Eggtender|She counts by scent.
+Shal'ma|She reads the bones after making them.
+Raluk|He sharpened a tusk. It wasn't his.
+Captain Flat Tusk|It broke on a tauren. He kept the title.
+Geolord Mottle|He throws the very ground he owns.
+Death Flayer|Durotar's rattle in the rocks.
+Elder Mystic Razorsnout|She listens to roots and distrusts feet.
+Felweaver Scornn|He keeps his master in a cave, for now.
+Warlord Kolkanis|The Kolkar follow whoever's loudest.
+Watch Commander Zalaphil|He watches. He commands. He's fourteen in centaur years.
+Naraxis|Something is spinning in the beggar's cellar.
+Fedfennel|He dug a hole. He's defending it.
+Elder Finseer|He saw a hook in a dream.
+Matriarch Bristlefur|Her pack eats first. You're first.
+Gruff Swiftbite|He runs, he bites, he's gone with your pie.
+Leprithus|He gets up out of the field when the moon's thin.
+Sergeant Brashclaw|A gnoll who drills his troops in biting.
+Master Digger|He's got eleven tunnels and no way out.
+Slark|He lost the fleet, but he still has the beach.
+Thuros Lightfingers|Check your purse. No, the other one.
+Morgaine the Sly|She was picking apples. Sure she was.
+Narg the Taskmaster|You no take candle!
+Koartul|He walks at night and leaves no smoke.
+Creepthess|The mine closed because of her.
+Boss Galgosh|He's boss. Ask him. He'll tell you.
+Magosh|Loch Modan's loudest snorer.
+Shanda the Spinner|Finest silk in the loch, worst customer service.
+Lord Condar|He'd like his perch back, please.
+Large Loch Crocolisk|It was on the sign and everything.
+Emogg the Crusher|He crushes grapes too. No one's tasted it.
+Grizlak|He runs a cave of kobolds and one candle.
+Death Wailer|She sings for Hyjal's fallen, far too loudly.
+Jezerelle the Swaying|Watch the hips. Miss the knives.
+Bannerwing Survivor|The last of the flight, with half a banner.
+Legion Hulk|They left him behind. He hasn't noticed.
+Pexmit|Small demon, long contract.
+Overseer Myoleth|He counts the dead trees and smiles.
+Ghost Howl|A white wolf only shamans talk about.
+Enforcer Emilgund|He charges a toll for the grass.
+Stormherald Ukta|The storm is late. She's early.
+Thornstarter Igleg|He plants thorns and blames birds.
+Snarlsnout|A gnoll in Mulgore. The tauren are only disappointed.
+The Rake|He only stops to look you over.
+Swinegart Spearhide|He's guarding the red rocks from the sunset.
+Snagglespear|Bent spear, straight grudge.
+Silithid Harvester|It mows the plains, cattle included.
+Kazon|He runs the Blackrock end of Redridge.
+Rohh the Silent|He's behind the waterfall. Shh.
+Boulderheart|Pebbles in his head, boulders in his hands.
+Chatter|She clicks when she's hungry. Click. Click.
+Seeker Aqualon|A stream that's looking for its lake.
+Snarlflare|The mill caught fire. This caught it.
+Dro'zem the Blasphemous|He swears at gods by name.
+Squiddic|Lakeshire's smallest crime lord. With fins.
+Ribchaser|He'll take the short ones first.
+Twilight Forgemaster|His anvil rings at the end of days.
+Scaldaron|He bathes where the river boils.
+Mad Marrius|He was only a bit cross, before the war.
+Mosh'gra|She ate the last peace offering. And the plate.
+Reginald Holmsby|A gentleman with a cane sword and no alibi.
+Snarlmane|He won the pack in a fight, then died, then won it again.
+Rot Hide Bruiser|A gnoll who came back meaner.
+Ravenclaw Regent|He holds court for the birds.
+Dalaran Spellscribe|He's writing it all down. In fire.
+Krethis Shadowspinner|Pale legs in the Silverpine dark.
+Sorrow Wing|She lost a chick to the axes. She counts axes.
+Foreman Rigger|Venture Company's best safety record: none.
+Taskmaster Whipfang|He shouts at trees to fall faster.
+Blackmoss the Fetid|The lake's lost and found, with roots.
+Nightscreech|You'll sleep when she's done.
+Duskstalker|Ask who took the hunter's hat.
+Mowgh|He says his own name. Constantly.
+Wrathvine|It climbs. It's climbing you.
+Threggil|A sprite who fell in with bad demons.
+Uruson|The furbolg who got into Shadowglen's honey.
+Azzere the Skyblade|She rides the storm above Taurajo.
+Geopriest Gukk'rok|He blesses rocks and then throws them.
+Humar the Pridelord|Every hunter's dream has a black mane.
+Swiftmane|You'll never catch her. That's the point.
+Brokespear|He keeps the pointy half.
+Rocklance|He made it from the rock he was sleeping on.
+Boahn|A druid who took the wrong dream.
+Trigore the Lasher|A hydra with a favourite head.
+Gesharahan|The oasis is safe to drink, except from his side.
+Engineer Whirleygig|The oil's leaking, and she's delighted.
+Foreman Grills|He grills. Badly.
+Sludge Beast|The Sludge Fen, standing up.
+Takk the Leaper|He's the reason you look up.
+Sister Rathtalon|She'll pluck your eyes and wear them.
+Snort the Heckler|He laughs from three hills away.
+Desert Mirage|There's water ahead! And teeth.
+Rathorian|He brought the dread to Dreadmist.
+Stonearm|He throws with the heavy one.
+Dishu|Not a stray. Do not pet.
+Harb Foulmountain|He was banished to a needle with a view.
+Sri'skulk|Tirisfal's silk has a strange smell.
+Fellicent's Shade|She waits by the door for the living.
+Coldrasp|His breath fogs. He hasn't breathed for years.
+Deeb|Everyone has a cousin like Deeb.
+The Condemned One|They hanged him twice, to be sure.
+Blightsculler|He rows a boat nobody else can see.
+Decrepit Harvester|The wheat is long gone. He harvests anyway.
+Ressan the Needler|He drops from the rafters and sews.
+Bayne|He's got claws in every bad deal on the shore.
+Muad|He knows the ways of the shore.
+Tormented Spirit|She walks to the water and back. And back.
+Farmer Solliden|He still puts out the scarecrow. It salutes.
+Lost Soul|He'd ask the way home, if he had a voice.
+Baron Charr|He rents the peak from the volcano.
+The Snatcher|Something took the scarecrow. And the crow.
+Vultros|He follows the caravans at lunch height.
+Foe Reaper 4000|Harvest mode: ON. Farmer mode: OFF.
+Brainwashed Noble|He says the Brotherhood has lovely ideas.
+Marisa du'Paige|She'd set the town on fire for a good review.
+Brack|He guards the murlocs' beach with one good fin.
+Carrodin|Half the wetland is just his dinner table.
+Leech Widow|She drinks and she knits.
+Ma'ruk Wyrmscale|He holds the gate for a clan that forgot him.
+Den'dralass|The sanctum hums, and he hums back.
+Mystmane|She's only there when the fog is.
+Tel'daeor the Stormspeaker|He speaks to storms. They interrupt.
+Galemender Delanea|She sews torn winds back together.
+Snapbeak the Quick|He took your hat. You'll notice later.
+Fernfeather|She nests in quiet and defends it loudly.
+Slydris|Shiny scales behind the standing stones.
+The Lost One|He's been going to Valanaar for six years.
+Sonya Darkhallow|She walked into the Deeps for the quiet.
+Elder Tangleclaw|The old bear slept badly, and woke worse.
+Khalith the Dreadspinner|The Deeps are held up by her web.
+Amethrax|You could mine him, if he held still.
+Well of Sorrow|Toss a coin in. It throws it back.
+Del'lynar Songwood|He sang the barrow to sleep, then himself.
+Chillhowl|Cold breath rolling up from below.
+Ravus and Darlissa|Together in life, together in this.
+Crystal Revenant|It chimes when it's angry.
+Deathvenom Crawler|It drips. The floor remembers.
+Deathvenom Spider|Two drops is a dose. It has a cupful.
+Deepfrost Matriarch|Her eggs are kept on ice.
+Deepfrost Weaver|Her web cracks like a pond.
+Deepscar Brute|He got the scar from a door. The door lost.
+The Wild King|He never asked for a crown. The herd insisted.
+Bandalar|He held the pass when Hyjal burned.
+Ancient of Decay|Autumn that won't end.
+Time-Lost Battalion|They won the war. Nobody's told them which.
+Sylvestris Dusksong|He plays the forest's last verse.
+Gharalis the Abyssal|The Legion left him to mind the ashes.
+Kathris the Haunted|She answers voices you can't hear.
+Anara Chillwind|She rode the north wind up and stayed.
+Elder Minderel|He taught the young druids. He misses them.
+Tracker Stillwind|If the wind stops, he's found you.
+Council of Thorns|They vote with needles.
+Nythus the Dreambound|Half of him never woke.
+Jereman|He carried water at Hyjal. Then he carried a sword.
+Fariel Starsong|She lights the lanterns and minds the elders.
+Valadar Starsong|He'll swap your coins for something festive.
+Lunar Festival Harbinger|Go to Moonglade! Bring rockets!
+Elder Bellowrage|Older than the Portal, and louder.
+Elder Bladeleaf|She remembers when the trees were saplings.
+Elder Bladesing|She sang steel to sleep.
+Elder Bladeswift|Darnassus built its bridges around her stories.
+Elder Bloodhoof|The bluffs were just hills to him.
+Elder Brightspear|Even the grave can't dim her good advice.
+Elder Bronzebeard|He'd like to see your axe grip. Tsk.
+Elder Darkcore|He says the Undercity had better light once.
+Elder Darkhorn|He walked to Durotar before it had a name.
+Elder Dawnstrider|Up first, every day, for a thousand years.
+Elder Dreamseer|He saw you in a dream. You were taller.
+Elder Farwhisper|Lean in. He won't say it twice.
+Elder Goldwell|He'll tell you what a pint cost in his day.
+Elder Graveborn|He met death and gave it some notes.
+Elder Grimtotem|The clan has a softer side. It's him.
+Elder Hammershout|Deaf in one ear. Loud in both.
+Elder High Mountain|He looks up to nobody.
+Elder Highpeak|The snow on his head is decorative.
+Elder Ironband|He's sure the dig is one more shovel away.
+Elder Meadowrun|She's outrun kodo, wolves and gossip.
+Elder Mistwalker|You'd have missed her if she hadn't coughed.
+Elder Moonstrike|Elune winks at her sometimes.
+Elder Moonwarden|He keeps watch over a well-watched sky.
+Elder Morndeep|He mined by candle and memory.
+Elder Morningdew|Bright, early and a little damp.
+Elder Nightwind|She only visits after dark.
+Elder Obsidian|Sharp mind, dark humour.
+Elder Primestone|First of his name, and he won't let you forget.
+Elder Proudhorn|He was proud before it was a pose.
+Elder Ragetotem|He mellowed in his nine hundreds.
+Elder Riversong|She hums the way downstream.
+Elder Rumblerock|That was his stomach.
+Elder Runetotem|He carved the first one. It's a bit wonky.
+Elder Silvervein|He'll find you ore by listening.
+Elder Skychaser|He nearly caught it once.
+Elder Skygleam|She named eleven stars. Two are still there.
+Elder Skyseer|He says it'll rain. In Tanaris.
+Elder Snowcrown|His beard has an avalanche warning.
+Elder Splitrock|He settled one argument with one punch.
+Elder Starglade|She knows which star is yours.
+Elder Starsong|The old songs only have three verses. This is the ninth.
+Elder Starweave|Her shawl moves like the night sky.
+Elder Stonefort|He slept through three sieges.
+Elder Stonespire|He remembers when the Crossroads was a road.
+Elder Stormbrow|One eyebrow raised in every weather.
+Elder Thunderhorn|He blows it once. That's plenty.
+Elder Wildmane|He never combed it. Why start now?
+Elder Windrun|Still beats the young ones to the lift.
+Elder Windtotem|He plants one wherever it's too quiet.
+Elder Winterhoof|He's worn the same path for eight hundred years.
+Lunar Festival Emissary|She invites both sides, and hopes.
+Lunar Festival Herald|Hear ye! There are free dumplings!
+Aristan Mottar|He sells perfume to people who fight wolves.
+Fenstad Argyle|His cologne has a waiting list and a warning.
+Kwee Q. Peddlefeet|He shoots love darts. He's not licensed.
+Colara Dean|She can fit a dress on a dwarf by eye.
+Elenia Haydon|Romance is dead, so she sells it to the dead.
+Apothecary Staffron Lerent|This one isn't poison. He's fairly sure.
+Apothecary Zinge|Her love potion only melts one spoon in three.
+Evert Sorisam|He writes the poems. You take the credit.
+Mara Rennick|She'll wrap it with a bow and a wink.
+Morgan Pestle|He mixed this in a hurry. Sniff carefully.
+Aldris Fourclouds|He gives every flower a name first.
+Deathguard Tor|Someone sent him a card. He read it eight times.
+Lieutenant Jocryn Heldric|His men know about the cards. They say nothing.
+Orok Deathbane|He likes flowers. Say something. Go on.
+Temma of the Wells|She blushes. The moonwell blushes back.
+Tormek Stoneriver|He's saving this chocolate for somebody.
+Human Orphan|She wants to see a dragon. Just one.
+Orcish Orphan|He wants to see the Portal. He's not scared.
+Orphan Matron Battlewail|A hundred children. No survivors among the biscuits.
+Orphan Matron Nightingale|She remembers every one who came back to visit.
+Festival Flamekeeper|One job, all night, no marshmallows.
+Festival Loremaster|The flame is older than any flag beside it.
+Festival Talespinner|Half of it's true. She won't say which half.
+Darkcaller Yanka|Somebody put rotten eggs in her kegs.
+Sergeant Hartman|He takes his stink bombs very seriously.
+Javnir Nashak|He'll turn the wickerman's ash into luck.
+Jesper|A small boy with a bottomless sack.
+Kali Remik|She knows every trick, and most of the treats.
+Spoops|He's not scary. Don't tell him.
+Talvash del Kissel|He makes masks for people who can't sit still.
+Wagner Hammerstrike|He dressed as a gnome. No one noticed.
+Great-father Winter|Smokywood Pastures put him in the big chair.
+Kaymard Copperpinch|She'll sell you snow, in winter.
+Wulmort Jinglepocket|Jingles when he walks. It's your money.
+Greatfather Winter|He's checked the list. He's still coming.
+Strange Snowman|It wasn't there last night.
+Wonderform Operator|You put the snowman in. You don't ask.
+Historian Karnik|He knows where every tradition was stolen from.
+Sagorne Creststrider|He tells how the winter spirit walked the plains.
+Furmund|He wrapped it himself. It's a stick.
+Goli Krumn|He's keeping the punch warm.
+Khole Jinglepocket|Two for one, and one of them's empty.
+Nardstrum Copperpinch|He's never met a holiday he couldn't invoice.
+Whulwert Copperpinch|Business is business. Eggnog is extra.
+Metzen the Reindeer|Pirates and dark dwarves both want him. He wants carrots.

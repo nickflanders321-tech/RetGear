@@ -111,6 +111,7 @@ FlightPaths.lua
 Flights.lua
 GateOff.lua
 ArcadeCards.lua
+ArcadeLore.lua
 ArcadeMythic.lua
 ArcadeMythicMounts.lua
 ArcadeCampCards.lua
@@ -123,6 +124,7 @@ ArcadeDungeons.lua
 ArcadeField.lua
 ArcadeRaids.lua
 ArcadeHolidays.lua
+ArcadeRarity.lua
 ArcadeFirst.lua
 ArcadeArtFix.lua
 ArcadeCreatures.lua
@@ -135,6 +137,7 @@ ArcadeRaiderPick.lua
 ArcadeClasses.lua
 ArcadeBalance.lua
 ArcadeSignatures.lua
+ArcadeSignaturesWild.lua
 ArcadeChanges.lua
 ArcadeSetMythics.lua
 ArcadeItems.lua
@@ -171,9 +174,12 @@ ArcadeReserveUI.lua
 ArcadeGilded.lua
 ArcadeWinterVeil.lua
 ArcadeWinterVeilArt.lua
+ArcadeFullScenes.lua
 ArcadeFoils.lua
 ArcadeBorders.lua
 ArcadeKeepsake.lua
+ArcadeBonds.lua
+ArcadeVoice.lua
 ArcadeFit.lua
 ArcadeTextCheck.lua
 GateOn2.lua

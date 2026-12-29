@@ -1,0 +1,233 @@
+The Twin Blades of Azzinoth|You are not prepared. Neither is your bag space.
+Warglaive of Azzinoth (Left)|It has been looking for the right one ever since.
+Warglaive of Azzinoth (Right)|The one everybody gets first, twice.
+Andonisus, Reaper of Souls|A blade so rare that its owners count the seconds.
+Atiesh, Greatstaff of the Guardian|Forty splinters, one guardian, no more excuses.
+Shard of the Defiler|It whispers. Mostly about Karazhan.
+Frame of Atiesh|All it needs now is a head, a base and a miracle.
+Splinter of Atiesh|One down. Thirty-nine to go.
+Bonescythe Breastplate|Quiet enough to hear a priest panic.
+Bonescythe Ring|The last thing you feel for in the dark.
+Cryptstalker Tunic|Worn by hunters who track things already buried.
+Doomfinger|Point it at someone you'd rather not see again.
+Dreadnaught Breastplate|If it can stop Patchwerk, it can stop you.
+Dreamwalker Tunic|Stitched from a dream about not wiping.
+Earthshatter Tunic|The totems feel safer standing near it.
+Frostfire Ring|Hot on one side, cold on the other. Mind the finger.
+Frostfire Robe|For the mage who could never pick a talent tree.
+Gem of Trapped Innocents|They would like a word with whoever is wearing it.
+Plagueheart Ring|It beats. Rings aren't supposed to do that.
+Plagueheart Robe|The succubus says it's slimming.
+Redemption Tunic|Cleaned by hand, by a very patient squire.
+Ring of Faith|Believe in it and it believes back.
+Ring of Redemption|For everything you did as a warrior.
+Ring of The Dreamwalker|Grows a small leaf every spring.
+Ring of the Cryptstalker|The pet wears a matching one.
+Ring of the Dreadnaught|Forged to fit over a gauntlet. A big one.
+Ring of the Earthshatterer|Drop it and the neighbours complain.
+Robe of Faith|White, in a plague city. That is faith.
+Shield of Condemnation|It blocks blows and passes judgement.
+Stormrage's Talisman of Seething|Illidan kept it for the bad days. All of them.
+Cloak of the Necropolis|Roomy, black, and slightly haunted at the hem.
+Eye of the Dead|It winks when a heal lands just in time.
+Glyph of Deflection|Old runes for "not today".
+Sapphiron's Left Eye|Still colder than his right one.
+Sapphiron's Right Eye|He could see your resist gear from here.
+Shroud of Dominion|The Scourge salutes it by reflex.
+Slayer's Crest|A list of names, all of them crossed out.
+The Face of Death|A shield that stares until the other side blinks.
+The Restrained Essence of Sapphiron|Do not shake. Do not open. Do not lick.
+Gressil, Dawn of Ruin|Kel'Thuzad's idea of a good morning.
+Hammer of the Twisting Nether|Heals so hard the void takes notes.
+Kingsfall|Arthas didn't use it. The story still fits.
+Might of Menethil|A king's name on a weapon no king should hold.
+Nerubian Slavemaker|Spider silk string, spider temper.
+Soulseeker|It always finds one.
+The Hungering Cold|It has had three wielders this week. Still hungry.
+Belt of Faith|Holds up robes and morale.
+Bindings of Faith|Light enough to forget. Until you run out of mana.
+Bonescythe Bracers|A spare lockpick fits just under the left one.
+Bonescythe Gauntlets|All five fingers are lighter than your purse.
+Bonescythe Helmet|You'd see it coming if you ever saw it.
+Bonescythe Legplates|Leather, whatever the name tells you.
+Bonescythe Waistguard|Twelve pouches. Eleven are poison.
+Circlet of Faith|Keeps doubt out and hair in place.
+Claw of the Frost Wyrm|One of many. The wyrm has complained.
+Cryptstalker Girdle|Room for two quivers and a treat.
+Cryptstalker Handguards|Scorched at the fingertips from feigning too late.
+Cryptstalker Headpiece|The antlers are for finding low doorways.
+Cryptstalker Legguards|Never been seen running toward melee.
+Cryptstalker Wristguards|For drawing a bow, or a very stubborn boar.
+Dreadnaught Bracers|Two small walls for the wrists.
+Dreadnaught Gauntlets|Applause sounds like a siege.
+Dreadnaught Helmet|The healer has never seen the face inside.
+Dreadnaught Legplates|Sitting down is a commitment.
+Dreadnaught Waistguard|Buckles from the inside, with help from outside.
+Dreamwalker Girdle|Fits a bear, a cat and a tired elf.
+Dreamwalker Handguards|Never seen in cat form. Convenient.
+Dreamwalker Headpiece|The branches are real. So is the bird's nest.
+Dreamwalker Legguards|Soft as moss, and about as fast to dry.
+Dreamwalker Wristguards|One for innervates, one for apologies.
+Earthshatter Girdle|Hang one totem from each side for balance.
+Earthshatter Handguards|Slam the ground to test for ore.
+Earthshatter Headpiece|The wolf approves of the ears.
+Earthshatter Legguards|Heavy where the earth is, light where the wind is.
+Earthshatter Wristguards|They hum a little before a storm.
+Frostfire Belt|The buckle melts and refreezes every hour.
+Frostfire Bindings|Steam rises when you cast. It's meant to.
+Frostfire Circlet|For clear heads and clearer explosions.
+Frostfire Gloves|Handy for making tea and then iced tea.
+Frostfire Leggings|Warm in Naxxramas, cool everywhere else.
+Gloves of Faith|Gentle hands in a very rough place.
+Leggings of Faith|Kneeling pads included.
+Plagueheart Belt|Holds twenty-eight soul shards and a grudge.
+Plagueheart Bindings|The demon signed for them.
+Plagueheart Circlet|Thinks dark thoughts so you don't have to.
+Plagueheart Gloves|Wash hands after use. Then wash the sink.
+Plagueheart Leggings|The imp is not allowed to comment.
+Redemption Girdle|Polished until you can see your sins in it.
+Redemption Handguards|Best for blessings, five minutes at a time.
+Redemption Headpiece|The halo is optional. The hair isn't.
+Redemption Legguards|Plate legs, cloth patience.
+Redemption Wristguards|One reads "Justice". One reads "Loot rules".
+Bonescythe Pauldrons|Even the shoulders have an escape plan.
+Bonescythe Sabatons|They leave no tracks. The blood does.
+Corrupted Ashbringer|It remembers every hand that held it.
+Cryptstalker Boots|Made for walking backwards while shooting.
+Cryptstalker Spaulders|The hawk has a favourite side.
+Dreadnaught Pauldrons|Doors are a matter of opinion.
+Dreadnaught Sabatons|The floor of Naxxramas has never forgiven them.
+Dreamwalker Boots|Sprout roots if you stand still too long.
+Dreamwalker Spaulders|Water twice a week.
+Earthshatter Boots|Each step is a small argument with the ground.
+Earthshatter Spaulders|Lightning strikes twice here. By request.
+Frostfire Sandals|Leaves one puddle, one scorch mark.
+Frostfire Shoulderpads|Do not hug.
+Plagueheart Sandals|Nothing grows where they've been.
+Plagueheart Shoulderpads|The skulls take turns laughing.
+Redemption Boots|They have walked away from every bubble.
+Redemption Spaulders|Wide enough to carry a raid's hopes.
+Sandals of Faith|One small step through a very large puddle.
+Shoulderpads of Faith|Something to cry on, blessed twice.
+Band of Unnatural Forces|Your finger bends the wrong way now. Worth it.
+Belt of the Grand Crusader|The Light holds up more than hope.
+Crystal Webbed Robe|Maexxna's finest work, if you don't count the cocoons.
+Eye of Diminution|Makes you look smaller to things with big teeth.
+Girdle of Elemental Fury|Fire, frost, air and a tight buckle.
+Girdle of the Mentor|Worn while saying "again, from the top".
+Kiss of the Spider|Quick, cold, and eight-legged.
+Leggings of Elemental Fury|The left leg storms. The right leg smoulders.
+Leggings of Polarity|Positive on the left. Negative on the right. Run!
+Leggings of the Grand Crusader|Marched all the way from the Scarlet bastion.
+Loatheb's Reflection|A spore with an opinion about your health.
+Necro-Knight's Garb|Dress code: dead.
+Pauldrons of Elemental Fury|Lightning on demand, both sides.
+Pendant of Forgotten Names|You had it a second ago. Something with an A?
+Plated Abomination Ribcage|Fits most. Fitted several.
+Ring of Spiritual Fervor|Pray harder. No, harder than that.
+Seal of the Damned|Signed, stamped and beyond saving.
+Spaulders of the Grand Crusader|Heavy with virtue. Mostly steel.
+Warmth of Forgiveness|The only warm thing in the whole necropolis.
+Band of Reanimation|Put it on a corpse and stand back.
+Band of Unanswered Prayers|The Light has you on hold.
+Band of the Inevitable|It was always going to end up on your hand.
+Boots of Displacement|You were never here.
+Brimstone Staff|Smells like a summons went wrong.
+Cloak of Suturing|Sewn by Patchwerk's tailor.
+Cloak of the Scourge|Standard issue, for an army that never quits.
+Cryptfiend Silk Cloak|Softest thing ever pulled from a monster.
+Death's Bargain|Read the small print. It moves.
+Digested Hand of Power|Gluth ate well. Then someone looked for loot.
+Gem of Nerubis|A kingdom of spiders in one dark stone.
+Ghoul Skin Tunic|Yes, it's exactly what it says.
+Glacial Headdress|Thinking cap, set to freezing.
+Glacial Mantle|For standing next to Sapphiron and living.
+Gluth's Missing Collar|Good boy. Terrible, terrible boy.
+Hailstone Band|Someone threw it. It hurt.
+Harbinger of Doom|It arrives slightly before the doom does.
+Hatchet of Sundered Bone|Chops wood too, though it sulks.
+Icebane Helmet|Frozen shut, which is the point.
+Icebane Pauldrons|Snow never quite melts off them.
+Icy Scale Coif|Made from the coldest bits of a cold thing.
+Icy Scale Spaulders|They crackle when you shrug.
+Idol of Longevity|Older than the druid. Younger than the tree.
+Leggings of Apocalypse|End times, comfortable fit.
+Legplates of Carnage|Red was not the original colour.
+Libram of Light|Chapter one: heal the tank.
+Maexxna's Fang|She has seven more pairs of everything else.
+Malice Stone Pendant|It hums when someone rolls need.
+Maul of the Redeemed Crusader|He got better. The people he hit did not.
+Misplaced Servo Arm|Thaddius would like it back.
+Necklace of Necropsy|Cause of death: this necklace's owner.
+Noth's Frigid Heart|Proof that he had one.
+Polar Helmet|White fur, frozen moustache.
+Polar Shoulder Pads|The bear put up a decent fight.
+Preceptor's Hat|Class is in session. The dead take notes.
+Rime Covered Mantle|Icicles are extra, and unavoidable.
+Ring of the Eternal Flame|Handy when the torches blow out.
+Sadist's Collar|Heigan likes to watch you dance in it.
+Signet of the Fallen Defender|He held the line. The line held him.
+Soulstring|Pluck it and someone shivers far away.
+Spire of Twilight|Neither day nor night, always spell damage.
+Stygian Buckler|Small, black, and never in the right place.
+The Castigator|Built for lessons that only take once.
+The End of Dreams|A mace that wakes nobody up.
+The Eye of Nerub|All eight of its friends are watching too.
+The Plague Bearer|Block with it. Don't breathe near it.
+The Soul Harvester's Bindings|One size fits all souls.
+Totem of Flowing Water|Healing Wave, now with better plumbing.
+Touch of Frost|Cold hands, colder heart.
+Veil of Eclipse|Makes every hour look like dusk.
+Wand of Fates|Points at the future. Shoots it.
+Wand of the Whispering Dead|They mostly whisper "reload".
+Wraith Blade|It passes through armour and small talk.
+Claymore of Unholy Might|Two hands. Zero mercy.
+Iblis, Blade of the Fallen Seraph|It fell a very long way, and landed on you.
+Midnight Haze|Seen by candlelight, once.
+Severance|Terms are final.
+The Widow's Embrace|Hugs last longer when there's venom.
+Toxin Injector|Heigan's doctors swear by it.
+Widow's Remorse|She felt bad for a whole second.
+Glacial Cloak|Zip it up before the frost breath.
+Glacial Gloves|Good for holding very cold grudges.
+Glacial Leggings|They crunch when you walk.
+Glacial Vest|Four frozen runes and a lot of sewing.
+Glacial Wrists|The name was the tailor's worst idea.
+Icebane Bracers|Your pulse is slower in these.
+Icebane Breastplate|Sapphiron breathes in. You breathe out.
+Icebane Gauntlets|Never shake hands with a dwarf in these.
+Icebane Leggings|The smith's tongue is still stuck to them.
+Icy Scale Bracers|A shiver for each wrist.
+Icy Scale Breastplate|Scales overlap. So does the frostbite.
+Icy Scale Gauntlets|Snowballs, but serious.
+Icy Scale Leggings|You'll hear the icicles before the hunter.
+Polar Bracers|Fur side in. Always fur side in.
+Polar Gloves|Made from one very angry bear.
+Polar Leggings|Warm enough to nap in. Don't, though.
+Polar Tunic|Smells like the north, and wet dog.
+Glaive of the Defender|One for the shield wall that no longer stands.
+Ashbringer|Undead turn to ash. It isn't a metaphor.
+Fists of the Unrelenting|They've been asked to stop. Repeatedly.
+Bracers of Eternal Reckoning|Someday it all comes due.
+Bracers of the Fallen Son|A father's hope, dented.
+Wristguards of Castigation|A slap on the wrist, from the wrist.
+Wristguards of Elemental Fury|Static shock guaranteed.
+Wristguards of Vengeance|Best served with a two-hander.
+Wormhide Boots|The worm had only one foot. It took two worms.
+Wormhide Protector|Still a bit slippery inside.
+Wormscale Blocker|Turns arrows, blades and stomachs.
+Wormscale Stompers|Payback for every tunnel under your feet.
+Pauldrons of the Unrelenting|They don't come off. We've tried.
+Dormant Wind Kissed Blade|Listen closely. It's breathing in.
+Sulfuras, Hand of Ragnaros|BY FIRE BE PURGED! Batteries not included.
+Talisman of Binding Fragment|A small piece of a very large mistake.
+Talisman of Binding Shard|The wind is still tied to it by one thread.
+Bindings of the Windseeker|Half a prince. The other half never drops.
+Vessel of Rebirth|Uncork it outdoors.
+Elementium Bar|Ten of these, or a new hobby.
+Eye of Sulfuras|It looks right through your guild bank.
+Band of Accuria|Worn by those who never miss, and tell you so.
+Band of Sulfuras|Comes with a free burn mark.
+Choker of the Fire Lord|Warm at the neck. Then warmer.
+Onslaught Girdle|Hold on tight. No, tighter.
+Bonereaver's Edge|Armour is only a suggestion.

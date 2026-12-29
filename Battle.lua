@@ -139,10 +139,10 @@ local function opText(o, first)
   elseif op == "swaphp" then return "Swap Health with a minion"
   elseif op == "gainsp" then return "Gain Spell Damage +" .. o.n
   elseif op == "dmg" then
-    local who = ({ emin = " to all enemy minions", min = " to all minions", eface = " to the enemy hero", rand = " to a random enemy", randmin = " to a random enemy minion", fface = " to your hero", all = " to all characters", eall = " to all enemies", it = " to it", allo = " to all other characters", mother = " to all other minions", big = " to the enemy minion with the most Health", adj = " to the minions next to it" })[at] or at == "t" and PICKED[PICK or ""] and " to " .. PICKED[PICK] or ""
+    local who = ({ emin = " to all enemy minions", min = " to all minions", eface = " to the enemy hero", rand = " to a random enemy", randmin = " to a random enemy minion", fface = " to your hero", all = " to all characters", eall = " to all enemies", it = " to it", allo = " to all other characters", mother = " to all other minions", big = " to the enemy minion with the most Health", self = " to this minion", fmin = " to all friendly minions", fother = " to your other minions", adj = " to the minions next to it" })[at] or at == "t" and PICKED[PICK or ""] and " to " .. PICKED[PICK] or ""
     return "Deal " .. o.n .. " damage" .. who
   elseif op == "heal" then
-    local who = ({ fface = " to your hero", fall = " to all friendly characters" })[at] or ""
+    local who = ({ fface = " to your hero", fall = " to all friendly characters", self = " to this minion" })[at] or ""
     if at == "t" and PICK == "fmin" then who = " to a friendly minion" end
     return "Restore " .. o.n .. " Health" .. who
   elseif op == "buff" then
@@ -155,7 +155,7 @@ local function opText(o, first)
     else return "Gain " .. s .. tail end
   elseif op == "kw" then
     local k = B.KW[o.k]
-    if at == "t" then return "Give a friendly minion " .. k elseif at == "fmin" then return "Give your minions " .. k else return "Gain " .. k end
+    if at == "t" then return "Give a friendly minion " .. k elseif at == "fmin" then return "Give your minions " .. k elseif at == "it" then return "give it " .. k else return "Gain " .. k end
   elseif op == "draw" then return o.n == 1 and "Draw a card" or ("Draw " .. o.n .. " cards")
   elseif op == "armor" then return "Gain " .. o.n .. " Armor"
   elseif op == "summon" then
@@ -913,6 +913,14 @@ B.MYTHIC = MYTHIC
 -- the icons' own rules, by card key (ArcadeSignatures.lua)
 local SIG = RG.ARCADE_SIGNATURES and RG.ARCADE_SIGNATURES({ dmg = dmg, heal = heal, buff = buff, kw = kwop, draw = draw, armor = armor, summon = summon, freeze = freeze, T = T, IF = IF, txt = txt, hide = hide }) or {}
 B.SIGNATURES = SIG
+-- what kind of creature a card is ("Rare elite, level 40 beast"), or its dungeon's kind when it has none
+function B.creatureKind(c)
+  local theme = c.dun and RG.ARCADE_THEMES and RG.ARCADE_THEMES[c.dun]
+  local tribe = (c.text or ""):match("(%a+)$") or "creature"
+  if not TRIBE[tribe] or tribe == "pirate" or tribe == "elder" then tribe = "creature" end
+  if theme and theme.tribe and (tribe == "creature" or (theme.all and tribe == "humanoid")) then tribe = theme.tribe end
+  return tribe, theme
+end
 -- build the playable form of a collection card: { kind, name, tier, text, key }
 function B.derive(c)
   local key = c.key or c.name
@@ -926,12 +934,10 @@ function B.derive(c)
   elseif SIG[key] then
     d = fromDesign(SIG[key])
     d.sig = true
+    if kind == 2 and not d.tribe then d.tribe = B.creatureKind(c) end   -- (ArcadeSignaturesWild.lua leaves the kind to the card)
     if tier == 7 then d.mythic = true end
   elseif kind == 2 then
-    local theme = c.dun and RG.ARCADE_THEMES and RG.ARCADE_THEMES[c.dun]
-    local tribe = (c.text or ""):match("(%a+)$") or "creature"
-    if not TRIBE[tribe] or tribe == "pirate" or tribe == "elder" then tribe = "creature" end
-    if theme and theme.tribe and (tribe == "creature" or (theme.all and tribe == "humanoid")) then tribe = theme.tribe end
+    local tribe, theme = B.creatureKind(c)
     local cost = tier >= 5 and (5 + r(5)) or tier >= 3 and (2 + r(4)) or r(4)
     if c.dun == "Lunar Festival" and c.name:find("^Elder ") then
       local n = cost >= 4 and 3 or cost >= 2 and 2 or 1
@@ -988,7 +994,7 @@ function B.derive(c)
     d.mythic = true
     if d.type == "minion" then d.atk = d.atk + 1; d.hp = d.hp + 1 end
   end
-  d.key, d.name, d.kind, d.tier, d.lore = key, c.name, kind, tier, c.text
+  d.key, d.name, d.kind, d.tier, d.lore = key, c.name, kind, tier, RG.ARCADE_LORE and RG.ARCADE_LORE[key] or c.text
   d.cost = max(0, min(10, d.cost))
   -- balance pass: per-card nudges found by simulating thousands of duels (tools/balance, data in ArcadeBalance.lua)
   if d.arch and B.TUNE.archCost[d.arch] then d.cost = max(0, min(10, d.cost + B.TUNE.archCost[d.arch])) end
@@ -1494,7 +1500,7 @@ function B.apply(G, s, ops, target, src, spell)
     elseif op == "buff" then
       for _, t in ipairs(list) do
         if not t.isHero then
-          t.atk = t.atk + o.a; t.hp = t.hp + o.h; t.maxhp = t.maxhp + o.h
+          t.atk = max(0, t.atk + o.a); t.hp = t.hp + o.h; t.maxhp = t.maxhp + o.h
           if o.temp then t.tempA = (t.tempA or 0) + o.a end
           ev(G, { t = "buff", tgt = t.uid })
         end

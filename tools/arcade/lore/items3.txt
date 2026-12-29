@@ -1,0 +1,350 @@
+Charged Gear|Do not touch with wet hands. Or dry ones.
+Electromagnetic Gigaflux Reactivator|The label was longer than the test phase.
+Thermaplugg's Central Core|The heart of a very bad boss.
+Thermaplugg's Left Arm|He had a spare. He always has a spare.
+Glass Shooter|Shoots glass. Is not glass. Mostly.
+Royal Diplomatic Scepter|For peaceful talks with sudden endings.
+Electrocutioner Lagnut|It fell off. The robot kept going.
+Electrocutioner Leg|Kicks with six thousand volts.
+Grubbis Paws|Troggs have surprisingly soft hands.
+Manual Crowd Pummeler|Batteries last three crowds.
+Emissary Cuffs|Dark Iron diplomacy comes in pairs.
+Acidic Walkers|They've melted through better floors than this.
+Hydrocane|Breathe water. Impress murlocs.
+Toxic Revenger|It leaks. That's the revenge.
+Agamaggan's Clutch|The great boar never let go of anything.
+Heart of Agamaggan|It beats in thorns.
+Pronged Reaver|Why stop at one point?
+Swinetusk Shank|Whittled over a long, muddy winter.
+Corpsemaker|Ramtusk's axe is not subtle. Nor was he.
+Death Speaker Scepter|The dead have a lot to say about pigs.
+Batwing Mantle|Flaps when you're nervous.
+Nightstalker Bow|Strung with something that used to purr.
+Stygian Bone Amulet|Black bone, bright eyes.
+Wind Spirit Staff|It leans whichever way the wind blows.
+Aegis of the Scarlet Commander|It rose again when he did.
+Gauntlets of Divinity|Clean hands. Terrible deeds.
+Hand of Righteousness|Everyone in the Monastery thinks they're right.
+Mograine's Might|Arise, my champion! And bring the mace.
+Triune Amulet|Wisdom, spirit and a loose chain.
+Whitemane's Chapeau|The hat that raised a commander.
+Scarlet Leggings|Only the Crusade could make red this grim.
+Herod's Shoulder|Just the one. The other was in the whirlwind.
+Raging Berserker's Helm|Every warrior's first true love.
+Ravager|Blades of light, and then a lot of spinning.
+Hypnotic Blade|Look at the pretty swirl. Closer.
+Illusionary Rod|It's right there. No, there.
+Orb of the Forgotten Seer|She foresaw being forgotten.
+Loksey's Training Stick|Release the hounds. Then fetch.
+Blighted Leggings|The library has no dress code.
+Ebon Vise|A grip you'll remember, briefly.
+Coldrage Dagger|Revenge, chilled as recommended.
+Deathchill Armor|Keeps you cold and the dead comfortable.
+Icemetal Barbute|Your breath freezes to the inside.
+Robes of the Lich|Amnennar wore them alive once. Allegedly.
+Boar Champion's Belt|Won at a pig wrestling match. By the pig.
+Fleshhide Shoulders|Best not to ask for the pattern.
+Savage Boar's Guard|Grunts when you block.
+X'caliboar|Pulled from the stone by a very strong pig.
+Deathmage Sash|Goes with bone, black and more bone.
+Glowing Eye of Mordresh|He kept an eye on you. This one.
+Lady Falther'ess' Finger|It points at whoever took it.
+Mantle of Lady Falther'ess|She was buried in it, briefly.
+Mordresh's Lifeless Skull|Less talkative than the original.
+Plaguerot Sprig|The least festive branch in the Downs.
+Stoneslayer|The troggs tried to bribe it.
+The Rockpounder|Rocks: 0. Rockpounder: all of them.
+Archaedic Stone|Archaedas kept the good pebbles.
+Flameseer Mantle|Sees flames. Causes flames.
+Galgann's Fireblaster|Dark Iron for "good morning".
+Grimlok's Charge|Me Grimlok, king! Me lend you staff.
+Grimlok's Tribal Vestments|Royal robes, by trogg standards.
+Cragfists|For arguments with cliffs.
+Nordic Longshank|It crossed three seas and got lost in Uldaman.
+Horned Viking Helmet|Baelog swears the horns are historical.
+Olaf's All Purpose Shield|Blocks, floats, and serves dinner for three.
+Ring of Saviors|Too late for the last party. Just in time for you.
+Big Bad Pauldrons|Exactly as advertised.
+Embrace of the Lycan|It hugs back. Then the moon rises.
+Jang'thraze the Protector|Half a sword, looking for its brother.
+Ripsaw|Lumber, trolls, whatever's next.
+The Chief's Enforcer|The chief suggests. This insists.
+Bad Mojo Mask|The mojo is worse on the inside.
+Diabolic Skiver|Two blades of troll arithmetic.
+Flaming Incinerator|Some names only needed one word.
+Jinxed Hoodoo Kilt|Breezy. Cursed. Mostly breezy.
+Jinxed Hoodoo Skin|You try selling it. It keeps coming back.
+Sang'thraze the Deflector|The other half. Bring glue.
+The Minotaur|Lost in a maze, found in a troll.
+Brainlash|Thinks out loud. Violently.
+Eyegouger|A spear with a very personal hobby.
+Gahz'rilla Scale Armor|Ring the gong. Skin the hydra.
+Lifeblood Amulet|Keep it warm and it keeps you.
+Albino Crocscale Boots|Rotgrip's cousin was shy.
+Cloud Stone|Weighs nothing. Rains sometimes.
+Fist of Stone|Landslide left it lying around.
+Gatorbite Axe|It death-rolls.
+Gizlock's Hypertech Buckler|Voids the warranty of anything that hits it.
+Helm of the Mountain|Snow line begins at the brow.
+Inventor's Focal Sword|Patent pending. Patent denied.
+Megashot Rifle|One shot. It's in the name.
+Rockgrip Gauntlets|Never drop anything again. Ever.
+Rotgrip Mantle|The biggest handbag Maraudon ever lost.
+Claw of Celebras|Moonlight, sharpened.
+Grovekeeper's Drape|Bees follow you home.
+Soothsayer's Headdress|It predicted this exact moment.
+Bloomsprout Headpiece|Do not wear near goats.
+Fungus Shroud Armor|Grows with you. Then on you.
+Heart of Noxxion|It splits in five if you drop it.
+Gloves of the Atal'ai Prophet|He saw the end. He held the door for it.
+Kilt of the Atal'ai Prophet|Ceremonial, for the very worst ceremonies.
+Vestments of the Atal'ai Prophet|The stains are part of the faith.
+Slitherscale Boots|They shed twice a year.
+Ironfoe|A free swing, courtesy of the Emperor.
+Circle of Flame|Burn rings on your finger, not your table.
+Savage Gladiator Chain|The crowd in the Ring of Law wants more.
+Emperor's Seal|Stamps decrees and foreheads.
+Force of Will|You will. You will. You did.
+Imperial Jewel|Thaurissan counted them every night.
+Robes of the Royal Crown|Moira picked the colour.
+Sash of the Grand Hunt|The quarry was two thousand dwarves.
+Thaurissan's Royal Scepter|Rules Blackrock Depths, or used to.
+The Emperor's New Cape|It's very real. Please look.
+Wristguards of Renown|Your wrists have fans now.
+Dreadforge Retaliator|Hit it. Go on. See what happens.
+Ebonsteel Spaulders|Angerforge approves this message.
+Guiding Stave of Wisdom|The wise thing was to take the shortcut.
+Hands of the Exalted Herald|They wave you toward your doom, warmly.
+High Priestess Boots|High boots, higher priestess.
+Luminary Kilt|Lit from below by actual lava.
+Naglering|It punches you back on your behalf.
+Omnicast Boots|Fire, frost, arcane and athlete's foot.
+Blackblade of Shahram|Shahram might help. Shahram might not.
+Felstriker|Every rogue's three good seconds.
+Mark of the Dragon Lord|Drakkisath's name in very small runes.
+Band of Rumination|Hmm.
+Battleborn Armbraces|Born in battle, weaned on chain mail.
+Beaststalker's Tunic|The first real pajamas of the hunt.
+Blackhand Doomsaw|Every wall in the Spire has a groove from it.
+Blackmist Armguards|Cool, damp and hard to pin on anyone.
+Blademaster Leggings|Good knees win duels.
+Bloodmoon Cloak|Hemmed by a full moon, badly.
+Breastplate of Valor|Every tank remembers their first.
+Brigam Girdle|Three soldiers fought over it. All lost.
+Dal'Rend's Sacred Charge|Main hand. Always main hand.
+Dal'Rend's Tribal Guardian|It has been guarding the off hand for years.
+Devout Robe|Pray for loot. It worked once.
+Draconian Deflector|Drakkisath dropped it. Twice in one week!
+Draconic Infused Emblem|Red dragon science at its angriest.
+Dragonrider Boots|Stirrup wear on one side, scorch on the other.
+Dreadmist Robe|For warlocks on a budget of fear.
+Book of the Dead|The index is just names.
+Runeblade of Baron Rivendare|You run faster. The Baron follows.
+Idol of Brutality|A bear carved it. With its face.
+Cape of the Black Baron|Forty-five minutes, and he never took it off.
+Crown of Tyranny|It only fits people who shouldn't wear it.
+Demonshear|Cuts demons to a reasonable length.
+Dracorian Gauntlets|Hands of a dragon, manners of one too.
+Fire Striders|Barthilas would wear them if he had legs left.
+Gauntlets of Deftness|Pick pockets, locks and fights.
+Gift of the Elven Magi|They wanted it back after the war.
+Grand Crusader's Helm|There was a dreadlord in it for years.
+Hammer of the Grand Crusader|Holy on Tuesdays, demonic at heart.
+Helm of the Executioner|The eye holes were kept small on purpose.
+Ritssyn's Wand of Bad Mojo|Ritssyn is very sorry.
+Robes of the Exalted|Stratholme's last clean laundry.
+Scepter of the Unholy|Hold it upright or things get up.
+Seal of Rivendare|The wax is still warm. The Baron isn't.
+Shroud of the Nathrezim|Dreadlords love a dramatic exit.
+Alanna's Embrace|Someone was loved here, once.
+Headmaster's Charge|School fees are due.
+Don Mauricio's Band of Domination|He never lost a duel he told you about.
+Beaststalker's Cap|Eagle eyes, wolf ears, one size.
+Blackwood's Thigh|He's still a bit upset about it.
+Bone Golem Shoulders|Rattlegore had plenty to spare.
+Bone Ring Helm|Rings of bone, ringing in the ears.
+Bonecreeper Stylus|Write your name. It writes back.
+Boots of the Shrieker|They squeak. Loudly. From beyond.
+Coif of Elements|Shaman hair needs protection too.
+Corpselight Greaves|They glow when you're about to be one.
+Darkshade Gloves|Good for passing notes in class.
+Deadwalker Mantle|Walks a little ahead of you.
+Devout Crown|Now if only the belt would drop.
+Dreadmist Mask|The purple smoke is mostly for show.
+Ghostloom Leggings|Woven at midnight by nobody.
+Gravestone War Axe|Name, date and a sharp edge.
+Helm of Valor|Darkmaster Gandling kept it. For years. Every run.
+Ephemeral Choker|Blink and it's a necklace again.
+Golemheart Stave|A steady tick in every spell.
+Treads of the Protector Golem|Made to stand still for a thousand years.
+Kindlegem Girdle|Do not sit near the hay.
+Flamefist Grips|Magmatus shook hands once.
+Durgen's Crescent Axe|Swings in half circles. Lands in full.
+Direhammer Leggings|Built for kneeling at an anvil.
+Robes of the Disgraced Thane|They removed his portrait but kept the robe.
+Fang of Magmatus|A lava hound's baby tooth.
+Aetherwisp Bracers|Light as a ghost's excuse.
+Spiritwraith Drape|It arrives in a room just before you.
+Golemguard Chest|The golem won't need it now.
+Haunting Blade|It moans on the backswing.
+Phantom Armor|Protects you from things that aren't there.
+Atrophic Girdle|You'll lose a size. And a hip.
+Witherbite Bracers|Green, itchy, effective.
+Segmented Spider Leg|It bends in seven places and none are good.
+Meathook Slicer|"Fresh meat!" said someone, once too often.
+Abomination Bones|Assembly required. Again.
+Leftover Abomination Skin|From the bottom of the bucket.
+Rotmender's Leggings|He mends rot. He doesn't remove it.
+Grip of Fear|You'll drop yours. Not this.
+Bonerust Leggings|Nobody knew bones could rust.
+Tuskwrap Belt|Two tusks, one buckle, no smile.
+Vilewalkers|Stand upwind of your own feet.
+Bloodied Chestwraps|They were white in the beginning.
+Mirror of Rath'mael|Your reflection looks better dead.
+Rotmender's Treads|Squelch. Squelch. Squelch.
+Darksteel Bastard Sword|Its parents were a claymore and a mistake.
+Sparkleshell Mantle|Murlocs find you irresistible now.
+Supple Bellyskin Leggings|The crocolisk was ticklish.
+Saltscale Girdle|Season to taste.
+Glinteye Slippers|Two eyes on each toe.
+Raptorclaw Greaves|Clever girl. Clever boots.
+Garb of Florid Feathers|You'll be the best dressed thing in the swamp.
+Raptor's Gaze|It sees you. It's to your left.
+Reliquary Mantle|It belongs in a museum.
+Golemsight Long Gun|One glowing eye along a long barrel.
+Ring of Power Regulation|The titans had safety rules. This was one.
+Runemender's Seal|Fixes runes, and most of the wall.
+Bonebinder's Signet|Hold still while it sets.
+Gravespike Repeater|Three bolts before the coffin closes.
+Ephemeral Grips|You're holding nothing very tightly.
+Mana-Warped Chain Shirt|The links keep changing places.
+Graveweave Bindings|Second-hand silk. Second hand included.
+Felbough Arm|The tree would like a word.
+Garb of Fallen Felbark|Peeled from a treant that said yes to a demon.
+Blightleaf Rope|Itchy enough to interrogate with.
+Spine of the Devourer|Mana goes in one end.
+Slitherwrap Girdle|Tightens when you lie.
+Manascale Treads|They leave blue footprints for an hour.
+Wand of Mana Concentration|Think small. Then very big.
+Violet Sorcerer's Robes|Purple, because Dalaran.
+Drape of Shifting Energy|A different colour each time you turn round.
+Guardian's Dualblade|Two edges and four hundred rules for using it.
+Bloodslash Axe|Rust-proof. Tested daily.
+Oathbound Bracers|He swore to serve until the tide went out.
+Berserker Shackles|Snapped from the inside.
+Harpoon of Command|Everyone listens to a man with a harpoon.
+Brinebelly Leggings|Never fully dry.
+Dreadfrost Saber|Drawn from a drowned captain's hand.
+Frosty Blunderbuss|It sneezes icicles.
+Briny Sash|Smells like low tide, looks like high fashion.
+Bloodspine Staff|Every bump is a vertebra.
+Viscera Spaulders|Guess what's inside. Correct.
+Maw of Min'loth|The serpent bit off more than he could chew.
+Serpentbane Crown|Snakes bow. Then they leave.
+Ritual-Binder's Gloves|Clean them before touching the circle.
+Robe of the Drowned|Heavy with four hundred years of sea.
+Waterlogged Burial Shroud|The dead get wet too.
+Priestess Cloak|Woven of kelp and quiet curses.
+Slavecrusher Scepter|Broken over Grox's own knee.
+Resistance Breaker Spaulder|One shoulder. No arguments.
+Chain of Binding|Every link has a name scratched in it.
+Shadowlight Athame|Cuts bread, throats and prophecies.
+Shadecaster's Leggings|They cast one shadow too many.
+Zarmok's Plated Signet|Twilight ranks, ogre finger sizes.
+Bloodied Gutslicer|Ogre kitchenware.
+War Handler's Gaze|The worgs look away first.
+Worgbinder's Treads|Chewed at the heel.
+Chain of the Corruptor|It feels lighter every day. Worry.
+Krol'dok Warplate Chest|Stand behind it. It's a wall with straps.
+Krol'dok Warplate Helmet|Made for one head. A rare order here.
+Mugg's Jabber|For the left.
+Mugg's Crosser|For the right. Good night.
+Emblem of Slamming|First rule: slam. There is no second rule.
+Strongly Scented Hood|Ogres call it perfume.
+Alcaz Willcrusher|Everyone talks in the end.
+Grips of Control|Wrex shook hands exactly once.
+Wrex's Pinky Ring|A big man's smallest vanity.
+Tidesong Wand|Hums the sea's saddest shanty.
+Seascale Bracers|Pretty when wet. Permanently pretty.
+Cloak of the Tidemistress|Ca'zass wears the ocean well.
+Katerina's Shanker|She cleans up after herself.
+Cutthroat Chestguard|Everyone on Alcaz sleeps in armour.
+Sentimental Locket|A small painting of somebody still waiting.
+Defias Enforcer's Shoulderpads|Red cloth, black leather, no smiles.
+Girdle of Extracted Answers|It held out longer than its owner.
+Fingerbreaker Stamp|Approved.
+Zarla's Snack Pouch|Do not feed the raptor. The raptor feeds itself.
+Beastbond Robe|Covered in very loyal hair.
+Defias Enforcer's Legguards|Pays in silver, kicks in steel.
+Enchantresses' Spire|It sings when the tide is wrong.
+Hurricane|The eye of the storm is a trigger.
+Flameslash Crescent|Moon-shaped. Sun-hot.
+Robes of Dark Summons|The hem is chalk and candle wax.
+Impish Chain Hood|Something giggles behind your ear.
+Tuskblade Halberd|Half furbolg, half axe, all bad news.
+Lucky Shovelnose Tuft|Unlucky for the shovelnose.
+Spike Crested Bracers|Hugs are cancelled.
+Cloak of the Fleshborer|Has a few holes. Guess why.
+Bloodfur Bulwark|Brush daily.
+Withering Grips|Plants hate this one pair of gloves.
+Behemoth Bones|One rib is a canoe.
+Trousers of the Ebon Giant|Fits two orcs per leg.
+Blackmaw Chain Belt|A trophy for each link.
+Bloody Claws of Attack|Subtle, for Blackmaw craftsmanship.
+Shamanic Wristguards|The spirits signed the inside.
+Veilpiercer Girdle|Tie it tight before you step through.
+Titanosaur Scale Pendant|One scale. You could roof a hut.
+Gargantuan Wristguards|Try them as a hat.
+Deeproar Cord|It rumbles when you're hungry.
+Talon of Tor'Rel|He clicks when he walks now.
+Frostfang Mail Vest|Bitten by cold, buckled in brass.
+Raptorscale Bulwark|Three claw marks. None got through.
+Venomvessel Ring|Don't sip.
+Spiderchitin Wrap|Crunchy outside, warm inside.
+Octoclaw Chain Boots|Two boots short of a matched set.
+Hammer of Thundering Hooves|A stampede on a stick.
+Dinofrill Casque|Flares up when you're angry.
+Deep Jungle Rifle|Works soaked, muddy or eaten.
+Tooth of the Matriarch|You took it. She's looking for you.
+Scaleguard Scimitar|Curved like a very old smile.
+Nanaya's Control Spire|The titans' off switch. Broken off.
+Legplates of Reinforced Crystal|See-through, sadly.
+Coin of Ancestry|Every elder has one, and a story to go with it.
+Festive Black Pant Suit|For dancing with elders and hiding soot.
+Festive Blue Pant Suit|Blue as a rocket's second pop.
+Festive Green Dress|Twirls well under fireworks.
+Festive Pink Dress|Elune notices good colour.
+Festive Purple Dress|Moonlight brings out the thread.
+Festive Teal Pant Suit|Bold. Lunar. Slightly singed.
+Alliance Gift Collection|Forty letters and one real one.
+Blue Dinner Suit|Dinner for two. Two what? Raids.
+Cologne Bottle|Notes of cedar, courage and kobold.
+Guardian's Moldy Card|"To my dearest..." The rest is mould.
+Horde Gift Collection|Flowers, chocolates and an axe.
+Lovely Blue Dress|Lovely is right there in the name.
+Lovely Purple Dress|Turns heads, even ogre ones.
+Lovely Red Dress|Seen at every inn in Stormwind at once.
+Perfume Bottle|Smells like roses. Attracts goblins.
+Purple Dinner Suit|He said casual. He lied.
+Red Dinner Suit|Wine stains won't show.
+Stormwind Guard's Card|Signed "the one by the fountain".
+Cairne's Hoofprint|He pressed hard so it would last.
+Human Orphan Whistle|Blow it and make a small day big.
+Jaina's Autograph|She dotted the i with a snowflake.
+Orcish Orphan Whistle|Loud. That's how they like it.
+Tigule and Foror's Strawberry Ice Cream|Two friends, one scoop, no crumbs left.
+Crown of the Fire Festival|Warning: actually on fire.
+Mantle of the Fire Festival|Midsummer, on both shoulders.
+Darkspear Gumdrop|Chewy, mon.
+Darnassus Marzipan|Shaped like a wisp. Gone in a wisp.
+Gnomeregan Gumdrop|Glows. Probably fine.
+Ironforge Mint|Strong enough to polish plate.
+Orgrimmar Nougat|Chew for honour.
+Stormwind Nougat|Taxed twice, still sweet.
+Thunder Bluff Marzipan|Baked slowly, in the sun, with patience.
+Undercity Mint|Fresh breath, for those who still breathe.
+Deeprock Salt|Every good pie needs a pinch of mountain.
+Gingerbread Cookie|He runs. You bite faster.
+Ice Cold Milk|Leave it out. He always finds it.
+Pouch of Reindeer Dust|A pinch makes anything fly. Anything.
+Stolen Treats|The Greench has a full mouth and no regrets.

@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.110.0
+- **Every card has a line of its own.** 2,444 short lines, funny, sad or grim, on the card and in its tip. The dry facts moved to the card's details.
+- **Armour, rings, necklaces and trinkets have real pictures.** Armour is worn on a stand in the game's own textures, jewellery lies on a velvet cushion, and trinkets stand in a glass case. Before, 491 item cards only had their icon.
+- **Bosses move and speak.** Legendary and Mythic creatures attack, roar or cast when their card turns over and when you point at the big card, and 67 of the famous ones say their line: "By fire be purged!" Calm reveals (/wp cards calm) keeps them still and only shows the line.
+- **54 dungeon bosses have a Full art scene:** caught in the middle of their fight in their own dungeon, with fire, frost, lightning or shadow round them.
+- **Linked cards.** 45 groups belong together: both Warglaives, Baron Rivendare and his Runeblade, the Four Horsemen. The big card shows a card's partners in small round frames, grey until you own them. Own a whole group in any print and the new Linked cards achievements pay coins.
+- **379 more creatures have an ability made for them,** instead of a plain one.
+- **Legendary is rarer.** 48 lesser-known Legendaries are Epic now, so a Legendary is a name you know. For two weeks, copies you already own sell back at their old Legendary value.
+- The Arena was balanced again for the new abilities.
+
 ## v1.109.0
 - **Every pack has its own front.** All 28 dungeons, the 3 raids and the 6 holidays show a boss and their own place, in a frame made of their own materials: planks and lanterns for The Deadmines, gears for Gnomeregan, coral for Blackfathom Deeps. The regular packs come in copper, silver and gold.
 - **A new way to open a pack.** The powder keg is gone. Tear the top off, and a dungeon's frame bursts into pieces with its boss as a dark shape in the light, before the cards come out. Raid packs are chained shut and holiday packs are tied with a ribbon.

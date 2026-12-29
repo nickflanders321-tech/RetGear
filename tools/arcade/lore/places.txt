@@ -1,0 +1,400 @@
+Dun Morogh|Snow, ale, and somebody shouting about troggs.
+Badlands|Bad is right there on the label.
+Blasted Lands|The sky has been red since the Portal opened.
+Swamp of Sorrows|Mind your step, your boots and your thoughts.
+Duskwood|It used to be called Brightwood. It wasn't kept up.
+Wetlands|The land is wet. Dwarves are honest mapmakers.
+Elwynn Forest|Where every wolf is somebody's first.
+Durotar|Red dirt, hard sun, home.
+Dustwallow Marsh|Follow the road. There's no road.
+Azshara|A cliff, a ruin, a cliff and nobody at all.
+The Barrens|Long roads and longer conversations.
+Western Plaguelands|Cauldrons on every farm, and no soup.
+Stranglethorn Vale|Tigers, trolls and a rogue behind that tree.
+Alterac Mountains|A kingdom traded for a bad promise.
+Loch Modan|Quiet water behind a very worried dam.
+Westfall|The harvest is in. It's fighting back.
+Deadwind Pass|Nothing sings here.
+Redridge Mountains|Lakeshire asked for help. It's still asking.
+Arathi Highlands|The oldest kingdom of men, now mostly grass.
+Burning Steppes|Two armies, one mountain and a lot of ash.
+The Hinterlands|Wildhammers above, trolls below.
+Searing Gorge|A big hole full of small, angry dwarves.
+Tirisfal Glades|The sun rises here out of habit.
+Silverpine Forest|Don't answer the howling.
+Eastern Plaguelands|Orange sky, brown fog, no picnics.
+Teldrassil|A whole zone up one tree.
+Darkshore|Every beach has a ship on it, broken.
+Mulgore|The grass bends the way the wind asks.
+Hillsbrad Foothills|Apples, sheep and a hundred-year argument.
+Ashenvale|The trees are older than the war over them.
+Feralas|Rain on giant leaves, and ogres in the ruins.
+Felwood|The moonwells here are the wrong green.
+Thousand Needles|Look down once. Then hold on.
+Desolace|The centaur won it. This is what they won.
+Stonetalon Mountains|One side cuts the trees. The other side counts.
+Tanaris|Bring water, a hat and a good goblin.
+Un'Goro Crater|It looks quiet. It's only stalking you.
+Moonglade|Leave your axe at the door.
+Winterspring|Cold air, hot springs, bored yetis.
+Silithus|The sand hums if you put an ear to it. Don't.
+Undercity|Mind the lift. Mind the green stuff.
+Stormwind City|White stone, blue roofs, long memories.
+Ironforge|You hear the anvils before you see the gates.
+Orgrimmar|Strength lives in every spike of it.
+Thunder Bluff|Hold a railing. There isn't one.
+Darnassus|A quiet city that's quiet about its troubles.
+Southshore|A lovely fishing town, about to be attacked.
+Durnholde Keep|Thrall grew up here. He didn't leave quietly.
+Azurelode Mine|Worth fighting naga for, says no miner.
+Nethander Stead|The last farm on the road that still has a door.
+Thoradin's Wall|A king built it. An army walked around.
+Eastern Strand|Shells, foam and the odd hoofprint.
+Southpoint Tower|It points south. Someone checked.
+Western Strand|The murlocs were here first, and last.
+Hillsbrad Fields|Farmer today, target tomorrow.
+Thandol Span|Two bridges. One and a half of them stand.
+Stromgarde Keep|Three armies share it, badly.
+Dabyrie's Farmstead|The family's gone. The dog's still waiting.
+Witherbark Caverns|Voodoo smoke and very low ceilings.
+Refuge Pointe|Tents, soup and what's left of a kingdom.
+Boulderfist Hall|The hall is mostly bones and echoes.
+Circle of East Binding|Something was tied to this stone. It pulls.
+Circle of Outer Binding|The outermost knot in an old, old rope.
+Itharius's Cave|An elf lives here who casts a dragon's shadow.
+Stagalbog|The cave drips. Then it growls.
+The Shifting Mire|It was over there yesterday.
+The Harborage|Broken people keeping one small fire lit.
+Pool of Tears|A temple sank here. The water never settled.
+Fallow Sanctuary|A shelter for the lost, and not from them.
+Lake Mennar|A mirror for one very vain blue dragon.
+Vanndir Encampment|The stones remember better parties.
+Forlorn Ridge|A lonely wind on a lonely road.
+Hetaera's Clutch|Hydra nests, all the way down the cliff.
+Legashi Encampment|Satyrs dance here when no one's looking.
+Ravencrest Monument|A lord in stone, up to his neck in sea.
+Legashi Stronghold|Laughter in the ruins, and none of it kind.
+The Forbidding Sea|It's called that for a reason.
+Eastwall Gate|It never held. They still man it.
+Light's Hope Chapel|The holiest ground is under the floor.
+Terrordale|The mushrooms are bigger than the houses.
+Corin's Crossing|Every road in the plague meets here.
+The Undercroft|Knock first. Somebody might be home.
+Blackwood Lake|The fish are fine. The fish are not fine.
+Scourgehold|Bones on the walls, bones in the walls.
+The Infectis Scar|The land was cut here and never closed.
+Lake Mereldar|Once, children swam here in summer.
+Terrorweb Tunnel|It's the short way. It's the spider way.
+The Noxious Glade|The dead camp here with real tents.
+Plaguewood|A forest that coughs.
+Tyr's Hand|The last clean city, if you ask them.
+Zuuldaia Ruins|The jungle ate the roof first.
+Spirit Den|Raptors don't mind the ghosts.
+The Savage Coast|The sand is white. The gorillas are not calm.
+The Crystal Shore|Clear water, all the better to see teeth.
+The Stockpile|Kurzen's supplies, and what guards them.
+Nesingwary's Expedition|Thirty raptors, thirty tigers, a page missing.
+Kurzen's Compound|The colonel came for the jungle. It got him.
+Lake Nazferiti|Fishermen, crocolisks and a poor view of either.
+Janeiro's Point|A goblin statue with open arms, open to payment.
+Ruins of Jubuwal|The gods left. The snakes stayed.
+Mizjah Ruins|Stone faces, all looking at you.
+Wild Shore|Somebody's pirate fleet is parked here.
+Razormane Grounds|Mud huts, thorn walls and no welcome mat.
+Valley of Trials|Every hero of the Horde began with a boar.
+Hidden Path|You found it. So will the next one.
+Skull Rock|It looks like a skull. It acts like one.
+Shrine of the Dormant Flame|Someone keeps relighting it.
+Bladefist Bay|Warm water and cold steel.
+Razor Hill Barracks|Straw beds and loud snoring.
+Tor'kren Farm|The pigs here have seen war.
+Thunder Ridge|It isn't thunder. It's lizards.
+Echo Isles|The Darkspear will be back for these.
+Drygulch Ravine|A gulch, and dry. No surprises but harpies.
+Nethergarde Keep|Someone has to watch the Portal.
+The Tainted Scar|A valley that Kazzak calls home.
+The Dark Portal|It's only a doorway. Look what came through.
+Dreadmaul Post|An ogre camp with an ogre smell.
+Dun Algaz|Three arches, one cliff and a gang of orcs.
+The Farstrider Lodge|Every trophy on the wall has a tall story.
+Silver Stream Mine|The silver ran out. The kobolds didn't.
+Mo'grosh Stronghold|Ogres and a scenic view.
+The Loch|Somebody saw a hump in the water. Again.
+Valley of Kings|Stone kings guard the southern road.
+The Lost Fleet|They're not lost. They're right there, sunk.
+The Great Sea|Wide enough to lose a continent in.
+Sundown Marsh|Pretty for an hour. Then the eyes come out.
+Ironbeard's Tomb|He asked for quiet. He got oozes.
+The Green Belt|Green, wet and full of raptors.
+Bluegill Marsh|The gurgling isn't the water.
+The Drunken Dwarf|The inn's sign says it all.
+Dun Modr|The dwarves held the bridge. The bridge didn't.
+Saltspray Glen|You can taste it before you see it.
+Dragonmaw Gates|Behind them, the last of a proud clan.
+The Veiled Cleft|A crack in the ice you find with your foot.
+Icewing Pass|The wind here has a wing's edge.
+Rock of Durotan|The Frostwolves still leave gifts here.
+Dun Baldar Pass|Uphill, in snow, under fire.
+Irondeep Mine|Troggs below, dwarves above, ore in between.
+Stonehearth Outpost|Lost, taken, lost, taken. It's Tuesday.
+Coldtooth Mine|Kobolds, ice and one brave candle.
+Icewing Bunker|Six archers and one very small stove.
+Frost Dagger Pass|The short way through the snow.
+Dun Baldar|The Stormpikes will not go home.
+The Grizzled Den|Wendigos sleep here in piles.
+Helm's Bed Lake|A dwarf's helm lies at the bottom, they say.
+Thunderbrew Distillery|The smell alone is worth the walk.
+Chill Breeze Valley|Troll drums and falling snow.
+The Tundrid Hills|Bears, boars and a lot of quiet.
+Amberstill Ranch|Rams for sale. Riders, hold on.
+Coldridge Valley|Every dwarf's first snowball.
+Kharanos|Warm fire, cold ale, good company.
+Karazhan|The lights are on. Nobody living is home.
+Morgan's Plot|The stones have names. The names have voices.
+Deadwind Ravine|Even the ravens go around.
+Sleeping Gorge|It's asleep. Whisper.
+The Vice|The cliffs close in when you're not looking.
+Grosh'gok Compound|Ogres camp in the wizard's shadow.
+Darkwhisper Gorge|Demons at the bottom of the snow.
+Ice Thistle Hills|White fur, blue ice, loud yetis.
+The Cemetary|They spelled it wrong. No one dares complain.
+Beggar's Haunt|Leave a coin. Leave quickly.
+Vul'Gol Ogre Mound|A hill with a door and a smell.
+The World Tree|Its roots drink from the Well itself.
+Addle's Stead|The farm is empty. The barn isn't.
+Raven Hill Cemetery|Full, but always taking more.
+Hammertoe's Digsite|He dug too well.
+Agmond's End|Agmond's journey, stopped by a trogg.
+Dustbelch Grotto|It burps.
+Lethlor Ravine|Black whelps learn to fly here. Duck.
+Apocryphan's Rest|A giant's skeleton makes good shade.
+Hearthglen|The Crusade's white walls stand over farmland.
+Sorrow Hill|A hill of small stones with long names.
+The Bulwark|The Forsaken line. No further.
+Chillwind Camp|Argent tents, hot tea and a cold wind.
+Thondroril River|One bank is sick. The other is worse.
+Caer Darrow|The Barovs' home looks best from very far away.
+Magram Front|The clans have fought over this line for years.
+Forlorn Gardens|Someone planted roses. Someone gave up.
+Valley of Bones|Kodo know when it's time to come here.
+Outcast Hideaway|No questions, no names, some stew.
+Blackrock Stronghold|Rend's banner snaps in hot wind.
+Flame Crest|A Horde camp with a warm floor.
+Dreadmaul Rock|Ogres on every ledge, all shouting.
+Blackrock Pass|A road between two bad ideas.
+Razorfen Kraul|The thorns are holding the roof up.
+Southfury River|The border has fish in it.
+Nightsong Woods|The Warsong hear axes. The elves hear crying.
+Silverwind Refuge|Arrows, bandages, quiet voices.
+Xavian|A satyr court with a permanent joke.
+Warsong Labor Camp|Orgrimmar needs lumber. Lumber bites back.
+Silverwing Outpost|Not one tree more.
+The Ruins of Ordil'Aran|The Highborne left dishes in the sink.
+Fire Scar Shrine|It has burned for longer than anyone prayed.
+Felfire Hill|The grass here grows green in a bad way.
+The Zoram Strand|Naga tracks end at your tent.
+Night Run|Owls, moonlight and one fast deer.
+The Shrine of Aessina|The Mother Wisp still answers softly.
+Zoram'gar Outpost|A Horde camp with a sea view and sea enemies.
+Falfarren River|It splits the forest and both armies.
+Fallen Sky Lake|A piece of sky landed here, and stayed.
+Iris Lake|Named after a flower. Guarded by a treant.
+The Dor'Danil Barrow Den|The druids are asleep. Keep it that way.
+Bathran's Haunt|Bathran left. His hair didn't.
+Demon Fall Ridge|Grom's last climb.
+Forest Song|Listen. It's still singing.
+Silverwing Grove|The flag's in here somewhere.
+Brackwell Pumpkin Patch|The Defias like pumpkins too much.
+Mirror Lake Orchard|Bandits in the apple trees.
+Fargodeep Mine|You no take candle.
+Thieves Camp|Honest name, dishonest camp.
+Westbrook Garrison|They hold the river and complain about it.
+Goldshire|Everybody's duelling outside the inn.
+The Den of Flame|It's warm inside. That's the dragons.
+Theramore Isle|Jaina's white tower on a grey sea.
+Bloodfen Burrow|Raptor eggs. Raptor mothers. Goodbye.
+Moggle Point|The murlocs here have a favourite rock.
+Ironclad Prison|The bars held. The guards didn't.
+West Point Tower|A Theramore lookout with a lonely lamp.
+Lost Point|They found the tower. They lost the point.
+Alcaz Island|A famous prisoner is not here. Definitely not.
+Dustwallow Bay|Fog, foghorns and something with fins.
+Swamplight Manor|A light in the window, far from anyone.
+Wyrmbog|Bones as big as houses, and new ones daily.
+Gnomeregan|It's only a small leak.
+Olsen's Farthing|Worgen in the barley.
+South Tide's Run|The tide goes out and leaves teeth.
+North Tide's Run|The surf hides the sound of claws.
+Malden's Orchard|The fruit fell and nobody came.
+Valgan's Field|Gnolls that died and kept digging.
+Beren's Peril|Beren had one job in that cave.
+Darkcloud Pinnacle|Rope bridges and Grimtotem glares.
+Weazel's Crater|A goblin's shortcut, seen from above.
+Camp E'thok|A cooking fire at the foot of the needles.
+Freewind Post|Population: whoever doesn't look down.
+The Screeching Canyon|It's the wind. Mostly.
+Tahonda Ruins|The centaur camp where nobody else would.
+Ironstone Camp|Warm rocks, scorpions under each one.
+Spirit Rise|The ancestors get the best view.
+Elder Rise|Three druids, one long silence.
+Jaedenar|The Shadow Council's worst address.
+Morlos'Aran|A grove with a grudge.
+Talonbranch Glade|One clean camp in a dirty wood.
+Irontree Woods|The trees bend, but only at you.
+Ruins of Constellas|The stars were better from here, once.
+Jadefire Run|Satyrs race here. You're the prize.
+Emerald Sanctuary|The last green thing for miles.
+Bloodvenom River|Do not refill your flask.
+Stillwater Pond|Nothing ripples. Nothing should.
+Agamand Family Crypt|The whole family's in, and up.
+Shadowvale|Noon looks like dusk here.
+Nightmare Vale|Don't camp. Really, don't.
+Whispering Shore|The waves say your name wrong.
+Bandarion Keep|The gate stands. The keep thinks it does.
+Windshear Mine|Kobolds with Venture Company contracts.
+The Charred Vale|Harpies like the ash. No one else does.
+Valley of the Bloodfuries|A hundred nests of bad temper.
+Blackwolf River|It runs cold and quick, like its name.
+Boulderslide Cavern|Watch for boulders. Watch for slides.
+Windshear Crag|It had trees last week.
+Grimtotem Post|They'll share the fire. For a price.
+Red Rocks|Where the tauren lay their brave.
+Brambleblade Ravine|The thorns move when you're not looking.
+Mantle Rock|A good place to feel small.
+Bael'dun Digsite|The dwarves dig. The tauren sigh.
+Camp Gev'rek|Quilboar huts and bad cooking.
+Hive'Regal|Down is easy. Up is the hard part.
+The Swarming Pillar|It's not a pillar. It's a queue.
+Valor's Rest|Soldiers from the first war sleep here.
+Hive'Zora|Somebody dared you to go in.
+Ortell's Hideout|A hermit, a cave, a lot of sand.
+Twilight Outpost|Robes for sale, end of the world included.
+Meadowsbrook|Clear water and very few bones.
+Bolder'ok|An ogre named it. He tried hard.
+Turner's Logging Camp|The saws stop at sundown. The howls start.
+Rog'mar|Smoke, drums and a big pot.
+Terral's Watch|One old tower, one old soldier.
+Twilight Hollow|The candles in there burn purple.
+Farholde Keep|Far from help. Good at holding.
+Ashwood's Fall|The oldest tree fell, and made a bridge.
+The Temple Gardens|Moonlight kept in stone bowls.
+Craftsmen's Terrace|Bows on the left, moon-silk on the right.
+Blackrock Mountain|Four dungeons, two raids, no parking.
+Grimesilt Dig Site|They found something. They stopped writing.
+The Slag Pit|What the Dark Iron throw away, they guard.
+The Searing Basin|You could fry an egg. Or a dwarf.
+Shen'dar Highlands|Wind in the grass, islands in the air.
+Shriekling Den|Cover your ears before your head.
+Valanaar Skydocks|Mind the gap. It's a mile deep.
+Valanaar|A city that moors to the clouds.
+Bandit Hideout|Three tents and a lookout who's asleep.
+Sanctum of Storms|The thunder here is polite, and close.
+Windsong Standing Stones|They hum in four different keys.
+Rise of Spirits|The path up is steep. The dead float.
+Thendal Grove|Small trees, tall stories.
+Falaath Village|Every roof has a windmill and a cat.
+Skywall|Where the wind goes when it's done here.
+Lakkari Tar Pits|You'll leave with one boot.
+Stomping Grounds|You'll know why in a second.
+Fire Plume Ridge|The crater's chimney, always lit.
+Fungal Rock|Gorillas and glowing mushrooms.
+The Slithering Scar|The ground has silithid under it.
+Grove of the Ancients|They stand very still while you talk.
+Mist's Edge|The boats stop where the mist starts.
+Cliffspring River|Cold water, straight off the cliff.
+The Veiled Sea|Ships go in. Bells come out.
+The Master's Glaive|Something huge died here on a sword.
+Remtravel's Excavation|He heard voices. He dug faster.
+Twilight Vale|The cultists do have a nice view.
+Shadowglen|Your first quest is to kill a cat.
+Wellspring Lake|So clear the moon drinks from it.
+Shadowthread Cave|Lots of legs in the dark.
+Dream Bough|A portal, a green glow and a nap.
+Gordunni Outpost|Shiny things and the ogres who found them.
+Wildwind Lake|Still water, loud trees.
+Verdantis River|Everything here is some kind of green.
+West Pillar|Old elven stone, holding up the sky.
+Grimtotem Compound|The totems face outwards.
+The Forgotten Coast|Somebody forgot to clear the sprites.
+The Twin Colossals|Two giants made of root and rumour.
+The Dust Plains|Dust, harvesters and one lucky rabbit.
+Demont's Place|Demont sold it to the first coyote.
+The Jansen Stead|The corn is taller than the farmer.
+The Dead Acre|Nothing grows. Something mows.
+Moonbrook|A ghost town with a busy basement.
+Gavin's Naze|Alterac's best view of Hillsbrad.
+Lordamere Internment Camp|Dalaran's shame, behind a purple wall.
+Slaughter Hollow|Ogres, honest about their hobbies.
+The Uplands|Snow, sheep trails and yeti prints.
+Chillwind Point|A gust with a cliff attached.
+Shadowbreak Ravine|The Burning Blade's quiet corner.
+Shadowprey Village|Fish hut, wind rider, trolls. Paradise.
+Ranazjar Isle|Naga keep it. Nobody argues.
+Kormek's Hut|He lives alone and wonders why.
+Razorfen Downs|The Kraul's colder, deader twin.
+Waterspring Field|There's a spring. There's a queue of bandits.
+Sandsorrow Watch|A troll wall watching the wrong way.
+Abyssal Sands|Tracks go in. None come out.
+South Seas|Rum, reefs and parrots with opinions.
+Dunemaul Compound|Ogres with sand in everything.
+Gadgetzan|Neutral ground. Profits aren't.
+Three Corners|Left for trouble. Right for worse.
+Stonewatch Keep|The orcs hold it. Lakeshire is writing letters.
+Alther's Mill|Lumber and very large spiders.
+Stonewatch Falls|You can't hear the gnolls over the water.
+Lakeridge Highway|The road nobody finished protecting.
+Render's Valley|Blackrock orcs, one step from Stormwind.
+Quel'Danil Lodge|Forest elves who haven't come home.
+Revantusk Village|Forest trolls who chose the Horde.
+The Creeping Ruin|Slimes where the priests knelt.
+Shadra'Alor|The spider loa's old front door.
+Featherbeard's Hovel|He was here a moment ago.
+Jintha'Alor|Ten terraces of stairs and trolls.
+Aerie Peak|A gryphon's head carved into a mountain.
+Martsirt|A lonely shrine on a lonely hill.
+Seradane|A green portal under a sleeping dragon.
+Bramblescar|Thorns, raptors and silver eggs.
+Northwatch Hold|Theramore's foot in the Horde's door.
+Dreadmist Den|The mist comes from down here.
+Ratchet|Everything's for sale, including the pier.
+Bael'dun Keep|Dwarves in a hole in someone else's hill.
+Lushwater Oasis|Good water, centaur neighbours.
+The Tidus Stair|Old steps down to the sea.
+The Dry Hills|Harpies and more harpies.
+Bael Modan|They blew the hill up, for science.
+Dreadmist Peak|A cult with a lovely hilltop.
+The Sludge Fen|The Venture Company was here. It still is.
+Camp Taurajo|Three tents and a lot of heart.
+The Crossroads|Where's Mankrik's wife?
+Krol'dok Stronghold|Ogre walls, twilight banners.
+Blackfathom Deeps|A drowned temple with very wet cultists.
+Elderwild|The part of Hyjal that never burned.
+Stratholme|A city still on fire after all these years.
+Dire Maul|Ogres in the arena, elves in the attic.
+Gold Mine|Capture it. Lose it. Capture it.
+Stormrage Barrow Dens|Shh. Druids.
+Lake Elune'ara|The moon has a lake of its own.
+Ragefire Chasm|The city's hottest neighbourhood.
+Wailing Caverns|Take a left. No. The other left.
+The Deadmines|Follow the red masks down.
+Shadowfang Keep|The dogs aren't dogs.
+The Stockade|The prisoners are running it now.
+Scarlet Monastery|Four wings, one very bad idea.
+Uldaman|The titans left it running.
+Zul'Farrak|Climb the stairs. Then fight for them.
+Maraudon|Purple side, orange side, long side.
+The Temple of Atal'Hakkar|Green dragons sank it. They're still inside.
+Blackrock Depths|Bring four friends and a free evening.
+Blackrock Spire|Up for orcs, further up for dragons.
+Scholomance|Entry requirements: a key, or a corpse.
+The Hall of Thanes|Old dwarven kings, and thieves in the walls.
+Ruins of Lordaeron|The bells still ring for a dead prince.
+Excavation Site: Wetlands|The deeper they dug, the older the noises.
+City of Dalaran|A purple bubble with a broken tower in it.
+The Drowned City|Hold your breath and mind the choir.
+Alcaz Prison|Nobody checks in twice.
+Blackmaw Hold|Snow on the roof, fires in the cellar.
+The Shaper's Terrace|The titans' garden, badly overgrown.
+The Barrow Deeps|The druids' beds go down a very long way.
+Hyjal Summit|Where the world was saved, and never quite healed.
+Onyxia's Lair|Handle her well and she'll handle you.

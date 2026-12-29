@@ -235,7 +235,8 @@ local function wear(w, card, finish, kind)
   local scn = rawget(w, "scn")
   local drawn = scn and scn.sky:IsShown()                          -- (drawn scenery fills the window from the back)
   local model = rawget(w, "model"); model = model and model:IsShown()
-  local where = painted and "film" or ((card.kind == 3 or drawn) and "over" or "under")
+  local scene = RG.ArcadeFullScene and RG.ArcadeFullScene(card, finish) or RG.ArcadeWinterVeilFull and RG.ArcadeWinterVeilFull(card, finish)   -- (a painting: its figure is part of the picture)
+  local where = painted and "film" or ((card.kind == 3 or drawn or scene) and "over" or "under")
   local open = where ~= "under" and not (drawn and model)          -- (nothing stands in front: sky and edges only)
   local s = setOf(w, st, kind, where)
   st.set = s
@@ -243,7 +244,7 @@ local function wear(w, card, finish, kind)
   local W, H = 232 * u, 182 * u
   if full then W, H = 248 * u, 350 * u elseif painted then W, H = cw, cw * 358 / 256 end
   st.W, st.H, st.big = W, H, cw >= BIG_W
-  st.k = open and (kind == "runes" and 1 or 0.75) or 1
+  st.k = scene and 0.5 or open and (kind == "runes" and 1 or 0.75) or 1
   -- a square sheet over the window (bigger on a small card, so its runes and lines can still be read); on a tall picture
   -- it hangs from the top, where the foil is
   local size = (full or painted) and W * 1.25 or W * (cw < 120 and 1.7 or 1.18)
