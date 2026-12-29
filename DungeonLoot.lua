@@ -15,7 +15,7 @@ local function item(id, chance, src)
   return { id, e[1], e[2], (chance and chance > 0) and chance or nil, src }
 end
 local bossCache, otherCache = {}, {}
---- a dungeon's bosses, in the order you meet them: { n, l (level), d (display id), r (rare), c (creature id),
+--- a dungeon's bosses, in the order you meet them: { n, l (level), d (display id), r (rare), s (summoned or an event), u (not known if always there), c (creature id),
 --- loot = { { item id, name, quality, Classic drop chance or nil }, ... } }
 function RG.DungeonBosses(name)
   local got = bossCache[name]
@@ -25,7 +25,7 @@ function RG.DungeonBosses(name)
   for i, b in ipairs(data and data.b or {}) do
     local loot = {}
     for k = 1, #b[6], 2 do local it = item(b[6][k], b[6][k + 1]); if it then loot[#loot + 1] = it end end
-    got[i] = { n = b[1], l = b[2] > 0 and b[2] or nil, d = b[3], r = b[4] == 1, c = b[5], loot = loot }
+    got[i] = { n = b[1], l = b[2] > 0 and b[2] or nil, d = b[3], r = b[4] == 1, s = b[4] == 2, u = b[4] == 3, c = b[5], loot = loot }
   end
   bossCache[name] = got
   return got
@@ -280,8 +280,11 @@ function RG.DungeonLootPanel()
     l2[1] = { text = (b.l and ("Level " .. b.l) or "Level not known") .. (kind and (" " .. kind) or ""),
       right = b.r and "a rare" or ("boss " .. num[sel] .. " of " .. plain) }
     local appears = RG.DungeonBossAppears and RG.DungeonBossAppears(d.name, sel)
-    l2[#l2 + 1] = { text = appears and "Summoned, or turns up in an event" or (b.r and "Not there every run" or "Always there"),
-      right = appears and "not waiting there" or nil }
+    -- (nothing said where nothing says: WoW Forever's own dungeons have no spawn data)
+    if appears or b.r or not b.u then
+      l2[#l2 + 1] = { text = appears and "Summoned, or turns up in an event" or (b.r and "Not there every run" or "Always there"),
+        right = appears and "not waiting there" or nil }
+    end
     local k, ups = #b.loot, countFor(b.loot)
     local chances, all = {}, k > 0 and k <= 4
     for _, it in ipairs(b.loot) do if it[4] then chances[#chances + 1] = tostring(it[4]) else all = false end end

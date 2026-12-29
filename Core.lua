@@ -1510,7 +1510,7 @@ end
 local WING_OF = {}
 for wing, bosses in pairs({
   ["Upper Blackrock Spire"] = { "Pyroguard Emberseer", "Solakar Flamewreath", "Warchief Rend Blackhand", "Gyth", "The Beast",
-    "General Drakkisath", "Goraluk Anvilcrack", "Jed Runewatcher", "Lord Valthalak", "Mor Grayhoof" },
+    "General Drakkisath", "Goraluk Anvilcrack", "Jed Runewatcher", "Lord Valthalak" },
   ["Dire Maul East"] = { "Pusillin", "Zevrim Thornhoof", "Hydrospawn", "Lethtendris", "Alzzin the Wildshaper", "Isalien", "Old Ironbark" },
   ["Dire Maul West"] = { "Tendris Warpwood", "Illyanna Ravenoak", "Magister Kalendris", "Immol'thar", "Prince Tortheldrin", "Tsu'zee", "Lord Hel'nurath" },
   ["Dire Maul North"] = { "Guard Mol'dar", "Stomper Kreeg", "Guard Fengus", "Guard Slip'kik", "Captain Kromcrush", "Cho'Rush the Observer", "King Gordok" },

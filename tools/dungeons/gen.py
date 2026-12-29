@@ -118,6 +118,29 @@ for m, ids in spawns.items():
         if t:
             here_template[(m, t["Name"])] = t
 
+# who shares a spot with an ordinary creature, one of them there at a time; who only stands there during a world event;
+# who stands there by a spawn group (no spawn of its own name)
+guid_map, guid_entry = {}, {}
+for r in rows("creature"):
+    guid_map[int(r["guid"])], guid_entry[int(r["guid"])] = int(r["map"]), int(r["id"])
+one_of = {int(r["entry"]) for r in rows("pool_template") if int(r["max_limit"]) == 1}
+in_pool = collections.defaultdict(set)
+for r in rows("pool_creature"):
+    if int(r["pool_entry"]) in one_of:
+        in_pool[int(r["pool_entry"])].add(int(r["guid"]))
+pooled, by_event, grouped = set(), set(), set()      # (map, name)
+name_of = {e: r["Name"] for e, r in by_entry.items()}
+for guids in in_pool.values():
+    who_here = {(guid_map[x], name_of.get(guid_entry[x])) for x in guids if x in guid_map}
+    if len(who_here) > 1 or any(guid_entry.get(x) == 0 for x in guids):
+        pooled |= who_here
+for r in rows("game_event_creature"):
+    x = int(r["guid"])
+    if int(r["event"]) > 0 and x in guid_map:
+        by_event.add((guid_map[x], name_of.get(guid_entry[x])))
+for r in rows("spawn_group_entry"):
+    grouped.add(name_of.get(int(r["Entry"])))
+
 loot_rows, ref_rows = collections.defaultdict(list), collections.defaultdict(list)
 for r in rows("creature_loot_template"):
     loot_rows[int(r["entry"])].append(r)
@@ -176,7 +199,7 @@ WINGS = {
     "Scarlet Monastery Armory": ["Herod"],
     "Scarlet Monastery Cathedral": ["High Inquisitor Fairbanks", "Scarlet Commander Mograine", "High Inquisitor Whitemane"],
     "Stratholme Living": ["Skul", "Hearthsinger Forresten", "The Unforgiven", "Postmaster Malown", "Timmy the Cruel", "Cannon Master Willey",
-                          "Malor the Zealous", "Archivist Galford", "Balnazzar", "Instructor Galford", "Fras Siabi", "Cannon Master Willey", "Dathrohan", "Grand Crusader Dathrohan"],
+                          "Malor the Zealous", "Archivist Galford", "Balnazzar", "Instructor Galford", "Fras Siabi", "Cannon Master Willey", "Dathrohan", "Grand Crusader Dathrohan", "Jarien", "Sothos"],
     "Stratholme Undead": ["Stonespine", "Baroness Anastari", "Nerub'enkan", "Maleki the Pallid", "Magistrate Barthilas", "Ramstein the Gorger", "Baron Rivendare", "Black Guard Swordsmith"],
 }
 core = read("Core.lua")
@@ -185,9 +208,17 @@ for wing, block in re.findall(r'\["((?:Upper Blackrock Spire|Dire Maul [A-Za-z]+
 WHOLE = {"Upper Blackrock Spire": "Blackrock Spire", "Lower Blackrock Spire": "Blackrock Spire",
          "Dire Maul East": "Dire Maul", "Dire Maul West": "Dire Maul", "Dire Maul North": "Dire Maul"}
 # bosses the encounter table leaves out: dungeon -> (name, the boss it comes after)
-EXTRA = {"The Deadmines": [("Miner Johnson", "Rhahk'Zor"), ("Sneed's Shredder", "Miner Johnson")]}
-# bosses that are only sometimes there, which classic-db doesn't rank as rares
-SOMETIMES = {"Miner Johnson"}
+EXTRA = {"The Deadmines": [("Miner Johnson", "Rhahk'Zor"), ("Sneed's Shredder", "Miner Johnson")],
+         "Lower Blackrock Spire": [("Mor Grayhoof", "War Master Voone")],
+         "Stratholme Living": [("Jarien", "Archivist Galford"), ("Sothos", "Jarien")]}
+# Rares: a boss whose spot classic-db shares out between him and ordinary creatures (a spawn pool of one). Its ranks
+# don't say: Edwin VanCleef and Quartermaster Zigris are "rare elite" there and always there, Tsu'zee and Ragglesnout are
+# plain elites and rares. One its pools leave out: Forresten ("(Rare)" in Wowhead's list of Stratholme's bosses).
+SOMETIMES = {"Hearthsinger Forresten"}
+# Bosses with no spawn in classic-db who are summoned or brought by an event, and aren't on our maps (maps.py's PLACED has
+# the others): the Brazier of Beckoning's (warcraft.wiki.gg), Theldren (the Ring of the Law's challenge), Plaguemaw
+# (Extinguishing the Idol), Timmy (once his square is cleared).
+SUMMONED = {"Mor Grayhoof", "Isalien", "Jarien", "Sothos", "Theldren", "Plaguemaw the Rotting", "Timmy the Cruel"}
 
 
 def parent(name):
@@ -292,7 +323,7 @@ for dungeon in sorted(DUNGEON_LISTS):
     for who in order:
         if not in_wing(dungeon, who):
             continue
-        t = here_template.get((m, who)) or (templates.get(who) if classic and (who in encounters.get(m, []) or who in card_boss) else None)
+        t = here_template.get((m, who)) or (templates.get(who) if classic and (who in encounters.get(m, []) or who in card_boss or who in SUMMONED) else None)
         items = {}
         for i in src.get(who, set()) | listed.get(who, set()):
             items[i] = None
@@ -310,9 +341,17 @@ for dungeon in sorted(DUNGEON_LISTS):
         # (an encounter with nothing to show for it, no loot, no creature and no card, is an event, not a boss)
         if not items and not t and not shown and not cid and who not in card_boss:
             continue
-        rare = 1 if who in SOMETIMES or (t and int(t["Rank"]) == 4) else 0
+        # how he's there: 1 a rare, 2 summoned or part of an event, 3 not known (WoW Forever's own), 0 always
+        if who in SOMETIMES or (m, who) in pooled or (t and int(t["Rank"]) == 4):
+            there = 1
+        elif classic and (who in SUMMONED or (m, who) in by_event):
+            there = 2
+        elif not classic or not t or ((m, who) not in here_template and who not in grouped):
+            there = 3
+        else:
+            there = 0
         loot = sorted(items.items(), key=lambda x: (-quality.get(x[0], 0), -(x[1] or 0), names[x[0]]))
-        bosses.append((who, level, shown, rare, cid, loot))
+        bosses.append((who, level, shown, there, cid, loot))
         used.update(items)
     # one level for every boss of a new dungeon is the card packs' stand-in for "not known": say none
     if not classic and len({b[1] for b in bosses if b[1]}) == 1:
@@ -371,15 +410,15 @@ def chance(ch):
 L = ["-- GENERATED by tools/dungeons/gen.py: do not edit by hand.",
      "-- The dungeon pages' data (DungeonLoot.lua reads it).",
      "--   RG.DUNGEON_DATA[name] = { m = map id,",
-     "--     b = bosses in order { name, level, display id, rare (1), creature id, { item id, Classic drop chance (0: not known), ... } },",
+     "--     b = bosses in order { name, level, display id, there (0 always, 1 a rare, 2 summoned or an event, 3 not known), creature id, { item id, Classic drop chance (0: not known), ... } },",
      "--     o = other drops { item id, the creature, ... } }",
      "--   RG.DUNGEON_ITEMS[item id] = { name, quality };  RG.DUNGEON_QUEST_REWARDS[quest id] = { item id, 1 if one of a choice, ... }",
      "local _, RG = ...",
      "RG.DUNGEON_DATA = {"]
 for dungeon, (m, bosses, other) in out.items():
     L.append("  [%s] = { m = %d, b = {" % (s(dungeon), m))
-    for who, level, shown, rare, cid, loot in bosses:
-        L.append("    { %s, %d, %d, %d, %d, { %s } }," % (s(who), level, shown, rare, cid,
+    for who, level, shown, there, cid, loot in bosses:
+        L.append("    { %s, %d, %d, %d, %d, { %s } }," % (s(who), level, shown, there, cid,
                                                    ", ".join("%d, %s" % (i, chance(ch)) for i, ch in loot)))
     L.append("  }, o = { %s } }," % ", ".join("%d, %s" % (i, s(who)) for i, who in other))
 L.append("}")

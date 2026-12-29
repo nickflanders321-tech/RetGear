@@ -159,6 +159,32 @@ return {
     end,
   },
   {
+    name = "dungeon-boss-kinds",
+    about = "a boss's kind is the spawn data's: the rares are rares, the summoned ones summoned, and WoW Forever's own dungeons claim neither (nearly all said Always there; Mor Grayhoof was on Upper Blackrock Spire's page: the user, 2026-12-28)",
+    race = "Orc", class = "MAGE", level = 60,
+    run = function(T)
+      local RG = T.RG
+      local function at(dungeon, who) for i, b in ipairs(RG.DungeonBosses(dungeon)) do if b.n == who then return i, b end end end
+      local function says(dungeon, who)
+        local i = at(dungeon, who)
+        if not i then return "not listed" end
+        RG.ShowDungeon(dungeon, "bosses", { boss = i }); T.step(0.5)
+        local p = page(T)
+        return p:find("Summoned, or turns up", 1, true) and "summoned" or p:find("Not there every run", 1, true) and "rare" or p:find("Always there", 1, true) and "always" or "nothing"
+      end
+      for _, e in ipairs({ { "Stratholme Living", "Skul", "rare" }, { "Stratholme Living", "Hearthsinger Forresten", "rare" }, { "Stratholme Undead", "Stonespine", "rare" },
+        { "Dire Maul West", "Tsu'zee", "rare" }, { "Razorfen Downs", "Ragglesnout", "rare" }, { "The Deadmines", "Miner Johnson", "rare" },
+        { "The Deadmines", "Edwin VanCleef", "always" }, { "Lower Blackrock Spire", "Quartermaster Zigris", "always" }, { "Wailing Caverns", "Lady Anacondra", "always" },
+        { "Lower Blackrock Spire", "Mor Grayhoof", "summoned" }, { "Lower Blackrock Spire", "Urok Doomhowl", "summoned" }, { "Dire Maul East", "Isalien", "summoned" },
+        { "Stratholme Living", "Jarien", "summoned" }, { "Stratholme Living", "Sothos", "summoned" }, { "Blackrock Depths", "Theldren", "summoned" },
+        { "Shadowfang Keep", "Sever", "summoned" }, { "Blackmaw Hold", "Withermaw", "nothing" } }) do
+        T.eq(says(e[1], e[2]), e[3], e[1] .. ": " .. e[2])
+      end
+      T.eq(at("Upper Blackrock Spire", "Mor Grayhoof"), nil, "Mor Grayhoof isn't Upper Blackrock Spire's")
+      T.eq(broke(T), nil, "no error")
+    end,
+  },
+  {
     name = "dungeon-key-quests",
     about = "a key's quests stand apart from a dungeon's own, with the key, its whole chain and what each asks (the user, 2026-12-28): the Seal of Ascension on Lower Blackrock Spire, under its quests; the Skeleton Key over Scholomance's; a key that drops says from whom",
     race = "Orc", class = "MAGE", level = 60,
@@ -433,7 +459,7 @@ return {
       T.eq(drawn, 26, "every Classic dungeon page has a map")
       T.eq(table.concat(lost, ", "), "", "every map has its pictures and its pins name its own bosses")
       -- (the ones no source gives a spot for, and Tier 0.5's summoned bosses; a new name here means a boss fell off its map)
-      T.eq(table.concat(off, ", "), "Deviate Moccasin, Festering Rotslime, Isalien, Mor Grayhoof, Plaguemaw the Rotting, Theldren, Timmy the Cruel", "every other boss is on its map")
+      T.eq(table.concat(off, ", "), "Deviate Moccasin, Festering Rotslime, Isalien, Jarien, Mor Grayhoof, Plaguemaw the Rotting, Sothos, Theldren, Timmy the Cruel", "every other boss is on its map")
       T.ok(not RG.DungeonMap("The Hall of Thanes"), "a new dungeon has none")
       local tabs = {}
       for _, t in ipairs(RG.DungeonPage.tabs("The Hall of Thanes")) do tabs[t[1]] = true end

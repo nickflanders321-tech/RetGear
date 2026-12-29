@@ -38,9 +38,11 @@ end
 
 --- a boss who isn't waiting there: summoned, or turning up in an event
 function RG.DungeonBossAppears(name, i)
-  local floors = RG.DungeonFloors(name)
-  local b = floors and RG.DungeonBosses(name)[i]
+  local b = RG.DungeonBosses(name)[i]
   if not b then return false end
+  if b.s then return true end
+  local floors = RG.DungeonFloors(name)
+  if not floors then return false end
   for _, m in ipairs(floors) do if m.appears and m.appears[b.n] then return true end end
   return false
 end

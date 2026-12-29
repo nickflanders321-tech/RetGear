@@ -118,8 +118,7 @@ function RG.DungeonRanInside(name, minLevel)
 end
 
 -- A dungeon's last boss falling in front of you counts at once (and where the game keeps no record of its own). The
--- last boss its page lists is often a rare or a side boss (Gelihast after Aku'mai in Blackfathom Deeps; the rare
--- flag is never set), and in most dungeons only the kill statistics counted a run (2026-12-22): the final bosses by
+-- last boss its page lists is often a rare or a side boss (Gelihast after Aku'mai in Blackfathom Deeps), and in most dungeons only the kill statistics counted a run (2026-12-22): the final bosses by
 -- name, as the client's kill statistics ("Aku'mai kills (Blackfathom Deeps)") and DungeonEncounter table name them
 -- (the data/wago branch, build 1.60.1). The page's last boss for a dungeon not here.
 local FINAL = {

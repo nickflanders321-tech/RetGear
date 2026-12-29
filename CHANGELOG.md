@@ -6,6 +6,8 @@
 - **Key quests stand apart.** A dungeon's Quests tab shows its key with every quest of its chain, what each one asks and how far along you are, or who drops it.
 - **Character: Gear counts tier pieces only.** The Gear part of your completion is now your class's Tier 0, Tier 0.5 and Tier 1 pieces. Pre-Raid BiS no longer counts, since which pieces are best is a matter of opinion. Your percentage and rank can change.
 - **Guild and Everyone: more about each player.** Click a player for their tier sets (pieces of each, with a tick on a whole one), their two main professions and their riding (Apprentice or Journeyman). It shows once they have this version too. Your own are shared the same way: Settings > This character > Share my completion turns it off.
+- **Dungeon bosses: rares and summoned bosses are marked.** Skul, Stonespine, Jed Runewatcher, Tsu'zee and the other rares say so and have an "R" for a number; summoned bosses such as Isalien and Theldren say they're summoned. Nearly all of them said "Always there". WoW Forever's new dungeons no longer say it either: nothing tells yet.
+- Fixed: Mor Grayhoof is on Lower Blackrock Spire's page, not Upper's, and Jarien and Sothos are on Stratholme's.
 
 ## v1.106.0
 - **Step card: kills and drops are this character's, for this quest.** A quest you've just taken starts with no kills or drops, whatever your other characters did. Their kills still count in the background, towards the drop rate where the game data has none.
