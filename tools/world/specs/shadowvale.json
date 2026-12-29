@@ -1,0 +1,1 @@
+{"name": "Shadowvale", "map": 0, "at": [1899, 2512, 142], "yaw": 318, "pitch": 3, "dist": 57, "mood": "night", "clear": 15, "sunSide": 70, "exp": 2.2, "light": {"lamp": 1.5, "ambU": "#8090e8", "sunI": 4}, "lamps": [{"at": [1914, 2499, 139], "c": "#ffa040", "i": 0.9, "r": 18}], "focus": [0.5, 0.5, 0.55, 0.4], "note": "the lone house under the crags by moonlight"}

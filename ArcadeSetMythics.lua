@@ -55,16 +55,16 @@ local function placeBackdrop(w, dn)
   local tall = rawget(w, "fullArt") and RG.ARCADE_PLACE_TALL and RG.ARCADE_PLACE_TALL[dn]
   if tall then
     -- (the place's own tall painting, already the card's shape: ArcadePlacesTall.lua)
-    local col, row = tall[2] % 9, math.floor(tall[2] / 9)
-    bg:SetTexCoord(col * 112 / 1024, (col + 1) * 112 / 1024, row * 157 / 1024, (row + 1) * 157 / 1024)
-    bg:SetTexture(MEDIA .. "PlacesTall" .. tall[1])
+    local file, l, r, t, b = RG.PlaceCell(dn, true)
+    bg:SetTexCoord(l, r, t, b)
+    bg:SetTexture(file)
   elseif pl then
-    local col, row = pl[2] % 8, math.floor(pl[2] / 8)
-    local x0, y0, cw, ch = col * 120 / 1024, row * 84 / 1024, 120 / 1024, 84 / 1024
+    local file, x0, x1, y0, y1 = RG.PlaceCell(dn)
+    local cw, ch = x1 - x0, y1 - y0
     local have = 120 / 84
     if have > want then local cut = (cw - cw * want / have) / 2; bg:SetTexCoord(x0 + cut, x0 + cw - cut, y0, y0 + ch)
     else local cut = (ch - ch * have / want) / 2; bg:SetTexCoord(x0, x0 + cw, y0 + cut, y0 + ch - cut) end
-    bg:SetTexture(MEDIA .. "Places" .. pl[1])
+    bg:SetTexture(file)
   elseif scr then
     bg:SetTexture(scr[1])
     -- (a loading screen's top carries the game's logo: the picture is cut from below it)

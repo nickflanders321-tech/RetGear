@@ -1,0 +1,1 @@
+{"name": "The Sludge Fen", "map": 1, "at": [1040, -3080, 98], "yaw": 100, "pitch": 6, "dist": 120, "mood": "mist", "sunSide": 85, "light": {"sunEl": 22, "water": "#3c5a22", "shallow": "#86963a", "lamp": 1, "zen": "#5f6a4a", "hor": "#d9b96a"}, "clear": 0, "focus": [0.5, 0.55, 0.5, 0.4], "note": "the Venture Company oil rig standing in its fouled pool", "clearTo": 1, "fov": 47}

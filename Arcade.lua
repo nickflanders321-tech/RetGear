@@ -2039,7 +2039,7 @@ local function dressCreature(w, c)
   m:Show()
   return true
 end
--- a place card shows its own painting (Media/Arcade/PlacesN.tga, drawn by tools/arcade/art_places.py) in a gold frame
+-- a place card shows the place itself (Media/Arcade/PlacesN.blp, drawn from the game's world by tools/world)
 local function placeArt(w, c, full)
   local e = RG.ARCADE_PLACE and RG.ARCADE_PLACE[c.name]
   local scr = not e and RG.ARCADE_PLACE_FILE and RG.ARCADE_PLACE_FILE[c.name]
@@ -2047,9 +2047,8 @@ local function placeArt(w, c, full)
   local u = w.u
   local l, r, t, b
   if e then
-    local col, row = e[2] % 8, math.floor(e[2] / 8)
-    w.art:SetTexture(MEDIA .. "Places" .. e[1])
-    l, r, t, b = col * 120 / 1024, (col + 1) * 120 / 1024, row * 84 / 1024, (row + 1) * 84 / 1024
+    local file; file, l, r, t, b = RG.PlaceCell(c.name)
+    w.art:SetTexture(file)
   else
     -- a dungeon or raid: its own loading screen from the game's files, cut to the painting's shape
     w.art:SetTexture(scr[1])
@@ -2060,14 +2059,13 @@ local function placeArt(w, c, full)
   w.art:ClearAllPoints(); w.iconBack:ClearAllPoints(); w.iconEdge:ClearAllPoints()
   if full then
     -- Full art: the picture is the whole card, with no border. A painted place has a tall painting of its own, in
-    -- the card's shape (PlacesTallN.tga, 112 x 157: tools/arcade/art_places.py tall). A dungeon's loading screen (and
+    -- the card's shape (PlacesTallN.blp: tools/world/pack.py). A dungeon's loading screen (and
     -- a place with no tall painting yet) is cut to the card's shape from the middle: the cut above is 120 x 84 in
     -- shape, so its sides are trimmed evenly instead of stretching it
     local tall = e and RG.ARCADE_PLACE_TALL and RG.ARCADE_PLACE_TALL[c.name]
     if tall then
-      local col, row = tall[2] % 9, math.floor(tall[2] / 9)
-      w.art:SetTexture(MEDIA .. "PlacesTall" .. tall[1])
-      l, r, t, b = col * 112 / 1024, (col + 1) * 112 / 1024, row * 157 / 1024, (row + 1) * 157 / 1024
+      local file; file, l, r, t, b = RG.PlaceCell(c.name, true)
+      w.art:SetTexture(file)
     else
       local want, has = (U.full[3] - U.full[1]) / (U.full[4] - U.full[2]), 120 / 84
       local cut = (r - l) * (1 - want / has) / 2; l, r = l + cut, r - cut
@@ -2077,11 +2075,13 @@ local function placeArt(w, c, full)
     w.iconBack:Hide(); w.iconEdge:Hide()
     return true
   end
+  -- the picture fills the card's art window: its sides are trimmed evenly to the window's shape
+  local want, has = (w.aw or 232) / math.max(1, w.ah or 182), 120 / 84
+  if want < has then local cut = (r - l) * (1 - want / has) / 2; l, r = l + cut, r - cut
+  else local cut = (b - t) * (1 - has / want) / 2; t, b = t + cut, b - cut end
   w.art:SetTexCoord(l, r, t, b)
-  local pw = 186 * u; local ph = pw * 84 / 120
-  w.art:SetPoint("CENTER", w.artClip, "CENTER", 0, 3 * u); w.art:SetSize(pw, ph)
-  w.iconBack:SetPoint("CENTER", w.artClip, "CENTER", 0, 3 * u); w.iconBack:SetSize(pw + 7 * u, ph + 7 * u)
-  w.iconEdge:SetPoint("CENTER", w.artClip, "CENTER", 0, 3 * u); w.iconEdge:SetSize(pw + 3 * u, ph + 3 * u)
+  w.art:SetAllPoints(w.artClip)
+  w.iconBack:Hide(); w.iconEdge:Hide()
   return true
 end
 
@@ -2501,7 +2501,7 @@ local function paint(w, card, finish, copies)
       end)
     end
   elseif card.kind == 2 then ownScene()
-  elseif card.kind == 3 and placeArt(w, card, full) then -- painting in its gold frame
+  elseif card.kind == 3 and placeArt(w, card, full) then -- its picture fills the art window
   elseif card.kind == 3 and not scene then ownScene()
   elseif scene then
     w.iconBack:Hide(); w.iconEdge:Hide()
@@ -5092,8 +5092,9 @@ function RG.ArcadePortrait(c)
   if c.kind == 2 and RG.ARCADE_NPC and RG.ARCADE_NPC[c.name] and not RG.ARCADE_BAD_MODEL[RG.ARCADE_NPC[c.name]] then return "model", RG.ARCADE_NPC[c.name] end
   local e = c.kind == 3 and RG.ARCADE_PLACE and RG.ARCADE_PLACE[c.name]
   if e then
-    local col, row = e[2] % 8, math.floor(e[2] / 8)
-    return "tex", MEDIA .. "Places" .. e[1], (col * 120 + 18) / 1024, (col * 120 + 102) / 1024, row * 84 / 1024, (row + 1) * 84 / 1024
+    local file, l, r, t, b = RG.PlaceCell(c.name)
+    local side = (r - l) * 0.15   -- (its middle square)
+    return "tex", file, l + side, r - side, t, b
   end
   if usesScene(c) or c.kind == 4 then return "scene" end   -- the card paints its own little landscape (no two cards share a picture)
   return "icon", iconFor(c)

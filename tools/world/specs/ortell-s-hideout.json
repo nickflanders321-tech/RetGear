@@ -1,0 +1,1 @@
+{"name": "Ortell's Hideout", "map": 1, "at": [-7584, 230, 18], "yaw": 108, "pitch": 5, "dist": 44, "mood": "gloom", "clear": 0, "sunSide": 100, "exp": 1.5, "light": {"indoor": 1.6}, "lamps": [{"at": [-7586, 236, 16], "c": "#ff8a3c", "i": 2, "r": 16}], "focus": [0.5, 0.55, 0.45, 0.4], "note": "the hermit's cave in the white rocks, a fire inside"}

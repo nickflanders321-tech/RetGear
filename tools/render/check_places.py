@@ -13,13 +13,13 @@ bad, seen = [], {}
 for name, n, cell in ents:
     n, cell = int(n), int(cell)
     if n not in atlas:
-        p = os.path.join(med, "Places%d.tga" % n)
+        p = os.path.join(med, "Places%d.blp" % n)
         atlas[n] = Image.open(p).convert("RGBA") if os.path.exists(p) else None
     im = atlas[n]
     if im is None:
-        bad.append((name, "atlas Places%d.tga missing" % n)); continue
-    col, row = cell % 8, cell // 8
-    box = (col * 120 + 18, row * 84, col * 120 + 102, row * 84 + 84)
+        bad.append((name, "atlas Places%d.blp missing" % n)); continue
+    col, row = cell % 6, cell // 6
+    box = (col * 320 + 48, row * 224, col * 320 + 272, row * 224 + 224)
     if box[3] > im.size[1] or box[2] > im.size[0]:
         bad.append((name, "cell outside the atlas")); continue
     c = im.crop(box)

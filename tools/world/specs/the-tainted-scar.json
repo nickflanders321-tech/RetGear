@@ -1,0 +1,1 @@
+{"name": "The Tainted Scar", "map": 0, "at": [-12200, -2483, 4], "yaw": 155, "pitch": 13, "dist": 95, "mood": "dusk", "clear": 8, "sunSide": 50, "light": {"sunEl": 12, "sunI": 3}, "far": 3500, "exp": 1.75, "lamps": [{"at": [-12207, -2484, {"up": 2}], "c": "#6cff3a", "i": 4, "r": 45, "s": 4}], "fov": 54, "sat": 0.9}

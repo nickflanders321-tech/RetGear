@@ -1,0 +1,1 @@
+{"name": "Stormrage Barrow Dens", "map": 1, "at": [7685, -2963, 480], "yaw": 136, "pitch": 6, "dist": 105, "mood": "elf", "clear": 12, "exp": 1.6, "sunSide": 80, "lamps": [{"at": [7672, -2945, 470], "c": "#8ad0ff", "i": 2, "r": 25, "s": 1}], "focus": [0.45, 0.55, 0.5, 0.45], "note": "the barrow gate in its great root", "addK": 0.25}

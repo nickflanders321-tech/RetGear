@@ -1,0 +1,1 @@
+{"name": "Pool of Tears", "map": 0, "at": [-10392, -3872, 24], "yaw": 135, "pitch": 11, "dist": 235, "mood": "dusk", "clear": 30, "sunSide": 110, "exp": 1.4, "far": 4000, "light": {"sunEl": 16, "zen": "#2f3f78", "fogC": "#7a6a88", "water": "#1f5a6a", "fog": 1.2, "ambI": 0.75}, "focus": [0.5, 0.55, 0.55, 0.4], "note": "the Sunken Temple standing in its lake"}

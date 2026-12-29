@@ -1,0 +1,1 @@
+{"name": "Mulgore", "map": 1, "eye": [-2130, -440, {"up": 8}], "look": [-1240, 20, 90], "mood": "dusk", "far": 5000, "fov": 36, "sunSide": 80, "light": {"sunEl": 12, "sun": "#ffa860", "fogC": "#b8807c", "sunI": 3.4, "fog": 0.7}, "focus": [0.5, 0.6, 0.5, 0.4], "note": "Thunder Bluff through the arch of the Bloodhoof bridge", "exp": 1.5}

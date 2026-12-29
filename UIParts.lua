@@ -67,9 +67,9 @@ function RG.MoveCardTo(kind, shown, key, onto)
 end
 
 -- ---------------------------------------------------------------------------
--- A place's picture: its loading screen (dungeons and raids), else the card game's painting of it
+-- A place's picture: its loading screen (dungeons and raids), else the card game's picture of it
 -- ---------------------------------------------------------------------------
--- names that share another picture: a dungeon's wings, zones with no painting, card sets that aren't places, holidays
+-- names that share another picture: a dungeon's wings, zones with no picture of their own, card sets that aren't places, holidays
 local ART_AS = {
   ["Excavation Site"] = "Excavation Site: Wetlands",
   ["Scarlet Monastery Graveyard"] = "Scarlet Monastery", ["Scarlet Monastery Library"] = "Scarlet Monastery",
@@ -78,7 +78,7 @@ local ART_AS = {
   ["Lower Blackrock Spire"] = "Blackrock Spire", ["Upper Blackrock Spire"] = "Blackrock Spire",
   ["Stratholme Living"] = "Stratholme", ["Stratholme Undead"] = "Stratholme",
   ["Scarlet Enclave"] = "Tyr's Hand",   -- (the raid announced for later: the Scarlet town it stands by, until it has a picture)
-  ["Mount Hyjal"] = "Hyjal Summit", ["Alterac Valley"] = "Alterac Mountains", ["Riverglades"] = "Redridge Mountains", ["Shen'dralas"] = "Feralas", ["Zephras Isle"] = "Teldrassil",
+  ["Mount Hyjal"] = "Hyjal Summit", ["Alterac Valley"] = "Dun Baldar", ["Riverglades"] = "Farholde Keep", ["Shen'dralas"] = "Forlorn Gardens", ["Zephras Isle"] = "Valanaar",
   ["Darkspear Islands"] = "Durotar",   -- (WoW Forever's island zone off Kalimdor: the Darkspear trolls' home coast, as for the Echo Isles)
   -- the card game's other sets
   ["Beast bosses"] = "Wailing Caverns", ["Beast rares"] = "Razorfen Kraul", ["Demon bosses"] = "Ragefire Chasm", ["Demon rares"] = "Dire Maul",
@@ -109,8 +109,8 @@ function RG.PlaceArt(name)
   end
   local e = RG.ARCADE_PLACE and RG.ARCADE_PLACE[name]
   if e then
-    local col, row = e[2] % 8, floor(e[2] / 8)
-    return MEDIA .. "Arcade\\Places" .. e[1], col * 120 / 1024, (col + 1) * 120 / 1024, row * 84 / 1024, (row + 1) * 84 / 1024, PAINT_SHAPE
+    local file, l, r, t, b = RG.PlaceCell(name)
+    return file, l, r, t, b, PAINT_SHAPE
   end
 end
 

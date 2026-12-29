@@ -1,0 +1,1 @@
+{"name": "Weazel's Crater", "map": 1, "at": [-5783, -3883, -83], "yaw": 285, "pitch": 20, "dist": 100, "fov": 52, "mood": "gold", "sunSide": 95, "exp": 1, "light": {"zen": "#4f8fd0", "water": "#1c8a98", "shallow": "#58d0c8", "ambU": "#90a8f0"}, "focus": [0.45, 0.5, 0.6, 0.3], "note": "the crater and its blue pool in the salt flats", "tall": {"shift": [0, -0.38]}}

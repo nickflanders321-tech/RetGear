@@ -127,10 +127,10 @@ local function medal(tex, title)
   local pl = RG.ARCADE_PLACE and RG.ARCADE_PLACE[title]
   local scr = RG.ARCADE_PLACE_FILE and RG.ARCADE_PLACE_FILE[title]
   if pl then
-    local col, row = pl[2] % 8, math.floor(pl[2] / 8)
-    tex:SetTexture(MEDIA .. "Places" .. pl[1])
-    local x0, y0 = col * 120 / 1024, row * 84 / 1024
-    pcall(tex.SetTexCoord, tex, x0 + 18 / 1024, x0 + 102 / 1024, y0, y0 + 84 / 1024); return true
+    local file, l, r, t, b = RG.PlaceCell(title)
+    local side = (r - l) * 0.15   -- (its middle square)
+    tex:SetTexture(file)
+    pcall(tex.SetTexCoord, tex, l + side, r - side, t, b); return true
   elseif scr then
     tex:SetTexture(scr[1])
     if scr[2] == 1 then pcall(tex.SetTexCoord, tex, 0.31, 0.69, 0.17, 0.83) else pcall(tex.SetTexCoord, tex, 0.22, 0.78, 0.25, 1) end
