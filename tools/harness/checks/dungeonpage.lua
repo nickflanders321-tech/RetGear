@@ -159,6 +159,34 @@ return {
     end,
   },
   {
+    name = "dungeon-key-quests",
+    about = "a key's quests stand apart from a dungeon's own, with the key, its whole chain and what each asks (the user, 2026-12-28): the Seal of Ascension on Lower Blackrock Spire, under its quests; the Skeleton Key over Scholomance's; a key that drops says from whom",
+    race = "Orc", class = "MAGE", level = 60,
+    run = function(T)
+      local RG = T.RG
+      local function pane() return clean(table.concat(T.W.visibleTexts(frame(T).dpane), "\n")) end
+      local function top(id) local r = lines(T, id)[1]; return r and r:GetTop() or nil end
+      RG.ShowDungeon("Lower Blackrock Spire", "quests"); T.step(1)
+      local plan = RG.PrepPlan("Lower Blackrock Spire")
+      for _, t in ipairs(plan.quests) do T.eq(#lines(T, t.id), 1, "one card for " .. t.name) end
+      T.ok(#lines(T, 4742) == 1 and #lines(T, 4743) == 1 and #lines(T, "key") == 1, "the seal, and both its quests")
+      T.ok(top("key") and top(4742) < top("key") and top("key") < top(plan.quests[1].id), "under the dungeon's own quests")
+      T.ok(page(T):find("Key quests", 1, true) and page(T):find("Seal of Ascension  (2 of 2)", 1, true), "under a heading of their own, numbered")
+      T.ok(RG.UIState.dp.quest ~= 4742 and RG.UIState.dp.quest ~= 4743, "the page opens on a quest that isn't a key's")
+      click(T, lines(T, 4743)[1]); T.step(0.5)
+      T.ok(pane():upper():find("KEY QUEST 2 OF 2", 1, true) and pane():find("Emberstrife", 1, true) and pane():find("Upper Blackrock Spire", 1, true), "a click reads it: which key, what it opens, what to do")
+      T.Wd.state.done[4742] = true; RG.PrepForget(); RG.Touch(); RG.RefreshUINow(); T.step(0.5)
+      T.ok(lines(T, 4742)[1] and lines(T, 4742)[1].line.right == "Done" and lines(T, "key")[1].line.right == "1 of 2 quests", "the first handed in: ticked, one of two (" .. tostring(lines(T, 4742)[1] and lines(T, 4742)[1].line.right) .. ", " .. tostring(lines(T, "key")[1] and lines(T, "key")[1].line.right) .. ")")
+      RG.ShowDungeon("Scholomance", "quests"); T.step(1)
+      T.ok(#lines(T, 5511) == 1 and top("key") > top(RG.PrepPlan("Scholomance").quests[1].id), "Scholomance: the Skeleton Key's chain, over its quests")
+      click(T, lines(T, 5511)[1]); T.step(0.5)
+      T.ok(pane():find("The Key to Scholomance", 1, true) and pane():upper():find("KEY QUEST 8 OF 8", 1, true) and not pane():find("Skip It", 1, true), "a key's quest that isn't the dungeon's reads too, with nothing to skip")
+      RG.ShowDungeon("Dire Maul North", "quests"); T.step(1)
+      T.ok(#lines(T, "key") == 1 and page(T):find("Pusillin", 1, true), "Dire Maul North: the Crescent Key, and who carries it")
+      T.eq(broke(T), nil, "no error")
+    end,
+  },
+  {
     name = "dungeon-notes-gordok",
     about = "Dire Maul's hand-kept rules (RG.DUNGEON_NOTES) show on the page and the tracker alike: the tribute run for Unfinished Gordok Business, what to bring for The Gordok Ogre Suit",
     race = "Orc", class = "MAGE", level = 58,
@@ -168,7 +196,7 @@ return {
       -- West: the line says to pick it up in North first; the pane has the whole trip
       RG.ShowDungeon("Dire Maul West", "quests", { quest = 7703 }); T.step(1)
       local row = lines(T, 7703)[1]
-      T.ok(row and clean(row.line.right):find("Pick it up in Dire Maul North first", 1, true), "West: the quest's line says where it starts (" .. clean(row and row.line.right) .. ")")
+      T.ok(row and clean((row.line.right or "") .. " " .. (row.line.sub or "")):find("Pick it up in Dire Maul North first", 1, true), "West: the quest's card says where it starts (" .. clean(row and ((row.line.right or "") .. " " .. (row.line.sub or ""))) .. ")")
       T.ok(pane():upper():find("HOW IT WORKS", 1, true) and pane():find("tribute run", 1, true) and pane():find("without killing Captain Kromcrush", 1, true),
         "the pane explains the tribute run")
       T.ok(pane():find("hand the Gauntlet to Kromcrush", 1, true), "and the way back to hand it in")

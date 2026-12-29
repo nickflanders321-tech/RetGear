@@ -665,6 +665,29 @@ local function overview(n, r)
         tip = e.wp and "Click: the tracker and the arrow take you there." or ("Click: the tracker heads for " .. tostring(e.zone) .. "; the exact spot isn't known yet.") })
     end
   end
+  -- its key: the brooch, then each step to it, as a dungeon's key on its Quests tab (Keys.lua's RG.RaidKeyState)
+  if RG.RAID_KEY and RG.RAID_KEY.raid == r.raid and DP.questCard then
+    local st = RG.RaidKeyState()
+    local k, th = st.key, K().T
+    n = DP.group(n, "Its key")
+    if RG.RequestItem then RG.RequestItem(k.item) end
+    n = DP.questCard(n, { icon = RG.ItemIcon(k.item), iconSize = 30, title = k.name, titleColor = th.title, stripe = th.gold, key = "raidkey",
+      sub = "Opens " .. k.opens .. ". You can enter the raid without it.", right = st.have and "You have it" or (st.doneN .. " of " .. st.total .. " steps"),
+      rightColor = st.have and GREENC or th.title, bar = not st.have and { st.doneN, st.total } or nil, itemID = k.item })
+    if not st.have then
+      local lit
+      for i, x in ipairs(st.steps) do
+        local wp = not x.done and x.wp or nil
+        local isNext = not x.done and not lit
+        if isNext then lit = true end
+        n = DP.questCard(n, { number = not x.done and i or nil, tick = x.done or nil, title = x.text, titleColor = x.done and th.dim or nil, sub = not x.done and x.sub or nil,
+          right = x.of and (x.n .. " / " .. x.of) or (x.done and "Done") or (wp and "arrow") or nil,
+          rightColor = x.done and GREENC or th.title, stripe = x.done and { 0.45, 0.62, 0.47 } or (isNext and th.title or th.dim), key = "raidkeystep",
+          fn = wp and function() if RG.Follow then RG.Follow({ wp[1], wp[2], wp[3], wp[4] }) end end or nil,
+          tip = wp and (x.text .. "\n\n" .. GOLD .. "Click:|r the arrow to " .. wp[4]) or nil })
+      end
+    end
+  end
   -- its bosses, a box each: a click opens it on the Bosses tab
   if nb > 0 then
     n = DP.group(n, "Bosses", "All bosses and loot  \226\128\186", nil, toBosses(), "Click: every boss, with what it drops for you.")
@@ -765,7 +788,7 @@ local function timeWords(sec)
   return math.max(1, math.floor(sec / 60)) .. " min"
 end
 -- the Barrow Deeps' shards: one from each of its first five bosses (RAID_DROPS)
-local SHARDS = { ["The Barrow Deeps"] = { 277172, 277175, 277174, 277178, 277179 } }
+local SHARDS = { ["The Barrow Deeps"] = RG.RAID_KEY.shards }
 -- a raid's week at a glance: bosses killed, when the lockout ends, its key, upgrades for you (panel 2 of the mockup)
 local function weekTiles(r, per)
   local killed, all = 0, #(r.bosses or {})
@@ -777,7 +800,7 @@ local function weekTiles(r, per)
   local loot = RP.allLoot(r, per)
   if SHARDS[r.raid] then
     local have = 0
-    for _, id in ipairs(SHARDS[r.raid]) do if RG.ItemCount(id, true) > 0 then have = have + 1 end end
+    have = RG.RaidKeyState().shards   -- (all five once they're combined)
     tiles[3] = { "Shards", have .. " / " .. #SHARDS[r.raid], have == #SHARDS[r.raid] and GREENC or GOLDC, "Corrupted Shards: one drops from each of its first five bosses. In your bags and bank." }
   elseif CHAIN[r.raid] and RG.AttunementPlan then
     local plan = RG.AttunementPlan()
@@ -809,8 +832,49 @@ local function bossPips(r, per)
   return out
 end
 
+-- the raid key as a line of a panel's checklist: how far along (the shards, then the steps), and what it opens
+local function keyLine(st, fn)
+  local k = st.key
+  local n, of, what = st.shards, #k.shards, " shards"
+  if st.shards == #k.shards then n, of, what = st.doneN, st.total, " steps done" end
+  local tip = k.name .. "\n" .. GREY .. (st.have and "You have it. It opens " or "It opens ") .. k.opens .. " in " .. k.raid .. ". You can enter the raid without it.|r"
+    .. (st.have and "" or ("\n" .. n .. " of " .. of .. what))
+    .. (fn and ("\n\n" .. GOLD .. "Click:|r how to get it") or "")
+  local opens = "Opens Barrow Deeps' last three bosses"
+  if st.have then return { part = true, done = true, text = GREY .. k.name .. "|r", tip = tip, fn = fn, act = { text = "|cff7a6e58" .. opens .. "|r", fn = fn, tip = tip }, gap = 8 } end
+  return { part = true, text = WHITE .. k.name .. "|r", tip = tip, fn = fn, right = GOLD .. n .. "/" .. of .. "|r", bar = { n, of },
+    act = { text = GREY .. opens .. "|r", fn = fn, tip = tip }, gap = 10 }
+end
+
+-- the panel beside the raids' cards: attunements and the raid key, the ones still to get first
+local function keysPanel()
+  local todo, have = {}, {}
+  local plan = RG.AttunementPlan and RG.AttunementPlan()
+  if plan then
+    local fn = function() open("Onyxia's Lair", "attune") end
+    local tip = "Drakefire Amulet\n" .. GREY .. "Everyone needs it to enter Onyxia's Lair.|r\n\n" .. GOLD .. "Click:|r its quests, in order"
+    if plan.complete or (RG.AttunementItemInBags and RG.AttunementItemInBags()) then
+      have[#have + 1] = { part = true, done = true, text = GREY .. "Drakefire Amulet|r", tip = tip, fn = fn, act = { text = "|cff7a6e58Opens Onyxia's Lair|r", fn = fn, tip = tip }, gap = 8 }
+    else
+      todo[#todo + 1] = { part = true, text = WHITE .. "Drakefire Amulet|r", tip = tip, fn = fn, right = GOLD .. plan.doneN .. "/" .. plan.total .. "|r",
+        bar = { plan.doneN, plan.total }, act = { text = GREY .. "Opens Onyxia's Lair|r", fn = fn, tip = tip }, gap = 10 }
+    end
+  end
+  if RG.RaidKeyState then
+    local st = RG.RaidKeyState()
+    local list = st.have and have or todo
+    list[#list + 1] = keyLine(st, function() open(st.key.raid, "over") end)
+  end
+  local all, lines = #todo + #have, {}
+  for _, e in ipairs(todo) do lines[#lines + 1] = e end
+  for _, e in ipairs(have) do lines[#lines + 1] = e end
+  return { icon = "Interface\\Icons\\INV_Misc_Head_Dragon_01", title = "Raid Access", titleFont = "body",
+    sub = #todo == 0 and "You have everything the raids ask for" or (#have .. " of " .. all .. " attunements and keys"),
+    bar = all > 0 and { #have, all, #have .. " / " .. all } or nil, bare = true, lines = lines }
+end
+
 -- a raid's Overview in the panel (R1 of the page mockup): your week in four numbers, and what to know before you go:
--- its attunement, its shards, when it opens, the pieces of it in your gear sets
+-- its attunement, when it opens, its key
 local function overviewPanel(r)
   local s = S()
   local per = RP.byBoss(r.raid)
@@ -822,16 +886,13 @@ local function overviewPanel(r)
     before[#before + 1] = { text = "Drakefire Amulet" .. GREY .. "  \194\183  " .. (attuned and "attuned" or (plan and (plan.doneN .. " of " .. plan.total .. " quests") or "its attunement")) .. "|r",
       fn = function() s.raidSub = "attune"; toTop(); refresh() end, tip = "It opens the raid. Click: its quests, in order." }
   else before[#before + 1] = { text = "No attunement: anyone at level 60 can go in." } end
-  if SHARDS[r.raid] then before[#before + 1] = { text = "One Corrupted Shard drops from each of its first five bosses." } end
   local soon = opensText(r)
   if soon then before[#before + 1] = { text = soon .. "." } end
-  local sets, inSets, owned = setsWith(), 0, 0
-  for _, e in ipairs(RP.allLoot(r, per)) do
-    if sets[e.id] ~= nil then inSets = inSets + 1; if RG.ItemCount and RG.ItemCount(e.id, true) > 0 then owned = owned + 1 end end
+  -- its key (its steps are down the list: overview)
+  local key = RG.RAID_KEY and RG.RAID_KEY.raid == r.raid and RG.RaidKeyState() or nil
+  if key then
+    before[#before + 1] = keyLine(key, nil)
   end
-  before[#before + 1] = inSets > 0 and { text = "Your gear sets", right = inSets .. (inSets == 1 and " piece" or " pieces") .. "  \194\183  " .. owned .. " owned",
-      fn = function() s.raidSub = "bosses"; toTop(); refresh() end, tip = "Pieces of it in your gear sets and Pre-raid BiS picks. Click: its bosses." }
-    or { text = GREY .. "None of its pieces in your gear sets yet.|r" }
   return { icon = "Interface\\Icons\\INV_Misc_PocketWatch_01", title = "This week", titleFont = "body",
     sub = left and ("Your lockout ends in " .. timeWords(left) .. ".") or "You aren't saved to it this week.",
     bare = true, lines = { { tiles = weekTiles(r, per) } },
@@ -844,20 +905,8 @@ function RP.panel()
   local e = picked()
   if not e then
     if not r then
-      -- the cards: your gear sets, how far along each is, and the attunement Waypath+ knows the chain of
-      local lines = {}
-      for _, set in ipairs(RG.GoalSets and RG.GoalSets() or {}) do
-        local info = RG.GearGoalInfo("set:" .. set.id)
-        local sid = set.id
-        lines[#lines + 1] = { text = set.name .. GREY .. "  \194\183  " .. info.worn .. " of " .. info.total .. " worn|r",
-          fn = function() if RG.ShowBestInSlot then RG.ShowBestInSlot(sid) end end, tip = "Click: the set on Gear Sets." }
-      end
-      if #lines == 0 then lines[1] = { text = GREY .. "None yet: Add to a gear set, on any piece, makes one.|r" } end
-      local plan = RG.AttunementPlan and RG.AttunementPlan()
-      local l2 = plan and { { text = "Onyxia's Lair" .. GREY .. "  \194\183  " .. (plan.complete and "attuned" or (plan.doneN .. " of " .. plan.total .. " quests")) .. "|r",
-        fn = function() open("Onyxia's Lair", "attune") end, tip = "Click: its attunement." } } or nil
-      return { icon = "Interface\\Icons\\INV_Misc_Head_Dragon_01", title = "Raids", titleFont = "body", sub = "Click a raid for its bosses and what they drop for you.",
-        label = "Your gear sets", lines = lines, label2 = l2 and "Attunements" or nil, count2 = "", lines2 = l2 }
+      -- the cards: what the raids ask for, as one checklist under a bar, as Dungeons has its keys (the user, 2026-12-28)
+      return keysPanel()
     end
     if RP.sub(r) == "over" then return overviewPanel(r) end
     -- a raid's page (panel 2 of the raid page mockup, the user's pick of 2026-12-16): its picture with its name on it,

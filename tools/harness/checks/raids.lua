@@ -65,7 +65,7 @@ return {
       for _, r in ipairs({ "Molten Core", "Blackwing Lair", "Zul'Gurub", "Ahn'Qiraj", "Naxxramas" }) do T.ok(not p:find(r, 1, true), "none for " .. r) end
       T.ok(p:find("Coming later", 1, true), "the Scarlet Enclave's says it's to come")
       -- (each card says when its raid opens; no grey line under them about loot that isn't known: the user's call, 2026-12-05)
-      T.ok(p:find("Opens December 9", 1, true) or not p:find("Opens ", 1, true), "a card says when its raid opens")
+      T.ok(p:find("Opens December 9", 1, true) or not p:find("Opens %a+ %d"), "a card says when its raid opens")
       T.ok(not p:find("None of their loot is known yet", 1, true), "and no line under the cards says their loot isn't known")
       T.ok(p:find("Attunement: 0 of", 1, true), "Onyxia's Lair's card says where its attunement stands")
       T.ok(not p:find("Raid Prep", 1, true), "no Raid Prep tab")
@@ -216,7 +216,8 @@ return {
       T.ok(p:upper():find("10 PLAYERS", 1, true) and p:upper():find("DROPS KNOWN", 1, true), "its numbers in boxes")
       T.eq(#(function() local o = {} for _, f in ipairs(T.W.frames()) do local l = rawget(f, "line"); if type(l) == "table" and l.key == "raidway" and f:IsVisible() then o[#o + 1] = f end end return o end)(), 3, "its three ways in")
       T.ok(p:upper():find("THIS WEEK", 1, true) and p:find("Killed this week", 1, true) and p:find("0 / 8", 1, true), "the panel: this week in numbers")
-      T.ok(p:upper():find("BEFORE YOU GO", 1, true) and p:find("Corrupted Shard", 1, true), "and before you go: its shards")
+      T.ok(p:upper():find("BEFORE YOU GO", 1, true) and p:find("Brooch of the Wardens", 1, true) and p:find("Corrupted Shards", 1, true), "and before you go: its key, whose steps are down the list")
+      T.ok(not p:find("gear sets", 1, true), "nothing about gear sets in it")
       local cards
       for _, c in ipairs(T.W.frames()) do local cs = rawget(c, "cards"); if type(cs) == "table" and c:IsVisible() and cs[1] and cs[1]:IsVisible() then cards = cs end end
       T.ok(cards and cards[8] and cards[8]:IsVisible(), "a box for each of its eight bosses")
@@ -230,6 +231,35 @@ return {
       for _, t in ipairs(RG.UIStrips.raids().tabs) do keys[#keys + 1] = t.label end
       T.eq(table.concat(keys, ", "), "Overview, Bosses, Attunement", "Onyxia's Lair has Attunement too")
       T.ok(page(T):find("Drakefire Amulet", 1, true), "and its Overview says where the amulet stands")
+      T.eq(broke(T), nil, "no error")
+    end,
+  },
+  {
+    name = "raids-access-panel",
+    about = "beside the raids' cards, one checklist as Dungeons has its keys: the Drakefire Amulet and the Barrow Deeps' Brooch of the Wardens, no gear sets (the user, 2026-12-28); the brooch counts shards, then its steps, and a combined gemstone keeps the shards counted",
+    race = "Orc", class = "MAGE", level = 60,
+    run = function(T)
+      local RG = T.RG
+      local raw, real, own = rawget(T.G.C_Item, "GetItemCount"), T.G.C_Item.GetItemCount, {}
+      rawset(T.G.C_Item, "GetItemCount", function(id, ...) return own[id] or (real and real(id, ...)) or 0 end)
+      local function panel() RG.Touch(); RG.RefreshUINow(); T.step(0.5); return clean(table.concat(T.W.visibleTexts(frame(T).show), "\n")) end
+      RG.ShowRaid(nil); T.step(1)
+      own[277172], own[277175] = 1, 1
+      local p = panel()
+      T.ok(p:find("Drakefire Amulet", 1, true) and p:find("0/15", 1, true) and p:find("Brooch of the Wardens", 1, true), "both are in it: " .. p:gsub("\n", " | "))
+      T.ok(p:find("2/5", 1, true), "with two of the five shards")
+      T.ok(p:find("0 of 2", 1, true) and not p:lower():find("gear set", 1, true), "none of the two yet, and no gear sets")
+      own[277172], own[277175], own[277154] = nil, nil, 1
+      local st = RG.RaidKeyState()
+      T.ok(st.shards == 5 and st.steps[1].done and not st.steps[2].done and not st.have, "the gemstone made: the shards are done, taking it to Thera isn't")
+      own[277154] = nil; T.Wd.state.done[96265] = true; own[12360] = 5
+      st = RG.RaidKeyState()
+      T.ok(st.steps[2].done and st.steps[3].done and st.steps[3].n == 2 and not st.steps[5].done and st.doneN == 3, "the first quest handed in and two bars in the bags: three steps of six")
+      own[277136] = 1
+      st = RG.RaidKeyState()
+      T.ok(st.have and st.doneN == st.total, "the brooch in your bags: all of it done")
+      T.ok(panel():find("1 of 2", 1, true), "and the panel counts it")
+      rawset(T.G.C_Item, "GetItemCount", raw)
       T.eq(broke(T), nil, "no error")
     end,
   },

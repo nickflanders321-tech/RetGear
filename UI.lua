@@ -71,7 +71,7 @@ local CW = W - 56   -- the width of the list (follows the window as you resize i
 local function TS() return (RG.db and RG.db.textSize) or 1.2 end
 local function sz(n) return math.floor(n * TS() + 0.5) end
 local GAP = 0   -- rows touch: a hairline parts them (a row of chips or cards asks for room under it, ROW_GAP)
-local ROW_GAP = { chips = 10, custom = 12, cards = 14 }
+local ROW_GAP = { chips = 10, custom = 12, cards = 14, dquest = 5, dsubhead = 3 }
 local function ROW_H() return sz(46) end
 local function HEAD_H() return sz(36) end
 local function SUB_H() return sz(34) end

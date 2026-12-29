@@ -227,6 +227,7 @@ local function drawLine(r, e)
   if c.portrait then c.portrait:Hide() end
   if c.edge then c.edge:Hide() end
   if c.tickBox then c.tickBox:Hide(); c.tickMark:Hide() end
+  if c.stripe then c.stripe:Hide(); c.r2:Hide(); c.barBg:Hide(); c.barFg:Hide() end   -- (DP.questCard's)
   if e.tick ~= nil then
     s = sz(16)
     if not c.tickBox then
@@ -265,6 +266,7 @@ local function drawLine(r, e)
   face(c.r, sz(11)); c.r:SetText(e.right or ""); c.r:ClearAllPoints(); c.r:SetPoint("RIGHT", -9, 0)
   local rc = e.rightColor or th.dim; c.r:SetTextColor(rc[1], rc[2], rc[3], 1)
   local rw = (e.right and e.right ~= "") and (c.r:GetStringWidth() + 10) or 0
+  if e.right2 then rw = max(rw, sz(58)) + 10 end   -- (a quest card's level stands under its state)
   local tw = max(40, W - lead - rw - 12)
   face(c.t, sz(13)); c.t:SetText(e.title or ""); c.t:SetWidth(tw); c.t:SetJustifyH("LEFT"); c.t:SetWordWrap(true)
   local tc = e.titleColor or th.text; c.t:SetTextColor(tc[1], tc[2], tc[3], 1)
@@ -273,6 +275,7 @@ local function drawLine(r, e)
   local h1, h2 = ceilH(c.t, tw), (e.sub and e.sub ~= "") and ceilH(c.s, tw) or 0
   local h = max(s + 10, h1 + h2 + (h2 > 0 and 3 or 0) + (e.tick ~= nil and 9 or 14))
   local top = floor((h - (h1 + h2 + (h2 > 0 and 3 or 0))) / 2)
+  c.lead = lead
   c.t:ClearAllPoints(); c.t:SetPoint("TOPLEFT", lead, -top)
   c.s:ClearAllPoints(); c.s:SetPoint("TOPLEFT", lead, -(top + h1 + 3))
   c.s:SetShown(h2 > 0)
@@ -313,18 +316,83 @@ function DP.group(n, text, right, rightColor, fn, tip)
   r:Show()
   return n
 end
---- A quieter heading inside a group: "Before the run · 4"
+--- A heading inside a group, a rule after it: "Before the run · 4"
 function DP.subhead(n, text)
   local c, r; c, r, n = DP.custom(n, "dsubhead")
-  if not c.t then c.t = c:CreateFontString(nil, "OVERLAY") end
+  r.kind = "dsubhead"
+  if not c.t then c.t = c:CreateFontString(nil, "OVERLAY"); c.rule = c:CreateTexture(nil, "ARTWORK"); c.rule:SetHeight(1) end
   c:SetBackdrop(nil)
   local W = kit().width()
   local th = T()
-  face(c.t, sz(12.5), true); c.t:SetText(text); c.t:SetWidth(W - 8); c.t:SetJustifyH("LEFT"); c.t:SetWordWrap(true)
-  c.t:SetTextColor(th.dim[1], th.dim[2], th.dim[3], 1); c.t:ClearAllPoints(); c.t:SetPoint("BOTTOMLEFT", 4, 5)
-  r.h = ceilH(c.t, W - 8) + 16
+  face(c.t, sz(12.5), true); c.t:SetWidth(0); c.t:SetText(text); c.t:SetJustifyH("LEFT"); c.t:SetWordWrap(false)
+  c.t:SetTextColor(th.title[1], th.title[2], th.title[3], 1); c.t:ClearAllPoints(); c.t:SetPoint("BOTTOMLEFT", 2, 5)
+  local tw = min(W - 8, math.ceil(c.t:GetStringWidth() or 60))
+  c.rule:SetColorTexture(th.line[1], th.line[2], th.line[3], 1); c.rule:ClearAllPoints()
+  c.rule:SetPoint("BOTTOMLEFT", tw + 14, 11); c.rule:SetPoint("BOTTOMRIGHT", 0, 11); c.rule:SetShown(tw + 30 < W)
+  r.h = sz(12.5) + 20
   c.fn, c.tip = nil, nil
   r:Show()
+  return n
+end
+--- A bar across the list, in up to two parts: done (gold) and in your log (green), of a total
+function DP.progress(n, done, more, total)
+  local c, r; c, r, n = DP.custom(n, "dprogress")
+  r.kind = "dprogress"
+  c:SetBackdrop(nil); c.fn, c.tip = nil, nil
+  if not c.bg then
+    c.bg = c:CreateTexture(nil, "BACKGROUND"); c.a = c:CreateTexture(nil, "ARTWORK"); c.b = c:CreateTexture(nil, "ARTWORK")
+    c.bg:SetPoint("TOPLEFT", 0, 0); c.bg:SetPoint("TOPRIGHT", 0, 0); c.bg:SetHeight(4)
+  end
+  local th, W = T(), kit().width()
+  c.bg:SetColorTexture(th.line[1], th.line[2], th.line[3], 1)
+  total = max(1, total)
+  local w1 = floor(W * min(1, done / total)); local w2 = min(W - w1, floor(W * more / total))
+  c.a:SetColorTexture(th.gold[1], th.gold[2], th.gold[3], 1); c.b:SetColorTexture(0.45, 0.72, 0.48, 1)
+  c.a:ClearAllPoints(); c.a:SetPoint("TOPLEFT", 0, 0); c.a:SetSize(max(1, w1), 4); c.a:SetShown(w1 > 0)
+  c.b:ClearAllPoints(); c.b:SetPoint("TOPLEFT", w1, 0); c.b:SetSize(max(1, w2), 4); c.b:SetShown(w2 > 0)
+  r.h = 6
+  r:Show()
+  return n
+end
+--- A quest as a card: a stripe in its state's colour, its name with what to do next under it, its state and level at the
+--- right. e: as DP.line's, with stripe (colour), right2 (under right) and bar = { have, of } along the foot
+function DP.questCard(n, e)
+  local r; r, n = rowAt(n)
+  -- (a state said in a whole sentence goes under the name: at the right it squeezed the name into three lines)
+  if e.right and #plain(e.right) > 34 then e.sub, e.right = e.right .. (e.sub and ("\n" .. e.sub) or ""), nil end
+  local c = drawLine(r, e)
+  local th = T()
+  r.kind = "dquest"
+  if not c.stripe then
+    c.stripe = c:CreateTexture(nil, "ARTWORK"); c.stripe:SetWidth(3)
+    c.stripe:SetPoint("TOPLEFT", 1, -1); c.stripe:SetPoint("BOTTOMLEFT", 1, 1)
+    c.r2 = c:CreateFontString(nil, "OVERLAY")
+    c.barBg = c:CreateTexture(nil, "ARTWORK", nil, 1); c.barFg = c:CreateTexture(nil, "ARTWORK", nil, 2)
+  end
+  local bg = e.picked and th.pick or th.panel
+  box(c, { bg[1], bg[2], bg[3], e.picked and 1 or 0.6 }, e.picked and th.gold or th.boxEdge)
+  c.hair:Hide()
+  local sc = e.stripe or th.edge
+  c.stripe:SetColorTexture(sc[1], sc[2], sc[3], 1); c.stripe:Show()
+  local two = e.right2 and e.right2 ~= ""
+  face(c.r2, sz(11)); c.r2:SetText(e.right2 or ""); c.r2:SetTextColor(th.dim[1], th.dim[2], th.dim[3], 1); c.r2:SetShown(two and true or false)
+  if two then
+    local state = e.right and e.right ~= ""
+    c.r:ClearAllPoints(); c.r:SetPoint("BOTTOMRIGHT", c, "RIGHT", -10, 1)
+    c.r2:ClearAllPoints(); c.r2:SetPoint(state and "TOPRIGHT" or "RIGHT", c, "RIGHT", -10, state and -2 or 0)
+    r.h = max(r.h, sz(11) * 2 + 18)
+  end
+  if not c.s:IsShown() then   -- (a name alone: in the middle of the card)
+    c.t:ClearAllPoints(); c.t:SetPoint("LEFT", c, "LEFT", c.lead, 0)
+  end
+  c.barBg:SetShown(e.bar and true or false); c.barFg:SetShown(e.bar and e.bar[1] > 0 or false)
+  if e.bar then
+    local w = kit().width() - 5
+    c.barBg:SetColorTexture(th.line[1], th.line[2], th.line[3], 1); c.barFg:SetColorTexture(th.gold[1], th.gold[2], th.gold[3], 1)
+    c.barBg:ClearAllPoints(); c.barBg:SetPoint("BOTTOMLEFT", 4, 1); c.barBg:SetSize(w, 3)
+    c.barFg:ClearAllPoints(); c.barFg:SetPoint("BOTTOMLEFT", 4, 1); c.barFg:SetSize(max(1, floor(w * min(1, e.bar[1] / max(1, e.bar[2])))), 3)
+    r.h = r.h + 3
+  end
   return n
 end
 function DP.words(n, text, color)
@@ -1018,7 +1086,7 @@ local STATE_COLOR = { pickup = { 0.96, 0.84, 0.5 }, ready = { 0.96, 0.84, 0.5 },
   after = { 0.72, 0.67, 0.55 }, inside = { 0.72, 0.67, 0.55 }, skipped = { 0.6, 0.57, 0.5 } }
 local function stateWords(t)
   local before = #t.chain - 1
-  if t.state == "have" then return "In your log: keep it for the run" end
+  if t.state == "have" then return "In your log" end
   if t.state == "ready" then return "Ready to hand in" end
   if t.state == "after" then return "After the run" end
   if t.state == "inside" then return t.trip and t.why and (t.why:gsub("^%l", string.upper)) or "Starts in the run" end
@@ -1282,20 +1350,102 @@ local function renderOverview(n)
 end
 
 -- The Quests tab: one count over the list (the tab has none), and the quests in the order you meet them: before the
--- run, inside, after it, and the ones you skipped
+-- run, inside, after it, and the ones you skipped. A key's quests stand apart from them (the user, 2026-12-28), as the
+-- key with its whole chain: over the rest on the dungeon it opens, under them on one that only has a part of it.
 local GROUPS = { "Before the run", "Inside", "After the run", "Skipped" }
 local function groupOf(t)
   if t.state == "inside" then return 2 elseif t.state == "after" then return 3 elseif t.state == "skipped" then return 4 end
   return 1
 end
+-- what to do next for a quest, under its name
+local function nextWords(t)
+  local q = qd(t.id)
+  if t.state == "ready" then local w = place(q and q.e); return w and ("Hand in to " .. w) or nil end
+  if t.state == "have" then
+    for _, o in ipairs(RG.QuestObjectiveWords and RG.QuestObjectiveWords(t.id) or {}) do
+      if not o.done then return o.text .. (o.prog and ("  " .. o.prog) or "") end
+    end
+    return nil
+  end
+  if t.state == "skipped" then return nil end
+  local st, wp = nextStep(t)
+  if st and st.id ~= t.id then return (st.state == "pickup" and "Next: " or "Hand in: ") .. st.name .. (wp and ("  \194\183  " .. place(wp)) or "") end
+  if #(t.chain or {}) > 1 and t.state ~= "inside" then
+    for _, x in ipairs(t.chain) do if x.state == "have" and x.id ~= t.id then return "In your log: " .. x.name end end
+  end
+  local how = RG.PrepStartHow and RG.PrepStartHow(q)
+  if how then return how.text end
+  local at = place(q and q.s)
+  if at then return at end
+  local o = RG.QuestObjectiveWords and RG.QuestObjectiveWords(t.id)
+  return o and o[1] and o[1].text or nil
+end
+-- the keys of the open dungeon's Quests tab, each quest of a key by its id: { step, work, at (its place in the chain) }
+local function keyWork(name, plan)
+  local works, byId = RG.DungeonKeyWork and RG.DungeonKeyWork(name, plan.quests) or {}, {}
+  for _, w in ipairs(works) do
+    w.steps = {}
+    for _, st in ipairs(w.plan and w.plan.stages or {}) do
+      for _, x in ipairs(st.steps) do w.steps[#w.steps + 1] = x; byId[x.id] = { step = x, work = w, at = #w.steps, stage = st } end
+    end
+  end
+  return works, byId
+end
+-- a step's name, numbered when the chain has another of the same name (Seal of Ascension comes twice)
+local function keyStepName(w, at)
+  local same, part = 0, 0
+  for i, x in ipairs(w.steps) do if x.name == w.steps[at].name then same = same + 1; if i <= at then part = part + 1 end end end
+  return w.steps[at].name .. (same > 1 and ("  (" .. part .. " of " .. same .. ")") or "")
+end
+local function keyStepWords(x)
+  if x.state == "done" then return "Done" elseif x.state == "have" then return "In your log" end
+  return x.isNext and "Next" or "Later"
+end
+-- the quest being read: one of the dungeon's, or a key's that isn't (a stand-in with no chain of its own: keyStep)
+local function pickedQuest(d, plan, byId)
+  for _, t in ipairs(plan.quests) do if t.id == d.quest then return t end end
+  local k = byId[d.quest or 0]
+  if k then return { id = d.quest, name = k.step.name, level = k.step.level, state = k.step.state, chain = {}, keyStep = k.step } end
+end
+local function renderKey(n, w, plan, picked)
+  local d, th = DP.state(), T()
+  local k, ks = w.key, w.state
+  local need = k.need == "enter" and "One in the group needs it to get in" or "A shortcut: there's another way"
+  if RG.RequestItem then RG.RequestItem(k.item) end
+  local kid = k.id
+  n = DP.questCard(n, { icon = itemIcon(k.item), iconSize = 30, title = k.name, titleColor = th.title, key = "key", stripe = th.gold,
+    sub = "Opens " .. k.opens .. ".  " .. need .. "." .. (k.drop and ("\n" .. k.drop.text) or ""),
+    right = ks.have and "You have it" or (ks.total and (ks.doneN .. " of " .. ks.total .. " quests") or "Drops"),
+    rightColor = ks.have and { 0.56, 0.9, 0.6 } or th.title, bar = ks.total and { ks.doneN, ks.total } or nil,
+    fn = k.drop and k.drop.dungeon ~= d.name and function() RG.ShowKey(kid) end or nil,
+    tip = k.drop and k.drop.dungeon ~= d.name and (k.name .. "\n\n" .. GOLD .. "Click:|r open " .. k.drop.dungeon) or nil })
+  local own = {}
+  for _, t in ipairs(plan.quests) do own[t.id] = t end
+  for i, x in ipairs(w.steps) do
+    local id, t = x.id, own[x.id]
+    local skipped = t and t.state == "skipped"
+    local words = skipped and stateWords(t) or keyStepWords(x)
+    local finished = x.state == "done"
+    local color = finished and { 0.45, 0.62, 0.47 } or (skipped and STATE_COLOR.skipped) or (x.state == "have" and STATE_COLOR.have) or (x.isNext and th.title) or th.dim
+    n = DP.questCard(n, { number = not finished and i or nil, tick = finished or nil, title = keyStepName(w, i), titleColor = finished and th.dim or nil,
+      sub = not finished and x.text or nil, right = words, rightColor = color, right2 = not finished and x.level and ("Level " .. x.level) or nil,
+      stripe = color, picked = picked and picked.id == id, key = id,
+      fn = function() d.quest = id; DP.resetPane(); RG.RefreshUI() end,
+      rightFn = t and function() RG.PrepSkipMenu(t) end or nil,
+      tip = x.name .. "\n" .. words .. ".\n\n" .. GOLD .. "Click:|r read it" .. (t and ("  \194\183  " .. GOLD .. "Right-click:|r " .. (skipped and "bring it back" or "skip it and its chain")) or "") })
+  end
+  return n
+end
 local function renderQuests(n)
   local d = DP.state()
   local plan = RG.PrepPlan(d.name)
   S().dqCur, S().dqPlan = d.name, plan
-  local picked
-  for _, t in ipairs(plan.quests) do if t.id == d.quest then picked = t end end
+  local works, byId = keyWork(d.name, plan)
+  local picked = pickedQuest(d, plan, byId)
   if not picked then
-    for _, t in ipairs(plan.quests) do if not picked and t.state ~= "skipped" then picked = t end end
+    -- (the first of the list as it's drawn: not a key's while there's another)
+    for _, t in ipairs(plan.quests) do if not picked and t.state ~= "skipped" and not byId[t.id] then picked = t end end
+    for _, w in ipairs(works) do if not picked and w.plan and w.plan.next then d.quest = w.plan.next.id; picked = pickedQuest(d, plan, byId) end end
     picked = picked or plan.quests[1]
     d.quest = picked and picked.id
   end
@@ -1304,24 +1454,36 @@ local function renderQuests(n)
     n = DP.group(n, words)
   else
     n = DP.group(n, st.total .. (st.total == 1 and " quest" or " quests") .. " for you", st.done .. " done  \194\183  " .. (plan.obtained or 0) .. " in your log")
+    kit().getRow(n).kind = "dtight"   -- (the bar right under the heading's rule)
+    n = DP.progress(n, st.done, plan.obtained or 0, st.total)
   end
+  local function keys(opens)
+    local count = 0
+    for _, w in ipairs(works) do if w.opens == opens then count = count + 1 end end
+    if count == 0 then return end
+    n = DP.subhead(n, opens and (count == 1 and "Its key" or "Its keys") or (count == 1 and "Key quests" or "Keys"))
+    for _, w in ipairs(works) do if w.opens == opens then n = renderKey(n, w, plan, picked) end end
+  end
+  keys(true)
   local byGroup = { {}, {}, {}, {} }
-  for _, t in ipairs(plan.quests) do local g = byGroup[groupOf(t)]; g[#g + 1] = t end
+  for _, t in ipairs(plan.quests) do if not byId[t.id] then local g = byGroup[groupOf(t)]; g[#g + 1] = t end end
   for gi, list in ipairs(byGroup) do
     if #list > 0 then
       n = DP.subhead(n, GROUPS[gi] .. "  \194\183  " .. #list)
       for _, t in ipairs(list) do
         local tid = t.id
-        n = DP.line(n, { icon = QICON[t.state] or "Interface\\GossipFrame\\AvailableQuestIcon",
+        n = DP.questCard(n, { icon = QICON[t.state] or "Interface\\GossipFrame\\AvailableQuestIcon", iconSize = 20,
           iconDim = t.state ~= "pickup" and t.state ~= "ready" and t.state ~= "have",
-          title = t.name, right = stateWords(t) .. (t.level and ("    " .. GREY .. t.level .. "|r") or ""), rightColor = STATE_COLOR[t.state],
-          picked = t == picked, key = tid,
+          title = t.name, titleColor = t.state == "skipped" and T().dim or nil, sub = nextWords(t),
+          right = stateWords(t), rightColor = STATE_COLOR[t.state], right2 = t.level and ("Level " .. t.level) or nil,
+          stripe = STATE_COLOR[t.state], picked = t == picked, key = tid,
           fn = function() d.quest = tid; DP.resetPane(); RG.RefreshUI() end,
           rightFn = function() RG.PrepSkipMenu(t) end,
           tip = t.name .. "\n" .. stateWords(t) .. ".\n\n" .. GOLD .. "Click:|r read it  \194\183  " .. GOLD .. "Right-click:|r " .. (t.state == "skipped" and "bring it back" or "skip it and its chain") })
       end
     end
   end
+  keys(false)
   -- what to carry in for its quests (RG.DUNGEON_NOTES): a line an item, ticked when you have enough. (It was the
   -- Overview's, before the run's checklist moved here.)
   local green = { 0.56, 0.9, 0.6 }
@@ -1437,16 +1599,25 @@ end
 local function paneQuest(frame)
   local d = DP.state()
   local plan = RG.PrepPlan(d.name)
-  local t
-  for _, q in ipairs(plan.quests) do if q.id == d.quest then t = q end end
+  local _, byId = keyWork(d.name, plan)
+  local t, key = pickedQuest(d, plan, byId), byId[d.quest or 0]
   P.begin(frame)
   if not t then P.text("Nothing to read: no quests left here.", { color = T().dim }); P.finish(); return end
   local q = qd(t.id)
   P.text(t.name, { size = 17, head = true, color = T().title, gap = 2 })
   -- (the level it needs, only while you're under it and the state doesn't already say so)
   local short = q and q.r and t.state ~= "level" and (UnitLevel("player") or 1) < q.r
-  P.text("Level " .. tostring(t.level or "?") .. "  \194\183  " .. stateWords(t) .. (short and ("  \194\183  needs level " .. q.r) or ""), { size = 11.5, color = T().dim, gap = 10 })
+  P.text("Level " .. tostring(t.level or "?") .. "  \194\183  " .. (t.keyStep and keyStepWords(t.keyStep) or stateWords(t)) .. (short and ("  \194\183  needs level " .. q.r) or ""), { size = 11.5, color = T().dim, gap = 10 })
   P.actions(DP.actions())
+  -- (a key's quest: which key, what for, and what to do; the visit's tips under it)
+  if key then
+    local k = key.work.key
+    P.label("Key quest " .. key.at .. " of " .. #key.work.steps)
+    P.text(k.name .. ": opens " .. k.opens .. ".", { size = 12 })
+    P.label("What to do")
+    P.text(key.step.text, { size = 12 })
+    for _, tip in ipairs(key.stage.tips or {}) do P.text(tip, { size = 11.5, color = T().dim }) end
+  end
   local obj = objective(t.id)
   if obj then P.label("Objective"); P.text(obj, { size = 12 }) end
   -- (hand-kept rules: the tracker reads the same, DungeonPrep.lua's RG.DUNGEON_NOTES)
@@ -1545,9 +1716,10 @@ function DP.actions()
   if d.tab ~= "over" and d.tab ~= "quests" then return nil end
   local plan = RG.PrepPlan(d.name)
   local t
-  if d.tab == "quests" then for _, q in ipairs(plan.quests) do if q.id == d.quest then t = q end end end
+  if d.tab == "quests" then local _, byId = keyWork(d.name, plan); t = pickedQuest(d, plan, byId) end
   local st, wp, line
-  if t then st, wp = nextStep(t)
+  if t and t.keyStep then st, wp = t.keyStep, t.keyStep.state ~= "done" and t.keyStep.wp or nil
+  elseif t then st, wp = nextStep(t)
   elseif d.tab == "over" then
     line = pickedStep((DP.readyCheck(plan)), d.step)
     if line then wp, st = line.wp, line end
@@ -1568,6 +1740,6 @@ function DP.actions()
   out[#out + 1] = { "Share with party", function() for _, id in ipairs(share) do RG.ShareQuest(id) end end,
     (#share == 0 and "None of these quests is in your log yet.") or (not grouped and "You're not in a group.") or "Share the quests you have with your party.",
     off = #share == 0 or not grouped }
-  if t then out[#out + 1] = { t.state == "skipped" and "Bring it back" or "Skip it", function() RG.PrepSkipMenu(t) end, "Skip this quest and its chain, or bring it back." } end
+  if t and not t.keyStep then out[#out + 1] = { t.state == "skipped" and "Bring it back" or "Skip it", function() RG.PrepSkipMenu(t) end, "Skip this quest and its chain, or bring it back." } end
   return out
 end

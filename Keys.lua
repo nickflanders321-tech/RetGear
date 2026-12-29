@@ -139,3 +139,67 @@ function RG.NextKey()
     if k.need == "enter" and lvl <= k.to and not RG.KeyState(k.id).have then return k.id end
   end
 end
+
+-- ---------------------------------------------------------------------------
+-- A raid's key: the Barrow Deeps' Brooch of the Wardens (Journey > Raids, its panel and the raid's Overview)
+-- ---------------------------------------------------------------------------
+-- The raid itself is open to anyone at level 60; its last three bosses are behind the Vord'anaar Prison's door, which the
+-- brooch opens. A shard from each of the first five bosses (RAID_DROPS), combined into the Corrupted Gemstone, then two
+-- quests at Thera Duskwhisper in Winterspring. The quests, their items and places: the game's own quest data (96265,
+-- 96266); the item ids: the client's; the Watchers' Honored for the filigree: method.gg's guide (12 December 2026), the
+-- quest's own words only saying it takes "an ally".
+RG.RAID_KEY = {
+  raid = "The Barrow Deeps", item = 277136, name = "Brooch of the Wardens", opens = "its last three bosses",
+  shards = { 277172, 277175, 277174, 277178, 277179 }, gem = 277154, quests = { 96265, 96266 },
+  thera = { 1452, 53.0, 40.4, "Thera Duskwhisper" }, seller = { 1452, 53.0, 40.3, "Nelanna Keeneye" },
+  bring = { { 12360, 2, "Arcanite Bars" }, { 16203, 1, "Greater Eternal Essence" }, { 277153, 1, "Intricate Filigree" } },
+}
+--- Where the raid key stands: { have, shards (0 to 5), steps = { { text, sub, done, n, of, wp }, ... }, doneN, total }
+--- A later step done says the ones before it are: the shards are gone once they're combined.
+function RG.RaidKeyState()
+  local k = RG.RAID_KEY
+  local function count(id) return RG.ItemCount and RG.ItemCount(id, true) or 0 end
+  local function on(id) return C_QuestLog and C_QuestLog.IsOnQuest and C_QuestLog.IsOnQuest(id) or false end
+  local st = { key = k, have = carried(k.item) or count(k.item) > 0, steps = {} }
+  local made = st.have or done(k.quests[2])   -- (the materials handed in)
+  local took = made or done(k.quests[1]) or on(k.quests[2])
+  local gem = took or on(k.quests[1]) or count(k.gem) > 0
+  local shards = 0
+  for _, id in ipairs(k.shards) do if gem or count(id) > 0 then shards = shards + 1 end end
+  st.shards = shards
+  local function step(text, sub, ok, n, of, wp) st.steps[#st.steps + 1] = { text = text, sub = sub, done = ok, n = n, of = of, wp = wp } end
+  step("Corrupted Shards", "One from each of its first five bosses", shards == #k.shards, shards, #k.shards)
+  step("Corrupted Gemstone", "Combine the shards, then take it to Thera Duskwhisper in Winterspring", took, nil, nil, k.thera)
+  for _, b in ipairs(k.bring) do
+    local n = made and b[2] or math.min(b[2], count(b[1]))
+    step(b[3], b[1] == 277153 and "Nelanna Keeneye in Winterspring sells it, at Honored with the Watchers" or "Auction House", n >= b[2], n, b[2],
+      b[1] == 277153 and k.seller or nil)
+  end
+  step(k.name, "Hand all three in to Thera Duskwhisper", made, nil, nil, k.thera)
+  st.total, st.doneN = #st.steps, 0
+  for _, s in ipairs(st.steps) do if s.done then st.doneN = st.doneN + 1 end end
+  return st
+end
+
+--- The keys a dungeon's quests or drops have a part in, for its Quests tab: { { key, state, plan (RG.KeyPlan, or nil for
+--- one that drops), opens (the key is for this dungeon) }, ... }. One you have is left out, unless a quest of it is still
+--- in the dungeon's own list. quests: the dungeon plan's quests (RG.PrepPlan)
+function RG.DungeonKeyWork(name, quests)
+  local out, listed = {}, {}
+  for _, t in ipairs(quests or {}) do listed[t.id] = true end
+  for _, k in ipairs(RG.KEYS) do
+    local opens, part, visit = false, false, false   -- (visit: the chain goes there, its quests there done or not)
+    for _, d in ipairs(k.dungeons) do if d == name then opens = true end end
+    if k.stages then
+      for _, st in ipairs(k.stages()) do
+        if st.where == name then visit = true end
+        for _, q in ipairs(st.quests) do if listed[q[1]] then part = true end end
+      end
+    end
+    if opens or part or visit or (k.drop and k.drop.dungeon == name) then
+      local ks = RG.KeyState(k.id)
+      if part or not ks.have then out[#out + 1] = { key = k, state = ks, plan = RG.KeyPlan(k.id), opens = opens } end
+    end
+  end
+  return out
+end
