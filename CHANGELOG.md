@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- **Mages: the guide says to cast your own teleport.** Once you've learned a capital's teleport, the step card, the arrow and the travel line say Cast Teleport: Undercity instead of asking in chat for a portal. With no Rune of Teleportation in your bags, it says to buy one first.
+- **Tier 0.5: where to summon the ghosts.** Jarien and Sothos, Mor Grayhoof, Isalien, Kormok and Lord Valthalak: the tracker says which room to use the Brazier of Beckoning in, and which boss to kill there first.
 - **Gear Guide: going for Tier 0.5 lists the quests.** The tracker shows the chain's quests still to do, the one you're on first, with the set's pieces under the quests that really give them (the head and chest under quest 29, Saving the Best for Last). It shows the next six and the next quest that gives a piece; a click opens the rest. Before, a piece looked like the reward of the quest you were on. Going for anything else (Pre-Raid BiS, your own sets, Upgrades now), a Tier 0.5 piece's row names the quest that gives it too.
 - **No more BiS mark on items.** The names, boxes and tooltips no longer call a piece best in slot: with raid gear out, a pre-raid piece isn't. The Pre-raid BiS and Raid BiS sets are still there.
 - **Drop rates: no more 100% nobody has checked.** Old databases list 100% for many quest items that don't always drop. The step card now shows no rate for those until you've killed at least 5 of the mob and one has dropped it, then your own rate, marked as yours.

@@ -18,6 +18,48 @@ return {
     end,
   },
   {
+    -- (the user's screenshot, 2026-12-28: a mage in the Tier 0.5 chain told to ask in chat for a portal to Undercity)
+    name = "mage-casts-own-teleport",
+    about = "a mage who knows Teleport: Undercity is told to cast it, on the travel line and the step card, and Shortest Path Forever isn't offered a stranger's portal there; a capital they haven't learned is still asked for, and with no rune it says to buy one",
+    race = "Undead", class = "MAGE", level = 29,
+    run = function(T)
+      local RG, G = T.RG, T.G
+      local known, runes = {}, 5
+      rawset(G, "IsPlayerSpell", function(id) return known[id] or false end)
+      local count = G.C_Item.GetItemCount
+      rawset(G.C_Item, "GetItemCount", function(id, ...) if id == 17031 then return runes end return count(id, ...) end)
+      local zoneName, zone = RG.ZoneName, "Orgrimmar"
+      RG.ZoneName = function() return zone end
+      -- (the kept plans are per zone: a step elsewhere and back asks again)
+      local function first(to) local z = zone; zone = "Durotar"; RG.TravelPlan("Mulgore"); zone = z; local l = RG.TravelPlan(to); return l and l[1] and l[1].text end
+      T.eq(first("Undercity"), "Ask in chat for a mage portal to Undercity, by the bank", "not learned yet: ask")
+      T.eq(#RG.SPFPortals(), 6, "all six portals offered")
+      known[3563] = true
+      T.eq(first("Undercity"), "Cast Teleport: Undercity", "learned: cast it")
+      T.eq(first("Thunder Bluff"), "Ask in chat for a mage portal to Thunder Bluff, by the bank", "Thunder Bluff isn't: ask")
+      T.ok((first("Eastern Plaguelands") or ""):find("Cast Teleport: Undercity", 1, true), "on the way to Stratholme too (" .. tostring(first("Eastern Plaguelands")) .. ")")
+      T.ok(RG.TeleportLeg(1458) and not RG.PortalLeg(1458), "no bank to wait at")
+      local list = RG.SPFPortals()
+      T.ok(#list == 4 and list == RG.SPFPortals(), "no portals to Undercity for Shortest Path Forever, the same table each time")
+      runes = 0
+      T.eq(first("Undercity"), "Cast Teleport: Undercity (buy a Rune of Teleportation first)", "no rune")
+      T.eq(#RG.SPFPortals(), 6, "and the portals are offered again")
+      runes = 5
+      zone = "Winterspring"
+      T.ok((first("Eastern Plaguelands") or ""):find("Cast Teleport: Undercity", 1, true), "from out in the world")
+      T.ok(not (first("Felwood") or ""):find("Teleport", 1, true), "the zone next door is walked or flown to (" .. tostring(first("Felwood")) .. ")")
+      RG.ZoneName = zoneName
+      known[3566] = true
+      T.go({ 1458, 66.8, 38.3 }); T.step(6)
+      RG.Follow({ 1456, 36.0, 59.9, "Auld Stonespire" }, { id = 1102, act = "pickup" }); T.step(3)
+      local card = G.WaypathStepView
+      local body = card and card:IsShown() and card.body and card.body:GetText() or ""
+      T.ok(body:find("Cast Teleport: Thunder Bluff", 1, true) and not body:find("Ask in chat", 1, true), "the step card says so (" .. body .. ")")
+      local a = G.WaypathArrow
+      T.ok(a and (a.hint:GetText() or ""):find("Cast Teleport: Thunder Bluff", 1, true), "and the arrow (" .. tostring(a and a.hint:GetText()) .. ")")
+    end,
+  },
+  {
     name = "spf-gets-capital-portals",
     about = "Shortest Path Forever is given the Horde capitals' portals (not the Alliance's), none with its setting off",
     race = "Undead", class = "PRIEST", level = 22,

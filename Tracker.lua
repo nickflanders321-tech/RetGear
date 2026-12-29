@@ -434,14 +434,17 @@ function RG.QuestNote(id, skipElite)
 end
 questNote = function(id, skipElite)
   local q = id and RG.QNOTE and RG.QNOTE[id]
-  if not q then return nil end
+  local hand = RG.PrepNote and RG.PrepNote(id)   -- (a hand-kept one says it better: where a ghost is summoned)
+  local n = (hand and hand.card) or (q and q.n)
+  if not (q or n) then return nil end
+  q = q or {}
   local tags, longs = {}, {}
   for c in (q.g or ""):gmatch(".") do
     local t = QTAG[c]
     if t and not (skipElite and c == "e") then tags[#tags + 1] = t[1]; longs[#longs + 1] = t[2] end
   end
-  if #tags == 0 and not q.n then return nil end
-  return { tag = #tags > 0 and table.concat(tags, " ") or nil, long = #longs > 0 and table.concat(longs, "\n") or nil, n = q.n }
+  if #tags == 0 and not n then return nil end
+  return { tag = #tags > 0 and table.concat(tags, " ") or nil, long = #longs > 0 and table.concat(longs, "\n") or nil, n = n }
 end
 local function noteTip(qn)
   if not qn then return "" end

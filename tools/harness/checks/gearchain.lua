@@ -650,6 +650,34 @@ return {
     end,
   },
   {
+    name = "gearchain-summon-where",
+    about = "a quest that has you summon a ghost with the Brazier of Beckoning says which room to use it in, on the step card (the user, 2026-12-28)",
+    race = "Orc", class = "MAGE", level = 60,
+    run = function(T)
+      local RG = T.RG
+      realLog(T)
+      -- (every one of the chain's nine: who to kill first, whose room it is, who appears)
+      for id, w in pairs({ [8968] = { "Dathrohan", "Jarien and Sothos" }, [8991] = { "Dathrohan", "Jarien and Sothos" }, [8966] = { "Voone", "Mor Grayhoof" },
+        [8989] = { "Voone", "Mor Grayhoof" }, [8967] = { "Alzzin", "Isalien" }, [8990] = { "Alzzin", "Isalien" }, [8969] = { "Ras Frostwhisper", "Kormok" },
+        [8992] = { "Ras Frostwhisper", "Kormok" }, [8995] = { "The Beast", "Lord Valthalak" } }) do
+        local n = (RG.QuestNote(id) or {}).n or ""
+        T.ok(n:find(w[1], 1, true) and n:find(w[2], 1, true) and n:find("use the Brazier of Beckoning in", 1, true), id .. ": " .. n)
+        for _, o in ipairs(RG.QDATA[id] and RG.QDATA[id].o or {}) do
+          if o[1] == "k" then T.ok(n:find(o[2], 1, true), id .. " names what it has you kill, " .. o[2]) end
+        end
+      end
+      -- the Mage's own, on the Gear Guide's card
+      for id = 8905, 8990 do if RG.QDATA[id] then T.Wd.state.done[id] = true end end
+      T.accept(8991)
+      gearView(T)
+      RG.GearErrandsReset(); RG.RefreshTracker(); T.step(1); RG.RefreshStepView(); T.step(0.2)
+      local f = T.G.WaypathStepView
+      T.eq(clean(f.title:GetText()), "The Right Piece of Lord Valthalak's Amulet", "the card is the quest's")
+      T.ok(clean(f.body:GetText()):find("Brazier of Beckoning in his room", 1, true), "and says where to summon them (" .. clean(f.body:GetText()) .. ")")
+      T.eq(broke(T), nil, "no error")
+    end,
+  },
+  {
     name = "gearchain-three-kings-card",
     about = "Three Kings of Flame in your log (the user's report, 2026-12-15): the card has no quest text; under each of its four objectives where it's done (Lord Incendius in Blackrock Depths, Pyroguard Emberseer in Upper Blackrock Spire, Executor Asharell in the Burning Steppes, the Hallowed Brazier bought for 120g from an Argent Dawn quartermaster); the Brazier has a table with the drops' tables; a click on a line or a table is the arrow to that one's place, not all to Blackrock Depths",
     race = "Orc", class = "MAGE", level = 60,

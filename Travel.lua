@@ -142,6 +142,24 @@ local BANK = {
   ["Thunder Bluff"] = { map = 1, x = -1257.8, y = 24.5, z = 128.27 },
   ["Orgrimmar"] = { map = 1, x = 1619.7, y = -4378.4, z = 11.814 },
 }
+-- A mage goes there without asking anyone: Teleport to each capital, the spell's number (as SPF ships them), once it's
+-- learned, for a Rune of Teleportation (the user, a mage, 2026-12-28: "I can just teleport myself").
+local TELEPORT = { ["Stormwind City"] = 3561, ["Ironforge"] = 3562, ["Undercity"] = 3563, ["Darnassus"] = 3565, ["Thunder Bluff"] = 3566, ["Orgrimmar"] = 3567 }
+local RUNE = 17031
+local function teleports(hub)
+  local spell = RG.PLAYER_CLASS == "MAGE" and TELEPORT[hub]
+  if not spell then return false end
+  for _, fn in ipairs({ C_SpellBook and C_SpellBook.IsSpellKnown or false, IsPlayerSpell or false, IsSpellKnown or false }) do
+    if fn then local ok, v = pcall(fn, spell); if ok and v then return true end end
+  end
+  return false
+end
+local function hasRune()
+  local count = (C_Item and C_Item.GetItemCount) or GetItemCount
+  if not count then return true end
+  local ok, n = pcall(count, RUNE)
+  return not ok or (n or 0) > 0
+end
 local spfPortals = {}
 for side, hubs in pairs(HUBS) do
   local list = {}
@@ -149,7 +167,7 @@ for side, hubs in pairs(HUBS) do
     for _, h2 in ipairs(hubs) do
       local a, b = BANK[h1], LANDING[h2]
       if h1 ~= h2 and a and b then
-        list[#list + 1] = { name = "Portal to " .. b.name .. " (ask a mage in chat)", kind = "portal", seconds = 60,
+        list[#list + 1] = { hub = h2, name = "Portal to " .. b.name .. " (ask a mage in chat)", kind = "portal", seconds = 60,
           from = { map = a.map, x = a.x, y = a.y, z = a.z }, to = { map = b.map, x = b.x, y = b.y, z = b.z } }
       end
     end
@@ -158,11 +176,21 @@ for side, hubs in pairs(HUBS) do
 end
 -- (the same tables every time while nothing changes: SPF keeps its plan's map of the world while the answer is the same)
 local NO_PORTALS = {}
+local mine, mineKey = nil, nil   -- a mage's: without the capitals you teleport to yourself (SPF knows your own teleports)
 function RG.SPFPortals()
   if not (RG.db and RG.Opt("spf")) then return NO_PORTALS end
   if RG.CardsOnly and RG.CardsOnly() then return NO_PORTALS end
   local faction = RG.PLAYER_FACTION
-  return faction == "Alliance" and spfPortals.A or faction == "Horde" and spfPortals.H or NO_PORTALS
+  local all = faction == "Alliance" and spfPortals.A or faction == "Horde" and spfPortals.H or NO_PORTALS
+  if RG.PLAYER_CLASS ~= "MAGE" or all == NO_PORTALS or not hasRune() then return all end
+  local own, key = {}, faction
+  for _, h in ipairs(HUBS[faction == "Alliance" and "A" or "H"]) do if teleports(h) then own[h] = true; key = key .. ":" .. h end end
+  if not next(own) then return all end
+  if mineKey ~= key then
+    mine, mineKey = {}, key
+    for _, p in ipairs(all) do if not own[p.hub] then mine[#mine + 1] = p end end
+  end
+  return mine
 end
 -- (at login: Shortest Path Forever may load after us; it asks on every plan it makes, so a setting changed later counts
 -- from its next plan)
@@ -256,6 +284,13 @@ function RG.PortalLeg(uiMapID)
   local legs = info and info.name and RG.TravelPlan(info.name)
   return legs and legs[1] and legs[1].how == "portal" and legs[1].text or nil
 end
+-- The same when you're a mage who can go there yourself: "Cast Teleport: Undercity", from wherever you are; else nil.
+function RG.TeleportLeg(uiMapID)
+  if not (uiMapID and C_Map and C_Map.GetMapInfo) or (RG.CorpseRun and RG.CorpseRun()) then return nil end
+  local info = C_Map.GetMapInfo(uiMapID)
+  local legs = info and info.name and RG.TravelPlan(info.name)
+  return legs and legs[1] and legs[1].how == "teleport" and legs[1].text or nil
+end
 -- The same for a zone's name: the bank to wait at ({ map, x, y }: continent, world yards) and the words; else nil.
 function RG.PortalBank(zone)
   if RG.CorpseRun and RG.CorpseRun() then return nil end
@@ -285,6 +320,21 @@ plan = function(target, here)
   if bindZone and bindZone ~= here and hearthReady() then dist[bindZone] = 2; prev[bindZone] = { from = here, how = "hearth", text = "Hearthstone to " .. bind } end
   local function relax(z, d, from, how, text)
     if not dist[z] or d < dist[z] then dist[z] = d; prev[z] = { from = from, how = how, text = text } end
+  end
+  -- (your own teleports, a mage's: from anywhere. In a capital as quick as a portal; out in the world it costs more than
+  -- a flight, so the next zone over is still walked or flown to. With no rune: only in a capital, where they're sold)
+  local hubs = HUBS[RG.PLAYER_FACTION == "Alliance" and "A" or "H"]
+  local inHub, rune = false, nil
+  for _, h in ipairs(hubs) do if h == here then inHub = true end end
+  for _, h in ipairs(hubs) do
+    if h ~= here and teleports(h) then
+      if rune == nil then rune = hasRune() end
+      if rune or inHub then
+        local text = "Cast Teleport: " .. LANDING[h].name .. (rune and "" or " (buy a Rune of Teleportation first)")
+        -- (just under the portal's minute, so it's this and not "ask in chat")
+        relax(h, inHub and 0.9 or 8, here, "teleport", text)
+      end
+    end
   end
   for _ = 1, 80 do
     local cur, best

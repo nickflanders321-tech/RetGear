@@ -1531,13 +1531,13 @@ local function buildArrow()
     end
     setText(self.dist, distText)
     -- in another zone: the first travel step
-    local hint = bankText or ""
+    local hint, cast = bankText or "", false
     if not bank and wm ~= mapID and d > 600 and RG.TravelPlan and C_Map.GetMapInfo then
       if pinMap == nil then local info = C_Map.GetMapInfo(wm); pinMap = info and info.name or false end
       local legs = pinMap and RG.TravelPlan(pinMap)
-      if legs and legs[1] and legs[1].how ~= "walk" then hint = "Fastest: " .. legs[1].text end
+      if legs and legs[1] and legs[1].how ~= "walk" then hint = "Fastest: " .. legs[1].text; cast = legs[1].how == "teleport" end
     end
-    if pathHint and not bank then hint = pathHint end   -- (a portal to ask for: said, whatever the walk's hint is)
+    if pathHint and not bank and not cast then hint = pathHint end   -- (a portal to ask for: said, whatever the walk's hint is)
     if entHint and hint == "" then hint = entHint end
     if hint == "" and math.abs(rel) > 2.6 then hint = "It's behind you" end
     setText(self.hint, hint)

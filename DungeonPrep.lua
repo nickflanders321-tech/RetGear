@@ -21,6 +21,7 @@ local GOLD, GREEN, GREY = RG.COLORS.GOLD, RG.COLORS.GREEN, RG.COLORS.GREY
 --                                                            under each one): short, it's the quest's line in the plan
 --   how = { "step", ... },                                   how to start and finish it, in order
 --   bring = { { item id, count, "name", "where to get it" }, ... },  what to carry in: with it, it's done in one run
+--   card = "how to do it",                                  the same for the step card, in place of the quest data's note
 --   starts = "dungeon",                                      the dungeon it's picked up in, when that isn't the one
 --                                                            you're preparing for: it waits for that run (the tracker's
 --                                                            "Needs another dungeon first")
@@ -109,6 +110,25 @@ RG.DUNGEON_NOTES[7463] = {
     "Back in Dire Maul West: hand it in to Lorekeeper Lydros.",
   },
 }
+-- The ghosts Tier 0.5's chain has you summon with the Brazier of Beckoning, which only works in one room. The rooms:
+-- warcraft.wiki.gg (Brazier of Invocation), and Classic's spawn data has the brazier's spot in the same ones, except
+-- Isalien's and Lord Valthalak's, whose spots weren't checked against the room's boss. card = the step card's line
+-- (RG.QuestNote, Tracker.lua). The left piece's quest and the right piece's send a class to different ghosts.
+local function summon(ids, first, use)
+  for _, id in ipairs(ids) do
+    RG.DUNGEON_NOTES[id] = { how = { first, use }, card = first .. " " .. use }
+  end
+end
+summon({ 8968, 8991 }, "Stratholme's Scarlet side (Living): fight through to Grand Crusader Dathrohan, the last boss, and kill him (he turns into Balnazzar).",
+  "Then use the Brazier of Beckoning in his room, near where he stood: Jarien and Sothos both appear, so be ready to fight two.")
+summon({ 8966, 8989 }, "Lower Blackrock Spire: kill War Master Voone.",
+  "Then use the Brazier of Beckoning in his room, near where he stood: Mor Grayhoof appears.")
+summon({ 8967, 8990 }, "Dire Maul East: kill Alzzin the Wildshaper, the last boss.",
+  "Then use the Brazier of Beckoning in his hall: Isalien appears.")
+summon({ 8969, 8992 }, "Scholomance: kill Ras Frostwhisper.",
+  "Then use the Brazier of Beckoning in his room, near where he stood: Kormok appears.")
+summon({ 8995 }, "Upper Blackrock Spire: kill The Beast.",
+  "Then use the Brazier of Beckoning in its room: Lord Valthalak appears. Once he's dead, use Lord Valthalak's Amulet on his corpse.")
 function RG.PrepNote(id) return id and RG.DUNGEON_NOTES[id] end
 -- Quests done inside a dungeon that nothing else says so for: the quest data has no objective for them, they're handed
 -- in outside, and no dungeon's list has them (they only lead to one that is). RG.DUNGEON_INSIDE[quest id] = dungeon

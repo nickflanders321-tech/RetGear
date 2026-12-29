@@ -1525,6 +1525,8 @@ function RG.RefreshStepView()
     -- (in a capital, and the place is a mage's portal away: ask for one, there's no path to follow)
     local to = (info.obj and info.obj.wp) or info.wp
     local portal = to and RG.Opt("travelTips") and RG.PortalLeg and RG.PortalLeg(to[1])
+    -- (a mage who knows the teleport casts it)
+    if not portal and to and RG.Opt("travelTips") and RG.TeleportLeg then portal = RG.TeleportLeg(to[1]) end
     if portal then body[#body + 1] = "|cffcc9947" .. portal .. "|r" end
     if info.reward then body[#body + 1] = info.reward end
     if info.it and info.it.act ~= "turnin" and RG.DropInfo then
