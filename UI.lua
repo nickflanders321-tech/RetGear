@@ -3484,20 +3484,14 @@ local function fillShowcase(spec, acts)
     y = math.max(y + 40, by) + 12
   end
   y = SET.model(s, spec, w, y) or y
-  -- (spec.bis: a gold "BiS" box beside the badge: best in slot for your spec, the user's ask 2026-12-04)
-  if not s.bis then
-    s.bis = CreateFrame("Frame", nil, s, "BackdropTemplate"); s.bis:SetHeight(16)
-    s.bis:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
-    s.bis.t = newFS(s.bis, FONT_SEMI, 9.5, T.title); s.bis.t:SetPoint("CENTER", 0, 0)
-  end
-  -- (spec.tier: a blue "Tier 0.5" box in the same place, after the BiS box when both: the user's ask, 2026-12-04)
+  -- (spec.tier: a blue "Tier 0.5" box beside the badge: the user's ask, 2026-12-04)
   if not s.tierTag then
     s.tierTag = CreateFrame("Frame", nil, s, "BackdropTemplate"); s.tierTag:SetHeight(16)
     s.tierTag:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
     s.tierTag.t = newFS(s.tierTag, FONT_SEMI, 9.5, T.title); s.tierTag.t:SetPoint("CENTER", 0, 0)
   end
   s.tierTag:Hide()
-  if spec.badge or spec.bis or spec.tier then
+  if spec.badge or spec.tier then
     local bx = SPAD
     if spec.badge then
       local c = spec.badge.color or T.title
@@ -3505,20 +3499,13 @@ local function fillShowcase(spec, acts)
       s.badge:SetWidth(s.badge.t:GetStringWidth() + 4); s.badge:ClearAllPoints(); s.badge:SetPoint("TOPLEFT", s, "TOPLEFT", SPAD, -y); s.badge:Show()
       bx = SPAD + s.badge:GetWidth() + 10
     else s.badge:Hide() end
-    if spec.bis then
-      font(s.bis.t, FONT_SEMI, sz(9.5)); s.bis.t:SetText("BiS"); s.bis.t:SetTextColor(0.12, 0.08, 0.02, 1)
-      s.bis:SetBackdropColor(0.93, 0.72, 0.3, 1); s.bis:SetBackdropBorderColor(1, 0.86, 0.5, 1)
-      s.bis:SetSize(s.bis.t:GetStringWidth() + 12, sz(15)); s.bis:ClearAllPoints(); s.bis:SetPoint("LEFT", s, "TOPLEFT", bx, -(y + 8)); s.bis:Show()
-      s.bis.tip = spec.bisTip
-      bx = bx + s.bis:GetWidth() + 6
-    else s.bis:Hide() end
     if spec.tier then
       font(s.tierTag.t, FONT_SEMI, sz(9.5)); s.tierTag.t:SetText(spec.tier); s.tierTag.t:SetTextColor(0.9, 0.95, 1, 1)
       s.tierTag:SetBackdropColor(0.16, 0.36, 0.62, 1); s.tierTag:SetBackdropBorderColor(0.42, 0.64, 0.92, 1)
       s.tierTag:SetSize(s.tierTag.t:GetStringWidth() + 12, sz(15)); s.tierTag:ClearAllPoints(); s.tierTag:SetPoint("LEFT", s, "TOPLEFT", bx, -(y + 8)); s.tierTag:Show()
     end
     y = y + 22
-  else s.badge:Hide(); s.bis:Hide() end
+  else s.badge:Hide() end
   if spec.bar then
     local b = spec.bar
     font(s.barText, FONT_BODY, sz(11.5)); s.barText:SetText(b[3] or "")

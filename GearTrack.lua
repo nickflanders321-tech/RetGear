@@ -37,9 +37,9 @@ local function itemText(g)
   local name, _, q = RG.ItemInfo(g.link or g.id)
   if not name and g.id then RG.RequestItem(g.id) end
   local plain = name or RG.ItemName(g.id) or g.name or ("item " .. tostring(g.id))
-  -- (BiS: in wowsims/forever's best-in-slot set for your main spec)
-  local bis = RG.IsBis and (RG.IsBis(g) or (g.id and RG.BisEntry and RG.BisEntry(g.id))) and (GOLD .. " BiS|r") or ""
-  return qcol(q) .. plain .. "|r" .. bis, plain, q
+  -- (no "BiS" after the name, here or anywhere an item is shown: with the raids open a pre-raid piece isn't best in
+  -- slot, the user, 2026-12-28)
+  return qcol(q) .. plain .. "|r", plain, q
 end
 local function gainText(d) return string.format("+%.0f", d or 0) end
 -- a piece's gain in green, or (your own pick, or a piece of what the tracker goes for, that isn't a gain) what it is
@@ -889,7 +889,7 @@ local function boxEnter(self)
     return
   end
   if i.state == "bis" then
-    GameTooltip:AddLine("Best in slot: you wear it, so nothing more is suggested for it.", 1, 1, 1, true)
+    GameTooltip:AddLine("At its best: nothing more is suggested for it.", 1, 1, 1, true)
   elseif i.state == "now" then
     GameTooltip:AddLine("Upgrade now: " .. i.next .. "  " .. GAIN .. i.gain .. "|r", 1, 1, 1, true)
     if i.line then GameTooltip:AddLine(i.line, 0.8, 0.8, 0.8, true) end
@@ -1203,8 +1203,7 @@ function RG.GearTrackerView(n, y, h)
     if count.now > 0 then parts[#parts + 1] = GAIN .. count.now .. " now|r" end
     if count.soon > 0 then parts[#parts + 1] = AMBER .. count.soon .. " later|r" end
     if count.skip > 0 then parts[#parts + 1] = GREY .. count.skip .. " skipped|r" end
-    if count.bis > 0 then parts[#parts + 1] = GOLD .. count.bis .. " best in slot|r" end
-    parts[#parts + 1] = GREY .. count.best .. " at best|r"
+    parts[#parts + 1] = GREY .. (count.best + count.bis) .. " at best|r"
     n = n + 1; y = section(n, y, "Slots", nil, table.concat(parts, GREY .. " · |r"))
     y = drawStrip(y, cells) + 6
     y = gap(y)

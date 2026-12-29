@@ -242,10 +242,9 @@ end
 -- The slots: the character sheet (GearSheet.lua: the user's pick of 2026-12-05, after a day of tiles five across),
 -- seven slots down each side of your character, who wears the set, and the weapons under them. A slot's card: the slot
 -- and where you stand with its piece (In your bags; Your pick, blue-green), the piece, and under it where it comes
--- from. A piece you wear is green and says so the way Current Gear does, a tick and "Best in slot", in place of where
--- it comes from (the user's call on the mock-up: "It should mimic what we show in the current gear side"); in a set of
--- your own, which needn't be anyone's best in slot, the tick says "Equipped". A slot with no piece is the game's
--- picture of the empty slot.
+-- from. A piece you wear is green and says so the way Current Gear does, a tick and "Equipped", in place of where it
+-- comes from (the user's call on the mock-up: "It should mimic what we show in the current gear side"). A slot
+-- with no piece is the game's picture of the empty slot.
 -- ---------------------------------------------------------------------------
 BP.SHEET_ORDER = { 1, 2, 3, 15, 5, 9, 10, 6, 7, 8, 11, 12, 13, 14, 16, 17, 18 }
 local WORN_BG, WORN_EDGE, WORN_HAIR, WORN_WHO = { 0.075, 0.125, 0.059 }, { 0.184, 0.42, 0.227 }, { 0.141, 0.251, 0.122 }, { 0.561, 0.722, 0.58 }
@@ -365,11 +364,9 @@ local function tileOf(w, inv, info, sel)
     d.srcs, classic, boe = BP.whereSrcs(t.id, t.g, inv, own)
     d.classic = classic
     d.third = thirdOf(d.srcs)
-    local stand
     if worn then
-      stand = (w == "pre") and "Best in slot" or "Equipped"
       d.bg, d.edge, d.slotColor = WORN_BG, WORN_EDGE, GREENC
-      d.third = { text = stand, color = GREENC, tick = true }
+      d.third = { text = "Equipped", color = GREENC, tick = true }
     elseif own then
       d.tag, d.tagColor = (t.have == "bags") and "In your bags" or "In your bank", GREENC
       d.bg, d.edge, d.slotColor = WORN_BG, WORN_EDGE, GREENC
@@ -381,7 +378,7 @@ local function tileOf(w, inv, info, sel)
     end
     local g = t.g
     d.right = function() if RG.ShowItemSource then RG.ShowItemSource(g or t.id) end end
-    d.line = { key = "bisslot", slot = inv, itemID = t.id, title = name, right = stand or d.tag or "To get", have = t.have, mine = mine, picked = d.picked }
+    d.line = { key = "bisslot", slot = inv, itemID = t.id, title = name, right = worn and "Equipped" or d.tag or "To get", have = t.have, mine = mine, picked = d.picked }
   else
     local name = (t.why == "twohand" and "Not used") or (t.why == "open" and "Choose an off hand")
       or (t.why == "empty" and "Nothing picked") or "Nothing for this slot"
@@ -835,7 +832,7 @@ function BP.panel()
       sub = slot .. (kind and ("  ·  " .. kind) or ""),
       badge = (w == "pre") and (t.mine and { text = "Your pick", color = TEAL_TEXT } or { text = "Waypath+ pick" }) or { text = "In " .. tostring(info.name) },
       stats = { { "Slot", slot }, { "Level", tostring(minLevel or "?") }, { "You", have[1], have[2] } },
-      bis = RG.BisEntry and RG.BisEntry(t.id) ~= nil, tier = RG.TierOfItem and RG.TierOfItem(t.id) or nil,
+      tier = RG.TierOfItem and RG.TierOfItem(t.id) or nil,
       label = "Where it comes from",
       lines = BP.waysLines(t.id, t.g),
       fn = function() if RG.ShowItemSource then RG.ShowItemSource(t.g or t.id) end end }

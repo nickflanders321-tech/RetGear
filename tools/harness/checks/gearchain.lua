@@ -247,7 +247,7 @@ return {
   },
   {
     name = "gearchain-preraid",
-    about = "going for Pre-raid with the chain's quest 3, The Ectoplasmic Distiller, in your log (the user's report, 2026-12-05): every Tier 0.5 piece's line on the tracker names it, \"Quest 3 of 29 · The Ectoplasmic Distiller\", not its first objective; a click is the arrow to the Auction House, where the Delicate Arcanite Converter is bought, not to Mux; the tooltip says what to do now and which quest gives the piece; the wrist, whose quest is handed in, says so",
+    about = "going for Pre-raid with the chain's quest 3, The Ectoplasmic Distiller, in your log (the user's report, 2026-12-05): the card is that quest, and every Tier 0.5 piece's line on the tracker names the quest that gives the piece, \"Quest 29 of 29 · Saving the Best for Last\" for the head (the user, 2026-12-28), not its first objective; a click is the arrow to the Auction House, where the Delicate Arcanite Converter is bought, not to Mux; the tooltip says what to do now and which quest gives the piece; the wrist, whose quest is handed in, says so",
     race = "Orc", class = "MAGE", level = 60,
     run = function(T)
       local RG = T.RG
@@ -261,19 +261,20 @@ return {
       for _, e in ipairs(errands(T)) do
         if e.chip == "Quest 3 of 29" then
           chain[#chain + 1] = e
-          if not (e.verb == "Quest 3 of 29" and e.place == "The Ectoplasmic Distiller" and ah and T.near(e.wp, ah)) then
+          local hand = RG.T05HandIn(e.slot)
+          if not (hand and e.verb == "Quest " .. hand.at .. " of 29" and e.place == hand.name and hand.at > 3 and ah and T.near(e.wp, ah)) then
             bad[#bad + 1] = tostring(e.plainName) .. ": " .. clean(e.line) .. " (" .. where(e.wp) .. ")"
           end
         elseif e.slot == 9 then wrist = e end
       end
       T.ok(#chain >= 4, "the Tier 0.5 pieces to get are the chain's (" .. #chain .. ")")
-      T.eq(table.concat(bad, "; "), "", "each names the quest to do now, the arrow at the Auction House")
+      T.eq(table.concat(bad, "; "), "", "each names the quest that gives it, the arrow at the Auction House")
       -- on the tracker
       local e = chain[1]
       local b = e and line(T, tostring(e.plainName))
       local text = b and clean(b.text:GetText()) or ""
-      T.ok(text:find("Quest 3 of 29", 1, true) and text:find("The Ectoplasmic Distiller", 1, true) and not text:find("Arcanite", 1, true),
-        "its line on the tracker names the quest: " .. text:gsub("\n", " / "))
+      T.ok(e and text:find(e.verb, 1, true) and text:find(e.place, 1, true) and not text:find("Quest 3 of 29", 1, true) and not text:find("Arcanite", 1, true),
+        "its line on the tracker names the quest that gives it: " .. text:gsub("\n", " / "))
       RG.ClearWaypoint()
       -- (not the step yet: the first click makes it the step, the next is the arrow)
       if (RG.GearErrands())[1].slot ~= e.slot then click(T, b, "LeftButton"); b = line(T, tostring(e.plainName)) end
@@ -291,7 +292,7 @@ return {
       T.give(CONVERTER); T.give(ESSENCE, 4); T.give(OIL, 10)
       T.work(DISTILLER)
       e = distillerPiece(T)
-      T.eq(e and e.place, "The Ectoplasmic Distiller", "the line names the quest all along")
+      T.ok(e and e.place == RG.T05HandIn(e.slot).name, "the line names the quest that gives it all along")
       T.eq(step(e), "Hand in · The Ectoplasmic Distiller", "done: hand it in")
       T.ok(e and T.near(e.wp, MUX), "to Mux (" .. where(e and e.wp) .. ")")
       T.eq(broke(T), nil, "no error")
@@ -369,7 +370,7 @@ return {
   },
   {
     name = "gearchain-quests",
-    about = "the quest the gear lists name for a Tier 0.5 piece is WoW Forever's own (Saving the Best for Last: 84205 for a Horde Mage, not Classic's 9014); one you can't take yet names the chain's first quest; the chain's quests whose people stand inside a dungeon point at its entrance; any quest's chain is walked back to the first you can take",
+    about = "the quest the gear lists name for a Tier 0.5 piece is WoW Forever's own (Saving the Best for Last: 84205 for a Horde Mage, not Classic's 9014); one you can't take yet names the quest that gives it, and its card the chain's first; the chain's quests whose people stand inside a dungeon point at its entrance; any quest's chain is walked back to the first you can take",
     race = "Orc", class = "MAGE", level = 60,
     run = function(T)
       local RG = T.RG
@@ -377,8 +378,8 @@ return {
       T.eq(RG.GearQuestId(g), SAVING, "Classic's quest ID gives way to WoW Forever's")
       local e = { items = { { g = g } } }
       RG.GearQuestStep(e, SAVING, false, false)
-      T.eq(e.verb, "Quest 1 of 29", "a piece behind the chain: the chain's quest to do now")
-      T.eq(e.place, "An Earnest Proposition", "its first quest")
+      T.eq(e.verb, "Quest 29 of 29", "a piece behind the chain: the quest that gives it")
+      T.eq(e.place, "Saving the Best for Last", "by name")
       T.eq(step(e), "Pick up · An Earnest Proposition", "pick it up")
       T.eq(e.chip, "Quest 1 of 29", "numbered as the chain")
       T.ok(T.near(e.wp, MOKVAR), "the arrow to Mokvar")
@@ -513,6 +514,7 @@ return {
       T.ok(not cur:find("\n", 1, true), "quest 23 names no piece (" .. cur .. ")")
       T.ok(lastRow:find("Head", 1, true) and lastRow:find("Chest", 1, true), "quest 29 names the head and the chest (" .. lastRow:gsub("\n", " / ") .. ")")
       T.ok(not line(T, "Quest 29 of 29"), "no row a piece")
+      T.ok(not lastRow:find("BiS", 1, true), "and no BiS after a name (the user, 2026-12-28)")
       -- the last quest: the card names both pieces
       doneTo(28)
       gearView(T)

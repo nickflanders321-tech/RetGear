@@ -105,7 +105,7 @@ local function laterWhat(g, long)
   return (long and "level " or "") .. tostring(g.lvl or "?")
 end
 -- the badge over the panel for where a slot stands (both specs' pages)
-local BADGE = { now = { "Upgrade now", GOLDC }, soon = { "Upgrade later", AMBERC }, best = { "At its best", GREENC }, bis = { "Best in slot", GREENC } }
+local BADGE = { now = { "Upgrade now", GOLDC }, soon = { "Upgrade later", AMBERC }, best = { "At its best", GREENC }, bis = { "At its best", GREENC } }
 -- "Next: <name>  +gain" for a tooltip, with what an upgrade for later waits for
 local function nextLine(nx)
   if not nx then return nil end
@@ -216,7 +216,7 @@ function WP.howReset() howCache = {} end
 -- The slots: the character sheet (GearSheet.lua), a card each
 -- ---------------------------------------------------------------------------
 -- A slot's card: its three lines are the slot with the gain of what's next at the other end, the piece you wear, and
--- what's next with how you get it (a slot with nothing to get: a tick and "Best in slot" or "At its best"). s: its
+-- what's next with how you get it (a slot with nothing to get: a tick and "At its best"). s: its
 -- entry (your main spec's from slots(), your 2nd spec's from slots2()); key: what the checks find it as; onPick(inv):
 -- a click.
 local function tileOf(s, sel, key, onPick, s2)
@@ -251,10 +251,10 @@ local function tileOf(s, sel, key, onPick, s2)
     elseif g.live == "bags" or g.live == "bank" then right = right .. " in your " .. g.live end
   elseif st == "bis" or st == "best" then
     look = "worn"
-    right = (st == "bis") and "Best in slot" or "At its best"
+    right = "At its best"
     d.bg, d.edge, d.slotColor = W.bg, W.edge, GREENC
     d.third = { text = right, color = GREENC, tick = true }
-    d.tips = { (st == "bis") and "Your best in slot: nothing more is suggested for it." or "Nothing near your level beats it." }
+    d.tips = { (st == "bis") and "The piece picked for this slot: nothing more is suggested for it." or "Nothing near your level beats it." }
   elseif st == "unused" then
     look = "none"
     d.bg = W.emptyBg
@@ -569,7 +569,6 @@ local function guideLines(spec, list, key, label, s2)
     local u = list[i]
     local g = u.g
     local cname, q, name = colored(g)
-    local bis = (RG.IsBis and RG.IsBis(g, s2 and s2.key)) or (g.id and RG.BisEntry and RG.BisEntry(g.id, s2 and s2.key) ~= nil)
     local how
     if not u.now then how = "At " .. laterWhat(g, true)
     else
@@ -579,7 +578,7 @@ local function guideLines(spec, list, key, label, s2)
     if g.slot == "2H" and key == 16 and not s2 then how = "Two-hander  \194\183  " .. how end
     local id = g.id
     lines[#lines + 1] = { card = true, itemID = id, icon = (RG.ItemIcon and RG.ItemIcon(id)) or 134400, quality = q, sel = picked == u,
-      text = cname .. (bis and (GOLD .. "  BiS|r") or "") .. (u.mine and (TEAL_T .. "  Your pick|r") or "") .. "\n" .. GREY .. how .. "|r",
+      text = cname .. (u.mine and (TEAL_T .. "  Your pick|r") or "") .. "\n" .. GREY .. how .. "|r",
       right = (u.now and GREEN or AMBER_T) .. gainText(u.d) .. "|r",
       fn = function() s.wearUp = s.wearUp or {}; s.wearUp[key] = id; refresh() end,
       rightFn = function() if RG.ShowItemSource then RG.ShowItemSource(g) end end,
@@ -682,8 +681,7 @@ function WP.panel()
   if s.id then
     local name, _, q = BP.itemTexts(s.id)
     spec = { icon = RG.ItemIcon and RG.ItemIcon(s.id) or 134400, itemID = s.id, quality = q, title = name, titleColor = BP.qColor(q),
-      -- (a slot at its best in slot: the badge says Best in slot, so no BiS box beside it saying it again)
-      sub = slot .. "  ·  equipped", bis = s.st ~= "bis" and RG.BisEntry and RG.BisEntry(s.id) ~= nil, tier = RG.TierOfItem and RG.TierOfItem(s.id) or nil }
+      sub = slot .. "  ·  equipped", tier = RG.TierOfItem and RG.TierOfItem(s.id) or nil }
   else
     spec = { icon = BP.emptyIcon(sel), flat = true, title = slot, sub = s.st == "unused" and "Your two-hander takes both hands." or "Nothing in this slot" }
   end

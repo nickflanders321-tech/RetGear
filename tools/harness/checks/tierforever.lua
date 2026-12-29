@@ -3,7 +3,7 @@
 --     84157; Classic's 22063 is no longer to be had), and the lists say so;
 --   * a Tier 0 piece handed in for its Tier 0.5 piece is done: "Upgraded" on Tier Sets, counted, and the tracker going for
 --     Tier 0 doesn't send you for it (the user's pick, 2026-12-04);
---   * a tier piece on Best in Slot has a blue "Tier 0.5" box beside the gold BiS one;
+--   * a tier piece on Best in Slot has a blue "Tier 0.5" box ;
 --   * Tier Sets' title: that piece's dot is green, and no set bonuses (2026-12-05).
 -- The user plays Arcane, whose guide is built from the spec's own list (no Tier 0.5 there): the set was 0/8 with the
 -- piece worn.
@@ -167,15 +167,18 @@ return {
   },
   {
     name = "bis-tier-tag",
-    about = "Best in Slot: Sorcerer's Bindings has a blue Tier 0.5 box beside the gold BiS one",
+    about = "Gear Sets: Sorcerer's Bindings has a blue Tier 0.5 box, and no BiS mark (the user, 2026-12-28)",
     race = "Orc", class = "MAGE", faction = "Horde", level = 60,
     run = function(T)
       local RG = T.RG
       arcaneWithBindings(T)
       T.eq(RG.TierOfItem(BINDINGS), "Tier 0.5", "its tier")
       RG.ShowTab("bis"); RG.UIState.bisSel = 9; RG.RefreshUINow(); T.step(0.5)
-      T.ok(has(T, "BiS"), "the gold box")
-      T.ok(has(T, "Tier 0.5"), "and the blue one")
+      T.ok(has(T, "Tier 0.5"), "the blue box")
+      for _, t in ipairs(T.W.visibleTexts(T.W.G.WaypathFrame)) do
+        local x = tostring(t):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+        T.ok(x ~= "BiS" and not x:find("  BiS", 1, true) and x ~= "Best in slot", "no BiS mark: " .. x)
+      end
     end,
   },
 }

@@ -359,7 +359,7 @@ return {
   },
   {
     name = "bis-page",
-    about = "Gear > Gear Sets (it was Best in Slot): the sets as chips, the set's title with a dot a slot and how many you have, a card for every slot laid out as the character sheet (seven down each side of your character, the right side's icons on the outside, the weapons across the bottom; no column of counts), a piece you wear saying Best in slot with a tick in place of where it comes from, a click on a slot fills the panel, Change item offers what fits as tiles (an item ID finds any item) and a click makes it your pick, marked on its tile; Reset; a new set gets its name in a box, which goes once it's named, and Rename brings it back; Go for it",
+    about = "Gear > Gear Sets (it was Best in Slot): the sets as chips, the set's title with a dot a slot and how many you have, a card for every slot laid out as the character sheet (seven down each side of your character, the right side's icons on the outside, the weapons across the bottom; no column of counts), a piece you wear saying Equipped with a tick in place of where it comes from, a click on a slot fills the panel, Change item offers what fits as tiles (an item ID finds any item) and a click makes it your pick, marked on its tile; Reset; a new set gets its name in a box, which goes once it's named, and Rename brings it back; Go for it",
     race = "Orc", class = "MAGE", level = 60,
     run = function(T)
       local RG = T.RG
@@ -515,10 +515,10 @@ return {
       T.eq(T.Inv.equip[1], HEAD, "Equip now puts it on")
       RG.RefreshUINow(); T.step(0.5)
       head = cardOf(T, 1)
-      -- (worn: what Current Gear says of a slot at its best in slot, a tick and Best in slot, where the piece's source
+      -- (worn: what Current Gear says of a slot at its best, a tick, and Equipped, where the piece's source
       -- was: the user's call on the mock-up, 2026-12-05)
-      T.ok(head and head.line.have == "worn" and head.line.right == "Best in slot", "and worn, its card says Best in slot (" .. tostring(head and head.line.right) .. ")")
-      T.ok(head and clean(head.third:GetText()) == "Best in slot" and head.tick:IsShown() and not head.tag:IsShown(),
+      T.ok(head and head.line.have == "worn" and head.line.right == "Equipped", "and worn, its card says Equipped (" .. tostring(head and head.line.right) .. ")")
+      T.ok(head and clean(head.third:GetText()) == "Equipped" and head.tick:IsShown() and not head.tag:IsShown(),
         "on its third line with a tick, in place of where it comes from")
       click(T, button(T, "Reset"))
       T.eq(RG.BisPick(1), nil, "Reset puts Waypath+'s pick back")

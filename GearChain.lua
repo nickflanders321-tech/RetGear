@@ -13,9 +13,9 @@
 --   * RG.QuestFirst(id): the quest to do now on the way to one you can't take yet: the quests it needs, walked back to
 --     the first you can take.
 --   * RG.GearQuestStep(e, qid, inLog, open): a gear errand (GearTrack.lua) whose piece a quest gives names the quest to
---     do now on its line ("Quest 3 of 29 · The Ectoplasmic Distiller" on Tier 0.5's chain, "Chain · Disharmony of Flame"
---     before one you can't take yet, "Quest · <its title>" in your log); what to do for it is the card's line and the
---     tooltip's, and the arrow goes there.
+--     do now on its line ("Chain · Disharmony of Flame" before one you can't take yet, "Quest · <its title>" in your
+--     log); what to do for it is the card's line and the
+--     tooltip's, and the arrow goes there. On Tier 0.5's chain the line names the quest that gives the piece ("Quest 29 of 29 · Saving the Best for Last"), the card the quest you're on.
 --   * RG.GearChainArrange(list, goal): going for Tier 0.5, the tracker's pieces in the order its 29-quest chain hands
 --     them out. The first names the chain's quest to do now (the card above it says what to do for it); the others
 --     which quest of the chain gives them. A click on any of them is the arrow to the chain's next step.
@@ -584,8 +584,11 @@ function RG.GearQuestStep(e, qid, inLog, open)
     if at < cur or not ch.next then handedIn(e, ch, hname) return end
     local now = RG.QuestNow(ch.next.id)
     if not now then return end
-    doNow(e, "Quest " .. cur .. " of " .. ch.total, now, at == cur)
-    e.chip = e.verb
+    -- (the piece's line names the quest that gives it, the user's ask of 2026-12-28: "Quest 23 of 29" on the Crown's read
+    -- as if it came from that one; the card's label and line are the quest you're on, and so is the arrow)
+    doNow(e, "Quest " .. at .. " of " .. ch.total, now, at == cur)
+    e.place = hname
+    e.chip = "Quest " .. cur .. " of " .. ch.total
     if at == cur then
       local miss = tier0Missing(hname)
       e.note = #miss > 0 and ("Bring " .. joinNames(miss)) or nil

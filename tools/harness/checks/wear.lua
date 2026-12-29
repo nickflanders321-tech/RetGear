@@ -141,10 +141,10 @@ return {
       click(T, slotCards(T)[2])
       T.ok(panel(T):find("Nothing", 1, true) and lined(T, "wearup") == nil, "the neck's panel: nothing beats it, no cards")
       T.ok(not panel(T):upper():find("FROM EACH SOURCE", 1, true), "and no list of the best from each source under it")
-      -- at its best in slot: the badge says so, once
+      -- the slot's pick worn: the badge says At its best, once
       known(T, true); RG.RefreshUINow(); T.step(0.5)
       local bp = panel(T)
-      T.ok(bp:upper():find("BEST IN SLOT", 1, true) ~= nil, "best in slot: the panel's badge says so")
+      T.ok(bp:upper():find("AT ITS BEST", 1, true) ~= nil and not bp:upper():find("BEST IN SLOT", 1, true), "the slot's pick worn: the panel's badge says At its best")
       T.ok(not bp:find("nothing more is suggested", 1, true) and not bp:upper():find("UPGRADES FOR YOUR", 1, true) and not bp:upper():find("FROM EACH SOURCE", 1, true),
         "and nothing under it says it again or lists other pieces")
       known(T); RG.RefreshUINow(); T.step(0.5)

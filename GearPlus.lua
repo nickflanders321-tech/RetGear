@@ -219,11 +219,6 @@ if TooltipDataProcessor and Enum and Enum.TooltipDataType then
     local _, link = tooltip:GetItem()
     if not link then return end
     local id = tonumber(link:match("item:(%d+)"))
-    -- one of wowsims/forever's best-in-slot pieces for your main spec (above your level too)
-    local m = RG.MainSpec and RG.MainSpec()
-    if id and m and RG.BisEntry and RG.BisEntry(id) then
-      tooltip:AddLine(GOLD .. "Best in slot for " .. (m.name or m.key) .. "|r" .. GREY .. "  (wowsims/forever's sets)|r", 1, 1, 1, true)
-    end
     local pct, g = RG.PercentOfBest(link)
     if not pct then return end
     local col = pct >= 100 and GREEN or (pct >= 85 and GOLD or GREY)
