@@ -75,6 +75,7 @@ end
 -- What the opening draws: chains or a ribbon over the pack, and the burst
 -- ---------------------------------------------------------------------------
 local BITS, EMBERS = 18, 24
+local HOARD_FLASH = 1.25       -- (a boss hoard: longer, with its name)
 local FLASH = 0.55              -- seconds the boss stands in the light before the cards come out
 local function fx(reveal)
   local f = rawget(reveal, "packfx")
@@ -96,6 +97,12 @@ local function fx(reveal)
   f.bow = tex(f, "PackBow2", "OVERLAY", 2); f.bow:SetSize(100, 100)
   -- light leaking out along the tear
   f.leak = tex(f, "Glow", "OVERLAY", 3, true); f.leak:SetPoint("CENTER", f, "TOP", 0, -PH * TEAR); f.leak:SetSize(PW * 1.25, 60); f.leak:SetVertexColor(1, 0.9, 0.65)
+  -- a boss hoard: light cracks the front from the middle out, one ring of cracks after another
+  f.cracks = {}
+  for i = 1, 3 do
+    local c = tex(f, "PackCracks", "ARTWORK", -1, true); c:SetAllPoints(f); c:SetTexCoord((i - 1) * 0.25, i * 0.25, 0, 0.75); f.cracks[i] = c
+  end
+  f.inner = tex(f, "Glow", "ARTWORK", -2, true); f.inner:SetPoint("CENTER", f, "CENTER", 0, -20); f.inner:SetVertexColor(1, 0.75, 0.35)
   -- the burst lives on the reveal (it outlasts the pack)
   local B = CreateFrame("Frame", nil, reveal); B:SetSize(10, 10); B:SetPoint("CENTER", reveal, "CENTER", 0, 20)
   B:SetFrameLevel((reveal:GetFrameLevel() or 1) + 46); B:Hide()
@@ -104,12 +111,14 @@ local function fx(reveal)
   B.rays = tex(B, "Rays", "BORDER", 0, true); B.rays:SetPoint("CENTER")
   B.shock = tex(B, "Shock", "ARTWORK", 0, true); B.shock:SetPoint("CENTER")
   B.boss = tex(B, nil, "ARTWORK", 2); B.boss:SetPoint("CENTER"); B.boss:SetVertexColor(0.02, 0.01, 0.03)
+  if RG.ArcadeUI and RG.ArcadeUI.fs then B.word = RG.ArcadeUI.fs(B, "title", 40); B.word:SetPoint("CENTER", B, "CENTER", 0, -178); B.word:SetTextColor(1, 0.86, 0.45); B.word:SetText("BOSS HOARD"); B.word:Hide() end
   B.bits, B.embers = {}, {}
   for i = 1, BITS do B.bits[i] = { t = tex(B, nil, "ARTWORK", 5), life = 0 } end
   for i = 1, EMBERS do B.embers[i] = { t = tex(B, "Spark", "OVERLAY", 2, true), life = 0 } end
   B:SetScript("OnUpdate", function(self, dt)
     self.t = self.t + dt
     local t, big = self.t, self.big
+    local FLASH = self.flash or FLASH
     local out = big and FLASH + 0.35 or 0.4
     local a = math.min(1, t / 0.07) * math.max(0, 1 - math.max(0, t - (big and FLASH - 0.1 or 0.05)) / (out - 0.1))
     local grow = 1 + 0.35 * math.min(1, t / out)
@@ -123,6 +132,7 @@ local function fx(reveal)
       local z = 270 * (0.9 + 0.22 * math.min(1, t / (FLASH + 0.2)))
       self.boss:SetSize(z, z); self.boss:SetAlpha(math.min(1, t / 0.1) * math.max(0, 1 - math.max(0, t - FLASH) / 0.22))
     end
+    if self.word and self.word:IsShown() then self.word:SetAlpha(math.max(0, math.min(1, (t - 0.32) / 0.2)) * math.max(0, 1 - math.max(0, t - FLASH) / 0.3)) end
     for _, p in ipairs(self.bits) do
       if t < p.life then
         p.vy = p.vy - 760 * dt; p.x, p.y = p.x + p.vx * dt, p.y + p.vy * dt; p.r = p.r + p.vr * dt
@@ -138,7 +148,7 @@ local function fx(reveal)
         p.t:SetAlpha(0.8 * math.min(1, (p.life - t) / 0.4)); p.t:Show()
       else p.t:Hide() end
     end
-    if t > 1.9 then self:Hide() end
+    if t > math.max(1.9, FLASH + 0.6) then self:Hide() end
   end)
   f.boom = B
   f.fade = 0
@@ -163,7 +173,11 @@ local function burst(reveal, f)
   local kit = name and RG.PACK_KIT and RG.PACK_KIT[name]
   local acc = kit and kit[3] or reveal.sealCol or { 1, 0.85, 0.5 }
   local quiet = calm()
+  local hoard = rawget(f, "hoard")
   B.t, B.big = 0, f.big and not quiet
+  B.flash = hoard and HOARD_FLASH or nil
+  if hoard then acc = { 1, 0.85, 0.42 } end
+  if B.word then B.word:SetShown(hoard and B.big and true or false); B.word:SetAlpha(0) end
   B.light:SetVertexColor(acc[1], acc[2] * 0.85, acc[3] * 0.7); B.rays:SetVertexColor(acc[1], acc[2], acc[3]); B.shock:SetVertexColor(1, 0.92, 0.75)
   local file, l, r, t, b
   if B.big and RG.BossCell then file, l, r, t, b = RG.BossCell(name) end
@@ -195,7 +209,7 @@ local function burst(reveal, f)
   end
   for _, x in ipairs({ B.light, B.core, B.rays, B.shock }) do x:SetAlpha(0); x:Show() end
   B:Show()
-  reveal.dealWait = B.big and FLASH or 0
+  reveal.dealWait = B.big and (B.flash or FLASH) or 0
 end
 
 local hooks = {}
@@ -207,6 +221,9 @@ function hooks.setup(reveal, meta, kind)
   f.fade = 0; f:SetAlpha(1); f:SetSize(reveal.packW or PW, reveal.packH or PH)
   for _, t in ipairs({ f.chains, f.heat, f.lock, f.ribbon, f.bow }) do t:Hide() end
   f.leak:Show(); f.leak:SetAlpha(0)
+  f.hoard, f.cracked = meta and meta.hoard and true or false, nil
+  for _, c in ipairs(f.cracks) do c:SetAlpha(0); c:SetShown(f.hoard) end
+  f.inner:SetAlpha(0); f.inner:SetShown(f.hoard)
   for _, d in ipairs(reveal.dashes) do d:SetShown(not f.kind) end   -- (chained or tied, there is no tearing along the line)
   f.boom:Hide(); reveal.dealWait = 0
   reveal.sealHint:SetText(DEFAULT_HINT)
@@ -233,6 +250,13 @@ end
 function hooks.tick(reveal, t, tt)
   local f = rawget(reveal, "packfx")
   if not f then return end
+  if f.hoard then
+    local h = math.min(1, tt / 0.8)
+    local beat = calm() and 1 or 0.85 + 0.15 * math.sin(t * 11)
+    for i, c in ipairs(f.cracks) do c:SetAlpha(math.max(0, math.min(1, h * 3.2 - (i - 1))) * beat) end
+    local z = PW * (0.7 + 1.1 * h); f.inner:SetSize(z, z); f.inner:SetAlpha(0.6 * h * beat)
+    if h > 0.08 and not f.cracked then f.cracked = true; RG.ArcadeFx("upgrade") end
+  end
   f.leak:SetAlpha(f.kind and 0 or math.min(1, tt * 1.4) * (0.8 + 0.2 * math.sin(t * 13)))
   if f.kind == "chains" then
     local h = math.min(1, tt / 0.85)
@@ -259,6 +283,9 @@ function hooks.open(reveal)
   end
   if f.kind == "chains" then RG.ArcadeFx("snap") elseif f.kind == "gift" then RG.ArcadeFx("giftpop") end
   f.heat:Hide(); f.leak:SetAlpha(0)
+  if f.hoard then
+    if not calm() then reveal.shakeT, reveal.shakeK = 0.7, 4.5 end
+  end
   f.fade = 0.45
 end
 RG.ArcadeSealHooks = RG.ArcadeSealHooks or {}

@@ -45,12 +45,23 @@ return {
       T.ok(not RG.ArcadeSpeak(w), "Cookie has nothing to say")
       -- scenes
       U.paint(w, U.byKey["Edwin VanCleef"], 4, 1, true)
-      T.ok(rawget(w, "sceneArt") and rawget(w, "sceneArt"):IsShown(), "VanCleef's Full art is his scene")
+      local s = rawget(w, "sceneArt")
+      T.ok(s and s.on and s.place:IsShown() and s.boss:IsShown() and s.sparks:IsShown() and s.fr:IsShown(), "VanCleef's Full art is his scene, in three layers")
+      T.ok(s.fr:GetFrameLevel() > w.artClip:GetFrameLevel() and s.fr:GetFrameLevel() < w.top:GetFrameLevel(), "the boss stands over the foil and under the words")
+      local function x(t) return (select(4, t:GetPoint(1))) end
+      RG.ArcadeSceneMove(w, 1, 0, 0)
+      T.ok(x(s.place) < 0 and x(s.boss) > 0 and x(s.sparks) > x(s.boss), "turned, its layers move apart")
+      for _, t in ipairs({ s.place, s.boss, s.sparks }) do T.ok(t:GetWidth() / 2 - math.abs(x(t)) >= w.artClip:GetWidth() / 2, "and none shows its edge") end
+      local z = s.boss:GetWidth()
+      T.ok(RG.ArcadeSceneLunge(w), "he comes at you"); T.step(0.15)
+      T.ok(s.boss:GetWidth() > z * 1.03, "bigger for a moment"); for _ = 1, 12 do T.step(0.1) end
+      T.ok(not s.lunge and s.boss:GetWidth() < z * 1.02, "and back")
+      a.calm = true; RG.ArcadeSceneLunge(w); T.ok(not s.lunge, "calm: he stands still"); a.calm = nil
       T.ok(not (rawget(w, "model") and rawget(w, "model"):IsShown()), "with no model over it")
       U.paint(w, U.byKey["Edwin VanCleef"], 3, 1, true)
-      T.ok(not rawget(w, "sceneArt"):IsShown(), "his other prints aren't")
+      T.ok(not s.on and not s.place:IsShown() and not s.fr:IsShown(), "his other prints aren't")
       U.paint(w, U.byKey["Mythic: The Deadmines"], 4, 1, true)
-      T.ok(not rawget(w, "sceneArt"):IsShown() and w.model:IsShown(), "nor the dungeon's Mythic, which has his name")
+      T.ok(not s.on and not s.fr:IsShown() and w.model:IsShown(), "nor the dungeon's Mythic, which has his name")
       -- the rarer Legendaries
       local n5, old = 0, 0
       for _, c in ipairs(U.CARDS) do if c.tier == 5 then n5 = n5 + 1 end end

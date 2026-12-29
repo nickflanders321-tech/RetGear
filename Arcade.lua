@@ -611,6 +611,7 @@ RG.ARCADE_PITY4 = 25   -- and a pack after this many without a full art (or Gild
 -- packs opened without it (after that, a copy is as rare as any Mythic)
 RG.ARCADE_MYTH_PITY = 10
 RG.ARCADE_MYTH_RATE = 0.1
+RG.ARCADE_HOARD_RATE = 1 / 300   -- a boss hoard: a place's own pack with every card a Holo or better (its front cracks with light: ArcadePackFx.lua)
 local STREAK_BONUS = 7         -- a reward seal for every 7th day in a row you break a seal
 local MANY_MAX = 10            -- most seals "Break all" opens at once
 
@@ -653,13 +654,13 @@ function RG.ArcadePackOdds(kind, dn)
   local raider = (byTier[6] and #byTier[6] > 0 and tierWeight > 0) and (TIER[6][2] / tierWeight) * (1 - COLLECTOR_LUCK) or 0
   local function card(from, f0) return raider * share(3, f0) + (1 - raider) * share(from, f0) end
   local function anyOf(f0) return 1 - (1 - card(1, f0)) ^ plain * (1 - card(2, f0)) ^ rare end
-  local mrate = TIER[7].rate
+  local mrate, hoard = TIER[7].rate, kind == "dungeon" and RG.ARCADE_HOARD_RATE or 0
   if dn and RG.ARCADE_SET_MYTHIC and RG.ARCADE_SET_MYTHIC[dn] then
     local a = WaypathDB and WaypathDB.arcade
     local c = byKey[RG.ARCADE_SET_MYTHIC[dn]]
     if c and not (a and owned(a, c.id) > 0) then mrate = RG.ARCADE_MYTH_RATE end
   end
-  return { mythic = math.floor(1 / (mrate * (def.weight or 1)) + 0.5), holo = anyOf(3), full = anyOf(4), size = def.size, rares = def.rares, pity = PITY,
+  return { mythic = math.floor(1 / (mrate * (def.weight or 1)) + 0.5), holo = (1 - hoard) * anyOf(3) + hoard, full = (1 - hoard) * anyOf(4) + hoard * (1 - (1 - share(3, 4)) ^ def.size), hoard = hoard > 0 and math.floor(1 / hoard + 0.5) or nil, size = def.size, rares = def.rares, pity = PITY,
     gilded = math.floor(1 / (1 - (1 - RG.ARCADE_GILDED_RATE) ^ def.size) + 0.5) }
 end
 -- one seal: pays for it, rolls the five cards, returns got, notes, meta
@@ -739,6 +740,7 @@ local function openOne(a, kind, dn)
     if mythic == myCard then a.mpity[dn] = nil; meta.mythGuaranteed = myDue or nil
     else a.mpity[dn] = meta.mythPityBefore + 1 end
   end
+  if kind == "dungeon" and math.random() < RG.ARCADE_HOARD_RATE then meta.hoard = true; a.hoards = (a.hoards or 0) + 1 end
   local gotFull = false
   local taken = {}   -- (a pack doesn't hold the same card twice while its pool has others: a small dungeon's single rare came out three times)
   for i = 1, size do
@@ -750,6 +752,7 @@ local function openOne(a, kind, dn)
     taken[c] = true
     if i == size and mythic then c = mythic end
     local least = c.tier == 6 and 3 or (c.tier == 7 and 4 or 1)
+    if meta.hoard then least = math.max(least, 3) end
     if i > size - def.rares then least = math.max(least, 2) end   -- the last cards: rare or better (one in a pack, two in a jumbo, three in a super jumbo)
     if i == size then least = math.max(least, ((a.pity or 0) >= PITY or bonus) and 3 or 2) end   -- the last card: holo after a long dry spell or from a reward pack
     if i == size and (a.pity4 or 0) >= RG.ARCADE_PITY4 then least = math.max(least, 4) end   -- the last card: a full art after a very long dry spell
@@ -800,6 +803,7 @@ local function openOne(a, kind, dn)
   local doneSets, won = claimSets(a)
   for _, s in ipairs(doneSets) do notes[#notes + 1] = "Set reward: " .. s end
   if #won > 0 then meta.stagesWon = won end
+  if meta.hoard then table.insert(notes, 1, "Boss hoard! Every card in this pack is a Holo or better") end
   if meta.streakReward then notes[#notes + 1] = STREAK_BONUS .. " days in a row: a reward pack is waiting" end
   -- set progress for the sets these cards belong to
   local touched, order = {}, {}
@@ -3170,7 +3174,7 @@ local function startDeal()
   reveal.sealFade = 0.55; reveal.sealGlow:Hide()
   reveal.plaque:SetShown(false)
   if rawget(reveal, "setNextUp") then reveal.setNextUp(false) end
-  reveal.title:SetText("Turn each card")
+  reveal.title:SetText(reveal.meta and reveal.meta.hoard and "Boss hoard!" or "Turn each card")
   local n = #(reveal.got or {})
   for i = 1, n do local x, y, sc = dealPositions(i, n); placeCard(reveal.cards[i], x, y, sc); reveal.cards[i]:Show(); reveal.cards[i]:SetAlpha(0) end
   setPlaque({ { "Tip", "A glowing back hides a better card   ·   hold a card to peek, let go to turn it" } })
@@ -3949,7 +3953,7 @@ local function showReveal(got, notes, meta)
     info[#info + 1] = { "Packs", GOLDHEX .. meta.many.count .. " packs at once|r   ·   the five best cards are shown" }
   elseif meta.dungeon then
     title = meta.dungeon .. " Pack"
-    info[#info + 1] = { "Contents", GOLDHEX .. def.size .. " cards|r from " .. meta.dungeon .. " only   ·   " .. def.rares .. " rare or better" }
+    info[#info + 1] = { "Contents", GOLDHEX .. def.size .. " cards|r from " .. meta.dungeon .. " only   ·   " .. def.rares .. " rare or better   ·   1 pack in " .. math.floor(1 / RG.ARCADE_HOARD_RATE + 0.5) .. " a boss hoard" }
     -- its own Mythic: how many more of its packs until it's certain
     local mp = meta.mythPityBefore
     if mp then
@@ -4455,7 +4459,7 @@ local function build()
     local have, cleared = RG.ArcadeDungeonPacks(dn)
     GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
     GameTooltip:AddLine(dn .. " pack")
-    GameTooltip:AddLine("5 cards from " .. dn .. " only: the place, its bosses, their drops and its elites. " .. ((RG.ArcadePackOdds and ("Mythic 1 in " .. RG.ArcadePackOdds("dungeon", dn).mythic .. " packs.")) or ""), 1, 1, 1, true)
+    GameTooltip:AddLine("5 cards from " .. dn .. " only: the place, its bosses, their drops and its elites. " .. ((RG.ArcadePackOdds and ("Mythic 1 in " .. RG.ArcadePackOdds("dungeon", dn).mythic .. " packs. 1 in " .. math.floor(1 / RG.ARCADE_HOARD_RATE + 0.5) .. " is a boss hoard: every card a Holo or better.")) or ""), 1, 1, 1, true)
     GameTooltip:AddLine("Clearing it (three of its bosses) gives two the first time and one more each time after (four times a day). " ..
       (cleared and ("Since you've cleared it, you can also buy them for " .. PACKS.dungeon.price .. " coins.") or "Once you've cleared it, you can also buy them with coins."), 0.8, 0.8, 0.8, true)
     GameTooltip:Show()

@@ -124,6 +124,7 @@ local function place(w, st, tx, ty, lx, lk, h)
   local kind = s.kind
   local cy = st.cy
   put(s.L, st, lx * W, cy)
+  if RG.ArcadeSceneMove then RG.ArcadeSceneMove(w, tx, ty, now() - st.t0) end   -- (a boss's Full art scene: ArcadeFullScenes.lua)
   if kind == "runes" then
     put(s.A, st, tx * 0.030 * W, cy + ty * 0.024 * W); put(s.B, st, -tx * 0.022 * W, cy - ty * 0.018 * W)
     slide(s[2], 0.25 + tx * 0.17); slide(s[3], 0.1 - tx * 0.14); slide(s[4], 0.2 + tx * 0.2); slide(s[5], 0.25 + tx * 0.17)
@@ -235,7 +236,7 @@ local function wear(w, card, finish, kind)
   local scn = rawget(w, "scn")
   local drawn = scn and scn.sky:IsShown()                          -- (drawn scenery fills the window from the back)
   local model = rawget(w, "model"); model = model and model:IsShown()
-  local scene = RG.ArcadeFullScene and RG.ArcadeFullScene(card, finish) or RG.ArcadeWinterVeilFull and RG.ArcadeWinterVeilFull(card, finish)   -- (a painting: its figure is part of the picture)
+  local scene = RG.ArcadeWinterVeilFull and RG.ArcadeWinterVeilFull(card, finish)   -- (a painting: its figure is part of the picture)
   local where = painted and "film" or ((card.kind == 3 or drawn or scene) and "over" or "under")
   local open = where ~= "under" and not (drawn and model)          -- (nothing stands in front: sky and edges only)
   local s = setOf(w, st, kind, where)

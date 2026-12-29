@@ -1,5 +1,5 @@
 -- One pack through its opening, in a few pictures: sealed, half torn, the burst, the deal, the backs; with --mythic 1
--- the Mythic's dark shape and its card.
+-- the Mythic's dark shape and its card; with --hoard 1 a boss hoard.
 --   lua5.1 tools/harness/run.lua --shoot tools/render/scenes/opening.lua --out DIR [--pack "The Deadmines"] [--kind jumbo] [--mythic 1]
 return function(T, opts)
   local RG, G = T.RG, T.G
@@ -20,10 +20,10 @@ return function(T, opts)
     local got = {}
     for i = 1, size do
       local c = opts.mythic and i == size and mythic or byTier[(i - 1) % 5 + 1] or byTier[2] or byTier[1] or byTier[3] or byTier[4] or byTier[5] or byTier[6]
-      local g = RG.ArcadeAddPull(c, c.tier < 6 and ({ 1, 1, 2, 3, 4 })[(i - 1) % 5 + 1] or 4)
+      local g = RG.ArcadeAddPull(c, c.tier < 6 and (opts.hoard and { 3, 3, 4, 3, 5 } or { 1, 1, 2, 3, 4 })[(i - 1) % 5 + 1] or 4)
       if g then got[#got + 1] = g end
     end
-    return got, true, {}, { kind = place and kind == "normal" and "dungeon" or kind, dungeon = place, free = true, pityBefore = 0, sets = {}, streak = 0 }
+    return got, true, {}, { kind = place and kind == "normal" and "dungeon" or kind, dungeon = place, free = true, pityBefore = 0, sets = {}, streak = 0, hoard = opts.hoard and true or nil }
   end
   G.WaypathArcade.buyNow(kind)
   local r = G.WaypathArcadePack

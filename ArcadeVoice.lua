@@ -73,6 +73,7 @@ end
 -- a card speaks: its animation (unless something else is already moving it) and its line
 function RG.ArcadeSpeak(w, still)
   local c = w and w.card
+  if c and RG.ArcadeSceneLunge and (w.cw or 0) >= 130 then RG.ArcadeSceneLunge(w) end   -- (a Full art scene: its boss comes at you)
   if not speaks(c) or (w.cw or 0) < 130 then return false end
   if not still and not calm() and RG.ArcadeLiven then RG.ArcadeLiven(rawget(w, "model")) end
   local q = RG.ARCADE_QUOTES[c.name]

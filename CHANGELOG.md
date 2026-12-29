@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.111.0
+- **Living scenes.** The 54 boss Full art scenes have depth: the place, the boss and the sparks move apart as the card turns with your mouse, and the foil shines behind the boss instead of over it. The boss lunges at you when its card turns over and when you point at the big card. The bosses are drawn sharper too.
+- **Boss hoard.** 1 in 300 dungeon, raid and holiday packs is a hoard: every card in it is a Holo or better. You see it as you open it, when light cracks through the front of the pack. The pack's screen and tips show the odds.
+- Calm reveals (/wp cards calm) keeps the scenes still and leaves out the hoard's burst.
+
 ## v1.110.0
 - **Every card has a line of its own.** 2,444 short lines, funny, sad or grim, on the card and in its tip. The dry facts moved to the card's details.
 - **Armour, rings, necklaces and trinkets have real pictures.** Armour is worn on a stand in the game's own textures, jewellery lies on a velvet cushion, and trinkets stand in a glass case. Before, 491 item cards only had their icon.
