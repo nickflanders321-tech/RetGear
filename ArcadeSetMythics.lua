@@ -102,9 +102,11 @@ end
 -- Every other creature stands in its own home (ArcadeHomes.lua): its zone's or dungeon's picture, a little dimmed so the
 -- creature stands out, and each creature in a part of the picture of its own (a dungeon's bosses share one picture)
 function RG.ArcadeHome(c)
-  if not c or c.kind ~= 2 or c.mythic then return nil end
+  if not c or (c.kind ~= 2 and c.kind ~= 1) or c.mythic then return nil end
   local n = c.name or ""
-  local h = RG.ARCADE_HOME and RG.ARCADE_HOME[n]
+  -- (an item: the dungeon it drops in, or where ArcadeItemHomes.lua says it comes from)
+  local h
+  if c.kind == 1 then h = RG.ARCADE_ITEM_HOME and RG.ARCADE_ITEM_HOME[c.ref] else h = RG.ARCADE_HOME and RG.ARCADE_HOME[n] end
   if not h then
     h = c.dun
     if not h or not ((RG.ARCADE_PLACE and RG.ARCADE_PLACE[h]) or (RG.ARCADE_PLACE_FILE and RG.ARCADE_PLACE_FILE[h])) then return nil end
@@ -116,7 +118,7 @@ end
 function RG.ArcadeHomeBackdrop(w, card)
   local h, px, py = RG.ArcadeHome(card)
   if not h or not placeBackdrop(w, h, rawget(w, "fullArt") and 1.08 or 1.3, px, 0.45 + 0.4 * py) then return false end
-  w.smBg:SetVertexColor(0.8, 0.8, 0.82, 1)
+  if card.kind == 1 then w.smBg:SetVertexColor(0.5, 0.5, 0.55, 1) else w.smBg:SetVertexColor(0.8, 0.8, 0.82, 1) end   -- (an item is small: its place stays well behind it)
   local sc = rawget(w, "scn")
   if sc then   -- (a creature with no model keeps its drawn silhouette, in front of its home)
     local shape = sc.cr:IsShown()

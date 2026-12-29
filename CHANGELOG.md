@@ -1,5 +1,20 @@
 # Changelog
 
+## v1.108.0
+- **Item cards show the item.** 361 weapons, shields, helms and shoulders are the game's own 3D models, lit and set in front of the place they come from: Sulfuras over the lava of Molten Core, the Butcher's Cleaver in Shadowfang Keep. Rings, trinkets and cloth keep their icon, with their dungeon, raid or zone behind it.
+- **Creatures stand at home.** Every creature card has its own zone, dungeon or raid behind it instead of a drawn sky.
+- **Ragnaros, Hakkar, Onyxia and Sorrow Wing have their picture.** The game leaves these models blank on a card, so the add-on brings its own picture of them.
+- **Dragons and giants fill their cards.** 82 creatures that stood small in the middle of their picture are closer.
+- **401 cards have an ability made for them,** every Legendary among them. Ashbringer deals double damage to Undead. Ragnaros can't attack, but hits a random enemy for 8 at the end of your turn. Baron Rivendare triggers your Deathrattles twice.
+- **Each dungeon's cards play their own way.** The Deadmines is Pirates and Combo, Gnomeregan is Mechs with Divine Shield, Uldaman is Taunt and Armor. A set's Album page and its pack in the Shop say how it plays.
+- **The other cards got new rules too,** with many more kinds of effects. Far fewer cards only have attack and health. An item's rules follow what it is: swords are weapons, shields protect. The Lunar Festival's Elders help each other, and holiday candy costs 1 or 2.
+- **The Arena was balanced again** over tens of thousands of simulated duels. **Your decks will play differently,** so have a look at them. Your collection is unchanged: every card, print and grade is still yours.
+- **Heroes:** the Rogue's Dagger Mastery equips a 1/2 Dagger (it was 2/2) and the Shaman's Totemic Call costs 2 mana (it was 3). They were the strongest and the weakest hero.
+- **Arena board:** your weapon shows its own picture, and pointing at it says what it does. Webbed minions and minions with a lasting effect have an icon.
+- The keywords on Gilded prints are easier to read.
+- The card called TESTAzshara is now Forlorn Ridge. If you own it, your copies and decks keep it.
+- To play a guildmate, you both need this version.
+
 ## v1.107.0
 - **New art on every place card.** All 382 place cards now show the place itself, drawn from the game's own world with its buildings, trees, water and light, instead of the old painted landscapes. Full art prints have their own taller picture.
 - **The picture fills the card's art window,** with no second gold frame inside it. The pack shop and the pages that show a place use the new pictures too.

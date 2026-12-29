@@ -106,6 +106,9 @@ table.insert(RG.ArcadeCardHooks, function(w, card, finish)
   w.nameB:SetTextColor(GOLD_TEXT[1], GOLD_TEXT[2], GOLD_TEXT[3]); w.nameB:SetShadowColor(0.23, 0.15, 0.03, 1); w.nameB:SetShadowOffset(0, -1)
   w.type:SetTextColor(0.91, 0.74, 0.32); w.type:SetShadowColor(0, 0, 0, 0.8)
   w.text:SetTextColor(0.91, 0.86, 0.72); w.text:SetShadowColor(0, 0, 0, 0.8)
+  -- (the keywords' and the story's colours are for parchment: on the dark panel they were lost)
+  local tx = w.text.GetText and w.text:GetText()
+  if type(tx) == "string" then w.text:SetText((tx:gsub("|cff9a3a08", "|cffffc95c"):gsub("|cff6b5a42", "|cffa89a7c"))) end
   w.num:SetTextColor(0.91, 0.74, 0.32)
   -- the light: a gold halo behind the picture, a gold glow round the card, gold glints
   w.glow:SetVertexColor(1, 0.78, 0.35, 0.6)

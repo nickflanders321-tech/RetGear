@@ -485,10 +485,11 @@ local function paintMinion(w, m, side)
   if pk == "tex" then w.icon:SetTexture(p1); w.icon:SetTexCoord(l, r, t, b)
   else w.icon:SetTexture((pk == "icon" and p1) or iconOf(m.key, m)); w.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93) end
   -- an item, a spell or a token has only an icon: it sits as a medallion on scenery of its own, so no two look alike
+  local cut = pk == "tex" and cc and cc.kind ~= 3   -- (an item's or a creature's cut-out picture: over scenery of its own too)
   local medal = (pk ~= "tex" and pk ~= "scene") and not shownModel
   if pk == "scene" and cc then U.setScene(w.scn, cc, false)
   elseif shownModel and cc and U.sharedModel and U.sharedModel(cc) then U.setScene(w.scn, cc, false)
-  elseif medal then U.setScene(w.scn, cc or { name = m.name or "?", kind = 3, id = #(m.key or m.name or "?") }, false)
+  elseif medal or cut then U.setScene(w.scn, cc or { name = m.name or "?", kind = 3, id = #(m.key or m.name or "?") }, false)
   else U.hideScene(w.scn) end
   w.icon:SetSize(medal and 40 or 66, medal and 40 or 66); w.icon:SetShown(not shownModel and pk ~= "scene")
   local iron = m.kw.taunt
@@ -512,6 +513,9 @@ local function paintMinion(w, m, side)
   if m.dr then ic("Spell_Shadow_DeathCoil") end
   if m.eot then ic("INV_Misc_PocketWatch_01") end
   if m.kw.stealth then ic("Ability_Stealth") end
+  if m.trig then ic("INV_Misc_Bell_01") end               -- (it answers to something: "Whenever...")
+  if m.fl and m.fl.cleave then ic("Ability_Warrior_Cleave") elseif m.fl and not m.fl.noatk then ic("Spell_Holy_MindVision") end
+  if m.rooted or (m.fl and m.fl.noatk) then ic("Spell_Nature_Web") end   -- (it can't attack)
   w.fx:SetText(table.concat(bits, ""))
   w.glow:Hide()
 end
@@ -1070,12 +1074,16 @@ local function makeBoard()
   for s = 1, 2 do
     ui.power[s]:SetScript("OnEnter", function(self)
       local h = B.HERO[game.p[E(s)].class]
-      win.tokTip:SetText("|cfff5d273" .. h.power .. "|r  (2 mana)\n" .. h.text); win.tokTip:Show()
+      win.tokTip:SetText("|cfff5d273" .. h.power .. "|r  (" .. (h.cost or 2) .. " mana)\n" .. h.text); win.tokTip:Show()
     end)
     ui.power[s]:SetScript("OnLeave", function() win.tokTip:Hide() end)
     ui.weapon[s]:SetScript("OnEnter", function(self)
       local w = game.p[E(s)].weapon
-      if w then win.tokTip:SetText("|cfff5d273" .. (w.name or "Weapon") .. "|r\n" .. w.atk .. " attack, " .. w.dur .. " durability"); win.tokTip:Show() end
+      -- (what it does besides hitting: its card's words after "Equip a ... weapon.")
+      local wd = w and w.key and B.defs[w.key]
+      local wtx = wd and wd.type == "weapon" and (wd.text or ""):gsub("^Equip an? %d+/%d+ weapon%.%s*", "") or nil
+      if wtx == "" then wtx = nil end
+      if w then win.tokTip:SetText("|cfff5d273" .. (w.name or "Weapon") .. "|r\n" .. w.atk .. " attack, " .. w.dur .. " durability" .. (wtx and ("\n" .. wtx) or "")); win.tokTip:Show() end
     end)
     ui.weapon[s]:SetScript("OnLeave", function() win.tokTip:Hide() end)
     ui.hero[s]:SetScript("OnEnter", function() S.hoverRef = "h" .. E(s); win.tokTip:SetText("|cfff5d273" .. game.p[E(s)].name .. "|r\n" .. B.HERO[game.p[E(s)].class].title); win.tokTip:Show() end)
@@ -1316,7 +1324,13 @@ refresh = function()
     pt(pw, POWER_POS[s][1], POWER_POS[s][2])
     local wp = ui.weapon[s]
     if P.weapon then
-      wp:Show(); wp.icon:SetTexture("Interface\\Icons\\INV_Sword_04"); wp.t1:SetText(P.weapon.atk); wp.t2:SetText(P.weapon.dur)
+      wp:Show(); wp.icon:SetTexture("Interface\\Icons\\INV_Sword_04"); wp.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+      local wc = P.weapon.key and cardObj(P.weapon.key)   -- (the weapon itself)
+      if wc and wc.kind == 1 and U.portrait then
+        local pk, file, l, r, t, b = U.portrait(wc)
+        if file then wp.icon:SetTexture(file); if pk == "tex" then wp.icon:SetTexCoord(l, r, t, b) end end
+      end
+      wp.t1:SetText(P.weapon.atk); wp.t2:SetText(P.weapon.dur)
       wp.tile:SetVertexColor(1, 0.85, 0.5, 1)
     else wp:Hide() end
     -- mana

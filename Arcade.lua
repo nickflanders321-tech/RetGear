@@ -205,6 +205,16 @@ local function store()
     for name, r in pairs(a.rivals or {}) do if type(r) == "table" then RG.ArcadeAddRival(name, r.class, r.race, r.sex, r.n or 1) end end
   end
   a.cards = a.cards or {}
+  -- a card that shipped under a test name (Azshara's Forlorn Ridge): your copies and decks keep it under its real one
+  local old, new = "TESTAzshara", "Forlorn Ridge"
+  if a.cards[old] then
+    local from, to = a.cards[old], a.cards[new]
+    if type(from) == "table" and type(to) == "table" then for f, n in pairs(from) do if type(f) == "number" and type(n) == "number" then to[f] = (to[f] or 0) + n end end
+    else a.cards[new] = from end
+    a.cards[old] = nil
+    local function swap(t, deep) if t[old] ~= nil then t[new] = t[old]; t[old] = nil end; for k, v in pairs(t) do if v == old then t[k] = new elseif type(v) == "table" and deep < 4 then swap(v, deep + 1) end end end
+    if type(a.decks) == "table" then swap(a.decks, 1) end
+  end
   -- an Arena card update: changed cards sell back for their full crafting value for two weeks
   local P = RG.ARCADE_PATCH
   -- Only the copies you owned when the update came are refundable: they are counted then (a.refundOwned), so cards
@@ -1765,7 +1775,7 @@ local function makeCard(parent, w)
   f.artBg = f.artClip:CreateTexture(nil, "BACKGROUND", nil, 0); f.artBg:Hide()   -- (an item's soft backdrop: paint)
   f.glow = f.artClip:CreateTexture(nil, "BACKGROUND", nil, 1); f.glow:SetTexture(MEDIA .. "Glow"); f.glow:SetBlendMode("ADD"); f.glow:SetAllPoints(f.artClip)
   -- items: a spotlight in the rarity's colour behind the icon, so the picture is not a small icon on a dark window
-  f.spot = f.artClip:CreateTexture(nil, "BACKGROUND", nil, 2); f.spot:SetTexture(MEDIA .. "Glow"); f.spot:SetBlendMode("ADD"); f.spot:Hide()
+  f.spot = f.artClip:CreateTexture(nil, "ARTWORK", nil, -1); f.spot:SetTexture(MEDIA .. "Glow"); f.spot:SetBlendMode("ADD"); f.spot:Hide()
   f.emb = f.artClip:CreateTexture(nil, "BACKGROUND", nil, 3); f.emb:SetTexture(MEDIA .. "Slots"); f.emb:SetBlendMode("ADD"); f.emb:Hide()
   f.rays = f.artClip:CreateTexture(nil, "BACKGROUND", nil, 2); f.rays:SetTexture(MEDIA .. "Rays"); f.rays:SetBlendMode("ADD")
   f.rays:SetSize(aw * 1.5, aw * 1.5); f.rays:SetPoint("CENTER", f.artClip, "CENTER", 0, 0); f.rays:Hide()
@@ -1974,6 +1984,22 @@ RG.ARCADE_CAMFIX = {
   ["Twilight Corrupter"] = 1.14, ["Twilight Lord Kelris"] = 1.82, ["Varo'then's Ghost"] = 0.96, ["Vem"] = 1.14,
   ["Vengeful Ancient"] = 1.28, ["Vile Bat"] = 0.9, ["Witness: Baron Kazum"] = 1.14, ["Witness: High Marshal Whirlaxis"] = 1.44,
   ["Witness: Taerar"] = 1.21, ["Witness: Twilight Corrupter"] = 1.14,
+  -- (creatures that filled less than half their picture: closer)
+  ["Aku'mai Snapjaw"] = 0.97, ["Anathemus"] = 1.1, ["Anub'Rekhan"] = 1.02, ["Araga"] = 0.97, ["Arcane Aberration"] = 1.0, ["Avalanchion"] = 1.06,
+  ["Azuregos"] = 1.68, ["Bael'Gar"] = 1.1, ["Bayne"] = 1.06, ["Berylgos"] = 1.23, ["Broken Tooth"] = 0.97, ["Chatter"] = 1.07,
+  ["Cranky Benj"] = 0.97, ["Creepthess"] = 1.09, ["Death Flayer"] = 1.26, ["Duke Landressar"] = 1.06, ["Emeriss"] = 1.25,
+  ["Eranikus the Redeemed"] = 1.25, ["Eranikus, Tyrant of the Dream"] = 1.25, ["Eye of C'Thun"] = 1.02, ["Fankriss the Unyielding"] = 0.88,
+  ["Fireguard Destroyer"] = 1.04, ["Garr"] = 1.06, ["General Drakkisath"] = 1.6, ["Ghamoo-ra"] = 0.97, ["Gnarl Leafbrother"] = 1.15,
+  ["Gorefang"] = 1.14, ["Gretheer"] = 1.07, ["Gri'lek"] = 0.92, ["Grimungous"] = 1.1, ["Humar the Pridelord"] = 1.2, ["Ironback"] = 0.97,
+  ["Kashoch the Reaver"] = 1.1, ["Kresh"] = 0.97, ["Kurinnaxx"] = 0.88, ["Lady Onyxia"] = 1.25, ["Lethon"] = 1.31, ["Loatheb"] = 1.07,
+  ["Lokholar the Ice Lord"] = 1.06, ["Lord Incendius"] = 1.04, ["Lord Kazzak"] = 1.23, ["Lord Roccor"] = 1.04, ["Magmadar"] = 1.32, ["Magmus"] = 1.1,
+  ["Massive Infernal"] = 1.23, ["Molten Elemental"] = 1.04, ["Monnos the Elder"] = 1.1, ["Omen"] = 1.23, ["Onyxia"] = 1.25,
+  ["Petrified Treant"] = 1.15, ["Primordial Behemoth"] = 1.1, ["Princess Huhuran"] = 0.88, ["Ravasaur Hunter"] = 0.76,
+  ["Razorgore the Untamed"] = 1.6, ["Rekk'tilac"] = 1.07, ["Rumbler"] = 1.04, ["Scald"] = 1.04, ["Scalebeard"] = 0.97, ["Shanda the Spinner"] = 1.09,
+  ["Sleeping Dragon"] = 1.23, ["Smoldar"] = 1.04, ["Snort the Heckler"] = 1.26, ["Soul of Tanaris"] = 1.04, ["Spirit of Azuregos"] = 1.68,
+  ["Stone Fury"] = 1.04, ["The Beast"] = 1.32, ["The Master's Eye"] = 1.02, ["The Rake"] = 1.2, ["Theradrim Guardian"] = 1.04,
+  ["Vaelastrasz the Corrupt"] = 1.25, ["Volchan"] = 1.1, ["Witness: Azuregos"] = 1.68, ["Witness: Emeriss"] = 1.25, ["Witness: Lethon"] = 1.31,
+  ["Witness: Lord Kazzak"] = 1.23, ["Witness: Ysondre"] = 1.31, ["Ysondre"] = 1.31,
 }
 function RG.ArcadeCamScale(c)
   local k = CAM[c and c.ref or 7] or 1
@@ -2417,6 +2443,17 @@ local function paint(w, card, finish, copies)
     w.iconEdge:SetPoint("CENTER", w.area, "CENTER", 0, 3 * u); w.iconEdge:SetSize((sz + 3) * u, (sz + 3) * u)
   end
   w.art:SetTexture(iconFor(card)); w.art:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+  -- (a weapon, shield, helm or shoulder: its own 3D model, drawn by tools/items, stands in the window instead of an icon)
+  local function itemArt()
+    if not RG.ItemCell or card.kind > 2 then return false end
+    local file, l, r, t0, b = RG.ItemCell(card.kind == 1 and card.ref or card.name)   -- (or one of the few creatures this client leaves blank: Ragnaros, Hakkar, Onyxia)
+    if not file then return false end
+    w.art:SetTexture(file); w.art:SetTexCoord(l, r, t0, b)
+    local sz = full and 226 * u or w.ah * 1.02
+    w.art:ClearAllPoints(); w.art:SetPoint("CENTER", w.area, "CENTER", 0, 0); w.art:SetSize(sz, sz)
+    w.iconBack:Hide(); w.iconEdge:Hide(); w.emb:Hide()
+    return true
+  end
   local scene = usesScene(card) and not hasArt(card)   -- drawn scenery only where the game has no art for the card
   if scene then
     if not rawget(w, "scn") then w.scn = newScene(w.artClip, w.aw, w.ah, w.pic) end
@@ -2426,7 +2463,7 @@ local function paint(w, card, finish, copies)
     -- an empty slot in the binder: a silhouette and the collector number
     w.body:Hide(); w.frameTex:Hide(); w.edge:Hide(); w.plate:Hide(); w.pill:Hide(); w.slot:Show(); w.glow:Hide(); w.rune:Hide(); w.iconBack:Hide(); w.iconEdge:Hide(); w.spot:Hide(); w.emb:Hide()
     w.win:Hide(); w.panel:Hide(); w.crest:Hide(); w.gem:Hide()
-    w.art:Show(); w.art:SetDesaturated(true); w.art:SetVertexColor(0, 0, 0, 0.6); placeIcon(74)
+    w.art:Show(); w.art:SetDesaturated(true); w.art:SetVertexColor(0, 0, 0, 0.6); if not itemArt() then placeIcon(74) end
     if scene then w.art:Hide() end
     w.nameB:Hide(); w.name:SetText(""); w.type:SetText(""); w.text:SetText(""); w.count:SetText(""); w.fin:SetText("")
     w.num:SetTextColor(0.5, 0.5, 0.56)
@@ -2448,7 +2485,7 @@ local function paint(w, card, finish, copies)
   w.glow:SetVertexColor(kc[1], kc[2], kc[3], 0.55)
   if card.kind ~= 4 and not scene then
     w.spot:ClearAllPoints(); w.spot:SetPoint("CENTER", w.area, "CENTER", 0, 3 * u); w.spot:SetSize(w.ah * 1.7, w.ah * 1.7)
-    w.spot:SetVertexColor(t[1], t[2], t[3], 0.55 + 0.08 * (card.tier or 1)); w.spot:Show()
+    w.spot:SetVertexColor(t[1], t[2], t[3], card.kind == 1 and 0.34 + 0.06 * (card.tier or 1) or 0.55 + 0.08 * (card.tier or 1)); w.spot:Show()
   end
   if card.kind == 1 then
     local sl = slotOf(card); local c0, r0 = sl % 4, math.floor(sl / 4)
@@ -2478,6 +2515,7 @@ local function paint(w, card, finish, copies)
   end
   if card.kind == 4 and dressModel(w, card, finish) then w.art:Hide(); w.iconBack:Hide(); w.iconEdge:Hide()
   elseif card.kind == 4 then ownScene()
+  elseif card.kind == 2 and not card.mythic and itemArt() then if rawget(w, "scn") then hideScene(w.scn) end; w.spot:Hide()
   elseif card.kind == 2 and dressCreature(w, card) then
     w.art:Hide(); w.iconBack:Hide(); w.iconEdge:Hide()
     -- every creature stands on a sky and ridge of its own, never with a drawn silhouette behind it (the model is the
@@ -2508,7 +2546,7 @@ local function paint(w, card, finish, copies)
     w.iconBack:Hide(); w.iconEdge:Hide()
     w.art:Hide()
   else
-    placeIcon(full and 150 or 110)
+    if not itemArt() then placeIcon(full and 150 or 110) end
     -- an item's picture: its own icon, blown up soft and dim, fills the window behind the sharp one, so the frame holds
     -- the item's colours (not a small icon on a dark window, or a 64-pixel icon stretched blurry). Each card crops its
     -- backdrop its own way, so the items that share an icon (the rings) still differ.
@@ -4783,7 +4821,8 @@ function RG.ArcadeRefresh(keepMsg)
         frame.albTitle:SetText(st.name .. "  |cffa89bc9·  coming soon|r")
         frame.sub:SetText("|cffc4b089This dungeon's cards arrive once WoW Forever's game data has its bosses and loot.\nWaypath+ adds them by itself in an update: nothing to do but wait.|r")
       else
-      frame.sub:SetText(n .. " cards     " .. table.concat(parts, "     ") .. "\n|cffc4b089" .. (nextStage and (nextStage[1] .. ": " .. nextStage[2] .. " pays " .. RG.ArcadeStageText(st, paid + 1, true)) or "Every stage finished: a gold set") .. "|r")
+      local th = RG.ARCADE_THEMES and RG.ARCADE_THEMES[st.name]   -- (what its cards do together: ArcadeSignatures.lua)
+      frame.sub:SetText((th and th.about and "|cffffe9a8" .. th.about .. "|r     " or "") .. n .. " cards     " .. table.concat(parts, "     ") .. "\n|cffc4b089" .. (nextStage and (nextStage[1] .. ": " .. nextStage[2] .. " pays " .. RG.ArcadeStageText(st, paid + 1, true)) or "Every stage finished: a gold set") .. "|r")
       end
       -- a dungeon's pack
       if st.dungeon and RG.ArcadeDunPools and RG.ArcadeDunPools[st.name] then
@@ -5090,6 +5129,8 @@ end
 
 -- the picture a card shows, so the board can show the same one: "model", displayId | "tex", path, l, r, t, b | "scene" | "icon", path
 function RG.ArcadePortrait(c)
+  local own = RG.ItemCell and not c.mythic and (c.kind == 2 and c.name or c.kind == 1 and c.ref)
+  if own and RG.ItemCell(own) then return "tex", RG.ItemCell(own) end
   if c.kind == 2 and RG.ARCADE_NPC and RG.ARCADE_NPC[c.name] and not RG.ARCADE_BAD_MODEL[RG.ARCADE_NPC[c.name]] then return "model", RG.ARCADE_NPC[c.name] end
   local e = c.kind == 3 and RG.ARCADE_PLACE and RG.ARCADE_PLACE[c.name]
   if e then

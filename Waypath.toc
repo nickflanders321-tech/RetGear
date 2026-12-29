@@ -134,8 +134,11 @@ ArcadeGearSets.lua
 ArcadeRaiderPick.lua
 ArcadeClasses.lua
 ArcadeBalance.lua
+ArcadeSignatures.lua
 ArcadeChanges.lua
 ArcadeSetMythics.lua
+ArcadeItems.lua
+ArcadeItemHomes.lua
 Battle.lua
 Arcade.lua
 ArcadeRewards.lua

@@ -26,7 +26,7 @@ return { {
         if d.type == "weapon" and (type(d.atk) ~= "number" or d.atk < 1 or (d.dur or 0) < 1) then bad("weapon " .. tostring(d.atk) .. "/" .. tostring(d.dur)) end
         local tx = d.text
         if d.type == "spell" and (type(tx) ~= "string" or tx == "") then bad("a spell with no text") end
-        if type(tx) == "string" and (tx:find("nil", 1, true) or tx:find("%%[sd]") or tx:find("{", 1, true) or tx:find("?", 1, true) and tx:find("^%?")) then bad("text looks unfinished: " .. tx) end
+        if type(tx) == "string" and (tx:find("%f[%a]nil%f[%A]") or tx:find("%%[sd]") or tx:find("{", 1, true) or tx:find("?", 1, true) and tx:find("^%?")) then bad("text looks unfinished: " .. tx) end
         if d.type == "spell" and (not d.ops or #d.ops == 0) and not d.special then bad("a spell that does nothing") end
         keys[#keys + 1] = { k = k, c = c, d = d }
       end

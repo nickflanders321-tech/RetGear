@@ -14,7 +14,7 @@ local function load(base)
   end
   local B, out = RG.Battle, {}
   for i, c in ipairs(RG.ARCADE_DATA) do
-    local d = B.derive({ id = i, kind = c[1], name = c[2], tier = c[3], ref = c[4], text = c[5] })
+    local d = B.derive({ id = i, kind = c[1], name = c[2], tier = c[3], ref = c[4], text = c[5], dun = c[6], field = c[7], bound = c[8], key = c[9] })
     out[c[2]] = table.concat({ d.type, d.cost, d.atk or "", d.hp or d.dur or "", d.text or "", d.hclass or "" }, "|")
   end
   return out

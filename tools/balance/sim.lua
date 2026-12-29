@@ -5,13 +5,13 @@ local games, seed, out, level = tonumber(arg[1] or 2000), tonumber(arg[2] or 1),
 math.randomseed(seed)
 local dir = arg[0]:match("^(.*)/tools/balance/") or "."
 local RG = {}
-for _, f in ipairs({ "ArcadeCards.lua", "ArcadeMythic.lua", "ArcadeMythicMounts.lua", "ArcadeClasses.lua", "ArcadeBalance.lua", "Battle.lua" }) do assert(loadfile(dir .. "/" .. f))("Waypath", RG) end
+for _, f in ipairs({ "ArcadeCards.lua", "ArcadeMythic.lua", "ArcadeMythicMounts.lua", "ArcadeClasses.lua", "ArcadeDungeons.lua", "ArcadeField.lua", "ArcadeRaids.lua", "ArcadeHolidays.lua", "ArcadeItemHomes.lua", "ArcadeBalance.lua", "ArcadeSignatures.lua", "Battle.lua" }) do assert(loadfile(dir .. "/" .. f))("Waypath", RG) end
 local B = RG.Battle
 if arg[5] then dofile(arg[5])(B, RG) end   -- optional experiment patch
 local keys = {}
 for i, c in ipairs(RG.ARCADE_DATA) do
-  local cc = { id = i, kind = c[1], name = c[2], tier = c[3], ref = c[4], text = c[5] }
-  B.derive(cc); keys[#keys + 1] = cc.name
+  local cc = { id = i, kind = c[1], name = c[2], tier = c[3], ref = c[4], text = c[5], dun = c[6], field = c[7], bound = c[8], key = c[9] }
+  B.derive(cc); if not cc.key then keys[#keys + 1] = cc.name end
 end
 local st = {}
 local function S(k) local t = st[k]; if not t then t = { dn = 0, dw = 0, pn = 0, pw = 0 }; st[k] = t end return t end
