@@ -2497,7 +2497,8 @@ local function paint(w, card, finish, copies)
     w.num:SetTextColor(0.5, 0.5, 0.56)
     return
   end
-  if card.road and RG.ArcadePaintRoad then RG.ArcadePaintRoad(w, card, finish, copies, def, a) return end
+  local look = RG.ArcadeLookOf and RG.ArcadeLookOf(card, finish)   -- (a road card, or an older boss or place in the same style: ArcadeRoad.lua)
+  if look then RG.ArcadePaintRoad(w, card, finish, copies, def, a, look) return end
   if card.mythic then
     RG.ArcadePaintMythic(w, card, copies, a)
     if RG.ArcadeMythicCardHook then pcall(RG.ArcadeMythicCardHook, w, card, finish) end   -- (its seal and effects: ArcadeMythicPlus.lua)

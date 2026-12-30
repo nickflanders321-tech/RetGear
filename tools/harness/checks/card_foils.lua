@@ -21,9 +21,9 @@ return {
         if st.rim and not st.rimOn and st.rim[1]:IsShown() then stray = stray + 1 end
         return st.set and st.set.kind, on, stray
       end
-      local boss, item, place = U.byKey["Edwin VanCleef"], U.byKey["High Warlord's Cleaver"], U.byKey["Dun Morogh"]
+      local boss, item = U.byKey["Defias Pirate"], U.byKey["High Warlord's Cleaver"]
       local want = { [2] = "silver", [3] = "runes", [4] = "ley", [5] = "leaf" }
-      for _, c in ipairs({ boss, item, place }) do
+      for _, c in ipairs({ boss, item }) do
         for f = 1, 5 do
           for _, w in ipairs(ws) do
             U.paint(w, c, f, 1)
@@ -32,6 +32,15 @@ return {
             T.eq(kind, want[f], at .. ": its own pattern")
             T.ok((on > 0) == (want[f] ~= nil) and stray == 0, at .. ": only its own textures show (" .. on .. ", " .. stray .. " left over)")
             T.ok(f == 1 or not (w.foil:IsShown() or w.sheen:IsShown()), at .. ": the old sweep is gone")
+          end
+        end
+      end
+      -- a painted boss or place has its own shimmer (ArcadeRoad.lua), and none of these
+      for _, c in ipairs({ U.byKey["Herod"], U.byKey["Dun Morogh"] }) do
+        for f = 1, 5 do
+          if RG.ArcadeLookOf(c, f) then
+            U.paint(big, c, f, 1); local _, on, stray = worn(big)
+            T.ok(on + stray == 0 and (big.roadFoil:IsShown() and true or false) == (f > 1), c.name .. ", print " .. f .. ": the painted cards' shimmer")
           end
         end
       end

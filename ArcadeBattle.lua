@@ -162,11 +162,11 @@ local function paintCard(w, key, owner, live)
   w:Show()
   if w.pkey ~= key or w.powner ~= owner then
     w.pkey, w.powner = key, owner
-    w.roadRules = c.road and true or nil   -- (a road card tells its rules at hand size too: ArcadeRoad.lua)
+    w.roadRules = (RG.ArcadeLookOf and RG.ArcadeLookOf(c, finishOf(key, owner))) and true or nil   -- (a road card tells its rules at hand size too: ArcadeRoad.lua)
     U.paint(w, c, finishOf(key, owner), nil)
     decorate(w)
     w.fin:SetText(""); w.pill:Hide(); w.num:SetText(""); w.count:SetText("")
-    if c.mythic or c.road then cardStats(w, d, live); return end   -- (a Mythic is its own painted card: nothing to lay out)
+    if c.mythic or c.road or rawget(w, "roadOn") then cardStats(w, d, live); return end   -- (a Mythic is its own painted card: nothing to lay out)
     w.type:SetText(typeLine(d))
     if w.cw >= 190 then
       U.layoutText(w, true)

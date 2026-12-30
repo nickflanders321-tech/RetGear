@@ -35,7 +35,7 @@ return {
         o[#o + 1] = "text +" .. (c.top:GetFrameLevel() - c:GetFrameLevel())
         return table.concat(o, " | ")
       end
-      local myth, plain = U.byKey["Mythic: The Deadmines"], U.byKey["Herod"]
+      local myth, plain = U.byKey["Mythic: The Deadmines"], U.byKey["Defias Pirate"]
       local function paint(c, f) U.paint(w, c, f, 1); return look(w) end
       local plain0 = paint(plain, 1)
       T.ok(not plain0:find("back"), "a common card's frame is where it belongs")

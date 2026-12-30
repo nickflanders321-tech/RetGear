@@ -123,7 +123,9 @@ local function partners(w, card, finish)
       if c and k ~= me and not seen[k] and n < 5 then
         seen[k] = true; n = n + 1
         local b, has, k1 = badge(w, n), own(k), w.u or 1
-        b.ring:ClearAllPoints(); b.ring:SetPoint("CENTER", w, "TOPLEFT", (32 + (n - 1) * 33) * k1, -186 * k1)
+        b.ring:ClearAllPoints(); 
+        if rawget(w, "roadOn") and not card.road and card.kind == 2 then b.ring:SetPoint("CENTER", w, "TOPLEFT", 17 * k1, -(58 + (n - 1) * 32) * k1)   -- (a painted boss: down the card's edge, clear of its face)
+        else b.ring:SetPoint("CENTER", w, "TOPLEFT", (32 + (n - 1) * 33) * k1, -186 * k1) end
         local file, x1, x2, y1, y2
         if c.kind == 1 and RG.ItemCell then file, x1, x2, y1, y2 = RG.ItemCell(c.ref) end
         if c.road and RG.RoadBack then file, x1, x2, y1, y2 = RG.RoadBack(c) end

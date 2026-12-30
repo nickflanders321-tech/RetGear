@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.114.0
+- **Every older boss has a new painting.** 407 cards, from Edwin VanCleef to Ragnaros, show the boss large in its own home, stepping out of the frame. That's every boss and Legendary creature that was here before v1.113.0, except Deathless Marrow and Well of Sorrow, which the game has no real model for.
+- **The crowns and side rails stay,** now behind the boss, so its head and shoulders stand in front of them. The frame is gold for Legendary, purple for Epic and blue for Renowned.
+- **All 400 older place cards are picture postcards,** with the place's painting over the whole card.
+- **Bosses still move.** On the big card a boss breathes, lunges when its card turns over or when you point at it, and leans toward your mouse. Calm reveals (/wp cards calm) keeps it still.
+- The 54 boss Full art scenes haven't changed, and neither have item cards, other creatures or any card's rules.
+- Restart WoW fully after updating, or the new pictures won't show.
+
 ## v1.113.0
 - **230 new cards in five new sets,** each with frames of its own. Find them under **The Road** in the Shop, the Album and Sets.
   - **Legends of the Road** (62): Hogger, Stitches, Mankrik and other famous faces, 10 travel posters for the boats, zeppelins and flights, and 12 story cards.

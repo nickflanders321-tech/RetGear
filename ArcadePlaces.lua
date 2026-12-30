@@ -114,6 +114,7 @@ RG.ARCADE_PLACE = {
   ["Flame Crest"] = { 3, 0 },
   ["Forest Song"] = { 3, 1 },
   ["Forlorn Gardens"] = { 3, 2 },
+  ["Forlorn Ridge"] = { 5, 50 },
   ["Freewind Post"] = { 3, 3 },
   ["Frost Dagger Pass"] = { 3, 4 },
   ["Fungal Rock"] = { 3, 5 },
@@ -269,7 +270,6 @@ RG.ARCADE_PLACE = {
   ["Sundown Marsh"] = { 5, 47 },
   ["Swamp of Sorrows"] = { 5, 48 },
   ["Swamplight Manor"] = { 5, 49 },
-  ["Forlorn Ridge"] = { 5, 50 },
   ["Tahonda Ruins"] = { 5, 51 },
   ["Talonbranch Glade"] = { 5, 52 },
   ["Tanaris"] = { 5, 53 },
@@ -386,11 +386,11 @@ RG.ARCADE_PLACE = {
   ["Zoram'gar Outpost"] = { 8, 2 },
   ["Zuuldaia Ruins"] = { 8, 3 },
 }
---- where a place's picture is: texture, left, right, top, bottom. tall: the one a Full art print shows (ArcadePlacesTall.lua)
+--- where a place's picture is: texture, left, right, top, bottom. tall: the one its card is made of (ArcadePlacesTall.lua)
 function RG.PlaceCell(name, tall)
   local e = tall and RG.ARCADE_PLACE_TALL or not tall and RG.ARCADE_PLACE; e = e and name and e[name]
   if not e then return nil end
-  local cw, ch, cols = 320, 224, 6; if tall then cw, ch, cols = 224, 314, 9 end
+  local cw, ch, cols = 320, 224, 6; if tall then cw, ch, cols = 292, 408, 7 end
   local x, y = e[2] % cols * cw, math.floor(e[2] / cols) * ch
   return "Interface\\AddOns\\Waypath\\Media\\Arcade\\Places" .. (tall and "Tall" or "") .. e[1], (x + 1) / 2048, (x + cw - 1) / 2048, (y + 1) / 2048, (y + ch - 1) / 2048
 end

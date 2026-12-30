@@ -74,6 +74,7 @@ end
 function RG.ArcadeSpeak(w, still)
   local c = w and w.card
   if c and RG.ArcadeSceneLunge and (w.cw or 0) >= 130 then RG.ArcadeSceneLunge(w) end   -- (a Full art scene: its boss comes at you)
+  if c and RG.ArcadeRoadLunge and (w.cw or 0) >= 130 and not c.road and RG.ArcadeRoadLunge(w) and not speaks(c) then return false end   -- (a painted boss too)
   if not speaks(c) or (w.cw or 0) < 130 then return false end
   if not still and not calm() and RG.ArcadeLiven then RG.ArcadeLiven(rawget(w, "model")) end
   local q = RG.ARCADE_QUOTES[c.name]
@@ -93,5 +94,6 @@ table.insert(RG.ArcadeCardHooks, function(w, card, finish)
     RG.ArcadeSpeak(self)
   end)
 end)
+RG.ArcadeLookHooks = RG.ArcadeLookHooks or {}; table.insert(RG.ArcadeLookHooks, RG.ArcadeCardHooks[#RG.ArcadeCardHooks])   -- (ArcadeRoad.lua)
 RG.ArcadeRevealHooks = RG.ArcadeRevealHooks or {}
 table.insert(RG.ArcadeRevealHooks, function(w, g) RG.ArcadeSpeak(w, RG.ArcadeRaidOf and RG.ArcadeRaidOf(g.card.name) and true) end)   -- (a raid's boss roars already: ArcadeRaidPacks.lua)

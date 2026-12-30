@@ -147,6 +147,7 @@ ArcadeItems.lua
 ArcadeItemHomes.lua
 ArcadePackArt.lua
 ArcadeRoadCards.lua
+ArcadeLookCards.lua
 ArcadeRoad.lua
 Battle.lua
 Arcade.lua

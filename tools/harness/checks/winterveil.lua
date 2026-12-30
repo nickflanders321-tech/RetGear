@@ -113,7 +113,7 @@ return {
       T.ok(not w.foil:IsShown(), "a Winter Veil Holo has no rainbow foil")
       -- another card: all of it gone
       local other
-      for _, x in ipairs(U.CARDS) do if x.dun and x.dun ~= "Feast of Winter Veil" and not x.mythic and x.tier < 6 and not x.field then other = x break end end
+      for _, x in ipairs(U.CARDS) do if x.dun and x.dun ~= "Feast of Winter Veil" and not x.mythic and x.tier < 6 and not x.field and not RG.ArcadeLookOf(x, 1) then other = x break end end
       U.paint(w, other, 5, 1)
       local fr = rawget(w, "wv")
       T.ok(not (fr and fr:IsShown()), "a Gilded card of another set has no Winter Veil layer")

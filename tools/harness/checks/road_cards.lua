@@ -40,7 +40,7 @@ return {
       T.eq(#list, 230, "road cards")
       for name, want in pairs({ ["Legends of the Road"] = 62, ["Famous Places"] = 46, ["Companions and Common Folk"] = 55, ["The Spellbook"] = 45, ["Battlegrounds"] = 16 }) do T.eq(n[name], want, "cards in " .. name) end
       -- a widget that showed one shows an ordinary card without a trace of it
-      local plain; for _, c in ipairs(U.CARDS) do if c.kind == 2 and not c.road and not c.mythic then plain = c break end end
+      local plain; for _, c in ipairs(U.CARDS) do if c.kind == 2 and not c.mythic and not RG.ArcadeLookOf(c, 1) then plain = c break end end
       U.paint(w, plain, 1, 1)
       for _, k in ipairs({ "roadC", "roadM", "roadO", "roadName", "roadText", "roadStory", "roadLine", "roadCap" }) do T.eq(w[k]:IsShown() and true or false, false, k .. " is away on an ordinary card") end
       T.eq(w.name:GetText(), plain.name, "and the ordinary card has its name")

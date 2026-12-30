@@ -17,7 +17,7 @@ local LAY = {
   leg = { up = 884, x = 92, x2 = 580, nx = 30, nx2 = 642, ns = 66, top = 600, small = { 60, 690, 612, 884 }, col = { "fff4d6", "f2c063", "efe2c4", "dccfac", "b9a67d" }, kw = GOLD },
   story = { up = 884, x = 92, x2 = 580, nx = 30, nx2 = 642, ns = 46, top = 620, small = { 60, 690, 612, 884 }, col = { "fff4d6", "f2c063", "efe2c4", "dccfac", "b9a67d" }, kw = GOLD },
   hol = { up = 872, x = 100, x2 = 572, nx = 38, nx2 = 634, ns = 54, top = 610, small = { 70, 690, 602, 870 }, col = { "fff4d6", "ffd98a", "f6ecd4", "d8ccae", "d8ccae" }, kw = GOLD },
-  place = { head = 46, box = { 722, 882 }, x = 80, x2 = 592, nx = 122, nx2 = 636, ns = 58, liney = 693, small = { 66, 726, 606, 884 }, col = { "fff4d6", "3a2a18", "efe2c4", "bfb497", "fff4d6" }, kw = GOLD, num = 907 },
+  place = { head = 46, box = { 734, 882 }, x = 80, x2 = 592, nx = 122, nx2 = 636, ns = 58, liney = 693, small = { 66, 726, 606, 884 }, col = { "fff4d6", "3a2a18", "efe2c4", "bfb497", "fff4d6" }, kw = GOLD, num = 907 },
   post = { down = 684, end_ = 908, x = 110, x2 = 566, nx = 110, nx2 = 590, ns = 62, gap = 22, left = true, small = { 60, 690, 612, 908 }, col = { "fff6dc", "f3e6c4", "ffffff", "eadfc2", "8a744a" }, kw = "ffe9a8", num = 929 },
   comp = { up = 886, x = 104, x2 = 568, nx = 38, nx2 = 634, ns = 47, top = 712, small = { 60, 716, 612, 884 }, col = { "5a3a1e", "a06a2c", "4a3524", "7d6448", "9a7c50" }, kw = "a13c10" },
   page = { head = 56, box = { 598, 800 }, x = 200, x2 = 598, nx = 124, nx2 = 634, ns = 44, liney = 544, storyy = 878, left = true, small = { 60, 724, 612, 890 }, col = { "35240f", "35240f", "35240f", "6a4c22", "6a4c22" }, kw = "8c2d0c", num = 905 },
@@ -35,6 +35,42 @@ for _, k in ipairs({ "two", "al", "ho" }) do LAY[k] = LAY.bg end
 for i = 0, 2 do LAY["pan" .. i] = LAY.pan end
 for _, k in ipairs({ "lun", "lov", "egg", "sun", "hal", "win" }) do LAY[k] = LAY.hol end
 RG.ROAD_LAY = LAY
+
+-- an older card's entry, made the first time it is shown: a boss or Legendary from ArcadeLookCards.lua (its painting, on sheets after
+-- the road cards' own), a place from its tall painting (ArcadePlacesTall.lua)
+local LOOK1 = #ATL
+do
+  local n = RG.ARCADE_LOOK_SHEETS or { 0, 0 }
+  for i = 1, n[1] do ATL[#ATL + 1] = { "LookPlaces" .. i, 2048, 2048 } end
+  for i = 1, n[2] do ATL[#ATL + 1] = { "LookFigures" .. i, 2048, 2048 } end
+end
+local FRAME = { [3] = "ra", [4] = "ep", [5] = "leg" }
+function RG.ArcadeLookFor(c)
+  if c.tier == 7 or c.mythic or c.road then return nil end
+  local line = (c.text or ""):gsub("%.$", "")
+  if c.kind == 2 then
+    local e = RG.ARCADE_LOOK and RG.ARCADE_LOOK[c.key or c.name]
+    if not (e and FRAME[c.tier]) then return nil end
+    local x, y = (e[2] % 10) * 204, math.floor(e[2] / 10) * 286
+    if c.dun and not c.field and line:find("^%a+ boss") then line = "Boss of " .. c.dun end
+    return { st = FRAME[c.tier], line = line, bg = { LOOK1 + e[1], x + 1, x + 203, y + 1, y + 285 },
+      fig = { LOOK1 + RG.ARCADE_LOOK_SHEETS[1] + e[3], e[4], e[4] + e[6], e[5], e[5] + e[7], e[8], e[9], e[10], e[11] } }
+  elseif c.kind == 3 and RG.PlaceCell and RG.ARCADE_PLACE_TALL and RG.ARCADE_PLACE_TALL[c.name] then
+    line = line:gsub("^Found in ", "")
+    while #line > 24 and line:find(", ") do line = line:gsub(",[^,]*$", "") end   -- (a raid's: what fits its label)
+    return { st = "place", line = line, tall = c.name, low = c.tier >= 4 and 20 or nil }   -- (low: its name under the crown)
+  end
+end
+-- how a card is painted: a road card's own entry; for an older boss, Legendary or place, its entry of ArcadeLookCards.lua (nil: the
+-- ordinary frame). A boss with a Full art scene (ArcadeFullScenes.lua) keeps the scene on that print
+function RG.ArcadeLookOf(card, finish)
+  if not card then return nil end
+  if card.road then return card.road end
+  if card.tier == 7 or card.mythic or not RG.ArcadeLookFor then return nil end
+  if (RG.ArcadeFullScene and RG.ArcadeFullScene(card, finish)) or (RG.ArcadeWinterVeilFull and RG.ArcadeWinterVeilFull(card, finish)) then return nil end
+  if card.look == nil then card.look = RG.ArcadeLookFor(card) or false end
+  return card.look or nil
+end
 
 local function rgb(h) return tonumber(h:sub(1, 2), 16) / 255, tonumber(h:sub(3, 4), 16) / 255, tonumber(h:sub(5, 6), 16) / 255 end
 -- a piece of one of the art sheets: { sheet, left, right, top, bottom } in pixels
@@ -61,6 +97,12 @@ local function move(_, dt)
         local s = (clock * 0.05 + (w.phase or 0)) % 1
         w.roadFoil:SetTexCoord(s, s + 0.8, -s, 1.1 - s); w.roadFoil:SetAlpha(r.foil * (0.8 + 0.2 * math.sin(clock * 1.7 + (w.phase or 0) * 6)))
       end
+      if r.lunge then   -- (it comes at you, fast out and slow back: when its card turns over, or it speaks)
+        r.lunge = r.lunge + (type(dt) == "number" and dt or 0.016)
+        r.grow = 0.1 * math.sin(math.min(1, r.lunge / 0.75) ^ 0.55 * 3.1416)
+        if r.lunge >= 0.75 then r.lunge, r.grow = nil, 0 end
+      elseif r.breathe then r.grow = 0.005 * (1 + math.sin(clock * 1.7 + (w.phase or 0) * 6)) end
+      if (r.breathe or r.lunge or r.grow == 0) and not r.sway then RG.RoadPlace(w, r.dx or 0, r.dy or 0, r.room); if r.grow == 0 then r.grow = nil end end
       if r.sway then
         local k, a = w.cw / 672, clock * 0.7 + (w.phase or 0) * 6
         RG.RoadPlace(w, r.sway * math.sin(a) * k, r.sway * 0.4 * math.cos(a * 0.8) * k)
@@ -70,18 +112,30 @@ local function move(_, dt)
 end
 mover:SetScript("OnUpdate", RG.PerfWrap and RG.PerfWrap("roadCards", move) or move); mover:Hide()
 -- put the place and the figure where they belong, dx and dy aside (the place goes the other way: that is the depth)
-function RG.RoadPlace(w, dx, dy)
+function RG.RoadPlace(w, dx, dy, room)   -- (room: the picture a little bigger than its window, so that no edge shows as it moves)
   local r, k = w.roadR, w.cw / 672
   if not r then return end
-  local g = r.sway and 14 * k or 0
+  r.dx, r.dy, r.room = dx, dy, room
+  local g = (r.sway and 14 or 14 * (room or 0)) * k
   local b = r.box
   w.roadBg:ClearAllPoints()
   w.roadBg:SetPoint("TOPLEFT", w, "TOPLEFT", b[1] * k - g - dx * 0.6, -b[2] * k + g - dy * 0.6); w.roadBg:SetPoint("BOTTOMRIGHT", w, "TOPLEFT", b[3] * k + g - dx * 0.6, -b[4] * k - g - dy * 0.6)
   if r.fig then
-    local f = r.fig
+    local f, q = r.fig, r.grow or 0
+    local gx, gy = (f[8] - f[6]) * q / 2, (f[9] - f[7]) * q   -- (it grows from its feet, so the words stay clear)
     w.roadFig:ClearAllPoints()
-    w.roadFig:SetPoint("TOPLEFT", w, "TOPLEFT", f[6] * k + dx, -f[7] * k + dy); w.roadFig:SetPoint("BOTTOMRIGHT", w, "TOPLEFT", f[8] * k + dx, -f[9] * k + dy)
+    w.roadFig:SetPoint("TOPLEFT", w, "TOPLEFT", (f[6] - gx) * k + dx, -(f[7] - gy) * k + dy); w.roadFig:SetPoint("BOTTOMRIGHT", w, "TOPLEFT", (f[8] + gx) * k + dx, -f[9] * k + dy)
   end
+end
+
+-- a painted creature comes at you, and back
+function RG.ArcadeRoadLunge(w)
+  local r = rawget(w, "roadOn") and w.roadR
+  if not (r and r.fig) then return false end
+  local a = RG.ArcadeUI and RG.ArcadeUI.store and RG.ArcadeUI.store()
+  if (a and a.calm) or r.lunge then return true end
+  r.lunge = 0; live[w] = r; mover:Show()
+  return true
 end
 
 -- ---------------------------------------------------------------------------
@@ -104,7 +158,7 @@ local function at(w, t, x, y, x2, y2, how)
 end
 -- rules: true shows what the card does even on a small card (your hand in the Arena); num: its number in the set
 function RG.RoadText(w, card, def, rules)
-  local U, road = RG.ArcadeUI, card.road
+  local U, road = RG.ArcadeUI, w.roadLook or card.road
   local L, k = LAY[road.st] or LAY.leg, w.cw / 672
   local big, mid = w.cw >= 190, w.cw >= 120 or (rules and w.cw >= 80)
   if road.st == "post" and mid and not big then L = POSTM end
@@ -140,6 +194,7 @@ function RG.RoadText(w, card, def, rules)
   end
   if not mid then
     local s = L.small
+    w.roadHead = s[2]
     name(s[1], s[2], s[3], 13, 7, s[4] - s[2], true)
     return
   end
@@ -152,6 +207,7 @@ function RG.RoadText(w, card, def, rules)
   if mn and L.left then sx = 136 elseif mn and road.st == "comp" then sx, sx2 = 128, 544
   elseif not mn and not big and road.st ~= "page" then sx, sx2 = math.min(sx, 66), math.max(sx2, 606) end
   wd = (sx2 - sx) * k
+  if mn and not big and not card.road then sx, sx2 = math.max(sx, 118), math.min(sx2, 554); wd = (sx2 - sx) * k end
   local tx, tx2 = sx, sx2
   if mn then sx, sx2 = math.max(sx, 132), math.min(sx2, 540) end
   local showStory = big and story ~= ""
@@ -183,7 +239,7 @@ function RG.RoadText(w, card, def, rules)
     showStory = false; ts = ts0; measure()
     while over() and ts > (big and 9 or 7) do ts = ts - 0.5; measure() end
   end
-  while over() and ts > (L.tight and 5.5 or 6.5) do ts = ts - 0.5; measure() end
+  while over() and ts > ((L.tight or (road.st == "place" and not big)) and 5 or 6.5) do ts = ts - 0.5; measure() end
   TX:Show(); ST:SetShown(showStory)
   -- and where they go
   local all = th + ((showStory and not L.storyy) and sh + gap or 0)
@@ -195,7 +251,11 @@ function RG.RoadText(w, card, def, rules)
     local y = L.up - all / k
     stack(y)
     if showLine then at(w, LN, L.x - 30, y - lh / k, L.x2 + 30) end
+    w.roadHead = y - (lh + ns * 1.12) / k   -- (where the words begin: a stamp stands on it)
     name(L.nx, y - (lh + ns * 1.12) / k, L.nx2, ns, big and 9 or 6, ns * 1.12 / k)
+    if not big and N.IsTruncated and N:IsTruncated() then   -- (a long name at hand size: on two lines)
+      w.roadHead = y - 17 / k; name(L.nx, w.roadHead, L.nx2, 7.5, 5.5, 17 / k, true)
+    end
   elseif L.down then
     name(L.nx, L.down, L.nx2, ns, big and 9 or 6, ns * 1.12 / k, nil, just)
     local y = L.down + ns * 1.12 / k + (L.gap or 0) * (L.left and 0 or 1)
@@ -203,7 +263,8 @@ function RG.RoadText(w, card, def, rules)
     if L.left and not L.tight then y = math.max(y, 804) end
     stack(y + math.max(0, math.min(18, (L.end_ - y - all / k) / 2)))
   else
-    name(L.nx, L.head, L.nx2, ns, big and 9 or 6, 62)
+    name(L.nx, L.head + (road.low or 0), L.nx2, ns, big and 9 or 6, 62)
+    if not big and N.IsTruncated and N:IsTruncated() then name(L.nx, L.head - 6, L.nx2, 7.5, 5.5, 17 / k, true) end
     if showLine then at(w, LN, 60, L.liney, 612, L.liney + 30); LN:SetJustifyV("MIDDLE") end
     stack(L.storyy and L.box[1] + 8 or L.box[1] + math.max(0, (L.box[2] - L.box[1] - all / k) / 2))
   end
@@ -213,9 +274,11 @@ end
 -- The card (Arcade.lua's paint calls this for a card with a road entry, in place of its own frame and picture)
 -- ---------------------------------------------------------------------------
 local OFF = { "body", "frameTex", "slot", "glow", "rune", "iconBack", "iconEdge", "art", "spot", "emb", "rays", "nameB", "text", "type", "edge", "plate", "fade", "scrim", "shade", "win", "panel", "crest", "gem", "sheen", "floor", "artBg" }
+RG.ArcadeLookHooks = RG.ArcadeLookHooks or {}   -- what an older card in this look wears besides (its rarity's crown and its dungeon's rails, a Field Guide stamp, its voice)
 RG.ArcadeRoadHooks = RG.ArcadeRoadHooks or {}   -- the stamps a road card can wear too (a grade's case, First Edition, Misprint, the Collector's mark)
-function RG.ArcadePaintRoad(w, card, finish, copies, def, a)
-  local U, road, k = RG.ArcadeUI, card.road, w.cw / 672
+function RG.ArcadePaintRoad(w, card, finish, copies, def, a, road)
+  local U, k = RG.ArcadeUI, w.cw / 672
+  road = road or card.road; w.roadLook = road; w.roadHead = 690
   if not rawget(w, "roadBg") then
     w.roadC = CreateFrame("Frame", nil, w); w.roadC:SetAllPoints(w); if w.roadC.SetClipsChildren then w.roadC:SetClipsChildren(true) end; RG.ArcadeLayer(w, w.roadC, 1)
     w.roadM = CreateFrame("Frame", nil, w); w.roadM:SetAllPoints(w); RG.ArcadeLayer(w, w.roadM, 2)
@@ -242,11 +305,17 @@ function RG.ArcadePaintRoad(w, card, finish, copies, def, a)
   w.name:SetText(""); w.type:SetText(""); w.text:SetText(""); w.fin:SetText(""); w.fullArt = false
   w.roadOn = true
   local r = { box = road.box or { 0, 0, 672, 942 }, fig = road.fig }
-  if finish == 4 and w.cw >= 100 then r.sway = 5 end
+  local calm = a and a.calm
+  if finish == 4 and w.cw >= 100 and not calm then r.sway = 5 end
+  if card.kind == 2 and road.fig and w.cw >= 190 and not calm then r.breathe = true end
   r.foil = ({ [2] = 0.1, [3] = 0.34, [4] = 0.26, [5] = 0.2 })[finish]
-  if card.tier == 7 then r.foil, r.sway = 0.3, w.cw >= 100 and 6 or nil end
+  if card.tier == 7 then r.foil, r.sway = 0.3, w.cw >= 100 and not calm and 6 or nil end
   w.roadR = r
-  cell(w.roadBg, road.bg); w.roadC:Show(); w.roadM:Show()
+  if road.tall then
+    local file, x0, x1, y0, y1 = RG.PlaceCell(road.tall, true)
+    w.roadBg:SetTexture(file); w.roadBg:SetTexCoord(x0, x1, y0, y1); w.roadBg:Show()
+  else cell(w.roadBg, road.bg) end
+  w.roadC:Show(); w.roadM:Show()
   cell(w.roadFr, RG.ARCADE_ROAD_FRAME[road.st] or RG.ARCADE_ROAD_FRAME.leg)
   local gild = finish == 5
   w.roadFr:SetDesaturated(gild); if gild then w.roadFr:SetVertexColor(1, 0.83, 0.42) else w.roadFr:SetVertexColor(1, 1, 1) end
@@ -265,7 +334,7 @@ function RG.ArcadePaintRoad(w, card, finish, copies, def, a)
   if r.foil then w.roadFoil:Show(); w.roadFoil:SetDesaturated(finish == 2); w.roadFoil:SetTexCoord(0, 0.8, 0, 1.1); w.roadFoil:SetAlpha(r.foil)
     if gild then w.roadFoil:SetVertexColor(1, 0.8, 0.4) else w.roadFoil:SetVertexColor(1, 1, 1) end
   else w.roadFoil:Hide() end
-  if r.foil or r.sway then live[w] = r; mover:Show() end
+  if r.foil or r.sway or r.breathe then live[w] = r; mover:Show() end
   RG.RoadText(w, card, def, w.roadRules)
   -- the number in its set, how the print was made (a tab on the card's top edge), and how many you have
   local L = LAY[road.st] or LAY.leg
@@ -284,13 +353,14 @@ function RG.ArcadePaintRoad(w, card, finish, copies, def, a)
   U.setfont(w.count, "title", math.max(9, 13 * w.u), "OUTLINE"); w.count:SetText(copies and copies > 1 and ("x" .. copies) or "")
   if a and a.showcase then for _, n in ipairs(a.showcase) do if n == (card.key or card.name) then w.pin:Show() end end end
   for _, fn in ipairs(RG.ArcadeRoadHooks) do pcall(fn, w, card, finish) end
+  if not card.road then for _, fn in ipairs(RG.ArcadeLookHooks) do pcall(fn, w, card, finish) end end
 end
 
 -- before every paint: everything of a road card away, and the pieces it borrowed back in their places
 RG.ArcadeCardHooks = RG.ArcadeCardHooks or {}
 table.insert(RG.ArcadeCardHooks, 1, function(w, card)
   if card or not rawget(w, "roadBg") or not w.roadOn then return end
-  w.roadOn = nil; live[w] = nil; w.roadR = nil
+  w.roadOn = nil; live[w] = nil; w.roadR = nil; w.roadLook = nil
   w.roadC:Hide(); w.roadM:Hide(); w.roadO:Hide()
   for _, n in ipairs({ "roadName", "roadLine", "roadText", "roadStory", "roadCap" }) do w[n]:Hide() end
   local u = w.u

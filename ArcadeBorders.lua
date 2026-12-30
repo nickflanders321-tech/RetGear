@@ -63,9 +63,16 @@ local function piecesOf(w)
   end
   tex("railL", "BordersRails"); tex("railR", "BordersRails")
   tex("tl", "BordersCrests"); tex("tr", "BordersCrests"); tex("bl", "BordersCrests"); tex("br", "BordersCrests")
-  tex("crownL", "BordersCrests"); tex("crownR", "BordersCrests")
+  tex("crownL", "BordersCrests"); tex("crownR", "BordersCrests"); tex("dot", "BordersCrests")   -- (dot: the kind's emblem in the crown's ring, behind a painted card's figure)
   rawset(w, "bord", d)
   return d
+end
+-- behind the figure of a card in the road cards' look, or on top as on every other card
+local function level(w, d, low)
+  low = low and rawget(w, "roadM") and true or false
+  if (d.low or false) == low then return end
+  d.low = low
+  for _, t in ipairs(d.all) do t:SetParent(low and w.roadM or w.top) end
 end
 -- t on card w, its corners in card units
 local function at(w, t, x0, y0, x1, y1)
@@ -256,6 +263,10 @@ end
 -- ---------------------------------------------------------------------------
 local tilt = CreateFrame("Frame"); tilt:Hide()
 local function place(w, x, y, k)
+  if rawget(w, "roadOn") then   -- (ArcadeRoad.lua: a Full art print sways by itself)
+    if w.roadR and not w.roadR.sway then RG.RoadPlace(w, 9 * x * k * (w.cw / 672), -5 * y * k * (w.cw / 672), k) end
+    return
+  end
   local u, bg = w.u or 1, rawget(w, "smBg")
   if bg and bg:IsShown() then
     -- (a little bigger than its window while it moves, so no edge shows)
@@ -311,7 +322,7 @@ local function border(w, card, finish)
   local d = rawget(w, "bord")
   if not (card and finish) then
     settle(w); stepBack(w)
-    if d then for _, t in ipairs(d.all) do t:Hide() end end
+    if d then for _, t in ipairs(d.all) do t:Hide() end; level(w, d, false) end
     return
   end
   local cw = w.cw or 0
@@ -321,13 +332,18 @@ local function border(w, card, finish)
   local big, case = cw >= BIG, inCase(w)
   if big and not rawget(w, "tiltOn") and w.HookScript then rawset(w, "tiltOn", true); pcall(w.HookScript, w, "OnEnter", hoverStart) end
   local full, gold = finish == 4 and not card.mythic, finish == 5 and not card.mythic
-  d = piecesOf(w)
+  d = piecesOf(w); level(w, d, rawget(w, "roadOn"))
   for _, t in ipairs(d.all) do t:Hide() end
   -- (a Full art print has no frame and a painted Mythic its own: no rails there, but on a dungeon's Mythic, whatever its print. Winter Veil's cards have a frame of their own)
   local own = card.dun == "Feast of Winter Veil"
   if kit and (not full or tier == 7) and not card.mythic then rails(w, d, kit, big and not case) end
   if tier and not own then
     if not gold then corners(w, d, tier, big and not case) end      -- (a Gilded print has gold corners of its own)
+    if d.low and tier >= 4 then   -- (its ring holds the kind's emblem, as on every other card)
+      local k, y = 1, 9
+      if case then k, y = 0.5, 9.5 elseif not big then k, y = 0.45, 10 end
+      d.dot:SetTexture(MEDIA .. "Crests"); d.dot:SetTexCoord((card.kind - 1) / 4, card.kind / 4, 0, 1); at(w, d.dot, 128 - 15 * k, y - 15 * k, 128 + 15 * k, y + 15 * k)
+    end
     if big and not case then crown(w, d, tier, 1, 0) else crown(w, d, tier, case and 0.5 or 0.45, case and 5 or 6) end
   end
   if big and not case and tier == 7 and card.kind == 2 and not card.mythic and RG.ARCADE_SET_MYTHIC_OF and RG.ARCADE_SET_MYTHIC_OF[card.key or ""] then stepOut(w, card) end
@@ -335,6 +351,7 @@ end
 RG.ArcadeBorder = border
 RG.ArcadeCardHooks = RG.ArcadeCardHooks or {}
 table.insert(RG.ArcadeCardHooks, border)
+RG.ArcadeLookHooks = RG.ArcadeLookHooks or {}; table.insert(RG.ArcadeLookHooks, border)   -- (an older card in the road cards' look: ArcadeRoad.lua)
 -- (a painted Mythic's paint ends in this one instead)
 local mythicHook = RG.ArcadeMythicCardHook
 function RG.ArcadeMythicCardHook(w, card, finish)
