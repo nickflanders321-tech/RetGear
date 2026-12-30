@@ -998,7 +998,7 @@ end
 -- The dungeon quests list (view "dungeon") comes in groups (RG.PrepList's), each under a line with its name. A group
 -- folds with a click on that line, for this session only: they're all open again at every login and /reload.
 local PREP_GROUP = { now = "To do now", key = "For the key", other = "Needs another dungeon first", wait = "Needs an earlier quest", level = "Needs a level",
-  have = "In your log, kept for the run", inside = "Picked up in the run", after = "After the run" }
+  have = "In your log, kept for the run", inside = "Picked up in the run", handin = "Hand in after the run", out = "To do outside the dungeon", after = "After the run" }
 local prepFold = {}
 -- Sections fold with a click on their header (remembered between sessions).
 -- Professions and Reminders start folded so the tracker stays calm; a click opens them and remembers
@@ -2763,7 +2763,7 @@ function RG.RefreshTracker()
     if not isFolded then
       if pl.total == 0 then
         n = n + 1; y = item(n, y, GREY .. "Nothing to collect for " .. tostring(pl.name or "this dungeon") .. ". Pick another dungeon above.|r", { onClick = function() if RG.ShowTab then RG.ShowTab("dungeons") end end })
-      elseif nowN == 0 and not (inRun and pl.ready) then
+      elseif nowN == 0 and not inRun then
         n = n + 1
         y = item(n, y, pl.ready and (GREEN .. RG.PrepSummary(pl) .. "|r")
           or (GREY .. "Nothing to go and do right now. " .. RG.PrepWaitText(pl):gsub("^Nothing to go and do right now%.$", "") .. "|r"), { indent = 2 })
@@ -2835,6 +2835,8 @@ function RG.RefreshTracker()
           if r.g == "other" then
             lines[#lines + 1] = GOLD .. "Done inside " .. st.other .. "|r" .. GREY .. ": run it first, then come back to " .. tostring(pl.name) .. "'s quests.|r"
             if st.why then lines[#lines + 1] = GREY .. (st.why:gsub("^%l", string.upper)) .. ".|r" end
+          elseif st.held then lines[#lines + 1] = "|cffffffff" .. (st.held.name or "The item that starts it") .. "|r" .. GREY .. " is in your bags: click it to start the quest.|r"
+          elseif r.g == "handin" then lines[#lines + 1] = GREY .. "Done: hand it in once you're out of the dungeon.|r"
           elseif r.g == "have" then lines[#lines + 1] = GREY .. "In your log: one of " .. tostring(pl.name) .. "'s quests, kept for the run.|r"
           elseif r.g == "key" and st.state == "after" then lines[#lines + 1] = GREY .. "Comes after the quest before it, which is done inside a dungeon.|r"
           elseif r.g == "after" then lines[#lines + 1] = GREY .. "Comes after a quest you can only do inside " .. tostring(pl.name) .. ".|r"
@@ -2854,7 +2856,7 @@ function RG.RefreshTracker()
             lines[#lines + 1] = GREY .. "First: " .. table.concat(names, ", ") .. "|r"
           end
           -- (the first of a chain that's for one of the dungeon's quests: say which)
-          if not tt and (r.g == "now" or r.g == "other") then
+          if not tt and (r.g == "now" or r.g == "out" or r.g == "handin" or r.g == "other") then
             local opens = {}
             for _, t in ipairs(allTargets) do
               for i, cs in ipairs(t.chain) do
@@ -2865,7 +2867,7 @@ function RG.RefreshTracker()
           end
           if st.other and r.g ~= "other" then
             lines[#lines + 1] = GREY .. "Done inside " .. st.other .. ": pick it up and keep it for that run.|r"
-          elseif (work.keep[st.id] or st.target) and st.state ~= "ready" and r.g ~= "have" and r.g ~= "after" and r.g ~= "inside" and r.g ~= "key" and r.g ~= "other" then
+          elseif not st.held and (work.keep[st.id] or st.target) and st.state ~= "ready" and r.g ~= "have" and r.g ~= "after" and r.g ~= "inside" and r.g ~= "key" and r.g ~= "other" then
             lines[#lines + 1] = GREY .. "One of " .. tostring(pl.name) .. "'s quests: pick it up and keep it for the run.|r"
           end
           lines[#lines + 1] = ""
@@ -2880,10 +2882,10 @@ function RG.RefreshTracker()
           lines[#lines + 1] = GOLD .. "Right-click:|r skip it and the rest of its chain (or bring it back)"
           n = n + 1
           y = item(n, y, ((wp and isTarget(wp) and r.g == "now") and ARROW or "") .. RG.LevelTag(st.level) .. col .. st.name .. "|r",
-            { single = true, indent = 8, band = isCur, tip = table.concat(lines, "\n"),
+            { single = true, indent = 8, band = isCur, tip = table.concat(lines, "\n"), rpad = st.held and 32 or nil,
               right = (r.g == "other" and (GREY .. st.other .. "|r"))
                 or (tt and (r.g == "wait" or (r.g == "key" and st.state ~= "inside")) and chainN > 1) and (GREY .. (chainN - 1) .. " before it|r")
-                or ((r.g == "now" or r.g == "wait" or r.g == "level" or (r.g == "key" and st.state ~= "inside")) and RG.PrepRowAction(r)) or nil,
+                or ((r.g == "now" or r.g == "handin" or r.g == "out" or r.g == "wait" or r.g == "level" or (r.g == "key" and st.state ~= "inside")) and RG.PrepRowAction(r)) or nil,
               onClick = function()
                 if toOther then RG.SetPrepDungeon(toOther)
                 elseif wp then
@@ -2895,6 +2897,13 @@ function RG.RefreshTracker()
                 elseif RG.ShowDungeon then RG.ShowDungeon(pl.name, "quests", { quest = r.t and r.t.id or st.id }) end   -- (the rest: read it on the dungeon's page)
               end,
               onRightClick = function() RG.PrepSkipMenu(r.t, st) end })
+          -- (looted, not started: the item to click, and a button that does it; placed out of combat only)
+          if st.held then
+            if RG.TrackerItemPlace then RG.TrackerItemPlace(line(n), st.held, { title = st.name }) end
+            n = n + 1
+            y = item(n, y, "|cffe6e6e6Click " .. (st.held.name or "its item") .. " in your bags|r", { single = true, indent = 24, rpad = 32,
+              tip = table.concat(lines, "\n") })
+          end
           -- (one kept for the run: its objectives under it while you're in a dungeon, or once it's under way)
           if r.g == "have" and RG.QuestObjectiveWords then
             local objs = RG.QuestObjectiveWords(st.id)

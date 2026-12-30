@@ -452,7 +452,7 @@ end
 -- now kept while the number stays the same. It goes up when:
 --   * a quest is taken, handed in, dropped or finished (your log's quests and which are ready: RG.QuestLogSigs; a
 --     count going up doesn't change it), you level, learn a skill or a spell, a flight path, bind your hearthstone,
---     change gear or zone, or the items of a bring-items quest in your bags change;
+--     change gear or zone, or the items of a bring-items quest in your bags change, or one that starts a quest;
 --   * your standing with a faction changed (at most every 5 seconds: a kill that gives reputation opens no quest,
 --     crossing into Honored may);
 --   * anything asks for it by hand (RG.Touch: a setting, a skip, a tick, any refresh that isn't the tracker's own
@@ -477,12 +477,13 @@ do
       bring = {}
       for _, d in pairs(RG.QDATA) do if d.bi then for _, b in ipairs(d.bi) do bring[b[1]] = true end end end
     end
-    if next(bring) == nil then return 0 end
+    local starts = RG.ItemStartsQuest   -- (DungeonPrep.lua: an item that starts a quest came or went)
     local sig = 0
     for bag = 0, 4 do
       for slot = 1, numSlots(bag) or 0 do
         local id = itemID(bag, slot)
         if id and bring[id] then sig = sig + id * 7 + (count(id) or 0) end
+        if id and starts and starts(id, bag, slot) then sig = sig + id * 11 end
       end
     end
     return sig

@@ -1025,7 +1025,7 @@ return {
   },
   {
     name = "prep-in-the-run",
-    about = "in a dungeon, its quests kept for the run show their objectives under them and the header how many are done; a finished one is handed in (To do now: hand in, the planner's step), the dungeon menu lists it under Quests to hand in",
+    about = "in a dungeon, its quests kept for the run show their objectives under them and the header how many are done; a finished one is under Hand in after the run, and to do now once you're out (the planner's step), the dungeon menu lists it under Quests to hand in",
     race = "Undead", class = "WARRIOR", level = 22,
     run = function(T)
       local RG, G = T.RG, T.G
@@ -1077,18 +1077,21 @@ return {
       pl = RG.PrepPlan("Ruins of Lordaeron")
       r = prepRow(RG, ids[1])
       T.eq(r and r.s.state, "ready", name1 .. ", done, is ready")
-      T.eq(r and r.g, "now", "and something to do now")
+      T.eq(r and r.g, "handin", "and handed in after the run, not to do now")
       T.ok(r and clean(RG.PrepRowAction(r)) == "hand in", "which is to hand it in (" .. clean(r and RG.PrepRowAction(r)) .. ")")
       T.eq(pl.handin, before + 1, "the plan counts one more to hand in")
       T.ok(RG.PrepWork().full[ids[1]], "the planner hands it in")
       RG.RefreshTracker(); T.step(1)
       all = table.concat(T.tracker(), " | ")
       T.ok(all:find((before + 1) .. "/" .. pl.obtained .. " done", 1, true), "the header says one more is done (" .. all .. ")")
+      T.ok(trackerLine(T, "Hand in after the run"), "it's under Hand in after the run")
+      T.ok(not trackerLine(T, "To do now"), "and nothing is to do now in there")
       -- all done, outside again
       for _, id in ipairs(accepted) do if id ~= ids[1] then T.work(id) end end
       rawset(G, "IsInInstance", was)
       T.step(2); RG.PrepForget(); RG.RefreshTracker(); T.step(1)
       all = table.concat(T.tracker(), " | ")
+      T.ok(trackerLine(T, "To do now") and not trackerLine(T, "Hand in after the run"), "out of the dungeon, they're to do now")
       for _, id in ipairs(ids) do
         T.ok(all:find(T.quest(id).n .. " | hand in", 1, true), "out of the dungeon, " .. T.quest(id).n .. " is to hand in (" .. all .. ")")
       end
@@ -1109,6 +1112,38 @@ return {
       local m = table.concat(menu, " | ")
       T.ok(m:find("Quests to hand in", 1, true) and m:find("Ruins of Lordaeron [" .. pl.handin .. " to hand in]", 1, true),
         "the dungeon menu lists it under Quests to hand in (" .. m .. ")")
+      RG.SetRouteMode("guide", true)
+    end,
+  },
+  {
+    name = "prep-starter-in-bags",
+    about = "Ruins of Lordaeron: the items that start Unending Torment and Crest of Lordaeron, looted, put them at the top of To do now with the item to click and a button; before, and once taken, they're not",
+    race = "Undead", class = "WARRIOR", level = 22,
+    run = function(T)
+      local RG, G = T.RG, T.G
+      local TORMENT, CREST = 97288, 95204
+      RG.SetPrepDungeon("Ruins of Lordaeron"); T.step(2)
+      local was = rawget(G, "IsInInstance")
+      rawset(G, "IsInInstance", function() return true, "party" end)
+      RG.RefreshTracker(); T.step(1)
+      for _, id in ipairs({ TORMENT, CREST }) do
+        local r = prepRow(RG, id)
+        T.eq(r and r.g, "inside", T.quest(id).n .. ", not looted: picked up in the run")
+      end
+      -- (no RG.PrepForget: the item coming into the bags is what the plan has to notice)
+      T.give(280438); T.give(275521); T.step(2)
+      for _, id in ipairs({ TORMENT, CREST }) do
+        local r = prepRow(RG, id)
+        T.eq(r and r.g, "now", T.quest(id).n .. ", its item in your bags: to do now")
+        T.eq(clean(r and RG.PrepRowAction(r)), "start it", "which is to start it")
+        T.ok(r and r.s.held and r.s.held.name and trackerLine(T, "Click " .. r.s.held.name .. " in your bags"),
+          "the tracker says which item to click (" .. table.concat(T.tracker(), " | ") .. ")")
+      end
+      T.ok((G.WaypathTracker or RG.tracker).itemsShown == 2, "with a button each")
+      T.ok(T.Wd.accept(TORMENT, true), "Unending Torment started"); T.step(2)
+      local r = prepRow(RG, TORMENT)
+      T.ok(not (r and r.s.held), "in your log: nothing left to start (" .. tostring(r and r.g) .. ")")
+      rawset(G, "IsInInstance", was)
       RG.SetRouteMode("guide", true)
     end,
   },

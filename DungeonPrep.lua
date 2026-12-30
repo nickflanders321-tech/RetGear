@@ -480,8 +480,58 @@ end
 --   target.waitsFor = the other dungeon a quest of its chain is done inside; plan.otherRuns = those dungeons' names
 -- state: "have" (in your log), "ready" (in your log, done: hand it in; plan.handin counts the dungeon's own), "pickup", "wait" (an earlier quest first),
 --   "level", "after" (comes after the run), "inside" (picked up in the dungeon, or from an item that drops), "skipped"
+-- step.held = the item in your bags that starts it, { id, link, name, tex } (RG.HeldStarters): looted, not started yet
 -- (each dungeon's plan kept until the guide's state moves or 45 seconds pass, RG.Epoch: the Dungeons page asks for
 -- every dungeon's on every redraw, the tracker for one several times a second)
+
+-- Items that start a quest, in your bags (the user, 2026-12-30: Unending Torment's and Crest of Lordaeron's were looted
+-- in Ruins of Lordaeron and the tracker still had them as "in the run"). The game says which quest an item starts
+-- (GetContainerItemQuestInfo); the dungeons' own are listed too, for when it doesn't (QuestieDB's Forever data).
+local STARTS = {
+  [2874] = 373, [10454] = 3373, [12563] = 4903, [12780] = 5089, [13250] = 5262, [17008] = 6522, [16790] = 6564, [16782] = 6922,
+  [10441] = 6981, [18356] = 7498, [18357] = 7499, [18358] = 7500, [18359] = 7501, [18360] = 7502, [18361] = 7503, [18362] = 7504,
+  [18363] = 7505, [18364] = 7506, [18401] = 7507, [18987] = 7761, [249698] = 92070, [251520] = 92415, [268579] = 95189,
+  [268535] = 95195, [275521] = 95204, [280438] = 97288, [281030] = 98423,
+}
+local startsMemo = {}   -- item id -> the quest it starts, or false
+function RG.ItemStartsQuest(id, bag, slot)
+  local kept = startsMemo[id]
+  if kept ~= nil then return kept or nil end
+  local ask = C_Container and C_Container.GetContainerItemQuestInfo
+  local q
+  if ask then
+    local ok, info = pcall(ask, bag, slot)
+    q = ok and type(info) == "table" and tonumber(info.questID) or nil
+    if q == 0 then q = nil end
+  end
+  q = q or STARTS[id]
+  -- (a "no" is kept only once the game has loaded the item)
+  if q or RG.ItemName("item:" .. id) then startsMemo[id] = q or false end
+  return q
+end
+-- { [quest id] = { id, link, name, tex } }, looked at again when RG.StateGen moves (such an item coming or going moves it)
+local held, heldAt = {}, nil
+function RG.HeldStarters()
+  local gen = RG.StateGen and RG.StateGen() or nil
+  if gen and heldAt == gen then return held end
+  held, heldAt = {}, gen
+  local C = C_Container
+  local numSlots, itemID = (C and C.GetContainerNumSlots) or _G.GetContainerNumSlots, (C and C.GetContainerItemID) or _G.GetContainerItemID
+  if not (numSlots and itemID) then return held end
+  for bag = 0, 4 do
+    for slot = 1, numSlots(bag) or 0 do
+      local id = itemID(bag, slot)
+      local q = id and RG.ItemStartsQuest(id, bag, slot)
+      if q and not held[q] then
+        local name = RG.ItemName("item:" .. id)
+        if not name then heldAt = nil end   -- (not loaded by the game yet: ask again)
+        held[q] = { id = id, link = "item:" .. id, name = name, tex = GetItemIcon and GetItemIcon(id) or nil }
+      end
+    end
+  end
+  return held
+end
+
 local plans, plansAt = {}, nil
 function RG.PrepPlan(name)
   name = name or RG.PrepDungeon()
@@ -575,6 +625,7 @@ function RG.PrepPlanNow(name)
       elseif why and why:find("^at level") then s.state, s.why = "level", why
       elseif why then s.state, s.why = "wait", why
       else s.state = "pickup" end
+      if s.state == "inside" or s.state == "pickup" then s.held = RG.HeldStarters()[x] end
       if s.state ~= "never" then t.chain[#t.chain + 1] = s end
     end
     -- (where each is in its chain: "step 3/11" says more than "later". The chain only holds what's left to do, so
@@ -602,7 +653,7 @@ function RG.PrepPlanNow(name)
     for i, st in ipairs(t.chain) do st.step, st.of = doneN + i, doneN + #t.chain end
     local last = t.chain[#t.chain]
     t.state = last and last.state or "pickup"
-    t.why, t.trip = last and last.why, last and last.trip
+    t.why, t.trip, t.held = last and last.why, last and last.trip, last and last.held
     -- the next thing to do in it (for the tracker's line)
     for _, s in ipairs(t.chain) do
       if s.state ~= "have" or s.target then t.nextStep = s break end
@@ -715,7 +766,7 @@ function RG.PrepWork(plan)
         -- in; a key's own quests are done and handed in)
         local inside = not s.target and not t.keyOnly and (s.other ~= nil or needsInside(s.id))
         if (s.target or inside) and s.state ~= "ready" then work.keep[s.id] = true else work.full[s.id] = true end
-        if s.state == "pickup" then
+        if s.state == "pickup" and not s.held then   -- (its item in your bags starts it: nowhere to go)
           local wp = pickupWp(qd(s.id))
           if wp then work.pickups[#work.pickups + 1] = { id = s.id, name = s.name, level = s.level, wp = wp, label = wp[4] } end
         end
@@ -896,16 +947,19 @@ end
 -- Every quest of the plan once, one per line, in the order you can do them, for the tracker:
 --   1. "now": the ones you can work on now (pick up, do, hand in), in the order the planner takes them (stops: its
 --      steps, RG.GuidePlan().stops), so the first is the current step
+--      (one whose starting item is in your bags first: s.held)
 --   2. "wait": the ones an earlier quest of the list opens, each after the quests it needs
 --   3. "level": the ones that wait for a level
 --   4. "have": the dungeon's own quests in your log, kept for the run
 --   5. "inside": the ones picked up inside the dungeon
+--   5b. while you're in a dungeon, the ones of "now" that are outside it: "handin" (done, handed in after the run) and
+--      "out" (the rest)
 --   6. "after": the ones that come after a quest done inside the dungeon (so after the "inside" ones they may need)
 --   "key" (after "now"): a key's quests that wait (for an earlier quest, a level, or a quest done inside a dungeon)
 --   "other" (after "key"): a quest of a chain that's done inside another dungeon, in your log (or picked up in there)
 -- { { s = step, t = the target it's for, g = group above, stop = { stop, item } (its first step in the plan, or nil),
 --     before = { earlier quest ids still to do } }, ... }, skipped (how many quests are skipped)
-local GROUP_RANK = { now = 1, key = 1.5, other = 1.7, wait = 2, level = 3, have = 4, inside = 5, after = 6 }
+local GROUP_RANK = { now = 1, key = 1.5, other = 1.7, wait = 2, level = 3, have = 4, inside = 5, handin = 5.3, out = 5.6, after = 6 }
 function RG.PrepList(plan, stops, work)
   plan = plan or RG.PrepPlan()
   work = work or RG.PrepWork()
@@ -923,6 +977,9 @@ function RG.PrepList(plan, stops, work)
       if it.id and not at[it.id] then at[it.id], first[it.id] = i, { stop = st, item = it } end
     end
   end
+  local inRun, runName = false, nil
+  if IsInInstance then local inst, kind = IsInInstance(); inRun = inst and (kind == "party" or kind == "raid") or false end
+  if inRun then runName = GetInstanceInfo and (GetInstanceInfo()) or nil end
   local rows, skipped = {}, 0
   for _, nd in ipairs(all) do
     local s = nd.s
@@ -930,12 +987,22 @@ function RG.PrepList(plan, stops, work)
     local g
     -- (a key's own quests, skipped, aren't counted: the key's line says so and brings them back)
     if s.state == "skipped" then if not nd.t.keyOnly then skipped = skipped + 1 end
+    elseif s.held then g = "now"
     elseif at[s.id] then g = "now"
     elseif s.state == "pickup" or s.state == "ready" or (s.state == "have" and not kept) then g = "now"
     elseif s.other and (s.state == "have" or s.state == "inside") then g = "other"
     elseif s.state == "have" then g = "have"
     elseif s.key then g = "key"
     else g = GROUP_RANK[s.state] and s.state or "wait" end
+    -- (in the run, what's outside waits for the end of it; one handed in to somebody inside, or nobody knows where, stays)
+    if g == "now" and inRun and not s.held then
+      if s.state ~= "ready" then g = "out"
+      else
+        local e = (qd(s.id) or {}).e
+        local ez = e and e[1] and RG.MapZone and RG.MapZone(e[1])
+        if ez and ez ~= runName then g = "handin" end
+      end
+    end
     if g then
       nd.g, nd.stop = g, first[s.id]
       nd.before = {}
@@ -958,7 +1025,8 @@ function RG.PrepList(plan, stops, work)
     local nd = nodes[id]
     if not nd or guard > 30 then return 9999 end
     local a
-    if nd.g == "now" then a = at[id] or (500 + (nd.s.level or 0))
+    if nd.g == "now" and nd.s.held then a = 0
+    elseif nd.g == "now" or nd.g == "handin" or nd.g == "out" then a = at[id] or (500 + (nd.s.level or 0))
     else
       for _, p in ipairs(nd.before or {}) do
         local v = anc(p, guard + 1)
@@ -984,7 +1052,8 @@ end
 -- What a quest of the list says on the right: the next thing to do for it ("pick up", "3/6", "hand in"), else how it stands
 function RG.PrepRowAction(nd)
   local s = nd.s
-  if nd.g == "now" then
+  if s.held then return GOLD .. "start it|r" end
+  if nd.g == "now" or nd.g == "handin" or nd.g == "out" then
     local it = nd.stop and nd.stop.item
     local act = it and it.act or (s.state == "pickup" and "pickup") or (s.state == "ready" and "turnin") or "doing"
     -- (where, when the zone's name doesn't say: a camp by the dungeon, or the cave before its portal)

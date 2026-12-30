@@ -1089,6 +1089,7 @@ local function stateWords(t)
   if t.state == "have" then return "In your log" end
   if t.state == "ready" then return "Ready to hand in" end
   if t.state == "after" then return "After the run" end
+  if t.held then return "In your bags: start it" end
   if t.state == "inside" then return t.trip and t.why and (t.why:gsub("^%l", string.upper)) or "Starts in the run" end
   if t.state == "skipped" then return "Skipped, with its chain" end
   if t.state == "level" then return t.why and (t.why:gsub("^at ", "At ")) or "Needs a higher level" end
