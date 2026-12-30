@@ -226,6 +226,14 @@ return {
       T.eq(obj and obj.kind, "prep", "the card is how the dungeon stands")
       T.eq(obj and obj.text, "Go to Shadowfang Keep", "it says go there")
       T.ok(obj and obj.wp and obj.wp[1] == 1421 and obj.wp[2] == 44.8, "with the entrance in Silverpine Forest as its spot (" .. tostring(obj and obj.wp and table.concat(obj.wp, ",")) .. ")")
+      -- short: a green READY, the dungeon's name, where the entrance is; one line in the list (the user, 2026-12-30)
+      local info = RG.StepCardInfo()
+      T.eq(info.verb, "Ready", "the card's chip")
+      T.eq(info.title, "Shadowfang Keep", "its title")
+      T.eq(info.where, "Entrance in Silverpine Forest", "its line")
+      T.eq(info.why, "", "and no sentence under it")
+      RG.RefreshTracker(); T.step(1)
+      T.ok(T.trackerFind("^Ready for Shadowfang Keep!$"), "the list says ready in one short line")
       -- not ready (an earlier quest still to come): no spot, how it stands
       ready = false
       RG.Touch(); T.step(1)

@@ -2765,7 +2765,7 @@ function RG.RefreshTracker()
         n = n + 1; y = item(n, y, GREY .. "Nothing to collect for " .. tostring(pl.name or "this dungeon") .. ". Pick another dungeon above.|r", { onClick = function() if RG.ShowTab then RG.ShowTab("dungeons") end end })
       elseif nowN == 0 and not (inRun and pl.ready) then
         n = n + 1
-        y = item(n, y, pl.ready and (GREEN .. "Ready for " .. pl.name .. ": every quest you can get before the run is in your log.|r")
+        y = item(n, y, pl.ready and (GREEN .. RG.PrepSummary(pl) .. "|r")
           or (GREY .. "Nothing to go and do right now. " .. RG.PrepWaitText(pl):gsub("^Nothing to go and do right now%.$", "") .. "|r"), { indent = 2 })
       end
       -- the keys it asks for that you don't have (Keys.lua): a line each. One with quests has them in the list below

@@ -824,6 +824,10 @@ local function cardInfo()
   -- (look: what the picture shows when the step isn't a guide stop: raid prep's quest, Attunement.lua)
   local info = { verb = v[1], col = v[2], obj = obj, it = it, look = (not it) and obj.look or nil, wp = obj.wp, dist = obj.dist }
   info.title = obj.qtitle or plain(obj.text)
+  -- (a dungeon with nothing left to collect: its name, "Entrance in Undercity" under it, and a green READY)
+  local toDoor = obj.kind == "prep" and obj.wp and obj.dungeon
+  if obj.kind == "prep" and obj.ready then info.verb, info.ready = "Ready", true elseif toDoor then info.verb = "Go" end
+  if obj.kind == "prep" and obj.dungeon and (toDoor or obj.ready) then info.title = obj.dungeon end
   local line, prog = obj.qline, nil
   if line then
     local a, b = line:match("^(.-)%s%s+(%d+/%d+)$")
@@ -854,6 +858,7 @@ local function cardInfo()
   -- Senani Thunderheart" over "Ashenvale: Senani Thunderheart")
   if place and line and line:find(place, 1, true) then place = nil end
   info.where = zone and (zone .. (place and (": " .. place) or "")) or place
+  if toDoor and zone then info.where = "Entrance in " .. zone end
   -- what it says about the step: for a quest you're doing, how to do it (the game's own words); otherwise the reason
   -- only where it tells you something (a route step's town, your own goal, how the dungeon prep stands). Not what the
   -- header and the lines above already say: what the tracker follows, the zone, the giver, that you picked it.
@@ -1394,7 +1399,7 @@ function RG.RefreshStepView()
   local verb = info.verb:upper()
   if f.verb._svT ~= verb or f.verb._svG ~= gen then
     setText(f.verb, verb)
-    f.verb:SetTextColor(P.gold[1], P.gold[2], P.gold[3])
+    if info.ready then f.verb:SetTextColor(0.49, 0.79, 0.54) else f.verb:SetTextColor(P.gold[1], P.gold[2], P.gold[3]) end
     f.chipF:SetWidth(math.max(22, (f.verb:GetStringWidth() or 20) + 12))
   end
   setText(f.title, info.title)

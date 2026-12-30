@@ -750,7 +750,7 @@ function RG.PrepSummary(plan)
   plan = plan or RG.PrepPlan()
   if plan.total == 0 then return "Nothing to collect for " .. tostring(plan.name or "this dungeon") end
   if (plan.handin or 0) > 0 then return plan.handin .. " of " .. plan.obtained .. " done: hand " .. (plan.handin == 1 and "it" or "them") .. " in" end
-  if plan.ready then return "Ready for " .. plan.name .. ": " .. plan.obtained .. " quest" .. (plan.obtained == 1 and "" or "s") .. " in your log" end
+  if plan.ready then return "Ready for " .. plan.name .. "!" end
   return plan.obtained .. " of " .. plan.can .. " in your log"
 end
 

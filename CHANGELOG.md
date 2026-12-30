@@ -5,6 +5,7 @@
 - Fixed: beside Questie, the arrow finds the places it asks Questie for. Quests far from your level that you took after logging in could show no place to go until a /reload.
 - Fixed: in the Dungeons view, a quest that leads to one of the dungeon's quests could say "to do" with no step for it, and clicking it only opened your quest log (A Recipe For Death, for Ruins of Lordaeron). It's now a step like the others, and a click makes it the current one.
 - **What it took: "party kills" when you were in a group.** The card at a quest's hand-in counts your party's kills with yours, and now says so.
+- **Less to read when a dungeon is ready.** The card has a green READY, the dungeon's name and where its entrance is, and the list says "Ready for Ruins of Lordaeron!".
 
 ## v1.106.1
 - **The Right Piece of Lord Valthalak's Amulet: the card says to combine the pieces.** The quest wants the whole amulet, not the Right Piece the ghosts drop. Once they're dead, the step card says to combine the three pieces, with a button that uses the Right Piece, and the arrow points to Bodley. If a piece isn't in your bags, it says which one and whether it's in your bank. Before, it stayed at 0/1 and went on telling you to use the Brazier of Beckoning.
