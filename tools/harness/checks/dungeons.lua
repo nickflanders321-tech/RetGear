@@ -550,6 +550,34 @@ return {
     end,
   },
   {
+    name = "prep-over-the-zone-list",
+    about = "dungeon view: a quest of the dungeon's chains in your log is a step, and a click on it makes it the current one, though the Ordered Guide's list of zones has it at a later level (A Recipe For Death, 18, at 16)",
+    race = "Scourge", class = "MAGE", level = 16,
+    run = function(T)
+      local RG = T.RG
+      local ID = 451
+      for _, id in ipairs({ 447, 450 }) do T.complete(id) end
+      if not T.ok(T.accept(ID), "A Recipe For Death accepted") then return end
+      local at = RG.ZONE_LIST and RG.ZONE_LIST.work and RG.ZONE_LIST.work[ID]
+      T.ok(RG.ListZone() and at and at > 17, "the guide's list has it for later (" .. tostring(at) .. ")")
+      RG.db.prepDungeon = "Ruins of Lordaeron"
+      RG.SetTrackerView("dungeon"); T.step(2)
+      local stop
+      for _, st in ipairs(RG.GuidePlan().stops) do
+        for _, it in ipairs(st.items) do if it.id == ID and it.act == "doing" then stop = stop or st end end
+      end
+      if not T.ok(stop and stop.wp, "it's a step of the dungeon's plan") then return end
+      local row
+      for _, r in ipairs(RG.PrepList(RG.PrepPlan(), RG.GuidePlan().stops)) do if r.s.id == ID then row = r end end
+      T.ok(row and row.g == "now" and RG.PrepRowGoal(row, {}) == row, "its row goes to it on a click, not to the quest log")
+      -- (from Tirisfal, beside another quest's giver: the click wins)
+      T.go({ 1420, 60, 52 })
+      RG.Follow(stop.wp); T.step(1)
+      local o = RG.Objective(true)
+      T.eq(o and o.id, ID, "clicked, it's the current step")
+    end,
+  },
+  {
     name = "guide-recommends-dungeons",
     about = "the ordered guide never makes a dungeon its step, and has no Recommended dungeons section (the ones worth it are woven into its plan); the dungeon menu skips one and brings it back",
     race = "Orc", class = "WARRIOR", level = 15,

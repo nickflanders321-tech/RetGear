@@ -404,7 +404,11 @@ local function buildTasks(narrow)
   -- trip after all, when the zone has nothing else, if the list isn't about to come to where it's given, done or
   -- handed in. Left to the list alone the bot's characters finished two in three of them: a trainer's quest opens at
   -- a level, and the list passes the capital at another.)
-  local listZone = mode == "guide" and not narrow and RG.ListZone and RG.ListZone() or nil
+  -- (not in the dungeon quests view: the dungeon you picked says what's done. The list held back a quest of your log it
+  -- has at a later level there too: A Recipe For Death, 18, before The New Plague for Ruins of Lordaeron, said "to do"
+  -- at 16 with no step, and a click opened the quest log: the user's screenshot, 2026-12-30)
+  local dungeonView = RG.TrackerView and RG.TrackerView() == "dungeon" or false
+  local listZone = mode == "guide" and not narrow and not dungeonView and RG.ListZone and RG.ListZone() or nil
   if listZone then zoneName, wide = listZone, true end
   -- (...but a quest log that is filling up: what waits sits in the log, and with 40 in it the next zone's quests are
   -- refused. From LIST_FULL quests on, a finished quest whose zone the list isn't about to come to is handed in on a
@@ -450,7 +454,7 @@ local function buildTasks(narrow)
     end
   end
   -- preobtaining a dungeon's quests (DungeonPrep.lua): only its chains, and its own quests are picked up and kept
-  local prep = RG.TrackerView and RG.TrackerView() == "dungeon" and RG.PrepWork and RG.PrepWork() or nil
+  local prep = dungeonView and RG.PrepWork and RG.PrepWork() or nil
   -- (the Ordered Guide's dungeon you're the level for, its quests still to collect: planned the same way, wherever
   -- they are, for a level or two: DungeonWeave.lua)
   local weaveCollect = not prep and mode == "guide" and not listZone and RG.WeaveCollect and RG.WeaveCollect() or nil
