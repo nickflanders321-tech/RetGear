@@ -9,6 +9,8 @@
 
 - **In a dungeon, "To do now" is what you can do in there.** Finished quests are under "Hand in after the run" until you leave, and other quests' steps outside are under "To do outside the dungeon".
 - **Looted an item that starts a quest? The tracker says so.** The Ordered Guide and Zone Quests list it at the top, under "Start from your bags", with the item to click and a button that starts it, and no longer send you to the mob that drops it. In the Dungeons view the quest moves to the top of "To do now" (Unending Torment and Crest of Lordaeron, in Ruins of Lordaeron). Before, it stayed under "Picked up in the run".
+- **Warsong Supplies: the card says what Pixel wants for the Saw Blades.** He trades them for a Deadly Blunderbuss, so the step says to buy one at the auction house, then to trade it to him. Before, it said to collect the blades and never named the gun.
+- Fixed: in Zone Quests, Skip did nothing once every step left in the zone was skipped, even with part of a quest to do elsewhere. That trip now comes next.
 
 ## v1.106.1
 - **The Right Piece of Lord Valthalak's Amulet: the card says to combine the pieces.** The quest wants the whole amulet, not the Right Piece the ghosts drop. Once they're dead, the step card says to combine the three pieces, with a button that uses the Right Piece, and the arrow points to Bodley. If a piece isn't in your bags, it says which one and whether it's in your bank. Before, it stayed at 0/1 and went on telling you to use the Brazier of Beckoning.

@@ -579,8 +579,26 @@ function Wd.work(id)
     end
     return true
   end
+  -- (an item somebody trades you for another, Guide.lua's RG.TRADES: handed over beside them with the other one in the
+  -- bags, else nothing to do: they're no mob to fight)
+  local function trade(o)
+    local t = RG and RG.TRADES and RG.TRADES[id]
+    if not (t and t.label == o.label) then return false end
+    if (G.GetItemCount(t.item) or 0) < 1 then return true end
+    for _, sp in ipairs(o.spots) do
+      if near(sp, NEAR_OBJ) then
+        if Wd.hooks.fetchUsed then Wd.hooks.fetchUsed(t.item) end
+        kinds.talk = kinds.talk + M.talk
+        progress(e, o, o.need - o.have, touched)
+        moved = moved + 1
+        Wd.lastWork[#Wd.lastWork + 1] = "traded " .. t.name .. " to " .. t.who
+        break
+      end
+    end
+    return true
+  end
   for _, o in ipairs(e.objs) do
-    if o.have < o.need and not o.inside and not fetchFirst(o) then
+    if o.have < o.need and not o.inside and not trade(o) and not fetchFirst(o) then
       local here, mobAt = #o.spots == 0, nil
       for _, sp in ipairs(o.spots) do if near(sp, NEAR_OBJ) then here, mobAt = true, sp[4] break end end
       -- (one of its mobs lives here by another objective's spots, of this quest or another in the log: The Flawless
@@ -727,6 +745,9 @@ function Wd.buy(id, what)
   local e = entry(id)
   if not e or not what then return 0 end
   local moved = 0
+  -- (what somebody trades you a quest's item for: into the bags, the objective comes with the trade)
+  local t = RG and RG.TRADES and RG.TRADES[id]
+  if t and what:find(t.name, 1, true) and Wd.hooks.fetch then Wd.hooks.fetch(t.item); fire("BAG_UPDATE_DELAYED"); return 1 end
   for _, o in ipairs(e.objs) do
     if o.kind == "i" and o.have < o.need and what:find(o.label, 1, true) then
       if Wd.hooks.objective then Wd.hooks.objective(e, o, o.need - o.have) end

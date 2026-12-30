@@ -244,6 +244,21 @@ function RG.ObjectiveLine(okind, label, have, need, mobs, row)
   if many and okind == "k" and not label:find("s$") then label = label .. "s" end
   return verb .. " " .. (many and (need .. " ") or "") .. label, (have and need and need > 0) and (have .. "/" .. need) or nil
 end
+-- A quest's item somebody trades you for another one, through a small quest of their own. Warsong Supplies' Warsong Saw
+-- Blades: Pixel, in Splintertree Post, wants a Deadly Blunderbuss for them (his quest 6581, QuestieDB's Forever data:
+-- repeatable, only while you have 6571, asks for item 4369). The data has him as the blades' source like any mob that
+-- drops them, so the card said "Collect" and never named the gun (found by the bot, 2026-12-30).
+-- RG.TRADES[quest id] = { label (the objective), item, name, npc, who }
+RG.TRADES = {
+  [6571] = { label = "Warsong Saw Blades", item = 4369, name = "Deadly Blunderbuss", npc = 12724, who = "Pixel" },
+}
+-- For an objective got that way: the trade, whether you have the item, and what to do now; else nil
+function RG.TradeStep(id, label)
+  local t = id and RG.TRADES[id]
+  if not t or t.label ~= label then return nil end
+  local have = RG.ItemCount(t.item) > 0
+  return t, have, have and ("Trade a " .. t.name .. " to " .. t.who) or ("Buy a " .. t.name .. " at the auction house")
+end
 -- Every objective of a quest in your log, in the quest log's order, each with its own progress:
 -- { { text = "Collect 8 Putrescent Bear Organs", prog = "4/8", done, label, okind, item, have, need }, ... } (item: an
 -- item objective's item ID, when the quest data knows it; the database's name for the
@@ -277,11 +292,15 @@ function RG.QuestObjectiveLines(id)
         end
       end
       local text, prog
+      local tr, trHave, trText = nil, nil, nil
+      if not o.finished and RG.TRADES[id] then tr, trHave, trText = RG.TradeStep(id, label) end
       -- (an item made from another, Coagulated Rot: "Collect 7 Living Rot 3/7", then "Use the Mortar and Pestle...")
       if made then text, prog = RG.ObjectiveLine(made.okind, made.label, made.have, made.need)
       elseif okind then text, prog = RG.ObjectiveLine(okind, label, o.numFulfilled, o.numRequired, mobs, row) else text = o.text end
-      out[#out + 1] = { text = text, prog = prog, done = o.finished and true or false, label = made and made.label or label, okind = made and made.okind or okind,
-        item = (not made) and item or nil, have = o.numFulfilled, need = o.numRequired }
+      if tr then
+        out[#out + 1] = { text = trText, prog = prog, done = false, label = trText, okind = "e", item = (not trHave) and tr.item or nil, have = 0, need = 1 }
+      else out[#out + 1] = { text = text, prog = prog, done = o.finished and true or false, label = made and made.label or label, okind = made and made.okind or okind,
+        item = (not made) and item or nil, have = o.numFulfilled, need = o.numRequired } end
     end
   end
   return out
@@ -636,12 +655,29 @@ local function buildTasks(narrow)
       pts = {}
       for _, p in ipairs(g.pts) do if not waits(p.wp) then pts[#pts + 1] = p end end
     end
+    -- (an item somebody trades you: the auction house first, the nearest one a trip when the plan's zone has none, then
+    -- them; RG.TRADES)
+    local label, okind, wp0 = g.label, g.okind, g.wp0
+    local tr, trHave, trText = nil, nil, nil
+    if q and RG.TRADES[q.id] then tr, trHave, trText = RG.TradeStep(q.id, g.label) end
+    if tr then
+      label, okind = trText, "e"
+      if not trHave then
+        pts = {}
+        local fac = ((UnitFactionGroup and UnitFactionGroup("player")) or ""):sub(1, 1)
+        for _, a in ipairs(RG.AUCTIONEERS or {}) do
+          local p = fac ~= "" and tostring(a[5]):find(fac, 1, true) and inZone(a) and pt(a)
+          if p then pts[#pts + 1] = p end
+        end
+        wp0 = RG.GearNearestAH and RG.GearNearestAH() or nil
+      end
+    end
     local keep = q and ((prep and prep.keep[q.id]) or (weave and weave.keep[q.id]))
     if not wanted(q, nil, g.quest) or (keep and not (RG.PrepObjectiveBefore and RG.PrepObjectiveBefore(q.id, g.label))) then
       -- (left out on purpose: not counted as somewhere else; a dungeon's own quest waits for the run, except an
       -- objective that has nothing to do with its mobs)
     elseif #pts > 0 then
-      local t = { act = "doing", title = g.quest, id = q and q.id, label = g.label, pts = pts, level = q and q.level, group = q and q.group, have = g.have, need = g.need, okind = g.okind }
+      local t = { act = "doing", title = g.quest, id = q and q.id, label = label, pts = pts, level = q and q.level, group = q and q.group, have = g.have, need = g.need, okind = okind }
       tasks[#tasks + 1] = t
       objOf[g.quest] = objOf[g.quest] or {}
       table.insert(objOf[g.quest], t)
@@ -652,10 +688,10 @@ local function buildTasks(narrow)
       -- here. Wake Memories, from Mount Hyjal, at Lake Everstill; Wild Guardians, from Felwood, its owlbeasts in
       -- Winterspring, which the route only lists in Felwood)
       local away = q and q.id and tripIds and (tripIds[q.id] or (errandOn and RG.QDATA[q.id] and RG.QDATA[q.id].cq)
-        or (listZone and g.wp0 and RG.QDATA[q.id] and RG.QDATA[q.id].cq and not RG.ListComes(RG.MapZone and RG.MapZone(g.wp0[1]), LIST_SOON)))
-      if g.wp0 and (prep or (tripIds and (inZone(g.wp0) or away))) and (prep or not waits(g.wp0)) then
+        or (listZone and wp0 and RG.QDATA[q.id] and RG.QDATA[q.id].cq and not RG.ListComes(RG.MapZone and RG.MapZone(wp0[1]), LIST_SOON)))
+      if wp0 and (prep or (tripIds and (inZone(wp0) or away))) and (prep or not waits(wp0)) then
         offOf[g.quest] = true
-        off[#off + 1] = { act = "doing", title = g.quest, id = q and q.id, label = g.label, wp = g.wp0, level = q and q.level, group = q and q.group, have = g.have, need = g.need, okind = g.okind }
+        off[#off + 1] = { act = "doing", title = g.quest, id = q and q.id, label = label, wp = wp0, level = q and q.level, group = q and q.group, have = g.have, need = g.need, okind = okind }
       end
     end
   end
@@ -1778,6 +1814,7 @@ end
 local WORK_IDLE, WORK_YD = 120, 250
 local working
 local progSeen = {}   -- [questID] = { [objective's words] = count done }, as last seen
+local tradeHad = {}   -- [questID] = whether the item somebody trades you for (RG.TRADES) was in your bags, as last seen
 local madeInLog = false   -- (a quest in your log asks for an item made from another: bag changes are watched too)
 local function scanProgress()
   if not (RG.db and RG.LogQuestInfos and C_QuestLog and C_QuestLog.GetQuestObjectives) then return false end
@@ -1786,6 +1823,13 @@ local function scanProgress()
   local madeNow, madeMoved = false, false
   for _, info in ipairs(RG.LogQuestInfos()) do
     local qid = info.questID
+    local tr = qid and RG.TRADES[qid]
+    if tr then
+      madeNow = true
+      local has = RG.ItemCount(tr.item) > 0
+      if tradeHad[qid] ~= nil and tradeHad[qid] ~= has then madeMoved = true; cache.dirty = true end
+      tradeHad[qid] = has
+    end
     if qid then
       live[qid] = true
       local old = progSeen[qid]
@@ -2042,6 +2086,26 @@ local function buildObjective()
         for _, st in ipairs(rest) do first[#first + 1] = st end
         plan.stops = first
       end
+    end
+  end
+  -- zone quests: everything left in the zone skipped, or waiting on what is: the trips out of it come first (Warsong
+  -- Supplies' axes in Booty Bay: the skipped steps came back on the card, and Skip did nothing)
+  if tasks and trips and RG.RouteMode and RG.RouteMode() == "zone" then
+    local skipped, open = false, false
+    for _, st in ipairs(plan.stops) do
+      if not st.off then
+        for _, it in ipairs(st.items) do
+          if it._sk then skipped = true elseif not it.deps then open = true end
+        end
+      end
+    end
+    if skipped and not open then
+      local first, rest = {}, {}
+      for _, st in ipairs(plan.stops) do
+        if st.off and not st._sk then first[#first + 1] = st else rest[#rest + 1] = st end
+      end
+      for _, st in ipairs(rest) do first[#first + 1] = st end
+      plan.stops = first
     end
   end
   -- (RG.TRY.errand) what your log has in a capital you're in or passing on the way to the guide's zone: before the rest

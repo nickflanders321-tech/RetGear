@@ -219,6 +219,15 @@ local function lookFor(obj, it)
     end
     return nil
   end
+  -- (an item somebody trades you, RG.TRADES: what to buy for them, then them)
+  local t = RG.TRADES and RG.TRADES[it.id]
+  if t then
+    local tr, have, text = RG.TradeStep(it.id, t.label)
+    if tr and text == it.label then
+      if have then return { npc = tr.npc, name = tr.who } end
+      return { name = tr.name, icon = GetItemIcon and GetItemIcon(tr.item) or nil, item = tr.name }
+    end
+  end
   local o = objectiveOf(d, it.okind, it.label)
   if not o then return nil end
   if o[1] == "o" then

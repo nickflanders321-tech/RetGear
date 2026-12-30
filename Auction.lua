@@ -87,6 +87,7 @@ function RG.QuestBuyIDs()
     if d then
       for _, o in ipairs(d.o or {}) do if o[1] == "i" then add(q.id, o[6]) end end
       for _, b in ipairs(d.br or {}) do add(q.id, b[1]) end
+      if RG.TRADES[q.id] then add(q.id, RG.TRADES[q.id].item) end   -- (what somebody trades you a quest's item for)
     end
   end
   return ids
