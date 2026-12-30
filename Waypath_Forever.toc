@@ -238,6 +238,8 @@ Completion.lua
 CharPage.lua
 CompletionBoard.lua
 CharBoard.lua
+Reputation.lua
+RepPage.lua
 SimExport.lua
 Compat.lua
 GateOff3.lua

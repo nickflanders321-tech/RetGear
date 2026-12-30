@@ -101,6 +101,8 @@ local SECTIONS = {
   -- is Gear Sets.)
   { key = "equip",   label = "Gear",    icon = "Interface\\AddOns\\Waypath\\Media\\Icons\\Gear", tabs = { "gear", "bis", "tiers" } },
   { key = "economy", label = "Professions", icon = "Interface\\AddOns\\Waypath\\Media\\Icons\\Economy", tabs = { "prof" } },
+  -- (Reputation, a section of its own: the user's pick, 2026-12-29; Reputation.lua and RepPage.lua)
+  { key = "reputation", label = "Reputation", icon = "Interface\\AddOns\\Waypath\\Media\\Icons\\Reputation", tabs = { "rep", "repwrits", "repcrates" } },
   { key = "cards",   label = "Cards",   icon = "Interface\\AddOns\\Waypath\\Media\\Icons\\Cards", tabs = { "cards" } },
 }
 local GROUPS, PARENT = {}, {}
@@ -111,7 +113,8 @@ local ALIAS = { money = "economy", spec2 = "equip", group = "journey" }
 local SUBLABEL = { route = "Quests", dungeons = "Dungeons", raidprep = "Raid Prep", raids = "Raids", flights = "Flight Paths", misc = "Misc",
   gear = "Current Gear", bis = "Gear Sets", tiers = "Tier Sets", raid = "Raid & Tier",
   prof = "Professions", camp = "Camping", gold = "Gold",
-  cards = "Cards", settings = "Settings", character = "Overview", chargains = "What Adds the Most", charguild = "Guild", chareveryone = "Everyone" }
+  cards = "Cards", settings = "Settings", character = "Overview", chargains = "What Adds the Most", charguild = "Guild", chareveryone = "Everyone",
+  rep = "All Reputations", repwrits = "Writs", repcrates = "Waylaid Crates" }
 local function parentOf(tab) return PARENT[tab] or tab end
 state.lastSub = {}
 -- Pages that are part of another page now, or have another name: the quest plan is Questing (My Quest Log), the 2nd
@@ -2626,6 +2629,9 @@ local TITLES = {
   raid  = { "Raid & Tier", "Your best raid upgrades, every tier set and the way to each piece" },
   bis   = { "Gear Sets", "Pre-raid best in slot and your own gear sets, slot by slot: change any slot to the item you want" },
   tiers = { "Tier Sets", "Your class's tier sets, a tab a tier: each piece, what you have and where it drops" },
+  rep = { "Reputation", "Your standings, what each one gives and how to earn it" },
+  repwrits = { "Writs", "The Craftsman's Writs you haven't done, by who takes them: the best stops first" },
+  repcrates = { "Waylaid Crates", "Every Waylaid Crate by what a Merchant's Favor costs, and the cheapest way to fill it" },
 }
 -- a sub-tab's name on its button
 local function subName(sub)
@@ -3990,6 +3996,9 @@ function RENDER.character() return RG.CharPage and RG.CharPage.render() or 0 end
 function RENDER.chargains() return RG.CharPage and RG.CharPage.renderGains and RG.CharPage.renderGains() or 0 end
 function RENDER.charguild() return RG.CharBoard and RG.CharBoard.render("guild") or 0 end
 function RENDER.chareveryone() return RG.CharBoard and RG.CharBoard.render("everyone") or 0 end
+function RENDER.rep() return RG.RepPage and RG.RepPage.render("all") or 0 end
+function RENDER.repwrits() return RG.RepPage and RG.RepPage.render("writs") or 0 end
+function RENDER.repcrates() return RG.RepPage and RG.RepPage.render("crates") or 0 end
 function RG.RefreshUINow()
   if not frame or not frame:IsShown() then return end
   -- (not while a card is held by the mouse: a redraw hides every row first, and that would drop it. UIParts.lua
@@ -4842,6 +4851,13 @@ ACTIONS.charguild = function() return RG.CharBoard and RG.CharBoard.actions("gui
 SHOWCASE.chareveryone = function() return RG.CharBoard and RG.CharBoard.panel("everyone") or nil end
 ACTIONS.chareveryone = function() return RG.CharBoard and RG.CharBoard.actions("everyone") or nil end
 ACTIONS.tiers = function() return RG.TierPage and RG.TierPage.actions() or nil end
+-- (Reputation: the faction, the stop or the crate picked, RepPage.lua)
+SHOWCASE.rep = function() return RG.RepPage and RG.RepPage.panelAll() or nil end
+ACTIONS.rep = function() return RG.RepPage and RG.RepPage.actionsAll() or nil end
+SHOWCASE.repwrits = function() return RG.RepPage and RG.RepPage.panelWrits() or nil end
+ACTIONS.repwrits = function() return RG.RepPage and RG.RepPage.actionsWrits() or nil end
+SHOWCASE.repcrates = function() return RG.RepPage and RG.RepPage.panelCrates() or nil end
+ACTIONS.repcrates = function() return RG.RepPage and RG.RepPage.actionsCrates() or nil end
 
 -- (Settings has no panel: what a setting does is on the line under its name, and its actions are rows in the list)
 

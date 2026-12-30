@@ -93,8 +93,14 @@ def bell():
     dot(d, c, 218, 18)
     save(im, 'Bell')
 
+def reputation():   # a banner on its pole
+    im, d = new()
+    line(d, [(64, 30), (64, 232)])
+    line(d, [(64, 48), (204, 48), (168, 98), (204, 148), (64, 148)])
+    save(im, 'Reputation')
+
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
-    journey(); gear(); economy(); cards(); settings(); arrow(); tracker(); sound(); report(); bell()
+    journey(); gear(); economy(); cards(); settings(); arrow(); tracker(); sound(); report(); bell(); reputation()
     chevron('FoldLeft', True); chevron('FoldRight', False)
     print('ok')

@@ -163,7 +163,7 @@ return {
       -- the main window: every page at its smallest, its usual and a large size
       RG.ShowTab("route"); T.step(1)
       main = G.WaypathFrame
-      local pages = { "character", "chargains", "charguild", "chareveryone", "route", "plan", "dungeons", "attune", "raids", "flights", "misc", "gear", "bis", "tiers", "prof", "fish", "cook", "ah", "gold", "mail", "cards", "settings" }
+      local pages = { "character", "chargains", "charguild", "chareveryone", "rep", "repwrits", "repcrates", "route", "plan", "dungeons", "attune", "raids", "flights", "misc", "gear", "bis", "tiers", "prof", "fish", "cook", "ah", "gold", "mail", "cards", "settings" }
       for _, size in ipairs({ { 700, 480 }, { 980, 640 }, { 1400, 900 } }) do
         -- (the game lays the window out again as its size changes; the fake one has to be told)
         main:SetSize(size[1], size[2]); if RG.FitMainWindow then pcall(RG.FitMainWindow) end; if RG.UIRelayout then RG.UIRelayout() end; RG.RefreshUINow(); T.step(0.5)

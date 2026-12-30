@@ -268,7 +268,7 @@ local function scenes(T)
       end)
       -- the main window, each rail tab, idle
       -- (a click on a page's tab is what the player feels: its first opening, what it builds once, and a later one)
-      for _, tab in ipairs({ "character", "chargains", "charguild", "chareveryone", "route", "dungeons", "raids", "flights", "misc",
+      for _, tab in ipairs({ "character", "chargains", "charguild", "chareveryone", "rep", "repwrits", "repcrates", "route", "dungeons", "raids", "flights", "misc",
           "gear", "bis", "tiers", "prof", "cards", "settings" }) do
         local ok = pcall(function()
           local c0 = os.clock()

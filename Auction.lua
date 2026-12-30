@@ -44,6 +44,7 @@ local function isTracked(id)
   if RG.BagSellSet and RG.BagSellSet()[id] then return true end
   if RG.GoldIDs and select(2, RG.GoldIDs())[id] then return true end
   if RG.WaylaidMatWatched and RG.WaylaidMatWatched(id) then return true end   -- (materials of a Waylaid Crate you carry)
+  if RG.RepWatched and RG.RepWatched(id) then return true end   -- (writs, what they ask for, crates and what fills them: the Reputation pages)
   if RG.MAIL_QUESTS then for _, q in ipairs(RG.MAIL_QUESTS) do for _, it in ipairs(q.items) do if it[1] == id then return true end end end end
   return false
 end

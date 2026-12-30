@@ -329,8 +329,8 @@ return {
       RG.RefreshUINow(); T.step(0.5)
       T.ok(page(T):find("Honor Points", 1, true), "a currency under a header folded in the game's window stays")
       -- a short window: the satchel keeps its two lines (hearth, gold) and shows the currencies there's room for
-      -- (536: the old 462, the Character section's 40 and the quick switches at the rail's foot, 34)
-      size(1120, 536)
+      -- (576: the old 462, the Character and Reputation sections' 40 each and the quick switches at the rail's foot, 34)
+      size(1120, 576)
       local n = 0
       for _, v in ipairs(f.side.curRows) do if v:IsVisible() then n = n + 1 end end
       T.ok(f.side.satchel:IsShown() and n == 2, "a short window shows the ones that fit (" .. n .. " of 3)")

@@ -7,6 +7,14 @@ cross-check warnings, or from players' bug reports). Keep entries short and conc
 
 ## To do
 
+- Reputation section (Reputation.lua, RepPage.lua; the user's ask of 2026-12-29, canvas "Waypath+ Reputation page"):
+  built are All Reputations, Writs and Waylaid Crates. Still open: what each standing gives and how to earn it for the
+  factions other than the supply one (they show their standing only: the quest data's `rp` still lists Classic's
+  Naxxramas quests, so it wasn't used; needs a source for WoW Forever). To check in the game: the supply factions' IDs
+  (2587 Horde, 2586 Alliance, from Sign Me Up!'s `rp`), that Merchant's Favor is in the currency list under that name,
+  that a writ done as a daily before December 8 counts as done, that a crate with a Forged Delivery Receipt gives 50
+  reputation (sources disagree), and what the Alliance's pack mount is called. A stop's order is its cost per
+  reputation with a tenth off for each further writ there (my rule, the user hasn't seen it spelled out).
 - Ordered Guide: the planned order of zones (`RG.TRY.list`, on since 2026-12-08; the user: the Ordered Guide can be
   planned lists, Zone Quests stays as it is, a character who outgrows its list drops back to the ranking;
   tools/harness/README.md, "Zone by zone", has the method and every number). A list of zones found by search
