@@ -968,6 +968,15 @@ local function buildTasks(narrow)
     end
   end
   end
+  -- one whose starting item is in your bags is started from there (the tracker's "Start from your bags"): no trip to the
+  -- mob that drops it
+  if RG.HeldStarter and next(RG.HeldStarters()) then
+    for _, list in ipairs({ tasks, off, errands }) do
+      for i = #list, 1, -1 do
+        if list[i].act == "pickup" and RG.HeldStarter(list[i].id) then table.remove(list, i) end
+      end
+    end
+  end
   -- (RG.TRY.extra = yards, the Ordered Guide's: a quest you took that its plan leaves out, RG.QuestOffPlan, is done only
   -- on the way: each of its steps within that many yards of a stop the plan makes anyway, the spots farther off dropped.
   -- One with a step nowhere near is left out, "not worth it" under Also in your log. Picking it up is behind you, but
@@ -1022,7 +1031,7 @@ local function buildTasks(narrow)
       local _, _, list = chainNear(t.id)
       for _, f in ipairs(list) do
         local d = RG.QDATA[f]
-        if added < CHAIN_MAX and d and not have[f] and not logged(f, d.n) and not isDone(f) and not d.rep and wanted(nil, f, d.n)
+        if added < CHAIN_MAX and d and not have[f] and not logged(f, d.n) and not isDone(f) and not d.rep and wanted(nil, f, d.n) and not (RG.HeldStarter and RG.HeldStarter(f))
           and not (RG.HideProfQuest and RG.HideProfQuest(f)) and not greyChain(f) then
           -- (it may wait only on quests of this chain: the one handed in here, and the ones before it in the plan)
           opened[t.id] = true

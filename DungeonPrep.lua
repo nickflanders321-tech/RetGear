@@ -486,13 +486,15 @@ end
 
 -- Items that start a quest, in your bags (the user, 2026-12-30: Unending Torment's and Crest of Lordaeron's were looted
 -- in Ruins of Lordaeron and the tracker still had them as "in the run"). The game says which quest an item starts
--- (GetContainerItemQuestInfo); the dungeons' own are listed too, for when it doesn't (QuestieDB's Forever data).
+-- (GetContainerItemQuestInfo); for when it doesn't, the quest data, and the dungeons' own it has no drop for (QuestieDB's
+-- Forever data).
 local STARTS = {
   [2874] = 373, [10454] = 3373, [12563] = 4903, [12780] = 5089, [13250] = 5262, [17008] = 6522, [16790] = 6564, [16782] = 6922,
   [10441] = 6981, [18356] = 7498, [18357] = 7499, [18358] = 7500, [18359] = 7501, [18360] = 7502, [18361] = 7503, [18362] = 7504,
   [18363] = 7505, [18364] = 7506, [18401] = 7507, [18987] = 7761, [249698] = 92070, [251520] = 92415, [268579] = 95189,
   [268535] = 95195, [275521] = 95204, [280438] = 97288, [281030] = 98423,
 }
+local fromData   -- the same from the quest data's own starting items (Objectives.lua's si), built on first use
 local startsMemo = {}   -- item id -> the quest it starts, or false
 function RG.ItemStartsQuest(id, bag, slot)
   local kept = startsMemo[id]
@@ -504,7 +506,14 @@ function RG.ItemStartsQuest(id, bag, slot)
     q = ok and type(info) == "table" and tonumber(info.questID) or nil
     if q == 0 then q = nil end
   end
-  q = q or STARTS[id]
+  if not q and not fromData and RG.QDATA then
+    fromData = {}
+    for quest, d in pairs(RG.QDATA) do
+      local it = not d.s and d.si and d.si[1] == "i" and d.si[7]
+      if it and (not fromData[it] or forMe(d)) then fromData[it] = quest end
+    end
+  end
+  q = q or STARTS[id] or (fromData and fromData[id])
   -- (a "no" is kept only once the game has loaded the item)
   if q or RG.ItemName("item:" .. id) then startsMemo[id] = q or false end
   return q
@@ -530,6 +539,34 @@ function RG.HeldStarters()
     end
   end
   return held
+end
+-- The item in your bags that starts a quest, when you can start it now (nil: no such item, or the quest waits for a
+-- level or an earlier quest). Asked without "it may drop": it has dropped.
+function RG.HeldStarter(id)
+  local h = id and RG.HeldStarters()[id]
+  local d = h and qd(id)
+  if not h or (d and RG.QuestBlocked(id, setmetatable({ si = false }, { __index = d }))) then return nil end
+  return h
+end
+-- The quests to start from your bags, for the Ordered Guide and Zone Quests (the user, 2026-12-30): { { id, name, level,
+-- held }, ... } by level. A dungeon's too, though those views leave its quests out: starting one costs nothing. guide:
+-- not the ones the Ordered Guide leaves out (dropped, not worth it, grey)
+function RG.BagQuests(guide)
+  local out, inLog = {}, nil
+  for id in pairs(RG.HeldStarters()) do
+    if not inLog then
+      inLog = {}
+      for _, q in ipairs(RG.MyQuests and RG.MyQuests() or {}) do if q.id then inLog[q.id] = true end end
+    end
+    local d = qd(id)
+    if d and not inLog[id] and not isDone(id) and not d.rep and forMe(d) and not (RG.HideProfQuest and RG.HideProfQuest(id))
+      and not (guide and (RG.QuestAbandoned(id) or RG.QuestLeftOut(id) or RG.QuestRareDrop(id) or RG.GreyChain(id))) then
+      local h = RG.HeldStarter(id)
+      if h then out[#out + 1] = { id = id, name = d.n, level = d.l, held = h } end
+    end
+  end
+  table.sort(out, function(a, b) if (a.level or 0) ~= (b.level or 0) then return (a.level or 0) < (b.level or 0) end return a.id < b.id end)
+  return out
 end
 
 local plans, plansAt = {}, nil
@@ -625,7 +662,7 @@ function RG.PrepPlanNow(name)
       elseif why and why:find("^at level") then s.state, s.why = "level", why
       elseif why then s.state, s.why = "wait", why
       else s.state = "pickup" end
-      if s.state == "inside" or s.state == "pickup" then s.held = RG.HeldStarters()[x] end
+      if s.state == "inside" or s.state == "pickup" then s.held = RG.HeldStarter(x) end
       if s.state ~= "never" then t.chain[#t.chain + 1] = s end
     end
     -- (where each is in its chain: "step 3/11" says more than "later". The chain only holds what's left to do, so

@@ -5,7 +5,46 @@ local SHADUMBRA, URSANGOUS, HUNT = 24, 23, 6383   -- Shadumbra's Head, Ursangous
 local FETID = nil   -- found by name: Fetid Corruption, from a Corrupted Growth (Mount Hyjal)
 local NEAR_SHADUMBRA = { 1440, 56.5, 55.0 }
 
+local function tracker(T) return table.concat(T.tracker(), " | ") end
+local function planned(RG, id)
+  for _, st in ipairs((RG.GuidePlan() or {}).stops or {}) do
+    for _, it in ipairs(st.items) do if it.id == id and it.act == "pickup" then return true end end
+  end
+  return false
+end
+
 return {
+  {
+    name = "starter-in-bags",
+    about = "the Ordered Guide and Zone Quests list a looted item that starts a quest (Shadumbra's Head; a dungeon's, Unending Torment) under Start from your bags with a button, and the plan no longer goes to the mob; taken, or not open yet, it isn't listed",
+    race = "Orc", class = "MAGE", level = 26,
+    run = function(T)
+      local RG = T.RG
+      RG.db.routeGuide = true
+      RG.SetZonePick("Ashenvale"); T.step(1)
+      RG.SetRouteMode("zone", true); T.go(NEAR_SHADUMBRA); T.step(2)
+      T.ok(not tracker(T):find("Start from your bags", 1, true), "nothing looted: no such section")
+      T.give(16304); T.step(2)   -- (Shadumbra's Head)
+      T.ok(not tracker(T):find("Start from your bags", 1, true), "The Ashenvale Hunt not done: it can't be started yet")
+      T.Wd.state.done[HUNT] = true
+      RG.ForgetQuestSpots(); RG.Touch(); RG.MarkObjectiveDirty(); RG.Objective(true); T.step(2)
+      T.give(280438); T.step(2)   -- (Unending Torment's, from Ruins of Lordaeron)
+      for _, mode in ipairs({ "zone", "guide" }) do
+        RG.SetRouteMode(mode, true); T.step(2)
+        RG.Objective(true); RG.RefreshTracker(); T.step(1)
+        local all = tracker(T)
+        T.ok(all:find("Start from your bags", 1, true), mode .. ": the section is there (" .. all .. ")")
+        T.ok(all:find("Click Shadumbra's Head in your bags", 1, true), mode .. ": Shadumbra's Head, with the item to click")
+        T.ok(all:find("Unending Torment", 1, true), mode .. ": a dungeon's quest too")
+        T.eq(T.W.G.WaypathTracker.itemsShown, 2, mode .. ": a button each")
+        T.ok(not planned(RG, SHADUMBRA), mode .. ": the plan doesn't go to Shadumbra")
+      end
+      RG.SetRouteMode("zone", true); T.step(2)
+      T.ok(planned(RG, URSANGOUS), "Ursangous's Paw, not looted, is still a step")
+      T.ok(T.Wd.accept(SHADUMBRA, true), "Shadumbra's Head started"); T.step(2)
+      T.ok(not tracker(T):find("Click Shadumbra's Head in your bags", 1, true), "in your log: not listed any more")
+    end,
+  },
   {
     name = "pickup-start-words",
     about = "a quest from a mob's drop says Loot ... from the mob, one from an object says Click the object; a giver's still says Pick up",

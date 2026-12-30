@@ -2050,6 +2050,13 @@ function RG.RefreshTracker()
     if all > shown then n = n + 1; y = item(n, y, GREY .. "+" .. (all - shown) .. " more|r", { single = true, indent = 8, noArrow = true }) end
     y = gap(y)
   end
+  -- under a quest whose starting item is in your bags: which item to click, and a button that does it at the right of
+  -- the two lines (placed out of combat only)
+  local function startLine(held, name, tip)
+    if RG.TrackerItemPlace and RG.Opt("trackerItems") ~= false then RG.TrackerItemPlace(line(n), held, { title = name }) end
+    n = n + 1
+    y = item(n, y, "|cffe6e6e6Click " .. (held.name or "its item") .. " in your bags|r", { single = true, indent = 24, rpad = 32, tip = tip })
+  end
   local function routeSection()
     local r = currentEntry()
     if not r then
@@ -2391,7 +2398,24 @@ function RG.RefreshTracker()
     -- list beside it read as more to do; the user, 2026-12-19)
     if view == "guide" then forDungeon(); comingUp(r) end
   end
-  if view == "guide" or view == "zone" then routeSection() end
+  -- looted items that start a quest, over the route's steps: a line each with the item to click, and its button
+  local function bagSection()
+    local list = RG.BagQuests and RG.BagQuests(view == "guide") or {}
+    if #list == 0 then return end
+    local isFolded
+    n = n + 1; y, isFolded = section(n, y, "Start from your bags", "bagquests", GREY .. #list .. "|r")
+    if not isFolded then
+      for _, e in ipairs(list) do
+        local tip = "|cffffffff" .. e.name .. "|r" .. (e.level and (GREY .. "  (level " .. e.level .. ")|r") or "") .. "\n|cffffffff" ..
+          (e.held.name or "The item that starts it") .. "|r" .. GREY .. " is in your bags: click it to start the quest.|r"
+        n = n + 1
+        y = item(n, y, RG.LevelTag(e.level) .. "|cffffffff" .. e.name .. "|r", { single = true, indent = 8, rpad = 32, right = GOLD .. "start it|r", tip = tip })
+        startLine(e.held, e.name, tip)
+      end
+    end
+    y = gap(y)
+  end
+  if view == "guide" or view == "zone" then bagSection(); routeSection() end
   -- 2b. at 60, Pix Xizzix's weekly quest until you've picked it up this week (Weekly.lua; the user's pick, 2026-12-06):
   -- under the route's steps, over every other view's list
   local pix = RG.PixReminder and RG.PixReminder()
@@ -2897,13 +2921,8 @@ function RG.RefreshTracker()
                 elseif RG.ShowDungeon then RG.ShowDungeon(pl.name, "quests", { quest = r.t and r.t.id or st.id }) end   -- (the rest: read it on the dungeon's page)
               end,
               onRightClick = function() RG.PrepSkipMenu(r.t, st) end })
-          -- (looted, not started: the item to click, and a button that does it; placed out of combat only)
-          if st.held then
-            if RG.TrackerItemPlace then RG.TrackerItemPlace(line(n), st.held, { title = st.name }) end
-            n = n + 1
-            y = item(n, y, "|cffe6e6e6Click " .. (st.held.name or "its item") .. " in your bags|r", { single = true, indent = 24, rpad = 32,
-              tip = table.concat(lines, "\n") })
-          end
+          -- (looted, not started)
+          if st.held then startLine(st.held, st.name, table.concat(lines, "\n")) end
           -- (one kept for the run: its objectives under it while you're in a dungeon, or once it's under way)
           if r.g == "have" and RG.QuestObjectiveWords then
             local objs = RG.QuestObjectiveWords(st.id)
