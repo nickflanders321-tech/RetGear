@@ -7,6 +7,18 @@ cross-check warnings, or from players' bug reports). Keep entries short and conc
 
 ## To do
 
+- Possible option, not decided (the user, 2026-12-30: wait for their go-ahead): each player's talent spec on the
+  Guild and Everyone player panel, both dual specs, such as "Frost 10/0/41 (active)" and "Arcane 31/0/20".
+  - Reading it: `C_SpecializationInfo.GetCombatConfigIDForSpecGroup(1 or 2)` gives either spec's talents, the inactive
+    one too, and `GetActiveSpecGroup()` which is active (in Forever's client code: Blizzard_ClassTalentsFrame.lua uses
+    it for the tab you aren't in). SimExport.lua's `talentRanks` reads the active one only; give it the config, then
+    count each tree's points by RG.SIM_TALENTS (`SE.mainTree`). Add the call to Compat.lua's NEEDS. To check in the
+    game first, on a character with dual spec; if the inactive one comes back nil, keep each spec from when it was active.
+  - Sharing it: only a player's own copy can send it. It needs a new message kind in CompletionBoard.lua: older copies
+    refuse a D| or X| with anything added. Under "Share my completion", with talents added to the switch's label;
+    "Not shared yet" for older versions.
+  - Showing it: the points beside the name (a hybrid's main tree says little), no name with no points or a tie, and
+    druids as Feral (bear and cat share a tree).
 - Reputation section (Reputation.lua, RepPage.lua; the user's ask of 2026-12-29, canvas "Waypath+ Reputation page"):
   built are All Reputations, Writs and Waylaid Crates. Still open: what each standing gives and how to earn it for the
   factions other than the supply one (they show their standing only: the quest data's `rp` still lists Classic's
