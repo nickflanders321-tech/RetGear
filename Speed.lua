@@ -1572,11 +1572,15 @@ local function spfApi()
 end
 RG.SPFApi = spfApi
 function RG.SPFInstalled() return ShortestPathForever ~= nil and type(ShortestPathForever.API) == "table" end
-local function spfActive()
-  local api = spfApi()
+local function spfOwned(api)
   if not (api and api.CurrentStop) then return false end
   local ok, cur = pcall(api.CurrentStop, "Waypath+")
   return ok and cur ~= nil
+end
+local spfAdopted, spfEnd   -- (below, after the pin's own helpers)
+local function spfActive()
+  local api = spfApi()
+  return spfOwned(api) or spfAdopted(api)
 end
 local refreshArrow
 local spfStandDown   -- (below, after the pin's own helpers)
@@ -1627,6 +1631,46 @@ local function placed()
     lastPlaced, lastLabel = { map = p[1], x = p[2], y = p[3] }, p[4]
   end
   return lastPlaced
+end
+-- Shortest Path Forever also plans a journey of its own, under nobody's name, to any map pin that appears (its "map pin
+-- routes", on by default), ours too: a place we'd kept for our own arrow it then guided anyway, and moved the pin to its
+-- route's next bend. Our arrow took that bend, a few yards off, for the place: "Arrived", the pin cleared, the guide put
+-- it back, and round again every three seconds, standing still (seen in play, Undercity, 2026-12-30). A journey of no
+-- owner's to the place we pinned is that one. (Looked at
+-- twice a second at most, or when the pin moves: reading its journey copies it. now: look this moment, wherever the pin is.)
+local adoptAt, adoptPin, adoptX, adoptY, adoptIs = -99, nil, nil, nil, false
+spfAdopted = function(api, now)
+  local lp = placed()
+  if not (lp and api and api.Journey) then return false end
+  local t = GetTime and GetTime() or 0
+  local cur = C_Map and C_Map.GetUserWaypoint and C_Map.GetUserWaypoint()
+  local cx, cy = cur and cur.position.x * 100, cur and cur.position.y * 100
+  if not now then
+    if cur and cur.uiMapID == lp.map and math.abs(cx - lp.x) < 0.2 and math.abs(cy - lp.y) < 0.2 then return false end
+    if adoptPin == lp and adoptX == cx and adoptY == cy and t >= adoptAt and t - adoptAt < 0.5 then return adoptIs end
+  end
+  adoptAt, adoptPin, adoptX, adoptY, adoptIs = t, lp, cx, cy, false
+  local ok, j = pcall(api.Journey)
+  local g = ok and type(j) == "table" and j.owner == nil and j.goal
+  if g and g.map and g.x and g.y then
+    -- (its place can be on another map than the one we pinned on: compared in the world, in yards)
+    local c, x, y = toWorld(g.map, g.x * 100, g.y * 100)
+    local c2, x2, y2 = toWorld(lp.map, lp.x, lp.y)
+    adoptIs = c ~= nil and c == c2 and x ~= nil and x2 ~= nil and (x - x2) ^ 2 + (y - y2) ^ 2 < 25
+  end
+  return adoptIs
+end
+-- End its guide to our place, whichever way it began. One of no owner's can't be cancelled by name: asked for the same
+-- place under ours, SPF hands it over as it is, and then it can. The game's pin is left on, or put back on, our place.
+spfEnd = function(api)
+  if not (api and api.Cancel) then return end
+  if not spfOwned(api) then
+    if not (api.Navigate and spfAdopted(api, true)) then return end
+    local lp = placed()
+    pcall(api.Navigate, "Waypath+", lp.map, lp.x / 100, lp.y / 100, lastLabel or "Waypoint")
+  end
+  pcall(api.Cancel, "Waypath+")
+  adoptAt = -99
 end
 -- Is the pin on the map (cur) Waypath+'s own? One it placed and nothing has moved. Or, while Shortest Path Forever
 -- guides a pin we handed it, wherever the game's pin is now: it moves the game's pin along its own route (to the next
@@ -1704,7 +1748,7 @@ spfStandDown = function()
   if inCombat() then deferredStand = true; return end
   if mapOpen() then deferredStand = true; watchMap(); return end
   local lp = placed()
-  pcall(api.Cancel, "Waypath+")
+  spfEnd(api)
   -- (its guide ending puts back the pin it found, ours, or leaves none: on a teleport leg it had taken the pin off)
   stoodDown = lp and { wp = { lp.map, lp.x, lp.y, lastLabel or "Waypoint" }, pinLeft = currentPin() ~= nil } or nil
 end
@@ -1716,7 +1760,7 @@ end
 -- Nor is a place whose way there starts with a mage's portal, while you're in a capital: SPF has to start a portal
 -- somewhere, so it walked you across the Undercity to the Magic Quarter, where nothing stands (seen in play,
 -- 2026-12-23). Our arrow leads to the bank and says to ask in chat; out of the capital, portalWatch hands the place
--- over. (With SPF's own "follow map pins" on, it still draws a way to our pin: to the bank too, Travel.lua's BANK.)
+-- over.
 local SPF_NEAR = 100
 local portalWait   -- the place kept back from SPF for a portal
 local portalWatch = CreateFrame("Frame")
@@ -1730,6 +1774,7 @@ local function nearHere(wp)
   local c2, x, y = wpWorld(wp)
   return c ~= nil and c == c2 and px ~= nil and x ~= nil and ((x - px) ^ 2 + (y - py) ^ 2) <= SPF_NEAR * SPF_NEAR
 end
+local handing = false   -- (a pin is being placed: its own events don't ask for it again)
 function RG.PinWaypoint(wp, quiet)
   if not (wp and C_Map and C_Map.SetUserWaypoint and UiMapPoint) then RG.Print("This client doesn't support map pins.") return end
   -- (waiting, the arrow points there already: refreshArrow shows it, though the game's pin is the old one or none)
@@ -1748,16 +1793,20 @@ function RG.PinWaypoint(wp, quiet)
   local api = spfApi()
   local near = api and nearHere(wp)
   -- (its guide ended first: ending puts back the pin it found, which would replace ours)
-  if near and api.Cancel and spfActive() then pcall(api.Cancel, "Waypath+") end
+  local was = handing
+  handing = true
+  if near then spfEnd(api) end
   local ok = pcall(C_Map.SetUserWaypoint, UiMapPoint.CreateFromCoordinates(wp[1], wp[2] / 100, wp[3] / 100))
-  if not ok then if not quiet then RG.Print("Can't pin " .. wp[4] .. " from here.") end return end
+  if not ok then handing = was; if not quiet then RG.Print("Can't pin " .. wp[4] .. " from here.") end return end
   lastPlaced = { map = wp[1], x = wp[2], y = wp[3] }; lastLabel = wp[4]
   if RG.db then RG.db.lastPin = { wp[1], wp[2], wp[3], wp[4] } end
   pinSerial = pinSerial + 1
   stoodDown = nil
   portalWait = near and RG.PortalLeg and RG.PortalLeg(wp[1]) and wp or nil
   portalWatch:SetShown(portalWait ~= nil)
-  if api and not near then pcall(api.Navigate, "Waypath+", wp[1], wp[2] / 100, wp[3] / 100, wp[4]) end
+  -- (near, it may have taken the new pin for a journey of its own already: that one ends)
+  if near then spfEnd(api) elseif api then pcall(api.Navigate, "Waypath+", wp[1], wp[2] / 100, wp[3] / 100, wp[4]) end
+  handing = was
   -- you asked for it (a click, not the route moving on by itself): if the arrow was switched off, it comes back on
   if not quiet and RG.db and not RG.Opt("arrow") then RG.db.arrow = true end
   if RG.RefreshArrow then RG.RefreshArrow() end
@@ -1768,7 +1817,6 @@ end
 -- its guide ends and the pin is ours again, so the arrow is ours and measures to the place itself. Our arrow showed
 -- beside its arrow before, pointing at that bend with the map's name for a label: in the Undercity "62 yd" through a
 -- wall while you stood at the quest giver (seen in play, 2026-12-20).
-local handing = false
 local lpKey, lpWp
 local spfWatch = CreateFrame("Frame")
 spfWatch:Hide()
@@ -1821,7 +1869,7 @@ function RG.ClearWaypoint()
   if inCombat() then deferredClear = true; if arrow then arrow:Hide() end return end
   if mapOpen() then deferredClear = true; watchMap(); if arrow then arrow:Hide() end return end
   local api = spfApi()
-  if api and api.Cancel then pcall(api.Cancel, "Waypath+") end
+  spfEnd(api)
   if C_Map and C_Map.ClearUserWaypoint then pcall(C_Map.ClearUserWaypoint) end
   if arrow then arrow:Hide() end
 end

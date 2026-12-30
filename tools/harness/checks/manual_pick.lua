@@ -286,6 +286,84 @@ return {
     end,
   },
   {
+    name = "shortest-path-map-pin-routes",
+    about = "Shortest Path Forever's own \"map pin routes\" (on by default) takes any new pin for a journey of nobody's and "
+      .. "moves the pin to its next bend: a place kept for our arrow is taken back, and it doesn't say Arrived over and over "
+      .. "at the bend beside you (seen in play, Undercity, 2026-12-30: Master Apothecary Faranell, 87 yd)",
+    race = "Undead", class = "ROGUE", level = 15,
+    run = function(T)
+      local RG, CM, P = T.RG, T.W.apis.C_Map, T.G.UiMapPoint
+      local spf = shortestPath(T)
+      local HERE = { 1458, 55.0, 60.0 }
+      T.go(HERE); T.step(2)
+      -- as the real one: a pin that isn't its own writing, somewhere it isn't going yet, starts a journey with no owner; its
+      -- guide then moves the pin to the next bend, and ending it puts back the pin it found
+      local realSet, realClear = CM.SetUserWaypoint, CM.ClearUserWaypoint
+      local own, adopt, taken, clears = false, true, 0, 0
+      local function bend() own = true; realSet(P.CreateFromCoordinates(HERE[1], HERE[2] / 100 + 0.002, HERE[3] / 100)); own = false end
+      CM.SetUserWaypoint = function(p)
+        realSet(p)
+        local x, y = p.position.x * 100, p.position.y * 100
+        local r = spf.route
+        if adopt and not own and not (r and r[1] == p.uiMapID and math.abs(r[2] - x) < 0.01 and math.abs(r[3] - y) < 0.01) then
+          taken = taken + 1
+          spf.route = { p.uiMapID, x, y, found = p }
+        end
+        T.W.fire("USER_WAYPOINT_UPDATED")
+      end
+      CM.ClearUserWaypoint = function() clears = clears + 1; realClear(); T.W.fire("USER_WAYPOINT_UPDATED") end
+      spf.API.Navigate = function(owner, map, x, y, title)
+        local r = spf.route
+        if r and r[1] == map and math.abs(r[2] - x * 100) < 0.01 and math.abs(r[3] - y * 100) < 0.01 then r.owner = owner; return true end
+        spf.route = { owner = owner, map, x * 100, y * 100, title, found = CM.GetUserWaypoint() }
+        return true
+      end
+      spf.API.Cancel = function(owner)
+        local r = spf.route
+        if not (r and r.owner == owner) then return false end
+        spf.route = nil
+        if r.found then own = true; realSet(r.found); own = false end
+        return true
+      end
+      spf.API.Journey = function()
+        local r = spf.route
+        if not r then return nil, "none" end
+        return { owner = r.owner, goal = { map = r[1], x = r[2] / 100, y = r[3] / 100 } }
+      end
+      local arrived, onArrive = 0, RG.OnArrive
+      RG.OnArrive = function(...) arrived = arrived + 1; return onArrive(...) end
+      local place = { 1458, 47.0, 70.0, "Master Apothecary Faranell" }
+      local function ours(when)
+        local A = T.G.WaypathArrow
+        T.ok(spf.route == nil, when .. ": Shortest Path Forever has no journey to our place")
+        T.ok(T.near(T.arrow(), place, 0.05), when .. ": the pin is on the place itself (it's at " .. at(T.arrow()) .. ")")
+        T.ok(A and A:IsShown(), when .. ": our arrow is on")
+        T.eq(A and A.label:GetText(), place[4], when .. ": named for the place")
+        T.eq(arrived, 0, when .. ": it never said Arrived")
+      end
+      RG.ArrowTo(place)
+      T.ok(taken > 0, "it took our new pin for a journey of its own")
+      if spf.route then bend() end
+      T.step(8)
+      ours("pinned")
+      -- the same place pinned again (the guide does)
+      RG.PinWaypoint(place, true); if spf.route then bend() end
+      T.step(4)
+      ours("pinned again")
+      -- one already running (it resumes its journey after a /reload), the pin on its bend beside you
+      spf.route = { place[1], place[2], place[3], found = CM.GetUserWaypoint() }
+      bend(); T.W.fire("USER_WAYPOINT_UPDATED"); T.step(4)
+      ours("one already running")
+      -- a pin of your own that it guides stays its
+      spf.route = { 1458, 66.0, 40.0 }
+      own = true; realSet(P.CreateFromCoordinates(1458, 0.66, 0.40)); own = false
+      T.step(4)
+      T.ok(spf.route ~= nil, "its journey to a pin of your own isn't ended")
+      CM.SetUserWaypoint, CM.ClearUserWaypoint = realSet, realClear
+      RG.OnArrive = onArrive
+    end,
+  },
+  {
     name = "arrow-off-ends-shortest-path",
     about = "the Arrow switch off ends the guide Shortest Path Forever runs for our pin (seen in play, Winterspring, 2026-12-09: " ..
       "its \"Cast Teleport: Thunder Bluff\" prompt stayed on screen with the arrow off); back on, the place is handed over again",
