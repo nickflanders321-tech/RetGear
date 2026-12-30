@@ -50,7 +50,10 @@ function M.install(W, root)
         if not next(e.spawns) and (kind == "k" or kind == "t") then for _, p in ipairs(pts) do spawn(npcs, mid, mobs[i], p[1], p[2], p[3]) end end
       end
       -- (someone to talk to, "t", is a creature objective to Questie too)
-      if (kind == "k" or kind == "t") and ids[1] then
+      -- (any of several creatures: Questie's "killcredit", with all of them)
+      if kind == "k" and #ids > 1 then
+        q.ObjectiveData[#q.ObjectiveData + 1] = { Type = "killcredit", IdList = ids, RootId = ids[1], Text = label }
+      elseif (kind == "k" or kind == "t") and ids[1] then
         q.ObjectiveData[#q.ObjectiveData + 1] = { Type = "monster", Id = ids[1], Text = label }
       elseif kind == "i" and thing then
         local it = items[thing] or { id = thing, name = label, npcDrops = {}, objectDrops = {} }
@@ -79,13 +82,14 @@ function M.install(W, root)
     return M.readyAt ~= nil and (G.GetTime and G.GetTime() or 0) >= M.readyAt
   end
   M.ready = ready
-  local DB = {
-    GetQuest = function(id) if ready() then return quests[id] end end,
-    GetNPC = function(id) if ready() then return npcs[id] end end,
-    GetItem = function(id) if ready() then return items[id] end end,
-    GetObject = function(id) if ready() then return objects[id] end end,
-  }
-  local ZoneDB = { GetUiMapIdByAreaId = function(area) return area end }
+  -- (as Questie defines them: GetQuest is called with a dot, the others with a colon. Called the other way they get no
+  -- ID and answer nothing, with no error: Waypath+ did, and this stand-in took it, until 2026-12-30)
+  local DB, ZoneDB = {}, {}
+  function DB.GetQuest(id) if ready() then return quests[id] end end
+  function DB:GetNPC(id) if id and ready() then return npcs[id] end end
+  function DB:GetItem(id) if id and ready() then return items[id] end end
+  function DB:GetObject(id) if id and ready() then return objects[id] end end
+  function ZoneDB:GetUiMapIdByAreaId(area) return area end
   local modules = { QuestieDB = DB, ZoneDB = ZoneDB }
   G.QuestieLoader = { ImportModule = function(_, name) return modules[name] end }
   -- Questie's settings, as a fresh install has them

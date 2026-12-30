@@ -60,6 +60,10 @@ _pvp = set(json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)
 for _k in [k for k, q in D['quests'].items() if int(k) in _pvp
            or (q.get('8') if isinstance(q, dict) else (q[7] if len(q) > 7 else None)) in (2597, 3277, 3358)]:
     D['quests'].pop(_k)
+# Quests nobody can take in WoW Forever now: Season of Discovery's, a later phase's (unavailable.json, with where each
+# group comes from). What comes after one is left out with it.
+for _g in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'unavailable.json'), encoding='utf-8'))['groups']:
+    for _k in _g['quests']: D['quests'].pop(str(_k), None)
 # How often an item drops, from forever-db's item sources (CC BY 4.0): (item, 'npc' or 'object', id) -> percent.
 # A quest that starts from an item that always drops (or lies in a chest) goes in the route like any other: the step
 # sends you to the mob or the object. One that only sometimes drops goes in the step where it's handed in, and the

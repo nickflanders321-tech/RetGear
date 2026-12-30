@@ -16,6 +16,9 @@ Builds `Routes/Generated.lua` from QuestieDB's merged WoW Forever data (see `too
   quest, or one the data doesn't have), the quest is left out instead. The run lists every quest it left out, and
   why, as `left out: ...` lines. A quest whose earlier quest the data marks for other races only is kept and listed as
   `check the data: ...`: those race marks have been wrong before (see BACKLOG.md, Open questions).
+- **Quests nobody can take now** are left out: `unavailable.json`, hand-kept in groups with the reason (Season of
+  Discovery's, Classic's that WoW Forever replaced, a later phase's). When a phase opens, take its groups out and
+  rebuild.
 - **Dungeon quests** for every dungeon, from the hand-kept lists in `dungeon_lists.py` (quest IDs by faction, and
   each dungeon's level range; they follow the Dungeon Journal add-on, checked in game). The giver, where it starts
   and the waypoint come from the quest data; an ID it doesn't have is printed as `check the data: dungeon list: ...`

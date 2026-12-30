@@ -70,6 +70,30 @@ return {
     end,
   },
   {
+    name = "questie-answers-every-kind",
+    about = "beside Questie: its live places come through for every kind of objective (a creature, any of several creatures, an item, an object) and for the hand-in: asked the wrong way, Questie answered nothing and no check noticed (2026-12-30)",
+    race = "Orc", class = "WARRIOR", level = 30, questie = true,
+    run = function(T)
+      local RG, Q = T.RG, require("questie")
+      T.step(20)
+      local seen, turnin = {}, nil
+      local ids = {}
+      for id in pairs(Q.quests) do ids[#ids + 1] = id end
+      table.sort(ids)
+      for _, id in ipairs(ids) do
+        local q = Q.quests[id]
+        local o = #q.ObjectiveData == 1 and q.ObjectiveData[1]
+        if o and not seen[o.Type] then
+          local l = RG.QuestieObjectiveSpots(id, o.Text)
+          if l and l[1] and l[1][1] and l[1][2] then seen[o.Type] = id end
+        end
+        if not turnin then turnin = RG.QuestieWaypoint(id, "finish") end
+      end
+      for _, kind in ipairs({ "monster", "killcredit", "item", "object" }) do T.ok(seen[kind], "a place for a quest of kind " .. kind) end
+      T.ok(turnin and turnin[1] and turnin[2], "and where a quest is handed in")
+    end,
+  },
+  {
     name = "questie-not-ready-yet",
     about = "beside Questie: asked while its database isn't ready, the empty answer isn't kept for good",
     race = "Orc", class = "WARRIOR", level = 30, questie = true,

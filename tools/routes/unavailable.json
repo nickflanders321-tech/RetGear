@@ -1,0 +1,15 @@
+{
+  "_about": "Quests a player can't take in WoW Forever now: left out of the routes (tools/routes/gen.py). Their data stays in Objectives.lua, so what comes after them stays locked. From Questie's own hidden quests for Forever (Database/Corrections/QuestieQuestBlacklist.lua and ContentPhases/Forever.lua, 12.23.0, active phase 2), checked 2026-12-30: players' recordings (QuestieDB's foreverQuestTraces.lua) have 2,936 of the route's other 2,940 quests and none of these as taken. Not here, though Questie hides them: The Hunter's Path (6072) and Of Mice and Milk (93928), which were recorded.",
+  "groups": [
+    { "why": "Season of Discovery's own (Duskwood and Hinterlands Missions, the Dragonslayer pieces, Jarl's other blade quest, which the server completes with 1203)",
+      "quests": [78132, 78133, 78134, 81570, 81730, 81731, 81732, 81733, 81734, 81735, 81736, 81737, 81738, 81739, 81740, 81741, 81742, 81743, 81744, 81745, 81746, 81747, 81786, 81787, 81788, 81789, 81817, 81820, 81826, 81830, 81832, 81833, 81834, 81835, 81837, 81838, 81839, 81850, 81851, 81852] },
+    { "why": "Classic's, not in WoW Forever: the old Khan quests (93128 and 96222 replace Khan Jehn and Khan Hratha), To Serve Kum'isha",
+      "quests": [1374, 1375, 1380, 1381, 2521] },
+    { "why": "Never in the game: A Little Luck",
+      "quests": [6606] },
+    { "why": "A later phase, Silithus: the Abyssal Council, Cenarion Hold and the Nightmare chain. Take these out when it opens",
+      "quests": [8286, 8341, 8343, 8348, 8349, 8351, 8352, 8361, 8735, 8736, 8741, 8800, 8857, 8858, 8859, 9023, 9248] },
+    { "why": "A later phase, the Eastern Plaguelands: Naxxramas' attunement and armor quests, the priest's Benediction chain. Take these out when it opens",
+      "quests": [7621, 7622, 9121, 9122, 9123, 9124, 9126, 9128, 9131, 9136, 9141] }
+  ]
+}

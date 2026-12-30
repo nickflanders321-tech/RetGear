@@ -10,6 +10,8 @@ local function questieModule(name)
   if ok then return m end
 end
 
+-- (Questie's GetQuest is called with a dot, everything else we ask it with a colon. Called the other way they answer
+-- nothing, with no error: every place asked of Questie came back empty until 2026-12-30.)
 -- Where Questie says a quest is started or handed in: { uiMapID, x (0-100), y (0-100), name } or nil.
 -- Only used when our own data and the game itself have no answer.
 local wpMemo = {}
@@ -26,10 +28,10 @@ function RG.QuestieWaypoint(questId, which)
     local npcs = by and by[1]
     if not npcs then return nil end
     for _, npcId in ipairs(npcs) do
-      local npc = DB.GetNPC and DB.GetNPC(npcId)
+      local npc = DB.GetNPC and DB:GetNPC(npcId)
       if npc and npc.spawns then
         for area, list in pairs(npc.spawns) do
-          local map = Zone.GetUiMapIdByAreaId(area)
+          local map = Zone:GetUiMapIdByAreaId(area)
           local s = list and list[1]
           if map and s and s[1] and s[2] and s[1] >= 0 then return { map, s[1], s[2], npc.name or ("NPC " .. npcId) } end
         end
@@ -60,8 +62,10 @@ function RG.QuestieObjectiveSpots(questId, text)
     local objs = q and q.ObjectiveData
     if type(objs) ~= "table" or #objs == 0 then return nil end
     local function nameOf(o)
-      local e = (o.Type == "monster" and DB.GetNPC and DB.GetNPC(o.Id)) or (o.Type == "object" and DB.GetObject and DB.GetObject(o.Id))
-        or (o.Type == "item" and DB.GetItem and DB.GetItem(o.Id))
+      -- (killcredit: any of several creatures, IdList)
+      local mob = (o.Type == "monster" and o.Id) or (o.Type == "killcredit" and type(o.IdList) == "table" and (o.IdList[1] or o.RootId))
+      local e = (mob and DB.GetNPC and DB:GetNPC(mob)) or (o.Type == "object" and DB.GetObject and DB:GetObject(o.Id))
+        or (o.Type == "item" and DB.GetItem and DB:GetItem(o.Id))
       return (o.Text and o.Text ~= "" and o.Text) or (e and e.name), e
     end
     local pick, pickE
@@ -73,7 +77,7 @@ function RG.QuestieObjectiveSpots(questId, text)
     local out = {}
     local function add(spawns, src)
       for area, list in pairs(spawns or {}) do
-        local map = Zone.GetUiMapIdByAreaId(area)
+        local map = Zone:GetUiMapIdByAreaId(area)
         for _, s in ipairs(map and list or {}) do
           if #out >= 12 then return end
           if s[1] and s[2] and s[1] >= 0 then out[#out + 1] = { map, s[1], s[2], src } end
@@ -81,8 +85,10 @@ function RG.QuestieObjectiveSpots(questId, text)
       end
     end
     if pick.Type == "item" then
-      for _, npcId in ipairs(pickE.npcDrops or {}) do local n = DB.GetNPC and DB.GetNPC(npcId); if n then add(n.spawns, n.name or pickE.name) end end
-      for _, objId in ipairs(pickE.objectDrops or {}) do local o = DB.GetObject and DB.GetObject(objId); if o then add(o.spawns, o.name or pickE.name) end end
+      for _, npcId in ipairs(pickE.npcDrops or {}) do local n = DB.GetNPC and DB:GetNPC(npcId); if n then add(n.spawns, n.name or pickE.name) end end
+      for _, objId in ipairs(pickE.objectDrops or {}) do local o = DB.GetObject and DB:GetObject(objId); if o then add(o.spawns, o.name or pickE.name) end end
+    elseif pick.Type == "killcredit" then
+      for _, npcId in ipairs(pick.IdList) do local n = DB.GetNPC and DB:GetNPC(npcId); if n then add(n.spawns, n.name or pickE.name) end end
     else
       add(pickE.spawns, pickE.name)
     end
