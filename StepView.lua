@@ -1213,10 +1213,12 @@ local function drawSummary(sum, x, y, W)
     end
   end
   local aw = W - x - 8
-  local cols = aw >= 165 and 3 or 2
+  -- (three across with "party kills", a longer word than "kills": a wider first column, so a wider card)
+  local cols = aw >= (sum.party and 215 or 165) and 3 or 2
+  local c1, c2 = sum.party and 0.36 or 0.27, sum.party and 0.32 or 0.365
   -- (three across: the first column a little narrower, its numbers are short; the coin needs the room)
-  local colX = cols == 3 and { 0, aw * 0.27, aw * 0.635 } or { 0, aw * 0.5 }
-  local colW = cols == 3 and { aw * 0.27, aw * 0.365, aw * 0.365 } or { aw * 0.5, aw * 0.5 }
+  local colX = cols == 3 and { 0, aw * c1, aw * (c1 + c2) } or { 0, aw * 0.5 }
+  local colW = cols == 3 and { aw * c1, aw * c2, aw * c2 } or { aw * 0.5, aw * 0.5 }
   setText(s.head, "What it took")
   local hw = (s.head:GetStringWidth() or 60)
   if moved(s.head, x, y, aw) then
@@ -1228,7 +1230,7 @@ local function drawSummary(sum, x, y, W)
   if sum.perKill then fourth = string.format("%.1f", sum.perKill):gsub("%.0$", "")
   elseif sum.xp and sum.secs >= 60 then fourth, fourthL = shortNum(sum.xp * 3600 / sum.secs), "xp an hour" end
   local cells = {
-    { comma(sum.kills), sum.kills == 1 and "kill" or "kills" },
+    { comma(sum.kills), (sum.party and "party " or "") .. (sum.kills == 1 and "kill" or "kills") },
     { sum.xp and comma(sum.xp) or "–", "xp" },
     { took(sum.secs), "time" },
     { fourth, fourthL },
@@ -1604,7 +1606,7 @@ function RG.RefreshStepView()
       local gap = showBody and 9 or 2
       sh = drawSummary(sum, x, by + bh + gap, W) + gap
       tipRows = tipRows or {}
-      tipRows[#tipRows + 1] = { "What it took" }
+      tipRows[#tipRows + 1] = { sum.party and "What it took your party" or "What it took" }
       for _, m in ipairs(sum.mobs) do tipRows[#tipRows + 1] = { "  " .. m[1], m[2] .. (m[2] == 1 and " kill" or " kills"), true } end
       if sum.item then tipRows[#tipRows + 1] = { "  " .. sum.item, sum.items .. " looted", true } end
     else hideSummary() end

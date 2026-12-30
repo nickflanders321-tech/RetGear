@@ -44,6 +44,10 @@ local function run(qid)
   if not r then r = { t0 = time(), last = time(), secs = 0, k = {}, x = {}, xp = 0, items = 0, cu = 0, ven = 0 }; all[qid] = r end
   return r
 end
+-- (any of its kills made in a group: they're the party's, not yours alone, and the card says "party kills")
+local function grouped(r)
+  if not r.party and IsInGroup and safe(IsInGroup) == true then r.party = true end
+end
 local GAP = 300
 local function tick(r)
   local now = time()
@@ -152,6 +156,7 @@ local function kill(nid, guid)
     qs[qid] = true
     local r = run(qid)
     r.k[nid] = (r.k[nid] or 0) + 1
+    grouped(r)
     for item in pairs(items or {}) do
       if objItem[qid] and objItem[qid][item] then local m = mine(r, item, nid); m[1] = m[1] + 1 end
     end
@@ -283,6 +288,7 @@ local function xpGain(text)
     local r = run(qid)
     r.xp = r.xp + n
     r.x[name] = (r.x[name] or 0) + 1
+    grouped(r)
     tick(r)
   end
 end
@@ -332,7 +338,7 @@ end
 -- What a quest has taken so far (RG.db.runs), or nil when nothing was counted for it: { kills, mobs = { { name, kills },
 -- ... } most first, xp (nil: none of its kills' XP lines were seen), secs (from the first kill until its objectives
 -- were done), item = the quest's item to collect (its name), items = how many were looted, perKill, copper, vendor,
--- done = its objectives are done }
+-- done = its objectives are done, party = kills were made in a group }
 function RG.QuestRunSummary(qid)
   local r = qid and RG.db and RG.db.runs and RG.db.runs[qid]
   if not r then return nil end
@@ -354,7 +360,8 @@ function RG.QuestRunSummary(qid)
   if kills == 0 then return nil end
   local items = r.items or 0
   return { kills = kills, mobs = mobs, xp = (r.xp or 0) > 0 and r.xp or nil, secs = r.secs or 0, item = (items > 0 and item ~= "") and item or nil,
-    items = items, perKill = items > 0 and items / kills or nil, copper = r.cu or 0, vendor = r.ven or 0, done = r.done and true or false }
+    items = items, perKill = items > 0 and items / kills or nil, copper = r.cu or 0, vendor = r.ven or 0, done = r.done and true or false,
+    party = r.party or false }
 end
 
 local ev = CreateFrame("Frame")

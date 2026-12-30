@@ -214,4 +214,33 @@ return {
       T.ok(not (RG.db.runs and RG.db.runs[Q]), "handed in: what it took is done with")
     end,
   },
+  {
+    name = "what-it-took-party",
+    about = "a quest with kills made in a group says party kills at its hand-in (79 kills shared by two read like one player's: the user, 2026-12-30)",
+    race = "Orc", class = "MAGE", level = 57,
+    run = function(T)
+      local RG, G = T.RG, T.W.G
+      local Q = 92147
+      RG.SetRouteMode("log", true)
+      T.ok(T.accept(Q), "Highfeather Helper accepted")
+      T.W.fire("QUEST_LOG_UPDATE"); T.step(2)
+      T.W.fire("CHAT_MSG_COMBAT_XP_GAIN", "Wormwing Harpy dies, you gain 1,250 experience.")
+      local s = RG.QuestRunSummary(Q)
+      T.ok(s and s.kills == 1 and not s.party, "a kill alone is yours")
+      local was = G.IsInGroup
+      G.IsInGroup = function() return true end
+      for _ = 1, 11 do T.W.fire("CHAT_MSG_COMBAT_XP_GAIN", "Wormwing Harpy dies, you gain 800 experience.") end
+      G.IsInGroup = was
+      s = RG.QuestRunSummary(Q)
+      T.ok(s and s.kills == 12 and s.party, "with kills in a group, they're the party's, after leaving it too")
+      T.work(Q)
+      T.W.fire("QUEST_LOG_UPDATE"); T.step(2)
+      T.go(T.quest(Q).e)
+      RG.Objective(true); RG.RefreshStepView(); T.step(1)
+      local out = {}
+      for _, t in ipairs(T.W.visibleTexts(G.WaypathStepView)) do out[#out + 1] = (tostring(t):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
+      local all = table.concat(out, "\n")
+      T.ok(all:find("\nparty kills\n", 1, true) and not all:find("\nkills\n", 1, true), "the card says party kills")
+    end,
+  },
 }

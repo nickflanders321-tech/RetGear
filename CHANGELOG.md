@@ -4,6 +4,7 @@
 - **74 quests you can't take are out of the guide.** The Duskwood and Hinterlands Missions, the Dragonslayer pieces, the old Khan quests in Desolace, To Serve Kum'isha and A Little Luck aren't in WoW Forever. The Abyssal Council, Cenarion Hold and Nightmare quests in Silithus, the Naxxramas quests at Light's Hope Chapel and the priest's Benediction quests come with a later phase.
 - Fixed: beside Questie, the arrow finds the places it asks Questie for. Quests far from your level that you took after logging in could show no place to go until a /reload.
 - Fixed: in the Dungeons view, a quest that leads to one of the dungeon's quests could say "to do" with no step for it, and clicking it only opened your quest log (A Recipe For Death, for Ruins of Lordaeron). It's now a step like the others, and a click makes it the current one.
+- **What it took: "party kills" when you were in a group.** The card at a quest's hand-in counts your party's kills with yours, and now says so.
 
 ## v1.106.1
 - **The Right Piece of Lord Valthalak's Amulet: the card says to combine the pieces.** The quest wants the whole amulet, not the Right Piece the ghosts drop. Once they're dead, the step card says to combine the three pieces, with a button that uses the Right Piece, and the arrow points to Bodley. If a piece isn't in your bags, it says which one and whether it's in your bank. Before, it stayed at 0/1 and went on telling you to use the Brazier of Beckoning.
