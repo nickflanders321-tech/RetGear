@@ -23,7 +23,7 @@ return {
       T.ok(#cells >= 50, "the scenes are there (" .. #cells .. ")")
       -- item pictures
       local without = {}
-      for _, c in ipairs(U.CARDS) do if c.kind == 1 and not c.mythic and not c.field and c.ref and not RG.ItemCell(c.ref) then without[#without + 1] = c.name end end
+      for _, c in ipairs(U.CARDS) do if c.kind == 1 and not c.mythic and not c.road and not c.field and c.ref and not RG.ItemCell(c.ref) then without[#without + 1] = c.name end end
       T.ok(#without <= 12, "nearly every item has its own picture (" .. #without .. " without: " .. table.concat(without, ", "):sub(1, 300) .. ")")
       -- linked cards
       for _, b in ipairs(RG.ARCADE_BONDS) do for _, k in ipairs(b[3]) do T.ok(U.byKey[k], b[2] .. " links a real card: " .. k) end end

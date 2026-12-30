@@ -1,0 +1,88 @@
+-- The road cards (v1.113, ArcadeRoad.lua): 224 cards in five sets of their own, always for sale, and a Mythic for each holiday.
+return {
+  {
+    name = "road-cards",
+    about = "the five road sets and the holiday Mythics: every card whole and drawn, packs from their own set only, the Spellbook kept to its class, a widget that showed one shows an ordinary card clean again",
+    race = "Orc", class = "WARRIOR", level = 60,
+    run = function(T)
+      local RG = T.RG
+      local U, B = RG.ArcadeUI, RG.Battle
+      local a = U.store(); a.coins = 100000
+      -- both lists of files alike
+      local function files(p) local t, f = {}, assert(io.open(p)); for l in f:lines() do l = l:gsub("%s+$", ""); if l:match("^%w.*%.lua$") then t[#t + 1] = l end end f:close(); return table.concat(t, "\n") end
+      T.eq(files("Waypath.toc"), files("Waypath_Forever.toc"), "both toc files load the same files")
+      -- the cards
+      local list, bad, n, seenId = {}, {}, {}, {}
+      local w = U.makeCard(T.G.UIParent, 230)
+      local small, mid = U.makeCard(T.G.UIParent, 74), U.makeCard(T.G.UIParent, 100)
+      for _, c in ipairs(U.CARDS) do
+        if c.road then
+          list[#list + 1] = c
+          local r, d = c.road, B.derive(c)
+          local function no(what) bad[#bad + 1] = c.name .. ": " .. what end
+          if seenId[c.key or c.name] then no("twice in the list") end; seenId[c.key or c.name] = true
+          if not (r.bg and RG.RoadCell(r.bg)) then no("no picture") end
+          if not RG.ARCADE_ROAD_FRAME[r.st] then no("no frame " .. tostring(r.st)) end
+          if not RG.ROAD_LAY[r.st] then no("no layout " .. tostring(r.st)) end
+          if not (r.line and r.line ~= "") then no("no line under its name") end
+          local lore = RG.ARCADE_LORE[c.key or c.name]; if not lore then no("no story") elseif #lore > 78 then no("a story of " .. #lore .. " letters") end
+          if not d then no("no rules") else
+            if not B.SIGNATURES[c.key or c.name] and not (B.MYTHIC and B.MYTHIC[c.key or c.name]) then no("no rules of its own") end
+            if d.type == "minion" and not (d.atk and d.hp and d.hp > 0) then no("a creature without numbers") end
+            if d.type == "spell" and (d.text or "") == "" then no("a spell that says nothing") end
+            if (d.type == "minion") ~= (c.kind == 2) then no("kind " .. c.kind .. " plays as a " .. d.type) end
+          end
+          for f = 1, 5 do for _, x in ipairs({ w, mid, small }) do local ok, e = pcall(U.paint, x, c, f, 1); if not ok then no("print " .. f .. ": " .. tostring(e)) end end end
+          if not c.key then n[c.dun or "?"] = (n[c.dun or "?"] or 0) + 1 end
+        end
+      end
+      T.eq(table.concat(bad, "; "), "", "every road card is whole")
+      T.eq(#list, 230, "road cards")
+      for name, want in pairs({ ["Legends of the Road"] = 62, ["Famous Places"] = 46, ["Companions and Common Folk"] = 55, ["The Spellbook"] = 45, ["Battlegrounds"] = 16 }) do T.eq(n[name], want, "cards in " .. name) end
+      -- a widget that showed one shows an ordinary card without a trace of it
+      local plain; for _, c in ipairs(U.CARDS) do if c.kind == 2 and not c.road and not c.mythic then plain = c break end end
+      U.paint(w, plain, 1, 1)
+      for _, k in ipairs({ "roadC", "roadM", "roadO", "roadName", "roadText", "roadStory", "roadLine", "roadCap" }) do T.eq(w[k]:IsShown() and true or false, false, k .. " is away on an ordinary card") end
+      T.eq(w.name:GetText(), plain.name, "and the ordinary card has its name")
+      -- packs: never locked, their own cards only, and none of them in an ordinary pack
+      for _, name in ipairs(RG.ARCADE_ROAD_SETS) do
+        local _, open = RG.ArcadeDungeonPacks(name)
+        T.eq(open, true, name .. " packs are for sale to everyone")
+        local other, got = nil, 0
+        for _ = 1, 40 do
+          local g = RG.ArcadeOpenPack("dungeon", name)
+          for _, x in ipairs(g or {}) do got = got + 1; if x.card.dun ~= name and x.card.tier ~= 7 then other = x.card.name end end
+        end
+        T.eq(got, 200, name .. ": five cards to a pack"); T.eq(other, nil, name .. ": only its own cards")
+        T.ok(RG.PlaceArt(name), name .. " has a picture on its tile")
+      end
+      local stray; for _ = 1, 300 do for _, x in ipairs(RG.ArcadeOpenPack("normal") or {}) do if x.card.road then stray = x.card.name end end end
+      T.eq(stray, nil, "no road card in an ordinary pack")
+      -- the holidays' Mythics: one each, certain by the tenth pack
+      for h in pairs(RG.ARCADE_HOLIDAYS_BY or { ["Lunar Festival"] = 1, ["Love is in the Air"] = 1, ["Children's Week"] = 1, ["Midsummer Fire Festival"] = 1, ["Hallow's End"] = 1, ["Feast of Winter Veil"] = 1 }) do
+        local key = "Mythic: " .. h
+        T.eq(RG.ARCADE_SET_MYTHIC[h], key, h .. " has its Mythic")
+        a.dpk = a.dpk or {}; a.dpk[h] = 10   -- (ten earned: out of season they are not for sale)
+        local at
+        for i = 1, 10 do for _, x in ipairs(RG.ArcadeOpenPack("dungeon", h) or {}) do if x.card.key == key then at = at or i end end end
+        T.ok(at, h .. ": its Mythic within ten packs")
+      end
+      -- a page of the Spellbook goes in its own class's deck and no other
+      local c = 0
+      for _, x in ipairs(list) do
+        if x.road.cls then
+          c = c + 1
+          for _, cl in ipairs(B.CLASSES) do T.eq(B.classOK(B.defs[x.name], cl), cl == x.road.cls, x.name .. " in a " .. cl .. "'s deck") end
+        end
+      end
+      T.eq(c, 45, "pages with a class")
+      -- King Mukla's gift: a Coin in the other hand
+      local G = B.new({ decks = { B.randomDeck({ "King Mukla", "Hogger" }, 6, math.random, nil, nil, "MAGE"), B.randomDeck({ "Hogger" }, 6, math.random, nil, nil, "MAGE") }, classes = { "MAGE", "MAGE" }, seed = 5 })
+      B.mulligan(G, 1, {}); B.mulligan(G, 2, {})
+      local s = G.cur; local P, F = G.p[s], G.p[3 - s]
+      B.ensure("King Mukla"); P.hand = { "King Mukla" }; P.mana = 10; F.hand = {}
+      B.play(G, s, 1)
+      T.eq(#F.hand, 1, "King Mukla gives the opponent a Coin")
+    end,
+  },
+}

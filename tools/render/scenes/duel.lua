@@ -1,6 +1,6 @@
 -- An Arena duel played by the engine's own AI on both sides, through the add-on's board (animations, floating numbers, the log), one
 -- picture every DT seconds: film-duel-NNN (render.py draws them; tools/render/duelgif.py joins them).
---   lua5.1 tools/harness/run.lua --shoot tools/render/scenes/duel.lua --out DIR [--dt 0.2] [--turns 6] [--seed 7]
+--   lua5.1 tools/harness/run.lua --shoot tools/render/scenes/duel.lua --out DIR [--dt 0.2] [--turns 6] [--seed 7] [--road 1]  (--road: decks of road cards)
 return function(T, opts)
   local RG, G = T.RG, T.G
   local B = RG.Battle
@@ -16,7 +16,7 @@ return function(T, opts)
   assert(after, "afterAction not found")
   local pool = {}
   for _, c in ipairs(RG.ArcadeUI.CARDS) do
-    if c.kind ~= 4 then local k = c.key or c.name; if not B.defs[k] then B.derive(c) end; pool[#pool + 1] = k end
+    if c.kind ~= 4 and (not opts.road or c.road) then local k = c.key or c.name; if not B.defs[k] then B.derive(c) end; pool[#pool + 1] = k end
   end
   for _, k in ipairs(B.BASIC) do pool[#pool + 1] = k end
   local c1, c2 = opts.class1 or "MAGE", opts.class2 or "WARRIOR"

@@ -1,5 +1,17 @@
 # Changelog
 
+## v1.113.0
+- **230 new cards in five new sets,** each with frames of its own. Find them under **The Road** in the Shop, the Album and Sets.
+  - **Legends of the Road** (62): Hogger, Stitches, Mankrik and other famous faces, 10 travel posters for the boats, zeppelins and flights, and 12 story cards.
+  - **Famous Places** (46): towns as postcards, six cities and towns by day and by night, and three views that each run over three cards.
+  - **Companions and Common Folk** (55): 25 small pets, and the murlocs, kobolds and guards you meet everywhere.
+  - **The Spellbook** (45): five spells for each class. They only go in a deck of that class.
+  - **Battlegrounds** (16): Warsong Gulch, Arathi Basin and Alterac Valley, with their generals and soldiers.
+- **New packs:** each set has its own pack: 5 cards for 70 coins, always for sale, with nothing to clear first.
+- **A Mythic for each holiday,** like Omen for the Lunar Festival. It's in about 1 in 10 of that holiday's packs, and certain by the tenth. The trophy hall has a place for each.
+- The Shop's banners are narrower, so the four kinds of pack fit side by side.
+- To play a guildmate, you both need this version. Restart WoW fully after updating, or the new pictures won't show.
+
 ## v1.112.0
 - **New rules for 1,029 item and place cards.** No two item or place cards are the same any more. Every weapon equips a weapon, cloaks often give Stealth, shields often give Armor, and a place plays like what it is: a graveyard raises the dead and The Dark Portal brings Felhounds.
 - **The Arena was balanced again** for the new rules. **Your decks will play differently,** so have a look at them. For two weeks, changed cards sell back for their full crafting value.

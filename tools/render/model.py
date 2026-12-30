@@ -356,6 +356,7 @@ def load_tex(fid):
         raw = casc().read(int(fid))
         if raw:
             t = np.asarray(Image.open(io.BytesIO(raw)).convert("RGBA"), dtype=np.float32) / 255.0
+            if t[..., 3].max() == 0: t = np.dstack([t[..., :3], np.ones(t.shape[:2], np.float32)])   # (see-through everywhere: a texture that never set it, as the Panda Cub's)
     except Exception as e:
         print("texture %s: %s" % (fid, e), file=sys.stderr)
     _tex[fid] = t

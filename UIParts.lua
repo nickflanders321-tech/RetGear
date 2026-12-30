@@ -96,6 +96,7 @@ local PAINT_SHAPE = 120 / 84
 --- name -> texture, left, right, top, bottom (the whole picture and nothing around it), its width : height
 function RG.PlaceArt(name)
   if not name then return nil end
+  if RG.RoadSetArt and RG.ARCADE_ROAD_SHOW[name] then return RG.RoadSetArt(name) end   -- (one of the road sets: ArcadeRoad.lua)
   -- (a route entry for two zones at once, "Western & Eastern Plaguelands", takes the first one's picture)
   if not (RG.ARCADE_PLACE and RG.ARCADE_PLACE[name]) then
     local first, second = name:match("^(.-) & %a+ (.+)$")

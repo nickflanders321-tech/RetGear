@@ -177,7 +177,7 @@ do
       if type(got) == "table" then
         year = year or ymd().year
         if not buying and t[year] then t[year] = math.max(0, t[year] - 1) end
-        for _, g in ipairs(got) do stampYear(g.card.name, year) end
+        for _, g in ipairs(got) do if not g.card.key then stampYear(g.card.name, year) end end   -- (a holiday's Mythic has no year: it shares its name with a card that does)
         if meta then meta.year = year end
       end
       return got, free, notes, meta

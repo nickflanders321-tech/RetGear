@@ -526,13 +526,14 @@ end)
 local SIX_ORDER = { "The Wanderer", "The First Waypoint", "The Last Campfire", "Sixty", "The Hourglass of Forever", "The 1 Ring" }
 local hall
 local function owned(a, c) local u = UI(); return a and c and u.owned(a, c.id) > 0 end
-local function heartCount(a)
+local function isHoliday(dn) for _, d in ipairs(RG.ARCADE_HOLIDAYS or {}) do if d[1] == dn then return true end end return false end
+local function heartCount(a, withHol)   -- (the holidays' own Mythics count beside the dungeons' only where both are listed)
   local n, all = 0, 0
-  for dn, key in pairs(RG.ARCADE_SET_MYTHIC or {}) do
+  for dn, key in pairs(RG.ARCADE_SET_MYTHIC or {}) do if withHol or not isHoliday(dn) then
     all = all + 1
     local c = UI().byKey[key]
     if owned(a, c) then n = n + 1 end
-  end
+  end end
   return n, all
 end
 function RG.ArcadeSetHeart(s)
@@ -574,7 +575,7 @@ local function buildHall(frame)
   hall.plate = u.fs(hall, "head", 11); hall.plate:SetTextColor(1, 0.9, 0.62)
   -- every dungeon's heart: a gem and its name, four columns
   hall.hearts = {}
-  for i = 1, 32 do
+  for i = 1, 36 do
     local b = CreateFrame("Button", nil, hall); b:SetSize(176, 18)
     b.gem = b:CreateTexture(nil, "ARTWORK"); b.gem:SetSize(11, 11); b.gem:SetPoint("LEFT", 2, 0); b.gem:SetTexture(MEDIA .. "GemPrism")
     b.t = u.fs(b, "body", 11); b.t:SetPoint("LEFT", 18, 0); b.t:SetWidth(156); b.t:SetJustifyH("LEFT")
@@ -658,7 +659,7 @@ function RG.ArcadeTrophy(dn)
   else
     -- the hall: the six on their plinths, then every dungeon's heart
     hall.title:SetText("TROPHY HALL")
-    local n, all = heartCount(a)
+    local n, all = heartCount(a, true)
     local six = 0
     for _, nm in ipairs(SIX_ORDER) do if owned(a, u.byKey[nm]) then six = six + 1 end end
     hall.sub:SetText("The Six  " .. six .. " / 6      ·      Hearts  " .. n .. " / " .. all .. "      ·      Mounts  " .. (function() local k = 0; for _, nm in ipairs(RG.ARCADE_MOUNT_ORDER or {}) do if owned(a, u.byKey[nm]) then k = k + 1 end end return k end)() .. " / " .. #(RG.ARCADE_MOUNT_ORDER or {}))
@@ -677,10 +678,10 @@ function RG.ArcadeTrophy(dn)
       end
       e.cap:ClearAllPoints(); e.cap:SetPoint("TOP", e.plinth, "BOTTOM", 0, 0); e.cap:SetText(nm); e.cap:Show()
     end
-    hall.heartsHead:ClearAllPoints(); hall.heartsHead:SetPoint("TOPLEFT", hall, "TOPLEFT", 26, -262); hall.heartsHead:SetText("HEARTS OF THE DUNGEONS   ·   click one to see its plinth"); hall.heartsHead:Show()
+    hall.heartsHead:ClearAllPoints(); hall.heartsHead:SetPoint("TOPLEFT", hall, "TOPLEFT", 26, -262); hall.heartsHead:SetText("HEARTS OF THE DUNGEONS AND HOLIDAYS   ·   click one to see its plinth"); hall.heartsHead:Show()
     local list = {}
     for dn in pairs(RG.ARCADE_SET_MYTHIC or {}) do list[#list + 1] = dn end
-    table.sort(list)
+    table.sort(list, function(x, y) local hx, hy = isHoliday(x), isHoliday(y); if hx ~= hy then return hy end return x < y end)   -- (the holidays after the dungeons)
     for i, b in ipairs(hall.hearts) do
       local dn = list[i]
       if dn then
@@ -729,9 +730,10 @@ do
   local names = {}
   for dn in pairs(RG.ARCADE_SET_MYTHIC or {}) do names[#names + 1] = dn end
   table.sort(names)
+  local ndun = 0; for _, dn in ipairs(names) do if not isHoliday(dn) then ndun = ndun + 1 end end
   local function heartsHeld(a) return (heartCount(a)) end
   hearts[#hearts + 1] = { id = "hearts7", name = "Seven Hearts", text = "Hold the hearts of 7 dungeons.", pts = 30, need = 7, have = heartsHeld, reward = { edge = true } }
-  hearts[#hearts + 1] = { id = "hearts28", name = "Keeper of Hearts", text = "Hold the heart of every dungeon.", pts = 100, need = #names, have = heartsHeld, reward = { title = "Keeper of Hearts" } }
+  hearts[#hearts + 1] = { id = "hearts28", name = "Keeper of Hearts", text = "Hold the heart of every dungeon.", pts = 100, need = ndun, have = heartsHeld, reward = { title = "Keeper of Hearts" } }
   for _, dn in ipairs(names) do
     local key = RG.ARCADE_SET_MYTHIC[dn]
     hearts[#hearts + 1] = { id = "heart:" .. dn, name = "Heart of " .. dn:gsub("^The ", "the "), text = "Pull " .. dn .. (dn:sub(-1) == "s" and "'" or "'s") .. " Mythic.", pts = 15, need = 1,

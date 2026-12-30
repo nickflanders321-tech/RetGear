@@ -162,10 +162,11 @@ local function paintCard(w, key, owner, live)
   w:Show()
   if w.pkey ~= key or w.powner ~= owner then
     w.pkey, w.powner = key, owner
+    w.roadRules = c.road and true or nil   -- (a road card tells its rules at hand size too: ArcadeRoad.lua)
     U.paint(w, c, finishOf(key, owner), nil)
     decorate(w)
     w.fin:SetText(""); w.pill:Hide(); w.num:SetText(""); w.count:SetText("")
-    if c.mythic then cardStats(w, d, live); return end   -- (a Mythic is its own painted card: nothing to lay out)
+    if c.mythic or c.road then cardStats(w, d, live); return end   -- (a Mythic is its own painted card: nothing to lay out)
     w.type:SetText(typeLine(d))
     if w.cw >= 190 then
       U.layoutText(w, true)
@@ -487,7 +488,11 @@ local function paintMinion(w, m, side)
   -- an item, a spell or a token has only an icon: it sits as a medallion on scenery of its own, so no two look alike
   local cut = pk == "tex" and cc and cc.kind ~= 3   -- (an item's or a creature's cut-out picture: over scenery of its own too)
   local medal = (pk ~= "tex" and pk ~= "scene") and not shownModel
-  if pk == "scene" and cc then U.setScene(w.scn, cc, false)
+  local own = cut and cc.road and cc.road.po and RG.RoadBack   -- (a road card's figure stands before its own place)
+  if own then w.back:SetTexture((own(cc))); w.back:SetTexCoord(select(2, own(cc)))
+  else w.back:SetColorTexture(0.071, 0.063, 0.048, 1); w.back:SetTexCoord(0, 1, 0, 1) end
+  if own then U.hideScene(w.scn)
+  elseif pk == "scene" and cc then U.setScene(w.scn, cc, false)
   elseif shownModel and cc and U.sharedModel and U.sharedModel(cc) then U.setScene(w.scn, cc, false)
   elseif medal or cut then U.setScene(w.scn, cc or { name = m.name or "?", kind = 3, id = #(m.key or m.name or "?") }, false)
   else U.hideScene(w.scn) end

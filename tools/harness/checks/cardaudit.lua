@@ -70,7 +70,7 @@ return {
           local ok, e = pcall(UI.paint, w, c, f, 1)
           if not ok then errs[#errs + 1] = c.name .. " print " .. f .. ": " .. tostring(e); bad(c, "paint error in print " .. f .. ": " .. tostring(e):sub(1, 120)); break end
         end
-        local ok2, nameShown = pcall(function() return w.name and w.name.GetText and w.name:GetText() end)
+        local ok2, nameShown = pcall(function() local n = c.road and w.roadName or w.name; return n and n.GetText and n:GetText() end)
         if ok2 and not c.mythic and (nameShown == nil or nameShown == "") then bad(c, "the card paints with no name on it") end
       end
       -- and real packs: thousands of them, of every size and for every dungeon, raid and holiday, each pull a card the

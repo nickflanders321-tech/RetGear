@@ -24,9 +24,12 @@ return function(T, opts)
   for k, nm in ipairs({ "items", "npcs", "places", "raiders" }) do add("collection-" .. nm, function() reset(); v.mode = "cards"; v.kind = k end) end
   add("showcase", function() reset(); v.mode = "cards"; v.showcase = true end)
   add("album", function() reset(); v.mode = "album"; v.albumPage = 1 end)
+  for i, n in ipairs(RG.ARCADE_ROAD_SETS or {}) do add("album-road" .. i, function() reset(); v.album = n; v.mode = "album"; v.albumPage = 1 end) end
+  add("album-holiday", function() reset(); v.album = "Lunar Festival"; v.mode = "album"; v.albumPage = 1 end)
+  add("sets-road", function() reset(); v.mode = "sets"; v.setSection = "road"; v.setPage = 0 end)
   add("sets", function() reset(); v.mode = "sets"; v.setPage = 0 end)
   add("shop", function() reset(); v.mode = "shop" end)
-  for _, sec in ipairs({ "dungeon", "raid", "holiday", "grading", "reserve" }) do
+  for _, sec in ipairs({ "dungeon", "raid", "holiday", "road", "grading", "reserve" }) do
     add("shop-" .. sec, function() reset(); v.mode = "shop"; v.shopSection = sec; v.shopPage = 0 end)
   end
   add("ledger-guild", function() reset(); v.mode = "shop"; v.shopSection = "grading"; v.gradeLedger = true end)

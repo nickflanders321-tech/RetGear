@@ -22,7 +22,7 @@ return {
       for _, c in ipairs(U.CARDS) do
         local d = B.derive(c)
         local text = d and d.text or ""
-        if c.kind == 1 and not c.mythic then
+        if c.kind == 1 and not c.mythic and not c.road then   -- (a page of the Spellbook is worn nowhere)
           local slot = RG.ARCADE_ITEM_SLOT[c.name]
           if not slot then noSlot[#noSlot + 1] = c.name
           elseif (d.type == "weapon") ~= (slot == "weapon") then wrong[#wrong + 1] = c.name .. " (" .. slot .. ", plays as a " .. d.type .. ")" end

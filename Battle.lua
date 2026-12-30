@@ -958,6 +958,7 @@ function B.derive(c)
     d.sig = true
     if kind == 2 and not d.tribe then d.tribe = B.creatureKind(c) end   -- (ArcadeSignaturesWild.lua leaves the kind to the card)
     if tier == 7 then d.mythic = true end
+    local rd = RG.ARCADE_ROAD and RG.ARCADE_ROAD[key]; if rd and rd.cls then d.hclass = rd.cls end   -- (a page of the Spellbook: its class's own)
   elseif kind == 2 then
     local tribe, theme = B.creatureKind(c)
     local cost = tier >= 5 and (5 + r(5)) or tier >= 3 and (2 + r(4)) or r(4)
@@ -1488,6 +1489,7 @@ function B.apply(G, s, ops, target, src, spell)
     elseif op == "drawto" then local guard = 0; while #me.hand < o.n and #me.deck > 0 and guard < 12 do guard = guard + 1; draw1(G, s) end
     elseif op == "extraturn" then if not me.usedExtra then me.usedExtra = true; me.extraTurn = true; ev(G, { t = "armor", tgt = B.ref(me), n = 0 }) end
     elseif op == "give" then B.ensure(o.key); for _ = 1, o.n or 1 do if #me.hand < B.MAXHAND then me.hand[#me.hand + 1] = o.key; ev(G, { t = "draw", side = s, key = o.key }) end end
+    elseif op == "givefoe" then local foe = G.p[3 - s]; B.ensure(o.key); for _ = 1, o.n or 1 do if #foe.hand < B.MAXHAND then foe.hand[#foe.hand + 1] = o.key; ev(G, { t = "draw", side = 3 - s, key = o.key }) end end
     elseif op == "ramp" then me.maxMana = min(B.MAXMANA, me.maxMana + o.n); ev(G, { t = "armor", tgt = B.ref(me), n = 0 })
     elseif op == "wbuff" then if me.weapon then me.weapon.atk = me.weapon.atk + o.a; me.weapon.dur = me.weapon.dur + (o.d or 0); ev(G, { t = "weapon", side = s }) end
     elseif op == "armordmg" then for _, t in ipairs(list) do B.damage(G, t, me.armor or 0, nil) end

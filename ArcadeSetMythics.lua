@@ -200,7 +200,7 @@ tipEv:SetScript("OnEvent", function() RG.ArcadeTipHooks = RG.ArcadeTipHooks or {
 RG.ArcadeAlbumHooks = RG.ArcadeAlbumHooks or {}
 table.insert(RG.ArcadeAlbumHooks, function(st, frame)
   local btn = rawget(frame.albOpen, "mythBtn")
-  local key = st and st.dungeon and not st.raid and not st.holiday and RG.ARCADE_SET_MYTHIC[st.name]
+  local key = st and st.dungeon and not st.raid and RG.ARCADE_SET_MYTHIC[st.name]
   local u = RG.ArcadeUI
   local c = key and u and u.byKey[key]
   if not c then if btn then btn:Hide() end return end

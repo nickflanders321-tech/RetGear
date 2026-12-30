@@ -12,14 +12,14 @@ local function U() return RG.ArcadeUI end
 -- Sections
 -- ---------------------------------------------------------------------------
 local SECTIONS = {
-  { "all", "All sets" }, { "dungeon", "Dungeons" }, { "raid", "Raids" }, { "holiday", "Holidays" }, { "field", "Field Guide" }, { "collection", "Collection" },
+  { "all", "All sets" }, { "dungeon", "Dungeons" }, { "raid", "Raids" }, { "holiday", "Holidays" }, { "road", "The Road" }, { "field", "Field Guide" }, { "collection", "Collection" },
 }
 local TAG = {
-  dungeon = "|cff8cc8ffDUNGEON|r  ", raid = "|cffd9a5ffRAID|r  ", holiday = "|cffff9fb0HOLIDAY|r  ", field = "|cff9fd8a0FIELD GUIDE|r  ",
+  dungeon = "|cff8cc8ffDUNGEON|r  ", raid = "|cffd9a5ffRAID|r  ", holiday = "|cffff9fb0HOLIDAY|r  ", road = "|cffffc978THE ROAD|r  ", field = "|cff9fd8a0FIELD GUIDE|r  ",
 }
 function RG.ArcadeSetSection(s)
   if not s then return "collection" end
-  if s.field then return "field" elseif s.holiday then return "holiday" elseif s.raid then return "raid" elseif s.dungeon then return "dungeon" end
+  if s.field then return "field" elseif s.road then return "road" elseif s.holiday then return "holiday" elseif s.raid then return "raid" elseif s.dungeon then return "dungeon" end
   return "collection"
 end
 function RG.ArcadeSetTag(s) return TAG[RG.ArcadeSetSection(s)] or "" end
@@ -30,7 +30,7 @@ function RG.ArcadeSectionName(key) for _, e in ipairs(SECTIONS) do if e[1] == ke
 -- ---------------------------------------------------------------------------
 local MON = { "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December" }
 local function niceDay(t) local d = date and date("*t", t); return d and (d.day .. " " .. MON[d.month]) or "" end
-local COL = { dungeon = { 0.55, 0.8, 1 }, raid = { 0.78, 0.5, 1 }, holiday = { 1, 0.55, 0.65 } }
+local COL = { dungeon = { 0.55, 0.8, 1 }, raid = { 0.78, 0.5, 1 }, holiday = { 1, 0.55, 0.65 }, road = { 1, 0.74, 0.4 } }
 
 -- each entry: { kind, title, sub, status, count, action label, enabled, act, art (1..3 or nil), col, album, tip, section }
 local function entries(ctx, view)
@@ -83,6 +83,13 @@ local function entries(ctx, view)
             list[#list + 1] = x
           end
         end
+      elseif sec == "road" then   -- (a road set, ArcadeRoadCards.lua: its packs are for sale from the start)
+        local th = RG.ARCADE_THEMES and RG.ARCADE_THEMES[s.name]
+        e.sub = "5 cards from " .. s.name .. " only." .. (th and th.has and (" " .. th.has) or "")
+        if have > 0 then e.status = "|cff7be08a" .. have .. " to open|r"; e.label = "Open (" .. have .. ")"; e.enabled = true
+        else e.status = coins >= price and (price .. " coins") or ("|cffa89bc9need " .. (price - coins) .. " more coins|r"); e.label = "Buy · " .. price; e.enabled = coins >= price; e.unlocked = true end
+        e.order = have > 0 and 0 or 1
+        for i, n in ipairs(RG.ARCADE_ROAD_SETS or {}) do if n == s.name then e.lo = i end end   -- (in their own order)
       else
         local raid = sec == "raid"
         local d
@@ -116,9 +123,10 @@ local MEDIA = "Interface\\AddOns\\Waypath\\Media\\Arcade\\"
 local X0, PW = 34, 722                      -- the page's left edge and width in the window
 -- (the three packs are the shop: taller cases, and the dungeon, raid and holiday aisles in a slim row under them)
 local CW, CH, CG = 230, 288, 16             -- a display case
+local AW, AG = 171.5, 12                    -- an aisle banner, four in a row
 local AH = 112                              -- an aisle banner
 local RH, RP, ROWS = 46, 50, 8              -- a list row, its pitch, rows a page
-local AISLES = { { "dungeon", "Dungeons", "Dungeon packs" }, { "raid", "Raids", "Raid packs" }, { "holiday", "Holidays", "Holiday packs" } }
+local AISLES = { { "dungeon", "Dungeons", "Dungeon packs" }, { "raid", "Raids", "Raid packs" }, { "holiday", "Holidays", "Holiday packs" }, { "road", "The Road", "Road packs" } }
 local PACKCOL = { { 1, 0.66, 0.36 }, { 0.66, 0.8, 1 }, { 1, 0.8, 0.36 } }
 local shop, setChips
 
@@ -235,7 +243,7 @@ end
 
 -- an aisle: dungeons, raids or holidays, with three of its packs fanned out and how many are waiting
 local function makeAisle(parent, u)
-  local b = CreateFrame("Button", nil, parent); b:SetSize(CW, AH)
+  local b = CreateFrame("Button", nil, parent); b:SetSize(AW, AH)
   b.bd = b:CreateTexture(nil, "BACKGROUND"); b.bd:SetPoint("TOPLEFT", 6, -6); b.bd:SetPoint("BOTTOMRIGHT", -6, 6)
   b.shade = b:CreateTexture(nil, "BACKGROUND", nil, 1); b.shade:SetPoint("TOPLEFT", 6, -6); b.shade:SetPoint("BOTTOMRIGHT", -6, 6)
   b.shade:SetColorTexture(0.03, 0.025, 0.04, 0.72)
@@ -278,7 +286,7 @@ local function paintAisle(b, key, title, list, ctx)
     local top, foot = 0.225, 0.795   -- (below that is the loading bar's empty wood)
     if scr[2] == 1 then top, foot = 0.17, 0.83 end
     local have = ((scr[2] == 1) and 16 / 9 or 4 / 3) / (foot - top)
-    local want = (CW - 12) / (AH - 12)
+    local want = (AW - 12) / (AH - 12)
     if have > want then local cut = (1 - want / have) / 2; b.bd:SetTexCoord(cut, 1 - cut, top, foot) else b.bd:SetTexCoord(0, 1, top, foot) end
   else b.bd:SetColorTexture(col[1] * 0.25, col[2] * 0.25, col[3] * 0.25, 1) end
   for i, p in ipairs(b.packs) do
@@ -288,9 +296,9 @@ local function paintAisle(b, key, title, list, ctx)
   b.badge:SetShown(ready > 0); b.badge.t:SetText(tostring(ready))
   if ready > 0 then b.line1:SetText("|cff7be08a" .. ready .. " TO OPEN|r")
   elseif key == "holiday" then b.line1:SetText(onSale and "|cff7be08aON SALE|r" or (onNow and "|cff7be08aON NOW|r" or "|cffa89bc9NONE ON NOW|r"))
-  else b.line1:SetText(open > 0 and ("|cffe8c46a" .. open .. " UNLOCKED|r") or "|cffa89bc9ALL LOCKED|r") end
-  if key == "holiday" then b.line2:SetText(onSale and "Winter Veil packs\nin three sizes" or (onNow and onNow or (#list .. " holidays\nearned while on")))
-  else b.line2:SetText(#list .. " " .. (key == "raid" and "raids" or "dungeons") .. (locked > 0 and (open > 0 and ("\n" .. locked .. " still locked") or "") or "\nall unlocked")) end
+  else b.line1:SetText(key == "road" and "|cff7be08aON SALE|r" or open > 0 and ("|cffe8c46a" .. open .. " UNLOCKED|r") or "|cffa89bc9ALL LOCKED|r") end
+  if key == "holiday" then b.line2:SetText(onSale and "Winter Veil\nthree sizes" or (onNow and onNow or (#list .. " holidays")))
+  else b.line2:SetText(#list .. " " .. (key == "raid" and "raids" or (key == "road" and "sets" or "dungeons")) .. (locked > 0 and (open > 0 and ("\n" .. locked .. " still locked") or "") or (key == "road" and "" or "\nall unlocked"))) end
   b:Show()
 end
 
@@ -348,7 +356,7 @@ local function chipRow(u, frame, list, onPick)
   local row = {}
   local x = 34
   for _, c in ipairs(list) do
-    local w = math.max(60, 32 + #c[2] * 8.5)   -- (the chips use capitals: room for the widest letters)
+    local w = math.max(58, 18 + #c[2] * 8.5)   -- (the chips use capitals: room for the widest letters)
     local b = u.gbtn(frame, c[2], w, 24, function() onPick(c[1]) end)
     b:SetPoint("TOPLEFT", x, -160); x = x + w + 6
     b.key = c[1]
@@ -375,7 +383,9 @@ local function buildShop(frame, u, view)
   shop.cases, shop.aisles, shop.rows = {}, {}, {}
   for i = 1, 3 do
     local c = makeCase(shop, u); c:SetPoint("TOPLEFT", shop, "TOPLEFT", X0 + (i - 1) * (CW + CG), -240); shop.cases[i] = c
-    local b = makeAisle(shop, u); b:SetPoint("TOPLEFT", shop, "TOPLEFT", X0 + (i - 1) * (CW + CG), -240 - CH - 12); shop.aisles[i] = b
+  end
+  for i = 1, #AISLES do
+    local b = makeAisle(shop, u); b:SetPoint("TOPLEFT", shop, "TOPLEFT", X0 + (i - 1) * (AW + AG), -240 - CH - 12); shop.aisles[i] = b
     b:SetScript("OnClick", function(self) view.shopSection = self.key; view.shopPage = 0; RG.ArcadeRefresh(true) end)
   end
   for i = 1, ROWS + 3 do shop.rows[i] = makeRow(shop, u) end
@@ -408,7 +418,7 @@ table.insert(RG.ArcadeViewHooks, function(view, ctx)
   local all = entries(ctx, view)
   local sec = view.shopSection
   if sec == "grading" or sec == "reserve" then shop:Hide(); return end   -- (the grading desk: ArcadeGradingUI.lua; the Guild Reserve: ArcadeReserveUI.lua)
-  if sec ~= "dungeon" and sec ~= "raid" and sec ~= "holiday" then sec = nil; view.shopSection = nil end
+  if sec ~= "dungeon" and sec ~= "raid" and sec ~= "holiday" and sec ~= "road" then sec = nil; view.shopSection = nil end
   for _, r in ipairs(shop.rows) do r:Hide() end
   shop.empty:SetText("")
 
@@ -439,7 +449,7 @@ table.insert(RG.ArcadeViewHooks, function(view, ctx)
   for _, c in ipairs(shop.cases) do c:Hide() end
   for _, b in ipairs(shop.aisles) do b:Hide() end
   shop.back:Show(); shop.head:ClearAllPoints(); shop.head:SetPoint("LEFT", shop.back, "RIGHT", 14, 0)
-  local name = sec == "raid" and "RAID PACKS" or (sec == "holiday" and "HOLIDAY PACKS" or "DUNGEON PACKS")
+  local name = sec == "raid" and "RAID PACKS" or (sec == "holiday" and "HOLIDAY PACKS" or (sec == "road" and "THE ROAD'S PACKS" or "DUNGEON PACKS"))
   shop.head:SetText(name)
   local groups = { {}, {}, {} }
   for _, e in ipairs(all) do
@@ -480,7 +490,7 @@ table.insert(RG.ArcadeViewHooks, function(view, ctx)
     end
     local ready, buy = (e.count or 0) > 0, (e.enabled or e.unlocked) and (e.count or 0) == 0
     local col = e.col or COL.dungeon
-    grid[#grid + 1] = { title = e.shown or e.title, art = e.title, pack = e.title, sub = table.concat(bits, "  ·  "),
+    grid[#grid + 1] = { title = e.shown or e.title, art = e.title, pack = e.title, sub = table.concat(bits, "  ·  ") .. (e.section == "road" and RG.ARCADE_THEMES[e.title] and ("\n" .. RG.ARCADE_THEMES[e.title].about) or ""),
       tint = { col[1] * 0.16 + 0.04, col[2] * 0.16 + 0.035, col[3] * 0.16 + 0.03 },
       status = ready and (e.count .. " to open") or ((buy and e.enabled) and "" or (e.status or "")),
       color = ready and { 0.48, 0.88, 0.54 } or nil,

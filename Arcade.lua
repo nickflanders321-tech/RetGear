@@ -115,6 +115,8 @@ for i, d in ipairs(RG.ARCADE_DATA or {}) do
   CARDS[i] = { id = i, kind = d[1], name = d[2], tier = d[3], ref = d[4], text = d[5], dun = d[6], field = d[7], bound = d[8], key = d[9] }
   local my = (d[3] == 7 and RG.ARCADE_MYTHIC and RG.ARCADE_MYTHIC[d[2]]) or (d[8] and RG.ARCADE_CAMP and RG.ARCADE_CAMP[d[2]])
   if my then CARDS[i].mythic = my; if my.icon then CARDS[i].icon = "Interface\\Icons\\" .. my.icon end end
+  local rd = RG.ARCADE_ROAD and RG.ARCADE_ROAD[d[9] or d[2]]   -- (a road card: painted by ArcadeRoad.lua)
+  if rd then CARDS[i].road = rd; if rd.icon then CARDS[i].icon = "Interface\\Icons\\" .. rd.icon end end
 end
 RG.ARCADE_CARDS = CARDS
 -- Raiders: super rare cards of characters you have met (you, your group, anyone who chats near you),
@@ -455,7 +457,7 @@ local function getSets()
   for _, d in ipairs(RG.ARCADE_DUNGEONS or {}) do
     local cs = {}
     for _, n in ipairs(d[5]) do if byKey[n] then cs[#cs + 1] = byKey[n] end end
-    if #cs >= 3 then duns[#duns + 1] = { name = d[1], cards = cs, dungeon = true, raid = d.raid, holiday = d.holiday, lo = d[3], hi = d[4], mythic = RG.ARCADE_SET_MYTHIC and byKey[RG.ARCADE_SET_MYTHIC[d[1]] or ""], reward = math.min(d.raid and 150 or 100, (d.raid and 30 or 10) + 2 * #cs) } end
+    if #cs >= 3 then duns[#duns + 1] = { name = d[1], cards = cs, dungeon = true, raid = d.raid, holiday = d.holiday, road = d.road, lo = not d.road and d[3] or nil, hi = not d.road and d[4] or nil, mythic = RG.ARCADE_SET_MYTHIC and byKey[RG.ARCADE_SET_MYTHIC[d[1]] or ""], reward = math.min(d.raid and 150 or 100, (d.raid and 30 or 10) + 2 * #cs) } end
   end
   -- WoW Forever dungeons the game data has no bosses or loot for yet: shown, empty, as coming soon (no rewards)
   for _, dn in ipairs(RG.ARCADE_DUNGEONS_SOON or {}) do duns[#duns + 1] = { name = dn, cards = {}, dungeon = true, soon = true, reward = 0 } end
@@ -684,7 +686,7 @@ local function openOne(a, kind, dn)
     -- a dungeon pack: one you earned there, else coins once you've cleared it
     a.dpk = a.dpk or {}
     if (a.dpk[dn] or 0) > 0 then free = true; a.dpk[dn] = a.dpk[dn] - 1
-    elseif not ((a.dunClear and a.dunClear[dn]) or (a.dun and a.dun[dn])) then return nil, (RG.ArcadeIsRaid and RG.ArcadeIsRaid(dn)) and ("Defeat one of " .. dn .. "'s bosses to buy its packs.") or ("Clear " .. dn .. " once (three of its bosses) to buy its packs.")
+    elseif not ((a.dunClear and a.dunClear[dn]) or (a.dun and a.dun[dn]) or (RG.ArcadeRoadSet and RG.ArcadeRoadSet(dn))) then return nil, (RG.ArcadeIsRaid and RG.ArcadeIsRaid(dn)) and ("Defeat one of " .. dn .. "'s bosses to buy its packs.") or ("Clear " .. dn .. " once (three of its bosses) to buy its packs.")
     elseif (a.coins or 0) < packPrice(kind) then return nil, "A " .. dn .. " pack costs " .. packPrice(kind) .. " coins."
     else a.coins = a.coins - packPrice(kind) end
   elseif kind == "jumbo" and (a.bonus or 0) > 0 then bonus = true; a.bonus = a.bonus - 1   -- a reward pack is a jumbo
@@ -937,7 +939,7 @@ function RG.ArcadeGrantDungeon(dn, n, label)
 end
 function RG.ArcadeDungeonPacks(dn)
   local a = store(); if not a then return 0, false end
-  return (a.dpk and a.dpk[dn]) or 0, ((a.dunClear and a.dunClear[dn]) or (a.dun and a.dun[dn])) and true or false   -- (a.dun: clears from before dungeon packs)
+  return (a.dpk and a.dpk[dn]) or 0, ((a.dunClear and a.dunClear[dn]) or (a.dun and a.dun[dn]) or (RG.ArcadeRoadSet and RG.ArcadeRoadSet(dn))) and true or false   -- (a.dun: clears from before dungeon packs)
 end
 -- the level 60 present: three cards rated 105 or higher (new ones first) and five packs of every size
 function RG.ArcadeGiftCards()
@@ -1861,7 +1863,7 @@ local function makeCard(parent, w)
       GameTooltip:AddLine(c.name, t[1], t[2], t[3])
       do local st = store(); local mp = st and st.misprint and st.misprint[(c.key or c.name) .. ":" .. self.finish]
         if mp and mp > 0 then GameTooltip:AddLine("Misprint x" .. mp .. ": printed off-centre, and rarer for it", 1, 0.6, 0.36) end end
-      GameTooltip:AddLine(KIND[c.kind] .. "  ·  " .. TIER[c.tier][1] .. "  ·  " .. (RG.ArcadeFinishName and RG.ArcadeFinishName(c, self.finish, FINISH[self.finish][1]) or FINISH[self.finish][1]), 1, 1, 1)
+      GameTooltip:AddLine((RG.ArcadeRoadKind and RG.ArcadeRoadKind(c) or KIND[c.kind]) .. "  ·  " .. TIER[c.tier][1] .. "  ·  " .. (RG.ArcadeFinishName and RG.ArcadeFinishName(c, self.finish, FINISH[self.finish][1]) or FINISH[self.finish][1]), 1, 1, 1)
       GameTooltip:AddLine(c.text, 0.75, 0.75, 0.75, true)
       do local story = not c.mythic and RG.ARCADE_LORE and RG.ARCADE_LORE[c.key or c.name]
         if story then GameTooltip:AddLine('"' .. story .. '"', 0.86, 0.72, 0.5, true) end end
@@ -2495,6 +2497,7 @@ local function paint(w, card, finish, copies)
     w.num:SetTextColor(0.5, 0.5, 0.56)
     return
   end
+  if card.road and RG.ArcadePaintRoad then RG.ArcadePaintRoad(w, card, finish, copies, def, a) return end
   if card.mythic then
     RG.ArcadePaintMythic(w, card, copies, a)
     if RG.ArcadeMythicCardHook then pcall(RG.ArcadeMythicCardHook, w, card, finish) end   -- (its seal and effects: ArcadeMythicPlus.lua)
@@ -3301,7 +3304,7 @@ function RG.ArcadeShowPull(sender, card, finish)
   local t = TIER[card.tier][3]
   toast.head:SetText((sender or "Someone") .. " pulled")
   toast.name:SetText(card.name); toast.name:SetTextColor(t[1], t[2], t[3])
-  toast.kind:SetText(KIND[card.kind] .. "  ·  " .. FNAME[finish] .. "\n" .. TIER[card.tier][1] .. (cardOdds(card, finish) and ("\nabout 1 in " .. groupDigits(cardOdds(card, finish)) .. " cards") or ""))
+  toast.kind:SetText((RG.ArcadeRoadKind and RG.ArcadeRoadKind(card) or KIND[card.kind]) .. "  ·  " .. FNAME[finish] .. "\n" .. TIER[card.tier][1] .. (cardOdds(card, finish) and ("\nabout 1 in " .. groupDigits(cardOdds(card, finish)) .. " cards") or ""))
   toast.age = 0; toast:SetAlpha(1); toast:Show()
   playSound(nil, nil, "toast")
 end
@@ -4190,7 +4193,7 @@ local function refreshDetail()
   paint(detail.card, c, f, have > 0 and owned(a, c.id) or nil)   -- a print you do not have is shown as a preview
   local t = TIER[c.tier][3]
   detail.name:SetText(c.name); detail.name:SetTextColor(t[1], t[2], t[3])
-  detail.kind:SetText(KIND[c.kind] .. "  ·  " .. TIER[c.tier][1])
+  detail.kind:SetText((RG.ArcadeRoadKind and RG.ArcadeRoadKind(c) or KIND[c.kind]) .. "  ·  " .. TIER[c.tier][1])
   detail.flavor:SetText(c.text or "")
   -- what the card does in the Arena (the same rules both duel players use), next to its quick-duel power
   local arena = ""
@@ -4866,7 +4869,7 @@ function RG.ArcadeRefresh(keepMsg)
           end
           local tc = TIER[c.tier][3]
           cell.albName:SetText(""); cell.albName:SetTextColor(tc[1] * 0.75, tc[2] * 0.75, tc[3] * 0.75)   -- (the faint card shows its name)
-          local kind = c.kind == 1 and "Item" or (c.kind == 3 and "Place" or (c.kind == 2 and ((c.text or ""):find("[Bb]oss") and "Boss" or ((c.text or ""):find("^Dungeon elite") and "Elite" or "Creature")) or ""))
+          local kind = RG.ArcadeRoadKind and RG.ArcadeRoadKind(c) or c.kind == 1 and "Item" or (c.kind == 3 and "Place" or (c.kind == 2 and ((c.text or ""):find("[Bb]oss") and "Boss" or ((c.text or ""):find("^Dungeon elite") and "Elite" or "Creature")) or ""))
           cell.albKind:SetText("MISSING\n" .. kind:upper()); cell.albKind:SetTextColor(1, 0.93, 0.74)
           if st.field and RG.ArcadeFieldLabel then local t, col = RG.ArcadeFieldLabel(c); cell.albKind:SetText(t); cell.albKind:SetTextColor(col[1], col[2], col[3]) end
           setfont(cell.albKind, "head", 11)
@@ -4881,7 +4884,7 @@ function RG.ArcadeRefresh(keepMsg)
       end
       frame.pageText:SetText(view.albumPage .. " / " .. pages)
       frame.prev:SetEnabled(view.albumPage > 1); frame.next:SetEnabled(view.albumPage < pages)
-      local clearedHere = st.dungeon and not st.soon and select(2, RG.ArcadeDungeonPacks(st.name))
+      local clearedHere = st.dungeon and not st.soon and not st.road and select(2, RG.ArcadeDungeonPacks(st.name))
       frame.albTitle:SetText((RG.ArcadeSetTag and RG.ArcadeSetTag(st) or "") .. st.name .. (RG.ArcadeSetHeart and RG.ArcadeSetHeart(st) or "") .. ((st.dungeon and st.lo) and ("|cffa89bc9  ·  " .. (st.lo == st.hi and ("level " .. st.lo) or ("levels " .. st.lo .. "-" .. st.hi)) .. "|r") or "") .. (clearedHere and "  |cff7be08acleared|r" or ""))
       if RG.ArcadeFitLine then RG.ArcadeFitLine(frame.albTitle, 430, 14, 8.5) end   -- (a long name a little smaller: ArcadeFit.lua)
       frame.albNext:ClearAllPoints()
@@ -5210,6 +5213,7 @@ end
 
 -- the picture a card shows, so the board can show the same one: "model", displayId | "tex", path, l, r, t, b | "scene" | "icon", path
 function RG.ArcadePortrait(c)
+  if c.road and RG.RoadPortrait then return RG.RoadPortrait(c) end
   local own = RG.ItemCell and not c.mythic and (c.kind == 2 and c.name or c.kind == 1 and c.ref)
   if own and RG.ItemCell(own) then return "tex", RG.ItemCell(own) end
   if c.kind == 2 and RG.ARCADE_NPC and RG.ARCADE_NPC[c.name] and not RG.ARCADE_BAD_MODEL[RG.ARCADE_NPC[c.name]] then return "model", RG.ARCADE_NPC[c.name] end
@@ -5225,7 +5229,7 @@ end
 
 RG.ArcadeUI = { ink = U.ink, setPos = U.setPos, scaleGrip = scaleGrip, modelZoom = RG.ArcadeModelZoom, camScale = RG.ArcadeCamScale, portrait = RG.ArcadePortrait, layoutText = layoutText, makeCard = makeCard, paint = paint, fs = fs, setfont = setfont, fitText = fitText, gbtn = gbtn, gtab = gtab, darkPanel = darkPanel, lv = lv,
   MEDIA = MEDIA, GOLDC = GOLDC, TIER = TIER, FINISH = FINISH, KINDCOL = KINDCOL, CARDS = CARDS, byKey = byKey, store = store, bestFinish = bestFinish,
-  owned = owned, setOf = setOf, power = power, iconFor = iconFor, getSets = getSets, setProgress = setProgress, usesScene = usesScene, sharedModel = sharedModel, newScene = newScene, setScene = setScene, hideScene = hideScene, goalProgress = goalProgress, FONT = FONT, WHITE = WHITE, EARN_RATE = EARN_RATE }
+  owned = owned, setOf = setOf, power = power, iconFor = iconFor, getSets = getSets, setProgress = setProgress, usesScene = usesScene, sharedModel = sharedModel, newScene = newScene, setScene = setScene, hideScene = hideScene, goalProgress = goalProgress, FONT = FONT, FNAME = FNAME, WHITE = WHITE, EARN_RATE = EARN_RATE }
 
 RG.ArcadePackPrice = PACK_PRICE
 RG.ArcadeOpenDetail = openDetail

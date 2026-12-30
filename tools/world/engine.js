@@ -246,13 +246,14 @@ async function render(J) {
   const clr = J.clear || 0, seg = V.sub(look, eye), sl = V.len(seg); const blocked = m => { const p = [m[12] - eye[0], m[13] - eye[1], 0], t = Math.max(0, Math.min(NUM(J.clearTo, .8), (p[0] * seg[0] + p[1] * seg[1]) / (sl * sl))); return Math.hypot(p[0] - seg[0] * t, p[1] - seg[1] * t) < clr; };
   const small = [];
   const addM = (fid, m, big) => { if (!fid || hide.has(fid)) return; if (clr && !big && blocked(m)) { small.push([fid, m]); return; } let l = im.get(fid); if (!l) im.set(fid, l = []); l.push(m); };
-  for (const t of tm.values()) {
+  const aw = (J.add || []).filter(e => e.wmo), addT = { wi: [], dood: [], wmo: aw.map((e, i) => [e.wmo, "add" + i, e.set || 0]), wm: new Float32Array(aw.flatMap(e => { const s = e.s || 1, a = rad(e.yaw || 0); return [Math.cos(a) * s, Math.sin(a) * s, 0, 0, -Math.sin(a) * s, Math.cos(a) * s, 0, 0, 0, 0, s, 0, e.at[0], e.at[1], zAt(e.at, 0), 1]; })) };   // (a ship or a zeppelin: {"wmo":id,"at":[x,y,z],"yaw":0})
+  for (const t of [...tm.values(), addT]) {
     if (t.wi.length) water.push({ v: t.wv, i: t.wi, k: t.wk });
     t.dood.forEach(([f, u], i) => { if (seen.has("d" + u)) return; seen.add("d" + u); const m = t.dm.subarray(i * 16, i * 16 + 16); if (Math.hypot(m[12] - eye[0], m[13] - eye[1]) < objR) addM(f, m); });
     t.wmo.forEach(([f, u, s], i) => { if (seen.has("w" + u) || hide.has(f)) return; seen.add("w" + u); const m = t.wm.subarray(i * 16, i * 16 + 16); if (Math.hypot(m[12] - eye[0], m[13] - eye[1]) > far) return; wjobs.push(wmos.get(f).then(o => { if (!o) return; let l = iw.get(f); if (!l) iw.set(f, l = { o, m: [] }); l.m.push(m);
       if (o.wi.length) { const v = new Float32Array(o.wv.length); for (let q = 0; q < v.length; q += 3) { const r = xf(m, [o.wv[q], o.wv[q + 1], o.wv[q + 2]]); v[q] = r[0]; v[q + 1] = r[1]; v[q + 2] = r[2]; } water.push({ v, i: o.wi, k: o.wk }); }
       const sets = [o.sets[0], s ? o.sets[s] : null]; for (const q of sets) if (q) for (let d = q[0]; d < q[0] + q[1]; d++) { const mm = mmul(m, o.dm.subarray(d * 16, d * 16 + 16)); if (Math.hypot(mm[12] - eye[0], mm[13] - eye[1]) < objR * .7) addM(o.dood[d], mm); } })); }); }
-  for (const e of J.add || []) { const s = e.s || 1, a = rad(e.yaw || 0), z = zAt(e.at, 0); addM(e.m2, new Float32Array([Math.cos(a) * s, Math.sin(a) * s, 0, 0, -Math.sin(a) * s, Math.cos(a) * s, 0, 0, 0, 0, s, 0, e.at[0], e.at[1], z, 1])); }
+  for (const e of J.add || []) { if (!e.m2) continue; const s = e.s || 1, a = rad(e.yaw || 0), z = zAt(e.at, 0); addM(e.m2, new Float32Array([Math.cos(a) * s, Math.sin(a) * s, 0, 0, -Math.sin(a) * s, Math.cos(a) * s, 0, 0, 0, 0, s, 0, e.at[0], e.at[1], z, 1])); }
   await Promise.all(wjobs); for (const [f, m] of small) { const o = await models.get(f); if (o && o.box[5] * Math.hypot(m[8], m[9], m[10]) + m[14] < Math.min(eye[2], ground(tm, m[12], m[13]) + 3)) addM(f, m, 1); }   // (what's low stays)
   if (NUM(J.grass, 1) > 0) { await geLoad(); strew(tm, eye, NUM(J.grassR, 85), NUM(J.grass, 1), addM); }
   const ms = []; await Promise.all([...im].map(async ([f, l]) => { const o = await models.get(f); if (o && o.bat.length) ms.push({ o, l, f }); }));

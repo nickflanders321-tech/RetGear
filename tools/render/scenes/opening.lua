@@ -9,7 +9,7 @@ return function(T, opts)
   if G.WaypathSetup then G.WaypathSetup:Hide() end
   local byTier, mythic = {}, nil
   for _, c in ipairs(UI.CARDS) do
-    local at = RG.ARCADE_DUNGEON_OF[c.name] or RG.ARCADE_HOLIDAY_OF[c.name]
+    local at = c.dun or RG.ARCADE_DUNGEON_OF[c.name] or RG.ARCADE_HOLIDAY_OF[c.name]
     if c.tier and c.tier < 7 and (not place or at == place) and not byTier[c.tier] then byTier[c.tier] = c end
     if place and RG.ARCADE_SET_MYTHIC_OF and RG.ARCADE_SET_MYTHIC_OF[c.key or ""] == place then mythic = c end
   end
