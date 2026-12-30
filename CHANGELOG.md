@@ -8,6 +8,7 @@
   - **The Spellbook** (45): five spells for each class. They only go in a deck of that class.
   - **Battlegrounds** (16): Warsong Gulch, Arathi Basin and Alterac Valley, with their generals and soldiers.
 - **New packs:** each set has its own pack: 5 cards for 70 coins, always for sale, with nothing to clear first.
+- **Nine new links between cards:** own a place by day and by night, or all three cards of a wide view, for a one-time coin reward.
 - **A Mythic for each holiday,** like Omen for the Lunar Festival. It's in about 1 in 10 of that holiday's packs, and certain by the tenth. The trophy hall has a place for each.
 - The Shop's banners are narrower, so the four kinds of pack fit side by side.
 - To play a guildmate, you both need this version. Restart WoW fully after updating, or the new pictures won't show.

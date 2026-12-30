@@ -50,6 +50,16 @@ local BONDS = {
   { "horde", "The New Horde", { "Thrall", "Cairne Bloodhoof", "Vol'jin" }, 150 },
   { "lovers", "Ten Thousand Years Apart", { "Tyrande Whisperwind", "Malfurion Stormrage" }, 120 },
   { "alliance", "The Alliance Holds", { "Highlord Bolvar Fordragon", "King Magni Bronzebeard", "High Tinker Mekkatorque", "Lady Jaina Proudmoore" }, 150 },
+  -- the road cards: a place by day and by night, and the views that run over three cards
+  { "goldshire", "Goldshire, Dusk to Dawn", { "Goldshire by Day", "Goldshire by Night" } },
+  { "stormwind", "Stormwind, Dusk to Dawn", { "Stormwind by Day", "Stormwind by Night" } },
+  { "orgrimmar", "Orgrimmar, Dusk to Dawn", { "Orgrimmar by Day", "Orgrimmar by Night" } },
+  { "thunderbluff", "Thunder Bluff, Dusk to Dawn", { "Thunder Bluff by Day", "Thunder Bluff by Night" } },
+  { "darnassus", "Darnassus, Dusk to Dawn", { "Darnassus by Day", "Darnassus by Night" } },
+  { "crossroads", "The Crossroads, Dusk to Dawn", { "The Crossroads by Day", "The Crossroads by Night" } },
+  { "viewbay", "The Whole Bay", { "The Bay Bruiser", "The Harbor at Dusk", "The Bloodsail Buccaneer" }, 100 },
+  { "viewstormwind", "The Long Way In", { "The Gate Watch", "The Bridge of Heroes", "The Royal Guard" }, 100 },
+  { "vieworgrimmar", "Wide Open Gates", { "The Gate Grunt", "The Gates of Durotar", "The Wolf Rider" }, 100 },
   { "sleigh", "Reindeer Games", { "Greatfather Winter", "Metzen the Reindeer" } },
 }
 RG.ARCADE_BONDS = BONDS
@@ -101,7 +111,7 @@ local function badge(w, i)
   set[i] = b; return b
 end
 RG.ArcadeCardHooks = RG.ArcadeCardHooks or {}
-table.insert(RG.ArcadeCardHooks, function(w, card, finish)
+local function partners(w, card, finish)
   for _, b in ipairs(rawget(w, "bonds") or {}) do b.ring:Hide(); b.pic:Hide() end
   if not (card and finish) or card.mythic or (w.cw or 0) < 190 or not rawget(w, "top") then return end
   local l = RG.ArcadeBondsOf(card); local u = U()
@@ -116,10 +126,13 @@ table.insert(RG.ArcadeCardHooks, function(w, card, finish)
         b.ring:ClearAllPoints(); b.ring:SetPoint("CENTER", w, "TOPLEFT", (32 + (n - 1) * 33) * k1, -186 * k1)
         local file, x1, x2, y1, y2
         if c.kind == 1 and RG.ItemCell then file, x1, x2, y1, y2 = RG.ItemCell(c.ref) end
+        if c.road and RG.RoadBack then file, x1, x2, y1, y2 = RG.RoadBack(c) end
         b.pic:SetTexture(file or u.iconFor(c)); b.pic:SetTexCoord(x1 or 0.08, x2 or 0.92, y1 or 0.08, y2 or 0.92)
         b.pic:SetDesaturated(not has); b.pic:SetAlpha(has and 1 or 0.55); b.ring:SetDesaturated(not has); b.ring:SetAlpha(has and 1 or 0.6)
         b.ring:Show(); b.pic:Show()
       end
     end
   end
-end)
+end
+table.insert(RG.ArcadeCardHooks, partners)
+RG.ArcadeRoadHooks = RG.ArcadeRoadHooks or {}; table.insert(RG.ArcadeRoadHooks, partners)   -- (a road card is painted by ArcadeRoad.lua)

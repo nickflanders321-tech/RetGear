@@ -44,6 +44,11 @@ return {
       U.paint(w, plain, 1, 1)
       for _, k in ipairs({ "roadC", "roadM", "roadO", "roadName", "roadText", "roadStory", "roadLine", "roadCap" }) do T.eq(w[k]:IsShown() and true or false, false, k .. " is away on an ordinary card") end
       T.eq(w.name:GetText(), plain.name, "and the ordinary card has its name")
+      -- the other half of a pair stands on the card, and is gone from an ordinary one
+      U.paint(w, U.byKey["Goldshire by Day"], 1, 1)
+      T.ok(rawget(w, "bonds") and w.bonds[1] and w.bonds[1].pic:IsShown(), "Goldshire by Day shows its night")
+      U.paint(w, plain, 1, 1)
+      T.eq(w.bonds[1].pic:IsShown() and true or false, false, "and an ordinary card doesn't")
       -- packs: never locked, their own cards only, and none of them in an ordinary pack
       for _, name in ipairs(RG.ARCADE_ROAD_SETS) do
         local _, open = RG.ArcadeDungeonPacks(name)
