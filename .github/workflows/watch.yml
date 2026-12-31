@@ -62,7 +62,8 @@ jobs:
       - name: Report a failed data update to Claude
         if: steps.regen.outcome == 'failure'
         run: |
-          git checkout -- . && git clean -fdq -- ':!tools/sources/watch.json.new'
+          # (keep the profession guides' new routes: the guide issues below show their diff, and they get committed)
+          git checkout -- . ':!tools/sources/profguides' && git clean -fdq -- ':!tools/sources/watch.json.new' ':!tools/sources/profguides'
           title="Automatic data update failed (QuestieDB ${{ steps.check.outputs.new_tree }})"
           open=$(gh api "repos/${{ github.repository }}/issues?state=open&labels=needs-claude&per_page=100" --jq '.[].title')
           if ! printf '%s\n' "$open" | grep -qxF "$title"; then

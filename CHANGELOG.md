@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.115.0
+- **Tailoring 250-300 follows wow-professions.com's new route:** 39 Runecloth Headbands (or Cuffs) to 280, then 58 Runecloth Shoulders or Wizardweave Turbans to 300. With the Turban pattern, switch at 270 instead.
+- Quest, gear, map and profession data updated from WoW Forever's latest game data (the last two automatic updates had stopped on a card check that didn't know about the hand-picked looks and the new painted road cards).
+
 ## v1.114.0
 - **Every older boss has a new painting.** 407 cards, from Edwin VanCleef to Ragnaros, show the boss large in its own home, stepping out of the frame. That's every boss and Legendary creature that was here before v1.113.0, except Deathless Marrow and Well of Sorrow, which the game has no real model for.
 - **The crowns and side rails stay,** now behind the boss, so its head and shoulders stand in front of them. The frame is gold for Legendary, purple for Epic and blue for Renowned.

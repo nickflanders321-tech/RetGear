@@ -30,6 +30,13 @@ cards = [l.rstrip('\n').split('\t') for l in open(C + 'cards.tsv', encoding='utf
 # creature of the same name looks different
 BAKED = {n: (int(d), int(c)) for n, d, c in re.findall(r'\[("(?:[^"\\]|\\.)*")\] = (\d+),\s+-- creature (\d+)', open('ArcadeCreatures.lua', encoding='utf-8').read())}
 BAKED = {eval(n): v for n, v in BAKED.items()}
+# looks picked by hand for creatures whose own model this client can't draw (ArcadeLooks.lua, RG.ARCADE_LOOKALIKE: fog for
+# the fog, a ghost for the ghost, a grey treant for the stone one): showing that model is meant, as long as the game has it
+_lk = re.search(r'RG\.ARCADE_LOOKALIKE = \{(.*?)\n\}', open('ArcadeLooks.lua', encoding='utf-8').read(), re.S)
+LOOKALIKE = {eval(n): int(d) for n, d in re.findall(r'\[("(?:[^"\\]|\\.)*")\] = (\d+)', _lk.group(1))} if _lk else {}
+# the road cards (ArcadeRoadCards.lua, five sets of their own): each is painted, its figure on the road art sheets, never a live model
+_rs = re.search(r'RG\.ARCADE_ROAD_SETS = \{([^}]*)\}', open('ArcadeRoadCards.lua', encoding='utf-8').read())
+ROAD_SETS = set(re.findall(r'"([^"]+)"', _rs.group(1))) if _rs else set()
 issues = collections.defaultdict(list)
 for i, kind, name, tier, ref, text, disp, cid, owner, dup in cards:
     if kind == '2':
@@ -38,12 +45,13 @@ for i, kind, name, tier, ref, text, disp, cid, owner, dup in cards:
         m = re.search(r'level (\d+)', text); lvl = int(m.group(1)) if m else None
         if d and d not in disp_ok: issues['model missing from the game'].append((name, d, text))
         if not ents:
-            if not d and not cid and not text.startswith('Mythic'): issues['painted scene instead of a model (no creature of that name)'].append((name, '', text))
+            if not d and not cid and not (text.startswith('Mythic') or text.endswith(', Mythic')) and owner not in ROAD_SETS: issues['painted scene instead of a model (no creature of that name)'].append((name, '', text))
             continue
         # a Mythic is its painted art (ArcadePaintMythic; the mounts' paintings already hold the mount's model), never a live model
-        if not d and not cid and not text.startswith('Mythic') and any(T[e]['models'] for e in ents): issues['no model, though the creature has one'].append((name, text, ents[:3]))
+        if not d and not cid and not (text.startswith('Mythic') or text.endswith(', Mythic')) and owner not in ROAD_SETS and any(T[e]['models'] for e in ents): issues['no model, though the creature has one'].append((name, text, ents[:3]))
         allm = set().union(*(T[e]['models'] for e in ents))
         own = bool(d and cid and BAKED.get(name) == (d, int(cid)) and int(cid) not in T)
+        own = own or bool(d and LOOKALIKE.get(name) == d)
         if d and d not in allm and not own:
             issues['model belongs to another creature'].append((name, d, text, sorted(allm)[:6]))
         # the creature that fits the card best: spawned, and its level matches the card
@@ -86,7 +94,7 @@ for i, kind, name, tier, ref, text, disp, cid, owner, dup in cards:
     if len(name) > 40: issues['name too long for the plate'].append((name, len(name)))
     seen_name[name.lower()].add((kind, text))
 for n, v in seen_name.items():
-    if len(v) > 1 and len({k for k, _ in v}) == 1 and not any(t.startswith('Mythic') for _, t in v):
+    if len(v) > 1 and len({k for k, _ in v}) == 1 and not any((t.startswith('Mythic') or t.endswith(', Mythic')) for _, t in v):
         issues['same name, two different cards'].append((n, sorted(v)[:3]))
 # Real problems stop a release (tools/watch/regenerate.sh: the hourly watcher then opens a "needs-claude" issue);
 # the rest are known differences, listed for a look.
