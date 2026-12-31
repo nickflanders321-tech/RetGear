@@ -2,32 +2,31 @@ WoW Forever Enchanting Leveling Guide 1-300
 WoW Forever Enchanting Leveling Guide 1-300
 This WoW Forever Enchanting leveling guide will show you the fastest and cheapest way to level your Enchanting skill from 1 to 300. You will also find every trainer location and where to train Enchanting past 75, 150 and 225.
 1-150
-20x Mote of Magic (vendor)
-1x Copper Rod (vendor)
 256x Strange Dust
 292x Lesser Magic Essence and 23x Simple Wood (vendor)
 1x Silver Rod
 1x Shadowgem
 4x Lesser Magic Essence
 3x Strange Dust
+20x Mote of Magic (vendor)
+1x Copper Rod (vendor)
 150-225
 61x Soul Dust
 39x Soul Dust and 15x Vision Dust
 1x Golden Rod
 1x Iridescent Pearl
 1x Greater Astral Essence
-32x Maple Seed (vendor)
-45x Leaded Vial (vendor)
 31x Vision Dust
 1x Truesilver Rod
 1x Black Pearl
 1x Greater Mystic Essence
+32x Maple Seed (vendor)
+45x Leaded Vial (vendor)
 50x Stranglethorn Seed (vendor)
 225-300
 37x Vision Dust
 104x Dream Dust
 26x Purple Lotus
-55x Crystal Vial (vendor)
 52x Firebloom
 88x Illusion Dust
 4x Greater Eternal Essence
@@ -35,6 +34,7 @@ This WoW Forever Enchanting leveling guide will show you the fastest and cheapes
 2x Large Brilliant Shard
 1x Arcanite Rod
 1x Golden Pearl
+55x Crystal Vial (vendor)
 Formula: Enchant 2H Weapon - Lesser Intellect (100)
 Only if you level 70-150 with Lesser Magic Essence
 Formula: Minor Mana Oil (150)
@@ -91,11 +91,11 @@ The Stranglethorn Seed and the Leaded Vial are sold by the same vendors as in th
 220-225
 5x Enchant Cloak - Greater Defense - 5 Vision Dust
 Artisan Enchanting (225-300)
+Uldaman is a dungeon in the Badlands and it has two entrances, use the back entrance. You can't solo it at level 35, so go with a party or ask a level 60 to help. If you want to form a group, the recommended level is 41-45, but you are probably better off being closer to 45.
 225-250
 37x Enchant Gloves - Agility - 37 Vision Dust
 250-270
 26x Lesser Mana Oil - 26 Dream Dust, 26 Purple Lotus, 26 Crystal Vial
-23x Enchant Bracer - Greater Strength - 23 Dream Dust, 46 Lesser Nether Essence
 270-275
 5x Enchant Shield - Greater Stamina - 30 Dream Dust
 275-295
