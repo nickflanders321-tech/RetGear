@@ -63,6 +63,7 @@ Expert Engineering (150-200)
 195-200
 6x Mithril Tube - 18 Mithril Bar
 Artisan Engineering (200-300)
+You can learn the recipes from these trainers at any level, and you don't need Artisan Engineering to reach 225 for the Legacy points. Just make the Unstable Triggers, then around 12x Mithril Casing instead of 40.
 200-215
 21x Unstable Trigger - 21 Mithril Bar, 21 Mageweave Cloth, 21 Solid Blasting Powder
 215-238

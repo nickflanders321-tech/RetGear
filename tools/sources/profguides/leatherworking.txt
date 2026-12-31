@@ -72,6 +72,7 @@ If you didn't make the Cured Heavy Hides at 130-143, you have to make or buy the
 185-205
 22x Nightscape Headband - 110 Thick Leather, 44 Silken Thread
 Artisan Leatherworking (205-300)
+You can learn the recipes from these trainers at any level, and you don't need Artisan Leatherworking to reach 225 for the Legacy points. Just make 20x Nightscape Pants in the next step instead of 36.
 205-235
 36x Nightscape Pants - 504 Thick Leather, 144 Silken Thread
 235-265

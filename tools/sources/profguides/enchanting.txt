@@ -24,7 +24,7 @@ This WoW Forever Enchanting leveling guide will show you the fastest and cheapes
 45x Leaded Vial (vendor)
 50x Stranglethorn Seed (vendor)
 225-300
-37x Vision Dust
+50x Vision Dust
 104x Dream Dust
 26x Purple Lotus
 52x Firebloom
@@ -93,7 +93,7 @@ The Stranglethorn Seed and the Leaded Vial are sold by the same vendors as in th
 Artisan Enchanting (225-300)
 Uldaman is a dungeon in the Badlands and it has two entrances, use the back entrance. You can't solo it at level 35, so go with a party or ask a level 60 to help. If you want to form a group, the recommended level is 41-45, but you are probably better off being closer to 45.
 225-250
-37x Enchant Gloves - Agility - 37 Vision Dust
+50x Enchant Gloves - Agility - 50 Vision Dust
 250-270
 26x Lesser Mana Oil - 26 Dream Dust, 26 Purple Lotus, 26 Crystal Vial
 270-275

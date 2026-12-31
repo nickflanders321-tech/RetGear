@@ -7,24 +7,24 @@ This WoW Forever Tailoring leveling guide will show you the fastest and cheapest
 220x Silk Cloth
 30x Heavy Leather
 115x Mageweave Cloth
-28x Coarse Thread
-82x Fine Thread
-10x Blue Dye
+28x Coarse Thread (vendor)
+82x Fine Thread (vendor)
+10x Blue Dye (vendor)
 150-225
 592x Silk Cloth
 605x Mageweave Cloth
 121x Bolt of Mageweave
 115x Runecloth
-42x Fine Thread
-108x Red Dye
-98x Silken Thread
-44x Heavy Silken Thread
+42x Fine Thread (vendor)
+108x Red Dye (vendor)
+98x Silken Thread (vendor)
+44x Heavy Silken Thread (vendor)
 225-280
 This list stops at 280, because the recipe for 280-300 depends on which pattern you can get. The materials for 250-280 are for the Runecloth Headband, so you will need different amounts if you make another recipe there.
 1245x Runecloth
 44x Rugged Leather
 78x Ironweb Spider Silk
-74x Rune Thread
+74x Rune Thread (vendor)
 Pattern: Runecloth Gloves (230) - (Binds when picked up)
 Pattern: Runecloth Headband (250)
 Pattern: Runecloth Shoulders (260)
