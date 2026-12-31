@@ -352,13 +352,14 @@ local function realEnv()
     for i, k in ipairs(Bt.BASIC) do if k == key then return "b" .. i end end
     local c = U.byKey[key]
     if not c or c.kind == 4 then return nil end
+    if c.secret then return tostring(900000 + c.secret) end
     return tostring(c.id)
   end
   function env.decode(tok)
     local U, Bt = RG.ArcadeUI, RG.Battle
     local n = tok:match("^b(%d+)$")
     if n then return Bt.BASIC[tonumber(n)] end
-    local c = U.CARDS[tonumber(tok) or 0]
+    local c = U.CARDS[tonumber(tok) or 0] or (RG.ArcadeSecretCard and RG.ArcadeSecretCard((tonumber(tok) or 0) - 900000))
     if not c or c.kind == 4 then return nil end
     local key = c.key or c.name
     if not Bt.defs[key] then Bt.derive(c) end

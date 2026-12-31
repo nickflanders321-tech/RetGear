@@ -18,6 +18,7 @@ return {
       -- a pack of every kind makes the add-on build its pools
       pcall(RG.ArcadeOpenPack, "normal")
       local cards = UI.CARDS
+      for n = 1, #(RG.ARCADE_SECRETS or {}) do RG.ArcadeSecretShow(RG.ArcadeSecretCard(n)) end   -- (the secret rares too: any pack can hold one)
       local pullable, why = {}, {}
       local function add(c, w) if c and not pullable[c] and not (RG.ARCADE_HELD and RG.ARCADE_HELD[c.name] and not c.mythic) then pullable[c] = true; why[c] = w end end
       for _, c in ipairs(cards) do
@@ -26,6 +27,7 @@ return {
       for dn, p in pairs(RG.ArcadeDunPools or {}) do for _, c in ipairs(p.list) do add(c, "pack: " .. dn) end end
       for _, nm in ipairs(RG.ARCADE_MOUNT_ORDER or {}) do add(UI.byKey[nm], "mythic mount") end
       for dn, nm in pairs(RG.ARCADE_SET_MYTHIC or {}) do add(UI.byKey[nm], "set mythic: " .. dn) end
+      for _, c in ipairs(cards) do if RG.ArcadeFoundOnly and RG.ArcadeFoundOnly(c) then add(c, "any pack, rarely") end end
       local list = {}
       for c in pairs(pullable) do list[#list + 1] = c end
       table.sort(list, function(x, y) return x.id < y.id end)

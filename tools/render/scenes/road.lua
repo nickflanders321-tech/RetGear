@@ -8,11 +8,12 @@ return function(T, opts)
   local list, names = {}, {}
   local lo, hi = tostring(opts.cards or ""):match("^(%d+)%-(%d+)$")
   if opts.cards and not lo then for n in opts.cards:gmatch("[^;]+") do names[n:lower()] = true end end
+  for i = 1, #(RG.ARCADE_SECRETS or {}) do RG.ArcadeSecretShow(RG.ArcadeSecretCard(i)) end   -- (--cards "st:sec": a kind of card, by its style; --lit 1: villains as under the mouse)
   local i = 0
   for _, c in ipairs(U.CARDS) do
     if c.road then
       i = i + 1
-      if not opts.cards or (lo and i >= tonumber(lo) and i <= tonumber(hi)) or names[c.name:lower()] or (c.key and names[c.key:lower()]) then list[#list + 1] = c end
+      if not opts.cards or (lo and i >= tonumber(lo) and i <= tonumber(hi)) or names["st:" .. c.road.st] or names[c.name:lower()] or (c.key and names[c.key:lower()]) then list[#list + 1] = c end
     end
   end
   for _, f in ipairs({ G.UIParent:GetChildren() }) do f:Hide() end
@@ -25,6 +26,7 @@ return function(T, opts)
     local w = U.makeCard(G.UIParent, cw)
     w:SetPoint("TOPLEFT", G.UIParent, "TOPLEFT", gx * 0.6 + (k - 1) % cols * (cw + gx), -gy * 0.7 - math.floor((k - 1) / cols) * (ch + gy))
     w.roadRules = cw < 120 and cw >= 90 or nil
+    if opts.lit then w.IsMouseOver = function() return true end end
     cells[k] = w
   end
   local fin = tonumber(opts.finish) or 1
@@ -36,7 +38,7 @@ return function(T, opts)
       if e then U.paint(w, e[1], e[2], 1); w:Show() else w:Hide() end
     end
     for _, f in ipairs({ G.UIParent:GetChildren() }) do local mine; for _, w in ipairs(cells) do if w == f then mine = true end end; if not mine then f:Hide() end end
-    T.step(0.1)
+    T.step(opts.lit and 0.6 or 0.1)
     T.shoot(string.format("road-%02d", p + 1))
   end
 end

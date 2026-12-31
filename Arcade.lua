@@ -153,7 +153,7 @@ end
 
 local function addRaider(name, class, race, sex)
   if not name or not class or byKey["@" .. name] then return end
-  if #CARDS >= #(RG.ARCADE_DATA or {}) + MAX_RAIDERS + (RG.__rivalCards or 0) then return end
+  if #CARDS >= #(RG.ARCADE_DATA or {}) + MAX_RAIDERS + (RG.__rivalCards or 0) + (RG.__secretCards or 0) then return end
   local cname = class:sub(1, 1) .. class:sub(2):lower()
   local ri = RG.ArcadeRaceInfo(race)
   local set = RG.ArcadeRaiderSet(name, class)   -- (one of the class's three raid sets, by the raider's name)
@@ -205,6 +205,7 @@ local function store()
     raidersLoaded = true
     for name, r in pairs(a.raiders) do addRaider(name, r[1], r[2], r[3]) end
     for name, r in pairs(a.rivals or {}) do if type(r) == "table" then RG.ArcadeAddRival(name, r.class, r.race, r.sex, r.n or 1) end end
+    if RG.ArcadeSecretSync then RG.ArcadeSecretSync(a, CARDS, byKey) end   -- (the secret rares you own: ArcadeGallery.lua)
   end
   a.cards = a.cards or {}
   -- a card that shipped under a test name (Azshara's Forlorn Ridge): your copies and decks keep it under its real one
@@ -246,8 +247,8 @@ local function store()
   end
   return a
 end
-local function owned(a, id) local c = a.cards[CARDS[id].key or CARDS[id].name]; return c and ((c[1] or 0) + (c[2] or 0) + (c[3] or 0) + (c[4] or 0) + (c[5] or 0)) or 0 end
-local function bestFinish(a, id) local c = a.cards[CARDS[id].key or CARDS[id].name]; if not c then return nil end; for f = 5, 1, -1 do if (c[f] or 0) > 0 then return f end end end
+local function owned(a, id) if not CARDS[id] then return 0 end; local c = a.cards[CARDS[id].key or CARDS[id].name]; return c and ((c[1] or 0) + (c[2] or 0) + (c[3] or 0) + (c[4] or 0) + (c[5] or 0)) or 0 end
+local function bestFinish(a, id) if not CARDS[id] then return nil end; local c = a.cards[CARDS[id].key or CARDS[id].name]; if not c then return nil end; for f = 5, 1, -1 do if (c[f] or 0) > 0 then return f end end end
 
 -- ---------------------------------------------------------------------------
 -- Coins from XP: 1 coin for every 2% of a level you gain
@@ -467,6 +468,7 @@ local function getSets()
     for _, n in ipairs(p[3]) do if byKey[n] then cs[#cs + 1] = byKey[n] end end
     if #cs >= 1 then duns[#duns + 1] = { name = p[1], zone = p[2], cards = cs, field = true, reward = math.min(100, 10 + 3 * #cs) } end
   end
+  for _, s in ipairs(RG.ArcadeGallerySets and RG.ArcadeGallerySets(CARDS) or {}) do duns[#duns + 1] = s end   -- (alternate paintings, and the secrets you have found)
   for i = #duns, 1, -1 do table.insert(out, 1, duns[i]) end
   setCache, setCount = out, #CARDS
   return out
@@ -509,7 +511,7 @@ local function claimSets(a)
   a.setsDone = a.setsDone or {}    -- bronze (the first stage: what sets paid before stages)
   a.setStage = a.setStage or {}    -- [set] = highest stage paid
   local done, won = {}, {}   -- (won: for the celebration when the pack is open)
-  for _, s in ipairs(getSets()) do
+  for _, s in ipairs(getSets()) do if not s.secret then
     -- milestones on the way: a quarter, half and three quarters of a set's cards (any print) each pay a little, so a long
     -- set pays along the way and not only at the end (sets of 8 cards or more)
     if #s.cards >= 8 and not s.soon then
@@ -546,7 +548,7 @@ local function claimSets(a)
       won[#won + 1] = { name = s.name, stage = stage, text = RG.ArcadeStageText(s, stage) }
       if RG.ArcadeQuestEvent then pcall(RG.ArcadeQuestEvent, "set", 1, s, stage) end
     end
-  end
+  end end
   return done, won
 end
 
@@ -753,7 +755,8 @@ local function openOne(a, kind, dn)
     end
     taken[c] = true
     if i == size and mythic then c = mythic end
-    local least = c.tier == 6 and 3 or (c.tier == 7 and 4 or 1)
+    if RG.ArcadeGallerySwap then c = RG.ArcadeGallerySwap(a, c, byKey, meta) end   -- (now and then an alternate painting, or a card nobody told you about)
+    local least = c.tier == 6 and 3 or (c.tier == 7 and 4 or (RG.ArcadeGalleryLeast and RG.ArcadeGalleryLeast(c) or 1))
     if meta.hoard then least = math.max(least, 3) end
     if i > size - def.rares then least = math.max(least, 2) end   -- the last cards: rare or better (one in a pack, two in a jumbo, three in a super jumbo)
     if i == size then least = math.max(least, ((a.pity or 0) >= PITY or bonus) and 3 or 2) end   -- the last card: holo after a long dry spell or from a reward pack
@@ -810,7 +813,7 @@ local function openOne(a, kind, dn)
   -- set progress for the sets these cards belong to
   local touched, order = {}, {}
   for _, g in ipairs(got) do
-    local sn = (dn and g.card.tier ~= 7) and dn or setOf(g.card)
+    local sn = (dn and g.card.tier ~= 7 and not (RG.ArcadeFoundOnly and RG.ArcadeFoundOnly(g.card))) and dn or setOf(g.card)
     if not touched[sn] then touched[sn] = { gained = 0 }; order[#order + 1] = sn end
     if g.new then touched[sn].gained = touched[sn].gained + 1 end
   end
@@ -1021,7 +1024,7 @@ local CRAFT_BASE = { 40, 80, 160, 320, 640 }
 local CRAFT_FINISH = { 1, 2, 5, 12 }
 function RG.ArcadeCraftCost(c, f)
   if (f or 1) > 4 then return nil end   -- (a Gilded print comes only from packs)
-  if not c or c.kind == 4 or c.field or c.bound or (c.tier or 6) > 5 then return nil end   -- (Field Guide and holiday cards come only from the world)
+  if not c or c.kind == 4 or c.field or c.bound or (c.tier or 6) > 5 or (RG.ArcadeFoundOnly and RG.ArcadeFoundOnly(c)) then return nil end   -- (Field Guide and holiday cards come only from the world)
   return (CRAFT_BASE[c.tier] or 640) * (CRAFT_FINISH[f or 1] or 1)
 end
 function RG.ArcadeCraft(c, f)
@@ -1539,7 +1542,7 @@ end
 -- ---------------------------------------------------------------------------
 local FDIR = "Interface\\AddOns\\Waypath\\Media\\Fonts\\"
 local WHITE = "Interface\\Buttons\\WHITE8X8"
-local FONT = { title = FDIR .. "Cinzel-ExtraBold.ttf", head = FDIR .. "Cinzel-SemiBold.ttf", body = FDIR .. "Marcellus-Regular.ttf" }
+local FONT = { old = RG.FONTS and RG.FONTS.display, title = FDIR .. "Cinzel-ExtraBold.ttf", head = FDIR .. "Cinzel-SemiBold.ttf", body = FDIR .. "Marcellus-Regular.ttf" }
 local CARD_V = 358 / 512               -- the card fills the top 358 rows of its 512-row textures
 local GOLDC = { 0.96, 0.82, 0.45 }
 local GOLDHEX = "|cfff5d273"
@@ -5002,15 +5005,15 @@ function RG.ArcadeRefresh(keepMsg)
         local name = s.name:gsub("^Field Guide: ", "")
         local reward = RG.ArcadeStageText(s, stage, a)
         grid[#grid + 1] = { title = name, art = (name:gsub("^Places in ", "")),
-          sub = s.soon and "coming soon" or paid >= 3 and "all three stages done" or (sg[1] .. "  " .. have .. " / " .. #s.cards),
+          sub = s.secret and (#s.cards .. " found") or s.soon and "coming soon" or paid >= 3 and "all three stages done" or (sg[1] .. "  " .. have .. " / " .. #s.cards),
           status = medal and (medal[1] .. " done") or "", color = medal and medal[3],
-          progress = not s.soon and (paid >= 3 and 1 or have / math.max(1, #s.cards)) or nil, barColor = paid >= 3 and { 0.48, 0.88, 0.54 } or sg[3],
+          progress = not s.soon and not s.secret and (paid >= 3 and 1 or have / math.max(1, #s.cards)) or nil, barColor = paid >= 3 and { 0.48, 0.88, 0.54 } or sg[3],
           dim = s.soon and true or false,
           fn = function() view.album = s.name; view.albumPage = 1; view.mode = "album"; RG.ArcadeRefresh(true) end,
           enter = function(card)
             GameTooltip:SetOwner(card, "ANCHOR_RIGHT")
             GameTooltip:SetText(name, 1, 0.9, 0.6)
-            if not s.soon and paid < 3 then GameTooltip:AddLine(sg[1] .. ": " .. have .. " of " .. #s.cards, 1, 1, 1); if reward and reward ~= "" then GameTooltip:AddLine(reward, 0.8, 0.8, 0.8, true) end end
+            if not s.soon and not s.secret and paid < 3 then GameTooltip:AddLine(sg[1] .. ": " .. have .. " of " .. #s.cards, 1, 1, 1); if reward and reward ~= "" then GameTooltip:AddLine(reward, 0.8, 0.8, 0.8, true) end end
             GameTooltip:AddLine("Click: open it in the Album", 0.9, 0.75, 0.4)
             GameTooltip:Show()
           end }
@@ -5025,7 +5028,7 @@ function RG.ArcadeRefresh(keepMsg)
         local function hex(c) return string.format("|cff%02x%02x%02x", math.floor(c[1] * 255), math.floor(c[2] * 255), math.floor(c[3] * 255)) end
         local tag = ((not view.setSection or view.setSection == "all") and RG.ArcadeSetTag) and RG.ArcadeSetTag(s) or ""   -- (one section shown: no need to tag each row)
         b.left:SetText(tag .. (paid >= 3 and "|cff7be08a" or "|cfff4ecd8") .. s.name:gsub("^Field Guide: ", "") .. "|r" .. (RG.ArcadeSetHeart and RG.ArcadeSetHeart(s) or "") .. (medal and ("   " .. hex(medal[3]) .. medal[1] .. "|r") or ""))
-        b.right:SetText(s.soon and "|cffa89bc9coming soon|r" or paid >= 3 and "|cff7be08aall three stages|r" or (hex(sg[3]) .. sg[1] .. "|r " .. have .. "/" .. #s.cards .. "   |cffa89bc9" .. RG.ArcadeStageText(s, stage, true) .. "|r"))
+        b.right:SetText(s.secret and ("|cffa89bc9" .. #s.cards .. " found|r") or s.soon and "|cffa89bc9coming soon|r" or paid >= 3 and "|cff7be08aall three stages|r" or (hex(sg[3]) .. sg[1] .. "|r " .. have .. "/" .. #s.cards .. "   |cffa89bc9" .. RG.ArcadeStageText(s, stage, true) .. "|r"))
         b.fill:Show(); b.fillBg:Show()
         -- the quarter, half and three-quarter milestones along the bar (sets of 8 cards or more, until the first stage is done)
         b.ticks = b.ticks or {}

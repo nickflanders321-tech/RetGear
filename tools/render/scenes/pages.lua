@@ -25,6 +25,22 @@ return function(T, opts)
   add("showcase", function() reset(); v.mode = "cards"; v.showcase = true end)
   add("album", function() reset(); v.mode = "album"; v.albumPage = 1 end)
   for i, n in ipairs(RG.ARCADE_ROAD_SETS or {}) do add("album-road" .. i, function() reset(); v.album = n; v.mode = "album"; v.albumPage = 1 end) end
+  -- the gallery: half of each of its sets, the alternate paintings, two secrets found, and the whole-painting window
+  if RG.ArcadeShowMural then
+    local n = 0
+    local function have() if n > 0 then return end for i = 1, 2 do RG.ArcadeSecretShow(RG.ArcadeSecretCard(i)) end
+      for _, c in ipairs(u.CARDS) do local k = c.road and c.road.st; if k == "alt" or k == "sec" or k == "old" or k == "hero" or k == "vil" or k == "mur" then n = n + 1; if n % 3 ~= 0 or k == "sec" then pcall(RG.ArcadeAddPull, c, n % 3 + 1 + (k == "sec" and 2 or 0)) end end end end
+    for i, nm in ipairs({ "Alternate Art", "Secret Rares", "Old School", "Heroes and Villains", "Grand Paintings" }) do add("gallery" .. i, function() have(); reset(); v.album = nm; v.mode = "album"; v.albumPage = 1 end) end
+    add("mural", function() have(); reset(); v.album = "Grand Paintings"; v.mode = "album"; v.albumPage = 1; RG.ArcadeShowMural("Blackwing Lair") end)
+  end
+  -- the gallery: half of each of its sets, the alternate paintings, two secrets found, and the whole-painting window
+  if RG.ArcadeShowMural then
+    local n = 0
+    local function have() if n > 0 then return end for i = 1, 2 do RG.ArcadeSecretShow(RG.ArcadeSecretCard(i)) end
+      for _, c in ipairs(u.CARDS) do local k = c.road and c.road.st; if k == "alt" or k == "sec" or k == "old" or k == "hero" or k == "vil" or k == "mur" then n = n + 1; if n % 3 ~= 0 or k == "sec" then pcall(RG.ArcadeAddPull, c, n % 3 + 1 + (k == "sec" and 2 or 0)) end end end end
+    for i, nm in ipairs({ "Alternate Art", "Secret Rares", "Old School", "Heroes and Villains", "Grand Paintings" }) do add("gallery" .. i, function() have(); reset(); v.album = nm; v.mode = "album"; v.albumPage = 1 end) end
+    add("mural", function() have(); reset(); v.album = "Grand Paintings"; v.mode = "album"; v.albumPage = 1; RG.ArcadeShowMural("Blackwing Lair") end)
+  end
   add("album-holiday", function() reset(); v.album = "Lunar Festival"; v.mode = "album"; v.albumPage = 1 end)
   add("sets-road", function() reset(); v.mode = "sets"; v.setSection = "road"; v.setPage = 0 end)
   add("sets", function() reset(); v.mode = "sets"; v.setPage = 0 end)

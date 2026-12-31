@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.115.0
+- **98 new cards.** The three new sets are under **The Road** in the Shop, the Album and Sets. Each has its own pack: 5 cards for 70 coins, always for sale.
+  - **Old School** (30): famous cards as they would have been printed long ago, with thick borders and small framed pictures. The rarer prints have starry foil.
+  - **Heroes and Villains** (21): a hero for each class in a frame of its class color, and 12 villains on black cards that light up when you point at them.
+  - **Grand Paintings** (27): three paintings of nine cards each, for Molten Core, Blackwing Lair and Naxxramas. "See the paintings" in the Album puts your pieces side by side.
+- **Alternate art:** 20 famous characters have a second painting, like Sylvanas before the Scourge or Magni turned to stone. Any pack can hold one, about 1 pack in 40. An alternate plays exactly like the card it's based on, and the two share one place in a deck. You can't craft them.
+- **New achievements** for alternate art, class heroes and each finished painting.
+- Some packs may hold a card that isn't on any list.
+- To play a guildmate, you both need this version. Restart WoW fully after updating, or the new pictures won't show.
+
 ## v1.114.0
 - **Every older boss has a new painting.** 407 cards, from Edwin VanCleef to Ragnaros, show the boss large in its own home, stepping out of the frame. That's every boss and Legendary creature that was here before v1.113.0, except Deathless Marrow and Well of Sorrow, which the game has no real model for.
 - **The crowns and side rails stay,** now behind the boss, so its head and shoulders stand in front of them. The frame is gold for Legendary, purple for Epic and blue for Renowned.

@@ -946,6 +946,17 @@ end
 -- build the playable form of a collection card: { kind, name, tier, text, key }
 function B.derive(c)
   local key = c.key or c.name
+  local base = RG.ARCADE_ALT_OF and RG.ARCADE_ALT_OF[key]
+  if base then   -- (an alternate painting: the card it was painted from, under its own key)
+    local o = B.defs[base] or B.ensure(base)
+    if o then
+      local d = {}
+      for k, v in pairs(o) do d[k] = v end
+      d.key, d.name, d.same, d.lore = key, c.name, base, RG.ARCADE_LORE and RG.ARCADE_LORE[key] or o.lore
+      B.defs[key] = d
+      return d
+    end
+  end
   local seedKey = (c.tier == 7 and c.dun) and c.name or key   -- (a dungeon's Mythic is its boss, upgraded: the same card at heart)
   local r = seeded(hash(seedKey .. "#" .. (c.kind or 0)))
   local d
@@ -1153,6 +1164,8 @@ function B.ensure(k)
   for i, c in ipairs(RG.ARCADE_DATA or {}) do
     if c[2] == k and not c[9] then return B.derive({ id = i, kind = c[1], name = c[2], tier = c[3], ref = c[4], text = c[5], dun = c[6], field = c[7], bound = c[8] }) end
   end
+  local s = RG.ArcadeSecretByKey and RG.ArcadeSecretByKey(k)
+  if s then return B.derive(s) end
 end
 
 local function draw1(G, s)
@@ -1962,6 +1975,13 @@ function B.rulesHash(RGt)
 end
 
 function B.maxCopies(d) return (d.tier or 1) >= 5 and 1 or 2 end
+-- a card and its alternate painting are one card to a deck: how many of either are in it already (cards: { [key] = n })
+function B.sameIn(cards, key)
+  local d = B.defs[key]
+  local base, n = d and d.same or key, 0
+  for k, v in pairs(cards) do local e = B.defs[k]; if k ~= key and (k == base or (e and e.same == base)) then n = n + v end end
+  return n
+end
 -- class cards only go in that hero's decks
 function B.classOK(d, cls) return not (d and d.hclass) or d.hclass == cls end
 
@@ -1980,7 +2000,7 @@ function B.randomDeck(pool, maxTier, rnd, seedList, limit, cls)
   local function tryAdd(k)
     local d = B.defs[k]
     if not d or not B.classOK(d, cls) then return false end
-    if (count[k] or 0) >= min(B.maxCopies(d), limit and limit(k) or 9) then return false end
+    if (count[k] or 0) >= min(B.maxCopies(d) - B.sameIn(count, k), limit and limit(k) or 9) then return false end
     count[k] = (count[k] or 0) + 1; deck[#deck + 1] = k
     return true
   end

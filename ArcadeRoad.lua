@@ -30,6 +30,13 @@ local LAY = {
 LAY.ep = setmetatable({ col = { "fff4ff", "dcb4ff", "efe2c4", "dccfac", "b9a67d" } }, { __index = LAY.leg })
 LAY.ra = setmetatable({ col = { "f4faff", "9cc8ff", "efe2c4", "dccfac", "b9a67d" } }, { __index = LAY.leg })
 LAY.ink = LAY.story
+-- the gallery (ArcadeGalleryCards.lua). tint: the line under the name is in the card's colour; fn: the letters of its name and words
+LAY.alt = LAY.leg
+LAY.sec = setmetatable({ tint = true, nonum = true, nx = 40, nx2 = 632 }, { __index = LAY.leg })
+LAY.hero = setmetatable({ tint = true, nx = 40, nx2 = 632 }, { __index = LAY.leg })
+LAY.vil = setmetatable({ tint = true, nx = 44, nx2 = 628, num = 892, up = 872, col = { "ececf2", "9696a0", "dcdce2", "a8a8b2", "8c8c98" } }, { __index = LAY.leg })
+LAY.mur = { down = 660, end_ = 880, x = 92, x2 = 580, nx = 36, nx2 = 636, ns = 46, small = { 40, 690, 632, 880 }, col = { "fff4d6", "f2c063", "efe2c4", "c2b698", "b9a67d" }, kw = GOLD }
+LAY.old = { head = 46, box = { 632, 842 }, x = 84, x2 = 588, nx = 122, nx2 = 618, ns = 44, liney = 577, small = { 66, 628, 606, 846 }, col = { "fff8e6", "fff8e6", "22180c", "604628", "fff8e6" }, kw = "7a1c10", num = 880, fn = "old" }
 local POSTM = setmetatable({ down = 678, end_ = 914, x = 64, x2 = 608, nx = 60, nx2 = 612, ns = 52, gap = 0, tight = true }, { __index = LAY.post })   -- (a poster at hand size: no dashed line, the rules under the name)
 for _, k in ipairs({ "two", "al", "ho" }) do LAY[k] = LAY.bg end
 for i = 0, 2 do LAY["pan" .. i] = LAY.pan end
@@ -93,6 +100,15 @@ local function move(_, dt)
   clock = clock + (type(dt) == "number" and dt or 0.016)
   for w, r in pairs(live) do
     if not w.IsVisible or w:IsVisible() then
+      if r.dark then   -- (a villain: its light comes up under your mouse, and goes down again)
+        local to = w.IsMouseOver and w:IsMouseOver() and 1 or 0
+        if r.lit ~= to then
+          local step = (type(dt) == "number" and dt or 0.016) * 4
+          r.lit = to > r.lit and math.min(1, r.lit + step) or math.max(0, r.lit - step)
+          RG.RoadLight(w, r)
+        end
+        if r.lit > 0 then local s = (clock * 0.09 + (w.phase or 0)) % 1; w.roadFoil:SetTexCoord(s, s + 0.8, -s, 1.1 - s) end
+      end
       if r.foil then
         local s = (clock * 0.05 + (w.phase or 0)) % 1
         w.roadFoil:SetTexCoord(s, s + 0.8, -s, 1.1 - s); w.roadFoil:SetAlpha(r.foil * (0.8 + 0.2 * math.sin(clock * 1.7 + (w.phase or 0) * 6)))
@@ -111,6 +127,15 @@ local function move(_, dt)
   end
 end
 mover:SetScript("OnUpdate", RG.PerfWrap and RG.PerfWrap("roadCards", move) or move); mover:Hide()
+-- a villain's card, from lying in the dark (r.lit 0) to standing in its own light (1)
+function RG.RoadLight(w, r)
+  local v = r.lit or 0
+  local a = 0.5 + 0.5 * v
+  w.roadBg:SetVertexColor(a, a, a); w.roadFig:SetVertexColor(0.62 + 0.38 * v, 0.62 + 0.38 * v, 0.62 + 0.38 * v)
+  w.roadTrim:SetAlpha(v)
+  local x, y, z = rgb((w.roadLook or {}).k or "ffffff")
+  w.roadFoil:SetVertexColor(0.2 + x * 0.8, 0.2 + y * 0.8, 0.2 + z * 0.8); w.roadFoil:SetAlpha((0.42 + (r.base or 0)) * v); w.roadFoil:SetShown(v > 0)
+end
 -- put the place and the figure where they belong, dx and dy aside (the place goes the other way: that is the depth)
 function RG.RoadPlace(w, dx, dy, room)   -- (room: the picture a little bigger than its window, so that no edge shows as it moves)
   local r, k = w.roadR, w.cw / 672
@@ -168,8 +193,9 @@ function RG.RoadText(w, card, def, rules)
   CAP:Hide()
   local light = L.kw == GOLD or L.kw == "ffe9a8"
   for _, t in ipairs({ N, LN, TX, ST }) do t:SetShadowColor(0, 0, 0, light and 0.9 or 0) end
+  if L.fn then N:SetShadowColor(0, 0, 0, 0.9); LN:SetShadowColor(0, 0, 0, 0.9) end
   if road.st == "place" then LN:SetShadowColor(0, 0, 0, 0) end
-  if road.k then N:SetTextColor(rgb(road.k)); LN:SetTextColor(rgb(road.k)) end
+  if road.k and L.tint then LN:SetTextColor(rgb(road.k)) elseif road.k and not L.fn then N:SetTextColor(rgb(road.k)); LN:SetTextColor(rgb(road.k)) end
   local text = def and def.text or ""
   local first
   if road.st == "page" then
@@ -189,7 +215,7 @@ function RG.RoadText(w, card, def, rules)
       while s > min and (long * s * 0.82 > width or math.ceil(#title * s * 0.8 / width) * s * 1.25 > h * k) do s = s - 0.5 end
       U.setfont(N, "title", s); N:SetText(title); if N.SetMaxLines then N:SetMaxLines(3) end
       for _ = 1, 8 do if s <= 6 or not (N.IsTruncated and N:IsTruncated()) then break end s = s - 0.5; U.setfont(N, "title", s) end
-    else U.fitText(N, title, width, size, min, "title") end
+    else U.fitText(N, title, width, size, min, L.fn or "title") end
     N:Show()
   end
   if not mid then
@@ -214,7 +240,7 @@ function RG.RoadText(w, card, def, rules)
   local showLine = big and not L.noline
   TX:SetJustifyH(just); ST:SetJustifyH(just); TX:SetJustifyV("TOP"); ST:SetJustifyV("TOP"); LN:SetJustifyH(L.head and "CENTER" or just)
   TX:SetWordWrap(true); ST:SetWordWrap(true); LN:SetWordWrap(false)
-  U.fitText(LN, road.line or "", (L.head and (L.liney == 693 and 286 or 500) or (L.x2 - L.x + 60)) * k, math.max(7.5, 23 * k), 6, "head")
+  U.fitText(LN, road.line or "", (L.head and (L.liney == 693 and 286 or 500) or (L.x2 - L.x + 60)) * k, math.max(7.5, (L.fn and 27 or 23) * k), 6, L.fn or "head")
   LN:SetShown(showLine)
   local lh = showLine and not L.head and math.max(7.5, 23 * k) * 1.5 or 0
   local ns = L.ns * k
@@ -227,9 +253,9 @@ function RG.RoadText(w, card, def, rules)
   local th, sh
   for _, t in ipairs({ TX, ST }) do t:ClearAllPoints(); t:SetPoint("TOPLEFT", w, "TOPLEFT", 0, 0) end   -- (a text without a place can't be measured)
   local function measure()
-    U.setfont(TX, "body", ts); TX:SetWidth(wd); if TX.SetHeight then TX:SetHeight(0) end; TX:SetText(text); th = high(TX, wd, ts, text)
+    U.setfont(TX, L.fn or "body", ts); TX:SetWidth(wd); if TX.SetHeight then TX:SetHeight(0) end; TX:SetText(text); th = high(TX, wd, ts, text)
     local swd = L.storyy and (590 - 82) * k or (sx2 - sx) * k
-    U.setfont(ST, "body", ss); ST:SetWidth(swd); if ST.SetHeight then ST:SetHeight(0) end; ST:SetText(story); sh = showStory and high(ST, swd, ss, story) or 0
+    U.setfont(ST, L.fn or "body", ss); ST:SetWidth(swd); if ST.SetHeight then ST:SetHeight(0) end; ST:SetText(story); sh = showStory and high(ST, swd, ss, story) or 0
   end
   measure()
   local function over() return th + ((L.storyy or sh == 0) and 0 or sh + gap) > room end
@@ -239,7 +265,7 @@ function RG.RoadText(w, card, def, rules)
     showStory = false; ts = ts0; measure()
     while over() and ts > (big and 9 or 7) do ts = ts - 0.5; measure() end
   end
-  while over() and ts > ((L.tight or (road.st == "place" and not big)) and 5 or 6.5) do ts = ts - 0.5; measure() end
+  while over() and ts > ((L.tight or ((road.st == "place" or road.st == "mur" or road.st == "old") and not big)) and 5 or 6.5) do ts = ts - 0.5; measure() end
   TX:Show(); ST:SetShown(showStory)
   -- and where they go
   local all = th + ((showStory and not L.storyy) and sh + gap or 0)
@@ -257,14 +283,14 @@ function RG.RoadText(w, card, def, rules)
       w.roadHead = y - 17 / k; name(L.nx, w.roadHead, L.nx2, 7.5, 5.5, 17 / k, true)
     end
   elseif L.down then
-    name(L.nx, L.down, L.nx2, ns, big and 9 or 6, ns * 1.12 / k, nil, just)
+    name(L.nx, L.down, L.nx2, ns, big and 9 or road.st == "mur" and 4.5 or 6, ns * 1.12 / k, nil, just)
     local y = L.down + ns * 1.12 / k + (L.gap or 0) * (L.left and 0 or 1)
     if showLine then at(w, LN, L.left and L.x or L.x - 30, y, L.x2 + 30); y = y + lh / k end
     if L.left and not L.tight then y = math.max(y, 804) end
     stack(y + math.max(0, math.min(18, (L.end_ - y - all / k) / 2)))
   else
-    name(L.nx, L.head + (road.low or 0), L.nx2, ns, big and 9 or 6, 62)
-    if not big and N.IsTruncated and N:IsTruncated() then name(L.nx, L.head - 6, L.nx2, 7.5, 5.5, 17 / k, true) end
+    name(L.nx, L.head + (road.low or 0), L.nx2, ns, big and 9 or L.fn and 4.5 or 6, 62)
+    if not big and not L.fn and N.IsTruncated and N:IsTruncated() then name(L.nx, L.head - 6, L.nx2, 7.5, 5.5, 17 / k, true) end
     if showLine then at(w, LN, 60, L.liney, 612, L.liney + 30); LN:SetJustifyV("MIDDLE") end
     stack(L.storyy and L.box[1] + 8 or L.box[1] + math.max(0, (L.box[2] - L.box[1] - all / k) / 2))
   end
@@ -309,6 +335,10 @@ function RG.ArcadePaintRoad(w, card, finish, copies, def, a, road)
   if finish == 4 and w.cw >= 100 and not calm then r.sway = 5 end
   if card.kind == 2 and road.fig and w.cw >= 190 and not calm then r.breathe = true end
   r.foil = ({ [2] = 0.1, [3] = 0.34, [4] = 0.26, [5] = 0.2 })[finish]
+  local st = road.st
+  if st == "hero" then r.foil = math.max(r.foil or 0, 0.16) end                -- (a class hero always shimmers a little, in its class's colour)
+  if st == "old" and r.foil then r.foil = r.foil * 1.5 end                     -- (stars, not bands)
+  if st == "vil" then r.dark, r.lit, r.base = true, 0, r.foil or 0; r.foil = nil end   -- (in the dark until your mouse finds it)
   if card.tier == 7 then r.foil, r.sway = 0.3, w.cw >= 100 and not calm and 6 or nil end
   w.roadR = r
   if road.tall then
@@ -319,7 +349,10 @@ function RG.ArcadePaintRoad(w, card, finish, copies, def, a, road)
   cell(w.roadFr, RG.ARCADE_ROAD_FRAME[road.st] or RG.ARCADE_ROAD_FRAME.leg)
   local gild = finish == 5
   w.roadFr:SetDesaturated(gild); if gild then w.roadFr:SetVertexColor(1, 0.83, 0.42) else w.roadFr:SetVertexColor(1, 1, 1) end
-  if road.st == "page" and road.k then cell(w.roadTrim, RG.ARCADE_ROAD_FRAME.trim); w.roadTrim:SetVertexColor(rgb(gild and "9a6a12" or road.k)) else w.roadTrim:Hide() end
+  if st == "hero" and road.k and not gild then w.roadFr:SetVertexColor(rgb(road.k)) end
+  if road.k and RG.ARCADE_ROAD_FRAME[st .. "trim"] then
+    cell(w.roadTrim, RG.ARCADE_ROAD_FRAME[st .. "trim"]); w.roadTrim:SetVertexColor(rgb(gild and "e8b84a" or road.k)); w.roadTrim:SetAlpha(r.dark and 0 or 1)
+  elseif road.st == "page" and road.k then w.roadTrim:SetAlpha(1); cell(w.roadTrim, RG.ARCADE_ROAD_FRAME.trim); w.roadTrim:SetVertexColor(rgb(gild and "9a6a12" or road.k)) else w.roadTrim:Hide() end
   if road.slab then
     w.roadSlab:ClearAllPoints(); w.roadSlab:SetPoint("TOPLEFT", w, "TOPLEFT", 24 * k, -672 * k); w.roadSlab:SetPoint("BOTTOMRIGHT", w, "TOPLEFT", 648 * k, -918 * k)
     w.roadSlab:SetVertexColor(rgb(road.slab)); w.roadSlab:Show()
@@ -331,10 +364,12 @@ function RG.ArcadePaintRoad(w, card, finish, copies, def, a, road)
   w.roadO:SetShown(road.fig and true or false)
   if road.fig then cell(w.roadFig, road.fig) end
   RG.RoadPlace(w, 0, 0)
+  if r.dark then RG.RoadLight(w, r); w.roadFoil:SetDesaturated(finish < 3) end   -- (a plain print lights in the villain's own color, a Holo in all of them)
+  w.roadFoil:SetTexture(MEDIA .. (st == "old" and "GalleryStars" or "RoadFoil"), "REPEAT", "REPEAT")
   if r.foil then w.roadFoil:Show(); w.roadFoil:SetDesaturated(finish == 2); w.roadFoil:SetTexCoord(0, 0.8, 0, 1.1); w.roadFoil:SetAlpha(r.foil)
-    if gild then w.roadFoil:SetVertexColor(1, 0.8, 0.4) else w.roadFoil:SetVertexColor(1, 1, 1) end
-  else w.roadFoil:Hide() end
-  if r.foil or r.sway or r.breathe then live[w] = r; mover:Show() end
+    if gild then w.roadFoil:SetVertexColor(1, 0.8, 0.4) elseif st == "hero" and road.k then local x, y, z = rgb(road.k); w.roadFoil:SetVertexColor(0.35 + x * 0.65, 0.35 + y * 0.65, 0.35 + z * 0.65) else w.roadFoil:SetVertexColor(1, 1, 1) end
+  elseif not r.dark then w.roadFoil:Hide() end
+  if r.foil or r.sway or r.breathe or r.dark then live[w] = r; mover:Show() end
   RG.RoadText(w, card, def, w.roadRules)
   -- the number in its set, how the print was made (a tab on the card's top edge), and how many you have
   local L = LAY[road.st] or LAY.leg
@@ -360,6 +395,7 @@ end
 RG.ArcadeCardHooks = RG.ArcadeCardHooks or {}
 table.insert(RG.ArcadeCardHooks, 1, function(w, card)
   if card or not rawget(w, "roadBg") or not w.roadOn then return end
+  if w.roadR and w.roadR.dark then w.roadBg:SetVertexColor(1, 1, 1); w.roadFig:SetVertexColor(1, 1, 1) end
   w.roadOn = nil; live[w] = nil; w.roadR = nil; w.roadLook = nil
   w.roadC:Hide(); w.roadM:Hide(); w.roadO:Hide()
   for _, n in ipairs({ "roadName", "roadLine", "roadText", "roadStory", "roadCap" }) do w[n]:Hide() end
@@ -371,17 +407,18 @@ table.insert(RG.ArcadeCardHooks, 1, function(w, card)
 end)
 
 -- ---------------------------------------------------------------------------
--- The five sets: always for sale, with fronts of their own (Media/Arcade/RoadPacks.blp, tools/arcade/road_packs.py)
+-- The sets always for sale, with fronts of their own (Media/Arcade/RoadPacks.blp, tools/arcade/road_packs.py; the gallery's three: ArcadeGallery.lua)
 -- ---------------------------------------------------------------------------
 local SETAT = {}
 for i, n in ipairs(RG.ARCADE_ROAD_SETS or {}) do SETAT[n] = i end
 function RG.ArcadeRoadSet(name) return SETAT[name or ""] ~= nil end
 -- what a road card is, for the lines that say "Item", "NPC" or "Place" (nil for every other card)
-local KINDS = { page = "Spell", post = "Journey", story = "Story", ink = "Story", place = "Place", day = "Place", night = "Place", com = "Common folk", comp = "Companion" }
+local KINDS = { page = "Spell", post = "Journey", story = "Story", ink = "Story", place = "Place", day = "Place", night = "Place", com = "Common folk", comp = "Companion", sec = "Secret", mur = "Painting" }
 function RG.ArcadeRoadKind(c)
   local r = c and c.road
   if not r then return nil end
   if c.kind == 2 then return r.st == "comp" and "Companion" or "Creature" end
+  if r.st == "old" then return c.kind == 3 and "Place" or "Spell" end
   return KINDS[r.st] or (r.st:find("^pan") and "Panorama") or (r.st == "bg" or r.st == "two") and "Battlefield" or "Story"
 end
 -- its picture on the Arena's board: who it is, else a square of its place, else its spell's icon

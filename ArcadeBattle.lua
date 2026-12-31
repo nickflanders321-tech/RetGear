@@ -76,7 +76,7 @@ local function cardObj(key)
   local d = B.defs[key]; if not d then return nil end
   local c = cobj[key]
   if c then return c end
-  local real = U.byKey[key]
+  local real = U.byKey[key] or (RG.ArcadeSecretByKey and RG.ArcadeSecretByKey(key))   -- (the other player may hold a card nobody told you about)
   if real then c = {}; for k, v in pairs(real) do c[k] = v end
   else c = { id = 0, kind = 2, name = d.name, tier = d.tier or 1, ref = 0, icon = "Interface\\Icons\\" .. (d.icon or "INV_Misc_QuestionMark"), key = key } end
   c.text, c.lore, c.def = d.text, d.lore, d
@@ -223,6 +223,10 @@ local function cleanDeck(a, dk)   -- drop anything you no longer own
   for k, v in pairs(dk.cards) do
     if not have[k] then dk.cards[k] = nil elseif v > have[k] then dk.cards[k] = have[k] end
   end
+  for k in pairs(RG.ARCADE_ALT_OF or {}) do   -- (a card and its alternate painting share their place)
+    local v = dk.cards[k]
+    if v then local room = B.maxCopies(B.defs[k]) - B.sameIn(dk.cards, k); if room < v then dk.cards[k] = room > 0 and room or nil end end
+  end
 end
 local function fillDeck(a, dk)
   cleanDeck(a, dk)
@@ -251,12 +255,13 @@ local function cardToken(k)
   for i, bk in ipairs(B.BASIC) do if bk == k then return "b" .. i end end
   local c = U.byKey[k]
   if not c or c.kind == 4 then return nil end   -- Raiders exist only on your own collection
+  if c.secret then return tostring(900000 + c.secret) end   -- (its own number: where it is in the card list differs from player to player)
   return tostring(c.id)
 end
 local function tokenCard(tok)
   local n = tok:match("^b(%d+)$")
   if n then return B.BASIC[tonumber(n)] end
-  local c = U.CARDS[tonumber(tok) or 0]
+  local c = U.CARDS[tonumber(tok) or 0] or (RG.ArcadeSecretCard and RG.ArcadeSecretCard((tonumber(tok) or 0) - 900000))
   if not c or c.kind == 4 then return nil end
   local k = c.key or c.name
   if not B.defs[k] then B.derive(c) end
@@ -286,7 +291,7 @@ local function deckImport(a, dk, code)
     if not k then return false, "A card in that code is not in this version of Waypath+." end
     for _ = 1, n do
       if total >= B.DECK then break end
-      local cap = math.min(have[k] or 0, B.maxCopies(B.defs[k]))
+      local cap = math.min(have[k] or 0, B.maxCopies(B.defs[k]) - B.sameIn(cards, k))
       if (cards[k] or 0) < cap then cards[k] = (cards[k] or 0) + 1; total = total + 1 else skipped = skipped + 1 end
     end
   end
@@ -1832,6 +1837,7 @@ end
 local function addCard(key)
   local a, dk = curDeck()
   if deckSize(dk) >= B.DECK then say("The deck is full.", 2) D.hint:SetText("The deck is full (" .. B.DECK .. ")."); return end
+  if limitFor(a, key) > 0 and deckCountOf(dk, key) >= B.maxCopies(B.defs[key]) - B.sameIn(dk.cards, key) and B.sameIn(dk.cards, key) > 0 then D.hint:SetText("A card and its alternate art share one place in a deck."); return end
   if deckCountOf(dk, key) >= limitFor(a, key) then D.hint:SetText("You cannot add more copies of that."); return end
   dk.cards[key] = deckCountOf(dk, key) + 1
   D.hint:SetText("")

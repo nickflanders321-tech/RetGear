@@ -11,12 +11,13 @@ return {
       -- both lists of files alike
       local function files(p) local t, f = {}, assert(io.open(p)); for l in f:lines() do l = l:gsub("%s+$", ""); if l:match("^%w.*%.lua$") then t[#t + 1] = l end end f:close(); return table.concat(t, "\n") end
       T.eq(files("Waypath.toc"), files("Waypath_Forever.toc"), "both toc files load the same files")
-      -- the cards
+      -- the cards (the gallery's have a check of their own: gallery.lua)
+      local GALLERY = { sec = true, alt = true, old = true, hero = true, vil = true, mur = true }
       local list, bad, n, seenId = {}, {}, {}, {}
       local w = U.makeCard(T.G.UIParent, 230)
       local small, mid = U.makeCard(T.G.UIParent, 74), U.makeCard(T.G.UIParent, 100)
       for _, c in ipairs(U.CARDS) do
-        if c.road then
+        if c.road and not GALLERY[c.road.st] then
           list[#list + 1] = c
           local r, d = c.road, B.derive(c)
           local function no(what) bad[#bad + 1] = c.name .. ": " .. what end
@@ -55,13 +56,14 @@ return {
         T.eq(open, true, name .. " packs are for sale to everyone")
         local other, got = nil, 0
         for _ = 1, 40 do
-          local g = RG.ArcadeOpenPack("dungeon", name)
-          for _, x in ipairs(g or {}) do got = got + 1; if x.card.dun ~= name and x.card.tier ~= 7 then other = x.card.name end end
+          local g, _, _, m = RG.ArcadeOpenPack("dungeon", name)
+          if m and m.chaseFired then got = got - 1 end   -- (the Prismatic meter paid out: one more card)
+          for _, x in ipairs(g or {}) do got = got + 1; if x.card.dun ~= name and x.card.tier ~= 7 and not (x.card.road and x.card.road.st == "alt") and not x.card.secret then other = x.card.name end end
         end
         T.eq(got, 200, name .. ": five cards to a pack"); T.eq(other, nil, name .. ": only its own cards")
         T.ok(RG.PlaceArt(name), name .. " has a picture on its tile")
       end
-      local stray; for _ = 1, 300 do for _, x in ipairs(RG.ArcadeOpenPack("normal") or {}) do if x.card.road then stray = x.card.name end end end
+      local stray; for _ = 1, 300 do for _, x in ipairs(RG.ArcadeOpenPack("normal") or {}) do if x.card.road and x.card.road.st ~= "alt" and not x.card.secret then stray = x.card.name end end end
       T.eq(stray, nil, "no road card in an ordinary pack")
       -- the holidays' Mythics: one each, certain by the tenth pack
       for h in pairs(RG.ARCADE_HOLIDAYS_BY or { ["Lunar Festival"] = 1, ["Love is in the Air"] = 1, ["Children's Week"] = 1, ["Midsummer Fire Festival"] = 1, ["Hallow's End"] = 1, ["Feast of Winter Veil"] = 1 }) do
