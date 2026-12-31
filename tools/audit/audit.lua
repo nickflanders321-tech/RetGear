@@ -19,11 +19,11 @@ local COMBOS = {
   Tauren = { "WARRIOR", "HUNTER", "SHAMAN", "DRUID" },
   Scourge = { "WARRIOR", "PALADIN", "ROGUE", "PRIEST", "MAGE", "WARLOCK" },
   Skyborne = { "WARRIOR", "HUNTER", "ROGUE", "SHAMAN", "DRUID" },
-  Human = { "WARRIOR", "PALADIN", "ROGUE", "PRIEST", "MAGE", "WARLOCK" },
-  Dwarf = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST" },
-  Gnome = { "WARRIOR", "ROGUE", "MAGE", "WARLOCK" },
+  Human = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "MAGE", "WARLOCK" },
+  Dwarf = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "SHAMAN" },
+  Gnome = { "WARRIOR", "ROGUE", "PRIEST", "MAGE", "WARLOCK" },
   NightElf = { "WARRIOR", "HUNTER", "ROGUE", "PRIEST", "DRUID" },
-  SkyborneAlliance = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "MAGE" },
+  SkyborneAlliance = { "WARRIOR", "HUNTER", "ROGUE", "MAGE", "DRUID" },
 }
 local RACE_ORDER = { "Orc", "Troll", "Tauren", "Scourge", "Skyborne", "Human", "Dwarf", "Gnome", "NightElf", "SkyborneAlliance" }
 local ALLIANCE = { Human = true, Dwarf = true, Gnome = true, NightElf = true, SkyborneAlliance = true }

@@ -389,7 +389,8 @@ a mean of eight is good to about an hour: what counts is how many of the eight w
     (Smart.lua `listUsed`).
   - The whole, against the guide before, on 32 characters, 16 of them of classes no plan was made for or picked by:
     the Alliance 114.2 h for 122.9, the Horde 117.9 for 125.2; 30 of 32 faster (the Dwarf Paladin 3.0 h and Warrior
-    1.5 h slower), none grinding. Skyborne, three classes a side: 114.2 h for 125.0, 118.8 for 127.5. The plans are
+    1.5 h slower), none grinding. Skyborne: Alliance (Warrior, Mage, Hunter) 114.2 h for 125.0, Horde (Warrior, Hunter) 118.7 for 128.0; a Horde
+    Mage was run too, but Skyborne Mages are Alliance only (Shamans Horde only). The plans are
     in `~/zr-out/final3`. Not in the bot: the hearthstone, and a mage's own teleport from anywhere.
 
 **All of it together**, the tree as committed, against the guide of the day before (no dungeons, Mount Hyjal first,
