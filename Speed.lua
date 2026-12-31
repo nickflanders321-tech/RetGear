@@ -12,7 +12,7 @@ for _, o in ipairs({
   { key = "nameplateAlert", label = "Tell me when a quest mob shows up nearby", default = true },
   { key = "targetMacro",   label = "Keep a WaypathTarget macro that targets the quest mobs I still need (put it on a bar from /macro)", default = true },
   { key = "arrow",         label = "Arrow to my map pin (/wp way 45 60)", default = true },
-  { key = "spf",           label = "Let Shortest Path Forever give walking directions (when it is installed)", default = true },
+  { key = "spf",           label = "Let Shortest Path Forever or PathLab give walking directions (when installed)", default = true },
   { key = "walkRoutes",    label = "The arrow leads round mountains, cliffs and walls", default = true },
   { key = "routeGuide",    label = "Leveling route: step-by-step zone route on Journey > Quests and in the tracker, and the arrow follows its steps", default = true },
   { key = "autoArrow",     label = "Arrow follows my next route step automatically", default = true },
@@ -1150,6 +1150,7 @@ end
 -- 3. Waypoint arrow (points at your map pin)
 -- ===========================================================================
 local lastAuto, lastPlaced, lastLabel
+local ourPin, currentPin   -- (below: the pin's own helpers)
 local spfLeads       -- (below: is Shortest Path Forever leading the way to our place now, or has it handed it back?)
 -- A pin or a clear asked for in a fight or with the world map open waits to reach the game (RG.PinWaypoint, below).
 -- deferredPin = { wp, quiet, game's-pin-shaped copy for the arrow }; deferredClear = true.
@@ -1256,7 +1257,7 @@ local function buildArrow()
     GameTooltip:AddLine("Drag: move  ·  Mouse wheel: resize (or /wp arrowsize 150)", 0.7, 0.7, 0.7)
     GameTooltip:AddLine("Shift-click: on to the next stop", 0.7, 0.7, 0.7)
     GameTooltip:AddLine("Double-click or right-click: turn it off", 0.7, 0.7, 0.7)
-    if not RG.SPFInstalled() then GameTooltip:AddLine("Tip: install Shortest Path Forever and this arrow plans routes around walls and mountains.", 0.9, 0.75, 0.35, true) end
+    if not (RG.SPFInstalled() or RG.PathlabInstalled()) then GameTooltip:AddLine("Tip: with Shortest Path Forever or PathLab installed, you get planned routes around walls and mountains.", 0.9, 0.75, 0.35, true) end
     GameTooltip:Show()
   end)
   arrow:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -1430,6 +1431,7 @@ local function buildArrow()
     if not pinC then pinC, pinX, pinY = worldPos(wm, wp.position) end
     local c2, tx, ty = pinC, pinX, pinY
     local entHint
+    local labX, labY, labLeft, labEnds, labHint
     -- in a capital, and the way there starts with a mage's portal: lead to the bank, where mages open them
     local bank, bankText
     if wm ~= mapID and RG.PortalBank and C_Map.GetMapInfo then
@@ -1445,6 +1447,29 @@ local function buildArrow()
         local ec, ex, ey = worldPos(ent.map, CreateVector2D and CreateVector2D(ent.x, ent.y) or { x = ent.x, y = ent.y })
         if ec and ec == c1 then c2, tx, ty = ec, ex, ey; entHint = "Dungeon entrance: " .. ent.name end
       end
+    end
+    -- PathLab picked for the walking directions (PathLab.lua): the way along its route
+    if bank then RG.PathlabEnd()
+    elseif RG.PathAddon() == "pathlab" then
+      local p = self.lab or {}
+      self.lab = p
+      p.key, p.serial, p.map, p.x, p.y, p.label = key, pinSerial, wm, wx, wy, label
+      p.ours = waitLabel ~= nil or ourPin(currentPin())
+      p.c, p.wx, p.wy, p.pc, p.px, p.py = pinC, pinX, pinY, c1, px, py
+      p.d = c1 and c1 == c2 and math.sqrt((tx - px) ^ 2 + (ty - py) ^ 2) or nil
+      p.area = RG.ObjectiveArea and RG.ObjectiveArea(wm, wx * 100, wy * 100) or nil
+      local ok, a, b, left, ends, h = pcall(RG.PathlabLead, p)
+      if ok then labX, labY, labLeft, labEnds, labHint = a, b, left, ends, h
+      elseif RG.RecordError and not self.labErr then self.labErr = true; RG.RecordError("PathLab: " .. tostring(a)) end
+    end
+    if labX and not (c1 and c2 and c1 == c2) then
+      -- another continent: PathLab's walk to the boat, the zeppelin or the flight master
+      self.check:Hide(); self.tex:Show()
+      self.wang = math.atan2(labY, labX)
+      self.tex:SetVertexColor(angleColor((self.wang - facing + math.pi) % (2 * math.pi) - math.pi))
+      distYd = nil
+      setText(self.dist, string.format("%d yd", math.floor(labLeft))); setText(self.hint, labHint or "")
+      return
     end
     if not (c1 and c2 and c1 == c2) then
       self.wang = nil
@@ -1472,14 +1497,16 @@ local function buildArrow()
       return
     elseif not arrivedAt then self.check:Hide(); self.tex:Show() end
     if doneKey and (doneKey ~= key or d > 25) then doneKey = nil end
-    if d < 10 and doneKey == key then
+    -- (under the place or over it, by PathLab's floors: not there yet)
+    local under = labX and labEnds and labLeft > 40
+    if d < 10 and doneKey == key and not under then
       -- still at the pin you reached (the guide put it back because the hand-in or pickup isn't done yet):
       -- a steady check, no new "arrive", no sound, no clearing and re-placing the pin every few seconds
       self.wang = nil; self.tex:Hide(); self.check:Show()
       setText(self.dist, GREEN .. "You're here|r"); setText(self.hint, GREY .. (label or "") .. "|r")
       return
     end
-    if d < 10 then
+    if d < 10 and not under then
       arrivedAt = GetTime(); doneKey = key; arrivedSerial = pinSerial
       if RG.OnArrive then pcall(RG.OnArrive, label) end
       self.tex:Hide(); self.check:Show()
@@ -1491,11 +1518,12 @@ local function buildArrow()
     -- are not getting closer, or are going round in circles near a target above or below you
     local pathHint
     local okg, gx, gy, gh, onWay
-    if not bank then okg, gx, gy, gh, onWay = pcall(gameLeg, wp, key, c1, px, py, d, tx, ty) end
+    if not bank and not labX then okg, gx, gy, gh, onWay = pcall(gameLeg, wp, key, c1, px, py, d, tx, ty) end
     if not okg then gx = nil end
     local okw, wx2, wy2, wh
-    if not (gx and onWay) and RG.WalkLead then okw, wx2, wy2, wh = pcall(RG.WalkLead, c1, px, py, tx, ty, mapID) end
-    if gx and onWay then dx, dy = gx, gy; pathHint = gh
+    if not labX and not (gx and onWay) and RG.WalkLead then okw, wx2, wy2, wh = pcall(RG.WalkLead, c1, px, py, tx, ty, mapID) end
+    if labX then dx, dy = labX, labY; pathHint = labHint
+    elseif gx and onWay then dx, dy = gx, gy; pathHint = gh
     elseif okw and wx2 then dx, dy = wx2, wy2; pathHint = wh
     elseif RG.PathTick and not bank then
       local ok, ox, oy, h, stuck = pcall(RG.PathTick, c1, px, py, tx, ty, d, GetUnitSpeed and GetUnitSpeed("player") or 0, step, key)
@@ -1504,7 +1532,7 @@ local function buildArrow()
         pathHint = h
         if stuck and not ox then
           if gx then dx, dy = gx, gy; pathHint = gh
-          elseif not RG.SPFInstalled() then pathHint = (h or "Blocked?") .. "  (Shortest Path Forever plans around this)" end
+          elseif not (RG.SPFInstalled() or RG.PathlabInstalled()) then pathHint = (h or "Blocked?") .. "  (Shortest Path Forever or PathLab plans around this)" end
         end
       end
     end
@@ -1565,12 +1593,13 @@ end
 if RG.RegisterMoverMaker then RG.RegisterMoverMaker(function() if RG.db and not arrow then buildArrow(); arrow:Hide() end end) end
 -- Shortest Path Forever (a separate add-on with a baked walking map of the whole world) plans routes
 -- around mountains, walls and cave mouths. When it is installed it takes over the directions for the
--- pin Waypath+ places, and its arrow is shown instead of ours.
+-- pin Waypath+ places, and its arrow is shown instead of ours. Unless PathLab or Waypath+ itself is picked for that
+-- (RG.PathAddon, PathLab.lua): then no place of ours goes to it, and a journey it starts to our pin by itself is ended
+-- (nearHere, below: every place is one for our own arrow).
 local function spfApi()
   local api = ShortestPathForever and ShortestPathForever.API
-  if RG.Opt("spf") and api and type(api.Navigate) == "function" then return api end
+  if api and type(api.Navigate) == "function" then return api end
 end
-RG.SPFApi = spfApi
 function RG.SPFInstalled() return ShortestPathForever ~= nil and type(ShortestPathForever.API) == "table" end
 local function spfOwned(api)
   if not (api and api.CurrentStop) then return false end
@@ -1588,7 +1617,7 @@ function RG.RefreshArrow() if refreshArrow then refreshArrow() end end
 refreshArrow = function()
   -- (the way back to your body after dying shows even with the arrow switched off; the setting itself isn't touched)
   local corpseRun = RG.CorpseRun and RG.CorpseRun()
-  if not RG.Opt("arrow") and not corpseRun and spfStandDown then spfStandDown() end
+  if not RG.Opt("arrow") and not corpseRun and spfStandDown then spfStandDown(); RG.PathlabEnd() end
   if not (RG.Opt("arrow") or corpseRun) or (RG.IsAlt and RG.IsAlt() and not (RG.AltGuideActive and RG.AltGuideActive())) then if arrow then arrow:Hide() end return end
   -- (a pin waiting for the fight to end or the map to close: the arrow shows it already; a waiting clear: it's off)
   local waiting = waitingPin()
@@ -1619,7 +1648,7 @@ function RG.CampWaypoint(step)
   if not (W and RG.CAMP_PLAN) then return nil end
   for i, s in ipairs(RG.CAMP_PLAN) do if s == step then return W.camp[i] end end
 end
-local function currentPin()
+function currentPin()
   local wp = C_Map and C_Map.GetUserWaypoint and C_Map.GetUserWaypoint()
   return wp and { map = wp.uiMapID, x = wp.position.x * 100, y = wp.position.y * 100 }
 end
@@ -1677,7 +1706,7 @@ end
 -- bend, with its "marker follows the arrow" on), so the pin isn't where we put it, and that isn't you choosing a place.
 -- Read as yours, it stopped the arrow following the guide: every step after the first stayed on the one before.
 -- (A place you choose in Shortest Path Forever itself ends our journey there, and is yours.)
-local function ourPin(cur)
+function ourPin(cur)
   local lp = placed()
   if cur and lp and samePin(cur, lp) then return true end
   return spfActive()
@@ -1766,6 +1795,7 @@ local portalWait   -- the place kept back from SPF for a portal
 local portalWatch = CreateFrame("Frame")
 portalWatch:Hide()
 local function nearHere(wp)
+  if RG.PathAddon() ~= "spf" then return true end
   if RG.PortalLeg and RG.PortalLeg(wp[1]) then return true end
   local here = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
   if not here or here ~= wp[1] then return false end
@@ -1802,7 +1832,7 @@ function RG.PinWaypoint(wp, quiet)
   if RG.db then RG.db.lastPin = { wp[1], wp[2], wp[3], wp[4] } end
   pinSerial = pinSerial + 1
   stoodDown = nil
-  portalWait = near and RG.PortalLeg and RG.PortalLeg(wp[1]) and wp or nil
+  portalWait = near and RG.PathAddon() == "spf" and RG.PortalLeg and RG.PortalLeg(wp[1]) and wp or nil
   portalWatch:SetShown(portalWait ~= nil)
   -- (near, it may have taken the new pin for a journey of its own already: that one ends)
   if near then spfEnd(api) elseif api then pcall(api.Navigate, "Waypath+", wp[1], wp[2] / 100, wp[3] / 100, wp[4]) end
@@ -1865,6 +1895,7 @@ do
   end))
 end
 function RG.ClearWaypoint()
+  RG.PathlabEnd()
   -- (waiting, the arrow is off already)
   if inCombat() then deferredClear = true; if arrow then arrow:Hide() end return end
   if mapOpen() then deferredClear = true; watchMap(); if arrow then arrow:Hide() end return end
@@ -1873,6 +1904,18 @@ function RG.ClearWaypoint()
   if C_Map and C_Map.ClearUserWaypoint then pcall(C_Map.ClearUserWaypoint) end
   if arrow then arrow:Hide() end
 end
+--- Settings > Guide > Walking directions: "spf", "pathlab", or "own" (Waypath+'s arrow alone). The place the arrow is on
+--- goes to the one picked, and whoever led there before stops.
+function RG.SetPathAddon(v)
+  local to = RG.PinIsOurs() and headed()
+  to = to and { to.map, to.x, to.y, lastLabel or "Waypoint" }
+  RG.PathlabEnd()
+  RG.db.spf = v ~= "own"
+  if v ~= "own" then RG.db.pathAddon = v end
+  if to and RG.Opt("arrow") then RG.PinWaypoint(to, true) else refreshArrow() end
+end
+-- PathLab got there before our arrow did and took the pin off: the guide may put it back while the step isn't done
+function RG.PathlabArrived() lastAuto = nil; refreshArrow() end
 -- You switched the arrow off (right-click or double-click it, or click its target): it's off, like the Arrow button,
 -- until you turn it back on or point it somewhere yourself (click a quest, step or quest giver, Shift-click for the next
 -- stop, /wp way). (There used to be an "off for this step" that came back by itself; it came back after every

@@ -178,7 +178,7 @@ end
 local NO_PORTALS = {}
 local mine, mineKey = nil, nil   -- a mage's: without the capitals you teleport to yourself (SPF knows your own teleports)
 function RG.SPFPortals()
-  if not (RG.db and RG.Opt("spf")) then return NO_PORTALS end
+  if not (RG.db and RG.Opt("spf")) or (RG.PathAddon and RG.PathAddon() == "pathlab") then return NO_PORTALS end
   if RG.CardsOnly and RG.CardsOnly() then return NO_PORTALS end
   local faction = RG.PLAYER_FACTION
   local all = faction == "Alliance" and spfPortals.A or faction == "Horde" and spfPortals.H or NO_PORTALS

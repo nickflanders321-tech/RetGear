@@ -1643,7 +1643,6 @@ local SETTING_TEXT = {
   targetMacro = { "Quest target macro", "Keeps a WaypathTarget macro up to date with the quest mobs you still need.", "Put it on a bar from /macro and bind a key: targeting reaches farther than nameplates." },
   smartPlan = { "Plan the quest trip", "The arrow picks the best next stop for the quests in your log." },
   mapClicks = { "Map clicks move the arrow", "Quests picked on the map, minimap Ctrl-click, and Questie and TomTom pins." },
-  spf = { "Walking directions", "From Shortest Path Forever: the arrow plans a way around walls and mountains." },
   walkRoutes = { "Walk round obstacles", "The arrow leads you round mountains, cliffs and walls, and through the floors of the Undercity, Ironforge and Orgrimmar. Not in caves or Thunder Bluff yet." },
   travelTips = { "Travel tips", "How to get there when the guide sends you to another zone." },
   fpNudge = { "Flight path reminders", "When you walk past a flight path you haven't learned." },
@@ -1786,6 +1785,23 @@ local SPECIAL = {
       end
       refreshAll()
     end },
+  -- (the route add-ons that are installed, and Waypath+ itself)
+  walkBy = { kind = "choice", name = "Walking directions", keys = { "spf" },
+    desc = function()
+      local by = RG.PathAddon and RG.PathAddon()
+      if by == "spf" then return "Shortest Path Forever plans the way and its own arrow leads you there. Close to the place, Waypath+'s arrow takes over." end
+      if by == "pathlab" then return "PathLab plans the way and draws it on the map. Waypath+'s arrow follows its route." end
+      return "Waypath+'s arrow finds the way by itself, and no other add-on is asked for a route."
+    end,
+    opts = function()
+      local t = {}
+      if RG.SPFInstalled and RG.SPFInstalled() then t[#t + 1] = { "spf", "Shortest Path" } end
+      if RG.PathlabInstalled and RG.PathlabInstalled() then t[#t + 1] = { "pathlab", "PathLab" } end
+      t[#t + 1] = { "own", "Waypath+" }
+      return t
+    end,
+    get = function() return RG.PathAddon and RG.PathAddon() or "own" end,
+    set = function(v) if RG.SetPathAddon then RG.SetPathAddon(v) end; refreshAll() end },
   charWindow = { kind = "choice", name = "Character window", desc = "Upgrade scores on your Character window, and a panel beside it on how your gear stands.", keys = { "paperdoll", "gearPanel" },
     opts = { { "off", "Off" }, { "scores", "Scores" }, { "both", "Scores and gear panel" } },
     get = function() if RG.Opt("gearPanel") then return "both" end; return RG.Opt("paperdoll") and "scores" or "off" end,
@@ -1964,7 +1980,7 @@ SET.shown = {
   smart = function() return RG.RouteMode and RG.RouteMode() == "guide" end,
   ["@guideDungeons"] = function() return RG.RouteMode and RG.RouteMode() == "guide" end,
   smartStepOrder = function() return not (RG.RouteMode and RG.RouteMode() == "log") end,
-  spf = function() return RG.SPFInstalled and RG.SPFInstalled() end,
+  ["@walkBy"] = function() return (RG.SPFInstalled and RG.SPFInstalled()) or (RG.PathlabInstalled and RG.PathlabInstalled()) or false end,
   reminders = function() return RG.IsClass and RG.IsClass("PALADIN") end,
   stoneReminder = function() return RG.WEAPON_MODEL ~= "caster" and RG.WEAPON_MODEL ~= "feral" end,
   ammoReminder = function()
@@ -1984,7 +2000,7 @@ local SETTING_CATS = {
     "#On screen", "@moveMode", "+trackerText", "#The add-on", "minimap", "sounds", "@resetLook" } },
   { "guide", "Guide", { "#How the guide leads you", "@routeStyle", "smart", "@guideDungeons", "smartStepOrder",
     "#Quests", "autoQuest", "@rewards", "questUpgradeMarks", "newQuests", "nameplateAlert", "targetMacro",
-    "#Arrow", "@arrowFollows", "smartPlan", "mapClicks", "spf", "walkRoutes", "#Travel", "travelTips", "fpNudge" } },
+    "#Arrow", "@arrowFollows", "smartPlan", "mapClicks", "@walkBy", "walkRoutes", "#Travel", "travelTips", "fpNudge" } },
   { "tracker", "Tracker", { "#What it shows", "tracker", "@objectives", "trackerItems", "dungeonHelper",
     "#How it behaves", "@length", "@fight", "trackerLocked", "@trackerReset" } },
   { "remind", "Reminders", { "#Alerts", "@levelUp", "talentReminder", "pixWeekly", "#Your class", "reminders", "stoneReminder", "ammoReminder", "weaponTips", "+otherClass",

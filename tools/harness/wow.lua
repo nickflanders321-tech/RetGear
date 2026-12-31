@@ -1235,7 +1235,7 @@ for n in GENERIC:gmatch("%S+") do if G[n] == nil then G[n] = generic(n) end end
 
 -- Not there at login on WoW Forever (other add-ons, load-on-demand windows): read as nil without a report.
 for n in ([[
-Questie TomTom Auctionator TSM_API ShortestPathForever AuctionHouseFrame AuctionFrame BrowseName AuctionFrameBrowse_Search
+Questie TomTom Auctionator TSM_API ShortestPathForever PathlabAPI PathlabOptions AuctionHouseFrame AuctionFrame BrowseName AuctionFrameBrowse_Search
 PlayerTalentFrame PlayerTalentFrame_Toggle QUEST_TRACKER_MODULE RetGearDB WaypathDB ElvUI Bagnon AdiBags ArkInventory
 Baganator Questie_BaseFrame QuestieLoader EditModeManagerFrame QuestMapLogTitleButton_OnClick QuestLogQuests_OnClick
 QuestObjectiveTracker_OnOpenDropDown WatchFrameLinkButtonTemplate_OnClick

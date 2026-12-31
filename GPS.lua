@@ -150,6 +150,7 @@ function RG.GPSCheck()
   line(_G.QuestieLoader ~= nil, "Questie (live data)", RG.QuestieWaypoint and questieModule("QuestieDB") and "database found" or nil)
   line(_G.TomTom ~= nil, "TomTom or our stand-in")
   line(RG.SPFInstalled and RG.SPFInstalled(), "Shortest Path Forever")
+  line(RG.PathlabInstalled and RG.PathlabInstalled(), "PathLab")
   local map = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
   if map then
     if has("C_Map.GetMapLinksForMap") then local ok, l = pcall(C_Map.GetMapLinksForMap, map); P("Zone exits on this map: " .. ((ok and type(l) == "table") and #l or "?")) end
