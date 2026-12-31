@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.118.0
+- **The new cards are in every pack.** Normal, jumbo and super jumbo packs now also hold the cards of all eight sets of The Road: Legends of the Road, Famous Places, Companions and Common Folk, The Spellbook, Battlegrounds, Old School, Heroes and Villains, and Grand Paintings. About 1 card in 5 is one of them, so free and earned packs can hold them too.
+- The sets' own packs stay in the Shop for 70 coins, for when you only need the last few cards of a set.
+
 ## v1.117.1
 - Fixed: in the Dungeons view, the arrow kept going back to Serpentbloom after every quest you handed in. Serpentbloom and Trouble at the Docks (Wailing Caverns) and The Essence of Aku'Mai (Blackfathom Deeps) are done in the cave before the portal, so they now come after every other quest you can do. The same goes for quests done just outside Uldaman, Maraudon and the Temple of Atal'Hakkar.
 - Fixed: Altered Beings' shells drop from every Oasis Snapjaw. The step card said 80%.

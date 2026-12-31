@@ -85,7 +85,7 @@ local function entries(ctx, view)
         end
       elseif sec == "road" then   -- (a road set, ArcadeRoadCards.lua: its packs are for sale from the start)
         local th = RG.ARCADE_THEMES and RG.ARCADE_THEMES[s.name]
-        e.sub = "5 cards from " .. s.name .. " only." .. (th and th.has and (" " .. th.has) or "")
+        e.sub = "These cards are in every normal, jumbo and super jumbo pack too. This one holds 5 cards from " .. s.name .. " only, to finish the set." .. (th and th.has and (" " .. th.has) or "")
         if have > 0 then e.status = "|cff7be08a" .. have .. " to open|r"; e.label = "Open (" .. have .. ")"; e.enabled = true
         else e.status = coins >= price and (price .. " coins") or ("|cffa89bc9need " .. (price - coins) .. " more coins|r"); e.label = "Buy · " .. price; e.enabled = coins >= price; e.unlocked = true end
         e.order = have > 0 and 0 or 1
@@ -297,7 +297,7 @@ local function paintAisle(b, key, title, list, ctx)
   b.badge:SetShown(ready > 0); b.badge.t:SetText(tostring(ready))
   if ready > 0 then b.line1:SetText("|cff7be08a" .. ready .. " TO OPEN|r")
   elseif key == "holiday" then b.line1:SetText(onSale and "|cff7be08aON SALE|r" or (onNow and "|cff7be08aON NOW|r" or "|cffa89bc9NONE ON NOW|r"))
-  else b.line1:SetText(key == "road" and "|cff7be08aON SALE|r" or open > 0 and ("|cffe8c46a" .. open .. " UNLOCKED|r") or "|cffa89bc9ALL LOCKED|r") end
+  else b.line1:SetText(key == "road" and "|cff7be08aIN ALL PACKS|r" or open > 0 and ("|cffe8c46a" .. open .. " UNLOCKED|r") or "|cffa89bc9ALL LOCKED|r") end
   if key == "holiday" then b.line2:SetText(onSale and "Winter Veil\nthree sizes" or (onNow and onNow or (#list .. " holidays")))
   else b.line2:SetText(#list .. " " .. (key == "raid" and "raids" or (key == "road" and "sets" or "dungeons")) .. (locked > 0 and (open > 0 and ("\n" .. locked .. " still locked") or "") or (key == "road" and "" or "\nall unlocked"))) end
   b:Show()

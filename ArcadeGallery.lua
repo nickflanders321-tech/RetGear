@@ -3,7 +3,7 @@
 --     list (RG.ARCADE_CARDS) at all before that, so no total, search, Album page or trade can give it away.
 --   Alternate paintings: a second picture of a famous card. It plays as that card, and the two share one place in a deck.
 --   Grand paintings: nine cards that make one picture. The Album page shows it whole, with the pieces you have.
---   Old School, Heroes and Villains, Grand Paintings: sets with packs of their own, always for sale (as the road sets).
+--   Old School, Heroes and Villains, Grand Paintings: sets of their own, in every pack (as the road sets); a pack of only their cards is for sale too.
 -- How they are painted is in ArcadeRoad.lua; the pack fronts are Media/Arcade/GalleryPacks.blp (tools/arcade/gallery_packs.py).
 local _, RG = ...
 local MEDIA = "Interface\\AddOns\\Waypath\\Media\\Arcade\\"
@@ -177,7 +177,7 @@ function RG.ArcadeShowMural(name)
       p:SetScript("OnEnter", function(self)
         if not self.card then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT"); GameTooltip:SetText(self.card.name, 1, 0.93, 0.74)
-        GameTooltip:AddLine(self.own and "Click to see the card" or "Not found yet: Grand Paintings packs", 0.7, 0.7, 0.7, true); GameTooltip:Show()
+        GameTooltip:AddLine(self.own and "Click to see the card" or "Not found yet: any pack can hold it", 0.7, 0.7, 0.7, true); GameTooltip:Show()
       end)
       p:SetScript("OnLeave", function() GameTooltip:Hide() end)
       p:SetScript("OnClick", function(self) if self.card and self.own and RG.ArcadeOpenDetail then win:Hide(); RG.ArcadeOpenDetail(self.card) end end)

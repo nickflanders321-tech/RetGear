@@ -447,7 +447,7 @@ end
 RG.ArcadeTipHooks = RG.ArcadeTipHooks or {}
 table.insert(RG.ArcadeTipHooks, function(c)
   if not (c and c.road and c.dun and SETAT[c.dun]) then return false end
-  GameTooltip:AddLine("From " .. c.dun .. " packs, always for sale in the Shop", 0.55, 0.8, 1, true)
+  GameTooltip:AddLine("From any pack, or a " .. c.dun .. " pack to look for this set only", 0.55, 0.8, 1, true)
   return true
 end)
 local KIT = {   -- { the frame its pieces come from, main colour, accent }

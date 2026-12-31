@@ -366,9 +366,11 @@ end)
 -- ---------------------------------------------------------------------------
 local byTier, tierWeight
 -- (cards with no picture worth showing are held back: RG.ARCADE_HELD, below)
+-- (a card any pack can hold: every one that isn't a dungeon's, raid's or holiday's own; The Road's sets are in all packs too)
+function RG.ArcadeInAnyPack(c) return not c.dun or (RG.ArcadeRoadSet and RG.ArcadeRoadSet(c.dun)) or false end
 local function buildPools()   -- (the Raiders pool only counts once there is one)
   byTier, tierWeight = {}, 0
-  for _, c in ipairs(CARDS) do if not c.dun and not c.rival and not (RG.ARCADE_HELD and RG.ARCADE_HELD[c.name]) and not (c.mythic and c.mythic.mount) then byTier[c.tier] = byTier[c.tier] or {}; table.insert(byTier[c.tier], c) end end
+  for _, c in ipairs(CARDS) do if RG.ArcadeInAnyPack(c) and not c.rival and not (RG.ARCADE_HELD and RG.ARCADE_HELD[c.name]) and not (c.mythic and c.mythic.mount) then byTier[c.tier] = byTier[c.tier] or {}; table.insert(byTier[c.tier], c) end end
   for t = 1, #TIER do if byTier[t] then tierWeight = tierWeight + TIER[t][2] end end
   -- dungeon packs: { [dungeon] = { list, byTier, weight } } from ArcadeDungeons.lua (cards found by name)
   RG.ArcadeDunPools = {}
@@ -401,7 +403,7 @@ local function rollCard(a, dn)
   end
   if a and math.random() < COLLECTOR_LUCK then
     local missing = {}
-    for _, c in ipairs(CARDS) do if c.kind ~= 4 and c.tier ~= 7 and not c.dun and not (RG.ARCADE_HELD and RG.ARCADE_HELD[c.name]) and owned(a, c.id) == 0 then missing[#missing + 1] = c end end
+    for _, c in ipairs(CARDS) do if c.kind ~= 4 and c.tier ~= 7 and RG.ArcadeInAnyPack(c) and not (RG.ARCADE_HELD and RG.ARCADE_HELD[c.name]) and owned(a, c.id) == 0 then missing[#missing + 1] = c end end
     if #missing > 0 then return missing[math.random(#missing)] end
   end
   local x = math.random() * tierWeight
@@ -949,7 +951,7 @@ function RG.ArcadeGiftCards()
   local a = store(); if not a or #CARDS == 0 then return nil end
   local fresh, any = {}, {}
   for _, c in ipairs(CARDS) do
-    if c.kind ~= 4 and c.tier ~= 7 and not c.dun then
+    if c.kind ~= 4 and c.tier ~= 7 and RG.ArcadeInAnyPack(c) then
       for f = 1, 4 do   -- (never a Gilded print: those come only from packs)
         if (c.tier == 6 and 5.5 or c.tier) * 18 + FINISH[f][3] + (c.id % 7) >= 105 then
           local e = { c, f }
