@@ -319,14 +319,8 @@ function RG.RaidPrepObjective(obj)
   local pl = RG.AttunementPlan()
   local q = pl.next
   obj.kind = "raid"
-  obj.count, obj.index = pl.total, pl.doneN + (q and 1 or 0)
-  obj.reqs = {}
-  if pl.complete or not q then
-    obj.key = "raid:onyxia:done"
-    obj.text = "Attuned to Onyxia's Lair"
-    obj.why = "The Drakefire Amulet opens Onyxia's Lair."
-    return true
-  end
+  if not q then return false end   -- (attuned: RaidEntrances.lua goes to the raid's entrance instead)
+  obj.count, obj.index = pl.total, pl.doneN + 1
   local words, prog = RG.ChainStepWords(q)
   local now = q.state == "have" and q.now or nil
   obj.id, obj.level = q.live, q.level
@@ -361,4 +355,10 @@ function RG.AttunementItemInBags()
   -- the Drakefire Amulet (item 16309): the key itself
   if GetItemCount then local ok, n = pcall(GetItemCount, 16309); if ok and n and n > 0 then return true end end
   return false
+end
+
+--- Can the character go into Onyxia's Lair: the chain finished, or its amulet in the bags?
+function RG.Attuned()
+  local pl = RG.AttunementPlan()
+  return pl.complete or RG.AttunementItemInBags()
 end

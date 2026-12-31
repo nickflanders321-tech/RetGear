@@ -81,22 +81,28 @@ local function entranceAt(raid, i)
   return nil
 end
 
---- What the tracker's Raids mode goes for: nil = Raid Prep (Onyxia's Lair's attunement), else { raid, i } (the entrance)
+-- (Raid Prep once you're attuned: nothing left to do for it but go there. It said "Attuned" with no arrow: the user's
+-- report of 2026-12-30.)
+local ONYXIA = "Onyxia's Lair"
+local ATTUNED = { raid = ONYXIA, i = 1 }
+
+--- What the tracker's Raids mode goes for: nil = Raid Prep (Onyxia's Lair's attunement, until you have it), else
+--- { raid, i } (the entrance)
 function RG.RaidGo()
   local g = RG.db and RG.db.raidGo
   if g and g.raid and RG.RAID_ENTRANCES[g.raid] and RG.RAID_ENTRANCES[g.raid][g.i or 0] then return g end
+  if RG.Attuned() then return ATTUNED end
   return nil
 end
---- Go to a raid's entrance (raid nil: back to Raid Prep). The tracker switches to Raids.
+--- Go to a raid's entrance (raid nil: back to Raid Prep; attuned already, Onyxia's Lair's). The tracker switches to Raids.
 function RG.SetRaidGo(raid, i)
   if not RG.db then return end
   RG.db.raidGo = raid and { raid = raid, i = i or 1 } or nil
   if RG.ForgetNextStep then RG.ForgetNextStep() end
   if RG.SetTrackerView then RG.SetTrackerView("raid") end
-  if raid then
-    local e = entranceAt(raid, i or 1)
-    if e and e.wp and RG.Follow then RG.Follow(e.wp) end
-  end
+  local g = RG.RaidGo()
+  local e = g and entranceAt(g.raid, g.i)
+  if e and e.wp and RG.Follow then RG.Follow(e.wp) end
   if RG.Touch then RG.Touch() end
 end
 
@@ -151,11 +157,11 @@ function RG.RaidGoObjective(obj)
   obj.qtitle = g.raid
   obj.wp = inside and e.inner or e.wp
   if inside then
-    obj.text = "Go to the " .. g.raid .. " portal"
+    obj.text = "Go to the " .. g.raid:gsub("^The ", "") .. " portal"
     obj.qline = e.label .. ": the portal inside"
     obj.why = e.note or (g.raid .. "'s portal.")
   elseif e.wp then
-    obj.text = "Go to the " .. g.raid .. " entrance"
+    obj.text = "Go to the " .. g.raid:gsub("^The ", "") .. " entrance"
     obj.qline = e.label
     obj.why = e.note or (g.raid .. "'s entrance: " .. e.label .. ".")
   else
@@ -175,6 +181,7 @@ function RG.RaidGoLines()
   local e = entranceAt(g.raid, g.i)
   if not e then return nil end
   local out = {}
+  if g.raid == ONYXIA and RG.Attuned() then out[1] = { text = RG.COLORS.GREEN .. "Attuned: the Drakefire Amulet opens it.|r" } end
   local many = #(RG.RAID_ENTRANCES[g.raid] or {}) > 1
   out[#out + 1] = { text = (e.wp and "|cffffffff" or GREY) .. "Entrance: " .. e.label .. "|r",
     right = e.yards and (GREY .. math.floor(e.yards + 0.5) .. " yd|r") or (not e.wp and (GREY .. "spot not known|r")) or nil,
@@ -195,7 +202,8 @@ function RG.RaidGoLines()
         local k = RG.RaidCleared and RG.RaidCleared(r.raid, b)
         names[#names + 1] = (k and GREY or "|cffffffff") .. "+ " .. b .. " (secret)" .. (k and "  (killed)" or "") .. "|r"
       end
-      out[#out + 1] = { text = GREY .. #(r.bosses or {}) .. " bosses  ·  " .. r.size .. " players|r",
+      local nb = #(r.bosses or {})
+      out[#out + 1] = { text = GREY .. nb .. (nb == 1 and " boss" or " bosses") .. "  ·  " .. r.size .. " players|r",
         right = killed > 0 and (GREY .. killed .. " killed|r") or nil,
         tip = GOLD .. "Its bosses|r\n" .. table.concat(names, "\n") .. "\n\n" .. GOLD .. "Click:|r its page in Journey > Raids",
         onClick = function() if RG.ShowRaid then RG.ShowRaid(r.raid, "bosses") end end }

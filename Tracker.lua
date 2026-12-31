@@ -1767,7 +1767,7 @@ function RG.RefreshTracker()
       else
         local pl = RG.AttunementPlan and RG.AttunementPlan() or { total = 0, doneN = 0 }
         left = "Raid Prep: |cffffffffOnyxia's Lair|r"
-        right = pl.complete and (GREEN .. "attuned|r") or (pl.total > 0 and (pl.doneN .. "/" .. pl.total) or nil)
+        right = pl.total > 0 and (pl.doneN .. "/" .. pl.total) or nil
         tip = GOLD .. "Raid Prep|r: the Drakefire Amulet chain that opens Onyxia's Lair, for your faction, in the fewest trips. The arrow follows the next quest.\n\n" .. GOLD .. "Click:|r Raid Prep or a raid's entrance"
       end
       drop = true
@@ -2963,7 +2963,8 @@ function RG.RefreshTracker()
   -- line; the next quest has the band. Click a quest: the arrow to where it starts; once it's in your log, to its next
   -- objective (a dungeon's entrance for one inside it), then to whoever takes it. A quest in your log says how far along
   -- it is on the right ("0/1"), or "ready" to hand in.
-  -- (a raid picked in the Raids menu instead: its entrance and its bosses, RaidEntrances.lua)
+  -- (a raid picked in the Raids menu instead, or Onyxia's Lair once you're attuned: its entrance and its bosses,
+  -- RaidEntrances.lua)
   local raidGo = view == "raid" and RG.RaidGoLines and RG.RaidGoLines()
   if raidGo then
     local go = RG.RaidGo()
@@ -2982,9 +2983,6 @@ function RG.RefreshTracker()
     n = n + 1; y, isFolded = section(n, y, "Onyxia's Lair · " .. pl.name .. " attunement", "raidprep",
       GREY .. pl.doneN .. "/" .. pl.total .. "|r")
     if not isFolded then
-      if pl.complete or (RG.AttunementItemInBags and RG.AttunementItemInBags()) then
-        n = n + 1; y = item(n, y, GREEN .. "Attuned: the Drakefire Amulet opens Onyxia's Lair.|r", { single = true })
-      end
       local function left(st)
         local k = 0
         for _, q in ipairs(st.steps) do if q.state ~= "done" then k = k + 1 end end
@@ -2992,12 +2990,12 @@ function RG.RefreshTracker()
       end
       local doneStages = 0
       for _, st in ipairs(pl.stages) do if left(st) == 0 then doneStages = doneStages + 1 end end
-      if doneStages > 0 and not pl.complete then
+      if doneStages > 0 then
         n = n + 1; y = item(n, y, GREY .. doneStages .. (doneStages == 1 and " trip" or " trips") .. " done|r", { single = true,
           tip = "Trips you've finished. Journey > Raid Prep shows the whole chain.\n\n" .. GOLD .. "Click:|r open it",
           onClick = function() if RG.ShowTab then RG.ShowTab("raidprep") end end })
       end
-      for _, st in ipairs(pl.complete and {} or pl.stages) do
+      for _, st in ipairs(pl.stages) do
         if left(st) > 0 then
           local tips = {}
           for _, t in ipairs(st.tips or {}) do tips[#tips + 1] = GREY .. t .. "|r" end

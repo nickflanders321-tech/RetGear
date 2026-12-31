@@ -198,6 +198,56 @@ return {
     end,
   },
   {
+    name = "raidprep-attuned",
+    about = "attuned (the user's report of 2026-12-30: no way to her lair): Onyxia's Lair's attunement in the Raids menu and Follow on the tracker on its page go to the raid's entrance, card, list and arrow, whatever raid was picked before; so does handing in the chain's last quest",
+    race = "Orc", class = "MAGE", level = 60,
+    run = function(T)
+      local RG = T.RG
+      local LAIR = { 1445, 52.6, 76.8 }
+      local LAST = 6602   -- Blood of the Black Dragon Champion
+      local function there(what)
+        local o = card(T)
+        T.ok(o and o.kind == "raid" and T.near(o.wp, LAIR), what .. ": the card goes to the entrance (" .. tostring(o and o.text) .. ", " .. wpText(o and o.wp) .. ")")
+        T.ok(T.near(T.arrow(), LAIR), what .. ": so does the arrow (" .. wpText(T.arrow()) .. ")")
+        T.ok(T.trackerFind("Entrance: Wyrmbog") and T.trackerFind("Attuned"), what .. ": the list has the entrance, and says you're attuned")
+      end
+      local function followButton()
+        RG.ShowTab("raidprep"); T.step(1)
+        for _, f in ipairs(T.W.frames()) do
+          local t = rawget(f, "t")
+          if f:IsVisible() and type(t) == "table" and t.GetText and clean(t:GetText()):lower() == "follow on the tracker" and f:GetScript("OnClick") then return f end
+        end
+      end
+      -- not attuned, with another raid picked before: the button follows the chain, not that raid
+      RG.SetRaidGo("The Barrow Deeps", 1); T.step(1)
+      T.eq(card(T).text, "Go to the Barrow Deeps entrance", "another raid picked")
+      click(T, followButton()); T.step(1)
+      T.ok(card(T).id ~= nil and not T.trackerFind("Attuned"), "not attuned: Follow on the tracker follows the chain (" .. tostring(card(T).text) .. ")")
+      -- the last quest handed in while the tracker follows the chain
+      local ids = {}
+      for _, st in ipairs(RG.AttunementPlan().stages) do for _, q in ipairs(st.steps) do if q.id ~= LAST then ids[#ids + 1] = q.id end end end
+      markDone(T, ids)
+      T.eq(RG.AttunementPlan().next and RG.AttunementPlan().next.id, LAST, "one quest left")
+      markDone(T, { LAST }); RG.RefreshTracker(); T.step(3)
+      there("the chain finished")
+      -- the Raids menu
+      RG.SetRaidGo("The Barrow Deeps", 1); RG.ClearWaypoint(); T.step(1)
+      local shown
+      local was = RG.ShowMenu
+      RG.ShowMenu = function(e) shown = e end
+      RG.TrackerRaidMenu()
+      RG.ShowMenu = was
+      for _, e in ipairs(shown or {}) do if clean(e[1]):find("attunement", 1, true) then e[2]() end end
+      T.step(1)
+      there("the menu's attunement")
+      -- the page's button
+      RG.SetRaidGo("The Barrow Deeps", 1); RG.ClearWaypoint(); T.step(1)
+      click(T, followButton()); T.step(1)
+      there("Follow on the tracker")
+      T.eq(broke(T), nil, "no error")
+    end,
+  },
+  {
     name = "raidprep-emberstrife-amulet",
     about = "the raid prep card has the picture a quest step has (the user's pick, 2026-12-07): Emberstrife's model to hand in to him, with the Amulet of Draconic Subversion, which you must use or he attacks, as a button in its corner while it's in your bags, and its tooltip says so; the step's text says it too; Emberstrife again to pick up the skull quests; the dragon itself while you're after its skull",
     race = "Orc", class = "MAGE", level = 60,

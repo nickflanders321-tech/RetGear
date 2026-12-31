@@ -4828,7 +4828,10 @@ ACTIONS.attune = function()
     -- (the dungeon the key is for; the tracker's raid prep view is the Onyxia chain only)
     list[#list + 1] = { "Open " .. key.dungeons[1], function() RG.ShowDungeon(key.dungeons[1]) end, "The dungeon this key is for." }
   else
-    list[#list + 1] = { "Follow on the tracker", function() if RG.SetTrackerView then RG.SetTrackerView("raid"); RG.RefreshUI() end end, "The tracker's raid prep view walks you through the chain, and the arrow follows your next quest." }
+    -- (Raid Prep, not the raid picked last in the tracker's Raids menu; attuned, it's the raid's entrance)
+    list[#list + 1] = { "Follow on the tracker", function() if RG.SetRaidGo then RG.SetRaidGo(nil); RG.RefreshUI() end end,
+      RG.Attuned() and "You're attuned: the tracker and the arrow take you to Onyxia's Lair."
+        or "The tracker's raid prep view walks you through the chain, and the arrow follows your next quest." }
   end
   if q.state == "have" and RG.ShareQuest and IsInGroup and IsInGroup() then
     list[#list + 1] = { "Share with party", function() RG.ShareQuest(q.id) end, "Offer this quest to your party." }
