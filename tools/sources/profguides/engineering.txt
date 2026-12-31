@@ -6,12 +6,12 @@ This WoW Forever Engineering leveling guide will show you the fastest and cheape
 62x Copper Bar
 37x Linen Cloth
 27x Coarse Stone
-10x Silver Bar
+11x Silver Bar
 75x Bronze Bar
+104x Heavy Stone
 27x Weak Flux (vendor)
-98x Heavy Stone
 150-225
-126x Bronze Bar
+135x Bronze Bar
 9x Iron Bar
 3x Gold Bar
 4x Steel Bar
@@ -42,16 +42,16 @@ Journeyman Engineering (56-150)
 93-97
 9x Coarse Dynamite - 27 Coarse Blasting Powder, 9 Linen Cloth
 97-105
-10x Silver Contact - 10 Silver Bar
+11x Silver Contact - 11 Silver Bar
 105-125
 27x Bronze Tube - 54 Bronze Bar, 27 Weak Flux
 125-145
-98x Heavy Blasting Powder - 98 Heavy Stone
+104x Heavy Blasting Powder - 104 Heavy Stone
 145-150
 7x Big Bronze Bomb - 14 Heavy Blasting Powder, 21 Bronze Bar, 7 Silver Contact
 Expert Engineering (150-200)
 150-170
-42x Big Bronze Bomb - 84 Heavy Blasting Powder, 126 Bronze Bar, 42 Silver Contact
+45x Big Bronze Bomb - 90 Heavy Blasting Powder, 135 Bronze Bar, 45 Silver Contact
 170-175
 3x Gold Power Core - 3 Gold Bar
 5x Gyrochronatom - 5 Iron Bar, 5 Gold Power Core

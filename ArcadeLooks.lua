@@ -19,6 +19,12 @@ RG.ARCADE_LOOKALIKE = {
   -- (two Hyjal bosses are several creatures at once: the card shows their leader)
   ["Time-Lost Battalion"] = 136165,
   ["Council of Thorns"] = 136168,
+  -- (Hyjal Summit's guards, in the data before their own models are known: their like from elsewhere, till they are)
+  ["Ancient Protector"] = 2429,
+  ["Druid of the Talon"] = 2572,
+  ["Blackthorne Huntress"] = 14418,
+  ["Blackthorne Ranger"] = 1682,
+  ["Blackthorne Sentinel"] = 2306,
 }
 for k, v in pairs(RG.ARCADE_LOOKALIKE) do RG.ARCADE_NPC[k] = v end
 if RG.ARCADE_CAMFIX then RG.ARCADE_CAMFIX["Gharalis the Abyssal"] = 1.35 end

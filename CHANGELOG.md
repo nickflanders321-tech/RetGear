@@ -1,6 +1,6 @@
 # Changelog
 
-## v1.115.0
+## v1.116.0
 - **166 new cards.** The three new sets are under **The Road** in the Shop, the Album and Sets. Each has its own pack: 5 cards for 70 coins, always for sale.
   - **Old School** (30): famous cards as they would have been printed long ago, with thick borders and small framed pictures. The rarer prints have starry foil.
   - **Heroes and Villains** (42): two heroes for each class in frames of its class color, and 24 villains on black cards that light up when you point at them.
@@ -9,7 +9,13 @@
 - **Alternate art has its own reveal.** The card turns over with the painting you know, which then burns away to the new one. Calm reveals (/wp cards calm) skips it.
 - **New achievements** for alternate art, class heroes and each finished painting.
 - Some packs may hold a card that isn't on any list. You'll know it when it turns.
+- Fixed: Violence Into Verdure in Mount Hyjal could send you back to a wreck you'd already used. It points to the one that's left again.
+- Fixed: five new Hyjal Summit cards had no picture and no line of story.
 - To play a guildmate, you both need this version. Restart WoW fully after updating, or the new pictures won't show.
+
+## v1.115.0
+- **Tailoring 250-300 follows wow-professions.com's new route:** 39 Runecloth Headbands (or Cuffs) to 280, then 58 Runecloth Shoulders or Wizardweave Turbans to 300. With the Turban pattern, switch at 270 instead.
+- Quest, gear, map and profession data updated from WoW Forever's latest game data (the last two automatic updates had stopped on a card check that didn't know about the hand-picked looks and the new painted road cards).
 
 ## v1.114.0
 - **Every older boss has a new painting.** 407 cards, from Edwin VanCleef to Ragnaros, show the boss large in its own home, stepping out of the frame. That's every boss and Legendary creature that was here before v1.113.0, except Deathless Marrow and Well of Sorrow, which the game has no real model for.

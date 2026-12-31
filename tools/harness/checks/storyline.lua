@@ -35,7 +35,8 @@ return {
 
       T.go({ 2482, 49.4, 71.1 }); RG.GuideReset(); T.step(3)
       local act, title, text = current(T)
-      T.ok(act == "turnin" and title == "The Experimental Method", "1. the hand-in where the chain goes on comes first (got: " .. tostring(text) .. ")")
+      -- (Felflick has moved since, v1.115.0's data: the chain's own next stop, the Bone Pile, may come before the hand-in)
+      T.ok((act == "turnin" and title == "The Experimental Method") or title == "A Fitting End", "1. the hand-in where the chain goes on, or the chain itself, comes first (got: " .. tostring(text) .. ")")
       local plan = RG.GuidePlan()
       local fitting
       for i, s in ipairs(plan and plan.stops or {}) do
