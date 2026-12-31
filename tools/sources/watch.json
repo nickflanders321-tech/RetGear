@@ -7,17 +7,18 @@
   "wago_export": "edea1a1f5c244b6ba64f2095a11789e483229486",
   "profguides": {
     "alchemy": "349dfb9c338cc0e48e305e7ef6bbcb9d1d6b4cdc",
-    "blacksmithing": "8a607c7e9fdb335f31d3b5eb6e5ade6ff09c407b",
-    "enchanting": "d86f0903a2381203a2cb85f5f50509bc8ce67dce",
-    "engineering": "4a4f6eb5764e258ae17af63487585d924166af7a",
-    "leatherworking": "88410762e09914b39a88d572ff14c2e80f9ce9a0",
-    "tailoring": "db3db5f8588ca8496b92f2ec8e5b5dd4321b7151",
-    "cooking": "9fba237d81b3bb3b7673a8af8e6a80f5bfa69653",
+    "blacksmithing": "aac94d7bef62852201244ed8a1fc67e6acd6fad6",
+    "enchanting": "f708715f6d585e405162172dbc45e7c373519274",
+    "engineering": "6d7039d6fc4d3dcfc4022b6ae4beb30b1fce3115",
+    "leatherworking": "b8e01269bf24949dc80eb24ff90df772f95a6a15",
+    "tailoring": "593adca3c70ee735ae83e44d750b212f062aa269",
+    "cooking": "ea5f79e15d655b4c1393890caa7c58edddb7c3c0",
     "first-aid": "295efdb03a9aaf45affd0842652b77486d1db88d",
     "fishing": "2a2c7062838379d227be9ff8046d2d3529585e46",
     "mining": "94cbd6c2ef4297debc6f3900e4fabeb2b4d9a255",
-    "herbalism": "f80f1cb17163f260fd76cd63d77dd499c89a25df",
+    "herbalism": "dfcd953726b8eed2ac30b073e65ab6d5df96b206",
     "skinning": "62f3e93066ff3aa5b479f5fb1c0c58011fabfca5"
   },
-  "profguides_format": 2
+  "profguides_format": 2,
+  "questiedb_failed_tree": "381cea1b9957a10e82a3637adb9c924cbddac15e"
 }
