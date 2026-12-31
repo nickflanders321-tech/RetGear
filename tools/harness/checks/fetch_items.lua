@@ -63,6 +63,45 @@ return {
     end,
   },
   {
+    name = "get-first-plundering",
+    about = "items somebody hands you before an item objective (Plundering the Plunderers, the user's report 2026-12-31): Wrenix's Gizmotronic Apparatus for the E.C.A.C. and Thieves' Tools, then Polly's ship",
+    race = "Orc", class = "ROGUE", level = 20,
+    run = function(T)
+      local RG = T.RG
+      local Q, ECAC, TOOLS = 2381, 7970, 5060
+      RG.db.routeGuide = true
+      RG.SetZonePick("The Barrens"); T.step(1)
+      RG.SetRouteMode("zone", true); T.step(1)
+      for id, q in pairs(RG.QDATA) do if id ~= Q and q.s and q.s[1] == 1413 then T.Wd.state.done[id] = true end end
+      T.Wd.state.done[2382] = true
+      local ok, why = T.accept(Q)
+      T.ok(T.Wd.entry(Q), "in the log (" .. tostring(why) .. ")")
+      T.go({ 1413, 63.6, 43.5 })
+      local function look()
+        RG.ForgetQuestSpots(); RG.ForgetNextStep(); T.step(2)
+        local at
+        for _, sp in ipairs(RG.QuestSpots()) do if sp.quest == "Plundering the Plunderers" then at = sp end end
+        local obj = RG.Objective(true); T.step(1)
+        RG.RefreshStepView(); T.step(1)
+        return RG.QuestObjectiveLines(Q)[1], at, obj, table.concat(T.W.visibleTexts(T.W.G.WaypathStepView), " | ")
+      end
+      local l, at, obj, card = look()
+      T.eq(l and l.text, "Get E.C.A.C. and Thieves' Tools", "neither in your bags")
+      T.eq(l and l.prog, "0/2", "none of the two")
+      T.ok(at and math.abs(at.wp[2] - 63.1) < 0.5 and math.abs(at.wp[3] - 36.3) < 0.5, "its spot is beside Wrenix")
+      T.eq(obj and obj.qline, "Get E.C.A.C. and Thieves' Tools  0/2", "the current step")
+      T.ok(card:find("Gizmotronic Apparatus", 1, true) and not card:find("Collect Southsea", 1, true), "the card: " .. card)
+      T.give(TOOLS, 1)
+      l = look()
+      T.eq(l and l.text, "Get E.C.A.C.", "the tools in your bags: only the E.C.A.C.")
+      T.give(ECAC, 1)
+      l, at, obj, card = look()
+      T.ok(l and l.text:find("^Collect .*Southsea Treasure"), "both: the treasure (" .. tostring(l and l.text) .. ")")   -- (the simulated log may ask for more than one)
+      T.ok(at and math.abs(at.wp[2] - 64.8) < 0.5 and math.abs(at.wp[3] - 45.5) < 0.5, "on the ship")
+      T.ok(card:find("Polly", 1, true), "from Polly: " .. card)
+    end,
+  },
+  {
     name = "object-deeds",
     about = "an object's words as what you do: the deed done said as the thing to do, words that already say it kept, an object's name gets Use",
     race = "Orc", class = "MAGE", level = 1,

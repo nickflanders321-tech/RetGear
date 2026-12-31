@@ -228,6 +228,12 @@ local function lookFor(obj, it)
       return { name = tr.name, icon = GetItemIcon and GetItemIcon(tr.item) or nil, item = tr.name }
     end
   end
+  -- (items somebody hands you first, RG.GET_FIRST: them)
+  for _, o in ipairs(d.o or {}) do
+    local f = o[1] == "i" and o[10]
+    local made = f and RG.MadeObjective(o)
+    if made and made.label == it.label then return { npc = f.npc, name = f.who } end
+  end
   local o = objectiveOf(d, it.okind, it.label)
   if not o then return nil end
   if o[1] == "o" then

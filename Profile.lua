@@ -888,6 +888,29 @@ function RG.LinkSummons()
     end
   end
 end
+-- Items a quest needs before an item objective can be done, which the quest log never lists (QuestieDB's
+-- requiredSourceItems; the generator only sees to quests whose objectives are objects). Hand-kept:
+-- RG.GET_FIRST[quest ID] = { label = the objective they're for, npc, who = who hands them out, wp = where,
+--   items = { { item ID, name }, ... }, card = the step card's note }. That objective gets a 10th value like an object's item to loot
+-- first (RG.MadeObjective, Core.lua), with all = the items and npc = who.
+RG.GET_FIRST = {
+  -- Plundering the Plunderers (the user's report, 2026-12-31): the step sent you straight to the ship. Places: QuestieDB's
+  -- Forever data; the chest, its deck and the lockpicking: the quest's text and RestedXP's Barrens guide
+  [2381] = { label = "Southsea Treasure", npc = 7166, who = "Wrenix's Gizmotronic Apparatus", wp = { 1413, 63.1, 36.3 },
+    items = { { 7970, "E.C.A.C." }, { 5060, "Thieves' Tools" } },
+    card = "Wrenix's Gizmotronic Apparatus, beside Wrenix, gives you the E.C.A.C. and Thieves' Tools. Then open The Jewel of the Southsea on the ship's bottom deck (lockpicking 70). Polly attacks: use the E.C.A.C. on her, kill her and loot the treasure." },
+}
+function RG.LinkGetFirst()
+  for id, g in pairs(RG.GET_FIRST) do
+    for _, d in ipairs(RG.QDATA and RG.QDATA[id] and RG.QDATA[id].o or {}) do
+      if d[1] == "i" and d[2] == g.label and not d[10] then
+        local names = {}
+        for _, it in ipairs(g.items) do names[#names + 1] = it[2] end
+        d[10] = { g.items[1][1], table.concat(names, " and "), {}, { { g.wp[1], g.wp[2], g.wp[3], g.who } }, {}, all = g.items, npc = g.npc, who = g.who }
+      end
+    end
+  end
+end
 -- Quests another race or class can never take (about a third of the quest table).
 function RG.PruneQuests()
   if not RG.QDATA then return end
@@ -899,6 +922,7 @@ function RG.PruneQuests()
     end
   end
   RG.LinkSummons()
+  RG.LinkGetFirst()
   if RG.KEEP_ALL_DATA then return end
   for id, d in pairs(RG.QDATA) do
     if (d.ra and not d.ra:find(RG.RACE_LETTER, 1, true)) or (d.cl and not d.cl:find(RG.CLASS_LETTER, 1, true)) then RG.QDATA[id] = nil end

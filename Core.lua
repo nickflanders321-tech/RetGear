@@ -1840,9 +1840,25 @@ local function summonedNow(sid)
   local t, now = summonedAt[sid], GetTime and GetTime() or 0
   return t and now >= t and now - t < SUMMON_STAYS or false
 end
+-- Items somebody hands you that an item objective needs (its 10th value from RG.LinkGetFirst: Plundering the
+-- Plunderers' E.C.A.C. and Thieves' Tools): { okind = "e", label = "Get E.C.A.C. and Thieves' Tools", have = 0, need = 2,
+-- fetch = that value }, naming the ones still missing, until they're all in your bags. Once they've been, one that's
+-- gone (used up in the fight it's for) sends you back only after GOT_STAYS seconds.
+local GOT_STAYS = 180
+local function getFirst(f, count)
+  local now = GetTime and GetTime() or 0
+  local missing = {}
+  for _, it in ipairs(f.all) do
+    if count and (tonumber(count(it[1])) or 0) < 1 then missing[#missing + 1] = it[2] end
+  end
+  if #missing == 0 then f.had = now return nil end
+  if f.had and now >= f.had and now - f.had < GOT_STAYS then return nil end
+  return { okind = "e", label = "Get " .. table.concat(missing, " and "), have = #f.all - #missing, need = #f.all, fetch = f }
+end
 function RG.MadeObjective(d, game)
   if not d or (game and game.finished) then return nil end
   local count = (C_Item and C_Item.GetItemCount) or GetItemCount
+  if d[1] == "i" and d[10] then return getFirst(d[10], count) end
   local f = (d[1] == "o" or d[1] == "k") and d[10]
   if f then
     if f.summon and summonedNow(f.summon) then return nil end

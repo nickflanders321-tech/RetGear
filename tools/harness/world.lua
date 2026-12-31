@@ -315,10 +315,11 @@ local function addToLog(id)
     -- (the add-on's "t": someone to talk to, as the facts' own talk)
     -- (an object used with an item looted first, o[10]: Samuel's Remains from Samuel Fipps, then Marla's Grave. The
     -- object does nothing until the item is in the bags, Wd.work)
-    local fx = kind == "o" and o[10]
+    -- (an item objective's, RG.GET_FIRST: things somebody hands you, all = every one of them)
+    local fx = (kind == "o" or kind == "i") and o[10]
     e.objs[#e.objs + 1] = { kind = kind, label = o[2] or "?", mobs = o[3] or {}, ids = o[5] or {}, spots = o[4] or {}, chances = o[7],
       each = o[9], thing = o[6], need = need, have = 0, talk = (kind == "t" or (f and f.talk)) or nil,
-      fetch = fx and { item = fx[1], label = fx[2], mobs = fx[3] or {}, spots = fx[4] or {}, ids = fx[5] or {} } or nil }
+      fetch = fx and { item = fx[1], all = fx.all, label = fx[2], mobs = fx[3] or {}, spots = fx[4] or {}, ids = fx[5] or {} } or nil }
   end
   -- (a dungeon's quest the add-on's data has no objective for, while the facts have one: an item from inside, Knowledge
   -- in the Deeps' Lorgalis Manuscript. Without it the quest was done the moment it was taken; only a run does it now,
@@ -565,14 +566,14 @@ function Wd.work(id)
     if not (fx and not fx.got and Wd.hooks.fetch) then return false end
     for _, sp in ipairs(fx.spots) do
       if near(sp, NEAR_OBJ) then
-        local mob = sp[4] and sp[4] > 0 and fx.mobs[sp[4]]
+        local mob = type(sp[4]) == "number" and fx.mobs[sp[4]]   -- (a name: whoever hands it out)
         if mob then
           local lvl, rank = mobFacts(fx.ids[sp[4]], e.level)
           kinds.kill = kinds.kill + killSeconds(lvl, me.level, rank)
           kill(mob, lvl, rank, touched)
         else kinds.gather = kinds.gather + M.object end
         fx.got = true
-        Wd.hooks.fetch(fx.item)
+        if fx.all then for _, it in ipairs(fx.all) do Wd.hooks.fetch(it[1]) end else Wd.hooks.fetch(fx.item) end
         moved = moved + 1
         Wd.lastWork[#Wd.lastWork + 1] = "looted " .. tostring(fx.label) .. (mob and (" from " .. mob) or "")
         break
