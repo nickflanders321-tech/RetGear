@@ -105,7 +105,7 @@ function RG.DropInfo(id, label)
   local out, want = {}, label and label:lower()
   for _, o in ipairs(d.o or {}) do
     -- (an item to loot before an object is used, Samuel's Remains from Samuel Fipps: as an item objective of its own)
-    o = (RG.FetchAsItem and RG.FetchAsItem(o)) or o
+    o = (RG.FetchAsItem and RG.FetchAsItem(o)) or RG.FirstAsItem(o, label) or o
     -- (no chances: only when the item's sources are mobs, o[5] their NPC ids; an item from a chest isn't "dropped")
     if o[1] == "i" and (o[7] or (o[5] and #o[5] > 0)) then
       -- (an item made from another, Coagulated Rot: the one that drops, Living Rot)
@@ -172,6 +172,10 @@ local function objectiveOf(d, okind, label)
   local want = label and tostring(label):lower()
   local first
   for _, o in ipairs(d.o) do
+    -- (an item to get before it, or what to make of them: GetFirst.lua)
+    local fi = RG.FirstAsItem(o, label)
+    if fi then return fi end
+    if o.first and o.first.make and o.first.make == label then return o end
     if not okind or o[1] == okind then
       first = first or o
       local l = tostring(o[2] or ""):lower()
@@ -228,11 +232,11 @@ local function lookFor(obj, it)
       return { name = tr.name, icon = GetItemIcon and GetItemIcon(tr.item) or nil, item = tr.name }
     end
   end
-  -- (items somebody hands you first, RG.GET_FIRST: them)
+  -- (items somebody hands you first, GetFirst.lua: them)
   for _, o in ipairs(d.o or {}) do
-    local f = o[1] == "i" and o[10]
-    local made = f and RG.MadeObjective(o)
-    if made and made.label == it.label then return { npc = f.npc, name = f.who } end
+    for _, x in ipairs(it.okind == "e" and o.first and o.first.items or {}) do
+      if x.who and tostring(it.label):find(x[2], 1, true) then return { npc = x.npc, name = x.who } end
+    end
   end
   local o = objectiveOf(d, it.okind, it.label)
   if not o then return nil end
@@ -1438,7 +1442,18 @@ function RG.RefreshStepView()
       if q.id == info.it.id then itm, itmQ = RG.QuestItemFor(q), q break end
     end
   end
+  -- (an item the quest has you get and use, the E.C.A.C. for Polly: on the model's corner, or in the picture's place
+  -- when there's no model to look for)
+  local firstUse
+  if details and not itm and info.it and info.it.act == "doing" and RG.Opt("trackerItems") ~= false then
+    local id = RG.FirstUse(info.it.id, info.it.label)
+    if id then firstUse = { id = id, link = "item:" .. id, name = RG.ItemName(id), tex = RG.ItemIcon and RG.ItemIcon(id) } end
+  end
   local look, shown
+  if firstUse then
+    look = RG.StepLookFor and RG.StepLookFor(info.obj, info.it)
+    if not (look and look.npc) then itm, firstUse = firstUse, nil end
+  end
   if details and itm then
     showModel(nil); shown = true
   elseif details then
@@ -1446,7 +1461,8 @@ function RG.RefreshStepView()
     shown = look and showModel(look.npc, look.icon or (look.item and 134400) or nil, look.file, look.display)
   end
   local picShown = shown and true or false
-  local see = picShown and look and seeItem(look.npc, look.name)   -- (a ghost: the item that shows them, in the picture's corner)
+  if firstUse and look then firstUse.tip = "Click: use it for " .. tostring(look.name) end
+  local see = picShown and look and (seeItem(look.npc, look.name) or firstUse)   -- (a ghost: the item that shows them, in the picture's corner)
   local x = picShown and (8 + MODEL_W + 10) or 8
   local top = STRIP + 7
   -- the objective and its progress; a quest with several, one line each

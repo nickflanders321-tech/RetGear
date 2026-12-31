@@ -1,0 +1,1065 @@
+{
+ "_about": "Hand-checked: items a quest needs before an objective can be done, which the quest log doesn't list (E.C.A.C. for Plundering the Plunderers), and objectives QuestieDB leaves out. gen.py fills in the names, places and drop mobs and writes GetFirst.lua; Profile.lua's RG.LinkGetFirst puts them on the quests. src says where each was checked.",
+ "_format": {
+  "<quest ID>": {
+   "list": [
+    {
+     "for": "the objective's label (none: every objective)",
+     "items": [
+      {
+       "id": "item",
+       "n": "how many (1); 'left' = as many as the objective still wants",
+       "per": "times this many for each",
+       "who": "the NPC that hands it out or sells it",
+       "mobs/objs": "only these of its sources"
+      }
+     ],
+     "use": "items to show a button for, the first one in your bags",
+     "make": "what to do once you have them all, when that makes the objective's item",
+     "made": "an item the pieces become, before the objective",
+     "chain": "a later item means the earlier ones are done with",
+     "keep": "once you've had enough, go on until none is left",
+     "stays": "seconds after having them all before a missing one sends you back (180)",
+     "card": "the step card's note"
+    }
+   ],
+   "add": [
+    {
+     "item": "an objective QuestieDB lacks",
+     "from": "the item whose sources are its places",
+     "at": "or its place"
+    }
+   ],
+   "replace": "drop the quest's own objectives",
+   "nobr": "drop its things to buy"
+  }
+ },
+ "30": {
+  "name": "Trial of the Sea Lion (Horde)",
+  "list": [
+   {
+    "items": [
+     {
+      "id": 15883,
+      "objs": [
+       177794
+      ]
+     },
+     {
+      "id": 15882,
+      "objs": [
+       177844
+      ]
+     }
+    ],
+    "make": "Join the two halves at the Shrine of Remulos",
+    "card": "Loot the two pendant halves from the Strange Lockboxes under water, one off each coast, then join them at the Shrine of Remulos in Moonglade."
+   }
+  ],
+  "src": [
+   "quest text",
+   "QuestieDB: The Barrens' and Silverpine's lockboxes"
+  ]
+ },
+ "272": {
+  "name": "Trial of the Sea Lion (Alliance)",
+  "list": [
+   {
+    "items": [
+     {
+      "id": 15883,
+      "objs": [
+       177792
+      ]
+     },
+     {
+      "id": 15882,
+      "objs": [
+       177790
+      ]
+     }
+    ],
+    "make": "Join the two halves at the Shrine of Remulos",
+    "card": "Loot the two pendant halves from the Strange Lockboxes under water, one off each coast, then join them at the Shrine of Remulos in Moonglade."
+   }
+  ],
+  "src": [
+   "quest text",
+   "QuestieDB: Darkshore's and Westfall's lockboxes"
+  ]
+ },
+ "498": {
+  "name": "The Rescue",
+  "list": [
+   {
+    "items": [
+     {
+      "id": 3467
+     }
+    ],
+    "for": "Rescue Drull"
+   },
+   {
+    "items": [
+     {
+      "id": 3499
+     }
+    ],
+    "for": "Rescue Tog'thar"
+   }
+  ],
+  "src": [
+   "RestedXP's Horde guide: Dull Iron Key for objective 1, Burnished Gold Key for objective 2"
+  ]
+ },
+ "654": {
+  "name": "Tanaris Field Sampling",
+  "add": [
+   {
+    "item": 9440,
+    "from": 9437
+   },
+   {
+    "item": 9441,
+    "from": 9439
+   },
+   {
+    "item": 9438,
+    "from": 9442
+   }
+  ],
+  "list": [
+   {
+    "items": [],
+    "use": [
+     9437,
+     9439,
+     9442
+    ],
+    "card": "Use each untested sample as you loot it: only some are acceptable, the others are destroyed."
+   }
+  ],
+  "src": [
+   "Polestar 654",
+   "cMaNGOS: 8 of each"
+  ]
+ },
+ "717": {
+  "name": "Tremors of the Earth / Broken Alliances",
+  "list": [
+   {
+    "items": [
+     {
+      "id": 4843
+     },
+     {
+      "id": 4844
+     },
+     {
+      "id": 4845
+     }
+    ],
+    "stays": 300,
+    "card": "Use the Sign of the Earth at the three pillars for the runestones, then place them in the Seal of the Earth: Blacklash and Hematus both appear."
+   }
+  ],
+  "src": [
+   "quest text"
+  ]
+ },
+ "735": {
+  "name": "The Star, the Hand and the Heart",
+  "list": [
+   {
+    "items": [
+     {
+      "id": 4639
+     }
+    ],
+    "use": [
+     4639
+    ],
+    "for": "Hand of Dagun"
+   }
+  ],
+  "src": [
+   "Polestar 735: Dagun only appears after the Enchanted Sea Kelp is used at the Seaworn Altar"
+  ]
+ },
+ "736": {
+  "name": "The Star, the Hand and the Heart",
+  "list": [
+   {
+    "items": [
+     {
+      "id": 4639
+     }
+    ],
+    "use": [
+     4639
+    ],
+    "for": "Hand of Dagun"
+   }
+  ],
+  "src": [
+   "Polestar 735: Dagun only appears after the Enchanted Sea Kelp is used at the Seaworn Altar"
+  ]
+ },
+ "746": {
+  "name": "Dwarven Digging",
+  "list": [
+   {
+    "items": [
+     {
+      "id": 4702,
+      "n": "left"
+     }
+    ],
+    "use": [
+     4702
+    ],
+    "make": "Break the Prospector's Picks at a forge",
+    "card": "Use the picks beside a forge: each makes one Broken Tools."
+   }
+  ],
+  "src": [
+   "quest text",
+   "cMaNGOS spell 4954: one pick, one Broken Tools, at a forge"
+  ]
+ },
+ "793": {
+  "name": "Tremors of the Earth / Broken Alliances",
+  "list": [
+   {
+    "items": [
+     {
+      "id": 4843
+     },
+     {
+      "id": 4844
+     },
+     {
+      "id": 4845
+     }
+    ],
+    "stays": 300,
+    "card": "Use the Sign of the Earth at the three pillars for the runestones, then place them in the Seal of the Earth: Blacklash and Hematus both appear."
+   }
+  ],
+  "src": [
+   "quest text"
+  ]
+ },
+ "882": {
+  "name": "Ishamuhale",
+  "list": [
+   {
+    "items": [
+     {
+      "id": 10338
+     }
+    ],
+    "use": [
+     10338
+    ],
+    "card": "Loot a Fresh Zhevra Carcass and use it at the dead tree: Ishamuhale comes. The carcass lasts 30 minutes."
+   }
+  ],
+  "src": [
+   "cMaNGOS spell 12199",
+   "Polestar 882"
+  ]
+ },
+ "1026": {
+  "name": "Raene's Cleansing",
+  "list": [
+   {
+    "items": [
+     {
+      "id": 5475
+     }
+    ],
+    "card": "The Wooden Key opens the chest the shaft is in. It drops from Withered and Crazed Ancients."
+   }
+  ],
+  "src": [
+   "Polestar 1026"
+  ]
+ },
+ "1089": {
+  "name": "The Den",
+  "list": [
+   {
+    "items": [
+     {
+      "id": 5687
+     }
+    ],
+    "card": "The Gatekeeper's Key opens all three hiding places."
+   }
+  ],
+  "src": [
+   "quest text"
+  ]
+ },
+ "1136": {
+  "name": "Frostmaw",
+  "list": [
+   {
+    "items": [
+     {
+      "id": 5810
+     }
+    ],
+    "use": [
+     5810
+    ],
+    "card": "Loot a Fresh Carcass from a mountain lion and use it at the Flame of Uzel: Frostmaw comes. The carcass lasts 30 minutes."
+   }
+  ],
+  "src": [
+   "QuestieDB",
+   "cMaNGOS spell 6717"
+  ]
+ },
+ "1182": {
+  "name": "Goblin Sponsorship",
+  "list": [
+   {
+    "items": [
+     {
+      "id": 5851
+     }
+    ]
+   }
+  ],
+  "src": [
+   "Polestar 1182"
+  ]
+ },
+ "1380": {
+  "name": "Khan Hratha",
+  "list": [
+   {
+    "items": [
+     {
+      "id": 6074
+     }
+    ],
+    "use": [
+     6074
+    ],
+    "card": "Loot a War Horn Mouthpiece from the Maraudine centaur and use it at the horn on the highest peak: Khan Hratha comes with guards. He's elite, so bring a group."
+   }
+  ],
+  "src": [
+   "QuestieDB",
+   "Polestar 96222"
+  ]
+ },
+ "1381": {
+  "name": "Khan Hratha",
+  "list": [
+   {
+    "items": [
+     {
+      "id": 6074
+     }
+    ],
+    "use": [
+     6074
+    ],
+    "card": "Loot a War Horn Mouthpiece from the Maraudine centaur and use it at the horn on the highest peak: Khan Hratha comes with guards. He's elite, so bring a group."
+   }
+  ],
+  "src": [
+   "QuestieDB",
+   "Polestar 96222"
+  ]
+ },
+ "1667": {
+  "name": "Dead-tooth Jack",
+  "list": [
+   {
+    "items": [
+     {
+      "id": 6783
+     }
+    ],
+    "card": "Kill Dead-Tooth Jack for his key. The strongbox is in the crates near him."
+   }
+  ],
+  "src": [
+   "Polestar 1667"
+  ]
+ },
+ "1712": {
+  "name": "Cyclonian",
+  "add": [
+   {
+    "item": 6851,
+    "at": [
+     1416,
+     80.5,
+     66.9
+    ]
+   }
+  ],
+  "list": [
+   {
+    "items": [
+     {
+      "id": 4479,
+      "n": 8,
+      "mobs": [
+       2760
+      ]
+     },
+     {
+      "id": 4480,
+      "n": 8,
+      "mobs": [
+       2762
+      ]
+     },
+     {
+      "id": 4481,
+      "n": 8,
+      "mobs": [
+       2761
+      ]
+     }
+    ],
+    "make": "Make the Essence of the Exile at the cauldron by Bath'rah",
+    "card": "Essence of the Exile: 8 each of the Burning, Thundering and Cresting Charms from the exiles in the Arathi Highlands, put in the cauldron near Bath'rah.",
+    "for": "Essence of the Exile"
+   }
+  ],
+  "src": [
+   "cMaNGOS: 8 of each charm",
+   "https://warcraft.wiki.gg/wiki/Essence_of_the_Exile"
+  ]
+ },
+ "1948": {
+  "name": "Items of Power",
+  "list": [
+   {
+    "items": [
+     {
+      "id": 7273,
+      "n": 10
+     }
+    ],
+    "use": [
+     7273
+    ],
+    "card": "Bolt Charged Bramble: use 10 Witherbark Totem Sticks at the centre stone of the Circle of Outer Binding. Lightning strikes, then pick the bramble up off the stone.",
+    "for": "Bolt Charged Bramble"
+   }
+  ],
+  "src": [
+   "https://warcraft.wiki.gg/wiki/Items_of_Power",
+   "cMaNGOS spell 9055",
+   "Polestar 1948"
+  ]
+ },
+ "1999": {
+  "name": "Tools of the Trade",
+  "list": [
+   {
+    "items": [
+     {
+      "id": 5060,
+      "who": 6566
+     }
+    ],
+    "card": "Ask Estelle Gendry, in the Rogues' Quarter, for Thieves' Tools before you leave. The report is in a locked box."
+   }
+  ],
+  "src": [
+   "quest text",
+   "QuestieDB"
+  ]
+ },
+ "2381": {
+  "name": "Plundering the Plunderers",
+  "list": [
+   {
+    "items": [
+     {
+      "id": 7970,
+      "who": 7166
+     },
+     {
+      "id": 5060,
+      "who": 7166
+     }
+    ],
+    "use": [
+     7970
+    ],
+    "card": "Get the E.C.A.C. and Thieves' Tools at Wrenix's Gizmotronic Apparatus, beside Wrenix. Learn Pick Lock from a rogue trainer (level 16) and practise on the ship's chests, which open from skill 1. The Jewel of the Southsea, on the bottom deck, needs 20. It brings a giant Polly: use the E.C.A.C. on her, then kill and loot her."
+   }
+  ],
+  "src": [
+   "the user, in game, 2026-12-31: Pick Lock at 16, chests from 1, the Jewel at 20",
+   "quest text",
+   "Polestar 2381: the E.C.A.C. shrinks the giant Polly to level 18",
+   "cMaNGOS: the E.C.A.C. is used up"
+  ]
+ },
+ "2459": {
+  "name": "Ferocitas the Dream Eater",
+  "add": [
+   {
+    "item": 8050,
+    "at": [
+     1438,
+     69.4,
+     53.4
+    ]
+   }
+  ],
+  "list": [
+   {
+    "items": [
+     {
+      "id": 8049
+     }
+    ],
+    "use": [
+     8049
+    ],
+    "make": "Open the Gnarlpine Necklace for the jewel",
+    "for": "Tallonkai's Jewel"
+   }
+  ],
+  "src": [
+   "Polestar 2459",
+   "RestedXP's guide"
+  ]
+ },
+ "2879": {
+  "name": "The Stave of Equinex",
+  "list": [
+   {
+    "items": [
+     {
+      "id": 9255
+     },
+     {
+      "id": 9256
+     },
+     {
+      "id": 9257
+     },
+     {
+      "id": 9258
+     }
+    ],
+    "stays": 300,
+    "card": "Use Troyas' Stave at the four flames for their essences, then go to the Equinex Monolith."
+   }
+  ],
+  "src": [
+   "quest text"
+  ]
+ },
+ "2932": {
+  "name": "Grim Message",
+  "list": [
+   {
+    "items": [
+     {
+      "id": 9320,
+      "n": 20
+     }
+    ],
+    "made": 9319,
+    "make": "Use Nimboya's Pike to put the skulls on it",
+    "use": [
+     9319,
+     15002
+    ],
+    "card": "Loot 20 Witherbark Skulls and use Nimboya's Pike to put them on it, then use the Laden Pike in Hiri'watha or Zun'watha."
+   }
+  ],
+  "src": [
+   "cMaNGOS spell 18887: 20 skulls",
+   "quest text"
+  ]
+ },
+ "3062": {
+  "name": "Dark Heart",
+  "list": [
+   {
+    "items": [
+     {
+      "id": 9530
+     }
+    ],
+    "use": [
+     9530
+    ],
+    "card": "Northspring harpies drop the Horn of Hatetalon. Use it at their camp in the north: Edana comes. She's elite."
+   }
+  ],
+  "src": [
+   "cMaNGOS spell 11840",
+   "Polestar 3062"
+  ]
+ },
+ "3909": {
+  "name": "The Videre Elixir",
+  "list": [
+   {
+    "items": [
+     {
+      "id": 11141,
+      "who": 7775
+     },
+     {
+      "id": 11242
+     }
+    ],
+    "chain": true,
+    "card": "Buy Bait from Gregan and use it in front of Miblon Snarltooth, who guards the Evoroot. Bring the Evoroot to Gregan: he makes the elixir."
+   }
+  ],
+  "src": [
+   "Polestar 3909",
+   "QuestieDB"
+  ]
+ },
+ "3924": {
+  "name": "Samophlange Manual",
+  "add": [
+   {
+    "item": 11149,
+    "at": [
+     1413,
+     60.0,
+     4.1
+    ]
+   }
+  ],
+  "list": [
+   {
+    "items": [
+     {
+      "id": 11147
+     },
+     {
+      "id": 11148,
+      "n": 5
+     }
+    ],
+    "use": [
+     11147
+    ],
+    "make": "Use the cover to put the manual together",
+    "card": "Boss Copperplug has the cover; Venture Co. Enforcers and Overseers drop the 5 pages."
+   }
+  ],
+  "src": [
+   "Polestar 3924",
+   "cMaNGOS spell 13714: the cover and 5 pages"
+  ]
+ },
+ "4293": {
+  "name": "A Sample of Slime...",
+  "list": [
+   {
+    "items": [
+     {
+      "id": 12230,
+      "n": "left",
+      "per": 4
+     }
+    ],
+    "keep": true,
+    "card": "Test them at the Testing Equipment beside Chemist Fuely in the Undercity. Only about one in four passes, so bring 20."
+   }
+  ],
+  "src": [
+   "cMaNGOS: 26.3% of tested samples hold a corrupted one"
+  ]
+ },
+ "4294": {
+  "name": "... and a Batch of Ooze",
+  "list": [
+   {
+    "items": [
+     {
+      "id": 12235,
+      "n": "left",
+      "per": 4
+     }
+    ],
+    "keep": true,
+    "card": "Test them at the Testing Equipment beside Chemist Fuely in the Undercity. Only about one in four passes, so bring 20."
+   }
+  ],
+  "src": [
+   "cMaNGOS: 30% of tested samples hold a pure one"
+  ]
+ },
+ "4763": {
+  "name": "The Blackwood Corrupted",
+  "list": [
+   {
+    "items": [
+     {
+      "id": 12347
+     },
+     {
+      "id": 12341
+     },
+     {
+      "id": 12342
+     },
+     {
+      "id": 12343
+     }
+    ],
+    "use": [
+     12347
+    ],
+    "card": "Fill the bowl at the Auberdine Moonwell, take a fruit, a grain and a nut sample from the furbolg stores, then use the bowl by the bonfire nearest the Cliffspring River: Xabraxxis comes. The talisman is his."
+   }
+  ],
+  "src": [
+   "quest text",
+   "cMaNGOS spell 16072"
+  ]
+ },
+ "5051": {
+  "name": "Two Halves Become One",
+  "list": [
+   {
+    "items": [
+     {
+      "id": 12722
+     }
+    ],
+    "use": [
+     12722
+    ],
+    "make": "Combine the two halves of the charm"
+   }
+  ],
+  "src": [
+   "Polestar 5051"
+  ]
+ },
+ "5056": {
+  "name": "Shy-Rotam",
+  "list": [
+   {
+    "items": [
+     {
+      "id": 12733
+     }
+    ],
+    "use": [
+     12733
+    ],
+    "card": "Loot Sacred Frostsaber Meat from the frostsabers and use it at Frostsaber Rock: Shy-Rotam comes. She's elite."
+   }
+  ],
+  "src": [
+   "cMaNGOS spell 16796"
+  ]
+ },
+ "5149": {
+  "name": "Pamela's Doll",
+  "replace": true,
+  "add": [
+   {
+    "item": 12885,
+    "from": 12886
+   }
+  ],
+  "list": [
+   {
+    "items": [
+     {
+      "id": 12886
+     },
+     {
+      "id": 12887
+     },
+     {
+      "id": 12888
+     }
+    ],
+    "use": [
+     12886
+    ],
+    "make": "Use the doll's head to put her together"
+   }
+  ],
+  "src": [
+   "cMaNGOS spell 17133",
+   "QuestieDB Forever's places"
+  ]
+ },
+ "5206": {
+  "name": "Marauders of Darrowshire",
+  "add": [
+   {
+    "item": 13155,
+    "from": 13157
+   }
+  ],
+  "list": [
+   {
+    "items": [],
+    "use": [
+     13156
+    ],
+    "need": 13157,
+    "card": "Loot Fetid Skulls from Scourge Champions and use the Mystic Crystal on them: some become Resonating Skulls."
+   }
+  ],
+  "src": [
+   "quest text",
+   "cMaNGOS spell 17271"
+  ]
+ },
+ "5386": {
+  "name": "Catch of the Day",
+  "list": [
+   {
+    "items": [
+     {
+      "id": 13545,
+      "n": "left",
+      "per": 5
+     }
+    ],
+    "card": "Jinar'Zillen trades 1 Bloodbelly Fish for 5 Shellfish (Fish in a Bucket). They're in the Shellfish Traps on the coast."
+   }
+  ],
+  "src": [
+   "cMaNGOS quest 5421: 5 Shellfish for 1 fish"
+  ]
+ },
+ "76160": {
+  "name": "Stalk With The Earthmother",
+  "list": [
+   {
+    "items": [
+     {
+      "id": 206170,
+      "n": 8
+     }
+    ]
+   }
+  ],
+  "src": [
+   "quest text"
+  ]
+ },
+ "91753": {
+  "name": "An Enchanting Lesson",
+  "nobr": true,
+  "add": [
+   {
+    "item": 247884,
+    "from": 247883
+   }
+  ],
+  "list": [
+   {
+    "items": [],
+    "card": "Disenchant the Crude Wax Effigies that Kobold Geomancers drop."
+   }
+  ],
+  "src": [
+   "quest text"
+  ]
+ },
+ "93045": {
+  "name": "Test Your Theory",
+  "list": [
+   {
+    "items": [
+     {
+      "id": 256058
+     }
+    ]
+   }
+  ],
+  "src": [
+   "QuestieDB"
+  ]
+ },
+ "93444": {
+  "name": "Bait the Beast",
+  "list": [
+   {
+    "items": [
+     {
+      "id": 274151
+     }
+    ],
+    "use": [
+     274151
+    ],
+    "card": "Kill a Nightsaber Guardian for its haunch and use it on the northern ridge: Ghansurok comes."
+   }
+  ],
+  "src": [
+   "quest text"
+  ]
+ },
+ "93450": {
+  "name": "Phantasmal Problems",
+  "list": [
+   {
+    "items": [
+     {
+      "id": 258734
+     }
+    ]
+   }
+  ],
+  "src": [
+   "QuestieDB"
+  ]
+ },
+ "93465": {
+  "name": "Notes on Draenethyst",
+  "list": [
+   {
+    "items": [
+     {
+      "id": 259357
+     }
+    ]
+   }
+  ],
+  "src": [
+   "QuestieDB: use the Burning Keystone"
+  ]
+ },
+ "93606": {
+  "name": "Not on Squealing Terms",
+  "add": [
+   {
+    "item": 260244,
+    "from": 260245
+   }
+  ],
+  "list": [
+   {
+    "items": [],
+    "card": "The bouquet is made from the Vibrant Flowers of the Forlorn Gardens, picked or dropped by the living ones there."
+   }
+  ],
+  "src": [
+   "quest text"
+  ]
+ },
+ "94748": {
+  "name": "Break Their Chains",
+  "list": [
+   {
+    "items": [
+     {
+      "id": 265821
+     }
+    ],
+    "stays": 0,
+    "card": "Twilight Champions drop the keys to the cages."
+   }
+  ],
+  "src": [
+   "QuestieDB"
+  ]
+ },
+ "94829": {
+  "name": "What We Lost",
+  "list": [
+   {
+    "items": [
+     {
+      "id": 266148,
+      "n": "left"
+     }
+    ]
+   }
+  ],
+  "src": [
+   "quest text"
+  ]
+ },
+ "94888": {
+  "name": "No Soldier Left Behind",
+  "list": [
+   {
+    "items": [
+     {
+      "id": 265821
+     }
+    ],
+    "stays": 0,
+    "card": "Twilight Champions drop the keys to the cages."
+   }
+  ],
+  "src": [
+   "QuestieDB"
+  ]
+ },
+ "96222": {
+  "name": "Khan Hratha",
+  "list": [
+   {
+    "items": [
+     {
+      "id": 6074
+     }
+    ],
+    "use": [
+     6074
+    ],
+    "card": "Loot a War Horn Mouthpiece from the Maraudine centaur and use it at the horn on the highest peak: Khan Hratha comes with guards. He's elite, so bring a group."
+   }
+  ],
+  "src": [
+   "QuestieDB",
+   "Polestar 96222"
+  ]
+ },
+ "97485": {
+  "name": "Traditions of the Bluff",
+  "list": [
+   {
+    "items": [
+     {
+      "id": 278079,
+      "who": 3014
+     },
+     {
+      "id": 278080,
+      "who": 3012
+     },
+     {
+      "id": 278081,
+      "who": 3005
+     },
+     {
+      "id": 278083,
+      "who": 3027
+     }
+    ],
+    "made": 278078,
+    "make": "Combine the four into incense"
+   }
+  ],
+  "src": [
+   "quest text"
+  ]
+ }
+}

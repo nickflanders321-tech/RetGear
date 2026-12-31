@@ -121,7 +121,7 @@ jobs:
         run: |
           mv tools/sources/watch.json.new tools/sources/watch.json
           git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
-          gen="Objectives.lua Routes/Generated.lua NodeData.lua Classes Waypoints.lua Professions/Generated.lua FishLoot.lua"
+          gen="Objectives.lua GetFirst.lua Routes/Generated.lua NodeData.lua Classes Waypoints.lua Professions/Generated.lua FishLoot.lua"
           release=false; notes=""
           if [ "${{ steps.regen.outcome }}" = "success" ] && ! git diff --quiet -- $gen; then
             release=true; notes="- Quest, gear, map and profession data updated from WoW Forever's latest game data."

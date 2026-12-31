@@ -448,6 +448,10 @@ def common_name(names):
     return ' '.join(reversed(end)) if end else None
 MADE = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'made.json'), encoding='utf-8'))
 MADE = {int(k): v for k, v in MADE.items() if not k.startswith('_')}
+# Hand-checked items to get before an objective can be done, and objectives QuestieDB leaves out (first.json): GetFirst.lua
+FIRST = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'first.json'), encoding='utf-8'))
+FIRST = {int(k): v for k, v in FIRST.items() if not k.startswith('_')}
+FIRST_OUT = {}
 # PvP quests (pvp.json: the ones the server database calls PvP; and every quest of a battleground zone): marked
 # pvp=true, and the add-on leaves them out of every plan and list (RG.QuestForMe). Keep tools/routes/gen.py the same.
 PVP = set(json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pvp.json'), encoding='utf-8'))['quests'])
@@ -746,6 +750,59 @@ for qid, q in sorted(D['quests'].items(), key=lambda kv: int(kv[0])):
                 if not any(r[0] == p[0] and abs(r[1] - p[1]) < 0.5 and abs(r[2] - p[2]) < 0.5 for r in fpts): fpts.append(p)
             fetch = fetch[:3] + (fpts,) + fetch[4:]
             objs = [ob[:7] + (None, None, fetch) for ob in objs]
+    # (first.json: each item's places and drop mobs as an objective of its own would have them, written to GetFirst.lua)
+    if int(qid) in FIRST:
+        fj, npts0, saved = FIRST[int(qid)], npts, list(objs)
+        def lua_item(iid, srcs, label=None):
+            '''an item's name, drop mobs, spots, mob IDs and rates, as the add-on's tables hold them'''
+            objs.clear()
+            add('item', label or '?', srcs, thing=iid, item=iid)
+            ob = objs[0] if objs else ('item', label or '?', [], [], [], iid, None)
+            return (','.join(lstr(m) for m in ob[2]), ob[3], ','.join(str(i) for i in ob[4]), ','.join('%g' % round(c, 1) for c in (ob[6] or [])))
+        def iname_of(i): return at(D['items'].get(str(i)) or [], 1) or ITEM_NAME.get(i) or '?'
+        def spots_lua(pts, who=None): return ','.join('{%d,%.1f,%.1f,%s}' % (p[0], p[1], p[2], lstr(who) if who else p[3]) for p in pts)
+        entries, adds = [], []
+        for en in fj['list']:
+            its = []
+            for f in en['items']:
+                d = D['items'].get(str(f['id'])) or []
+                npcs_, objs_, who = [i for i in vals(at(d, 2))], [i for i in vals(at(d, 3))], None
+                if f.get('who'): npcs_, objs_, who = [f['who']], [], spawns_of('npc', f['who'])[0]
+                elif f.get('mobs'): npcs_, objs_ = f['mobs'], []
+                elif f.get('objs'): npcs_, objs_ = [], f['objs']
+                m, pts, ids_, ch = lua_item(f['id'], [('npc', i) for i in npcs_] + [('obj', i) for i in objs_])
+                if not pts: print('first.json: no place for %s of quest %s' % (f['id'], qid), file=sys.stderr)
+                x = '%d,%s,{%s},{%s},{%s},{%s}' % (f['id'], lstr(iname_of(f['id'])), '' if who else m, spots_lua(pts, who), '' if who else ids_, '' if who else ch)
+                if f.get('n') == 'left': x += ',left=true'
+                elif f.get('n', 1) != 1: x += ',n=%d' % f['n']
+                if f.get('per'): x += ',per=%d' % f['per']
+                if who: x += ',who=%s,npc=%d' % (lstr(who), f['who'])
+                its.append('{%s}' % x)
+            x = ['items={%s}' % ','.join(its)]
+            if en.get('for'): x.insert(0, 'label=%s' % lstr(en['for']))
+            if en.get('use'): x.append('use={%s}' % ','.join(str(i) for i in en['use']))
+            for key in ('make', 'card'):
+                if en.get(key): x.append('%s=%s' % (key, lstr(en[key])))
+            for key in ('made', 'need', 'stays'):
+                if en.get(key) is not None: x.append('%s=%d' % (key, en[key]))
+            for key in ('chain', 'keep'):
+                if en.get(key): x.append(key + '=true')
+            entries.append('{%s}' % ','.join(x))
+        for a in fj.get('add', []):
+            m = ids_ = ''
+            pts = [tuple(a['at']) + (0,)] if a.get('at') else []
+            if a.get('from'):
+                d = D['items'].get(str(a['from'])) or []
+                m, pts, ids_, _ = lua_item(a['from'], [('npc', i) for i in vals(at(d, 2))] + [('obj', i) for i in vals(at(d, 3))])
+            # (no rates: they're the other item's, and only some of those become this one)
+            adds.append('{"i",%s,{%s},{%s},{%s},%d}' % (lstr(iname_of(a['item'])), m, spots_lua(pts), ids_, a['item']))
+        objs[:] = saved
+        npts = npts0
+        x = ['list={%s}' % ','.join(entries)]
+        if adds: x.append('add={%s}' % ','.join(adds))
+        for key in ('replace', 'nobr'):
+            if fj.get(key): x.append(key + '=true')
+        FIRST_OUT[int(qid)] = '[%d]={%s}' % (int(qid), ','.join(x))
     # Spots that aren't this quest's, though its objectives' data names them. "own": the maps the quest is given and
     # handed in on, the giver's first.
     gp = giver_point(q, zone)
@@ -1048,6 +1105,16 @@ tail = ["-- the auction houses: { uiMapID, x, y, auctioneer, factions (A, H or A
 tail += ['  {%d,%.1f,%.1f,%s,"%s"},' % (p[0], p[1], p[2], lstr(n), fac) for (p, n, fac) in sorted(ahs.values())]
 tail.append('}')
 open(RET + 'Objectives.lua', 'w', encoding='utf-8').write('\n'.join(head) + '\n' + ',\n'.join(out) + '\n}\n' + '\n'.join(tail) + '\n')
+open(RET + 'GetFirst.lua', 'w', encoding='utf-8', newline='\n').write('\n'.join([
+    '-- Waypath+ items to get before an objective can be done, which the quest log never lists, and objectives QuestieDB leaves',
+    '-- out (generated by tools/objectives/gen.py from tools/objectives/first.json, checked by hand: do not edit).',
+    '-- Places and drop mobs from the same sources as Objectives.lua. Put on the quests by RG.LinkGetFirst (Profile.lua).',
+    '-- [quest ID] = { list = { { label = the objective they are for (nil: every one), items = { { item ID, name, {mob names},',
+    '--   {{uiMapID, x, y, mob# or who hands it out}, ...}, {mob NPC IDs}, {drop % per mob}, n = how many (1), left = as many as the',
+    '--   objective still wants, per = times this for each, who, npc = hands it out or sells it }, ... }, and as first.json says:',
+    '--   use, need, make, made, chain, keep, stays, card }, ... }, add = objectives, as in Objectives.lua, replace, nobr }',
+    'local _, RG = ...', 'RG.GET_FIRST = {']) + '\n' + ''.join(FIRST_OUT[k] + ',\n' for k in sorted(FIRST_OUT)) + '}\n')
+if set(FIRST) - set(FIRST_OUT): print('first.json: quests not in the data: %s' % sorted(set(FIRST) - set(FIRST_OUT)), file=sys.stderr)
 print(f'{nq} quests, {nobj} objectives, {npts} points', file=sys.stderr)
 if UNSURE: print('creatures to interact with that only say "Interact with" (nothing says what you do; interact.json): ' + ', '.join(sorted(set(UNSURE), key=lambda x: int(x.split()[0]))), file=sys.stderr)
 

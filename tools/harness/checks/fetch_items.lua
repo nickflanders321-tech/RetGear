@@ -99,6 +99,115 @@ return {
       T.ok(l and l.text:find("^Collect .*Southsea Treasure"), "both: the treasure (" .. tostring(l and l.text) .. ")")   -- (the simulated log may ask for more than one)
       T.ok(at and math.abs(at.wp[2] - 64.8) < 0.5 and math.abs(at.wp[3] - 45.5) < 0.5, "on the ship")
       T.ok(card:find("Polly", 1, true), "from Polly: " .. card)
+      T.ok(card:find("needs 20", 1, true) and not card:find("70", 1, true), "the Jewel needs lockpicking 20 (the user, in game)")
+      -- (the user, 2026-12-31: the E.C.A.C. on Polly's model, as the Ghost Revealer is on Anthion Harmon's)
+      local b = RG.TrackerCardButton()
+      T.ok(b and b:IsShown() and b.id == ECAC, "the E.C.A.C.'s button is on the card")
+      T.ok(T.W.G.WaypathStepView.pic:IsShown(), "and Polly's model stays")
+      T.Inv.remove(ECAC, 1)
+      l = look()
+      T.ok(l and l.text:find("^Collect .*Southsea Treasure"), "the E.C.A.C. just used up: still Polly, not back to Ratchet")
+      T.step(200)
+      l = look()
+      T.eq(l and l.text, "Get E.C.A.C.", "minutes later without the treasure: another one")
+    end,
+  },
+  {
+    name = "get-first-every-quest",
+    about = "every quest of GetFirst.lua: each item it needs first is asked for in turn, by name and with a place to go, then what to make of them, then the objective itself",
+    race = "Orc", class = "ROGUE", level = 60,
+    run = function(T)
+      local RG = T.RG
+      local Inv, n = T.Inv, 0
+      for id, g in pairs(RG.GET_FIRST) do
+        local q = RG.QDATA[id]
+        for _, e in ipairs(q and g.list or {}) do
+          local d
+          for _, o in ipairs(q.o) do if o.first == e then d = d or o end end
+          T.ok(d, id .. " " .. q.n .. ": its objective " .. tostring(e.label or "") .. " is in the data")
+          for _, it in ipairs(d and e.items or {}) do
+            T.ok(#it[4] > 0, id .. " " .. q.n .. ": a place for " .. it[2])
+            T.ok(it[2] ~= "?" and it[2] ~= "", id .. ": a name for item " .. it[1])
+          end
+          if d and #e.items > 0 then
+            n = n + 1
+            e.had = nil
+            local game = { text = d[2], numFulfilled = 0, numRequired = 2 }
+            local steps = {}
+            for _ = 1, 12 do
+              local m = RG.MadeObjective(d, game)
+              if not (m and m.fetch) then break end
+              steps[#steps + 1] = m.label
+              if m.fetch.who then
+                T.ok(m.label:find("^Get "), id .. ": " .. m.label)
+                T.give(m.fetch[1])
+              else
+                T.eq(m.label, m.fetch[2], id .. ": the item by its name")
+                T.give(m.fetch[1], m.need - m.have)
+              end
+            end
+            T.eq(#steps, #e.items, id .. " " .. q.n .. ": a step for each item (" .. table.concat(steps, ", ") .. ")")
+            local m = RG.MadeObjective(d, game)
+            T.eq(m and m.label, e.make, id .. " " .. q.n .. ": then what to make, or the objective")
+            for _, it in ipairs(e.items) do Inv.remove(it[1], RG.ItemCount(it[1])) end
+            RG.db.getFirst = nil
+          end
+        end
+      end
+      T.ok(n >= 25, "quests looked at: " .. n)
+    end,
+  },
+  {
+    name = "get-first-rules",
+    about = "GetFirst.lua's rules: samples gathered are tested until they run out; a later item of a chain means the earlier is done with; as many as are still wanted; the pieces made into something; items several objectives share are said once",
+    race = "Orc", class = "MAGE", level = 60,
+    run = function(T)
+      local RG, Inv = T.RG, T.Inv
+      local function first(id, have, need, k)
+        local d = RG.QDATA[id].o[k or 1]
+        local m = RG.MadeObjective(d, { text = d[2], numFulfilled = have or 0, numRequired = need or 1 })
+        return m and m.label, m and m.need
+      end
+      -- A Sample of Slime...: 20 to test for 5
+      local l, n = first(4293, 0, 5)
+      T.eq(l, "Felwood Slime Sample", "samples first"); T.eq(n, 20, "four for each")
+      T.give(12230, 20)
+      T.eq(first(4293, 0, 5), nil, "20: test them")
+      Inv.remove(12230, 12); T.step(200)
+      T.eq(first(4293, 2, 5), nil, "8 left, 2 good: go on testing")
+      Inv.remove(12230, 8)
+      l, n = first(4293, 3, 5)
+      T.eq(l, "Felwood Slime Sample", "none left, 3 good: more"); T.eq(n, 8, "for the 2 still wanted")
+      -- The Videre Elixir: the Bait is gone by the time you have the Evoroot
+      T.eq(first(3909), "Get Bait", "the Bait first")
+      T.give(11141); T.eq(first(3909), "Evoroot", "then the Evoroot")
+      Inv.remove(11141, 1); T.give(11242); T.eq(first(3909), nil, "the Evoroot, no Bait: to Gregan")
+      -- Dwarven Digging: picks for the tools still missing
+      T.give(4702, 3); l, n = first(746, 2, 5)
+      T.eq(l, "Break the Prospector's Picks at a forge", "2 tools and 3 picks: the forge")
+      -- Grim Message: the skulls are on the pike
+      T.eq(first(2932), "Witherbark Skull", "skulls")
+      T.give(9319); T.eq(first(2932), nil, "the Laden Pike: place it")
+      -- the Samophlange Manual: the cover got, the plan goes on to its pages by itself (0 of the one, then 0 of the other)
+      for _, list in ipairs({ RG.QDATA[3924].ps or {}, RG.QDATA[3924].pg or {} }) do for _, p in ipairs(list) do T.Wd.state.done[p] = true end end
+      T.accept(3924)
+      T.ok(T.Wd.entry(3924), "the Samophlange Manual is in the log")
+      T.go({ 1413, 60.0, 4.1 }); T.step(5)
+      local function spot()
+        for _, sp in ipairs(RG.QuestSpots()) do if sp.quest == "Samophlange Manual" then return sp.label end end
+      end
+      T.eq(spot(), "Samophlange Manual Cover", "the cover")
+      T.give(11147); T.W.fire("BAG_UPDATE_DELAYED"); T.step(1)
+      T.eq(spot(), "Samophlange Manual Page", "at once the pages")
+      -- Broken Alliances: both bosses want the same three runestones
+      for _, list in ipairs({ RG.QDATA[793].ps or {}, RG.QDATA[793].pg or {} }) do for _, p in ipairs(list) do T.Wd.state.done[p] = true end end
+      local ok, why = T.accept(793)
+      T.ok(T.Wd.entry(793), "Broken Alliances is in the log (" .. tostring(why) .. ")")
+      if T.Wd.entry(793) then
+        local lines = RG.QuestObjectiveLines(793)
+        T.eq(lines[1] and lines[1].text, "Collect Amethyst Runestone", "the first runestone")
+        T.ok(lines[2] and not lines[2].text:find("Runestone", 1, true), "said once: " .. tostring(lines[2] and lines[2].text))
+      end
     end,
   },
   {

@@ -36,6 +36,10 @@ words for a quest's one creature objective when QuestieDB has only the name ("Ys
 Skills to raise: a forever-db fix whose only objectives are "Raise your <profession> skill to 20" (Camping 101) replaces
 the data's creature objective (the trainer you hand it in to, which read "Kill Nurse Neela") with an event with no spot.
 
+Items to get first: `first.json` holds hand-checked items a quest needs before its objective can be done, which the quest
+log never lists (Plundering the Plunderers' E.C.A.C.), and objectives QuestieDB leaves out (the Samophlange Manual). gen.py
+fills in names, places and drop mobs and writes `GetFirst.lua`. Candidates: QuestieDB's requiredSourceItems (field 28).
+
 Made items: `made.json` holds hand-checked quest items nothing drops that you make from one that does (Coagulated
 Rot: 7 Living Rot ground with the Mortar and Pestle). The objective keeps the quest's item name, so it matches the
 quest log, but its mobs, spots and drop rates are the looted item's, and an 8th value

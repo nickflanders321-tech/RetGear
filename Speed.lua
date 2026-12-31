@@ -198,9 +198,9 @@ local function questTargets()
       if qd and qd.o and not (C_QuestLog.IsComplete and C_QuestLog.IsComplete(info.questID)) then
         local objs = C_QuestLog.GetQuestObjectives and C_QuestLog.GetQuestObjectives(info.questID) or {}
         for _, o in ipairs(objs) do
-          if not o.finished and o.text and o.type ~= "monster" then
+          if not o.finished and o.text then
             for k, d in ipairs(qd.o) do
-              if (d[1] == "i" or (d[1] == "o" and d[10])) and RG.MatchObjective(objs, qd.o, k) == o then
+              if ((o.type ~= "monster" and (d[1] == "i" or (d[1] == "o" and d[10]))) or d.first) and RG.MatchObjective(objs, qd.o, k) == o then
                 -- (an item made from another: the mobs drop that one, Living Rot, counted in your bags; an object used
                 -- with an item you loot first, Samuel's Remains: its mobs until it's in your bags, then none)
                 local made = RG.MadeObjective(d, o)
@@ -445,6 +445,7 @@ local function buildQuestSpots()
       -- done by talking to Felflick near its place, and with its only place "reached" the quest had nowhere to go, so
       -- the guide sent you off to other quests until the game called it complete)
       local lastArea
+      local firstSaid = {}   -- (items to get first that several objectives share: one of them has the spots)
       for k, d in ipairs((qd and qd.o) or {}) do
         if d[1] == "e" and not RG.MatchObjective(objs, qd.o, k) then lastArea = k end
       end
@@ -473,12 +474,14 @@ local function buildQuestSpots()
           -- An object used with an item you loot first, Samuel's Remains: where that drops until it's in your bags)
           local made = RG.MadeObjective(d, game)
           local f = made and made.fetch
+          local shared = f and d.first and firstSaid[d.first]
+          if f and d.first then firstSaid[d.first] = true end
           local mk = (qid * 64 + k) * (f and -1 or 1)
           local memo = dbSpots[mk]
-          if not (memo and memo.title == info.title) then
+          if not (memo and memo.title == info.title and memo.f == f) then
             local list = (f and f[4]) or d[4] or (RG.QuestieObjectiveSpots and RG.QuestieObjectiveSpots(qid, d[2])) or {}
             local mobs, name = (f and f[3]) or d[3], (f and f[2]) or d[2]
-            memo = { title = info.title, n = #list }
+            memo = { title = info.title, n = #list, f = f }
             for _, p in ipairs(list) do
               local src = (type(p[4]) == "number" and mobs[p[4]]) or (type(p[4]) == "string" and p[4]) or name
               local wl = d[2]
@@ -491,7 +494,7 @@ local function buildQuestSpots()
           local have, need = game and game.numFulfilled, game and game.numRequired
           local label, okind = d[2], d[1]
           if made then label, okind, have, need = made.label, made.okind, made.have, made.need end
-          for _, sp in ipairs(memo) do
+          for _, sp in ipairs(shared and {} or memo) do
             sp.have, sp.need, sp.label, sp.okind = have, need, label, okind
             spots[#spots + 1] = sp
           end

@@ -70,6 +70,7 @@ Professions\Generated.lua
 Professions\StartData.lua
 Profile.lua
 Waypoints.lua
+GetFirst.lua
 Objectives.lua
 ObjectModels.lua
 QuestNotes.lua

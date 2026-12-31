@@ -269,6 +269,7 @@ function RG.QuestObjectiveLines(id)
   local objs = C_QuestLog.GetQuestObjectives(id) or {}
   local qd = RG.QDATA and RG.QDATA[id]
   local join = RG.CombineStep and RG.CombineStep(id)   -- (pieces to put together: DungeonPrep.lua)
+  local firstSaid = {}   -- (items to get first that several objectives share, the runestones: said once)
   for _, o in ipairs(objs) do
     if join and not o.finished and o.text and o.text:find(join.whole, 1, true) then
       out[#out + 1] = { text = join.text, prog = join.ready and "0/1" or nil, done = false, label = join.text, okind = "e", have = 0, need = 1 }
@@ -276,6 +277,9 @@ function RG.QuestObjectiveLines(id)
       local okind, label, made, mobs, item, row
       for k, d in ipairs((qd and qd.o) or {}) do
         if RG.MatchObjective(objs, qd.o, k) == o then okind, label, made, mobs, item, row = d[1], d[2], RG.MadeObjective(d, o), d[3], d[1] == "i" and d[6] or nil, d break end
+      end
+      if made and row.first then
+        if firstSaid[row.first] then made = nil else firstSaid[row.first] = true end
       end
       if not label then
         -- (an event the quest data has no objective for, Jail Break!'s escort: its words and its count apart, as others)
@@ -370,6 +374,8 @@ local function questMobs(id, label)
     if (o[1] == "k" or o[1] == "i") and (not label or o[2] == label or (o[8] and o[8][4] == label)) then
       for _, name in ipairs(o[3] or {}) do set[name] = true; any = true end
     end
+    local fi = RG.FirstAsItem(o, label)   -- (an item to get first)
+    for _, name in ipairs(fi and fi[3] or {}) do set[name] = true; any = true end
   end
   mobsMemo[key] = any and set or false
   return any and set or nil
@@ -1851,9 +1857,16 @@ local function scanProgress()
       local qd = RG.QDATA and RG.QDATA[qid]
       -- (and an item to loot before an object is used, Samuel's Remains: its looting moves the step on)
       for k, d in ipairs(qd and qd.o or {}) do
-        if d[8] or d[10] then
+        if d[8] or d[10] or d.first then
           madeNow = true
           local made = RG.MadeObjective(d, RG.MatchObjective(objs, qd.o, k))
+          -- (which item it's on as well as how many: the Samophlange Manual's cover got, 0 of its pages is the next step)
+          local on = "\1on" .. k
+          cur[on] = made and (made.fetch and made.fetch[1] or made.label) or false
+          if d.first and old and old[on] ~= nil and old[on] ~= cur[on] then
+            madeMoved = true
+            if cur[on] then up = qid end
+          end
           if made and made.have then
             local mk = "\1made" .. k
             if old and old[mk] and made.have > old[mk] then up = qid end

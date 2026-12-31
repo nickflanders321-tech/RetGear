@@ -1840,25 +1840,76 @@ local function summonedNow(sid)
   local t, now = summonedAt[sid], GetTime and GetTime() or 0
   return t and now >= t and now - t < SUMMON_STAYS or false
 end
--- Items somebody hands you that an item objective needs (its 10th value from RG.LinkGetFirst: Plundering the
--- Plunderers' E.C.A.C. and Thieves' Tools): { okind = "e", label = "Get E.C.A.C. and Thieves' Tools", have = 0, need = 2,
--- fetch = that value }, naming the ones still missing, until they're all in your bags. Once they've been, one that's
--- gone (used up in the fight it's for) sends you back only after GOT_STAYS seconds.
+-- Items to get before an objective can be done, which the quest log doesn't count (d.first, GetFirst.lua): the first one
+-- still missing, { okind = "i", label = "Wooden Key", have = 0, need = 1, fetch = its row }, or for things somebody hands
+-- you, all of theirs, { okind = "e", label = "Get E.C.A.C. and Thieves' Tools", ... }; with them all, what to make of them
+-- when that's the objective's own item ({ okind = "e", label = "Use the cover...", ready = true }), else nil: the
+-- objective as it is. Once you've had them all, one used up (a carcass laid out) sends you back only after GOT_STAYS seconds.
 local GOT_STAYS = 180
-local function getFirst(f, count)
+local function getFirst(e, game, count)
+  if not count or #e.items == 0 then return nil end
+  local function have(id) return tonumber(count(id)) or 0 end
+  if e.made and have(e.made) > 0 then return nil end
   local now = GetTime and GetTime() or 0
-  local missing = {}
-  for _, it in ipairs(f.all) do
-    if count and (tonumber(count(it[1])) or 0) < 1 then missing[#missing + 1] = it[2] end
+  local left = math.max(1, (game and tonumber(game.numRequired) or 1) - (game and tonumber(game.numFulfilled) or 0))
+  local function want(it) return (it.left and left or it.n or 1) * (it.per or 1) end
+  local from = 1
+  if e.chain then for i, it in ipairs(e.items) do if have(it[1]) >= want(it) then from = i + 1 end end end
+  local first, any
+  for i = from, #e.items do
+    local it = e.items[i]
+    if have(it[1]) > 0 then any = true end
+    if not first and have(it[1]) < want(it) then first = it end
   end
-  if #missing == 0 then f.had = now return nil end
-  if f.had and now >= f.had and now - f.had < GOT_STAYS then return nil end
-  return { okind = "e", label = "Get " .. table.concat(missing, " and "), have = #f.all - #missing, need = #f.all, fetch = f }
+  local kept = RG.db and RG.db.getFirst
+  if not first then
+    e.had = now
+    if e.keep and RG.db then RG.db.getFirst = kept or {}; RG.db.getFirst[e.key] = true end
+    return e.make and { okind = "e", label = e.make, ready = true } or nil
+  end
+  if e.keep and kept and kept[e.key] then
+    if any then return nil end
+    kept[e.key] = nil
+  elseif not e.keep and e.had and now >= e.had and now - e.had < (e.stays or GOT_STAYS) then return nil end
+  if not first.who then return { okind = "i", label = first[2], have = have(first[1]), need = want(first), fetch = first } end
+  local names, got, all = {}, 0, 0
+  for i = from, #e.items do
+    local it = e.items[i]
+    if it.who == first.who then
+      all = all + 1
+      if have(it[1]) >= want(it) then got = got + 1 else names[#names + 1] = it[2] end
+    end
+  end
+  return { okind = "e", label = "Get " .. table.concat(names, " and "), have = got, need = all, fetch = first }
+end
+-- One of an objective's items to get first, by its name, as an item objective of its own (as RG.FetchAsItem). nil: none.
+function RG.FirstAsItem(o, label)
+  local want = o and o.first and label and tostring(label):lower()
+  if not want then return nil end
+  for _, it in ipairs(o.first.items) do
+    if it[2]:lower() == want then
+      it.asItem = it.asItem or { "i", it[2], it[3], it[4], it[5], it[1], #it[6] > 0 and it[6] or nil }
+      return it.asItem
+    end
+  end
+end
+-- The item to use for an objective of a quest, once it's what the step says (Polly's E.C.A.C.): its ID, or nil.
+function RG.FirstUse(id, label)
+  local d = id and label and RG.QDATA and RG.QDATA[id]
+  for _, o in ipairs(d and d.o or {}) do
+    local e = o.first
+    if e and e.use and (label == o[2] or label == e.make) and (not e.need or RG.ItemCount(e.need) > 0) then
+      for _, u in ipairs(e.use) do if RG.ItemCount(u) > 0 then return u end end
+    end
+  end
 end
 function RG.MadeObjective(d, game)
   if not d or (game and game.finished) then return nil end
   local count = (C_Item and C_Item.GetItemCount) or GetItemCount
-  if d[1] == "i" and d[10] then return getFirst(d[10], count) end
+  if d.first then
+    local first = getFirst(d.first, game, count)
+    if first then return first end
+  end
   local f = (d[1] == "o" or d[1] == "k") and d[10]
   if f then
     if f.summon and summonedNow(f.summon) then return nil end

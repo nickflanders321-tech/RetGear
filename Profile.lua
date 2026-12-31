@@ -888,25 +888,23 @@ function RG.LinkSummons()
     end
   end
 end
--- Items a quest needs before an item objective can be done, which the quest log never lists (QuestieDB's
--- requiredSourceItems; the generator only sees to quests whose objectives are objects). Hand-kept:
--- RG.GET_FIRST[quest ID] = { label = the objective they're for, npc, who = who hands them out, wp = where,
---   items = { { item ID, name }, ... }, card = the step card's note }. That objective gets a 10th value like an object's item to loot
--- first (RG.MadeObjective, Core.lua), with all = the items and npc = who.
-RG.GET_FIRST = {
-  -- Plundering the Plunderers (the user's report, 2026-12-31): the step sent you straight to the ship. Places: QuestieDB's
-  -- Forever data; the chest, its deck and the lockpicking: the quest's text and RestedXP's Barrens guide
-  [2381] = { label = "Southsea Treasure", npc = 7166, who = "Wrenix's Gizmotronic Apparatus", wp = { 1413, 63.1, 36.3 },
-    items = { { 7970, "E.C.A.C." }, { 5060, "Thieves' Tools" } },
-    card = "Wrenix's Gizmotronic Apparatus, beside Wrenix, gives you the E.C.A.C. and Thieves' Tools. Then open The Jewel of the Southsea on the ship's bottom deck (lockpicking 70). Polly attacks: use the E.C.A.C. on her, kill her and loot the treasure." },
-}
+-- What GetFirst.lua knows, put on the quests: objectives the data leaves out, and on each objective its items to get first
+-- (d.first, an entry of the quest's list; RG.MadeObjective in Core.lua reads it).
 function RG.LinkGetFirst()
-  for id, g in pairs(RG.GET_FIRST) do
-    for _, d in ipairs(RG.QDATA and RG.QDATA[id] and RG.QDATA[id].o or {}) do
-      if d[1] == "i" and d[2] == g.label and not d[10] then
-        local names = {}
-        for _, it in ipairs(g.items) do names[#names + 1] = it[2] end
-        d[10] = { g.items[1][1], table.concat(names, " and "), {}, { { g.wp[1], g.wp[2], g.wp[3], g.who } }, {}, all = g.items, npc = g.npc, who = g.who }
+  for id, g in pairs(RG.GET_FIRST or {}) do
+    local q = RG.QDATA and RG.QDATA[id]
+    if q and not g.linked then
+      g.linked = true
+      if g.nobr then q.br = nil end
+      if g.replace or not q.o then q.o = {} end
+      for _, a in ipairs(g.add or {}) do
+        local known
+        for _, d in ipairs(q.o) do if d[2] == a[2] then known = true end end
+        if not known then q.o[#q.o + 1] = a end
+      end
+      for i, e in ipairs(g.list) do
+        e.key = id .. ":" .. i
+        for _, d in ipairs(q.o) do if not d.first and (not e.label or e.label == d[2]) then d.first = e end end
       end
     end
   end

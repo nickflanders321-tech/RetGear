@@ -438,8 +438,9 @@ end
 questNote = function(id, skipElite)
   local q = id and RG.QNOTE and RG.QNOTE[id]
   local hand = RG.PrepNote and RG.PrepNote(id)   -- (a hand-kept one says it better: where a ghost is summoned)
-  local first = RG.GET_FIRST and RG.GET_FIRST[id]   -- (items to get before its objective: Profile.lua)
-  local n = (hand and hand.card) or (first and first.card) or (q and q.n)
+  local first   -- (items to get before its objective: GetFirst.lua)
+  for _, e in ipairs(RG.GET_FIRST and RG.GET_FIRST[id] and RG.GET_FIRST[id].list or {}) do first = first or e.card end
+  local n = (hand and hand.card) or first or (q and q.n)
   if not (q or n) then return nil end
   q = q or {}
   local tags, longs = {}, {}
