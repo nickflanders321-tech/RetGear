@@ -388,6 +388,10 @@ return {
       local RG, G, W = T.RG, T.G, T.W
       local real = RG.Completion
       local n = 0
+      -- (a visit to the hidden channel, every 15 minutes by the clock on the wall, counts too when something has moved: left
+      -- out, or this fails for a few minutes of every quarter of an hour)
+      local visit = RG.CompBoardVisit
+      RG.CompBoardVisit = function() end
       RG.Completion = function(...) n = n + 1; return real(...) end
       T.step(40)   -- (the count after login)
       n = 0
@@ -418,6 +422,7 @@ return {
       T.eq(n, 3, "a level in a fight: not counted while it lasts")
       W.combat = false; W.fire("PLAYER_REGEN_ENABLED"); T.step(30)
       T.eq(n, 4, "counted once it's over")
+      RG.CompBoardVisit = visit
       RG.Completion = real
     end,
   },
