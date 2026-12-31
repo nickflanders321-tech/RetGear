@@ -12,14 +12,14 @@ local function U() return RG.ArcadeUI end
 -- Sections
 -- ---------------------------------------------------------------------------
 local SECTIONS = {
-  { "all", "All sets" }, { "dungeon", "Dungeons" }, { "raid", "Raids" }, { "holiday", "Holidays" }, { "field", "Field Guide" }, { "collection", "Collection" },
+  { "all", "All sets" }, { "dungeon", "Dungeons" }, { "raid", "Raids" }, { "holiday", "Holidays" }, { "road", "The Road" }, { "field", "Field Guide" }, { "collection", "Collection" },
 }
 local TAG = {
-  dungeon = "|cff8cc8ffDUNGEON|r  ", raid = "|cffd9a5ffRAID|r  ", holiday = "|cffff9fb0HOLIDAY|r  ", field = "|cff9fd8a0FIELD GUIDE|r  ",
+  dungeon = "|cff8cc8ffDUNGEON|r  ", raid = "|cffd9a5ffRAID|r  ", holiday = "|cffff9fb0HOLIDAY|r  ", road = "|cffffc978THE ROAD|r  ", field = "|cff9fd8a0FIELD GUIDE|r  ",
 }
 function RG.ArcadeSetSection(s)
   if not s then return "collection" end
-  if s.field then return "field" elseif s.holiday then return "holiday" elseif s.raid then return "raid" elseif s.dungeon then return "dungeon" end
+  if s.field then return "field" elseif s.road or s.gallery then return "road" elseif s.holiday then return "holiday" elseif s.raid then return "raid" elseif s.dungeon then return "dungeon" end
   return "collection"
 end
 function RG.ArcadeSetTag(s) return TAG[RG.ArcadeSetSection(s)] or "" end
@@ -30,7 +30,7 @@ function RG.ArcadeSectionName(key) for _, e in ipairs(SECTIONS) do if e[1] == ke
 -- ---------------------------------------------------------------------------
 local MON = { "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December" }
 local function niceDay(t) local d = date and date("*t", t); return d and (d.day .. " " .. MON[d.month]) or "" end
-local COL = { dungeon = { 0.55, 0.8, 1 }, raid = { 0.78, 0.5, 1 }, holiday = { 1, 0.55, 0.65 } }
+local COL = { dungeon = { 0.55, 0.8, 1 }, raid = { 0.78, 0.5, 1 }, holiday = { 1, 0.55, 0.65 }, road = { 1, 0.74, 0.4 } }
 
 -- each entry: { kind, title, sub, status, count, action label, enabled, act, art (1..3 or nil), col, album, tip, section }
 local function entries(ctx, view)
@@ -83,6 +83,13 @@ local function entries(ctx, view)
             list[#list + 1] = x
           end
         end
+      elseif sec == "road" then   -- (a road set, ArcadeRoadCards.lua: its packs are for sale from the start)
+        local th = RG.ARCADE_THEMES and RG.ARCADE_THEMES[s.name]
+        e.sub = "5 cards from " .. s.name .. " only." .. (th and th.has and (" " .. th.has) or "")
+        if have > 0 then e.status = "|cff7be08a" .. have .. " to open|r"; e.label = "Open (" .. have .. ")"; e.enabled = true
+        else e.status = coins >= price and (price .. " coins") or ("|cffa89bc9need " .. (price - coins) .. " more coins|r"); e.label = "Buy · " .. price; e.enabled = coins >= price; e.unlocked = true end
+        e.order = have > 0 and 0 or 1
+        for i, n in ipairs(RG.ARCADE_ROAD_SETS or {}) do if n == s.name then e.lo = i end end   -- (in their own order)
       else
         local raid = sec == "raid"
         local d
@@ -116,10 +123,11 @@ local MEDIA = "Interface\\AddOns\\Waypath\\Media\\Arcade\\"
 local X0, PW = 34, 722                      -- the page's left edge and width in the window
 -- (the three packs are the shop: taller cases, and the dungeon, raid and holiday aisles in a slim row under them)
 local CW, CH, CG = 230, 288, 16             -- a display case
+local AW, AG = 171.5, 12                    -- an aisle banner, four in a row
 local AH = 112                              -- an aisle banner
 local RH, RP, ROWS = 46, 50, 8              -- a list row, its pitch, rows a page
-local AISLES = { { "dungeon", "Dungeons", "Dungeon packs" }, { "raid", "Raids", "Raid packs" }, { "holiday", "Holidays", "Holiday packs" } }
-local PACKCOL = { { 0.62, 0.52, 1 }, { 1, 0.62, 0.28 }, { 0.3, 0.92, 0.82 } }
+local AISLES = { { "dungeon", "Dungeons", "Dungeon packs" }, { "raid", "Raids", "Raid packs" }, { "holiday", "Holidays", "Holiday packs" }, { "road", "The Road", "Road packs" } }
+local PACKCOL = { { 1, 0.66, 0.36 }, { 0.66, 0.8, 1 }, { 1, 0.8, 0.36 } }
 local shop, setChips
 
 -- a place's picture in a round medallion: its painting, its loading screen (below the logo), or its first card's icon
@@ -127,13 +135,13 @@ local function medal(tex, title)
   local pl = RG.ARCADE_PLACE and RG.ARCADE_PLACE[title]
   local scr = RG.ARCADE_PLACE_FILE and RG.ARCADE_PLACE_FILE[title]
   if pl then
-    local col, row = pl[2] % 8, math.floor(pl[2] / 8)
-    tex:SetTexture(MEDIA .. "Places" .. pl[1])
-    local x0, y0 = col * 120 / 1024, row * 84 / 1024
-    pcall(tex.SetTexCoord, tex, x0 + 18 / 1024, x0 + 102 / 1024, y0, y0 + 84 / 1024); return true
+    local file, l, r, t, b = RG.PlaceCell(title)
+    local side = (r - l) * 0.15   -- (its middle square)
+    tex:SetTexture(file)
+    pcall(tex.SetTexCoord, tex, l + side, r - side, t, b); return true
   elseif scr then
     tex:SetTexture(scr[1])
-    if scr[2] == 1 then pcall(tex.SetTexCoord, tex, 0.31, 0.69, 0.17, 0.83) else pcall(tex.SetTexCoord, tex, 0.22, 0.78, 0.25, 1) end
+    if scr[2] == 1 then pcall(tex.SetTexCoord, tex, 0.31, 0.69, 0.17, 0.83) else pcall(tex.SetTexCoord, tex, 0.286, 0.714, 0.225, 0.795) end
     return true
   end
   local u = U()
@@ -152,9 +160,10 @@ local function roundMask(parent, tex)
     tex:AddMaskTexture(mk)
   end)
 end
--- a small foil pack tinted for its kind, with its place in the medallion
+-- a small pack: its own front (ArcadePackArt.lua), or the tinted foil with its place in the medallion
 local function miniPack(parent, w, h)
   local p = CreateFrame("Frame", nil, parent); p:SetSize(w, h)
+  p.front = p:CreateTexture(nil, "ARTWORK", nil, 3); p.front:SetPoint("CENTER"); p.front:SetSize(w * 1.04, w * 1.56); p.front:Hide()
   p.body = p:CreateTexture(nil, "ARTWORK", nil, 0); p.body:SetAllPoints(); p.body:SetTexture(MEDIA .. "PackBody"); p.body:SetTexCoord(6 / 256, 250 / 256, 100 / 512, 468 / 512)
   p.trim = p:CreateTexture(nil, "ARTWORK", nil, 1); p.trim:SetAllPoints(); p.trim:SetTexture(MEDIA .. "PackTrim"); p.trim:SetTexCoord(6 / 256, 250 / 256, 100 / 512, 468 / 512)
   p.emb = p:CreateTexture(nil, "ARTWORK", nil, 2); p.emb:SetSize(w * 0.46, w * 0.46); p.emb:SetPoint("CENTER", p, "TOPLEFT", w / 2, -h * 0.415)
@@ -162,6 +171,10 @@ local function miniPack(parent, w, h)
   return p
 end
 local function paintMini(p, title, col)
+  local file, l, r, t, b
+  if RG.PackCell then file, l, r, t, b = RG.PackCell(title) end
+  p.front:SetShown(file and true or false); p.body:SetShown(not file); p.trim:SetShown(not file)
+  if file then p.front:SetTexture(file); p.front:SetTexCoord(l, r, t, b); p.emb:Hide(); return end
   p.body:SetVertexColor(col[1], col[2], col[3], 1)
   p.emb:SetShown(medal(p.emb, title))
 end
@@ -175,8 +188,12 @@ local function tip(self, e)
   GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
   GameTooltip:AddLine(e.shown or e.title, 1, 0.93, 0.74)
   GameTooltip:AddLine(e.sub, 0.9, 0.9, 0.9, true)
+  local th = RG.ARCADE_THEMES and RG.ARCADE_THEMES[e.album or e.title]
+  if th and th.about then GameTooltip:AddLine("Plays: " .. th.about, 1, 0.91, 0.66, true) end
   local o = RG.ArcadePackOdds and RG.ArcadePackOdds(e.tipKind or "dungeon", e.album)
   if o then GameTooltip:AddLine(string.format("Mythic 1 in %d packs   ·   holo or full art %d%%   ·   Gilded 1 in %d", o.mythic, math.floor(o.holo * 100 + 0.5), o.gilded or 0), 1, 0.9, 0.55) end
+  if o and e.section ~= "holiday" and RG.ARCADE_ALT_RATE then GameTooltip:AddLine("Alternate art: about 1 pack in " .. math.floor(1 / (1 - (1 - RG.ARCADE_ALT_RATE) ^ (o.size or 5)) + 0.5), 0.75, 0.88, 1) end
+  if o and o.hoard then GameTooltip:AddLine("1 pack in " .. o.hoard .. " is a boss hoard: every card a Holo or better", 1, 0.82, 0.4) end
   if e.album then GameTooltip:AddLine("Click to see its cards in the Album", 0.6, 0.6, 0.6) end
   GameTooltip:Show()
 end
@@ -188,8 +205,7 @@ local function makeCase(parent, u)
   c.glow = c:CreateTexture(nil, "BORDER"); c.glow:SetTexture(MEDIA .. "Glow"); c.glow:SetBlendMode("ADD"); c.glow:SetSize(220, 220); c.glow:SetPoint("CENTER", c, "BOTTOM", 0, 110)
   c.name = u.fs(c, "title", 15); c.name:SetPoint("TOP", 0, -18); c.name:SetTextColor(1, 0.94, 0.78)
   c.sub = u.fs(c, "body", 11); c.sub:SetPoint("TOP", c.name, "BOTTOM", 0, -3); c.sub:SetTextColor(0.86, 0.8, 0.86); c.sub:SetWidth(CW - 30)
-  c.pack = c:CreateTexture(nil, "ARTWORK"); c.pack:SetSize(84, 127); c.pack:SetPoint("BOTTOM", c, "BOTTOM", 0, CH * 0.142)
-  c.pack:SetTexCoord(6 / 256, 250 / 256, 100 / 512, 468 / 512)
+  c.pack = c:CreateTexture(nil, "ARTWORK"); c.pack:SetSize(90, 135); c.pack:SetPoint("BOTTOM", c, "BOTTOM", 0, CH * 0.142)
   c.shadow = c:CreateTexture(nil, "BORDER", nil, 1); c.shadow:SetTexture(MEDIA .. "Soft"); c.shadow:SetVertexColor(0, 0, 0, 0.75); c.shadow:SetSize(120, 18); c.shadow:SetPoint("CENTER", c.pack, "BOTTOM", 0, 2)
   c.badge = badge(c, u); c.badge:SetPoint("CENTER", c.pack, "TOPRIGHT", -2, -4); c.badge:SetFrameLevel(c:GetFrameLevel() + 3)
   -- what's in it at a glance (the tooltip has the rest), and the day's deal
@@ -206,7 +222,8 @@ local function makeCase(parent, u)
 end
 local function paintCase(c, e)
   c.entry = e
-  c.pack:SetTexture(MEDIA .. "PackArt" .. e.art)
+  local file, l, r, t, b = RG.PackCell(({ "PACK", "JUMBO", "SUPER JUMBO" })[e.art] or "PACK")
+  c.pack:SetTexture(file); if file then c.pack:SetTexCoord(l, r, t, b) end
   local col = PACKCOL[e.art] or { 1, 0.9, 0.6 }
   c.glow:SetVertexColor(col[1], col[2], col[3]); c.glow:SetAlpha(0.45)
   c.name:SetText(e.title)
@@ -216,7 +233,7 @@ local function paintCase(c, e)
   c.btn:SetText(e.label or ""); c.btn:SetEnabled(e.enabled and true or false)
   -- the bigger the pack, the bigger it stands in its case
   local k = ({ 1, 1.08, 1.16 })[e.art] or 1
-  c.pack:SetSize(84 * k, 127 * k)
+  c.pack:SetSize(90 * k, 135 * k)
   local o = e.tipKind and RG.ArcadePackOdds and select(2, pcall(RG.ArcadePackOdds, e.tipKind))
   -- (one line: a little smaller if it needs, so the deal's ribbon under it never sits on a second line)
   U().fitText(c.odds, type(o) == "table" and string.format("Holo or better %d%%  ·  Mythic 1 in %d", math.floor((o.holo or 0) * 100 + 0.5), o.mythic or 0) or "", CW - 24, 10.5, 8, "body")
@@ -227,7 +244,7 @@ end
 
 -- an aisle: dungeons, raids or holidays, with three of its packs fanned out and how many are waiting
 local function makeAisle(parent, u)
-  local b = CreateFrame("Button", nil, parent); b:SetSize(CW, AH)
+  local b = CreateFrame("Button", nil, parent); b:SetSize(AW, AH)
   b.bd = b:CreateTexture(nil, "BACKGROUND"); b.bd:SetPoint("TOPLEFT", 6, -6); b.bd:SetPoint("BOTTOMRIGHT", -6, 6)
   b.shade = b:CreateTexture(nil, "BACKGROUND", nil, 1); b.shade:SetPoint("TOPLEFT", 6, -6); b.shade:SetPoint("BOTTOMRIGHT", -6, 6)
   b.shade:SetColorTexture(0.03, 0.025, 0.04, 0.72)
@@ -267,10 +284,10 @@ local function paintAisle(b, key, title, list, ctx)
   if scr then
     b.bd:SetTexture(scr[1]); b.bd:SetVertexColor(1, 1, 1, 1)
     -- (cut to the banner's shape, below the logo at the top of the loading screen)
-    local top, foot = 0.22, 1
+    local top, foot = 0.225, 0.795   -- (below that is the loading bar's empty wood)
     if scr[2] == 1 then top, foot = 0.17, 0.83 end
     local have = ((scr[2] == 1) and 16 / 9 or 4 / 3) / (foot - top)
-    local want = (CW - 12) / (AH - 12)
+    local want = (AW - 12) / (AH - 12)
     if have > want then local cut = (1 - want / have) / 2; b.bd:SetTexCoord(cut, 1 - cut, top, foot) else b.bd:SetTexCoord(0, 1, top, foot) end
   else b.bd:SetColorTexture(col[1] * 0.25, col[2] * 0.25, col[3] * 0.25, 1) end
   for i, p in ipairs(b.packs) do
@@ -280,9 +297,9 @@ local function paintAisle(b, key, title, list, ctx)
   b.badge:SetShown(ready > 0); b.badge.t:SetText(tostring(ready))
   if ready > 0 then b.line1:SetText("|cff7be08a" .. ready .. " TO OPEN|r")
   elseif key == "holiday" then b.line1:SetText(onSale and "|cff7be08aON SALE|r" or (onNow and "|cff7be08aON NOW|r" or "|cffa89bc9NONE ON NOW|r"))
-  else b.line1:SetText(open > 0 and ("|cffe8c46a" .. open .. " UNLOCKED|r") or "|cffa89bc9ALL LOCKED|r") end
-  if key == "holiday" then b.line2:SetText(onSale and "Winter Veil packs\nin three sizes" or (onNow and onNow or (#list .. " holidays\nearned while on")))
-  else b.line2:SetText(#list .. " " .. (key == "raid" and "raids" or "dungeons") .. (locked > 0 and (open > 0 and ("\n" .. locked .. " still locked") or "") or "\nall unlocked")) end
+  else b.line1:SetText(key == "road" and "|cff7be08aON SALE|r" or open > 0 and ("|cffe8c46a" .. open .. " UNLOCKED|r") or "|cffa89bc9ALL LOCKED|r") end
+  if key == "holiday" then b.line2:SetText(onSale and "Winter Veil\nthree sizes" or (onNow and onNow or (#list .. " holidays")))
+  else b.line2:SetText(#list .. " " .. (key == "raid" and "raids" or (key == "road" and "sets" or "dungeons")) .. (locked > 0 and (open > 0 and ("\n" .. locked .. " still locked") or "") or (key == "road" and "" or "\nall unlocked"))) end
   b:Show()
 end
 
@@ -340,7 +357,7 @@ local function chipRow(u, frame, list, onPick)
   local row = {}
   local x = 34
   for _, c in ipairs(list) do
-    local w = math.max(60, 32 + #c[2] * 8.5)   -- (the chips use capitals: room for the widest letters)
+    local w = math.max(58, 18 + #c[2] * 8.5)   -- (the chips use capitals: room for the widest letters)
     local b = u.gbtn(frame, c[2], w, 24, function() onPick(c[1]) end)
     b:SetPoint("TOPLEFT", x, -160); x = x + w + 6
     b.key = c[1]
@@ -367,7 +384,9 @@ local function buildShop(frame, u, view)
   shop.cases, shop.aisles, shop.rows = {}, {}, {}
   for i = 1, 3 do
     local c = makeCase(shop, u); c:SetPoint("TOPLEFT", shop, "TOPLEFT", X0 + (i - 1) * (CW + CG), -240); shop.cases[i] = c
-    local b = makeAisle(shop, u); b:SetPoint("TOPLEFT", shop, "TOPLEFT", X0 + (i - 1) * (CW + CG), -240 - CH - 12); shop.aisles[i] = b
+  end
+  for i = 1, #AISLES do
+    local b = makeAisle(shop, u); b:SetPoint("TOPLEFT", shop, "TOPLEFT", X0 + (i - 1) * (AW + AG), -240 - CH - 12); shop.aisles[i] = b
     b:SetScript("OnClick", function(self) view.shopSection = self.key; view.shopPage = 0; RG.ArcadeRefresh(true) end)
   end
   for i = 1, ROWS + 3 do shop.rows[i] = makeRow(shop, u) end
@@ -400,7 +419,7 @@ table.insert(RG.ArcadeViewHooks, function(view, ctx)
   local all = entries(ctx, view)
   local sec = view.shopSection
   if sec == "grading" or sec == "reserve" then shop:Hide(); return end   -- (the grading desk: ArcadeGradingUI.lua; the Guild Reserve: ArcadeReserveUI.lua)
-  if sec ~= "dungeon" and sec ~= "raid" and sec ~= "holiday" then sec = nil; view.shopSection = nil end
+  if sec ~= "dungeon" and sec ~= "raid" and sec ~= "holiday" and sec ~= "road" then sec = nil; view.shopSection = nil end
   for _, r in ipairs(shop.rows) do r:Hide() end
   shop.empty:SetText("")
 
@@ -431,7 +450,7 @@ table.insert(RG.ArcadeViewHooks, function(view, ctx)
   for _, c in ipairs(shop.cases) do c:Hide() end
   for _, b in ipairs(shop.aisles) do b:Hide() end
   shop.back:Show(); shop.head:ClearAllPoints(); shop.head:SetPoint("LEFT", shop.back, "RIGHT", 14, 0)
-  local name = sec == "raid" and "RAID PACKS" or (sec == "holiday" and "HOLIDAY PACKS" or "DUNGEON PACKS")
+  local name = sec == "raid" and "RAID PACKS" or (sec == "holiday" and "HOLIDAY PACKS" or (sec == "road" and "THE ROAD'S PACKS" or "DUNGEON PACKS"))
   shop.head:SetText(name)
   local groups = { {}, {}, {} }
   for _, e in ipairs(all) do
@@ -472,7 +491,7 @@ table.insert(RG.ArcadeViewHooks, function(view, ctx)
     end
     local ready, buy = (e.count or 0) > 0, (e.enabled or e.unlocked) and (e.count or 0) == 0
     local col = e.col or COL.dungeon
-    grid[#grid + 1] = { title = e.shown or e.title, art = e.title, sub = table.concat(bits, "  ·  "),
+    grid[#grid + 1] = { title = e.shown or e.title, art = e.title, pack = e.title, sub = table.concat(bits, "  ·  ") .. (e.section == "road" and RG.ARCADE_THEMES[e.title] and ("\n" .. RG.ARCADE_THEMES[e.title].about) or ""),
       tint = { col[1] * 0.16 + 0.04, col[2] * 0.16 + 0.035, col[3] * 0.16 + 0.03 },
       status = ready and (e.count .. " to open") or ((buy and e.enabled) and "" or (e.status or "")),
       color = ready and { 0.48, 0.88, 0.54 } or nil,

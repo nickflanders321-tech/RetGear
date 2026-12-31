@@ -76,7 +76,7 @@ local function cardObj(key)
   local d = B.defs[key]; if not d then return nil end
   local c = cobj[key]
   if c then return c end
-  local real = U.byKey[key]
+  local real = U.byKey[key] or (RG.ArcadeSecretByKey and RG.ArcadeSecretByKey(key))   -- (the other player may hold a card nobody told you about)
   if real then c = {}; for k, v in pairs(real) do c[k] = v end
   else c = { id = 0, kind = 2, name = d.name, tier = d.tier or 1, ref = 0, icon = "Interface\\Icons\\" .. (d.icon or "INV_Misc_QuestionMark"), key = key } end
   c.text, c.lore, c.def = d.text, d.lore, d
@@ -162,15 +162,16 @@ local function paintCard(w, key, owner, live)
   w:Show()
   if w.pkey ~= key or w.powner ~= owner then
     w.pkey, w.powner = key, owner
+    w.roadRules = (RG.ArcadeLookOf and RG.ArcadeLookOf(c, finishOf(key, owner))) and true or nil   -- (a road card tells its rules at hand size too: ArcadeRoad.lua)
     U.paint(w, c, finishOf(key, owner), nil)
     decorate(w)
     w.fin:SetText(""); w.pill:Hide(); w.num:SetText(""); w.count:SetText("")
-    if c.mythic then cardStats(w, d, live); return end   -- (a Mythic is its own painted card: nothing to lay out)
+    if c.mythic or c.road or rawget(w, "roadOn") then cardStats(w, d, live); return end   -- (a Mythic is its own painted card: nothing to lay out)
     w.type:SetText(typeLine(d))
     if w.cw >= 190 then
       U.layoutText(w, true)
       U.fitText(w.name, d.name, 212 * w.u, 16 * w.u, 8, "title")
-      w.text:SetText(U.ink(w, hilite(d.text or "") .. (d.lore and d.lore ~= "" and ("\n|cff6b5a42" .. d.lore .. "|r") or "")))
+      w.text:SetText(U.ink(w, hilite(d.text or "") .. (d.lore and d.lore ~= "" and (RG.ArcadeStoryGap(d.text, d.lore) .. "|cff6b5a42" .. d.lore .. "|r") or "")))
     else   -- hand and board cards: the name on the parchment in a readable size, the effect line under it
       w.name:SetText("")
       local t = (d.text or ""):gsub("%s+", " ")
@@ -222,6 +223,10 @@ local function cleanDeck(a, dk)   -- drop anything you no longer own
   for k, v in pairs(dk.cards) do
     if not have[k] then dk.cards[k] = nil elseif v > have[k] then dk.cards[k] = have[k] end
   end
+  for k in pairs(RG.ARCADE_ALT_OF or {}) do   -- (a card and its alternate painting share their place)
+    local v = dk.cards[k]
+    if v then local room = B.maxCopies(B.defs[k]) - B.sameIn(dk.cards, k); if room < v then dk.cards[k] = room > 0 and room or nil end end
+  end
 end
 local function fillDeck(a, dk)
   cleanDeck(a, dk)
@@ -250,12 +255,13 @@ local function cardToken(k)
   for i, bk in ipairs(B.BASIC) do if bk == k then return "b" .. i end end
   local c = U.byKey[k]
   if not c or c.kind == 4 then return nil end   -- Raiders exist only on your own collection
+  if c.secret then return tostring(900000 + c.secret) end   -- (its own number: where it is in the card list differs from player to player)
   return tostring(c.id)
 end
 local function tokenCard(tok)
   local n = tok:match("^b(%d+)$")
   if n then return B.BASIC[tonumber(n)] end
-  local c = U.CARDS[tonumber(tok) or 0]
+  local c = U.CARDS[tonumber(tok) or 0] or (RG.ArcadeSecretCard and RG.ArcadeSecretCard((tonumber(tok) or 0) - 900000))
   if not c or c.kind == 4 then return nil end
   local k = c.key or c.name
   if not B.defs[k] then B.derive(c) end
@@ -285,7 +291,7 @@ local function deckImport(a, dk, code)
     if not k then return false, "A card in that code is not in this version of Waypath+." end
     for _ = 1, n do
       if total >= B.DECK then break end
-      local cap = math.min(have[k] or 0, B.maxCopies(B.defs[k]))
+      local cap = math.min(have[k] or 0, B.maxCopies(B.defs[k]) - B.sameIn(cards, k))
       if (cards[k] or 0) < cap then cards[k] = (cards[k] or 0) + 1; total = total + 1 else skipped = skipped + 1 end
     end
   end
@@ -485,10 +491,15 @@ local function paintMinion(w, m, side)
   if pk == "tex" then w.icon:SetTexture(p1); w.icon:SetTexCoord(l, r, t, b)
   else w.icon:SetTexture((pk == "icon" and p1) or iconOf(m.key, m)); w.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93) end
   -- an item, a spell or a token has only an icon: it sits as a medallion on scenery of its own, so no two look alike
+  local cut = pk == "tex" and cc and cc.kind ~= 3   -- (an item's or a creature's cut-out picture: over scenery of its own too)
   local medal = (pk ~= "tex" and pk ~= "scene") and not shownModel
-  if pk == "scene" and cc then U.setScene(w.scn, cc, false)
+  local own = cut and cc.road and cc.road.po and RG.RoadBack   -- (a road card's figure stands before its own place)
+  if own then w.back:SetTexture((own(cc))); w.back:SetTexCoord(select(2, own(cc)))
+  else w.back:SetColorTexture(0.071, 0.063, 0.048, 1); w.back:SetTexCoord(0, 1, 0, 1) end
+  if own then U.hideScene(w.scn)
+  elseif pk == "scene" and cc then U.setScene(w.scn, cc, false)
   elseif shownModel and cc and U.sharedModel and U.sharedModel(cc) then U.setScene(w.scn, cc, false)
-  elseif medal then U.setScene(w.scn, cc or { name = m.name or "?", kind = 3, id = #(m.key or m.name or "?") }, false)
+  elseif medal or cut then U.setScene(w.scn, cc or { name = m.name or "?", kind = 3, id = #(m.key or m.name or "?") }, false)
   else U.hideScene(w.scn) end
   w.icon:SetSize(medal and 40 or 66, medal and 40 or 66); w.icon:SetShown(not shownModel and pk ~= "scene")
   local iron = m.kw.taunt
@@ -512,6 +523,9 @@ local function paintMinion(w, m, side)
   if m.dr then ic("Spell_Shadow_DeathCoil") end
   if m.eot then ic("INV_Misc_PocketWatch_01") end
   if m.kw.stealth then ic("Ability_Stealth") end
+  if m.trig then ic("INV_Misc_Bell_01") end               -- (it answers to something: "Whenever...")
+  if m.fl and m.fl.cleave then ic("Ability_Warrior_Cleave") elseif m.fl and not m.fl.noatk then ic("Spell_Holy_MindVision") end
+  if m.rooted or (m.fl and m.fl.noatk) then ic("Spell_Nature_Web") end   -- (it can't attack)
   w.fx:SetText(table.concat(bits, ""))
   w.glow:Hide()
 end
@@ -1070,12 +1084,16 @@ local function makeBoard()
   for s = 1, 2 do
     ui.power[s]:SetScript("OnEnter", function(self)
       local h = B.HERO[game.p[E(s)].class]
-      win.tokTip:SetText("|cfff5d273" .. h.power .. "|r  (2 mana)\n" .. h.text); win.tokTip:Show()
+      win.tokTip:SetText("|cfff5d273" .. h.power .. "|r  (" .. (h.cost or 2) .. " mana)\n" .. h.text); win.tokTip:Show()
     end)
     ui.power[s]:SetScript("OnLeave", function() win.tokTip:Hide() end)
     ui.weapon[s]:SetScript("OnEnter", function(self)
       local w = game.p[E(s)].weapon
-      if w then win.tokTip:SetText("|cfff5d273" .. (w.name or "Weapon") .. "|r\n" .. w.atk .. " attack, " .. w.dur .. " durability"); win.tokTip:Show() end
+      -- (what it does besides hitting: its card's words after "Equip a ... weapon.")
+      local wd = w and w.key and B.defs[w.key]
+      local wtx = wd and wd.type == "weapon" and (wd.text or ""):gsub("^Equip an? %d+/%d+ weapon%.%s*", "") or nil
+      if wtx == "" then wtx = nil end
+      if w then win.tokTip:SetText("|cfff5d273" .. (w.name or "Weapon") .. "|r\n" .. w.atk .. " attack, " .. w.dur .. " durability" .. (wtx and ("\n" .. wtx) or "")); win.tokTip:Show() end
     end)
     ui.weapon[s]:SetScript("OnLeave", function() win.tokTip:Hide() end)
     ui.hero[s]:SetScript("OnEnter", function() S.hoverRef = "h" .. E(s); win.tokTip:SetText("|cfff5d273" .. game.p[E(s)].name .. "|r\n" .. B.HERO[game.p[E(s)].class].title); win.tokTip:Show() end)
@@ -1316,7 +1334,13 @@ refresh = function()
     pt(pw, POWER_POS[s][1], POWER_POS[s][2])
     local wp = ui.weapon[s]
     if P.weapon then
-      wp:Show(); wp.icon:SetTexture("Interface\\Icons\\INV_Sword_04"); wp.t1:SetText(P.weapon.atk); wp.t2:SetText(P.weapon.dur)
+      wp:Show(); wp.icon:SetTexture("Interface\\Icons\\INV_Sword_04"); wp.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+      local wc = P.weapon.key and cardObj(P.weapon.key)   -- (the weapon itself)
+      if wc and wc.kind == 1 and U.portrait then
+        local pk, file, l, r, t, b = U.portrait(wc)
+        if file then wp.icon:SetTexture(file); if pk == "tex" then wp.icon:SetTexCoord(l, r, t, b) end end
+      end
+      wp.t1:SetText(P.weapon.atk); wp.t2:SetText(P.weapon.dur)
       wp.tile:SetVertexColor(1, 0.85, 0.5, 1)
     else wp:Hide() end
     -- mana
@@ -1813,6 +1837,7 @@ end
 local function addCard(key)
   local a, dk = curDeck()
   if deckSize(dk) >= B.DECK then say("The deck is full.", 2) D.hint:SetText("The deck is full (" .. B.DECK .. ")."); return end
+  if limitFor(a, key) > 0 and deckCountOf(dk, key) >= B.maxCopies(B.defs[key]) - B.sameIn(dk.cards, key) and B.sameIn(dk.cards, key) > 0 then D.hint:SetText("A card and its alternate art share one place in a deck."); return end
   if deckCountOf(dk, key) >= limitFor(a, key) then D.hint:SetText("You cannot add more copies of that."); return end
   dk.cards[key] = deckCountOf(dk, key) + 1
   D.hint:SetText("")

@@ -20,7 +20,7 @@ local function tradeList()
   local u = U(); if not u then return {}, "0" end
   local list, sum = {}, 0
   for _, c in ipairs(u.CARDS) do
-    if c.kind ~= 4 then
+    if c.kind ~= 4 and not c.secret then   -- (a secret card stays with whoever found it, and is only in their list)
       list[#list + 1] = c
       sum = (sum + #(c.name or "") * #list) % 1000003
     end

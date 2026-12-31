@@ -17,6 +17,19 @@ local st = L.read(files)
 local bal = RG.ARCADE_BALANCE
 local nerf, buff, stuck = 0, 0, 0
 local rows = {}
+-- a rolled spell or weapon is judged with every other card that says the same, and nudged with them (one price for one
+-- effect); a rolled creature keeps its cost and moves a stat point; a signature card may do either
+do
+  local g = {}
+  for k, t in pairs(st) do
+    local d = defs[k]
+    local id = d and d.group or k
+    local x = g[id] or { dn = 0, dw = 0, pn = 0, pw = 0 }
+    for f, v in pairs(t) do x[f] = x[f] + v end
+    g[id] = x; if d and d.group and not defs[id] then defs[id] = d end
+  end
+  st = g
+end
 for k, t in pairs(st) do
   local d = defs[k]
   if d and t.dn >= 300 then
@@ -28,13 +41,15 @@ for k, t in pairs(st) do
       local c = b.cost or 0
       local done = false
       if dir2 == 1 then
-        if c < 2 and d.cost < 10 then b.cost = c + 1; done = true
+        if d.type == "minion" and not d.sig and d.hp + d.atk > 2 then if d.hp >= d.atk then b.hp = (b.hp or 0) - 1 else b.atk = (b.atk or 0) - 1 end; done = true
+        elseif c < 2 and d.cost < 10 then b.cost = c + 1; done = true
         elseif d.type == "minion" then
           if d.hp >= d.atk and d.hp > 1 then b.hp = (b.hp or 0) - 1; done = true elseif d.atk > 1 then b.atk = (b.atk or 0) - 1; done = true end
         elseif d.type == "weapon" and d.dur > 1 then b.dur = (b.dur or 0) - 1; done = true end
         if done then nerf = nerf + 1 end
       else
-        if c > -2 and d.cost > 0 then b.cost = c - 1; done = true
+        if d.type == "minion" and not d.sig then if d.hp > d.atk then b.atk = (b.atk or 0) + 1 else b.hp = (b.hp or 0) + 1 end; done = true
+        elseif c > -2 and d.cost > 0 then b.cost = c - 1; done = true
         elseif d.type == "minion" then b.hp = (b.hp or 0) + 1; done = true
         elseif d.type == "weapon" then b.dur = (b.dur or 0) + 1; done = true end
         if done then buff = buff + 1 end

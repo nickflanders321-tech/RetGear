@@ -8,14 +8,14 @@ local old, id, note = arg[1], arg[2], arg[3] or "some cards changed"
 assert(old and id, "usage: changes.lua OLD_DIR PATCH_ID [NOTE]")
 local function load(base)
   local RG = {}
-  for _, f in ipairs({ "ArcadeCards.lua", "ArcadeMythic.lua", "ArcadeMythicMounts.lua", "ArcadeClasses.lua", "ArcadeBalance.lua", "Battle.lua" }) do
-    local chunk = loadfile(base .. "/" .. f)
-    if chunk then chunk("Waypath", RG) elseif f ~= "ArcadeClasses.lua" and f ~= "ArcadeMythic.lua" then error("missing " .. base .. "/" .. f) end
+  for _, f in ipairs({ "ArcadeCards.lua", "ArcadeMythic.lua", "ArcadeMythicMounts.lua", "ArcadeClasses.lua", "ArcadeDungeons.lua", "ArcadeField.lua", "ArcadeRaids.lua", "ArcadeHolidays.lua", "ArcadeRarity.lua", "ArcadeItemHomes.lua", "ArcadeBalance.lua", "ArcadeSignatures.lua", "ArcadeSignaturesWild.lua", "ArcadeSignaturesItems.lua", "Battle.lua" }) do
+    local chunk = loadfile(base .. "/" .. f)   -- (an older release has fewer files)
+    if chunk then chunk("Waypath", RG) elseif f == "ArcadeCards.lua" or f == "Battle.lua" then error("missing " .. base .. "/" .. f) end
   end
   local B, out = RG.Battle, {}
   for i, c in ipairs(RG.ARCADE_DATA) do
-    local d = B.derive({ id = i, kind = c[1], name = c[2], tier = c[3], ref = c[4], text = c[5] })
-    out[c[2]] = table.concat({ d.type, d.cost, d.atk or "", d.hp or d.dur or "", d.text or "", d.hclass or "" }, "|")
+    local d = B.derive({ id = i, kind = c[1], name = c[2], tier = c[3], ref = c[4], text = c[5], dun = c[6], field = c[7], bound = c[8], key = c[9] })
+    out[c[9] or c[2]] = table.concat({ c[3], d.type, d.cost, d.atk or "", d.hp or d.dur or "", d.text or "", d.hclass or "" }, "|")
   end
   return out
 end

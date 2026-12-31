@@ -1,0 +1,1 @@
+{"name": "Thousand Needles", "map": 1, "eye": [-5200, -2050, {"up": 12}], "look": [-5316, -2016, 2], "fov": 62, "mood": "gold", "sunSide": 95, "objects": 2000, "far": 5000, "light": {"zen": "#3a78c8", "hor": "#ffc890", "fogC": "#c89080", "ambU": "#98a8f0", "cloud": 0.45, "sunEl": 24}, "focus": [0.5, 0.5, 0.6, 0.35], "note": "a balanced rock among the great stone needles"}

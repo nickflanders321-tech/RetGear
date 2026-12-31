@@ -545,7 +545,7 @@ return {
       -- the game cannot draw (artfix.py: LOCKED)
       local bare, locked = {}, {}
       for _, c in ipairs(RG.ArcadeUI.CARDS) do
-        if c.kind == 3 and not c.mythic and not (RG.ARCADE_PLACE[c.name] or RG.ARCADE_PLACE_FILE[c.name]) then bare[#bare + 1] = c.name end
+        if c.kind == 3 and not c.mythic and not c.road and not (RG.ARCADE_PLACE[c.name] or RG.ARCADE_PLACE_FILE[c.name]) then bare[#bare + 1] = c.name end
       end
       local shut = { [7963734] = true, [7963784] = true, [7963780] = true, [7963741] = true, [7963783] = true, [6213071] = true }
       for name, scr in pairs(RG.ARCADE_PLACE_FILE) do if shut[scr[1]] then locked[#locked + 1] = name end end

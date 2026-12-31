@@ -1,0 +1,1 @@
+{"name": "Tanaris", "map": 1, "at": [-9660, -2790, 62], "yaw": 2, "pitch": -3, "dist": 215, "mood": "day", "clear": 0, "sunSide": 105, "exp": 0.95, "far": 4000, "objects": 2000, "light": {"sunEl": 36, "sun": "#ffcf90", "zen": "#2468c4", "cloud": 0.3}, "focus": [0.5, 0.55, 0.55, 0.35], "note": "the sealed gate of Uldum and its guardian pillars", "fov": 49}

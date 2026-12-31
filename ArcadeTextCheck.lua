@@ -134,6 +134,7 @@ function RG.ArcadeTextCheck()
     add("Album: " .. s.name, function() reset(); v.mode = "album"; v.album = s.name; v.albumPage = 1 end, true)
   end
   add("Sets", function() reset(); v.mode = "sets"; v.setPage = 0 end, true)
+  add("Display shelf", function() reset(); v.mode = "shelf"; v.shelfPage = 1 end, true)
   add("Shop", function() reset(); v.mode = "shop" end)
   for _, sec in ipairs({ "dungeon", "raid", "holiday" }) do add("Shop: " .. sec .. " aisle", function() reset(); v.mode = "shop"; v.shopSection = sec; v.shopPage = 0 end, true) end
   add("Grading desk", function() reset(); v.mode = "shop"; v.shopSection = "grading" end)

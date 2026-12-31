@@ -235,7 +235,7 @@ local FEATS = {
   { id = "crate1", cat = "dungeons", name = "Crate Breaker", text = "Open a dungeon pack.", pts = 10, need = 1, have = function(a) return cnt(a, "dunpack") end, reward = { coins = 25 } },
   { id = "crate25", cat = "dungeons", name = "Delver", text = "Open 25 dungeon packs.", pts = 25, need = 25, have = function(a) return cnt(a, "dunpack") end, reward = { title = "Delver" } },
   { id = "chains", cat = "dungeons", name = "Chainbreaker", text = "Open a raid pack.", pts = 15, need = 1, have = function(a) return cnt(a, "raidpack") end, reward = { back = "Ember" } },
-  { id = "dunsets", cat = "dungeons", name = "Keeper of Many Doors", text = "Finish the first stage of 5 dungeon sets.", pts = 30, need = 5, have = function(a) return countSets(a, function(s) return s.dungeon and not s.field end) end, reward = { title = "Keeper of Doors" } },
+  { id = "dunsets", cat = "dungeons", name = "Keeper of Many Doors", text = "Finish the first stage of 5 dungeon sets.", pts = 30, need = 5, have = function(a) return countSets(a, function(s) return s.dungeon and not s.field and not s.road end) end, reward = { title = "Keeper of Doors" } },
   { id = "field1", cat = "field", name = "Naturalist", text = "Finish a Field Guide page.", pts = 15, need = 1, have = function(a) return countSets(a, function(s) return s.field end) end, reward = { title = "Naturalist" } },
   { id = "field10", cat = "field", name = "Field Researcher", text = "Finish 10 Field Guide pages.", pts = 30, need = 10, have = function(a) return countSets(a, function(s) return s.field end) end, reward = { coins = 150 } },
   { id = "duel10", cat = "duels", name = "Duelist", text = "Win 10 duels.", pts = 10, need = 10, have = function(a) return cnt(a, "duel") end, reward = { coins = 30 } },
@@ -302,7 +302,7 @@ function RG.ArcadeCollectorPack(got, meta)
   end
   if shiny > 0 then questEvent(a, "shinyCard", shiny) end
   if meta and meta.dungeon then
-    bump(a, "dunpack"); questEvent(a, "dunpack", 1)
+    if not (RG.ArcadeRoadSet and RG.ArcadeRoadSet(meta.dungeon)) then bump(a, "dunpack"); questEvent(a, "dunpack", 1) end
     for _, d in ipairs(RG.ARCADE_DUNGEONS or {}) do if d[1] == meta.dungeon and d.raid then bump(a, "raidpack") end end
   end
   local h = date and tonumber(date("%H"))
@@ -409,6 +409,7 @@ table.insert(RG.ArcadeCardHooks, function(w, card, finish)
     end
   end
 end)
+if RG.ArcadeRoadHooks then table.insert(RG.ArcadeRoadHooks, RG.ArcadeCardHooks[#RG.ArcadeCardHooks]) end   -- (a road card wears it too: ArcadeRoad.lua)
 function RG.ArcadeSeen(w)
   local a = store(); local c = w and w.card
   if not (a and c and a.fresh and a.fresh[c.key or c.name]) then return end

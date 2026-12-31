@@ -10,7 +10,6 @@
 - Fixed: in the Dungeons view, a quest that leads to one of the dungeon's quests could say "to do" with no step for it, and clicking it only opened your quest log (A Recipe For Death, for Ruins of Lordaeron). It's now a step like the others, and a click makes it the current one.
 - **What it took: "party kills" when you were in a group.** The card at a quest's hand-in counts your party's kills with yours, and now says so.
 - **Less to read when a dungeon is ready.** The card has a green READY, the dungeon's name and where its entrance is, and the list says "Ready for Ruins of Lordaeron!".
-
 - **In a dungeon, "To do now" is what you can do in there.** Finished quests are under "Hand in after the run" until you leave, and other quests' steps outside are under "To do outside the dungeon".
 - **Looted an item that starts a quest? The tracker says so.** The Ordered Guide and Zone Quests list it at the top, under "Start from your bags", with the item to click and a button that starts it, and no longer send you to the mob that drops it. In the Dungeons view the quest moves to the top of "To do now" (Unending Torment and Crest of Lordaeron, in Ruins of Lordaeron). Before, it stayed under "Picked up in the run".
 - **New section: Reputation.** All Reputations has every faction the game lists for you, with your standing and what the next one gives; the ones with something ahead for you come first, the closest at the top. Click one to see everything it sells at each standing: the pieces your class can use and your professions' recipes by name, the rest as a count. Writs lists the Craftsman's Writs you haven't done by who takes them, the cheapest reputation first, and Waylaid Crates shows what a Merchant's Favor costs from each crate.
@@ -19,9 +18,120 @@
 - Fixed: in Zone Quests, Skip did nothing once every step left in the zone was skipped, even with part of a quest to do elsewhere. That trip now comes next.
 - Fixed: attuned to Onyxia's Lair, the tracker's Raid Prep only said so. It now takes you to her lair in Dustwallow Marsh, arrow included, as soon as you hand in the last quest. Follow on the Tracker on her Attunement tab does the same.
 - Fixed: in the Dungeons view, Searching for the Lost Satchel said "hand in" under "To do now", though its hand-in is a corpse inside Ragefire Chasm. It's now kept for the run. The same goes for Commander Gor'shak, Marshal Windsor and Kharan Mighthammer (Blackrock Depths) and Operative Bijou (Lower Blackrock Spire).
-
-## v1.106.1
 - **The Right Piece of Lord Valthalak's Amulet: the card says to combine the pieces.** The quest wants the whole amulet, not the Right Piece the ghosts drop. Once they're dead, the step card says to combine the three pieces, with a button that uses the Right Piece, and the arrow points to Bodley. If a piece isn't in your bags, it says which one and whether it's in your bank. Before, it stayed at 0/1 and went on telling you to use the Brazier of Beckoning.
+
+## v1.116.0
+- **166 new cards.** The three new sets are under **The Road** in the Shop, the Album and Sets. Each has its own pack: 5 cards for 70 coins, always for sale.
+  - **Old School** (30): famous cards as they would have been printed long ago, with thick borders and small framed pictures. The rarer prints have starry foil.
+  - **Heroes and Villains** (42): two heroes for each class in frames of its class color, and 24 villains on black cards that light up when you point at them.
+  - **Grand Paintings** (54): six paintings of nine cards each, for Molten Core, Blackwing Lair, Naxxramas, Zul'Gurub, the Ruins of Ahn'Qiraj and the Temple of Ahn'Qiraj. "See the paintings" in the Album puts your pieces side by side.
+- **Alternate art:** 40 famous characters have a second painting, like Sylvanas before the Scourge, Magni turned to stone or Stitches on the road to Darkshire. Any pack can hold one, about 1 pack in 40. An alternate plays exactly like the card it's based on, and the two share one place in a deck. You can't craft them.
+- **Alternate art has its own reveal.** The card turns over with the painting you know, which then burns away to the new one. Calm reveals (/wp cards calm) skips it.
+- **New achievements** for alternate art, class heroes and each finished painting.
+- Some packs may hold a card that isn't on any list. You'll know it when it turns.
+- Fixed: Violence Into Verdure in Mount Hyjal could send you back to a wreck you'd already used. It points to the one that's left again.
+- Fixed: five new Hyjal Summit cards had no picture and no line of story.
+- To play a guildmate, you both need this version. Restart WoW fully after updating, or the new pictures won't show.
+
+## v1.115.0
+- **Tailoring 250-300 follows wow-professions.com's new route:** 39 Runecloth Headbands (or Cuffs) to 280, then 58 Runecloth Shoulders or Wizardweave Turbans to 300. With the Turban pattern, switch at 270 instead.
+- Quest, gear, map and profession data updated from WoW Forever's latest game data (the last two automatic updates had stopped on a card check that didn't know about the hand-picked looks and the new painted road cards).
+
+## v1.114.0
+- **Every older boss has a new painting.** 407 cards, from Edwin VanCleef to Ragnaros, show the boss large in its own home, stepping out of the frame. That's every boss and Legendary creature that was here before v1.113.0, except Deathless Marrow and Well of Sorrow, which the game has no real model for.
+- **The crowns and side rails stay,** now behind the boss, so its head and shoulders stand in front of them. The frame is gold for Legendary, purple for Epic and blue for Renowned.
+- **All 400 older place cards are picture postcards,** with the place's painting over the whole card.
+- **Bosses still move.** On the big card a boss breathes, lunges when its card turns over or when you point at it, and leans toward your mouse. Calm reveals (/wp cards calm) keeps it still.
+- The 54 boss Full art scenes haven't changed, and neither have item cards, other creatures or any card's rules.
+- **Also new since v1.112.0** (v1.113.0, in this download):
+  - 230 new cards in five new sets: Legends of the Road, Famous Places, Companions and Common Folk, The Spellbook and Battlegrounds. Each has its own pack for 70 coins.
+  - A Mythic for each holiday, in about 1 in 10 of that holiday's packs and certain by the tenth.
+  - Nine new links between cards, for places by day and night and for the wide views.
+- To play a guildmate, you both need this version. Restart WoW fully after updating, or the new pictures won't show.
+
+## v1.113.0
+- **230 new cards in five new sets,** each with frames of its own. Find them under **The Road** in the Shop, the Album and Sets.
+  - **Legends of the Road** (62): Hogger, Stitches, Mankrik and other famous faces, 10 travel posters for the boats, zeppelins and flights, and 12 story cards.
+  - **Famous Places** (46): towns as postcards, six cities and towns by day and by night, and three views that each run over three cards.
+  - **Companions and Common Folk** (55): 25 small pets, and the murlocs, kobolds and guards you meet everywhere.
+  - **The Spellbook** (45): five spells for each class. They only go in a deck of that class.
+  - **Battlegrounds** (16): Warsong Gulch, Arathi Basin and Alterac Valley, with their generals and soldiers.
+- **New packs:** each set has its own pack: 5 cards for 70 coins, always for sale, with nothing to clear first.
+- **Nine new links between cards:** own a place by day and by night, or all three cards of a wide view, for a one-time coin reward.
+- **A Mythic for each holiday,** like Omen for the Lunar Festival. It's in about 1 in 10 of that holiday's packs, and certain by the tenth. The trophy hall has a place for each.
+- The Shop's banners are narrower, so the four kinds of pack fit side by side.
+- To play a guildmate, you both need this version. Restart WoW fully after updating, or the new pictures won't show.
+
+## v1.112.0
+- **New rules for 1,029 item and place cards.** No two item or place cards are the same any more. Every weapon equips a weapon, cloaks often give Stealth, shields often give Armor, and a place plays like what it is: a graveyard raises the dead and The Dark Portal brings Felhounds.
+- **The Arena was balanced again** for the new rules. **Your decks will play differently,** so have a look at them. For two weeks, changed cards sell back for their full crafting value.
+- **No more black shadows.** 85 more creatures show their own model from the start, and 13 the game can't show properly have a look close to their own.
+- **Twelve cards are back in packs,** Ragnaros and Hakkar among them. They were held back until they had a picture.
+- **Creatures stand closer and brighter.** 386 fill more of their picture, and the dark ones have more light.
+- **Look-alikes are told apart.** Creatures that share a model, like Firemaw and Ebonroc, stand their own way in light of their own colour.
+- **Item pictures are brighter and closer,** so belts, gloves and bracers are easy to make out.
+- The Emperor's New Cape and Glaive of the Defender have a picture instead of an icon.
+- Fixed: the line with a card's kind and rarity was cut in half on medium-size cards.
+- Fixed: rules ran into the attack and health on small Mythic and Camp cards, and the holly covered them on Winter Veil cards.
+- Fixed: some creatures summoned the wrong thing. Rippa the shark brings a Young Frenzy, not a Wolf Pup.
+- Fixed: a few cards said the same sentence twice.
+- **Also new since v1.106.0** (v1.107.0 to v1.111.0, all in this download):
+  - New pictures on all 382 place cards, and real pictures on the item cards.
+  - A front of its own for every pack, a new way to open them, and the boss hoard: 1 in 300 dungeon, raid and holiday packs holds only Holo cards or better.
+  - 54 dungeon bosses with a Full art scene that moves with your mouse, and bosses that attack and speak.
+  - A foil for every finish, frames that show a card's rarity, and side rails for each dungeon.
+  - Card history on the back, a display shelf, linked cards, and a line of story on every card.
+  - Hand-made abilities for 780 cards, and a way of playing for every dungeon set.
+- To play a guildmate, you both need this version. Restart WoW fully after updating, or the new pictures won't show.
+
+## v1.111.0
+- **Living scenes.** The 54 boss Full art scenes have depth: the place, the boss and the sparks move apart as the card turns with your mouse, and the foil shines behind the boss instead of over it. The boss lunges at you when its card turns over and when you point at the big card. The bosses are drawn sharper too.
+- **Boss hoard.** 1 in 300 dungeon, raid and holiday packs is a hoard: every card in it is a Holo or better. You see it as you open it, when light cracks through the front of the pack. The pack's screen and tips show the odds.
+- Calm reveals (/wp cards calm) keeps the scenes still and leaves out the hoard's burst.
+
+## v1.110.0
+- **Every card has a line of its own.** 2,444 short lines, funny, sad or grim, on the card and in its tip. The dry facts moved to the card's details.
+- **Armour, rings, necklaces and trinkets have real pictures.** Armour is worn on a stand in the game's own textures, jewellery lies on a velvet cushion, and trinkets stand in a glass case. Before, 491 item cards only had their icon.
+- **Bosses move and speak.** Legendary and Mythic creatures attack, roar or cast when their card turns over and when you point at the big card, and 67 of the famous ones say their line: "By fire be purged!" Calm reveals (/wp cards calm) keeps them still and only shows the line.
+- **54 dungeon bosses have a Full art scene:** caught in the middle of their fight in their own dungeon, with fire, frost, lightning or shadow round them.
+- **Linked cards.** 45 groups belong together: both Warglaives, Baron Rivendare and his Runeblade, the Four Horsemen. The big card shows a card's partners in small round frames, grey until you own them. Own a whole group in any print and the new Linked cards achievements pay coins.
+- **379 more creatures have an ability made for them,** instead of a plain one.
+- **Legendary is rarer.** 48 lesser-known Legendaries are Epic now, so a Legendary is a name you know. For two weeks, copies you already own sell back at their old Legendary value.
+- The Arena was balanced again for the new abilities.
+
+## v1.109.0
+- **Every pack has its own front.** All 28 dungeons, the 3 raids and the 6 holidays show a boss and their own place, in a frame made of their own materials: planks and lanterns for The Deadmines, gears for Gnomeregan, coral for Blackfathom Deeps. The regular packs come in copper, silver and gold.
+- **A new way to open a pack.** The powder keg is gone. Tear the top off, and a dungeon's frame bursts into pieces with its boss as a dark shape in the light, before the cards come out. Raid packs are chained shut and holiday packs are tied with a ribbon.
+- **Gems on the card backs** show how good the card inside is, from one to six, as well as the colour of the glow.
+- **Mythics step out of their frame** under a gold crown. When you pull one, you see its dark shape and the name of its place first. Click to skip that.
+- **Every finish has its own foil:** runes on Holo, flowing ley lines on Full art, hammered gold leaf on Gilded, ice on Frostbound and cut crystal on Prismatic and dungeon Mythics. It lies behind the character and moves with your mouse on a big card.
+- **Dungeon cards have side rails** in their dungeon's materials, and rarity shows in the shape of the frame, not only in its colour.
+- **Turn a card over** in the big view to see who first pulled it, when, and from which pack. Cards you already have say they were pulled before this was kept.
+- **A display shelf** (the Shelf button on Sets, or /wp shelf). Own every card of a dungeon, raid or holiday in Gilded and its boss stands there for good. A holiday with no Gilded cards counts Holo or better.
+- The Shop shows the real packs everywhere.
+- Calm reveals (/wp cards calm) also turns off the burst, the dark shape and the moving foils.
+- Fixed: the Prismatic print's moving edge could disappear.
+- Fixed: the frames on raid and Winter Veil cards covered their cost, attack and health.
+
+## v1.108.0
+- **Item cards show the item.** 361 weapons, shields, helms and shoulders are the game's own 3D models, lit and set in front of the place they come from: Sulfuras over the lava of Molten Core, the Butcher's Cleaver in Shadowfang Keep. Rings, trinkets and cloth keep their icon, with their dungeon, raid or zone behind it.
+- **Creatures stand at home.** Every creature card has its own zone, dungeon or raid behind it instead of a drawn sky.
+- **Ragnaros, Hakkar, Onyxia and Sorrow Wing have their picture.** The game leaves these models blank on a card, so the add-on brings its own picture of them.
+- **Dragons and giants fill their cards.** 82 creatures that stood small in the middle of their picture are closer.
+- **401 cards have an ability made for them,** every Legendary among them. Ashbringer deals double damage to Undead. Ragnaros can't attack, but hits a random enemy for 8 at the end of your turn. Baron Rivendare triggers your Deathrattles twice.
+- **Each dungeon's cards play their own way.** The Deadmines is Pirates and Combo, Gnomeregan is Mechs with Divine Shield, Uldaman is Taunt and Armor. A set's Album page and its pack in the Shop say how it plays.
+- **The other cards got new rules too,** with many more kinds of effects. Far fewer cards only have attack and health. An item's rules follow what it is: swords are weapons, shields protect. The Lunar Festival's Elders help each other, and holiday candy costs 1 or 2.
+- **The Arena was balanced again** over tens of thousands of simulated duels. **Your decks will play differently,** so have a look at them. Your collection is unchanged: every card, print and grade is still yours.
+- **Heroes:** the Rogue's Dagger Mastery equips a 1/2 Dagger (it was 2/2) and the Shaman's Totemic Call costs 2 mana (it was 3). They were the strongest and the weakest hero.
+- **Arena board:** your weapon shows its own picture, and pointing at it says what it does. Webbed minions and minions with a lasting effect have an icon.
+- The keywords on Gilded prints are easier to read.
+- The card called TESTAzshara is now Forlorn Ridge. If you own it, your copies and decks keep it.
+- To play a guildmate, you both need this version.
+
+## v1.107.0
+- **New art on every place card.** All 382 place cards now show the place itself, drawn from the game's own world with its buildings, trees, water and light, instead of the old painted landscapes. Full art prints have their own taller picture.
+- **The picture fills the card's art window,** with no second gold frame inside it. The pack shop and the pages that show a place use the new pictures too.
+- **Alterac Valley, Riverglades, Shen'dralas and Zephras Isle show a place of their own** instead of a picture borrowed from another zone.
 
 ## v1.106.0
 - **Mages: the guide says to cast your own teleport.** Once you've learned a capital's teleport, the step card, the arrow and the travel line say Cast Teleport: Undercity instead of asking in chat for a portal. With no Rune of Teleportation in your bags, it says to buy one first.

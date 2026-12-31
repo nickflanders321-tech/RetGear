@@ -11,10 +11,10 @@ This WoW Forever Blacksmithing leveling guide will show you the fastest and chea
 10x Green Dye (vendor)
 150-210
 180x Iron Bar
-30x Green Dye (vendor)
 60x Solid Stone
 75x Steel Bar (if you have Mining: 75 Iron Bar + 75 Coal )
 204x Mithril Bar
+30x Green Dye (vendor)
 210-245
 1x Plans: Mithril Spurs
 172x Mithril Bar
@@ -102,6 +102,7 @@ Artisan Blacksmithing (210-300)
 245-270
 27x Imperial Plate Bracers - 540 Thorium Bar, 27 Star Ruby
 The Officer's Gloves are usually cheaper than the bracers, but only from 250 to 255. The Plans: Officer's Gloves bind when picked up and drop in dungeons, so make them only if you already have the plans.
+If you want to take 270-300 slowly, you can use Dedicated Study , a Legacy perk in the Professions tree. It gives you +1 skill point once every 23 hours, so you can basically level to 300 in 30 days for free. It's really up to you how soon you want to reach 300.
 270-300
 270-275
 8-11x Imperial Plate Bracers

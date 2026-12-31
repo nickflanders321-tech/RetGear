@@ -63,7 +63,7 @@ local function progress(L, view)
     local st
     for _, x in ipairs(sets) do if x.name == view.album then st = x end end
     st = st or sets[1]
-    if st and #st.cards > 0 then
+    if st and #st.cards > 0 and not st.secret then
       have, total = 0, #st.cards
       for _, c in ipairs(st.cards) do if u.owned(a, c.id) > 0 then have = have + 1 end end
     end

@@ -1,0 +1,1 @@
+{"name": "Shadra'Alor", "map": 0, "mood": "gold", "sunSide": 110, "light": {"sunEl": 30, "lamp": 1.6, "zen": "#4f8fc0", "fogC": "#9fc0b8", "ambU": "#9fb8e0"}, "clear": 30, "clearTo": 0.95, "focus": [0.5, 0.55, 0.5, 0.4], "note": "the great stair of the ziggurat, straight on, over its pool", "eye": [-378, -2862, {"up": 10}], "look": [-368, -2996, 97], "fov": 40}

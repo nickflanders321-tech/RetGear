@@ -41,7 +41,7 @@ for i, d in ipairs(RG.ARCADE_DATA) do
     elseif not e then bad[#bad + 1] = "place with no painting: " .. name
     else
       local atlas, cell = e[1], e[2]
-      if not (atlas and atlas >= 1 and atlas <= 4) or not (cell and cell >= 0 and cell < 96) then bad[#bad + 1] = "place painting out of range: " .. name
+      if not (atlas and atlas >= 1 and atlas <= 8) or not (cell and cell >= 0 and cell < 54) then bad[#bad + 1] = "place painting out of range: " .. name
       else
         local k = atlas .. ":" .. cell
         if cellUse[k] then bad[#bad + 1] = "two places share one painting: " .. name .. " and " .. cellUse[k] end

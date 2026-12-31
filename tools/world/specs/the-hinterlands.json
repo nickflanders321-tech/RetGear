@@ -1,0 +1,1 @@
+{"name": "The Hinterlands", "map": 0, "eye": [380, -3560, {"up": 50}], "look": [640, -3408, 128], "fov": 46, "mood": "day", "sunSide": 85, "light": {"sunEl": 28, "zen": "#2f6fc4", "fog": 0.9, "sun": "#ffe4b4"}, "clear": 26, "clearTo": 0.75, "far": 5000, "objects": 5500, "focus": [0.5, 0.6, 0.5, 0.35], "note": "a waterfall from the bald crags into a pine-ringed lake"}

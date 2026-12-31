@@ -115,6 +115,8 @@ for i, d in ipairs(RG.ARCADE_DATA or {}) do
   CARDS[i] = { id = i, kind = d[1], name = d[2], tier = d[3], ref = d[4], text = d[5], dun = d[6], field = d[7], bound = d[8], key = d[9] }
   local my = (d[3] == 7 and RG.ARCADE_MYTHIC and RG.ARCADE_MYTHIC[d[2]]) or (d[8] and RG.ARCADE_CAMP and RG.ARCADE_CAMP[d[2]])
   if my then CARDS[i].mythic = my; if my.icon then CARDS[i].icon = "Interface\\Icons\\" .. my.icon end end
+  local rd = RG.ARCADE_ROAD and RG.ARCADE_ROAD[d[9] or d[2]]   -- (a road card: painted by ArcadeRoad.lua)
+  if rd then CARDS[i].road = rd; if rd.icon then CARDS[i].icon = "Interface\\Icons\\" .. rd.icon end end
 end
 RG.ARCADE_CARDS = CARDS
 -- Raiders: super rare cards of characters you have met (you, your group, anyone who chats near you),
@@ -151,7 +153,7 @@ end
 
 local function addRaider(name, class, race, sex)
   if not name or not class or byKey["@" .. name] then return end
-  if #CARDS >= #(RG.ARCADE_DATA or {}) + MAX_RAIDERS + (RG.__rivalCards or 0) then return end
+  if #CARDS >= #(RG.ARCADE_DATA or {}) + MAX_RAIDERS + (RG.__rivalCards or 0) + (RG.__secretCards or 0) then return end
   local cname = class:sub(1, 1) .. class:sub(2):lower()
   local ri = RG.ArcadeRaceInfo(race)
   local set = RG.ArcadeRaiderSet(name, class)   -- (one of the class's three raid sets, by the raider's name)
@@ -203,8 +205,19 @@ local function store()
     raidersLoaded = true
     for name, r in pairs(a.raiders) do addRaider(name, r[1], r[2], r[3]) end
     for name, r in pairs(a.rivals or {}) do if type(r) == "table" then RG.ArcadeAddRival(name, r.class, r.race, r.sex, r.n or 1) end end
+    if RG.ArcadeSecretSync then RG.ArcadeSecretSync(a, CARDS, byKey) end   -- (the secret rares you own: ArcadeGallery.lua)
   end
   a.cards = a.cards or {}
+  -- a card that shipped under a test name (Azshara's Forlorn Ridge): your copies and decks keep it under its real one
+  local old, new = "TESTAzshara", "Forlorn Ridge"
+  if a.cards[old] then
+    local from, to = a.cards[old], a.cards[new]
+    if type(from) == "table" and type(to) == "table" then for f, n in pairs(from) do if type(f) == "number" and type(n) == "number" then to[f] = (to[f] or 0) + n end end
+    else a.cards[new] = from end
+    a.cards[old] = nil
+    local function swap(t, deep) if t[old] ~= nil then t[new] = t[old]; t[old] = nil end; for k, v in pairs(t) do if v == old then t[k] = new elseif type(v) == "table" and deep < 4 then swap(v, deep + 1) end end end
+    if type(a.decks) == "table" then swap(a.decks, 1) end
+  end
   -- an Arena card update: changed cards sell back for their full crafting value for two weeks
   local P = RG.ARCADE_PATCH
   -- Only the copies you owned when the update came are refundable: they are counted then (a.refundOwned), so cards
@@ -234,8 +247,8 @@ local function store()
   end
   return a
 end
-local function owned(a, id) local c = a.cards[CARDS[id].key or CARDS[id].name]; return c and ((c[1] or 0) + (c[2] or 0) + (c[3] or 0) + (c[4] or 0) + (c[5] or 0)) or 0 end
-local function bestFinish(a, id) local c = a.cards[CARDS[id].key or CARDS[id].name]; if not c then return nil end; for f = 5, 1, -1 do if (c[f] or 0) > 0 then return f end end end
+local function owned(a, id) if not CARDS[id] then return 0 end; local c = a.cards[CARDS[id].key or CARDS[id].name]; return c and ((c[1] or 0) + (c[2] or 0) + (c[3] or 0) + (c[4] or 0) + (c[5] or 0)) or 0 end
+local function bestFinish(a, id) if not CARDS[id] then return nil end; local c = a.cards[CARDS[id].key or CARDS[id].name]; if not c then return nil end; for f = 5, 1, -1 do if (c[f] or 0) > 0 then return f end end end
 
 -- ---------------------------------------------------------------------------
 -- Coins from XP: 1 coin for every 2% of a level you gain
@@ -445,7 +458,7 @@ local function getSets()
   for _, d in ipairs(RG.ARCADE_DUNGEONS or {}) do
     local cs = {}
     for _, n in ipairs(d[5]) do if byKey[n] then cs[#cs + 1] = byKey[n] end end
-    if #cs >= 3 then duns[#duns + 1] = { name = d[1], cards = cs, dungeon = true, raid = d.raid, holiday = d.holiday, lo = d[3], hi = d[4], mythic = RG.ARCADE_SET_MYTHIC and byKey[RG.ARCADE_SET_MYTHIC[d[1]] or ""], reward = math.min(d.raid and 150 or 100, (d.raid and 30 or 10) + 2 * #cs) } end
+    if #cs >= 3 then duns[#duns + 1] = { name = d[1], cards = cs, dungeon = true, raid = d.raid, holiday = d.holiday, road = d.road, lo = not d.road and d[3] or nil, hi = not d.road and d[4] or nil, mythic = RG.ARCADE_SET_MYTHIC and byKey[RG.ARCADE_SET_MYTHIC[d[1]] or ""], reward = math.min(d.raid and 150 or 100, (d.raid and 30 or 10) + 2 * #cs) } end
   end
   -- WoW Forever dungeons the game data has no bosses or loot for yet: shown, empty, as coming soon (no rewards)
   for _, dn in ipairs(RG.ARCADE_DUNGEONS_SOON or {}) do duns[#duns + 1] = { name = dn, cards = {}, dungeon = true, soon = true, reward = 0 } end
@@ -455,6 +468,7 @@ local function getSets()
     for _, n in ipairs(p[3]) do if byKey[n] then cs[#cs + 1] = byKey[n] end end
     if #cs >= 1 then duns[#duns + 1] = { name = p[1], zone = p[2], cards = cs, field = true, reward = math.min(100, 10 + 3 * #cs) } end
   end
+  for _, s in ipairs(RG.ArcadeGallerySets and RG.ArcadeGallerySets(CARDS) or {}) do duns[#duns + 1] = s end   -- (alternate paintings, and the secrets you have found)
   for i = #duns, 1, -1 do table.insert(out, 1, duns[i]) end
   setCache, setCount = out, #CARDS
   return out
@@ -497,7 +511,7 @@ local function claimSets(a)
   a.setsDone = a.setsDone or {}    -- bronze (the first stage: what sets paid before stages)
   a.setStage = a.setStage or {}    -- [set] = highest stage paid
   local done, won = {}, {}   -- (won: for the celebration when the pack is open)
-  for _, s in ipairs(getSets()) do
+  for _, s in ipairs(getSets()) do if not s.secret then
     -- milestones on the way: a quarter, half and three quarters of a set's cards (any print) each pay a little, so a long
     -- set pays along the way and not only at the end (sets of 8 cards or more)
     if #s.cards >= 8 and not s.soon then
@@ -534,7 +548,7 @@ local function claimSets(a)
       won[#won + 1] = { name = s.name, stage = stage, text = RG.ArcadeStageText(s, stage) }
       if RG.ArcadeQuestEvent then pcall(RG.ArcadeQuestEvent, "set", 1, s, stage) end
     end
-  end
+  end end
   return done, won
 end
 
@@ -601,6 +615,7 @@ RG.ARCADE_PITY4 = 25   -- and a pack after this many without a full art (or Gild
 -- packs opened without it (after that, a copy is as rare as any Mythic)
 RG.ARCADE_MYTH_PITY = 10
 RG.ARCADE_MYTH_RATE = 0.1
+RG.ARCADE_HOARD_RATE = 1 / 300   -- a boss hoard: a place's own pack with every card a Holo or better (its front cracks with light: ArcadePackFx.lua)
 local STREAK_BONUS = 7         -- a reward seal for every 7th day in a row you break a seal
 local MANY_MAX = 10            -- most seals "Break all" opens at once
 
@@ -643,13 +658,13 @@ function RG.ArcadePackOdds(kind, dn)
   local raider = (byTier[6] and #byTier[6] > 0 and tierWeight > 0) and (TIER[6][2] / tierWeight) * (1 - COLLECTOR_LUCK) or 0
   local function card(from, f0) return raider * share(3, f0) + (1 - raider) * share(from, f0) end
   local function anyOf(f0) return 1 - (1 - card(1, f0)) ^ plain * (1 - card(2, f0)) ^ rare end
-  local mrate = TIER[7].rate
+  local mrate, hoard = TIER[7].rate, kind == "dungeon" and RG.ARCADE_HOARD_RATE or 0
   if dn and RG.ARCADE_SET_MYTHIC and RG.ARCADE_SET_MYTHIC[dn] then
     local a = WaypathDB and WaypathDB.arcade
     local c = byKey[RG.ARCADE_SET_MYTHIC[dn]]
     if c and not (a and owned(a, c.id) > 0) then mrate = RG.ARCADE_MYTH_RATE end
   end
-  return { mythic = math.floor(1 / (mrate * (def.weight or 1)) + 0.5), holo = anyOf(3), full = anyOf(4), size = def.size, rares = def.rares, pity = PITY,
+  return { mythic = math.floor(1 / (mrate * (def.weight or 1)) + 0.5), holo = (1 - hoard) * anyOf(3) + hoard, full = (1 - hoard) * anyOf(4) + hoard * (1 - (1 - share(3, 4)) ^ def.size), hoard = hoard > 0 and math.floor(1 / hoard + 0.5) or nil, size = def.size, rares = def.rares, pity = PITY,
     gilded = math.floor(1 / (1 - (1 - RG.ARCADE_GILDED_RATE) ^ def.size) + 0.5) }
 end
 -- one seal: pays for it, rolls the five cards, returns got, notes, meta
@@ -673,7 +688,7 @@ local function openOne(a, kind, dn)
     -- a dungeon pack: one you earned there, else coins once you've cleared it
     a.dpk = a.dpk or {}
     if (a.dpk[dn] or 0) > 0 then free = true; a.dpk[dn] = a.dpk[dn] - 1
-    elseif not ((a.dunClear and a.dunClear[dn]) or (a.dun and a.dun[dn])) then return nil, (RG.ArcadeIsRaid and RG.ArcadeIsRaid(dn)) and ("Defeat one of " .. dn .. "'s bosses to buy its packs.") or ("Clear " .. dn .. " once (three of its bosses) to buy its packs.")
+    elseif not ((a.dunClear and a.dunClear[dn]) or (a.dun and a.dun[dn]) or (RG.ArcadeRoadSet and RG.ArcadeRoadSet(dn))) then return nil, (RG.ArcadeIsRaid and RG.ArcadeIsRaid(dn)) and ("Defeat one of " .. dn .. "'s bosses to buy its packs.") or ("Clear " .. dn .. " once (three of its bosses) to buy its packs.")
     elseif (a.coins or 0) < packPrice(kind) then return nil, "A " .. dn .. " pack costs " .. packPrice(kind) .. " coins."
     else a.coins = a.coins - packPrice(kind) end
   elseif kind == "jumbo" and (a.bonus or 0) > 0 then bonus = true; a.bonus = a.bonus - 1   -- a reward pack is a jumbo
@@ -729,6 +744,7 @@ local function openOne(a, kind, dn)
     if mythic == myCard then a.mpity[dn] = nil; meta.mythGuaranteed = myDue or nil
     else a.mpity[dn] = meta.mythPityBefore + 1 end
   end
+  if kind == "dungeon" and math.random() < RG.ARCADE_HOARD_RATE then meta.hoard = true; a.hoards = (a.hoards or 0) + 1 end
   local gotFull = false
   local taken = {}   -- (a pack doesn't hold the same card twice while its pool has others: a small dungeon's single rare came out three times)
   for i = 1, size do
@@ -739,7 +755,9 @@ local function openOne(a, kind, dn)
     end
     taken[c] = true
     if i == size and mythic then c = mythic end
-    local least = c.tier == 6 and 3 or (c.tier == 7 and 4 or 1)
+    if RG.ArcadeGallerySwap then c = RG.ArcadeGallerySwap(a, c, byKey, meta) end   -- (now and then an alternate painting, or a card nobody told you about)
+    local least = c.tier == 6 and 3 or (c.tier == 7 and 4 or (RG.ArcadeGalleryLeast and RG.ArcadeGalleryLeast(c) or 1))
+    if meta.hoard then least = math.max(least, 3) end
     if i > size - def.rares then least = math.max(least, 2) end   -- the last cards: rare or better (one in a pack, two in a jumbo, three in a super jumbo)
     if i == size then least = math.max(least, ((a.pity or 0) >= PITY or bonus) and 3 or 2) end   -- the last card: holo after a long dry spell or from a reward pack
     if i == size and (a.pity4 or 0) >= RG.ARCADE_PITY4 then least = math.max(least, 4) end   -- the last card: a full art after a very long dry spell
@@ -790,11 +808,12 @@ local function openOne(a, kind, dn)
   local doneSets, won = claimSets(a)
   for _, s in ipairs(doneSets) do notes[#notes + 1] = "Set reward: " .. s end
   if #won > 0 then meta.stagesWon = won end
+  if meta.hoard then table.insert(notes, 1, "Boss hoard! Every card in this pack is a Holo or better") end
   if meta.streakReward then notes[#notes + 1] = STREAK_BONUS .. " days in a row: a reward pack is waiting" end
   -- set progress for the sets these cards belong to
   local touched, order = {}, {}
   for _, g in ipairs(got) do
-    local sn = (dn and g.card.tier ~= 7) and dn or setOf(g.card)
+    local sn = (dn and g.card.tier ~= 7 and not (RG.ArcadeFoundOnly and RG.ArcadeFoundOnly(g.card))) and dn or setOf(g.card)
     if not touched[sn] then touched[sn] = { gained = 0 }; order[#order + 1] = sn end
     if g.new then touched[sn].gained = touched[sn].gained + 1 end
   end
@@ -923,7 +942,7 @@ function RG.ArcadeGrantDungeon(dn, n, label)
 end
 function RG.ArcadeDungeonPacks(dn)
   local a = store(); if not a then return 0, false end
-  return (a.dpk and a.dpk[dn]) or 0, ((a.dunClear and a.dunClear[dn]) or (a.dun and a.dun[dn])) and true or false   -- (a.dun: clears from before dungeon packs)
+  return (a.dpk and a.dpk[dn]) or 0, ((a.dunClear and a.dunClear[dn]) or (a.dun and a.dun[dn]) or (RG.ArcadeRoadSet and RG.ArcadeRoadSet(dn))) and true or false   -- (a.dun: clears from before dungeon packs)
 end
 -- the level 60 present: three cards rated 105 or higher (new ones first) and five packs of every size
 function RG.ArcadeGiftCards()
@@ -1005,7 +1024,7 @@ local CRAFT_BASE = { 40, 80, 160, 320, 640 }
 local CRAFT_FINISH = { 1, 2, 5, 12 }
 function RG.ArcadeCraftCost(c, f)
   if (f or 1) > 4 then return nil end   -- (a Gilded print comes only from packs)
-  if not c or c.kind == 4 or c.field or c.bound or (c.tier or 6) > 5 then return nil end   -- (Field Guide and holiday cards come only from the world)
+  if not c or c.kind == 4 or c.field or c.bound or (c.tier or 6) > 5 or (RG.ArcadeFoundOnly and RG.ArcadeFoundOnly(c)) then return nil end   -- (Field Guide and holiday cards come only from the world)
   return (CRAFT_BASE[c.tier] or 640) * (CRAFT_FINISH[f or 1] or 1)
 end
 function RG.ArcadeCraft(c, f)
@@ -1024,6 +1043,11 @@ function RG.ArcadeCraft(c, f)
 end
 
 -- after an Arena card update, a changed card sells back for its full crafting value for two weeks
+-- (what it sells back for: a card whose rarity came down, ArcadeRarity.lua, still pays what it cost at the old one)
+function RG.ArcadeRefundValue(c, f)
+  local was = RG.ARCADE_WAS_TIER and RG.ARCADE_WAS_TIER[c.key or c.name]
+  return RG.ArcadeCraftCost(was and setmetatable({ tier = was }, { __index = c }) or c, f)
+end
 function RG.ArcadeRefundOpen(a, key)
   local P = RG.ARCADE_PATCH
   return P and P.changed and P.changed[key] and a and a.refundPatch == P.id and (a.refundUntil or 0) > time() and true or false
@@ -1046,9 +1070,9 @@ function RG.ArcadeRefund(c, f)
   local slot = a.cards[key]
   if not (slot and (slot[f] or 0) > 0) then return false, "You have no copy of that print." end
   if RG.ArcadeGradeFree and RG.ArcadeGradeFree(a, key, f) < 1 then return false, "Your copies of that print are graded: a case can't be refunded." end
-  if not RG.ArcadeCraftCost(c, f) then return false, "That print can't be refunded." end
+  if not RG.ArcadeRefundValue(c, f) then return false, "That print can't be refunded." end
   if RG.ArcadeRefundable(a, key, f) < 1 then return false, "Only copies you owned when the card changed can be refunded." end
-  local v = RG.ArcadeCraftCost(c, f) or 0
+  local v = RG.ArcadeRefundValue(c, f) or 0
   slot[f] = slot[f] - 1
   RG.ArcadeUseRefund(a, key, f, 1)
   a.coins = (a.coins or 0) + v
@@ -1070,7 +1094,7 @@ function RG.ArcadeSellExtras()
         -- copies owned when the card changed sell at full value (the one you keep counts as one of them); the rest at
         -- the normal price
         local full = c and math.min(extra, math.max(0, RG.ArcadeRefundable(a, key, f) - 1)) or 0
-        local fv = full > 0 and RG.ArcadeCraftCost(c, f) or nil
+        local fv = full > 0 and RG.ArcadeRefundValue(c, f) or nil
         if not fv then full = 0 end
         if full > 0 then rn = rn + full; rc = rc + full * fv; RG.ArcadeUseRefund(a, key, f, full) end
         coins = coins + (extra - full) * (RG.ArcadeFinishValue and RG.ArcadeFinishValue(byKey[key], f, FINISH[f][4]) or FINISH[f][4])
@@ -1518,7 +1542,7 @@ end
 -- ---------------------------------------------------------------------------
 local FDIR = "Interface\\AddOns\\Waypath\\Media\\Fonts\\"
 local WHITE = "Interface\\Buttons\\WHITE8X8"
-local FONT = { title = FDIR .. "Cinzel-ExtraBold.ttf", head = FDIR .. "Cinzel-SemiBold.ttf", body = FDIR .. "Marcellus-Regular.ttf" }
+local FONT = { old = RG.FONTS and RG.FONTS.display, title = FDIR .. "Cinzel-ExtraBold.ttf", head = FDIR .. "Cinzel-SemiBold.ttf", body = FDIR .. "Marcellus-Regular.ttf" }
 local CARD_V = 358 / 512               -- the card fills the top 358 rows of its 512-row textures
 local GOLDC = { 0.96, 0.82, 0.45 }
 local GOLDHEX = "|cfff5d273"
@@ -1557,7 +1581,7 @@ U.HALO = { [4] = 0.3, [5] = 0.45, [6] = 0.38 }
 -- dark text on parchment, light text on a Full art print's dark fade (the keyword colour and the story's grey follow)
 function U.ink(w, s)
   if not w.fullArt or type(s) ~= "string" then return s end
-  return (s:gsub("|cff9a3a08", "|cffffe9a8"):gsub("|cff6b5a42", "|cff9a9fad"))
+  return (s:gsub("|cff9a3a08", "|cffffe9a8"):gsub("|cff6b5a42", "|cffc2c0b6"))
 end
 
 local function lv(f) local l = f.GetFrameLevel and f:GetFrameLevel(); return type(l) == "number" and l or 1 end
@@ -1765,7 +1789,7 @@ local function makeCard(parent, w)
   f.artBg = f.artClip:CreateTexture(nil, "BACKGROUND", nil, 0); f.artBg:Hide()   -- (an item's soft backdrop: paint)
   f.glow = f.artClip:CreateTexture(nil, "BACKGROUND", nil, 1); f.glow:SetTexture(MEDIA .. "Glow"); f.glow:SetBlendMode("ADD"); f.glow:SetAllPoints(f.artClip)
   -- items: a spotlight in the rarity's colour behind the icon, so the picture is not a small icon on a dark window
-  f.spot = f.artClip:CreateTexture(nil, "BACKGROUND", nil, 2); f.spot:SetTexture(MEDIA .. "Glow"); f.spot:SetBlendMode("ADD"); f.spot:Hide()
+  f.spot = f.artClip:CreateTexture(nil, "ARTWORK", nil, -1); f.spot:SetTexture(MEDIA .. "Glow"); f.spot:SetBlendMode("ADD"); f.spot:Hide()
   f.emb = f.artClip:CreateTexture(nil, "BACKGROUND", nil, 3); f.emb:SetTexture(MEDIA .. "Slots"); f.emb:SetBlendMode("ADD"); f.emb:Hide()
   f.rays = f.artClip:CreateTexture(nil, "BACKGROUND", nil, 2); f.rays:SetTexture(MEDIA .. "Rays"); f.rays:SetBlendMode("ADD")
   f.rays:SetSize(aw * 1.5, aw * 1.5); f.rays:SetPoint("CENTER", f.artClip, "CENTER", 0, 0); f.rays:Hide()
@@ -1842,11 +1866,14 @@ local function makeCard(parent, w)
       GameTooltip:AddLine(c.name, t[1], t[2], t[3])
       do local st = store(); local mp = st and st.misprint and st.misprint[(c.key or c.name) .. ":" .. self.finish]
         if mp and mp > 0 then GameTooltip:AddLine("Misprint x" .. mp .. ": printed off-centre, and rarer for it", 1, 0.6, 0.36) end end
-      GameTooltip:AddLine(KIND[c.kind] .. "  ·  " .. TIER[c.tier][1] .. "  ·  " .. (RG.ArcadeFinishName and RG.ArcadeFinishName(c, self.finish, FINISH[self.finish][1]) or FINISH[self.finish][1]), 1, 1, 1)
+      GameTooltip:AddLine((RG.ArcadeRoadKind and RG.ArcadeRoadKind(c) or KIND[c.kind]) .. "  ·  " .. TIER[c.tier][1] .. "  ·  " .. (RG.ArcadeFinishName and RG.ArcadeFinishName(c, self.finish, FINISH[self.finish][1]) or FINISH[self.finish][1]), 1, 1, 1)
       GameTooltip:AddLine(c.text, 0.75, 0.75, 0.75, true)
+      do local story = not c.mythic and RG.ARCADE_LORE and RG.ARCADE_LORE[c.key or c.name]
+        if story then GameTooltip:AddLine('"' .. story .. '"', 0.86, 0.72, 0.5, true) end end
       if c.mythic and RG.Battle and RG.Battle.MYTHIC and RG.Battle.MYTHIC[c.name] then GameTooltip:AddLine(RG.Battle.MYTHIC[c.name][2], 1, 0.91, 0.66, true) end
       if c.mythic then GameTooltip:AddLine(c.mythic.one and "The rarest card: about 1 pack in 5,000, one per account. It can't be crafted, traded or sold." or (c.mythic.camp and ("Earned at " .. c.mythic.prof .. " " .. c.mythic.skill .. ". It can't be crafted or traded.")) or (c.mythic.mount and ("A Mythic mount: about 1 pack in " .. groupDigits(math.floor(#RG.ARCADE_MOUNT_ORDER / RG.ARCADE_MOUNT_RATE + 0.5)) .. ". It can't be crafted or traded.")) or "A Mythic: about 1 pack in " .. math.floor(1 / TIER[7].rate + 0.5) .. ". It can't be crafted or traded.", 0.8, 0.8, 0.8, true) end
       GameTooltip:AddLine("Duel power " .. power(c, self.finish) .. "  (quick card duels; the Arena uses the card's own mana, attack and health)", 0.7, 0.9, 0.7, true)
+      if RG.ArcadeBondTip then pcall(RG.ArcadeBondTip, c) end
       if self.copies and self.copies > 1 then GameTooltip:AddLine("You own " .. self.copies, 0.7, 0.7, 0.7) end
     end
     GameTooltip:Show()
@@ -1974,6 +2001,22 @@ RG.ARCADE_CAMFIX = {
   ["Twilight Corrupter"] = 1.14, ["Twilight Lord Kelris"] = 1.82, ["Varo'then's Ghost"] = 0.96, ["Vem"] = 1.14,
   ["Vengeful Ancient"] = 1.28, ["Vile Bat"] = 0.9, ["Witness: Baron Kazum"] = 1.14, ["Witness: High Marshal Whirlaxis"] = 1.44,
   ["Witness: Taerar"] = 1.21, ["Witness: Twilight Corrupter"] = 1.14,
+  -- (creatures that filled less than half their picture: closer)
+  ["Aku'mai Snapjaw"] = 0.97, ["Anathemus"] = 1.1, ["Anub'Rekhan"] = 1.02, ["Araga"] = 0.97, ["Arcane Aberration"] = 1.0, ["Avalanchion"] = 1.06,
+  ["Azuregos"] = 1.68, ["Bael'Gar"] = 1.1, ["Bayne"] = 1.06, ["Berylgos"] = 1.23, ["Broken Tooth"] = 0.97, ["Chatter"] = 1.07,
+  ["Cranky Benj"] = 0.97, ["Creepthess"] = 1.09, ["Death Flayer"] = 1.26, ["Duke Landressar"] = 1.06, ["Emeriss"] = 1.25,
+  ["Eranikus the Redeemed"] = 1.25, ["Eranikus, Tyrant of the Dream"] = 1.25, ["Eye of C'Thun"] = 1.02, ["Fankriss the Unyielding"] = 0.88,
+  ["Fireguard Destroyer"] = 1.04, ["Garr"] = 1.06, ["General Drakkisath"] = 1.6, ["Ghamoo-ra"] = 0.97, ["Gnarl Leafbrother"] = 1.15,
+  ["Gorefang"] = 1.14, ["Gretheer"] = 1.07, ["Gri'lek"] = 0.92, ["Grimungous"] = 1.1, ["Humar the Pridelord"] = 1.2, ["Ironback"] = 0.97,
+  ["Kashoch the Reaver"] = 1.1, ["Kresh"] = 0.97, ["Kurinnaxx"] = 0.88, ["Lady Onyxia"] = 1.25, ["Lethon"] = 1.31, ["Loatheb"] = 1.07,
+  ["Lokholar the Ice Lord"] = 1.06, ["Lord Incendius"] = 1.04, ["Lord Kazzak"] = 1.23, ["Lord Roccor"] = 1.04, ["Magmadar"] = 1.32, ["Magmus"] = 1.1,
+  ["Massive Infernal"] = 1.23, ["Molten Elemental"] = 1.04, ["Monnos the Elder"] = 1.1, ["Omen"] = 1.23, ["Onyxia"] = 1.25,
+  ["Petrified Treant"] = 1.15, ["Primordial Behemoth"] = 1.1, ["Princess Huhuran"] = 0.88, ["Ravasaur Hunter"] = 0.76,
+  ["Razorgore the Untamed"] = 1.6, ["Rekk'tilac"] = 1.07, ["Rumbler"] = 1.04, ["Scald"] = 1.04, ["Scalebeard"] = 0.97, ["Shanda the Spinner"] = 1.09,
+  ["Sleeping Dragon"] = 1.23, ["Smoldar"] = 1.04, ["Snort the Heckler"] = 1.26, ["Soul of Tanaris"] = 1.04, ["Spirit of Azuregos"] = 1.68,
+  ["Stone Fury"] = 1.04, ["The Beast"] = 1.32, ["The Master's Eye"] = 1.02, ["The Rake"] = 1.2, ["Theradrim Guardian"] = 1.04,
+  ["Vaelastrasz the Corrupt"] = 1.25, ["Volchan"] = 1.1, ["Witness: Azuregos"] = 1.68, ["Witness: Emeriss"] = 1.25, ["Witness: Lethon"] = 1.31,
+  ["Witness: Lord Kazzak"] = 1.23, ["Witness: Ysondre"] = 1.31, ["Ysondre"] = 1.31,
 }
 function RG.ArcadeCamScale(c)
   local k = CAM[c and c.ref or 7] or 1
@@ -1983,6 +2026,7 @@ function RG.ArcadeCamScale(c)
   local up = c and RG.ARCADE_SHAPE and RG.ARCADE_SHAPE[c.name]
   if up and up >= 1.5 and k > 1.5 then k = 1.5 end
   if c and RG.ARCADE_CAMFIX[c.name] then k = RG.ARCADE_CAMFIX[c.name] end
+  if c and RG.ARCADE_CLOSER and RG.ARCADE_CLOSER[c.name] then k = RG.ARCADE_CLOSER[c.name] end   -- (ArcadeCloser.lua: measured, so the creature fills its window)
   return k * ((RG.db and tonumber(RG.db.cardCam)) or 1)
 end
 function RG.ArcadeApplyCam(m, c)
@@ -2031,15 +2075,18 @@ local function dressCreature(w, c)
   if m.SetPortraitZoom then pcall(m.SetPortraitZoom, m, m.zoom) end
   -- (a Full art print's model window is the whole card, taller than the art window, and the game scales a model to its
   -- window's height: the camera sits back by as much, or the creature came out a third bigger and cut off: Plunder)
-  m.camMul = RG.ArcadeFullCam(w)
+  local twin = RG.ArcadeTwin and RG.ArcadeTwin(c.name)   -- (one of several with the same model: ArcadeLooks.lua)
+  local look = twin and RG.ARCADE_TWIN_LOOK[(twin - 1) % #RG.ARCADE_TWIN_LOOK + 1]
+  m.camMul = RG.ArcadeFullCam(w) * (look and look[2] or 1)
   RG.ArcadeApplyCam(m, c)
   if m.SetPosition then pcall(m.SetPosition, m, 0, 0, 0) end
-  m.face = (sharedModel(c) and seedOf(c.name) % 2 == 1) and -0.5 or 0.5
+  m.face = look and look[1] or 0.5
+  if RG.ArcadeLight then RG.ArcadeLight(m, c) end
   if m.SetFacing then pcall(m.SetFacing, m, m.face) end
   m:Show()
   return true
 end
--- a place card shows its own painting (Media/Arcade/PlacesN.tga, drawn by tools/arcade/art_places.py) in a gold frame
+-- a place card shows the place itself (Media/Arcade/PlacesN.blp, drawn from the game's world by tools/world)
 local function placeArt(w, c, full)
   local e = RG.ARCADE_PLACE and RG.ARCADE_PLACE[c.name]
   local scr = not e and RG.ARCADE_PLACE_FILE and RG.ARCADE_PLACE_FILE[c.name]
@@ -2047,27 +2094,25 @@ local function placeArt(w, c, full)
   local u = w.u
   local l, r, t, b
   if e then
-    local col, row = e[2] % 8, math.floor(e[2] / 8)
-    w.art:SetTexture(MEDIA .. "Places" .. e[1])
-    l, r, t, b = col * 120 / 1024, (col + 1) * 120 / 1024, row * 84 / 1024, (row + 1) * 84 / 1024
+    local file; file, l, r, t, b = RG.PlaceCell(c.name)
+    w.art:SetTexture(file)
   else
     -- a dungeon or raid: its own loading screen from the game's files, cut to the painting's shape
     w.art:SetTexture(scr[1])
-    -- (the top of a loading screen carries the game's logo: the painting is cut from below it)
+    -- (the top of a loading screen carries the game's logo and its foot the loading bar: the painting is cut from between them)
     -- (a wide screen is clear above and below its picture: cut inside it, or the card showed an empty strip)
-    if scr[2] == 1 then l, r, t, b = 0.234, 0.766, 0.17, 0.83 else l, r, t, b = 0.071, 0.929, 0.22, 1 end
+    if scr[2] == 1 then l, r, t, b = 0.234, 0.766, 0.17, 0.83 else l, r, t, b = 0.195, 0.805, 0.225, 0.795 end
   end
   w.art:ClearAllPoints(); w.iconBack:ClearAllPoints(); w.iconEdge:ClearAllPoints()
   if full then
     -- Full art: the picture is the whole card, with no border. A painted place has a tall painting of its own, in
-    -- the card's shape (PlacesTallN.tga, 112 x 157: tools/arcade/art_places.py tall). A dungeon's loading screen (and
+    -- the card's shape (PlacesTallN.blp: tools/world/pack.py). A dungeon's loading screen (and
     -- a place with no tall painting yet) is cut to the card's shape from the middle: the cut above is 120 x 84 in
     -- shape, so its sides are trimmed evenly instead of stretching it
     local tall = e and RG.ARCADE_PLACE_TALL and RG.ARCADE_PLACE_TALL[c.name]
     if tall then
-      local col, row = tall[2] % 9, math.floor(tall[2] / 9)
-      w.art:SetTexture(MEDIA .. "PlacesTall" .. tall[1])
-      l, r, t, b = col * 112 / 1024, (col + 1) * 112 / 1024, row * 157 / 1024, (row + 1) * 157 / 1024
+      local file; file, l, r, t, b = RG.PlaceCell(c.name, true)
+      w.art:SetTexture(file)
     else
       local want, has = (U.full[3] - U.full[1]) / (U.full[4] - U.full[2]), 120 / 84
       local cut = (r - l) * (1 - want / has) / 2; l, r = l + cut, r - cut
@@ -2077,11 +2122,13 @@ local function placeArt(w, c, full)
     w.iconBack:Hide(); w.iconEdge:Hide()
     return true
   end
+  -- the picture fills the card's art window: its sides are trimmed evenly to the window's shape
+  local want, has = (w.aw or 232) / math.max(1, w.ah or 182), 120 / 84
+  if want < has then local cut = (r - l) * (1 - want / has) / 2; l, r = l + cut, r - cut
+  else local cut = (b - t) * (1 - has / want) / 2; t, b = t + cut, b - cut end
   w.art:SetTexCoord(l, r, t, b)
-  local pw = 186 * u; local ph = pw * 84 / 120
-  w.art:SetPoint("CENTER", w.artClip, "CENTER", 0, 3 * u); w.art:SetSize(pw, ph)
-  w.iconBack:SetPoint("CENTER", w.artClip, "CENTER", 0, 3 * u); w.iconBack:SetSize(pw + 7 * u, ph + 7 * u)
-  w.iconEdge:SetPoint("CENTER", w.artClip, "CENTER", 0, 3 * u); w.iconEdge:SetSize(pw + 3 * u, ph + 3 * u)
+  w.art:SetAllPoints(w.artClip)
+  w.iconBack:Hide(); w.iconEdge:Hide()
   return true
 end
 
@@ -2166,6 +2213,7 @@ local function dressModel(w, c, finish)
   local ri = RG.ArcadeRaceInfo and RG.ArcadeRaceInfo(c.race)
   if not (ri and ri.id) then return false end
   m.cls = c.class; m.creature = false
+  if RG.ArcadeLight then RG.ArcadeLight(m, nil) end
   local _, gear = RG.ArcadeRaiderSet(c.name, c.class); m.gear = gear; m.face = RG.ArcadeRaiderFace(c.name)
   m:ClearAllPoints(); m:SetPoint("TOPLEFT", w.pic, "TOPLEFT", 2, -2); m:SetPoint("BOTTOMRIGHT", w.pic, "BOTTOMRIGHT", -2, 2)
   RG.ArcadeLayer(w, m, 2)
@@ -2255,11 +2303,12 @@ local function layoutText(w, big, name, text)
   end
   w.nameB:Show()
   local showType = w.cw >= 120
+  local typeH = math.max(7.5, 9 * u) + 3.5   -- (a line of its letters, whatever the card's size: in a strip of the card's own scale its lower half was cut off)
   local hasText = text and text ~= ""
   -- (a small card with rules, like a card in your Arena hand, has no room for both: the rules win)
   w.type:SetShown(w.cw >= 80 and (showType or not hasText))
   if showType and hasText then
-    w.type:ClearAllPoints(); w.type:SetPoint("TOPLEFT", w, "TOPLEFT", 14 * u, -252 * u); w.type:SetPoint("BOTTOMRIGHT", w, "TOPLEFT", 242 * u, -264 * u)
+    w.type:ClearAllPoints(); w.type:SetPoint("TOPLEFT", w, "TOPLEFT", 14 * u, -252 * u); w.type:SetPoint("BOTTOMRIGHT", w, "TOPLEFT", 242 * u, -(252 * u + typeH))
   elseif w.cw >= 80 and not hasText then
     -- a grid card has no room for rules: its type line sits in the middle of the panel, so the panel isn't blank
     showType = false
@@ -2282,7 +2331,7 @@ local function layoutText(w, big, name, text)
   if not (text and text ~= "") then w.text:SetText("") return end
   local fits = false
   if showType then
-    for _, tsz in ipairs({ 9, 8.5, 8 }) do if place(272, tsz) then fits = true break end end
+    for _, tsz in ipairs({ 9, 8.5, 8 }) do if place(math.max(270, 252 + typeH / u), tsz) then fits = true break end end
     if not fits then w.type:Hide() end
   end
   if not fits then
@@ -2333,8 +2382,16 @@ function RG.ArcadePaintMythic(w, card, copies, a)
   if w.cw >= 120 then
     setfont(w.mtext, "body", math.max(8, 10.5 * u))
     w.mtext:ClearAllPoints()
-    w.mtext:SetPoint("TOPLEFT", w, "TOPLEFT", 20 * u, -281 * u); w.mtext:SetPoint("BOTTOMRIGHT", w, "TOPLEFT", 236 * u, -(my.one and 333 or 335) * u)
+    -- (on a small card the attack and health numbers stand as high as the last lines: the rules keep between them)
+    local d = w.cw < 190 and RG.Battle and RG.Battle.defs and RG.Battle.defs[card.key or card.name]
+    local in_ = d and d.type == "minion" and 42 or 20
+    w.mtext:SetPoint("TOPLEFT", w, "TOPLEFT", in_ * u, -(in_ > 20 and 278 or 281) * u); w.mtext:SetPoint("BOTTOMRIGHT", w, "TOPLEFT", (256 - in_) * u, -(my.one and 333 or 335) * u)
     w.mtext:SetText(rules); w.mtext:Show()
+    local room = ((my.one and 333 or 335) - (in_ > 20 and 278 or 281)) * u
+    if RG.ArcadeFitMythic then
+      RG.ArcadeFitMythic(w, room)
+      if C_Timer and C_Timer.After then C_Timer.After(0, function() if w.card == card and w:IsVisible() then RG.ArcadeFitMythic(w, room) end end) end   -- (a text's height is only sure once it has been drawn)
+    end
     setfont(w.engr, "head", math.max(6, 7 * u))
     w.engr:SetText(engraved or ""); w.engr:SetShown(engraved ~= nil)
   else w.mtext:Hide(); w.engr:Hide() end
@@ -2417,6 +2474,17 @@ local function paint(w, card, finish, copies)
     w.iconEdge:SetPoint("CENTER", w.area, "CENTER", 0, 3 * u); w.iconEdge:SetSize((sz + 3) * u, (sz + 3) * u)
   end
   w.art:SetTexture(iconFor(card)); w.art:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+  -- (a weapon, shield, helm or shoulder: its own 3D model, drawn by tools/items, stands in the window instead of an icon)
+  local function itemArt()
+    if not RG.ItemCell or card.kind > 2 then return false end
+    local file, l, r, t0, b = RG.ItemCell(card.kind == 1 and card.ref or card.name)   -- (or one of the few creatures this client leaves blank: Ragnaros, Hakkar, Onyxia)
+    if not file then return false end
+    w.art:SetTexture(file); w.art:SetTexCoord(l, r, t0, b)
+    local sz = full and 226 * u or w.ah * 1.02
+    w.art:ClearAllPoints(); w.art:SetPoint("CENTER", w.area, "CENTER", 0, 0); w.art:SetSize(sz, sz)
+    w.iconBack:Hide(); w.iconEdge:Hide(); w.emb:Hide()
+    return true
+  end
   local scene = usesScene(card) and not hasArt(card)   -- drawn scenery only where the game has no art for the card
   if scene then
     if not rawget(w, "scn") then w.scn = newScene(w.artClip, w.aw, w.ah, w.pic) end
@@ -2426,12 +2494,14 @@ local function paint(w, card, finish, copies)
     -- an empty slot in the binder: a silhouette and the collector number
     w.body:Hide(); w.frameTex:Hide(); w.edge:Hide(); w.plate:Hide(); w.pill:Hide(); w.slot:Show(); w.glow:Hide(); w.rune:Hide(); w.iconBack:Hide(); w.iconEdge:Hide(); w.spot:Hide(); w.emb:Hide()
     w.win:Hide(); w.panel:Hide(); w.crest:Hide(); w.gem:Hide()
-    w.art:Show(); w.art:SetDesaturated(true); w.art:SetVertexColor(0, 0, 0, 0.6); placeIcon(74)
+    w.art:Show(); w.art:SetDesaturated(true); w.art:SetVertexColor(0, 0, 0, 0.6); if not itemArt() then placeIcon(74) end
     if scene then w.art:Hide() end
     w.nameB:Hide(); w.name:SetText(""); w.type:SetText(""); w.text:SetText(""); w.count:SetText(""); w.fin:SetText("")
     w.num:SetTextColor(0.5, 0.5, 0.56)
     return
   end
+  local look = RG.ArcadeLookOf and RG.ArcadeLookOf(card, finish)   -- (a road card, or an older boss or place in the same style: ArcadeRoad.lua)
+  if look then RG.ArcadePaintRoad(w, card, finish, copies, def, a, look) return end
   if card.mythic then
     RG.ArcadePaintMythic(w, card, copies, a)
     if RG.ArcadeMythicCardHook then pcall(RG.ArcadeMythicCardHook, w, card, finish) end   -- (its seal and effects: ArcadeMythicPlus.lua)
@@ -2448,7 +2518,7 @@ local function paint(w, card, finish, copies)
   w.glow:SetVertexColor(kc[1], kc[2], kc[3], 0.55)
   if card.kind ~= 4 and not scene then
     w.spot:ClearAllPoints(); w.spot:SetPoint("CENTER", w.area, "CENTER", 0, 3 * u); w.spot:SetSize(w.ah * 1.7, w.ah * 1.7)
-    w.spot:SetVertexColor(t[1], t[2], t[3], 0.55 + 0.08 * (card.tier or 1)); w.spot:Show()
+    w.spot:SetVertexColor(t[1], t[2], t[3], card.kind == 1 and 0.34 + 0.06 * (card.tier or 1) or 0.55 + 0.08 * (card.tier or 1)); w.spot:Show()
   end
   if card.kind == 1 then
     local sl = slotOf(card); local c0, r0 = sl % 4, math.floor(sl / 4)
@@ -2478,6 +2548,7 @@ local function paint(w, card, finish, copies)
   end
   if card.kind == 4 and dressModel(w, card, finish) then w.art:Hide(); w.iconBack:Hide(); w.iconEdge:Hide()
   elseif card.kind == 4 then ownScene()
+  elseif card.kind == 2 and not card.mythic and itemArt() then if rawget(w, "scn") then hideScene(w.scn) end; w.spot:Hide()
   elseif card.kind == 2 and dressCreature(w, card) then
     w.art:Hide(); w.iconBack:Hide(); w.iconEdge:Hide()
     -- every creature stands on a sky and ridge of its own, never with a drawn silhouette behind it (the model is the
@@ -2498,16 +2569,17 @@ local function paint(w, card, finish, copies)
         m:Hide()
         if not rawget(w, "scn") then w.scn = newScene(w.artClip, w.aw, w.ah, w.pic) end
         setScene(w.scn, card, false); w.spot:Hide(); w.iconBack:Hide(); w.iconEdge:Hide(); w.art:Hide()
+        if RG.ArcadeHomeBackdrop and not RG.ARCADE_SET_MYTHIC_OF[card.key or ""] then RG.ArcadeHomeBackdrop(w, card) end
       end)
     end
   elseif card.kind == 2 then ownScene()
-  elseif card.kind == 3 and placeArt(w, card, full) then -- painting in its gold frame
+  elseif card.kind == 3 and placeArt(w, card, full) then -- its picture fills the art window
   elseif card.kind == 3 and not scene then ownScene()
   elseif scene then
     w.iconBack:Hide(); w.iconEdge:Hide()
     w.art:Hide()
   else
-    placeIcon(full and 150 or 110)
+    if not itemArt() then placeIcon(full and 150 or 110) end
     -- an item's picture: its own icon, blown up soft and dim, fills the window behind the sharp one, so the frame holds
     -- the item's colours (not a small icon on a dark window, or a 64-pixel icon stretched blurry). Each card crops its
     -- backdrop its own way, so the items that share an icon (the rings) still differ.
@@ -2565,13 +2637,13 @@ local function paint(w, card, finish, copies)
   local hl = RG.ArcadeHilite
   local rules = def and def.text or ""
   if hl and rules ~= "" then rules = hl(rules) end
-  local story = card.def and card.lore or (not card.def and card.text) or ""
+  local story = card.def and card.lore or (not card.def and (RG.ARCADE_LORE and RG.ARCADE_LORE[card.key or card.name] or card.text)) or ""
   w.text:SetShown(true)
   if big then
     layoutText(w, true)
     fitText(w.name, card.name, 164 * u, 16 * u, 8.5, "title")
     setfont(w.text, "body", 11.5 * u)
-    w.text:SetText(U.ink(w, rules .. (rules ~= "" and story ~= "" and "\n" or "") .. (story ~= "" and ("|cff6b5a42" .. story .. "|r") or "")))
+    w.text:SetText(U.ink(w, rules .. (rules ~= "" and story ~= "" and RG.ArcadeStoryGap(def and def.text, story) or "") .. (story ~= "" and ("|cff6b5a42" .. story .. "|r") or "")))
   else
     local short = rules:gsub("%s+", " ")
     layoutText(w, false, card.name, w.cw < 120 and "" or U.ink(w, short))   -- (the grid shows the name and the numbers; the rest is on the inspect card)
@@ -2586,7 +2658,8 @@ local function paint(w, card, finish, copies)
   local label = w.cw >= 150
   w.pill:SetShown(label)
   setfont(w.fin, "title", math.max(6, 7 * u))
-  w.fin:SetText(label and ((RG.ArcadeFinishName and RG.ArcadeFinishName(card, finish, FINISH[finish][1]) or FINISH[finish][1]):upper()) or "")
+  -- (a dungeon's Mythic is always a Full art: what matters about it is that it is a Mythic)
+  w.fin:SetText(label and ((card.tier == 7 and finish <= 4 and "Mythic" or RG.ArcadeFinishName and RG.ArcadeFinishName(card, finish, FINISH[finish][1]) or FINISH[finish][1]):upper()) or "")
   w.num:SetShown(w.cw >= 100)
   w.count:SetText(copies and copies > 1 and ("x" .. copies) or "")
   if a and a.showcase then for _, k in ipairs(a.showcase) do if k == (card.key or card.name) then w.pin:Show() end end end
@@ -2615,6 +2688,7 @@ local SORTS = { "Owned", "Collection", "Rarity", "Name", "Power", "Graded", "Ful
 local FNAME = { "Common", "Rare", "Holo", "Full art", "Gilded" }
 -- what a pull is, as a player reads it: the card's rarity in its colour, then its print when that's more than a plain
 -- one ("Mythic", "Legendary  ·  Holo"). (A print's finish alone read as a rarity: a Mythic showed as "(Common)".)
+function RG.ArcadeStoryGap(rules, story) return #(rules or "") + #story < 105 and "\n \n" or "\n" end   -- (an empty line between a card's rules and its story, when there's room)
 function RG.ArcadePullLabel(tier, finish, card)   -- (on RG, not a local: this file's main chunk is at Lua's 200-local limit)
   local t = TIER[tier or 1] or TIER[1]
   local c = t[3]
@@ -2793,6 +2867,23 @@ local function makeCover(card)
   card.cover = c
   return c
 end
+-- how good the card inside is in gems along the back's foot, one to six: the glow's colour alone says nothing to a
+-- player who can't tell purple from blue
+function RG.ArcadeBackGems(c, n, col)
+  local gs = rawget(c, "gems")
+  if not gs then
+    gs = {}; c.gems = gs
+    for i = 1, 6 do
+      local g = c:CreateTexture(nil, "OVERLAY", nil, 2); g:SetTexture(MEDIA .. "Gem"); gs[i] = g
+    end
+  end
+  local w = c:GetWidth() or 136
+  local sz = math.max(9, w * 0.1)
+  for i, g in ipairs(gs) do
+    g:SetSize(sz, sz); g:ClearAllPoints(); g:SetPoint("BOTTOM", c, "BOTTOM", (i - (n + 1) / 2) * sz * 1.05, w * 0.07)
+    g:SetVertexColor(col[1], col[2], col[3], 1); g:SetShown(i <= n)
+  end
+end
 local function coverAnim(c, t)
   -- the glow says how good the card inside is, by the better of its rarity and its print: blue (Renowned or a Rare
   -- print), purple (Epic or Holo), gold (Legendary or Full art), red for a Raider, every colour for a Mythic
@@ -2800,6 +2891,7 @@ local function coverAnim(c, t)
   if c.prismatic then
     local r, g, b = hsv((t * 0.35 + c.phase) % 1, 0.55, 1)
     c.glow:SetVertexColor(r, g, b, 0.75 + 0.2 * math.sin(t * 4))
+    for i, gm in ipairs(rawget(c, "gems") or {}) do gm:SetVertexColor(hsv((t * 0.35 + c.phase + i * 0.1) % 1, 0.45, 1)) end
     return
   end
   local k = 0.5 + 0.5 * math.sin(t * (c.rare and 3 or 2) + c.phase * 5)
@@ -2990,6 +3082,7 @@ local function flip(i)
   end
   if spot then RG.ArcadeSpotlight(card, true) end
   c.flipping = true; anim[c] = nil
+  for _, gm in ipairs(rawget(c, "gems") or {}) do gm:Hide() end
   c.peel, c.lift, c.holding = 0, 0, false
   c.fold:Hide(); c.peek:Hide(); c:SetHeight(card.ch); c.tex:SetTexCoord(0, 1, 0, CARD_V)
   c:ClearAllPoints(); c:SetPoint("CENTER", 0, 0)
@@ -3001,9 +3094,10 @@ local function flip(i)
   local prism = RG.ArcadeIsPrismatic and RG.ArcadeIsPrismatic(g0.card, g0.finish)
   if prism then span = (store() or {}).calm and 0.8 or 1.8 end   -- a Prismatic: longer still, and its back runs through the spectrum
   -- the back turns away edge-on (the face stays hidden under it: faceHide), then the face is there in a flash of light
-  local t, turned, FLASH = 0, false, 0.22
+  local t, turned, FLASH = -(RG.ArcadeSpecialTurn and RG.ArcadeSpecialTurn(card, g0, reveal) or 0), false, 0.22   -- (a secret rare's back cracks first)
   c:SetScript("OnUpdate", function(self, dt)
     t = t + dt
+    if t < 0 then return end
     if turned then
       local f = math.max(0, 1 - (t - span) / FLASH)
       card.hl:SetAlpha(0.55 * f * f)
@@ -3040,7 +3134,7 @@ local function flip(i)
       -- every uncommon for a while, and the title said "Your rarest pull yet!" over plain cards)
       if g.record and (g.card.tier >= 4 or g.finish >= 3) then reveal.record = true; reveal.title:SetText("Your rarest pull yet!"); playSound(nil, nil, "best") end
       if g.card.tier == 7 then RG.ArcadeMythicMoment(g) end
-      if g.upgraded and RG.ArcadeUpgradeMoment then pcall(RG.ArcadeUpgradeMoment, card, g, reveal) end
+      if g.upgraded and RG.ArcadeUpgradeMoment and not rawget(card, "altFrom") then pcall(RG.ArcadeUpgradeMoment, card, g, reveal) end
       for _, fn in ipairs(RG.ArcadeRevealHooks or {}) do pcall(fn, card, g, reveal) end   -- (a raid boss roars)
       if reveal.flipped >= #reveal.got then
         reveal.all:Hide(); reveal.ok:SetText("Done")
@@ -3098,11 +3192,11 @@ local function placeCard(c, x, y, sc)
 end
 
 local function startDeal()
-  reveal.phase = "deal"; reveal.dealT = 0
+  reveal.phase = "deal"; reveal.dealT = -(rawget(reveal, "dealWait") or 0)   -- (a dungeon pack: its boss stands in the light first)
   reveal.sealFade = 0.55; reveal.sealGlow:Hide()
   reveal.plaque:SetShown(false)
   if rawget(reveal, "setNextUp") then reveal.setNextUp(false) end
-  reveal.title:SetText("Turn each card")
+  reveal.title:SetText(reveal.meta and reveal.meta.hoard and "Boss hoard!" or "Turn each card")
   local n = #(reveal.got or {})
   for i = 1, n do local x, y, sc = dealPositions(i, n); placeCard(reveal.cards[i], x, y, sc); reveal.cards[i]:Show(); reveal.cards[i]:SetAlpha(0) end
   setPlaque({ { "Tip", "A glowing back hides a better card   ·   hold a card to peek, let go to turn it" } })
@@ -3125,7 +3219,7 @@ end
 -- the seal gives way: shards fly, the table jolts, the cards are dealt
 local function tearOpen()
   if reveal.phase ~= "seal" then return end
-  if not rawget(reveal, "sealOwn") then playSound(nil, nil, "crack"); if playFx then playFx("tear") end end   -- (a keg has its own bang)
+  playSound(nil, nil, "crack"); if playFx then playFx("tear") end
   local c = reveal.sealCol or { 1, 0.8, 0.5 }
   for _, sh in ipairs(reveal.shards) do
     local ang = math.random() * 6.283
@@ -3137,7 +3231,7 @@ local function tearOpen()
   reveal.shardT = 0.8
   reveal.shakeT, reveal.shakeK = 0.3, 1.5
   for _, fn in ipairs(RG.ArcadeSealHooks or {}) do pcall(fn, "open", reveal) end   -- (planks, broken chains, snow)
-  reveal.holding, reveal.tear, reveal.picks, reveal.sealAt = false, 0, 0, nil
+  reveal.holding, reveal.tear, reveal.picks = false, 0, 0
   startDeal()
 end
 
@@ -3215,19 +3309,13 @@ function RG.ArcadeShowPull(sender, card, finish)
   local t = TIER[card.tier][3]
   toast.head:SetText((sender or "Someone") .. " pulled")
   toast.name:SetText(card.name); toast.name:SetTextColor(t[1], t[2], t[3])
-  toast.kind:SetText(KIND[card.kind] .. "  ·  " .. FNAME[finish] .. "\n" .. TIER[card.tier][1] .. (cardOdds(card, finish) and ("\nabout 1 in " .. groupDigits(cardOdds(card, finish)) .. " cards") or ""))
+  toast.kind:SetText((RG.ArcadeRoadKind and RG.ArcadeRoadKind(card) or KIND[card.kind]) .. "  ·  " .. FNAME[finish] .. "\n" .. TIER[card.tier][1] .. (cardOdds(card, finish) and ("\nabout 1 in " .. groupDigits(cardOdds(card, finish)) .. " cards") or ""))
   toast.age = 0; toast:SetAlpha(1); toast:Show()
   playSound(nil, nil, "toast")
 end
 
 -- the tear-off strip and its gold trim move together
-local function stripSet(r, sc, dx, dy, rot, alpha)
-  for _, t in ipairs({ r.strip, r.stripTrim }) do
-    t:SetSize(PKW * sc, PKW / 2 * sc); t:ClearAllPoints(); t:SetPoint("TOP", r.seal, "TOP", dx, dy)
-    if t.SetRotation then t:SetRotation(rot) end
-    t:SetAlpha(alpha)
-  end
-end
+local function stripSet(...) RG.PackStrip(...) end   -- (ArcadePackFx.lua)
 
 -- true while a pack is being opened and a card is still face down (or a Mythic's moment is playing): what the pack won
 -- (an achievement banner, say) waits for this to be over, or it would give the cards away before they are turned
@@ -3301,6 +3389,7 @@ function RG.ArcadeMythicMoment(g)
     m.flash = m.top:CreateTexture(nil, "OVERLAY", nil, 7); m.flash:SetAllPoints(m); m.flash:SetColorTexture(1, 0.93, 0.78, 1); m.flash:SetAlpha(0)   -- (a warm light, not a flat white sheet)
     m:SetScript("OnClick", function(self)
       local st = rawget(self, "st")
+      if st and st.now and st.t0 and st.now < st.t0 then st.t0 = st.now; return end   -- (the dark shape: on to the card)
       if st and st.now and st.t0 and st.now - st.t0 < st.endAt then st.t0 = st.now - st.endAt; return end   -- skip to the end
       anim[self] = nil; self:Hide()
       for _, l in ipairs(rawget(self.card, "ringGl") or {}) do l:SetAlpha(1) end
@@ -3370,14 +3459,50 @@ function RG.ArcadeMythicMoment(g)
   m.st = st
   m.card:SetScale(0.25)
   do local mdl = rawget(m.card, "model"); if mdl and mdl.creature and mdl.Hide then mdl:Hide() end end   -- (the creature waits for the landing)
+  -- a dungeon's or raid's Mythic keeps you guessing first: its boss is a dark shape in the light, then the place is named.
+  -- Whole the first time, shorter after that; a click goes on; none with calm reveals on
+  local pre, PRE = rawget(m, "prelude"), 0
+  local pf, pl, pr, pt, pb
+  if dunM and RG.BossCell and not (a and a.calm) then pf, pl, pr, pt, pb = RG.BossCell(dunM) end
+  if pf then
+    PRE = (a and a.mythSeen) and 1.3 or 2.4
+    if a then a.mythSeen = 1 end
+    if not pre then
+      pre = CreateFrame("Frame", nil, m); pre:SetAllPoints(m); pre:SetFrameLevel(lv(m) + 14); m.prelude = pre
+      pre.back = pre:CreateTexture(nil, "BACKGROUND"); pre.back:SetAllPoints(pre); pre.back:SetColorTexture(0.01, 0.01, 0.03, 1)
+      pre.glow = pre:CreateTexture(nil, "BORDER"); pre.glow:SetTexture(MEDIA .. "Glow"); pre.glow:SetBlendMode("ADD"); pre.glow:SetPoint("CENTER", 0, 10)
+      pre.rays = pre:CreateTexture(nil, "BORDER", nil, 1); pre.rays:SetTexture(MEDIA .. "Rays"); pre.rays:SetBlendMode("ADD"); pre.rays:SetPoint("CENTER", 0, 10)
+      pre.rim = pre:CreateTexture(nil, "BORDER", nil, 2); pre.rim:SetTexture(MEDIA .. "Glow"); pre.rim:SetBlendMode("ADD"); pre.rim:SetPoint("CENTER", 0, 10); pre.rim:SetVertexColor(1, 0.94, 0.8)
+      pre.boss = pre:CreateTexture(nil, "ARTWORK"); pre.boss:SetPoint("CENTER", 0, 10); pre.boss:SetVertexColor(0.02, 0.01, 0.03)
+      pre.name = fs(pre, "title", 22); pre.name:SetPoint("BOTTOM", 0, 92)
+      if pre.SetClipsChildren then pcall(pre.SetClipsChildren, pre, true) end
+    end
+    pre.boss:SetTexture(pf); pre.boss:SetTexCoord(pl, pr, pt, pb)
+    pre.glow:SetVertexColor(col[1], col[2], col[3]); pre.rays:SetVertexColor(col[1], col[2], col[3]); pre.name:SetTextColor(col[1] * 0.5 + 0.5, col[2] * 0.5 + 0.5, col[3] * 0.5 + 0.5)
+    pre.name:SetText(string.upper(dunM)); pre.name:SetAlpha(0); pre:Show()
+  elseif pre then pre:Hide() end
+  local function fanfare()
+    if prism then if not playFx("prismatic") then playFx("mythic") end else playFx(one and "ring" or "mythic") end
+    reveal.shakeT, reveal.shakeK = 0.35, (a and a.calm) and 0 or 4
+  end
   m:Show()
-  if prism then if not playFx("prismatic") then playFx("mythic") end else playFx(one and "ring" or "mythic") end
-  reveal.shakeT, reveal.shakeK = 0.35, 4
+  if PRE == 0 then fanfare() end
   local function clamp(v) return v < 0 and 0 or (v > 1 and 1 or v) end
   local function back(v) local c1 = 1.70158; return 1 + (c1 + 1) * (v - 1) ^ 3 + c1 * (v - 1) ^ 2 end
   anim[m] = function(self, t)
-    st.t0 = st.t0 or t; st.now = t
+    st.t0 = st.t0 or t + PRE; st.now = t
     local e = t - st.t0
+    if e < 0 then
+      local q = 1 + e / PRE   -- (0 to 1 through the prelude)
+      local z = 330 * (0.92 + 0.14 * q)
+      pre.boss:SetSize(z, z); pre.glow:SetSize(z * 2.3, z * 2.3); pre.rim:SetSize(z * 1.35, z * 1.35); pre.rays:SetSize(z * 2.4, z * 2.4)
+      if pre.rays.SetRotation then pre.rays:SetRotation(t * 0.12) end
+      pre.rays:SetAlpha(clamp(q / 0.4) * (0.2 + 0.25 * q)); pre.rim:SetAlpha(clamp((q - 0.1) / 0.5) * (0.65 + 0.1 * math.sin(t * 5)))
+      pre.boss:SetAlpha(clamp(q / 0.25)); pre.glow:SetAlpha(clamp(q / 0.25) * (0.7 + 0.3 * q))
+      pre.name:SetAlpha(clamp((q - 0.45) / 0.2))
+      self.veil:SetAlpha(1)
+      return
+    elseif PRE > 0 and not st.began then st.began = true; pre:Hide(); fanfare() end
     local k = clamp(e / 0.7)
     local done = e >= st.endAt
     -- flash, shockwaves (the third comes when the Ring's engraving is finished)
@@ -3398,7 +3523,10 @@ function RG.ArcadeMythicMoment(g)
     -- card is full size, with its camera set for that size (again at 0.9 s and 1.4 s, for a model that loaded late).
     -- Whatever the game does to a model's camera while its frame is growing, the boss is never seen half-zoomed.
     local model = rawget(self.card, "model")
-    if model and model.creature and model.Show then
+    local brk = rawget(self.card, "brk")   -- (ArcadeBorders.lua: its picture stands in for a model the client can't draw)
+    if brk and brk.pic then
+      if model and model:IsShown() then model:Hide() end
+    elseif model and model.creature and model.Show then
       local land = 0.75
       if e < land then
         if model:IsShown() then model:Hide() end
@@ -3586,7 +3714,7 @@ local function showReveal(got, notes, meta)
         reveal.picks, reveal.pickIdle = reveal.picks + 1, 0
         playSound(nil, nil, "pick")
         for _, fn in ipairs(RG.ArcadeSealHooks or {}) do pcall(fn, "pick", reveal, reveal.picks) end
-        if reveal.picks >= 3 and not rawget(reveal, "sealOwn") then tearOpen() end   -- (a seal with its own timing opens itself: ArcadePackFx.lua)
+        if reveal.picks >= 3 then tearOpen() end
       end
     end)
     reveal.share = gbtn(reveal, "Show off", 132, 30, function()
@@ -3671,7 +3799,9 @@ local function showReveal(got, notes, meta)
     nu.rows = {}
     for i, kk in ipairs(PACK_ORDER) do
       local r = {}
-      r.tex = nu:CreateTexture(nil, "ARTWORK"); r.tex:SetTexture(MEDIA .. "PackArt" .. i); r.tex:SetTexCoord(6 / 256, 250 / 256, 100 / 512, 468 / 512); r.tex:SetSize(27, 41)
+      r.tex = nu:CreateTexture(nil, "ARTWORK"); r.tex:SetSize(28, 42)
+      local file, x0, x1, y0, y1 = RG.PackCell(({ normal = "PACK", jumbo = "JUMBO", super = "SUPER JUMBO" })[kk])
+      if file then r.tex:SetTexture(file); r.tex:SetTexCoord(x0, x1, y0, y1) end
       r.name = fs(nu, "body", 13); r.name:SetTextColor(0.93, 0.89, 0.78); r.name:SetText(PACKS[kk].name)
       r.n = fs(nu, "head", 11); r.n:SetTextColor(0.769, 0.687, 0.522)
       nu.rows[i] = r
@@ -3737,11 +3867,7 @@ local function showReveal(got, notes, meta)
         elseif ins:IsShown() then ins:Hide(); ins.src = nil end
       end
       if self.phase == "seal" then
-        if rawget(self, "sealAt") then   -- (a lit fuse: the seal opens itself when it burns down)
-          self.sealAt = self.sealAt - dt
-          if self.sealAt <= 0 then self.sealAt = nil; tearOpen(); return end
-        end
-        if self.holding and not rawget(self, "sealOwn") then
+        if self.holding then
           self.holdT = self.holdT + dt
           local x, y = cursorXY()
           local d = math.sqrt((x - self.hx) ^ 2 + (y - self.hy) ^ 2)
@@ -3849,7 +3975,7 @@ local function showReveal(got, notes, meta)
     info[#info + 1] = { "Packs", GOLDHEX .. meta.many.count .. " packs at once|r   ·   the five best cards are shown" }
   elseif meta.dungeon then
     title = meta.dungeon .. " Pack"
-    info[#info + 1] = { "Contents", GOLDHEX .. def.size .. " cards|r from " .. meta.dungeon .. " only   ·   " .. def.rares .. " rare or better" }
+    info[#info + 1] = { "Contents", GOLDHEX .. def.size .. " cards|r from " .. meta.dungeon .. " only   ·   " .. def.rares .. " rare or better   ·   1 pack in " .. math.floor(1 / RG.ARCADE_HOARD_RATE + 0.5) .. " a boss hoard" }
     -- its own Mythic: how many more of its packs until it's certain
     local mp = meta.mythPityBefore
     if mp then
@@ -3875,16 +4001,16 @@ local function showReveal(got, notes, meta)
     if meta.dungeon and meta.mythPityBefore then o.mythic = math.floor(1 / (RG.ARCADE_MYTH_RATE * (def.weight or 1)) + 0.5) end
     info[#info + 1] = { "Odds", "|cffffe58cMythic 1 in " .. o.mythic .. " packs|r   ·   holo or full art in " .. math.floor(o.holo * 100 + 0.5) .. "%   ·   full art in " .. math.floor(o.full * 100 + 0.5) .. "%   ·   |cffffd36bGilded 1 in " .. o.gilded .. "|r" }
   end
-  -- a plain pack, jumbo or super jumbo has its own wrapper (picture and colour); gifts, reward packs and several packs
-  -- at once keep the tinted foil
-  local artN = (not meta.gift and not meta.bonus and not meta.many and kind ~= "dungeon") and (kind == "normal" and 1 or (kind == "jumbo" and 2 or 3)) or nil
-  reveal.artPack = artN
-  if artN then col = ({ { 0.62, 0.52, 1 }, { 1, 0.62, 0.28 }, { 0.3, 0.92, 0.82 } })[artN] end
+  -- its front (ArcadePackArt.lua): its dungeon's, raid's or holiday's, or its size's; the level 60 gift keeps the tinted foil
+  local front = RG.PackFrontOf and RG.PackFrontOf(meta, kind)
+  local kit = front and RG.PACK_KIT and RG.PACK_KIT[front]
+  if kit then col = kit[3] end
   reveal.sealCol = col
-  reveal.sealTex:SetTexture(MEDIA .. (artN and ("PackArt" .. artN) or "PackBody")); reveal.strip:SetTexture(MEDIA .. (artN and ("PackArtTop" .. artN) or "PackTop"))
-  reveal.trim:SetShown(not artN); reveal.packName:SetShown(not artN)
-  if artN then reveal.sealTex:SetVertexColor(1, 1, 1, 1); reveal.strip:SetVertexColor(1, 1, 1, 1)
-  else reveal.sealTex:SetVertexColor(col[1], col[2], col[3], 1); reveal.strip:SetVertexColor(col[1], col[2], col[3], 1) end
+  if not front then
+    reveal.sealTex:SetTexture(MEDIA .. "PackBody"); reveal.strip:SetTexture(MEDIA .. "PackTop")
+    reveal.sealTex:SetVertexColor(col[1], col[2], col[3], 1); reveal.strip:SetVertexColor(col[1], col[2], col[3], 1)
+  end
+  reveal.trim:SetShown(not front); reveal.packName:SetShown(not front)
   -- a pack the Prismatic meter pays out in stands on a violet glow, so you can see it before you open it
   if meta and meta.chaseFired then reveal.floor:SetVertexColor(0.75, 0.55, 1, 1); reveal.floor:SetSize(470, 110)
   else reveal.floor:SetVertexColor(1, 1, 1, 1); reveal.floor:SetSize(330, 70) end
@@ -3894,6 +4020,7 @@ local function showReveal(got, notes, meta)
   -- the wrapper: tinted by pack type, the rune in the medallion; several packs fan out
   reveal.emb:Hide(); reveal.sealCount:SetText(""); reveal.ribbon:Hide(); reveal.ribbonText:SetText("")
   for _, bt in ipairs(reveal.packBack) do bt:SetVertexColor(col[1] * 0.7, col[2] * 0.7, col[3] * 0.7, 1); bt:SetShown(meta.many and true or false) end
+  RG.PackDress(reveal, front)
   reveal.packKind:SetText(meta.many and ("x" .. meta.many.count) or (meta.gift and "GIFT" or (def.size .. " CARDS")))
   do
     local label, size = "WAYPATH", 14
@@ -3905,7 +4032,7 @@ local function showReveal(got, notes, meta)
   end
   if meta.many then reveal.sealCount:SetText("x" .. meta.many.count)
   else reveal.emb:SetTexture(MEDIA .. "Rune"); reveal.emb:SetTexCoord(0, 1, 0, 1); reveal.emb:SetVertexColor(math.min(1, col[1] + 0.3), math.min(1, col[2] + 0.3), math.min(1, col[3] + 0.3), 0.95); reveal.emb:Show() end
-  if artN then reveal.emb:Hide() end   -- (the picture is on the wrapper)
+  if front then reveal.emb:Hide() end   -- (the picture is on the wrapper)
   reveal.sealFade = nil; reveal.seal:SetAlpha(1)
   reveal.setNextUp(true)
   setPlaque(info)
@@ -3915,7 +4042,7 @@ local function showReveal(got, notes, meta)
   do local a = store(); reveal.snd:SetText(a and a.mute and "Sound: off" or "Sound: on") end
   reveal.burst:Hide(); reveal.burstLeft = 0
   reveal.tear, reveal.picks, reveal.holding, reveal.shardT, reveal.shakeT = 0, 0, false, 0, 0
-  reveal.sealAt, reveal.sealOwn, reveal.pendingStage = nil, nil, nil
+  reveal.pendingStage = nil
   do local sb = rawget(reveal, "stageBanner"); if sb then sb:Hide() end end   -- (the last pack's set banner goes with it)
   for _, sh in ipairs(reveal.shards) do sh.tex:Hide() end
   do local sc = frame and frame.GetScale and frame:GetScale(); reveal:SetScale(type(sc) == "number" and sc > 0 and sc or 1) end
@@ -3923,7 +4050,7 @@ local function showReveal(got, notes, meta)
   reveal:Show()
   reveal.phase = "seal"
   reveal.seal:SetScale(reveal.baseK or 1); reveal.seal:ClearAllPoints(); reveal.seal:SetPoint("CENTER", 0, 20 / (reveal.baseK or 1))
-  reveal.seal:Show(); reveal.seal:SetSize(PKW, PKH); reveal.seal:SetAlpha(1)
+  reveal.seal:Show(); reveal.seal:SetAlpha(1)
   reveal.spot:ClearAllPoints(); reveal.spot:SetPoint("CENTER", reveal, "CENTER", 0, 24); reveal.spot:SetSize(640, 560)
   stripSet(reveal, 1, 0, 0, 0, 1); reveal.sealTex:SetAlpha(1)
   for i = 1, PACK_MAX do reveal.cards[i]:Hide() end
@@ -3942,6 +4069,7 @@ local function showReveal(got, notes, meta)
     c.glowCol = g.card.tier == 6 and { 1, 0.2, 0.35 } or (glowLv == 4 and { 1, 0.7, 0.15 } or (glowLv == 3 and { 0.7, 0.35, 0.95 } or { 0.3, 0.55, 1 }))
     if g.finish == 5 then c.glowCol = (RG.ArcadeCanFrost and RG.ArcadeCanFrost(g.card)) and { 0.62, 0.86, 1 } or { 1, 0.82, 0.35 } end   -- (a Gilded print: gold; a Frostbound one: ice)
     c.prismatic = g.card.tier == 7 or nil   -- a Mythic inside: the glow runs through every colour
+    RG.ArcadeBackGems(c, g.card.tier == 7 and 6 or (g.card.tier == 6 and 5 or glowLv), glowLv == 1 and g.card.tier < 6 and { 0.72, 0.72, 0.76 } or c.glowCol)
     c.peekCol = g.finish == 5 and ((RG.ArcadeCanFrost and RG.ArcadeCanFrost(g.card)) and { 0.62, 0.86, 1 } or { 1, 0.82, 0.35 }) or g.card.tier == 6 and { 1, 0.2, 0.35 } or (g.finish == 4 and { 1, 0.75, 0.2 } or (g.finish == 3 and { 0.7, 0.35, 0.95 } or (g.finish == 2 and { 0.3, 0.55, 1 } or { 0.691, 0.617, 0.469 })))
     if RG.CardBackName then c.tex:SetTexture(MEDIA .. RG.CardBackName()) end
     if g.finish == 5 then c.tex:SetTexture(MEDIA .. "GildedBack") end   -- (a Gilded print waits face down on its gold back)
@@ -4070,7 +4198,7 @@ local function refreshDetail()
   paint(detail.card, c, f, have > 0 and owned(a, c.id) or nil)   -- a print you do not have is shown as a preview
   local t = TIER[c.tier][3]
   detail.name:SetText(c.name); detail.name:SetTextColor(t[1], t[2], t[3])
-  detail.kind:SetText(KIND[c.kind] .. "  ·  " .. TIER[c.tier][1])
+  detail.kind:SetText((RG.ArcadeRoadKind and RG.ArcadeRoadKind(c) or KIND[c.kind]) .. "  ·  " .. TIER[c.tier][1])
   detail.flavor:SetText(c.text or "")
   -- what the card does in the Arena (the same rules both duel players use), next to its quick-duel power
   local arena = ""
@@ -4104,7 +4232,7 @@ local function refreshDetail()
   detail.craft:SetWidth(refund and 160 or 324)
   detail.craft:SetText(cost and (refund and ("Craft  ·  " .. cost) or ("Craft " .. FNAME[f] .. "  ·  " .. cost .. " coins")) or "Cannot be crafted")
   detail.craft:SetEnabled(cost ~= nil and (a.coins or 0) >= cost)
-  if refund then detail.refund:SetText("Refund  ·  " .. (cost or 0) .. " coins"); detail.refund:Show() else detail.refund:Hide() end
+  if refund then detail.refund:SetText("Refund  ·  " .. (RG.ArcadeRefundValue(c, f) or 0) .. " coins"); detail.refund:Show() else detail.refund:Hide() end
   if RG.ArcadeGradeDetailRefresh then pcall(RG.ArcadeGradeDetailRefresh, detail, c, f) end
   detail.pin:SetEnabled(owned(a, c.id) > 0); detail.duel:SetEnabled(owned(a, c.id) > 0)
   detail.pin:SetText(isPinned(a, c) and "Unpin from showcase" or "Pin to showcase")
@@ -4353,7 +4481,7 @@ local function build()
     local have, cleared = RG.ArcadeDungeonPacks(dn)
     GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
     GameTooltip:AddLine(dn .. " pack")
-    GameTooltip:AddLine("5 cards from " .. dn .. " only: the place, its bosses, their drops and its elites. " .. ((RG.ArcadePackOdds and ("Mythic 1 in " .. RG.ArcadePackOdds("dungeon", dn).mythic .. " packs.")) or ""), 1, 1, 1, true)
+    GameTooltip:AddLine("5 cards from " .. dn .. " only: the place, its bosses, their drops and its elites. " .. ((RG.ArcadePackOdds and ("Mythic 1 in " .. RG.ArcadePackOdds("dungeon", dn).mythic .. " packs. 1 in " .. math.floor(1 / RG.ARCADE_HOARD_RATE + 0.5) .. " is a boss hoard: every card a Holo or better.")) or ""), 1, 1, 1, true)
     GameTooltip:AddLine("Clearing it (three of its bosses) gives two the first time and one more each time after (four times a day). " ..
       (cleared and ("Since you've cleared it, you can also buy them for " .. PACKS.dungeon.price .. " coins.") or "Once you've cleared it, you can also buy them with coins."), 0.8, 0.8, 0.8, true)
     GameTooltip:Show()
@@ -4746,7 +4874,7 @@ function RG.ArcadeRefresh(keepMsg)
           end
           local tc = TIER[c.tier][3]
           cell.albName:SetText(""); cell.albName:SetTextColor(tc[1] * 0.75, tc[2] * 0.75, tc[3] * 0.75)   -- (the faint card shows its name)
-          local kind = c.kind == 1 and "Item" or (c.kind == 3 and "Place" or (c.kind == 2 and ((c.text or ""):find("[Bb]oss") and "Boss" or ((c.text or ""):find("^Dungeon elite") and "Elite" or "Creature")) or ""))
+          local kind = RG.ArcadeRoadKind and RG.ArcadeRoadKind(c) or c.kind == 1 and "Item" or (c.kind == 3 and "Place" or (c.kind == 2 and ((c.text or ""):find("[Bb]oss") and "Boss" or ((c.text or ""):find("^Dungeon elite") and "Elite" or "Creature")) or ""))
           cell.albKind:SetText("MISSING\n" .. kind:upper()); cell.albKind:SetTextColor(1, 0.93, 0.74)
           if st.field and RG.ArcadeFieldLabel then local t, col = RG.ArcadeFieldLabel(c); cell.albKind:SetText(t); cell.albKind:SetTextColor(col[1], col[2], col[3]) end
           setfont(cell.albKind, "head", 11)
@@ -4761,7 +4889,7 @@ function RG.ArcadeRefresh(keepMsg)
       end
       frame.pageText:SetText(view.albumPage .. " / " .. pages)
       frame.prev:SetEnabled(view.albumPage > 1); frame.next:SetEnabled(view.albumPage < pages)
-      local clearedHere = st.dungeon and not st.soon and select(2, RG.ArcadeDungeonPacks(st.name))
+      local clearedHere = st.dungeon and not st.soon and not st.road and select(2, RG.ArcadeDungeonPacks(st.name))
       frame.albTitle:SetText((RG.ArcadeSetTag and RG.ArcadeSetTag(st) or "") .. st.name .. (RG.ArcadeSetHeart and RG.ArcadeSetHeart(st) or "") .. ((st.dungeon and st.lo) and ("|cffa89bc9  ·  " .. (st.lo == st.hi and ("level " .. st.lo) or ("levels " .. st.lo .. "-" .. st.hi)) .. "|r") or "") .. (clearedHere and "  |cff7be08acleared|r" or ""))
       if RG.ArcadeFitLine then RG.ArcadeFitLine(frame.albTitle, 430, 14, 8.5) end   -- (a long name a little smaller: ArcadeFit.lua)
       frame.albNext:ClearAllPoints()
@@ -4782,7 +4910,8 @@ function RG.ArcadeRefresh(keepMsg)
         frame.albTitle:SetText(st.name .. "  |cffa89bc9·  coming soon|r")
         frame.sub:SetText("|cffc4b089This dungeon's cards arrive once WoW Forever's game data has its bosses and loot.\nWaypath+ adds them by itself in an update: nothing to do but wait.|r")
       else
-      frame.sub:SetText(n .. " cards     " .. table.concat(parts, "     ") .. "\n|cffc4b089" .. (nextStage and (nextStage[1] .. ": " .. nextStage[2] .. " pays " .. RG.ArcadeStageText(st, paid + 1, true)) or "Every stage finished: a gold set") .. "|r")
+      local th = RG.ARCADE_THEMES and RG.ARCADE_THEMES[st.name]   -- (what its cards do together: ArcadeSignatures.lua)
+      frame.sub:SetText((th and th.about and "|cffffe9a8" .. th.about .. "|r     " or "") .. n .. " cards     " .. table.concat(parts, "     ") .. "\n|cffc4b089" .. (nextStage and (nextStage[1] .. ": " .. nextStage[2] .. " pays " .. RG.ArcadeStageText(st, paid + 1, true)) or "Every stage finished: a gold set") .. "|r")
       end
       -- a dungeon's pack
       if st.dungeon and RG.ArcadeDunPools and RG.ArcadeDunPools[st.name] then
@@ -4877,15 +5006,15 @@ function RG.ArcadeRefresh(keepMsg)
         local name = s.name:gsub("^Field Guide: ", "")
         local reward = RG.ArcadeStageText(s, stage, a)
         grid[#grid + 1] = { title = name, art = (name:gsub("^Places in ", "")),
-          sub = s.soon and "coming soon" or paid >= 3 and "all three stages done" or (sg[1] .. "  " .. have .. " / " .. #s.cards),
+          sub = s.secret and (#s.cards .. " found") or s.soon and "coming soon" or paid >= 3 and "all three stages done" or (sg[1] .. "  " .. have .. " / " .. #s.cards),
           status = medal and (medal[1] .. " done") or "", color = medal and medal[3],
-          progress = not s.soon and (paid >= 3 and 1 or have / math.max(1, #s.cards)) or nil, barColor = paid >= 3 and { 0.48, 0.88, 0.54 } or sg[3],
+          progress = not s.soon and not s.secret and (paid >= 3 and 1 or have / math.max(1, #s.cards)) or nil, barColor = paid >= 3 and { 0.48, 0.88, 0.54 } or sg[3],
           dim = s.soon and true or false,
           fn = function() view.album = s.name; view.albumPage = 1; view.mode = "album"; RG.ArcadeRefresh(true) end,
           enter = function(card)
             GameTooltip:SetOwner(card, "ANCHOR_RIGHT")
             GameTooltip:SetText(name, 1, 0.9, 0.6)
-            if not s.soon and paid < 3 then GameTooltip:AddLine(sg[1] .. ": " .. have .. " of " .. #s.cards, 1, 1, 1); if reward and reward ~= "" then GameTooltip:AddLine(reward, 0.8, 0.8, 0.8, true) end end
+            if not s.soon and not s.secret and paid < 3 then GameTooltip:AddLine(sg[1] .. ": " .. have .. " of " .. #s.cards, 1, 1, 1); if reward and reward ~= "" then GameTooltip:AddLine(reward, 0.8, 0.8, 0.8, true) end end
             GameTooltip:AddLine("Click: open it in the Album", 0.9, 0.75, 0.4)
             GameTooltip:Show()
           end }
@@ -4900,7 +5029,7 @@ function RG.ArcadeRefresh(keepMsg)
         local function hex(c) return string.format("|cff%02x%02x%02x", math.floor(c[1] * 255), math.floor(c[2] * 255), math.floor(c[3] * 255)) end
         local tag = ((not view.setSection or view.setSection == "all") and RG.ArcadeSetTag) and RG.ArcadeSetTag(s) or ""   -- (one section shown: no need to tag each row)
         b.left:SetText(tag .. (paid >= 3 and "|cff7be08a" or "|cfff4ecd8") .. s.name:gsub("^Field Guide: ", "") .. "|r" .. (RG.ArcadeSetHeart and RG.ArcadeSetHeart(s) or "") .. (medal and ("   " .. hex(medal[3]) .. medal[1] .. "|r") or ""))
-        b.right:SetText(s.soon and "|cffa89bc9coming soon|r" or paid >= 3 and "|cff7be08aall three stages|r" or (hex(sg[3]) .. sg[1] .. "|r " .. have .. "/" .. #s.cards .. "   |cffa89bc9" .. RG.ArcadeStageText(s, stage, true) .. "|r"))
+        b.right:SetText(s.secret and ("|cffa89bc9" .. #s.cards .. " found|r") or s.soon and "|cffa89bc9coming soon|r" or paid >= 3 and "|cff7be08aall three stages|r" or (hex(sg[3]) .. sg[1] .. "|r " .. have .. "/" .. #s.cards .. "   |cffa89bc9" .. RG.ArcadeStageText(s, stage, true) .. "|r"))
         b.fill:Show(); b.fillBg:Show()
         -- the quarter, half and three-quarter milestones along the bar (sets of 8 cards or more, until the first stage is done)
         b.ticks = b.ticks or {}
@@ -5089,11 +5218,15 @@ end
 
 -- the picture a card shows, so the board can show the same one: "model", displayId | "tex", path, l, r, t, b | "scene" | "icon", path
 function RG.ArcadePortrait(c)
+  if c.road and RG.RoadPortrait then return RG.RoadPortrait(c) end
+  local own = RG.ItemCell and not c.mythic and (c.kind == 2 and c.name or c.kind == 1 and c.ref)
+  if own and RG.ItemCell(own) then return "tex", RG.ItemCell(own) end
   if c.kind == 2 and RG.ARCADE_NPC and RG.ARCADE_NPC[c.name] and not RG.ARCADE_BAD_MODEL[RG.ARCADE_NPC[c.name]] then return "model", RG.ARCADE_NPC[c.name] end
   local e = c.kind == 3 and RG.ARCADE_PLACE and RG.ARCADE_PLACE[c.name]
   if e then
-    local col, row = e[2] % 8, math.floor(e[2] / 8)
-    return "tex", MEDIA .. "Places" .. e[1], (col * 120 + 18) / 1024, (col * 120 + 102) / 1024, row * 84 / 1024, (row + 1) * 84 / 1024
+    local file, l, r, t, b = RG.PlaceCell(c.name)
+    local side = (r - l) * 0.15   -- (its middle square)
+    return "tex", file, l + side, r - side, t, b
   end
   if usesScene(c) or c.kind == 4 then return "scene" end   -- the card paints its own little landscape (no two cards share a picture)
   return "icon", iconFor(c)
@@ -5101,7 +5234,7 @@ end
 
 RG.ArcadeUI = { ink = U.ink, setPos = U.setPos, scaleGrip = scaleGrip, modelZoom = RG.ArcadeModelZoom, camScale = RG.ArcadeCamScale, portrait = RG.ArcadePortrait, layoutText = layoutText, makeCard = makeCard, paint = paint, fs = fs, setfont = setfont, fitText = fitText, gbtn = gbtn, gtab = gtab, darkPanel = darkPanel, lv = lv,
   MEDIA = MEDIA, GOLDC = GOLDC, TIER = TIER, FINISH = FINISH, KINDCOL = KINDCOL, CARDS = CARDS, byKey = byKey, store = store, bestFinish = bestFinish,
-  owned = owned, setOf = setOf, power = power, iconFor = iconFor, getSets = getSets, setProgress = setProgress, usesScene = usesScene, sharedModel = sharedModel, newScene = newScene, setScene = setScene, hideScene = hideScene, goalProgress = goalProgress, FONT = FONT, WHITE = WHITE, EARN_RATE = EARN_RATE }
+  owned = owned, setOf = setOf, power = power, iconFor = iconFor, getSets = getSets, setProgress = setProgress, usesScene = usesScene, sharedModel = sharedModel, newScene = newScene, setScene = setScene, hideScene = hideScene, goalProgress = goalProgress, FONT = FONT, FNAME = FNAME, WHITE = WHITE, EARN_RATE = EARN_RATE }
 
 RG.ArcadePackPrice = PACK_PRICE
 RG.ArcadeOpenDetail = openDetail
@@ -5253,12 +5386,10 @@ RG.ArcadeScanModels = scanModels
 -- looks the game gives for a creature it hasn't loaded (one spider, one demon, for many different bosses), and the one card
 -- each really suits. Display id -> { names it is right for }
 RG.ARCADE_STAND_IN = { [2424] = { ["Tunnelweb Matriarch"] = true }, [7029] = {}, [140469] = {} }
--- Creature cards no pack gives out until they have a model: the client has none to draw (Ragnaros, Hakkar, Dream Fog), the game
--- gives only a stand-in look for them. Not a raid boss that has a creature number: with its bosses held, a raid's pack had nothing to give but the
--- raid's own card (they stand on scenery until the client has their model; two Hyjal bosses are several creatures, with no number of their own). A card you already
--- have stays yours, and any card can still be crafted. tools/harness/checks/cardaudit.lua lists any other model-less creature.
-RG.ARCADE_HELD = (function() local t = {}
-for _, n in ipairs({ "Dream Fog", "Hakkar", "Ragnaros", "Spirit of the Damned", "Gnarl Leafbrother", "Petrified Treant", "Primeval Elemental", "Legion Hulk", "Time-Lost Battalion", "Council of Thorns", "Mosh'gra", "Vessel of Rebirth" }) do t[n] = true end; return t end)()
+-- Creature cards no pack gives out until they have a picture: name -> true. None since 1.112: the ones the client can't draw have a
+-- picture of their own (ArcadeItems.lua: Ragnaros, Hakkar) or borrow a look (ArcadeLooks.lua). A card you already have stays yours, and any
+-- card can still be crafted. tools/harness/checks/cardaudit.lua lists any creature without a look.
+RG.ARCADE_HELD = {}
 function RG.ArcadeStandIn(name, disp)
   local s = RG.ARCADE_STAND_IN[disp]
   return s ~= nil and not s[name]
@@ -5310,7 +5441,7 @@ function RG.ArcadeResolveCreatures()
         tries = tries + 1; if same and m.ClearModel then pcall(m.ClearModel, m) end; pcall(m.SetCreature, m, cur[2]); C_Timer.After(1, step) return
       end
       if disp and RG.ArcadeStandIn(cur[1], disp) then a.npcDisp[cur[2]] = -2; lastDisp = disp
-      elseif disp then a.npcDisp[cur[2]] = disp; RG.ARCADE_NPC[cur[1]] = disp; learned = learned + 1; lastDisp = disp
+      elseif disp then a.npcDisp[cur[2]] = disp; RG.ARCADE_NPC[cur[1]] = disp; learned = learned + 1; lastDisp = disp; if RG.ArcadeTwinsChanged then RG.ArcadeTwinsChanged() end
       elseif fid then a.npcDisp[cur[2]] = -1; learned = learned + 1 end
     end
     tries = 0; i = i + 1

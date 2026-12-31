@@ -82,8 +82,8 @@ subs = re.findall(r"--\s*([^>\n]+?)\s*->\s*([^\n]+?)\s*$", zs, re.M)
 random.seed(7)
 random.shuffle(subs)
 n = 0
-# The subzone cards are frozen in places.tsv (name, tier, text): every one has a painting in ArcadePlaces.lua
-# (made by art_places.py), and new QuestieDB zone rows reshuffled the pick on 2026-11-08, leaving 140 cards without
+# The subzone cards are frozen in places.tsv (name, tier, text): every one has a picture in ArcadePlaces.lua
+# (drawn by tools/world), and new QuestieDB zone rows reshuffled the pick on 2026-11-08, leaving 140 cards without
 # art. Only if the list is missing are they picked afresh.
 fixed = os.path.join(os.path.dirname(__file__), 'places.tsv')
 if os.path.exists(fixed):

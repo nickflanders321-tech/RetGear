@@ -24,6 +24,9 @@ local function newCard(parent, u)
   c.btn = u.gbtn(c, "", 96, 22, function() local e = c.entry; if e and e.button and e.button.enabled and e.button.fn then e.button.fn() end end)
   c.btn:SetPoint("BOTTOMRIGHT", -6, 5)
   for _, t in ipairs({ c.title, c.sub, c.status }) do t:SetShadowColor(0, 0, 0, 1); t:SetShadowOffset(1, -1) end
+  -- a pack standing at the card's left (the Shop): its front, on a soft shadow
+  c.pshade = c:CreateTexture(nil, "ARTWORK", nil, 4); c.pshade:SetTexture("Interface\\AddOns\\Waypath\\Media\\Arcade\\Soft"); c.pshade:SetVertexColor(0, 0, 0, 0.7); c.pshade:Hide()
+  c.pack = c:CreateTexture(nil, "ARTWORK", nil, 5); c.pack:Hide()
   local hl = c:CreateTexture(nil, "HIGHLIGHT"); hl:SetPoint("TOPLEFT", 1, -1); hl:SetPoint("BOTTOMRIGHT", -1, 1); hl:SetColorTexture(1, 0.92, 0.65, 0.09)
   c:SetScript("OnClick", function(self) local e = self.entry; if e and e.fn then e.fn() end end)
   c:SetScript("OnEnter", function(self) self:SetBackdropBorderColor(1, 0.84, 0.45, 1); local e = self.entry; if e and e.enter then e.enter(self) end end)
@@ -31,7 +34,7 @@ local function newCard(parent, u)
   return c
 end
 
---- Show a page of cards on the card window. list = { { title, sub, status, color, art (a place's name), tint,
+--- Show a page of cards on the card window. list = { { title, sub, status, color, art (a place's name), pack (a place whose pack stands on it), tint,
 --- progress (0..1), barColor, dim, fn, enter, button = { label, enabled, fn } }, ... }; y: the top, under the page's heading.
 function RG.ArcadeGrid(frame, key, list, y, h)
   local u = U()
@@ -53,18 +56,30 @@ function RG.ArcadeGrid(frame, key, list, y, h)
     local art = e.art and RG.PlaceArt and { RG.PlaceArt(e.art) }
     local pictured = RG.DrawCardArt(c.art, c.fade, art, w - 2, h - 2, t, e.dim)
     RG.CardShade(c.top, c.bot, h - 2, pictured)
+    -- (a pack at the left: the words start beside it)
+    local x, pf, pl, pr, pt, pb = 10, nil, nil, nil, nil, nil
+    if e.pack and RG.PackCell then pf, pl, pr, pt, pb = RG.PackCell(e.pack) end
+    c.pack:SetShown(pf and true or false); c.pshade:SetShown(pf and true or false)
+    if pf then
+      local ph = h - 12; local pw = ph * 2 / 3
+      c.pack:SetTexture(pf); c.pack:SetTexCoord(pl, pr, pt, pb); c.pack:SetSize(pw, ph); c.pack:ClearAllPoints(); c.pack:SetPoint("LEFT", c, "LEFT", 7, 0)
+      c.pack:SetVertexColor(e.dim and 0.55 or 1, e.dim and 0.55 or 1, e.dim and 0.6 or 1, 1)
+      c.pshade:SetSize(pw * 1.5, ph * 1.15); c.pshade:ClearAllPoints(); c.pshade:SetPoint("CENTER", c.pack, "CENTER", 3, -2)
+      x = math.floor(pw + 17)
+    end
+    c.title:SetPoint("TOPLEFT", x, -9); c.sub:SetPoint("TOPLEFT", x, -29); c.status:SetPoint("BOTTOMLEFT", x, e.button and pf and 34 or 12)
     c.title:SetText(e.title or ""); c.title:SetTextColor(1, 0.92, 0.68)
     c.sub:SetText(e.sub or "")
     c.status:SetText(e.status or ""); local sc = e.color or { 0.86, 0.81, 0.7 }; c.status:SetTextColor(sc[1], sc[2], sc[3])
     local btn = e.button
     c.btn:SetShown(btn and true or false)
     if btn then c.btn:SetText(btn.label or ""); c.btn:SetEnabled(btn.enabled and true or false) end
-    c.status:SetPoint("RIGHT", c, "RIGHT", btn and -106 or -8, 0)
+    c.status:SetPoint("RIGHT", c, "RIGHT", btn and not pf and -106 or -8, 0)
     -- (a long name or line a little smaller rather than cut short: ArcadeFit.lua)
     if RG.ArcadeFitLine then
-      RG.ArcadeFitLine(c.title, w - 20, 14, 9, "head")
-      RG.ArcadeFitLine(c.sub, w - 20, 11.5, 8)
-      RG.ArcadeFitLine(c.status, w - 10 - (btn and 106 or 8), 11, 8)
+      RG.ArcadeFitLine(c.title, w - 10 - x, 14, 9, "head")
+      RG.ArcadeFitLine(c.sub, w - 10 - x, 11.5, 8)
+      RG.ArcadeFitLine(c.status, w - x - (btn and not pf and 106 or 8), 11, 8)
     end
     c.barBg:SetShown(e.progress ~= nil); c.fill:SetShown(e.progress ~= nil)
     if e.progress then

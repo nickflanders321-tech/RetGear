@@ -1,0 +1,1 @@
+{"name": "Swamp of Sorrows", "map": 0, "at": [-10448, -3284, 30], "yaw": 45, "pitch": 10, "dist": 90, "mood": "gloom", "clear": 30, "sunSide": 85, "exp": 1.4, "light": {"sunI": 2.2, "sun": "#c8d8ff", "fogC": "#48607a", "fog": 1.5, "lamp": 1.6}, "focus": [0.5, 0.58, 0.55, 0.4], "note": "Stonard's great hall under the swamp trees"}

@@ -177,7 +177,7 @@ do
       if type(got) == "table" then
         year = year or ymd().year
         if not buying and t[year] then t[year] = math.max(0, t[year] - 1) end
-        for _, g in ipairs(got) do stampYear(g.card.name, year) end
+        for _, g in ipairs(got) do if not g.card.key then stampYear(g.card.name, year) end end   -- (a holiday's Mythic has no year: it shares its name with a card that does)
         if meta then meta.year = year end
       end
       return got, free, notes, meta
@@ -276,6 +276,9 @@ local function yearStamp(w, card, finish)
   s:SetFrameLevel((w:GetFrameLevel() or 1) + 6)
   local area = rawget(w, "area") or w.artClip   -- (the picture above the name: a Full art print's is the card's top)
   s:ClearAllPoints(); s:SetPoint("TOPLEFT", area, "TOPLEFT", 0, 0); s:SetPoint("TOPRIGHT", area, "TOPRIGHT", 0, 0)
+  if rawget(w, "roadOn") then   -- (a painted card: under its top edge, clear of the cost and the print's name)
+    local k = (w.cw or 0) / 672; s:ClearAllPoints(); s:SetPoint("TOPLEFT", w, "TOPLEFT", 130 * k, -44 * k); s:SetPoint("TOPRIGHT", w, "TOPLEFT", 542 * k, -44 * k)
+  end
   local big = (w.cw or 0) >= 200
   s:SetHeight((big and 20 or 15) * math.max(0.6, u))
   local font = (RG.FONTS and (RG.FONTS.semibold or RG.FONTS.medium)) or "Fonts\\FRIZQT__.TTF"
@@ -286,6 +289,7 @@ local function yearStamp(w, card, finish)
 end
 RG.ArcadeCardHooks = RG.ArcadeCardHooks or {}
 table.insert(RG.ArcadeCardHooks, yearStamp)
+RG.ArcadeLookHooks = RG.ArcadeLookHooks or {}; table.insert(RG.ArcadeLookHooks, yearStamp)   -- (ArcadeRoad.lua)
 
 RG.ArcadeTipHooks = RG.ArcadeTipHooks or {}
 table.insert(RG.ArcadeTipHooks, function(cd)

@@ -67,9 +67,9 @@ function RG.MoveCardTo(kind, shown, key, onto)
 end
 
 -- ---------------------------------------------------------------------------
--- A place's picture: its loading screen (dungeons and raids), else the card game's painting of it
+-- A place's picture: its loading screen (dungeons and raids), else the card game's picture of it
 -- ---------------------------------------------------------------------------
--- names that share another picture: a dungeon's wings, zones with no painting, card sets that aren't places, holidays
+-- names that share another picture: a dungeon's wings, zones with no picture of their own, card sets that aren't places, holidays
 local ART_AS = {
   ["Excavation Site"] = "Excavation Site: Wetlands",
   ["Scarlet Monastery Graveyard"] = "Scarlet Monastery", ["Scarlet Monastery Library"] = "Scarlet Monastery",
@@ -78,7 +78,7 @@ local ART_AS = {
   ["Lower Blackrock Spire"] = "Blackrock Spire", ["Upper Blackrock Spire"] = "Blackrock Spire",
   ["Stratholme Living"] = "Stratholme", ["Stratholme Undead"] = "Stratholme",
   ["Scarlet Enclave"] = "Tyr's Hand",   -- (the raid announced for later: the Scarlet town it stands by, until it has a picture)
-  ["Mount Hyjal"] = "Hyjal Summit", ["Alterac Valley"] = "Alterac Mountains", ["Riverglades"] = "Redridge Mountains", ["Shen'dralas"] = "Feralas", ["Zephras Isle"] = "Teldrassil",
+  ["Mount Hyjal"] = "Hyjal Summit", ["Alterac Valley"] = "Dun Baldar", ["Riverglades"] = "Farholde Keep", ["Shen'dralas"] = "Forlorn Gardens", ["Zephras Isle"] = "Valanaar",
   ["Darkspear Islands"] = "Durotar",   -- (WoW Forever's island zone off Kalimdor: the Darkspear trolls' home coast, as for the Echo Isles)
   -- the card game's other sets
   ["Beast bosses"] = "Wailing Caverns", ["Beast rares"] = "Razorfen Kraul", ["Demon bosses"] = "Ragefire Chasm", ["Demon rares"] = "Dire Maul",
@@ -96,6 +96,7 @@ local PAINT_SHAPE = 120 / 84
 --- name -> texture, left, right, top, bottom (the whole picture and nothing around it), its width : height
 function RG.PlaceArt(name)
   if not name then return nil end
+  if RG.RoadSetArt and RG.ARCADE_ROAD_SHOW[name] then return RG.RoadSetArt(name) end   -- (one of the road sets: ArcadeRoad.lua)
   -- (a route entry for two zones at once, "Western & Eastern Plaguelands", takes the first one's picture)
   if not (RG.ARCADE_PLACE and RG.ARCADE_PLACE[name]) then
     local first, second = name:match("^(.-) & %a+ (.+)$")
@@ -109,8 +110,8 @@ function RG.PlaceArt(name)
   end
   local e = RG.ARCADE_PLACE and RG.ARCADE_PLACE[name]
   if e then
-    local col, row = e[2] % 8, floor(e[2] / 8)
-    return MEDIA .. "Arcade\\Places" .. e[1], col * 120 / 1024, (col + 1) * 120 / 1024, row * 84 / 1024, (row + 1) * 84 / 1024, PAINT_SHAPE
+    local file, l, r, t, b = RG.PlaceCell(name)
+    return file, l, r, t, b, PAINT_SHAPE
   end
 end
 
@@ -371,15 +372,19 @@ local function newCard(c)
   return b
 end
 -- the card game's three packs, standing on the right of a card
+local PACKS = { "PACK", "JUMBO", "SUPER JUMBO" }
 local function drawPacks(b, on, h)
   if not on then for _, t in ipairs(b.packs or {}) do t:Hide() end return end
   if not b.packs then
     b.packs = {}
-    for i = 1, 3 do b.packs[i] = b:CreateTexture(nil, "ARTWORK", nil, 4); b.packs[i]:SetTexCoord(6 / 256, 250 / 256, 100 / 512, 468 / 512) end
+    for i = 1, 3 do b.packs[i] = b:CreateTexture(nil, "ARTWORK", nil, 4) end
   end
-  local ph = floor(h * 0.66); local pw = floor(ph * 84 / 127)
+  local ph = floor(h * 0.66); local pw = floor(ph * 2 / 3)
   for i, t in ipairs(b.packs) do
-    t:SetTexture(MEDIA .. "Arcade\\PackArt" .. i); t:SetSize(pw, ph); t:ClearAllPoints()
+    local file, l, r, top, bot
+    if RG.PackCell then file, l, r, top, bot = RG.PackCell(PACKS[i]) end
+    if file then t:SetTexture(file); t:SetTexCoord(l, r, top, bot) end
+    t:SetSize(pw, ph); t:ClearAllPoints()
     t:SetPoint("RIGHT", b, "RIGHT", -12 - (3 - i) * floor(pw * 0.72), i == 2 and 3 or -1)
     t:Show()
   end

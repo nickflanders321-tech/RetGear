@@ -3,7 +3,7 @@
 --   buying its raid's packs, and takes a raid photo: a one-of-a-kind keepsake with everyone who was there.
 --   Bosses beaten before (the raid's Conqueror achievement) count once, the first time you log in.
 --   A raid's key (the attunement item) is a card of its own, earned by being attuned.
---   Raid cards wear their raid's frame; pulling a raid boss makes it roar; your raid sees your best raid-pack pull.
+--   Pulling a raid boss makes it roar; your raid sees your best raid-pack pull.
 local _, RG = ...
 
 local RAIDS = RG.ARCADE_RAIDS or {}
@@ -13,12 +13,11 @@ local CARD_V = 358 / 512
 local MEDIA = "Interface\\AddOns\\Waypath\\Media\\Arcade\\"
 local PREFIX = "WPCRAID"
 
-local byName, bossOf, encOf, frameOf = {}, {}, {}, {}
+local byName, bossOf, encOf = {}, {}, {}
 for _, d in ipairs(RAIDS) do
   byName[d[1]] = d
   for _, b in ipairs(d.raid.bosses or {}) do bossOf[b:lower()] = d[1] end
   for id, b in pairs(d.raid.encounters or {}) do encOf[id] = { d[1], b } end
-  for _, n in ipairs(d[5]) do frameOf[n] = d.raid.frame end
 end
 function RG.ArcadeIsRaid(dn) return byName[dn] ~= nil end
 function RG.ArcadeRaidOf(cardName) local r = RG.ARCADE_DUNGEON_OF and RG.ARCADE_DUNGEON_OF[cardName]; return r and byName[r] and r end
@@ -310,37 +309,8 @@ do
 end
 
 -- ---------------------------------------------------------------------------
--- The cards: raid frames, the roar, the Album page
+-- The cards: the roar, the Album page (a raid card's border: ArcadeBorders.lua)
 -- ---------------------------------------------------------------------------
-local frames = setmetatable({}, { __mode = "k" })
-local function raidFrame(w, card, finish)
-  local f = frames[w]
-  local art = card and finish and frameOf[card.name]
-  if not art then if f then f:Hide() end return end
-  if not f then
-    f = CreateFrame("Frame", nil, w); if RG.ArcadeLayer then RG.ArcadeLayer(w, f, 1) end   -- (its place in the card's stack: Arcade.lua relevel)
-    f.tex = f:CreateTexture(nil, "OVERLAY", nil, 1); f.tex:SetAllPoints(); f.tex:SetTexCoord(0, 1, 0, CARD_V)
-    f.glow = f:CreateTexture(nil, "OVERLAY", nil, 2); f.glow:SetAllPoints(); f.glow:SetTexCoord(0, 1, 0, CARD_V); f.glow:SetBlendMode("ADD")
-    f.t = 0
-    f:SetScript("OnUpdate", function(self, dt)
-      if not self.pulse then return end
-      self.t = self.t + dt
-      self.glow:SetAlpha(0.18 + 0.22 * (0.5 + 0.5 * math.sin(self.t * 2.2)))
-    end)
-    frames[w] = f
-  end
-  f:SetAllPoints(w)
-  f:SetFrameLevel((w:GetFrameLevel() or 1) + 5)
-  f.tex:SetTexture(MEDIA .. art); f.glow:SetTexture(MEDIA .. art)
-  -- (a Gilded print: the raid's frame in gold)
-  if finish == 5 then f.tex:SetVertexColor(1, 0.84, 0.46); f.glow:SetVertexColor(1, 0.84, 0.46) else f.tex:SetVertexColor(1, 1, 1); f.glow:SetVertexColor(1, 1, 1) end
-  f.pulse = (finish or 1) >= 3
-  f.glow:SetShown(f.pulse)
-  f:Show()
-end
-RG.ArcadeCardHooks = RG.ArcadeCardHooks or {}
-table.insert(RG.ArcadeCardHooks, raidFrame)
-
 local function isRaidBoss(c) return c and c.kind == 2 and bossOf[(c.name or ""):lower()] ~= nil end
 RG.ArcadeRevealHooks = RG.ArcadeRevealHooks or {}
 table.insert(RG.ArcadeRevealHooks, function(card, g, reveal)

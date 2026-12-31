@@ -26,7 +26,7 @@ case "$SRC" in
   /mnt/*)
     DIR=${WAYPATH_TEST_DIR:-$HOME/.cache/waypath-test}
     mkdir -p "$DIR"
-    rsync -a --delete --exclude .git --exclude tools/harness/.cache/game --exclude .test-logs "$SRC/" "$DIR/" || exit 2
+    rsync -a --delete --exclude .git --exclude tools/harness/.cache/game --exclude tools/harness/.cache/world --exclude tools/harness/.cache/testcopy --exclude tools/harness/.cache/t --exclude .test-logs "$SRC/" "$DIR/" || exit 2
     ;;
   *) DIR=$SRC ;;
 esac

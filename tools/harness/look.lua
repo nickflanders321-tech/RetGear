@@ -749,6 +749,12 @@ function L.install(W, here)
   mmethod("SetCamera", function(self, m, c) m.camera = c end)
   mmethod("RefreshCamera", function() end)
   mmethod("SetLight", function(self, m, ...) m.light = { ... } end)
+  -- (as the live game answers: on or off, and a table. Strengths of 1 here are the renderer's own light: camera.json)
+  mmethod("GetLight", function(self, m)
+    if m.light then return unpack(m.light) end
+    local w = { r = 1, g = 1, b = 1 }
+    return true, { omnidirectional = false, ambientIntensity = 1, ambientColor = w, diffuseIntensity = 1, diffuseColor = w }
+  end)
   mmethod("TryOn", function(self, m, item) m.tryon = m.tryon or {}; m.tryon[#m.tryon + 1] = item end)
   mmethod("Undress", function(self, m) m.tryon = {} end)
   mmethod("Dress", function(self, m) m.tryon = nil end)
@@ -979,6 +985,7 @@ function L.install(W, here)
           items[#items + 1] = { k = "model", r = R(l, b, r, t), a = fa, clip = clip and R(clip[1], clip[2], clip[3], clip[4]) or nil, frame = frameName,
             kind = m.kind, id = m.id, disp = m.disp, file = m.file, unit = m.unit, race = m.race, sex = m.sex, loaded = m.loaded,
             zoom = m.zoom, cam = m.cam, scale = m.scale, pos = m.pos, facing = m.facing, anim = m.anim, tryon = m.tryon,
+            light = m.light and type(m.light[2]) == "table" and { m.light[2].ambientIntensity, m.light[2].ambientColor.r, m.light[2].ambientColor.g, m.light[2].ambientColor.b, m.light[2].diffuseIntensity, m.light[2].diffuseColor.r, m.light[2].diffuseColor.g, m.light[2].diffuseColor.b } or nil,
             es = effScale(f), setAt = m.setAt, loadedAt = m.loadedAt, now = W.now, log = m.log,
             player = m.kind == "unit" and { race = W.me.race, class = W.me.class, sex = 2 } or nil }
         end

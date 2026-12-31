@@ -9,27 +9,29 @@ Fishing and Cooking Leveling Guide 1-300
 55x Raw Rainbow Fin Albacore
 53x Raw Bristle Whisker Catfish
 28x Tangy Clam Meat
-55x Raptor Flesh
-55x Raw Mithril Head Trout
-83x Hot Spices (vendor)
+115x Raw Rockscale Cod
+55x Raw Mithril Head Trout , or 55x Raptor Flesh and 55x Hot Spices (vendor)
+28x Hot Spices (vendor)
 225-300
 12x Giant Egg
 10x Zesty Clam Meat
-20x Alterac Swiss (vendor)
-72x Raw Spotted Yellowtail
-72x Raw Redgill
+144x Zesty Clam Meat
+72x Raw Spotted Yellowtail or 72x Raw Redgill , whichever is cheaper
 18x Raw Nightfin Snapper
+20x Alterac Swiss (vendor)
+72x Hot Spices (vendor)
+72x Ice Cold Milk (vendor)
 18x Refreshing Spring Water (vendor)
 Recipe: Brilliant Smallfish (1)
 Recipe: Longjaw Mud Snapper (50)
 Recipe: Bristle Whisker Catfish (100)
 Expert Cookbook (125)
-Recipe: Roast Raptor (175) - (Binds when picked up)
+Recipe: Rockscale Cod (175)
 Recipe: Brilliant Smallfish (1)
 Recipe: Rainbow Fin Albacore (50)
 Recipe: Bristle Whisker Catfish (100)
 Expert Cookbook (125)
-Recipe: Roast Raptor (175) - (Binds when picked up)
+Recipe: Rockscale Cod (175)
 Apprentice Cooking (1-50)
 55x Brilliant Smallfish
 55x Raw Brilliant Smallfish
@@ -47,14 +49,16 @@ Expert Cooking (150-225)
 150-175
 28x Goblin Deviled Clams - 28 Tangy Clam Meat, 28 Hot Spices
 175-225
-55x Roast Raptor
-55x Raptor Flesh , 55x Hot Spices
+115x Rockscale Cod - 115 Raw Rockscale Cod
 55x Mithril Headed Trout
 55x Raw Mithril Head Trout
+55x Roast Raptor
+55x Raptor Flesh , 55x Hot Spices
 Artisan Cooking (225-300)
 Buy 12x Giant Egg and 10x Zesty Clam Meat on the Auction House.
 Buy 20x Alterac Swiss from Innkeeper Abeqwa in Freewind Post, Dwane Wertle in Dustwallow Marsh or Ben Trias in Stormwind. If you are not close to any of them or don't want to travel, you can buy it on the Auction House.
 225-285
+72x Undermine Clam Chowder - 144 Zesty Clam Meat, 72 Hot Spices, 72 Ice Cold Milk
 72x Spotted Yellowtail
 72x Raw Spotted Yellowtail
 72x Filet of Redgill

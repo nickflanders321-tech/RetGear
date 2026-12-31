@@ -20,17 +20,14 @@ This WoW Forever Leatherworking leveling guide will show you the fastest and che
 134x Silken Thread (vendor)
 225-265
 224x Thick Leather
-64x Silken Thread (vendor)
 288x Rugged Leather
+64x Silken Thread (vendor)
 36x Blue, Black or Orange Dye (vendor), depends on the recipe
 36x Rune Thread (vendor)
 265-300
 This part has a few alternatives, so I recommend buying the materials when you get there. You will need 410 to 686 Rugged Leather , depending on which recipe you pick.
 Pattern: Barbaric Leggings (145) - (Binds when picked up)
-Pattern: Blue Suede Shoes (235) OR
-Pattern: Tooled Leather Boots (240)
-Pattern: Wicked Leather Gauntlets (235) - (Binds when picked up)
-I didn't list any patterns for 265-300, you can pick your recipe when you get there.
+I didn't list any patterns for 235-300, you can pick your recipe when you get there.
 Apprentice Leatherworking (1-70)
 1-30
 35x Light Leather - 105 Ruined Leather Scraps
@@ -78,10 +75,13 @@ Artisan Leatherworking (205-300)
 205-235
 36x Nightscape Pants - 504 Thick Leather, 144 Silken Thread
 235-265
+235-250: 15x Wicked Leather Gauntlets
+250-265: 15x Frostsaber Boots
 36x Blue Suede Shoes
 235-240: 5x Wicked Leather Gauntlets
 240-265: 27x Tooled Leather Boots
 36x Wicked Leather Gauntlets
+If you want to take 265-300 slowly, you can use Dedicated Study , a Legacy perk in the Professions tree. It gives you +1 skill point once every 23 hours, so you can basically level to 300 in 35 days for free. It's really up to you how soon you want to reach 300.
 265-300
 49x Chimeric Vest
 49x Tooled Leather Crown

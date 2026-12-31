@@ -171,8 +171,11 @@ for g in GUIDES:
     import hashlib
     h = hashlib.sha1('\n'.join(lines).encode('utf-8')).hexdigest()
     if pg_state.get(g) and pg_state[g] not in (h, 'rebaseline'): changed_guides.append(g)
-    if pg_state.get(g) != h:
-        open(path, 'w', encoding='utf-8').write('\n'.join(lines) + '\n')
+    text = '\n'.join(lines) + '\n'
+    # (also when the saved route is stale under a recorded hash: a failed data update once reset it before it was committed)
+    saved = open(path, encoding='utf-8').read() if os.path.exists(path) else None
+    if pg_state.get(g) != h or saved != text:
+        open(path, 'w', encoding='utf-8').write(text)
         pg_state[g] = h
 state['profguides'] = pg_state
 out['guides_changed'] = ' '.join(changed_guides)

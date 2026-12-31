@@ -110,6 +110,7 @@ table.insert(RG.ArcadeCardHooks, function(w, card, finish)
   end
   if bd then bd:Hide() end
 end)
+if RG.ArcadeRoadHooks then table.insert(RG.ArcadeRoadHooks, RG.ArcadeCardHooks[#RG.ArcadeCardHooks]) end   -- (a road card wears it too: ArcadeRoad.lua)
 
 -- ---------------------------------------------------------------------------
 -- The case

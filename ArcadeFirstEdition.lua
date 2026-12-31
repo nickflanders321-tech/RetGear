@@ -185,6 +185,7 @@ local function seal(w, card, finish)
 end
 RG.ArcadeCardHooks = RG.ArcadeCardHooks or {}
 table.insert(RG.ArcadeCardHooks, seal)
+if RG.ArcadeRoadHooks then table.insert(RG.ArcadeRoadHooks, seal) end   -- (a road card wears it too: ArcadeRoad.lua)
 
 -- the Album: "???" until found; who found it; when First Edition ends
 RG.ArcadeTipHooks = RG.ArcadeTipHooks or {}

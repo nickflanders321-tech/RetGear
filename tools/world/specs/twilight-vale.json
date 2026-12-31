@@ -1,0 +1,1 @@
+{"name": "Twilight Vale", "map": 1, "at": [4158, 400, 78], "yaw": 0, "pitch": 2, "dist": 112, "mood": "elf", "clear": 18, "sunSide": 80, "exp": 1.5, "light": {"sunEl": 28, "sunI": 2.8, "fog": 1.5}, "clearTo": 1, "lamps": [{"at": [4182, 392, 62], "c": "#ffa44a", "i": 4, "r": 40, "s": 2.5}, {"at": [4180, 425, 64], "c": "#ffa44a", "i": 3, "r": 35, "s": 2}]}

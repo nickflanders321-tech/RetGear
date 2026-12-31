@@ -1,0 +1,5795 @@
+{
+"bosses": [
+{
+"key": "Anachronos",
+"text": "Boss, level 63 dragonkin",
+"dun": "",
+"tier": 5,
+"disp": 2719,
+"home": "Waterspring Field",
+"tribe": "dragonkin"
+},
+{
+"key": "Anachronos the Ancient",
+"text": "Boss, level 63 dragonkin",
+"dun": "",
+"tier": 5,
+"disp": 15415,
+"home": "Tanaris",
+"tribe": "dragonkin"
+},
+{
+"key": "Anub'Rekhan",
+"text": "Boss, level 63 undead",
+"dun": "",
+"tier": 5,
+"disp": 15931,
+"home": "Naxxramas",
+"tribe": "undead"
+},
+{
+"key": "Arch Druid Fandral Staghelm",
+"text": "Boss, level 63 humanoid",
+"dun": "",
+"tier": 5,
+"disp": 1542,
+"home": "Craftsmen's Terrace",
+"tribe": "humanoid"
+},
+{
+"key": "Archbishop Benedictus",
+"text": "Boss, level 63 humanoid",
+"dun": "",
+"tier": 5,
+"disp": 5072,
+"home": "Stormwind City",
+"tribe": "humanoid"
+},
+{
+"key": "Arygos",
+"text": "Boss, level 63 dragonkin",
+"dun": "",
+"tier": 5,
+"disp": 15418,
+"home": "Temple of Ahn'Qiraj",
+"tribe": "dragonkin"
+},
+{
+"key": "Atiesh",
+"text": "Boss, level 63 demon",
+"dun": "",
+"tier": 5,
+"disp": 16164,
+"home": "Naxxramas",
+"tribe": "demon"
+},
+{
+"key": "Ayamiss the Hunter",
+"text": "Boss, level 63",
+"dun": "",
+"tier": 5,
+"disp": 15431,
+"home": "Ruins of Ahn'Qiraj",
+"tribe": "beast"
+},
+{
+"key": "Azuregos",
+"text": "Boss, level 63 dragonkin",
+"dun": "",
+"tier": 5,
+"disp": 11460,
+"home": "Lake Mennar",
+"tribe": "dragonkin"
+},
+{
+"key": "Baron Geddon",
+"text": "Boss, level 63 elemental",
+"dun": "",
+"tier": 5,
+"disp": 12129,
+"home": "Molten Core",
+"tribe": "elemental"
+},
+{
+"key": "Baron Kazum",
+"text": "Boss, level 63 giant",
+"dun": "",
+"tier": 5,
+"disp": 12814,
+"home": "Silithus",
+"tribe": "giant"
+},
+{
+"key": "Battleguard Sartura",
+"text": "Boss, level 63",
+"dun": "",
+"tier": 5,
+"disp": 15583,
+"home": "Temple of Ahn'Qiraj",
+"tribe": "creature"
+},
+{
+"key": "Bloodlord Mandokir",
+"text": "Boss, level 63 humanoid",
+"dun": "",
+"tier": 5,
+"disp": 11288,
+"home": "Zul'Gurub",
+"tribe": "humanoid"
+},
+{
+"key": "Broodlord Lashlayer",
+"text": "Boss, level 63 dragonkin",
+"dun": "",
+"tier": 5,
+"disp": 14308,
+"home": "Blackwing Lair",
+"tribe": "dragonkin"
+},
+{
+"key": "Buru the Gorger",
+"text": "Boss, level 63",
+"dun": "",
+"tier": 5,
+"disp": 15654,
+"home": "Ruins of Ahn'Qiraj",
+"tribe": "beast"
+},
+{
+"key": "C'Thun",
+"text": "Boss, level 63",
+"dun": "",
+"tier": 5,
+"disp": 15787,
+"home": "Temple of Ahn'Qiraj",
+"tribe": "creature"
+},
+{
+"key": "Caelestrasz",
+"text": "Boss, level 63 dragonkin",
+"dun": "",
+"tier": 5,
+"disp": 15419,
+"home": "Temple of Ahn'Qiraj",
+"tribe": "dragonkin"
+},
+{
+"key": "Cairne Bloodhoof",
+"text": "Boss, level 63 humanoid",
+"dun": "",
+"tier": 5,
+"disp": 4307,
+"home": "Elder Rise",
+"tribe": "humanoid"
+},
+{
+"key": "Chromaggus",
+"text": "Boss, level 63 dragonkin",
+"dun": "",
+"tier": 5,
+"disp": 14367,
+"home": "Blackwing Lair",
+"tribe": "dragonkin"
+},
+{
+"key": "Colossus of Ashi",
+"text": "Boss, level 63",
+"dun": "",
+"tier": 5,
+"disp": 15695,
+"home": "Silithus",
+"tribe": "giant"
+},
+{
+"key": "Colossus of Regal",
+"text": "Boss, level 63",
+"dun": "",
+"tier": 5,
+"disp": 15694,
+"home": "Silithus",
+"tribe": "giant"
+},
+{
+"key": "Colossus of Zora",
+"text": "Boss, level 63",
+"dun": "",
+"tier": 5,
+"disp": 15693,
+"home": "Silithus",
+"tribe": "giant"
+},
+{
+"key": "Dreadlord Malganis",
+"text": "Boss, level 63 demon",
+"dun": "",
+"tier": 5,
+"disp": 348,
+"home": "Naxxramas",
+"tribe": "demon"
+},
+{
+"key": "Dream Fog",
+"text": "Boss, level 63",
+"dun": "",
+"tier": 4,
+"disp": 140148,
+"home": "Moonglade",
+"tribe": "elemental"
+},
+{
+"key": "Duke Landressar",
+"text": "Boss, level 63 elemental",
+"dun": "",
+"tier": 4,
+"disp": 14385,
+"home": "Silithus",
+"tribe": "elemental"
+},
+{
+"key": "Ebonroc",
+"text": "Boss, level 63 dragonkin",
+"dun": "",
+"tier": 5,
+"disp": 6377,
+"home": "Blackwing Lair",
+"tribe": "dragonkin"
+},
+{
+"key": "Emeriss",
+"text": "Boss, level 63 dragonkin",
+"dun": "",
+"tier": 5,
+"disp": 15366,
+"home": "Duskwood",
+"tribe": "dragonkin"
+},
+{
+"key": "Emissary Roman'khan",
+"text": "Boss, level 63",
+"dun": "",
+"tier": 4,
+"disp": 15359,
+"home": "Silithus",
+"tribe": "creature"
+},
+{
+"key": "Emperor Vek'lor",
+"text": "Boss, level 63 humanoid",
+"dun": "",
+"tier": 5,
+"disp": 15778,
+"home": "Temple of Ahn'Qiraj",
+"tribe": "humanoid"
+},
+{
+"key": "Emperor Vek'nilash",
+"text": "Boss, level 63 humanoid",
+"dun": "",
+"tier": 5,
+"disp": 15761,
+"home": "Temple of Ahn'Qiraj",
+"tribe": "humanoid"
+},
+{
+"key": "Eranikus the Redeemed",
+"text": "Boss, level 63 dragonkin",
+"dun": "",
+"tier": 5,
+"disp": 15474,
+"home": "Moonglade",
+"tribe": "dragonkin"
+},
+{
+"key": "Eranikus, Tyrant of the Dream",
+"text": "Boss, level 63 dragonkin",
+"dun": "",
+"tier": 5,
+"disp": 15474,
+"home": "Moonglade",
+"tribe": "dragonkin"
+},
+{
+"key": "Eye of C'Thun",
+"text": "Boss, level 63",
+"dun": "",
+"tier": 5,
+"disp": 15556,
+"home": "Temple of Ahn'Qiraj",
+"tribe": "creature"
+},
+{
+"key": "Fandral Staghelm",
+"text": "Boss, level 63 humanoid",
+"dun": "",
+"tier": 5,
+"disp": 15421,
+"home": "Darnassus",
+"tribe": "humanoid"
+},
+{
+"key": "Fankriss the Unyielding",
+"text": "Boss, level 63",
+"dun": "",
+"tier": 5,
+"disp": 15743,
+"home": "Temple of Ahn'Qiraj",
+"tribe": "beast"
+},
+{
+"key": "Feugen",
+"text": "Boss, level 63 undead",
+"dun": "",
+"tier": 5,
+"disp": 15297,
+"home": "Naxxramas",
+"tribe": "undead"
+},
+{
+"key": "Firemaw",
+"text": "Boss, level 63 dragonkin",
+"dun": "",
+"tier": 5,
+"disp": 6377,
+"home": "Blackwing Lair",
+"tribe": "dragonkin"
+},
+{
+"key": "Flamegor",
+"text": "Boss, level 63 dragonkin",
+"dun": "",
+"tier": 5,
+"disp": 6377,
+"home": "Blackwing Lair",
+"tribe": "dragonkin"
+},
+{
+"key": "Gahz'ranka",
+"text": "Boss, level 63",
+"dun": "",
+"tier": 5,
+"disp": 15288,
+"home": "Zul'Gurub",
+"tribe": "beast"
+},
+{
+"key": "Garr",
+"text": "Boss, level 63 elemental",
+"dun": "",
+"tier": 5,
+"disp": 12110,
+"home": "Molten Core",
+"tribe": "elemental"
+},
+{
+"key": "Gehennas",
+"text": "Boss, level 63 humanoid",
+"dun": "",
+"tier": 5,
+"disp": 13030,
+"home": "Molten Core",
+"tribe": "humanoid"
+},
+{
+"key": "General Rajaxx",
+"text": "Boss, level 63",
+"dun": "",
+"tier": 5,
+"disp": 15376,
+"home": "Ruins of Ahn'Qiraj",
+"tribe": "creature"
+},
+{
+"key": "Gluth",
+"text": "Boss, level 63 undead",
+"dun": "",
+"tier": 5,
+"disp": 16064,
+"home": "Naxxramas",
+"tribe": "undead"
+},
+{
+"key": "Golemagg the Incinerator",
+"text": "Boss, level 63 giant",
+"dun": "",
+"tier": 5,
+"disp": 11986,
+"home": "Molten Core",
+"tribe": "giant"
+},
+{
+"key": "Gothik the Harvester",
+"text": "Boss, level 63 undead",
+"dun": "",
+"tier": 5,
+"disp": 16279,
+"home": "Naxxramas",
+"tribe": "undead"
+},
+{
+"key": "Grand Widow Faerlina",
+"text": "Boss, level 63 humanoid",
+"dun": "",
+"tier": 5,
+"disp": 15940,
+"home": "Naxxramas",
+"tribe": "humanoid"
+},
+{
+"key": "Gri'lek",
+"text": "Boss, level 63 undead",
+"dun": "",
+"tier": 4,
+"disp": 8390,
+"home": "Zul'Gurub",
+"tribe": "undead"
+},
+{
+"key": "Grobbulus",
+"text": "Boss, level 63 undead",
+"dun": "",
+"tier": 5,
+"disp": 16035,
+"home": "Naxxramas",
+"tribe": "undead"
+},
+{
+"key": "Hakkar",
+"text": "Boss, level 63",
+"dun": "",
+"tier": 5,
+"disp": "Hakkar",
+"home": "Zul'Gurub",
+"tribe": "creature"
+},
+{
+"key": "Hazza'rah",
+"text": "Boss, level 63 undead",
+"dun": "",
+"tier": 4,
+"disp": 15267,
+"home": "Zul'Gurub",
+"tribe": "undead"
+},
+{
+"key": "Heigan the Unclean",
+"text": "Boss, level 63 undead",
+"dun": "",
+"tier": 5,
+"disp": 16309,
+"home": "Naxxramas",
+"tribe": "undead"
+},
+{
+"key": "High Marshal Whirlaxis",
+"text": "Boss, level 63 beast",
+"dun": "",
+"tier": 5,
+"disp": 7691,
+"home": "Silithus",
+"tribe": "elemental"
+},
+{
+"key": "High Priest Thekal",
+"text": "Boss, level 63 humanoid",
+"dun": "",
+"tier": 5,
+"disp": 15216,
+"home": "Zul'Gurub",
+"tribe": "humanoid"
+},
+{
+"key": "High Priest Venoxis",
+"text": "Boss, level 63 humanoid",
+"dun": "",
+"tier": 5,
+"disp": 15217,
+"home": "Zul'Gurub",
+"tribe": "humanoid"
+},
+{
+"key": "High Priestess Arlokk",
+"text": "Boss, level 63 humanoid",
+"dun": "",
+"tier": 5,
+"disp": 15218,
+"home": "Zul'Gurub",
+"tribe": "humanoid"
+},
+{
+"key": "High Priestess Jeklik",
+"text": "Boss, level 63 humanoid",
+"dun": "",
+"tier": 5,
+"disp": 15219,
+"home": "Zul'Gurub",
+"tribe": "humanoid"
+},
+{
+"key": "High Priestess Mar'li",
+"text": "Boss, level 63 humanoid",
+"dun": "",
+"tier": 5,
+"disp": 15220,
+"home": "Zul'Gurub",
+"tribe": "humanoid"
+},
+{
+"key": "High Tinker Mekkatorque",
+"text": "Boss, level 63 humanoid",
+"dun": "",
+"tier": 5,
+"disp": 7006,
+"home": "Amberstill Ranch",
+"tribe": "humanoid"
+},
+{
+"key": "Highlord Bolvar Fordragon",
+"text": "Boss, level 63 humanoid",
+"dun": "",
+"tier": 5,
+"disp": 5566,
+"home": "Stormwind City",
+"tribe": "humanoid"
+},
+{
+"key": "Highlord Mograine",
+"text": "Boss, level 63 undead",
+"dun": "",
+"tier": 5,
+"disp": 16139,
+"home": "Naxxramas",
+"tribe": "undead"
+},
+{
+"key": "Instructor Razuvious",
+"text": "Boss, level 63 undead",
+"dun": "",
+"tier": 5,
+"disp": 16582,
+"home": "Naxxramas",
+"tribe": "undead"
+},
+{
+"key": "Jin'do the Hexxer",
+"text": "Boss, level 63 humanoid",
+"dun": "",
+"tier": 5,
+"disp": 11311,
+"home": "Zul'Gurub",
+"tribe": "humanoid"
+},
+{
+"key": "Kel'Thuzad",
+"text": "Boss, level 63 undead",
+"dun": "",
+"tier": 5,
+"disp": 15945,
+"home": "Naxxramas",
+"tribe": "undead"
+},
+{
+"key": "King Magni Bronzebeard",
+"text": "Boss, level 63 humanoid",
+"dun": "",
+"tier": 5,
+"disp": 3597,
+"home": "Amberstill Ranch",
+"tribe": "humanoid"
+},
+{
+"key": "Kurinnaxx",
+"text": "Boss, level 63",
+"dun": "",
+"tier": 5,
+"disp": 15742,
+"home": "Ruins of Ahn'Qiraj",
+"tribe": "beast"
+},
+{
+"key": "Lady Blaumeux",
+"text": "Boss, level 63 undead",
+"dun": "",
+"tier": 5,
+"disp": 16153,
+"home": "Naxxramas",
+"tribe": "undead"
+},
+{
+"key": "Lady Jaina Proudmoore",
+"text": "Boss, level 63 humanoid",
+"dun": "",
+"tier": 5,
+"disp": 2970,
+"home": "Theramore Isle",
+"tribe": "humanoid"
+},
+{
+"key": "Lady Sylvanas Windrunner",
+"text": "Boss, level 63 humanoid",
+"dun": "",
+"tier": 5,
+"disp": 11657,
+"home": "Malden's Orchard",
+"tribe": "undead"
+},
+{
+"key": "Lethon",
+"text": "Boss, level 63 dragonkin",
+"dun": "",
+"tier": 5,
+"disp": 15365,
+"home": "Ashenvale",
+"tribe": "dragonkin"
+},
+{
+"key": "Lieutenant General Nokhor",
+"text": "Boss, level 63",
+"dun": "",
+"tier": 4,
+"disp": 15794,
+"home": "Ruins of Ahn'Qiraj",
+"tribe": "creature"
+},
+{
+"key": "Loatheb",
+"text": "Boss, level 63 undead",
+"dun": "",
+"tier": 5,
+"disp": 16110,
+"home": "Naxxramas",
+"tribe": "undead"
+},
+{
+"key": "Lord Kazzak",
+"text": "Boss, level 63 demon",
+"dun": "",
+"tier": 5,
+"disp": 12449,
+"home": "The Tainted Scar",
+"tribe": "demon"
+},
+{
+"key": "Lord Kri",
+"text": "Boss, level 63 humanoid",
+"dun": "",
+"tier": 5,
+"disp": 15656,
+"home": "Temple of Ahn'Qiraj",
+"tribe": "beast"
+},
+{
+"key": "Lord Skwol",
+"text": "Boss, level 63",
+"dun": "",
+"tier": 5,
+"disp": 800,
+"home": "Silithus",
+"tribe": "elemental"
+},
+{
+"key": "Lord Valthalak",
+"text": "Boss, level 63 humanoid",
+"dun": "",
+"tier": 5,
+"disp": 14308,
+"home": "Blackrock Spire",
+"tribe": "undead"
+},
+{
+"key": "Lord Victor Nefarius",
+"text": "Boss, level 63 dragonkin",
+"dun": "",
+"tier": 5,
+"disp": 9472,
+"home": "Blackwing Lair",
+"tribe": "dragonkin"
+},
+{
+"key": "Lucifron",
+"text": "Boss, level 63 humanoid",
+"dun": "",
+"tier": 5,
+"disp": 13031,
+"home": "Molten Core",
+"tribe": "humanoid"
+},
+{
+"key": "Maexxna",
+"text": "Boss, level 63 beast",
+"dun": "",
+"tier": 5,
+"disp": 15928,
+"home": "Naxxramas",
+"tribe": "beast"
+},
+{
+"key": "Magmadar",
+"text": "Boss, level 63 beast",
+"dun": "",
+"tier": 5,
+"disp": 10193,
+"home": "Molten Core",
+"tribe": "beast"
+},
+{
+"key": "Majordomo Executus",
+"text": "Boss, level 63 humanoid",
+"dun": "",
+"tier": 5,
+"disp": 12029,
+"home": "Molten Core",
+"tribe": "humanoid"
+},
+{
+"key": "Malfurion Stormrage",
+"text": "Boss, level 63 humanoid",
+"dun": "",
+"tier": 5,
+"disp": 15399,
+"home": "Moonglade",
+"tribe": "humanoid"
+},
+{
+"key": "Massive Infernal",
+"text": "Boss, level 63 demon",
+"dun": "",
+"tier": 4,
+"disp": 7950,
+"home": "Ruins of Ahn'Qiraj",
+"tribe": "demon"
+},
+{
+"key": "Maws",
+"text": "Boss, level 63 beast",
+"dun": "",
+"tier": 4,
+"disp": 15555,
+"home": "Azshara",
+"tribe": "beast"
+},
+{
+"key": "Medivh",
+"text": "Boss, level 63",
+"dun": "",
+"tier": 5,
+"disp": 13,
+"home": "Karazhan",
+"tribe": "humanoid"
+},
+{
+"key": "Merithra of the Dream",
+"text": "Boss, level 63 dragonkin",
+"dun": "",
+"tier": 5,
+"disp": 15420,
+"home": "Temple of Ahn'Qiraj",
+"tribe": "dragonkin"
+},
+{
+"key": "Moam",
+"text": "Boss, level 63",
+"dun": "",
+"tier": 5,
+"disp": 15392,
+"home": "Ruins of Ahn'Qiraj",
+"tribe": "creature"
+},
+{
+"key": "Nefarian",
+"text": "Boss, level 63 dragonkin",
+"dun": "",
+"tier": 5,
+"disp": 11380,
+"home": "Blackwing Lair",
+"tribe": "dragonkin"
+},
+{
+"key": "Noth the Plaguebringer",
+"text": "Boss, level 63 undead",
+"dun": "",
+"tier": 5,
+"disp": 16590,
+"home": "Naxxramas",
+"tribe": "undead"
+},
+{
+"key": "Omen",
+"text": "Boss, level 63 demon",
+"dun": "",
+"tier": 5,
+"disp": 15879,
+"home": "Moonglade",
+"tribe": "demon"
+},
+{
+"key": "Onyxia",
+"text": "Boss, level 63 dragonkin",
+"dun": "",
+"tier": 5,
+"disp": "Onyxia",
+"home": "Onyxia's Lair",
+"tribe": "dragonkin"
+},
+{
+"key": "Ossirian the Unscarred",
+"text": "Boss, level 63",
+"dun": "",
+"tier": 5,
+"disp": 15432,
+"home": "Ruins of Ahn'Qiraj",
+"tribe": "creature"
+},
+{
+"key": "Ouro",
+"text": "Boss, level 63 beast",
+"dun": "",
+"tier": 5,
+"disp": 15509,
+"home": "Temple of Ahn'Qiraj",
+"tribe": "beast"
+},
+{
+"key": "Patchwerk",
+"text": "Boss, level 63 undead",
+"dun": "",
+"tier": 5,
+"disp": 16174,
+"home": "Naxxramas",
+"tribe": "undead"
+},
+{
+"key": "Prince Skaldrenox",
+"text": "Boss, level 63 humanoid",
+"dun": "",
+"tier": 5,
+"disp": 12002,
+"home": "Silithus",
+"tribe": "elemental"
+},
+{
+"key": "Prince Thunderaan",
+"text": "Boss, level 63 elemental",
+"dun": "",
+"tier": 5,
+"disp": 14992,
+"home": "Silithus",
+"tribe": "elemental"
+},
+{
+"key": "Princess Huhuran",
+"text": "Boss, level 63",
+"dun": "",
+"tier": 5,
+"disp": 15739,
+"home": "Temple of Ahn'Qiraj",
+"tribe": "beast"
+},
+{
+"key": "Princess Yauj",
+"text": "Boss, level 63 beast",
+"dun": "",
+"tier": 5,
+"disp": 15657,
+"home": "Temple of Ahn'Qiraj",
+"tribe": "beast"
+},
+{
+"key": "Qiraji Lieutenant General",
+"text": "Boss, level 63",
+"dun": "",
+"tier": 4,
+"disp": 15709,
+"home": "Ruins of Ahn'Qiraj",
+"tribe": "creature"
+},
+{
+"key": "Ragnaros",
+"text": "Boss, level 63 elemental",
+"dun": "",
+"tier": 5,
+"disp": "Ragnaros",
+"home": "Molten Core",
+"tribe": "elemental"
+},
+{
+"key": "Razorgore the Untamed",
+"text": "Boss, level 63 dragonkin",
+"dun": "",
+"tier": 5,
+"disp": 10115,
+"home": "Blackwing Lair",
+"tribe": "dragonkin"
+},
+{
+"key": "Renataki",
+"text": "Boss, level 63 undead",
+"dun": "",
+"tier": 4,
+"disp": 15268,
+"home": "Zul'Gurub",
+"tribe": "undead"
+},
+{
+"key": "Rhonin",
+"text": "Boss, level 63 humanoid",
+"dun": "",
+"tier": 5,
+"disp": 16024,
+"home": "City of Dalaran",
+"tribe": "humanoid"
+},
+{
+"key": "Sapphiron",
+"text": "Boss, level 63 undead",
+"dun": "",
+"tier": 5,
+"disp": 16033,
+"home": "Naxxramas",
+"tribe": "undead"
+},
+{
+"key": "Shade of Taerar",
+"text": "Boss, level 63 dragonkin",
+"dun": "",
+"tier": 4,
+"disp": 15367,
+"home": "Ashenvale",
+"tribe": "dragonkin"
+},
+{
+"key": "Shazzrah",
+"text": "Boss, level 63 humanoid",
+"dun": "",
+"tier": 5,
+"disp": 13032,
+"home": "Molten Core",
+"tribe": "humanoid"
+},
+{
+"key": "Sir Zeliek",
+"text": "Boss, level 63 undead",
+"dun": "",
+"tier": 5,
+"disp": 16154,
+"home": "Naxxramas",
+"tribe": "undead"
+},
+{
+"key": "Spirit of Azuregos",
+"text": "Boss, level 63 dragonkin",
+"dun": "",
+"tier": 4,
+"disp": 15473,
+"home": "Lake Mennar",
+"tribe": "dragonkin"
+},
+{
+"key": "Spirit of Blaumeux",
+"text": "Boss, level 63 undead",
+"dun": "",
+"tier": 4,
+"disp": 16327,
+"home": "Naxxramas",
+"tribe": "undead"
+},
+{
+"key": "Spirit of Korth'azz",
+"text": "Boss, level 63 undead",
+"dun": "",
+"tier": 4,
+"disp": 16329,
+"home": "Naxxramas",
+"tribe": "undead"
+},
+{
+"key": "Spirit of Mograine",
+"text": "Boss, level 63 undead",
+"dun": "",
+"tier": 4,
+"disp": 16326,
+"home": "Naxxramas",
+"tribe": "undead"
+},
+{
+"key": "Spirit of Zeliek",
+"text": "Boss, level 63 undead",
+"dun": "",
+"tier": 4,
+"disp": 16328,
+"home": "Naxxramas",
+"tribe": "undead"
+},
+{
+"key": "Stalagg",
+"text": "Boss, level 63 undead",
+"dun": "",
+"tier": 5,
+"disp": 15297,
+"home": "Naxxramas",
+"tribe": "undead"
+},
+{
+"key": "Sulfuron Harbinger",
+"text": "Boss, level 63 humanoid",
+"dun": "",
+"tier": 5,
+"disp": 13030,
+"home": "Molten Core",
+"tribe": "humanoid"
+},
+{
+"key": "Taerar",
+"text": "Boss, level 63 dragonkin",
+"dun": "",
+"tier": 5,
+"disp": 15363,
+"home": "The Hinterlands",
+"tribe": "dragonkin"
+},
+{
+"key": "Thaddius",
+"text": "Boss, level 63 undead",
+"dun": "",
+"tier": 5,
+"disp": 16137,
+"home": "Naxxramas",
+"tribe": "undead"
+},
+{
+"key": "Thane Korth'azz",
+"text": "Boss, level 63 undead",
+"dun": "",
+"tier": 5,
+"disp": 16155,
+"home": "Naxxramas",
+"tribe": "undead"
+},
+{
+"key": "The Banshee Queen",
+"text": "Boss, level 63 humanoid",
+"dun": "",
+"tier": 5,
+"disp": 15325,
+"home": "Undercity",
+"tribe": "undead"
+},
+{
+"key": "The Master's Eye",
+"text": "Boss, level 63",
+"dun": "",
+"tier": 5,
+"disp": 15932,
+"home": "Temple of Ahn'Qiraj",
+"tribe": "creature"
+},
+{
+"key": "The Prophet Skeram",
+"text": "Boss, level 63",
+"dun": "",
+"tier": 5,
+"disp": 15345,
+"home": "Temple of Ahn'Qiraj",
+"tribe": "creature"
+},
+{
+"key": "Thrall",
+"text": "Boss, level 63 humanoid",
+"dun": "",
+"tier": 5,
+"disp": 4527,
+"home": "Orgrimmar",
+"tribe": "humanoid"
+},
+{
+"key": "Twilight Corrupter",
+"text": "Boss, level 63 demon",
+"dun": "",
+"tier": 4,
+"disp": 14416,
+"home": "Duskwood",
+"tribe": "demon"
+},
+{
+"key": "Tyrande",
+"text": "Boss, level 63 humanoid",
+"dun": "",
+"tier": 5,
+"disp": 7274,
+"home": "Darnassus",
+"tribe": "humanoid"
+},
+{
+"key": "Tyrande Whisperwind",
+"text": "Boss, level 63 humanoid",
+"dun": "",
+"tier": 5,
+"disp": 7274,
+"home": "The Temple Gardens",
+"tribe": "humanoid"
+},
+{
+"key": "Vaelastrasz the Corrupt",
+"text": "Boss, level 63 dragonkin",
+"dun": "",
+"tier": 5,
+"disp": 13992,
+"home": "Blackwing Lair",
+"tribe": "dragonkin"
+},
+{
+"key": "Vem",
+"text": "Boss, level 63 beast",
+"dun": "",
+"tier": 5,
+"disp": 15658,
+"home": "Temple of Ahn'Qiraj",
+"tribe": "beast"
+},
+{
+"key": "Viscidus",
+"text": "Boss, level 63",
+"dun": "",
+"tier": 5,
+"disp": 15686,
+"home": "Temple of Ahn'Qiraj",
+"tribe": "elemental"
+},
+{
+"key": "Wushoolay",
+"text": "Boss, level 63 undead",
+"dun": "",
+"tier": 4,
+"disp": 15269,
+"home": "Zul'Gurub",
+"tribe": "undead"
+},
+{
+"key": "Ysondre",
+"text": "Boss, level 63 dragonkin",
+"dun": "",
+"tier": 5,
+"disp": 15364,
+"home": "Feralas",
+"tribe": "dragonkin"
+},
+{
+"key": "Christmas Warchief Rend Blackhand",
+"text": "Boss, level 62 humanoid",
+"dun": "",
+"tier": 4,
+"disp": 15736,
+"home": "Blackrock Spire",
+"tribe": "humanoid"
+},
+{
+"key": "General Drakkisath",
+"text": "Boss, level 62 dragonkin",
+"dun": "",
+"tier": 5,
+"disp": 10115,
+"home": "Blackrock Spire",
+"tribe": "dragonkin"
+},
+{
+"key": "Lady Onyxia",
+"text": "Boss, level 62 dragonkin",
+"dun": "",
+"tier": 5,
+"disp": 17251,
+"home": "Onyxia's Lair",
+"tribe": "dragonkin"
+},
+{
+"key": "Nessy",
+"text": "Boss, level 62 beast",
+"dun": "",
+"tier": 5,
+"disp": 10244,
+"home": "Loch Modan",
+"tribe": "beast"
+},
+{
+"key": "The Beast",
+"text": "Boss, level 62 beast",
+"dun": "",
+"tier": 5,
+"disp": 10193,
+"home": "Blackrock Spire",
+"tribe": "beast"
+},
+{
+"key": "Varimathras",
+"text": "Boss, level 62 demon",
+"dun": "",
+"tier": 5,
+"disp": 11658,
+"home": "Malden's Orchard",
+"tribe": "demon"
+},
+{
+"key": "Warchief Rend Blackhand",
+"text": "Boss, level 62 humanoid",
+"dun": "",
+"tier": 5,
+"disp": 9778,
+"home": "Blackrock Spire",
+"tribe": "humanoid"
+},
+{
+"key": "Ivus the Forest Lord",
+"text": "Boss, level 61 humanoid",
+"dun": "",
+"tier": 5,
+"disp": 14884,
+"home": "Dun Baldar",
+"tribe": "elemental"
+},
+{
+"key": "Lokholar the Ice Lord",
+"text": "Boss, level 61 elemental",
+"dun": "",
+"tier": 5,
+"disp": 13174,
+"home": "Dun Baldar",
+"tribe": "elemental"
+},
+{
+"key": "Ohgan",
+"text": "Boss, level 60 beast",
+"dun": "",
+"tier": 4,
+"disp": 15271,
+"home": "Zul'Gurub",
+"tribe": "beast"
+},
+{
+"key": "Pyroguard Emberseer",
+"text": "Boss, level 60 elemental",
+"dun": "",
+"tier": 5,
+"disp": 2172,
+"home": "Blackrock Spire",
+"tribe": "elemental"
+},
+{
+"key": "Teremus the Devourer",
+"text": "Boss, level 60 dragonkin",
+"dun": "",
+"tier": 4,
+"disp": 6378,
+"home": "Dreadmaul Post",
+"tribe": "dragonkin"
+},
+{
+"key": "Vol'jin",
+"text": "Boss, level 60 humanoid",
+"dun": "",
+"tier": 5,
+"disp": 10357,
+"home": "Orgrimmar",
+"tribe": "humanoid"
+},
+{
+"key": "Jergosh the Invoker",
+"text": "Dungeon boss, level 16 humanoid",
+"dun": "Ragefire Chasm",
+"tier": 4,
+"disp": 11429,
+"home": "Ragefire Chasm",
+"tribe": "humanoid"
+},
+{
+"key": "Taragaman the Hungerer",
+"text": "Dungeon boss, level 16 humanoid",
+"dun": "Ragefire Chasm",
+"tier": 3,
+"disp": 7970,
+"home": "Ragefire Chasm",
+"tribe": "humanoid"
+},
+{
+"key": "Mutanus the Devourer",
+"text": "Dungeon boss, level 22 humanoid",
+"dun": "Wailing Caverns",
+"tier": 4,
+"disp": 4088,
+"home": "Wailing Caverns",
+"tribe": "humanoid"
+},
+{
+"key": "Lord Pythas",
+"text": "Dungeon boss, level 21 humanoid",
+"dun": "Wailing Caverns",
+"tier": 3,
+"disp": 4214,
+"home": "Wailing Caverns",
+"tribe": "humanoid"
+},
+{
+"key": "Verdan the Everliving",
+"text": "Dungeon boss, level 21 elemental",
+"dun": "Wailing Caverns",
+"tier": 3,
+"disp": 4256,
+"home": "Wailing Caverns",
+"tribe": "elemental"
+},
+{
+"key": "Deviate Moccasin",
+"text": "Dungeon boss, level 21 beast",
+"dun": "Wailing Caverns",
+"tier": 3,
+"disp": 4305,
+"home": "Wailing Caverns",
+"tribe": "beast"
+},
+{
+"key": "Lord Serpentis",
+"text": "Dungeon boss, level 21 humanoid",
+"dun": "Wailing Caverns",
+"tier": 3,
+"disp": 4215,
+"home": "Wailing Caverns",
+"tribe": "humanoid"
+},
+{
+"key": "Skum",
+"text": "Dungeon boss, level 21 beast",
+"dun": "Wailing Caverns",
+"tier": 3,
+"disp": 4203,
+"home": "Wailing Caverns",
+"tribe": "beast"
+},
+{
+"key": "Lord Cobrahn",
+"text": "Dungeon boss, level 20 humanoid",
+"dun": "Wailing Caverns",
+"tier": 3,
+"disp": 4213,
+"home": "Wailing Caverns",
+"tribe": "humanoid"
+},
+{
+"key": "Deviate Faerie Dragon",
+"text": "Dungeon boss, level 20 dragonkin",
+"dun": "Wailing Caverns",
+"tier": 3,
+"disp": 1267,
+"home": "Wailing Caverns",
+"tribe": "dragonkin"
+},
+{
+"key": "Kresh",
+"text": "Dungeon boss, level 20 beast",
+"dun": "Wailing Caverns",
+"tier": 3,
+"disp": 5126,
+"home": "Wailing Caverns",
+"tribe": "beast"
+},
+{
+"key": "Edwin VanCleef",
+"text": "Dungeon boss, level 21 humanoid",
+"dun": "The Deadmines",
+"tier": 4,
+"disp": 2029,
+"home": "The Deadmines",
+"tribe": "pirate"
+},
+{
+"key": "Captain Greenskin",
+"text": "Dungeon boss, level 20 humanoid",
+"dun": "The Deadmines",
+"tier": 3,
+"disp": 7113,
+"home": "The Deadmines",
+"tribe": "pirate"
+},
+{
+"key": "Cookie",
+"text": "Dungeon boss, level 20 humanoid",
+"dun": "The Deadmines",
+"tier": 3,
+"disp": 1305,
+"home": "The Deadmines",
+"tribe": "pirate"
+},
+{
+"key": "Gilnid",
+"text": "Dungeon boss, level 20 humanoid",
+"dun": "The Deadmines",
+"tier": 3,
+"disp": 7124,
+"home": "The Deadmines",
+"tribe": "humanoid"
+},
+{
+"key": "Mr. Smite",
+"text": "Dungeon boss, level 20 humanoid",
+"dun": "The Deadmines",
+"tier": 3,
+"disp": 2026,
+"home": "The Deadmines",
+"tribe": "pirate"
+},
+{
+"key": "Sneed",
+"text": "Dungeon boss, level 20 humanoid",
+"dun": "The Deadmines",
+"tier": 3,
+"disp": 7125,
+"home": "The Deadmines",
+"tribe": "pirate"
+},
+{
+"key": "Miner Johnson",
+"text": "Dungeon boss, level 19 humanoid",
+"dun": "The Deadmines",
+"tier": 3,
+"disp": 556,
+"home": "The Deadmines",
+"tribe": "pirate"
+},
+{
+"key": "Archmage Arugal",
+"text": "Dungeon boss, level 26 humanoid",
+"dun": "Shadowfang Keep",
+"tier": 4,
+"disp": 2353,
+"home": "Shadowfang Keep",
+"tribe": "humanoid"
+},
+{
+"key": "Sever",
+"text": "Dungeon boss, level 25 undead",
+"dun": "Shadowfang Keep",
+"tier": 3,
+"disp": 1061,
+"home": "Shadowfang Keep",
+"tribe": "undead"
+},
+{
+"key": "Wolf Master Nandos",
+"text": "Dungeon boss, level 25 humanoid",
+"dun": "Shadowfang Keep",
+"tier": 3,
+"disp": 11179,
+"home": "Shadowfang Keep",
+"tribe": "humanoid"
+},
+{
+"key": "Baron Silverlaine",
+"text": "Dungeon boss, level 24 undead",
+"dun": "Shadowfang Keep",
+"tier": 3,
+"disp": 3222,
+"home": "Shadowfang Keep",
+"tribe": "undead"
+},
+{
+"key": "Commander Springvale",
+"text": "Dungeon boss, level 24 undead",
+"dun": "Shadowfang Keep",
+"tier": 3,
+"disp": 3223,
+"home": "Shadowfang Keep",
+"tribe": "undead"
+},
+{
+"key": "Odo the Blindwatcher",
+"text": "Dungeon boss, level 24 humanoid",
+"dun": "Shadowfang Keep",
+"tier": 3,
+"disp": 522,
+"home": "Shadowfang Keep",
+"tribe": "humanoid"
+},
+{
+"key": "Razorclaw the Butcher",
+"text": "Dungeon boss, level 22 humanoid",
+"dun": "Shadowfang Keep",
+"tier": 3,
+"disp": 524,
+"home": "Shadowfang Keep",
+"tribe": "humanoid"
+},
+{
+"key": "Bruegal Ironknuckle",
+"text": "Dungeon boss, level 26 humanoid",
+"dun": "The Stockade",
+"tier": 4,
+"disp": 2142,
+"home": "The Stockade",
+"tribe": "humanoid"
+},
+{
+"key": "Aku'mai",
+"text": "Dungeon boss, level 28",
+"dun": "Blackfathom Deeps",
+"tier": 4,
+"disp": 2837,
+"home": "Blackfathom Deeps",
+"tribe": "beast"
+},
+{
+"key": "Twilight Lord Kelris",
+"text": "Dungeon boss, level 27 humanoid",
+"dun": "Blackfathom Deeps",
+"tier": 3,
+"disp": 4939,
+"home": "Blackfathom Deeps",
+"tribe": "humanoid"
+},
+{
+"key": "Gelihast",
+"text": "Dungeon boss, level 26 humanoid",
+"dun": "Blackfathom Deeps",
+"tier": 3,
+"disp": 1773,
+"home": "Blackfathom Deeps",
+"tribe": "humanoid"
+},
+{
+"key": "Ghamoo-ra",
+"text": "Dungeon boss, level 25 beast",
+"dun": "Blackfathom Deeps",
+"tier": 3,
+"disp": 5027,
+"home": "Blackfathom Deeps",
+"tribe": "beast"
+},
+{
+"key": "Lady Sarevess",
+"text": "Dungeon boss, level 25 humanoid",
+"dun": "Blackfathom Deeps",
+"tier": 3,
+"disp": 4979,
+"home": "Blackfathom Deeps",
+"tribe": "humanoid"
+},
+{
+"key": "Mekgineer Thermaplugg",
+"text": "Dungeon boss, level 34 mechanical",
+"dun": "Gnomeregan",
+"tier": 4,
+"disp": 6980,
+"home": "Gnomeregan",
+"tribe": "mechanical"
+},
+{
+"key": "Electrocutioner 6000",
+"text": "Dungeon boss, level 32 mechanical",
+"dun": "Gnomeregan",
+"tier": 3,
+"disp": 6915,
+"home": "Gnomeregan",
+"tribe": "mechanical"
+},
+{
+"key": "Crowd Pummeler 9-60",
+"text": "Dungeon boss, level 32 mechanical",
+"dun": "Gnomeregan",
+"tier": 3,
+"disp": 6774,
+"home": "Gnomeregan",
+"tribe": "mechanical"
+},
+{
+"key": "Grubbis",
+"text": "Dungeon boss, level 32 humanoid",
+"dun": "Gnomeregan",
+"tier": 3,
+"disp": 6533,
+"home": "Gnomeregan",
+"tribe": "mechanical"
+},
+{
+"key": "Viscous Fallout",
+"text": "Dungeon boss, level 30 elemental",
+"dun": "Gnomeregan",
+"tier": 3,
+"disp": 5497,
+"home": "Gnomeregan",
+"tribe": "elemental"
+},
+{
+"key": "Charlga Razorflank",
+"text": "Dungeon boss, level 33 humanoid",
+"dun": "Razorfen Kraul",
+"tier": 4,
+"disp": 4642,
+"home": "Razorfen Kraul",
+"tribe": "humanoid"
+},
+{
+"key": "Agathelos the Raging",
+"text": "Dungeon boss, level 33 beast",
+"dun": "Razorfen Kraul",
+"tier": 3,
+"disp": 2450,
+"home": "Razorfen Kraul",
+"tribe": "beast"
+},
+{
+"key": "Overlord Ramtusk",
+"text": "Dungeon boss, level 32 humanoid",
+"dun": "Razorfen Kraul",
+"tier": 3,
+"disp": 4652,
+"home": "Razorfen Kraul",
+"tribe": "humanoid"
+},
+{
+"key": "Death Speaker Jargba",
+"text": "Dungeon boss, level 30 humanoid",
+"dun": "Razorfen Kraul",
+"tier": 3,
+"disp": 4644,
+"home": "Razorfen Kraul",
+"tribe": "humanoid"
+},
+{
+"key": "Scarlet Commander Mograine",
+"text": "Dungeon boss, level 42 humanoid",
+"dun": "Scarlet Monastery",
+"tier": 4,
+"disp": 2042,
+"home": "Scarlet Monastery",
+"tribe": "humanoid"
+},
+{
+"key": "High Inquisitor Whitemane",
+"text": "Dungeon boss, level 42 humanoid",
+"dun": "Scarlet Monastery",
+"tier": 3,
+"disp": 2043,
+"home": "Scarlet Monastery",
+"tribe": "humanoid"
+},
+{
+"key": "Herod",
+"text": "Dungeon boss, level 40 humanoid",
+"dun": "Scarlet Monastery",
+"tier": 3,
+"disp": 2041,
+"home": "Scarlet Monastery",
+"tribe": "humanoid"
+},
+{
+"key": "Arcanist Doan",
+"text": "Dungeon boss, level 37 humanoid",
+"dun": "Scarlet Monastery",
+"tier": 3,
+"disp": 5266,
+"home": "Scarlet Monastery",
+"tribe": "humanoid"
+},
+{
+"key": "Bloodmage Thalnos",
+"text": "Dungeon boss, level 34 undead",
+"dun": "Scarlet Monastery",
+"tier": 3,
+"disp": 11396,
+"home": "Scarlet Monastery",
+"tribe": "undead"
+},
+{
+"key": "Houndmaster Loksey",
+"text": "Dungeon boss, level 34 humanoid",
+"dun": "Scarlet Monastery",
+"tier": 3,
+"disp": 2040,
+"home": "Scarlet Monastery",
+"tribe": "humanoid"
+},
+{
+"key": "Interrogator Vishas",
+"text": "Dungeon boss, level 32 humanoid",
+"dun": "Scarlet Monastery",
+"tier": 3,
+"disp": 2044,
+"home": "Scarlet Monastery",
+"tribe": "humanoid"
+},
+{
+"key": "Amnennar the Coldbringer",
+"text": "Dungeon boss, level 41 undead",
+"dun": "Razorfen Downs",
+"tier": 4,
+"disp": 7971,
+"home": "Razorfen Downs",
+"tribe": "undead"
+},
+{
+"key": "Ragglesnout",
+"text": "Dungeon boss, level 40 humanoid",
+"dun": "Razorfen Downs",
+"tier": 3,
+"disp": 11382,
+"home": "Razorfen Downs",
+"tribe": "humanoid"
+},
+{
+"key": "Lady Falther'ess",
+"text": "Dungeon boss, level 40 undead",
+"dun": "Razorfen Downs",
+"tier": 3,
+"disp": 10698,
+"home": "Razorfen Downs",
+"tribe": "undead"
+},
+{
+"key": "Glutton",
+"text": "Dungeon boss, level 40 undead",
+"dun": "Razorfen Downs",
+"tier": 3,
+"disp": 7864,
+"home": "Razorfen Downs",
+"tribe": "undead"
+},
+{
+"key": "Plaguemaw the Rotting",
+"text": "Dungeon boss, level 40 humanoid",
+"dun": "Razorfen Downs",
+"tier": 3,
+"disp": 6124,
+"home": "Razorfen Downs",
+"tribe": "humanoid"
+},
+{
+"key": "Mordresh Fire Eye",
+"text": "Dungeon boss, level 39 undead",
+"dun": "Razorfen Downs",
+"tier": 3,
+"disp": 8055,
+"home": "Razorfen Downs",
+"tribe": "undead"
+},
+{
+"key": "Archaedas",
+"text": "Dungeon boss, level 47 giant",
+"dun": "Uldaman",
+"tier": 4,
+"disp": 5988,
+"home": "Uldaman",
+"tribe": "giant"
+},
+{
+"key": "Galgann Firehammer",
+"text": "Dungeon boss, level 45 humanoid",
+"dun": "Uldaman",
+"tier": 3,
+"disp": 6059,
+"home": "Uldaman",
+"tribe": "humanoid"
+},
+{
+"key": "Grimlok",
+"text": "Dungeon boss, level 45 humanoid",
+"dun": "Uldaman",
+"tier": 3,
+"disp": 11165,
+"home": "Uldaman",
+"tribe": "humanoid"
+},
+{
+"key": "Ancient Stone Keeper",
+"text": "Dungeon boss, level 44 elemental",
+"dun": "Uldaman",
+"tier": 3,
+"disp": 10798,
+"home": "Uldaman",
+"tribe": "elemental"
+},
+{
+"key": "Baelog",
+"text": "Dungeon boss, level 41 humanoid",
+"dun": "Uldaman",
+"tier": 3,
+"disp": 5710,
+"home": "Uldaman",
+"tribe": "humanoid"
+},
+{
+"key": "Eric \"The Swift\"",
+"text": "Dungeon boss, level 40 humanoid",
+"dun": "Uldaman",
+"tier": 3,
+"disp": 5708,
+"home": "Uldaman",
+"tribe": "humanoid"
+},
+{
+"key": "Olaf",
+"text": "Dungeon boss, level 40 humanoid",
+"dun": "Uldaman",
+"tier": 3,
+"disp": 5709,
+"home": "Uldaman",
+"tribe": "humanoid"
+},
+{
+"key": "Chief Ukorz Sandscalp",
+"text": "Dungeon boss, level 48 humanoid",
+"dun": "Zul'Farrak",
+"tier": 4,
+"disp": 6439,
+"home": "Zul'Farrak",
+"tribe": "humanoid"
+},
+{
+"key": "Antu'sul",
+"text": "Dungeon boss, level 48 humanoid",
+"dun": "Zul'Farrak",
+"tier": 3,
+"disp": 7353,
+"home": "Zul'Farrak",
+"tribe": "humanoid"
+},
+{
+"key": "Shadowpriest Sezz'ziz",
+"text": "Dungeon boss, level 47 humanoid",
+"dun": "Zul'Farrak",
+"tier": 3,
+"disp": 6441,
+"home": "Zul'Farrak",
+"tribe": "humanoid"
+},
+{
+"key": "Sandfury Executioner",
+"text": "Dungeon boss, level 46 humanoid",
+"dun": "Zul'Farrak",
+"tier": 3,
+"disp": 6440,
+"home": "Zul'Farrak",
+"tribe": "humanoid"
+},
+{
+"key": "Hydromancer Velratha",
+"text": "Dungeon boss, level 46 humanoid",
+"dun": "Zul'Farrak",
+"tier": 3,
+"disp": 6685,
+"home": "Zul'Farrak",
+"tribe": "humanoid"
+},
+{
+"key": "Theka the Martyr",
+"text": "Dungeon boss, level 46 undead",
+"dun": "Zul'Farrak",
+"tier": 3,
+"disp": 6696,
+"home": "Zul'Farrak",
+"tribe": "undead"
+},
+{
+"key": "Witch Doctor Zum'rah",
+"text": "Dungeon boss, level 46 humanoid",
+"dun": "Zul'Farrak",
+"tier": 3,
+"disp": 6434,
+"home": "Zul'Farrak",
+"tribe": "humanoid"
+},
+{
+"key": "Gahz'rilla",
+"text": "Dungeon boss, level 46",
+"dun": "Zul'Farrak",
+"tier": 3,
+"disp": 7271,
+"home": "Zul'Farrak",
+"tribe": "beast"
+},
+{
+"key": "Nekrum Gutchewer",
+"text": "Dungeon boss, level 46 undead",
+"dun": "Zul'Farrak",
+"tier": 3,
+"disp": 6690,
+"home": "Zul'Farrak",
+"tribe": "undead"
+},
+{
+"key": "Ruuzlu",
+"text": "Dungeon boss, level 46 humanoid",
+"dun": "Zul'Farrak",
+"tier": 3,
+"disp": 6687,
+"home": "Zul'Farrak",
+"tribe": "humanoid"
+},
+{
+"key": "Landslide",
+"text": "Dungeon boss, level 50 giant",
+"dun": "Maraudon",
+"tier": 4,
+"disp": 12293,
+"home": "Maraudon",
+"tribe": "giant"
+},
+{
+"key": "Rotgrip",
+"text": "Dungeon boss, level 50 beast",
+"dun": "Maraudon",
+"tier": 3,
+"disp": 13589,
+"home": "Maraudon",
+"tribe": "beast"
+},
+{
+"key": "Tinkerer Gizlock",
+"text": "Dungeon boss, level 50 humanoid",
+"dun": "Maraudon",
+"tier": 3,
+"disp": 7125,
+"home": "Maraudon",
+"tribe": "humanoid"
+},
+{
+"key": "Celebras the Cursed",
+"text": "Dungeon boss, level 49 humanoid",
+"dun": "Maraudon",
+"tier": 3,
+"disp": 12350,
+"home": "Maraudon",
+"tribe": "humanoid"
+},
+{
+"key": "Noxxion",
+"text": "Dungeon boss, level 48 elemental",
+"dun": "Maraudon",
+"tier": 3,
+"disp": 11172,
+"home": "Maraudon",
+"tribe": "elemental"
+},
+{
+"key": "Razorlash",
+"text": "Dungeon boss, level 48",
+"dun": "Maraudon",
+"tier": 3,
+"disp": 12389,
+"home": "Maraudon",
+"tribe": "elemental"
+},
+{
+"key": "Lord Vyletongue",
+"text": "Dungeon boss, level 47 demon",
+"dun": "Maraudon",
+"tier": 3,
+"disp": 12334,
+"home": "Maraudon",
+"tribe": "demon"
+},
+{
+"key": "Jammal'an the Prophet",
+"text": "Dungeon boss, level 54 humanoid",
+"dun": "The Temple of Atal'Hakkar",
+"tier": 4,
+"disp": 6708,
+"home": "The Temple of Atal'Hakkar",
+"tribe": "humanoid"
+},
+{
+"key": "Spawn of Hakkar",
+"text": "Dungeon boss, level 51 beast",
+"dun": "The Temple of Atal'Hakkar",
+"tier": 3,
+"disp": 4065,
+"home": "The Temple of Atal'Hakkar",
+"tribe": "beast"
+},
+{
+"key": "Emperor Dagran Thaurissan",
+"text": "Dungeon boss, level 59 humanoid",
+"dun": "Blackrock Depths",
+"tier": 4,
+"disp": 8807,
+"home": "Blackrock Depths",
+"tribe": "humanoid"
+},
+{
+"key": "Princess Moira Bronzebeard",
+"text": "Dungeon boss, level 58 humanoid",
+"dun": "Blackrock Depths",
+"tier": 3,
+"disp": 8705,
+"home": "Blackrock Depths",
+"tribe": "humanoid"
+},
+{
+"key": "Ambassador Flamelash",
+"text": "Dungeon boss, level 57 humanoid",
+"dun": "Blackrock Depths",
+"tier": 3,
+"disp": 8329,
+"home": "Blackrock Depths",
+"tribe": "elemental"
+},
+{
+"key": "General Angerforge",
+"text": "Dungeon boss, level 57 humanoid",
+"dun": "Blackrock Depths",
+"tier": 3,
+"disp": 8756,
+"home": "Blackrock Depths",
+"tribe": "humanoid"
+},
+{
+"key": "Magmus",
+"text": "Dungeon boss, level 57 giant",
+"dun": "Blackrock Depths",
+"tier": 3,
+"disp": 12162,
+"home": "Blackrock Depths",
+"tribe": "giant"
+},
+{
+"key": "Golem Lord Argelmach",
+"text": "Dungeon boss, level 57 humanoid",
+"dun": "Blackrock Depths",
+"tier": 3,
+"disp": 8759,
+"home": "Blackrock Depths",
+"tribe": "humanoid"
+},
+{
+"key": "Gorosh the Dervish",
+"text": "Dungeon boss, level 56 humanoid",
+"dun": "Blackrock Depths",
+"tier": 3,
+"disp": 8760,
+"home": "Blackrock Depths",
+"tribe": "humanoid"
+},
+{
+"key": "Fireguard Destroyer",
+"text": "Dungeon boss, level 56 elemental",
+"dun": "Blackrock Depths",
+"tier": 3,
+"disp": 5488,
+"home": "Blackrock Depths",
+"tribe": "elemental"
+},
+{
+"key": "Watchman Doomgrip",
+"text": "Dungeon boss, level 55 humanoid",
+"dun": "Blackrock Depths",
+"tier": 3,
+"disp": 8655,
+"home": "Blackrock Depths",
+"tribe": "humanoid"
+},
+{
+"key": "Hurley Blackbreath",
+"text": "Dungeon boss, level 55 humanoid",
+"dun": "Blackrock Depths",
+"tier": 3,
+"disp": 8658,
+"home": "Blackrock Depths",
+"tribe": "humanoid"
+},
+{
+"key": "Lord Incendius",
+"text": "Dungeon boss, level 55 elemental",
+"dun": "Blackrock Depths",
+"tier": 3,
+"disp": 1204,
+"home": "Blackrock Depths",
+"tribe": "elemental"
+},
+{
+"key": "Phalanx",
+"text": "Dungeon boss, level 55 elemental",
+"dun": "Blackrock Depths",
+"tier": 3,
+"disp": 8177,
+"home": "Blackrock Depths",
+"tribe": "elemental"
+},
+{
+"key": "Plugger Spazzring",
+"text": "Dungeon boss, level 55 humanoid",
+"dun": "Blackrock Depths",
+"tier": 3,
+"disp": 8652,
+"home": "Blackrock Depths",
+"tribe": "humanoid"
+},
+{
+"key": "Warbringer Construct",
+"text": "Dungeon boss, level 54 elemental",
+"dun": "Blackrock Depths",
+"tier": 3,
+"disp": 8289,
+"home": "Blackrock Depths",
+"tribe": "elemental"
+},
+{
+"key": "Anub'shiah",
+"text": "Dungeon boss, level 54 undead",
+"dun": "Blackrock Depths",
+"tier": 3,
+"disp": 3004,
+"home": "Blackrock Depths",
+"tribe": "undead"
+},
+{
+"key": "Bael'Gar",
+"text": "Dungeon boss, level 54 giant",
+"dun": "Blackrock Depths",
+"tier": 3,
+"disp": 12162,
+"home": "Blackrock Depths",
+"tribe": "giant"
+},
+{
+"key": "Eviscerator",
+"text": "Dungeon boss, level 54 humanoid",
+"dun": "Blackrock Depths",
+"tier": 3,
+"disp": 523,
+"home": "Blackrock Depths",
+"tribe": "humanoid"
+},
+{
+"key": "Fineous Darkvire",
+"text": "Dungeon boss, level 54 humanoid",
+"dun": "Blackrock Depths",
+"tier": 3,
+"disp": 8704,
+"home": "Blackrock Depths",
+"tribe": "humanoid"
+},
+{
+"key": "Grizzle",
+"text": "Dungeon boss, level 54 humanoid",
+"dun": "Blackrock Depths",
+"tier": 3,
+"disp": 7873,
+"home": "Blackrock Depths",
+"tribe": "humanoid"
+},
+{
+"key": "Dark Guard",
+"text": "Dungeon boss, level 54 humanoid",
+"dun": "Blackrock Depths",
+"tier": 3,
+"disp": 8597,
+"home": "Blackrock Depths",
+"tribe": "humanoid"
+},
+{
+"key": "Hedrum the Creeper",
+"text": "Dungeon boss, level 53 beast",
+"dun": "Blackrock Depths",
+"tier": 3,
+"disp": 8271,
+"home": "Blackrock Depths",
+"tribe": "beast"
+},
+{
+"key": "Ok'thor the Breaker",
+"text": "Dungeon boss, level 53 humanoid",
+"dun": "Blackrock Depths",
+"tier": 3,
+"disp": 11538,
+"home": "Blackrock Depths",
+"tribe": "humanoid"
+},
+{
+"key": "High Interrogator Gerstahn",
+"text": "Dungeon boss, level 52 humanoid",
+"dun": "Blackrock Depths",
+"tier": 3,
+"disp": 8761,
+"home": "Blackrock Depths",
+"tribe": "humanoid"
+},
+{
+"key": "Houndmaster Grebmar",
+"text": "Dungeon boss, level 52 humanoid",
+"dun": "Blackrock Depths",
+"tier": 3,
+"disp": 9212,
+"home": "Blackrock Depths",
+"tribe": "humanoid"
+},
+{
+"key": "Goraluk Anvilcrack",
+"text": "Dungeon boss, level 61 humanoid",
+"dun": "Blackrock Spire",
+"tier": 3,
+"disp": 10222,
+"home": "Blackrock Spire",
+"tribe": "humanoid"
+},
+{
+"key": "Overlord Wyrmthalak",
+"text": "Dungeon boss, level 60 dragonkin",
+"dun": "Blackrock Spire",
+"tier": 3,
+"disp": 8711,
+"home": "Blackrock Spire",
+"tribe": "dragonkin"
+},
+{
+"key": "Solakar Flamewreath",
+"text": "Dungeon boss, level 60 dragonkin",
+"dun": "Blackrock Spire",
+"tier": 3,
+"disp": 9581,
+"home": "Blackrock Spire",
+"tribe": "dragonkin"
+},
+{
+"key": "Highlord Omokk",
+"text": "Dungeon boss, level 59 humanoid",
+"dun": "Blackrock Spire",
+"tier": 3,
+"disp": 11565,
+"home": "Blackrock Spire",
+"tribe": "humanoid"
+},
+{
+"key": "Halycon",
+"text": "Dungeon boss, level 59 beast",
+"dun": "Blackrock Spire",
+"tier": 3,
+"disp": 9567,
+"home": "Blackrock Spire",
+"tribe": "beast"
+},
+{
+"key": "Mother Smolderweb",
+"text": "Dungeon boss, level 59 beast",
+"dun": "Blackrock Spire",
+"tier": 3,
+"disp": 9929,
+"home": "Blackrock Spire",
+"tribe": "beast"
+},
+{
+"key": "Shadow Hunter Vosh'gajin",
+"text": "Dungeon boss, level 58 humanoid",
+"dun": "Blackrock Spire",
+"tier": 3,
+"disp": 9732,
+"home": "Blackrock Spire",
+"tribe": "humanoid"
+},
+{
+"key": "War Master Voone",
+"text": "Dungeon boss, level 58 humanoid",
+"dun": "Blackrock Spire",
+"tier": 3,
+"disp": 9733,
+"home": "Blackrock Spire",
+"tribe": "humanoid"
+},
+{
+"key": "King Gordok",
+"text": "Dungeon boss, level 62 humanoid",
+"dun": "Dire Maul",
+"tier": 4,
+"disp": 11583,
+"home": "Dire Maul",
+"tribe": "giant"
+},
+{
+"key": "Lord Hel'nurath",
+"text": "Dungeon boss, level 62 demon",
+"dun": "Dire Maul",
+"tier": 3,
+"disp": 14556,
+"home": "Dire Maul",
+"tribe": "demon"
+},
+{
+"key": "Immol'thar",
+"text": "Dungeon boss, level 61 demon",
+"dun": "Dire Maul",
+"tier": 3,
+"disp": 14173,
+"home": "Dire Maul",
+"tribe": "demon"
+},
+{
+"key": "Prince Tortheldrin",
+"text": "Dungeon boss, level 61 humanoid",
+"dun": "Dire Maul",
+"tier": 3,
+"disp": 11256,
+"home": "Dire Maul",
+"tribe": "humanoid"
+},
+{
+"key": "Captain Kromcrush",
+"text": "Dungeon boss, level 61 humanoid",
+"dun": "Dire Maul",
+"tier": 3,
+"disp": 11564,
+"home": "Dire Maul",
+"tribe": "giant"
+},
+{
+"key": "Cho'Rush the Observer",
+"text": "Dungeon boss, level 60 humanoid",
+"dun": "Dire Maul",
+"tier": 3,
+"disp": 11537,
+"home": "Dire Maul",
+"tribe": "giant"
+},
+{
+"key": "Magister Kalendris",
+"text": "Dungeon boss, level 60 undead",
+"dun": "Dire Maul",
+"tier": 3,
+"disp": 14384,
+"home": "Dire Maul",
+"tribe": "undead"
+},
+{
+"key": "Revanchion",
+"text": "Dungeon boss, level 60 undead",
+"dun": "Dire Maul",
+"tier": 3,
+"disp": 14695,
+"home": "Dire Maul",
+"tribe": "undead"
+},
+{
+"key": "Illyanna Ravenoak",
+"text": "Dungeon boss, level 60 undead",
+"dun": "Dire Maul",
+"tier": 3,
+"disp": 11270,
+"home": "Dire Maul",
+"tribe": "undead"
+},
+{
+"key": "Tendris Warpwood",
+"text": "Dungeon boss, level 60 elemental",
+"dun": "Dire Maul",
+"tier": 3,
+"disp": 14383,
+"home": "Dire Maul",
+"tribe": "elemental"
+},
+{
+"key": "Eldreth Phantasm",
+"text": "Dungeon boss, level 59 undead",
+"dun": "Dire Maul",
+"tier": 3,
+"disp": 14368,
+"home": "Dire Maul",
+"tribe": "undead"
+},
+{
+"key": "Eldreth Spectre",
+"text": "Dungeon boss, level 59 undead",
+"dun": "Dire Maul",
+"tier": 3,
+"disp": 14366,
+"home": "Dire Maul",
+"tribe": "undead"
+},
+{
+"key": "Ironbark Protector",
+"text": "Dungeon boss, level 59 elemental",
+"dun": "Dire Maul",
+"tier": 3,
+"disp": 13489,
+"home": "Dire Maul",
+"tribe": "elemental"
+},
+{
+"key": "Petrified Guardian",
+"text": "Dungeon boss, level 59 elemental",
+"dun": "Dire Maul",
+"tier": 3,
+"disp": 5850,
+"home": "Dire Maul",
+"tribe": "elemental"
+},
+{
+"key": "Petrified Treant",
+"text": "Dungeon boss, level 59 elemental",
+"dun": "Dire Maul",
+"tier": 3,
+"disp": 6352,
+"home": "Dire Maul",
+"tribe": "elemental"
+},
+{
+"key": "Tsu'zee",
+"text": "Dungeon boss, level 59 undead",
+"dun": "Dire Maul",
+"tier": 3,
+"disp": 11250,
+"home": "Dire Maul",
+"tribe": "undead"
+},
+{
+"key": "Alzzin the Wildshaper",
+"text": "Dungeon boss, level 58 demon",
+"dun": "Dire Maul",
+"tier": 3,
+"disp": 14416,
+"home": "Dire Maul",
+"tribe": "demon"
+},
+{
+"key": "Eldreth Apparition",
+"text": "Dungeon boss, level 58 undead",
+"dun": "Dire Maul",
+"tier": 3,
+"disp": 14365,
+"home": "Dire Maul",
+"tribe": "undead"
+},
+{
+"key": "Eldreth Spirit",
+"text": "Dungeon boss, level 58 undead",
+"dun": "Dire Maul",
+"tier": 3,
+"disp": 10751,
+"home": "Dire Maul",
+"tribe": "undead"
+},
+{
+"key": "Hydrospawn",
+"text": "Dungeon boss, level 57 elemental",
+"dun": "Dire Maul",
+"tier": 3,
+"disp": 5489,
+"home": "Dire Maul",
+"tribe": "elemental"
+},
+{
+"key": "Zevrim Thornhoof",
+"text": "Dungeon boss, level 57 demon",
+"dun": "Dire Maul",
+"tier": 3,
+"disp": 11335,
+"home": "Dire Maul",
+"tribe": "demon"
+},
+{
+"key": "Lethtendris",
+"text": "Dungeon boss, level 57 humanoid",
+"dun": "Dire Maul",
+"tier": 3,
+"disp": 14378,
+"home": "Dire Maul",
+"tribe": "humanoid"
+},
+{
+"key": "Pimgib",
+"text": "Dungeon boss, level 56 humanoid",
+"dun": "Dire Maul",
+"tier": 3,
+"disp": 14380,
+"home": "Dire Maul",
+"tribe": "humanoid"
+},
+{
+"key": "Phase Lasher",
+"text": "Dungeon boss, level 55 elemental",
+"dun": "Dire Maul",
+"tier": 3,
+"disp": 13109,
+"home": "Dire Maul",
+"tribe": "elemental"
+},
+{
+"key": "Baron Rivendare",
+"text": "Dungeon boss, level 62 undead",
+"dun": "Stratholme",
+"tier": 4,
+"disp": 10729,
+"home": "Stratholme",
+"tribe": "undead"
+},
+{
+"key": "Balnazzar",
+"text": "Dungeon boss, level 62 demon",
+"dun": "Stratholme",
+"tier": 3,
+"disp": 10691,
+"home": "Stratholme",
+"tribe": "demon"
+},
+{
+"key": "Ramstein the Gorger",
+"text": "Dungeon boss, level 61 undead",
+"dun": "Stratholme",
+"tier": 3,
+"disp": 12818,
+"home": "Stratholme",
+"tribe": "undead"
+},
+{
+"key": "Maleki the Pallid",
+"text": "Dungeon boss, level 61 humanoid",
+"dun": "Stratholme",
+"tier": 3,
+"disp": 10546,
+"home": "Stratholme",
+"tribe": "undead"
+},
+{
+"key": "Cannon Master Willey",
+"text": "Dungeon boss, level 60 humanoid",
+"dun": "Stratholme",
+"tier": 3,
+"disp": 10674,
+"home": "Stratholme",
+"tribe": "humanoid"
+},
+{
+"key": "Postmaster Malown",
+"text": "Dungeon boss, level 60 undead",
+"dun": "Stratholme",
+"tier": 3,
+"disp": 10669,
+"home": "Stratholme",
+"tribe": "undead"
+},
+{
+"key": "Archivist Galford",
+"text": "Dungeon boss, level 60 humanoid",
+"dun": "Stratholme",
+"tier": 3,
+"disp": 10544,
+"home": "Stratholme",
+"tribe": "humanoid"
+},
+{
+"key": "Nerub'enkan",
+"text": "Dungeon boss, level 60 undead",
+"dun": "Stratholme",
+"tier": 3,
+"disp": 9793,
+"home": "Stratholme",
+"tribe": "undead"
+},
+{
+"key": "Balzaphon",
+"text": "Dungeon boss, level 60 undead",
+"dun": "Stratholme",
+"tier": 3,
+"disp": 7919,
+"home": "Stratholme",
+"tribe": "undead"
+},
+{
+"key": "Crimson Gallant",
+"text": "Dungeon boss, level 60 humanoid",
+"dun": "Stratholme",
+"tier": 3,
+"disp": 10512,
+"home": "Stratholme",
+"tribe": "humanoid"
+},
+{
+"key": "Baroness Anastari",
+"text": "Dungeon boss, level 59 undead",
+"dun": "Stratholme",
+"tier": 3,
+"disp": 10698,
+"home": "Stratholme",
+"tribe": "undead"
+},
+{
+"key": "Rockwing Screecher",
+"text": "Dungeon boss, level 59 undead",
+"dun": "Stratholme",
+"tier": 3,
+"disp": 11071,
+"home": "Stratholme",
+"tribe": "undead"
+},
+{
+"key": "Magistrate Barthilas",
+"text": "Dungeon boss, level 58 undead",
+"dun": "Stratholme",
+"tier": 3,
+"disp": 10433,
+"home": "Stratholme",
+"tribe": "undead"
+},
+{
+"key": "Crimson Guardsman",
+"text": "Dungeon boss, level 58 humanoid",
+"dun": "Stratholme",
+"tier": 3,
+"disp": 10492,
+"home": "Stratholme",
+"tribe": "humanoid"
+},
+{
+"key": "Rockwing Gargoyle",
+"text": "Dungeon boss, level 58 undead",
+"dun": "Stratholme",
+"tier": 3,
+"disp": 7533,
+"home": "Stratholme",
+"tribe": "undead"
+},
+{
+"key": "The Unforgiven",
+"text": "Dungeon boss, level 57 undead",
+"dun": "Stratholme",
+"tier": 3,
+"disp": 10771,
+"home": "Stratholme",
+"tribe": "undead"
+},
+{
+"key": "Death Knight Darkreaver",
+"text": "Dungeon boss, level 62 undead",
+"dun": "Scholomance",
+"tier": 4,
+"disp": 14591,
+"home": "Scholomance",
+"tribe": "undead"
+},
+{
+"key": "Ras Frostwhisper",
+"text": "Dungeon boss, level 62 undead",
+"dun": "Scholomance",
+"tier": 3,
+"disp": 7919,
+"home": "Scholomance",
+"tribe": "undead"
+},
+{
+"key": "Darkmaster Gandling",
+"text": "Dungeon boss, level 61 humanoid",
+"dun": "Scholomance",
+"tier": 3,
+"disp": 11070,
+"home": "Scholomance",
+"tribe": "humanoid"
+},
+{
+"key": "Jandice Barov",
+"text": "Dungeon boss, level 61 undead",
+"dun": "Scholomance",
+"tier": 3,
+"disp": 11073,
+"home": "Scholomance",
+"tribe": "undead"
+},
+{
+"key": "Rattlegore",
+"text": "Dungeon boss, level 61 undead",
+"dun": "Scholomance",
+"tier": 3,
+"disp": 12073,
+"home": "Scholomance",
+"tribe": "undead"
+},
+{
+"key": "Kirtonos the Herald",
+"text": "Dungeon boss, level 60 undead",
+"dun": "Scholomance",
+"tier": 3,
+"disp": 7534,
+"home": "Scholomance",
+"tribe": "undead"
+},
+{
+"key": "Lord Blackwood",
+"text": "Dungeon boss, level 60 undead",
+"dun": "Scholomance",
+"tier": 3,
+"disp": 14699,
+"home": "Scholomance",
+"tribe": "undead"
+},
+{
+"key": "Vectus",
+"text": "Dungeon boss, level 60 undead",
+"dun": "Scholomance",
+"tier": 3,
+"disp": 2606,
+"home": "Scholomance",
+"tribe": "undead"
+},
+{
+"key": "Doctor Theolen Krastinov",
+"text": "Dungeon boss, level 60 humanoid",
+"dun": "Scholomance",
+"tier": 3,
+"disp": 10901,
+"home": "Scholomance",
+"tribe": "humanoid"
+},
+{
+"key": "Lorekeeper Polkelt",
+"text": "Dungeon boss, level 60 undead",
+"dun": "Scholomance",
+"tier": 3,
+"disp": 11492,
+"home": "Scholomance",
+"tribe": "undead"
+},
+{
+"key": "Scholomance Adept",
+"text": "Dungeon boss, level 59 humanoid",
+"dun": "Scholomance",
+"tier": 3,
+"disp": 11161,
+"home": "Scholomance",
+"tribe": "humanoid"
+},
+{
+"key": "Scholomance Necromancer",
+"text": "Dungeon boss, level 59 humanoid",
+"dun": "Scholomance",
+"tier": 3,
+"disp": 11163,
+"home": "Scholomance",
+"tribe": "humanoid"
+},
+{
+"key": "Marduk Blackpool",
+"text": "Dungeon boss, level 58 undead",
+"dun": "Scholomance",
+"tier": 3,
+"disp": 10248,
+"home": "Scholomance",
+"tribe": "undead"
+},
+{
+"key": "Plunder",
+"text": "Dungeon boss, level 13",
+"dun": "The Hall of Thanes",
+"tier": 4,
+"disp": 142840,
+"home": "The Hall of Thanes",
+"tribe": "creature"
+},
+{
+"key": "Faldrim Anvilmar",
+"text": "Dungeon boss, level 13",
+"dun": "The Hall of Thanes",
+"tier": 3,
+"disp": 142826,
+"home": "The Hall of Thanes",
+"tribe": "undead"
+},
+{
+"key": "Magmatus",
+"text": "Dungeon boss, level 13",
+"dun": "The Hall of Thanes",
+"tier": 3,
+"disp": 1070,
+"home": "The Hall of Thanes",
+"tribe": "undead"
+},
+{
+"key": "Durgen Dirgehammer",
+"text": "Dungeon boss, level 13",
+"dun": "The Hall of Thanes",
+"tier": 3,
+"disp": 142837,
+"home": "The Hall of Thanes",
+"tribe": "undead"
+},
+{
+"key": "Rath'mael",
+"text": "Dungeon boss, level 22",
+"dun": "Ruins of Lordaeron",
+"tier": 4,
+"disp": 144175,
+"home": "Ruins of Lordaeron",
+"tribe": "undead"
+},
+{
+"key": "Lordaeron Captain",
+"text": "Dungeon boss, level 22",
+"dun": "Ruins of Lordaeron",
+"tier": 3,
+"disp": 139050,
+"home": "Ruins of Lordaeron",
+"tribe": "undead"
+},
+{
+"key": "Witherfang",
+"text": "Dungeon boss, level 22",
+"dun": "Ruins of Lordaeron",
+"tier": 3,
+"disp": 144189,
+"home": "Ruins of Lordaeron",
+"tribe": "undead"
+},
+{
+"key": "The Baron",
+"text": "Dungeon boss, level 22",
+"dun": "Ruins of Lordaeron",
+"tier": 3,
+"disp": 144188,
+"home": "Ruins of Lordaeron",
+"tribe": "undead"
+},
+{
+"key": "The Abandoned",
+"text": "Dungeon boss, level 22",
+"dun": "Ruins of Lordaeron",
+"tier": 3,
+"disp": 138667,
+"home": "Ruins of Lordaeron",
+"tribe": "undead"
+},
+{
+"key": "Bjork",
+"text": "Dungeon boss, level 22",
+"dun": "Ruins of Lordaeron",
+"tier": 3,
+"disp": 144170,
+"home": "Ruins of Lordaeron",
+"tribe": "undead"
+},
+{
+"key": "Viktor the Vile",
+"text": "Dungeon boss, level 22",
+"dun": "Ruins of Lordaeron",
+"tier": 3,
+"disp": 139455,
+"home": "Ruins of Lordaeron",
+"tribe": "undead"
+},
+{
+"key": "Relic Guardian",
+"text": "Dungeon boss, level 28",
+"dun": "Excavation Site: Wetlands",
+"tier": 4,
+"disp": 144224,
+"home": "Excavation Site: Wetlands",
+"tribe": "giant"
+},
+{
+"key": "Dragonmaw Saboteur",
+"text": "Dungeon boss, level 28",
+"dun": "Excavation Site: Wetlands",
+"tier": 3,
+"disp": 4916,
+"home": "Excavation Site: Wetlands",
+"tribe": "beast"
+},
+{
+"key": "Thicket Lurker",
+"text": "Dungeon boss, level 28",
+"dun": "Excavation Site: Wetlands",
+"tier": 3,
+"disp": 1337,
+"home": "Excavation Site: Wetlands",
+"tribe": "beast"
+},
+{
+"key": "Marsh Skulker",
+"text": "Dungeon boss, level 28",
+"dun": "Excavation Site: Wetlands",
+"tier": 3,
+"disp": 807,
+"home": "Excavation Site: Wetlands",
+"tribe": "beast"
+},
+{
+"key": "Saltspine",
+"text": "Dungeon boss, level 28",
+"dun": "Excavation Site: Wetlands",
+"tier": 3,
+"disp": 144209,
+"home": "Excavation Site: Wetlands",
+"tribe": "beast"
+},
+{
+"key": "Shadetooth",
+"text": "Dungeon boss, level 28",
+"dun": "Excavation Site: Wetlands",
+"tier": 3,
+"disp": 144210,
+"home": "Excavation Site: Wetlands",
+"tribe": "beast"
+},
+{
+"key": "Shade of the Archmage",
+"text": "Dungeon boss, level 30",
+"dun": "City of Dalaran",
+"tier": 4,
+"disp": 130061,
+"home": "City of Dalaran",
+"tribe": "undead"
+},
+{
+"key": "Arcane Anomaly",
+"text": "Dungeon boss, level 30",
+"dun": "City of Dalaran",
+"tier": 3,
+"disp": 129891,
+"home": "City of Dalaran",
+"tribe": "elemental"
+},
+{
+"key": "Atrexis the Grave Knight",
+"text": "Dungeon boss, level 30",
+"dun": "City of Dalaran",
+"tier": 3,
+"disp": 145787,
+"home": "City of Dalaran",
+"tribe": "elemental"
+},
+{
+"key": "Fel Ancient",
+"text": "Dungeon boss, level 30",
+"dun": "City of Dalaran",
+"tier": 3,
+"disp": 129894,
+"home": "City of Dalaran",
+"tribe": "elemental"
+},
+{
+"key": "Mana Devourer",
+"text": "Dungeon boss, level 30",
+"dun": "City of Dalaran",
+"tier": 3,
+"disp": 129895,
+"home": "City of Dalaran",
+"tribe": "elemental"
+},
+{
+"key": "Arcanic Enigma",
+"text": "Dungeon boss, level 30",
+"dun": "City of Dalaran",
+"tier": 3,
+"disp": 129900,
+"home": "City of Dalaran",
+"tribe": "elemental"
+},
+{
+"key": "Unstable Sentinel",
+"text": "Dungeon boss, level 30",
+"dun": "City of Dalaran",
+"tier": 3,
+"disp": 129954,
+"home": "City of Dalaran",
+"tribe": "elemental"
+},
+{
+"key": "Lyn the Ignored",
+"text": "Dungeon boss, level 30",
+"dun": "City of Dalaran",
+"tier": 3,
+"disp": 130235,
+"home": "City of Dalaran",
+"tribe": "elemental"
+},
+{
+"key": "Fragmented Sentry",
+"text": "Dungeon boss, level 30",
+"dun": "City of Dalaran",
+"tier": 3,
+"disp": 130102,
+"home": "City of Dalaran",
+"tribe": "elemental"
+},
+{
+"key": "Min'loth the Serpent",
+"text": "Dungeon boss, level 37",
+"dun": "The Drowned City",
+"tier": 4,
+"disp": 142286,
+"home": "The Drowned City",
+"tribe": "beast"
+},
+{
+"key": "Zul'Alai",
+"text": "Dungeon boss, level 37",
+"dun": "The Drowned City",
+"tier": 3,
+"disp": 144475,
+"home": "The Drowned City",
+"tribe": "elemental"
+},
+{
+"key": "Var'Taka",
+"text": "Dungeon boss, level 37",
+"dun": "The Drowned City",
+"tier": 3,
+"disp": 144487,
+"home": "The Drowned City",
+"tribe": "elemental"
+},
+{
+"key": "Captain Dreadrise",
+"text": "Dungeon boss, level 37",
+"dun": "The Drowned City",
+"tier": 3,
+"disp": 142144,
+"home": "The Drowned City",
+"tribe": "elemental"
+},
+{
+"key": "Primeval Elemental",
+"text": "Dungeon boss, level 37",
+"dun": "The Drowned City",
+"tier": 3,
+"disp": 144878,
+"home": "The Drowned City",
+"tribe": "elemental"
+},
+{
+"key": "Gill",
+"text": "Dungeon boss, level 37",
+"dun": "The Drowned City",
+"tier": 3,
+"disp": 144023,
+"home": "The Drowned City",
+"tribe": "elemental"
+},
+{
+"key": "\"Pyromancer\" Braxton",
+"text": "Dungeon boss, level 37",
+"dun": "The Drowned City",
+"tier": 3,
+"disp": 142457,
+"home": "The Drowned City",
+"tribe": "elemental"
+},
+{
+"key": "Umbra",
+"text": "Dungeon boss, level 37",
+"dun": "The Drowned City",
+"tier": 3,
+"disp": 144022,
+"home": "The Drowned City",
+"tribe": "elemental"
+},
+{
+"key": "Risen Sentry",
+"text": "Dungeon boss, level 37",
+"dun": "The Drowned City",
+"tier": 3,
+"disp": 145398,
+"home": "The Drowned City",
+"tribe": "elemental"
+},
+{
+"key": "Overlord Mugg",
+"text": "Dungeon boss, level 42",
+"dun": "Krol'dok Stronghold",
+"tier": 4,
+"disp": 141218,
+"home": "Krol'dok Stronghold",
+"tribe": "giant"
+},
+{
+"key": "Slavecrusher Grox",
+"text": "Dungeon boss, level 42",
+"dun": "Krol'dok Stronghold",
+"tier": 3,
+"disp": 141217,
+"home": "Krol'dok Stronghold",
+"tribe": "giant"
+},
+{
+"key": "Twilight Commander Zarmok",
+"text": "Dungeon boss, level 42",
+"dun": "Krol'dok Stronghold",
+"tier": 3,
+"disp": 141219,
+"home": "Krol'dok Stronghold",
+"tribe": "giant"
+},
+{
+"key": "War Handler Ashka",
+"text": "Dungeon boss, level 42",
+"dun": "Krol'dok Stronghold",
+"tier": 3,
+"disp": 141443,
+"home": "Krol'dok Stronghold",
+"tribe": "giant"
+},
+{
+"key": "Nar'gurk",
+"text": "Dungeon boss, level 42",
+"dun": "Krol'dok Stronghold",
+"tier": 3,
+"disp": 141215,
+"home": "Krol'dok Stronghold",
+"tribe": "giant"
+},
+{
+"key": "Kroog",
+"text": "Dungeon boss, level 42",
+"dun": "Krol'dok Stronghold",
+"tier": 3,
+"disp": 17273,
+"home": "Krol'dok Stronghold",
+"tribe": "giant"
+},
+{
+"key": "Bossman Toof",
+"text": "Dungeon boss, level 42",
+"dun": "Krol'dok Stronghold",
+"tier": 3,
+"disp": 14424,
+"home": "Krol'dok Stronghold",
+"tribe": "giant"
+},
+{
+"key": "Twilight Outrider",
+"text": "Dungeon boss, level 42",
+"dun": "Krol'dok Stronghold",
+"tier": 3,
+"disp": 139813,
+"home": "Krol'dok Stronghold",
+"tribe": "giant"
+},
+{
+"key": "Blazeroar",
+"text": "Dungeon boss, level 50",
+"dun": "Alcaz Prison",
+"tier": 4,
+"disp": 149885,
+"home": "Alcaz Prison",
+"tribe": "dragonkin"
+},
+{
+"key": "Overseer Wrex",
+"text": "Dungeon boss, level 50",
+"dun": "Alcaz Prison",
+"tier": 3,
+"disp": 7914,
+"home": "Alcaz Prison",
+"tribe": "humanoid"
+},
+{
+"key": "Tidemistress Ca'zass",
+"text": "Dungeon boss, level 50",
+"dun": "Alcaz Prison",
+"tier": 3,
+"disp": 4973,
+"home": "Alcaz Prison",
+"tribe": "humanoid"
+},
+{
+"key": "Katerina the Cleaner",
+"text": "Dungeon boss, level 50",
+"dun": "Alcaz Prison",
+"tier": 3,
+"disp": 2317,
+"home": "Alcaz Prison",
+"tribe": "humanoid"
+},
+{
+"key": "The Questioner",
+"text": "Dungeon boss, level 50",
+"dun": "Alcaz Prison",
+"tier": 3,
+"disp": 140092,
+"home": "Alcaz Prison",
+"tribe": "humanoid"
+},
+{
+"key": "Strashaz Enchantress",
+"text": "Dungeon boss, level 50",
+"dun": "Alcaz Prison",
+"tier": 3,
+"disp": 4972,
+"home": "Alcaz Prison",
+"tribe": "humanoid"
+},
+{
+"key": "Varrox Bleakhoof",
+"text": "Dungeon boss, level 57",
+"dun": "Blackmaw Hold",
+"tier": 4,
+"disp": 130447,
+"home": "Blackmaw Hold",
+"tribe": "demon"
+},
+{
+"key": "Blackmaw Thrall",
+"text": "Dungeon boss, level 57",
+"dun": "Blackmaw Hold",
+"tier": 3,
+"disp": 897,
+"home": "Blackmaw Hold",
+"tribe": "demon"
+},
+{
+"key": "Impaan the Imprisoner",
+"text": "Dungeon boss, level 57",
+"dun": "Blackmaw Hold",
+"tier": 3,
+"disp": 130432,
+"home": "Blackmaw Hold",
+"tribe": "demon"
+},
+{
+"key": "Bonesnout the Unbroken",
+"text": "Dungeon boss, level 57",
+"dun": "Blackmaw Hold",
+"tier": 3,
+"disp": 130427,
+"home": "Blackmaw Hold",
+"tribe": "demon"
+},
+{
+"key": "Withermaw",
+"text": "Dungeon boss, level 57",
+"dun": "Blackmaw Hold",
+"tier": 3,
+"disp": 140708,
+"home": "Blackmaw Hold",
+"tribe": "demon"
+},
+{
+"key": "Blackmaw Behemoth",
+"text": "Dungeon boss, level 57",
+"dun": "Blackmaw Hold",
+"tier": 3,
+"disp": 130436,
+"home": "Blackmaw Hold",
+"tribe": "demon"
+},
+{
+"key": "Elder Shaman Bloodmane",
+"text": "Dungeon boss, level 57",
+"dun": "Blackmaw Hold",
+"tier": 3,
+"disp": 130440,
+"home": "Blackmaw Hold",
+"tribe": "demon"
+},
+{
+"key": "Unbound Spirit",
+"text": "Dungeon boss, level 57",
+"dun": "Blackmaw Hold",
+"tier": 3,
+"disp": 131644,
+"home": "Blackmaw Hold",
+"tribe": "demon"
+},
+{
+"key": "Gortek the Apprentice",
+"text": "Dungeon boss, level 57",
+"dun": "Blackmaw Hold",
+"tier": 3,
+"disp": 145808,
+"home": "Blackmaw Hold",
+"tribe": "demon"
+},
+{
+"key": "Moontouched Wanderer",
+"text": "Dungeon boss, level 57",
+"dun": "Blackmaw Hold",
+"tier": 3,
+"disp": 12235,
+"home": "Blackmaw Hold",
+"tribe": "demon"
+},
+{
+"key": "Mopes",
+"text": "Dungeon boss, level 57",
+"dun": "Blackmaw Hold",
+"tier": 3,
+"disp": 130499,
+"home": "Blackmaw Hold",
+"tribe": "demon"
+},
+{
+"key": "Sabella No-Eyes",
+"text": "Dungeon boss, level 57",
+"dun": "Blackmaw Hold",
+"tier": 3,
+"disp": 6829,
+"home": "Blackmaw Hold",
+"tribe": "demon"
+},
+{
+"key": "Tunnelweb Matriarch",
+"text": "Dungeon boss, level 57",
+"dun": "Blackmaw Hold",
+"tier": 3,
+"disp": 2424,
+"home": "Blackmaw Hold",
+"tribe": "demon"
+},
+{
+"key": "Nanaya",
+"text": "Dungeon boss, level 58",
+"dun": "The Shaper's Terrace",
+"tier": 4,
+"disp": 143832,
+"home": "The Shaper's Terrace",
+"tribe": "beast"
+},
+{
+"key": "Titanosaur",
+"text": "Dungeon boss, level 58",
+"dun": "The Shaper's Terrace",
+"tier": 3,
+"disp": 142989,
+"home": "The Shaper's Terrace",
+"tribe": "beast"
+},
+{
+"key": "Tor'Rel",
+"text": "Dungeon boss, level 58",
+"dun": "The Shaper's Terrace",
+"tier": 3,
+"disp": 143039,
+"home": "The Shaper's Terrace",
+"tribe": "beast"
+},
+{
+"key": "Venomridge",
+"text": "Dungeon boss, level 58",
+"dun": "The Shaper's Terrace",
+"tier": 3,
+"disp": 144511,
+"home": "The Shaper's Terrace",
+"tribe": "beast"
+},
+{
+"key": "Thunderhoof",
+"text": "Dungeon boss, level 58",
+"dun": "The Shaper's Terrace",
+"tier": 3,
+"disp": 144514,
+"home": "The Shaper's Terrace",
+"tribe": "beast"
+},
+{
+"key": "Direhorn Matriarch",
+"text": "Dungeon boss, level 58",
+"dun": "The Shaper's Terrace",
+"tier": 3,
+"disp": 144515,
+"home": "The Shaper's Terrace",
+"tribe": "beast"
+},
+{
+"key": "Vitrix",
+"text": "Dungeon boss, level 58",
+"dun": "The Shaper's Terrace",
+"tier": 3,
+"disp": 147098,
+"home": "The Shaper's Terrace",
+"tribe": "beast"
+},
+{
+"key": "Cinder",
+"text": "Dungeon boss, level 58",
+"dun": "The Shaper's Terrace",
+"tier": 3,
+"disp": 143035,
+"home": "The Shaper's Terrace",
+"tribe": "beast"
+},
+{
+"key": "Bolt",
+"text": "Dungeon boss, level 58",
+"dun": "The Shaper's Terrace",
+"tier": 3,
+"disp": 143063,
+"home": "The Shaper's Terrace",
+"tribe": "beast"
+},
+{
+"key": "Humar the Pridelord",
+"text": "Rare elite, level 23 beast",
+"dun": "Field Guide: The Barrens",
+"tier": 5,
+"disp": 4424,
+"home": "Ratchet",
+"tribe": "beast"
+},
+{
+"key": "Witness: Azuregos",
+"text": "World boss, witnessed, level 63 dragonkin",
+"dun": "Field Guide: World bosses",
+"tier": 5,
+"disp": 11460,
+"home": "Lake Mennar",
+"tribe": "dragonkin"
+},
+{
+"key": "Witness: Lord Kazzak",
+"text": "World boss, witnessed, level 63 demon",
+"dun": "Field Guide: World bosses",
+"tier": 5,
+"disp": 12449,
+"home": "The Tainted Scar",
+"tribe": "demon"
+},
+{
+"key": "Witness: Ysondre",
+"text": "World boss, witnessed, level 63 dragonkin",
+"dun": "Field Guide: World bosses",
+"tier": 5,
+"disp": 15364,
+"home": "Feralas",
+"tribe": "dragonkin"
+},
+{
+"key": "Witness: Lethon",
+"text": "World boss, witnessed, level 63 dragonkin",
+"dun": "Field Guide: World bosses",
+"tier": 5,
+"disp": 15365,
+"home": "Ashenvale",
+"tribe": "dragonkin"
+},
+{
+"key": "Witness: Emeriss",
+"text": "World boss, witnessed, level 63 dragonkin",
+"dun": "Field Guide: World bosses",
+"tier": 5,
+"disp": 15366,
+"home": "Duskwood",
+"tribe": "dragonkin"
+},
+{
+"key": "Witness: Taerar",
+"text": "World boss, witnessed, level 63 dragonkin",
+"dun": "Field Guide: World bosses",
+"tier": 5,
+"disp": 15363,
+"home": "The Hinterlands",
+"tribe": "dragonkin"
+},
+{
+"key": "Witness: Twilight Corrupter",
+"text": "World boss, witnessed, level 63 demon",
+"dun": "Field Guide: World bosses",
+"tier": 5,
+"disp": 14416,
+"home": "Duskwood",
+"tribe": "demon"
+},
+{
+"key": "Witness: Prince Skaldrenox",
+"text": "World boss, witnessed, level 63 humanoid",
+"dun": "Field Guide: World bosses",
+"tier": 5,
+"disp": 12002,
+"home": "Silithus",
+"tribe": "elemental"
+},
+{
+"key": "Witness: High Marshal Whirlaxis",
+"text": "World boss, witnessed, level 63 beast",
+"dun": "Field Guide: World bosses",
+"tier": 5,
+"disp": 7691,
+"home": "Silithus",
+"tribe": "elemental"
+},
+{
+"key": "Witness: Baron Kazum",
+"text": "World boss, witnessed, level 63 giant",
+"dun": "Field Guide: World bosses",
+"tier": 5,
+"disp": 12814,
+"home": "Silithus",
+"tribe": "giant"
+},
+{
+"key": "Witness: Lord Skwol",
+"text": "World boss, witnessed, level 63",
+"dun": "Field Guide: World bosses",
+"tier": 5,
+"disp": 800,
+"home": "Silithus",
+"tribe": "elemental"
+},
+{
+"key": "Sonya Darkhallow",
+"text": "Raid boss, level 63",
+"dun": "The Barrow Deeps",
+"tier": 4,
+"disp": 142071,
+"home": "The Barrow Deeps",
+"tribe": "humanoid"
+},
+{
+"key": "Elder Tangleclaw",
+"text": "Raid boss, level 63 humanoid",
+"dun": "The Barrow Deeps",
+"tier": 4,
+"disp": 145087,
+"home": "The Barrow Deeps",
+"tribe": "humanoid"
+},
+{
+"key": "Khalith the Dreadspinner",
+"text": "Raid boss, level 63 humanoid",
+"dun": "The Barrow Deeps",
+"tier": 4,
+"disp": 144154,
+"home": "The Barrow Deeps",
+"tribe": "humanoid"
+},
+{
+"key": "Amethrax",
+"text": "Raid boss, level 63 humanoid",
+"dun": "The Barrow Deeps",
+"tier": 4,
+"disp": 144670,
+"home": "The Barrow Deeps",
+"tribe": "humanoid"
+},
+{
+"key": "Del'lynar Songwood",
+"text": "Raid boss, level 63",
+"dun": "The Barrow Deeps",
+"tier": 4,
+"disp": 142070,
+"home": "The Barrow Deeps",
+"tribe": "elemental"
+},
+{
+"key": "Chillhowl",
+"text": "Raid boss, level 63 humanoid",
+"dun": "The Barrow Deeps",
+"tier": 4,
+"disp": 141938,
+"home": "The Barrow Deeps",
+"tribe": "humanoid"
+},
+{
+"key": "Ravus and Darlissa",
+"text": "Raid boss, level 63 humanoid",
+"dun": "The Barrow Deeps",
+"tier": 4,
+"disp": 105317,
+"home": "The Barrow Deeps",
+"tribe": "humanoid"
+},
+{
+"key": "The Wild King",
+"text": "Raid boss, level 63",
+"dun": "Hyjal Summit",
+"tier": 5,
+"disp": 136172,
+"home": "Hyjal Summit",
+"tribe": "beast"
+},
+{
+"key": "Bandalar",
+"text": "Raid boss, level 63",
+"dun": "Hyjal Summit",
+"tier": 4,
+"disp": 136071,
+"home": "Hyjal Summit",
+"tribe": "elemental"
+},
+{
+"key": "Ancient of Decay",
+"text": "Raid boss, level 63",
+"dun": "Hyjal Summit",
+"tier": 4,
+"disp": 137771,
+"home": "Hyjal Summit",
+"tribe": "elemental"
+},
+{
+"key": "Time-Lost Battalion",
+"text": "Raid boss, level 63",
+"dun": "Hyjal Summit",
+"tier": 4,
+"disp": 136165,
+"home": "Hyjal Summit",
+"tribe": "elemental"
+},
+{
+"key": "Sylvestris Dusksong",
+"text": "Raid boss, level 63",
+"dun": "Hyjal Summit",
+"tier": 4,
+"disp": 139922,
+"home": "Hyjal Summit",
+"tribe": "elemental"
+},
+{
+"key": "Gharalis the Abyssal",
+"text": "Raid boss, level 63",
+"dun": "Hyjal Summit",
+"tier": 4,
+"disp": 7950,
+"home": "Hyjal Summit",
+"tribe": "elemental"
+},
+{
+"key": "Kathris the Haunted",
+"text": "Raid boss, level 63",
+"dun": "Hyjal Summit",
+"tier": 4,
+"disp": 136184,
+"home": "Hyjal Summit",
+"tribe": "elemental"
+},
+{
+"key": "Anara Chillwind",
+"text": "Raid boss, level 63",
+"dun": "Hyjal Summit",
+"tier": 4,
+"disp": 136065,
+"home": "Hyjal Summit",
+"tribe": "elemental"
+},
+{
+"key": "Elder Minderel",
+"text": "Raid boss, level 63 humanoid",
+"dun": "Hyjal Summit",
+"tier": 4,
+"disp": 136608,
+"home": "Hyjal Summit",
+"tribe": "humanoid"
+},
+{
+"key": "Tracker Stillwind",
+"text": "Raid boss, level 63",
+"dun": "Hyjal Summit",
+"tier": 4,
+"disp": 136167,
+"home": "Hyjal Summit",
+"tribe": "elemental"
+},
+{
+"key": "Council of Thorns",
+"text": "Raid boss, level 63",
+"dun": "Hyjal Summit",
+"tier": 4,
+"disp": 136168,
+"home": "Hyjal Summit",
+"tribe": "elemental"
+},
+{
+"key": "Nythus the Dreambound",
+"text": "Raid boss, level 63",
+"dun": "Hyjal Summit",
+"tier": 4,
+"disp": 137726,
+"home": "Hyjal Summit",
+"tribe": "elemental"
+}
+],
+"places": [
+{
+"key": "Dun Morogh",
+"text": "Zone",
+"dun": ""
+},
+{
+"key": "Badlands",
+"text": "Zone",
+"dun": ""
+},
+{
+"key": "Blasted Lands",
+"text": "Zone",
+"dun": ""
+},
+{
+"key": "Swamp of Sorrows",
+"text": "Zone",
+"dun": ""
+},
+{
+"key": "Duskwood",
+"text": "Zone",
+"dun": ""
+},
+{
+"key": "Wetlands",
+"text": "Zone",
+"dun": ""
+},
+{
+"key": "Elwynn Forest",
+"text": "Zone",
+"dun": ""
+},
+{
+"key": "Durotar",
+"text": "Zone",
+"dun": ""
+},
+{
+"key": "Dustwallow Marsh",
+"text": "Zone",
+"dun": ""
+},
+{
+"key": "Azshara",
+"text": "Zone",
+"dun": ""
+},
+{
+"key": "The Barrens",
+"text": "Zone",
+"dun": ""
+},
+{
+"key": "Western Plaguelands",
+"text": "Zone",
+"dun": ""
+},
+{
+"key": "Stranglethorn Vale",
+"text": "Zone",
+"dun": ""
+},
+{
+"key": "Alterac Mountains",
+"text": "Zone",
+"dun": ""
+},
+{
+"key": "Loch Modan",
+"text": "Zone",
+"dun": ""
+},
+{
+"key": "Westfall",
+"text": "Zone",
+"dun": ""
+},
+{
+"key": "Deadwind Pass",
+"text": "Zone",
+"dun": ""
+},
+{
+"key": "Redridge Mountains",
+"text": "Zone",
+"dun": ""
+},
+{
+"key": "Arathi Highlands",
+"text": "Zone",
+"dun": ""
+},
+{
+"key": "Burning Steppes",
+"text": "Zone",
+"dun": ""
+},
+{
+"key": "The Hinterlands",
+"text": "Zone",
+"dun": ""
+},
+{
+"key": "Searing Gorge",
+"text": "Zone",
+"dun": ""
+},
+{
+"key": "Tirisfal Glades",
+"text": "Zone",
+"dun": ""
+},
+{
+"key": "Silverpine Forest",
+"text": "Zone",
+"dun": ""
+},
+{
+"key": "Eastern Plaguelands",
+"text": "Zone",
+"dun": ""
+},
+{
+"key": "Teldrassil",
+"text": "Zone",
+"dun": ""
+},
+{
+"key": "Darkshore",
+"text": "Zone",
+"dun": ""
+},
+{
+"key": "Mulgore",
+"text": "Zone",
+"dun": ""
+},
+{
+"key": "Hillsbrad Foothills",
+"text": "Zone",
+"dun": ""
+},
+{
+"key": "Ashenvale",
+"text": "Zone",
+"dun": ""
+},
+{
+"key": "Feralas",
+"text": "Zone",
+"dun": ""
+},
+{
+"key": "Felwood",
+"text": "Zone",
+"dun": ""
+},
+{
+"key": "Thousand Needles",
+"text": "Zone",
+"dun": ""
+},
+{
+"key": "Desolace",
+"text": "Zone",
+"dun": ""
+},
+{
+"key": "Stonetalon Mountains",
+"text": "Zone",
+"dun": ""
+},
+{
+"key": "Tanaris",
+"text": "Zone",
+"dun": ""
+},
+{
+"key": "Un'Goro Crater",
+"text": "Zone",
+"dun": ""
+},
+{
+"key": "Moonglade",
+"text": "Zone",
+"dun": ""
+},
+{
+"key": "Winterspring",
+"text": "Zone",
+"dun": ""
+},
+{
+"key": "Silithus",
+"text": "Zone",
+"dun": ""
+},
+{
+"key": "Undercity",
+"text": "Zone",
+"dun": ""
+},
+{
+"key": "Stormwind City",
+"text": "Zone",
+"dun": ""
+},
+{
+"key": "Ironforge",
+"text": "Zone",
+"dun": ""
+},
+{
+"key": "Orgrimmar",
+"text": "Zone",
+"dun": ""
+},
+{
+"key": "Thunder Bluff",
+"text": "Zone",
+"dun": ""
+},
+{
+"key": "Darnassus",
+"text": "Zone",
+"dun": ""
+},
+{
+"key": "Southshore",
+"text": "Found in Hillsbrad Foothills",
+"dun": ""
+},
+{
+"key": "Thandol Span",
+"text": "Found in Arathi Highlands",
+"dun": ""
+},
+{
+"key": "Itharius's Cave",
+"text": "Found in Swamp of Sorrows",
+"dun": ""
+},
+{
+"key": "Lake Mennar",
+"text": "Found in Azshara",
+"dun": ""
+},
+{
+"key": "The Forbidding Sea",
+"text": "Found in Eastern Plaguelands",
+"dun": ""
+},
+{
+"key": "Zuuldaia Ruins",
+"text": "Found in Stranglethorn Vale",
+"dun": ""
+},
+{
+"key": "Razormane Grounds",
+"text": "Found in Durotar",
+"dun": ""
+},
+{
+"key": "Eastwall Gate",
+"text": "Found in Eastern Plaguelands",
+"dun": ""
+},
+{
+"key": "Nethergarde Keep",
+"text": "Found in Blasted Lands",
+"dun": ""
+},
+{
+"key": "Stromgarde Keep",
+"text": "Found in Arathi Highlands",
+"dun": ""
+},
+{
+"key": "Dabyrie's Farmstead",
+"text": "Found in Arathi Highlands",
+"dun": ""
+},
+{
+"key": "Dun Algaz",
+"text": "Found in Loch Modan",
+"dun": ""
+},
+{
+"key": "The Farstrider Lodge",
+"text": "Found in Loch Modan",
+"dun": ""
+},
+{
+"key": "The Lost Fleet",
+"text": "Found in Wetlands",
+"dun": ""
+},
+{
+"key": "Witherbark Caverns",
+"text": "Found in Arathi Highlands",
+"dun": ""
+},
+{
+"key": "The Veiled Cleft",
+"text": "Found in Alterac Valley",
+"dun": ""
+},
+{
+"key": "The Grizzled Den",
+"text": "Found in Dun Morogh",
+"dun": ""
+},
+{
+"key": "Karazhan",
+"text": "Found in Deadwind Pass",
+"dun": ""
+},
+{
+"key": "Darkwhisper Gorge",
+"text": "Found in Winterspring",
+"dun": ""
+},
+{
+"key": "The Cemetary",
+"text": "Found in Duskwood",
+"dun": ""
+},
+{
+"key": "Hammertoe's Digsite",
+"text": "Found in Badlands",
+"dun": ""
+},
+{
+"key": "Spirit Den",
+"text": "Found in Stranglethorn Vale",
+"dun": ""
+},
+{
+"key": "Hearthglen",
+"text": "Found in Western Plaguelands",
+"dun": ""
+},
+{
+"key": "Magram Front",
+"text": "Found in Shen'dralas",
+"dun": ""
+},
+{
+"key": "Blackrock Stronghold",
+"text": "Found in Burning Steppes",
+"dun": ""
+},
+{
+"key": "Light's Hope Chapel",
+"text": "Found in Eastern Plaguelands",
+"dun": ""
+},
+{
+"key": "Durnholde Keep",
+"text": "Found in Hillsbrad Foothills",
+"dun": ""
+},
+{
+"key": "Helm's Bed Lake",
+"text": "Found in Dun Morogh",
+"dun": ""
+},
+{
+"key": "Razorfen Kraul",
+"text": "Found in The Barrens",
+"dun": ""
+},
+{
+"key": "Southfury River",
+"text": "Found in Ashenvale",
+"dun": ""
+},
+{
+"key": "Brackwell Pumpkin Patch",
+"text": "Found in Elwynn Forest",
+"dun": ""
+},
+{
+"key": "The Den of Flame",
+"text": "Found in Dustwallow Marsh",
+"dun": ""
+},
+{
+"key": "The Savage Coast",
+"text": "Found in Stranglethorn Vale",
+"dun": ""
+},
+{
+"key": "Gnomeregan",
+"text": "Found in Dun Morogh",
+"dun": ""
+},
+{
+"key": "Azurelode Mine",
+"text": "Found in Hillsbrad Foothills",
+"dun": ""
+},
+{
+"key": "Olsen's Farthing",
+"text": "Found in Silverpine Forest",
+"dun": ""
+},
+{
+"key": "Silver Stream Mine",
+"text": "Found in Loch Modan",
+"dun": ""
+},
+{
+"key": "Darkcloud Pinnacle",
+"text": "Found in Thousand Needles",
+"dun": ""
+},
+{
+"key": "The Great Sea",
+"text": "Found in Wetlands",
+"dun": ""
+},
+{
+"key": "Sorrow Hill",
+"text": "Found in Western Plaguelands",
+"dun": ""
+},
+{
+"key": "Terrordale",
+"text": "Found in Eastern Plaguelands",
+"dun": ""
+},
+{
+"key": "Nethander Stead",
+"text": "Found in Hillsbrad Foothills",
+"dun": ""
+},
+{
+"key": "Spirit Rise",
+"text": "Found in Thunder Bluff",
+"dun": ""
+},
+{
+"key": "Beggar's Haunt",
+"text": "Found in Duskwood",
+"dun": ""
+},
+{
+"key": "Jaedenar",
+"text": "Found in Felwood",
+"dun": ""
+},
+{
+"key": "Elder Rise",
+"text": "Found in Thunder Bluff",
+"dun": ""
+},
+{
+"key": "Stillwater Pond",
+"text": "Found in Tirisfal Glades",
+"dun": ""
+},
+{
+"key": "South Tide's Run",
+"text": "Found in Silverpine Forest",
+"dun": ""
+},
+{
+"key": "Agamand Family Crypt",
+"text": "Found in Tirisfal Glades",
+"dun": ""
+},
+{
+"key": "Windshear Mine",
+"text": "Found in Stonetalon Mountains",
+"dun": ""
+},
+{
+"key": "Sundown Marsh",
+"text": "Found in Wetlands",
+"dun": ""
+},
+{
+"key": "Thunderbrew Distillery",
+"text": "Found in Dun Morogh",
+"dun": ""
+},
+{
+"key": "The Charred Vale",
+"text": "Found in Stonetalon Mountains",
+"dun": ""
+},
+{
+"key": "Red Rocks",
+"text": "Found in Mulgore",
+"dun": ""
+},
+{
+"key": "Vul'Gol Ogre Mound",
+"text": "Found in Duskwood",
+"dun": ""
+},
+{
+"key": "North Tide's Run",
+"text": "Found in Silverpine Forest",
+"dun": ""
+},
+{
+"key": "Nightsong Woods",
+"text": "Found in Ashenvale",
+"dun": ""
+},
+{
+"key": "Hive'Regal",
+"text": "Found in Silithus",
+"dun": ""
+},
+{
+"key": "Meadowsbrook",
+"text": "Found in Riverglades",
+"dun": ""
+},
+{
+"key": "The Temple Gardens",
+"text": "Found in Darnassus",
+"dun": ""
+},
+{
+"key": "Blackrock Mountain",
+"text": "Found in Searing Gorge",
+"dun": ""
+},
+{
+"key": "Shen'dar Highlands",
+"text": "Found in Zephras Isle",
+"dun": ""
+},
+{
+"key": "Thoradin's Wall",
+"text": "Found in Hillsbrad Foothills",
+"dun": ""
+},
+{
+"key": "Lakkari Tar Pits",
+"text": "Found in Un'Goro Crater",
+"dun": ""
+},
+{
+"key": "Ironbeard's Tomb",
+"text": "Found in Wetlands",
+"dun": ""
+},
+{
+"key": "Theramore Isle",
+"text": "Found in Dustwallow Marsh",
+"dun": ""
+},
+{
+"key": "The Crystal Shore",
+"text": "Found in Stranglethorn Vale",
+"dun": ""
+},
+{
+"key": "Bolder'ok",
+"text": "Found in Riverglades",
+"dun": ""
+},
+{
+"key": "Agmond's End",
+"text": "Found in Badlands",
+"dun": ""
+},
+{
+"key": "Grove of the Ancients",
+"text": "Found in Darkshore",
+"dun": ""
+},
+{
+"key": "Corin's Crossing",
+"text": "Found in Eastern Plaguelands",
+"dun": ""
+},
+{
+"key": "Shriekling Den",
+"text": "Found in Zephras Isle",
+"dun": ""
+},
+{
+"key": "Valanaar Skydocks",
+"text": "Found in Zephras Isle",
+"dun": ""
+},
+{
+"key": "Valley of Trials",
+"text": "Found in Durotar",
+"dun": ""
+},
+{
+"key": "Shadowglen",
+"text": "Found in Teldrassil",
+"dun": ""
+},
+{
+"key": "Craftsmen's Terrace",
+"text": "Found in Darnassus",
+"dun": ""
+},
+{
+"key": "Morlos'Aran",
+"text": "Found in Felwood",
+"dun": ""
+},
+{
+"key": "The Stockpile",
+"text": "Found in Stranglethorn Vale",
+"dun": ""
+},
+{
+"key": "Dream Bough",
+"text": "Found in Feralas",
+"dun": ""
+},
+{
+"key": "Nesingwary's Expedition",
+"text": "Found in Stranglethorn Vale",
+"dun": ""
+},
+{
+"key": "Talonbranch Glade",
+"text": "Found in Felwood",
+"dun": ""
+},
+{
+"key": "Icewing Pass",
+"text": "Found in Alterac Valley",
+"dun": ""
+},
+{
+"key": "Irontree Woods",
+"text": "Found in Felwood",
+"dun": ""
+},
+{
+"key": "The Dust Plains",
+"text": "Found in Westfall",
+"dun": ""
+},
+{
+"key": "Hidden Path",
+"text": "Found in Durotar",
+"dun": ""
+},
+{
+"key": "Gavin's Naze",
+"text": "Found in Alterac Mountains",
+"dun": ""
+},
+{
+"key": "Weazel's Crater",
+"text": "Found in Thousand Needles",
+"dun": ""
+},
+{
+"key": "The Green Belt",
+"text": "Found in Wetlands",
+"dun": ""
+},
+{
+"key": "Eastern Strand",
+"text": "Found in Hillsbrad Foothills",
+"dun": ""
+},
+{
+"key": "Shadowbreak Ravine",
+"text": "Found in Desolace",
+"dun": ""
+},
+{
+"key": "Grimesilt Dig Site",
+"text": "Found in Searing Gorge",
+"dun": ""
+},
+{
+"key": "Silverwind Refuge",
+"text": "Found in Ashenvale",
+"dun": ""
+},
+{
+"key": "Xavian",
+"text": "Found in Ashenvale",
+"dun": ""
+},
+{
+"key": "Warsong Labor Camp",
+"text": "Found in Ashenvale",
+"dun": ""
+},
+{
+"key": "Vanndir Encampment",
+"text": "Found in Azshara",
+"dun": ""
+},
+{
+"key": "Razorfen Downs",
+"text": "Found in The Barrens",
+"dun": ""
+},
+{
+"key": "Waterspring Field",
+"text": "Found in Tanaris",
+"dun": ""
+},
+{
+"key": "Three Corners",
+"text": "Found in Redridge Mountains",
+"dun": ""
+},
+{
+"key": "Quel'Danil Lodge",
+"text": "Found in The Hinterlands",
+"dun": ""
+},
+{
+"key": "Rock of Durotan",
+"text": "Found in Alterac Valley",
+"dun": ""
+},
+{
+"key": "Turner's Logging Camp",
+"text": "Found in Riverglades",
+"dun": ""
+},
+{
+"key": "Bluegill Marsh",
+"text": "Found in Wetlands",
+"dun": ""
+},
+{
+"key": "Wellspring Lake",
+"text": "Found in Teldrassil",
+"dun": ""
+},
+{
+"key": "Chill Breeze Valley",
+"text": "Found in Dun Morogh",
+"dun": ""
+},
+{
+"key": "The Undercroft",
+"text": "Found in Eastern Plaguelands",
+"dun": ""
+},
+{
+"key": "Silverwing Outpost",
+"text": "Found in Ashenvale",
+"dun": ""
+},
+{
+"key": "Shadowprey Village",
+"text": "Found in Desolace",
+"dun": ""
+},
+{
+"key": "Malden's Orchard",
+"text": "Found in Silverpine Forest",
+"dun": ""
+},
+{
+"key": "Dustbelch Grotto",
+"text": "Found in Badlands",
+"dun": ""
+},
+{
+"key": "Valanaar",
+"text": "Found in Zephras Isle",
+"dun": ""
+},
+{
+"key": "Bloodfen Burrow",
+"text": "Found in Dustwallow Marsh",
+"dun": ""
+},
+{
+"key": "Blackwood Lake",
+"text": "Found in Eastern Plaguelands",
+"dun": ""
+},
+{
+"key": "Shadowvale",
+"text": "Found in Tirisfal Glades",
+"dun": ""
+},
+{
+"key": "Stonewatch Keep",
+"text": "Found in Redridge Mountains",
+"dun": ""
+},
+{
+"key": "The Tundrid Hills",
+"text": "Found in Dun Morogh",
+"dun": ""
+},
+{
+"key": "Camp E'thok",
+"text": "Found in Thousand Needles",
+"dun": ""
+},
+{
+"key": "Stagalbog",
+"text": "Found in Swamp of Sorrows",
+"dun": ""
+},
+{
+"key": "The Drunken Dwarf",
+"text": "Found in Wetlands",
+"dun": ""
+},
+{
+"key": "The Bulwark",
+"text": "Found in Western Plaguelands",
+"dun": ""
+},
+{
+"key": "Sandsorrow Watch",
+"text": "Found in Tanaris",
+"dun": ""
+},
+{
+"key": "Ranazjar Isle",
+"text": "Found in Desolace",
+"dun": ""
+},
+{
+"key": "Mo'grosh Stronghold",
+"text": "Found in Loch Modan",
+"dun": ""
+},
+{
+"key": "Flame Crest",
+"text": "Found in Burning Steppes",
+"dun": ""
+},
+{
+"key": "Demont's Place",
+"text": "Found in Westfall",
+"dun": ""
+},
+{
+"key": "Mist's Edge",
+"text": "Found in Darkshore",
+"dun": ""
+},
+{
+"key": "Skull Rock",
+"text": "Found in Durotar",
+"dun": ""
+},
+{
+"key": "Brambleblade Ravine",
+"text": "Found in Mulgore",
+"dun": ""
+},
+{
+"key": "Shrine of the Dormant Flame",
+"text": "Found in Durotar",
+"dun": ""
+},
+{
+"key": "Mirror Lake Orchard",
+"text": "Found in Elwynn Forest",
+"dun": ""
+},
+{
+"key": "Amberstill Ranch",
+"text": "Found in Dun Morogh",
+"dun": ""
+},
+{
+"key": "Freewind Post",
+"text": "Found in Thousand Needles",
+"dun": ""
+},
+{
+"key": "The Ruins of Ordil'Aran",
+"text": "Found in Ashenvale",
+"dun": ""
+},
+{
+"key": "Moggle Point",
+"text": "Found in Dustwallow Marsh",
+"dun": ""
+},
+{
+"key": "The Shifting Mire",
+"text": "Found in Swamp of Sorrows",
+"dun": ""
+},
+{
+"key": "Refuge Pointe",
+"text": "Found in Arathi Highlands",
+"dun": ""
+},
+{
+"key": "Stomping Grounds",
+"text": "Found in Un'Goro Crater",
+"dun": ""
+},
+{
+"key": "Cliffspring River",
+"text": "Found in Darkshore",
+"dun": ""
+},
+{
+"key": "Bramblescar",
+"text": "Found in The Barrens",
+"dun": ""
+},
+{
+"key": "Gordunni Outpost",
+"text": "Found in Feralas",
+"dun": ""
+},
+{
+"key": "Valley of the Bloodfuries",
+"text": "Found in Stonetalon Mountains",
+"dun": ""
+},
+{
+"key": "The Veiled Sea",
+"text": "Found in Darkshore",
+"dun": ""
+},
+{
+"key": "Scourgehold",
+"text": "Found in Eastern Plaguelands",
+"dun": ""
+},
+{
+"key": "Boulderfist Hall",
+"text": "Found in Arathi Highlands",
+"dun": ""
+},
+{
+"key": "Fire Scar Shrine",
+"text": "Found in Ashenvale",
+"dun": ""
+},
+{
+"key": "Felfire Hill",
+"text": "Found in Ashenvale",
+"dun": ""
+},
+{
+"key": "The Tainted Scar",
+"text": "Found in Blasted Lands",
+"dun": ""
+},
+{
+"key": "The Zoram Strand",
+"text": "Found in Ashenvale",
+"dun": ""
+},
+{
+"key": "Lordamere Internment Camp",
+"text": "Found in Alterac Mountains",
+"dun": ""
+},
+{
+"key": "Night Run",
+"text": "Found in Ashenvale",
+"dun": ""
+},
+{
+"key": "Revantusk Village",
+"text": "Found in The Hinterlands",
+"dun": ""
+},
+{
+"key": "Forlorn Ridge",
+"text": "Found in Azshara",
+"dun": ""
+},
+{
+"key": "The Shrine of Aessina",
+"text": "Found in Ashenvale",
+"dun": ""
+},
+{
+"key": "Slaughter Hollow",
+"text": "Found in Alterac Mountains",
+"dun": ""
+},
+{
+"key": "Fargodeep Mine",
+"text": "Found in Elwynn Forest",
+"dun": ""
+},
+{
+"key": "Kurzen's Compound",
+"text": "Found in Stranglethorn Vale",
+"dun": ""
+},
+{
+"key": "Hetaera's Clutch",
+"text": "Found in Azshara",
+"dun": ""
+},
+{
+"key": "Valgan's Field",
+"text": "Found in Silverpine Forest",
+"dun": ""
+},
+{
+"key": "Bladefist Bay",
+"text": "Found in Durotar",
+"dun": ""
+},
+{
+"key": "Zoram'gar Outpost",
+"text": "Found in Ashenvale",
+"dun": ""
+},
+{
+"key": "Blackwolf River",
+"text": "Found in Stonetalon Mountains",
+"dun": ""
+},
+{
+"key": "Southpoint Tower",
+"text": "Found in Hillsbrad Foothills",
+"dun": ""
+},
+{
+"key": "Western Strand",
+"text": "Found in Hillsbrad Foothills",
+"dun": ""
+},
+{
+"key": "Alther's Mill",
+"text": "Found in Redridge Mountains",
+"dun": ""
+},
+{
+"key": "Mantle Rock",
+"text": "Found in Mulgore",
+"dun": ""
+},
+{
+"key": "Northwatch Hold",
+"text": "Found in The Barrens",
+"dun": ""
+},
+{
+"key": "Nightmare Vale",
+"text": "Found in Tirisfal Glades",
+"dun": ""
+},
+{
+"key": "Dun Baldar Pass",
+"text": "Found in Alterac Valley",
+"dun": ""
+},
+{
+"key": "The Screeching Canyon",
+"text": "Found in Thousand Needles",
+"dun": ""
+},
+{
+"key": "Krol'dok Stronghold",
+"text": "Found in Riverglades",
+"dun": ""
+},
+{
+"key": "The Swarming Pillar",
+"text": "Found in Silithus",
+"dun": ""
+},
+{
+"key": "Lake Nazferiti",
+"text": "Found in Stranglethorn Vale",
+"dun": ""
+},
+{
+"key": "Razor Hill Barracks",
+"text": "Found in Durotar",
+"dun": ""
+},
+{
+"key": "The Infectis Scar",
+"text": "Found in Eastern Plaguelands",
+"dun": ""
+},
+{
+"key": "Morgan's Plot",
+"text": "Found in Deadwind Pass",
+"dun": ""
+},
+{
+"key": "Chillwind Camp",
+"text": "Found in Western Plaguelands",
+"dun": ""
+},
+{
+"key": "Whispering Shore",
+"text": "Found in Tirisfal Glades",
+"dun": ""
+},
+{
+"key": "Blackfathom Deeps",
+"text": "Found in Ashenvale",
+"dun": ""
+},
+{
+"key": "The Loch",
+"text": "Found in Loch Modan",
+"dun": ""
+},
+{
+"key": "Tor'kren Farm",
+"text": "Found in Durotar",
+"dun": ""
+},
+{
+"key": "Bandit Hideout",
+"text": "Found in Zephras Isle",
+"dun": ""
+},
+{
+"key": "Elderwild",
+"text": "Found in Mount Hyjal",
+"dun": ""
+},
+{
+"key": "Thieves Camp",
+"text": "Found in Elwynn Forest",
+"dun": ""
+},
+{
+"key": "Boulderslide Cavern",
+"text": "Found in Stonetalon Mountains",
+"dun": ""
+},
+{
+"key": "Windshear Crag",
+"text": "Found in Stonetalon Mountains",
+"dun": ""
+},
+{
+"key": "The Uplands",
+"text": "Found in Alterac Mountains",
+"dun": ""
+},
+{
+"key": "The World Tree",
+"text": "Found in Duskwood",
+"dun": ""
+},
+{
+"key": "Grimtotem Post",
+"text": "Found in Stonetalon Mountains",
+"dun": ""
+},
+{
+"key": "The Slag Pit",
+"text": "Found in Searing Gorge",
+"dun": ""
+},
+{
+"key": "Janeiro's Point",
+"text": "Found in Stranglethorn Vale",
+"dun": ""
+},
+{
+"key": "Deadwind Ravine",
+"text": "Found in Deadwind Pass",
+"dun": ""
+},
+{
+"key": "Dreadmist Den",
+"text": "Found in The Barrens",
+"dun": ""
+},
+{
+"key": "Stratholme",
+"text": "Found in Eastern Plaguelands",
+"dun": ""
+},
+{
+"key": "Rog'mar",
+"text": "Found in Riverglades",
+"dun": ""
+},
+{
+"key": "Sleeping Gorge",
+"text": "Found in Deadwind Pass",
+"dun": ""
+},
+{
+"key": "Lake Mereldar",
+"text": "Found in Eastern Plaguelands",
+"dun": ""
+},
+{
+"key": "Stonewatch Falls",
+"text": "Found in Redridge Mountains",
+"dun": ""
+},
+{
+"key": "Fire Plume Ridge",
+"text": "Found in Un'Goro Crater",
+"dun": ""
+},
+{
+"key": "Legashi Encampment",
+"text": "Found in Azshara",
+"dun": ""
+},
+{
+"key": "The Creeping Ruin",
+"text": "Found in The Hinterlands",
+"dun": ""
+},
+{
+"key": "Kormek's Hut",
+"text": "Found in Desolace",
+"dun": ""
+},
+{
+"key": "Shadra'Alor",
+"text": "Found in The Hinterlands",
+"dun": ""
+},
+{
+"key": "Ironclad Prison",
+"text": "Found in Dustwallow Marsh",
+"dun": ""
+},
+{
+"key": "Coldridge Valley",
+"text": "Found in Dun Morogh",
+"dun": ""
+},
+{
+"key": "The Jansen Stead",
+"text": "Found in Westfall",
+"dun": ""
+},
+{
+"key": "Wildwind Lake",
+"text": "Found in Feralas",
+"dun": ""
+},
+{
+"key": "Featherbeard's Hovel",
+"text": "Found in The Hinterlands",
+"dun": ""
+},
+{
+"key": "Falfarren River",
+"text": "Found in Ashenvale",
+"dun": ""
+},
+{
+"key": "West Point Tower",
+"text": "Found in Dustwallow Marsh",
+"dun": ""
+},
+{
+"key": "Verdantis River",
+"text": "Found in Feralas",
+"dun": ""
+},
+{
+"key": "Ratchet",
+"text": "Found in The Barrens",
+"dun": ""
+},
+{
+"key": "Sanctum of Storms",
+"text": "Found in Zephras Isle",
+"dun": ""
+},
+{
+"key": "Abyssal Sands",
+"text": "Found in Tanaris",
+"dun": ""
+},
+{
+"key": "Terral's Watch",
+"text": "Found in Riverglades",
+"dun": ""
+},
+{
+"key": "Terrorweb Tunnel",
+"text": "Found in Eastern Plaguelands",
+"dun": ""
+},
+{
+"key": "Windsong Standing Stones",
+"text": "Found in Zephras Isle",
+"dun": ""
+},
+{
+"key": "Lost Point",
+"text": "Found in Dustwallow Marsh",
+"dun": ""
+},
+{
+"key": "Thondroril River",
+"text": "Found in Western Plaguelands",
+"dun": ""
+},
+{
+"key": "Ruins of Constellas",
+"text": "Found in Felwood",
+"dun": ""
+},
+{
+"key": "Circle of East Binding",
+"text": "Found in Arathi Highlands",
+"dun": ""
+},
+{
+"key": "Rise of Spirits",
+"text": "Found in Zephras Isle",
+"dun": ""
+},
+{
+"key": "Tahonda Ruins",
+"text": "Found in Thousand Needles",
+"dun": ""
+},
+{
+"key": "Dreadmaul Rock",
+"text": "Found in Burning Steppes",
+"dun": ""
+},
+{
+"key": "Alcaz Island",
+"text": "Found in Dustwallow Marsh",
+"dun": ""
+},
+{
+"key": "Valor's Rest",
+"text": "Found in Silithus",
+"dun": ""
+},
+{
+"key": "Fallen Sky Lake",
+"text": "Found in Ashenvale",
+"dun": ""
+},
+{
+"key": "The Dead Acre",
+"text": "Found in Westfall",
+"dun": ""
+},
+{
+"key": "South Seas",
+"text": "Found in Tanaris",
+"dun": ""
+},
+{
+"key": "Westbrook Garrison",
+"text": "Found in Elwynn Forest",
+"dun": ""
+},
+{
+"key": "Dustwallow Bay",
+"text": "Found in Dustwallow Marsh",
+"dun": ""
+},
+{
+"key": "Hillsbrad Fields",
+"text": "Found in Hillsbrad Foothills",
+"dun": ""
+},
+{
+"key": "West Pillar",
+"text": "Found in Feralas",
+"dun": ""
+},
+{
+"key": "Bael'dun Digsite",
+"text": "Found in Mulgore",
+"dun": ""
+},
+{
+"key": "Thunder Ridge",
+"text": "Found in Durotar",
+"dun": ""
+},
+{
+"key": "Chillwind Point",
+"text": "Found in Alterac Mountains",
+"dun": ""
+},
+{
+"key": "The Vice",
+"text": "Found in Deadwind Pass",
+"dun": ""
+},
+{
+"key": "Twilight Hollow",
+"text": "Found in Riverglades",
+"dun": ""
+},
+{
+"key": "Dunemaul Compound",
+"text": "Found in Tanaris",
+"dun": ""
+},
+{
+"key": "Echo Isles",
+"text": "Found in Durotar",
+"dun": ""
+},
+{
+"key": "Grimtotem Compound",
+"text": "Found in Feralas",
+"dun": ""
+},
+{
+"key": "Bael'dun Keep",
+"text": "Found in The Barrens",
+"dun": ""
+},
+{
+"key": "Lushwater Oasis",
+"text": "Found in The Barrens",
+"dun": ""
+},
+{
+"key": "Circle of Outer Binding",
+"text": "Found in Arathi Highlands",
+"dun": ""
+},
+{
+"key": "The Tidus Stair",
+"text": "Found in The Barrens",
+"dun": ""
+},
+{
+"key": "Farholde Keep",
+"text": "Found in Riverglades",
+"dun": ""
+},
+{
+"key": "The Dry Hills",
+"text": "Found in The Barrens",
+"dun": ""
+},
+{
+"key": "The Master's Glaive",
+"text": "Found in Darkshore",
+"dun": ""
+},
+{
+"key": "The Noxious Glade",
+"text": "Found in Eastern Plaguelands",
+"dun": ""
+},
+{
+"key": "The Harborage",
+"text": "Found in Swamp of Sorrows",
+"dun": ""
+},
+{
+"key": "Thendal Grove",
+"text": "Found in Zephras Isle",
+"dun": ""
+},
+{
+"key": "Swamplight Manor",
+"text": "Found in Dustwallow Marsh",
+"dun": ""
+},
+{
+"key": "Irondeep Mine",
+"text": "Found in Alterac Valley",
+"dun": ""
+},
+{
+"key": "Iris Lake",
+"text": "Found in Ashenvale",
+"dun": ""
+},
+{
+"key": "Dire Maul",
+"text": "Found in Feralas",
+"dun": ""
+},
+{
+"key": "Jadefire Run",
+"text": "Found in Felwood",
+"dun": ""
+},
+{
+"key": "Falaath Village",
+"text": "Found in Zephras Isle",
+"dun": ""
+},
+{
+"key": "Ice Thistle Hills",
+"text": "Found in Winterspring",
+"dun": ""
+},
+{
+"key": "Lakeridge Highway",
+"text": "Found in Redridge Mountains",
+"dun": ""
+},
+{
+"key": "The Dor'Danil Barrow Den",
+"text": "Found in Ashenvale",
+"dun": ""
+},
+{
+"key": "Stonehearth Outpost",
+"text": "Found in Alterac Valley",
+"dun": ""
+},
+{
+"key": "Forlorn Gardens",
+"text": "Found in Shen'dralas",
+"dun": ""
+},
+{
+"key": "Addle's Stead",
+"text": "Found in Duskwood",
+"dun": ""
+},
+{
+"key": "Jintha'Alor",
+"text": "Found in The Hinterlands",
+"dun": ""
+},
+{
+"key": "The Dark Portal",
+"text": "Found in Blasted Lands",
+"dun": ""
+},
+{
+"key": "Ravencrest Monument",
+"text": "Found in Azshara",
+"dun": ""
+},
+{
+"key": "Moonbrook",
+"text": "Found in Westfall",
+"dun": ""
+},
+{
+"key": "Ruins of Jubuwal",
+"text": "Found in Stranglethorn Vale",
+"dun": ""
+},
+{
+"key": "Fungal Rock",
+"text": "Found in Un'Goro Crater",
+"dun": ""
+},
+{
+"key": "Blackrock Pass",
+"text": "Found in Burning Steppes",
+"dun": ""
+},
+{
+"key": "Shadowthread Cave",
+"text": "Found in Teldrassil",
+"dun": ""
+},
+{
+"key": "Mizjah Ruins",
+"text": "Found in Stranglethorn Vale",
+"dun": ""
+},
+{
+"key": "Bathran's Haunt",
+"text": "Found in Ashenvale",
+"dun": ""
+},
+{
+"key": "The Slithering Scar",
+"text": "Found in Un'Goro Crater",
+"dun": ""
+},
+{
+"key": "Plaguewood",
+"text": "Found in Eastern Plaguelands",
+"dun": ""
+},
+{
+"key": "Bandarion Keep",
+"text": "Found in Tirisfal Glades",
+"dun": ""
+},
+{
+"key": "Goldshire",
+"text": "Found in Elwynn Forest",
+"dun": ""
+},
+{
+"key": "The Searing Basin",
+"text": "Found in Searing Gorge",
+"dun": ""
+},
+{
+"key": "Bael Modan",
+"text": "Found in The Barrens",
+"dun": ""
+},
+{
+"key": "The Forgotten Coast",
+"text": "Found in Feralas",
+"dun": ""
+},
+{
+"key": "Emerald Sanctuary",
+"text": "Found in Felwood",
+"dun": ""
+},
+{
+"key": "Hive'Zora",
+"text": "Found in Silithus",
+"dun": ""
+},
+{
+"key": "Gold Mine",
+"text": "Found in Arathi Basin",
+"dun": ""
+},
+{
+"key": "Caer Darrow",
+"text": "Found in Western Plaguelands",
+"dun": ""
+},
+{
+"key": "Skywall",
+"text": "Found in Zephras Isle",
+"dun": ""
+},
+{
+"key": "Dun Modr",
+"text": "Found in Wetlands",
+"dun": ""
+},
+{
+"key": "Aerie Peak",
+"text": "Found in The Hinterlands",
+"dun": ""
+},
+{
+"key": "Pool of Tears",
+"text": "Found in Swamp of Sorrows",
+"dun": ""
+},
+{
+"key": "Valley of Kings",
+"text": "Found in Loch Modan",
+"dun": ""
+},
+{
+"key": "Martsirt",
+"text": "Found in The Hinterlands",
+"dun": ""
+},
+{
+"key": "Dreadmist Peak",
+"text": "Found in The Barrens",
+"dun": ""
+},
+{
+"key": "Tyr's Hand",
+"text": "Found in Eastern Plaguelands",
+"dun": ""
+},
+{
+"key": "Fallow Sanctuary",
+"text": "Found in Swamp of Sorrows",
+"dun": ""
+},
+{
+"key": "Lethlor Ravine",
+"text": "Found in Badlands",
+"dun": ""
+},
+{
+"key": "Coldtooth Mine",
+"text": "Found in Alterac Valley",
+"dun": ""
+},
+{
+"key": "Seradane",
+"text": "Found in The Hinterlands",
+"dun": ""
+},
+{
+"key": "Wyrmbog",
+"text": "Found in Dustwallow Marsh",
+"dun": ""
+},
+{
+"key": "The Sludge Fen",
+"text": "Found in The Barrens",
+"dun": ""
+},
+{
+"key": "Valley of Bones",
+"text": "Found in Shen'dralas",
+"dun": ""
+},
+{
+"key": "Apocryphan's Rest",
+"text": "Found in Badlands",
+"dun": ""
+},
+{
+"key": "Outcast Hideaway",
+"text": "Found in Shen'dralas",
+"dun": ""
+},
+{
+"key": "Stormrage Barrow Dens",
+"text": "Found in Moonglade",
+"dun": ""
+},
+{
+"key": "Grosh'gok Compound",
+"text": "Found in Deadwind Pass",
+"dun": ""
+},
+{
+"key": "Saltspray Glen",
+"text": "Found in Wetlands",
+"dun": ""
+},
+{
+"key": "Wild Shore",
+"text": "Found in Stranglethorn Vale",
+"dun": ""
+},
+{
+"key": "Ortell's Hideout",
+"text": "Found in Silithus",
+"dun": ""
+},
+{
+"key": "Twilight Outpost",
+"text": "Found in Silithus",
+"dun": ""
+},
+{
+"key": "Render's Valley",
+"text": "Found in Redridge Mountains",
+"dun": ""
+},
+{
+"key": "Ironstone Camp",
+"text": "Found in Thousand Needles",
+"dun": ""
+},
+{
+"key": "Legashi Stronghold",
+"text": "Found in Azshara",
+"dun": ""
+},
+{
+"key": "Camp Taurajo",
+"text": "Found in The Barrens",
+"dun": ""
+},
+{
+"key": "Lake Elune'ara",
+"text": "Found in Moonglade",
+"dun": ""
+},
+{
+"key": "Raven Hill Cemetery",
+"text": "Found in Duskwood",
+"dun": ""
+},
+{
+"key": "Camp Gev'rek",
+"text": "Found in Mulgore",
+"dun": ""
+},
+{
+"key": "Dreadmaul Post",
+"text": "Found in Blasted Lands",
+"dun": ""
+},
+{
+"key": "Drygulch Ravine",
+"text": "Found in Durotar",
+"dun": ""
+},
+{
+"key": "Gadgetzan",
+"text": "Found in Tanaris",
+"dun": ""
+},
+{
+"key": "Icewing Bunker",
+"text": "Found in Alterac Valley",
+"dun": ""
+},
+{
+"key": "Remtravel's Excavation",
+"text": "Found in Darkshore",
+"dun": ""
+},
+{
+"key": "Demon Fall Ridge",
+"text": "Found in Ashenvale",
+"dun": ""
+},
+{
+"key": "Beren's Peril",
+"text": "Found in Silverpine Forest",
+"dun": ""
+},
+{
+"key": "Kharanos",
+"text": "Found in Dun Morogh",
+"dun": ""
+},
+{
+"key": "The Twin Colossals",
+"text": "Found in Feralas",
+"dun": ""
+},
+{
+"key": "Forest Song",
+"text": "Found in Ashenvale",
+"dun": ""
+},
+{
+"key": "Bloodvenom River",
+"text": "Found in Felwood",
+"dun": ""
+},
+{
+"key": "Frost Dagger Pass",
+"text": "Found in Alterac Valley",
+"dun": ""
+},
+{
+"key": "Dragonmaw Gates",
+"text": "Found in Wetlands",
+"dun": ""
+},
+{
+"key": "Silverwing Grove",
+"text": "Found in Ashenvale",
+"dun": ""
+},
+{
+"key": "The Crossroads",
+"text": "Found in The Barrens",
+"dun": ""
+},
+{
+"key": "Twilight Vale",
+"text": "Found in Darkshore",
+"dun": ""
+},
+{
+"key": "Ashwood's Fall",
+"text": "Found in Riverglades",
+"dun": ""
+},
+{
+"key": "Dun Baldar",
+"text": "Found in Alterac Valley",
+"dun": ""
+},
+{
+"key": "Ragefire Chasm",
+"text": "Dungeon, levels 14-16",
+"dun": "Ragefire Chasm"
+},
+{
+"key": "Wailing Caverns",
+"text": "Dungeon, levels 18-22",
+"dun": "Wailing Caverns"
+},
+{
+"key": "The Deadmines",
+"text": "Dungeon, levels 17-21",
+"dun": "The Deadmines"
+},
+{
+"key": "Shadowfang Keep",
+"text": "Dungeon, levels 20-26",
+"dun": "Shadowfang Keep"
+},
+{
+"key": "The Stockade",
+"text": "Dungeon, levels 24-26",
+"dun": "The Stockade"
+},
+{
+"key": "Scarlet Monastery",
+"text": "Dungeon, levels 30-42",
+"dun": "Scarlet Monastery"
+},
+{
+"key": "Uldaman",
+"text": "Dungeon, levels 38-47",
+"dun": "Uldaman"
+},
+{
+"key": "Zul'Farrak",
+"text": "Dungeon, levels 43-48",
+"dun": "Zul'Farrak"
+},
+{
+"key": "Maraudon",
+"text": "Dungeon, levels 45-50",
+"dun": "Maraudon"
+},
+{
+"key": "The Temple of Atal'Hakkar",
+"text": "Dungeon, levels 49-54",
+"dun": "The Temple of Atal'Hakkar"
+},
+{
+"key": "Blackrock Depths",
+"text": "Dungeon, levels 49-59",
+"dun": "Blackrock Depths"
+},
+{
+"key": "Blackrock Spire",
+"text": "Dungeon, levels 55-62",
+"dun": "Blackrock Spire"
+},
+{
+"key": "Scholomance",
+"text": "Dungeon, levels 56-62",
+"dun": "Scholomance"
+},
+{
+"key": "The Hall of Thanes",
+"text": "Dungeon, level 13",
+"dun": "The Hall of Thanes"
+},
+{
+"key": "Ruins of Lordaeron",
+"text": "Dungeon, levels 15-22",
+"dun": "Ruins of Lordaeron"
+},
+{
+"key": "Excavation Site: Wetlands",
+"text": "Dungeon, levels 24-28",
+"dun": "Excavation Site: Wetlands"
+},
+{
+"key": "City of Dalaran",
+"text": "Dungeon, levels 25-30",
+"dun": "City of Dalaran"
+},
+{
+"key": "The Drowned City",
+"text": "Dungeon, levels 34-37",
+"dun": "The Drowned City"
+},
+{
+"key": "Alcaz Prison",
+"text": "Dungeon, levels 47-50",
+"dun": "Alcaz Prison"
+},
+{
+"key": "Blackmaw Hold",
+"text": "Dungeon, levels 48-57",
+"dun": "Blackmaw Hold"
+},
+{
+"key": "The Shaper's Terrace",
+"text": "Dungeon, level 58",
+"dun": "The Shaper's Terrace"
+},
+{
+"key": "The Barrow Deeps",
+"text": "Raid, 10 players, level 60, Mount Hyjal",
+"dun": "The Barrow Deeps"
+},
+{
+"key": "Hyjal Summit",
+"text": "Raid, 20 players, level 60, Mount Hyjal",
+"dun": "Hyjal Summit"
+},
+{
+"key": "Onyxia's Lair",
+"text": "Raid, 40 players, level 60, Dustwallow Marsh",
+"dun": "Onyxia's Lair"
+}
+],
+"files": {
+"Blackwing Lair": [
+131827,
+0
+],
+"Molten Core": [
+131851,
+0
+],
+"Naxxramas": [
+131854,
+0
+],
+"Ruins of Ahn'Qiraj": [
+131818,
+0
+],
+"Temple of Ahn'Qiraj": [
+131819,
+0
+],
+"Zul'Gurub": [
+131886,
+0
+],
+"Blackfathom Deeps": [
+131823,
+0
+],
+"Blackrock Depths": [
+131824,
+0
+],
+"Blackrock Spire": [
+131825,
+0
+],
+"City of Dalaran": [
+7963775,
+1
+],
+"Dire Maul": [
+131835,
+0
+],
+"Excavation Site: Wetlands": [
+7963777,
+1
+],
+"Gnomeregan": [
+131841,
+0
+],
+"Maraudon": [
+131850,
+0
+],
+"Onyxia's Lair": [
+131863,
+0
+],
+"Ragefire Chasm": [
+131862,
+0
+],
+"Razorfen Downs": [
+131864,
+0
+],
+"Razorfen Kraul": [
+131865,
+0
+],
+"Ruins of Lordaeron": [
+7963782,
+1
+],
+"Scarlet Monastery": [
+131852,
+0
+],
+"Scholomance": [
+131868,
+0
+],
+"Shadowfang Keep": [
+131869,
+0
+],
+"Stratholme": [
+131871,
+0
+],
+"The Barrow Deeps": [
+7963774,
+1
+],
+"The Deadmines": [
+131833,
+0
+],
+"The Hall of Thanes": [
+7963781,
+1
+],
+"The Stockade": [
+131870,
+0
+],
+"The Temple of Atal'Hakkar": [
+131872,
+0
+],
+"Uldaman": [
+131876,
+0
+],
+"Wailing Caverns": [
+131882,
+0
+],
+"Zul'Farrak": [
+131885,
+0
+]
+}
+}

@@ -10,15 +10,15 @@ local floor, max, min, ceil = math.floor, math.max, math.min, math.ceil
 
 B.MAXMANA, B.MAXHAND, B.MAXBOARD, B.DECK, B.HP = 10, 10, 7, 30, 30
 B.KW = { taunt = "Taunt", charge = "Charge", rush = "Rush", shield = "Divine Shield", stealth = "Stealth", windfury = "Windfury", lifesteal = "Lifesteal", poison = "Poisonous" }
-B.TRIBE_NAME = { beast = "Beast", undead = "Undead", demon = "Demon", dragonkin = "Dragon", elemental = "Elemental", humanoid = "Humanoid", mechanical = "Mech", giant = "Giant", creature = "Creature", camp = "Camp object" }
-B.TRIBE_PLURAL = { beast = "Beasts", undead = "Undead", demon = "Demons", dragonkin = "Dragons", elemental = "Elementals", humanoid = "Humanoids", mechanical = "Mechs", giant = "Giants", creature = "Creatures" }
+B.TRIBE_NAME = { beast = "Beast", undead = "Undead", demon = "Demon", dragonkin = "Dragon", elemental = "Elemental", humanoid = "Humanoid", pirate = "Pirate", elder = "Elder", mechanical = "Mech", giant = "Giant", creature = "Creature", camp = "Camp object" }
+B.TRIBE_PLURAL = { beast = "Beasts", undead = "Undead", demon = "Demons", dragonkin = "Dragons", elemental = "Elementals", humanoid = "Humanoids", pirate = "Pirates", elder = "Elders", mechanical = "Mechs", giant = "Giants", creature = "Creatures" }
 B.KWORDER = { "taunt", "charge", "rush", "shield", "stealth", "windfury", "lifesteal", "poison" }
 B.defs = {}
 -- going second: how the two seats are evened out (tuned by simulation, see tools/balance)
 B.TUNE = { firstSkipDraw = false, secondExtra = 0, secondArmor = 5,
   minionBase = 0,    -- a vanilla minion has 2 * cost + minionBase stats
   kwExtra = { shield = 2, rush = 1, lifesteal = 1, taunt = 0, bc_heal = 1, dr_summon = 1, windfury = 1 },  -- extra stat price per keyword or effect
-  archCost = { kill = 2, mend = -2, buff = 0, draw = 0, armor = -1, frenzy = 0, rally = -1, shadow = -1 } }    -- mana nudge per spell archetype
+  archCost = { mend = -2, armor = -1, rally = -1, shadow = -1 } }    -- mana nudge per spell archetype
 
 local function hash(s) local h = 5381; for i = 1, #s do h = (h * 33 + s:byte(i)) % 2147483629 end return h end
 local function seeded(s) s = s % 2147483646 + 1; return function(n) s = (s * 48271) % 2147483647; return s % n + 1 end end
@@ -36,6 +36,7 @@ local function kwop(k, at) return { op = "kw", k = k, at = at or "t" } end
 local function draw(n) return { op = "draw", n = n or 1 } end
 local function armor(n) return { op = "armor", n = n } end
 local function summon(n, tok) return { op = "summon", n = n, tok = tok } end
+local function weaponOp(a, d) return { op = "weapon", a = a, d = d } end
 local function freeze(at) return { op = "freeze", at = at or "t" } end
 
 local TOKENS = {   -- what summoning cards bring along
@@ -44,6 +45,7 @@ local TOKENS = {   -- what summoning cards bring along
   demon = { name = "Imp", atk = 1, hp = 1, icon = "Spell_Shadow_SummonImp" },
   dragonkin = { name = "Whelp", atk = 1, hp = 1, icon = "INV_Misc_Head_Dragon_01" },
   elemental = { name = "Spark", atk = 1, hp = 1, icon = "Spell_Fire_Fire" },
+  pirate = { name = "Defias Pirate", atk = 1, hp = 1, icon = "INV_Helmet_30" },
   humanoid = { name = "Recruit", atk = 1, hp = 1, icon = "Ability_Warrior_Charge" },
   mechanical = { name = "Gizmo", atk = 1, hp = 1, icon = "INV_Misc_Gear_01" },
   creature = { name = "Hatchling", atk = 1, hp = 1, icon = "Ability_Hunter_Pet_Wolf" },
@@ -52,7 +54,7 @@ local TOKENS = {   -- what summoning cards bring along
   recruit = { name = "Militia", atk = 1, hp = 1, icon = "Ability_Warrior_Charge" },
   hand = { name = "Silver Hand Recruit", atk = 1, hp = 1, icon = "Spell_Holy_PrayerOfHealing" },
 }
-local TOKEN_TRIBE = { beast = "beast", undead = "undead", demon = "demon", dragonkin = "dragonkin", elemental = "elemental", mechanical = "mechanical", creature = "beast" }
+local TOKEN_TRIBE = { pirate = "pirate", beast = "beast", undead = "undead", demon = "demon", dragonkin = "dragonkin", elemental = "elemental", mechanical = "mechanical", creature = "beast" }
 local function tok(kind, n, a, h, extra)
   local t = copy(TOKENS[kind] or TOKENS.humanoid); t.atk = a or t.atk; t.hp = h or t.hp
   if extra then t.kw = copy(extra) end
@@ -60,26 +62,68 @@ local function tok(kind, n, a, h, extra)
   return t
 end
 B.TOKENS = TOKENS
+-- a creature that calls its young calls its own kind (a shark's were wolf pups): name -> who comes, its icon
+local YOUNG = {
+  ["Leech Widow"] = { "Spiderling", "Ability_Hunter_Pet_Spider" }, ["Darkmist Widow"] = { "Darkmist Spiderling", "Ability_Hunter_Pet_Spider" },
+  ["Lord Condar"] = { "Buzzard", "Ability_Hunter_Pet_Vulture" }, ["Pridewing Patriarch"] = { "Pridewing Wyvern", "Ability_Mount_Wyvern_01" },
+  ["Thicket Lurker"] = { "Thicket Hatchling", "Ability_Hunter_Pet_Raptor" }, ["Ravasaur Matriarch"] = { "Ravasaur Hatchling", "Ability_Hunter_Pet_Raptor" },
+  ["Araga"] = { "Mountain Cub", "Ability_Hunter_Pet_Cat" }, ["Broken Tooth"] = { "Cougar Cub", "Ability_Hunter_Pet_Cat" },
+  ["Rippa"] = { "Young Frenzy", "INV_Misc_Fish_02" }, ["Matriarch Bristlefur"] = { "Bristlefur Cub", "Ability_Hunter_Pet_Bear" }, ["Lieutenant Skarresh"] = { "Salamander Hatchling", "Spell_Fire_Fire" },
+}
+local function rename(ops, y)
+  for _, o in ipairs(ops or {}) do if o.op == "summon" and o.tok and (o.tok.name == "Wolf Pup" or o.tok.name == "Hatchling") then o.tok.name, o.tok.icon = y[1], y[2] end end
+end
 
 -- ---------------------------------------------------------------------------
 -- Describing a card in words
 -- ---------------------------------------------------------------------------
 local function stat(a, h) if (h or 0) == 0 then return "+" .. a .. " Attack" end return "+" .. a .. "/+" .. h end
+local NUM = { "one", "two", "three", "four", "five", "six", "seven" }
+local function an(n) n = tostring(n); return (n:sub(1, 1) == "8" or n == "11" or n == "18") and "an " or "a " end
+local function a_an(tribe) return ((tribe == "undead" or tribe == "elemental" or tribe == "elder") and "an " or "a ") .. (B.TRIBE_NAME[tribe] or tribe) end
+local function plural(n)
+  local head, tail = n:match("^(.-)( of .+)$")
+  if head then return plural(head) .. tail end
+  if n:find("olf$") then return n:sub(1, -2) .. "ves" end
+  if n:find("Sheep$") or n:find("Spawn$") or n:find("Brood$") or n:find("Undead$") or n:find("Naga$") then return n end
+  if n:find("man$") and not n:find("[Hh]uman$") and not n:find("[Ss]haman$") then return n:sub(1, -3) .. "en" end
+  if n:find("[^aeiou]y$") then return n:sub(1, -2) .. "ies" end
+  return n .. "s"
+end
+-- who the card you are reading may pick (its Battlecry or spell): written into the effect
+local PICK
+local PICKED = { emin = "an enemy minion", fmin = "a friendly minion", min = "a minion", enemy = "an enemy", friend = "a friendly character", esmall = "an enemy minion with 3 or less Attack", ebig = "an enemy minion with 5 or more Attack", edmg = "a damaged enemy minion" }
 local opsText
 local function condText(c)
-  if c.k == "hold" then return "If you're holding a " .. (B.TRIBE_NAME[c.tribe] or c.tribe) end
-  if c.k == "ctrl" then return "If you control a" .. ((c.tribe == "undead" or c.tribe == "elemental") and "n " or " ") .. (B.TRIBE_NAME[c.tribe] or c.tribe) end
-  if c.k == "last" then return "If you played a" .. ((c.tribe == "undead" or c.tribe == "elemental") and "n " or " ") .. (B.TRIBE_NAME[c.tribe] or c.tribe) .. " last turn" end
+  if c.k == "hold" then return "If you're holding " .. a_an(c.tribe) end
+  if c.k == "ctrl" then return "If you control " .. (c.tribe == "elder" and "another Elder" or a_an(c.tribe)) end
+  if c.k == "last" then return "If you played " .. a_an(c.tribe) .. " last turn" end
   if c.k == "weapon" then return "If you have a weapon" end
+  if c.k == "died" then return "If " .. c.key .. " died this game" end
   if c.k == "armor" then return "If you have Armor" end
   if c.k == "hurt" then return "If your hero is damaged" end
   if c.k == "spell" then return "If you cast a spell this turn" end
   return "If"
 end
+-- who an effect with a filter reaches ("all enemy minions with 2 or less Attack", "all Undead")
+local function fltText(o)
+  local f, side = o.flt, o.at == "emin" and "enemy " or o.at == "fmin" and "friendly " or ""
+  if f.tribe then return "all " .. side .. (B.TRIBE_PLURAL[f.tribe] or f.tribe) end
+  if f.hurt then return "all damaged " .. side .. "minions" end
+  return "all " .. side .. "minions with " .. (f.maxatk and (f.maxatk .. " or less") or (f.minatk .. " or more")) .. " Attack"
+end
+local FLT_TEXT = {
+  dmg = function(o) return "Deal " .. o.n .. " damage to " .. fltText(o) end,
+  destroy = function(o) return "Destroy " .. fltText(o) end,
+  bounce = function(o) return "Return " .. fltText(o) .. " to their owner's hand" end,
+  freeze = function(o) return "Freeze " .. fltText(o) end,
+  buff = function(o) return "Give " .. fltText(o) .. " " .. (o.h == 0 and "+" .. o.a .. " Attack" or "+" .. o.a .. "/+" .. o.h) end,
+}
 local POOLNAME = { spell = "spell", minion = "minion", class = "card from your class", weapon = "weapon", legendary = "Legendary card" }
 local function opText(o, first)
   local op, at = o.op, o.at
   if o.text then return o.text end
+  if FLT_TEXT[op] and o.flt then return FLT_TEXT[op](o) end
   if op == "hero" then return "Give your hero +" .. o.a .. " Attack this turn"
   elseif op == "if" then
     local t = opsText(o.ops)
@@ -87,32 +131,43 @@ local function opText(o, first)
     if o.els then s = s .. ". Otherwise, " .. opsText(o.els):gsub("^%u", string.lower) end
     return s
   elseif op == "split" then return "Deal " .. o.n .. " damage randomly split among all enemies"
-  elseif op == "discover" then return "Discover a " .. (POOLNAME[o.pool] or ((B.TRIBE_NAME[o.pool] or o.pool)))
-  elseif op == "give" then local d = B.defs[o.key]; return "Add " .. (o.n and o.n > 1 and (o.n .. " ") or "a ") .. (d and d.name or o.key) .. (o.n and o.n > 1 and "s" or "") .. " to your hand"
+  elseif op == "discover" then return "Discover " .. (POOLNAME[o.pool] and "a " .. POOLNAME[o.pool] or a_an(o.pool))
+  elseif op == "give" then local d = B.defs[o.key]; return "Add " .. (o.n and o.n > 1 and (o.n .. " ") or "") .. (d and d.name or o.key) .. (o.n and o.n > 1 and "s" or "") .. " to your hand"
   elseif op == "ramp" then return "Gain " .. (o.n == 1 and "an empty Mana Crystal" or (o.n .. " empty Mana Crystals"))
   elseif op == "wbuff" then return "Give your weapon +" .. o.a .. (o.d and o.d > 0 and ("/+" .. o.d) or " Attack")
   elseif op == "armordmg" then return "Deal damage equal to your Armor"
-  elseif op == "bounce" then return "Return a minion to its owner's hand"
-  elseif op == "transform" then return "Transform a minion into a " .. o.tok.atk .. "/" .. o.tok.hp .. " " .. o.tok.name
-  elseif op == "tutor" then return "Draw a " .. (B.TRIBE_NAME[o.pool] or o.pool) .. " from your deck"
+  elseif op == "bounce" then return at == "randmin" and "Return a random enemy minion to its owner's hand" or "Return " .. (PICKED[PICK or ""] or "a minion") .. " to " .. (PICK == "fmin" and "your" or "its owner's") .. " hand"
+  elseif op == "transform" then return "Transform " .. (PICKED[PICK or ""] or "a minion") .. " into " .. an(o.tok.atk) .. o.tok.atk .. "/" .. o.tok.hp .. " " .. o.tok.name
+  elseif op == "nop" then return ""
+  elseif op == "tutor" then return "Draw " .. a_an(o.pool) .. " from your deck"
+  elseif op == "steal" then return at == "t" and "Take control of " .. (PICKED[PICK or ""] or "an enemy minion") or "Take control of a random enemy minion"
+  elseif op == "revive" then return "Summon " .. (o.n == 1 and "a random friendly minion" or (o.n .. " random friendly minions")) .. " that died this game"
+  elseif op == "root" then return (at == "t" or at == "it") and (at == "t" and "Web an enemy minion: it can't attack" or "that minion can't attack until silenced") or at == "randmin" and "Web a random enemy minion: it can't attack" or "Enemy minions can't attack until they are silenced"
+  elseif op == "copyhand" then return "Add a copy of a minion to your hand"
+  elseif op == "tax" then return "Enemy spells cost (" .. o.n .. ") more next turn"
+  elseif op == "disarm" then return "Destroy your opponent's weapon"
+  elseif op == "discount" then return "The next card you play this turn costs (" .. o.n .. ") less"
+  elseif op == "ready" then return "it may attack again"
+  elseif op == "swaphp" then return "Swap Health with a minion"
   elseif op == "gainsp" then return "Gain Spell Damage +" .. o.n
   elseif op == "dmg" then
-    local who = ({ emin = " to all enemy minions", min = " to all minions", eface = " to the enemy hero", rand = " to a random enemy", randmin = " to a random enemy minion", fface = " to your hero", all = " to all characters", eall = " to all enemies", it = " to it" })[at] or ""
+    local who = ({ emin = " to all enemy minions", min = " to all minions", eface = " to the enemy hero", rand = " to a random enemy", randmin = " to a random enemy minion", fface = " to your hero", all = " to all characters", eall = " to all enemies", it = " to it", allo = " to all other characters", mother = " to all other minions", big = " to the enemy minion with the most Health", self = " to this minion", fmin = " to all friendly minions", fother = " to your other minions", adj = " to the minions next to it" })[at] or at == "t" and PICKED[PICK or ""] and " to " .. PICKED[PICK] or ""
     return "Deal " .. o.n .. " damage" .. who
   elseif op == "heal" then
-    local who = ({ fface = " to your hero", fall = " to all friendly characters" })[at] or ""
+    local who = ({ fface = " to your hero", fall = " to all friendly characters", self = " to this minion" })[at] or ""
+    if at == "t" and PICK == "fmin" then who = " to a friendly minion" end
     return "Restore " .. o.n .. " Health" .. who
   elseif op == "buff" then
     local s = (o.h == 0 and not o.temp) and stat(o.a, 0) or (o.h == 0 and ("+" .. o.a .. " Attack") or ("+" .. o.a .. "/+" .. o.h))
     local tail = o.temp and " this turn" or ""
     if at == "t" then return "Give a friendly minion " .. s .. tail elseif at == "fmin" then return "Give your minions " .. s .. tail
     elseif at == "fother" then return "Give your other minions " .. s .. tail
-    elseif at == "ftribe" then return "Give your other " .. (B.TRIBE_PLURAL[o.tribe] or o.tribe) .. " " .. s .. tail
+    elseif at == "ftribe" then return (o.all and "Give your " or "Give your other ") .. (B.TRIBE_PLURAL[o.tribe] or o.tribe) .. " " .. s .. tail
     elseif at == "it" then return "give it " .. s .. tail
     else return "Gain " .. s .. tail end
   elseif op == "kw" then
     local k = B.KW[o.k]
-    if at == "t" then return "Give a friendly minion " .. k elseif at == "fmin" then return "Give your minions " .. k else return "Gain " .. k end
+    if at == "t" then return "Give a friendly minion " .. k elseif at == "fmin" then return "Give your minions " .. k elseif at == "it" then return "give it " .. k else return "Gain " .. k end
   elseif op == "draw" then return o.n == 1 and "Draw a card" or ("Draw " .. o.n .. " cards")
   elseif op == "armor" then return "Gain " .. o.n .. " Armor"
   elseif op == "summon" then
@@ -120,16 +175,18 @@ local function opText(o, first)
     if o.pick then return "Summon a random " .. (o.what or "Totem") end
     local kws = ""
     if t.kw then local l = {}; for _, k in ipairs(B.KWORDER) do if t.kw[k] then l[#l + 1] = B.KW[k] end end; if #l > 0 then kws = " with " .. table.concat(l, ", ") end end
-    if o.n == 1 then return "Summon a " .. t.atk .. "/" .. t.hp .. " " .. t.name .. kws end
-    local pl = t.name:find("olf$") and (t.name:sub(1, -2) .. "ves") or (t.name:find("Sheep$") and t.name) or (t.name .. "s")
-    return "Summon " .. o.n .. " " .. t.atk .. "/" .. t.hp .. " " .. pl .. kws
-  elseif op == "destroy" then return at == "all" and "Destroy all minions" or ("Destroy " .. (o.what or "a minion"))
+    if o.n == 1 then return "Summon " .. an(t.atk) .. t.atk .. "/" .. t.hp .. " " .. t.name .. kws end
+    local pl = plural(t.name)
+    return "Summon " .. (NUM[o.n] or o.n) .. " " .. t.atk .. "/" .. t.hp .. " " .. pl .. kws
+  elseif op == "destroy" then return at == "all" and "Destroy all minions" or at == "mother" and "Destroy all other minions" or at == "randmin" and "Destroy a random enemy minion" or ("Destroy " .. (o.what or PICKED[PICK or ""] or "a minion"))
   elseif op == "freeze" then
     if at == "emin" then return "Freeze all enemy minions" end
-    return first and "Freeze a character" or "Freeze it"
-  elseif op == "silence" then return "Silence a minion"
+    if at == "randmin" then return "Freeze a random enemy minion" end
+    if at == "it" then return "Freeze it" end
+    return first and ("Freeze " .. (PICKED[PICK or ""] or "a character")) or "Freeze it"
+  elseif op == "silence" then return at == "emin" and "Silence all enemy minions" or "Silence " .. (PICKED[PICK or ""] or "a minion")
   elseif op == "mana" then return "Gain " .. o.n .. " Mana Crystal" .. (o.n == 1 and "" or "s") .. " this turn only"
-  elseif op == "weapon" then return "Equip a " .. o.a .. "/" .. o.d .. " weapon"
+  elseif op == "weapon" then return "Equip " .. (o.name and (o.name .. ", ") or "") .. an(o.a) .. o.a .. "/" .. o.d .. " weapon"
   end
   return ""
 end
@@ -140,21 +197,56 @@ opsText = function(ops)
   while i <= #ops do
     local o, n = ops[i], ops[i + 1]
     if o.hide then i = i + 1
+    elseif o.op == "tutor" and n and n.op == "tutor" and n.pool == o.pool and not o.text then
+      parts[#parts + 1] = "Draw 2 " .. (B.TRIBE_PLURAL[o.pool] or (o.pool .. "s")) .. " from your deck"; i = i + 2
     elseif o.op == "kw" and n and n.op == "kw" and n.at == o.at then
       parts[#parts + 1] = opText(o, i == 1) .. " and " .. B.KW[n.k]; i = i + 2
+    elseif o.op == "buff" and o.at == "t" and not o.temp and not o.text and n and n.op == "kw" and n.at == "t" and not n.text and not n.hide then
+      local n2 = ops[i + 2]
+      local two = n2 and n2.op == "kw" and n2.at == "t" and not n2.text and not n2.hide
+      parts[#parts + 1] = opText(o, i == 1) .. (two and ", " or " and ") .. B.KW[n.k] .. (two and " and " .. B.KW[n2.k] or ""); i = i + (two and 3 or 2)
     else parts[#parts + 1] = opText(o, i == 1); i = i + 1 end
+  end
+  for i = 2, #parts do parts[i] = parts[i]:sub(1, 1):upper() .. parts[i]:sub(2) end
+  for i = #parts, 2, -1 do   -- (the same thing done twice is said once)
+    if parts[i]:lower() == parts[i - 1]:lower() then
+      local one = parts[i - 1]
+      local two = one:gsub("^([Dd]iscover) an? (%a+)$", "%1 two %2s"):gsub("^([Aa]dd) a Coin ", "%1 two Coins ")
+      parts[i - 1] = two ~= one and two or one .. " twice"; table.remove(parts, i)
+    end
   end
   return table.concat(parts, ". ")
 end
 B.opsText = opsText
 
+local function lower1(t) return t:sub(1, 1):lower() .. t:sub(2) end
+local WHEN = { spell = "Whenever you cast a spell, ", heal = "Whenever a character is healed, ", armor = "Whenever you gain Armor, ", hurt = "Whenever this takes damage, ",
+  attack = "After this attacks, ", kill = "After this attacks and kills a minion, ", hero = "Whenever your hero attacks, ", start = "At the start of your turn, ",
+  espell = "Whenever your opponent casts a spell, ", edeath = "Whenever an enemy minion dies, ", card = "Whenever you play a card, " }
+local function trigText(t)
+  local a = t.tribe and a_an(t.tribe) or "a minion"
+  local when = t.ev == "summon" and "Whenever you summon " .. a .. ", "
+    or t.ev == "death" and (t.tribe and "Whenever another friendly " .. (B.TRIBE_NAME[t.tribe] or t.tribe) .. " dies, " or t.real and "Whenever another friendly minion card dies, " or "Whenever another friendly minion dies, ")
+    or WHEN[t.ev] or ""
+  return when .. lower1(opsText(t.ops))
+end
+local function flagText(f, parts)
+  if f.noatk then parts[#parts + 1] = "Can't attack" end
+  if f.cleave then parts[#parts + 1] = "Also damages the minions next to whomever this attacks" end
+  if f.vs then parts[#parts + 1] = "Deals double damage to " .. (B.TRIBE_PLURAL[f.vs] or f.vs) end
+  if f.bc2 then parts[#parts + 1] = "Your Battlecries trigger twice" end
+  if f.dr2 then parts[#parts + 1] = "Your minions' Deathrattles trigger twice" end
+  if f.cheap then parts[#parts + 1] = "Your " .. (f.cheap.tribe and (B.TRIBE_PLURAL[f.cheap.tribe] or f.cheap.tribe) or f.cheap.type .. "s") .. " cost (" .. f.cheap.n .. ") less" end
+end
 function B.describe(d)
   local parts = {}
+  PICK = d.tgt
   if d.type == "minion" then
     local l = {}
     for _, k in ipairs(B.KWORDER) do if d.kw and d.kw[k] then l[#l + 1] = B.KW[k] end end
     if #l > 0 then parts[#parts + 1] = table.concat(l, ", ") end
     if d.sp then parts[#parts + 1] = "Spell Damage +" .. d.sp end
+    if d.fl then flagText(d.fl, parts) end
     if d.bc then parts[#parts + 1] = "Battlecry: " .. opsText(d.bc) end
     if d.combo then parts[#parts + 1] = "Combo: " .. opsText(d.combo) end
     if d.dr then parts[#parts + 1] = "Deathrattle: " .. opsText(d.dr) end
@@ -163,17 +255,23 @@ function B.describe(d)
       parts[#parts + 1] = "At the end of your turn, " .. t:sub(1, 1):lower() .. t:sub(2)
     end
     if d.trig then
-      local t = d.trig
-      local when = t.ev == "summon" and ("Whenever you summon a" .. ((t.tribe == "undead" or t.tribe == "elemental") and "n " or " ") .. (B.TRIBE_NAME[t.tribe] or "minion") .. ", ")
-        or t.ev == "death" and "Whenever another friendly minion dies, "
-        or t.ev == "spell" and "Whenever you cast a spell, "
-        or t.ev == "heal" and "Whenever a character is healed, "
-        or t.ev == "armor" and "Whenever you gain Armor, " or ""
-      local x = opsText(t.ops)
-      parts[#parts + 1] = when .. x:sub(1, 1):lower() .. x:sub(2)
+      parts[#parts + 1] = trigText(d.trig)
     end
   else
     parts[#parts + 1] = opsText(d.ops)
+    if d.type == "weapon" then
+      -- (a weapon's own abilities: a class weapon's Battlecry was never written on it)
+      local w = d.wp or {}
+      local l = {}
+      for _, k in ipairs(B.KWORDER) do if w.kw and w.kw[k] then l[#l + 1] = B.KW[k] end end
+      if #l > 0 then parts[#parts + 1] = table.concat(l, ", ") end
+      if w.ranged then parts[#parts + 1] = "Your hero takes no damage when attacking" end
+      if w.vs then parts[#parts + 1] = "Double damage to " .. (B.TRIBE_PLURAL[w.vs] or w.vs) end
+      if d.bc then parts[#parts + 1] = "Battlecry: " .. opsText(d.bc) end
+      if w.hit then parts[#parts + 1] = "After your hero attacks, " .. lower1(opsText(w.hit)) end
+      if w.trig then parts[#parts + 1] = trigText(w.trig) end
+      if w.dr then parts[#parts + 1] = "Deathrattle: " .. opsText(w.dr) end
+    end
     if d.combo then parts[#parts + 1] = "Combo: " .. opsText(d.combo) end
   end
   if d.ol and d.ol > 0 then parts[#parts + 1] = "Overload: (" .. d.ol .. ")" end
@@ -187,31 +285,37 @@ end
 -- ---------------------------------------------------------------------------
 local WEAPONS = {}
 for w in ("sword blade axe dagger mace hammer staff stave wand spear polearm bow crossbow gun fist claw scythe reaver cleaver halberd glaive rapier scimitar katana talon slayer maul club cudgel lance pike knife thrasher bludgeon crusher rod flail whip"):gmatch("%a+") do WEAPONS[#WEAPONS + 1] = w end
-local SLOT = {   -- piece of gear -> the sort of spell it becomes
-  { "ring band signet seal loop", "buff" },
-  { "boot treads sandals footwraps greaves stompers slippers walkers", "charge" },
-  { "helm helmet crown circlet cowl hood mask coif visor", "silence" },
-  { "chest breastplate vest tunic robe chestguard hauberk armor plate jerkin brigandine vestments", "armor" },
-  { "shield buckler bulwark aegis barricade", "bastion" },
-  { "cloak cape drape shroud mantle", "shadow" },
-  { "gloves gauntlets bracers bindings wristguards handguards grips mitts fists", "frenzy" },
-  { "belt girdle waistband cord sash", "mend" },
-  { "pants leggings legguards kilt legplates breeches", "summon" },
-  { "necklace amulet pendant choker talisman medallion charm idol libram totem relic orb sphere tome book scroll trinket figurine", "draw" },
-  { "potion elixir flask vial phial", "heal" },
-  { "shoulders shoulderpads spaulders pauldrons epaulets", "rally" },
+local SLOT = {   -- piece of gear -> the sorts of spell it becomes (one of them, by its name)
+  { "candy candies chocolate chocolates cookie milk cake treat treats bun pie egg ale wine stew bread pudding punch cider sampler bouquet rose petals", "snack" },
+  { "ring band signet seal loop", "buff rally discover tribal" },
+  { "boot treads sandals footwraps greaves stompers slippers walkers", "charge quick vanish" },
+  { "helm helmet crown circlet cowl hood mask coif visor cap headband", "silence discover draw" },
+  { "chest breastplate vest tunic robe chestguard hauberk armor plate jerkin brigandine vestments", "armor bastion mend" },
+  { "shield buckler bulwark aegis barricade", "bastion armor" },
+  { "cloak cape drape shroud mantle", "shadow vanish quick" },
+  { "gloves gauntlets bracers bindings wristguards handguards grips mitts fists", "frenzy smite disarm split" },
+  { "belt girdle waistband cord sash", "mend armor sap" },
+  { "pants leggings legguards kilt legplates breeches", "summon bastion charge" },
+  { "necklace amulet pendant choker talisman medallion charm idol libram totem relic orb sphere tome book scroll trinket figurine", "draw tutor discover split" },
+  { "potion elixir flask vial phial", "heal coin frenzy sap" },
+  { "shoulders shoulderpads spaulders pauldrons epaulets", "rally buff armor" },
 }
 local ZONE = {   -- places by their feel
-  { "frost ice winter snow alterac dun glacier cold chill wintergrasp", "blizzard" },
-  { "burning searing blackrock ember lava fire hell flame molten", "aoe" },
-  { "plague scourge naxx dead stratholme dark tomb crypt grave undercity", "nova" },
-  { "forest glade grove wood teldrassil elwynn moonglade duskwood darkshore ashenvale feralas", "mend" },
-  { "stronghold keep fort gate watch hold bastion citadel", "bastion" },
-  { "camp village town city harbor port market inn", "summon" },
-  { "mountain peak spire highland range rock cliff crag", "quake" },
-  { "swamp marsh mire pit fen", "freeze" },
+  { "frost ice winter snow alterac dun glacier cold chill wintergrasp", "blizzard freeze freezeall" },
+  { "burning searing blackrock ember lava fire hell flame molten forge", "aoe burn split" },
+  { "plague scourge naxx dead stratholme dark tomb crypt grave undercity graveyard cemetery barrow", "nova raise sap" },
+  { "forest glade grove wood teldrassil elwynn moonglade duskwood darkshore ashenvale feralas garden", "mend web heal" },
+  { "stronghold keep fort gate watch hold bastion citadel tower garrison barracks", "bastion armor summon" },
+  { "camp village town city harbor port market inn farm farmstead orchard ranch stead post", "summon rally draw" },
+  { "mountain peak spire highland range rock cliff crag canyon ridge pass mine quarry excavation", "quake armor weaponize" },
+  { "swamp marsh mire pit fen lake river falls sea coast shore bay isle island water pool", "freeze vanish mend" },
+  { "temple shrine altar sanctum monastery abbey chapel library", "discover heal smite" },
+  { "den lair burrow hive nest cave cavern caverns warren", "brood kill web" },
+  { "ruins ancient vault hall halls ossuary", "draw tutor transform" },
 }
+local function words2(s) local w = {}; for x in s:gmatch("[%w_]+") do w[#w + 1] = x end return w end
 local function words(s) local w = {}; for x in s:lower():gmatch("%a+") do w[#w + 1] = x end return w end
+local function pickWord(r, s) local l = words2(s); return l[r(#l)] end
 local function matchList(name, list)
   local ws = words(name)
   for _, row in ipairs(list) do
@@ -222,7 +326,14 @@ local function matchList(name, list)
     end
   end
 end
+local fromDesign
+-- (what an item really is: ArcadeItemHomes.lua; its name only says it for one the game's tables don't have yet)
+local SLOT_ARCH = { head = "silence discover draw", neck = "draw tutor discover split", shoulder = "rally buff armor", chest = "armor bastion mend", waist = "mend armor sap", legs = "summon bastion charge",
+  feet = "charge quick vanish", wrist = "frenzy smite disarm split", hands = "frenzy smite disarm split", finger = "buff rally discover tribal", trinket = "draw tutor discover split", shield = "bastion armor",
+  back = "shadow vanish quick", held = "draw tutor discover split" }
 local function isWeapon(name)
+  local s = RG.ARCADE_ITEM_SLOT and RG.ARCADE_ITEM_SLOT[name]
+  if s then return s == "weapon" end
   for _, w in ipairs(words(name)) do
     for _, k in ipairs(WEAPONS) do if w == k or w == k .. "s" or (#k >= 4 and w:sub(-#k) == k) then return true end end
   end
@@ -242,12 +353,34 @@ ARCH.aoe = function(c) return { dmg(ceil(c / 2), "emin") } end
 ARCH.quake = function(c) return { dmg(floor(max(c, 2) / 2) + 1, "min") }, nil, max(c, 2) end
 ARCH.armor = function(c) if c >= 3 then return { armor(c + 2), draw(1) } end return { armor(c * 2) } end
 ARCH.summon = function(c) local n = min(3, floor(c / 2) + 1); local s = max(1, floor((2 * c + 1) / n / 2)); return { summon(n, tok("recruit", n, s, s)) } end
-ARCH.kill = function(c) return { { op = "destroy", at = "t" } }, "emin", max(c, 4) end
+ARCH.kill = function(c)   -- (one price for one effect: a small one, a big one, any one, any one and more)
+  local d = { op = "destroy", at = "t" }
+  if c <= 4 then return { d }, "esmall", 4 elseif c == 5 then return { d }, "ebig", 4 elseif c <= 7 then return { d }, "emin", 6 end
+  return { d, armor(4) }, "emin", 7
+end
+ARCH.web = function(c) if c >= 4 then return { { op = "root", at = "t" }, draw(1) }, "emin", 5 end return { { op = "root", at = "t" } }, "emin", 4 end
+ARCH.vanish = function(c) if c >= 4 then return { { op = "bounce", at = "t" }, draw(1) }, "emin", 4 end return { { op = "bounce", at = "t" } }, "min", 2 end
+ARCH.disarm = function(c) if c >= 4 then return { { op = "disarm" }, draw(2) }, nil, 4 end return { { op = "disarm" }, armor(3) }, nil, 2 end
+ARCH.transform = function(c) return { { op = "transform", at = "t", tok = { name = "Sheep", atk = 1, hp = 1, icon = "Spell_Nature_Polymorph", token = true, tribe = "beast" } } }, "emin", 5 end
+ARCH.split = function(c) return { { op = "split", n = c + 2 } } end
+ARCH.quick = function(c) local n = c >= 4 and 2 or 1; return { draw(n), { op = "discount", n = n } }, nil, n * 2 end
+ARCH.discover = function(c) if c >= 4 then return { { op = "discover", pool = "class" }, draw(1) }, nil, 3 end return { { op = "discover", pool = c % 2 == 0 and "minion" or "spell" } }, nil, 2 end
+ARCH.sap = function(c) return { dmg(c, "eface"), heal(c, "fface") } end
+ARCH.raise = function(c) if c >= 4 then return { { op = "revive", n = 2 } }, nil, 6 end return { { op = "revive", n = 1 } }, nil, 3 end
+ARCH.freezeall = function(c) if c >= 4 then return { freeze("emin"), draw(2) }, nil, 5 end return { freeze("emin") }, nil, 3 end
+ARCH.weaponize = function(c) local a = floor(c / 2) + 1; return { { op = "weapon", a = a, d = 2 } } end
+ARCH.snack = function(c) if c % 3 == 0 then return { buff(1, 1), heal(2, "fface") }, "fmin", 1 elseif c % 3 == 1 then return { heal(5) }, "friend", 1 end return { heal(4), draw(1) }, "friend", 2 end
+-- (these three need a tribe: the set's own, or any tribe a card can be about)
+ARCH.muster = function(c, tr) local s = max(1, floor(c / 2) + 1); return { { op = "tutor", pool = tr }, summon(1, tok(tr, 1, s, s)) }, nil, c + 1 end
+ARCH.kin = function(c, tr) local n = c >= 4 and 2 or 1; return { { op = "buff", a = n, h = n, at = "ftribe", tribe = tr, all = true }, { op = "tutor", pool = tr } }, nil, n * 2 end
+ARCH.tribal = function(c, tr) return { { op = "tutor", pool = tr }, armor(c) }, nil, max(1, c - 1) end
+ARCH.brood = function(c, tr) local n = min(5, c + 1); return { summon(n, tok(tr)) } end
+ARCH.tutor = function(c, tr) return { { op = "tutor", pool = tr }, { op = "tutor", pool = tr } }, nil, 2 end
 ARCH.silence = function(c) return { { op = "silence", at = "t" }, draw(1) }, "min", 1 end
 ARCH.freeze = function(c) return { dmg(c + 1), freeze("t") }, "enemy" end
 ARCH.blizzard = function(c) return { dmg(max(1, ceil(c / 3)), "emin"), freeze("emin") }, nil, max(c, 3) end
 ARCH.charge = function(c) return { buff(2, 0), kwop("charge") }, "fmin", min(c, 2) end
-ARCH.bastion = function(c) return { kwop("taunt"), kwop("shield") }, "fmin", max(2, min(c, 4)) end
+ARCH.bastion = function(c) if c >= 4 then return { buff(2, 2), kwop("taunt"), kwop("shield") }, "fmin", 4 elseif c == 3 then return { buff(1, 3), kwop("taunt") }, "fmin", 2 end return { kwop("taunt"), kwop("shield") }, "fmin", 2 end
 ARCH.shadow = function(c) return { buff(1, 0), kwop("stealth") }, "fmin", min(max(c, 1), 3) end
 ARCH.frenzy = function(c) c = max(c, 1); return { buff(c + 1, 1) }, "fmin", c end
 ARCH.nova = function(c) local n = max(1, ceil(c / 2.5)); return { dmg(n, "emin"), heal(n, "fall") }, nil, max(c, 4) end
@@ -255,10 +388,10 @@ ARCH.coin = function() return { { op = "mana", n = 2 } }, nil, 0 end
 ARCH.wipe = function() return { { op = "destroy", at = "all" } }, nil, 7 end
 ARCH.tap = function() return { dmg(2, "fface"), draw(2) }, nil, 1 end
 local POOLS = {
-  { "bolt", "smite", "heal", "buff", "draw", "aoe", "silence", "charge", "shadow", "armor", "summon", "freeze", "tap", "burn", "frenzy" },
-  { "bolt", "smite", "mend", "buff", "rally", "draw", "aoe", "armor", "summon", "freeze", "blizzard", "bastion", "nova", "kill", "burn", "frenzy" },
-  { "bolt", "smite", "mend", "rally", "draw", "aoe", "quake", "armor", "summon", "kill", "nova", "frenzy", "blizzard", "burn" },
-  { "bolt", "quake", "draw", "aoe", "summon", "rally", "kill", "burn", "frenzy" },
+  { "bolt", "smite", "heal", "buff", "draw", "aoe", "silence", "charge", "shadow", "armor", "summon", "freeze", "tap", "burn", "frenzy", "vanish", "quick", "discover", "split", "sap", "disarm", "tribal", "raise" },
+  { "bolt", "smite", "mend", "buff", "rally", "draw", "aoe", "armor", "summon", "freeze", "blizzard", "bastion", "nova", "kill", "burn", "frenzy", "web", "vanish", "split", "sap", "kin", "brood", "discover", "transform", "weaponize", "freezeall", "tutor" },
+  { "bolt", "smite", "mend", "rally", "draw", "aoe", "quake", "armor", "summon", "kill", "nova", "frenzy", "blizzard", "burn", "web", "transform", "split", "sap", "raise", "brood", "muster", "weaponize" },
+  { "bolt", "quake", "draw", "aoe", "summon", "rally", "kill", "burn", "frenzy", "split", "raise", "sap" },
 }
 local function poolFor(c) return POOLS[c <= 2 and 1 or c <= 4 and 2 or c <= 6 and 3 or 4] end
 
@@ -303,6 +436,74 @@ F("syn_spellpower", 1, 7, function(d) d.sp = d.cost >= 5 and 2 or 1; return d.sp
 F("syn_onspell", 1, 5, function(d) d.trig = { ev = "spell", ops = { buff(1, d.cost >= 3 and 1 or 0, "self") } }; return d.cost >= 3 and 3 or 2 end)
 F("syn_discover", 3, 10, function(d) d.bc = { { op = "discover", pool = d.tribe == "demon" and "demon" or (d.tribe == "dragonkin" and "dragonkin" or "spell") } }; return 3 end)
 F("syn_tutor", 2, 8, function(d) d.bc = { { op = "tutor", pool = d.tribe } }; return 2 end)
+-- (the newer ones: hurt, slain foes, blows that spread, webs, Combo, weapons)
+F("enrage", 2, 10, function(d) d.trig = { ev = "hurt", ops = { buff(d.cost >= 6 and 3 or 2, 0, "self") } }; return 1, -0.3 end)
+F("kill_grow", 2, 10, function(d) local n = d.cost >= 6 and 2 or 1; d.trig = { ev = "kill", ops = { buff(n, n, "self") } }; return n end)
+F("edeath_grow", 2, 10, function(d) d.trig = { ev = "edeath", ops = { buff(1, 1, "self") } }; return 2 end)
+F("heal_grow", 2, 10, function(d) d.trig = { ev = "heal", ops = { buff(1, 0, "self") } }; return 1 end)
+F("armor_dmg", 2, 10, function(d) d.trig = { ev = "armor", ops = { dmg(d.cost >= 5 and 2 or 1, "rand") } }; return 1 end)
+F("spell_dmg", 2, 10, function(d) d.trig = { ev = "spell", ops = { dmg(d.cost >= 6 and 2 or 1, "rand") } }; return d.cost >= 6 and 4 or 2 end)
+F("start_dmg", 3, 10, function(d) d.trig = { ev = "start", ops = { dmg(d.cost >= 5 and 2 or 1, "rand") } }; return d.cost >= 5 and 4 or 2 end)
+F("att_armor", 2, 10, function(d) d.trig = { ev = "attack", ops = { armor(d.cost >= 5 and 4 or 2) } }; return d.cost >= 5 and 2 or 1 end)
+F("att_freeze", 2, 10, function(d) d.trig = { ev = "attack", ops = { freeze("it") } }; return 1 end)
+F("cleave", 4, 10, function(d) d.fl = { cleave = true }; return 2, 0.3 end)
+F("bc_root", 4, 10, function(d) d.bc = { { op = "root", at = "t" } }; d.tgt = "emin"; return 4 end)
+F("bc_bounce", 3, 10, function(d) d.bc = { { op = "bounce", at = "t" } }; d.tgt = "emin"; return 3 end)
+F("bc_disarm", 2, 8, function(d) d.bc = { { op = "disarm" } }; return 1 end)
+F("bc_less", 2, 8, function(d) local n = d.cost >= 5 and 2 or 1; d.bc = { { op = "discount", n = n } }; return n end)
+F("bc_split", 3, 10, function(d) local n = floor(d.cost / 2) + 1; d.bc = { { op = "split", n = n } }; return ceil(n * 1.4) end)
+F("bc_healall", 2, 10, function(d) local n = floor(d.cost / 2) + 1; d.bc = { heal(n, "fall") }; return ceil(n / 2) end)
+F("bc_squad", 4, 10, function(d) local n = d.cost >= 6 and 3 or 2; d.bc = { summon(n, tok(d.tribeTok or "humanoid")) }; return 2 * n - 1 end)
+F("bc_weapon", 3, 10, function(d) local n = d.cost >= 5 and 3 or 2; d.bc = { { op = "weapon", a = n, d = 2 } }; return n + 1 end)
+F("bc_wbuff", 2, 8, function(d) d.bc = { { op = "if", cond = { k = "weapon" }, ops = { { op = "wbuff", a = 1, d = 1 } }, els = { { op = "weapon", a = 1, d = 3 } } } }; return 2 end)
+F("dr_aoe", 4, 10, function(d) d.dr = { dmg(d.cost >= 6 and 2 or 1, "emin") }; return d.cost >= 6 and 4 or 2 end)
+F("dr_freeze", 2, 10, function(d) d.dr = { freeze("emin") }; return 2 end)
+F("combo_dmg", 2, 10, function(d) local n = 1 + floor(d.cost / 2); d.combo = { dmg(n) }; d.tgt = "any"; return ceil(n * 1.4) end)
+F("combo_buff", 2, 8, function(d) local n = d.cost >= 5 and 3 or 2; d.combo = { buff(n, n, "self") }; return n end)
+F("combo_sum", 2, 8, function(d) local n = d.cost >= 5 and 2 or 1; d.combo = { summon(n, tok(d.tribeTok or "humanoid", 1, 2, 1)) }; return 2 * n end)
+F("syn_healing", 2, 8, function(d) d.trig = { ev = "heal", ops = { armor(1) } }; return 2 end)
+-- a creature that is called something does it: { words, abilities }
+local CALLED = {
+  { "priest priestess healer medic nurse bishop chaplain abbot matron cleric", "bc_heal bc_healall heal_grow eot_heal" },
+  { "mage wizard sorcerer sorceress arcanist conjurer magus magister enchantress spellbinder", "syn_onspell spell_dmg syn_spellpower syn_discover" },
+  { "warlock darkcaster necromancer shadowcaster cultist shadowmage occultist", "bc_self lifesteal syn_spellpower dr_summon" },
+  { "shaman earthbreaker elementalist geomancer earthcaller mystic seer oracle", "bc_dmg bc_buff syn_onspell bc_healall" },
+  { "captain commander general warlord overlord chief chieftain marshal lieutenant sergeant officer lord king", "bc_squad bc_buff syn_tribebuff" },
+  { "taskmaster overseer foreman slavedriver whip beastmaster houndmaster handler tracker", "syn_onsummon syn_tribebuff syn_tutor bc_squad" },
+  { "widow spinner weaver web spider tarantula lurker broodwidow webweaver", "bc_root poison dr_summon" },
+  { "viper serpent adder asp cobra venom scorpid venomwing poison venomous toxic", "poison" },
+  { "assassin stalker prowler skulker thief rogue spy shadowblade sneak ambusher lynx panther stealthy", "stealth combo_dmg combo_buff" },
+  { "butcher slayer executioner reaver ripper render slasher devourer ravager", "kill_grow edeath_grow rush" },
+  { "crusher smasher masher basher mauler brute hammer pummeler behemoth thunderhoof", "cleave enrage" },
+  { "berserker rager frenzied enraged furious raging mad ragetooth", "enrage windfury" },
+  { "guard guardian warden protector sentry sentinel defender keeper shieldbearer bulwark warder jailer steward", "taunt eot_armor shield" },
+  { "champion knight paladin crusader templar gallant centurion", "shield taunt bc_weapon" },
+  { "soldier warrior grunt mercenary enforcer footman militia swordsman blademaster gladiator myrmidon", "rush bc_weapon bc_wbuff att_armor" },
+  { "hunter sharpshooter archer marksman headhunter shadowhunter sniper rifleman", "bc_dmg start_dmg" },
+  { "swift racer runner leaper quick outrider scout strider rider wind gale storm", "rush charge windfury" },
+  { "ancient elder colossus golem titan giant stone rock granite iron", "taunt eot_armor bc_armor" },
+  { "ghost spirit phantom shade apparition spectre wraith banshee phantasm soul haunted specter remnant echo", "stealth dr_draw dr_dmg bc_silence" },
+  { "skeleton skeletal bone ghoul zombie corpse cadaver rotting plague rot risen", "dr_summon dr_dmg syn_grow" },
+  { "frost ice frozen chill chillhowl cold snow winter glacial freezing frostweaver", "bc_freeze att_freeze dr_freeze" },
+  { "fire flame burning ember blaze lava magma molten cinder scorch pyromancer flameweaver flamekeeper", "bc_dmg start_dmg dr_aoe bc_split" },
+  { "blood vampire leech blooddrinker bloodkeeper vile bat seeker drinker", "lifesteal" },
+  { "engineer mechanic craftsman builder shipbuilder tinkerer smith blacksmith swordsmith anvil forge", "bc_wbuff bc_weapon bc_summon" },
+  { "apothecary alchemist doctor chemist", "bc_heal poison dr_dmg" },
+  { "merchant trader vendor explorer archaeologist scholar teacher lorekeeper archivist historian loremaster", "bc_draw syn_discover bc_less dr_draw" },
+  { "matriarch mother broodmother queen patriarch hatchery", "bc_squad syn_onsummon dr_summon" },
+  { "pirate bandit brigand corsair buccaneer outlaw defias", "combo_sum combo_dmg combo_buff" },
+  { "orphan runt pup hatchling whelp young", "eot_buff syn_grow" },
+}
+-- the Lunar Festival's Elders: every one brings a blessing, but only beside another Elder
+local BLESS = {
+  function(n) return { heal(2 * n, "fall") }, 1 end, function(n) return { draw(n >= 3 and 2 or 1) }, 2 end,
+  function(n) return { armor(2 * n + 1) }, 1 end, function(n) return { { op = "buff", a = n >= 3 and 2 or 1, h = n >= 3 and 2 or 1, at = "ftribe", tribe = "elder" } }, 2 end,
+  function(n) return { { op = "split", n = n + 1 } }, 2 end, function(n) return { kwop("shield", "self") }, 1 end,
+  function(n) return { summon(1, { name = "Moonwell Spirit", atk = n, hp = n, icon = "Spell_Nature_StarFall", token = true, tribe = "elemental" }) }, 2 end,
+  function(n) return { { op = "discount", n = n >= 3 and 2 or 1 } }, 1 end, function(n) return { freeze("randmin") }, 1 end,
+  function(n) return { { op = "tutor", pool = "elder" } }, 1 end, function(n) return { kwop("taunt", "self"), buff(0, n + 1, "self") }, 1 end,
+  function(n) return { buff(n, n, "self") }, 1 end, function(n) return { dmg(n, "eface") }, 1 end,
+}
 local SYNERGY = {
   beast = { { "syn_tribebuff", 10 }, { "syn_onsummon", 8 }, { "syn_tutor", 4 } },
   undead = { { "syn_grow", 10 }, { "syn_onsummon", 6 }, { "syn_tribebuff", 6 } },
@@ -331,7 +532,13 @@ local CLASSFEAT = {   -- raiders: two features by class
   SHAMAN = { "windfury", "bc_buff" }, DRUID = { "taunt", "bc_buff" },
 }
 
-local function pickWeighted(r, list, cost)
+for tr, l in pairs(SYNERGY) do for _, e in ipairs(l) do TRIBE[tr][#TRIBE[tr] + 1] = e end end
+for _, e in ipairs({ { "enrage", 8 }, { "cleave", 14 }, { "bc_armor", 8 }, { "att_armor", 8 } }) do TRIBE.giant[#TRIBE.giant + 1] = e end
+for _, e in ipairs({ { "kill_grow", 10 }, { "enrage", 6 } }) do TRIBE.beast[#TRIBE.beast + 1] = e; TRIBE.creature[#TRIBE.creature + 1] = e end
+for _, e in ipairs({ { "bc_split", 8 }, { "syn_tribebuff", 12 }, { "dr_dmg", 8 } }) do TRIBE.mechanical[#TRIBE.mechanical + 1] = e end
+TRIBE.pirate = { { "combo_dmg", 14 }, { "combo_buff", 12 }, { "combo_sum", 12 }, { "syn_tribebuff", 8 }, { "bc_wbuff", 8 }, { "rush", 6 } }
+TRIBE.elder = { { "syn_tribebuff", 10 } }
+local function pickWeighted(r, list, cost, sure)
   local ok = {}
   local tot = 0
   for _, e in ipairs(list) do
@@ -339,7 +546,7 @@ local function pickWeighted(r, list, cost)
     if f and cost >= f.min and cost <= f.max then ok[#ok + 1] = e; tot = tot + e[2] end
   end
   if tot == 0 then return nil end
-  local roll = r(tot + 70) -- the remainder is "plain"
+  local roll = r(sure and tot or tot + 70) -- the remainder is "plain"
   if roll > tot then return nil end
   for _, e in ipairs(ok) do roll = roll - e[2]; if roll <= 0 then return e[1] end end
 end
@@ -370,18 +577,84 @@ local function genMinion(c, r, cost, tribe, feats, bonus)
   return d
 end
 
-local function genSpell(c, r, cost, arch)
+-- which abilities a creature gets: what its name says it does, else its set's theme, else its kind's. From Renowned up
+-- every creature has one; a Mundane or Uncommon one may be plain
+local function oneOf(r, list, cost)
+  local ok = {}
+  for _, n in ipairs(words2(list)) do local f = FEATURES[n]; if f and cost >= f.min and cost <= f.max then ok[#ok + 1] = n end end
+  if #ok > 0 then return ok[r(#ok)] end
+end
+local function featsFor(c, r, cost, tribe, theme, tier)
+  if tier <= 2 and r(100) <= (tier == 1 and 22 or 10) then return {} end
+  local called = matchList(c.name, CALLED)
+  local f = called and r(100) <= 60 and oneOf(r, called, cost)
+  if not f and theme and theme.feats and r(100) <= 75 then f = oneOf(r, theme.feats, cost) end
+  f = f or called and oneOf(r, called, cost) or pickWeighted(r, TRIBE[tribe] or TRIBE.humanoid, cost, true) or "taunt"
+  local out = { f }
+  if tier >= 4 and cost >= 3 and not B.KW[f] then   -- (an Epic one may also have a keyword)
+    local k = ({ "taunt", "rush", "lifesteal", "shield", "stealth", "windfury" })[r(9)]
+    if k and cost >= FEATURES[k].min and cost <= FEATURES[k].max then out[2] = k end
+  end
+  return out
+end
+
+local KINDRED = { "beast", "undead", "demon", "dragonkin", "elemental", "mechanical", "humanoid" }
+local function genSpell(c, r, cost, arch, tribe)
   local fn = ARCH[arch] or ARCH.bolt
-  local ops, tgt, newCost = fn(cost)
+  tribe = tribe or KINDRED[r(#KINDRED)]
+  local ops, tgt, newCost = fn(cost, tribe)
+  -- one price for one effect: when several costs round to the same effect, it costs the middle of them
+  local same, sum, n = B.describe({ type = "spell", ops = ops, tgt = tgt }), 0, 0
+  for c2 = 1, 7 do
+    local o2, t2, n2 = fn(c2, tribe)
+    if t2 == tgt and B.describe({ type = "spell", ops = o2, tgt = t2 }) == same then sum = sum + (n2 or c2); n = n + 1 end
+  end
+  if n > 0 then newCost = floor(sum / n + 0.4) end
+  if same == "Give a friendly minion +2/+1." then newCost = 2 end   -- (two sorts of spell come to it)
   return { type = "spell", cost = newCost or cost, ops = ops, tgt = tgt, arch = arch }
 end
 
-local function genWeapon(c, r, cost)
+-- what a weapon does besides hitting: by its name, else its set's theme, else any
+local WFEAT = {
+  fire = function(e, n) e.hit = { dmg(n, "rand") }; return n + 1 end,
+  spark = function(e, n) e.hit = { { op = "split", n = n + 1 } }; return n + 1 end,
+  frost = function(e) e.hit = { freeze("it") }; return 1 end,
+  poison = function(e) e.kw = { poison = true }; return 3 end,
+  blood = function(e) e.kw = { lifesteal = true }; return 2 end,
+  holy = function(e, n) e.hit = { heal(n + 1, "fall") }; return n + 1 end,
+  arcane = function(e, n) e.trig = { ev = "spell", ops = { dmg(n, "rand") } }; return n + 1 end,
+  death = function(e, n) e.dr = { summon(n, tok("undead", n, 2, 2)) }; return 3 * n end,
+  stone = function(e, n) e.hit = { armor(n + 1) }; return n end,
+  brute = function(e, n) e.bc = { dmg(n + 1) }; e.tgt = "emin"; return 2 * n + 1 end,
+  rally = function(e, n) e.bc = { buff(n, n, "fmin") }; return 2 * n + 1 end,
+  combo = function(e, n) e.combo = { dmg(n + 1) }; e.tgt = "any"; return 2 * n end,
+  wind = function(e) e.kw = { windfury = true }; return 3 end,
+  ranged = function(e) e.ranged = true; return 1 end,
+  lore = function(e) e.dr = { draw(1) }; return 2 end,
+}
+local WORDED = {
+  { "fire flame flaming burning blaze ember magma lava molten searing scorching sun", "fire" }, { "frost ice icy frozen glacial chill winter", "frost" },
+  { "venom poison viper serpent cobra fang spider toxic stinger scorpid", "poison" }, { "blood soul vampiric leech crimson hungering reaper", "blood" },
+  { "holy light blessed argent sacred righteous hallowed", "holy" }, { "storm thunder lightning shock spark gizmo mechanical", "spark" },
+  { "wind gale swift quick speed", "wind" }, { "doom death bone skull grave shadow dark grim", "death" },
+  { "bow crossbow gun rifle blunderbuss musket longbow shotgun boomstick carbine wand", "ranged" },
+  { "staff stave rod scepter branch wand crook spire", "arcane lore" }, { "dagger knife dirk shiv kris stiletto blade", "combo poison lore" },
+  { "axe cleaver reaver hatchet halberd", "brute blood" }, { "mace hammer maul club cudgel bludgeon crusher", "stone brute" },
+  { "spear lance pike polearm glaive trident", "brute ranged" }, { "sword claymore rapier scimitar katana saber", "rally combo holy" },
+}
+local ANYW = "fire frost blood holy stone brute rally combo wind lore spark"
+local function genWeapon(c, r, cost, tier, theme)
   local dur = cost >= 5 and (2 + r(2)) or (1 + r(2)); dur = max(2, dur)
   if cost <= 1 then dur = 2 + r(2) end
-  local atk = max(1, floor((2 * cost + 1) / dur + 0.5))
+  local e, pen = {}, 0
+  if cost >= 2 and (tier >= 3 or r(100) <= 55) then
+    local l = matchList(c.name, WORDED)
+    if theme and theme.wep and (not l or r(100) <= 35) then l = theme.wep end
+    pen = WFEAT[pickWord(r, l or ANYW)](e, cost >= 5 and 2 or 1) or 0
+  end
+  local atk = max(1, floor((2 * cost + 1 - pen) / dur + 0.5))
   if cost <= 1 then atk = 1 end
-  return { type = "weapon", cost = cost, atk = atk, dur = dur, ops = { { op = "weapon", a = atk, d = dur } } }
+  return fromDesign({ "w", cost, atk, dur, e })
 end
 
 -- ---------------------------------------------------------------------------
@@ -395,7 +668,6 @@ local function T(name, a, h, icon, tribe, kw) return { name = name, atk = a, hp 
 local function IF(cond, ops, els) return { op = "if", cond = cond, ops = ops, els = els } end
 local function txt(o, t) o.text = t; return o end
 local function hide(o) o.hide = true; return o end
-local function weaponOp(a, d) return { op = "weapon", a = a, d = d } end
 local TOTEMS = B.HERO and nil
 -- { "s", cost, ops, tgt, extra } | { "m", cost, atk, hp, tribe, kw, extra } | { "w", cost, atk, dur, extra }
 -- extra: bc, dr, eot, trig, sp, combo, ol, tgt
@@ -586,7 +858,7 @@ local BASIC_CLASS = {
   { "DRUID", "Healing Touch", "Spell_Nature_HealingTouch", { "s", 3, { heal(8), armor(2) }, "friend" } },
   { "DRUID", "Ironfur Grizzly", "Ability_Druid_Maul", { "m", 3, 3, 3, "beast", { taunt = true } } },
 }
-local function fromDesign(x)
+fromDesign = function(x)
   local d
   if x[1] == "s" then
     local e = x[5] or {}
@@ -594,9 +866,10 @@ local function fromDesign(x)
   elseif x[1] == "w" then
     local e = x[5] or {}
     d = { type = "weapon", cost = x[2], atk = x[3], dur = x[4], ops = { weaponOp(x[3], x[4]) }, bc = e.bc, combo = e.combo, ol = e.ol, tgt = e.tgt }
+    if e.kw or e.vs or e.hit or e.dr or e.trig or e.ranged then d.wp = { ranged = e.ranged, kw = e.kw, vs = e.vs, hit = e.hit, dr = e.dr, trig = e.trig } end
   else
     local e = x[7] or {}
-    d = { type = "minion", cost = x[2], atk = x[3], hp = x[4], tribe = x[5], kw = copy(x[6] or {}), bc = e.bc, dr = e.dr, eot = e.eot, trig = e.trig, sp = e.sp, combo = e.combo, ol = e.ol, tgt = e.tgt }
+    d = { type = "minion", cost = x[2], atk = x[3], hp = x[4], tribe = x[5], kw = copy(x[6] or {}), bc = e.bc, dr = e.dr, eot = e.eot, trig = e.trig, sp = e.sp, combo = e.combo, ol = e.ol, tgt = e.tgt, fl = e.fl }
     if d.bc and d.bc[1] == "TOTEM" then d.bc = { { op = "summon", n = 1, pick = B.HERO.SHAMAN.ops[1].pick } } end
   end
   return d
@@ -658,9 +931,32 @@ if RG.ARCADE_CAMP_RULES then
   for name, rule in pairs(RG.ARCADE_CAMP_RULES(dmg, heal, buff, draw, armor, summon, IF)) do MYTHIC[name] = rule end
 end
 B.MYTHIC = MYTHIC
+-- the icons' own rules, by card key (ArcadeSignatures.lua)
+B.HELPERS = { dmg = dmg, heal = heal, buff = buff, kw = kwop, draw = draw, armor = armor, summon = summon, freeze = freeze, T = T, IF = IF, txt = txt, hide = hide }
+local SIG = RG.ARCADE_SIGNATURES and RG.ARCADE_SIGNATURES(B.HELPERS) or {}
+B.SIGNATURES = SIG
+-- what kind of creature a card is ("Rare elite, level 40 beast"), or its dungeon's kind when it has none
+function B.creatureKind(c)
+  local theme = c.dun and RG.ARCADE_THEMES and RG.ARCADE_THEMES[c.dun]
+  local tribe = (c.text or ""):match("(%a+)$") or "creature"
+  if not TRIBE[tribe] or tribe == "pirate" or tribe == "elder" then tribe = "creature" end
+  if theme and theme.tribe and (tribe == "creature" or (theme.all and tribe == "humanoid")) then tribe = theme.tribe end
+  return tribe, theme
+end
 -- build the playable form of a collection card: { kind, name, tier, text, key }
 function B.derive(c)
   local key = c.key or c.name
+  local base = RG.ARCADE_ALT_OF and RG.ARCADE_ALT_OF[key]
+  if base then   -- (an alternate painting: the card it was painted from, under its own key)
+    local o = B.defs[base] or B.ensure(base)
+    if o then
+      local d = {}
+      for k, v in pairs(o) do d[k] = v end
+      d.key, d.name, d.same, d.lore = key, c.name, base, RG.ARCADE_LORE and RG.ARCADE_LORE[key] or o.lore
+      B.defs[key] = d
+      return d
+    end
+  end
   local seedKey = (c.tier == 7 and c.dun) and c.name or key   -- (a dungeon's Mythic is its boss, upgraded: the same card at heart)
   local r = seeded(hash(seedKey .. "#" .. (c.kind or 0)))
   local d
@@ -668,22 +964,23 @@ function B.derive(c)
   if (tier == 7 or (tier == 5 and c.bound)) and MYTHIC[c.name] then
     d = fromDesign(MYTHIC[c.name][1])
     d.mythic = true
+  elseif SIG[key] then
+    d = fromDesign(SIG[key])
+    d.sig = true
+    if kind == 2 and not d.tribe then d.tribe = B.creatureKind(c) end   -- (ArcadeSignaturesWild.lua leaves the kind to the card)
+    if tier == 7 then d.mythic = true end
+    local rd = RG.ARCADE_ROAD and RG.ARCADE_ROAD[key]; if rd and rd.cls then d.hclass = rd.cls end   -- (a page of the Spellbook: its class's own)
   elseif kind == 2 then
-    local tribe = (c.text or ""):match("(%a+)$") or "creature"
-    if not TRIBE[tribe] then tribe = "creature" end
+    local tribe, theme = B.creatureKind(c)
     local cost = tier >= 5 and (5 + r(5)) or tier >= 3 and (2 + r(4)) or r(4)
-    d = genMinion(c, r, cost, tribe, nil, tier >= 5)
-    -- a minion with no text: most of them get a synergy instead (something to build a deck around)
-    if not (next(d.kw) or d.bc or d.dr or d.eot) and SYNERGY[tribe] then
-      local r2 = seeded(hash(seedKey .. "#syn"))
-      if r2(100) <= 60 then
-        local tot, ok = 0, {}
-        for _, e in ipairs(SYNERGY[tribe]) do local f = FEATURES[e[1]]; if cost >= f.min and cost <= f.max then ok[#ok + 1] = e; tot = tot + e[2] end end
-        if tot > 0 then
-          local roll = r2(tot)
-          for _, e in ipairs(ok) do roll = roll - e[2]; if roll <= 0 then d = genMinion(c, r2, cost, tribe, { e[1] }, tier >= 5); break end end
-        end
-      end
+    if c.dun == "Lunar Festival" and c.name:find("^Elder ") then
+      local n = cost >= 4 and 3 or cost >= 2 and 2 or 1
+      local ops, pen = BLESS[r(#BLESS)](n)
+      d = genMinion(c, r, cost, "elder", {})
+      if d.hp > d.atk then d.hp = max(1, d.hp - floor(pen / 2)) else d.atk = max(1, d.atk - floor(pen / 2)) end
+      d.bc = { { op = "if", cond = { k = "ctrl", tribe = "elder" }, ops = ops } }
+    else
+      d = genMinion(c, r, cost, tribe, featsFor(c, r, cost, tribe, theme, tier), tier >= 5)
     end
   elseif kind == 4 then
     local cost = 6 + r(5); if cost > 10 then cost = 10 end
@@ -691,43 +988,61 @@ function B.derive(c)
     d.class = c.class
   elseif kind == 1 and RG.ARCADE_CLASS and RG.ARCADE_CLASS[c.name] and planFor(c.name, RG.ARCADE_CLASS[c.name]) then
     local cls = RG.ARCADE_CLASS[c.name]
-    d = fromDesign(CLASS_DESIGNS[cls][planFor(c.name, cls)])
+    local x = CLASS_DESIGNS[cls][planFor(c.name, cls)]
+    if x[1] == "w" and RG.ARCADE_ITEM_SLOT and RG.ARCADE_ITEM_SLOT[c.name] and not isWeapon(c.name) then
+      -- (a class has more weapon designs than weapons: boots or a belt with one lend the hero its strength for a turn)
+      local e = x[5] or {}
+      local ops = { { op = "hero", a = x[3] + 1 } }
+      for _, o in ipairs(e.bc or { armor(x[4]) }) do ops[#ops + 1] = o end
+      x = { "s", max(1, x[2] - 1), ops, e.tgt, { combo = e.combo, ol = e.ol } }
+    end
+    d = fromDesign(x)
     d.hclass = cls
   elseif kind == 1 then
+    local theme = c.dun and RG.ARCADE_THEMES and RG.ARCADE_THEMES[c.dun]
+    local cost = tier >= 5 and (5 + r(4)) or (1 + r(5))
     if isWeapon(c.name) then
-      local cost = tier >= 5 and (5 + r(4)) or (1 + r(5))
-      d = genWeapon(c, r, cost)
+      d = genWeapon(c, r, cost, tier, theme)
     else
-      local cost = tier >= 5 and (5 + r(4)) or (1 + r(5))
       local arch = matchList(c.name, SLOT)
-      if arch == nil or r(100) <= 15 then local p = poolFor(cost); arch = p[r(#p)] end
-      if cost == 1 and r(12) == 1 then arch = "coin" end
-      if tier >= 5 and cost >= 8 and r(3) == 1 then arch = "wipe" end
-      d = genSpell(c, r, cost, arch)
+      if arch ~= "snack" then arch = SLOT_ARCH[RG.ARCADE_ITEM_SLOT and RG.ARCADE_ITEM_SLOT[c.name] or ""] or arch end
+      if arch == "snack" then d = genSpell(c, r, r(3), arch)
+      else
+        if arch == "bastion armor" then   -- (a shield shields)
+        elseif theme and theme.arch and r(100) <= (arch and 30 or 75) then arch = theme.arch
+        elseif not arch or r(100) <= 20 then arch = table.concat(poolFor(cost), " ") end
+        arch = pickWord(r, arch)
+        if cost == 1 and r(12) == 1 then arch = "coin" end
+        if tier >= 5 and cost >= 8 and r(3) == 1 then arch = "wipe" end
+        d = genSpell(c, r, cost, arch, theme and theme.tribe)
+      end
     end
   else
     local cost = tier >= 3 and (5 + r(3)) or tier == 2 and (3 + r(3)) or r(3)
     local arch = matchList(c.name .. " " .. (c.text or ""), ZONE)
-    if arch == nil or r(100) <= 20 then local p = poolFor(cost); arch = p[r(#p)] end
-    d = genSpell(c, r, cost, arch)
+    if arch == nil or r(100) <= 25 then arch = table.concat(poolFor(cost), " ") end
+    d = genSpell(c, r, cost, pickWord(r, arch))
   end
+  if kind == 2 and YOUNG[c.name] then rename(d.bc, YOUNG[c.name]); rename(d.dr, YOUNG[c.name]) end
   -- a dungeon's Mythic (ArcadeSetMythics.lua): its boss, a little stronger, one per deck like every Mythic
   if tier == 7 and not d.mythic then
     d.mythic = true
     if d.type == "minion" then d.atk = d.atk + 1; d.hp = d.hp + 1 end
   end
-  d.key, d.name, d.kind, d.tier, d.lore = key, c.name, kind, tier, c.text
+  d.key, d.name, d.kind, d.tier, d.lore = key, c.name, kind, tier, RG.ARCADE_LORE and RG.ARCADE_LORE[key] or c.text
   d.cost = max(0, min(10, d.cost))
   -- balance pass: per-card nudges found by simulating thousands of duels (tools/balance, data in ArcadeBalance.lua)
   if d.arch and B.TUNE.archCost[d.arch] then d.cost = max(0, min(10, d.cost + B.TUNE.archCost[d.arch])) end
-  local bal = RG.ARCADE_BALANCE and RG.ARCADE_BALANCE[key]
+  -- (a rolled spell or weapon is nudged by what it says, so the same effect always costs the same)
+  if not d.sig and not d.mythic and not d.hclass and d.type ~= "minion" then d.group = "=" .. B.describe(d) end
+  local bal = RG.ARCADE_BALANCE and RG.ARCADE_BALANCE[d.group or key]
   if bal then
     d.cost = max(0, min(10, d.cost + (bal.cost or 0)))
     if d.type == "minion" then
       d.atk = max(d.kw and d.kw.taunt and 0 or 1, d.atk + (bal.atk or 0)); d.hp = max(1, d.hp + (bal.hp or 0))
     elseif d.type == "weapon" then
       d.atk = max(1, d.atk + (bal.atk or 0)); d.dur = max(1, d.dur + (bal.dur or 0))
-      d.ops = { { op = "weapon", a = d.atk, d = d.dur } }
+      d.ops = { weaponOp(d.atk, d.dur) }
     end
   end
   d.text = (d.mythic and MYTHIC[c.name] and MYTHIC[c.name][2]) or B.describe(d)
@@ -783,9 +1098,9 @@ B.HERO = {
   WARRIOR = { title = "Warrior", power = "Armor Up!", cost = 2, ops = { armor(3) }, text = "Gain 3 Armor." },
   PALADIN = { title = "Paladin", power = "Reinforce", cost = 3, ops = { summon(1, tok("hand")), armor(1) }, text = "Summon a 1/1 Silver Hand Recruit. Gain 1 Armor." },
   HUNTER = { title = "Hunter", power = "Steady Shot", cost = 2, ops = { dmg(2, "eface"), armor(1) }, text = "Deal 2 damage to the enemy hero. Gain 1 Armor." },
-  ROGUE = { title = "Rogue", power = "Dagger Mastery", cost = 2, ops = { { op = "weapon", a = 2, d = 2 } }, text = "Equip a 2/2 Dagger." },
+  ROGUE = { title = "Rogue", power = "Dagger Mastery", cost = 2, ops = { { op = "weapon", a = 1, d = 2 } }, text = "Equip a 1/2 Dagger." },
   PRIEST = { title = "Priest", power = "Lesser Heal", cost = 2, ops = { heal(2), armor(1) }, tgt = "any", text = "Restore 2 Health. Gain 1 Armor." },
-  SHAMAN = { title = "Shaman", power = "Totemic Call", cost = 3, ops = { { op = "summon", n = 1, pick = {
+  SHAMAN = { title = "Shaman", power = "Totemic Call", cost = 2, ops = { { op = "summon", n = 1, pick = {
     { name = "Searing Totem", atk = 1, hp = 1, icon = "Spell_Fire_SearingTotem", token = true },
     { name = "Stoneclaw Totem", atk = 0, hp = 2, icon = "Spell_Nature_StoneClawTotem", kw = { taunt = true }, token = true },
     { name = "Healing Totem", atk = 0, hp = 2, icon = "Spell_Nature_HealingWaveGreater", token = true, eot = { heal(1, "fall") } },
@@ -843,6 +1158,16 @@ function B.new(o)
   return G
 end
 
+-- a rule that hands you a card by name (a Horseman's Spirit): its rules worked out if they aren't yet
+function B.ensure(k)
+  if B.defs[k] then return B.defs[k] end
+  for i, c in ipairs(RG.ARCADE_DATA or {}) do
+    if c[2] == k and not c[9] then return B.derive({ id = i, kind = c[1], name = c[2], tier = c[3], ref = c[4], text = c[5], dun = c[6], field = c[7], bound = c[8] }) end
+  end
+  local s = RG.ArcadeSecretByKey and RG.ArcadeSecretByKey(k)
+  if s then return B.derive(s) end
+end
+
 local function draw1(G, s)
   local P = G.p[s]
   local k = table.remove(P.deck)
@@ -893,6 +1218,7 @@ function B.beginTurn(G)
   for _, m in ipairs(P.board) do m.sick = false; m.att = 0; m.rushOnly = nil end
   ev(G, { t = "turn", side = s, n = G.turn })
   if not (B.TUNE.firstSkipDraw and G.turn == 1 and s == G.first) then draw1(G, s) end
+  B.fire(G, s, "start")
   B.resolve(G)
 end
 
@@ -909,7 +1235,7 @@ function B.endTurn(G, s)
     if m.tempA and m.tempA ~= 0 then m.atk = math.max(0, m.atk - m.tempA); m.tempA = 0 end
   end end
   P.frozen = false; P.tempAtk = 0
-  P.discount = nil
+  P.discount, P.tax = nil, nil
   B.resolve(G)
   if G.over then return true end
   if P.extraTurn then
@@ -939,6 +1265,7 @@ function B.damage(G, t, n, src, combat)
     t.hp = t.hp - n
     if combat and src and src.kw and src.kw.poison then t.hp = min(t.hp, 0) end
     ev(G, { t = "dmg", tgt = t.uid, n = n })
+    if t.hp > 0 then B.selfFire(G, t, "hurt", src) end
   end
   if src and src.kw and src.kw.lifesteal and src.side then B.heal(G, G.p[src.side], dealt) end
   return dealt
@@ -955,7 +1282,19 @@ local function mkMinion(G, s, d)
   G.uid = G.uid + 1
   return { uid = G.uid, seq = G.uid, side = s, key = d.key, name = d.name, icon = d.icon, token = d.token, atk = d.atk, hp = d.hp, maxhp = d.hp,
            kw = copy(d.kw or {}), sick = true, att = 0, frozen = false, cost = d.cost, tribe = d.tribe, dr = d.dr, eot = d.eot, kind = d.kind, tier = d.tier,
-           sp = d.sp, trig = d.trig }
+           sp = d.sp, trig = d.trig, fl = d.fl }
+end
+-- what a minion does about itself ("whenever this takes damage", "after this attacks"): two of them can't go on forever
+function B.selfFire(G, m, evn, subject)
+  local t = m.trig
+  if not t or t.ev ~= evn or m.silenced or (G.dep or 0) >= 3 then return end
+  G.dep = (G.dep or 0) + 1
+  B.apply(G, m.side, t.ops, subject, m)
+  G.dep = G.dep - 1
+end
+-- is one of your minions keeping this rule ("your Battlecries trigger twice")?
+function B.flag(P, k, skip)
+  for _, m in ipairs(P.board) do if m ~= skip and m.fl and m.fl[k] and not m.silenced and m.hp > 0 then return m.fl[k] end end
 end
 -- triggered abilities: "whenever you summon a Beast", "whenever another friendly minion dies", "whenever you cast a spell"...
 fire = function(G, s, evn, subject, depth)
@@ -963,10 +1302,12 @@ fire = function(G, s, evn, subject, depth)
   local P = G.p[s]; if not P then return end
   for _, m in ipairs({ unpack(P.board) }) do
     local t = m.trig
-    if t and t.ev == evn and not m.silenced and m.hp > 0 and m ~= subject and (not t.tribe or (subject and subject.tribe == t.tribe)) then
+    if t and t.ev == evn and not m.silenced and m.hp > 0 and m ~= subject and (not t.tribe or (subject and subject.tribe == t.tribe)) and not (t.real and subject and subject.token) then
       B.apply(G, s, t.ops, subject, m)
     end
   end
+  local w = P.weapon and P.weapon.trig
+  if w and w.ev == evn and (not w.tribe or (subject and subject.tribe == w.tribe)) then B.apply(G, s, w.ops, subject, nil) end
 end
 B.fire = fire
 local function spellDamage(P) local n = P.spBonus or 0; for _, m in ipairs(P.board) do if m.sp and not m.silenced and m.hp > 0 then n = n + m.sp end end return n end
@@ -1017,6 +1358,13 @@ local function scope(G, s, at, src)
   elseif at == "self" then if src then out[1] = src end
   elseif at == "fother" then for _, m in ipairs(me.board) do if m.hp > 0 and m ~= src then out[#out + 1] = m end end
   elseif at == "eall" then out[1] = foe; mins(foe)
+  elseif at == "mother" or at == "allo" then
+    if at == "allo" then out[1] = me; out[2] = foe end
+    for side = 1, 2 do for _, m in ipairs(G.p[side].board) do if m.hp > 0 and m ~= src then out[#out + 1] = m end end end
+  elseif at == "adj" then
+    for i, m in ipairs(me.board) do if m == src then out[1] = me.board[i - 1]; out[#out + 1] = me.board[i + 1] end end
+  elseif at == "big" then
+    for _, m in ipairs(foe.board) do if m.hp > 0 and (not out[1] or m.hp > out[1].hp) then out[1] = m end end
   elseif at == "rand" or at == "randmin" then
     local c = {}
     if at == "rand" then c[#c + 1] = foe end
@@ -1035,6 +1383,7 @@ local function condOK(G, s, c, src)
   if c.k == "ctrl" then for _, m in ipairs(P.board) do if m ~= src and m.hp > 0 and m.tribe == c.tribe then return true end end return false end
   if c.k == "last" then return P.tribesLast and P.tribesLast[c.tribe] or false end
   if c.k == "weapon" then return P.weapon and true or false end
+  if c.k == "died" then for _, k in ipairs(P.dead or {}) do if k == c.key then return true end end return false end
   if c.k == "armor" then return (P.armor or 0) > 0 end
   if c.k == "hurt" then return P.hp < P.maxhp end
   if c.k == "spell" then return (P.spells or 0) > 0 end
@@ -1048,7 +1397,7 @@ function B.poolKeys()
   poolKeys = {}
   for i, c in ipairs(RG.ARCADE_DATA or {}) do
     local k = c[2]
-    local d = B.defs[k] or B.derive({ id = i, kind = c[1], name = c[2], tier = c[3], ref = c[4], text = c[5] })
+    local d = not c[9] and (B.defs[k] or B.derive({ id = i, kind = c[1], name = c[2], tier = c[3], ref = c[4], text = c[5], dun = c[6], field = c[7], bound = c[8] }))
     if d and not d.special then poolKeys[#poolKeys + 1] = k end
   end
   for _, k in ipairs(B.BASIC) do poolKeys[#poolKeys + 1] = k end
@@ -1102,9 +1451,47 @@ function B.apply(G, s, ops, target, src, spell)
     if o.at == "t" or o.at == "it" then list = target and { target } or {}
     elseif o.at == "ftribe" then list = {}; for _, m in ipairs(me.board) do if m ~= src and m.hp > 0 and m.tribe == o.tribe then list[#list + 1] = m end end
     else list = scope(G, s, o.at, src) end
+    if o.flt then
+      local f, keep = o.flt, {}
+      for _, t in ipairs(list) do
+        if not t.isHero and (not f.tribe or t.tribe == f.tribe) and (not f.maxatk or t.atk <= f.maxatk) and (not f.minatk or t.atk >= f.minatk) and (not f.hurt or t.hp < t.maxhp) then keep[#keep + 1] = t end
+      end
+      list = keep
+    end
     if op == "dmg" then for _, t in ipairs(list) do B.damage(G, t, o.n + bonus, nil) end
     elseif op == "if" then
       if condOK(G, s, o.cond, src) then B.apply(G, s, o.ops, target, src, spell) elseif o.els then B.apply(G, s, o.els, target, src, spell) end
+    elseif op == "oneof" then B.apply(G, s, o.list[rnd(G, #o.list)], target, src, spell)
+    elseif op == "per" then   -- once for each...
+      local n, foe = 0, G.p[3 - s]
+      if o.what == "ehand" then n = #foe.hand elseif o.what == "hand" then n = #me.hand
+      elseif o.what == "eboard" then n = #foe.board
+      elseif o.what == "dead" then n = #(me.dead or {})
+      else for _, m in ipairs(me.board) do if m ~= src and m.hp > 0 and (not o.tribe or m.tribe == o.tribe) then n = n + 1 end end end
+      for _ = 1, min(n, o.max or 10) do B.apply(G, s, o.ops, target, src, spell) end
+    elseif op == "steal" then
+      for _, t in ipairs(list) do
+        if not t.isHero and t.side ~= s and t.hp > 0 and #me.board < B.MAXBOARD then
+          local O = G.p[t.side]
+          for i, x in ipairs(O.board) do if x == t then table.remove(O.board, i); break end end
+          t.side, t.sick, t.att = s, true, 0; me.board[#me.board + 1] = t
+          ev(G, { t = "summon", tgt = t.uid, side = s })
+        end
+      end
+    elseif op == "revive" then
+      local pool = {}
+      for _, k in ipairs(me.dead or {}) do if not (src and src.key == k) then pool[#pool + 1] = k end end
+      for _ = 1, o.n do
+        if #pool == 0 then break end
+        local d = B.ensure(table.remove(pool, rnd(G, #pool)))
+        if d then B.summonMinion(G, s, d) end
+      end
+    elseif op == "root" then for _, t in ipairs(list) do if not t.isHero then t.rooted = true; ev(G, { t = "freeze", tgt = t.uid }) end end
+    elseif op == "copyhand" then for _, t in ipairs(list) do if t.key and not t.token and #me.hand < B.MAXHAND then me.hand[#me.hand + 1] = t.key; ev(G, { t = "draw", side = s, key = t.key }) end end
+    elseif op == "tax" then local foe = G.p[3 - s]; foe.tax = max(foe.tax or 0, o.n)
+    elseif op == "disarm" then local foe = G.p[3 - s]; if foe.weapon then foe.weapon = false; ev(G, { t = "weapon", side = 3 - s }) end
+    elseif op == "ready" then if src and not src.isHero then src.att = 0 end
+    elseif op == "swaphp" then for _, t in ipairs(list) do if src and not t.isHero and t ~= src then t.hp, src.hp = src.hp, t.hp; t.maxhp, src.maxhp = t.hp, src.hp; ev(G, { t = "buff", tgt = t.uid }); ev(G, { t = "buff", tgt = src.uid }) end end
     elseif op == "split" then
       for _ = 1, o.n + bonus do
         local l = scope(G, s, "rand", src)
@@ -1114,7 +1501,8 @@ function B.apply(G, s, ops, target, src, spell)
     elseif op == "discount" then me.discount = (me.discount or 0) + o.n   -- the next card you play this turn costs less
     elseif op == "drawto" then local guard = 0; while #me.hand < o.n and #me.deck > 0 and guard < 12 do guard = guard + 1; draw1(G, s) end
     elseif op == "extraturn" then if not me.usedExtra then me.usedExtra = true; me.extraTurn = true; ev(G, { t = "armor", tgt = B.ref(me), n = 0 }) end
-    elseif op == "give" then for _ = 1, o.n or 1 do if #me.hand < B.MAXHAND then me.hand[#me.hand + 1] = o.key; ev(G, { t = "draw", side = s, key = o.key }) end end
+    elseif op == "give" then B.ensure(o.key); for _ = 1, o.n or 1 do if #me.hand < B.MAXHAND then me.hand[#me.hand + 1] = o.key; ev(G, { t = "draw", side = s, key = o.key }) end end
+    elseif op == "givefoe" then local foe = G.p[3 - s]; B.ensure(o.key); for _ = 1, o.n or 1 do if #foe.hand < B.MAXHAND then foe.hand[#foe.hand + 1] = o.key; ev(G, { t = "draw", side = 3 - s, key = o.key }) end end
     elseif op == "ramp" then me.maxMana = min(B.MAXMANA, me.maxMana + o.n); ev(G, { t = "armor", tgt = B.ref(me), n = 0 })
     elseif op == "wbuff" then if me.weapon then me.weapon.atk = me.weapon.atk + o.a; me.weapon.dur = me.weapon.dur + (o.d or 0); ev(G, { t = "weapon", side = s }) end
     elseif op == "armordmg" then for _, t in ipairs(list) do B.damage(G, t, me.armor or 0, nil) end
@@ -1142,7 +1530,7 @@ function B.apply(G, s, ops, target, src, spell)
         if not t.isHero then
           local k = o.tok
           t.name, t.icon, t.token, t.atk, t.hp, t.maxhp, t.kw = k.name, k.icon, true, k.atk, k.hp, k.hp, copy(k.kw or {})
-          t.dr, t.eot, t.trig, t.sp, t.tribe, t.tempA, t.frozen, t.key = nil, nil, nil, nil, k.tribe, 0, false, nil
+          t.dr, t.eot, t.trig, t.sp, t.tribe, t.tempA, t.frozen, t.key, t.fl, t.rooted = nil, nil, nil, nil, k.tribe, 0, false, nil, nil, nil
           ev(G, { t = "silence", tgt = t.uid })
         end
       end
@@ -1150,7 +1538,7 @@ function B.apply(G, s, ops, target, src, spell)
     elseif op == "buff" then
       for _, t in ipairs(list) do
         if not t.isHero then
-          t.atk = t.atk + o.a; t.hp = t.hp + o.h; t.maxhp = t.maxhp + o.h
+          t.atk = max(0, t.atk + o.a); t.hp = t.hp + o.h; t.maxhp = t.maxhp + o.h
           if o.temp then t.tempA = (t.tempA or 0) + o.a end
           ev(G, { t = "buff", tgt = t.uid })
         end
@@ -1164,15 +1552,15 @@ function B.apply(G, s, ops, target, src, spell)
         B.summonMinion(G, s, d)
       end
     elseif op == "destroy" then
-      if o.at == "all" then for _, t in ipairs(scope(G, s, "min")) do t.hp = 0 end
+      if o.at == "all" and not o.flt then for _, t in ipairs(scope(G, s, "min")) do t.hp = 0 end
       else for _, t in ipairs(list) do if not t.isHero then t.hp = 0 end end end
     elseif op == "freeze" then for _, t in ipairs(list) do t.frozen = true; ev(G, { t = "freeze", tgt = B.ref(t) }) end
     elseif op == "silence" then
       for _, t in ipairs(list) do
-        if not t.isHero then t.kw = {}; t.dr = nil; t.eot = nil; t.trig = nil; t.sp = nil; t.silenced = true; t.frozen = false; ev(G, { t = "silence", tgt = t.uid }) end
+        if not t.isHero then t.kw = {}; t.dr = nil; t.eot = nil; t.trig = nil; t.sp = nil; t.fl = nil; t.rooted = nil; t.silenced = true; t.frozen = false; ev(G, { t = "silence", tgt = t.uid }) end
       end
     elseif op == "mana" then me.mana = min(B.MAXMANA, me.mana + o.n)
-    elseif op == "weapon" then me.weapon = { atk = o.a, dur = o.d, name = o.name or "Weapon" }; ev(G, { t = "weapon", side = s })
+    elseif op == "weapon" then me.weapon = { atk = o.a, dur = o.d, name = o.name or "Weapon", kw = o.kw, vs = o.vs, hit = o.hit, dr = o.dr, trig = o.trig }; ev(G, { t = "weapon", side = s })
     elseif op == "hero" then me.tempAtk = (me.tempAtk or 0) + o.a
     end
   end
@@ -1190,8 +1578,13 @@ function B.resolve(G)
       ev(G, { t = "die", tgt = m.uid, side = m.side, key = m.key, name = m.name })
     end
     for _, m in ipairs(dead) do
-      if m.dr and not m.silenced then B.apply(G, m.side, m.dr, nil, m) end
+      if m.dr and not m.silenced then
+        B.apply(G, m.side, m.dr, nil, m)
+        if B.flag(G.p[m.side], "dr2") then B.apply(G, m.side, m.dr, nil, m) end
+      end
+      if m.key and not m.token then local P = G.p[m.side]; P.dead = P.dead or {}; P.dead[#P.dead + 1] = m.key end
       fire(G, m.side, "death", m)
+      fire(G, 3 - m.side, "edeath", m)
     end
   end
   if not G.over then
@@ -1211,7 +1604,14 @@ local function contains(list, x) for _, v in ipairs(list) do if v == x then retu
 function B.costOf(G, s, key)
   local d = B.defs[key]
   if not d then return 0 end
-  return max(0, d.cost - (G.p[s].discount or 0))
+  local P = G.p[s]
+  local n = d.cost - (P.discount or 0)
+  if d.type == "spell" and P.tax then n = n + P.tax end
+  for _, m in ipairs(P.board) do
+    local c = m.fl and m.fl.cheap
+    if c and not m.silenced and ((c.type and c.type == d.type) or (c.tribe and c.tribe == d.tribe)) then n = n - c.n end
+  end
+  return max(0, n)
 end
 function B.canPlay(G, s, hi)
   if G.over or G.phase ~= "play" or G.cur ~= s then return false, "It is not your turn." end
@@ -1257,17 +1657,22 @@ function B.play(G, s, hi, tref, pos)
     local m = B.summonMinion(G, s, d, pos)
     if m then
       if combo then B.apply(G, s, d.combo, tg, m)
-      elseif d.bc then B.apply(G, s, d.bc, tg, m) end
+      elseif d.bc then
+        B.apply(G, s, d.bc, tg, m)
+        if B.flag(P, "bc2", m) and not G.pend then B.apply(G, s, d.bc, tg, m) end
+      end
     end
   elseif d.type == "spell" then
     B.apply(G, s, combo and d.combo or d.ops, tg, nil, true)
     P.spells = (P.spells or 0) + 1
-    fire(G, s, "spell")
+    fire(G, s, "spell"); fire(G, 3 - s, "espell")
   else
-    P.weapon = { atk = d.atk, dur = d.dur, name = d.name, key = key }
+    local w = d.wp or {}
+    P.weapon = { atk = d.atk, dur = d.dur, name = d.name, key = key, ranged = w.ranged, kw = w.kw, vs = w.vs, hit = w.hit, dr = w.dr, trig = w.trig }
     ev(G, { t = "weapon", side = s })
     if combo then B.apply(G, s, d.combo, tg, nil) elseif d.bc then B.apply(G, s, d.bc, tg, nil) end
   end
+  fire(G, s, "card")
   B.resolve(G)
   return true
 end
@@ -1280,10 +1685,12 @@ function B.canAttack(G, s, a)
   if a.isHero then
     if a.frozen then return false, "Your hero is frozen." end
     if B.heroAtk(a) <= 0 then return false, "Your hero has no attack." end
-    if a.att >= 1 then return false, "Your hero has already attacked." end
+    if a.att >= ((a.weapon and a.weapon.kw and a.weapon.kw.windfury) and 2 or 1) then return false, "Your hero has already attacked." end
     return true
   end
   if a.frozen then return false, "That minion is frozen." end
+  if a.rooted then return false, "That minion is webbed." end
+  if a.fl and a.fl.noatk then return false, "That minion can't attack." end
   if a.atk <= 0 then return false, "That minion has no attack." end
   if a.att >= (a.kw.windfury and 2 or 1) then return false, "That minion has already attacked." end
   if a.sick and not (a.kw.charge or a.kw.rush) then return false, "That minion needs a turn to get ready." end
@@ -1314,11 +1721,31 @@ function B.attack(G, s, aref, dref)
   local atk = a.isHero and B.heroAtk(a) or a.atk
   a.att = a.att + 1
   if a.kw then a.kw.stealth = nil end
+  local w = a.isHero and a.weapon or nil
+  local vs = w and w.vs or a.fl and a.fl.vs
+  if vs and not d.isHero and d.tribe == vs then atk = atk * 2 end
+  local beside
+  if a.fl and a.fl.cleave and not d.isHero then   -- (who stood next to it when the blow fell)
+    local fb = G.p[d.side].board
+    for i, x in ipairs(fb) do if x == d then beside = { fb[i - 1] or false, fb[i + 1] or false }; break end end
+  end
+  local back = (d.isHero or (w and w.ranged)) and 0 or d.atk
   B.damage(G, d, atk, a, true)
-  if not d.isHero then B.damage(G, a, d.atk, d, true) end
-  if a.isHero and a.weapon then
-    a.weapon.dur = a.weapon.dur - 1
-    if a.weapon.dur <= 0 then a.weapon = false end
+  if beside then for _, x in ipairs(beside) do if x and x.hp > 0 then B.damage(G, x, atk, a, true) end end end
+  if back > 0 then B.damage(G, a, back, d, true) end
+  if w then
+    if w.kw and w.kw.lifesteal then B.heal(G, a, atk) end
+    if w.kw and w.kw.poison and not d.isHero then d.hp = min(d.hp, 0) end
+    if w.hit then B.apply(G, s, w.hit, d, nil) end
+    if a.weapon == w then
+      w.dur = w.dur - 1
+      if w.dur <= 0 then a.weapon = false; if w.dr then B.apply(G, s, w.dr, nil, nil) end end
+    end
+  end
+  if a.isHero then fire(G, s, "hero", d)
+  elseif a.hp > 0 then
+    B.selfFire(G, a, "attack", d)
+    if not d.isHero and d.hp <= 0 then B.selfFire(G, a, "kill", d) end
   end
   B.resolve(G)
   return true
@@ -1360,6 +1787,7 @@ function B.clone(G)
     Q.deck, Q.hand, Q.board = copy(P.deck), copy(P.hand), {}
     for i, m in ipairs(P.board) do Q.board[i] = cloneMinion(m) end
     if P.weapon then Q.weapon = copy(P.weapon) end
+    if P.dead then Q.dead = copy(P.dead) end
     Q.tribesNow, Q.tribesLast = copy(P.tribesNow or {}), copy(P.tribesLast or {})
     C.p[s] = Q
   end
@@ -1380,6 +1808,8 @@ local function minionValue(m)
   if m.sp then v = v + 1.3 * m.sp end
   if m.trig then v = v + 1.6 end
   if m.frozen then v = v - m.atk * 0.7 end
+  if m.rooted then v = v - m.atk * 1.3 end
+  if m.fl then v = v + (m.fl.noatk and -m.atk * 1.2 or 0) + ((m.fl.dr2 or m.fl.bc2 or m.fl.cheap) and 2.5 or 0) + (m.fl.cleave and m.atk * 0.4 or 0) end
   return v
 end
 function B.eval(G, s)
@@ -1395,6 +1825,8 @@ function B.eval(G, s)
   if me.weapon then v = v + me.weapon.atk * me.weapon.dur * 0.9 end
   if foe.weapon then v = v - foe.weapon.atk * foe.weapon.dur * 0.9 end
   v = v + 0.25 * me.spent
+  if me.weapon and (me.weapon.hit or me.weapon.dr or me.weapon.trig) then v = v + 1.5 end
+  if foe.tax then v = v + 0.5 * foe.tax end
   if me.frozen then v = v - 1 end
   v = v - 1.1 * (me.olNext or 0) + 1.4 * (me.maxMana or 0)
   if G.pend and G.pend.side == s then v = v + 1.6 end
@@ -1532,17 +1964,24 @@ function B.rulesHash(RGt)
   local h = 5381
   local function add(str) for i = 1, #str do h = (h * 33 + str:byte(i)) % 2147483629 end end
   for i, c in ipairs((RGt and RGt.ARCADE_DATA) or {}) do
-    local cc = { id = i, kind = c[1], name = c[2], tier = c[3], ref = c[4], text = c[5] }
-    local d = B.defs[c[2]] or B.derive(cc)
-    if d then add(c[2]); add(ser({ d.type, d.cost, d.atk, d.hp, d.dur, d.kw, d.ops, d.bc, d.dr, d.eot, d.tgt, d.sp, d.combo, d.ol, d.trig, d.hclass })) end
+    local cc = { id = i, kind = c[1], name = c[2], tier = c[3], ref = c[4], text = c[5], dun = c[6], field = c[7], bound = c[8], key = c[9] }
+    local d = B.defs[c[9] or c[2]] or B.derive(cc)
+    if d then add(c[9] or c[2]); add(ser({ d.type, d.cost, d.atk, d.hp, d.dur, d.kw, d.ops, d.bc, d.dr, d.eot, d.tgt, d.sp, d.combo, d.ol, d.trig, d.hclass, d.fl, d.wp })) end
   end
-  for _, k in ipairs(B.BASIC) do local d = B.defs[k]; add(k); add(ser({ d.type, d.cost, d.atk, d.hp, d.dur, d.kw, d.ops, d.bc, d.dr, d.eot, d.tgt, d.sp, d.combo, d.ol, d.trig, d.hclass })) end
+  for _, k in ipairs(B.BASIC) do local d = B.defs[k]; add(k); add(ser({ d.type, d.cost, d.atk, d.hp, d.dur, d.kw, d.ops, d.bc, d.dr, d.eot, d.tgt, d.sp, d.combo, d.ol, d.trig, d.hclass, d.fl, d.wp })) end
   add(ser(B.HERO)); add(ser(B.TUNE)); add(table.concat({ B.MAXMANA, B.MAXHAND, B.MAXBOARD, B.DECK, B.HP }, ","))
   rulesFP = string.format("%08x", h)
   return rulesFP
 end
 
 function B.maxCopies(d) return (d.tier or 1) >= 5 and 1 or 2 end
+-- a card and its alternate painting are one card to a deck: how many of either are in it already (cards: { [key] = n })
+function B.sameIn(cards, key)
+  local d = B.defs[key]
+  local base, n = d and d.same or key, 0
+  for k, v in pairs(cards) do local e = B.defs[k]; if k ~= key and (k == base or (e and e.same == base)) then n = n + v end end
+  return n
+end
 -- class cards only go in that hero's decks
 function B.classOK(d, cls) return not (d and d.hclass) or d.hclass == cls end
 
@@ -1561,7 +2000,7 @@ function B.randomDeck(pool, maxTier, rnd, seedList, limit, cls)
   local function tryAdd(k)
     local d = B.defs[k]
     if not d or not B.classOK(d, cls) then return false end
-    if (count[k] or 0) >= min(B.maxCopies(d), limit and limit(k) or 9) then return false end
+    if (count[k] or 0) >= min(B.maxCopies(d) - B.sameIn(count, k), limit and limit(k) or 9) then return false end
     count[k] = (count[k] or 0) + 1; deck[#deck + 1] = k
     return true
   end

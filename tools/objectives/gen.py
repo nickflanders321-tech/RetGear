@@ -426,6 +426,11 @@ def giver_point(q, prefer_zone):
 INTERACT = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'interact.json'), encoding='utf-8'))
 INTERACT = {int(k): v for k, v in INTERACT.items() if not k.startswith('_')}
 UNSURE = []   # creatures to interact with whose deed no source says: "Interact with" (listed when the run ends)
+# Objects the data gives one name where the game's own objective tells them apart ("Ruined Ballista reclaimed", Violence Into
+# Verdure in Mount Hyjal, all three "Ruined War Machinery" in the data): places of their own, in words the game's count is
+# matched to, so that the one left is the one shown
+OBJ_CALLED = {642327: 'Use Bag of Enchanted Seeds: the Ruined Ballista', 642498: 'Use Bag of Enchanted Seeds: the Ruined Catapult',
+              642501: 'Use Bag of Enchanted Seeds: the Ruined Flying Machine'}
 def common_name(names):
     """The words every one of these names shares at its start or its end: "Deathguard" for Deathguard Linnea, Deathguard
     Dillinger..., "Devilsaur" for Devilsaur, Ironhide Devilsaur and Tyrant Devilsaur. None when they share none."""
@@ -666,7 +671,8 @@ for qid, q in sorted(D['quests'].items(), key=lambda kv: int(kv[0])):
         if not h and o[1] in EVENT_WORDS.get(str(qid), ()): h = {'w': o[1]}   # (the game's words: "Western vial placed")
         if h and len(objs) > n0: how[n0] = h
     for o in map(L, at(objectives, 2) or []):          # use / interact with an object
-        n, _ = spawns_of('obj', o[0]); add('object', (o[1] if len(o) > 1 and o[1] else n) or '?', [('obj', o[0])], thing=o[0])
+        n, _ = spawns_of('obj', o[0]); n0 = len(objs); add('object', (o[1] if len(o) > 1 and o[1] else n) or '?', [('obj', o[0])], thing=o[0])
+        if o[0] in OBJ_CALLED and len(objs) > n0: objs[n0] = ('event', OBJ_CALLED[o[0]], [], objs[n0][3], [], None, None)
     for o in map(L, at(objectives, 3) or []):          # loot an item
         # (one nothing drops that you make from one that does, made.json: Coagulated Rot from 7 Living Rot. Its objective
         # keeps the quest's item name, as the quest log says it, and is done where the other item drops)

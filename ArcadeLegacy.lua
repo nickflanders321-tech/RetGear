@@ -173,3 +173,4 @@ end
 RG.ArcadeStamp = stamp   -- (a Mythic's paint calls it from ArcadePrismatic.lua's hook; every other card from ArcadeCardHooks)
 RG.ArcadeCardHooks = RG.ArcadeCardHooks or {}
 table.insert(RG.ArcadeCardHooks, function(w, card, finish) stamp(w, card, finish) end)
+if RG.ArcadeRoadHooks then table.insert(RG.ArcadeRoadHooks, RG.ArcadeCardHooks[#RG.ArcadeCardHooks]) end   -- (a road card wears it too: ArcadeRoad.lua)

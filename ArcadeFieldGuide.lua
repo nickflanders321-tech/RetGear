@@ -242,7 +242,10 @@ local function stamp(w, card, finish)
   s:SetFrameLevel((w:GetFrameLevel() or 1) + 6)
   s:ClearAllPoints()
   local area = rawget(w, "area") or w.artClip   -- (the picture above the name: a Full art print's is the card's top)
-  s:SetPoint("BOTTOMLEFT", area, "BOTTOMLEFT", 0, 0); s:SetPoint("BOTTOMRIGHT", area, "BOTTOMRIGHT", 0, 0)
+  if rawget(w, "roadOn") then   -- (a painted card: across it, over its name)
+    local k = (w.cw or 0) / 672; local y = -(w.roadHead or 690) * k
+    s:SetPoint("BOTTOMLEFT", w, "TOPLEFT", 13 * k, y); s:SetPoint("BOTTOMRIGHT", w, "TOPLEFT", 659 * k, y)
+  else s:SetPoint("BOTTOMLEFT", area, "BOTTOMLEFT", 0, 0); s:SetPoint("BOTTOMRIGHT", area, "BOTTOMRIGHT", 0, 0) end
   local big = (w.cw or 0) >= 200
   s:SetHeight((big and 30 or 18) * math.max(0.6, u))
   local witness = (card.text or ""):find("witnessed")
@@ -258,6 +261,7 @@ end
 
 RG.ArcadeCardHooks = RG.ArcadeCardHooks or {}
 table.insert(RG.ArcadeCardHooks, stamp)
+RG.ArcadeLookHooks = RG.ArcadeLookHooks or {}; table.insert(RG.ArcadeLookHooks, stamp)   -- (ArcadeRoad.lua)
 
 -- Explorer badges: Field Guide pages with every card (bronze)
 function RG.ArcadeExplorerBadges()

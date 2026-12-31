@@ -93,7 +93,10 @@ local function wvOf(w)
   if f then return f end
   f = CreateFrame("Frame", nil, w); f:SetAllPoints(w)
   if RG.ArcadeLayer then RG.ArcadeLayer(w, f, 6) end
-  f.ring = f:CreateTexture(nil, "OVERLAY", nil, 1); f.ring:SetAllPoints(f); f.ring:SetTexCoord(0, 1, 0, CARD_V)
+  -- (the frame lies on the card's own, under its words and numbers: over them its holly hid the cost and a rule's first
+  -- word; it comes and goes with this frame)
+  f.ring = w.top:CreateTexture(nil, "ARTWORK", nil, 2); f.ring:SetAllPoints(w); f.ring:SetTexCoord(0, 1, 0, CARD_V)
+  f:SetScript("OnHide", function(self) self.ring:Hide() end); f:SetScript("OnShow", function(self) self.ring:Show() end)
   f.sweep = f:CreateTexture(nil, "OVERLAY", nil, 2); f.sweep:SetTexture(MEDIA .. "PrismGlare"); f.sweep:SetBlendMode("ADD"); f.sweep:SetAllPoints(f)
   f.sweep:SetVertexColor(1, 0.9, 0.9); f.sweep:Hide()
   f.snow = {}

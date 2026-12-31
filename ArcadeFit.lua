@@ -66,6 +66,20 @@ function RG.ArcadeFitBox(t, room)
   shrink(t, "body", 11, function() local h = t:GetStringHeight(); return type(h) ~= "number" or h <= room + 0.5 end)
 end
 
+-- a Mythic's or a Camp card's rules, in the panel painted for them: smaller until they fit, and on the smallest cards cut short
+-- with "..." like any other small card's. (These cards are painted by Arcade.lua's ArcadePaintMythic, which calls this itself.)
+function RG.ArcadeFitMythic(w, room)
+  local mt = w and rawget(w, "mtext")
+  if not (mt and mt.GetStringHeight and mt:IsShown() and (mt:GetText() or "") ~= "") then return end
+  if mt.SetMaxLines then mt:SetMaxLines(0) end
+  local function high() local h = mt:GetStringHeight(); return type(h) == "number" and h or 0 end
+  shrink(mt, "body", 6, function() return high() <= room + 1 end)
+  if high() > room + 1 and mt.SetMaxLines then
+    local n = mt.GetNumLines and mt:GetNumLines() or 0
+    if n and n > 0 then mt:SetMaxLines(math.max(1, math.floor((room + 1) / (high() / n)))); mt:SetText(mt:GetText()) end
+  end
+end
+
 -- the card: its type line, its rules and its name. Done when the card is drawn, and again a moment later: the game
 -- only knows a text is cut short once the card has been laid out on the screen
 local function fitCard(w, card)

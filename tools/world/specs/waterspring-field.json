@@ -1,0 +1,1 @@
+{"name": "Waterspring Field", "map": 1, "mood": "day", "clear": 0, "sunSide": 75, "exp": 0.72, "light": {"sunEl": 22, "sun": "#ffb060", "sunI": 3.2, "zen": "#2f74c4", "hor": "#f0c8a0", "cloud": 0.3, "fogC": "#d0a888"}, "focus": [0.5, 0.55, 0.5, 0.35], "note": "a goblin water tower on the sands", "eye": [-7434, -4471, {"up": 4}], "look": [-7479, -4488, 26], "fov": 46}

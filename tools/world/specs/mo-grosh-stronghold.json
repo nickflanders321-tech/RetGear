@@ -1,0 +1,1 @@
+{"name": "Mo'grosh Stronghold", "map": 0, "at": [-4852, -4045, 328], "yaw": 135, "pitch": 3, "dist": 66, "mood": "gloom", "clear": 26, "clearTo": 1.1, "sunSide": 100, "exp": 2.3, "focus": [0.5, 0.5, 0.45, 0.5], "note": "the ogre mound, lit from inside", "addK": 0.25, "light": {"fogC": "#4a5a68"}, "lamps": [{"at": [-4866, -4030, 321], "i": 1.4, "r": 26, "s": 0}]}

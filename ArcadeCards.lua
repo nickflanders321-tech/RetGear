@@ -1028,7 +1028,7 @@ RG.ARCADE_DATA = {
   { 3, "Lordamere Internment Camp", 2, 0, "Found in Alterac Mountains" },
   { 3, "Night Run", 1, 0, "Found in Ashenvale" },
   { 3, "Revantusk Village", 1, 0, "Found in The Hinterlands" },
-  { 3, "TESTAzshara", 2, 0, "Found in Azshara" },
+  { 3, "Forlorn Ridge", 2, 0, "Found in Azshara" },
   { 3, "The Shrine of Aessina", 1, 0, "Found in Ashenvale" },
   { 3, "Slaughter Hollow", 1, 0, "Found in Alterac Mountains" },
   { 3, "Fargodeep Mine", 2, 0, "Found in Elwynn Forest" },
