@@ -13,6 +13,7 @@
 
 - **In a dungeon, "To do now" is what you can do in there.** Finished quests are under "Hand in after the run" until you leave, and other quests' steps outside are under "To do outside the dungeon".
 - **Looted an item that starts a quest? The tracker says so.** The Ordered Guide and Zone Quests list it at the top, under "Start from your bags", with the item to click and a button that starts it, and no longer send you to the mob that drops it. In the Dungeons view the quest moves to the top of "To do now" (Unending Torment and Crest of Lordaeron, in Ruins of Lordaeron). Before, it stayed under "Picked up in the run".
+- **New section: Reputation.** All Reputations has every faction the game lists for you, with your standing and what the next one gives; the ones with something ahead for you come first, the closest at the top. Click one to see everything it sells at each standing: the pieces your class can use and your professions' recipes by name, the rest as a count. Writs lists the Craftsman's Writs you haven't done by who takes them, the cheapest reputation first, and Waylaid Crates shows what a Merchant's Favor costs from each crate.
 - **Warsong Supplies: the card says what Pixel wants for the Saw Blades.** He trades them for a Deadly Blunderbuss, so the step says to buy one at the auction house, then to trade it to him. Before, it said to collect the blades and never named the gun.
 - Fixed: in Zone Quests, Skip did nothing once every step left in the zone was skipped, even with part of a quest to do elsewhere. That trip now comes next.
 

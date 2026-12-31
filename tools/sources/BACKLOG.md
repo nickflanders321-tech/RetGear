@@ -20,9 +20,12 @@ cross-check warnings, or from players' bug reports). Keep entries short and conc
   - Showing it: the points beside the name (a hybrid's main tree says little), no name with no points or a tie, and
     druids as Feral (bear and cat share a tree).
 - Reputation section (Reputation.lua, RepPage.lua; the user's ask of 2026-12-29, canvas "Waypath+ Reputation page"):
-  built are All Reputations, Writs and Waylaid Crates. Still open: what each standing gives and how to earn it for the
-  factions other than the supply one (they show their standing only: the quest data's `rp` still lists Classic's
-  Naxxramas quests, so it wasn't used; needs a source for WoW Forever). To check in the game: the supply factions' IDs
+  built are All Reputations, Writs and Waylaid Crates, and what each standing gives for every faction (RepRewards.lua,
+  tools/reps/gen.py, 2026-12-30; the cities by hand in Reputation.lua). Still open: how to earn it for the factions
+  other than the supply one (the quest data's `rp` still lists Classic's Naxxramas quests, so it wasn't used; needs a
+  source for WoW Forever), and what the Skyborne's own factions give (Windshapers, High Order). To check in the game:
+  that Revered and Exalted add nothing to Honored's 10% (guides disagree), a few quartermasters' lists against
+  RepRewards.lua, that a city sells its mounts to other races at Exalted (games.gg), the supply factions' IDs
   (2587 Horde, 2586 Alliance, from Sign Me Up!'s `rp`), that Merchant's Favor is in the currency list under that name,
   that a writ done as a daily before December 8 counts as done, that a crate with a Forged Delivery Receipt gives 50
   reputation (sources disagree), and what the Alliance's pack mount is called. A stop's order is its cost per

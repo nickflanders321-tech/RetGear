@@ -1,7 +1,7 @@
 -- Waypath+ Reputation: the section's three pages (Reputation.lua has what they read). The user's pick of 2026-12-29,
 -- the "Waypath+ Reputation page" canvas: a section of its own in the rail;
---   All Reputations: a line a faction with its standing and a bar; the panel says what each standing gives and how to
---     earn it.
+--   All Reputations: a line a faction with its standing and a bar; the panel says what each standing gives you (and, for
+--     the supply faction, how to earn it).
 --   Writs: the Craftsman's Writs you haven't done, by who takes them, the best stop first (a stop's cost counts the
 --     writ's Auction House price too); the picked stop opens to its writs, and the panel is its shopping list.
 --   Waylaid Crates: the crates by what a Merchant's Favor costs (the user: no cost per reputation), the ones you carry
@@ -549,15 +549,20 @@ local function standCol(at)
   if at <= 3 then return { 1, 0.54, 0.44 } end
   return t.ink
 end
--- what the next standing with a faction gives, in a few words (or nil: only the supply faction's are known)
+-- what the next standing with a faction gives you, in a few words, and the points it starts at (or nil: nothing we know of)
 local function nextGives(f, at)
   local Rp = R()
   if f.supply then
-    for _, g in ipairs(Rp.SUPPLY_GIVES) do if g[1] == at + 1 then return Rp.STAND[g[1]][2] .. ": " .. g[2] end end
+    for _, g in ipairs(Rp.SUPPLY_GIVES) do if g[1] == at + 1 then return Rp.STAND[g[1]][2] .. ": " .. g[2], Rp.STAND[g[1]][1] end end
     return nil
   end
+  local st, list = Rp.nextReward(f.id, f.value)
+  if not st then return nil end
+  local words = {}
+  for i = 1, min(2, #list) do words[i] = list[i].text or list[i].name end
+  return Rp.STAND[st][2] .. ": " .. table.concat(words, ", ") .. (#list > 2 and (" +" .. (#list - 2)) or ""), Rp.STAND[st][1]
 end
-local function pickRep(name) S().repPick = name; refresh() end
+local function pickRep(name) S().repPick = name; S().repOff = nil; refresh() end
 local repNow
 local function repRow(n, f, on)
   local r, c, W, t
@@ -587,17 +592,23 @@ local function repRow(n, f, on)
   return n
 end
 
--- the factions in three lots: the supply faction (the one Waypath+ knows the rewards of), the rest by the game's own
--- headers, and the ones at Exalted
+-- the factions in three lots: the supply faction and the ones with something ahead for you, the closest first; the rest
+-- by the game's own headers; and the ones at Exalted
 local function repLots()
   local work, rest, full = {}, {}, {}
   for _, f in ipairs(R().factions()) do
     local at = R().standing(f.value)
+    local _, from = nextGives(f, at)
+    f.togo = from and (from - f.value) or nil
     if at >= 8 then full[#full + 1] = f
-    elseif f.supply or nextGives(f, at) then work[#work + 1] = f
+    elseif f.supply or from then work[#work + 1] = f
     else rest[#rest + 1] = f end
   end
-  table.sort(work, function(a, b) if (a.supply and true or false) ~= (b.supply and true or false) then return a.supply and true or false end return a.name < b.name end)
+  table.sort(work, function(a, b)
+    if (a.supply and true or false) ~= (b.supply and true or false) then return a.supply and true or false end
+    if a.togo ~= b.togo then return (a.togo or 0) < (b.togo or 0) end
+    return a.name < b.name
+  end)
   return work, rest, full
 end
 
@@ -645,6 +656,42 @@ local function repPicked()
   return repNow
 end
 
+-- a faction's rewards as the panel's lines: each standing, ticked once you're there, over what it gives you; what's for
+-- other classes and professions as a count
+local function rewardLines(f, at)
+  local Rp, t = R(), T()
+  local GREEN, DIM = hex(t.green), hex(t.dim)
+  local g = Rp.rewards(f.id)
+  if not g then return { { text = DIM .. "No rewards known.|r" } } end
+  local lines = {}
+  for st = 5, 8 do
+    local e = g[st]
+    if e then
+      local got = at >= st
+      local head = { dot = got and "check" or "ring", dotDim = true, text = (got and GREEN or "") .. Rp.STAND[st][2] .. (got and "|r" or ""), seq = true, stand = true }
+      lines[#lines + 1] = head
+      for _, it in ipairs(e.list) do
+        if it.text then lines[#lines + 1] = { text = DIM .. it.text .. "|r", seq = true, under = head }
+        else
+          local qc = (it.quality or 1) ~= 1 and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[it.quality]
+          local right
+          if RG.ItemCount(it.id, true) > 0 then right = GREEN .. "you have it|r"
+          elseif it.recipe and RG.RecipeKnown and RG.RecipeKnown(it.recipe, it.prof) then right = GREEN .. "known|r"
+          elseif (it.level or 0) > ((UnitLevel and UnitLevel("player")) or 60) then right = DIM .. "level " .. it.level .. "|r" end
+          lines[#lines + 1] = { icon = (RG.ItemIcon and RG.ItemIcon(it.id)) or 134400, tipItem = it.id, right = right, seq = true, under = head,
+            text = (qc and hex({ qc.r, qc.g, qc.b }) or hex(t.ink)) .. it.name .. "|r" }
+        end
+      end
+      local more = {}
+      if (e.others or 0) > 0 then more[#more + 1] = e.others .. " for other classes" end
+      if (e.recipes or 0) > 0 then more[#more + 1] = e.recipes .. (e.recipes == 1 and " recipe: " or " recipes: ") .. table.concat(e.profs, ", ") end
+      if #more > 0 then lines[#lines + 1] = { text = hex(t.mute) .. table.concat(more, DOT) .. "|r", seq = true, under = head } end
+      lines[#lines].gap = 8   -- (room between one standing and the next)
+    end
+  end
+  return lines
+end
+
 function P.panelAll()
   local f = repPicked()
   if not f then return nil end
@@ -669,6 +716,22 @@ function P.panelAll()
     if not (RG.QuestDone and RG.QuestDone(sup.hired)) then lines[#lines + 1] = { text = "You're Hired!", right = GREEN .. "3,000|r", tip = "After Shipping Label: 3 more stocked Waylaid Crates." } end
     if not (RG.QuestDone and RG.QuestDone(sup.special)) then lines[#lines + 1] = { text = "Special Deliveries", right = GREEN .. "4,000|r", tip = "After You're Hired!: 3 Craftsman's Writs." } end
     return spec
+  end
+  spec.label = "What each standing gives"
+  local all = rewardLines(f, at)
+  -- (more than the panel holds: the line under them brings the rest, under its standing's name, and the start back)
+  local off = S().repOff or 0
+  if off >= #all then off = 0 end
+  local over = off > 0 and all[off + 1].under or nil
+  if over then lines[1] = over end
+  for i = off + 1, #all do lines[#lines + 1] = all[i] end
+  spec.lines = lines
+  spec.footer = function(shown)
+    shown = max(1, shown - (over and 1 or 0))
+    -- (a standing's name with nothing under it goes to the next part)
+    while shown > 1 and off + shown < #all and all[off + shown].stand do shown = shown - 1 end
+    if off + shown < #all then return { text = "Show more", fn = function() S().repOff = off + shown; refresh() end }
+    elseif off > 0 then return { text = "Back to the top", fn = function() S().repOff = nil; refresh() end } end
   end
   return spec
 end

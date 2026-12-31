@@ -239,6 +239,7 @@ Completion.lua
 CharPage.lua
 CompletionBoard.lua
 CharBoard.lua
+RepRewards.lua
 Reputation.lua
 RepPage.lua
 SimExport.lua

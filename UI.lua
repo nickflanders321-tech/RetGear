@@ -2917,6 +2917,25 @@ local function cardShow(l, on)
   l.cbg:SetShown(on); l.icEdge:SetShown(on); l.ic:SetShown(on); l.iconHit:SetShown(on)
   for k = 1, 4 do l.cedge[k]:SetShown(on) end
 end
+-- A plain line's icon as an item: its tooltip on the icon alone (as on the Gear tabs), Shift-click links it, Ctrl-click
+-- tries it on. Made the first time a line has one.
+function SET.lineItem(l, id)
+  local b = l.itemHit
+  if not id then if b then b:Hide() end return end
+  if not b then
+    b = CreateFrame("Button", nil, l); l.itemHit = b
+    b:SetAllPoints(l.dot)
+    b:RegisterForClicks("AnyUp")
+    b:SetScript("OnEnter", function(self)
+      GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+      if self.id and pcall(GameTooltip.SetItemByID, GameTooltip, self.id) then GameTooltip:Show() end
+    end)
+    b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    b:SetScript("OnClick", function(self, button) local fn = l:GetScript("OnClick"); if fn then fn(l, button) end end)
+  end
+  b.id = id
+  b:Show()
+end
 -- What a checklist's part and a box of totals add to a panel's line (made the first time a line is one, put away for
 -- every other line).
 function SET.lineExtras(l)
@@ -3212,7 +3231,8 @@ end
 -- the lines of a box from y down; each { text, right, dot = "ring" | "disc" | "bell" | "check", fn, tip }, or { head = text },
 -- a small heading over the lines after it. Returns the new y.
 -- A card (Current Gear's upgrades): { card = true, itemID, icon, quality, sel, text, right, fn, rightFn, tip, line }; once
--- one doesn't fit, none after it shows (the page brings the rest: fillShowcase's footer).
+-- one doesn't fit, none after it shows (the page brings the rest: fillShowcase's footer). A plain line with seq = true
+-- does the same; with tipItem = an item's ID, its icon shows the item's tooltip.
 local function fillLines(box, list, y, width, room)
   local shown, full = 0, false
   -- The dot follows the text size. A fixed 10 unit dot hung 3 below the line's top sat low beside small text and high
@@ -3228,7 +3248,8 @@ local function fillLines(box, list, y, width, room)
     local rw = (e.right and e.right ~= "") and (l.r:GetStringWidth() + 10) or 0
     local isz = (e.icon and not e.card) and (fsz + 3) or nil
     local indent = (isz and (isz + 7)) or (e.dot and (dsz + 7)) or 0
-    l.itemID, l.rightFn, l.line = e.card and e.itemID or nil, e.rightFn, e.line
+    l.itemID, l.rightFn, l.line = (e.card and e.itemID) or e.tipItem, e.rightFn, e.line
+    SET.lineItem(l, not e.card and e.tipItem or nil)
     SET.lineExtras(l)
     if e.part or e.box or e.tiles or e.pips then
       -- a part of a checklist (a tick box, its name and count, a bar, and what to do about it), a box of totals, numbers
@@ -3303,7 +3324,7 @@ local function fillLines(box, list, y, width, room)
     if e.dot == "check" and not isz then ds = dsz + 6; off = 3 end   -- (a tick is thin: bigger than a dot, on the same centre)
     l.dot:SetSize(ds, ds); l.dot:ClearAllPoints(); l.dot:SetPoint("TOPLEFT", l, "TOPLEFT", -off, isz and 0 or (off - dotTop))
     l.dot:SetShown((e.dot or isz) and true or false)
-    if room and y + th > room then l:Hide()
+    if (e.seq and full) or (room and y + th > room) then l:Hide(); full = full or e.seq or false
     else
       l:SetSize(width, math.max(th, 12)); l:ClearAllPoints(); l:SetPoint("TOPLEFT", box, "TOPLEFT", SPAD, -y)
       l.fn, l.tip = e.fn, e.tip

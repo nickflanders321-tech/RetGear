@@ -9,6 +9,8 @@
 --   timesaver.gg and expcarry.com list it). A filled crate gives favor only; with a Forged Delivery Receipt on it
 --   (15 favor from the camp's Uncertified Scribe, from Friendly) it gives 50 reputation (Wowhead news, 2 December 2026).
 --   Favor rewards and their standings: method.gg's two guides (3 November 2026).
+--   Every other faction's rewards (the user's ask, 2026-12-30): RepRewards.lua (tools/reps/gen.py), sorted here for this
+--   character: what your class can wear and the recipes of your professions, the rest as a count.
 local _, RG = ...
 local R = {}
 RG.Rep = R
@@ -92,6 +94,110 @@ local function done(q) return (RG.QuestDone and RG.QuestDone(q)) or false end
 local function onQuest(q) return C_QuestLog and C_QuestLog.IsOnQuest and C_QuestLog.IsOnQuest(q) or false end
 local function level() return (UnitLevel and UnitLevel("player")) or 60 end
 local function price(id) if not (id and RG.Price and RG.db and RG.db.prices) then return nil end return (RG.Price(id)) end
+
+-- ---------------------------------------------------------------------------
+-- What the other factions' standings give
+-- ---------------------------------------------------------------------------
+-- The cities, by hand (they sell no items for a standing): 10% off at Honored, the one discount that's confirmed (Blizzard's
+-- hotfix of 19 November names it for riding training; guides disagree on more at Revered and Exalted), and their mounts
+-- for other races at Exalted (games.gg's reputation guide, 26 December 2026).
+local CITIES = { [76] = { "Orc", "wolves" }, [530] = { "Troll", "raptors" }, [81] = { "Tauren", "kodos" }, [68] = { "Scourge", "skeletal horses" },
+  [72] = { "Human", "horses" }, [47] = { "Dwarf", "rams" }, [54] = { "Gnome", "mechanostriders" }, [69] = { "NightElf", "sabers" } }
+local CLASS_BIT = { WARRIOR = 1, PALADIN = 2, HUNTER = 4, ROGUE = 8, PRIEST = 16, SHAMAN = 64, MAGE = 128, WARLOCK = 256, DRUID = 1024 }
+local function hasBit(mask, bit) return floor(mask / bit) % 2 == 1 end
+
+-- can your class use it? Armor counts in the heaviest kind you wear at that level: a warrior isn't shown the cloth.
+local function forClass(id, lvl, mask)
+  local bit = CLASS_BIT[RG.PLAYER_CLASS or ""]
+  if mask and bit and not hasBit(mask, bit) then return false end
+  if not GetItemInfoInstant then return true end
+  local _, _, _, loc, _, class, sub = GetItemInfoInstant(id)
+  if class == 6 or class == 11 then return RG.PLAYER_CLASS == "HUNTER" end   -- ammunition and quivers
+  if class ~= 2 and class ~= 4 then return true end
+  if class == 4 and sub == 5 then return true end   -- (for looks only: the goblin towns' hats)
+  if class == 4 and sub and sub >= 1 and sub <= 4 and loc ~= "INVTYPE_CLOAK" then
+    local C = RG.ActiveClass
+    local best
+    for kind, from in pairs((C and C.armor) or {}) do if from <= max(level(), lvl or 0) and (not best or kind > best) then best = kind end end
+    return best == nil or sub == best
+  end
+  return RG.CanUse(id) and true or false
+end
+
+local gives, givesKey = {}, nil
+--- what a faction gives you, by standing: { [5 to 8] = { list, others = pieces for other classes, recipes = recipes for
+--- professions you don't have, profs = { those professions } } }, or nil when nothing is known. list: { id, name, quality,
+--- level (it needs), prof (a recipe's), recipe (what it teaches) }, your gear first, then what anyone can use, then your
+--- recipes; a city's are { text }. A piece sold for several levels is the one for yours.
+function R.rewards(id)
+  if not id then return nil end
+  local lvl = level()
+  local profs = (RG.Professions and RG.Professions()) or {}
+  local names = {}
+  for p in pairs(profs) do names[#names + 1] = p end
+  table.sort(names)
+  local key = (RG.PLAYER_CLASS or "") .. lvl .. table.concat(names, ",")
+  if key ~= givesKey then gives, givesKey = {}, key end
+  if gives[id] ~= nil then return gives[id] or nil end
+  local out
+  local city = CITIES[id]
+  if city then
+    out = { [6] = { list = { { text = "10% off its vendors, class training, riding and mounts" } } } }
+    if city[1] ~= RG.PLAYER_RACE then out[8] = { list = { { text = "Its mounts: " .. city[2] } } } end
+  end
+  local data = RG.REP_REWARDS and RG.REP_REWARDS[id]
+  for st = 5, 8 do
+    if data and data[st] then
+      local g = { list = {}, others = 0, recipes = 0, profs = {} }
+      local byName, otherSeen = {}, {}
+      for line in data[st]:gmatch("[^|]+") do
+        local iid, q, need, mask, prof, name = line:match("^(%d+);(%d*);(%d*);(%d*);([^;]*);(.*)$")
+        iid, need, mask = tonumber(iid), tonumber(need), tonumber(mask)
+        if prof ~= "" then
+          if profs[prof] then
+            g.list[#g.list + 1] = { id = iid, name = name, quality = tonumber(q), prof = prof, recipe = name:gsub("^%a+: ", ""), kind = 3 }
+          else
+            g.recipes = g.recipes + 1
+            if not g.profs[prof] then g.profs[prof] = true; g.profs[#g.profs + 1] = prof end
+          end
+        elseif not forClass(iid, need, mask) then
+          if not otherSeen[name] then otherSeen[name] = true; g.others = g.others + 1 end
+        else
+          local had = byName[name]
+          local hl, nl = had and had.level or 0, need or 0
+          -- (the same piece for several levels: the highest you can wear, else the lowest)
+          if not had then
+            local class = GetItemInfoInstant and select(6, GetItemInfoInstant(iid))
+            had = { id = iid, name = name, quality = tonumber(q), level = need, kind = (class == 2 or class == 4) and 1 or 2 }
+            byName[name] = had
+            g.list[#g.list + 1] = had
+          elseif (nl <= lvl and (hl > lvl or nl > hl)) or (nl > lvl and hl > lvl and nl < hl) then
+            had.id, had.level, had.quality = iid, need, tonumber(q)
+          end
+        end
+      end
+      table.sort(g.profs)
+      table.sort(g.list, function(a, b)
+        if a.kind ~= b.kind then return a.kind < b.kind end
+        if (a.quality or 0) ~= (b.quality or 0) then return (a.quality or 0) > (b.quality or 0) end
+        return a.name < b.name
+      end)
+      out = out or {}
+      out[st] = g
+    end
+  end
+  gives[id] = out or false
+  return out
+end
+
+--- the next standing that gives you something: its index and its list (R.rewards), or nil
+function R.nextReward(id, value)
+  local g = R.rewards(id)
+  if not g then return nil end
+  for st = (R.standing(value)) + 1, 8 do
+    if g[st] and #g[st].list > 0 then return st, g[st].list end
+  end
+end
 
 -- ---------------------------------------------------------------------------
 -- Craftsman's Writs
