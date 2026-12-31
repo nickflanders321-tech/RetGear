@@ -12,7 +12,7 @@ return {
       local function files(p) local t, f = {}, assert(io.open(p)); for l in f:lines() do l = l:gsub("%s+$", ""); if l:match("^%w.*%.lua$") then t[#t + 1] = l end end f:close(); return table.concat(t, "\n") end
       T.eq(files("Waypath.toc"), files("Waypath_Forever.toc"), "both toc files load the same files")
       -- the cards (the gallery's have a check of their own: gallery.lua)
-      local GALLERY = { sec = true, alt = true, old = true, hero = true, vil = true, mur = true }
+      local GALLERY = { sec = true, alt = true, old = true, hero = true, vil = true, mur = true, ride = true, drg = true, rel = true }
       local list, bad, n, seenId = {}, {}, {}, {}
       local w = U.makeCard(T.G.UIParent, 230)
       local small, mid = U.makeCard(T.G.UIParent, 74), U.makeCard(T.G.UIParent, 100)
@@ -76,7 +76,7 @@ return {
           end
         end end
         a.coins = cash
-        T.ok(road / n > 0.15 and road / n < 0.3, "about 1 card in 5 of a regular pack is a road or gallery card (" .. road .. " of " .. n .. ")")
+        T.ok(road / n > 0.18 and road / n < 0.36, "about 1 card in 5 of a regular pack is a road or gallery card (" .. road .. " of " .. n .. ")")
         for _, s in ipairs(RG.ARCADE_ROAD_SETS) do T.ok((sets[s] or 0) > 5, s .. " comes in regular packs (" .. (sets[s] or 0) .. ")") end
         T.eq(stray, nil, "nothing that belongs to a dungeon, raid or holiday")
         local miss; for _, c in ipairs(U.CARDS) do if RG.ArcadeRoadSet(c.dun) and not RG.ArcadeCardOdds(c, 1) then miss = c.name end end

@@ -33,7 +33,7 @@ return {
           if was[s] then double[#double + 1] = c.name .. ": " .. s end
           was[s] = true
         end
-        if (c.kind == 1 or c.kind == 3) and not c.mythic then
+        if (c.kind == 1 or c.kind == 3) and not c.mythic and not RG.ARCADE_ALT_OF[c.key or ""] then   -- (an alternate painting is the same card on purpose)
           local k = table.concat({ d.type, d.cost or "", d.atk or "", d.hp or "", text }, "|")
           if seen[k] then same[#same + 1] = c.name .. " = " .. seen[k] end
           seen[k] = c.name

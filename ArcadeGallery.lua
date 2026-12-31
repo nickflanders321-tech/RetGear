@@ -3,7 +3,8 @@
 --     list (RG.ARCADE_CARDS) at all before that, so no total, search, Album page or trade can give it away.
 --   Alternate paintings: a second picture of a famous card. It plays as that card, and the two share one place in a deck.
 --   Grand paintings: nine cards that make one picture. The Album page shows it whole, with the pieces you have.
---   Old School, Heroes and Villains, Grand Paintings: sets of their own, in every pack (as the road sets); a pack of only their cards is for sale too.
+--   Mounts and Beasts come at a run, Dragonflights stand in their flight's sparks, Relics hang in the air (ArcadeRoad.lua moves them).
+--   Old School, Heroes and Villains, Grand Paintings and those three: sets of their own, in every pack (as the road sets); a pack of only their cards is for sale too.
 -- How they are painted is in ArcadeRoad.lua; the pack fronts are Media/Arcade/GalleryPacks.blp (tools/arcade/gallery_packs.py).
 local _, RG = ...
 local MEDIA = "Interface\\AddOns\\Waypath\\Media\\Arcade\\"
@@ -90,23 +91,26 @@ table.insert(RG.ArcadeTipHooks, function(c)
 end)
 
 -- ---------------------------------------------------------------------------
--- The three sets: their fronts, colours and words
+-- The six sets: their fronts, colours and words
 -- ---------------------------------------------------------------------------
-local PACKS = { "Old School", "Heroes and Villains", "Grand Paintings" }
+local PACKS = { "Old School", "Heroes and Villains", "Grand Paintings", "Mounts and Beasts", "Dragonflights", "Relics" }
 local AT = {}
 for i, n in ipairs(PACKS) do if RG.ArcadeRoadSet and RG.ArcadeRoadSet(n) then AT[n] = i end end
-local function px(x, y, w, h) return MEDIA .. "GalleryPacks", (x + 1) / 1024, (x + w - 1) / 1024, (y + 1) / 1024, (y + h - 1) / 1024 end
+local function px(i, x, y, w, h) return MEDIA .. (i > 3 and "GalleryPacks2" or "GalleryPacks"), (x + 1) / 1024, (x + w - 1) / 1024, (y + 1) / 1024, (y + h - 1) / 1024 end
 do
   local front, boss = RG.PackCell, RG.BossCell
-  function RG.PackCell(name) local i = AT[name or ""]; if i then return px((i - 1) * 256, 0, 256, 384) end; if front then return front(name) end end
-  function RG.BossCell(name) local i = AT[name or ""]; if i then return px((i - 1) * 170, 384, 170, 170) end; if boss then return boss(name) end end
+  function RG.PackCell(name) local i = AT[name or ""]; if i then return px(i, (i - 1) % 3 * 256, 0, 256, 384) end; if front then return front(name) end end
+  function RG.BossCell(name) local i = AT[name or ""]; if i then return px(i, (i - 1) % 3 * 170, 384, 170, 170) end; if boss then return boss(name) end end
 end
 RG.PACK_KIT = RG.PACK_KIT or {}
 RG.ARCADE_THEMES = RG.ARCADE_THEMES or {}
 for n, t in pairs({
   ["Old School"] = { { "orc", { 0.5, 0.1, 0.08 }, { 0.98, 0.81, 0.27 } }, "Thrall", "First Print: Thrall", "plain, sturdy cards from another time", "Famous cards as they would have been printed long ago, in few inks and starry foil." },
   ["Heroes and Villains"] = { { "arcane", { 0.12, 0.11, 0.16 }, { 0.78, 0.8, 0.95 } }, "Paladin", "Hero: Paladin", "two heroes for each class, and those they fight", "Two heroes for each class in its own colors, and black cards that light up under your mouse." },
-  ["Grand Paintings"] = { { "elven", { 0.35, 0.14, 0.06 }, { 1, 0.78, 0.4 } }, "Ragnaros", "Painting: Ragnaros", "raid bosses, strongest beside each other", "Six raids, each one painting of nine cards: Molten Core, Blackwing Lair, Naxxramas, Zul'Gurub and both halves of Ahn'Qiraj." },
+  ["Grand Paintings"] = { { "elven", { 0.35, 0.14, 0.06 }, { 1, 0.78, 0.4 } }, "Ragnaros", "Painting: Ragnaros", "nine cards, one picture", "Six raids and four great battles, each one painting of nine cards." },
+  ["Mounts and Beasts"] = { { "timber", { 0.3, 0.17, 0.08 }, { 1, 0.8, 0.46 } }, "Black War Wolf", "Beast: King Mosh", "at a run, straight at you", "Famous mounts, rare cats, wolves and stranger things, all of them moving." },
+  ["Dragonflights"] = { { "dragon", { 0.28, 0.06, 0.05 }, { 1, 0.62, 0.32 } }, "Onyxia", "Flight: Alexstrasza", "five flights, each in its own fire", "Red, green, blue, bronze and black: five dragons of each flight, from the whelp to its leader." },
+  ["Relics"] = { { "arcane", { 0.16, 0.1, 0.05 }, { 1, 0.86, 0.5 } }, "Ragnaros", "Relic: Thunderfury", "famous weapons, painted large", "Twenty weapons everybody knows, hanging in their own light." },
 }) do
   if AT[n] then
     RG.PACK_KIT[n] = t[1]; RG.ARCADE_THEMES[n] = { about = t[4], has = t[5] }
@@ -123,7 +127,7 @@ end
 -- ---------------------------------------------------------------------------
 -- A grand painting, whole: the nine pieces side by side, those you don't have in the dark
 -- ---------------------------------------------------------------------------
-local MURALS = { "Molten Core", "Blackwing Lair", "Naxxramas", "Zul'Gurub", "Ruins of Ahn'Qiraj", "Temple of Ahn'Qiraj" }
+local MURALS = { "Molten Core", "Blackwing Lair", "Naxxramas", "Zul'Gurub", "Ruins of Ahn'Qiraj", "Temple of Ahn'Qiraj", "The Dark Portal", "Mount Hyjal", "The Fall of Lordaeron", "Gates of Ahn'Qiraj" }
 local pieces
 local function piecesOf(name)
   if not pieces then
@@ -163,7 +167,7 @@ function RG.ArcadeShowMural(name)
   local u = RG.ArcadeUI; if not u then return end
   if not win then
     win = CreateFrame("Frame", "WaypathPainting", UIParent, "BackdropTemplate")
-    u.darkPanel(win, PW * 3 + 40, PH * 3 + 160)
+    u.darkPanel(win, PW * 3 + 214, PH * 3 + 84)
     win:SetPoint("CENTER"); win:SetFrameStrata("FULLSCREEN_DIALOG"); win:EnableMouse(true); win:SetClampedToScreen(true)
     if UISpecialFrames then tinsert(UISpecialFrames, "WaypathPainting") end
     win.title = u.fs(win, "title", 18); win.title:SetPoint("TOP", 0, -14); win.title:SetTextColor(u.GOLDC[1], u.GOLDC[2], u.GOLDC[3])
@@ -184,13 +188,14 @@ function RG.ArcadeShowMural(name)
       win.pieces[i] = p
     end
     for i, n in ipairs(MURALS) do
-      local b = u.gbtn(win, n, 146, 28, function() win.mural = n; paintMural() end)
-      b:SetPoint("BOTTOMLEFT", win, "BOTTOMLEFT", 20 + (i - 1) % 3 * 150, 48 - math.floor((i - 1) / 3) * 32); win.tabs[i] = b
+      local b = u.gbtn(win, n, 160, 28, function() win.mural = n; paintMural() end)
+      b:SetPoint("TOPLEFT", win, "TOPLEFT", PW * 3 + 36, -62 - (i - 1) * 34 - (i > 6 and 14 or 0))   -- (the raids, then the battles)
+     ; win.tabs[i] = b
     end
     local x = u.gbtn(win, "Close", 86, 28, function() win:Hide() end); x:SetPoint("BOTTOMRIGHT", -20, 16)
   end
   local h = UIParent.GetHeight and UIParent:GetHeight() or 768
-  if type(h) == "number" and h > 100 then win:SetScale(math.min(1, (h - 30) / (PH * 3 + 160))) end
+  if type(h) == "number" and h > 100 then win:SetScale(math.min(1, (h - 30) / (PH * 3 + 84))) end
   win.mural = name or MURALS[1]
   paintMural(); win:Show()
   return win

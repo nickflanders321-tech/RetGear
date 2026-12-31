@@ -2,7 +2,7 @@
 Everything about a card but its picture is here (the pictures: gallery_art.py); `python3 tools/arcade/gallery.py lua` writes ArcadeGalleryCards.lua.
 A card: (style, name, key, tier, line under the name, rule, story). The rule is written with ArcadeRoadCards.lua's helpers; an alternate
 painting has none (it plays as the card it is painted from)."""
-SETS=[('Old School','First Print: '),('Heroes and Villains','Villain: '),('Grand Paintings','Painting: ')]
+SETS=[('Old School','First Print: '),('Heroes and Villains','Villain: '),('Grand Paintings','Painting: '),('Mounts and Beasts','Beast: '),('Dragonflights','Flight: '),('Relics','Relic: ')]
 ALTSET,SECSET='Alternate Art','Secret Rares'
 CARDS=[]
 def c(st,set_,pre,name,tier,line,rule,story,**k): CARDS.append(dict(style=st,set=set_,name=name,key=pre+name,tier=tier,line=line,rule=rule,story=story,base=k.get('base'),cls=k.get('cls'),k=k.get('k'),cell=k.get('cell'),kind=k.get('kind')))
@@ -25,7 +25,7 @@ sec('The Keeper','5adc96','M(8, 5, 8, "humanoid", "", { bc = { summon(3, tk("Gro
 sec('The Veteran','ff9650','M(5, 4, 6, "humanoid", "", { bc = { buff(1, 1, "fother") } })','Honor, says the old orc, is what you do when nobody pays you.')
 sec('The Chicken','ffdc6e','M(1, 1, 1, "beast", "", { dr = { draw(2) } })','It has been following you since Westfall. It knows.')
 # ---------------------------------------------------------------- alternate paintings: a second picture of a famous card
-def alt(n,line,s): c('alt',ALTSET,'Alt: ',n,5,line,'',s,base=n)
+def alt(n,line,s,**x): c('alt',ALTSET,'Alt: ',n,5,line,'',s,base=n,**x)
 alt('Ragnaros','Rising from the lava','He does not climb out of the fire. The fire stands up.')
 alt('Lady Sylvanas Windrunner','Ranger-General of Silvermoon','Before the banshee, the bow.')
 alt('Onyxia','Lady Katrana Prestor','The whole court bowed to a dragon.')
@@ -210,6 +210,185 @@ mur("Temple of Ahn'Qiraj",(
  ('Princess Huhuran',3,'M(7, 5, 7, "beast", "poison")','Bring something against poison. Bring it for everyone.'),
  ("Emperor Vek'nilash",4,'M(8, 7, 7, "humanoid", "taunt")','Ah, lambs to the slaughter. His brother likes that line.'),
  ('Ouro',4,'M(8, 7, 7, "beast", "stealth", { bc = { dmg(2, "emin") } })','The ground is quiet now. Do not stand on it.')))
+# ================================================================ v1.119: more of what people liked, and three new sets
+sec('The Overlord','ff6e3c','M(8, 7, 7, "humanoid", "windfury", { trig = on("kill", { buff(1, 1, "self") }) })','He swings once. The line behind you falls down too.')
+sec('The Cat','8cd2ff','M(9, 1, 9, "beast", "", { dr = { dmg(9, "min") } })','No cats were harmed. That is the reason you are still alive.')
+sec('The Timeless','ffd25a','M(9, 7, 7, "dragonkin", "", { bc = { draw(2), less(2) } })','You will have met him yesterday. He was sorry about it.')
+sec('The Fisherman','6ee6d2','M(4, 3, 5, "humanoid", "", { eot = { draw(1) } })','He owes a turtle a book. The turtle can wait.')
+sec('The Silent One','c8e6ff','M(7, 4, 7, "undead", "", { bc = { revive(2) } })','She has seen you more often than your friends have.')
+sec('The Dark Rider','a06eff','M(7, 6, 5, "undead", "charge", { trig = on("kill", { heal(3, "fface") }) })','The horse knows the way. He only holds on.')
+sec('The Innkeeper','ffb45a','M(5, 3, 6, "humanoid", "", { eot = { heal(4, "fface") } })','Your room is ready. It has been ready since level five.')
+sec('The Mrgl','5affc8','M(3, 2, 3, "murloc", "", { bc = { summon(4, tk("Murloc", 1, 1, "INV_Misc_MonsterHead_02", "murloc")) } })','Mrglglglgl. (Translation: there are more of us.)')
+# ---------------------------------------------------------------- forty more alternate paintings: people, weapons and places
+alt('Heigan the Unclean','Leading the dance','One, two, three, step. Four, and you are late.')
+alt('Rhonin','Red robes over Dalaran','Three great books behind him, and no spare time.')
+alt('Varimathras','Loyal, for now','He bows very low. It keeps his face out of the light.')
+alt('General Drakkisath','At the top of the spire','Behind this one door, everybody wants a cloak.')
+alt('The Beast','In the furnace hall','Every rug in Blackrock Spire asks after him.')
+alt('Patchwerk','Fresh from the slab','He was four people. All four of them wanted to play.')
+alt('Thaddius','The switch is thrown','Stalagg and Feugen would be proud. They are most of him.')
+alt('Maexxna','In the dark of the web','Eight legs, eight eyes, and one very sticky wall.')
+alt('Grand Widow Faerlina','Before her worshippers','Kneel, she says. The four on the left already have.')
+alt('Loatheb','The garden grows','Nothing dies in this garden. It only changes its mind.')
+alt('Broodlord Lashlayer','On the stairs','He has never once stopped knocking people back down.')
+alt('Chromaggus','All five colors','Bring sand. Bring more sand than that.')
+alt('Magmadar','Off the leash','The oldest hound in the core, and the worst behaved.')
+alt('Golemagg the Incinerator','With both his dogs','Good boys, both of them, right up to the end.')
+alt('Garr','Eight stones round him','He used to wear these chains. Now he collects them.')
+alt('High Priest Thekal','The tiger underneath','Shirvallah, fill him with your rage. There is a lot of it.')
+alt('Ouro','Out of the sand','The desert has a mouth. It opened under the healers.')
+alt('Ossirian the Unscarred','In the sandstorm','No blade has ever marked him. The crystals did not ask.')
+alt('Fandral Staghelm','Under the World Tree','He grew a tree to live forever. Ask him how that went.')
+alt('Anachronos','At the Caverns of Time','He kept one half of a scepter and all of the blame.')
+alt('Omen','Once a year','They light the lanterns for joy. They light them for him too.')
+alt('Mutanus the Devourer','Out of the dream','It followed the druid back from sleep. It was hungry.')
+alt('Archmage Arugal','On the high balcony','The howling below is choir practice, he says.')
+alt('Mekgineer Thermaplugg','With his finger on it','He is winning a war against his own city.')
+alt('Charlga Razorflank','The heart of the thorns','She had a bargain with something cold. It came to collect.')
+alt('Archaedas','The vault wakes','He was told to wait. Nobody told him to stop.')
+alt('Sulfuras, Hand of Ragnaros','In its master\'s fist','You may have it when he is finished with it.',kind=1)
+alt('Gluth','Off his chain','He is a good boy. He was several good boys.')
+alt('Ashbringer','Carried by the Highlord','For one winter, the dead were afraid of a name.',kind=1)
+alt('Andonisus, Reaper of Souls','Lord Barov kept it','A soft hum. It stops only when somebody else does.',kind=1)
+alt('The Twin Blades of Azzinoth','Crossed, over fel fire','You are not prepared. The blades are not sorry.',kind=1)
+alt('Stormwind City','A shadow over the keep','The bells were for a wedding. Then somebody looked up.',kind=3)
+alt('Ironforge','Fire in the Great Forge','It has not gone out since the day they lit it.',kind=3)
+alt('Darnassus','When Elune is full','The lake holds one moon. The city holds the other.',kind=3)
+alt('Orgrimmar','The storm answers','They built it in the desert, and he taught it to rain.',kind=3)
+alt('Thunder Bluff','The spirits come home','At sunset the old chiefs walk between the tents.',kind=3)
+alt('Undercity','Below the throne','A river of green, and a ceiling full of whispers.',kind=3)
+alt('Blackrock Spire','Wings on the summit','Half the mountain wants the top. The top has wings.',kind=3)
+alt('Moonglade','Dancing for no one','No fighting here, by order of a very large elk.',kind=3)
+alt('Hyjal Summit','The burning sky','Ten thousand years, and it came down to one tree.',kind=3)
+# ---------------------------------------------------------------- mounts and beasts: at a run
+def ride(n,t,line,k,rule,s): c('ride','Mounts and Beasts','Beast: ',n,t,line,rule,s,k=k)
+ride('Black War Wolf',3,'Mount of the Horde','e0503c','M(5, 5, 4, "beast", "charge")','He was bred for war. He would settle for a ham.')
+ride('Black War Steed',3,'Mount of the Alliance','6e96ff','M(5, 4, 5, "beast", "rush", { bc = { armor(3) } })','Steel shoes, steel face, and nerves to match.')
+ride('Black War Ram',3,'Mount of Ironforge','ffa050','M(5, 3, 7, "beast", "taunt")','He does not go around things.')
+ride('Black War Saber',3,'Mount of Darnassus','c882ff','M(5, 5, 4, "beast", "stealth")','You hear the armor. You never hear the paws.')
+ride('Black War Raptor',3,'Mount of the Darkspear','ff6450','M(4, 5, 3, "beast", "rush")','The feathers are his. The teeth are also his.')
+ride('Black War Kodo',3,'Mount of Thunder Bluff','dcaa64','M(6, 4, 8, "beast", "taunt")','He was late to every battle. Then the battle was over.')
+ride('Red Skeletal Warhorse',3,'Mount of the Undercity','c864ff','M(5, 5, 4, "undead", "", { dr = { summon(1, tk("Bone Pile", 1, 3, "INV_Misc_Bone_08", "undead", "taunt")) } })','No feed, no stable, no complaints.')
+ride('Red Mechanostrider',2,'Mount of Gnomeregan','ff8c50','M(4, 4, 3, "elemental", "rush", { dr = { dmg(1, "rand") } })','The manual says it cannot explode. The manual is burnt.')
+ride('Dreadsteed',4,'A warlock\'s mount','ff6428','M(6, 5, 5, "demon", "charge", { bc = { txt(dmg(2, "fface"), "Deal 2 damage to your hero") } })','He cost three candles, one bell, and a lot of gold.')
+ride('Paladin\'s Charger',4,'A paladin\'s mount','ffdc78','M(6, 4, 6, "beast", "shield", { bc = { heal(3, "fface") } })','He was redeemed too. It took a whole bag of oats.')
+ride('Winterspring Frostsaber',4,'Friend of the Wintersabers','b4a0ff','M(5, 4, 5, "beast", "rush", { bc = { txt(op("freeze", "randmin"), "Freeze a random enemy minion") } })','Earned one piece of meat at a time, for months.')
+ride('Swift Zulian Tiger',5,'Prize of Zul\'Gurub','78e664','M(7, 7, 5, "beast", "charge")','The High Priest had one tiger to spare. Exactly one.')
+ride('Swift Razzashi Raptor',5,'Prize of Zul\'Gurub','c8e650','M(6, 6, 4, "beast", "windfury")','Every raid wanted him. He picked the quiet one.')
+ride('Rivendare\'s Deathcharger',5,'Prize of Stratholme','8c8cff','M(7, 7, 6, "undead", "", { dr = { revive(1) } })','The Baron died forty times that week. The horse yawned.')
+ride('Black Qiraji Battle Tank',5,'Prize of the Scarab Lord','b45aff','M(8, 6, 8, "beast", "taunt", { bc = { dmg(2, "emin") } })','One gong, one rider, and a line outside the gate.')
+ride('Riding Turtle',3,'Slow and very sure','6edc96','M(3, 1, 7, "beast", "taunt")','He will get there. He has never said when.')
+ride('Wildhammer Gryphon',2,'Wings of Aerie Peak','dcbe82','M(4, 3, 4, "beast", "rush")','He knows every rooftop from here to Ironforge.')
+ride('Hippogryph',2,'Wings of Feathermoon','50c8dc','M(4, 4, 3, "beast", "", { bc = { draw(1) } })','Half stag, half raven, and all opinions.')
+ride('Wild Felsteed',2,'A borrowed nightmare','ff823c','M(4, 4, 4, "demon", "")','The hoofprints are still warm in the morning.')
+ride('Broken Tooth',4,'Rare cat of the Badlands','f0b45a','M(4, 4, 3, "beast", "windfury")','Hunters slept beside this rock for a week. He did not.')
+ride('King Mosh',4,'Tyrant of Un\'Goro','ff7846','M(8, 8, 7, "beast", "")','The ground shakes. By then it is a little late.')
+ride('Humar the Pridelord',4,'Black lion of the Barrens','8ca0c8','M(5, 5, 4, "beast", "", { bc = { summon(2, tk("Lioness", 2, 1, "Ability_Mount_JungleTiger", "beast")) } })','One tree, one shadow, and it is not from the tree.')
+ride('Lupos',3,'Ghost wolf of Duskwood','aac8ff','M(4, 3, 4, "beast", "lifesteal")','The night watch counts him twice, to be polite.')
+ride('Echeyakee',3,'The White Mist','e6f0ff','M(4, 5, 2, "beast", "stealth")','Blow the horn. He comes because he wants to.')
+ride('Rak\'shiri',3,'Frost cat of Winterspring','78dcff','M(4, 3, 5, "beast", "", { trig = on("attack", { txt(op("freeze", "randmin"), "Freeze a random enemy minion") }) })','Blue as the ice, and only a little warmer.')
+ride('Old Cliff Jumper',2,'Wolf of the Hinterlands','b4aa8c','M(3, 3, 3, "beast", "rush")','He has jumped every cliff. He has regretted two.')
+ride('Gahz\'rilla',4,'Terror of the sacred pool','64f0dc','M(8, 6, 8, "beast", "", { trig = on("hurt", { buff(2, 0, "self") }) })','You rang the gong. You read the sign, and you rang it.')
+ride('Clutchmother Zavas',2,'Queen of the Slithering Scar','dcdc3c','M(4, 3, 4, "beast", "", { dr = { summon(2, tk("Silithid Hatchling", 1, 1, "INV_Misc_AhnQirajTrinket_04", "beast")) } })','Her children are all over the crater. Watch your step.')
+ride('Nessy',3,'Seen once in Loch Modan','78aadc','M(6, 4, 7, "beast", "stealth")','Three dwarves saw her. Nine kegs saw the dwarves.')
+ride('Uhk\'loc',2,'Old ape of Fungal Rock','a0d2f0','M(4, 3, 5, "beast", "", { bc = { draw(1) } })','He keeps a mushroom for later. He keeps all of them.')
+# ---------------------------------------------------------------- dragonflights: five flights of five, each in its own fire
+FL=dict(Red='ff5a3c',Green='5ae678',Blue='5abeff',Bronze='ffc85a',Black='b464ff')
+def flight(f,rows):
+    for n,t,line,rule,s in rows: c('drg','Dragonflights','Flight: ',n,t,line,rule,s,k=FL[f],cls=None)
+flight('Red',(
+ ('Alexstrasza',5,'The Life-Binder','M(9, 8, 8, "dragonkin", "", { bc = { heal(10, "fface") } })','Every living thing is a gift. Some gifts breathe fire.'),
+ ('Vaelastrasz',4,'Red flight, still himself','M(7, 6, 6, "dragonkin", "", { bc = { mana(1), draw(1) } })','He asks for heroes. He asks as if he knows the ending.'),
+ ('Caelestrasz',3,'Red flight, at the Scarab Wall','M(6, 5, 6, "dragonkin", "", { trig = on("spell", { dmg(1, "emin") }) })','He went into the temple so the gate could close.'),
+ ('Red Dragonspawn',2,'Red flight, on watch','M(4, 4, 4, "dragonkin", "taunt")','He guards the eggs. He has named all of them.'),
+ ('Crimson Whelp',1,'Red flight, four weeks old','M(2, 2, 2, "dragonkin", "", { bc = { dmg(1) }, tgt = "any" })','He sneezed. They are rebuilding the barn.')))
+flight('Green',(
+ ('Ysera',5,'The Dreamer','M(9, 5, 10, "dragonkin", "", { eot = { disc("spell") } })','Her eyes are closed. She can see you perfectly well.'),
+ ('Eranikus',4,'Green flight, awake again','M(7, 5, 7, "dragonkin", "", { bc = { txt(op("silence", "t"), "Silence an enemy minion") }, tgt = "emin" })','He woke from the worst dream there is. He remembers it.'),
+ ('Taerar',3,'Green flight, in pieces','M(6, 4, 5, "dragonkin", "", { dr = { summon(3, tk("Shade of Taerar", 1, 2, "Spell_Shadow_ShadeTrueSight", "dragonkin")) } })','Fear broke him in three. All three pieces are angry.'),
+ ('Green Wyrmkin',2,'Green flight, half asleep','M(4, 3, 5, "dragonkin", "", { bc = { op("root", "randmin") } })','Speak softly near the trees. He is still dreaming.'),
+ ('Emerald Whelp',1,'Green flight, napping','M(2, 1, 3, "dragonkin", "", { eot = { heal(1, "fface") } })','It sleeps on your pack. The pack is heavier in the morning.')))
+flight('Blue',(
+ ('Malygos',5,'The Spell-Weaver','M(9, 5, 9, "dragonkin", "", { sp = 4 })','He taught magic to the world, and then regretted the world.'),
+ ('Azuregos',4,'Blue flight, keeper of Azshara','M(7, 5, 6, "dragonkin", "", { bc = { disc("spell"), disc("spell") } })','He looks after old secrets, and one very kind ghost.'),
+ ('Arygos',3,'Blue flight, son of Malygos','M(6, 4, 6, "dragonkin", "", { bc = { txt(op("freeze", "emin"), "Freeze all enemy minions") } })','His father does not write. He went to war anyway.'),
+ ('Blue Dragonspawn',2,'Blue flight, in Winterspring','M(3, 2, 4, "dragonkin", "", { sp = 1 })','It smells of snow and old paper.'),
+ ('Azure Whelp',1,'Blue flight, very cold','M(2, 2, 2, "dragonkin", "", { bc = { txt(op("freeze", "t"), "Freeze an enemy minion") }, tgt = "emin" })','It ate a wand. It is feeling much better now.')))
+flight('Bronze',(
+ ('Nozdormu',5,'The Timeless One','M(9, 7, 8, "dragonkin", "", { bc = { draw(3) } })','He knows how he dies. He has it written down somewhere.'),
+ ('Anachronos',4,'Bronze flight, at the caverns','M(7, 6, 6, "dragonkin", "", { bc = { op("bounce", "t") }, tgt = "emin" })','He will tell you the story from the start. All of it.'),
+ ('Occulus',3,'Bronze flight, lost in time','M(5, 5, 4, "dragonkin", "rush")','He flew left at last Tuesday, and here he is.'),
+ ('Bronze Dragonspawn',2,'Bronze flight, at the door','M(4, 3, 5, "dragonkin", "taunt")','You cannot come in. You already left.'),
+ ('Bronze Drakonid',2,'Bronze flight, second watch','M(3, 3, 2, "dragonkin", "", { bc = { less(1) } })','His shift ended an hour from now.')))
+flight('Black',(
+ ('Neltharion',5,'Before he was Deathwing','M(10, 10, 10, "dragonkin", "taunt")','The earth was his to look after. It asked him for a favor.'),
+ ('Onyxia',4,'Black flight, brood mother','M(8, 6, 7, "dragonkin", "", { bc = { summon(2, tk("Whelp", 1, 1, "INV_Misc_Head_Dragon_Black", "dragonkin", "rush")) } })','She keeps a cave, a court, and forty eggs on the left.'),
+ ('Teremus the Devourer',3,'Black flight, always hungry','M(6, 6, 5, "dragonkin", "", { trig = on("kill", { heal(3, "fface") }) })','He flies the same circle every day. Guess who is under it.'),
+ ('Black Dragonspawn',2,'Black flight, on parade','M(4, 4, 3, "dragonkin", "", { bc = { armor(2) } })','He has polished that armor every day for the visitors.'),
+ ('Black Whelp',1,'Black flight, one of many','M(1, 1, 1, "dragonkin", "rush")','There are only a few of them. A few, and then a few more.')))
+# ---------------------------------------------------------------- relics: famous weapons, painted large
+def relic(n,t,line,k,rule,s): c('rel','Relics','Relic: ',n,t,line,rule,s,k=k,kind=1)
+relic('Thunderfury',5,'Blade of the Windseeker','78d2ff','S(6, { wp("Thunderfury", 4, 3), dmg(1, "emin") })','A prince is inside. He has asked, politely, to be let out.')
+relic('Sulfuras',5,'Hand of Ragnaros','ff8232','S(8, { wp("Sulfuras", 7, 2), dmg(5, "rand") })','Eighty arcanite bars, and a hammer that hates you.')
+relic('The Ashbringer',5,'Blade of the Scarlet Highlord','ffd76e','S(7, { wp("Ashbringer", 5, 3), kw("shield", "fmin") })','It was forged from a dark crystal that chose the light.')
+relic('Corrupted Ashbringer',5,'It whispers to its owner','82f064','S(6, { wp("Corrupted Ashbringer", 6, 2), txt(dmg(2, "fface"), "Deal 2 damage to your hero") })','Take it to the cathedral. See who kneels, and who runs.')
+relic('Quel\'Serrar',4,'The High Blade','aad2ff','S(5, { wp("Quel\'Serrar", 4, 2), armor(5) })','Reforged in dragon fire. The dragon was not asked.')
+relic('Benediction',4,'Light, on one side','ffe696','S(5, { wp("Benediction", 2, 3), heal(6, "fface") })','Turn it over and it heals nobody.')
+relic('Ashkandi',4,'Greatsword of the Brotherhood','ff7850','S(6, { wp("Ashkandi", 6, 2) })','The letters A and L are cut in the handle. Everybody knows.')
+relic('Rhok\'delar',4,'Longbow of the Ancient Keepers','8ce65a','S(5, { wp("Rhok\'delar", 3, 3), dmg(3) }, "any")','Four demons, fought alone. No pets, no friends, no excuses.')
+relic('Zin\'rokh',4,'Destroyer of Worlds','50dcc8','S(6, { wp("Zin\'rokh", 5, 2), dmg(1, "emin") })','No worlds so far. It has had a good go at the furniture.')
+relic('Might of Menethil',5,'Hammer of a fallen house','6eb4ff','S(7, { wp("Might of Menethil", 6, 2), summon(1, tk("Risen Footman", 4, 4, "INV_Misc_Bone_HumanSkull_01", "undead")) })','It was in the family for years. Then the family was the problem.')
+relic('Gressil',4,'Dawn of Ruin','b48cff','S(5, { wp("Gressil", 5, 2) })','The dawn it is named after has not happened yet.')
+relic('Dark Edge of Insanity',5,'Cut from an old god','e650b4','S(7, { wp("Dark Edge of Insanity", 6, 2), op("silence", "t") }, "emin")','The eye blinks. It only does it when you look away.')
+relic('Bonereaver\'s Edge',4,'Pride of the Molten Core','f0d2a0','S(5, { wp("Bonereaver\'s Edge", 4, 3) })','Armor is an opinion. This sword disagrees.')
+relic('Spinal Reaper',4,'Carved from something large','dcdcc8','S(6, { wp("Spinal Reaper", 5, 2), draw(1) })','The something large would like it back.')
+relic('Crul\'shorukh',4,'Edge of Chaos','ff9646','S(5, { wp("Crul\'shorukh", 4, 2), buff(1, 1, "fother") })','It was made to end arguments. It has started several.')
+relic('Perdition\'s Blade',4,'A dagger that burns','ff6e32','S(4, { wp("Perdition\'s Blade", 3, 2), dmg(2) }, "any")','Keep it in a stone sheath. The leather one is gone.')
+relic('The Hungering Cold',4,'Frost from Naxxramas','82dcff','S(6, { wp("The Hungering Cold", 4, 3), txt(op("freeze", "t"), "Freeze an enemy minion") }, "emin")','It is not the blade that is cold. It is the way it looks at you.')
+relic('The Untamed Blade',3,'Won in Blackwing Lair','ff5a5a','S(5, { wp("The Untamed Blade", 4, 2), armor(3) })','Now and then it swings first and asks you later.')
+relic('Skullflame Shield',3,'It looks back at you','ffb43c','S(4, { armor(6), dmg(1, "emin") })','The skull laughs when you block. You will get used to it.')
+relic('Deathbringer',3,'From the brood mother\'s hoard','96d2c8','S(5, { wp("Deathbringer", 4, 2), dmg(2, "rand") })','She slept on it for years. There is a dent in the dragon.')
+# ---------------------------------------------------------------- four more grand paintings: the great battles
+mur('The Dark Portal',(
+ ('Infernal of the Second Wave',3,'M(6, 5, 6, "demon", "", { bc = { dmg(1, "min") } })','It fell out of the sky, and stood up.'),
+ ('Dreadlord',3,'M(6, 4, 6, "demon", "lifesteal")','He came through smiling. That was the worst part.'),
+ ('Doomguard Captain',4,'M(7, 7, 6, "demon", "charge", { bc = { txt(dmg(2, "fface"), "Deal 2 damage to your hero") } })','He counts the soldiers on the wall. He likes the number.'),
+ ('Felguard Elite',3,'M(5, 5, 4, "demon", "rush")','One axe, two arms, no days off.'),
+ ('Lord Kazzak',5,'M(10, 9, 9, "demon", "", { bc = { dmg(3, "emin") }, trig = on("edeath", { heal(2, "fface") }) })','He stood at the wrong side of the door for a very long time.'),
+ ('Felhound',2,'M(4, 4, 3, "demon", "", { bc = { op("silence", "t") }, tgt = "emin" })','It can smell a mage from two islands away.'),
+ ('Orc of the First War',2,'M(5, 5, 4, "humanoid", "rush")','He walked out of a dying world, and he was thirsty.'),
+ ('Imp Herald',2,'M(3, 2, 2, "demon", "", { bc = { summon(2, tk("Imp", 1, 1, "Spell_Shadow_SummonImp", "demon")) } })','He reads out the titles. It takes most of the afternoon.'),
+ ('Defender of Nethergarde',3,'M(5, 3, 7, "humanoid", "taunt")','He asked for a quiet post by the sea.')))
+mur('Mount Hyjal',(
+ ('Ancient of War',3,'M(7, 5, 8, "elemental", "taunt")','He was planted here, in case of exactly this.'),
+ ('Malfurion Stormrage',4,'M(8, 5, 7, "humanoid", "", { bc = { summon(2, tk("Treant", 2, 2, "Ability_Druid_ForceofNature", "elemental", "taunt")) } })','He asks the forest for help. The whole forest stands up.'),
+ ('Tyrande Whisperwind',4,'M(6, 4, 6, "humanoid", "", { bc = { dmg(3, "rand"), heal(3, "fall") } })','The stars fell where she pointed.'),
+ ('Thrall',4,'M(7, 5, 6, "humanoid", "", { bc = { dmg(2, "rand"), dmg(2, "rand"), dmg(2, "rand") } })','He held the last camp, and then he held the hill behind it.'),
+ ('Archimonde',5,'M(10, 10, 9, "demon", "", { bc = { op("destroy", "t") }, tgt = "emin" })','He climbed all that way for a tree. The tree was ready.'),
+ ('Lady Jaina Proudmoore',4,'M(6, 3, 6, "humanoid", "", { bc = { txt(op("freeze", "emin"), "Freeze all enemy minions") } })','She held the first camp until the last cart was gone.'),
+ ('Cairne Bloodhoof',3,'M(6, 5, 6, "humanoid", "taunt", { dr = { heal(5, "fface") } })','He came for his friend. He stayed for the mountain.'),
+ ('Scourge Ghoul',2,'M(4, 4, 3, "undead", "", { trig = on("kill", { buff(1, 1, "self") }) })','The first ten thousand were only the beginning.'),
+ ('Falling Infernal',2,'M(6, 5, 5, "demon", "", { bc = { dmg(2, "rand") } })','The night sky was full of them. So was the lake.')))
+mur('The Fall of Lordaeron',(
+ ('Cult Necromancer',3,'M(5, 3, 5, "humanoid", "", { eot = { summon(1, tk("Skeleton", 1, 1, "INV_Misc_Bone_HumanSkull_01", "undead")) } })','He sold the farmers their grain. He had read the label.'),
+ ('Frost Wyrm',4,'M(8, 7, 6, "undead", "", { bc = { txt(op("freeze", "emin"), "Freeze all enemy minions") } })','It had been dead for an age. Nobody had told the wings.'),
+ ('Crypt Fiend',3,'M(5, 4, 5, "undead", "", { bc = { op("root", "randmin") } })','Its people had a kingdom too, before all this.'),
+ ('Stitched Abomination',3,'M(6, 5, 7, "undead", "taunt")','Several townspeople, working together at last.'),
+ ('Prince Arthas',5,'M(9, 8, 7, "humanoid", "", { trig = on("kill", { summon(1, tk("Risen Footman", 2, 2, "INV_Misc_Bone_HumanSkull_01", "undead")) }) })','He came home with the bells ringing, and went to see the king.'),
+ ("Mal'Ganis",4,'M(8, 6, 7, "demon", "", { bc = { op("steal", "randmin") } })','He is a turtle. No, wait. He is a dreadlord.'),
+ ('Risen Footman',2,'M(3, 3, 2, "undead", "", { dr = { summon(1, tk("Bones", 1, 1, "INV_Misc_Bone_08", "undead")) } })','He still stands in line. He is still waiting for orders.'),
+ ('Last Knight of the Silver Hand',3,'M(6, 4, 5, "humanoid", "taunt shield")','One bridge, one hammer, and enough time for the others.'),
+ ('Plague Hound',2,'M(3, 3, 3, "undead", "poison")','It was somebody\'s good dog.')))
+mur("Gates of Ahn'Qiraj",(
+ ('Caelestrasz',3,'M(7, 6, 6, "dragonkin", "", { bc = { dmg(2, "emin") } })','Red for fire. He went first.'),
+ ('Merithra',3,'M(7, 5, 7, "dragonkin", "", { bc = { heal(6, "fall") } })','Green for the dream. She is still asleep in there.'),
+ ('Arygos',3,'M(7, 5, 6, "dragonkin", "", { sp = 2 })','Blue for the spell that held the wall.'),
+ ('Fandral Staghelm',3,'M(6, 4, 6, "humanoid", "", { bc = { summon(2, tk("Treant", 2, 2, "Ability_Druid_ForceofNature", "elemental")) } })','He lost a son here. He threw the key away himself.'),
+ ('Anachronos',5,'M(9, 7, 8, "dragonkin", "", { bc = { txt(op("freeze", "emin"), "Freeze all enemy minions"), draw(1) } })','He sealed the gate for a thousand years. It was nearly enough.'),
+ ('High Overlord Saurfang',4,'M(8, 7, 7, "humanoid", "", { trig = on("kill", { buff(2, 2, "self") }) })','He led them all, both colors, over one wall.'),
+ ('Qiraji Mindslayer',2,'M(5, 3, 6, "beast", "", { bc = { op("silence", "t") }, tgt = "emin" })','It waited behind a door for all of history, thinking.'),
+ ('Anubisath Warbringer',2,'M(6, 5, 7, "giant", "taunt")','The first thing through the gate had to stoop.'),
+ ('Imperial Qiraji Destroyer',3,'M(7, 7, 6, "humanoid", "windfury")','Two swords for arms. He has never held a cup of tea.')))
 def slug(k): import re; return re.sub('[^a-z0-9]','',k.lower())
 for x in CARDS: x['id']=slug(x['key'])
 if __name__=='__main__':

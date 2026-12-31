@@ -37,7 +37,7 @@ LOOKALIKE = {eval(n): int(d) for n, d in re.findall(r'\[("(?:[^"\\]|\\.)*")\] = 
 # the road cards (ArcadeRoadCards.lua, five sets of their own): each is painted, its figure on the road art sheets, never a live model
 _rs = re.search(r'RG\.ARCADE_ROAD_SETS = \{([^}]*)\}', open('ArcadeRoadCards.lua', encoding='utf-8').read())
 ROAD_SETS = set(re.findall(r'"([^"]+)"', _rs.group(1))) if _rs else set()
-ROAD_SETS |= {'Old School', 'Heroes and Villains', 'Grand Paintings', 'Alternate Art'}   # (the gallery, ArcadeGalleryCards.lua: painted too)
+ROAD_SETS |= {'Old School', 'Heroes and Villains', 'Grand Paintings', 'Mounts and Beasts', 'Dragonflights', 'Relics', 'Alternate Art'}   # (the gallery, ArcadeGalleryCards.lua: painted too)
 issues = collections.defaultdict(list)
 for i, kind, name, tier, ref, text, disp, cid, owner, dup in cards:
     if kind == '2':

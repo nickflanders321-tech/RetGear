@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.119.0
+- **Three new card sets, in every pack:**
+  - **Mounts and Beasts** (30 cards): famous mounts, rare cats, wolves, King Mosh and more, all moving at a run.
+  - **Dragonflights** (25 cards): five dragons each of the red, green, blue, bronze and black flights, from the whelp to its leader, with sparks in the flight's own color.
+  - **Relics** (20 cards): Thunderfury, Sulfuras, the Ashbringer and 17 more famous weapons, painted large and hanging in the air.
+- **40 more alternate paintings,** 80 in all. For the first time there are weapons and places too: Stormwind with a dragon over the keep, Orgrimmar in a storm, the Twin Blades of Azzinoth.
+- **Four new Grand Paintings** of nine cards each: The Dark Portal, Mount Hyjal, The Fall of Lordaeron and the Gates of Ahn'Qiraj. The paintings' window now has its buttons down the side, so the picture is bigger.
+- Every new set has its own frame and its own pack in the Shop.
+
 ## v1.118.0
 - **The new cards are in every pack.** Normal, jumbo and super jumbo packs now also hold the cards of all eight sets of The Road: Legends of the Road, Famous Places, Companions and Common Folk, The Spellbook, Battlegrounds, Old School, Heroes and Villains, and Grand Paintings. About 1 card in 5 is one of them, so free and earned packs can hold them too.
 - The sets' own packs stay in the Shop for 70 coins, for when you only need the last few cards of a set.

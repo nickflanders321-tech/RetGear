@@ -10,7 +10,7 @@ return {
       local U, B = RG.ArcadeUI, RG.Battle
       local a = U.store(); a.coins = 1000000
       local function count(st) local n = 0; for _, c in ipairs(U.CARDS) do if c.road and c.road.st == st then n = n + 1 end end return n end
-      for st, want in pairs({ alt = 40, old = 30, hero = 18, vil = 24, mur = 54, sec = 0 }) do T.eq(count(st), want, "cards of the " .. st .. " kind in the list") end
+      for st, want in pairs({ alt = 80, old = 30, hero = 18, vil = 24, mur = 90, ride = 30, drg = 25, rel = 20, sec = 0 }) do T.eq(count(st), want, "cards of the " .. st .. " kind in the list") end
       -- nothing tells of a secret card before you own one
       local function said(name)
         for _, c in ipairs(U.CARDS) do if c.secret or c.name == name then return "the card list" end end
@@ -20,7 +20,7 @@ return {
         for _, r in ipairs(RG.ARCADE_DATA) do if r[9] and r[9]:find("^Secret") then return "the card data" end end
       end
       T.eq(said("The Defiler"), nil, "a secret card is nowhere before it is found")
-      local SECRETS = 16
+      local SECRETS = 24
       T.eq(#RG.ARCADE_SECRETS, SECRETS, "secret cards")
       local _, own0, total0 = RG.ArcadeStats()
       local hid; for _, f in ipairs(RG.ARCADE_FEATS) do if f.id == "secret1" then hid = f.hidden end end
@@ -56,9 +56,9 @@ return {
       local w, mid, small = U.makeCard(G.UIParent, 230), U.makeCard(G.UIParent, 100), U.makeCard(G.UIParent, 74)
       mid.roadRules = true
       local all = {}
-      for _, c in ipairs(U.CARDS) do if c.road and ({ alt = 1, old = 1, hero = 1, vil = 1, mur = 1 })[c.road.st] then all[#all + 1] = c end end
+      for _, c in ipairs(U.CARDS) do if c.road and ({ alt = 1, old = 1, hero = 1, vil = 1, mur = 1, ride = 1, drg = 1, rel = 1 })[c.road.st] then all[#all + 1] = c end end
       for i = 1, #RG.ARCADE_SECRETS do all[#all + 1] = RG.ArcadeSecretCard(i) end
-      T.eq(#all, 182, "gallery cards")
+      T.eq(#all, 341, "gallery cards")
       for _, c in ipairs(all) do
         local d = B.derive(c)
         local function no(t) bad[#bad + 1] = c.key .. ": " .. t end
@@ -96,6 +96,12 @@ return {
       local real = rawget(w, "IsMouseOver"); w.IsMouseOver = function() return true end
       w:Show(); T.step(1); T.eq(w.roadTrim:GetAlpha(), 1, "and on under the mouse")
       w.IsMouseOver = function() return false end; T.step(1); T.eq(w.roadTrim:GetAlpha(), 0, "and out again"); w.IsMouseOver = real
+      -- a mount runs, a relic floats, a dragon has its sparks; an ordinary card after them has none of it, and calm keeps them still
+      for k, m in pairs({ ["Beast: Black War Wolf"] = "run", ["Relic: Thunderfury"] = "float", ["Flight: Ysera"] = "ember" }) do
+        U.paint(w, U.byKey[k], 1, 1); T.ok(w.roadR[m], k .. " moves"); T.eq(w.roadEmb:IsShown() and true or false, m == "ember", k .. "'s sparks"); T.step(1)
+        a.calm = true; U.paint(w, U.byKey[k], 1, 1); T.eq(w.roadR[m], nil, k .. " keeps still in calm"); a.calm = nil
+      end
+      U.paint(w, U.byKey["Beast: Lupos"], 1, 1); T.eq(w.roadEmb:IsShown() and true or false, false, "no sparks left behind")
       -- a hero goes in its own class's deck only
       for _, c in ipairs(all) do if c.road.cls then for _, cl in ipairs(B.CLASSES) do T.eq(B.classOK(B.defs[c.key], cl), cl == c.road.cls, c.name .. " in a " .. cl .. "'s deck") end end end
       -- two heroes for each class; the achievement counts classes, not heroes
@@ -113,14 +119,14 @@ return {
       -- the whole painting
       for i = 1, 9 do for _, c in ipairs(U.CARDS) do if c.road and c.road.mural == "Naxxramas" and c.road.cell == i then a.cards[c.key] = { 1 } end end end
       T.eq(RG.ArcadeMuralHave("Naxxramas"), 9, "nine pieces of Naxxramas")
-      for _, m in ipairs({ "Molten Core", "Blackwing Lair", "Naxxramas", "Zul'Gurub", "Ruins of Ahn'Qiraj", "Temple of Ahn'Qiraj" }) do
+      for _, m in ipairs({ "Molten Core", "Blackwing Lair", "Naxxramas", "Zul'Gurub", "Ruins of Ahn'Qiraj", "Temple of Ahn'Qiraj", "The Dark Portal", "Mount Hyjal", "The Fall of Lordaeron", "Gates of Ahn'Qiraj" }) do
         local cells = {}; for _, c in ipairs(U.CARDS) do if c.road and c.road.mural == m then cells[c.road.cell] = true end end
         T.eq(#cells, 9, m .. ": nine pieces, each in its place")
         local q = RG.ArcadeShowMural(m); T.eq(q.title:GetText(), m:upper(), m .. "'s painting"); q:Hide()
       end
       local p = RG.ArcadeShowMural("Naxxramas"); T.ok(p and p:IsShown(), "the painting opens"); T.eq(p.sub:GetText(), "The whole painting is yours", "and is whole"); p:Hide()
       -- the packs have fronts, and a deck code with a secret card finds it again
-      for _, s in ipairs({ "Old School", "Heroes and Villains", "Grand Paintings" }) do local f, l = RG.PackCell(s); T.ok(f and f:find("GalleryPacks"), s .. " has its own front"); T.ok(l >= 0 and l < 1, s .. "'s place on the sheet"); T.ok(RG.PlaceArt(s), s .. " has a picture on its tile") end
+      for _, s in ipairs({ "Old School", "Heroes and Villains", "Grand Paintings", "Mounts and Beasts", "Dragonflights", "Relics" }) do local f, l = RG.PackCell(s); T.ok(f and f:find("GalleryPacks"), s .. " has its own front"); T.ok(l >= 0 and l < 1, s .. "'s place on the sheet"); T.ok(RG.PlaceArt(s), s .. " has a picture on its tile") end
     end,
   },
   {
