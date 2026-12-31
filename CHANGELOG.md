@@ -3,6 +3,7 @@
 ## v1.119.1
 - Fixed: The Horn of Xelthos (rogues) was listed as something to do before Shadowfang Keep, with the arrow at the entrance. The horn is inside, so the quest is now kept for the run. The same goes for The Eye of Bhossca (Scarlet Monastery Library).
 - Fixed: The Horn of Xelthos's step said "Kill Find Veenix". It now says "Find Veenix".
+
 ## v1.119.0
 - **Three new card sets, in every pack:**
   - **Mounts and Beasts** (30 cards): famous mounts, rare cats, wolves, King Mosh and more, all moving at a run.
