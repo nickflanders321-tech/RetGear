@@ -1785,20 +1785,22 @@ local SPECIAL = {
       end
       refreshAll()
     end },
-  -- (the route add-ons that are installed, and Waypath+ itself)
+  -- (Waypath+ guides you; two add-ons can plan the walking for it. All three are always there, so you can see they
+  -- exist: one that isn't running is greyed out, `off`)
   walkBy = { kind = "choice", name = "Walking directions", keys = { "spf" },
     desc = function()
       local by = RG.PathAddon and RG.PathAddon()
       if by == "spf" then return "Shortest Path Forever plans the way and its own arrow leads you there. Close to the place, Waypath+'s arrow takes over." end
       if by == "pathlab" then return "PathLab plans the way and draws it on the map. Waypath+'s arrow follows its route." end
-      return "Waypath+'s arrow finds the way by itself, and no other add-on is asked for a route."
+      return "Waypath+'s arrow finds the way by itself. Shortest Path Forever or PathLab, add-ons of their own, can plan the walking for it instead."
     end,
     opts = function()
-      local t = {}
-      if RG.SPFInstalled and RG.SPFInstalled() then t[#t + 1] = { "spf", "Shortest Path" } end
-      if RG.PathlabInstalled and RG.PathlabInstalled() then t[#t + 1] = { "pathlab", "PathLab" } end
-      t[#t + 1] = { "own", "Waypath+" }
-      return t
+      local function helper(key, short, name, on)
+        return { key, short, not on and (name .. ": not installed, or turned off in your AddOns list.") or nil, off = not on }
+      end
+      return { { "own", "Waypath+" },
+        helper("spf", "Shortest Path", "Shortest Path Forever", RG.SPFInstalled and RG.SPFInstalled()),
+        helper("pathlab", "PathLab", "PathLab", RG.PathlabInstalled and RG.PathlabInstalled()) }
     end,
     get = function() return RG.PathAddon and RG.PathAddon() or "own" end,
     set = function(v) if RG.SetPathAddon then RG.SetPathAddon(v) end; refreshAll() end },
@@ -1980,7 +1982,6 @@ SET.shown = {
   smart = function() return RG.RouteMode and RG.RouteMode() == "guide" end,
   ["@guideDungeons"] = function() return RG.RouteMode and RG.RouteMode() == "guide" end,
   smartStepOrder = function() return not (RG.RouteMode and RG.RouteMode() == "log") end,
-  ["@walkBy"] = function() return (RG.SPFInstalled and RG.SPFInstalled()) or (RG.PathlabInstalled and RG.PathlabInstalled()) or false end,
   reminders = function() return RG.IsClass and RG.IsClass("PALADIN") end,
   stoneReminder = function() return RG.WEAPON_MODEL ~= "caster" and RG.WEAPON_MODEL ~= "feral" end,
   ammoReminder = function()
@@ -2233,13 +2234,14 @@ local function segButtons(box, opts, cur, onPick)
     end
     local picked = o[1] == cur
     font(b.t, picked and FONT_SEMI or FONT_BODY, sz(12)); b.t:SetText(o[2])
-    if picked then b.t:SetTextColor(unpack(T.title)) else b.t:SetTextColor(T.dim[1], T.dim[2], T.dim[3], 1) end
+    if picked then b.t:SetTextColor(unpack(T.title)) else b.t:SetTextColor(T.dim[1], T.dim[2], T.dim[3], o.off and 0.4 or 1) end
     local w = math.ceil(b.t:GetStringWidth() or 40) + pad * 2
     b:SetSize(w, h); b:ClearAllPoints(); b:SetPoint("LEFT", box, "LEFT", x, 0)
     if picked then tile(b, T.raised, T.gold) else tile(b, { 0, 0, 0, 0 }, { 0, 0, 0, 0 }) end
     local val = o[1]
     b.tipText = o[3]
-    b:SetScript("OnClick", function() if PlaySound and SOUNDKIT then pcall(PlaySound, SOUNDKIT.U_CHAT_SCROLL_BUTTON or 1115) end; onPick(val) end)
+    -- (off: can't be picked now; its tooltip says why)
+    b:SetScript("OnClick", not o.off and function() if PlaySound and SOUNDKIT then pcall(PlaySound, SOUNDKIT.U_CHAT_SCROLL_BUTTON or 1115) end; onPick(val) end or nil)
     b:Show()
     x = x + w + 2
   end

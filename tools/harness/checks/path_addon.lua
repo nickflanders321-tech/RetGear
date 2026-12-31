@@ -165,22 +165,31 @@ return {
   },
   {
     name = "path-addon-setting",
-    about = "Settings > Guide > Walking directions lists what's installed and Waypath+, is there only with one of them installed, and a click picks",
+    about = "Settings > Guide > Walking directions always has Waypath+, Shortest Path and PathLab; one that isn't running is greyed out, says why and can't be clicked; a click on one that is picks it",
     race = "Orc", class = "MAGE", level = 58,
     run = function(T)
       local RG = T.RG
+      local function btn(name)
+        for _, f in ipairs(T.W.frames()) do
+          local t = rawget(f, "t")
+          if type(t) == "table" and t.GetText and f:IsVisible() and (t:GetText() or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") == name then return f end
+        end
+      end
+      local function alpha(f) return (select(4, f.t:GetTextColor())) or 1 end
       local function text() return (table.concat(T.W.visibleTexts(T.W.G.WaypathFrame), "\n"):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
       local function open() RG.db.settingsCat = "guide"; RG.ShowTab("settings"); RG.RefreshUINow(); T.step(1) end
       open()
-      T.ok(not text():find("Walking directions", 1, true), "neither installed: no row")
+      T.ok(text():find("Walking directions", 1, true), "neither installed: the row is there")
+      for _, n in ipairs({ "Shortest Path", "PathLab" }) do
+        local b = btn(n)
+        T.ok(b and alpha(b) < 0.5 and (b.tipText or ""):find("not installed", 1, true), n .. " is greyed out and says why")
+        T.ok(b and b:GetScript("OnClick") == nil, "and can't be clicked")
+      end
       pathLab(T); shortestPath(T); open()
       T.ok(text():find("Walking directions", 1, true), "both installed: the row is there")
       T.ok(text():find("Shortest Path", 1, true), "with Shortest Path")
-      local pick
-      for _, f in ipairs(T.W.frames()) do
-        local t = rawget(f, "t")
-        if type(t) == "table" and t.GetText and f:IsVisible() and (t:GetText() or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") == "PathLab" then pick = f end
-      end
+      local pick = btn("PathLab")
+      T.ok(pick and alpha(pick) == 1 and pick.tipText == nil, "PathLab isn't greyed out any more")
       T.ok(pick, "and PathLab to click")
       if pick then pick:GetScript("OnClick")(pick, "LeftButton"); T.step(1); T.eq(RG.PathAddon(), "pathlab", "clicked: PathLab it is") end
       done(T)
