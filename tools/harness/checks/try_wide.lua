@@ -52,17 +52,33 @@ return {
     end,
   },
   {
+    name = "guide-elite-waits-one-level",
+    about = "the Ordered Guide does an elite quest from 1 level above it (the capitals' world buffs; 3 before), and Zone Quests never holds it back",
+    race = "Orc", class = "MAGE", level = 26,
+    run = function(T)
+      local RG = T.RG
+      local BLOODLINE = 6283   -- Bloodfury Bloodline, Stonetalon Mountains: an elite's quest, level 26
+      T.eq(RG.QDATA[BLOODLINE].l, 26, "the quest is level 26")
+      T.eq(RG.QuestForLater(BLOODLINE), 27, "at 26 it waits for 27")
+      RG.SetRouteMode("zone", true); T.step(1)
+      T.eq(RG.QuestForLater(BLOODLINE), nil, "but not in Zone Quests")
+      RG.SetRouteMode("guide", true); T.step(1)
+      T.setLevel(27)
+      T.eq(RG.QuestForLater(BLOODLINE), nil, "at 27 it doesn't wait")
+    end,
+  },
+  {
     name = "guide-rules-saved-choices",
     about = "at login a character's own choices are put back; one that is the guide's own now (made while the rule was still being tried) is forgotten",
     race = "Orc", class = "MAGE", level = 12,
     run = function(T)
       local RG = T.RG
       -- as saved by a character who switched the set on when it was a trial, then set the gate to 2 and leave off
-      RG.db.try = { wide = true, sameMob = true, stay = 3, soloElite = 3, gate = 2, leave = false }
+      RG.db.try = { wide = true, sameMob = true, stay = 3, soloElite = 1, gate = 2, leave = false }
       T.W.fire("PLAYER_LOGIN"); T.step(1)
       T.eq(RG.TRY.gate, 2, "the gate is this character's 2")
       T.ok(not RG.TRY.leave, "and leaving quests out is off")
-      T.ok(RG.GuideWide() and RG.TRY.stay == 3 and RG.TRY.soloElite == 3, "the rest is the guide's own")
+      T.ok(RG.GuideWide() and RG.TRY.stay == 3 and RG.TRY.soloElite == 1, "the rest is the guide's own")
       local kept = {}
       for k in pairs(RG.db.try or {}) do kept[#kept + 1] = k end
       table.sort(kept)

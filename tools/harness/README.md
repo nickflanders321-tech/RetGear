@@ -371,6 +371,21 @@ a mean of eight is good to about an hour: what counts is how many of the eight w
   slower); the Horde ground 29, and but for one character 28, in every one. So the switch changes nothing but the dungeons, and the warning
   beside it says the hours (DungeonWeave.lua `RG.WEAVE_WORTH`) and, to the Horde, the two levels.
 
+- **World buffs, 2026-12-30** (the user: with raids out, the buffs of Onyxia's and Rend's heads are quick to get in any
+  capital, so an elite needn't wait three levels). `soloElite` and the world's `eliteUnder` (how far above an elite a
+  player alone must be) moved together; no kill is made quicker for the buffs, to stay on the safe side. Sixteen
+  characters against the wait of 3 (115.8 h on average), on the lists as they are:
+
+  | an elite waits until you're | Alliance | Horde | all |
+  |---|---|---|---|
+  | 2 levels above it | -0.30 | -0.04 | -0.17 |
+  | **1 above** | -0.61 | -0.35 | **-0.48** |
+  | its level | -0.95 | 0.00 (Tauren Druid +6.5) | -0.48 |
+  | 1 above, a player without the buffs (`--model "eliteUnder=3"`) | -0.26 | +0.99 | +0.36 |
+
+  One character moves by up to 3 h either way, so half an hour is within the noise. **The lists planned again for a
+  wait of 1 lost**: Human and Orc Mage, Dwarf Warrior, Undead Priest planned, each tried on a second class too: +0.91 h
+  on the eight, and +5.29 without the buffs. The lists stay as they were planned, with the wait of 3.
 - **Measured again, 2026-12-30** (quicker trips between capitals by a mage's portal, 74 quests out, Forever's own
   dungeons). The lists had gone stale: about 115 h when planned, 123 to 125 h on that day's guide.
   - Seven dungeons were tried: the City of Dalaran is worth it for both sides (0.3 h, 1.7 h), the Ruins of Lordaeron
@@ -780,7 +795,7 @@ hidden `/wp try` does for one character (`/wp try` lists them, `/wp try <name> [
 | `sameMob` | on | `--no-same-mob`, `--same-mob` | an objective waits for a quest to pick up close by that wants the same mob |
 | `stay` | 3 | `--stay N` | the zone you're working on stays in the running N levels past its range while its quests are in your log |
 | `gate` | 4 | `--gate N` | a quest more than N levels above you waits |
-| `soloElite` | 3 | `--solo-elite N` | an elite quest waits until you're N levels above it |
+| `soloElite` | 1 | `--solo-elite N` | an elite quest waits until you're N levels above it |
 | `leave` | on | `--no-leave`, `--leave` | the quests of `Routes/NotWorth.lua` are left out, with what follows them (tools/routes/README.md); `--leave-out FILE` tries a list of ids before it's the add-on's |
 | `late` | off | `--late N` | every zone stays in the running N levels past its range |
 | `rare` | off | `--rare N` | a quest for an item that drops under N% of the time isn't offered |

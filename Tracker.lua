@@ -420,7 +420,7 @@ function RG.CurrentRouteEntry() local ok, r = pcall(currentEntry); return ok and
 local ACT_ORDER = { turnin = 1, pickup = 2, doing = 3, later = 4 }
 -- A quest's kind and note (QuestNotes.lua, from Polestar's forever-db, CC BY 4.0): a short coloured tag for the line and
 -- a sentence for its tooltip. nil when there is nothing to say.
-local QTAG = { e = { "|cffff9f43Elite|r", "Elite or group quest: bring friends, or skip it and keep going." },
+local QTAG = { e = { "|cffff9f43Elite|r", "Elite or group quest: bring friends or a capital's world buffs, or skip it and keep going." },
   s = { "|cff9fd4ffEscort|r", "Escort: if the NPC isn't there, someone else is escorting it. Wait a moment for it to come back." },
   t = { "|cffe0b873Timed|r", "Timed quest: the clock starts when you accept it, so be ready before you do." } }
 local noteMemo = { [true] = {}, [false] = {} }   -- the notes never change: worked out once per quest
@@ -1571,7 +1571,7 @@ function RG.AlsoInLog(zone, stops, quests, view)
             local lv = q.level or (qd and qd.l) or 0
             local elite = not (RG.TRY.gate and lv > me + RG.TRY.gate)
             why = "at " .. gate
-            plan = elite and ("An elite quest: the guide does it at level " .. gate .. ", when you can take it alone.")
+            plan = elite and ("An elite quest: the guide does it at level " .. gate .. ", when you can take it alone with a capital's world buffs.")
               or ("Well above your level: the guide does it at level " .. gate .. ".")
           elseif RG.QuestRareDrop and RG.QuestRareDrop(q.id) then
             why = "rare drop"

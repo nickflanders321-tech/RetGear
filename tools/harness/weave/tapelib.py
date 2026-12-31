@@ -88,7 +88,7 @@ class Clock:
     def __init__(self, M):
         self.kill, self.perLevel = M.get('kill', 12), M.get('killPerLevel', 0.5)
         self.below, self.belowMin, self.elite = M.get('below', 0.07), M.get('belowMin', 0.6), M.get('elite', 3.5)
-        self.respawn, self.tooHigh, self.eliteUnder = M.get('respawn', 300), M.get('tooHigh', 5), M.get('eliteUnder', 3)
+        self.respawn, self.tooHigh, self.eliteUnder = M.get('respawn', 300), M.get('tooHigh', 5), M.get('eliteUnder', 1)
 
     def kill_secs(self, mlvl, plvl, rank):
         d = math.floor(mlvl - plvl + 0.5)

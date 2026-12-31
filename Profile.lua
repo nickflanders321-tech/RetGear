@@ -206,7 +206,10 @@ RG.QuestEventOn = eventOn
 --   stay = N       the zone you're working on stays in the running N levels past its range while its quests are in
 --                  your log
 --   gate = N       a quest more than N levels above you waits
---   soloElite = N  an elite quest waits until you're N levels above it
+--   soloElite = N  an elite quest waits until you're N levels above it. On at 1 (the user, 2026-12-30; 3 before): with
+--                  raids out, Rallying Cry of the Dragonslayer and Warchief's Blessing / Might of Stormwind reach
+--                  every capital, for any level as far as known. The bot's sixteen characters are 60 in 0.5 hours less
+--                  of about 115, and in 0.4 more when nobody has the buffs (tools/harness/README.md, "World buffs")
 --   leave          the quests of Routes/NotWorth.lua are left out: they cost the route more time than they give
 --   fit            the guide goes to a zone at the levels its own quests suit (Smart.lua RG.FIT_WINDOWS), not its
 --                  route window's (true: every zone there; a set of zone names: those)
@@ -276,7 +279,7 @@ RG.QuestEventOn = eventOn
 --                  dungeons later and the offer closed, was still sent across it for a cloak (the user's pick,
 --                  2026-12-22). The bot follows its plan's levels, so its runs seldom come to it
 --   rare = N, late = N, early = N   tried and not worth having on (off)
-RG.TRY_DEFAULT = { wide = true, sameMob = true, stay = 3, gate = 4, soloElite = 3, leave = true, fit = true, focus = true, dungeons = true,
+RG.TRY_DEFAULT = { wide = true, sameMob = true, stay = 3, gate = 4, soloElite = 1, leave = true, fit = true, focus = true, dungeons = true,
   reach = true, slow = true, list = true, here = 200, danger = true, extra = 200, jump = true, catchup = 4 }
 RG.TRY = RG.TRY or {}
 for k, v in pairs(RG.TRY_DEFAULT) do if RG.TRY[k] == nil then RG.TRY[k] = v end end

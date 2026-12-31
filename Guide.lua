@@ -3084,7 +3084,7 @@ SlashCmdList.WAYPATH = function(msg)
     end
     if name == "default" or name == "fast" or name == "reset" then
       for _, t in ipairs(TRYS) do set(t[2], DEF[t[2]]) end
-      RG.TryChanged(); RG.Print("Ordered Guide: its own rules again " .. GREY .. "(whole zones, stay 3, gate 4, elite 3, same mob, quests not worth it and the slowest zones left out, zone windows that fit, Riverglades from 38, Mount Hyjal from 57, dungeons, always a quest to do)|r")
+      RG.TryChanged(); RG.Print("Ordered Guide: its own rules again " .. GREY .. "(whole zones, stay 3, gate 4, elite 1, same mob, quests not worth it and the slowest zones left out, zone windows that fit, Riverglades from 38, Mount Hyjal from 57, dungeons, always a quest to do)|r")
       return
     end
     for _, t in ipairs(TRYS) do
