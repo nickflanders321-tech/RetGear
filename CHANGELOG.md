@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- **The Ordered Guide is about 8 hours faster to 60.** Every race has a newly planned order of zones that counts the quick trips between capitals by a mage's portal and WoW Forever's new dungeons. On our test runs with 32 characters, the Alliance took 8.7 hours less and the Horde 7.3 (of about 124). Skyborne saved 9 to 11. If you're partway, the guide carries on at the right place for your level.
+- **New dungeons in the Ordered Guide:** the City of Dalaran at 31 for both sides, and the Ruins of Lordaeron at 18 for the Horde.
+- **Dungeons switched off? That guide is about 7 hours faster too.** It picks the best zone as you go, since the planned order counts on the dungeons. The warning in Settings now says what leaving them out costs: about 24 hours for the Alliance, 20 for the Horde.
 - **74 quests you can't take are out of the guide.** The Duskwood and Hinterlands Missions, the Dragonslayer pieces, the old Khan quests in Desolace, To Serve Kum'isha and A Little Luck aren't in WoW Forever. The Abyssal Council, Cenarion Hold and Nightmare quests in Silithus, the Naxxramas quests at Light's Hope Chapel and the priest's Benediction quests come with a later phase.
 - Fixed: beside Questie, the arrow finds the places it asks Questie for. Quests far from your level that you took after logging in could show no place to go until a /reload.
 - Fixed: in the Dungeons view, a quest that leads to one of the dungeon's quests could say "to do" with no step for it, and clicking it only opened your quest log (A Recipe For Death, for Ruins of Lordaeron). It's now a step like the others, and a click makes it the current one.

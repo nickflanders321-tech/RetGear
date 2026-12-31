@@ -192,6 +192,16 @@ return {
       T.ok(why and never, "as the guide asks, it isn't offered, for good (" .. tostring(why) .. ")")
       T.eq(RG.QuestBlocked(out, RG.QDATA[out]), nil, "the game itself would give it to you: that's all a tooltip or a dungeon's list asks")
       if kept then T.ok(not RG.QuestLeftOut(kept), RG.QDATA[kept].n .. " stays: its chain rewards something in the gear guide") end
+      RG.ListZone()   -- (the race's planned order of zones is read)
+      local L = RG.ZONE_LIST
+      if T.ok(L and L.keep, "an Orc has a planned order of zones") then
+        local had = L.keep[out]
+        L.keep[out] = true
+        T.ok(not RG.QuestLeftOut(out), "a quest the planned order is built on stays")
+        RG.db.listOff = "over"
+        T.ok(RG.QuestLeftOut(out), "with the planned order over, it's left out again")
+        RG.db.listOff, L.keep[out] = nil, had
+      end
       RG.SetRouteMode("zone", true)
       T.ok(not RG.QuestLeftOut(out), "Zone Quests leaves nothing out")
       T.eq(RG.QuestHeld(out, RG.QDATA[out]), nil, "and offers it")

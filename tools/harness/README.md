@@ -371,6 +371,27 @@ a mean of eight is good to about an hour: what counts is how many of the eight w
   slower); the Horde ground 29, and but for one character 28, in every one. So the switch changes nothing but the dungeons, and the warning
   beside it says the hours (DungeonWeave.lua `RG.WEAVE_WORTH`) and, to the Horde, the two levels.
 
+- **Measured again, 2026-12-30** (quicker trips between capitals by a mage's portal, 74 quests out, Forever's own
+  dungeons). The lists had gone stale: about 115 h when planned, 123 to 125 h on that day's guide.
+  - Seven dungeons were tried: the City of Dalaran is worth it for both sides (0.3 h, 1.7 h), the Ruins of Lordaeron
+    for the Horde (0.9 h); the Excavation Site, the Drowned City, Krol'dok Stronghold, Uldaman and Blackmaw Hold
+    aren't. Their mobs aren't in the classic database: `Wd.recorded` (world.lua) has a run's XP, from players' runs.
+  - Every race's list planned again (two classes a race, the better of its two plans): with that day's dungeons 5.6 h
+    faster for the Alliance and none for the Horde, with the new ones 6.2 and 4.9 h. Those hours are one plan a race.
+  - Planned without the dungeons the ledger says lose on a list (Wailing Caverns, Blackfathom Deeps, Zul'Farrak,
+    Maraudon; Gnomeregan, Zul'Farrak, Maraudon, Blackrock Depths): the Horde 9 h slower, the Alliance the same. The
+    ledger prices a level at the guide's average hour, and what takes the dungeon's place is worse than average.
+  - Planned with no quest left out as not worth it: the same overall, but the Night Elves' plan is 13.7 h faster than
+    their old one (8.2 with `Routes/NotWorth.lua` still leaving its quests out). So a quest of your race's list is
+    never left out (Smart.lua `RG.ListHas`), and the Night Elves have that plan.
+  - The dungeons switched off: the new lists were 7.2 h faster than the old for the Alliance and 1.3 h slower for the
+    Horde, the zone ranking 7.2 and 6.6 h faster, all sixteen. So without dungeons the list isn't followed
+    (Smart.lua `listUsed`).
+  - The whole, against the guide before, on 32 characters, 16 of them of classes no plan was made for or picked by:
+    the Alliance 114.2 h for 122.9, the Horde 117.9 for 125.2; 30 of 32 faster (the Dwarf Paladin 3.0 h and Warrior
+    1.5 h slower), none grinding. Skyborne, three classes a side: 114.2 h for 125.0, 118.8 for 127.5. The plans are
+    in `~/zr-out/final3`. Not in the bot: the hearthstone, and a mage's own teleport from anywhere.
+
 **All of it together**, the tree as committed, against the guide of the day before (no dungeons, Mount Hyjal first,
 the old list): the Alliance 128.3 h for 139.4, the Horde 129.6 h for 133.9. Fifteen of the sixteen runs pass (the Dwarf Hunter's
 is the gear flip-flop in tools/sources/BACKLOG.md), none grinds a level.
@@ -771,7 +792,7 @@ hidden `/wp try` does for one character (`/wp try` lists them, `/wp try <name> [
 | `list` | on | `--try list=off`, `--zone-list FILE`, `--zone-quests FILE`, `--zone-early N`, `--list-drop N` | the guide's zones come in the order planned for the character's race (Routes/ZoneLists.lua; `tools/harness/weave/zones.py` plans them), not from the zone ranking: the plan is the list's zone with the plan's quests that can be taken there, and nothing takes you out of it but a class quest or a full log; the add-on moves the list on when the card has nothing left there, waits when the next zone is for a later level and for a character 4 levels above its plan (rested XP) goes on to where the plan was at its level (`jump`); the ranking picks for a character with no list. Sixteen characters: 13.7 h (Alliance) and 16.1 h (Horde) sooner at 60 than by the ranking, all sixteen ("Zone by zone", above) |
 | `jump` | on | `--try jump=off`, `--list-drop N` | the planned order of zones, moving on to a zone its plan came to 4 or more levels below the character, goes on to the place its plan was at the character's level (Smart.lua `listOn`); off, the list is given up and the zone ranking picks. At the planned XP it never comes up; at 125% XP (`--model xpScale=1.25`) sixteen characters were 3.4 h sooner at 60 than with the list given up, 4.0 h sooner than before (2026-12-20, `~/abj`). A character who stays in a zone while it has work falls behind its plan the same way: an Undead Priest still on the Barrens (planned for 15) at 22 |
 | `early` | off | `--early N` | a quest held for later is picked up at a giver the plan goes to anyway when it opens within N levels; doing it still waits |
-| `dungeons` | on | `--no-dungeons`, `--dungeons`, `--dungeon-only "A,B"`, `--weave-at "Visit=N"` | the dungeons worth running for your side (DungeonWeave.lua `RG.WEAVE`: six for the Alliance, seven for the Horde): their quests are collected on the way, the guide sends you to run each at its level, then to hand them in. 1.6 h and 3.6 h faster on the bot's clock ("Measuring the dungeons", above) |
+| `dungeons` | on | `--no-dungeons`, `--dungeons`, `--dungeon-only "A,B"`, `--weave-at "Visit=N"` | the dungeons worth running for your side (DungeonWeave.lua `RG.WEAVE`: seven for the Alliance, nine for the Horde): their quests are collected on the way, the guide sends you to run each at its level, then to hand them in. 1.6 h and 3.6 h faster on the bot's clock ("Measuring the dungeons", above) |
 
 `--plain` switches every rule off (the guide step by step, as it was before them), and "off" for N switches a number
 rule off. `--try "name=on|off|N,..."` sets any rule by its name, also one that has no flag of its own yet. The rules are the Ordered Guide's alone: Zone Quests and My Quest Log go for every quest, and what the game

@@ -247,7 +247,8 @@ RG.QuestEventOn = eventOn
 --                  log: a hand-in or an objective elsewhere is done when the list comes to that zone. The ranking
 --                  still picks while the list waits for a level, past its end, for a character who has outgrown it
 --                  (rested XP) and for one with no list. On (the user, 2026-12-08): the bot's sixteen characters are
---                  60 in 12 to 14 hours less of about 129 (tools/harness/README.md, "Zone by zone")
+--                  60 in 12 to 14 hours less of about 129 (tools/harness/README.md, "Zone by zone"). Not followed
+--                  with the dungeons off: the ranking is faster then (Smart.lua listUsed)
 --   ripe           a quest of the list's plan at or below your level isn't held back for the level the plan took
 --                  it or worked on it at (RG.ZONE_LIST.at / .work, Guide.lua): waiting only makes it greyer. The
 --                  Undead's plan held Proving Allegiance (level 12) and The Prodigal Lich Returns until 30, though
@@ -332,7 +333,8 @@ end
 -- A quest the Ordered Guide leaves out, and with it what follows it. TRY.leave is true for the measured list
 -- (Routes/NotWorth.lua, RG.NOT_WORTH: the quests that cost its route more time than their XP is worth by the bot's own
 -- runs, tools/routes/worth.py), or a list of the harness's own ({ [quest id] = true }). A quest of the measured list
--- that rewards something in your gear guide is kept, with its chain (the bot only counts XP). One you took yourself
+-- that rewards something in your gear guide is kept, with its chain (the bot only counts XP), and so is one of your
+-- race's planned order of zones. One you took yourself
 -- isn't left out by this: TRY.extra decides about it (RG.QuestOffPlan).
 local keepRoot, keepAt
 local gearQ, gearAt
@@ -404,6 +406,10 @@ function RG.QuestLeftOut(id)
   if type(t) == "table" then return (t[id] and forGuide(id)) and true or false end
   local root = RG.NOT_WORTH and RG.NOT_WORTH[id]
   if not root or not forGuide(id) then return false end
+  -- (a quest your race's planned order of zones is built on, Routes/ZoneLists.lua, stays: the plan was measured with
+  -- it. The Night Elves' was planned with every quest allowed: 13.7 h faster than the list before, 8.2 with these
+  -- quests left out of it all the same, 2026-12-30)
+  if RG.ListHas and RG.ListHas(id) then return false end
   if not keepRoot or keepAt ~= RG.guideBuilt then
     keepRoot, keepAt = {}, RG.guideBuilt
     local mine = {}

@@ -685,6 +685,17 @@ end
 -- published (less a kill than the original game, 50% more since 8 November 2026, and groups kill faster than 150 an
 -- hour), so the hour is what's matched, not the kill. Returns the XP. (The time is the caller's: the bot waits it.)
 local GROUP_SHARE, DUNGEON_TRASH, DUNGEON_CAP = 1.4 / 5 * 1.1, 0.75, 150
+-- WoW Forever's own dungeons aren't in the classic database: a run's kill XP { xp, at the level, the mobs' level }, moved
+-- to another level as a kill's XP moves. From the add-on's own run log (RG.db.runs, read 2026-12-30) where there is a
+-- run; est: nobody's yet, a cautious guess (the runs we do have gave 0.65 to 1.6 times the formula above).
+Wd.recorded = {
+  ["Ruins of Lordaeron"] = { 10400, 18, 19 },     -- 11544 at 16 in 31 min, 9292 at 20 in 37
+  ["City of Dalaran"] = { 16300, 32, 31 },        -- 16329 at 32 in 33 min (one run)
+  ["The Drowned City"] = { 14500, 39, 37 },       -- 15936 at 39 in 66 min, 11197 at 41 in 53
+  ["Excavation Site"] = { 9000, 26, 26, est = true },
+  ["Krol'dok Stronghold"] = { 14000, 41, 40, est = true },
+  ["Blackmaw Hold"] = { 18000, 53, 53, est = true },
+}
 function Wd.runDungeon(names, mins, ids)
   local list, trash = {}, 0
   for _, n in ipairs(names) do
@@ -696,6 +707,13 @@ function Wd.runDungeon(names, mins, ids)
   end
   local scale = trash > 0 and math.min(1, DUNGEON_CAP * mins / 60 / trash) or 1
   local xp = 0
+  for _, n in ipairs(names) do
+    local r = not (Wd.dungeons or {})[n] and Wd.recorded[n]
+    if r then
+      local x = math.floor(r[1] * killXP(r[3], me.level, 1) / killXP(r[3], r[2], 1) + 0.5)
+      if x > 0 then xp = xp + x; Wd.giveXP(x, "kill") end
+    end
+  end
   for _, m in ipairs(list) do
     local kills = m.boss and m.n or m.n * DUNGEON_TRASH * scale
     local x = math.floor(killXP(math.floor(m.lvl + 0.5), me.level, m.rank) * m.xpm * GROUP_SHARE * kills + 0.5)

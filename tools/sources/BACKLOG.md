@@ -126,7 +126,8 @@ cross-check warnings, or from players' bug reports). Keep entries short and conc
   never runs dungeons skips each one for good on its Run step, or all of them with the switch in Settings > Guide
   ("Dungeons in the guide", 2026-12-07, the user's go-ahead "with plenty of disclaimer": the panel, the question
   before it goes off, a chat line and the tracker's line all say what it costs, `RG.WEAVE_WORTH`). With it off the
-  bot is 13.1 h slower for the Alliance and 10.6 h for the Horde, and the Horde's eight kill mobs for levels 28 and
+  bot is 24 h slower for the Alliance and 20 h for the Horde (2026-12-30: by the zone ranking, the lists are planned
+  with the dungeons), and the Horde's eight kill mobs for levels 28 and
   29 (the route has nothing left there but quests that open at 30 and elites; tools/harness/README.md, "The dungeons
   switched off"). To do for that guide: Horde quests of 26 to 30 that aren't on the route (Ashenvale, Thousand
   Needles, Hillsbrad, the Shimmering Flats) so no level is left empty; and a list of quests not worth their time of

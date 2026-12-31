@@ -1,5 +1,5 @@
 -- The Ordered Guide's plan, shown (PlanView.lua; the user's picks of 2026-12-21: the tracker's T-A to T-D, Journey >
--- Quests' J-B). An Undead Priest at 22 on the Barrens stop the plan came to at 20, Wailing Caverns next: the tracker
+-- Quests' J-B). An Undead Priest at 22 on the Barrens stop the plan came to at 20, Ruins of Lordaeron next: the tracker
 -- has a box for the next dungeon (with an x that
 -- hides it), offers a catch up, and a step's right-click has the skips; Journey > Quests has the ruler and the plan in
 -- its panel.
@@ -48,9 +48,9 @@ return {
       T.ok(T.G.WaypathTracker.ctx:IsVisible() and T.trackerFind("^The Barrens  ·  stop " .. at .. " of "), "under the line under the header, which names the stop")
       -- the next dungeon
       local m = RG.PlanMilestones(1)[1]
-      T.eq(m and m.name, "Wailing Caverns", "the next dungeon on the plan is Wailing Caverns")
+      T.eq(m and m.name, "Ruins of Lordaeron", "the next dungeon on the plan is Ruins of Lordaeron")
       local card = F and F.dun
-      T.ok(card and card:IsVisible() and card.title:GetText() == "Wailing Caverns", "the strip has its card")
+      T.ok(card and card:IsVisible() and card.title:GetText() == "Ruins of Lordaeron", "the strip has its card")
       local xb = card and card.x
       T.ok(xb and xb:IsVisible(), "with an x")
       if xb then xb:GetScript("OnClick")(xb, "LeftButton"); T.step(1) end
@@ -61,7 +61,7 @@ return {
       local sp = RG.CatchUpSplit()
       T.ok(sp and #sp.drop + #sp.keep > 0, "the stop's quests split into what goes and what stays (" .. (sp and (#sp.drop .. " go, " .. #sp.keep .. " stay") or "none") .. ")")
       for _, k in ipairs(sp and sp.keep or {}) do
-        if k.dungeon then T.eq(k.dungeon, "Wailing Caverns", "a dungeon's quest stays: " .. tostring(k.title)) break end
+        if k.dungeon then T.ok(RG.WeaveVisit(k.dungeon), "a quest of a dungeon on the plan stays: " .. tostring(k.title) .. " (" .. tostring(k.dungeon) .. ")") break end
       end
       if w.you - (w.plan or w.you) >= 2 and sp and #sp.drop > 0 then
         T.ok(T.trackerFind("levels? past The Barrens"), "the tracker offers a catch up")
@@ -111,43 +111,43 @@ return {
   },
   {
     name = "plan-dungeon-card-when",
-    about = "the next dungeon's card on the tracker: at 12 Wailing Caverns (level 20) is only a line under Coming up; the card comes once one of its quests is in the log, or 2 levels before it",
+    about = "the next dungeon's card on the tracker: at 12 Ruins of Lordaeron (level 18) is only a line under Coming up; the card comes once one of its quests is in the log, or 2 levels before it",
     race = "Scourge", class = "ROGUE", level = 12,
     run = function(T)
       local RG = T.RG
       T.step(35)
       RG.SetRouteMode("guide", true); RG.RefreshTracker(); T.step(3)
       local m = RG.PlanMilestones(1)[1]
-      if not T.eq(m and m.name, "Wailing Caverns", "the next dungeon is Wailing Caverns") then return end
+      if not T.eq(m and m.name, "Ruins of Lordaeron", "the next dungeon is Ruins of Lordaeron") then return end
       local function card() local F = T.G.WaypathTracker.planF; return (F and F:IsVisible() and F.dun:IsVisible()) and true or false end
       T.eq(m.st.have, 0, "none of its quests in the log")
       T.eq(card(), false, "no card at 12")
-      T.ok(line(T, "^Wailing Caverns"), "it's a line under Coming up")
-      T.setLevel(17); RG.RefreshTracker(); T.step(2)
-      T.eq(card(), false, "no card at 17")
+      T.ok(line(T, "^Ruins of Lordaeron"), "it's a line under Coming up")
+      T.setLevel(15); RG.RefreshTracker(); T.step(2)
+      T.eq(card(), false, "no card at 15")
       m = RG.PlanMilestones(1)[1]
       local p = m and m.picks[1]
       if T.ok(p, "a quest of it to pick up") then
         T.accept(p.id); RG.RefreshTracker(); T.step(2)
         m = RG.PlanMilestones(1)[1]
         T.ok(m and m.st.have > 0, "one of its quests is in the log")
-        T.eq(card(), true, "with it, the card is there at 17")
+        T.eq(card(), true, "with it, the card is there at 15")
       end
     end,
   },
   {
     name = "plan-dungeon-card-level",
     about = "2 levels before the next dungeon, none of its quests in the log: the card is on the tracker",
-    race = "Scourge", class = "ROGUE", level = 18,
+    race = "Scourge", class = "ROGUE", level = 16,
     run = function(T)
       local RG = T.RG
       T.step(35)
       RG.SetRouteMode("guide", true); RG.RefreshTracker(); T.step(3)
       local m = RG.PlanMilestones(1)[1]
-      if not T.eq(m and m.at, 20, "the next dungeon is at 20") then return end
+      if not T.eq(m and m.at, 18, "the next dungeon is at 18") then return end
       T.eq(m.st.have, 0, "none of its quests in the log")
       local F = T.G.WaypathTracker.planF
-      T.ok(F and F:IsVisible() and F.dun:IsVisible(), "the card is there at 18")
+      T.ok(F and F:IsVisible() and F.dun:IsVisible(), "the card is there at 16")
     end,
   },
   {

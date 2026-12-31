@@ -93,7 +93,7 @@ return {
   },
   {
     name = "catchup-by-itself",
-    about = "an Undead Priest at 26 on the Barrens stop planned for 20, the offer closed: the guide catches up by itself after a level, says so with Undo, and after Undo doesn't again at that stop",
+    about = "an Undead Priest at 26 on the Barrens stop planned for about 20, the offer closed: the guide catches up by itself after a level, says so with Undo, and after Undo doesn't again at that stop",
     race = "Scourge", class = "PRIEST", level = 26,
     run = function(T)
       local RG = T.RG
@@ -101,12 +101,14 @@ return {
       if not at then return end
       RG.db.caughtUp, RG.db.planUndo, RG.db.autoCatchUp = nil, nil, nil
       RG.CatchUpNo()   -- (the offer closed)
+      local past = 26 - RG.ZONE_LIST.level[at]   -- (each planning of the lists comes to the stop at its own level)
+      T.ok(past >= RG.TRY_DEFAULT.catchup, "far enough past the stop's level (" .. past .. ")")
       local sp = RG.CatchUpSplit()
       if not T.ok(sp and #sp.drop > 0, "the stop has quests a catch up leaves out (" .. (sp and #sp.drop or 0) .. ")") then return end
       T.W.fire("PLAYER_LEVEL_UP", 26); T.step(5)
-      T.ok(RG.db.caughtUp and next(RG.db.caughtUp), "6 levels past the stop: caught up by itself")
-      T.eq(RG.db.planUndo and RG.db.planUndo.auto, 6, "the levels past are kept for the banner")
-      T.ok(T.trackerFind("^Caught up, 6 levels past: %d+ dropped$"), "the tracker says so")
+      T.ok(RG.db.caughtUp and next(RG.db.caughtUp), past .. " levels past the stop: caught up by itself")
+      T.eq(RG.db.planUndo and RG.db.planUndo.auto, past, "the levels past are kept for the banner")
+      T.ok(T.trackerFind("^Caught up, " .. past .. " levels past: %d+ dropped$"), "the tracker says so")
       local F = T.G.WaypathTracker.planF
       T.ok(F and F.done.undo:IsVisible(), "with its Undo")
       F.done.undo:GetScript("OnClick")(F.done.undo, "LeftButton"); T.step(2)

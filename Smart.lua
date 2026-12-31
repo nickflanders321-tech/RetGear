@@ -526,14 +526,29 @@ local function listRevive(L, db)
     db.listAt = math.max(db.listAt or 1, listStart(L, UnitLevel and UnitLevel("player") or 1))
   end
 end
-function RG.ListZone()
+-- The character's list when the guide goes by it at all. Not with the guide's dungeons switched off (RG.TRY.dungeons):
+-- the lists are planned with the dungeons in them, and without those the zone ranking is faster (138.4 and 137.0 h, 7 h
+-- better for both sides than on the lists before 2026-12-30; on the new ones the Horde would take 144.9).
+-- Its place in the list is forgotten then: switched on again, it's found for the level of that day. (A list without a
+-- signature is one the bot gives, --zone-list: that is followed whatever the dungeons.)
+local function listUsed()
   if not (RG.TRY and RG.TRY.list and RG.db and RG.db.smart ~= false) then return nil end
   listInstall()
-  local L, db = RG.ZONE_LIST, RG.db
+  local L = RG.ZONE_LIST
+  if L and L.sig and not RG.TRY.dungeons then RG.db.listAt, RG.db.listHold = nil, nil return nil end
+  return L
+end
+function RG.ListZone()
+  local L, db = listUsed(), RG.db
   if L then listRevive(L, db) end
   if not L or db.listOff or db.listHold then return nil end
   if not db.listAt then db.listAt = listStart(L, UnitLevel and UnitLevel("player") or 1) end
   return L[db.listAt]
+end
+-- Is this quest one the list was planned with? (Profile.lua RG.QuestLeftOut: it isn't left out as not worth it then)
+function RG.ListHas(id)
+  local L = listUsed()
+  return (L and L.keep and L.keep[id] and not RG.db.listOff) and true or false
 end
 -- Does the list come to this zone within its next n zones (any of them, without n)?
 function RG.ListComes(zone, n)
@@ -695,9 +710,7 @@ end
 -- The list as the tracker says it: the zone, its place, how many; or why it isn't followed now ("hold": until your
 -- next level, "ahead": you've outgrown the plan, "over": it's finished). nil: no list for this character, or the rule off.
 function RG.ListState()
-  if not (RG.TRY and RG.TRY.list and RG.db and RG.db.smart ~= false) then return nil end
-  listInstall()
-  local L, db = RG.ZONE_LIST, RG.db
+  local L, db = listUsed(), RG.db
   if not L then return nil end
   local zone = RG.ListZone()   -- (which finds the character's place the first time)
   if db.listOff then return nil, db.listOff end
@@ -754,9 +767,7 @@ function RG.ListBack(was)
 end
 local LIST_PROBE = 15
 function RG.ListTick(work, now)
-  if not (RG.TRY and RG.TRY.list and RG.db and RG.db.smart ~= false) then return false end
-  listInstall()
-  local L, db = RG.ZONE_LIST, RG.db
+  local L, db = listUsed(), RG.db
   if not L or db.listOff then return false end
   if RG.TrackerView and RG.TrackerView() ~= "guide" then emptySince = nil return false end
   local lvl = UnitLevel and UnitLevel("player") or 1

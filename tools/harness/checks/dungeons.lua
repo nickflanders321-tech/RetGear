@@ -566,8 +566,11 @@ return {
       local ID = 451
       for _, id in ipairs({ 447, 450 }) do T.complete(id) end
       if not T.ok(T.accept(ID), "A Recipe For Death accepted") then return end
-      local at = RG.ZONE_LIST and RG.ZONE_LIST.work and RG.ZONE_LIST.work[ID]
-      T.ok(RG.ListZone() and at and at > 17, "the guide's list has it for later (" .. tostring(at) .. ")")
+      -- (made so here: whether a race's list has the quest, and at what level, changes each time the lists are planned)
+      if not T.ok(RG.ListZone() and RG.ZONE_LIST.work, "an Undead has a planned order of zones") then return end
+      RG.ZONE_LIST.keep[ID], RG.ZONE_LIST.at[ID], RG.ZONE_LIST.work[ID] = true, 16, 18
+      RG.TryChanged()
+      T.eq(RG.ListLater(ID), 18, "the guide's list has it for later")
       RG.db.prepDungeon = "Ruins of Lordaeron"
       RG.SetTrackerView("dungeon"); T.step(2)
       local stop

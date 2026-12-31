@@ -33,6 +33,10 @@ return {
       T.eq(RG.WeaveDue(), nil, "no dungeon to run")
       local obj = card(T)
       T.ok(not (obj and obj.kind == "run"), "the card isn't a Run step (" .. tostring(obj and obj.text) .. ")")
+      T.eq(RG.ListZone(), nil, "the planned order of zones is planned with the dungeons: without them the zone ranking picks")
+      T.eq(RG.ListState(), nil, "and the tracker says nothing of the order")
+      T.slash("/wp try dungeons on"); T.step(2)
+      T.ok(RG.ListZone(), "switched on again, the planned order is back (" .. tostring(RG.ListZone()) .. ")")
     end,
   },
   {

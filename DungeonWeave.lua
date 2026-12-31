@@ -17,32 +17,47 @@ local _, RG = ...
 -- there are enough of them near the route. The ones that came out ahead for a side are on for it; the rest are kept
 -- here switched off (off = true), with the hours a run cost, for the day their quests or the route change. With these
 -- the bot is 60 in 1.6 hours less for the Alliance and 3.6 less for the Horde (of about 137; 15 of 16 characters
--- faster). One run each: a second never paid. WoW Forever's own dungeons aren't here (nothing is known of their
--- insides yet). On by default since 2026-12-07 (the user's call).
+-- faster). One run each: a second never paid. On by default since 2026-12-07 (the user's call).
+-- Measured again 2026-12-30, with WoW Forever's own dungeons and Uldaman (a run's XP from players' own runs: one of the
+-- City of Dalaran, two of the Ruins of Lordaeron; the Excavation Site's, Krol'dok's and Blackmaw Hold's are guesses,
+-- tools/harness/world.lua Wd.recorded): the City of Dalaran is on for both sides, the Ruins of Lordaeron for the Horde,
+-- seven dungeons for the Alliance and nine for the Horde, and the zone lists were planned again with them. The hours
+-- beside each are that day's or 2026-12-06's, by the zone ranking. On the lists the ledger says most of the old ones lose
+-- an hour each, but don't switch them off for that: planned again without Wailing Caverns, Blackfathom Deeps,
+-- Zul'Farrak and Maraudon the Horde was 9 h slower, and the Alliance about the same without its four.
 -- RG.WEAVE[faction] = { { dungeon (the route's name), more dungeons run in the same visit..., name = the visit's name,
 --   at = the level to run it, mins = minutes inside, off = true: not run (the harness's --dungeon-only can) }, ... }
 RG.WEAVE = {
   Alliance = {
+    { "Ruins of Lordaeron", at = 18, mins = 34, off = true },   -- its quests all start from drops inside: none to collect (2026-12-30)
     { "Wailing Caverns", at = 17, mins = 71, off = true },   -- 0.9 h lost: a long way, and a level takes an hour at 17
     { "The Deadmines", at = 20, mins = 44, off = true },   -- 0.3 h lost
     { "Blackfathom Deeps", at = 24, mins = 58, off = true },   -- 1.2 h lost
+    { "Excavation Site", at = 27, mins = 35, off = true },   -- 0.5 h lost (2026-12-30)
     { "The Stockade", at = 27, mins = 21 },   -- even
     { "Gnomeregan", at = 32, mins = 59 },   -- 0.2 h saved
     { "Scarlet Monastery Graveyard", "Scarlet Monastery Library", name = "Scarlet Monastery: Graveyard and Library", at = 32, mins = 31, off = true },   -- 0.1 h lost
     { "Scarlet Monastery Armory", "Scarlet Monastery Cathedral", name = "Scarlet Monastery: Armory and Cathedral", at = 37, mins = 41, off = true },   -- 0.9 h lost
+    { "City of Dalaran", at = 31, mins = 33 },   -- 0.3 h saved (2026-12-30)
+    { "The Drowned City", at = 38, mins = 60, off = true },   -- 0.8 h lost (2026-12-30)
     { "Razorfen Downs", at = 39, mins = 40, off = true },   -- 0.5 h lost
+    { "Krol'dok Stronghold", at = 41, mins = 45, off = true },   -- 0.3 h lost (2026-12-30)
+    { "Uldaman", at = 41, mins = 60, off = true },   -- 0.2 h lost (2026-12-30)
     { "Zul'Farrak", at = 45, mins = 42 },   -- 0.9 h saved
     { "Maraudon", at = 46, mins = 70 },   -- 0.4 h saved
     { "The Temple of Atal'Hakkar", at = 52, mins = 65, off = true },   -- 1.0 h lost: its quests are long chains all over
     { "Blackrock Depths", at = 52, mins = 89 },   -- 0.3 h saved
+    { "Blackmaw Hold", at = 53, mins = 45, off = true },   -- 0.8 h lost (2026-12-30)
     { "Lower Blackrock Spire", at = 55, mins = 51 },   -- 0.4 h saved
     { "Stratholme Living", at = 58, mins = 43, off = true },   -- 0.5 h lost
   },
   Horde = {
+    { "Ruins of Lordaeron", at = 18, mins = 34 },   -- 0.9 h saved (2026-12-30)
     { "Ragefire Chasm", at = 18, mins = 32, off = true },   -- 0.9 h lost: a quest in each capital
     { "Wailing Caverns", at = 20, mins = 71 },   -- even
     { "Shadowfang Keep", at = 20, mins = 39, off = true },   -- even, and across the sea for three races of four
     { "Blackfathom Deeps", at = 24, mins = 58 },   -- 0.5 h saved
+    { "Excavation Site", at = 27, mins = 35, off = true },   -- 0.6 h lost (2026-12-30)
     -- (these two at 30, not 31: the Horde's route is thin from 27 to 30. Razorfen Kraul was at 28 (2026-12-07: 2.6 h
     -- faster than both at 31, with Desolace left out of the guide, Smart.lua RG.ZONES_LEFT), but then A Vengeful Fate
     -- (29) and Going, Going, Guano! (30) can't be taken yet and the run is two quests short: at 30 since 2026-12-22,
@@ -50,11 +65,16 @@ RG.WEAVE = {
     { "Razorfen Kraul", at = 30, mins = 35 },   -- 0.2 h saved (at 31)
     { "Scarlet Monastery Graveyard", "Scarlet Monastery Library", name = "Scarlet Monastery: Graveyard and Library", at = 30, mins = 31 },   -- 0.3 h saved (at 31)
     { "Scarlet Monastery Armory", "Scarlet Monastery Cathedral", name = "Scarlet Monastery: Armory and Cathedral", at = 36, mins = 41, off = true },   -- 0.4 h lost
+    { "City of Dalaran", at = 31, mins = 33 },   -- 1.7 h saved (2026-12-30)
+    { "The Drowned City", at = 38, mins = 60, off = true },   -- 0.2 h lost (2026-12-30)
+    { "Krol'dok Stronghold", at = 41, mins = 45, off = true },   -- not reached: its quests wait on Bring Me His Head, a level 46 elite alone (2026-12-30)
+    { "Uldaman", at = 41, mins = 60, off = true },   -- 0.8 h lost (2026-12-30)
     { "Zul'Farrak", at = 44, mins = 42 },   -- 0.6 h saved
     { "Maraudon", at = 46, mins = 70 },   -- 0.6 h saved
     { "The Temple of Atal'Hakkar", at = 51, mins = 65, off = true },   -- 1.3 h lost
     { "Blackrock Depths", at = 52, mins = 89, off = true },   -- 0.5 h lost
     { "Dire Maul East", at = 54, mins = 29, off = true },   -- 0.1 h lost
+    { "Blackmaw Hold", at = 53, mins = 45, off = true },   -- 0.1 h lost (2026-12-30)
     { "Lower Blackrock Spire", at = 55, mins = 51 },   -- 0.9 h saved
     { "Stratholme Living", at = 58, mins = 43, off = true },   -- 0.2 h lost
     { "Stratholme Undead", at = 58, mins = 43, off = true },   -- 0.9 h lost
@@ -119,13 +139,14 @@ function RG.SetGuideDungeons(on)
   if RG.RefreshTracker then RG.RefreshTracker() end
 end
 -- What switching them off costs, for the warnings (Settings, the question before it goes off, the tracker's line):
--- the hours the bot's eight characters of each side took longer to 60 without the dungeons, the guide otherwise as
--- it is (tools/harness/README.md, "Measuring the dungeons"; 2026-12-07).
+-- the hours the bot's eight characters of each side took longer to 60 without the dungeons, by the zone ranking, than
+-- with them on the planned order of zones, which is planned with them and not followed without (Smart.lua listUsed;
+-- tools/harness/README.md, "Measuring the dungeons"; 2026-12-30: 138.4 h for 114.3, 137.0 for 117.3).
 -- Far more than the dungeons won when they went on (1.6 and 3.6 h): the zones left out, the Horde's dungeons at 28
--- and 30 and the list of quests not worth their time were all chosen with them on. And without Razorfen Kraul and
+-- and 30, the list of quests not worth their time and the zone lists were all chosen with them on. And without Razorfen Kraul and
 -- Scarlet Monastery the Horde's route has nothing for levels 28 and 29 (what is left opens at 30 or is an elite's):
 -- all eight killed mobs for those two levels, also with no zone left out, no quest left out, or the older list.
-RG.WEAVE_WORTH = { Alliance = 13, Horde = 11 }
+RG.WEAVE_WORTH = { Alliance = 24, Horde = 20 }
 function RG.WeaveOffCost()
   local f = faction()
   return "Without them, slower quests and longer trips take their place: on the guide's test runs, " .. f .. " characters took about " ..
