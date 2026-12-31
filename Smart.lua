@@ -1020,6 +1020,8 @@ function RG.IsDungeonQuest(id, zone)
       end
     end
     for _, r in ipairs(RG.ROUTE or {}) do if r.kind == "dungeon" then dqZones[r.zone] = true end end
+    -- (the ones done inside that only lead to a quest of a list: The Horn of Xelthos)
+    for q in pairs(RG.DUNGEON_INSIDE or {}) do dqIds[q] = true end
   end
   return (id and dqIds[id]) or (zone and dqZones[zone]) or false
 end

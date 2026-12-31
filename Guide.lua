@@ -189,6 +189,7 @@ RG.OBJ_VERB = { ["Lazy Peon"] = "Wake" }
 -- met" in Meet the Elders: it ends in a lower-case word; "Ysida Freed" in Dead Man's Plea, "Theldren's Team Defeated":
 -- a past tense that isn't the name of any creature it counts, unlike a Swift Brown Steed)
 local function described(label, mobs)
+  if label:match("^Find %u") then return true end   -- ("Find Veenix (Optional)", The Horn of Xelthos)
   if label:match("%s%l[%l%-']*$") then return true end
   if not (mobs and label:match("%s%u%a*ed$")) then return false end
   for _, m in ipairs(mobs) do if m == label then return false end end

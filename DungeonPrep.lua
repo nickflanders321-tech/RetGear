@@ -184,6 +184,11 @@ RG.DUNGEON_INSIDE = {
   [4241] = "Blackrock Depths",
   [4341] = "Blackrock Depths",
   [4981] = "Lower Blackrock Spire",
+  -- Done inside, but the data's only spot for them is the dungeon's entrance, which read as something to do outside
+  -- before the run (the user, 2026-12-31): the rogues' The Horn of Xelthos and The Eye of Bhossca (each handed in at the
+  -- Dead Drop by Pyrewood Village, which then gives the quest of the dungeon's list)
+  [78261] = "Shadowfang Keep",
+  [78676] = "Scarlet Monastery Library",
 }
 -- A dungeon's own quests that are all done outside it, before the run: done and handed in like any other, not kept
 -- for the run (the data can't tell: a mob in the cave before the portal looks like one inside). RG.DUNGEON_OUTSIDE[id] =

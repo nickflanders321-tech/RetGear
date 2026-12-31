@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+- Fixed: The Horn of Xelthos (rogues) was listed as something to do before Shadowfang Keep, with the arrow at the entrance. The horn is inside, so the quest is now kept for the run. The same goes for The Eye of Bhossca (Scarlet Monastery Library).
+- Fixed: The Horn of Xelthos's step said "Kill Find Veenix". It now says "Find Veenix".
+
 ## v1.117.1
 - Fixed: in the Dungeons view, the arrow kept going back to Serpentbloom after every quest you handed in. Serpentbloom and Trouble at the Docks (Wailing Caverns) and The Essence of Aku'Mai (Blackfathom Deeps) are done in the cave before the portal, so they now come after every other quest you can do. The same goes for quests done just outside Uldaman, Maraudon and the Temple of Atal'Hakkar.
 - Fixed: Altered Beings' shells drop from every Oasis Snapjaw. The step card said 80%.

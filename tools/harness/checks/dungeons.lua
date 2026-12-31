@@ -1286,4 +1286,31 @@ return {
       RG.SetRouteMode("guide", true)
     end,
   },
+  {
+    name = "prep-entrance-spot-inside",
+    about = "The Horn of Xelthos and The Eye of Bhossca (rogues) are done inside their dungeon though the data's spot is its entrance: kept for the run, no step outside, not in the Ordered Guide",
+    race = "Undead", class = "ROGUE", level = 23,
+    run = function(T)
+      local RG = T.RG
+      T.eq((RG.ObjectiveLine("k", "Find Veenix (Optional)", 0, 1)), "Find Veenix (Optional)", "the game's own words, not \"Kill Find Veenix\"")
+      for id, name in pairs({ [78261] = "Shadowfang Keep", [78676] = "Scarlet Monastery Library" }) do
+        T.ok(RG.DUNGEON_QUESTS[name], name .. " is a dungeon of the guide's")
+        T.ok(RG.PrepNeedsInside(id), "quest " .. id .. " is done inside")
+      end
+      RG.SetPrepDungeon("Shadowfang Keep"); T.step(2)
+      T.ok(T.Wd.accept(78261, true), "The Horn of Xelthos accepted"); T.step(1)
+      RG.PrepForget(); T.step(3)
+      T.ok(RG.PrepWork().keep[78261], "kept for the run")
+      local r = prepRow(RG, 78261)
+      T.ok(r and r.g ~= "now", "not something to do now (" .. tostring(r and r.g) .. ")")
+      local function step()
+        for _, st in ipairs((RG.GuidePlan() or {}).stops or {}) do
+          for _, it in ipairs(st.items or {}) do if it.id == 78261 then return it.act end end
+        end
+      end
+      T.eq(step(), nil, "no step for it outside")
+      RG.SetRouteMode("guide", true); T.step(3)
+      T.eq(step(), nil, "nor in the Ordered Guide")
+    end,
+  },
 }
