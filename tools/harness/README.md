@@ -824,7 +824,9 @@ the card's first item (pick up, hand in, or the objective to work on), at the ca
 again. It reports as guide problems: a card that heads with something you can't do yet (a hand-in whose objectives
 aren't done), pickups and hand-ins the game refuses, a spot that isn't where the objective is, the card stuck on one
 thing, trips back to a quest giver for something it could have done on the visit before, a quest in the log with no
-place, and a card that sends you somewhere with nothing to do. At the end it lists what the zone has left: quests still
+place, and a card that sends you somewhere with nothing to do. When all the card has left is what the bot already gave up
+on at this level (an elite, alone), that isn't a fault: the run ends there, "done for now", with each quest and the level
+it could be done at. At the end it lists what the zone has left: quests still
 in the log, and the zone's quests it never took, with the game's reason and what the guide's step says about them.
 
 **Maps.** `sh tools/harness/maps.sh` builds `.cache/maps.lua` from the client's UiMap and UiMapAssignment tables

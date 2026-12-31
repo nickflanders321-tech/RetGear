@@ -241,6 +241,10 @@ function Z.run(W, Wd, RG, opts, Inv, I)
   end
 
   local lastSig, same, lastRouteKey, routeSame = nil, 0, nil, 0
+  -- what the bot gave up on (too hard alone), by the card's words, and the state of things then: the card back on one of
+  -- them with nothing changed since means all that's left is too hard for now, which is the end of the zone, not a fault
+  -- of the card's (Bloodfury Bloodline's level 26 elite, alone at 24: the card has nothing else, so Skip brings it back)
+  local passed = {}
   local ended
   while R.actions < maxActions and me.level < untilLevel do
     R.actions = R.actions + 1
@@ -259,6 +263,18 @@ function Z.run(W, Wd, RG, opts, Inv, I)
     local sig = tostring(obj.key) .. "|" .. what .. "|" .. #S.log .. "|" .. S.stats.handedIn .. "|" .. me.level .. "|" .. progress
     if sig == lastSig then same = same + 1 else same = 0 end
     lastSig = sig
+    if passed[sig] then
+      local left, seen = {}, {}
+      for _, p in pairs(passed) do
+        if Wd.entry(p.id) and p.level == me.level and not seen[p.id] then
+          seen[p.id] = true
+          left[#left + 1] = qname(p.id) .. " (" .. p.why .. (p.at and p.at < 99 and ("; alone from " .. p.at) or "") .. ")"
+        end
+      end
+      table.sort(left)
+      ended = "done for now at level " .. me.level .. ", the rest is too hard alone: " .. table.concat(left, "; ")
+      break
+    end
     if same >= 3 then
       problem("stuck", "the card keeps saying " .. what .. " with nothing changing; the bot skipped it", where)
       if obj.stop and RG.SkipStop then RG.SkipStop(obj.stop) else ended = "stuck on " .. what .. " with nothing to skip" break end
@@ -331,12 +347,13 @@ function Z.run(W, Wd, RG, opts, Inv, I)
             end
             if moved > 0 then note("buys " .. tostring(it.label):gsub("^Buy ", "")) end
           end
-          local gaveUp
-          if moved == 0 then moved, secs, gaveUp = Wd.work(it.id) end
+          local gaveUp, notBefore
+          if moved == 0 then moved, secs, gaveUp, notBefore = Wd.work(it.id) end
           if gaveUp then
             -- (what a player alone wouldn't fight at this level, or see through: skipped, as they would)
             note("gives up on " .. qname(it.id) .. ": " .. tostring(gaveUp))
             R.gaveUps = (R.gaveUps or 0) + 1
+            if moved == 0 then passed[sig] = { id = it.id, why = tostring(gaveUp), at = tonumber(notBefore), level = me.level } end
             if obj.stop and RG.SkipStop then RG.SkipStop(obj.stop) end
           end
           if moved == 0 and not gaveUp then
