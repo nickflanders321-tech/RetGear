@@ -187,6 +187,7 @@ ArcadeBorders.lua
 ArcadeKeepsake.lua
 ArcadeBonds.lua
 ArcadeGallery.lua
+ArcadeGalleryReveal.lua
 ArcadeVoice.lua
 ArcadeFit.lua
 ArcadeTextCheck.lua

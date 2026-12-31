@@ -19,7 +19,7 @@ def ready(x):
     n=x['id']
     if x['style']=='old': return n,'print',printed(n),(60,112,612,560),None
     return RD.ready(x)
-MURALS=dict((p,'mural'+p.lower().replace(' ','')) for p in ('Molten Core','Blackwing Lair','Naxxramas'))
+MURALS=dict((p,'mural'+re.sub('[^a-z]','',p.lower())) for p in dict.fromkeys(x['line'].split(' \u00b7 ')[0] for x in CARDS if x['style']=='mur'))
 def pieces():            # the grand paintings, cut in nine
     o=[]
     for p,f in MURALS.items():
@@ -91,7 +91,7 @@ def lua():
     o.append('}) do\n  e.bg[1] = e.bg[1] + FIRST; if e.fig then e.fig[1] = e.fig[1] + FIRST; e.po[1] = e.po[1] + FIRST end\n  RG.ARCADE_ROAD[k] = e\nend')
     TY=dict(beast=1,dragonkin=2,demon=3,elemental=4,giant=5,undead=6,humanoid=7,murloc=7)
     def row(x):
-        mn=x['rule'].startswith('M('); tr=re.match(r'M\(\d+, \d+, \d+, "(\w+)"',x['rule']); kind=x['kind'] or (2 if mn or x['style']=='alt' else 1 if x['id']=='secrettheashbringer' else 3)
+        mn=x['rule'].startswith('M('); tr=re.match(r'M\(\d+, \d+, \d+, "(\w+)"',x['rule']); kind=x['kind'] or (2 if mn or x['style']=='alt' else 1 if x['style']=='sec' else 3)
         return '  { %d, %s, %d, %d, %s, %s, nil, %s, %s },'%(kind,q(x['name']),x['tier'],TY[tr[1]] if mn else 7 if kind==2 else 0,q(x['line'].replace(' \u00b7 ',', ')+'.'),q(x['set']),'true' if x['style']=='sec' else 'nil',q(x['key']))
     o.append('\n-- { kind, name, tier, creature type, text, set, -, bound, key }\nfor _, r in ipairs({'); o+=[row(x) for x in CARDS if x['style']!='sec']; o.append('}) do RG.ARCADE_DATA[#RG.ARCADE_DATA + 1] = r end')
     o.append('RG.ARCADE_SECRETS = {'); o+=[row(x) for x in CARDS if x['style']=='sec']; o.append('}')

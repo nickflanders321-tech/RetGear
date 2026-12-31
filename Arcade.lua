@@ -3094,9 +3094,10 @@ local function flip(i)
   local prism = RG.ArcadeIsPrismatic and RG.ArcadeIsPrismatic(g0.card, g0.finish)
   if prism then span = (store() or {}).calm and 0.8 or 1.8 end   -- a Prismatic: longer still, and its back runs through the spectrum
   -- the back turns away edge-on (the face stays hidden under it: faceHide), then the face is there in a flash of light
-  local t, turned, FLASH = 0, false, 0.22
+  local t, turned, FLASH = -(RG.ArcadeSpecialTurn and RG.ArcadeSpecialTurn(card, g0, reveal) or 0), false, 0.22   -- (a secret rare's back cracks first)
   c:SetScript("OnUpdate", function(self, dt)
     t = t + dt
+    if t < 0 then return end
     if turned then
       local f = math.max(0, 1 - (t - span) / FLASH)
       card.hl:SetAlpha(0.55 * f * f)
@@ -3133,7 +3134,7 @@ local function flip(i)
       -- every uncommon for a while, and the title said "Your rarest pull yet!" over plain cards)
       if g.record and (g.card.tier >= 4 or g.finish >= 3) then reveal.record = true; reveal.title:SetText("Your rarest pull yet!"); playSound(nil, nil, "best") end
       if g.card.tier == 7 then RG.ArcadeMythicMoment(g) end
-      if g.upgraded and RG.ArcadeUpgradeMoment then pcall(RG.ArcadeUpgradeMoment, card, g, reveal) end
+      if g.upgraded and RG.ArcadeUpgradeMoment and not rawget(card, "altFrom") then pcall(RG.ArcadeUpgradeMoment, card, g, reveal) end
       for _, fn in ipairs(RG.ArcadeRevealHooks or {}) do pcall(fn, card, g, reveal) end   -- (a raid boss roars)
       if reveal.flipped >= #reveal.got then
         reveal.all:Hide(); reveal.ok:SetText("Done")

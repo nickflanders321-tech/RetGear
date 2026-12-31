@@ -105,8 +105,8 @@ RG.PACK_KIT = RG.PACK_KIT or {}
 RG.ARCADE_THEMES = RG.ARCADE_THEMES or {}
 for n, t in pairs({
   ["Old School"] = { { "orc", { 0.5, 0.1, 0.08 }, { 0.98, 0.81, 0.27 } }, "Thrall", "First Print: Thrall", "plain, sturdy cards from another time", "Famous cards as they would have been printed long ago, in few inks and starry foil." },
-  ["Heroes and Villains"] = { { "arcane", { 0.12, 0.11, 0.16 }, { 0.78, 0.8, 0.95 } }, "Paladin", "Hero: Paladin", "one hero for each class, and those they fight", "A hero for each class in its own colors, and black cards that light up under your mouse." },
-  ["Grand Paintings"] = { { "elven", { 0.35, 0.14, 0.06 }, { 1, 0.78, 0.4 } }, "Ragnaros", "Painting: Ragnaros", "raid bosses, strongest beside each other", "Three paintings of nine cards each: Molten Core, Blackwing Lair and Naxxramas." },
+  ["Heroes and Villains"] = { { "arcane", { 0.12, 0.11, 0.16 }, { 0.78, 0.8, 0.95 } }, "Paladin", "Hero: Paladin", "two heroes for each class, and those they fight", "Two heroes for each class in its own colors, and black cards that light up under your mouse." },
+  ["Grand Paintings"] = { { "elven", { 0.35, 0.14, 0.06 }, { 1, 0.78, 0.4 } }, "Ragnaros", "Painting: Ragnaros", "raid bosses, strongest beside each other", "Six raids, each one painting of nine cards: Molten Core, Blackwing Lair, Naxxramas, Zul'Gurub and both halves of Ahn'Qiraj." },
 }) do
   if AT[n] then
     RG.PACK_KIT[n] = t[1]; RG.ARCADE_THEMES[n] = { about = t[4], has = t[5] }
@@ -123,7 +123,7 @@ end
 -- ---------------------------------------------------------------------------
 -- A grand painting, whole: the nine pieces side by side, those you don't have in the dark
 -- ---------------------------------------------------------------------------
-local MURALS = { "Molten Core", "Blackwing Lair", "Naxxramas" }
+local MURALS = { "Molten Core", "Blackwing Lair", "Naxxramas", "Zul'Gurub", "Ruins of Ahn'Qiraj", "Temple of Ahn'Qiraj" }
 local pieces
 local function piecesOf(name)
   if not pieces then
@@ -163,7 +163,7 @@ function RG.ArcadeShowMural(name)
   local u = RG.ArcadeUI; if not u then return end
   if not win then
     win = CreateFrame("Frame", "WaypathPainting", UIParent, "BackdropTemplate")
-    u.darkPanel(win, PW * 3 + 40, PH * 3 + 128)
+    u.darkPanel(win, PW * 3 + 40, PH * 3 + 160)
     win:SetPoint("CENTER"); win:SetFrameStrata("FULLSCREEN_DIALOG"); win:EnableMouse(true); win:SetClampedToScreen(true)
     if UISpecialFrames then tinsert(UISpecialFrames, "WaypathPainting") end
     win.title = u.fs(win, "title", 18); win.title:SetPoint("TOP", 0, -14); win.title:SetTextColor(u.GOLDC[1], u.GOLDC[2], u.GOLDC[3])
@@ -184,13 +184,13 @@ function RG.ArcadeShowMural(name)
       win.pieces[i] = p
     end
     for i, n in ipairs(MURALS) do
-      local b = u.gbtn(win, n, 142, 28, function() win.mural = n; paintMural() end)
-      b:SetPoint("BOTTOMLEFT", win, "BOTTOMLEFT", 20 + (i - 1) * 146, 16); win.tabs[i] = b
+      local b = u.gbtn(win, n, 146, 28, function() win.mural = n; paintMural() end)
+      b:SetPoint("BOTTOMLEFT", win, "BOTTOMLEFT", 20 + (i - 1) % 3 * 150, 48 - math.floor((i - 1) / 3) * 32); win.tabs[i] = b
     end
     local x = u.gbtn(win, "Close", 86, 28, function() win:Hide() end); x:SetPoint("BOTTOMRIGHT", -20, 16)
   end
   local h = UIParent.GetHeight and UIParent:GetHeight() or 768
-  if type(h) == "number" and h > 100 then win:SetScale(math.min(1, (h - 30) / (PH * 3 + 128))) end
+  if type(h) == "number" and h > 100 then win:SetScale(math.min(1, (h - 30) / (PH * 3 + 160))) end
   win.mural = name or MURALS[1]
   paintMural(); win:Show()
   return win
@@ -222,12 +222,17 @@ if RG.ArcadeFeatsAdd then
   local function own(pred)
     return function(a) local u, n = RG.ArcadeUI, 0; for _, c in ipairs(u.CARDS) do if pred(c) and u.owned(a, c.id) > 0 then n = n + 1 end end return n end
   end
+  local function heroes(a)     -- (how many classes you have a hero of: each has two)
+    local u, n, seen = RG.ArcadeUI, 0, {}
+    for _, c in ipairs(u.CARDS) do local cl = c.road and c.road.st == "hero" and c.road.cls; if cl and not seen[cl] and u.owned(a, c.id) > 0 then seen[cl] = true; n = n + 1 end end
+    return n
+  end
   local list = {
     { id = "alt1", name = "Another Point of View", text = "Find an alternate painting.", pts = 15, need = 1, have = own(function(c) return c.dun == ALT end), reward = { coins = 40 } },
     { id = "alt10", name = "Private Collection", text = "Find 10 alternate paintings.", pts = 50, need = 10, have = own(function(c) return c.dun == ALT end), reward = { title = "Curator" } },
-    { id = "classhero", name = "One of Us", text = "Own the class hero of all nine classes.", pts = 25, need = 9, have = own(function(c) return c.road and c.road.st == "hero" end), reward = { coins = 100 } },
+    { id = "classhero", name = "One of Us", text = "Own a class hero of each of the nine classes.", pts = 25, need = 9, have = heroes, reward = { coins = 100 } },
     { id = "secret1", hidden = true, name = "There Is No Such Card", text = "Find a card that is in no list.", pts = 50, need = 1, have = own(function(c) return c.secret end), reward = { title = "Keeper of Secrets" } },
   }
-  for _, m in ipairs(MURALS) do list[#list + 1] = { id = "mural:" .. m, name = "The Whole of " .. m, text = "Find all nine pieces of the " .. m .. " painting.", pts = 30, need = 9, have = function() return RG.ArcadeMuralHave(m) end, reward = { coins = 100 } } end
+  for _, m in ipairs(MURALS) do list[#list + 1] = { id = "mural:" .. m, name = "The Whole of " .. m, text = "Find all nine pieces of the painting of " .. m .. ".", pts = 30, need = 9, have = function() return RG.ArcadeMuralHave(m) end, reward = { coins = 100 } } end
   RG.ArcadeFeatsAdd("gallery", "Gallery", list)
 end

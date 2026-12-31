@@ -1,13 +1,14 @@
 # Changelog
 
 ## v1.115.0
-- **98 new cards.** The three new sets are under **The Road** in the Shop, the Album and Sets. Each has its own pack: 5 cards for 70 coins, always for sale.
+- **166 new cards.** The three new sets are under **The Road** in the Shop, the Album and Sets. Each has its own pack: 5 cards for 70 coins, always for sale.
   - **Old School** (30): famous cards as they would have been printed long ago, with thick borders and small framed pictures. The rarer prints have starry foil.
-  - **Heroes and Villains** (21): a hero for each class in a frame of its class color, and 12 villains on black cards that light up when you point at them.
-  - **Grand Paintings** (27): three paintings of nine cards each, for Molten Core, Blackwing Lair and Naxxramas. "See the paintings" in the Album puts your pieces side by side.
-- **Alternate art:** 20 famous characters have a second painting, like Sylvanas before the Scourge or Magni turned to stone. Any pack can hold one, about 1 pack in 40. An alternate plays exactly like the card it's based on, and the two share one place in a deck. You can't craft them.
+  - **Heroes and Villains** (42): two heroes for each class in frames of its class color, and 24 villains on black cards that light up when you point at them.
+  - **Grand Paintings** (54): six paintings of nine cards each, for Molten Core, Blackwing Lair, Naxxramas, Zul'Gurub, the Ruins of Ahn'Qiraj and the Temple of Ahn'Qiraj. "See the paintings" in the Album puts your pieces side by side.
+- **Alternate art:** 40 famous characters have a second painting, like Sylvanas before the Scourge, Magni turned to stone or Stitches on the road to Darkshire. Any pack can hold one, about 1 pack in 40. An alternate plays exactly like the card it's based on, and the two share one place in a deck. You can't craft them.
+- **Alternate art has its own reveal.** The card turns over with the painting you know, which then burns away to the new one. Calm reveals (/wp cards calm) skips it.
 - **New achievements** for alternate art, class heroes and each finished painting.
-- Some packs may hold a card that isn't on any list.
+- Some packs may hold a card that isn't on any list. You'll know it when it turns.
 - To play a guildmate, you both need this version. Restart WoW fully after updating, or the new pictures won't show.
 
 ## v1.114.0
