@@ -35,6 +35,7 @@ LAY.alt = LAY.leg
 LAY.sec = setmetatable({ tint = true, nonum = true, nx = 40, nx2 = 632 }, { __index = LAY.leg })
 LAY.hero = setmetatable({ tint = true, nx = 40, nx2 = 632 }, { __index = LAY.leg })
 LAY.vil = setmetatable({ tint = true, nx = 44, nx2 = 628, num = 892, up = 872, col = { "ececf2", "9696a0", "dcdce2", "a8a8b2", "8c8c98" } }, { __index = LAY.leg })
+LAY.ride, LAY.drg, LAY.rel = LAY.hero, LAY.hero, LAY.hero   -- (mounts and beasts, dragonflights, relics)
 LAY.mur = { down = 660, end_ = 880, x = 92, x2 = 580, nx = 36, nx2 = 636, ns = 46, small = { 40, 690, 632, 880 }, col = { "fff4d6", "f2c063", "efe2c4", "c2b698", "b9a67d" }, kw = GOLD }
 LAY.old = { head = 46, box = { 632, 842 }, x = 84, x2 = 588, nx = 122, nx2 = 618, ns = 44, liney = 577, small = { 66, 628, 606, 846 }, col = { "fff8e6", "fff8e6", "22180c", "604628", "fff8e6" }, kw = "7a1c10", num = 880, fn = "old" }
 local POSTM = setmetatable({ down = 678, end_ = 914, x = 64, x2 = 608, nx = 60, nx2 = 612, ns = 52, gap = 0, tight = true }, { __index = LAY.post })   -- (a poster at hand size: no dashed line, the rules under the name)
@@ -118,8 +119,16 @@ local function move(_, dt)
         r.grow = 0.1 * math.sin(math.min(1, r.lunge / 0.75) ^ 0.55 * 3.1416)
         if r.lunge >= 0.75 then r.lunge, r.grow = nil, 0 end
       elseif r.breathe then r.grow = 0.005 * (1 + math.sin(clock * 1.7 + (w.phase or 0) * 6)) end
-      if (r.breathe or r.lunge or r.grow == 0) and not r.sway then RG.RoadPlace(w, r.dx or 0, r.dy or 0, r.room); if r.grow == 0 then r.grow = nil end end
-      if r.sway then
+      if (r.breathe or r.lunge or r.grow == 0) and not (r.sway or r.run or r.float) then RG.RoadPlace(w, r.dx or 0, r.dy or 0, r.room); if r.grow == 0 then r.grow = nil end end
+      if r.run then   -- (a mount at a run: up and down with its stride, the ground sliding by)
+        local k, a = w.cw / 672, clock * 1.1 + (w.phase or 0) * 6
+        RG.RoadPlace(w, 5 * math.sin(a) * k, 7 * math.abs(math.sin(a * 3)) * k, 1)
+      elseif r.float then   -- (a relic hangs in the air, and its runes glow and fade)
+        local k, a = w.cw / 672, clock * 1.2 + (w.phase or 0) * 6
+        RG.RoadPlace(w, 0, 7 * math.sin(a) * k, 0.8); w.roadTrim:SetAlpha(0.7 + 0.3 * math.sin(a * 1.3))
+      end
+      if r.ember then local s = clock * 0.06 + (w.phase or 0); w.roadEmb:SetTexCoord(0.04 * math.sin(clock * 0.8), 1.3 + 0.04 * math.sin(clock * 0.8), s % 1, s % 1 + 1.8) end
+      if r.sway and not (r.run or r.float) then
         local k, a = w.cw / 672, clock * 0.7 + (w.phase or 0) * 6
         RG.RoadPlace(w, r.sway * math.sin(a) * k, r.sway * 0.4 * math.cos(a * 0.8) * k)
       end
@@ -312,6 +321,7 @@ function RG.ArcadePaintRoad(w, card, finish, copies, def, a, road)
     w.roadBg = w.roadC:CreateTexture(nil, "BACKGROUND")
     w.roadSlab = w.roadC:CreateTexture(nil, "ARTWORK"); w.roadSlab:SetTexture("Interface\\Buttons\\WHITE8x8")
     w.roadFoil = w.roadC:CreateTexture(nil, "BORDER"); w.roadFoil:SetTexture(MEDIA .. "RoadFoil", "REPEAT", "REPEAT"); w.roadFoil:SetBlendMode("ADD"); w.roadFoil:SetAllPoints(w.roadBg)
+    w.roadEmb = w.roadC:CreateTexture(nil, "ARTWORK", nil, 1); w.roadEmb:SetTexture(MEDIA .. "GalleryEmbers", "REPEAT", "REPEAT"); w.roadEmb:SetBlendMode("ADD"); w.roadEmb:SetAllPoints(w); w.roadEmb:Hide()   -- (the sparks round a dragon)
     w.roadFr = w.roadM:CreateTexture(nil, "ARTWORK", nil, 0); w.roadFr:SetAllPoints(w)
     w.roadDash = w.roadM:CreateTexture(nil, "ARTWORK", nil, 2); w.roadDash:SetTexture("Interface\\Buttons\\WHITE8x8")
     w.roadTrim = w.roadM:CreateTexture(nil, "ARTWORK", nil, 1); w.roadTrim:SetAllPoints(w)
@@ -339,6 +349,9 @@ function RG.ArcadePaintRoad(w, card, finish, copies, def, a, road)
   if st == "hero" then r.foil = math.max(r.foil or 0, 0.16) end                -- (a class hero always shimmers a little, in its class's colour)
   if st == "old" and r.foil then r.foil = r.foil * 1.5 end                     -- (stars, not bands)
   if st == "vil" then r.dark, r.lit, r.base = true, 0, r.foil or 0; r.foil = nil end   -- (in the dark until your mouse finds it)
+  local big = w.cw >= 190 and not calm
+  if st == "ride" and big then r.run = true elseif st == "rel" and big then r.float = true end
+  if st == "drg" then r.ember = w.cw >= 100 and not calm or nil end
   if card.tier == 7 then r.foil, r.sway = 0.3, w.cw >= 100 and not calm and 6 or nil end
   w.roadR = r
   if road.tall then
@@ -361,6 +374,8 @@ function RG.ArcadePaintRoad(w, card, finish, copies, def, a, road)
     w.roadDash:ClearAllPoints(); w.roadDash:SetPoint("TOPLEFT", w, "TOPLEFT", 60 * k, -768 * k); w.roadDash:SetPoint("BOTTOMRIGHT", w, "TOPLEFT", 612 * k, -812 * k)
     w.roadDash:SetVertexColor(rgb(road.slab)); w.roadDash:Show()
   else w.roadDash:Hide() end
+  w.roadEmb:SetShown(st == "drg")
+  if st == "drg" then w.roadEmb:SetVertexColor(rgb(road.k)); w.roadEmb:SetTexCoord(0, 1.3, 0, 1.8); w.roadEmb:SetAlpha(0.75) end
   w.roadO:SetShown(road.fig and true or false)
   if road.fig then cell(w.roadFig, road.fig) end
   RG.RoadPlace(w, 0, 0)
@@ -369,7 +384,7 @@ function RG.ArcadePaintRoad(w, card, finish, copies, def, a, road)
   if r.foil then w.roadFoil:Show(); w.roadFoil:SetDesaturated(finish == 2); w.roadFoil:SetTexCoord(0, 0.8, 0, 1.1); w.roadFoil:SetAlpha(r.foil)
     if gild then w.roadFoil:SetVertexColor(1, 0.8, 0.4) elseif st == "hero" and road.k then local x, y, z = rgb(road.k); w.roadFoil:SetVertexColor(0.35 + x * 0.65, 0.35 + y * 0.65, 0.35 + z * 0.65) else w.roadFoil:SetVertexColor(1, 1, 1) end
   elseif not r.dark then w.roadFoil:Hide() end
-  if r.foil or r.sway or r.breathe or r.dark then live[w] = r; mover:Show() end
+  if r.foil or r.sway or r.breathe or r.dark or r.run or r.float or r.ember then live[w] = r; mover:Show() end
   RG.RoadText(w, card, def, w.roadRules)
   -- the number in its set, how the print was made (a tab on the card's top edge), and how many you have
   local L = LAY[road.st] or LAY.leg
@@ -413,11 +428,12 @@ local SETAT = {}
 for i, n in ipairs(RG.ARCADE_ROAD_SETS or {}) do SETAT[n] = i end
 function RG.ArcadeRoadSet(name) return SETAT[name or ""] ~= nil end
 -- what a road card is, for the lines that say "Item", "NPC" or "Place" (nil for every other card)
-local KINDS = { page = "Spell", post = "Journey", story = "Story", ink = "Story", place = "Place", day = "Place", night = "Place", com = "Common folk", comp = "Companion", sec = "Secret", mur = "Painting" }
+local KINDS = { page = "Spell", post = "Journey", story = "Story", ink = "Story", place = "Place", day = "Place", night = "Place", com = "Common folk", comp = "Companion", sec = "Secret", mur = "Painting", rel = "Relic" }
 function RG.ArcadeRoadKind(c)
   local r = c and c.road
   if not r then return nil end
   if c.kind == 2 then return r.st == "comp" and "Companion" or "Creature" end
+  if r.st == "alt" then return c.kind == 3 and "Place" or "Item" end
   if r.st == "old" then return c.kind == 3 and "Place" or "Spell" end
   return KINDS[r.st] or (r.st:find("^pan") and "Panorama") or (r.st == "bg" or r.st == "two") and "Battlefield" or "Story"
 end
@@ -447,7 +463,7 @@ end
 RG.ArcadeTipHooks = RG.ArcadeTipHooks or {}
 table.insert(RG.ArcadeTipHooks, function(c)
   if not (c and c.road and c.dun and SETAT[c.dun]) then return false end
-  GameTooltip:AddLine("From " .. c.dun .. " packs, always for sale in the Shop", 0.55, 0.8, 1, true)
+  GameTooltip:AddLine("From any pack, or a " .. c.dun .. " pack to look for this set only", 0.55, 0.8, 1, true)
   return true
 end)
 local KIT = {   -- { the frame its pieces come from, main colour, accent }

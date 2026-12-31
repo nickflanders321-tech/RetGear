@@ -22,7 +22,7 @@ return {
       local pullable, why = {}, {}
       local function add(c, w) if c and not pullable[c] and not (RG.ARCADE_HELD and RG.ARCADE_HELD[c.name] and not c.mythic) then pullable[c] = true; why[c] = w end end
       for _, c in ipairs(cards) do
-        if not c.dun and not c.rival and not (c.mythic and c.mythic.mount) then add(c, "any pack") end
+        if RG.ArcadeInAnyPack(c) and not c.rival and not (c.mythic and c.mythic.mount) then add(c, "any pack") end
       end
       for dn, p in pairs(RG.ArcadeDunPools or {}) do for _, c in ipairs(p.list) do add(c, "pack: " .. dn) end end
       for _, nm in ipairs(RG.ARCADE_MOUNT_ORDER or {}) do add(UI.byKey[nm], "mythic mount") end

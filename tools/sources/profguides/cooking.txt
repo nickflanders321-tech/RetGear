@@ -15,12 +15,10 @@ Fishing and Cooking Leveling Guide 1-300
 225-300
 12x Giant Egg
 10x Zesty Clam Meat
-144x Zesty Clam Meat
-72x Raw Spotted Yellowtail or 72x Raw Redgill , whichever is cheaper
+72x Raw Spotted Yellowtail
+72x Raw Redgill
 18x Raw Nightfin Snapper
 20x Alterac Swiss (vendor)
-72x Hot Spices (vendor)
-72x Ice Cold Milk (vendor)
 18x Refreshing Spring Water (vendor)
 Recipe: Brilliant Smallfish (1)
 Recipe: Longjaw Mud Snapper (50)
@@ -58,7 +56,6 @@ Artisan Cooking (225-300)
 Buy 12x Giant Egg and 10x Zesty Clam Meat on the Auction House.
 Buy 20x Alterac Swiss from Innkeeper Abeqwa in Freewind Post, Dwane Wertle in Dustwallow Marsh or Ben Trias in Stormwind. If you are not close to any of them or don't want to travel, you can buy it on the Auction House.
 225-285
-72x Undermine Clam Chowder - 144 Zesty Clam Meat, 72 Hot Spices, 72 Ice Cold Milk
 72x Spotted Yellowtail
 72x Raw Spotted Yellowtail
 72x Filet of Redgill

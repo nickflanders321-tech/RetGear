@@ -12,7 +12,7 @@ return {
       local function files(p) local t, f = {}, assert(io.open(p)); for l in f:lines() do l = l:gsub("%s+$", ""); if l:match("^%w.*%.lua$") then t[#t + 1] = l end end f:close(); return table.concat(t, "\n") end
       T.eq(files("Waypath.toc"), files("Waypath_Forever.toc"), "both toc files load the same files")
       -- the cards (the gallery's have a check of their own: gallery.lua)
-      local GALLERY = { sec = true, alt = true, old = true, hero = true, vil = true, mur = true }
+      local GALLERY = { sec = true, alt = true, old = true, hero = true, vil = true, mur = true, ride = true, drg = true, rel = true }
       local list, bad, n, seenId = {}, {}, {}, {}
       local w = U.makeCard(T.G.UIParent, 230)
       local small, mid = U.makeCard(T.G.UIParent, 74), U.makeCard(T.G.UIParent, 100)
@@ -50,7 +50,7 @@ return {
       T.ok(rawget(w, "bonds") and w.bonds[1] and w.bonds[1].pic:IsShown(), "Goldshire by Day shows its night")
       U.paint(w, plain, 1, 1)
       T.eq(w.bonds[1].pic:IsShown() and true or false, false, "and an ordinary card doesn't")
-      -- packs: never locked, their own cards only, and none of them in an ordinary pack
+      -- packs: never locked, their own cards only
       for _, name in ipairs(RG.ARCADE_ROAD_SETS) do
         local _, open = RG.ArcadeDungeonPacks(name)
         T.eq(open, true, name .. " packs are for sale to everyone")
@@ -63,8 +63,25 @@ return {
         T.eq(got, 200, name .. ": five cards to a pack"); T.eq(other, nil, name .. ": only its own cards")
         T.ok(RG.PlaceArt(name), name .. " has a picture on its tile")
       end
-      local stray; for _ = 1, 300 do for _, x in ipairs(RG.ArcadeOpenPack("normal") or {}) do if x.card.road and x.card.road.st ~= "alt" and not x.card.secret then stray = x.card.name end end end
-      T.eq(stray, nil, "no road card in an ordinary pack")
+      -- and every regular pack holds them with all the others (the user's ask, 2026-12-31): about 1 card in 5, each set, each card's odds known;
+      -- never a dungeon's, raid's or holiday's own
+      do
+        local cash = a.coins; a.coins = 1e7
+        local n, road, sets, stray = 0, 0, {}, nil
+        for i = 1, 900 do for _, x in ipairs(RG.ArcadeOpenPack(({ "normal", "jumbo", "super" })[i % 3 + 1]) or {}) do
+          local c = x.card
+          if c.tier ~= 7 and not c.secret and not (c.road and c.road.st == "alt") then
+            n = n + 1
+            if RG.ArcadeRoadSet(c.dun) then road = road + 1; sets[c.dun] = (sets[c.dun] or 0) + 1; if not x.odds then stray = c.name .. " has no odds" end elseif c.dun then stray = c.name end
+          end
+        end end
+        a.coins = cash
+        T.ok(road / n > 0.18 and road / n < 0.36, "about 1 card in 5 of a regular pack is a road or gallery card (" .. road .. " of " .. n .. ")")
+        for _, s in ipairs(RG.ARCADE_ROAD_SETS) do T.ok((sets[s] or 0) > 5, s .. " comes in regular packs (" .. (sets[s] or 0) .. ")") end
+        T.eq(stray, nil, "nothing that belongs to a dungeon, raid or holiday")
+        local miss; for _, c in ipairs(U.CARDS) do if RG.ArcadeRoadSet(c.dun) and not RG.ArcadeCardOdds(c, 1) then miss = c.name end end
+        T.eq(miss, nil, "every one of them can come")
+      end
       -- the holidays' Mythics: one each, certain by the tenth pack
       for h in pairs(RG.ARCADE_HOLIDAYS_BY or { ["Lunar Festival"] = 1, ["Love is in the Air"] = 1, ["Children's Week"] = 1, ["Midsummer Fire Festival"] = 1, ["Hallow's End"] = 1, ["Feast of Winter Veil"] = 1 }) do
         local key = "Mythic: " .. h

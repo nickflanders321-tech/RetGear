@@ -55,6 +55,55 @@ n=256; yy,xx=np.mgrid[:n,:n].astype(np.float32); st=np.zeros((n,n),np.float32); 
 for _ in range(34):
     dx=(xx-q.uniform(0,n)+n/2)%n-n/2; dy=(yy-q.uniform(0,n)+n/2)%n-n/2; r=q.uniform(9,24); st+=np.exp(-np.abs(dx*dy)/9)*np.exp(-(dx*dx+dy*dy)/(r*r))
 hue=np.stack([.5+.5*np.sin((xx+yy)*2*math.pi/n*2+o) for o in (0,2.1,4.2)],-1); Image.fromarray(((st.clip(0,1)[...,None]*.95+.16)*hue*255).clip(0,255).astype(np.uint8)).save(O+'stars.png')
-K=['sec','sectrim','alt','old','oldtrim','hero','vil','viltrim','mur']; S=Image.new('RGB',(5*230,2*325),(70,110,90))
+# mounts and beasts: saddle leather, stitched, with brass corners; the trim is a dyed strap inside the stitches
+def lit(m,r=3):          # light from the upper left over a shape
+    q=soft(m,r); gy,gx=np.gradient(q); return np.clip((gx+gy)*r*1.6,-1,1)
+g3,g4=noise(21,5),noise(22,38); B0=ring(0,30); l=lit(B0,4); co=np.array((.36,.215,.115),np.float32)*(.72+.30*g3+.34*g4)[...,None]*(1+.55*l)[...,None]
+st=np.zeros((H,W),np.float32); L=Image.new('L',(W,H)); d=ImageDraw.Draw(L)
+for e in (6,24):
+    for x in range(e+22,W-e-22,17): d.line([(x,e),(x+9,e)],fill=255,width=3); d.line([(x,H-1-e),(x+9,H-1-e)],fill=255,width=3)
+    for y in range(e+22,H-e-22,17): d.line([(e,y),(e,y+9)],fill=255,width=3); d.line([(W-1-e,y),(W-1-e,y+9)],fill=255,width=3)
+st=np.asarray(L,np.float32)/255; sh=np.roll(st,(2,2),(0,1)); co=co*(1-.6*sh[...,None]); co=co*(1-st[...,None])+np.array((.88,.76,.52))*st[...,None]; f=im(co,B0)
+def plates(draw,base,dark):
+    L=Image.new('L',(W*2,H*2)); d=ImageDraw.Draw(L)
+    for sx in (0,1):
+        for sy in (0,1): draw(d,lambda x,y:((W-x if sx else x)*2,(H-y if sy else y)*2))
+    m=np.asarray(L.resize((W,H),Image.LANCZOS),np.float32)/255*CARD; k=lit(m,3); c=np.array(base,np.float32)*(.86+.2*g3)[...,None]*(1+.75*k)[...,None]; e=np.clip(soft(m,1.5)*2-1,0,1); c=c*(.35+.65*e)[...,None]; return im(c,m),m
+def brass(d,p):
+    d.polygon([p(0,0),p(92,0),p(80,30),p(38,38),p(30,80),p(0,92)],fill=255)
+bq,bm=plates(brass,(.86,.62,.26),None); f.alpha_composite(bq); d=ImageDraw.Draw(f)
+for x,y in ((17,17),(66,14),(14,66)):
+    for X0,Y0 in ((x,y),(W-x,y),(x,H-y),(W-x,H-y)): d.ellipse([X0-6,Y0-6,X0+6,Y0+6],fill=(74,46,16,255)); d.ellipse([X0-5,Y0-6,X0+3,Y0+2],fill=(255,232,168,255))
+al=np.asarray(f.getchannel('A'),np.float32)/255*CARD; f.putalpha(Image.fromarray((al*255).astype(np.uint8))); save('ride',f)
+save('ridetrim',im((.72+.4*lit(ring(10,10),2))[...,None]*np.ones(3)*(.8+.25*g3)[...,None],ring(10,10)*(1-bm)))
+# dragonflights: rows of scales that take the flight's colour, dark claws at the corners
+sc_=Image.new('RGBA',(W*2,H*2)); d=ImageDraw.Draw(sc_); S0=26; rows=[]
+for j,y in enumerate(range(-S0,H*2+S0*2,int(S0*.9))):
+    for i in range(-1,W*2//S0//2+2): rows.append((i*S0*2+(j%2)*S0,y))
+for x,y in rows[::-1]:      # (from the foot up, so each scale lies on the one below it)
+    for q,v in ((0,52),(3,150),(8,190),(13,226)): d.ellipse([x-S0+q,y-S0+q,x+S0-q,y+S0*1.5-q*1.6],fill=(v,v,v,255))
+sm=np.asarray(sc_.convert('L').resize((W,H),Image.LANCZOS),np.float32)/255; R0=ring(0,30); rd=1+.5*lit(R0,6); E=np.clip(ring(0,3)+ring(27,3),0,1)
+save('drg',im((.05,.045,.05),np.maximum(R0,0)))
+def claws(d,p):
+    d.polygon([p(0,0),p(118,0),p(96,14),p(58,24),p(40,40),p(24,58),p(14,96),p(0,118)],fill=255)
+    for a in ((58,20,92,66),(20,58,66,92),(36,36,86,86)): d.polygon([p(a[0]-9,a[1]+5),p(a[0]+9,a[1]-9),p(a[2],a[3])],fill=255)
+cq,cm=plates(claws,(.30,.27,.27),None); F0=Image.open(O+'frame-drg.png'); T0=im((sm*rd*(1-E*.75))[...,None]*np.ones(3),R0*(1-cm)); F0.alpha_composite(cq); save('drg',F0); save('drgtrim',T0)
+# relics: carved gold, a dark channel in it, and runes in the channel that glow in the relic's colour
+G0=ring(0,30); ch=ring(9,13); gold=np.array((.80,.58,.24),np.float32)*(.8+.22*g3+.16*g4)[...,None]*(1+.8*(lit(G0,3)-.9*lit(ch,2)))[...,None]; gold=gold*(1-ch[...,None])+np.array((.07,.05,.07))*ch[...,None]
+f=im(gold,G0)
+def crest(d,p): d.polygon([p(0,0),p(72,0),p(60,20),p(44,26),p(52,44),p(44,52),p(26,44),p(20,60),p(0,72)],fill=255)
+kq,km=plates(crest,(.95,.70,.30),None); f.alpha_composite(kq); al=np.asarray(f.getchannel('A'),np.float32)/255*CARD; f.putalpha(Image.fromarray((al*255).astype(np.uint8))); save('rel',f)
+L=Image.new('L',(W,H)); d=ImageDraw.Draw(L); rng=np.random.default_rng(17)
+def rune(x,y):
+    q=[(x-3,y-5),(x+3,y-5),(x-3,y),(x+3,y),(x-3,y+5),(x+3,y+5)]; o=rng.permutation(6)[:4]; d.line([q[i] for i in o],fill=255,width=2)
+for x in range(90,W-80,24): rune(x,15); rune(x,H-16)
+for y in range(90,H-80,24): rune(15,y); rune(W-16,y)
+t=np.asarray(L,np.float32)/255*(1-km); g=np.maximum(np.maximum(t,ring(29,2)*.55),soft(t,5)*1.4); save('reltrim',im((1,1,1),np.clip(g,0,1)*CARD))
+# what drifts up over a dragon: sparks, 256 by 256, repeating
+n=256; yy,xx=np.mgrid[:n,:n].astype(np.float32); e=np.zeros((n,n),np.float32); q=np.random.default_rng(23)
+for _ in range(46):
+    x0,y0,r,s_=q.uniform(0,n),q.uniform(0,n),q.uniform(.9,2.6),q.uniform(1,2.4); dx=(xx-x0+n/2)%n-n/2; dy=(yy-y0+n/2)%n-n/2; dd=np.hypot(dx,dy/s_); e+=(np.exp(-(dd/r)**2)+.22*np.exp(-(dd/(r*4))**2))*q.uniform(.4,1)
+Image.fromarray((np.repeat(e.clip(0,1)[...,None],3,-1)*255).astype(np.uint8)).save(O+'embers.png')
+K=['sec','sectrim','alt','old','oldtrim','hero','vil','viltrim','mur','ride','ridetrim','drg','drgtrim','rel','reltrim']; S=Image.new('RGB',(5*230,3*325),(70,110,90))
 for i,k in enumerate(K): f=Image.open(O+'frame-%s.png'%k).resize((224,314),Image.LANCZOS); S.paste(f,(i%5*230+3,i//5*325+5),f)
 S.save(O+'sheet-frames.png')

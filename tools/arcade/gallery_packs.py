@@ -1,4 +1,4 @@
-"""The gallery's three pack fronts: Media/Arcade/GalleryPacks.blp, 1024 x 1024 DXT5: three fronts of 256 x 384, and under them three
+"""The gallery's six pack fronts: Media/Arcade/GalleryPacks.blp and GalleryPacks2.blp, each 1024 x 1024 DXT5: three fronts of 256 x 384, and under them three
 figures of 170 for the shape in the light when a pack bursts (ArcadeGallery.lua has the cells). Two are drawn with the dungeons' own
 maker (art_packfronts.py); the Old School pack is a crumpled foil wrapper of long ago, with its crimped ends.
     python3 tools/arcade/gallery_packs.py          (needs Chrome, and the paintings of gallery_art.py)"""
@@ -12,7 +12,11 @@ G = os.path.join(P.ROOT, "tools", "harness", ".cache", "gallery")
 SETS = {
     "Heroes and Villains": (("arcane", "#2a2740", "#cfd4ff"), p([("HEROES", 1), ("AND VILLAINS", .72)], "the-tainted-scar", "15843", (196, 84, 74), (.5, .3), two=("Kel'Thuzad", (180, 186, 70), dict(yaw=-.3, rim=(.4, 1.1, 1.6))), rim=(1.4, 1.0, .5), yaw=.45, hold=[(1, "Might of Menethil")])),
     "Grand Paintings": (("lava", "#59240f", "#ffc766"), p([("GRAND", .74), ("PAINTINGS", 1)], "searing-gorge", "Ragnaros", (236, 128, 74), (.5, .3), rim=(1.3, .7, .3), yaw=.2, pitch=-.15, persp=.8)),
+    "Mounts and Beasts": (("timber", "#4a2a14", "#ffcc76"), p([("MOUNTS", 1), ("AND BEASTS", .74)], "durotar", "Black War Wolf", (232, 128, 74), (.5, .3), rim=(1.4, .7, .35), yaw=.5, anim=5, at=.4)),
+    "Dragonflights": (("dragon", "#4a100c", "#ff9e52"), p([("DRAGON", 1), ("FLIGHTS", .86)], "wetlands", "Caelestrasz Dragon Form", (250, 128, 74), (.5, .3), rim=(1.4, .7, .3), yaw=.45, persp=.6)),
+    "Relics": (("arcane", "#2c1c0c", "#ffdc80"), p([("RELICS", 1)], "light-s-hope-chapel", "Highlord Mograine", (232, 118, 70), (.5, .3), rim=(1.4, 1.05, .5), yaw=.35, hold=[(1, "Ashbringer")])),
 }
+SHEETS = (("GalleryPacks", ("Old School", "Heroes and Villains", "Grand Paintings")), ("GalleryPacks2", ("Mounts and Beasts", "Dragonflights", "Relics")))
 import art_packmodels2 as M
 _draw = M.draw
 def soft(who, **o):
@@ -37,9 +41,12 @@ def oldschool():
 if __name__ == "__main__":
     import sys
     for n, (k, c) in SETS.items(): K.KIT[n] = k; P.PACKS[n] = c
-    f = P.fronts(list(SETS), scale=3); f["Old School"] = oldschool(); S = Image.new("RGBA", (1024, 1024))
-    for i, n in enumerate(("Old School", "Heroes and Villains", "Grand Paintings")):
-        S.paste(f[n], (i * 256, 0)); q = ("Thrall", dict(yaw=.35)) if n == "Old School" else (SETS[n][1]["boss"], SETS[n][1]["o"])
-        S.paste(P.alone(P.fit(Image.open(P.boss(*q)).convert("RGBA"), 170, 170, 4)), (i * 170, 384))
-    s = Image.new("RGB", S.size, (74, 72, 88)); s.paste(S, (0, 0), S); s.crop((0, 0, 1024, 560)).save(os.path.join(P.WORK, "sheet.png"))
-    if "look" not in sys.argv: P.IP.blp(S, os.path.join(P.MED, "GalleryPacks.blp"))
+    for sheet, names in SHEETS:      # (a sheet's name after "only" makes that one alone)
+        if "only" in sys.argv and sheet != sys.argv[sys.argv.index("only") + 1]: continue
+        f = P.fronts([n for n in names if n in SETS], scale=3); S = Image.new("RGBA", (1024, 1024))
+        if "Old School" in names: f["Old School"] = oldschool()
+        for i, n in enumerate(names):
+            S.paste(f[n], (i * 256, 0)); q = ("Thrall", dict(yaw=.35)) if n == "Old School" else (SETS[n][1]["boss"], SETS[n][1]["o"])
+            S.paste(P.alone(P.fit(Image.open(P.boss(*q)).convert("RGBA"), 170, 170, 4)), (i * 170, 384))
+        s = Image.new("RGB", S.size, (74, 72, 88)); s.paste(S, (0, 0), S); s.crop((0, 0, 1024, 560)).save(os.path.join(P.WORK, sheet + "-look.png"))
+        if "look" not in sys.argv: P.IP.blp(S, os.path.join(P.MED, sheet + ".blp"))

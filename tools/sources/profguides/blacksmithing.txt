@@ -54,6 +54,7 @@ Journeyman Blacksmithing (75-140)
 136-140
 4x Silvered Bronze Gauntlets - 32 Bronze Bar, 4 Silver Bar, 8 Coarse Grinding Stone
 Expert Blacksmithing (140-210)
+You can learn the recipes from these trainers at any level, and you don't need Expert Blacksmithing to reach 150. Just make 10x Green Iron Bracers in the next step instead of 40.
 140-175
 40x Green Iron Bracers - 240 Iron Bar, 40 Green Dye
 175-180

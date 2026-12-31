@@ -29,16 +29,16 @@ return function(T, opts)
   if RG.ArcadeShowMural then
     local n = 0
     local function have() if n > 0 then return end for i = 1, 2 do RG.ArcadeSecretShow(RG.ArcadeSecretCard(i)) end
-      for _, c in ipairs(u.CARDS) do local k = c.road and c.road.st; if k == "alt" or k == "sec" or k == "old" or k == "hero" or k == "vil" or k == "mur" then n = n + 1; if n % 3 ~= 0 or k == "sec" then pcall(RG.ArcadeAddPull, c, n % 3 + 1 + (k == "sec" and 2 or 0)) end end end end
-    for i, nm in ipairs({ "Alternate Art", "Secret Rares", "Old School", "Heroes and Villains", "Grand Paintings" }) do add("gallery" .. i, function() have(); reset(); v.album = nm; v.mode = "album"; v.albumPage = 1 end) end
+      for _, c in ipairs(u.CARDS) do local k = c.road and c.road.st; if k == "alt" or k == "sec" or k == "old" or k == "hero" or k == "vil" or k == "mur" or k == "ride" or k == "drg" or k == "rel" then n = n + 1; if n % 3 ~= 0 or k == "sec" then pcall(RG.ArcadeAddPull, c, n % 3 + 1 + (k == "sec" and 2 or 0)) end end end end
+    for i, nm in ipairs({ "Alternate Art", "Secret Rares", "Old School", "Heroes and Villains", "Grand Paintings", "Mounts and Beasts", "Dragonflights", "Relics" }) do add("gallery" .. i, function() have(); reset(); v.album = nm; v.mode = "album"; v.albumPage = 1 end) end
     add("mural", function() have(); reset(); v.album = "Grand Paintings"; v.mode = "album"; v.albumPage = 1; RG.ArcadeShowMural("Blackwing Lair") end)
   end
   -- the gallery: half of each of its sets, the alternate paintings, two secrets found, and the whole-painting window
   if RG.ArcadeShowMural then
     local n = 0
     local function have() if n > 0 then return end for i = 1, 2 do RG.ArcadeSecretShow(RG.ArcadeSecretCard(i)) end
-      for _, c in ipairs(u.CARDS) do local k = c.road and c.road.st; if k == "alt" or k == "sec" or k == "old" or k == "hero" or k == "vil" or k == "mur" then n = n + 1; if n % 3 ~= 0 or k == "sec" then pcall(RG.ArcadeAddPull, c, n % 3 + 1 + (k == "sec" and 2 or 0)) end end end end
-    for i, nm in ipairs({ "Alternate Art", "Secret Rares", "Old School", "Heroes and Villains", "Grand Paintings" }) do add("gallery" .. i, function() have(); reset(); v.album = nm; v.mode = "album"; v.albumPage = 1 end) end
+      for _, c in ipairs(u.CARDS) do local k = c.road and c.road.st; if k == "alt" or k == "sec" or k == "old" or k == "hero" or k == "vil" or k == "mur" or k == "ride" or k == "drg" or k == "rel" then n = n + 1; if n % 3 ~= 0 or k == "sec" then pcall(RG.ArcadeAddPull, c, n % 3 + 1 + (k == "sec" and 2 or 0)) end end end end
+    for i, nm in ipairs({ "Alternate Art", "Secret Rares", "Old School", "Heroes and Villains", "Grand Paintings", "Mounts and Beasts", "Dragonflights", "Relics" }) do add("gallery" .. i, function() have(); reset(); v.album = nm; v.mode = "album"; v.albumPage = 1 end) end
     add("mural", function() have(); reset(); v.album = "Grand Paintings"; v.mode = "album"; v.albumPage = 1; RG.ArcadeShowMural("Blackwing Lair") end)
   end
   add("album-holiday", function() reset(); v.album = "Lunar Festival"; v.mode = "album"; v.albumPage = 1 end)
@@ -47,6 +47,7 @@ return function(T, opts)
   add("shop", function() reset(); v.mode = "shop" end)
   for _, sec in ipairs({ "dungeon", "raid", "holiday", "road", "grading", "reserve" }) do
     add("shop-" .. sec, function() reset(); v.mode = "shop"; v.shopSection = sec; v.shopPage = 0 end)
+    if sec == "road" then add("shop-road2", function() reset(); v.mode = "shop"; v.shopSection = sec; v.shopPage = 1 end) end
   end
   add("ledger-guild", function() reset(); v.mode = "shop"; v.shopSection = "grading"; v.gradeLedger = true end)
   add("today", function() reset(); v.mode = "today" end)

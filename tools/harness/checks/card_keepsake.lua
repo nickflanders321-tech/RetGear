@@ -72,7 +72,7 @@ return {
       -- the Reserve, the level 60 gift
       local ok, rec = RG.ArcadeReserveBuy(RG.ARCADE_RESERVE.TIERS[1].key)
       if ok then local r = RG.ArcadeCardFrom(rec.key, rec.f); T.ok(r and (r.src == "r" or r.src ~= "a"), "a Reserve card says so (" .. tostring(r and r.src) .. ")") end
-      for _, g in ipairs(RG.ArcadeGiftCards() or {}) do if g.new then T.eq((RG.ArcadeCardFrom(g.card.name, g.finish) or {}).src, "l", "the level 60 gift says so") end end
+      for _, g in ipairs(RG.ArcadeGiftCards() or {}) do if g.new then T.eq((RG.ArcadeCardFrom(g.card.key or g.card.name, g.finish) or {}).src, "l", "the level 60 gift says so") end end
       -- every source has its words
       for src, w in pairs(RG.ARCADE_FROM_SAY) do
         T.ok(type(w[1]) == "string" and (type(w[2]) == "string" or (type(w[2]()) == "string" and type(w[2]("The Deadmines")) == "string")), "words for source " .. src)
