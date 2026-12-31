@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.117.1
+- Fixed: in the Dungeons view, the arrow kept going back to Serpentbloom after every quest you handed in. Serpentbloom and Trouble at the Docks (Wailing Caverns) and The Essence of Aku'Mai (Blackfathom Deeps) are done in the cave before the portal, so they now come after every other quest you can do. The same goes for quests done just outside Uldaman, Maraudon and the Temple of Atal'Hakkar.
+- Fixed: Altered Beings' shells drop from every Oasis Snapjaw. The step card said 80%.
+- Fixed: when two quests are done at the same place, clicking the second one in the Dungeons view or My Quest Log now shows it on the card. Before, the card stayed on the first.
+
 ## v1.117.0
 - **Pick who gives the walking directions: Shortest Path Forever or PathLab.** Settings > Guide > Walking directions has Waypath+ itself and the two add-ons; one you don't have, or have turned off, is greyed out. With PathLab, Waypath+'s arrow follows its route, flights and boats included, and PathLab draws it on the map. With both installed, only the one you pick is given the way.
 - **The Ordered Guide is about 8 hours faster to 60.** Every race has a newly planned order of zones that counts the quick trips between capitals by a mage's portal and WoW Forever's new dungeons. On our test runs with 32 characters, the Alliance took 8.7 hours less and the Horde 7.3 (of about 124). Skyborne saved 9 to 11. If you're partway, the guide carries on at the right place for your level.

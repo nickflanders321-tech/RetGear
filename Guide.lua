@@ -648,6 +648,8 @@ local function buildTasks(narrow)
     objGroups = { spots = spots, c = c, order = order }
   end
   local objOf, offOf = {}, {}
+  -- (the Dungeons view: done in the cave before the dungeon's portal, so after everything else; RG.DUNGEON_DOOR)
+  local function atDoor(id) return dungeonView and id and RG.DUNGEON_DOOR[id] or nil end
   for _, g in ipairs(order) do
     local q = byTitle[g.quest]
     local pts = g.pts
@@ -683,7 +685,8 @@ local function buildTasks(narrow)
       -- (left out on purpose: not counted as somewhere else; a dungeon's own quest waits for the run, except an
       -- objective that has nothing to do with its mobs)
     elseif #pts > 0 then
-      local t = { act = "doing", title = g.quest, id = q and q.id, label = label, pts = pts, level = q and q.level, group = q and q.group, have = g.have, need = g.need, okind = okind }
+      local t = { act = "doing", title = g.quest, id = q and q.id, label = label, pts = pts, level = q and q.level, group = q and q.group, have = g.have, need = g.need, okind = okind,
+        door = atDoor(q and q.id) }
       tasks[#tasks + 1] = t
       objOf[g.quest] = objOf[g.quest] or {}
       table.insert(objOf[g.quest], t)
@@ -697,7 +700,8 @@ local function buildTasks(narrow)
         or (listZone and wp0 and RG.QDATA[q.id] and RG.QDATA[q.id].cq and not RG.ListComes(RG.MapZone and RG.MapZone(wp0[1]), LIST_SOON)))
       if wp0 and (prep or (tripIds and (inZone(wp0) or away))) and (prep or not waits(wp0)) then
         offOf[g.quest] = true
-        off[#off + 1] = { act = "doing", title = g.quest, id = q and q.id, label = label, wp = wp0, level = q and q.level, group = q and q.group, have = g.have, need = g.need, okind = okind }
+        off[#off + 1] = { act = "doing", title = g.quest, id = q and q.id, label = label, wp = wp0, level = q and q.level, group = q and q.group, have = g.have, need = g.need, okind = okind,
+          door = atDoor(q and q.id) }
       end
     end
   end
@@ -1429,12 +1433,23 @@ local function planFromTasks(tasks, px, py)
       nearTasks[p] = list
     end
   end
+  -- (what's done at a dungeon's door, t.door, waits until nothing else can be done; what you skipped doesn't hold it up)
+  local doorShut = false
   local function ready(t)
-    if t.done then return false end
+    if t.done or (doorShut and t.door) then return false end
     if t.deps then for _, d in ipairs(t.deps) do if not d.done then return false end end end
     -- (a quest to pick up first, for the same mob: buildTasks. One you skipped doesn't hold this up)
     if t.wait then for _, d in ipairs(t.wait) do if not d.done and not d._sk then return false end end end
     return true
+  end
+  local function lookAtDoor()
+    doorShut = false
+    local door = false
+    for _, t in ipairs(pending) do if t.door then door = true break end end
+    if not door then return end
+    for _, t in ipairs(pending) do
+      if not t.door and not t._sk and #t.pts > 0 and ready(t) then doorShut = true return end
+    end
   end
   -- The rule of thumb: from (cx, cy), the spot that's cheapest for what's done there (a spot where several tasks wait
   -- counts for each of them; a quest worth more XP counts for more; a skipped one goes last). With k: also the k
@@ -1532,6 +1547,7 @@ local function planFromTasks(tasks, px, py)
   local cx, cy = px, py
   for round = 1, 60 do
     local bestPt, n
+    lookAtDoor()
     -- a quest chain you're in, close by, is finished first (see chainFirst)
     bestPt = chainFirst(cx, cy)
     if bestPt then
@@ -2075,7 +2091,29 @@ local function buildObjective()
     plan.stops, plan.total = planFromTasks(tasks, px, py)
     plan.elsewhere = elsewhere or 0
     plan.eta = plan.total / RUN
-    for _, st in ipairs(trips and tripStops(off, c, px, py) or offStops(off)) do plan.stops[#plan.stops + 1] = st end
+    -- (the Dungeons view: another continent's steps come before what's done at the dungeon's door, and the door's own
+    -- there, with the hand-ins that wait on it, last)
+    local doorOff, doorAt
+    if not trips then
+      local ids = {}
+      for _, t in ipairs(tasks) do if t.door then ids[t.id] = true end end
+      for _, t in ipairs(off or {}) do if t.door then ids[t.id] = true end end
+      if next(ids) then
+        local rest = {}
+        doorOff = {}
+        for _, t in ipairs(off or {}) do
+          if ids[t.id] then doorOff[#doorOff + 1] = t else rest[#rest + 1] = t end
+        end
+        off = rest
+        for i, st in ipairs(plan.stops) do if st.items[1].door then doorAt = i break end end
+      end
+    end
+    for _, st in ipairs(trips and tripStops(off, c, px, py) or offStops(off)) do
+      if doorAt then
+        table.insert(plan.stops, doorAt, st); doorAt = doorAt + 1
+      else plan.stops[#plan.stops + 1] = st end
+    end
+    for _, st in ipairs(offStops(doorOff)) do plan.stops[#plan.stops + 1] = st end
     -- zone quests, away on a trip: what the trips have in the zone you're in comes first, before going back (Praise, picked
     -- up in Thousand Needles, then Lifted by Legacy at the same carving, not a flight to Mount Hyjal and back)
     local here = trips and RG.ZoneName and RG.ZoneName()
@@ -2349,7 +2387,9 @@ local function buildObjective()
         for _, it in ipairs(s.items) do
           if taskKey(it) == cache.obj.stopKey and not it.deps then
             local first = stops[1]
-            if i ~= 1 and first.pd and s.pd and not (first.pd < s.pd * 0.5 and s.pd - first.pd > 150) then pick = i end
+            -- (nor one at the dungeon's door once there's something else to do)
+            local early = it.door and not first.items[1].door
+            if i ~= 1 and not early and first.pd and s.pd and not (first.pd < s.pd * 0.5 and s.pd - first.pd > 150) then pick = i end
             break
           end
         end

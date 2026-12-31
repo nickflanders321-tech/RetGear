@@ -30,7 +30,7 @@ end
 -- anybody measured (the user, 2026-12-28: the Brilliant Sword of Zealotry said 100% and didn't drop): not shown as a rate.
 -- The step card counts your own kills instead, as for an item with no listed rate. Kept: the ones seen in play to always
 -- drop (tools/objectives/rates.json's 100s; the harness checks that the two lists are the same).
-RG.DROP_SEEN_SURE = { [268997] = true }   -- Wormwing Pinfeather
+RG.DROP_SEEN_SURE = { [268997] = true, [5098] = true }   -- Wormwing Pinfeather, Altered Snapjaw Shell
 -- the mobs that drop an item, with the unproven 100s taken out: mobs, npcs, chances (nil when no rate is known; -1 for a
 -- mob whose rate isn't, beside others whose is), and how many of them were a listed 100%
 local function provenRates(mobs, npcs, chances, item)

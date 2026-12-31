@@ -1171,6 +1171,89 @@ return {
     end,
   },
   {
+    name = "prep-door-quests-last",
+    about = "Wailing Caverns: Serpentbloom and Trouble at the Docks, done in the cave before the portal, are things to do now but come after every other quest (Altered Beings), also standing at the cave and when one of them was the step before; skipping the other quest brings them up",
+    race = "Orc", class = "WARRIOR", level = 20,
+    run = function(T)
+      local RG = T.RG
+      RG.SetPrepDungeon("Wailing Caverns"); T.step(2)
+      T.ok(T.accept(962), "Serpentbloom accepted"); T.ok(T.accept(959), "Trouble at the Docks accepted")
+      T.go({ 1413, 46.8, 34.7 })
+      -- (the dungeon's other quests and their chains, skipped: one's giver is beside the cave)
+      local function skipOthers()
+        local ids = {}
+        for _, t in ipairs(RG.PrepPlan().quests) do for _, s in ipairs(t.chain) do ids[s.id] = true end end
+        for id in pairs(ids) do if id ~= 962 and id ~= 959 and id ~= 880 then RG.PrepSkip(id, true) end end
+        RG.MarkObjectiveDirty(); T.step(2)
+      end
+      RG.PrepForget(); T.step(2); skipOthers()
+      local o = RG.Objective(true)
+      T.ok(o and (o.id == 962 or o.id == 959), "nothing else to do: the cave is the step (" .. tostring(o and (o.qtitle or o.text)) .. ")")
+      -- (the two share a stop: a click on either puts that one on the card, and only its line is lit; in the Dungeons
+      -- view, then with a right-click in My Quest Log. The user, 2026-12-31)
+      local shared = false
+      for _, st in ipairs(RG.GuidePlan().stops) do
+        local a, b
+        for _, it in ipairs(st.items) do if it.act == "doing" then a, b = a or it.id == 962, b or it.id == 959 end end
+        shared = shared or (a and b)
+      end
+      T.ok(shared, "the two are one stop")
+      for _, view in ipairs({ "dungeon", "log" }) do
+        RG.SetTrackerView(view); T.step(2)
+        for _, id in ipairs({ 959, 962, 959 }) do
+          local name = RG.QDATA[id].n
+          local function line(want)
+            for _, b in ipairs({ T.W.G.WaypathTracker.body:GetChildren() }) do
+              if b:IsShown() and b.text and clean(b.text:GetText()):find("%] .*" .. want) then return b end
+            end
+          end
+          local b = line(name)
+          local click = b and (view == "dungeon" and b.onClick or b.onRightClick)
+          T.ok(click, view .. ": " .. name .. " has a line to click")
+          if click then click(); T.step(1) end
+          o = RG.Objective(true)
+          T.eq(o and o.id, id, view .. ": a click on " .. name .. " puts it on the card")
+          if view == "dungeon" then
+            local on, off = line(name), line(RG.QDATA[id == 959 and 962 or 959].n)
+            T.ok(on and on.band:IsShown() and off and not off.band:IsShown(), name .. ": the only line lit")
+          end
+        end
+      end
+      RG.PickManually(nil); RG.SetPrepDungeon("Wailing Caverns"); RG.SetTrackerView("dungeon"); T.step(2)
+      T.Wd.state.done[877] = true
+      T.ok(T.accept(880), "Altered Beings accepted"); T.go({ 1413, 46.8, 34.7 })
+      RG.PrepForget(); RG.MarkObjectiveDirty(); T.step(3); skipOthers()
+      o = RG.Objective(true)
+      T.eq(o and o.id, 880, "at the cave, the step is Altered Beings (" .. tostring(o and (o.qtitle or o.text)) .. ")")
+      local first = {}
+      for i, st in ipairs(RG.GuidePlan().stops) do
+        for _, it in ipairs(st.items) do if it.act == "doing" and not first[it.id] then first[it.id] = i end end
+      end
+      T.ok(first[880] and first[962] and first[959], "all three are in the plan")
+      T.ok((first[880] or 99) < math.min(first[962] or 0, first[959] or 0), "the two in the cave after it")
+      local a, ai = prepRow(RG, 880)
+      for _, id in ipairs({ 962, 959 }) do
+        local r, i = prepRow(RG, id)
+        T.eq(r and r.g, "now", RG.QDATA[id].n .. ": still something to do now")
+        T.ok(a and i and ai < i, RG.QDATA[id].n .. ": listed after Altered Beings")
+      end
+      -- (from the other continent, too)
+      T.go({ 1458, 66, 44 }); RG.MarkObjectiveDirty(); T.step(2)
+      local seen880, early = false, false
+      for _, st in ipairs(RG.GuidePlan().stops) do
+        for _, it in ipairs(st.items) do
+          if it.id == 880 then seen880 = true elseif (it.id == 962 or it.id == 959) and not seen880 then early = true end
+        end
+      end
+      T.ok(seen880 and not early, "from Undercity: Altered Beings before the two in the cave")
+      T.go({ 1413, 46.8, 34.7 }); RG.MarkObjectiveDirty(); T.step(2)
+      RG.SkipQuest(RG.QDATA[880].n); T.step(2)
+      o = RG.Objective(true)
+      T.ok(o and (o.id == 962 or o.id == 959), "Altered Beings skipped: the cave comes up (" .. tostring(o and (o.qtitle or o.text)) .. ")")
+      RG.SetRouteMode("guide", true)
+    end,
+  },
+  {
     name = "prep-outside-the-portal",
     about = "Blackfathom Deeps: The Essence of Aku'Mai and Allegiance to the Old Gods (the Damp Note) are done in the cave before the portal and handed in at Zoram'gar before the run (RG.DUNGEON_OUTSIDE), their rows say where (0/20 · cave, hand in · Zoram'gar), and the hand-in gives Lorgus Jett's quest, kept for the run",
     race = "Orc", class = "WARRIOR", level = 23,

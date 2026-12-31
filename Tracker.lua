@@ -2346,7 +2346,7 @@ function RG.RefreshTracker()
             y = item(n, y, (isTarget(l.wp) and ARROW or "") .. VERB[l.act] .. nameCol .. l.name .. "|r" .. ((qn and qn.tag) and ("  " .. qn.tag) or "") .. upTag(l.id),
               { single = true, indent = 26, band = true, right = rt, wp = l.wp, tip = "|cffffffff" .. l.name .. "|r\n" .. tip,
                 onClick = function() if l.act == "doing" then RG.OpenQuest(l.name, l.id) elseif l.wp then RG.PinWaypoint(l.wp) end end,
-                onRightClick = l.wp and function() RG.Follow(l.wp) end or nil })
+                onRightClick = l.wp and function() RG.Follow(l.wp, { id = l.id }) end or nil })
           end
         end
         if #qlines > shownL then n = n + 1; y = item(n, y, GREY .. "+" .. (#qlines - shownL) .. " more|r", { single = true, indent = 26, band = true, noArrow = true }) end
@@ -2526,20 +2526,20 @@ function RG.RefreshTracker()
                     onClick = function()
                       -- Shift-click with a chat box open: link the quest in chat
                       if IsShiftKeyDown and IsShiftKeyDown() and RG.LinkQuestInChat and RG.LinkQuestInChat(q) then return end
-                      if q.complete and q.wp and not (IsShiftKeyDown and IsShiftKeyDown()) then RG.Follow(q.wp) else RG.OpenQuest(q.title, q.id) end
+                      if q.complete and q.wp and not (IsShiftKeyDown and IsShiftKeyDown()) then RG.Follow(q.wp, { id = q.id }) else RG.OpenQuest(q.title, q.id) end
                     end,
                     menu = function()
                       local e = {}
                       e[#e + 1] = { "Link in chat", function() if not (RG.LinkQuestInChat and RG.LinkQuestInChat(q, true)) then RG.Print("Open a chat box first (press Enter), then try again.") end end }
                       e[#e + 1] = { "Hide from the tracker", function() RG.db.trackerHidden = RG.db.trackerHidden or {}; RG.db.trackerHidden[q.id] = true; RG.RefreshTracker() end }
-                      if q.wp then e[#e + 1] = { q.complete and "Arrow to the hand-in" or "Arrow to this quest", function() RG.Follow(q.wp) end } end
+                      if q.wp then e[#e + 1] = { q.complete and "Arrow to the hand-in" or "Arrow to this quest", function() RG.Follow(q.wp, { id = q.id }) end } end
                       e[#e + 1] = { "Open in your quest log", function() RG.OpenQuest(q.title, q.id) end }
                       if not q.complete then e[#e + 1] = { "Skip it for now (10 min)", function() if RG.SkipQuest then RG.SkipQuest(q.title) end; RG.RefreshTracker() end } end
                       return e, RG.LevelTag(q.level) .. q.title
                     end,
                     -- right-click: the arrow follows this quest
                     onRightClick = function()
-                      if q.wp then RG.Follow(q.wp)
+                      if q.wp then RG.Follow(q.wp, { id = q.id })
                       else RG.Print("No location known for " .. q.title .. " yet. Click it to open the quest.") end
                     end })
                 if itm and RG.TrackerItemPlace then RG.TrackerItemPlace(lines[titleN], itm, q) end
@@ -2548,7 +2548,7 @@ function RG.RefreshTracker()
                   n = n + 1
                   y = item(n, y, GREEN .. "Ready to hand in|r" .. ((q.label and q.label ~= "") and (GREY .. " at " .. q.label .. "|r") or ""),
                     { single = true, indent = 24, tickAt = 10, rpad = rpad, tip = GREEN .. "Done: ready to hand in|r\n\n" .. GOLD .. "Click:|r arrow to the hand-in",
-                      onClick = function() if q.wp then RG.Follow(q.wp) else RG.OpenQuest(q.title, q.id) end end })
+                      onClick = function() if q.wp then RG.Follow(q.wp, { id = q.id }) else RG.OpenQuest(q.title, q.id) end end })
                   return
                 end
                 for oi, o in ipairs(q.objs or {}) do
@@ -2762,9 +2762,6 @@ function RG.RefreshTracker()
     local stops = gp and gp.stops or {}
     local okO, curObj = pcall(RG.Objective or function() end)
     curObj = okO and curObj or nil
-    local curIds = {}
-    if curObj and curObj.stop then for _, it in ipairs(curObj.stop.items or {}) do if it.id then curIds[it.id] = true end end end
-    if curObj and curObj.id then curIds[curObj.id] = true end
     local rows, skipped = RG.PrepList(pl, stops, work)
     local nowN, handN = 0, 0
     for _, r in ipairs(rows) do
@@ -2845,7 +2842,8 @@ function RG.RefreshTracker()
           local st = r.s
           local tt = targets[st.id]
           local chainN = tt and #tt.chain or 0
-          local isCur = curIds[st.id] and r.g == "now"
+          -- (the one the card shows, not every quest at its stop: a click on another there moves the band to it)
+          local isCur = curObj ~= nil and curObj.id == st.id and r.g == "now"
           local goal = RG.PrepRowGoal(r, rows)
           local wp = goal and goal.stop and goal.stop.stop.wp
           local col = (st.state == "ready" and "|cff1eff00") or (r.g == "now" and "|cffffffff") or (r.g == "have" and "|cffc9b88f") or "|cff9a9a9a"
@@ -2907,7 +2905,7 @@ function RG.RefreshTracker()
           else lines[#lines + 1] = GOLD .. "Click:|r read it on " .. tostring(pl.name) .. "'s page" end
           lines[#lines + 1] = GOLD .. "Right-click:|r skip it and the rest of its chain (or bring it back)"
           n = n + 1
-          y = item(n, y, ((wp and isTarget(wp) and r.g == "now") and ARROW or "") .. RG.LevelTag(st.level) .. col .. st.name .. "|r",
+          y = item(n, y, ((wp and r.g == "now" and isTarget(isCur and curObj.wp or wp)) and ARROW or "") .. RG.LevelTag(st.level) .. col .. st.name .. "|r",
             { single = true, indent = 8, band = isCur, tip = table.concat(lines, "\n"), rpad = st.held and 32 or nil,
               right = (r.g == "other" and (GREY .. st.other .. "|r"))
                 or (tt and (r.g == "wait" or (r.g == "key" and st.state ~= "inside")) and chainN > 1) and (GREY .. (chainN - 1) .. " before it|r")
@@ -2915,7 +2913,8 @@ function RG.RefreshTracker()
               onClick = function()
                 if toOther then RG.SetPrepDungeon(toOther)
                 elseif wp then
-                  if RG.Follow then RG.Follow(wp) end
+                  -- (which quest, too: Trouble at the Docks shares its stop with Serpentbloom, and the card stayed on that)
+                  if RG.Follow then RG.Follow(wp, { id = goal.s.id, act = goal.stop.item.act }) end
                   if RG.SyncObjective and RG.Objective then RG.SyncObjective(RG.Objective(true)) end
                   RG.RefreshTracker()
                 elseif (st.state == "have" or st.state == "ready") and RG.OpenQuest then RG.OpenQuest(st.name, st.id)

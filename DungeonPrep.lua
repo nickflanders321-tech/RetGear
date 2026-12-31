@@ -199,6 +199,21 @@ RG.DUNGEON_OUTSIDE = {
   [6563] = { at = "cave" },
   [6564] = { at = "cave" },
 }
+-- Quests done at the dungeon's door, in the cave before its portal: something to do now, but after every other quest of
+-- the list, since you go there for the run anyway. By distance alone they came up after every quest handed in nearby
+-- (Serpentbloom, which also grows inside: the user, 2026-12-31). The objectives only: picked up and handed in like any other.
+RG.DUNGEON_DOOR = {
+  [962] = true,    -- Serpentbloom (Wailing Caverns)
+  [959] = true,    -- Trouble at the Docks (Wailing Caverns)
+  [6563] = true,   -- The Essence of Aku'Mai (Blackfathom Deeps)
+  -- (the rest by the quest data's spots, all within 300 yards of the entrance)
+  [7029] = true, [7041] = true,   -- Vyletongue Corruption (Maraudon; Horde, Alliance)
+  [2202] = true, [17] = true,     -- Uldaman Reagent Run (Horde, Alliance)
+  [2342] = true, [1360] = true,   -- Reclaimed Treasures (Uldaman; Horde, Alliance)
+  [709] = true,    -- Solution to Doom (Uldaman)
+  [704] = true,    -- Agmond's Fate (Uldaman)
+  [1475] = true,   -- Into The Temple of Atal'Hakkar
+}
 -- A dungeon's quest giver at a camp by it, a place the zone's name doesn't say: the list's row says it after "pick up"
 -- or "hand in" ("hand in · Zoram'gar"). RG.PREP_GIVER_PLACE[npc name] = place
 RG.PREP_GIVER_PLACE = {
