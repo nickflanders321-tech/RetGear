@@ -176,6 +176,14 @@ RG.DUNGEON_INSIDE = {
   -- Egg Freezing (https://www.wowhead.com/classic/quest=4734): test the Eggscilliscope Prototype on an egg in the
   -- Rookery of Upper Blackrock Spire; it leads to Egg Collection (Upper Blackrock Spire) and Dawn's Gambit (Scholomance)
   [4734] = "Upper Blackrock Spire",
+  -- Picked up outside, handed in to somebody inside, who gives the next one. With no objectives, the game calls them
+  -- complete from the start: Searching for the Lost Satchel (Maur Grimtotem's corpse), Commander Gor'shak, Marshal
+  -- Windsor, Kharan Mighthammer, Operative Bijou (takers: QuestieDB's Forever data)
+  [5722] = "Ragefire Chasm",
+  [3981] = "Blackrock Depths",
+  [4241] = "Blackrock Depths",
+  [4341] = "Blackrock Depths",
+  [4981] = "Lower Blackrock Spire",
 }
 -- A dungeon's own quests that are all done outside it, before the run: done and handed in like any other, not kept
 -- for the run (the data can't tell: a mob in the cave before the portal looks like one inside). RG.DUNGEON_OUTSIDE[id] =
@@ -620,12 +628,15 @@ function RG.PrepPlanNow(name)
       -- dungeon: it's picked up and kept for that one's run, and what comes after it waits for it like any earlier quest)
       local other = not keyOnly and x ~= id and otherDungeon(x, name, inLog[x]) or nil
       local inside = not keyOnly and x ~= id and not other and needsInside(x)
+      -- (handed in to somebody inside, by hand above: kept for the run even when the game calls it complete, and what
+      -- comes after it is picked up in the same run)
+      s.into = not keyOnly and x ~= id and RG.DUNGEON_INSIDE[x] and xd and not xd.e or nil
       if sk[x] then skippedFrom = true end
       if skippedFrom then s.state = "skipped"
       elseif afterRun then s.state = "after"
       elseif other then
         s.other, s.keep = other, true
-        if inLog[x] then s.state = inLog[x].complete and "ready" or "have"
+        if inLog[x] then s.state = inLog[x].complete and not s.into and "ready" or "have"
         elseif nv then s.state, s.why = "never", why
         elseif not pickupWp(xd) then s.state, s.why = "inside", RG.PrepTrip(x, name) or ("starts inside " .. other)
         elseif why and why:find("^at level") then s.state, s.why = "level", why
@@ -640,8 +651,8 @@ function RG.PrepPlanNow(name)
         -- (the dungeon's own quest done, in the run or after it: handed in like any other. One the game gives no
         -- objectives, a delivery or a word with someone inside (Mother's Milk), reads as complete from the moment you
         -- take it: kept for the run)
-        s.state = inLog[x].complete and (not s.target or #(inLog[x].objs or {}) > 0) and "ready" or "have"
-        if inside and not inLog[x].complete then afterRun = true end
+        s.state = inLog[x].complete and not s.into and (not s.target or #(inLog[x].objs or {}) > 0) and "ready" or "have"
+        if inside and not s.into and not inLog[x].complete then afterRun = true end
       elseif not pickupWp(xd) and (not nv or (why and why:find("^starts from"))) then
         -- nowhere outside to pick it up: it starts inside the dungeon (or from an item that drops there); one above
         -- your level waits for it like any other (A Binding Contract is 60: not "in the run" at 52)
@@ -657,7 +668,7 @@ function RG.PrepPlanNow(name)
       elseif inside and not nv then
         -- done inside: picked up and kept like the dungeon's own quests; what comes after it waits for the run
         s.state = (why and (why:find("^at level") and "level" or "wait")) or "pickup"
-        s.why, s.keep, afterRun = why, true, true
+        s.why, s.keep, afterRun = why, true, not s.into
       elseif nv then s.state, s.why = "never", why
       elseif why and why:find("^at level") then s.state, s.why = "level", why
       elseif why then s.state, s.why = "wait", why
@@ -915,7 +926,7 @@ function RG.PrepMenuGroups()
         for _, t in ipairs(pl.quests or {}) do
           if t.state ~= "have" and t.state ~= "skipped" and t.state ~= "after" and t.state ~= "inside" then
             for _, s in ipairs(t.chain or {}) do
-              if s.state == "pickup" or s.state == "ready" or (s.state == "have" and not s.target) then now = now + 1 break end
+              if s.state == "pickup" or s.state == "ready" or (s.state == "have" and not s.target and not s.into) then now = now + 1 break end
             end
           end
         end

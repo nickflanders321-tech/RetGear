@@ -1151,6 +1151,26 @@ return {
     end,
   },
   {
+    name = "prep-handed-in-inside",
+    about = "Ragefire Chasm: Searching for the Lost Satchel is handed in at a corpse inside, so in your log it's kept for the run, not 'hand in' to do now, and Returning the Lost Satchel is picked up in the run",
+    race = "Orc", class = "WARRIOR", level = 19,
+    run = function(T)
+      local RG = T.RG
+      RG.SetPrepDungeon("Ragefire Chasm"); T.step(2)
+      local r = prepRow(RG, 5722)
+      T.eq(r and r.g, "now", "not picked up yet: to do now")
+      T.eq(prepRow(RG, 5724) and prepRow(RG, 5724).g, "inside", "Returning the Lost Satchel: picked up in the run")
+      T.ok(T.accept(5722), "Searching for the Lost Satchel accepted")
+      RG.PrepForget(); T.step(3)
+      r = prepRow(RG, 5722)
+      T.eq(r and r.g, "have", "in your log: kept for the run")
+      T.eq(r and r.s.state, "have", "and not one to hand in")
+      T.ok(RG.PrepWork().keep[5722] and not RG.PrepWork().full[5722], "the planner keeps it too")
+      T.eq(prepRow(RG, 5724) and prepRow(RG, 5724).g, "inside", "Returning the Lost Satchel is still picked up in the run")
+      RG.SetRouteMode("guide", true)
+    end,
+  },
+  {
     name = "prep-outside-the-portal",
     about = "Blackfathom Deeps: The Essence of Aku'Mai and Allegiance to the Old Gods (the Damp Note) are done in the cave before the portal and handed in at Zoram'gar before the run (RG.DUNGEON_OUTSIDE), their rows say where (0/20 · cave, hand in · Zoram'gar), and the hand-in gives Lorgus Jett's quest, kept for the run",
     race = "Orc", class = "WARRIOR", level = 23,
