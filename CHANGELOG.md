@@ -6,7 +6,11 @@
 - **All 400 older place cards are picture postcards,** with the place's painting over the whole card.
 - **Bosses still move.** On the big card a boss breathes, lunges when its card turns over or when you point at it, and leans toward your mouse. Calm reveals (/wp cards calm) keeps it still.
 - The 54 boss Full art scenes haven't changed, and neither have item cards, other creatures or any card's rules.
-- Restart WoW fully after updating, or the new pictures won't show.
+- **Also new since v1.112.0** (v1.113.0, in this download):
+  - 230 new cards in five new sets: Legends of the Road, Famous Places, Companions and Common Folk, The Spellbook and Battlegrounds. Each has its own pack for 70 coins.
+  - A Mythic for each holiday, in about 1 in 10 of that holiday's packs and certain by the tenth.
+  - Nine new links between cards, for places by day and night and for the wide views.
+- To play a guildmate, you both need this version. Restart WoW fully after updating, or the new pictures won't show.
 
 ## v1.113.0
 - **230 new cards in five new sets,** each with frames of its own. Find them under **The Road** in the Shop, the Album and Sets.
