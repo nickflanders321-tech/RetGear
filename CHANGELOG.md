@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.120.0
+- **New: Misc in the tracker's menu.** It takes you through the quest lines of Journey > Misc one at a time: the Sleeping Bag, the four bag quest lines and the new Library Books. Its "Going for" line picks which, and Journey > Misc has a Follow on the Tracker button.
+- **New: Library Books.** A guide to the four-part Friend of the Library hunt. It lists 35 books trip by trip, with where to fly, how far to ride and what to click for each. You hand in at the librarian twice, and you see what each part's reward is and how many books it still needs. 35 books are enough for all four rewards, so the five with the longest rides for your side are left out. They're listed at the bottom if you want them.
+
 ## v1.119.2
 - Enchanting: 225-250 now makes 50 Enchant Gloves - Agility (50 Vision Dust) instead of 37, matching the updated WoW Forever guide.
 
