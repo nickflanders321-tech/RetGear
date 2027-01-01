@@ -316,9 +316,12 @@ end
 -- Head of Rend Blackhand  0/1"; a quest with several objectives: one line each); under it, the chain's advice for the
 -- quest. Its key says what you're doing, so the arrow moves on by itself when that changes (the head looted: to Thrall).
 function RG.RaidPrepObjective(obj)
-  local pl = RG.AttunementPlan()
-  local q = pl.next
   obj.kind = "raid"
+  return RG.ChainObjective(obj, RG.AttunementPlan(), "raid:onyxia")
+end
+-- the same for any chain's plan (RG.ChainPlan: the tracker's Misc mode too, Library.lua); key: what its keys start with
+function RG.ChainObjective(obj, pl, key)
+  local q = pl.next
   if not q then return false end   -- (attuned: RaidEntrances.lua goes to the raid's entrance instead)
   obj.count, obj.index = pl.total, pl.doneN + 1
   local words, prog = RG.ChainStepWords(q)
@@ -334,7 +337,7 @@ function RG.RaidPrepObjective(obj)
   else
     obj.text = "Pick up " .. q.name
   end
-  obj.key = "raid:onyxia:" .. q.live .. ":" .. q.state .. ":" .. tostring(words)
+  obj.key = key .. ":" .. q.live .. ":" .. q.state .. ":" .. tostring(words)
   obj.why = q.text
   obj.wp = q.wp
   -- what the card's picture shows (StepView.lua's lookFor, as for a quest step): who gives it, the mob for the objective

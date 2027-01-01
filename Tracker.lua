@@ -229,6 +229,7 @@ end
 -- What /wp undo would bring back right now (the step card's Unskip button shows only then): the stop skipped last,
 -- while it's still skipped, or a route step skipped in the last 10 minutes, whichever came last. nil: nothing.
 function RG.UndoableSkip()
+  if RG.TrackerView and RG.TrackerView() == "misc" then return RG.LibraryUndoable and RG.LibraryUndoable() end
   local s = RG.lastStopSkip
   local stopOn = s and RG.StopSkipLive and RG.StopSkipLive()
   local h = RG.db and RG.db.tickHistory
@@ -900,7 +901,7 @@ local function build()
   mb:SetScript("OnClick", function(self) if RG.TrackerModeMenu then RG.TrackerModeMenu(self) end end)
   mb:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_LEFT"); GameTooltip:SetText("What the tracker follows", P.gold[1], P.gold[2], P.gold[3])
-    GameTooltip:AddLine("Click: the ordered guide, one zone's quests, your quest log, your professions, a dungeon's quests or raid prep.", 1, 1, 1, true)
+    GameTooltip:AddLine("Click: the ordered guide, one zone's quests, your quest log, your professions, a dungeon's quests, raid prep, your gear, or the library books and other quest lines (Misc).", 1, 1, 1, true)
     GameTooltip:AddLine(RG.Opt("trackerLocked") and "Locked (unlock in Settings)" or "Drag to move the tracker", 0.8, 0.8, 0.8)
     GameTooltip:AddLine("Mouse wheel: scroll the list  ·  Ctrl / Shift / Alt + wheel: size, width, see-through", 0.8, 0.8, 0.8, true)
     GameTooltip:Show()
@@ -943,7 +944,7 @@ local function build()
   tr.min = hdrBtn("-", -6, function() RG.db.trackerCollapsed = not RG.db.trackerCollapsed; RG.RefreshTracker() end, "Collapse or expand", true)
   local g = hdrBtn("", -32, function()
     local v = RG.TrackerView and RG.TrackerView() or "guide"
-    local tab = (v == "prof" and "prof") or (v == "dungeon" and "dungeons") or (v == "raid" and ((RG.RaidGo and RG.RaidGo()) and "raids" or "raidprep")) or (v == "gear" and "guide") or "journey"
+    local tab = (v == "prof" and "prof") or (v == "dungeon" and "dungeons") or (v == "raid" and ((RG.RaidGo and RG.RaidGo()) and "raids" or "raidprep")) or (v == "gear" and "guide") or (v == "misc" and "misc") or "journey"
     if tab == "dungeons" and RG.ShowDungeon then RG.ShowDungeon(RG.PrepDungeon(), "quests")
     elseif RG.ShowTab then RG.ShowTab(tab) elseif RG.ToggleUI then RG.ToggleUI() end
   end, "Open the full guide")
@@ -1325,7 +1326,7 @@ local function item(n, y, text, opts)
   -- the same line as last refresh (most lines, most of the time): keep its text and layout, only place it. Setting text
   -- and measuring it is the costly part of a tracker refresh, and this skips it.
   local sig = tostring(text) .. "\1" .. tostring(opts.right) .. "\1" .. indent .. "\1" .. W .. "\1" .. fontSize(13) .. "\1" ..
-    (opts.single and "s" or "") .. tostring(opts.box) .. (RG.trInterBad and "a" or "") .. (RG.Opt("trackerInter") and "i" or "") ..
+    (opts.single and "s" or "") .. (opts.cut and "c" or "") .. tostring(opts.box) .. (RG.trInterBad and "a" or "") .. (RG.Opt("trackerInter") and "i" or "") ..
     "\1" .. tostring(opts.progress and math.floor(opts.progress * 40)) .. (RG.Opt("trackerRoomy") and "r" or "") ..
     "\1" .. tostring(opts.rpad) .. tostring(opts.tickAt) .. tostring(opts.tickState) .. "\1" .. (opts.step and (opts.step.n .. opts.step.state) or "") .. (opts.band and "b" or "")
   -- (opts.tight: the next line belongs with this one, a profession part's name and what to do about it: no space)
@@ -1376,6 +1377,22 @@ local function item(n, y, text, opts)
     b.text:SetWordWrap(false); b.text:SetWidth(0); b.text:SetText((tostring(text):match("^[^\n]*")))
     if (b.text:GetStringWidth() or 0) + rw > avail + rw then text = opts.alt; b.right:SetText(""); b.right:Hide() end
     avail = avail + rw
+    b.text:SetWidth(avail)
+  end
+  -- opts.cut: a first line too long for its row (a book's title) ends in "..." instead of going on under itself
+  if multi and opts.cut then
+    local head, rest = tostring(text):match("^([^\n]*)(\n.*)$")
+    b.text:SetWordWrap(false); b.text:SetWidth(0); b.text:SetText(head)
+    if (b.text:GetStringWidth() or 0) > avail then
+      local col, words = head:match("^(|c%x%x%x%x%x%x%x%x)(.-)|r$")
+      if not col then col, words = "", head end
+      while #words > 4 and (b.text:GetStringWidth() or 0) > avail do
+        words = words:sub(1, -2):gsub("[\128-\255]*$", ""):gsub("[%s:,]+$", "")
+        b.text:SetText(col .. words .. "...")
+      end
+      text = col .. words .. "..." .. (col ~= "" and "|r" or "") .. rest
+    end
+    avail = avail + rw   -- (what's on the right belongs to the first line: the one under it runs the row's width)
     b.text:SetWidth(avail)
   end
   -- a line that needs more than one row wraps to two at most, and its height comes from its width (the font's own
@@ -1624,6 +1641,17 @@ end
 
 -- The level bar and the line under it, and the objective counts, on their own: what a kill or a loot changes when nothing
 -- else did (the full draw below says the same thing, a frame of 40 to 100 ms; see the queue at the foot of this file)
+-- In the Misc mode the bar along the bottom is the line's: how many books, or quests, of how many (Library.lua). True then.
+local function miscFoot()
+  local on = RG.TrackerView and RG.TrackerView() == "misc" and RG.MiscFoot and not (RG.IsAlt and RG.IsAlt())
+  local c = on and P.gold or P.xp
+  tr.xp:SetColorTexture(c[1], c[2], c[3], 1)
+  if not on then return false end
+  local left, right, frac = RG.MiscFoot()
+  tr.lvl:SetText(left); tr.eta:SetText(right)
+  tr.xp:SetWidth(math.max(1, (W - 18) * frac)); tr.rest:Hide()
+  return true
+end
 function RG.TrackerLight()
   if not (tr and tr:IsShown()) or (RG.CardsOnly and RG.CardsOnly()) then return end
   if RG.db and RG.db.trackerCollapsed then return end
@@ -1643,6 +1671,7 @@ function RG.TrackerLight()
   tr.xp:SetWidth(math.max(1, bw * frac))
   local rw = (rested and rested > 0 and max and max > 0) and math.min(bw * (1 - frac), bw * rested / max) or 0
   if rw >= 1 then tr.rest:SetWidth(rw); tr.rest:Show() else tr.rest:Hide() end
+  miscFoot()
   if RG.TrackerLiveUpdate then pcall(RG.TrackerLiveUpdate) end
 end
 
@@ -1679,7 +1708,7 @@ function RG.RefreshTracker()
   local maxLvl = (GetMaxPlayerLevel and GetMaxPlayerLevel()) or 60
   -- at max level the level bar has nothing to say: it goes, and the tracker ends under its last line
   -- (a bank alt keeps it: its line says whose alt it is)
-  local maxed = lvl >= maxLvl and not (RG.IsAlt and RG.IsAlt())
+  local maxed = lvl >= maxLvl and not (RG.IsAlt and RG.IsAlt()) and not (RG.TrackerView and RG.TrackerView() == "misc")
   FOOT_H = maxed and 6 or 30
   for _, f in ipairs({ tr.footBg, tr.footLine, tr.lvl, tr.eta, tr.xpBox }) do f:SetShown(not maxed) end
   if lvl >= maxLvl then tr.eta:SetText("max level")
@@ -1701,6 +1730,7 @@ function RG.RefreshTracker()
     local rw = (rested and rested > 0 and max and max > 0) and math.min(bw * (1 - frac), bw * rested / max) or 0
     if rw >= 1 then tr.rest:SetWidth(rw); tr.rest:Show() else tr.rest:Hide() end
   end
+  miscFoot()
   if tr.arrowBtn then
     local on = RG.Opt("arrow")
     tr.arrowBtn.icon:SetDesaturated(not on)
@@ -1773,6 +1803,12 @@ function RG.RefreshTracker()
         tip = GOLD .. "Raid Prep|r: the Drakefire Amulet chain that opens Onyxia's Lair, for your faction, in the fewest trips. The arrow follows the next quest.\n\n" .. GOLD .. "Click:|r Raid Prep or a raid's entrance"
       end
       drop = true
+    elseif view == "misc" then
+      local name, count = RG.MiscHeader()
+      left, right = "Going for: |cffffffff" .. name .. "|r", count
+      click = function(self) RG.TrackerMiscMenu(self) end
+      tip = GOLD .. "Misc|r: things worth doing for what they give, one at a time: the library books, the sleeping bag, and the quest lines that give a bag. The arrow follows the one you pick.\n\n" .. GOLD .. "Click:|r pick another"
+      drop = true
     elseif view == "gear" then
       -- (GearTrack.lua and GearGoals.lua: what it goes for, picked in the list this line opens, your own sets too)
       local okG, goal, list = pcall(RG.GearGoalNow or function() end)
@@ -1826,6 +1862,7 @@ function RG.RefreshTracker()
   end
   tr.scroll:Show(); tr.min.t:SetText("-"); tr.sep:Show()
 
+  if RG.MiscRewardsHide and not (view == "misc" and RG.MiscLineNow() == "books" and not alt) then RG.MiscRewardsHide() end
   local n, y = 0, 0
   if RG.TrackerItemBegin then RG.TrackerItemBegin() end
   hints, skipped, moreOpen = {}, 0, RG.db.trackerMore == true
@@ -2654,8 +2691,8 @@ function RG.RefreshTracker()
     y = gap(y)
   end
   -- 3b. hand-written class chain (paladin): the next step for your level
-  local shownClassSteps = view == "prof" or view == "dungeon" or view == "raid" or view == "gear"
-  for _, pr in ipairs((view ~= "prof" and view ~= "dungeon" and view ~= "raid" and view ~= "gear") and RG.ROUTE or {}) do
+  local shownClassSteps = view == "prof" or view == "dungeon" or view == "raid" or view == "gear" or view == "misc"
+  for _, pr in ipairs((view ~= "prof" and view ~= "dungeon" and view ~= "raid" and view ~= "gear" and view ~= "misc") and RG.ROUTE or {}) do
     if pr.kind == "pala" and lvl >= pr.from and lvl <= pr.to then
       local pkey = pr.zone .. "|" .. pr.from
       local psteps = RG.STEPS[pkey] or {}
@@ -3046,6 +3083,11 @@ function RG.RefreshTracker()
     local okG, gn, gy = pcall(RG.GearTrackerView, n, y, { item = item, section = section, gap = gap, isTarget = isTarget, arrow = ARROW })
     if okG and gn then n, y = gn, gy elseif not okG and RG.RecordError then RG.RecordError("GearTrackerView: " .. tostring(gn)) end
   end
+  -- 5a4. misc (the menu at the top: Misc, Library.lua): the library books by trip, or a quest line of Journey > Misc
+  if view == "misc" and RG.MiscTrackerView then
+    local okM, mn, my = pcall(RG.MiscTrackerView, n, y, { item = item, section = section, gap = gap, fontSize = fontSize, tfont = tfont })
+    if okM and mn then n, y = mn, my elseif not okM and RG.RecordError then RG.RecordError("MiscTrackerView: " .. tostring(mn)) end
+  end
   -- 5b. professions (the menu at the top: Professions): the profession picked in the drop-down under the header (one at
   -- a time, RG.ProfPicked), its errands in order (the same list its Professions page numbers), then a skill bar for each
   -- profession. The first errand is the card under the header.
@@ -3210,7 +3252,7 @@ function RG.TrackerModeMenu(anchor)
   -- (the names only: what each one is, is in the tooltip of the line under the header once it's picked)
   -- (Professions and Gear Guide last: the user's order, 2026-12-03; three groups split by a gap, no headings:
   -- questing, instances, the character, the user's pick 2026-12-16)
-  RG.ShowMenu({ pick("guide"), pick("zone"), pick("log"), pick("dungeon", true), pick("raid"), pick("prof", true), pick("gear") }, nil, anchor)
+  RG.ShowMenu({ pick("guide"), pick("zone"), pick("log"), pick("dungeon", true), pick("raid"), pick("prof", true), pick("gear"), pick("misc", true) }, nil, anchor)
 end
 
 -- professions: which one the tracker works on (one at a time, like Raid Prep's raid)

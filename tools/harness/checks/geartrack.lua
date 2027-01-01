@@ -160,7 +160,7 @@ return {
   },
   {
     name = "gear-guide-view",
-    about = "the tracker's menu ends with Professions, then Gear Guide; an upgrade in your bags is no errand on the Gear Guide view (putting it on is no step, the user's ask 2026-12-06): its slot's box is green and a click on it puts it on",
+    about = "the tracker's menu ends with Professions, Gear Guide, then Misc; an upgrade in your bags is no errand on the Gear Guide view (putting it on is no step, the user's ask 2026-12-06): its slot's box is green and a click on it puts it on",
     race = "Orc", class = "WARRIOR", level = 30,
     run = function(T)
       local RG = T.RG
@@ -170,8 +170,9 @@ return {
       RG.ShowMenu = function(list) for _, e in ipairs(list) do names[#names + 1] = (clean(e[1]):gsub("^%s+", "")) end end
       RG.TrackerModeMenu(nil)
       RG.ShowMenu = show
-      T.eq(names[#names - 1], "Professions", "Professions is second to last in the menu")
-      T.eq(names[#names], "Gear Guide", "Gear Guide is last")
+      T.eq(names[#names - 2], "Professions", "Professions comes before the Gear Guide in the menu")
+      T.eq(names[#names - 1], "Gear Guide", "then the Gear Guide")
+      T.eq(names[#names], "Misc", "Misc is last")
       T.eq(names[1], "Ordered Guide", "the Ordered Guide is still first")
       -- a two-hander in the bags is read as a candidate from your bags
       T.give(BRUTE_HAMMER)

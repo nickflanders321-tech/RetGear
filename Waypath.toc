@@ -93,6 +93,7 @@ DungeonPrep.lua
 Attunement.lua
 Keys.lua
 Misc.lua
+Library.lua
 Extras.lua
 Movers.lua
 Auction.lua

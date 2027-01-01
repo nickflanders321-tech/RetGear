@@ -1117,16 +1117,37 @@ function RENDER.misc()
   end
   -- (with nothing left to do, a seal over the page says so (the user's pick, 2026-12-05) and the Done group is
   -- folded under it)
+  -- the library books (Library.lua): a line of their own, followed on the tracker
+  local books = RG.LibraryPlan and RG.LibraryPlan()
+  local function bookRow()
+    n = n + 1
+    local row = getRow(n)
+    local got = math.min(RG.LIBRARY.need, books.total)
+    setItem(row, nil, nil, "Library Books", "4 rewards for 35 books from all over the world", "",
+      (books.finished and GREEN or GREY) .. (books.finished and "Done" or (got .. " of " .. RG.LIBRARY.need .. " books")) .. "|r", books.finished and "green" or nil, nil, true)
+    row.icon:SetTexture("Interface\\Icons\\INV_Misc_Book_09")
+    row.tip = "|cffffffffLibrary Books|r\n" .. GREY .. "Find books lying around the world and hand them in to " .. books.side.librarian[4] .. " in " .. books.side.city ..
+      ". You pick a reward at 10, 20, 25 and 35 of them.|r\n\n" .. GOLD .. "Click:|r follow it on the tracker"
+    row.onClick = function() RG.SetMiscLine("books"); RG.RefreshUI() end
+  end
   local open
-  if #todo > 0 then
-    n, open = RG.UIKit.fold(n, "miscFold", "todo", "To do  \194\183  " .. #todo, false)
-    if open then lineRows(todo) end
+  local left = #todo + ((books and not books.finished) and 1 or 0)
+  if left > 0 then
+    n, open = RG.UIKit.fold(n, "miscFold", "todo", "To do  \194\183  " .. left, false)
+    if open then
+      if books and not books.finished then bookRow() end
+      lineRows(todo)
+    end
   elseif #done > 0 then
     n = n + 1; RG.UISeal(getRow(n), "Every quest line finished", #done .. " of " .. #done)
   end
-  if #done > 0 then
-    n, open = RG.UIKit.fold(n, "miscFold", "done", "Done  \194\183  " .. #done, true)
-    if open then lineRows(done) end
+  local finished = #done + ((books and books.finished) and 1 or 0)
+  if finished > 0 then
+    n, open = RG.UIKit.fold(n, "miscFold", "done", "Done  \194\183  " .. finished, true)
+    if open then
+      if books and books.finished then bookRow() end
+      lineRows(done)
+    end
   end
   return n
 end
@@ -4823,7 +4844,11 @@ ACTIONS.attune = function()
   }
   local key = state.tab ~= "raidprep" and state.tab ~= "raids" and state.tab ~= "misc" and state.keySel and RG.Key and RG.Key(state.keySel)
   if state.tab == "misc" then
-    -- (a Misc line has no view of the tracker: the arrow is how it's followed)
+    local line = state.attPlan and state.attPlan.line
+    if line and not state.attPlan.complete and RG.SetMiscLine then
+      list[#list + 1] = { "Follow on the tracker", function() RG.SetMiscLine(line.id); RG.RefreshUI() end,
+        "The tracker's Misc mode follows " .. line.name .. ", and the arrow its next quest." }
+    end
   elseif key then
     -- (the dungeon the key is for; the tracker's raid prep view is the Onyxia chain only)
     list[#list + 1] = { "Open " .. key.dungeons[1], function() RG.ShowDungeon(key.dungeons[1]) end, "The dungeon this key is for." }

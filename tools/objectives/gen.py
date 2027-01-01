@@ -59,6 +59,9 @@ ALL_CLASSES = sum(b for b, _ in CLASSES)
 
 # QuestieDB's quest categories (zoneOrSort, negative) for world events: their quests are only there while the event is on
 HOLIDAYS = {-22: 'Seasonal', -284: "Children's Week", -364: 'Darkmoon Faire', -366: 'Lunar Festival', -369: 'Midsummer'}
+# ...but -284 is the game's "Special", which also holds the library books' quests: theirs start with the librarians
+# (Owen Thadd, Garion Wendell) and the mage trainers beside them (Oran Snakewrithe, Jennea Cannon), and no event is on
+LIBRARY = {211022, 211033, 7825, 5497}
 def at(arr, i):  # 1-based access to a Lua array that may have been encoded as a dict
     if arr is None: return None
     if isinstance(arr, dict): return arr.get(str(i))
@@ -1033,7 +1036,8 @@ for qid, q in sorted(D['quests'].items(), key=lambda kv: int(kv[0])):
     if ra: parts.append('ra="%s"' % ra)
     if cl: parts.append('cl="%s"' % cl)
     if cl and len(cl) <= 4: parts.append('cq=true')   # a real class quest (not a "most classes" variant)
-    if zone in HOLIDAYS: parts.append('ho=%s' % lstr(HOLIDAYS[zone]))   # only while that world event is on
+    if zone == -284 and start and start[2] and int(start[2]) in LIBRARY: parts.append('lib=true')   # a library book's, or Friend of the Library
+    elif zone in HOLIDAYS: parts.append('ho=%s' % lstr(HOLIDAYS[zone]))   # only while that world event is on
     if objs:
         os_ = []
         for oi, ob in enumerate(objs):
@@ -1077,6 +1081,7 @@ head = ['-- Waypath+ quest objectives: where to finish each quest and where its 
         '--   ra = only these races (Horde: O Orc, U Undead, T Tauren, R Troll, S Skyborne; Alliance: H Human, D Dwarf, N Night Elf, G Gnome, A Skyborne), cl = only these classes',
         '--   (W Warrior, P Paladin, H Hunter, R Rogue, I Priest, S Shaman, M Mage, L Warlock, D Druid), cq = a class quest,',
         '--   ho = a quest of a world event (only while the event is on: Lunar Festival, Darkmoon Faire...),',
+        '--   lib = a library book\'s quest (Library.lua has them, not the guides),',
         '--   (e and s: a 5th value is the NPC\'s ID), eo = the object you hand it in at (its ID),',
         '--   o = { {kind k/o/i, label, {mob names}, {{uiMapID, x, y, mob#}, ...}, {mob NPC IDs}, item or object ID, {drop % per mob}}, ... },',
         '--     (kind t: someone to talk to, as k: the quest log counts them as a creature)',

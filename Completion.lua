@@ -223,7 +223,7 @@ local function mapInfo(m)
   return z or nil
 end
 local function questCounts(id, d, isDone)
-  if not (RG.QuestForMe and RG.QuestForMe(d)) or d.ho or d.sk then return false end
+  if not (RG.QuestForMe and RG.QuestForMe(d)) or d.ho or d.lib or d.sk then return false end
   if isDone(id) then return true end
   if d.x then
     for _, p in ipairs(d.x) do

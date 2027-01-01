@@ -136,23 +136,24 @@ local function redBag()
   }
 end
 
+-- short: the same in two words, for the tracker's "Going for" menu (Library.lua)
 -- item: what the line gives (its icon ends the line's bar on the page); quest: its last quest, a number or a function
 -- (the Thawpelt Sack's is each side's own); offRoute: the guides leave its quests out
 RG.MISC = {
-  { id = "sleepingbag", name = "Sleeping Bag", icon = "Interface\\Icons\\Spell_Nature_Sleep", what = "3% more XP for 2 hours",
+  { id = "sleepingbag", name = "Sleeping Bag", short = "3% XP", icon = "Interface\\Icons\\Spell_Nature_Sleep", what = "3% more XP for 2 hours",
     gives = { "Sleep in it for 3 minutes and you earn 3% more XP for 2 hours, from kills and from quests you hand in.",
               "Sleep in it again before the 2 hours run out, and 1 minute starts them over." },
     item = 211527, quest = 79976, stages = sleepingBag, offRoute = true },
-  { id = "knapsack", name = "Explorer's Knapsack", what = "14-slot bag from Cortello's Riddle",
+  { id = "knapsack", name = "Explorer's Knapsack", short = "14 slots", what = "14-slot bag from Cortello's Riddle",
     gives = { "A 14-slot bag.", "Cortello's Riddle: three scrolls, from the pirate ships off Stranglethorn Vale to a treasure in the Hinterlands." },
     item = 11324, quest = 626, stages = knapsack },
-  { id = "thawpelt", name = "Thawpelt Sack", what = "14-slot bag from The Platinum Discs",
+  { id = "thawpelt", name = "Thawpelt Sack", short = "14 slots", what = "14-slot bag from The Platinum Discs",
     gives = { "A 14-slot bag, and your pick of five Superior Healing Potions or five Greater Mana Potions.", "The Platinum Discs start at the very end of Uldaman." },
     item = 9587, quest = function() return alliance() and 2439 or 2440 end, stages = thawpelt },
-  { id = "demonhide", name = "Demon Hide Sack", what = "16-slot bag from the Fallen Hero of the Horde",
+  { id = "demonhide", name = "Demon Hide Sack", short = "16 slots", what = "16-slot bag from the Fallen Hero of the Horde",
     gives = { "A 16-slot bag, with the Necklace of Sanctuary and a Demon's Blood.", "The last quest of a long chain through the Swamp of Sorrows, the Blasted Lands, Azshara and Stranglethorn Vale, ending with Razelikh the Defiler: bring a group for the end." },
     item = 10959, quest = 3628, stages = demonHide },
-  { id = "redbag", name = "Red Bag", what = "16-slot bag from WoW Forever's Tanaris chain",
+  { id = "redbag", name = "Red Bag", short = "16 slots", what = "16-slot bag from WoW Forever's Tanaris chain",
     gives = { "A 16-slot bag. You can carry only one, and it lowers your stealth a little while you wear it.", "From a mech on Tanaris' south coast, by way of Everlook, to the Burning Steppes." },
     item = 226697, quest = 84146, stages = redBag },
 }

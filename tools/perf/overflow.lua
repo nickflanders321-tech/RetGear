@@ -149,7 +149,7 @@ return {
       if main then main:Hide() end
       for _, width in ipairs({ 240, 300, 420 }) do   -- (240: the narrowest the tracker's grip allows)
         RG.db.trackerWidth = width
-        for _, v in ipairs({ "guide", "zone", "log", "prof", "dungeon", "raid", "gear" }) do
+        for _, v in ipairs({ "guide", "zone", "log", "prof", "dungeon", "raid", "gear", "misc" }) do
           local ok = pcall(function() RG.SetTrackerView(v); RG.RefreshTracker(); T.step(1.5) end)
           if ok then audit("tracker " .. v .. " at " .. width) end
         end

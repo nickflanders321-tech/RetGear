@@ -22,6 +22,7 @@ local function segs(bar)
 end
 -- every quest of every line done
 local function finishAll(T)
+  for _, b in ipairs(T.RG.LIBRARY.parts) do T.Wd.state.done[b.quest] = true end   -- (the library books' too)
   for _, m in ipairs(T.RG.MISC) do
     local pl = T.RG.MiscPlan(m.id)
     for _, st in ipairs(pl and pl.stages or {}) do for _, s in ipairs(st.steps) do T.Wd.state.done[s.id] = true end end
@@ -49,7 +50,7 @@ return {
       T.eq(mi and mi.text:GetText(), "Misc", "and is called Misc")
       local all = page(T)
       T.ok(not all:find("This page hit an error", 1, true), "it draws without an error")
-      T.ok(all:upper():find("TO DO  \194\183  5", 1, true), "five lines stand under To do: " .. all:gsub("\n", " | "):sub(1, 200))
+      T.ok(all:upper():find("TO DO  \194\183  6", 1, true), "six lines stand under To do: " .. all:gsub("\n", " | "):sub(1, 200))
       for _, name in ipairs({ "Sleeping Bag", "Explorer's Knapsack", "Thawpelt Sack", "Demon Hide Sack", "Red Bag" }) do
         T.ok(all:find(name, 1, true), name .. " is one")
       end
@@ -94,7 +95,7 @@ return {
         local t = b:IsShown() and clean(b.t:GetText()):upper() or ""
         if t == "POINT THE ARROW" then point = b elseif t == "FOLLOW ON THE TRACKER" then follow = b end
       end
-      T.ok(point and not follow, "Point the arrow is offered, Follow on the tracker isn't")
+      T.ok(point and follow, "Point the arrow and Follow on the tracker are offered")
       if point then
         point:GetScript("OnClick")(point); T.step(1)
         T.ok(T.near(T.arrow(), { 1436, 37.4, 50.7 }, 1), "and it points at the remains in Westfall")
@@ -223,7 +224,7 @@ return {
       for _, id in ipairs(LINE) do T.Wd.state.done[id] = true end
       RG.ShowTab("route"); T.step(0.5); RG.ShowTab("misc"); T.step(1)
       local all = page(T)
-      T.ok(all:upper():find("DONE  \194\183  1", 1, true) and all:upper():find("TO DO  \194\183  4", 1, true), "finished: it's under Done, the four bags still to do")
+      T.ok(all:upper():find("DONE  \194\183  1", 1, true) and all:upper():find("TO DO  \194\183  5", 1, true), "finished: it's under Done, the four bags and the library books still to do")
       T.ok(not all:find("Every quest line finished", 1, true), "no seal while a line is left")
       -- every line done: a seal
       finishAll(T)

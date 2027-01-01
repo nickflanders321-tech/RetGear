@@ -351,7 +351,7 @@ if base then
   SlashCmdList.WAYPATH = function(msg)
     local cmd = (msg or ""):lower():match("^%s*(%S*)")
     -- (unless a stop skipped or a step ticked since is the last thing done: that one first, as before)
-    local u = cmd == "undo" and RG.PlanUndoable()
+    local u = cmd == "undo" and not (RG.TrackerView and RG.TrackerView() == "misc") and RG.PlanUndoable()
     local h = RG.db and RG.db.tickHistory
     local tick = h and h[#h] and RG.db.stepsDone and RG.db.stepsDone[h[#h].sk] and h[#h].t or 0
     if u and u.t >= tick and u.t >= ((RG.lastStopSkip and RG.lastStopSkip.t) or 0) then

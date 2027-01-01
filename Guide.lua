@@ -2024,7 +2024,7 @@ local function shoppingStop()
   if not (RG.RouteMode and RG.RouteMode() == "guide" and opt("routeGuide") and RG.db) then return nil end
   -- (not while the tracker follows a dungeon's or a raid's quests: the route's next zone isn't where you're going)
   local view = RG.TrackerView and RG.TrackerView()
-  if view == "dungeon" or view == "raid" then return nil end
+  if view == "dungeon" or view == "raid" or view == "misc" then return nil end
   local r = RG.CurrentRouteEntry and RG.CurrentRouteEntry()
   if not r then return nil end
   local key = r.zone .. "|" .. r.from
@@ -2264,6 +2264,16 @@ local function buildObjective()
       end
       return obj, plan
     end
+  end
+  -- the Misc mode (Library.lua): the library books, or a quest line of Journey > Misc
+  if RG.TrackerView and RG.TrackerView() == "misc" and RG.MiscObjective then
+    RG.MiscObjective(obj)
+    if obj.wp then
+      local c2, x2, y2 = RG.ToWorld(obj.wp[1], obj.wp[2], obj.wp[3])
+      local cc, ax, ay = RG.PlayerWorld()
+      if c2 and cc == c2 then obj.dist = dist(ax, ay, x2, y2) end
+    end
+    return obj, plan
   end
   -- on the way to the next zone: its auction house goods first
   local shop = shoppingStop()

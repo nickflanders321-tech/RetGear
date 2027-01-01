@@ -7,6 +7,10 @@ cross-check warnings, or from players' bug reports). Keep entries short and conc
 
 ## To do
 
+- Library Books (Library.lua, 2027-01-01; the tracker's Misc mode, the user's pick: by trip, five awkward books a side
+  left out). To check in the game: that the mage trainer's eight level 60 books count toward parts 1 to 3 (the add-on
+  counts every book; Skip gets past a part the game doesn't offer yet), and where Magma or Lava?, Scourge: Undead
+  Menace and Secrets of the Dreamers are (Wowhead and QuestieDB disagree; the first two's cards give both spots).
 - Possible option, not decided (the user, 2026-12-30: wait for their go-ahead): each player's talent spec on the
   Guild and Everyone player panel, both dual specs, such as "Frost 10/0/41 (active)" and "Arcane 31/0/20".
   - Reading it: `C_SpecializationInfo.GetCombatConfigIDForSpecGroup(1 or 2)` gives either spec's talents, the inactive

@@ -291,6 +291,12 @@ local function routeKey(obj) return obj and obj.kind == "route" and obj.key and 
 local function skipNow()
   local obj = RG.Objective and RG.Objective()
   if not obj then return end
+  -- the tracker's Misc mode: a library book goes to the end (Library.lua); a quest line has one quest to do, no skip
+  if obj.kind == "misc" then
+    local what = obj.canSkip and RG.LibrarySkip and RG.LibrarySkip()
+    if what then afterSkip(what .. " for now") else RG.Print("Nothing here to skip.") end
+    return
+  end
   local rk = routeKey(obj)
   -- the Ordered Guide's "Run" step (DungeonWeave.lua): not now, it's back a few levels later
   if obj.kind == "run" and obj.visit and RG.WeaveLater then
@@ -481,6 +487,11 @@ local function build()
       return
     end
     GameTooltip:AddLine("Skip this step", 1, 0.93, 0.74)
+    if f.book then
+      GameTooltip:AddLine("Click: on to the next one. It comes back at the end, or with a click on it in the list.", 1, 1, 1, true)
+      GameTooltip:Show()
+      return
+    end
     GameTooltip:AddLine("Click: skip it (a stop of your quests for an hour; a route step until /wp undo)", 1, 1, 1, true)
     GameTooltip:AddLine("Right-click: never suggest a quest here again", 0.8, 0.8, 0.8, true)
     GameTooltip:AddLine("Skipped something by mistake? /wp undo brings back the last skip.", 0.8, 0.8, 0.8, true)
@@ -833,9 +844,15 @@ local function cardInfo()
   end
   local obj = RG.Objective and RG.Objective()
   if not obj then return nil end
+  -- the library books (Library.lua), which write their own card
+  if obj.card then
+    local c = obj.card
+    return { verb = c.tag, col = { GOLDC[1], GOLDC[2], GOLDC[3] }, title = c.title, obj = obj, wp = obj.wp, dist = obj.dist, bossLook = c.pic,
+      where = table.concat(c.lines, "\n"), next = obj.nextText, skip = obj.canSkip, noSkip = not obj.canSkip, book = true }
+  end
   local it = obj.stop and obj.stop.items and obj.stop.items[1]
   local v = (it and VERB[it.act]) or (obj.kind == "route" and obj.act and VERB[obj.act]) or ((obj.kind == "route" or obj.kind == "pick") and { "Go", { 0.80, 0.60, 0.28 } }) or (obj.kind == "dungeon" and { "In", { 0.62, 0.83, 1 } }) or (obj.kind == "run" and { "Run", { 0.74, 0.68, 1 } })
-    or (obj.kind == "goal" and { "Goal", { 0.80, 0.60, 0.28 } }) or (obj.kind == "prep" and { "Prep", { 0.74, 0.68, 1 } }) or (obj.kind == "raid" and { "Raid", { 0.74, 0.68, 1 } })
+    or (obj.kind == "goal" and { "Goal", { 0.80, 0.60, 0.28 } }) or (obj.kind == "prep" and { "Prep", { 0.74, 0.68, 1 } }) or (obj.kind == "raid" and { "Raid", { 0.74, 0.68, 1 } }) or (obj.kind == "misc" and { "Quest", { 0.80, 0.60, 0.28 } })
     or (obj.kind == "shop" and { "Buy", { 0.80, 0.60, 0.28 } }) or { "Next", { 0.80, 0.60, 0.28 } }
   -- (a quest from a mob's drop or an object you click: Loot / Click, not Pick up, which reads as a giver's)
   local startKind = it and it.act == "pickup" and RG.PickupStart and RG.PickupStart(it.id, it.label)
@@ -916,6 +933,7 @@ local function cardInfo()
     if #names > 0 then info.also = "Also here: " .. table.concat(names, ", ") end
   end
   info.next = obj.nextText
+  info.noSkip = obj.kind == "misc"
   info.skip = (obj.stop or obj.manual or routeKey(obj) or obj.kind == "shop" or obj.kind == "run") and true or false
   -- the quest's reward that's an upgrade (GearPlus.lua): at the hand-in, which one to pick; before, what it'll be
   if it and it.id and RG.QuestUpgrade and RG.Opt("questUpgradeMarks") then
@@ -1738,7 +1756,8 @@ function RG.RefreshStepView()
   setText(f.foot, footText)
   if f.pic:IsShown() ~= picShown then f.pic:SetShown(picShown) end
   f.wp, f.prof, f.act, f.actTip, f.gear = info.wp, info.prof, info.act, info.actTip, info.gear and true or nil
-  f.noSkip = (info.gear and info.gear.chain) and true or nil
+  f.noSkip = ((info.gear and info.gear.chain) or info.noSkip) and true or nil
+  f.book = info.book
   f.tipTitle, f.tipText = info.tipTitle or info.title, info.whyFull
   if frozen and lastH and lastH > 0 then h = lastH end
   local headH = RG.TrackerCardTop and RG.TrackerCardTop() or ((RG.TrackerHeadH and RG.TrackerHeadH() or 50) + 4)   -- (under the plan strip, when it shows)

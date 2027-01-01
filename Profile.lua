@@ -480,6 +480,8 @@ end
 local function blockedNow(guide, id, d, isDone, inLog, quick, depth)
   -- a world event's quest: only while the event is on (Dawnstrider the Elder isn't there outside the Lunar Festival)
   if d.ho and not inLog(id) and not isDone(id) and not eventOn(id, d) then return why(quick, "only during the " .. d.ho), false end
+  -- a library book's quest: the tracker's Misc mode has them (Library.lua), not the guides and the quests nearby
+  if d.lib and not inLog(id) and not isDone(id) then return why(quick, "a library book: Misc on the tracker"), false end
   local lvl = UnitLevel("player") or 1
   -- never again
   if d.x then for _, p in ipairs(d.x) do if takenBy(p, isDone, inLog) then return why(quick, "you took the other branch"), true end end end

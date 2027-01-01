@@ -2470,7 +2470,9 @@ SlashCmdList.WAYPATH = function(msg)
     local h = RG.db.tickHistory
     local lastTick = h and h[#h] and RG.db.stepsDone and RG.db.stepsDone[h[#h].sk] and h[#h].t or 0
     local s = RG.lastStopSkip
-    local t
+    -- (the tracker's Misc mode has skips of its own: a library book, Library.lua)
+    local t = RG.TrackerView and RG.TrackerView() == "misc" and RG.LibraryUndo and RG.LibraryUndo() or nil
+    if t then RG.Print("Back on your list: " .. t) return end
     if s and s.t >= lastTick and RG.UnskipStop then t = RG.UnskipStop() end
     t = t or (RG.UndoTick and RG.UndoTick()) or (RG.UnskipStop and RG.UnskipStop())
     if t then RG.Print("Back on your list: " .. t) else RG.Print("Nothing to undo: nothing skipped.") end

@@ -890,7 +890,7 @@ end
 --   "log"    my quest log: only the quests you have
 -- With the leveling route switched off (an old setting), it's your quest log. The tracker can also show your
 -- professions, preobtain a dungeon's quests, prepare for a raid or follow your gear upgrades instead (RG.db.trackerView =
--- "prof" / "dungeon", DungeonPrep.lua / "raid", Attunement.lua / "gear", GearTrack.lua);
+-- "prof" / "dungeon", DungeonPrep.lua / "raid", Attunement.lua / "gear", GearTrack.lua / "misc", Library.lua);
 -- picking one of the three goes back to it.
 -- ---------------------------------------------------------------------------------------------------------------------
 function RG.RouteMode()
@@ -907,11 +907,11 @@ function RG.RouteMode()
 end
 function RG.TrackerView()
   local v = RG.db and RG.db.trackerView
-  if v == "prof" or v == "dungeon" or v == "raid" or v == "gear" then return v end
+  if v == "prof" or v == "dungeon" or v == "raid" or v == "gear" or v == "misc" then return v end
   return RG.RouteMode()
 end
 local MODE_NAME = { guide = "Ordered Guide", zone = "Zone Quests", log = "My Quest Log", prof = "Professions", dungeon = "Dungeons", raid = "Raids",
-  gear = "Gear Guide" }
+  gear = "Gear Guide", misc = "Misc" }
 function RG.ModeName(m) return MODE_NAME[m or RG.TrackerView()] or "Waypath+" end
 
 local function changed()
@@ -945,7 +945,7 @@ function RG.SetRouteStyle(style, quiet)
 end
 -- back: the dungeon view was opened from the ordered guide's recommended dungeons, so it gets a line that goes back
 function RG.SetTrackerView(view, back)
-  if view == "prof" or view == "dungeon" or view == "raid" or view == "gear" then
+  if view == "prof" or view == "dungeon" or view == "raid" or view == "gear" or view == "misc" then
     RG.db.trackerView = view
     RG.db.prepBack = (view == "dungeon" and back) and true or nil
     if RG.PrepForget then RG.PrepForget() end
