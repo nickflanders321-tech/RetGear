@@ -362,10 +362,10 @@ RG.GEN_STEPS = {
       { t = "Orgrul (levels 40-43): Mountain of Bones, Corrupting Tears, Proof of Concept, Bone Raising, No Mercy for the Weak, Bristleback Retreat.", q = { 92844, 92847, 92873, 92894, 92893, 93066 }, w = { 1443, 65.4, 84.2, "Orgrul" } },
       { t = "Hagiak (level 43): Long-Term Solutions, Threat of Starvation, Return to Orgrul.", q = { 93072, 93129, 93188 }, w = { 2652, 59.3, 53.9, "Hagiak" } },
       { t = "Extinguished Campfire (level 40): Highway Robbery (starts from Extinguished Campfire).", q = { 79229 }, w = { 1443, 47.5, 54.6, "Extinguished Campfire" } },
-      { t = "Umarak (level 42): Khan Hratha.", q = { 96222 }, w = { 1443, 39.7, 61.4, "Umarak" } },
       { t = "Bibbly F'utzbuckle (level 40): On the Lam.", q = { 79235 }, w = { 1443, 62.3, 39.0, "Bibbly F'utzbuckle" } },
       { t = "Tokal (level 40): Cherry for Your Thoughts?, No Honor Among Thieves.", q = { 79236, 79242 }, w = { 1434, 27.0, 77.3, "Tokal" } },
       { t = "Azore Aldamort (level 40): Notes on Draenethyst, Abridged Notes on Draenethyst.", q = { 93465, 93678 }, w = { 1443, 38.9, 27.2, "Azore Aldamort" } },
+      { t = "Umarak (level 42): Khan Hratha.", q = { 96222 }, w = { 1443, 43.5, 78.9, "Umarak" } },
       { t = "Orgrul (level 42): Khan Jehn.", q = { 93196 }, w = { 1443, 65.4, 84.2, "Orgrul" } },
     },
     ["Arathi Highlands|33"] = {
