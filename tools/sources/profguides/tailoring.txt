@@ -5,13 +5,13 @@ This WoW Forever Tailoring leveling guide will show you the fastest and cheapest
 60x Linen Cloth
 111x Wool Cloth
 220x Silk Cloth
-30x Heavy Leather
+20x Heavy Leather
 115x Mageweave Cloth
 28x Coarse Thread (vendor)
-82x Fine Thread (vendor)
-10x Blue Dye (vendor)
+72x Fine Thread (vendor)
+20x Blue Dye (vendor)
 150-225
-592x Silk Cloth
+572x Silk Cloth
 605x Mageweave Cloth
 121x Bolt of Mageweave
 115x Runecloth
@@ -37,8 +37,8 @@ You will need these for the 1-55 part:
 28x Linen Belt - 28 Bolt of Linen Cloth, 28 Coarse Thread
 Journeyman Tailoring (55-140)
 You will need these for the 55-140 part:
-82x Fine Thread
-10x Blue Dye
+72x Fine Thread
+20x Blue Dye
 55-80
 37x Bolt of Woolen Cloth - 111 Wool Cloth
 80-95
@@ -47,10 +47,10 @@ You will need these for the 55-140 part:
 5x Double-stitched Woolen Shoulders - 15 Bolt of Woolen Cloth, 10 Fine Thread
 100-120
 55x Bolt of Silk Cloth - 220 Silk Cloth
-120-125
-5x Azure Silk Hood - 10 Bolt of Silk Cloth, 10 Blue Dye, 5 Fine Thread
-125-140
-15x Small Silk Pack - 45 Bolt of Silk Cloth, 30 Heavy Leather, 45 Fine Thread
+120-130
+10x Azure Silk Hood - 20 Bolt of Silk Cloth, 20 Blue Dye, 10 Fine Thread
+130-140
+10x Small Silk Pack - 30 Bolt of Silk Cloth, 20 Heavy Leather, 30 Fine Thread
 Expert Tailoring (140-200)
 You will need these for the 140-200 part:
 42x Fine Thread

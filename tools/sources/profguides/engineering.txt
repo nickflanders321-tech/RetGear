@@ -8,18 +8,18 @@ This WoW Forever Engineering leveling guide will show you the fastest and cheape
 27x Coarse Stone
 11x Silver Bar
 75x Bronze Bar
-104x Heavy Stone
+113x Heavy Stone
 27x Weak Flux (vendor)
 150-225
 135x Bronze Bar
-9x Iron Bar
-3x Gold Bar
+14x Iron Bar
+2x Gold Bar
 4x Steel Bar
-138x Solid Stone
+146x Solid Stone
 75x Mithril Bar
 21x Mageweave Cloth
 225-300
-92x Mithril Bar
+96x Mithril Bar
 30x Dense Stone
 111x Thorium Bar
 27x Runecloth
@@ -46,20 +46,20 @@ Journeyman Engineering (56-150)
 105-125
 27x Bronze Tube - 54 Bronze Bar, 27 Weak Flux
 125-145
-104x Heavy Blasting Powder - 104 Heavy Stone
+113x Heavy Blasting Powder - 113 Heavy Stone
 145-150
 7x Big Bronze Bomb - 14 Heavy Blasting Powder, 21 Bronze Bar, 7 Silver Contact
 Expert Engineering (150-200)
 150-170
 45x Big Bronze Bomb - 90 Heavy Blasting Powder, 135 Bronze Bar, 45 Silver Contact
 170-175
-3x Gold Power Core - 3 Gold Bar
+2x Gold Power Core - 2 Gold Bar
 5x Gyrochronatom - 5 Iron Bar, 5 Gold Power Core
 175-193
-69x Solid Blasting Powder - 138 Solid Stone
+73x Solid Blasting Powder - 146 Solid Stone
 193-195
 1x Gyromatic Micro-Adjustor - 4 Steel Bar
-4x Gyrochronatom - 4 Iron Bar, 4 Gold Power Core
+3x Big Iron Bomb - 9 Iron Bar, 9 Heavy Blasting Powder, 3 Silver Contact
 195-200
 6x Mithril Tube - 18 Mithril Bar
 Artisan Engineering (200-300)
@@ -72,7 +72,7 @@ You can learn the recipes from these trainers at any level, and you don't need A
 20x Hi-Explosive Bomb - 40 Mithril Casing, 20 Unstable Trigger, 40 Solid Blasting Powder
 250-260
 15x Dense Blasting Powder - 30 Dense Stone
-4x Mithril Gyro-Shot - 8 Mithril Bar, 8 Solid Blasting Powder
+6x Mithril Gyro-Shot - 12 Mithril Bar, 12 Solid Blasting Powder
 260-280
 20x Thorium Widget - 60 Thorium Bar, 20 Runecloth
 10x Thorium Widget - 30 Thorium Bar, 10 Runecloth
