@@ -498,14 +498,42 @@
     "use": [
      7970
     ],
-    "card": "Get the E.C.A.C. and Thieves' Tools at Wrenix's Gizmotronic Apparatus, beside Wrenix. Learn Pick Lock from a rogue trainer (level 16) and practise on the ship's chests, which open from skill 1. The Jewel of the Southsea, on the bottom deck, needs 20. It brings a giant Polly: use the E.C.A.C. on her, then kill and loot her."
+    "card": "Get the E.C.A.C. and Thieves' Tools at Wrenix's Gizmotronic Apparatus, beside Wrenix. Learn Pick Lock from a rogue trainer (level 16) and practise on the ship's chests, which open from skill 1. The Jewel of the Southsea, on the bottom deck, needs 20 and brings a giant Polly: use the E.C.A.C. on her, then kill and loot her. Keep picking chests until 85 (level 17): the tower quest at level 20 needs it."
    }
   ],
   "src": [
    "the user, in game, 2026-12-31: Pick Lock at 16, chests from 1, the Jewel at 20",
    "quest text",
    "Polestar 2381: the E.C.A.C. shrinks the giant Polly to level 18",
-   "cMaNGOS: the E.C.A.C. is used up"
+   "cMaNGOS: the E.C.A.C. is used up",
+   "85 for 2478's lockbox: see there"
+  ]
+ },
+ "2458": {
+  "name": "Deep Cover",
+  "list": [
+   {
+    "items": [],
+    "card": "Get lockpicking to 85 before you go to the tower: the quest after this one ends at a locked chest. Practise on the chests of the pirate ship south of Ratchet."
+   }
+  ],
+  "src": [
+   "the user, in game, 2027-01-02: the last chest needs 75-85, say 85 to be safe",
+   "warcraft.wiki.gg Lockpicking: Gallywix's Lockbox 70; Polestar: about 70-75"
+  ]
+ },
+ "2478": {
+  "name": "Mission: Possible But Not Probable",
+  "list": [
+   {
+    "items": [],
+    "card": "Gallywix's Lockbox, the last chest, needs lockpicking: have 85 to be safe. Practise on the chests of the pirate ship south of Ratchet. Pick Pocket Foreman Silixiz for the Tower Key: killing him doesn't give it."
+   }
+  ],
+  "src": [
+   "the user, in game, 2027-01-02: the last chest needs 75-85, say 85 to be safe",
+   "warcraft.wiki.gg Lockpicking: Gallywix's Lockbox 70; Polestar: about 70-75",
+   "Polestar 2478: the key by Pick Pocket only"
   ]
  },
  "2459": {

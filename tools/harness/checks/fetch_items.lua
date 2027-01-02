@@ -113,6 +113,38 @@ return {
     end,
   },
   {
+    name = "lockpicking-for-the-tower",
+    about = "Mission: Possible But Not Probable ends at a locked chest (the user, 2027-01-02: have lockpicking 85): said on the ship, on Deep Cover's card before the way to the tower, and on the quest itself",
+    race = "Orc", class = "ROGUE", level = 20,
+    run = function(T)
+      local RG = T.RG
+      for _, id in ipairs({ 2381, 2458, 2478 }) do
+        local n = RG.QuestNote(id)
+        T.ok(n and n.n and n.n:find("85", 1, true), id .. ": its note says 85 (" .. tostring(n and n.n) .. ")")
+      end
+      T.ok(not RG.QDATA[2458].o, "Deep Cover still has no objectives")
+      RG.db.routeGuide = true
+      RG.SetZonePick("The Barrens"); T.step(1)
+      RG.SetRouteMode("zone", true); T.step(1)
+      for id in pairs(RG.QDATA) do if id ~= 2458 and id ~= 2478 and id ~= 2479 then T.Wd.state.done[id] = true end end   -- (nothing else to do)
+      T.Wd.state.done[2460] = true
+      local function card()
+        RG.ForgetQuestSpots(); RG.ForgetNextStep(); T.step(2)
+        RG.Objective(true); T.step(1); RG.RefreshStepView(); T.step(1)
+        return table.concat(T.W.visibleTexts(T.W.G.WaypathStepView), " | ")
+      end
+      T.ok(T.accept(2458), "Deep Cover in the log")
+      T.go({ 1413, 52.0, 30.0 })
+      local c = card()
+      T.ok(c:find("Deep Cover", 1, true) and c:find("lockpicking to 85", 1, true), "Deep Cover's card: " .. c)
+      T.Wd.abandon(2458)
+      T.Wd.state.done[2458] = true
+      T.ok(T.accept(2478), "the tower quest in the log")
+      c = card()
+      T.ok(c:find("have 85", 1, true), "the tower quest's card: " .. c)
+    end,
+  },
+  {
     name = "get-first-every-quest",
     about = "every quest of GetFirst.lua: each item it needs first is asked for in turn, by name and with a place to go, then what to make of them, then the objective itself",
     race = "Orc", class = "ROGUE", level = 60,
@@ -123,8 +155,9 @@ return {
         local q = RG.QDATA[id]
         for _, e in ipairs(q and g.list or {}) do
           local d
-          for _, o in ipairs(q.o) do if o.first == e then d = d or o end end
-          T.ok(d, id .. " " .. q.n .. ": its objective " .. tostring(e.label or "") .. " is in the data")
+          for _, o in ipairs(q.o or {}) do if o.first == e then d = d or o end end
+          -- (a quest without objectives may have a note alone: Deep Cover)
+          T.ok(d or (not q.o and #e.items == 0 and e.card), id .. " " .. q.n .. ": its objective " .. tostring(e.label or "") .. " is in the data")
           for _, it in ipairs(d and e.items or {}) do
             T.ok(#it[4] > 0, id .. " " .. q.n .. ": a place for " .. it[2])
             T.ok(it[2] ~= "?" and it[2] ~= "", id .. ": a name for item " .. it[1])

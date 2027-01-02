@@ -1623,11 +1623,13 @@ function RG.RefreshStepView()
     if info.why and info.why ~= "" then body[#body + 1] = "|cff9a8a6a" .. info.why .. "|r" end
     local qn = info.it and info.it.id and RG.QuestNote and RG.QuestNote(info.it.id)
     -- (the note is how to do the quest: at the hand-in it's done with, unless it's about whoever takes it, like
-    -- Franclorn Forgewright, whom only a ghost can see)
+    -- Franclorn Forgewright, whom only a ghost can see, or a hand-kept one on a quest that is only a hand-in: Deep
+    -- Cover's lockpicking, to have before you go)
     if qn and qn.n and info.it.act == "turnin" then
       local d = RG.QDATA and RG.QDATA[info.it.id]
       local taker = d and d.e and d.e[4]
-      if not (taker and taker ~= "" and qn.n:find(taker, 1, true)) then qn = nil end
+      local before = d and not d.o and RG.GET_FIRST and RG.GET_FIRST[info.it.id]
+      if not before and not (taker and taker ~= "" and qn.n:find(taker, 1, true)) then qn = nil end
     end
     if qn and qn.n then body[#body + 1] = "|cffff9f43" .. qn.n .. "|r" end
     -- (someone to talk to, any of the stop's: what to pick in their chat window, RG.TALK_SAY. Sputtervalve is on the

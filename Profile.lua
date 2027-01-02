@@ -898,7 +898,8 @@ function RG.LinkGetFirst()
     if q and not g.linked then
       g.linked = true
       if g.nobr then q.br = nil end
-      if g.replace or not q.o then q.o = {} end
+      -- (a quest with nothing to do but hand in, and only a note here, stays as it is: Deep Cover)
+      if g.replace or (g.add and not q.o) then q.o = {} end
       for _, a in ipairs(g.add or {}) do
         local known
         for _, d in ipairs(q.o) do if d[2] == a[2] then known = true end end
@@ -906,7 +907,7 @@ function RG.LinkGetFirst()
       end
       for i, e in ipairs(g.list) do
         e.key = id .. ":" .. i
-        for _, d in ipairs(q.o) do if not d.first and (not e.label or e.label == d[2]) then d.first = e end end
+        for _, d in ipairs(q.o or {}) do if not d.first and (not e.label or e.label == d[2]) then d.first = e end end
       end
     end
   end
