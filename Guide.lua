@@ -994,8 +994,8 @@ local function buildTasks(narrow)
     for _, pk in ipairs(prep.pickups) do
       if not logged(pk.id, pk.name) then
         local p = pt(pk.wp)
-        if p then tasks[#tasks + 1] = { act = "pickup", title = pk.name, id = pk.id, label = pk.label, pts = { p }, level = pk.level }
-        else off[#off + 1] = { act = "pickup", title = pk.name, id = pk.id, label = pk.label, wp = pk.wp, level = pk.level } end
+        if p then tasks[#tasks + 1] = { act = "pickup", title = pk.name, id = pk.id, label = pk.label, pts = { p }, level = pk.level, door = pk.drops and atDoor(pk.id) or nil }
+        else off[#off + 1] = { act = "pickup", title = pk.name, id = pk.id, label = pk.label, wp = pk.wp, level = pk.level, door = pk.drops and atDoor(pk.id) or nil } end
       end
     end
   end

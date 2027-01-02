@@ -193,6 +193,8 @@ RG.DUNGEON_INSIDE = {
 -- A dungeon's own quests that are all done outside it, before the run: done and handed in like any other, not kept
 -- for the run (the data can't tell: a mob in the cave before the portal looks like one inside). RG.DUNGEON_OUTSIDE[id] =
 -- true, or { at = where its objectives are, a word or two the list's row puts after them: "0/20 · cave" }
+--   drops = true: it starts from an item that only sometimes drops, from a mob outside: go and get it before the run
+--   ("loot it · cave"), instead of "in the run" (the user, 2027-01-02: the Damp Note)
 RG.DUNGEON_OUTSIDE = {
   -- Trouble at the Docks (https://www.wowhead.com/classic/quest=959): Mad Magglish, in the Wailing Caverns cave
   -- outside the portal, drops the 99-Year-Old Port every time; handed in to Crane Operator Bigglefuzz in Ratchet
@@ -202,7 +204,7 @@ RG.DUNGEON_OUTSIDE = {
   -- complete from the Damp Note that the cave's Blackfathom Tide Priestesses drop. Both handed in to Je'neu Sancrea at
   -- Zoram'gar, whose hand-in gives Allegiance to the Old Gods (6565, kill Lorgus Jett inside) for the run
   [6563] = { at = "cave" },
-  [6564] = { at = "cave" },
+  [6564] = { at = "cave", drops = true },
 }
 -- Quests done at the dungeon's door, in the cave before its portal: something to do now, but after every other quest of
 -- the list, since you go there for the run anyway. By distance alone they came up after every quest handed in nearby
@@ -211,6 +213,7 @@ RG.DUNGEON_DOOR = {
   [962] = true,    -- Serpentbloom (Wailing Caverns)
   [959] = true,    -- Trouble at the Docks (Wailing Caverns)
   [6563] = true,   -- The Essence of Aku'Mai (Blackfathom Deeps)
+  [6564] = true,   -- Allegiance to the Old Gods (Blackfathom Deeps): looting its Damp Note
   -- (the rest by the quest data's spots, all within 300 yards of the entrance)
   [7029] = true, [7041] = true,   -- Vyletongue Corruption (Maraudon; Horde, Alliance)
   [2202] = true, [17] = true,     -- Uldaman Reagent Run (Horde, Alliance)
@@ -284,17 +287,43 @@ end
 local function forMe(d) return d and (not RG.QuestForMe or RG.QuestForMe(d)) end
 
 -- Where you pick a quest up outside: its giver, or an item or poster that lies about (nil: it starts inside a dungeon,
--- or from an item that only drops)
+-- or from an item that only drops, unless RG.DUNGEON_OUTSIDE says to go and get that: drops)
+local function dropsOutside(id)
+  local o = id and RG.DUNGEON_OUTSIDE[id]
+  return type(o) == "table" and o.drops and true or false
+end
 local function pickupWp(d)
   if not d then return nil end
   if d.s then return { d.s[1], d.s[2], d.s[3], d.s[4] ~= "" and d.s[4] or d.n } end
-  if d.si and d.si[5] == 1 and d.si[4] and d.si[4][1] then
+  local get = d.si and d.si[5] == 1
+  if d.si and not get then
+    for id in pairs(RG.DUNGEON_OUTSIDE) do if dropsOutside(id) and qd(id) == d then get = true break end end
+  end
+  if get and d.si[4] and d.si[4][1] then
     local p = d.si[4][1]
     return { p[1], p[2], p[3], (d.si[3] and d.si[3][1]) or d.si[2] }
   end
 end
 -- (for the dungeon page: the same place, and how a quest with no giver begins)
 RG.PrepPickupWp = pickupWp
+-- RG.QuestBlocked for this view: a quest whose starting item you go and get outside (drops, above) isn't "it may drop",
+-- and the quest it opens waits for it instead of being one you can never take
+local function doneOrDrops(id) return dropsOutside(id) or (RG.QuestDone or isDone)(id) end
+local function blockedHere(id, d)
+  if d and dropsOutside(id) and not onQuest(id) then return RG.QuestBlocked(id, setmetatable({ si = false }, { __index = d })) end
+  local why, never = RG.QuestBlocked(id, d)
+  if never and d then
+    for _, list in ipairs({ d.pg or {}, d.ps or {} }) do
+      for _, p in ipairs(list) do
+        if dropsOutside(p) and not isDone(p) then
+          local w, nv = RG.QuestBlocked(id, d, doneOrDrops)
+          if not nv then return w or ("after " .. ((qd(p) or {}).n or "an earlier quest")), false end
+        end
+      end
+    end
+  end
+  return why, never
+end
 -- A quest that begins from an item or an object, in words: { sure = it can be gone and got, who, item, text }
 function RG.PrepStartHow(d)
   local si = d and not d.s and d.si
@@ -626,7 +655,7 @@ function RG.PrepPlanNow(name)
   -- one quest with its chain. key: the key it gives (RG.KEYS' entry); keyOnly: a key's quest that isn't one of the
   -- dungeon's own: all of it is done and handed in before the run (Keys.lua says where: none of it is inside)
   local function build(id, d, key, keyOnly)
-    local whyT, never = RG.QuestBlocked(id, d)
+    local whyT, never = blockedHere(id, d)
     -- (one that starts from an item that may drop: the run is where it drops)
     if never and not inLog[id] and not (whyT and whyT:find("^starts from")) then return nil end
     -- the chain: earlier quests (depth first, so each comes after the ones it needs), then the quest itself
@@ -643,7 +672,12 @@ function RG.PrepPlanNow(name)
     for _, x in ipairs(order) do
       local xd = qd(x)
       local s = { id = x, name = xd and xd.n or "?", level = xd and xd.l, target = (x == id and not keyOnly and not RG.DUNGEON_OUTSIDE[x]) or nil, key = key, pre = prereqs(x) }
-      local why, nv = RG.QuestBlocked(x, xd)
+      local why, nv = blockedHere(x, xd)
+      if dropsOutside(x) and not inLog[x] then
+        s.drops = true
+        -- (its item only drops once you've taken another quest: after that one in the list)
+        if why and xd.sw and not isDone(xd.sw) and not onQuest(xd.sw) then s.pre[#s.pre + 1] = xd.sw end
+      end
       -- (an earlier quest that's itself done inside a dungeon: what comes after it waits for the run; inside another
       -- dungeon: it's picked up and kept for that one's run, and what comes after it waits for it like any earlier quest)
       local other = not keyOnly and x ~= id and otherDungeon(x, name, inLog[x]) or nil
@@ -836,7 +870,7 @@ function RG.PrepWork(plan)
         if (s.target or inside) and s.state ~= "ready" then work.keep[s.id] = true else work.full[s.id] = true end
         if s.state == "pickup" and not s.held then   -- (its item in your bags starts it: nowhere to go)
           local wp = pickupWp(qd(s.id))
-          if wp then work.pickups[#work.pickups + 1] = { id = s.id, name = s.name, level = s.level, wp = wp, label = wp[4] } end
+          if wp then work.pickups[#work.pickups + 1] = { id = s.id, name = s.name, level = s.level, wp = wp, label = wp[4], drops = s.drops } end
         end
       end
     end
@@ -981,7 +1015,9 @@ function RG.PrepQuestDetail(s, dungeon)
   if not trip then
     local g = genEntry(id, dungeon)
     local giver = (d.s and d.s[4] ~= "" and d.s[4]) or (g and g.at ~= "" and g.at)
-    if giver and s.state ~= "have" and s.state ~= "ready" then out[#out + 1] = GREY .. "Given by " .. giver .. "|r" end
+    local how = not (d.s and d.s[4] ~= "") and RG.PrepStartHow(d)
+    if how and s.state ~= "have" and s.state ~= "ready" then out[#out + 1] = GREY .. how.text .. "|r"
+    elseif giver and s.state ~= "have" and s.state ~= "ready" then out[#out + 1] = GREY .. "Given by " .. giver .. "|r" end
     if d.e and d.e[4] and d.e[4] ~= "" then out[#out + 1] = GREY .. "Hand in to " .. d.e[4] .. "|r" end
   end
   for _, o in ipairs(RG.QuestObjectiveWords(id)) do
@@ -1128,9 +1164,9 @@ function RG.PrepRowAction(nd)
     local wp = nd.stop and nd.stop.stop and nd.stop.stop.wp
     local out = RG.DUNGEON_OUTSIDE[s.id]
     local place = (act == "pickup" or act == "turnin") and wp and RG.PREP_GIVER_PLACE[wp[4] or ""]
-      or (act == "doing" and type(out) == "table" and out.at) or nil
+      or ((act == "doing" or (act == "pickup" and s.drops)) and type(out) == "table" and out.at) or nil
     local at = place and (GREY .. " · " .. place .. "|r") or ""
-    if act == "pickup" then return GOLD .. "pick up|r" .. at end
+    if act == "pickup" then return GOLD .. (s.drops and "loot it|r" or "pick up|r") .. at end
     if act == "turnin" then return GOLD .. "hand in|r" .. at end
     if it and it.need and it.need > 0 then return GOLD .. (it.have or 0) .. "/" .. it.need .. "|r" .. at end
     return GOLD .. "to do|r" .. at

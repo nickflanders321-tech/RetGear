@@ -226,15 +226,20 @@ RG.WEAVE_LEAVE = {
     [82084] = true,   -- A Lesson in Literacy (Zul'Farrak): a trip of its own for one quest
   },
 }
--- a dungeon's plan (RG.PrepPlan) without them
+-- a dungeon's plan (RG.PrepPlan) without them, nor one whose starting item you'd have to kill for first (the Damp
+-- Note: the Dungeons view goes for it, the Ordered Guide doesn't)
+local function toLoot(t)
+  for _, s in ipairs(t.chain or {}) do if s.drops then return true end end
+  return false
+end
 local function planOf(name)
   local plan = RG.PrepPlan(name)
   local leave = RG.WEAVE_LEAVE[faction()]
-  if not (plan and plan.quests and leave and next(leave)) then return plan end
+  if not (plan and plan.quests) then return plan end
   local out = {}
   for k, v in pairs(plan) do out[k] = v end
   out.quests = {}
-  for _, t in ipairs(plan.quests) do if not leave[t.id] then out.quests[#out.quests + 1] = t end end
+  for _, t in ipairs(plan.quests) do if not (leave and leave[t.id]) and not toLoot(t) then out.quests[#out.quests + 1] = t end end
   return out
 end
 local work, workKey

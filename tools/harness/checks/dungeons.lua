@@ -1287,6 +1287,46 @@ return {
     end,
   },
   {
+    name = "prep-note-outside-the-portal",
+    about = "Blackfathom Deeps without the Damp Note: looting it from the cave's Blackfathom Tide Priestesses is something to do before the run, after The Essence of Aku'Mai is taken and after what's elsewhere, and Lorgus Jett's quest is listed, waiting on it; the Ordered Guide doesn't go for the note",
+    race = "Orc", class = "ROGUE", level = 23,
+    run = function(T)
+      local RG = T.RG
+      RG.SetPrepDungeon("Blackfathom Deeps"); T.step(3)
+      local r = prepRow(RG, 6564)
+      T.eq(r and r.g, "wait", "The Essence of Aku'Mai not taken: the note waits for it")
+      T.ok(r and r.before[1] == 6563, "and says so")
+      r = prepRow(RG, 6565)
+      T.eq(r and r.g, "wait", "Lorgus Jett's quest is listed, waiting")
+      T.ok(T.accept(6563), "The Essence of Aku'Mai accepted")
+      RG.PrepForget(); RG.MarkObjectiveDirty(); T.step(3)
+      r = prepRow(RG, 6564)
+      T.eq(r and r.g, "now", "the note: something to do now")
+      T.eq(r and clean(RG.PrepRowAction(r)), "loot it · cave", "its row says where")
+      local it = r and r.stop and r.stop.item
+      T.ok(it and it.act == "pickup" and it.label == "Blackfathom Tide Priestess" and it.door, "its step: the Tide Priestesses, at the dungeon's door")
+      local r2 = prepRow(RG, 6565)
+      T.eq(r2 and r2.g, "wait", "Lorgus Jett's quest still waits")
+      T.ok(r2 and r2.before[1] == 6564, "on the note's quest")
+      T.ok(not RG.PrepPlan().ready, "not ready to run yet")
+      local early = true
+      for _, st in ipairs((RG.GuidePlan() or {}).stops or {}) do
+        for _, x in ipairs(st.items or {}) do if x.id == 6564 then early = false elseif x.id == 6921 and not early then early = nil end end
+        if early == nil then break end
+      end
+      T.ok(early == false, "Amongst the Ruins is picked up before the cave")
+      T.ok(T.Wd.accept(6564, true), "the note looted and used"); T.step(1)
+      RG.PrepForget(); RG.MarkObjectiveDirty(); T.step(3)
+      r = prepRow(RG, 6564)
+      T.eq(r and clean(RG.PrepRowAction(r)), "hand in · Zoram'gar", "then handed in")
+      T.Wd.abandon(6564); T.step(1)
+      RG.SetRouteMode("guide", true); T.step(3)
+      for _, w in ipairs({ RG.WeaveWork() or {}, RG.WeaveCollect() or {} }) do
+        for _, p in ipairs(w.pickups or {}) do T.ok(p.id ~= 6564, "the Ordered Guide doesn't go for the note") end
+      end
+    end,
+  },
+  {
     name = "prep-entrance-spot-inside",
     about = "The Horn of Xelthos and The Eye of Bhossca (rogues) are done inside their dungeon though the data's spot is its entrance: kept for the run, no step outside, not in the Ordered Guide",
     race = "Undead", class = "ROGUE", level = 23,
