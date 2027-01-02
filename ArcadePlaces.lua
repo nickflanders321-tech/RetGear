@@ -401,6 +401,7 @@ RG.ARCADE_PLACE = {
   ["Thunderbrew Distillery"] = { 7, 14 },
   ["Tirisfal Glades"] = { 7, 15 },
   ["Tor'kren Farm"] = { 7, 16 },
+  ["Traveler's Rest"] = { 2, 40 },
   ["Turner's Logging Camp"] = { 7, 17 },
   ["Twilight Hollow"] = { 7, 18 },
   ["Twilight Outpost"] = { 7, 19 },

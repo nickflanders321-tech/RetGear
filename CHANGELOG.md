@@ -1,8 +1,14 @@
 # Changelog
 
-## v1.120.1
+## v1.120.3
 - Fixed: Blackfathom Deeps (Horde) listed Allegiance to the Old Gods as something that starts in the run. Its Damp Note drops in the cave before the portal, so the Dungeons view now sends you there for it before the run, after your other quests. The Lorgus Jett quest it leads to is listed from the start too.
 - Rogues (Horde): Mission: Possible But Not Probable ends at a locked chest, and the guide never said so. It now tells you to have lockpicking at 85: while you're on the pirate ship for Plundering the Plunderers, on Deep Cover before you go to the tower, and on the quest itself. It also says to Pick Pocket the Tower Key, as killing Foreman Silixiz doesn't give it.
+
+## v1.120.2
+- Quest, gear, map and profession data updated from WoW Forever's latest game data.
+
+## v1.120.1
+- Quest, gear, map and profession data updated from WoW Forever's latest game data.
 
 ## v1.120.0
 - **New: Misc in the tracker's menu.** It takes you through the quest lines of Journey > Misc one at a time: the Sleeping Bag, the four bag quest lines and the new Library Books. Its "Going for" line picks which, and Journey > Misc has a Follow on the Tracker button.
